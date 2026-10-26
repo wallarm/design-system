@@ -104,16 +104,14 @@ function sectionItems(dir: string, route: string, skip: string[] = []): SidebarG
 }
 
 export function buildDocsSidebar(docs: string): (SidebarLink | SidebarGroup)[] {
-  const groups = DOCS_SECTIONS.map(
-    ({ label, dir }): SidebarGroup => ({
-      type: 'custom-link',
-      label,
-      collapsible: true,
-      collapsed: false,
-      // One overview for the whole tab (DOCS_OVERVIEW): a group has no overview page of its own.
-      items: sectionItems(path.join(docs, dir), `/${dir}/`, [WHATS_NEW.name, 'index']),
-    }),
-  );
+  const groups = DOCS_SECTIONS.map(({ label, dir }): SidebarGroup => ({
+    type: 'custom-link',
+    label,
+    collapsible: true,
+    collapsed: false,
+    // One overview for the whole tab (DOCS_OVERVIEW): a group has no overview page of its own.
+    items: sectionItems(path.join(docs, dir), `/${dir}/`, [WHATS_NEW.name, 'index']),
+  }));
   const whatsNew: SidebarLink = {
     type: 'custom-link',
     label: WHATS_NEW.label,
@@ -126,20 +124,14 @@ export function buildDocsSidebar(docs: string): (SidebarLink | SidebarGroup)[] {
 export function buildFoundationsSidebar(docs: string): (SidebarLink | SidebarGroup)[] {
   return [
     FOUNDATIONS_OVERVIEW,
-    ...FOUNDATIONS_SECTIONS.map(
-      ({ label, dir }): SidebarGroup => ({
-        type: 'custom-link',
-        label,
-        collapsible: true,
-        collapsed: false,
-        // The tab's overview is the Foundations index, already the first link of the sidebar.
-        items: sectionItems(
-          path.join(docs, dir),
-          `/${dir}/`,
-          dir === 'foundations' ? ['index'] : [],
-        ),
-      }),
-    ),
+    ...FOUNDATIONS_SECTIONS.map(({ label, dir }): SidebarGroup => ({
+      type: 'custom-link',
+      label,
+      collapsible: true,
+      collapsed: false,
+      // The tab's overview is the Foundations index, already the first link of the sidebar.
+      items: sectionItems(path.join(docs, dir), `/${dir}/`, dir === 'foundations' ? ['index'] : []),
+    })),
   ];
 }
 

@@ -1,12 +1,12 @@
 import { type FC, type ReactNode, useContext } from 'react';
 import { Tooltip, type TooltipContentProps, usePlotArea } from 'recharts';
 import { CHART_TOOLTIP_ORIGIN, ChartTooltipFloat } from '../Chart/internal/ChartTooltipFloat';
+import { buildTooltipRows } from '../LineChart/lib/buildTooltipRows';
 import { LineChartDataContext, type LineChartDatum } from '../LineChart/LineChartContext';
 import { LineChartHoverPopover } from '../LineChart/LineChartHoverPopover';
 import { LineChartHoverPopoverRow } from '../LineChart/LineChartHoverPopoverRow';
 import { LineChartHoverPopoverTimestamp } from '../LineChart/LineChartHoverPopoverTimestamp';
 import type { LineChartTooltipRow } from '../LineChart/LineChartTooltip';
-import { buildTooltipRows } from '../LineChart/lib/buildTooltipRows';
 
 export interface BarChartTooltipRenderArgs {
   /** The hovered bar's datum. */

@@ -96,7 +96,7 @@ const sampleFrames = (page: Page, ms: number) =>
 const report = (name: string, data: Record<string, unknown>) => {
   const line = JSON.stringify({ test: name, ...data });
   test.info().annotations.push({ type: 'agent-perf', description: line });
-  // biome-ignore lint/suspicious/noConsole: the greppable AGENT_PERF line is how the numbers leave CI
+  // oxlint-disable-next-line no-console -- the greppable AGENT_PERF line is how the numbers leave CI
   console.log(`AGENT_PERF ${line}`);
 };
 

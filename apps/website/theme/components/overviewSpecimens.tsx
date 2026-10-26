@@ -185,7 +185,7 @@ export const SPECIMENS: Record<string, ReactNode> = {
         { cls: 'w-24' },
       ].map((line, index) => (
         <span
-          // biome-ignore lint/suspicious/noArrayIndexKey: four fixed lines.
+          // oxlint-disable-next-line react/no-array-index-key -- four fixed lines.
           key={index}
           className='flex items-center gap-8'
         >
@@ -199,7 +199,7 @@ export const SPECIMENS: Record<string, ReactNode> = {
     <span className='flex items-center gap-8 text-text-secondary'>
       {[Shapes, Target, Layers].map((Icon, index) => (
         <span
-          // biome-ignore lint/suspicious/noArrayIndexKey: three fixed icons.
+          // oxlint-disable-next-line react/no-array-index-key -- three fixed icons.
           key={index}
           className={cn(
             'flex size-36 items-center justify-center rounded-8',

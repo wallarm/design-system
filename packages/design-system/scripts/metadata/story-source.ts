@@ -203,7 +203,7 @@ const pickDeclarations = (module: SourceFile, used: Set<string>, exclude?: strin
     .map(statement => ({ statement, names: declaredNames(statement) }))
     .filter(({ names }) => names.length > 0 && !(exclude && names.includes(exclude)));
   const picked = new Set<Node>();
-  for (let grew = true; grew; ) {
+  for (let grew = true; grew;) {
     grew = false;
     for (const { statement, names } of candidates)
       if (!picked.has(statement) && names.some(name => used.has(name))) {

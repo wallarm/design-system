@@ -17,7 +17,13 @@ function walk(dir, out = []) {
 
 function resolveImport(from, spec) {
   const base = resolve(dirname(from), spec);
-  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`]) {
+  for (const candidate of [
+    base,
+    `${base}.ts`,
+    `${base}.tsx`,
+    `${base}/index.ts`,
+    `${base}/index.tsx`,
+  ]) {
     if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
   }
 }
@@ -39,7 +45,7 @@ function resolveSelf(root, sub = '') {
  */
 export function affectedE2e(root, changed) {
   // Config, Storybook, dependencies and the theme change every story without an import edge.
-  if (changed.some((file) => !file.startsWith(SRC) || file.startsWith(THEME))) return 'ALL';
+  if (changed.some(file => !file.startsWith(SRC) || file.startsWith(THEME))) return 'ALL';
 
   const files = walk(join(root, SRC));
   const importers = new Map();
@@ -58,7 +64,7 @@ export function affectedE2e(root, changed) {
 
   const reached = new Set();
   // A changed baseline belongs to its spec: Foo.e2e.ts-snapshots/x.png → Foo.e2e.ts
-  const queue = changed.map((file) => join(root, file.replace(/(\.e2e\.ts)-snapshots\/.*$/, '$1')));
+  const queue = changed.map(file => join(root, file.replace(/(\.e2e\.ts)-snapshots\/.*$/, '$1')));
   while (queue.length) {
     const file = queue.pop();
     if (reached.has(file)) continue;
@@ -70,9 +76,9 @@ export function affectedE2e(root, changed) {
   const owns = (spec, file) => file.startsWith(`${dirname(spec).replace(/\/__tests__$/, '')}/`);
   const packageDir = join(root, 'packages/design-system');
   return files
-    .filter((file) => file.endsWith('.e2e.ts'))
-    .filter((spec) => [...reached].some((file) => owns(spec, file)))
-    .map((spec) => relative(packageDir, spec))
+    .filter(file => file.endsWith('.e2e.ts'))
+    .filter(spec => [...reached].some(file => owns(spec, file)))
+    .map(spec => relative(packageDir, spec))
     .sort();
 }
 

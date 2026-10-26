@@ -2,6 +2,8 @@ import { type FC, type ReactNode, useContext, useMemo } from 'react';
 import { Tooltip, type TooltipContentProps, usePlotArea } from 'recharts';
 import { CHART_TOOLTIP_ORIGIN, ChartTooltipFloat } from '../Chart/internal/ChartTooltipFloat';
 import { LINE_CURSOR_DASHARRAY } from './constants';
+import { buildTooltipRows } from './lib/buildTooltipRows';
+import type { RangeX } from './lib/rangeGeometry';
 import {
   LineChartDataContext,
   type LineChartDatum,
@@ -13,8 +15,6 @@ import {
 import { LineChartHoverPopover } from './LineChartHoverPopover';
 import { LineChartHoverPopoverRow } from './LineChartHoverPopoverRow';
 import { LineChartHoverPopoverTimestamp } from './LineChartHoverPopoverTimestamp';
-import { buildTooltipRows } from './lib/buildTooltipRows';
-import type { RangeX } from './lib/rangeGeometry';
 
 export interface LineChartTooltipRow {
   /** Series schema for this row. */

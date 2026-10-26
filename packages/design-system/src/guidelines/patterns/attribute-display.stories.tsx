@@ -2829,23 +2829,21 @@ export const Catalog: StoryFn = () => {
       enableSorting: false,
       cell: renderRowLabel,
     },
-    ...catalog.map(
-      (column): TableColumnDef<CatalogRow> => ({
-        id: column.id,
-        header: column.name,
-        size: column.width[1],
-        minSize: column.width[0],
-        maxSize: column.width[2],
-        enableSorting: false,
-        meta: {
-          align: column.align,
-          // The row menu belongs to the name: it shows on row hover and the name gives way.
-          ...(column.id === 'name' && { renderMenuAction: renderRowMenu }),
-        },
-        cell: ({ row }) =>
-          row.original.at < 0 ? renderSpec(column, row.original.at) : column.cells[row.original.at],
-      }),
-    ),
+    ...catalog.map((column): TableColumnDef<CatalogRow> => ({
+      id: column.id,
+      header: column.name,
+      size: column.width[1],
+      minSize: column.width[0],
+      maxSize: column.width[2],
+      enableSorting: false,
+      meta: {
+        align: column.align,
+        // The row menu belongs to the name: it shows on row hover and the name gives way.
+        ...(column.id === 'name' && { renderMenuAction: renderRowMenu }),
+      },
+      cell: ({ row }) =>
+        row.original.at < 0 ? renderSpec(column, row.original.at) : column.cells[row.original.at],
+    })),
   ];
 
   return (

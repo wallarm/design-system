@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import * as actualRecharts from 'recharts' with { rstest: 'importActual' };
 import { resolveChartColor } from '../Chart/lib/chartPalette';
 import { LINE_STROKE_WIDTH } from './constants';
+import { buildTooltipRows } from './lib/buildTooltipRows';
 import { LineChart } from './LineChart';
 import { LineChartBody } from './LineChartBody';
 import { LineChartHoverPopoverRow } from './LineChartHoverPopoverRow';
@@ -11,7 +12,6 @@ import { LineChartLine } from './LineChartLine';
 import { LineChartRange } from './LineChartRange';
 import { LineChartTooltip } from './LineChartTooltip';
 import { LineChartXAxis } from './LineChartXAxis';
-import { buildTooltipRows } from './lib/buildTooltipRows';
 
 // Datum the mocked recharts Tooltip treats as hovered.
 let hoveredDatum: Record<string, unknown> | undefined;

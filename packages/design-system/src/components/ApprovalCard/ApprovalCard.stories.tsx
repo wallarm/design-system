@@ -1,4 +1,5 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import { ApprovalCard, ApprovalCardActions, ApprovalCardContent } from '.';
 import { ChevronDown } from '../../icons';
 import { AgentItem, AvatarContent, AvatarDescription, AvatarName } from '../Avatar';
 import { Button } from '../Button';
@@ -10,7 +11,6 @@ import {
   DropdownMenuTrigger,
 } from '../DropdownMenu';
 import { SplitButton } from '../SplitButton';
-import { ApprovalCard, ApprovalCardActions, ApprovalCardContent } from '.';
 
 const DESCRIPTION = [
   'Asks the user to approve an action Wally wants to take — a tool call, a config change — before it runs.',

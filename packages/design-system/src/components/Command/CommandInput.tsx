@@ -5,11 +5,13 @@ import { mergeRefs } from '../../utils/mergeRefs';
 import { useTestId } from '../../utils/testId';
 import { Kbd } from '../Kbd';
 import { Loader } from '../Loader';
-import { useCommandContext } from './CommandContext';
 import { commandInputVariants } from './classes';
+import { useCommandContext } from './CommandContext';
 
-export interface CommandInputProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> {
+export interface CommandInputProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'value' | 'onChange'
+> {
   ref?: Ref<HTMLInputElement>;
   /** Show a loading spinner replacing the search icon */
   loading?: boolean;

@@ -15,6 +15,8 @@ import { lineChartRootClasses } from './classes';
 import { useLineChartActiveKey } from './hooks/useLineChartActiveKey';
 import { useLineChartDataWarnings } from './hooks/useLineChartDataWarnings';
 import { useLineChartZoomState } from './hooks/useLineChartZoomState';
+import { findOverlappingRanges } from './lib/rangeGeometry';
+import { warnLineChartRange } from './lib/warn';
 import {
   EMPTY_HIDDEN_SET,
   LineChartActiveContext,
@@ -32,8 +34,6 @@ import {
   type LineChartZoomContextValue,
   type LineChartZoomRange,
 } from './LineChartContext';
-import { findOverlappingRanges } from './lib/rangeGeometry';
-import { warnLineChartRange } from './lib/warn';
 
 /**
  * Generic over the datum shape so `xKey` and `series[].key` are checked at
@@ -54,8 +54,7 @@ import { warnLineChartRange } from './lib/warn';
  * ```
  */
 export interface LineChartProps<T extends LineChartDatum = LineChartDatum>
-  extends HTMLAttributes<HTMLDivElement>,
-    TestableProps {
+  extends HTMLAttributes<HTMLDivElement>, TestableProps {
   ref?: Ref<HTMLDivElement>;
   /** Long-form data array, one entry per X position. */
   data: T[];

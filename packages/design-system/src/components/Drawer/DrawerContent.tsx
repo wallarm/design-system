@@ -14,8 +14,10 @@ import { DrawerAncestorIdsProvider } from './DrawerRoot';
  * `id` is omitted: the dialog machine owns the content id (`ids.content` in DrawerRoot), which
  * wires the trigger's `aria-controls`, nesting and non-modal focus return.
  */
-export interface DrawerContentProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'id'> {
+export interface DrawerContentProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'children' | 'id'
+> {
   children: ReactNode;
   asChild?: boolean;
   ref?: Ref<HTMLDivElement>;

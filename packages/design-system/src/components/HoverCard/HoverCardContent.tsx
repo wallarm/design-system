@@ -9,8 +9,7 @@ import { SuppressTooltipsContext } from '../Tooltip/Tooltip';
 import { HoverCardReopenContext, HoverCardTriggerSideContext } from './HoverCardContext';
 
 export interface HoverCardContentProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'style'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'style'>, TestableProps {
   ref?: Ref<HTMLDivElement>;
   children: ReactNode;
 }

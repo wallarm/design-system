@@ -12,12 +12,12 @@ import {
   resolveSeriesColor,
 } from './constants';
 import { useRangeEdges } from './hooks/useRangeEdges';
+import { warnLineChartLine } from './lib/warn';
 import {
   LineChartActiveContext,
   LineChartDataContext,
   LineChartRangeContext,
 } from './LineChartContext';
-import { warnLineChartLine } from './lib/warn';
 
 const IN_RANGE_STROKE = 'var(--color-bg-fill-danger)';
 

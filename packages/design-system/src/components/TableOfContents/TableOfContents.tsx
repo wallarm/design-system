@@ -10,8 +10,7 @@ import { TableOfContentsMinimized } from './TableOfContentsMinimized';
 export type TableOfContentsView = 'full' | 'minimized';
 
 export interface TableOfContentsProps
-  extends Omit<ComponentProps<'nav'>, 'onChange'>,
-    TestableProps {
+  extends Omit<ComponentProps<'nav'>, 'onChange'>, TestableProps {
   /** The active item's value. Controlled only — the page owns the active section. */
   value?: string;
   /** Called with the item's value on a plain click on an in-page item. */

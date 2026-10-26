@@ -46,13 +46,13 @@ import {
 } from '@wallarm-org/design-system/CodeSnippet';
 import { Field, FieldDescription, FieldLabel } from '@wallarm-org/design-system/Field';
 import { Funnel, FunnelStep } from '@wallarm-org/design-system/Funnel';
-import { Input } from '@wallarm-org/design-system/Input';
 import { Brain } from '@wallarm-org/design-system/icons/Brain';
 import { ChevronDown } from '@wallarm-org/design-system/icons/ChevronDown';
 import { FilePlus } from '@wallarm-org/design-system/icons/FilePlus';
 import { ListChecks } from '@wallarm-org/design-system/icons/ListChecks';
 import { Search } from '@wallarm-org/design-system/icons/Search';
 import { Wrench } from '@wallarm-org/design-system/icons/Wrench';
+import { Input } from '@wallarm-org/design-system/Input';
 import {
   LineChartHoverPopover,
   LineChartHoverPopoverRow,
@@ -1137,9 +1137,7 @@ const COMPONENT_FACES: Face[] = [
     'One total split into named parts, on a single line.',
     ['Severity or status breakdown of one number', 'When a pie would be too much chart'],
     () =>
-      import(
-        '../../../../packages/design-system/src/components/HorizontalBarStack/HorizontalBarStack.stories'
-      ),
+      import('../../../../packages/design-system/src/components/HorizontalBarStack/HorizontalBarStack.stories'),
     'Default',
     { bare: true },
   ),
@@ -1176,9 +1174,7 @@ const COMPONENT_FACES: Face[] = [
     'What the assistant says back, with room for reasoning and actions.',
     ['Chat answers from Wally or an agent', 'Prose, code and follow-up actions together'],
     () =>
-      import(
-        '../../../../packages/design-system/src/components/AssistantMessage/AssistantMessage.stories'
-      ),
+      import('../../../../packages/design-system/src/components/AssistantMessage/AssistantMessage.stories'),
     'AnswerProse',
     { width: 480 },
   ),

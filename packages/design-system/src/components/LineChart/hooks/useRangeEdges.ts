@@ -1,7 +1,7 @@
 import { useContext } from 'react';
 import { usePlotArea, useXAxisScale } from 'recharts';
-import { LineChartDataContext } from '../LineChartContext';
 import { type RangeEdges, type RangeX, resolveRangeEdges } from '../lib/rangeGeometry';
+import { LineChartDataContext } from '../LineChartContext';
 
 type PlotArea = NonNullable<ReturnType<typeof usePlotArea>>;
 

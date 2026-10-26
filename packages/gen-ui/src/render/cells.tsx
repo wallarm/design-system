@@ -145,7 +145,7 @@ export const FieldList = ({
 }) => (
   <VStack gap={6} align='stretch'>
     {fields.map(({ key, label, type, format }, index) => (
-      // biome-ignore lint/suspicious/noArrayIndexKey: field keys may repeat in agent output
+      // oxlint-disable-next-line react/no-array-index-key -- field keys may repeat in agent output
       <Attribute key={`${key}@${index}`} orientation='horizontal'>
         <AttributeLabel width={160}>{label}</AttributeLabel>
         <AttributeValue>{renderValue(record?.[key], type, format)}</AttributeValue>

@@ -48,7 +48,7 @@ export const TimelineComponent = defineComponent({
   View: ({ props }) => (
     <Timeline>
       {props.items.map((item, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: the order is the identity; titles may repeat
+        // oxlint-disable-next-line react/no-array-index-key -- the order is the identity; titles may repeat
         <TimelineItem key={i}>
           <TimelineConnector>
             <TimelineIndicator>{i + 1}</TimelineIndicator>

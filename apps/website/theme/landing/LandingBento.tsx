@@ -112,7 +112,7 @@ function TokenRows() {
         >
           {[...row, ...row, ...row, ...row].map((token, n) => (
             <Badge
-              // biome-ignore lint/suspicious/noArrayIndexKey: the row repeats the same tokens to loop
+              // oxlint-disable-next-line react/no-array-index-key -- the row repeats the same tokens to loop
               key={n}
               type='outline'
               size='large'

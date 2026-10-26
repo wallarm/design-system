@@ -38,8 +38,7 @@ export interface MetricSparklinePoint {
 }
 
 export interface MetricSparklineProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'color'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'color'>, TestableProps {
   ref?: Ref<HTMLDivElement>;
   /** The trend over the period, oldest first. */
   data: MetricSparklinePoint[];

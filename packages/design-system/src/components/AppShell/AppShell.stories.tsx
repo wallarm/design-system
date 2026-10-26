@@ -238,7 +238,7 @@ const filterJumpTo = (query: string) => {
   return JUMP_TO.filter(item => item.name.toLowerCase().includes(query));
 };
 
-// biome-ignore lint/suspicious/noEmptyBlockStatements: the search results lead nowhere in the story
+// oxlint-disable-next-line no-empty -- the search results lead nowhere in the story
 const selectSearchItem = () => {};
 
 const MINUTE = 60_000;

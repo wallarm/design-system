@@ -28,8 +28,8 @@
   "scripts": {
     "build": "rslib build",
     "typecheck": "tsc --noEmit",
-    "lint": "biome check",
-    "lint:fix": "biome check --fix"
+    "lint": "oxlint . && oxfmt --check .",
+    "lint:fix": "oxlint --fix . && oxfmt --write ."
   },
   "dependencies": {
     "zod": "catalog:"

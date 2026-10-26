@@ -22,7 +22,7 @@ const warned = new Set<string>();
 const warnOnce = (message: string) => {
   if (process.env.NODE_ENV === 'production' || warned.has(message)) return;
   warned.add(message);
-  // biome-ignore lint/suspicious/noConsole: dev-only misuse warning, stripped in production
+  // oxlint-disable-next-line no-console -- dev-only misuse warning, stripped in production
   console.warn(`[Funnel] ${message}`);
 };
 
@@ -102,7 +102,7 @@ export const Funnel: FC<FunnelProps> = ({
         {/* After the ribbon in the DOM so the step dividers paint over it. */}
         {/* min-w-0: without it the list grows to its long names' nowrap width and overflows. */}
         <ol
-          // biome-ignore lint/a11y/noRedundantRoles: Safari/VoiceOver drops list semantics from lists styled with `list-style: none` (Tailwind preflight); role='list' restores it
+          // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari/VoiceOver drops list semantics from lists styled with `list-style: none` (Tailwind preflight); role='list' restores it
           role='list'
           className='relative flex flex-1 min-w-0'
           onPointerLeave={handleListPointerLeave}

@@ -13,8 +13,8 @@ import { cn } from '@wallarm-org/design-system/utils/cn';
 import { OverlayBoundaryContext } from '../../../../packages/design-system/src/lib/portal/OverlayBoundaryContext';
 import { PortalContainerContext } from '../../../../packages/design-system/src/lib/portal/PortalContainerContext';
 import { FILL_APP_SHELL, FULLSCREEN_FRAME, LoadedStory } from './StoryPreview';
-import type { PreviewTemplate } from './TemplatePreviewDialog';
 import { parsePreviewParams, withPreviewParams } from './templatePreview';
+import type { PreviewTemplate } from './TemplatePreviewDialog';
 import { useInView } from './useInView';
 import type { StoryLoader } from './useStory';
 

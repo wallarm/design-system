@@ -1,10 +1,10 @@
 import type { FC, ReactNode } from 'react';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { describe, expect, it, onTestFinished } from '@rstest/core';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRoot } from 'react-dom/client';
 import { createTableColumnHelper } from './lib';
 import { Table } from './Table';
 import { TableActionBar } from './TableActionBar';
@@ -396,6 +396,7 @@ describe('Consumer callbacks under the React Compiler', () => {
     const hookColumns = [
       columnHelper.accessor('name', {
         header: () => {
+          // oxlint-disable-next-line react-hooks/rules-of-hooks -- TanStack renders this anonymous consumer callback as a component; keep its compiler regression coverage.
           const [text] = useState('Hooked name');
           return <span data-testid='hook-header'>{text}</span>;
         },
@@ -433,6 +434,7 @@ describe('Consumer callbacks under the React Compiler', () => {
     const user = userEvent.setup();
     const contextColumns = [
       columnHelper.accessor('name', {
+        // oxlint-disable-next-line react-hooks/rules-of-hooks -- TanStack renders this anonymous consumer callback as a component; keep its compiler regression coverage.
         header: () => <span data-testid='ctx-header'>{useContext(Label)}</span>,
       }),
     ];
@@ -467,6 +469,7 @@ describe('Consumer callbacks under the React Compiler', () => {
         meta: {
           resizeType: 'cut',
           renderMenuAction: row => (
+            // oxlint-disable-next-line react-hooks/rules-of-hooks -- Table renders this anonymous consumer callback as a component; keep its compiler regression coverage.
             <span data-testid={`menu-action-${row.id}`}>{useContext(Label)}</span>
           ),
         },
@@ -537,7 +540,7 @@ describe('Consumer callbacks under the React Compiler', () => {
     };
     const hookColumns = [
       columnHelper.accessor('name', {
-        header: ({ column }) => {
+        header: function Header({ column }) {
           const [count, setCount] = useState(0);
           return (
             <button type='button' data-testid='header' onClick={() => setCount(c => c + 1)}>
@@ -545,7 +548,7 @@ describe('Consumer callbacks under the React Compiler', () => {
             </button>
           );
         },
-        cell: ({ row, getValue }) => {
+        cell: function Cell({ row, getValue }) {
           const [count, setCount] = useState(0);
           return (
             <button
@@ -559,7 +562,7 @@ describe('Consumer callbacks under the React Compiler', () => {
         },
         meta: {
           resizeType: 'cut',
-          renderMenuAction: row => {
+          renderMenuAction: function MenuAction(row) {
             const [count, setCount] = useState(0);
             return (
               <button
@@ -577,7 +580,7 @@ describe('Consumer callbacks under the React Compiler', () => {
         header: ({ column }) => <span data-testid='score-size'>{column.getSize()}</span>,
       }),
     ];
-    const renderExpandedRow = (row: TableRow<Row>) => {
+    const renderExpandedRow = function ExpandedRow(row: TableRow<Row>) {
       const [count, setCount] = useState(0);
       return (
         <button
@@ -711,7 +714,7 @@ describe('Consumer callbacks under the React Compiler', () => {
       },
     ];
     const groupColumns = createTableColumnHelper<Group>();
-    const renderGroupRow = (row: TableRow<Group>) => {
+    const renderGroupRow = function GroupRow(row: TableRow<Group>) {
       const [label] = useState('group');
       return <span data-testid='group-row'>{`${label}|${row.getIsSelected()}`}</span>;
     };
@@ -905,7 +908,7 @@ describe('Consumer callbacks under the React Compiler', () => {
     const toggleColumns = [
       columnHelper.accessor('name', { header: 'Name' }),
       columnHelper.accessor('score', {
-        header: ({ column }) => {
+        header: function Header({ column }) {
           const [on, setOn] = useState(false);
           return (
             <>
@@ -948,14 +951,15 @@ describe('Consumer callbacks under the React Compiler', () => {
     const Custom = createContext(true);
     const customColumns = [
       columnHelper.accessor('name', {
-        header: ({ column }) =>
-          useContext(Custom) ? (
+        header: function Header({ column }) {
+          return useContext(Custom) ? (
             <TableSortTrigger column={column} data-testid='custom-sort'>
               Name
             </TableSortTrigger>
           ) : (
             'Name'
-          ),
+          );
+        },
       }),
     ];
     const Harness: FC = () => {

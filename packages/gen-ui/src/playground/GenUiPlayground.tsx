@@ -268,7 +268,7 @@ export const GenUiPlayground: FC<GenUiPlaygroundProps> = ({
             <ol className='m-0 flex min-h-0 flex-1 list-none flex-col gap-6 overflow-y-auto overflow-x-hidden px-16 pb-16'>
               {shown.map((entry, i) => (
                 // The stream only grows, so a line's index is its identity.
-                // biome-ignore lint/suspicious/noArrayIndexKey: append-only list
+                // oxlint-disable-next-line react/no-array-index-key -- append-only list
                 <li key={`${replay.run}-${i}`} className='min-w-0'>
                   <details className='rounded-8 bg-bg-surface-2'>
                     <summary className='flex min-w-0 cursor-pointer list-none items-center gap-8 p-8'>

@@ -18,12 +18,12 @@ import {
   CodeSnippetTab,
   CodeSnippetTabs,
 } from '@wallarm-org/design-system/CodeSnippet';
-import { OTPInput } from '@wallarm-org/design-system/InputOTP';
 import { ArrowUpRight } from '@wallarm-org/design-system/icons/ArrowUpRight';
 import { Bot } from '@wallarm-org/design-system/icons/Bot';
 import { Code } from '@wallarm-org/design-system/icons/Code';
 import { Lightbulb } from '@wallarm-org/design-system/icons/Lightbulb';
 import { PenTool } from '@wallarm-org/design-system/icons/PenTool';
+import { OTPInput } from '@wallarm-org/design-system/InputOTP';
 import { Kbd, KbdGroup } from '@wallarm-org/design-system/Kbd';
 import {
   SegmentedControl,

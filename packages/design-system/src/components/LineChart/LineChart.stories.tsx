@@ -14,23 +14,6 @@ import { MetricValue } from '../Metric/MetricValue';
 import { Skeleton } from '../Skeleton';
 import { HStack } from '../Stack';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
-import { LineChart } from './LineChart';
-import { LineChartBody } from './LineChartBody';
-import type { LineChartZoomRange } from './LineChartContext';
-import { LineChartEmpty } from './LineChartEmpty';
-import { LineChartGrid } from './LineChartGrid';
-import { LineChartHoverPopover } from './LineChartHoverPopover';
-import { LineChartHoverPopoverDot } from './LineChartHoverPopoverDot';
-import { LineChartHoverPopoverRow } from './LineChartHoverPopoverRow';
-import { LineChartHoverPopoverTimestamp } from './LineChartHoverPopoverTimestamp';
-import { LineChartLegend } from './LineChartLegend';
-import { LineChartLegendItem } from './LineChartLegendItem';
-import { LineChartLine } from './LineChartLine';
-import { LineChartRange } from './LineChartRange';
-import { LineChartTooltip } from './LineChartTooltip';
-import { LineChartXAxis } from './LineChartXAxis';
-import { LineChartYAxis } from './LineChartYAxis';
-import { LineChartZoomBrush } from './LineChartZoomBrush';
 import { formatRange } from './lib/formatRange';
 import {
   customColorSeries,
@@ -53,6 +36,23 @@ import {
   spikeSeries,
   unitsByKey,
 } from './lib/sampleData';
+import { LineChart } from './LineChart';
+import { LineChartBody } from './LineChartBody';
+import type { LineChartZoomRange } from './LineChartContext';
+import { LineChartEmpty } from './LineChartEmpty';
+import { LineChartGrid } from './LineChartGrid';
+import { LineChartHoverPopover } from './LineChartHoverPopover';
+import { LineChartHoverPopoverDot } from './LineChartHoverPopoverDot';
+import { LineChartHoverPopoverRow } from './LineChartHoverPopoverRow';
+import { LineChartHoverPopoverTimestamp } from './LineChartHoverPopoverTimestamp';
+import { LineChartLegend } from './LineChartLegend';
+import { LineChartLegendItem } from './LineChartLegendItem';
+import { LineChartLine } from './LineChartLine';
+import { LineChartRange } from './LineChartRange';
+import { LineChartTooltip } from './LineChartTooltip';
+import { LineChartXAxis } from './LineChartXAxis';
+import { LineChartYAxis } from './LineChartYAxis';
+import { LineChartZoomBrush } from './LineChartZoomBrush';
 
 const formatYTick = (value: unknown) => formatFullNumber(Number(value));
 

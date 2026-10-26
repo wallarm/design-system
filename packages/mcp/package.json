@@ -23,8 +23,8 @@
   "scripts": {
     "build": "rslib build",
     "dev": "rslib build --watch",
-    "lint": "biome check",
-    "lint:fix": "biome check --fix",
+    "lint": "oxlint . && oxfmt --check .",
+    "lint:fix": "oxlint --fix . && oxfmt --write .",
     "test": "rstest watch",
     "test:run": "rstest run",
     "typecheck": "tsc --noEmit",

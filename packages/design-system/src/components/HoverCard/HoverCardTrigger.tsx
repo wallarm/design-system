@@ -16,7 +16,8 @@ import { type TestableProps, useTestId } from '../../utils/testId';
  * forwarded to Ark, which composes them with its own.
  */
 export interface HoverCardTriggerProps
-  extends Omit<ComponentPropsWithoutRef<typeof ArkUiHoverCard.Trigger>, 'asChild' | 'children'>,
+  extends
+    Omit<ComponentPropsWithoutRef<typeof ArkUiHoverCard.Trigger>, 'asChild' | 'children'>,
     TestableProps {
   ref?: Ref<HTMLButtonElement>;
   children: ReactElement;

@@ -10,8 +10,10 @@ import { SelectInputClear } from './SelectInputClear';
 import { SelectInputItemRenderer } from './SelectInputItemRenderer';
 import { createSelectInputOverflowRenderer } from './SelectInputOverflowRenderer';
 
-interface SelectInputBaseProps
-  extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children' | 'color'> {
+interface SelectInputBaseProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  'children' | 'color'
+> {
   'data-testid'?: string;
   size?: 'small' | 'medium' | 'default' | 'inline-edit';
 }
