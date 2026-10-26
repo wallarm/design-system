@@ -14,7 +14,6 @@ import {
   Eye,
   Filter,
   FilterX,
-  Lock,
   Plus,
   SearchX,
   Shield,
