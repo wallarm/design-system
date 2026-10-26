@@ -1,5 +1,4 @@
-import type { FC, ReactNode } from 'react';
-import { useCallback, useEffect, useRef } from 'react';
+import { type FC, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
 import { Dialog } from '@ark-ui/react/dialog';
 
@@ -22,10 +21,14 @@ export const Command: FC<CommandProps> = ({
   'data-testid': testId,
 }) => {
   const onOpenChangeRef = useRef(onOpenChange);
-  onOpenChangeRef.current = onOpenChange;
+  useLayoutEffect(() => {
+    onOpenChangeRef.current = onOpenChange;
+  });
 
   const openRef = useRef(open);
-  openRef.current = open;
+  useLayoutEffect(() => {
+    openRef.current = open;
+  });
 
   const handleOpenChange = useCallback(({ open }: Dialog.OpenChangeDetails) => {
     onOpenChangeRef.current?.(open);
