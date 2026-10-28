@@ -6,6 +6,7 @@ import type {
   PropMetadata,
   SubComponentMetadata,
 } from '@wallarm-org/mcp-core';
+
 import { formatPropsTable, oneLine, paginate } from './format';
 import { formatRelatedGuidelines, relatedGuidelines } from './guidelines';
 

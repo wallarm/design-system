@@ -1,5 +1,6 @@
 import type { CSSProperties, FC, Ref, RefObject, SVGProps } from 'react';
 import { useContext, useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
+
 import { charTree } from '../../lib/agent-characters/char';
 import type { AgentCharacterId, AgentLook } from '../../lib/agent-characters/data.gen';
 import { DRAWING_MIDDLE } from '../../lib/agent-characters/drawing.gen';

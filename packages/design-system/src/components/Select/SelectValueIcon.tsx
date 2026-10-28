@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import { useSelectContext } from '@ark-ui/react/select';
 import type { SelectDataItem } from './types';
 

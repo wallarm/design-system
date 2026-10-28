@@ -26,7 +26,7 @@
     "e2e": "turbo run e2e",
     "e2e:ui": "turbo run e2e:ui",
     "e2e:report": "turbo run e2e:report",
-    "e2e:docker:report": "echo '📊 Starting Docker E2E reports on ports 9323 (Design System) and 9324 (Playground)' && turbo run e2e:docker:report",
+    "e2e:docker:report": "echo '\ud83d\udcca Starting Docker E2E reports on ports 9323 (Design System) and 9324 (Playground)' && turbo run e2e:docker:report",
     "e2e:docker:report:design-system": "pnpm --filter=@wallarm-org/design-system e2e:docker:report",
     "e2e:local": "./scripts/e2e-docker.sh",
     "e2e:local:design-system": "./scripts/e2e-docker.sh design-system",
@@ -66,7 +66,8 @@
     "semantic-release": "25.0.9",
     "tsx": "4.23.15",
     "turbo": "2.11.7",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "eslint-plugin-better-tailwindcss": "catalog:"
   },
   "packageManager": "pnpm@10.33.2",
   "engines": {
