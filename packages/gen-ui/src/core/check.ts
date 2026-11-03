@@ -43,8 +43,9 @@ export const checkNodes = (
 ): GenUiIssue[] => {
   const issues: GenUiIssue[] = [];
   const ids = new Set(nodes.map(node => node.id));
-  if (!rootId || !ids.has(rootId))
+  if (!rootId || !ids.has(rootId)) {
     issues.push({ id: rootId ?? 'root', message: 'The answer has no root component.' });
+  }
 
   for (const node of nodes) {
     const at = { id: node.id, component: node.type };
@@ -58,14 +59,19 @@ export const checkNodes = (
       if (boundOnPath(node.props, issue.path, isBinding)) continue;
       issues.push({ ...at, prop: issue.path.join('.') || undefined, message: issue.message });
     }
-    for (const child of node.children)
+    for (const child of node.children) {
       if (!ids.has(child)) issues.push({ ...at, message: `Child "${child}" was never sent.` });
-    for (const action of node.actions)
-      if (!actions.some(a => a.name === action))
+    }
+    for (const action of node.actions) {
+      if (!actions.some(a => a.name === action)) {
         issues.push({ ...at, message: `Action "${action}" is not allowed.` });
-    if (boundFigures)
-      for (const prop of literalNumbers(node.props, isBinding))
+      }
+    }
+    if (boundFigures) {
+      for (const prop of literalNumbers(node.props, isBinding)) {
         issues.push({ ...at, prop, message: 'A figure is written in; bind it to the app data.' });
+      }
+    }
   }
   return issues;
 };

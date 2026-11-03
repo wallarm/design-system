@@ -1,4 +1,5 @@
 import { cva } from 'class-variance-authority';
+
 import { cn } from '../../utils/cn';
 
 export const skeletonVariants = cva(cn('overflow-hidden', 'animate-skeleton'), {
@@ -21,10 +22,10 @@ export const skeletonVariants = cva(cn('overflow-hidden', 'animate-skeleton'), {
       32: 'rounded-32',
     },
     withDimensions: {
-      true: 'w-(--skeleton-width) h-(--skeleton-height)',
+      true: 'h-(--skeleton-height) w-(--skeleton-width)',
     },
     withChildren: {
-      true: 'select-none pointer-events-none text-transparent *:invisible',
+      true: 'pointer-events-none text-transparent select-none *:invisible',
     },
   },
   defaultVariants: {

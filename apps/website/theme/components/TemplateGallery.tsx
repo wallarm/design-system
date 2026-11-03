@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+
 import { routePathToMdPath, withBase, withSiteOrigin } from '@rspress/core/runtime';
 import { Link } from '@rspress/core/theme-original';
 import { Badge } from '@wallarm-org/design-system/Badge';
@@ -8,6 +9,7 @@ import { ArrowRight } from '@wallarm-org/design-system/icons/ArrowRight';
 import { Maximize2 } from '@wallarm-org/design-system/icons/Maximize2';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 import { cn } from '@wallarm-org/design-system/utils/cn';
+
 // Internal DS seams (as in claude-design's Root): DS imports resolve to src, so these are the same
 // context instances the template's components read.
 import { OverlayBoundaryContext } from '../../../../packages/design-system/src/lib/portal/OverlayBoundaryContext';
@@ -100,7 +102,7 @@ function TemplateCard({ template, preview }: CardProps) {
   const states = template.stories.length;
   const anchor = pageName(template.slug);
   return (
-    <li id={anchor} className='flex list-none scroll-mt-80 flex-col gap-12'>
+    <li id={anchor} className='flex scroll-mt-80 list-none flex-col gap-12'>
       <div className='flex items-end justify-between gap-16'>
         <div className='flex min-w-0 flex-col gap-6'>
           <div className='group/heading flex items-center gap-8'>
@@ -110,7 +112,7 @@ function TemplateCard({ template, preview }: CardProps) {
             <a
               href={`#${anchor}`}
               aria-label={`Link to ${template.title}`}
-              className='text-lg text-text-secondary no-underline opacity-0 group-hover/heading:opacity-100 focus-visible:opacity-100 hover:text-text-link-default'
+              className='text-lg text-text-secondary no-underline opacity-0 group-hover/heading:opacity-100 hover:text-text-link-default focus-visible:opacity-100'
             >
               #
             </a>
@@ -209,8 +211,9 @@ function Gallery({ templates }: TemplateGalleryProps) {
       setPreview(p => (t ? next : { ...p, open: false }));
       // An unknown template or state is dropped from the URL, so it isn't shared on.
       const shown = previewParams(templates, next);
-      if (shown.preview !== params.preview || shown.state !== params.state)
+      if (shown.preview !== params.preview || shown.state !== params.state) {
         writeUrl(templates, next, false);
+      }
     };
     fromUrl();
     window.addEventListener('popstate', fromUrl);

@@ -1,6 +1,8 @@
-import { describe, expect, it } from '@rstest/core';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+
+import { describe, expect, it } from '@rstest/core';
+
 import { ICON_SIZES } from '../IconSizes';
 
 interface Tokens {

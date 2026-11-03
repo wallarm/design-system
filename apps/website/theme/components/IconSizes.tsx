@@ -20,7 +20,7 @@ export const ICON_SIZES = [
  */
 export function IconSizes() {
   // The Markdown output keeps the sizes as a list.
-  if (import.meta.env.SSG_MD)
+  if (import.meta.env.SSG_MD) {
     return (
       <ul>
         {ICON_SIZES.map(({ size, px }) => (
@@ -30,6 +30,7 @@ export function IconSizes() {
         ))}
       </ul>
     );
+  }
   return (
     <div
       data-slot='icon-sizes'

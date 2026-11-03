@@ -1,4 +1,5 @@
 import { type FC, useEffect, useRef, useState } from 'react';
+
 import { Badge } from '@wallarm-org/design-system/Badge';
 import { Button } from '@wallarm-org/design-system/Button';
 import {
@@ -9,6 +10,7 @@ import { HStack, VStack } from '@wallarm-org/design-system/Stack';
 import { Text } from '@wallarm-org/design-system/Text';
 import { ToggleButton } from '@wallarm-org/design-system/ToggleButton';
 import { cn } from '@wallarm-org/design-system/utils/cn';
+
 import { A2uiSurfaces } from '../a2ui/A2uiSurfaces';
 import { createA2uiCatalog } from '../a2ui/catalog';
 import { checkA2uiAnswer } from '../a2ui/check';
@@ -265,10 +267,9 @@ export const GenUiPlayground: FC<GenUiPlaygroundProps> = ({
                 </Text>
               </div>
             )}
-            <ol className='m-0 flex min-h-0 flex-1 list-none flex-col gap-6 overflow-y-auto overflow-x-hidden px-16 pb-16'>
+            <ol className='m-0 flex min-h-0 flex-1 list-none flex-col gap-6 overflow-x-hidden overflow-y-auto px-16 pb-16'>
               {shown.map((entry, i) => (
                 // The stream only grows, so a line's index is its identity.
-                // oxlint-disable-next-line react/no-array-index-key -- append-only list
                 <li key={`${replay.run}-${i}`} className='min-w-0'>
                   <details className='rounded-8 bg-bg-surface-2'>
                     <summary className='flex min-w-0 cursor-pointer list-none items-center gap-8 p-8'>
@@ -283,7 +284,7 @@ export const GenUiPlayground: FC<GenUiPlaygroundProps> = ({
                         {describeLine(entry.line)}
                       </span>
                     </summary>
-                    <pre className='m-0 max-h-320 overflow-y-auto whitespace-pre-wrap break-all border-t border-border-primary-light p-8 font-mono text-xs text-text-primary'>
+                    <pre className='m-0 max-h-320 overflow-y-auto border-t border-border-primary-light p-8 font-mono text-xs break-all whitespace-pre-wrap text-text-primary'>
                       {typeof entry.line === 'string'
                         ? entry.line
                         : JSON.stringify(entry.line, null, 2)}
@@ -306,7 +307,7 @@ export const GenUiPlayground: FC<GenUiPlaygroundProps> = ({
                 log.slice(0, 4).map(entry => (
                   <pre
                     key={entry.seq}
-                    className='m-0 whitespace-pre-wrap break-all font-mono text-xs text-text-primary'
+                    className='m-0 font-mono text-xs break-all whitespace-pre-wrap text-text-primary'
                   >
                     {entry.text}
                   </pre>

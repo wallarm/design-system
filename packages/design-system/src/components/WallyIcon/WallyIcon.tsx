@@ -1,5 +1,7 @@
 import type { FC, Ref, SVGProps } from 'react';
+
 import type { VariantProps } from 'class-variance-authority';
+
 import { glyphTree } from '../../lib/agent-characters/glyph';
 import { lookOf } from '../../lib/agent-characters/look';
 import { cn } from '../../utils/cn';

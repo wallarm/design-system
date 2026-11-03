@@ -167,7 +167,7 @@ export const tabsScrollGradientVariants = cva(
     // Sizing
     'w-8',
     // Colors & backgrounds
-    'from-white to-transparent bg-gradient-to-r',
+    'bg-gradient-to-r from-white to-transparent',
     // Interactions
     'pointer-events-none',
     // Z-index

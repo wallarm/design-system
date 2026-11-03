@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, rstest } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { GenUiChatDemo } from '../playground/GenUiChatDemo';
 import { GEN_UI_FORMATS } from '../playground/useEmulatedAgent';
 

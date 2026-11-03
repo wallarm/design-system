@@ -1,4 +1,3 @@
-import * as z from 'zod';
 import { Chart, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
 import {
   LegendDot,
@@ -14,6 +13,8 @@ import {
   PieChartLegendValue,
   PieChartSkeleton,
 } from '@wallarm-org/design-system/PieChart';
+import * as z from 'zod';
+
 import { defineComponent, unique } from '../core/define';
 import { formatNumber, numberFormat } from '../core/format';
 import { ChartSkeleton } from '../render/ChartSkeleton';

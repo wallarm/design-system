@@ -1,4 +1,5 @@
 import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
+
 import { useTestId } from '../../utils/testId';
 import { ChartHoverCardRow } from '../Chart/internal/ChartHoverCard';
 import type { ChartColor } from '../Chart/types';

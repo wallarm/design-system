@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+
 import { useDark, usePage, withBase } from '@rspress/core/runtime';
 import { useThemeState } from '@rspress/core/theme-original';
 import { Button } from '@wallarm-org/design-system/Button';
@@ -17,6 +18,7 @@ import { Logo } from '@wallarm-org/design-system/Logo';
 import { ToggleButton } from '@wallarm-org/design-system/ToggleButton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@wallarm-org/design-system/Tooltip';
 import { cn } from '@wallarm-org/design-system/utils/cn';
+
 import nav from '../docs/_nav.json';
 import { LandingSearch } from './landing/LandingSearch';
 import { NavTab } from './NavTab';

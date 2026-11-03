@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   Avatar,
   AvatarContent,

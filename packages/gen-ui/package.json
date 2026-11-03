@@ -3,16 +3,15 @@
   "version": "0.1.0",
   "description": "Generative UI catalog for the Wallarm Design System: one component definition, rendered from A2UI, json-render and OpenUI",
   "license": "MIT",
+  "author": "Wallarm",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/wallarm/design-system.git",
     "directory": "packages/gen-ui"
   },
-  "publishConfig": {
-    "access": "public",
-    "registry": "https://registry.npmjs.org/"
-  },
-  "author": "Wallarm",
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "exports": {
     ".": {
@@ -56,9 +55,10 @@
       "default": "./dist/playground/index.js"
     }
   },
-  "files": [
-    "dist"
-  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "scripts": {
     "build": "rslib build",
     "dev": "rslib build --watch",

@@ -1,4 +1,3 @@
-import * as z from 'zod';
 import { Button } from '@wallarm-org/design-system/Button';
 import {
   Drawer,
@@ -12,6 +11,8 @@ import {
 } from '@wallarm-org/design-system/Drawer';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 import { VStack } from '@wallarm-org/design-system/Stack';
+import * as z from 'zod';
+
 import { defineComponent } from '../core/define';
 
 /** The DS Drawer's preset widths, in px. */

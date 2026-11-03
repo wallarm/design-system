@@ -1,6 +1,7 @@
-import * as z from 'zod';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 import { ToggleButton } from '@wallarm-org/design-system/ToggleButton';
+import * as z from 'zod';
+
 import { defineComponent } from '../core/define';
 
 export const ToggleButtonComponent = defineComponent({

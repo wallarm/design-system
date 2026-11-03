@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { Logo, type LogoProps } from '@wallarm-org/design-system/Logo';
 import {
   SegmentedControl,

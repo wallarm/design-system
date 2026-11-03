@@ -1,5 +1,7 @@
 import type { FC, Ref } from 'react';
+
 import { Dialog } from '@ark-ui/react/dialog';
+
 import { useTestId } from '../../utils/testId';
 import { Overlay } from '../Overlay';
 

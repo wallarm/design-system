@@ -1,5 +1,6 @@
 import { describe, expect, it, rstest } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
+
 import { wallarmComponents } from '../components';
 import { formatNumber } from '../core/format';
 import { LIVE_MONITOR_SCENARIO, openUiAnswer, SCENARIOS } from '../fixtures';

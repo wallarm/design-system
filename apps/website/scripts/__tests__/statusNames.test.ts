@@ -1,7 +1,8 @@
-import { describe, expect, it } from '@rstest/core';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
+import { describe, expect, it } from '@rstest/core';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const page = fs.readFileSync(path.resolve(here, '../../docs/brand/writing-style.mdx'), 'utf-8');

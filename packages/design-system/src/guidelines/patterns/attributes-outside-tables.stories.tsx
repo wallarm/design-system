@@ -1,5 +1,7 @@
 import { useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Attribute, AttributeLabel, AttributeValue } from '../../components/Attribute';
 import { Avatar, AvatarContent, AvatarFallback, AvatarName } from '../../components/Avatar';
 import { Badge } from '../../components/Badge';

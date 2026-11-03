@@ -24,7 +24,6 @@ import { searchTokens } from './tools/search-token';
 
 async function main() {
   // All non-protocol output goes to stderr (critical for stdio transport)
-  // oxlint-disable-next-line no-console -- stderr is the server's log channel; stdout is the protocol
   const log = (...args: unknown[]) => console.error('[wallarm-ds-mcp]', ...args);
 
   log('Loading metadata...');
@@ -36,8 +35,9 @@ async function main() {
   let guidelinesSource = '';
   if (!guidelines && source.kind === 'installed') {
     guidelines = loadBundledGuidelines();
-    if (guidelines)
+    if (guidelines) {
       guidelinesSource = `\n\n_Guidelines: bundled snapshot v${guidelines.version} — your installed @wallarm-org/design-system v${metadata.version} ships no guidelines.json._`;
+    }
   }
   log(sourceLine, `(${metadataPath})`);
   log(
@@ -362,7 +362,6 @@ async function main() {
 }
 
 main().catch(err => {
-  // oxlint-disable-next-line no-console -- stderr is the server's log channel; stdout is the protocol
   console.error('[wallarm-ds-mcp] Fatal error:', err.message);
   process.exit(1);
 });

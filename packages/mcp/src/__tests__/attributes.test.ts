@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@rstest/core';
 import type { Attribute, GuidelinesMetadata } from '@wallarm-org/mcp-core';
+
 import { findAttributes, formatAttribute, getAttributeDisplayText } from '../tools/attributes';
 
 const attribute = (overrides: Partial<Attribute>): Attribute => ({

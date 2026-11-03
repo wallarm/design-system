@@ -1,6 +1,8 @@
 import { type FC, type ReactNode, useContext } from 'react';
+
 import { Text, useChartWidth, YAxis } from 'recharts';
 import type { YAxisTickContentProps } from 'recharts/types/util/types';
+
 import { formatFullNumber } from '../../utils/abbreviateNumber';
 import { LineChartDataContext } from '../LineChart/LineChartContext';
 import { BarChartTotalContext } from './BarChartContext';

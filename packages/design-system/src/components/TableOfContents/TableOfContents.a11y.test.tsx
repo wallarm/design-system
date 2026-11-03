@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { TableOfContents, TableOfContentsItem } from '.';
 
 const renderToc = () =>

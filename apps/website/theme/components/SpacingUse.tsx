@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { InlineCodeSnippet } from '@wallarm-org/design-system/CodeSnippet';
 import { cn } from '@wallarm-org/design-system/utils/cn';
 
@@ -115,7 +116,7 @@ const DEMOS = {
  */
 export function SpacingUse({ demo, rows }: SpacingUseProps) {
   // The Markdown output keeps the distances as a list.
-  if (import.meta.env.SSG_MD)
+  if (import.meta.env.SSG_MD) {
     return (
       <ul>
         {rows.map(row => (
@@ -125,6 +126,7 @@ export function SpacingUse({ demo, rows }: SpacingUseProps) {
         ))}
       </ul>
     );
+  }
   return (
     <div
       data-slot='spacing-use'

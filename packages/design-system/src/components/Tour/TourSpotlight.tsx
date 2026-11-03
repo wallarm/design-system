@@ -1,5 +1,7 @@
 import type { FC } from 'react';
+
 import { Tour as ArkUiTour, useTourContext } from '@ark-ui/react';
+
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import { tourSpotlightVariants } from './classes';

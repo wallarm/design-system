@@ -1,6 +1,7 @@
 import './reactAriaPolyfill';
 import './textRuler';
 import { useLayoutEffect } from 'react';
+
 import { BrowserOnly, useDark, usePage } from '@rspress/core/runtime';
 import {
   Layout as OriginalLayout,
@@ -11,6 +12,7 @@ import {
 import { DateFormatProvider } from '@wallarm-org/design-system/DateFormatProvider';
 import { ThemeProvider, useTheme } from '@wallarm-org/design-system/ThemeProvider';
 import { Toaster } from '@wallarm-org/design-system/Toast';
+
 import { docParagraph } from './DocParagraph';
 import { DocsOutline } from './DocsOutline';
 import { DocTable } from './DocTable';

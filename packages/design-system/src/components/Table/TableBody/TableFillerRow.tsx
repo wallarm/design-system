@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import { withTableState } from '../lib';
 import { Td, Tr } from '../primitives';
 import { useTableContext } from '../TableContext';

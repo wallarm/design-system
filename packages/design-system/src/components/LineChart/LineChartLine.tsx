@@ -1,6 +1,8 @@
 import { type FC, type MouseEvent, useContext, useEffect, useId } from 'react';
+
 import { Curve, Line, LineDrawShape, type LineDrawShapeProps } from 'recharts';
 import type { CurveMouseEventHandler } from 'recharts/types/shape/Curve';
+
 import { useTestId } from '../../utils/testId';
 import {
   LINE_DASH_DASHARRAY,

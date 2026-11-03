@@ -1,6 +1,8 @@
-import { describe, expect, it } from '@rstest/core';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { describe, expect, it } from '@rstest/core';
+
 import { wallarmComponents } from '../components';
 
 /**
@@ -107,7 +109,7 @@ const DECISIONS: Record<string, Decision> = {
   Indicator: { excluded: `${PRIMITIVE}; a status is Badge` },
   InlineEdit: { excluded: "editing a value in place on the app's page: an answer asks with Input" },
   Input: { entries: ['Input'] },
-  InputGroup: { excluded: `${PRIMITIVE}; an answer\'s text field is Input` },
+  InputGroup: { excluded: `${PRIMITIVE}; an answer's text field is Input` },
   InputOTP: { excluded: SECRETS },
   Ip: VALUE,
   Kbd: { excluded: 'shortcuts belong to the app, not to an answer' },

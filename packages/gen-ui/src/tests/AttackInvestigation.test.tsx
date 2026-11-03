@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, rstest } from '@rstest/core';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { A2uiSurfaces, createA2uiCatalog } from '../a2ui';
 import { wallarmComponents } from '../components';
 import {
@@ -89,8 +90,9 @@ describe('attack investigation: a table whose rows open a detail drawer', () => 
   it('renders every prefix of the A2UI and json-render streams', () => {
     const error = rstest.spyOn(console, 'error');
     for (let i = 1; i <= streams.a2ui.length; i++) render(SURFACES.A2UI(i)).unmount();
-    for (let i = 1; i <= streams.jsonRender.length; i++)
+    for (let i = 1; i <= streams.jsonRender.length; i++) {
       render(SURFACES['json-render'](i)).unmount();
+    }
     expect(error).not.toHaveBeenCalled();
     error.mockRestore();
   });

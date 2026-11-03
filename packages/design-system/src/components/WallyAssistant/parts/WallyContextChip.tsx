@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import { Quote } from '../../../icons';
 import { TestIdProvider, useTestId } from '../../../utils/testId';
 import { Badge, type BadgeProps } from '../../Badge';

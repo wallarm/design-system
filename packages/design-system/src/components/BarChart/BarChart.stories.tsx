@@ -1,6 +1,8 @@
 import type { MouseEvent } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { fn } from 'storybook/test';
+
 import { formatFullNumber } from '../../utils/abbreviateNumber';
 import { Chart } from '../Chart/Chart';
 import { ChartHeader } from '../Chart/ChartHeader';
@@ -93,8 +95,8 @@ export const Default: StoryFn<typeof meta> = () => (
           {verdicts.map(s => (
             <LineChartLegendItem key={s.key} seriesKey={s.key}>
               <LineChartHoverPopoverDot color={s.color} />
-              <span className='text-xs font-mono text-text-primary'>{s.label}</span>
-              <span className='text-xs font-mono font-medium text-text-primary'>
+              <span className='font-mono text-xs text-text-primary'>{s.label}</span>
+              <span className='font-mono text-xs font-medium text-text-primary'>
                 {formatFullNumber(findingsTotals[s.key] ?? 0)}
               </span>
             </LineChartLegendItem>
@@ -116,7 +118,7 @@ export const Default: StoryFn<typeof meta> = () => (
  * off with `total={false}` — the hover popover still carries the breakdown.
  */
 export const Totals: StoryFn<typeof meta> = () => (
-  <div className='flex flex-col gap-16 w-600'>
+  <div className='flex w-600 flex-col gap-16'>
     {(['end', 'start', false] as const).map(total => (
       <Chart key={String(total)}>
         <ChartHeader>
@@ -152,7 +154,7 @@ const hosts = toRows([
  * hover popover shows it in full. Pass `width` to `BarChartYAxis` to widen the column.
  */
 export const LongLabels: StoryFn<typeof meta> = () => (
-  <div className='flex flex-col gap-16 w-600'>
+  <div className='flex w-600 flex-col gap-16'>
     <Chart>
       <ChartHeader>
         <ChartTitle>Default label column — 144px</ChartTitle>
@@ -202,7 +204,7 @@ const tenRowsTotals = totalsOf(tenRows);
  * of categories instead of squeezing them. Two categories make a short card, ten a tall one.
  */
 export const RowCount: StoryFn<typeof meta> = () => (
-  <div className='flex flex-col gap-16 w-600'>
+  <div className='flex w-600 flex-col gap-16'>
     <Chart>
       <ChartHeader>
         <ChartTitle>Top 2 applications</ChartTitle>
@@ -225,8 +227,8 @@ export const RowCount: StoryFn<typeof meta> = () => (
           {verdicts.map(s => (
             <LineChartLegendItem key={s.key} seriesKey={s.key}>
               <LineChartHoverPopoverDot color={s.color} />
-              <span className='text-xs font-mono text-text-primary'>{s.label}</span>
-              <span className='text-xs font-mono font-medium text-text-primary'>
+              <span className='font-mono text-xs text-text-primary'>{s.label}</span>
+              <span className='font-mono text-xs font-medium text-text-primary'>
                 {formatFullNumber(tenRowsTotals[s.key] ?? 0)}
               </span>
             </LineChartLegendItem>
@@ -265,8 +267,8 @@ export const ClickableLegend: StoryFn<typeof meta> = () => {
             {verdicts.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key} onClick={handleLegendClick}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
-                <span className='text-xs font-mono font-medium text-text-primary'>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs font-medium text-text-primary'>
                   {formatFullNumber(findingsTotals[s.key] ?? 0)}
                 </span>
               </LineChartLegendItem>

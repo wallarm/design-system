@@ -1,4 +1,5 @@
 import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 
@@ -30,7 +31,7 @@ export const HoverCardHeader: FC<HoverCardHeaderProps> = ({
         '[&>:first-child]:row-span-2 [&>:first-child]:mr-4',
         // The title opens column 2, so the Badge auto-places into column 3.
         '[&>[data-slot=hover-card-title]]:col-start-2',
-        '[&>[data-slot=hover-card-description]]:col-start-2 [&>[data-slot=hover-card-description]]:col-span-2 [&>[data-slot=hover-card-description]]:row-start-2',
+        '[&>[data-slot=hover-card-description]]:col-span-2 [&>[data-slot=hover-card-description]]:col-start-2 [&>[data-slot=hover-card-description]]:row-start-2',
         className,
       )}
     >

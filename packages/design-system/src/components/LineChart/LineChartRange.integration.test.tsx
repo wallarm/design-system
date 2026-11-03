@@ -1,7 +1,9 @@
 import { cloneElement, isValidElement, type ReactNode } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as actualRecharts from 'recharts' with { rstest: 'importActual' };
+
 import { resolveChartColor } from '../Chart/lib/chartPalette';
 import { LINE_STROKE_WIDTH } from './constants';
 import { buildTooltipRows } from './lib/buildTooltipRows';

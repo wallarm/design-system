@@ -1,5 +1,7 @@
 import type { CSSProperties, FC, Ref } from 'react';
+
 import { Dialog as ArkUiDialog } from '@ark-ui/react/dialog';
+
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import {

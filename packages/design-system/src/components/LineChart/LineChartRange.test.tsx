@@ -1,7 +1,9 @@
 import { cloneElement, isValidElement, type ReactNode } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import * as actualRecharts from 'recharts' with { rstest: 'importActual' };
+
 import * as actualWarn from './lib/warn' with { rstest: 'importActual' };
 import { warnLineChartRange } from './lib/warn';
 import { LineChart } from './LineChart';

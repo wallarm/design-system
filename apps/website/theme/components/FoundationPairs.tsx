@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { Check } from '@wallarm-org/design-system/icons/Check';
 import { X } from '@wallarm-org/design-system/icons/X';
 import { cn } from '@wallarm-org/design-system/utils/cn';
@@ -48,7 +49,7 @@ function Half({ side, kind }: { side: PairSide; kind: 'do' | 'dont' }) {
  */
 export function FoundationPairs({ slot, pairs }: { slot: string; pairs: Pair[] }) {
   // The Markdown output keeps the rules as text.
-  if (import.meta.env.SSG_MD)
+  if (import.meta.env.SSG_MD) {
     return (
       <ul>
         {pairs.map(pair => (
@@ -58,6 +59,7 @@ export function FoundationPairs({ slot, pairs }: { slot: string; pairs: Pair[] }
         ))}
       </ul>
     );
+  }
   return (
     <div data-slot={slot} className='rp-not-doc flex flex-col gap-32'>
       {pairs.map(pair => (

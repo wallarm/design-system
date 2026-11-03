@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { Button } from '@wallarm-org/design-system/Button';
 import { Copyable } from '@wallarm-org/design-system/Copyable';
 import { ChevronDown } from '@wallarm-org/design-system/icons/ChevronDown';
@@ -57,7 +58,7 @@ function Group({ group }: { group: ColorScaleGroup }) {
                   aria-label={`Copy ${token}, ${value}`}
                   // The value, not var(): Tailwind leaves a palette token nobody uses out of the CSS.
                   style={{ backgroundColor: value }}
-                  className='h-40 min-w-0 flex-1 cursor-pointer rounded-8 border border-border-primary outline-none transition-transform hover:scale-105 focus-visible:ring-3 focus-visible:ring-focus-primary motion-reduce:transition-none'
+                  className='h-40 min-w-0 flex-1 cursor-pointer rounded-8 border border-border-primary transition-transform outline-none hover:scale-105 focus-visible:ring-3 focus-visible:ring-focus-primary motion-reduce:transition-none'
                 />
               </Copyable>
             );
@@ -82,7 +83,7 @@ export function ColorScales({ groups }: ColorScalesProps) {
   return (
     <div
       data-slot='color-scales'
-      className='rp-not-doc flex flex-col gap-24 overflow-x-auto doc-canvas rounded-12 border border-border-primary-light p-24'
+      className='rp-not-doc doc-canvas flex flex-col gap-24 overflow-x-auto rounded-12 border border-border-primary-light p-24'
     >
       <div className='flex min-w-[640px] flex-col gap-32'>
         <Group group={first} />

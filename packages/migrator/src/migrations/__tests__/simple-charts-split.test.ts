@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { migration } from '../simple-charts-split';
 import { apply } from './harness';
 

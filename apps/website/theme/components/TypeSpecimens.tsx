@@ -31,7 +31,7 @@ const air = (meta: string): string => {
 };
 
 function Sample({ row }: { row: TypeSpecimen }) {
-  if (row.kind === 'heading')
+  if (row.kind === 'heading') {
     return (
       <Heading
         as='p'
@@ -42,12 +42,14 @@ function Sample({ row }: { row: TypeSpecimen }) {
         {row.sample}
       </Heading>
     );
-  if (row.kind === 'code')
+  }
+  if (row.kind === 'code') {
     return (
       <Code size={row.size as CodeProps['size']} truncate>
         {row.sample}
       </Code>
     );
+  }
   return (
     <Text size={row.size as TextProps['size']} weight={row.weight as TextProps['weight']} truncate>
       {row.sample}
@@ -62,7 +64,7 @@ function Sample({ row }: { row: TypeSpecimen }) {
  */
 export function TypeSpecimens({ rows }: TypeSpecimensProps) {
   // The Markdown output keeps the scale as a list.
-  if (import.meta.env.SSG_MD)
+  if (import.meta.env.SSG_MD) {
     return (
       <ul>
         {rows.map(row => (
@@ -72,6 +74,7 @@ export function TypeSpecimens({ rows }: TypeSpecimensProps) {
         ))}
       </ul>
     );
+  }
   return (
     <div
       data-slot='type-specimens'

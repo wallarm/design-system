@@ -1,5 +1,7 @@
 import { type FC, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+
 import { Popover as ArkUiPopover } from '@ark-ui/react/popover';
+
 import { useTestId } from '../../utils/testId';
 import { PopoverContent } from '../Popover/PopoverContent';
 import { TableOfContentsContext } from './TableOfContentsContext';

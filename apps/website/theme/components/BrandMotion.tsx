@@ -1,4 +1,5 @@
 import { type CSSProperties, useState } from 'react';
+
 import { Button } from '@wallarm-org/design-system/Button';
 import {
   SegmentedControl,
@@ -246,7 +247,7 @@ function Enter() {
       </div>
       <div className={cn(STAGE, 'relative h-[280px] overflow-hidden')}>
         {surface === 'popover' ? (
-          <span className='absolute left-1/2 top-24 -translate-x-1/2 rounded-8 border border-border-primary bg-bg-surface-1 px-12 py-6 text-sm text-text-primary'>
+          <span className='absolute top-24 left-1/2 -translate-x-1/2 rounded-8 border border-border-primary bg-bg-surface-1 px-12 py-6 text-sm text-text-primary'>
             Trigger
           </span>
         ) : null}

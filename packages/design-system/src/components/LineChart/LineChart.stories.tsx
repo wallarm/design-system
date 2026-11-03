@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { FilterX, RefreshCcw, ZoomOut } from '../../icons';
 import { formatFullNumber } from '../../utils/abbreviateNumber';
 import { Button } from '../Button';
@@ -138,7 +140,7 @@ export const DefaultMulti: StoryFn<typeof meta> = () => {
             {multiSeries.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
               </LineChartLegendItem>
             ))}
           </LineChartLegend>
@@ -180,7 +182,7 @@ export const WithMetric: StoryFn<typeof meta> = () => {
               {multiSeries.map(s => (
                 <LineChartLegendItem key={s.key} seriesKey={s.key}>
                   <LineChartHoverPopoverDot color={s.color} />
-                  <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                  <span className='font-mono text-xs text-text-primary'>{s.label}</span>
                 </LineChartLegendItem>
               ))}
             </LineChartLegend>
@@ -208,7 +210,7 @@ export const WithMetric: StoryFn<typeof meta> = () => {
 export const Curves: StoryFn<typeof meta> = () => {
   const { formatHour, formatHourWithTimezone } = useChartTimeFormatters();
   return (
-    <div className='grid grid-cols-2 gap-16 w-1120'>
+    <div className='grid w-1120 grid-cols-2 gap-16'>
       <Chart>
         <ChartHeader>
           <ChartTitle>Linear interpolation</ChartTitle>
@@ -218,7 +220,7 @@ export const Curves: StoryFn<typeof meta> = () => {
             {multiSeries.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
               </LineChartLegendItem>
             ))}
           </LineChartLegend>
@@ -243,7 +245,7 @@ export const Curves: StoryFn<typeof meta> = () => {
             {multiSeries.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
               </LineChartLegendItem>
             ))}
           </LineChartLegend>
@@ -270,7 +272,7 @@ export const Curves: StoryFn<typeof meta> = () => {
 export const Shadow: StoryFn<typeof meta> = () => {
   const { formatHour, formatHourWithTimezone } = useChartTimeFormatters();
   return (
-    <div className='grid grid-cols-2 gap-16 w-1120'>
+    <div className='grid w-1120 grid-cols-2 gap-16'>
       <Chart>
         <ChartHeader>
           <ChartTitle>Monotone with shadow</ChartTitle>
@@ -280,7 +282,7 @@ export const Shadow: StoryFn<typeof meta> = () => {
             {multiSeries.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
               </LineChartLegendItem>
             ))}
           </LineChartLegend>
@@ -304,7 +306,7 @@ export const Shadow: StoryFn<typeof meta> = () => {
             {multiSeries.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
               </LineChartLegendItem>
             ))}
           </LineChartLegend>
@@ -329,7 +331,7 @@ export const Shadow: StoryFn<typeof meta> = () => {
 export const LineStyling: StoryFn<typeof meta> = () => {
   const { formatHour, formatHourWithTimezone } = useChartTimeFormatters();
   return (
-    <div className='grid grid-cols-2 gap-16 w-1120'>
+    <div className='grid w-1120 grid-cols-2 gap-16'>
       <Chart>
         <ChartHeader>
           <ChartTitle>Solid + dashed series</ChartTitle>
@@ -339,7 +341,7 @@ export const LineStyling: StoryFn<typeof meta> = () => {
             {dashedSeries.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
               </LineChartLegendItem>
             ))}
           </LineChartLegend>
@@ -364,7 +366,7 @@ export const LineStyling: StoryFn<typeof meta> = () => {
             {customColorSeries.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
               </LineChartLegendItem>
             ))}
           </LineChartLegend>
@@ -390,7 +392,7 @@ export const LineStyling: StoryFn<typeof meta> = () => {
 export const EdgeCases: StoryFn<typeof meta> = () => {
   const { formatHour, formatHourWithTimezone } = useChartTimeFormatters();
   return (
-    <div className='grid grid-cols-2 gap-16 w-1120'>
+    <div className='grid w-1120 grid-cols-2 gap-16'>
       <Chart>
         <ChartHeader>
           <ChartTitle>Sparkline — no chrome</ChartTitle>
@@ -426,7 +428,7 @@ export const EdgeCases: StoryFn<typeof meta> = () => {
             {multiSeries.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
               </LineChartLegendItem>
             ))}
           </LineChartLegend>
@@ -462,7 +464,7 @@ export const CustomTooltip: StoryFn<typeof meta> = () => {
             {multiSeries.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
               </LineChartLegendItem>
             ))}
           </LineChartLegend>
@@ -511,7 +513,7 @@ export const CustomTooltip: StoryFn<typeof meta> = () => {
 export const LegendPlacements: StoryFn<typeof meta> = () => {
   const { formatHour, formatHourWithTimezone } = useChartTimeFormatters();
   return (
-    <div className='grid grid-cols-2 gap-16 w-1120'>
+    <div className='grid w-1120 grid-cols-2 gap-16'>
       <Chart>
         <ChartHeader>
           <ChartTitle>Top — JSX order</ChartTitle>
@@ -521,7 +523,7 @@ export const LegendPlacements: StoryFn<typeof meta> = () => {
             {multiSeries.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
               </LineChartLegendItem>
             ))}
           </LineChartLegend>
@@ -555,7 +557,7 @@ export const LegendPlacements: StoryFn<typeof meta> = () => {
             {multiSeries.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
               </LineChartLegendItem>
             ))}
           </LineChartLegend>
@@ -572,7 +574,7 @@ export const LegendPlacements: StoryFn<typeof meta> = () => {
               {multiSeries.map(s => (
                 <LineChartLegendItem key={s.key} seriesKey={s.key}>
                   <LineChartHoverPopoverDot color={s.color} />
-                  <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                  <span className='font-mono text-xs text-text-primary'>{s.label}</span>
                 </LineChartLegendItem>
               ))}
             </LineChartLegend>
@@ -608,7 +610,7 @@ export const LegendPlacements: StoryFn<typeof meta> = () => {
               {multiSeries.map(s => (
                 <LineChartLegendItem key={s.key} seriesKey={s.key}>
                   <LineChartHoverPopoverDot color={s.color} />
-                  <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                  <span className='font-mono text-xs text-text-primary'>{s.label}</span>
                 </LineChartLegendItem>
               ))}
             </LineChartLegend>
@@ -678,7 +680,7 @@ export const Filterable: StoryFn<typeof meta> = () => {
                 <TooltipTrigger asChild>
                   <LineChartLegendItem seriesKey={s.key} onClick={() => toggle(s.key)}>
                     <LineChartHoverPopoverDot color={s.color} />
-                    <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                    <span className='font-mono text-xs text-text-primary'>{s.label}</span>
                   </LineChartLegendItem>
                 </TooltipTrigger>
                 <TooltipContent>
@@ -716,7 +718,7 @@ export const CrossChartHoverSync: StoryFn<typeof meta> = () => {
   const [activeKey, setActiveKey] = useState<string | null>(null);
 
   return (
-    <div className='grid grid-cols-2 gap-16 w-1120'>
+    <div className='grid w-1120 grid-cols-2 gap-16'>
       <Chart>
         <ChartHeader>
           <ChartTitle>Region A</ChartTitle>
@@ -733,7 +735,7 @@ export const CrossChartHoverSync: StoryFn<typeof meta> = () => {
             {multiSeries.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
               </LineChartLegendItem>
             ))}
           </LineChartLegend>
@@ -765,7 +767,7 @@ export const CrossChartHoverSync: StoryFn<typeof meta> = () => {
             {multiSeries.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
               </LineChartLegendItem>
             ))}
           </LineChartLegend>
@@ -863,7 +865,7 @@ export const Zoom: StoryFn<typeof meta> = () => {
             {multiSeries.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
               </LineChartLegendItem>
             ))}
           </LineChartLegend>
@@ -889,7 +891,7 @@ export const Zoom: StoryFn<typeof meta> = () => {
  * with `aria-busy` on the `Chart` left to the caller.
  */
 export const Loading: StoryFn<typeof meta> = () => (
-  <div className='grid grid-cols-2 gap-16 w-1120'>
+  <div className='grid w-1120 grid-cols-2 gap-16'>
     <Chart aria-busy='true' aria-live='polite'>
       <ChartHeader>
         <ChartTitle>No legend</ChartTitle>
@@ -937,7 +939,7 @@ export const Loading: StoryFn<typeof meta> = () => (
             </LineChartLegendItem>
           ))}
         </LineChartLegend>
-        <LineChartEmpty className='flex-1 min-w-0' />
+        <LineChartEmpty className='min-w-0 flex-1' />
       </HStack>
     </Chart>
 
@@ -946,7 +948,7 @@ export const Loading: StoryFn<typeof meta> = () => (
         <ChartTitle>Right — wrapped in HStack</ChartTitle>
       </ChartHeader>
       <HStack flexGrow gap={12} align='stretch'>
-        <LineChartEmpty className='flex-1 min-w-0' />
+        <LineChartEmpty className='min-w-0 flex-1' />
         <LineChartLegend orientation='vertical'>
           {[0, 1, 2].map(i => (
             <LineChartLegendItem key={i} seriesKey={`skeleton-${i}`}>
@@ -1032,7 +1034,7 @@ export const Refreshing: StoryFn<typeof meta> = () => {
   }
 
   return (
-    <div className='grid grid-cols-2 gap-16 w-1120'>
+    <div className='grid w-1120 grid-cols-2 gap-16'>
       <Chart aria-busy={loading.none} aria-live='polite'>
         <ChartHeader>
           <ChartTitle>No legend</ChartTitle>
@@ -1108,7 +1110,7 @@ export const Refreshing: StoryFn<typeof meta> = () => {
               {multiSeries.map(s => (
                 <LineChartLegendItem key={s.key} seriesKey={s.key}>
                   <LineChartHoverPopoverDot color={s.color} />
-                  <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                  <span className='font-mono text-xs text-text-primary'>{s.label}</span>
                 </LineChartLegendItem>
               ))}
             </LineChartLegend>
@@ -1171,7 +1173,7 @@ export const Refreshing: StoryFn<typeof meta> = () => {
               {multiSeries.map(s => (
                 <LineChartLegendItem key={s.key} seriesKey={s.key}>
                   <LineChartHoverPopoverDot color={s.color} />
-                  <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                  <span className='font-mono text-xs text-text-primary'>{s.label}</span>
                 </LineChartLegendItem>
               ))}
             </LineChartLegend>
@@ -1208,7 +1210,7 @@ export const Refreshing: StoryFn<typeof meta> = () => {
                 </LineChartLegendItem>
               ))}
             </LineChartLegend>
-            <LineChartEmpty className='flex-1 min-w-0' />
+            <LineChartEmpty className='min-w-0 flex-1' />
           </HStack>
         ) : (
           <LineChart data={hourlyData24} series={multiSeries} xKey='timestamp'>
@@ -1217,7 +1219,7 @@ export const Refreshing: StoryFn<typeof meta> = () => {
                 {multiSeries.map(s => (
                   <LineChartLegendItem key={s.key} seriesKey={s.key}>
                     <LineChartHoverPopoverDot color={s.color} />
-                    <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                    <span className='font-mono text-xs text-text-primary'>{s.label}</span>
                   </LineChartLegendItem>
                 ))}
               </LineChartLegend>
@@ -1257,7 +1259,7 @@ export const Refreshing: StoryFn<typeof meta> = () => {
         </ChartHeader>
         {loading.right ? (
           <HStack flexGrow gap={12} align='stretch'>
-            <LineChartEmpty className='flex-1 min-w-0' />
+            <LineChartEmpty className='min-w-0 flex-1' />
             <LineChartLegend orientation='vertical'>
               {[0, 1, 2].map(i => (
                 <LineChartLegendItem key={i} seriesKey={`skeleton-${i}`}>
@@ -1282,7 +1284,7 @@ export const Refreshing: StoryFn<typeof meta> = () => {
                 {multiSeries.map(s => (
                   <LineChartLegendItem key={s.key} seriesKey={s.key}>
                     <LineChartHoverPopoverDot color={s.color} />
-                    <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                    <span className='font-mono text-xs text-text-primary'>{s.label}</span>
                   </LineChartLegendItem>
                 ))}
               </LineChartLegend>
@@ -1355,7 +1357,7 @@ export const LongTimeRange: StoryFn<typeof meta> = () => {
             {multiSeries.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
               </LineChartLegendItem>
             ))}
           </LineChartLegend>
@@ -1542,7 +1544,7 @@ export const RangeWithLegend: StoryFn<typeof meta> = () => {
             {spikeSeries.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
               </LineChartLegendItem>
             ))}
           </LineChartLegend>

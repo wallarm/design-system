@@ -1,5 +1,7 @@
 import type { CSSProperties, FC, HTMLAttributes, ReactNode, Ref } from 'react';
+
 import type { VariantProps } from 'class-variance-authority';
+
 import { cn } from '../../utils/cn';
 import type { TestableProps } from '../../utils/testId';
 import { skeletonVariants } from './classes';

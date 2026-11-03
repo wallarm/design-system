@@ -432,8 +432,9 @@ test.describe('Component: Table', () => {
       const actions = more.locator('xpath=ancestor::*[@data-master-cell-action][1]');
       await expect(actions).toHaveCSS('opacity', '0');
 
-      for (let i = 0; i < 30 && !(await more.evaluate(el => el === document.activeElement)); i++)
+      for (let i = 0; i < 30 && !(await more.evaluate(el => el === document.activeElement)); i++) {
         await page.keyboard.press('Tab');
+      }
       await expect(more).toBeFocused();
       await expect(actions).toHaveCSS('opacity', '1');
     });

@@ -8,7 +8,9 @@ import {
   useRef,
   useState,
 } from 'react';
+
 import type { SyncMethod } from 'recharts/types/synchronisation/types';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { lineChartRootClasses } from './classes';

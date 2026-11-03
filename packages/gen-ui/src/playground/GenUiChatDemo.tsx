@@ -1,4 +1,5 @@
 import { type FC, useState } from 'react';
+
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -11,6 +12,7 @@ import {
   type ChatPartRenderContext,
   WallyAssistant,
 } from '@wallarm-org/design-system/WallyAssistant';
+
 import { A2uiSurfaces } from '../a2ui/A2uiSurfaces';
 import { createA2uiCatalog } from '../a2ui/catalog';
 import { ExpressSurfaces } from '../a2ui/express';
@@ -150,7 +152,7 @@ export const GenUiChatDemo: FC<GenUiChatDemoProps> = ({ className }) => {
           log.slice(0, 6).map(entry => (
             <pre
               key={entry.seq}
-              className='m-0 whitespace-pre-wrap break-all font-mono text-xs text-text-primary'
+              className='m-0 font-mono text-xs break-all whitespace-pre-wrap text-text-primary'
             >
               {entry.text}
             </pre>

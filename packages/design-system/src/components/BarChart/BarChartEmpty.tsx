@@ -1,4 +1,5 @@
 import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { Skeleton } from '../Skeleton';
@@ -72,7 +73,7 @@ export const BarChartEmpty: FC<BarChartEmptyProps> = ({
                 height={`${BAR_THICKNESS}px`}
                 rounded={4}
               />
-              <div className='flex-1 min-w-0'>
+              <div className='min-w-0 flex-1'>
                 <Skeleton width='100%' height={`${BAR_THICKNESS}px`} rounded={4} />
               </div>
             </div>

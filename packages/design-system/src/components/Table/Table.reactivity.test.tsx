@@ -1,10 +1,12 @@
 import type { FC, ReactNode } from 'react';
 import { createContext, useContext, useEffect, useState } from 'react';
-import { flushSync } from 'react-dom';
-import { createRoot } from 'react-dom/client';
+
 import { describe, expect, it, onTestFinished } from '@rstest/core';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+
 import { createTableColumnHelper } from './lib';
 import { Table } from './Table';
 import { TableActionBar } from './TableActionBar';

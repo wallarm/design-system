@@ -80,10 +80,11 @@ const step = (value: unknown) => {
 const literal = (value: unknown): string => {
   if (isRecord(value) && typeof value['@path'] === 'string') return variable(value['@path']);
   if (Array.isArray(value)) return `[${value.map(literal).join(', ')}]`;
-  if (isRecord(value))
+  if (isRecord(value)) {
     return `{${Object.entries(value)
       .map(([k, v]) => `${/^[A-Za-z_]\w*$/.test(k) ? k : JSON.stringify(k)}: ${literal(v)}`)
       .join(', ')}}`;
+  }
   return JSON.stringify(value);
 };
 

@@ -1,5 +1,7 @@
 import { type CSSProperties, type FC, type Ref, useMemo } from 'react';
+
 import { ScrollArea as ArkUiScrollArea } from '@ark-ui/react/scroll-area';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { scrollAreaScrollbarThumbVariants, scrollAreaScrollbarVariants } from './classes';

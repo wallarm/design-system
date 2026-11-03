@@ -1,4 +1,5 @@
 import type { FC, ReactNode } from 'react';
+
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 
 interface PlaceholderProps {

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { Badge } from '@wallarm-org/design-system/Badge';
 import {
   CodeSnippetAdapterProvider,
@@ -230,7 +231,7 @@ const DEMOS = {
  */
 export function ColorRoles({ demo, surfaces, rows }: ColorRolesProps) {
   // The Markdown output keeps the roles as a list: the class and what it is for.
-  if (import.meta.env.SSG_MD)
+  if (import.meta.env.SSG_MD) {
     return (
       <ul>
         {rows.map(row => (
@@ -240,6 +241,7 @@ export function ColorRoles({ demo, surfaces, rows }: ColorRolesProps) {
         ))}
       </ul>
     );
+  }
   return (
     <div
       data-slot='color-roles'

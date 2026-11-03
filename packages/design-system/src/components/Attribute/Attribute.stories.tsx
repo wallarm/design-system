@@ -1,5 +1,7 @@
 import { useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { Copy, Filter } from '../../icons';
 import { AgentItem, Avatar, AvatarContent, AvatarFallback, AvatarName } from '../Avatar';
 import { Badge } from '../Badge';
@@ -100,7 +102,7 @@ export const WithDescription: StoryFn<AttributeProps> = () => (
  * and reads correctly on either side of the label text.
  */
 export const WithInfo: StoryFn<AttributeProps> = () => (
-  <div className='w-[400px] flex flex-col gap-16'>
+  <div className='flex w-[400px] flex-col gap-16'>
     <Attribute>
       <AttributeLabel>
         Request ID
@@ -150,7 +152,7 @@ export const WithLink: StoryFn<AttributeProps> = () => (
  * state and can carry the link out to the fix.
  */
 export const Empty: StoryFn<AttributeProps> = () => (
-  <div className='w-[400px] flex flex-col gap-16'>
+  <div className='flex w-[400px] flex-col gap-16'>
     <Attribute>
       <AttributeLabel>
         Region
@@ -194,7 +196,7 @@ export const Empty: StoryFn<AttributeProps> = () => (
  * out before its data lands; it wins over `isEmpty`.
  */
 export const Loading: StoryFn<AttributeProps> = () => (
-  <div className='w-[400px] flex flex-col gap-16'>
+  <div className='flex w-[400px] flex-col gap-16'>
     <Attribute loading>
       <AttributeLabel>Created at</AttributeLabel>
       <AttributeValue />
@@ -212,7 +214,7 @@ export const Loading: StoryFn<AttributeProps> = () => (
  * each formatting the data itself rather than receiving a pre-built string.
  */
 export const Composition: StoryFn<AttributeProps> = () => (
-  <div className='grid grid-cols-2 gap-x-8 gap-y-16 w-[874px]'>
+  <div className='grid w-[874px] grid-cols-2 gap-x-8 gap-y-16'>
     <Attribute>
       <AttributeLabel>Status</AttributeLabel>
       <AttributeValue>
@@ -351,7 +353,7 @@ export const WithActions: StoryFn<AttributeProps> = () => {
   };
 
   return (
-    <div className='grid grid-cols-2 gap-x-8 gap-y-16 w-[874px]'>
+    <div className='grid w-[874px] grid-cols-2 gap-x-8 gap-y-16'>
       <Attribute>
         <AttributeLabel>Status</AttributeLabel>
         <AttributeValue>
@@ -664,7 +666,7 @@ export const Horizontal: StoryFn<AttributeProps> = () => (
  * width, 100px unless you widen it, and the value once its own content overruns.
  */
 export const HorizontalTruncation: StoryFn<AttributeProps> = () => (
-  <div className='w-[500px] flex flex-col gap-8'>
+  <div className='flex w-[500px] flex-col gap-8'>
     <Attribute orientation='horizontal'>
       <AttributeLabel width={256}>Short</AttributeLabel>
       <AttributeValue>
@@ -695,7 +697,7 @@ export const HorizontalTruncation: StoryFn<AttributeProps> = () => (
  * `IpList type='horizontal'` needs its row to span both columns.
  */
 export const HorizontalComposition: StoryFn<AttributeProps> = () => (
-  <div className='grid grid-cols-2 gap-x-8 gap-y-6 w-[874px]'>
+  <div className='grid w-[874px] grid-cols-2 gap-x-8 gap-y-6'>
     <Attribute orientation='horizontal'>
       <AttributeLabel>Status</AttributeLabel>
       <AttributeValue>
@@ -786,7 +788,7 @@ export const HorizontalComposition: StoryFn<AttributeProps> = () => (
  * no plate, where a person gets the `Avatar` plate.
  */
 export const AgentValue: StoryFn<AttributeProps> = () => (
-  <div className='w-[400px] flex flex-col gap-16'>
+  <div className='flex w-[400px] flex-col gap-16'>
     <Attribute data-testid='attr-run-by'>
       <AttributeLabel>Run by</AttributeLabel>
       <AttributeValue>
@@ -826,7 +828,7 @@ export const AgentValue: StoryFn<AttributeProps> = () => (
  * single-line row it stands in for.
  */
 export const HorizontalLoading: StoryFn<AttributeProps> = () => (
-  <div className='w-[400px] flex flex-col gap-8'>
+  <div className='flex w-[400px] flex-col gap-8'>
     <Attribute orientation='horizontal' loading>
       <AttributeLabel>Created at</AttributeLabel>
       <AttributeValue />
@@ -843,7 +845,7 @@ export const HorizontalLoading: StoryFn<AttributeProps> = () => (
  * descriptions have somewhere to sit.
  */
 export const HorizontalEmpty: StoryFn<AttributeProps> = () => (
-  <div className='w-[400px] flex flex-col gap-8'>
+  <div className='flex w-[400px] flex-col gap-8'>
     <Attribute orientation='horizontal'>
       <AttributeLabel width={160}>
         Region
@@ -895,7 +897,7 @@ export const HorizontalWithActions: StoryFn<AttributeProps> = () => {
   };
 
   return (
-    <div className='w-[400px] flex flex-col gap-8'>
+    <div className='flex w-[400px] flex-col gap-8'>
       <Attribute orientation='horizontal'>
         <AttributeLabel>Source IP</AttributeLabel>
         <AttributeValue>
@@ -1075,7 +1077,7 @@ export const HorizontalWithActionsMenuOnly: StoryFn<AttributeProps> = () => {
   };
 
   return (
-    <div className='w-[400px] flex flex-col gap-8'>
+    <div className='flex w-[400px] flex-col gap-8'>
       <Attribute orientation='horizontal'>
         <AttributeLabel>Source IP</AttributeLabel>
         <AttributeValue>
@@ -1322,7 +1324,7 @@ export const Mixed: StoryFn = () => {
   };
 
   return (
-    <div className='w-[420px] flex flex-col gap-16'>
+    <div className='flex w-[420px] flex-col gap-16'>
       <Attribute data-testid='attr-plain'>
         <AttributeLabel>Request ID</AttributeLabel>
         <AttributeValue>
@@ -1383,7 +1385,7 @@ export const HorizontalMixed: StoryFn = () => {
   };
 
   return (
-    <div className='w-[420px] flex flex-col gap-8'>
+    <div className='flex w-[420px] flex-col gap-8'>
       <Attribute orientation='horizontal' data-testid='attr-plain'>
         <AttributeLabel>Request ID</AttributeLabel>
         <AttributeValue>

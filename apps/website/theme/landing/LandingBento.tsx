@@ -1,6 +1,7 @@
 // Landing prototype: what follows the first screen. A bento of cards, each one a way into the
 // site, with a small live piece of the design system inside. Copy is placeholder.
 import { type ReactNode, useState } from 'react';
+
 import { BrowserOnly, withBase } from '@rspress/core/runtime';
 import { Link } from '@rspress/core/theme-original';
 import { Badge } from '@wallarm-org/design-system/Badge';
@@ -41,6 +42,7 @@ import {
   SegmentedControlItem,
 } from '@wallarm-org/design-system/SegmentedControl';
 import { Switch, SwitchControl, SwitchLabel } from '@wallarm-org/design-system/Switch';
+
 import { FILL_APP_SHELL, FULLSCREEN_FRAME, LoadedStory } from '../components/StoryPreview';
 import { TEMPLATES } from '../components/TemplateGallery';
 import { LandingBoard } from './LandingBoard';
@@ -76,7 +78,7 @@ function Card({ className = '', title, text, href, anchor, children }: CardProps
   return (
     <div
       data-anchor={anchor}
-      className={`flex flex-col justify-between gap-24 overflow-hidden landing-round border border-border-primary-light bg-bg-light-primary p-32 max-sm:p-24 ${children ? '' : 'justify-end'} ${className}`}
+      className={`landing-round flex flex-col justify-between gap-24 overflow-hidden border border-border-primary-light bg-bg-light-primary p-32 max-sm:p-24 ${children ? '' : 'justify-end'} ${className}`}
     >
       {children && (
         <div className='rp-not-doc flex min-h-0 flex-1 items-center justify-center'>{children}</div>
@@ -112,7 +114,6 @@ function TokenRows() {
         >
           {[...row, ...row, ...row, ...row].map((token, n) => (
             <Badge
-              // oxlint-disable-next-line react/no-array-index-key -- the row repeats the same tokens to loop
               key={n}
               type='outline'
               size='large'
@@ -368,7 +369,7 @@ function TemplatePeek() {
       inert
       className='landing-peek @container pointer-events-none -mr-32 min-h-[220px] w-[calc(100%+32px)] self-stretch overflow-hidden max-sm:-mr-24 max-sm:w-[calc(100%+24px)]'
     >
-      <div className='flex h-[900px] w-[1440px] flex-col overflow-hidden rounded-tl-[28px] border-t border-l border-border-primary bg-bg-page-bg [contain:layout_paint] [zoom:0.42]'>
+      <div className='flex h-[900px] w-[1440px] [zoom:0.42] flex-col overflow-hidden rounded-tl-[28px] border-t border-l border-border-primary bg-bg-page-bg [contain:layout_paint]'>
         {/* The window's title bar: three quiet dots and an address, drawn at the frame's scale. The
             address sits a little right of the middle of the part of the window the card shows
             (119cqw is half of that width at this zoom), never over the dots. */}
@@ -554,7 +555,7 @@ export function LandingBento() {
               the footer, drawn as an outline with its construction lines. */}
           <div
             data-theme='dark'
-            className='landing-nameplate col-span-12 min-h-[224px] landing-round lg:col-span-4'
+            className='landing-nameplate landing-round col-span-12 min-h-[224px] lg:col-span-4'
           >
             <div className='landing-nameplate-clip'>
               <span aria-hidden className='landing-nameplate-note top-24 left-24'>

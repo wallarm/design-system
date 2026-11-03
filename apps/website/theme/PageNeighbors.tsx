@@ -10,7 +10,7 @@ import { cn } from '@wallarm-org/design-system/utils/cn';
  * the way the link leads; no fill, no color.
  */
 const CARD = cn(
-  'group/near flex min-w-0 flex-col gap-4 landing-round border border-border-primary-light bg-bg-surface-1 px-16 py-12 no-underline transition-colors',
+  'group/near landing-round flex min-w-0 flex-col gap-4 border border-border-primary-light bg-bg-surface-1 px-16 py-12 no-underline transition-colors',
   'hover:border-border-primary',
   'outline-none focus-visible:border-border-strong-primary focus-visible:ring-3 focus-visible:ring-focus-primary',
 );

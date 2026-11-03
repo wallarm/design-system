@@ -21,7 +21,7 @@ const label = (value: string): string => (Number.parseInt(value, 10) > 999 ? 'fu
  */
 export function RadiusScale({ rows }: RadiusScaleProps) {
   // The Markdown output keeps the scale as a list.
-  if (import.meta.env.SSG_MD)
+  if (import.meta.env.SSG_MD) {
     return (
       <ul>
         {rows.map(row => (
@@ -31,6 +31,7 @@ export function RadiusScale({ rows }: RadiusScaleProps) {
         ))}
       </ul>
     );
+  }
   return (
     <div
       data-slot='radius-scale'

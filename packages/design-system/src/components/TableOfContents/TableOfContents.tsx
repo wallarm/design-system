@@ -1,4 +1,5 @@
 import { type ComponentProps, type FC, type Ref, useId } from 'react';
+
 import { useControlled } from '../../hooks/useControlled';
 import { PanelLeftClose, PanelRightClose } from '../../icons';
 import { cn } from '../../utils/cn';

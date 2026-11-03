@@ -1,5 +1,7 @@
 import { useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { TableOfContents, TableOfContentsItem, type TableOfContentsProps } from '.';
 import { useScrollSpy } from '../../hooks';
 import { SegmentedTabs, SegmentedTabsList, SegmentedTabsTrigger } from '../SegmentedTabs';

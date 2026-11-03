@@ -1,6 +1,8 @@
 import fs from 'fs';
+
 import type { AttributeCatalog } from '@wallarm-org/mcp-core';
 import { attributeCatalogSchema } from '@wallarm-org/mcp-core';
+
 import type { PublicApi } from './internal.js';
 
 const KEBAB = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;

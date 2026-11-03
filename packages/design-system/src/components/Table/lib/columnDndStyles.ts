@@ -1,4 +1,5 @@
 import { type CSSProperties, useSyncExternalStore } from 'react';
+
 import { useTableContext } from '../TableContext/useTableContext';
 
 const NONE: CSSProperties = {};

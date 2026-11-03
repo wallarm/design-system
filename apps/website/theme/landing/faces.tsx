@@ -1,5 +1,6 @@
 // Landing prototype: the sheets that ride the marquee. Each one is a live DS component.
 import { type ReactNode, useEffect } from 'react';
+
 import { CalendarDate } from '@internationalized/date';
 import { AgentAvatar } from '@wallarm-org/design-system/AgentAvatar';
 import { AgentGlyph } from '@wallarm-org/design-system/AgentGlyph';
@@ -101,6 +102,7 @@ import {
   TimelineSeparator,
   TimelineTitle,
 } from '@wallarm-org/design-system/Timeline';
+
 import { CAST } from '../../../../packages/design-system/src/lib/agent-characters/data.gen';
 import { type StoryLoader, useStory } from '../components/useStory';
 import { LogoFlicker } from './LogoFlicker';

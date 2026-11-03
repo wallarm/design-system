@@ -1,5 +1,7 @@
 import type { FC } from 'react';
+
 import { useChartWidth, usePlotArea } from 'recharts';
+
 import { useTestId } from '../../utils/testId';
 
 interface BarChartRowHoverProps {

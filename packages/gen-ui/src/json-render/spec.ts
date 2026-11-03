@@ -8,6 +8,7 @@ import {
   type Spec,
   type SpecStreamLine,
 } from '@json-render/core';
+
 import type { GenUiAction } from '../core/define';
 import { isRecord } from '../core/guards';
 import { warn } from '../render/warn';

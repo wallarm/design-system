@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { AgentGlyph } from '../components/AgentGlyph';
 import { Activity } from '../icons';
 import { isSvgElement } from './isValidSvg';

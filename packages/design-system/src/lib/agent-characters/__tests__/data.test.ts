@@ -1,6 +1,8 @@
-import { describe, expect, it } from '@rstest/core';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+
+import { describe, expect, it } from '@rstest/core';
+
 import colors from '../../../../scripts/agent-avatars/data/colors.json';
 import eyesJson from '../../../../scripts/agent-avatars/data/eyes.json';
 import optical from '../../../../scripts/agent-avatars/data/optical.json';

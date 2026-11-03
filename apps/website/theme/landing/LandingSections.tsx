@@ -3,6 +3,7 @@
 // install steps, the credit ticker and the closing card. The page before them is kept in
 // .research/site-refs/landing-snapshots/. Copy is a draft.
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+
 import { withBase } from '@rspress/core/runtime';
 import { Link } from '@rspress/core/theme-original';
 import { Badge } from '@wallarm-org/design-system/Badge';
@@ -41,6 +42,7 @@ import {
   StepperTrigger,
 } from '@wallarm-org/design-system/Stepper';
 import { Switch, SwitchControl, SwitchLabel } from '@wallarm-org/design-system/Switch';
+
 // Written by scripts/generate.ts before every dev run and build: the sidebar of the Components tab.
 import componentGroups from '../../docs/components/_meta.json';
 import { AgentScene } from './AgentScene';
@@ -207,7 +209,7 @@ export function Doors() {
       {DOORS.map((door, index) => (
         <div
           key={door.title}
-          className={`${TILE} relative ${index === 0 || index === 3 ? DOOR_NARROW : DOOR_WIDE} flex-row gap-24 sm:min-h-[232px] max-lg:col-span-1 max-sm:flex-col max-sm:items-stretch max-sm:gap-24`}
+          className={`${TILE} relative ${index === 0 || index === 3 ? DOOR_NARROW : DOOR_WIDE} flex-row gap-24 max-lg:col-span-1 max-sm:flex-col max-sm:items-stretch max-sm:gap-24 sm:min-h-[232px]`}
         >
           <div aria-hidden className='landing-door-sheet' />
           <door.icon aria-hidden className={DOOR_MARK} />

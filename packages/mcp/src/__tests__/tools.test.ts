@@ -182,8 +182,9 @@ describe('searchIcons', () => {
   });
 
   it('every alias key survives normalization (no stop words)', () => {
-    for (const key of [...Object.keys(ICON_ALIASES), ...Object.keys(ALIASES)])
+    for (const key of [...Object.keys(ICON_ALIASES), ...Object.keys(ALIASES)]) {
       expect(words(key), key).toHaveLength(key.split(' ').length);
+    }
   });
 
   it('falls back to the category', () => {

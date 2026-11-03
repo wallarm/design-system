@@ -1,5 +1,7 @@
 import { type FC, type ReactNode, useId, useLayoutEffect, useState } from 'react';
+
 import { HoverCard as ArkUiHoverCard } from '@ark-ui/react/hover-card';
+
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 import { SuppressTooltipsContext } from '../Tooltip/Tooltip';
 import { HoverCardReopenContext, HoverCardTriggerSideContext } from './HoverCardContext';

@@ -1,5 +1,7 @@
 import { type FC, type ReactNode, useContext } from 'react';
+
 import { Tooltip, type TooltipContentProps, usePlotArea } from 'recharts';
+
 import { CHART_TOOLTIP_ORIGIN, ChartTooltipFloat } from '../Chart/internal/ChartTooltipFloat';
 import { buildTooltipRows } from '../LineChart/lib/buildTooltipRows';
 import { LineChartDataContext, type LineChartDatum } from '../LineChart/LineChartContext';

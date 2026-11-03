@@ -1,4 +1,3 @@
-import * as z from 'zod';
 import { Chart, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
 import {
   ColumnChart,
@@ -20,6 +19,8 @@ import {
   type LineChartTooltipRenderArgs,
   LineChartYAxis,
 } from '@wallarm-org/design-system/LineChart';
+import * as z from 'zod';
+
 import { defineComponent, seriesKey, unique } from '../core/define';
 import { formatNumber, formatTime, numberFormat, timeFormat } from '../core/format';
 import { ChartSkeleton } from '../render/ChartSkeleton';
@@ -90,8 +91,8 @@ export const ColumnChartComponent = defineComponent({
               {series.map(s => (
                 <LineChartLegendItem key={s.key} seriesKey={s.key}>
                   <LineChartHoverPopoverDot color={s.color} />
-                  <span className='text-xs font-mono text-text-primary'>{s.label}</span>
-                  <span className='text-xs font-mono font-medium text-text-primary'>
+                  <span className='font-mono text-xs text-text-primary'>{s.label}</span>
+                  <span className='font-mono text-xs font-medium text-text-primary'>
                     {formatValue(points.reduce((sum, p) => sum + valueAt(p, s.key), 0))}
                   </span>
                 </LineChartLegendItem>

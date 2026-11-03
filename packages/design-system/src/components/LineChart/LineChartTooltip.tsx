@@ -1,5 +1,7 @@
 import { type FC, type ReactNode, useContext, useMemo } from 'react';
+
 import { Tooltip, type TooltipContentProps, usePlotArea } from 'recharts';
+
 import { CHART_TOOLTIP_ORIGIN, ChartTooltipFloat } from '../Chart/internal/ChartTooltipFloat';
 import { LINE_CURSOR_DASHARRAY } from './constants';
 import { buildTooltipRows } from './lib/buildTooltipRows';

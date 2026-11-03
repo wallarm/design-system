@@ -1,5 +1,6 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import { NotFoundLayout, SiteErrorBoundary } from '../UtilityPages';
 
 rs.mock('@rspress/core/runtime', () => ({

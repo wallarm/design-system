@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { useDynamicToc } from '@rspress/core/theme-original';
 import { useScrollSpy } from '@wallarm-org/design-system/hooks';
 import { TableOfContents, TableOfContentsItem } from '@wallarm-org/design-system/TableOfContents';

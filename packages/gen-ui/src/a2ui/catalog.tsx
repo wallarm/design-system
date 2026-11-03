@@ -4,6 +4,7 @@
  */
 
 import { type FC, type ReactNode, useSyncExternalStore } from 'react';
+
 import {
   createComponentImplementation,
   type ReactComponentImplementation,
@@ -12,6 +13,7 @@ import {
 import { Catalog, type ComponentApi } from '@a2ui/web_core';
 import type { AgentToRendererMessage } from '@a2ui/web_core/v1_0';
 import type { z as z3 } from 'zod/v3';
+
 import type { GenUiComponent } from '../core/define';
 import { isRecord } from '../core/guards';
 import { GuardedView } from '../render/GuardedView';

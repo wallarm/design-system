@@ -1,5 +1,6 @@
 import { describe, expect, it, rstest } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import { A2uiSurfaces, createA2uiCatalog } from '../a2ui';
 import { wallarmComponents } from '../components';
 import { toStreams } from '../fixtures/stream';

@@ -1,4 +1,5 @@
 import { type ExportDeclaration, type ImportDeclaration, Node, SyntaxKind } from 'ts-morph';
+
 import type { Migration } from '../lib/types';
 
 const SUBPATH = '@wallarm-org/design-system/SimpleCharts';

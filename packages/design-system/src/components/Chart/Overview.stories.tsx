@@ -1,4 +1,5 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { formatFullNumber } from '../../utils/abbreviateNumber';
 import { Badge } from '../Badge';
 import { BarList } from '../BarList/BarList';
@@ -103,7 +104,7 @@ export const Default: StoryFn<typeof meta> = () => {
   const formatHoveredValue = (datum: PieChartDatum) => formatValue(datum.value);
 
   return (
-    <div className='flex flex-col gap-16 w-832'>
+    <div className='flex w-832 flex-col gap-16'>
       <div className='grid grid-cols-2 gap-16'>
         <Chart>
           <ChartHeader>

@@ -71,8 +71,9 @@ export const useScrollEdge = ({
 
       if (distance <= threshold) {
         const now = Date.now();
-        if (firedRef.current && itemCountRef.current !== firedCountRef.current)
+        if (firedRef.current && itemCountRef.current !== firedCountRef.current) {
           firedRef.current = false;
+        }
         if (!firedRef.current && now - lastFiredAtRef.current >= SCROLL_EDGE_COOLDOWN_MS) {
           firedRef.current = true;
           firedCountRef.current = itemCountRef.current;

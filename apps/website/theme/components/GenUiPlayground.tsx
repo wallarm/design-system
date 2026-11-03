@@ -1,6 +1,8 @@
 import { type ComponentType, useEffect, useState } from 'react';
+
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 import { cn } from '@wallarm-org/design-system/utils/cn';
+
 import { StoryError } from './StoryPreview';
 
 type Loaded = ComponentType;

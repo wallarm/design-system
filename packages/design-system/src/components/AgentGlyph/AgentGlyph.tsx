@@ -84,7 +84,7 @@ export const AgentGlyph: FC<AgentGlyphProps> = ({
       className={cn(
         // Important, with the size as a variable: a slot's `[&_svg]:icon-*` outranks the width and height attributes,
         // and the size is the `size` prop's, never the slot's.
-        'block w-(--agent-w)! h-(--agent-h)! shrink-0',
+        'block h-(--agent-h)! w-(--agent-w)! shrink-0',
         optical && 'translate-y-[var(--oy)]',
         t.opacity && 'opacity-55',
         className,

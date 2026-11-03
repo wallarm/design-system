@@ -1,4 +1,3 @@
-import * as z from 'zod';
 import {
   BarList,
   BarListBar,
@@ -9,6 +8,8 @@ import {
   BarListValue,
 } from '@wallarm-org/design-system/BarList';
 import { Chart, type ChartColor, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
+import * as z from 'zod';
+
 import { defineComponent, subsetOf, unique } from '../core/define';
 import { formatNumber, numberFormat } from '../core/format';
 import { ChartSkeleton } from '../render/ChartSkeleton';

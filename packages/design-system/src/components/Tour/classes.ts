@@ -1,11 +1,12 @@
 import { cva } from 'class-variance-authority';
+
 import { cn } from '../../utils/cn';
 
 export const tourSpotlightVariants = cva(
   cn([
     'border-2 border-border-strong-brand',
-    'outline outline-[5px] outline-states-brand-pressed outline-offset-[3px]',
-    'z-50 animate-pulse pointer-events-none',
+    'outline outline-[5px] outline-offset-[3px] outline-states-brand-pressed',
+    'pointer-events-none z-50 animate-pulse',
   ]),
   {
     variants: {
@@ -37,10 +38,10 @@ export const tourContentVariants = cva(
           'w-[400px]',
           'items-center',
           'bg-bg-surface-2 text-text-primary',
-          'border border-border-primary-light rounded-12 shadow-xl',
+          'rounded-12 border border-border-primary-light shadow-xl',
         ],
         tooltip: [
-          'min-w-[256px] max-w-[400px]',
+          'max-w-[400px] min-w-[256px]',
           'items-start',
           'bg-component-tooltip-bg text-text-primary-alt',
           'rounded-16 shadow-md',
@@ -54,7 +55,7 @@ export const tourBodyVariants = cva('flex flex-col gap-2 py-12 outline-none', {
   variants: {
     type: {
       dialog: 'w-full px-24',
-      tooltip: 'pl-16 pr-48',
+      tooltip: 'pr-48 pl-16',
     },
   },
 });
@@ -81,7 +82,7 @@ export const tourFooterVariants = cva('flex items-center', {
   },
 });
 
-export const tourProgressVariants = cva('font-sans font-regular text-sm leading-sm', {
+export const tourProgressVariants = cva('font-regular font-sans text-sm leading-sm', {
   variants: {
     type: {
       dialog: 'text-text-secondary',

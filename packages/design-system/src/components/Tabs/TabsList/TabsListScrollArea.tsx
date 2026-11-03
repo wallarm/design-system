@@ -1,4 +1,5 @@
 import type { FC, ReactNode } from 'react';
+
 import { tabsListScrollAreaClassNames } from '../classes';
 import { useTabsSharedContext } from '../TabsSharedContext';
 

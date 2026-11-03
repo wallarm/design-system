@@ -1,4 +1,5 @@
 import { isValidElement, type ReactNode } from 'react';
+
 import type { BreadcrumbsItemProps } from './BreadcrumbsItem';
 
 /** The text a node renders, without the markup: what tells two levels apart when nothing else does. */

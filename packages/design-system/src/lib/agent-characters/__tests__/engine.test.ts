@@ -56,8 +56,9 @@ const page = JSON.parse(
 const NS = 'http://www.w3.org/2000/svg';
 const build = (n: SvgNode): Element => {
   const e = document.createElementNS(NS, n.tag);
-  for (const [k, v] of Object.entries(n.attrs))
+  for (const [k, v] of Object.entries(n.attrs)) {
     e.setAttribute(k === 'class' ? 'data-part' : k, String(v));
+  }
   for (const c of n.children ?? []) e.appendChild(build(c));
   return e;
 };
@@ -125,9 +126,11 @@ const adapter = {
 
 /** first differing frame, for a readable failure */
 const firstDiff = (mine: Row[], ref: Row[]) => {
-  for (let i = 0; i < Math.max(mine.length, ref.length); i++)
-    if (JSON.stringify(mine[i]) !== JSON.stringify(ref[i]))
+  for (let i = 0; i < Math.max(mine.length, ref.length); i++) {
+    if (JSON.stringify(mine[i]) !== JSON.stringify(ref[i])) {
       return { row: i, mine: mine[i], page: ref[i] };
+    }
+  }
   return null;
 };
 
@@ -294,8 +297,8 @@ describe('two bundled copies on one page', () => {
     rt.onFrame = () => {
       frames++;
       let running = 0;
-      for (const c of rt.live)
-        for (const k of c.clips as readonly { act?: number; rel?: number; t0: number }[])
+      for (const c of rt.live) {
+        for (const k of c.clips as readonly { act?: number; rel?: number; t0: number }[]) {
           if (k.act && !k.rel) {
             running++;
             if (!seen.has(k)) {
@@ -303,6 +306,8 @@ describe('two bundled copies on one page', () => {
               starts.push(k.t0);
             }
           }
+        }
+      }
       most = Math.max(most, running);
     };
     rs.advanceTimersByTime(60_000);
@@ -312,8 +317,9 @@ describe('two bundled copies on one page', () => {
     expect(most).toBeLessThanOrEqual(2);
     expect(starts.length).toBeGreaterThan(10);
     starts.sort((x, y) => x - y);
-    for (let i = 1; i < starts.length; i++)
+    for (let i = 1; i < starts.length; i++) {
       expect((starts[i] as number) - (starts[i - 1] as number)).toBeGreaterThanOrEqual(700);
+    }
     for (const c of [...rt.live]) (c as Character).dispose();
     expect(rs.getTimerCount()).toBe(0);
   });
@@ -366,18 +372,21 @@ describe('Needs you on a team page (AGL-194)', () => {
     const seen = new Set<unknown>();
     rt.onFrame = () => {
       // every move: a behaviour or a hop, whether or not the budget counted it
-      for (const c of chars)
-        for (const k of c.clips)
+      for (const c of chars) {
+        for (const k of c.clips) {
           if ((k.act || k.hop) && !k.rel && !seen.has(k)) {
             seen.add(k);
             starts.push({ t: k.t0, kind: k.hop ? 'hop' : (k.kind ?? '') });
           }
+        }
+      }
     };
     rs.advanceTimersByTime(30_000);
     rt.onFrame = undefined;
     starts.sort((x, y) => x.t - y.t);
-    for (let i = 1; i < starts.length; i++)
+    for (let i = 1; i < starts.length; i++) {
       expect(starts[i]!.t - starts[i - 1]!.t).toBeGreaterThanOrEqual(700);
+    }
     const kinds = new Set(starts.map(s => s.kind));
     expect(kinds.has('hop')).toBe(true);
     expect(kinds.size).toBeGreaterThanOrEqual(3);

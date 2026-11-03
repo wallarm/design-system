@@ -233,11 +233,12 @@ const guideSection = (
   { module, link }: GuideOptions,
 ): string => {
   let body = escapeMarkdown(section.body);
-  if (GUIDE_LINKED.includes(section.title))
+  if (GUIDE_LINKED.includes(section.title)) {
     body = body.replace(/`([A-Z]\w+)`/g, (code, name: string) => {
       const href = name === c.name ? undefined : link(name);
       return href ? `[${code}](${href})` : code;
     });
+  }
   body = body.replace(DODONT, (_, good: string, goodLine: string, bad: string, badLine: string) => {
     const md = [
       `Do: ${escapeMdx(goodLine)}`,
@@ -624,8 +625,9 @@ export function renderGuidelinePage(
   const withVisuals = (opts.visuals ?? []).reduce(
     (markdown, visual) => {
       const at = markdown.split('\n').indexOf(visual.before);
-      if (at === -1)
+      if (at === -1) {
         throw new Error(`${g.slug}: no line "${visual.before}" to put a visual before`);
+      }
       return markdown.replace(
         `\n${visual.before}\n`,
         `\n${VISUAL_MARK}${visual.mdx}${VISUAL_MARK}\n\n${visual.before}\n`,

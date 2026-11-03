@@ -1,6 +1,8 @@
 import { useId } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { fn } from 'storybook/test';
+
 import { Zap } from '../../icons';
 import { AgentAvatar } from '../AgentAvatar';
 import { Attribute, AttributeLabel, AttributeValue } from '../Attribute';
@@ -68,62 +70,60 @@ const WEEK_AGO = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
  * An agent, from the timeline or history: the live character with no plate, the name in pixel
  * type, how it runs, its latest run and its pending approvals.
  */
-export const Agent: StoryFn<typeof meta> = () => {
-  return (
-    <HoverCard data-testid='agent-card'>
-      <AgentItem agent='radar' size={24}>
-        <AvatarContent>
-          <AvatarName>
-            <HoverCardTrigger data-testid='agent-card--trigger'>
-              <span tabIndex={0}>Radar</span>
-            </HoverCardTrigger>
-          </AvatarName>
-        </AvatarContent>
-      </AgentItem>
-      <HoverCardContent>
-        <HoverCardHeader>
-          <AgentAvatar agent='radar' size={56} state='working' live seed='radar' />
-          <HoverCardTitle variant='agent'>Radar</HoverCardTitle>
-          <Badge variant='dotted' type='secondary' color='blue'>
-            Working
-          </Badge>
-          <HoverCardDescription>Anomaly Investigation Agent</HoverCardDescription>
-        </HoverCardHeader>
-        <Separator spacing={6} />
-        <Attribute orientation='horizontal' data-testid='agent-card--runs'>
-          <AttributeLabel>Runs</AttributeLabel>
-          <AttributeValue>
-            <HStack gap={4} wrap='wrap' className='min-w-0'>
-              <Tag>
-                <Zap />
-                On attack spikes
-              </Tag>
-            </HStack>
-          </AttributeValue>
-        </Attribute>
-        <Attribute orientation='horizontal' data-testid='agent-card--latest-run'>
-          <AttributeLabel>Latest run</AttributeLabel>
-          <AttributeValue>
-            <Link href='#' size='md'>
-              Run at 00:00
-            </Link>
-          </AttributeValue>
-        </Attribute>
-        <Attribute orientation='horizontal' data-testid='agent-card--approvals'>
-          <AttributeLabel>Approvals</AttributeLabel>
-          <AttributeValue>
-            <Link href='#' size='md'>
-              5 pending
-            </Link>
-          </AttributeValue>
-        </Attribute>
-        <HoverCardAction asChild>
-          <a href='/agents/radar'>View agent</a>
-        </HoverCardAction>
-      </HoverCardContent>
-    </HoverCard>
-  );
-};
+export const Agent: StoryFn<typeof meta> = () => (
+  <HoverCard data-testid='agent-card'>
+    <AgentItem agent='radar' size={24}>
+      <AvatarContent>
+        <AvatarName>
+          <HoverCardTrigger data-testid='agent-card--trigger'>
+            <span tabIndex={0}>Radar</span>
+          </HoverCardTrigger>
+        </AvatarName>
+      </AvatarContent>
+    </AgentItem>
+    <HoverCardContent>
+      <HoverCardHeader>
+        <AgentAvatar agent='radar' size={56} state='working' live seed='radar' />
+        <HoverCardTitle variant='agent'>Radar</HoverCardTitle>
+        <Badge variant='dotted' type='secondary' color='blue'>
+          Working
+        </Badge>
+        <HoverCardDescription>Anomaly Investigation Agent</HoverCardDescription>
+      </HoverCardHeader>
+      <Separator spacing={6} />
+      <Attribute orientation='horizontal' data-testid='agent-card--runs'>
+        <AttributeLabel>Runs</AttributeLabel>
+        <AttributeValue>
+          <HStack gap={4} wrap='wrap' className='min-w-0'>
+            <Tag>
+              <Zap />
+              On attack spikes
+            </Tag>
+          </HStack>
+        </AttributeValue>
+      </Attribute>
+      <Attribute orientation='horizontal' data-testid='agent-card--latest-run'>
+        <AttributeLabel>Latest run</AttributeLabel>
+        <AttributeValue>
+          <Link href='#' size='md'>
+            Run at 00:00
+          </Link>
+        </AttributeValue>
+      </Attribute>
+      <Attribute orientation='horizontal' data-testid='agent-card--approvals'>
+        <AttributeLabel>Approvals</AttributeLabel>
+        <AttributeValue>
+          <Link href='#' size='md'>
+            5 pending
+          </Link>
+        </AttributeValue>
+      </Attribute>
+      <HoverCardAction asChild>
+        <a href='/agents/radar'>View agent</a>
+      </HoverCardAction>
+    </HoverCardContent>
+  </HoverCard>
+);
 
 /**
  * A person: the 56 px plate and the name in Geist, their email, roles and when they were last
@@ -222,74 +222,70 @@ export const WithoutAction: StoryFn<typeof meta> = () => (
  * While the product fetches: the known name and the real row labels stay, and only the values
  * are skeletons, so the card keeps its shape. No action until the permission is known.
  */
-export const Loading: StoryFn<typeof meta> = () => {
-  return (
-    <HoverCard data-testid='loading-card'>
-      <Avatar size='md'>
-        <AvatarFallback name='Artem Miskevich' />
-        <AvatarContent>
-          <AvatarName>
-            <HoverCardTrigger data-testid='loading-card--trigger'>
-              <span tabIndex={0}>Artem Miskevich</span>
-            </HoverCardTrigger>
-          </AvatarName>
-        </AvatarContent>
-      </Avatar>
-      <HoverCardContent>
-        <HoverCardHeader>
-          <Skeleton width='56px' height='56px' rounded={16} />
-          <HoverCardTitle>Artem Miskevich</HoverCardTitle>
-          <HoverCardDescription>
-            <Skeleton width='160px' height='16px' />
-          </HoverCardDescription>
-        </HoverCardHeader>
-        <Separator spacing={6} />
-        <Attribute orientation='horizontal'>
-          <AttributeLabel>Roles</AttributeLabel>
-          <AttributeValue>
-            <Skeleton width='100%' height='16px' />
-          </AttributeValue>
-        </Attribute>
-        <Attribute orientation='horizontal'>
-          <AttributeLabel>Last active</AttributeLabel>
-          <AttributeValue>
-            <Skeleton width='100%' height='16px' />
-          </AttributeValue>
-        </Attribute>
-      </HoverCardContent>
-    </HoverCard>
-  );
-};
+export const Loading: StoryFn<typeof meta> = () => (
+  <HoverCard data-testid='loading-card'>
+    <Avatar size='md'>
+      <AvatarFallback name='Artem Miskevich' />
+      <AvatarContent>
+        <AvatarName>
+          <HoverCardTrigger data-testid='loading-card--trigger'>
+            <span tabIndex={0}>Artem Miskevich</span>
+          </HoverCardTrigger>
+        </AvatarName>
+      </AvatarContent>
+    </Avatar>
+    <HoverCardContent>
+      <HoverCardHeader>
+        <Skeleton width='56px' height='56px' rounded={16} />
+        <HoverCardTitle>Artem Miskevich</HoverCardTitle>
+        <HoverCardDescription>
+          <Skeleton width='160px' height='16px' />
+        </HoverCardDescription>
+      </HoverCardHeader>
+      <Separator spacing={6} />
+      <Attribute orientation='horizontal'>
+        <AttributeLabel>Roles</AttributeLabel>
+        <AttributeValue>
+          <Skeleton width='100%' height='16px' />
+        </AttributeValue>
+      </Attribute>
+      <Attribute orientation='horizontal'>
+        <AttributeLabel>Last active</AttributeLabel>
+        <AttributeValue>
+          <Skeleton width='100%' height='16px' />
+        </AttributeValue>
+      </Attribute>
+    </HoverCardContent>
+  </HoverCard>
+);
 
 /**
  * A deleted person or a failed fetch: the header alone, with the known name and the product's
  * reason. No separator, rows or action.
  */
-export const Unavailable: StoryFn<typeof meta> = () => {
-  return (
-    <HoverCard data-testid='unavailable-card'>
-      <Avatar size='md'>
-        <AvatarFallback />
-        <AvatarContent>
-          <AvatarName>
-            <HoverCardTrigger data-testid='unavailable-card--trigger'>
-              <span tabIndex={0}>Former Employee</span>
-            </HoverCardTrigger>
-          </AvatarName>
-        </AvatarContent>
-      </Avatar>
-      <HoverCardContent>
-        <HoverCardHeader>
-          <Avatar size='xl'>
-            <AvatarFallback />
-          </Avatar>
-          <HoverCardTitle>Former Employee</HoverCardTitle>
-          <HoverCardDescription>No longer available</HoverCardDescription>
-        </HoverCardHeader>
-      </HoverCardContent>
-    </HoverCard>
-  );
-};
+export const Unavailable: StoryFn<typeof meta> = () => (
+  <HoverCard data-testid='unavailable-card'>
+    <Avatar size='md'>
+      <AvatarFallback />
+      <AvatarContent>
+        <AvatarName>
+          <HoverCardTrigger data-testid='unavailable-card--trigger'>
+            <span tabIndex={0}>Former Employee</span>
+          </HoverCardTrigger>
+        </AvatarName>
+      </AvatarContent>
+    </Avatar>
+    <HoverCardContent>
+      <HoverCardHeader>
+        <Avatar size='xl'>
+          <AvatarFallback />
+        </Avatar>
+        <HoverCardTitle>Former Employee</HoverCardTitle>
+        <HoverCardDescription>No longer available</HoverCardDescription>
+      </HoverCardHeader>
+    </HoverCardContent>
+  </HoverCard>
+);
 
 const LONG_ROLES = [
   'Admin',
@@ -303,67 +299,65 @@ const LONG_ROLES = [
  * The card never grows past 320 px. The name and the email end with "…" and show in full in a
  * tooltip, tags wrap, and a plain string value takes the `OverflowTooltip` recipe.
  */
-export const LongValues: StoryFn<typeof meta> = () => {
-  return (
-    <HoverCard data-testid='long-card'>
-      <Avatar size='md'>
-        <AvatarFallback name='Konstantin Aleksandrovich Konstantinopolsky' />
-        <AvatarContent>
-          <AvatarName>
-            <HoverCardTrigger data-testid='long-card--trigger'>
-              <span tabIndex={0}>Konstantin Aleksandrovich Konstantinopolsky</span>
-            </HoverCardTrigger>
-          </AvatarName>
-        </AvatarContent>
-      </Avatar>
-      <HoverCardContent>
-        <HoverCardHeader>
-          <Avatar size='xl'>
-            <AvatarFallback name='Konstantin Aleksandrovich Konstantinopolsky' />
-          </Avatar>
-          <HoverCardTitle>Konstantin Aleksandrovich Konstantinopolsky</HoverCardTitle>
-          <Badge variant='dotted' type='secondary' color='w-orange'>
-            Invite expired
-          </Badge>
-          <HoverCardDescription>
-            konstantin.aleksandrovich.konstantinopolsky@security-operations.example.com
-          </HoverCardDescription>
-        </HoverCardHeader>
-        <Separator spacing={6} />
-        <Attribute orientation='horizontal' data-testid='long-card--roles'>
-          <AttributeLabel>Roles</AttributeLabel>
-          <AttributeValue>
-            <HStack gap={4} wrap='wrap' className='min-w-0'>
-              {LONG_ROLES.map(role => (
-                <Tag key={role}>{role}</Tag>
-              ))}
-            </HStack>
-          </AttributeValue>
-        </Attribute>
-        <Attribute orientation='horizontal' data-testid='long-card--team'>
-          <AttributeLabel>Team</AttributeLabel>
-          <AttributeValue>
-            <OverflowTooltip>
-              <OverflowTooltipTrigger>
-                <span className='truncate'>Security Operations Center, EMEA night shift</span>
-              </OverflowTooltipTrigger>
-              <OverflowTooltipContent>
-                Security Operations Center, EMEA night shift
-              </OverflowTooltipContent>
-            </OverflowTooltip>
-          </AttributeValue>
-        </Attribute>
-        <Attribute orientation='horizontal' data-testid='long-card--last-active'>
-          <AttributeLabel>Last active</AttributeLabel>
-          <AttributeValue>
-            <FormatDateTime value={WEEK_AGO} format='relative' />
-          </AttributeValue>
-        </Attribute>
-        <HoverCardAction>View user</HoverCardAction>
-      </HoverCardContent>
-    </HoverCard>
-  );
-};
+export const LongValues: StoryFn<typeof meta> = () => (
+  <HoverCard data-testid='long-card'>
+    <Avatar size='md'>
+      <AvatarFallback name='Konstantin Aleksandrovich Konstantinopolsky' />
+      <AvatarContent>
+        <AvatarName>
+          <HoverCardTrigger data-testid='long-card--trigger'>
+            <span tabIndex={0}>Konstantin Aleksandrovich Konstantinopolsky</span>
+          </HoverCardTrigger>
+        </AvatarName>
+      </AvatarContent>
+    </Avatar>
+    <HoverCardContent>
+      <HoverCardHeader>
+        <Avatar size='xl'>
+          <AvatarFallback name='Konstantin Aleksandrovich Konstantinopolsky' />
+        </Avatar>
+        <HoverCardTitle>Konstantin Aleksandrovich Konstantinopolsky</HoverCardTitle>
+        <Badge variant='dotted' type='secondary' color='w-orange'>
+          Invite expired
+        </Badge>
+        <HoverCardDescription>
+          konstantin.aleksandrovich.konstantinopolsky@security-operations.example.com
+        </HoverCardDescription>
+      </HoverCardHeader>
+      <Separator spacing={6} />
+      <Attribute orientation='horizontal' data-testid='long-card--roles'>
+        <AttributeLabel>Roles</AttributeLabel>
+        <AttributeValue>
+          <HStack gap={4} wrap='wrap' className='min-w-0'>
+            {LONG_ROLES.map(role => (
+              <Tag key={role}>{role}</Tag>
+            ))}
+          </HStack>
+        </AttributeValue>
+      </Attribute>
+      <Attribute orientation='horizontal' data-testid='long-card--team'>
+        <AttributeLabel>Team</AttributeLabel>
+        <AttributeValue>
+          <OverflowTooltip>
+            <OverflowTooltipTrigger>
+              <span className='truncate'>Security Operations Center, EMEA night shift</span>
+            </OverflowTooltipTrigger>
+            <OverflowTooltipContent>
+              Security Operations Center, EMEA night shift
+            </OverflowTooltipContent>
+          </OverflowTooltip>
+        </AttributeValue>
+      </Attribute>
+      <Attribute orientation='horizontal' data-testid='long-card--last-active'>
+        <AttributeLabel>Last active</AttributeLabel>
+        <AttributeValue>
+          <FormatDateTime value={WEEK_AGO} format='relative' />
+        </AttributeValue>
+      </Attribute>
+      <HoverCardAction>View user</HoverCardAction>
+    </HoverCardContent>
+  </HoverCard>
+);
 
 interface UserRow {
   id: string;

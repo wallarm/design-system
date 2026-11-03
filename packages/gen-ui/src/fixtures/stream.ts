@@ -5,6 +5,7 @@
  * each line marked with who sent it.
  */
 import type { SpecStreamLine } from '@json-render/core';
+
 import { type A2uiMessage, WALLARM_A2UI_CATALOG_ID } from '../a2ui/catalog';
 import type { GenUiAction } from '../core/define';
 import { type OpenUiLine, toOpenUiLines } from './openui';
@@ -104,8 +105,9 @@ export interface ScenarioStreams {
 const mapBindings = (value: unknown, to: (path: string, twoWay?: true) => unknown): unknown => {
   if (isBound(value)) return to(value.bind, value.twoWay);
   if (Array.isArray(value)) return value.map(v => mapBindings(v, to));
-  if (typeof value === 'object' && value !== null)
+  if (typeof value === 'object' && value !== null) {
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, mapBindings(v, to)]));
+  }
   return value;
 };
 

@@ -64,7 +64,7 @@ export const FilterCascadeLevel: FC<FilterCascadeLevelProps> = ({
 
   let body: ReactNode;
   if (level.status === 'loading') body = <LevelLoading />;
-  else if (level.status === 'error')
+  else if (level.status === 'error') {
     body = (
       <div className={filterCascadeErrorClassNames}>
         Couldn’t load
@@ -73,13 +73,14 @@ export const FilterCascadeLevel: FC<FilterCascadeLevelProps> = ({
         </Button>
       </div>
     );
-  else
+  } else {
     body = children ?? (
       <>
         <FilterCascadeParentItem />
         <FilterCascadeItems />
       </>
     );
+  }
 
   return (
     <CurrentLevel.Provider value={level}>

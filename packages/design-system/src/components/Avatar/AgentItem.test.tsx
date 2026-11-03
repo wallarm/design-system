@@ -1,6 +1,8 @@
 import { createRef } from 'react';
+
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import { AgentItem, AvatarContent, AvatarDescription, AvatarName } from '.';
 import { insetPx } from '../../lib/agent-characters/geom';
 import { defaultLook } from '../../lib/agent-characters/look';

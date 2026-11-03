@@ -1,6 +1,8 @@
 import { type FC, useEffect, useRef, useState } from 'react';
+
 import { createStateStore, type Spec } from '@json-render/core';
 import { type ComponentRenderProps, JSONUIProvider, Renderer } from '@json-render/react';
+
 import type { GenUiActionHandler } from '../core/define';
 import { isRecord } from '../core/guards';
 import { Placeholder } from '../render/Placeholder';

@@ -1,4 +1,3 @@
-import * as z from 'zod';
 import {
   AreaChart,
   AreaChartArea,
@@ -16,6 +15,8 @@ import {
   LineChartXAxis,
   LineChartYAxis,
 } from '@wallarm-org/design-system/LineChart';
+import * as z from 'zod';
+
 import { allOf, defineComponent, seriesKey, unique } from '../core/define';
 import { formatNumber, formatTime, numberFormat, timeFormat } from '../core/format';
 import { ChartSkeleton } from '../render/ChartSkeleton';
@@ -66,7 +67,7 @@ export const AreaChartComponent = defineComponent({
               {series.map(s => (
                 <LineChartLegendItem key={s.key} seriesKey={s.key}>
                   <LineChartHoverPopoverDot color={s.color} />
-                  <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                  <span className='font-mono text-xs text-text-primary'>{s.label}</span>
                 </LineChartLegendItem>
               ))}
             </LineChartLegend>

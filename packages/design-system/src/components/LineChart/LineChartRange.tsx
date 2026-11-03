@@ -1,5 +1,7 @@
 import { type FC, useContext, useEffect, useId } from 'react';
+
 import { DefaultZIndexes, ZIndexLayer } from 'recharts';
+
 import { useTestId } from '../../utils/testId';
 import { useRangeEdges } from './hooks/useRangeEdges';
 import { layoutRangeLabels, type RangeX, rangeDataProblem } from './lib/rangeGeometry';

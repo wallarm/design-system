@@ -1,4 +1,3 @@
-import * as z from 'zod';
 import {
   Checkbox,
   CheckboxDescription,
@@ -6,6 +5,8 @@ import {
   CheckboxLabel,
 } from '@wallarm-org/design-system/Checkbox';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
+import * as z from 'zod';
+
 import { defineComponent } from '../core/define';
 
 export const CheckboxComponent = defineComponent({

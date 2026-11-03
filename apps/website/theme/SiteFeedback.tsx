@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+
 import { useDark, usePage } from '@rspress/core/runtime';
 import { Button } from '@wallarm-org/design-system/Button';
 import {
@@ -16,6 +17,7 @@ import { Textarea } from '@wallarm-org/design-system/Textarea';
 import { useToast } from '@wallarm-org/design-system/Toast';
 import { ToggleButton } from '@wallarm-org/design-system/ToggleButton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@wallarm-org/design-system/Tooltip';
+
 import { FaceAngry, FaceFrown, FaceLaugh, FaceSmile } from './feedbackFaces';
 import {
   COMMENT_MAX,
@@ -150,7 +152,7 @@ export function SiteFeedback() {
               <div
                 role='radiogroup'
                 aria-label='How do you like this page?'
-                className='grid grid-cols-4 gap-8 [&>button]:h-auto [&>button]:w-full [&>button]:flex-col [&>button]:gap-8 [&>button]:px-4 [&>button]:py-12 [&_svg]:size-20'
+                className='grid grid-cols-4 gap-8 [&_svg]:size-20 [&>button]:h-auto [&>button]:w-full [&>button]:flex-col [&>button]:gap-8 [&>button]:px-4 [&>button]:py-12'
               >
                 {ANSWERS.map(({ score: value, label, Icon }) => (
                   <ToggleButton

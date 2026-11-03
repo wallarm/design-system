@@ -26,7 +26,7 @@ const INSTALL = 'pnpm add @wallarm-org/design-system';
  */
 export function CodeForms({ rows }: { rows: CodeForm[] }) {
   // The Markdown output keeps the forms as a list: the component and what it is for.
-  if (import.meta.env.SSG_MD)
+  if (import.meta.env.SSG_MD) {
     return (
       <ul>
         {rows.map(row => (
@@ -36,6 +36,7 @@ export function CodeForms({ rows }: { rows: CodeForm[] }) {
         ))}
       </ul>
     );
+  }
   return (
     <div
       data-slot='code-forms'

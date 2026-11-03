@@ -28,7 +28,7 @@ const FILL = { 'surface-1': 'bg-bg-surface-1', 'surface-2': 'bg-bg-surface-2' };
  */
 export function SurfaceRecipes({ rows }: SurfaceRecipesProps) {
   // The Markdown output keeps the recipes as a list.
-  if (import.meta.env.SSG_MD)
+  if (import.meta.env.SSG_MD) {
     return (
       <ul>
         {rows.map(row => (
@@ -38,6 +38,7 @@ export function SurfaceRecipes({ rows }: SurfaceRecipesProps) {
         ))}
       </ul>
     );
+  }
   return (
     <div data-slot='surface-recipes' className='rp-not-doc grid grid-cols-1 gap-16 sm:grid-cols-2'>
       {rows.map(row => (

@@ -1,5 +1,7 @@
 import type { ComponentPropsWithoutRef, FC, ReactElement, Ref } from 'react';
+
 import { HoverCard as ArkUiHoverCard } from '@ark-ui/react/hover-card';
+
 import { type TestableProps, useTestId } from '../../utils/testId';
 
 /**

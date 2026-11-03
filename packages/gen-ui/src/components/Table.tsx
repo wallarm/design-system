@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import * as z from 'zod';
+
 import { Button } from '@wallarm-org/design-system/Button';
 import {
   Drawer,
@@ -32,6 +32,8 @@ import {
   type TableSortingState,
 } from '@wallarm-org/design-system/Table';
 import { cn } from '@wallarm-org/design-system/utils/cn';
+import * as z from 'zod';
+
 import { defineComponent } from '../core/define';
 import {
   FieldList,
