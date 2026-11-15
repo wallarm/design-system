@@ -1,4 +1,4 @@
-import type { Ref, RefCallback } from 'react';
+import { type Ref, type RefCallback, useInsertionEffect, useLayoutEffect, useState } from 'react';
 import { AUTHOR_OWNED } from '../kernel/slotAttrs';
 
 type Handler = (event: { defaultPrevented?: boolean }) => void;
@@ -32,13 +32,46 @@ export function mergeRefs<T>(...refs: (Ref<T> | undefined)[]): RefCallback<T> {
 }
 
 /**
- * `mergeRefs(a, b)` that stays the same callback while `a` and `b` do, so React doesn't detach and
- * re-attach the element (which re-runs a slot's `bind`) on every render.
+ * `mergeRefs(a, b)` as one ref callback that never changes, with or without React Compiler, so
+ * React doesn't detach and re-attach the element (which re-runs a slot's `bind`) on every render.
+ * It attaches the refs of the commit it attaches in; a ref that changes later is swapped in a
+ * layout effect (the old one's cleanup or `ref(null)`, then the new one).
  */
 export function useMergedRef<T>(a: Ref<T> | undefined, b: Ref<T> | undefined): RefCallback<T> {
-  // Opts in: React Compiler only infers hooks that call hooks.
-  'use memo';
-  return mergeRefs(a, b);
+  const [merged] = useState(() => {
+    let refs: (Ref<T> | undefined)[] = [];
+    let node: T | null = null;
+    let attached: { ref: Ref<T> | undefined; cleanup: Cleanup | undefined }[] = [];
+    return {
+      set(next: (Ref<T> | undefined)[]) {
+        refs = next;
+      },
+      sync() {
+        if (node === null) return;
+        const el = node;
+        attached = refs.map((ref, index) => {
+          const current = attached[index];
+          if (current && current.ref === ref) return current;
+          current?.cleanup?.();
+          return { ref, cleanup: attach(ref, el) };
+        });
+      },
+      ref: (el: T | null) => {
+        if (el === null) return;
+        node = el;
+        attached = refs.map(ref => ({ ref, cleanup: attach(ref, el) }));
+        return () => {
+          for (const { cleanup } of attached) cleanup?.();
+          attached = [];
+          node = null;
+        };
+      },
+    };
+  });
+  // Insertion effects run before refs attach, so a commit that attaches sees its own refs.
+  useInsertionEffect(() => merged.set([a, b]));
+  useLayoutEffect(() => merged.sync());
+  return merged.ref;
 }
 
 /**

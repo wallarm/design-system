@@ -160,7 +160,8 @@ function usePart<O, S, A>(
   // The bound element, and whether `bind` ran for it in this commit (then `update` waits a render).
   const [bound] = useState(() => box<{ el: HTMLElement; fresh: boolean } | null>(null));
   const { store } = instance;
-  const context = (el: HTMLElement) => eventContext<S, A>(committedId, key, api, latest, el, store);
+  const context = (el: HTMLElement, at = key) =>
+    eventContext<S, A>(committedId, at, api, latest, el, store);
   const { press, bind, update } = def;
   // Before refs attach, so a `bind` that runs in this commit (a new ref callback) sees these props.
   useInsertionEffect(() => latest.set(props));
@@ -178,19 +179,23 @@ function usePart<O, S, A>(
     return JSON.stringify(slotAttrs(part.name, slot, def, state, view, rest));
   };
   const snapshot = useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot);
-  const bindRef =
+  // Runs `bind` for the element. One callback per key (not per render, with or without React
+  // Compiler): a new one makes the merged ref swap it, re-running `bind` with the new key.
+  const bindFor = (at: string | undefined) =>
     bind || update
       ? (el: HTMLElement | null) => {
           if (!el) return;
           bound.set({ el, fresh: true });
-          const cleanup = bind?.(el, context(el));
+          const cleanup = bind?.(el, context(el, at));
           return () => {
             bound.set(null);
             cleanup?.();
           };
         }
       : undefined;
-  const ref = useMergedRef(bindRef, rest.ref as Ref<HTMLElement> | undefined);
+  const [binding, setBinding] = useState(() => ({ key, ref: bindFor(key) }));
+  if (binding.key !== key) setBinding({ key, ref: bindFor(key) });
+  const ref = useMergedRef(binding.ref, rest.ref as Ref<HTMLElement> | undefined);
 
   if (snapshot === HIDDEN) return null;
 
