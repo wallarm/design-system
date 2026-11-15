@@ -8,6 +8,15 @@ export {
   Trigger as AccordionTrigger,
 } from '../primitives/accordion/Accordion';
 export {
+  Control as CheckboxControl,
+  Description as CheckboxDescription,
+  GroupRoot as CheckboxGroupRoot,
+  Input as CheckboxInput,
+  Label as CheckboxLabel,
+  Root as CheckboxRoot,
+  useCheckboxState,
+} from '../primitives/checkbox/Checkbox';
+export {
   Content as TabsContent,
   List as TabsList,
   Root as TabsRoot,

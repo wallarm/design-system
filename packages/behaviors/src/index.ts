@@ -98,6 +98,16 @@ export {
   type AccordionState,
   accordion,
 } from './primitives/accordion/accordionPrimitive';
+export {
+  type CheckboxGroupOptions,
+  type CheckboxGroupReason,
+  type CheckboxGroupState,
+  type CheckboxOptions,
+  type CheckboxReason,
+  type CheckboxState,
+  checkbox,
+  checkboxGroup,
+} from './primitives/checkbox/checkboxPrimitive';
 export { type TabsOptions, type TabsState, tabs } from './primitives/tabs/tabsPrimitive';
 export {
   createFolder,

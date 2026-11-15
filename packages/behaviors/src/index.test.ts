@@ -46,5 +46,14 @@ describe('behaviors', () => {
       expect(react[`Accordion${part}`]).toBe(accordionParts[part]);
       expect(root[`Accordion${part}`]).toBeUndefined();
     }
+    const { checkbox, checkboxGroup } = await import('./primitives/checkbox/checkboxPrimitive');
+    const checkboxParts = await import('./primitives/checkbox/Checkbox');
+    expect(root.checkbox).toBe(checkbox);
+    expect(root.checkboxGroup).toBe(checkboxGroup);
+    for (const part of ['Root', 'Control', 'Label', 'Description', 'Input', 'GroupRoot'] as const) {
+      expect(react[`Checkbox${part}`]).toBe(checkboxParts[part]);
+      expect(root[`Checkbox${part}`]).toBeUndefined();
+    }
+    expect(react.useCheckboxState).toBe(checkboxParts.useCheckboxState);
   });
 });
