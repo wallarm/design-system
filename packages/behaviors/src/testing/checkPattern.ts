@@ -1,8 +1,8 @@
 // Checks a rendered widget against its WAI-ARIA pattern, the way a keyboard
 // and screen reader user would meet it: roles, states and references first,
 // then the pattern's keys, pressed from the focused element. Every problem
-// is collected and thrown in one error. Keysmash's invariants, without the
-// fuzzer.
+// is collected and thrown in one error. The invariants a key fuzzer would
+// hold widgets to, pressed one key at a time.
 import { createContext, type PatternContext, stopped } from './patternContext';
 import { accordion, checkbox, disclosure, slider, switchPattern } from './patternControls';
 import { listbox, menubar, radioGroup, tabs, toolbar, tree } from './patternLists';
@@ -49,7 +49,11 @@ export interface PatternOptions {
   exempt?: readonly string[];
 }
 
-/** Where this checker is stricter than the APG's letter; pass to `exempt` to follow the APG exactly. */
+/**
+ * Where this checker is stricter than the APG's letter; pass to `exempt` to follow the APG exactly.
+ * The Home/End substrings match every pattern's Home/End problem, so exempting them also drops
+ * Home/End problems in a menu, menubar and tree, not only in a listbox, tabs and a toolbar.
+ */
 export const STRICTER_THAN_APG: readonly string[] = [
   'Home should move focus to the first',
   'End should move focus to the last',

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { danglingReferences } from './aria';
-import { checkPattern, patternProblems } from './checkPattern';
+import { checkPattern, patternProblems, STRICTER_THAN_APG } from './checkPattern';
 import { popupOf, triggerOf } from './patternContext';
 
 afterEach(() => {
@@ -501,4 +501,58 @@ it('exempt drops matching problems', async () => {
     exempt: ['has no accessible name'],
   });
   expect(problems.some(p => p.includes('has no accessible name'))).toBe(false);
+});
+
+it('STRICTER_THAN_APG drops the problems the APG does not require', async () => {
+  const tablist = render(`
+    <div>
+      <div role="tablist">
+        <button role="tab" id="tab-a" aria-selected="true" aria-controls="panel-a" tabindex="0">Account</button>
+        <button role="tab" id="tab-b" aria-selected="false" aria-controls="panel-b" tabindex="-1">Password</button>
+      </div>
+      <div role="tabpanel" id="panel-a" aria-labelledby="tab-a">Account panel</div>
+      <div role="tabpanel" id="panel-b" aria-labelledby="tab-b" hidden>Password panel</div>
+    </div>`);
+  rove(tablist.querySelector('[role=tablist]')!, '[role=tab]', {
+    next: 'ArrowRight',
+    previous: 'ArrowLeft',
+    onMove: selectOnly('[role=tab]'),
+  });
+  expect(await patternProblems(tablist, 'tabs')).toEqual([
+    expect.stringContaining('has no accessible name; give it aria-label or aria-labelledby'),
+  ]);
+  expect(await patternProblems(tablist, 'tabs', { exempt: STRICTER_THAN_APG })).toEqual([]);
+  tablist.remove();
+
+  const dialog = render(`<div>
+    <div id="box" role="dialog" aria-label="Box"><button id="one">One</button><button id="two">Two</button></div>
+  </div>`);
+  const box = dialog.querySelector<HTMLElement>('#box')!;
+  // Tab wraps by hand, so the dialog is modal; Escape closes it.
+  box.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      box.hidden = true;
+    }
+    if (event.key !== 'Tab') {
+      return;
+    }
+    event.preventDefault();
+    const stops = [...box.querySelectorAll('button')];
+    const next =
+      stops[
+        (stops.indexOf(document.activeElement as HTMLButtonElement) +
+          (event.shiftKey ? stops.length - 1 : 1)) %
+          stops.length
+      ];
+    next?.focus();
+  });
+  dialog.querySelector<HTMLElement>('#one')!.focus();
+  expect(await patternProblems(dialog, 'dialog')).toContainEqual(
+    expect.stringContaining('has no aria-modal="true"'),
+  );
+  expect(
+    (await patternProblems(dialog, 'dialog', { exempt: STRICTER_THAN_APG })).filter(problem =>
+      problem.includes('aria-modal'),
+    ),
+  ).toEqual([]);
 });

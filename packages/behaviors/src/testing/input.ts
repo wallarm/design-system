@@ -1,7 +1,6 @@
-// The event sequences a browser sends for a person's keys, typing, clicks,
-// drags and hovers, in the order it sends them, marked as a person's so
-// changes report the right source. A DOM made for tests has no Tab and no
-// layout, so Tab follows tab order here and parts have boxes (`mount.ts`).
+// The event sequences a browser sends for a person's keys and typing, in the
+// order it sends them. A DOM made for tests has no Tab, so Tab follows tab
+// order here.
 
 const focusable =
   'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable=false])';
