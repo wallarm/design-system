@@ -1,4 +1,8 @@
-/** Fails when a built .d.ts leaks a headless-library import into the public types. */
+/**
+ * Fails when a built .d.ts leaks a headless-library import into the public types,
+ * or when the framework-agnostic root entry (`dist/index.{js,d.ts}` and everything it
+ * imports) reaches React — React lives only behind `./react`.
+ */
 
 import { globSync } from 'glob';
 import { readFileSync } from 'node:fs';
@@ -19,8 +23,33 @@ const hits = files.flatMap(rel =>
     .flatMap((line, i) => (FORBIDDEN.test(line) ? [`${rel}:${i + 1}  ${line.trim()}`] : [])),
 );
 
+const SPECIFIER = /(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g;
+const REACT = /^react(?:-dom)?(?:\/|$)/;
+
+/** Every bare `react`/`react-dom` import reachable from `entry` through relative imports. */
+function reactImports(entry: string): string[] {
+  const seen = new Set<string>();
+  const found: string[] = [];
+  const visit = (rel: string) => {
+    if (seen.has(rel)) return;
+    seen.add(rel);
+    const source = readFileSync(path.join(ROOT, rel), 'utf8');
+    for (const [, spec] of source.matchAll(SPECIFIER)) {
+      if (REACT.test(spec)) found.push(`${rel} imports '${spec}'`);
+      else if (spec.startsWith('.')) {
+        const target = path.join(path.dirname(rel), spec);
+        visit(rel.endsWith('.d.ts') ? target.replace(/\.js$/, '.d.ts') : target);
+      }
+    }
+  };
+  visit(entry);
+  return found;
+}
+
+hits.push(...reactImports('dist/index.js'), ...reactImports('dist/index.d.ts'));
+
 if (hits.length > 0) {
-  process.stderr.write(`check:types: forbidden imports in public types:\n${hits.join('\n')}\n`);
+  process.stderr.write(`check:types: forbidden imports:\n${hits.join('\n')}\n`);
   process.exit(1);
 }
 process.stdout.write(`check:types: ${files.length} .d.ts files clean\n`);
