@@ -162,7 +162,12 @@ Size: the counterparts total about 4k lines of source and ~140 unit tests (Accor
 
 ## 8. Kernel additions made in this step
 
-(filled in during implementation)
+Of the parent spec's §12 leftovers, the step needed only a narrow `usePart` stand-in
+(`createParts(...).useRoot`, below). The options kinds schema and slot `keys` were not built. Toolbar keys
+keyless items from `useId` instead, which is listed in `src/lab/README.md` among the code written by hand
+instead of a behavior. That README also holds the per-widget lists of differences from Ark (spec §6).
+Compiler and dist gates at close-out: behaviors `compiler:audit` 0 bailouts; the DS audit has 0 bailouts
+under `src/lab` (the 91 in other files were there before the lab); `check:no-lab` is clean.
 
 - `createSelection` (`src/behaviors/selection.ts`): single/multiple selection in one state field through `createChange`, Shift ranges from the anchor (`meta` adds to the earlier selection), `deselect`, `followFocus`, `selectAll`. Beyond the plan's interface it takes `order()` (list order for ranges) and `disabled(key)`.
 - `createDisclosure` (`src/behaviors/disclosure.ts`): the open items as one `string[]` state field through `createChange`; single mode keeps at most one, `collapsible` lets single close its last item (multiple always closes). `toggle` emits `'trigger-press'`, `open`/`close` emit `'imperative'`. Interface as planned; no `disabled` option — the primitive guards disabled triggers.
