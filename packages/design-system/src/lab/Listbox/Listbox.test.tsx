@@ -17,13 +17,13 @@
 // is tagged with the lab's description slot on the reference side.
 import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
 import { Fragment, useState } from 'react';
-import { createListCollection } from '@ark-ui/react/collection';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { AgentGlyph } from '../../components/AgentGlyph';
 import {
+  createListCollection,
   Select,
   SelectGroup,
   SelectGroupLabel,
@@ -711,11 +711,9 @@ describe('Behavior', () => {
 
   it('single: the selected option draws its check, the others none', () => {
     render(labTree({ value: ['vue'] }));
-    const [react, vue] = screen.getAllByTestId('list--option');
-    expect(vue?.querySelector('[data-slot="listbox-item-indicator"]')).not.toHaveAttribute(
-      'hidden',
-    );
-    expect(react?.querySelector('[data-slot="listbox-item-indicator"]')).toHaveAttribute('hidden');
+    const [react, vue] = screen.getAllByTestId('list--option-indicator');
+    expect(vue?.firstElementChild).not.toHaveAttribute('hidden');
+    expect(react?.firstElementChild).toHaveAttribute('hidden');
   });
 
   it('multiple: clicks toggle a Checkmark per option; Shift+click selects a range; cancel() vetoes', async () => {
@@ -903,6 +901,18 @@ describe('Test ids, refs and props', () => {
     expect(screen.getByText('React')).toHaveClass('font-bold');
   });
 
+  it('an item part outside a ListboxItem throws a clear error', () => {
+    const spy = rs.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(() =>
+      render(
+        <Listbox aria-label='Framework'>
+          <ListboxLabel>Stray</ListboxLabel>
+        </Listbox>,
+      ),
+    ).toThrow('must be used inside a ListboxItem');
+    spy.mockRestore();
+  });
+
   it('asChild on the listbox, an option, the label and the separator', async () => {
     render(
       <Listbox aria-label='Framework' asChild>
@@ -914,7 +924,7 @@ describe('Test ids, refs and props', () => {
               </ListboxLabel>
             </li>
           </ListboxItem>
-          <ListboxSeparator asChild>
+          <ListboxSeparator asChild data-testid='sep'>
             <li />
           </ListboxSeparator>
         </ul>
@@ -923,7 +933,7 @@ describe('Test ids, refs and props', () => {
     expect(screen.getByRole('listbox').tagName).toBe('UL');
     expect(option('React').tagName).toBe('LI');
     expect(screen.getByText('React').tagName).toBe('STRONG');
-    expect(document.querySelector('[data-slot="listbox-separator"]')?.tagName).toBe('LI');
+    expect(screen.getByTestId('sep').tagName).toBe('LI');
     await userEvent.click(option('React'));
     expect(option('React')).toHaveAttribute('aria-selected', 'true');
   });
