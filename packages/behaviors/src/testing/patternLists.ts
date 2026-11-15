@@ -83,7 +83,12 @@ async function listbox(context: PatternContext) {
     source: 'listbox',
   };
   const arrows = arrowsFor(orientationOf(context, box), isRtl(box));
-  checkTabStop(context, composite);
+  // Every option disabled (or the listbox): no tab stop, as in a toolbar.
+  checkTabStop(
+    context,
+    composite,
+    !isDisabledElement(box) && options.some(option => !isDisabledElement(option)),
+  );
   if (options.length < 2) {
     return;
   }

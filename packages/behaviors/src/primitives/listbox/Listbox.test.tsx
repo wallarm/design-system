@@ -1,0 +1,588 @@
+import { type ComponentProps, type MouseEvent, StrictMode } from 'react';
+import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
+import { checkPattern, patternProblems } from '../../testing';
+import {
+  Group,
+  GroupLabel,
+  Item,
+  ItemDescription,
+  ItemIndicator,
+  ItemText,
+  Root,
+  useListboxState,
+} from './Listbox';
+
+const KEYS = ['apple', 'banana', 'cherry', 'date'];
+
+type FixtureProps = ComponentProps<typeof Root> & {
+  keys?: string[];
+  off?: string[];
+  itemProps?: Omit<ComponentProps<typeof Item>, 'value'>;
+};
+
+const name = (key: string) => key[0]?.toUpperCase() + key.slice(1);
+
+function Fixture({ keys = KEYS, off = [], itemProps, ...props }: FixtureProps) {
+  return (
+    <Root data-testid='list' aria-label='Fruit' {...props}>
+      {keys.map(key => (
+        <Item key={key} value={key} disabled={off.includes(key)} {...itemProps}>
+          {name(key)}
+        </Item>
+      ))}
+    </Root>
+  );
+}
+
+const option = (key: string) => screen.getByRole('option', { name: name(key) });
+const options = () => screen.getAllByRole('option');
+const stops = () => options().filter(el => el.tabIndex === 0);
+const selected = () =>
+  options()
+    .filter(el => el.getAttribute('aria-selected') === 'true')
+    .map(el => el.textContent);
+
+async function keys(start: string, sequence: string) {
+  act(() => option(start).focus());
+  await userEvent.keyboard(sequence);
+  return document.activeElement;
+}
+
+const listeners: ((event: Event) => void)[] = [];
+function captureAnalyticsClicks() {
+  const captured = rs.fn();
+  const listener = (event: Event) => {
+    const target = (event.target as Element).closest('[data-analytics-id]');
+    if (target)
+      captured(
+        target.getAttribute('data-analytics-id'),
+        target.getAttribute('data-analytics-props'),
+      );
+  };
+  document.addEventListener('click', listener, true);
+  listeners.push(listener);
+  return captured;
+}
+afterEach(() => {
+  for (const listener of listeners.splice(0)) document.removeEventListener('click', listener, true);
+});
+
+describe('Listbox primitive', () => {
+  it('passes checkPattern listbox: single, multiple, horizontal, a disabled option, rtl, groups', async () => {
+    const cases: FixtureProps[] = [
+      {},
+      { defaultValue: 'banana' },
+      { multiple: true, defaultValue: ['apple', 'cherry'] },
+      { orientation: 'horizontal' },
+      { orientation: 'horizontal', dir: 'rtl' },
+      { off: ['apple'] },
+      { loop: true },
+      { deselectable: true, defaultValue: 'apple' },
+    ];
+    for (const props of cases) {
+      const { unmount } = render(<Fixture {...props} />);
+      await checkPattern(screen.getByTestId('list'), 'listbox', { act });
+      unmount();
+    }
+    render(
+      <Root data-testid='list' aria-label='Food' defaultValue='kale'>
+        <Group>
+          <GroupLabel>Fruit</GroupLabel>
+          <Item value='apple'>Apple</Item>
+          <Item value='banana'>Banana</Item>
+        </Group>
+        <hr role='none' />
+        <Group>
+          <GroupLabel>Vegetables</GroupLabel>
+          <Item value='kale'>Kale</Item>
+        </Group>
+      </Root>,
+    );
+    await checkPattern(screen.getByTestId('list'), 'listbox', { act });
+  });
+
+  it('passes checkPattern listbox when every option, or the listbox, is disabled', async () => {
+    for (const props of [{ off: KEYS }, { disabled: true }] as FixtureProps[]) {
+      const { unmount } = render(<Fixture {...props} />);
+      await checkPattern(screen.getByTestId('list'), 'listbox', { act });
+      unmount();
+    }
+  });
+
+  it('breaking aria-selected is reported: a plain option in the listbox has none', async () => {
+    // The kernel's aria-selected wins over a consumer prop, so the break is an option that isn't an Item.
+    render(
+      <Root data-testid='list' aria-label='Fruit'>
+        <Item value='apple'>Apple</Item>
+        <div role='option' tabIndex={-1}>
+          Plain
+        </div>
+      </Root>,
+    );
+    const problems = await patternProblems(screen.getByTestId('list'), 'listbox', { act });
+    expect(problems.join('\n')).toMatch(/aria-selected/);
+  });
+
+  it('renders a named listbox of options with selection and state attributes', () => {
+    render(<Fixture defaultValue='banana' />);
+    const list = screen.getByRole('listbox', { name: 'Fruit' });
+    expect(list).toBe(screen.getByTestId('list'));
+    expect(list).toHaveAttribute('data-slot', 'listbox');
+    expect(list).toHaveAttribute('aria-orientation', 'vertical');
+    expect(list).toHaveAttribute('data-orientation', 'vertical');
+    expect(list).not.toHaveAttribute('aria-multiselectable');
+    expect(list).not.toHaveAttribute('aria-activedescendant');
+    expect(option('apple')).toHaveAttribute('data-slot', 'listbox-item');
+    expect(option('apple')).toHaveAttribute('aria-selected', 'false');
+    expect(option('apple')).toHaveAttribute('data-state', 'unchecked');
+    expect(option('banana')).toHaveAttribute('aria-selected', 'true');
+    expect(option('banana')).toHaveAttribute('data-state', 'checked');
+    expect(option('banana')).toHaveAttribute('data-orientation', 'vertical');
+    expect(option('banana')).not.toHaveAttribute('data-disabled');
+    expect(option('banana')).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('multiple marks the listbox aria-multiselectable', () => {
+    render(<Fixture multiple />);
+    expect(screen.getByTestId('list')).toHaveAttribute('aria-multiselectable', 'true');
+  });
+
+  it('single: a click selects only that option; clicking it again keeps it', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture onValueChange={onValueChange} />);
+    expect(selected()).toEqual([]);
+    await userEvent.click(option('apple'));
+    expect(selected()).toEqual(['Apple']);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      'apple',
+      expect.objectContaining({ reason: 'item-press' }),
+    );
+    await userEvent.click(option('cherry'));
+    expect(selected()).toEqual(['Cherry']);
+    await userEvent.click(option('cherry'));
+    expect(selected()).toEqual(['Cherry']);
+    expect(onValueChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('single with deselectable: clicking the selected option clears it', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture defaultValue='apple' deselectable onValueChange={onValueChange} />);
+    await userEvent.click(option('apple'));
+    expect(selected()).toEqual([]);
+    expect(onValueChange).toHaveBeenLastCalledWith(null, expect.anything());
+  });
+
+  it('multiple: each click toggles its option in the array', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture multiple defaultValue={['banana']} onValueChange={onValueChange} />);
+    await userEvent.click(option('apple'));
+    expect(selected()).toEqual(['Apple', 'Banana']);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      ['banana', 'apple'],
+      expect.objectContaining({ reason: 'item-press' }),
+    );
+    await userEvent.click(option('banana'));
+    expect(selected()).toEqual(['Apple']);
+    expect(onValueChange).toHaveBeenLastCalledWith(['apple'], expect.anything());
+  });
+
+  it('multiple: Shift+click selects the range from the option chosen last, skipping disabled ones', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture multiple off={['cherry']} onValueChange={onValueChange} />);
+    await userEvent.click(option('apple'));
+    const user = userEvent.setup();
+    await user.keyboard('{Shift>}');
+    await user.click(option('date'));
+    await user.keyboard('{/Shift}');
+    expect(selected()).toEqual(['Apple', 'Banana', 'Date']);
+    expect(onValueChange).toHaveBeenLastCalledWith(['apple', 'banana', 'date'], expect.anything());
+  });
+
+  it('multiple: Shift+Arrow moves focus and extends the range from where focus was', async () => {
+    render(<Fixture multiple />);
+    expect(await keys('banana', '{Shift>}{ArrowDown}{/Shift}')).toBe(option('cherry'));
+    expect(selected()).toEqual(['Banana', 'Cherry']);
+    await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}');
+    expect(selected()).toEqual(['Banana', 'Cherry', 'Date']);
+    await userEvent.keyboard('{Shift>}{ArrowUp}{ArrowUp}{ArrowUp}{/Shift}');
+    expect(document.activeElement).toBe(option('apple'));
+    expect(selected()).toEqual(['Apple', 'Banana']);
+  });
+
+  it('single: Shift+Arrow only moves focus', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture onValueChange={onValueChange} />);
+    expect(await keys('apple', '{Shift>}{ArrowDown}{/Shift}')).toBe(option('banana'));
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('multiple: Ctrl+A and Cmd+A select every enabled option', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture multiple off={['banana']} onValueChange={onValueChange} />);
+    await keys('apple', '{Control>}a{/Control}');
+    expect(selected()).toEqual(['Apple', 'Cherry', 'Date']);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      ['apple', 'cherry', 'date'],
+      expect.objectContaining({ reason: 'select-all' }),
+    );
+    await userEvent.click(option('apple'));
+    await keys('apple', '{Meta>}a{/Meta}');
+    expect(selected()).toEqual(['Apple', 'Cherry', 'Date']);
+  });
+
+  it('single: Ctrl+A does nothing', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture onValueChange={onValueChange} />);
+    await keys('apple', '{Control>}a{/Control}');
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('arrows move focus without selecting, Home/End jump, the ends stop', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture onValueChange={onValueChange} />);
+    expect(await keys('apple', '{ArrowDown}')).toBe(option('banana'));
+    expect(await keys('banana', '{ArrowUp}')).toBe(option('apple'));
+    expect(await keys('apple', '{ArrowUp}')).toBe(option('apple'));
+    expect(await keys('date', '{ArrowDown}')).toBe(option('date'));
+    expect(await keys('banana', '{End}')).toBe(option('date'));
+    expect(await keys('date', '{Home}')).toBe(option('apple'));
+    expect(await keys('apple', '{ArrowRight}')).toBe(option('apple'));
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('loop wraps at the ends', async () => {
+    render(<Fixture loop />);
+    expect(await keys('apple', '{ArrowUp}')).toBe(option('date'));
+    expect(await keys('date', '{ArrowDown}')).toBe(option('apple'));
+  });
+
+  it('horizontal orientation moves on Left/Right, swapped in rtl', async () => {
+    const { unmount } = render(<Fixture orientation='horizontal' />);
+    expect(screen.getByTestId('list')).toHaveAttribute('aria-orientation', 'horizontal');
+    for (const el of options()) expect(el).toHaveAttribute('data-orientation', 'horizontal');
+    expect(await keys('apple', '{ArrowDown}')).toBe(option('apple'));
+    expect(await keys('apple', '{ArrowRight}')).toBe(option('banana'));
+    unmount();
+    render(<Fixture orientation='horizontal' dir='rtl' />);
+    expect(await keys('apple', '{ArrowLeft}')).toBe(option('banana'));
+  });
+
+  it('Space and Enter select the focused option', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture multiple onValueChange={onValueChange} />);
+    await keys('banana', ' ');
+    expect(selected()).toEqual(['Banana']);
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(selected()).toEqual(['Banana', 'Cherry']);
+    await userEvent.keyboard(' ');
+    expect(selected()).toEqual(['Banana']);
+    expect(onValueChange).toHaveBeenCalledTimes(3);
+  });
+
+  it('typeahead moves focus to the next option starting with the typed text', async () => {
+    const onValueChange = rs.fn();
+    const fruit = ['apple', 'banana', 'blueberry', 'cherry'];
+    // The query builds up for 500 ms, so each search starts on a fresh listbox.
+    const first = render(<Fixture keys={fruit} onValueChange={onValueChange} />);
+    expect(await keys('apple', 'c')).toBe(option('cherry'));
+    first.unmount();
+    render(<Fixture keys={fruit} onValueChange={onValueChange} />);
+    expect(await keys('apple', 'b')).toBe(option('banana'));
+    // The same letter again steps to the next option starting with it.
+    await userEvent.keyboard('b');
+    expect(document.activeElement).toBe(option('blueberry'));
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('typeahead skips disabled options', async () => {
+    render(<Fixture keys={['apple', 'banana', 'blueberry']} off={['banana']} />);
+    expect(await keys('apple', 'b')).toBe(option('blueberry'));
+  });
+
+  it('the tab stop is the first key of the value, else the first enabled option', async () => {
+    const { unmount } = render(<Fixture multiple defaultValue={['cherry', 'banana']} />);
+    expect(stops()).toEqual([option('cherry')]);
+    await userEvent.tab();
+    expect(option('cherry')).toHaveFocus();
+    unmount();
+    const second = render(<Fixture off={['apple']} />);
+    expect(stops()).toEqual([option('banana')]);
+    second.unmount();
+    render(<Fixture value={null} />);
+    expect(stops()).toEqual([option('apple')]);
+  });
+
+  it('Tab back into the listbox lands on the selected option', async () => {
+    render(
+      <>
+        <Fixture defaultValue='banana' />
+        <button type='button'>After</button>
+      </>,
+    );
+    expect(await keys('banana', '{ArrowDown}{ArrowDown}')).toBe(option('date'));
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(option('banana')).toHaveFocus();
+  });
+
+  it('first render already has one tab stop on the selected option', () => {
+    const html = document.createElement('div');
+    html.innerHTML = renderToString(<Fixture defaultValue='banana' />);
+    const serverStops = [...html.querySelectorAll('[role="option"][tabindex="0"]')];
+    expect(serverStops.map(el => el.textContent)).toEqual(['Banana']);
+  });
+
+  it('a disabled option is skipped by arrows, not selectable, and marked', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture off={['banana']} onValueChange={onValueChange} />);
+    expect(option('banana')).toHaveAttribute('aria-disabled', 'true');
+    expect(option('banana')).toHaveAttribute('data-disabled', '');
+    expect(await keys('apple', '{ArrowDown}')).toBe(option('cherry'));
+    await userEvent.click(option('banana'));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(selected()).toEqual([]);
+  });
+
+  it('every option disabled: no tab stop, keys do nothing, no error', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <>
+        <Fixture off={KEYS} defaultValue='apple' onValueChange={onValueChange} />
+        <button type='button'>After</button>
+      </>,
+    );
+    expect(stops()).toEqual([]);
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}{End}{Enter} a');
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(selected()).toEqual(['Apple']);
+  });
+
+  it('a disabled Root disables every option and marks the listbox', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture disabled onValueChange={onValueChange} />);
+    const list = screen.getByTestId('list');
+    expect(list).toHaveAttribute('aria-disabled', 'true');
+    expect(list).toHaveAttribute('data-disabled', '');
+    for (const el of options()) {
+      expect(el).toHaveAttribute('aria-disabled', 'true');
+      expect(el).toHaveAttribute('data-disabled', '');
+    }
+    expect(stops()).toEqual([]);
+    await userEvent.click(option('apple'));
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('controlled value stays when the consumer ignores the change; cancel() vetoes it uncontrolled', async () => {
+    const onValueChange = rs.fn();
+    const { unmount } = render(<Fixture value='apple' onValueChange={onValueChange} />);
+    await userEvent.click(option('banana'));
+    expect(onValueChange).toHaveBeenCalledWith('banana', expect.anything());
+    expect(selected()).toEqual(['Apple']);
+    unmount();
+    const veto = rs.fn((_value: unknown, details: { cancel(): void }) => details.cancel());
+    render(<Fixture defaultValue='apple' onValueChange={veto} />);
+    await userEvent.click(option('banana'));
+    expect(veto).toHaveBeenCalledTimes(1);
+    expect(selected()).toEqual(['Apple']);
+  });
+
+  it('a value that names no option: no crash, the first enabled option is the tab stop, value kept', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture value='missing' off={['apple']} onValueChange={onValueChange} />);
+    expect(selected()).toEqual([]);
+    expect(stops()).toEqual([option('banana')]);
+    await userEvent.tab();
+    expect(option('banana')).toHaveFocus();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('filtering out the focused, selected option keeps the value and moves focus to the new stop', async () => {
+    const onValueChange = rs.fn();
+    const tree = (list: string[]) => (
+      <Fixture keys={list} value='banana' off={['apple']} onValueChange={onValueChange} />
+    );
+    const { rerender } = render(tree(KEYS));
+    act(() => option('banana').focus());
+    rerender(tree(['apple', 'cherry']));
+    await act(() => Promise.resolve());
+    expect(stops()).toEqual([option('cherry')]);
+    expect(option('cherry')).toHaveFocus();
+    expect(onValueChange).not.toHaveBeenCalled();
+    rerender(tree(KEYS));
+    expect(selected()).toEqual(['Banana']);
+  });
+
+  it('options added after mount join the order: arrows, ranges and select-all reach them', async () => {
+    const tree = (list: string[]) => <Fixture keys={list} multiple defaultValue={['banana']} />;
+    const { rerender } = render(tree(['banana', 'date']));
+    rerender(tree(KEYS));
+    expect(await keys('banana', '{ArrowDown}')).toBe(option('cherry'));
+    expect(await keys('banana', '{ArrowUp}')).toBe(option('apple'));
+    await userEvent.keyboard('{Control>}a{/Control}');
+    expect(selected()).toEqual(['Apple', 'Banana', 'Cherry', 'Date']);
+  });
+
+  it('a group is a role="group" labelled by its label; its options belong to the listbox', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <Root data-testid='list' aria-label='Food' onValueChange={onValueChange}>
+        <Group data-testid='fruit'>
+          <GroupLabel>Fruit</GroupLabel>
+          <Item value='apple'>Apple</Item>
+        </Group>
+        <Group data-testid='plain'>
+          <Item value='kale'>Kale</Item>
+        </Group>
+      </Root>,
+    );
+    const group = screen.getByRole('group', { name: 'Fruit' });
+    expect(group).toBe(screen.getByTestId('fruit'));
+    expect(group).toHaveAttribute('data-slot', 'listbox-group');
+    expect(screen.getByText('Fruit')).toHaveAttribute('data-slot', 'listbox-group-label');
+    // No label rendered: no dangling aria-labelledby.
+    expect(screen.getByTestId('plain')).not.toHaveAttribute('aria-labelledby');
+    expect(await keys('apple', '{ArrowDown}')).toBe(option('kale'));
+    await userEvent.keyboard(' ');
+    expect(onValueChange).toHaveBeenLastCalledWith('kale', expect.anything());
+  });
+
+  it('item text, description and indicator repeat their option state', () => {
+    render(
+      <Root aria-label='Fruit' defaultValue='apple'>
+        <Item value='apple'>
+          <ItemText value='apple'>Apple</ItemText>
+          <ItemDescription value='apple'>Red</ItemDescription>
+          <ItemIndicator value='apple' />
+        </Item>
+        <Item value='kale' disabled>
+          <ItemText value='kale' disabled>
+            Kale
+          </ItemText>
+          <ItemIndicator value='kale' disabled />
+        </Item>
+      </Root>,
+    );
+    const text = screen.getByText('Apple');
+    expect(text).toHaveAttribute('data-slot', 'listbox-item-text');
+    expect(text).toHaveAttribute('data-state', 'checked');
+    expect(screen.getByText('Red')).toHaveAttribute('data-slot', 'listbox-item-description');
+    expect(screen.getByText('Red')).toHaveAttribute('data-state', 'checked');
+    expect(screen.getByText('Kale')).toHaveAttribute('data-state', 'unchecked');
+    expect(screen.getByText('Kale')).toHaveAttribute('data-disabled', '');
+    const [on, off] = document.querySelectorAll('[data-slot="listbox-item-indicator"]');
+    expect(on).toHaveAttribute('aria-hidden', 'true');
+    expect(on).toHaveAttribute('data-state', 'checked');
+    expect(on).not.toHaveAttribute('hidden');
+    expect(off).toHaveAttribute('hidden');
+    expect(off).toHaveAttribute('data-disabled', '');
+  });
+
+  it('StrictMode keeps one tab stop and single change calls', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <StrictMode>
+        <Fixture onValueChange={onValueChange} />
+      </StrictMode>,
+    );
+    expect(stops()).toEqual([option('apple')]);
+    await userEvent.click(option('banana'));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(await keys('banana', '{ArrowDown}')).toBe(option('cherry'));
+    expect(stops()).toEqual([option('cherry')]);
+  });
+
+  it('consumer preventDefault on click cancels the press; onClick and onFocus compose', async () => {
+    const onClick = rs.fn((event: MouseEvent) => event.preventDefault());
+    const onFocus = rs.fn();
+    render(<Fixture itemProps={{ onClick, onFocus }} />);
+    await userEvent.click(option('banana'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(selected()).toEqual([]);
+  });
+
+  it('cascades data-testid: list, list--item', () => {
+    render(<Fixture />);
+    expect(screen.getAllByTestId('list--item')).toEqual(options());
+  });
+
+  it('forwards data-analytics-id and data-analytics-props to the option', async () => {
+    const captured = captureAnalyticsClicks();
+    const payload = '{"fruit":"banana"}';
+    render(
+      <Root data-testid='list' aria-label='Fruit'>
+        <Item value='apple'>Apple</Item>
+        <Item value='banana' data-analytics-id='PICK_BANANA' data-analytics-props={payload}>
+          Banana
+        </Item>
+      </Root>,
+    );
+    expect(option('banana')).toHaveAttribute('data-analytics-props', payload);
+    await userEvent.click(option('banana'));
+    expect(captured).toHaveBeenCalledWith('PICK_BANANA', payload);
+    expect(screen.getByTestId('list')).not.toHaveAttribute('data-analytics-id');
+  });
+
+  it('asChild option renders the consumer element with option semantics', async () => {
+    render(
+      <Root aria-label='Fruit'>
+        <Item value='apple' asChild>
+          <li>Apple</li>
+        </Item>
+      </Root>,
+    );
+    const el = screen.getByText('Apple');
+    expect(el.tagName).toBe('LI');
+    expect(el).toHaveAttribute('role', 'option');
+    await userEvent.click(el);
+    expect(el).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('keeps options and zag attributes off the DOM', () => {
+    render(<Fixture multiple loop defaultValue={['apple']} orientation='vertical' />);
+    const root = screen.getByTestId('list');
+    expect(root.querySelectorAll('[data-scope], [data-part], [data-highlighted]')).toHaveLength(0);
+    for (const attr of ['multiple', 'loop', 'deselectable', 'orientation', 'value', 'disabled'])
+      expect(root).not.toHaveAttribute(attr);
+  });
+
+  it('useListboxState reads the selection of the nearest Root', async () => {
+    function Count() {
+      const value = useListboxState(state => JSON.stringify(state.value));
+      return <output>{value}</output>;
+    }
+    render(
+      <Root aria-label='Fruit' multiple defaultValue={['apple']}>
+        <Item value='apple'>Apple</Item>
+        <Item value='banana'>Banana</Item>
+        <Count />
+      </Root>,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('["apple"]');
+    await userEvent.click(option('banana'));
+    expect(screen.getByRole('status')).toHaveTextContent('["apple","banana"]');
+  });
+
+  it('types the value by multiple and requires an option value', () => {
+    render(
+      <>
+        <Root aria-label='Single' defaultValue='a' onValueChange={(value: string | null) => value}>
+          {/* @ts-expect-error an option needs its value */}
+          <Item>Item a</Item>
+        </Root>
+        {/* @ts-expect-error multiple takes an array */}
+        <Root aria-label='Multiple' multiple defaultValue='a' />
+        <Root aria-label='Multiple' multiple onValueChange={(value: string[]) => value} />
+        {/* @ts-expect-error deselectable is single-only */}
+        <Root aria-label='Multiple' multiple deselectable />
+      </>,
+    );
+    expect(screen.getAllByRole('listbox')).toHaveLength(4);
+  });
+});

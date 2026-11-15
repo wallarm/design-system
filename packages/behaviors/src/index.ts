@@ -109,6 +109,12 @@ export {
   checkboxGroup,
 } from './primitives/checkbox/checkboxPrimitive';
 export {
+  type ListboxOptions,
+  type ListboxReason,
+  type ListboxState,
+  listbox,
+} from './primitives/listbox/listboxPrimitive';
+export {
   type RadioGroupOptions,
   type RadioGroupReason,
   type RadioGroupState,

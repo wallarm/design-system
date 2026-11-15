@@ -17,6 +17,16 @@ export {
   useCheckboxState,
 } from '../primitives/checkbox/Checkbox';
 export {
+  Group as ListboxGroup,
+  GroupLabel as ListboxGroupLabel,
+  Item as ListboxItem,
+  ItemDescription as ListboxItemDescription,
+  ItemIndicator as ListboxItemIndicator,
+  ItemText as ListboxItemText,
+  Root as ListboxRoot,
+  useListboxState,
+} from '../primitives/listbox/Listbox';
+export {
   Description as RadioGroupDescription,
   Item as RadioGroupItem,
   ItemControl as RadioGroupItemControl,

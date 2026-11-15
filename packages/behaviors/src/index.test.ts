@@ -79,5 +79,14 @@ describe('behaviors', () => {
       expect(root[`Toolbar${part}`]).toBeUndefined();
     }
     expect(react.useToolbarState).toBe(toolbarParts.useToolbarState);
+    const { listbox } = await import('./primitives/listbox/listboxPrimitive');
+    const listboxParts = await import('./primitives/listbox/Listbox');
+    expect(root.listbox).toBe(listbox);
+    const listboxNames = ['Root', 'Item', 'ItemText', 'ItemDescription', 'ItemIndicator'] as const;
+    for (const part of [...listboxNames, 'Group', 'GroupLabel'] as const) {
+      expect(react[`Listbox${part}`]).toBe(listboxParts[part]);
+      expect(root[`Listbox${part}`]).toBeUndefined();
+    }
+    expect(react.useListboxState).toBe(listboxParts.useListboxState);
   });
 });
