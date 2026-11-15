@@ -27,8 +27,12 @@ export interface RovingFocus {
   register(key: string, el: HTMLElement, item: { disabled: boolean }): () => void;
   /** Replaces a registered item's data and recomputes the stop; call it from the slot's `update`. */
   update(key: string, item: { disabled: boolean }): void;
-  /** The item's `tabIndex`: `0` for the stop, `-1` for the rest. Pure, so `attrs` can call it. */
-  tabIndex(stop: string | null, key: string): 0 | -1;
+  /**
+   * The item's `tabIndex`: `0` for the stop, `-1` for the rest. Pure, so `attrs` can call it.
+   * With no stop yet (server render, or before any item registered) every enabled item is `0`,
+   * so the group stays reachable by Tab; it collapses to one stop once the items register.
+   */
+  tabIndex(stop: string | null, key: string, disabled?: boolean): 0 | -1;
   /** Moves focus for a key pressed in an item; returns the key moved to and prevents the default. */
   keydown(event: KeyboardEvent): string | undefined;
   /** Focuses an item and moves the stop to it; an item that can't take focus is ignored. */
@@ -56,12 +60,25 @@ export function createRovingFocus<O, S>(
   // The item focus was moved to last, which keeps the stop until the preferred item changes.
   let remembered: string | null = null;
   let preferred = options.preferred?.(store.get()) ?? null;
+  // The item focus is in, so its unregister can tell that focus fell to <body> with it.
+  let focused: HTMLElement | null = null;
+  const onFocusIn = (event: FocusEvent) => {
+    focused = event.currentTarget as HTMLElement;
+  };
+  // A blur while still in the document is focus moving on; a removed node keeps the mark.
+  const onFocusLeave = (event: FocusEvent) => {
+    if (focused?.isConnected && focused === event.currentTarget) focused = null;
+  };
 
   const focusable = (entry: Entry) => !(skipDisabled && entry.item.disabled);
+  // Document order; detached elements go last in registration order (the sort is stable and the
+  // map keeps insertion order), since their compareDocumentPosition is implementation-specific.
   const ordered = () =>
-    [...entries].sort(([, a], [, b]) =>
-      a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
-    );
+    [...entries].sort(([, { el: a }], [, { el: b }]) => {
+      if (a === b || (!a.isConnected && !b.isConnected)) return 0;
+      if (!a.isConnected || !b.isConnected) return a.isConnected ? -1 : 1;
+      return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+    });
   const setStop = (stop: string | null) => store.set({ [options.key]: stop } as Partial<S>);
 
   function recompute() {
@@ -97,6 +114,16 @@ export function createRovingFocus<O, S>(
     recompute();
   }
 
+  // The focused item unmounted: once the commit is done, put focus on the new stop, unless
+  // something else took focus meanwhile.
+  function recoverFocus() {
+    const active = document.activeElement;
+    if (active && active !== document.body && active.isConnected) return;
+    const stop = store.get()[options.key] as string | null;
+    const entry = stop === null ? undefined : entries.get(stop);
+    if (entry?.el.isConnected) moveTo(stop as string, entry.el);
+  }
+
   function moveTo(key: string, el: HTMLElement) {
     remembered = key;
     setStop(key);
@@ -108,13 +135,23 @@ export function createRovingFocus<O, S>(
       const entry = { el, item };
       entries.set(key, entry);
       if (!remember) el.addEventListener('focusout', onFocusOut);
+      el.addEventListener('focusin', onFocusIn);
+      el.addEventListener('focusout', onFocusLeave);
       recompute();
       return () => {
         el.removeEventListener('focusout', onFocusOut);
+        el.removeEventListener('focusin', onFocusIn);
+        el.removeEventListener('focusout', onFocusLeave);
         // A StrictMode re-bind or a key reused by a new element may have replaced the entry.
         if (entries.get(key) !== entry) return;
         entries.delete(key);
+        if (remembered === key) remembered = null;
+        // React detaches refs before it removes the node, so focus is usually still inside;
+        // otherwise the node was removed first and focus fell to <body> with it.
+        const hadFocus = el.contains(document.activeElement) || (focused === el && !el.isConnected);
+        if (focused === el) focused = null;
         recompute();
+        if (hadFocus) queueMicrotask(recoverFocus);
       };
     },
     update(key, item) {
@@ -125,21 +162,32 @@ export function createRovingFocus<O, S>(
       entry.item = item;
       if (changed) recompute();
     },
-    tabIndex: (stop, key) => (stop === key ? 0 : -1),
+    tabIndex: (stop, key, disabled) =>
+      stop === null ? (disabled ? -1 : 0) : stop === key ? 0 : -1,
     keydown(event) {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.isComposing) return;
       recompute();
-      const list = ordered().filter(([, entry]) => focusable(entry));
+      const all = ordered();
       // `event.currentTarget` is React's root here. Only the item itself: keys typed in a
       // descendant (an input, a nested group) are not the group's.
-      const from = list.findIndex(([, entry]) => entry.el === event.target);
-      const current = list[from];
+      const at = all.findIndex(([, entry]) => entry.el === event.target);
+      const current = all[at];
       if (!current) return;
       const rtl = getComputedStyle(current[1].el).direction === 'rtl';
       const step = stepFor(event.key, options.orientation?.() ?? 'vertical', rtl);
       if (step === undefined) return;
-      const next = list[moveIndex(from, step, list.length, options.loop?.() ?? false)];
+      const list = all.filter(([, entry]) => focusable(entry));
+      const loop = options.loop?.() ?? false;
+      let from = list.indexOf(current);
+      if (from === -1) {
+        // A disabled item that still got focus: step from its place among the focusable ones.
+        const before = all.slice(0, at).filter(([, entry]) => focusable(entry)).length;
+        from = typeof step === 'number' && step > 0 ? before - 1 : before;
+        if (typeof step === 'number' && !loop && (from + step < 0 || from + step >= list.length))
+          return;
+      }
+      const next = list[moveIndex(from, step, list.length, loop)];
       if (!next || next === current) return;
       event.preventDefault();
       moveTo(next[0], next[1].el);

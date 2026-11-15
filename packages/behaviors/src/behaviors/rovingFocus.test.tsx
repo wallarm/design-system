@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
 import { definePrimitive } from '../kernel/definePrimitive';
 import { createParts } from '../react/createParts';
 import { createRovingFocus } from './rovingFocus';
@@ -38,7 +39,11 @@ const list = definePrimitive({
       focus: 'roving',
       props: ['value', 'disabled'],
       attrs: (state, view) => ({
-        tabIndex: view.api.roving.tabIndex(state.stop, String(view.key)),
+        tabIndex: view.api.roving.tabIndex(
+          state.stop,
+          String(view.key),
+          Boolean(view.props.disabled),
+        ),
         'aria-disabled': view.props.disabled ? true : undefined,
       }),
       on: { keydown: (event, ctx) => ctx.api.roving.keydown(event) },
@@ -286,5 +291,152 @@ describe('createRovingFocus', () => {
     });
     expect(composing.defaultPrevented).toBe(false);
     expect(document.activeElement).toBe(button('a'));
+  });
+  it('moves focus to the new stop when the focused item unmounts', async () => {
+    const { rerender } = render(
+      <Root>
+        <Items />
+      </Root>,
+    );
+    expect(await press('a', '{ArrowRight}')).toBe(button('b'));
+    rerender(
+      <Root>
+        <Items only={['a', 'c']} />
+      </Root>,
+    );
+    await act(() => Promise.resolve());
+    expect(stops()).toEqual([button('a')]);
+    expect(document.activeElement).toBe(button('a'));
+  });
+
+  it('does not take focus when an unfocused item unmounts', async () => {
+    const { rerender } = render(
+      <>
+        <input aria-label='outside' />
+        <Root>
+          <Items />
+        </Root>
+      </>,
+    );
+    act(() => screen.getByRole('textbox', { name: 'outside' }).focus());
+    rerender(
+      <>
+        <input aria-label='outside' />
+        <Root>
+          <Items only={['a', 'c']} />
+        </Root>
+      </>,
+    );
+    await act(() => Promise.resolve());
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'outside' }));
+  });
+
+  it('arrows step from a focused disabled item by its place in the group', async () => {
+    const { unmount } = render(
+      <Root>
+        <Items disabled={['b']} />
+      </Root>,
+    );
+    expect(await press('b', '{ArrowRight}')).toBe(button('c'));
+    expect(await press('b', '{ArrowLeft}')).toBe(button('a'));
+    expect(await press('b', '{End}')).toBe(button('c'));
+    unmount();
+
+    render(
+      <Root>
+        <Items disabled={['c']} />
+      </Root>,
+    );
+    // Clamped at the end: nothing after `c` to move to.
+    expect(await press('c', '{ArrowRight}')).toBe(button('c'));
+  });
+
+  it('loops from a focused disabled item at an end', async () => {
+    render(
+      <Root loop>
+        <Items disabled={['c']} />
+      </Root>,
+    );
+    expect(await press('c', '{ArrowRight}')).toBe(button('a'));
+  });
+
+  it('forgets the remembered item when it unregisters', async () => {
+    const outside = <input aria-label='outside' />;
+    const { rerender } = render(
+      <>
+        {outside}
+        <Root>
+          <Items />
+        </Root>
+      </>,
+    );
+    await press('a', '{ArrowRight}');
+    act(() => screen.getByRole('textbox', { name: 'outside' }).focus());
+    rerender(
+      <>
+        {outside}
+        <Root>
+          <Items only={['a', 'c']} />
+        </Root>
+      </>,
+    );
+    rerender(
+      <>
+        {outside}
+        <Root>
+          <Items />
+        </Root>
+      </>,
+    );
+    expect(stops()).toEqual([button('a')]);
+  });
+
+  it('orders detached items last, by registration order', () => {
+    const instance = list.create({}, 'l2');
+    const { roving } = instance.api;
+    const x = document.createElement('button');
+    const y = document.createElement('button');
+    const z = document.createElement('button');
+    roving.register('x', x, { disabled: false });
+    roving.register('y', y, { disabled: false });
+    expect(instance.store.get().stop).toBe('x');
+    document.body.append(z);
+    roving.register('z', z, { disabled: false });
+    expect(instance.store.get().stop).toBe('z');
+    z.remove();
+  });
+
+  it('without a stop every enabled item is tabbable until items register (SSR)', () => {
+    const html = document.createElement('div');
+    html.innerHTML = renderToString(
+      <Root>
+        <Items disabled={['c']} />
+      </Root>,
+    );
+    const tabbable = [...html.querySelectorAll('button[tabindex="0"]')].map(el => el.textContent);
+    expect(tabbable).toEqual(['a', 'b']);
+
+    render(
+      <Root>
+        <Items disabled={['c']} />
+      </Root>,
+    );
+    expect(stops()).toEqual([button('a')]);
+  });
+  it('recovers focus when the focused item was removed before it unregistered', async () => {
+    const instance = list.create({}, 'l3');
+    const { roving } = instance.api;
+    const a = document.createElement('button');
+    const b = document.createElement('button');
+    document.body.append(a, b);
+    roving.register('a', a, { disabled: false });
+    const cleanupB = roving.register('b', b, { disabled: false });
+    roving.focus('b');
+    b.remove();
+    expect(document.activeElement).toBe(document.body);
+    cleanupB();
+    await Promise.resolve();
+    expect(document.activeElement).toBe(a);
+    a.remove();
   });
 });

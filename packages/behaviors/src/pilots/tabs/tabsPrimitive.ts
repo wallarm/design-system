@@ -64,7 +64,7 @@ export const tabs = definePrimitive({
           id: view.id('trigger', key),
           'aria-selected': selected,
           'aria-controls': view.id('content', key),
-          tabIndex: view.api.roving.tabIndex(state.stop, key),
+          tabIndex: view.api.roving.tabIndex(state.stop, key, view.props.disabled),
           disabled: view.props.disabled ? true : undefined,
           'data-selected': present(selected),
           'data-disabled': present(view.props.disabled),
