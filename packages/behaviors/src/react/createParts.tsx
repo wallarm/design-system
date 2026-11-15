@@ -3,6 +3,7 @@ import {
   type ComponentType,
   createContext,
   type ElementType,
+  isValidElement,
   type ReactElement,
   type ReactNode,
   type Ref,
@@ -100,6 +101,17 @@ const OWN_TARGET = new Set(['focus', 'blur']);
 const NATIVE = new Set(['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA', 'SUMMARY']);
 const activatable = (el: HTMLElement) =>
   NATIVE.has(el.tagName) || (el.tagName === 'A' && el.hasAttribute('href'));
+
+// Elements with a `disabled` attribute; on others the adapter sets `aria-disabled` instead.
+const DISABLEABLE = new Set([
+  'button',
+  'input',
+  'select',
+  'textarea',
+  'fieldset',
+  'optgroup',
+  'option',
+]);
 
 // What `getSnapshot` returns for a part that is not present.
 const HIDDEN = '';
@@ -216,6 +228,17 @@ function usePart<O, S, A>(
     ...(JSON.parse(snapshot) as Attrs),
     'data-testid': testId,
   };
+  if (builtIn.disabled) {
+    // The rendered tag: the part's, or an `asChild` host element's; unknown for a component child.
+    const tag = asChild
+      ? isValidElement(children) && typeof children.type === 'string'
+        ? children.type
+        : undefined
+      : part.tag;
+    // A component child may render a form control, so it gets both.
+    if (tag === undefined || !DISABLEABLE.has(tag)) builtIn['aria-disabled'] = 'true';
+    if (tag !== undefined && !DISABLEABLE.has(tag)) delete builtIn.disabled;
+  }
   // Built-in handlers per React prop, run in order until one prevents the event.
   const handlers: Record<string, ((event: SyntheticEvent<HTMLElement>) => void)[]> = {};
   const add = (prop: string, run: (event: SyntheticEvent<HTMLElement>) => void) => {

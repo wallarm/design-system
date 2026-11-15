@@ -421,3 +421,38 @@ describe('createParts events', () => {
     expect(native).toHaveAttribute('aria-pressed', 'false');
   });
 });
+
+const lockable = definePrimitive({
+  name: 'lockable',
+  state: (_options: Record<never, never>) => ({}),
+  api: () => null,
+  slots: { root: {}, item: { attrs: () => ({ disabled: true }) } },
+});
+const Locked = createParts(lockable, { root: 'div', item: 'span' });
+const LockedButton = createParts(lockable, { root: 'div', item: 'button' });
+
+describe('createParts disabled', () => {
+  it('maps disabled to aria-disabled on elements without a disabled attribute', () => {
+    render(
+      <Locked.Root data-testid='l'>
+        <Locked.Item value='span'>span</Locked.Item>
+        <Locked.Item value='link' asChild>
+          <a href='#x'>link</a>
+        </Locked.Item>
+      </Locked.Root>,
+    );
+    render(
+      <LockedButton.Root>
+        <LockedButton.Item value='button'>button</LockedButton.Item>
+      </LockedButton.Root>,
+    );
+    for (const name of ['span', 'link']) {
+      const el = screen.getByText(name);
+      expect(el).not.toHaveAttribute('disabled');
+      expect(el).toHaveAttribute('aria-disabled', 'true');
+    }
+    const button = screen.getByText('button');
+    expect(button).toBeDisabled();
+    expect(button).not.toHaveAttribute('aria-disabled');
+  });
+});
