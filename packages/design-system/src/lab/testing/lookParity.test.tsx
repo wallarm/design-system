@@ -97,6 +97,57 @@ describe('lookParity', () => {
       ),
     ).toBe('');
   });
+
+  it('names an Ark part without a data-slot after its scope and part, as the kernel names slots', () => {
+    const lab = (
+      <div data-slot='tabs' className='relative'>
+        <button type='button' data-slot='tabs-trigger' className='px-2' />
+      </div>
+    );
+    expect(
+      lookParity(
+        lab,
+        <div data-scope='tabs' data-part='root' className='relative'>
+          <button type='button' data-scope='tabs' data-part='trigger' className='px-2' />
+        </div>,
+      ),
+    ).toBe('');
+    expect(
+      lookParity(
+        lab,
+        <div data-scope='tabs' data-part='root' className='relative'>
+          <button type='button' data-scope='tabs' data-part='trigger' className='px-4' />
+        </div>,
+      ),
+    ).toMatch(/tabs-trigger:\n {2}lab: class="px-2"\n {2}ark: class="px-4"/);
+  });
+
+  it('skips hidden elements and what they contain: they draw nothing', () => {
+    expect(
+      lookParity(
+        <div data-slot='root'>
+          <div data-slot='panel' className='p-4' />
+          <div data-slot='panel' className='p-8' hidden>
+            <span data-slot='label' />
+          </div>
+        </div>,
+        <div data-slot='root'>
+          <div data-slot='panel' className='p-4' />
+        </div>,
+      ),
+    ).toBe('');
+  });
+
+  it('pairs a repeated slot by position, even when the test ids repeat', () => {
+    const tree = (second: string) => (
+      <div>
+        <i data-slot='item' data-testid='x--item' className='a' />
+        <i data-slot='item' data-testid='x--item' className={second} />
+      </div>
+    );
+    expect(lookParity(tree('b'), tree('b'))).toBe('');
+    expect(lookParity(tree('b'), tree('c'))).toContain('item[x--item#1]');
+  });
 });
 
 describe('Equals', () => {
