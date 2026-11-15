@@ -1,7 +1,7 @@
 import { type ComponentPropsWithRef, type FC, useLayoutEffect, useRef, useState } from 'react';
 import { TabsList as ListPart, useMergedRef } from '@wallarm-org/behaviors/react';
 import { cn } from '../../utils/cn';
-import { useTestId } from '../../utils/testId';
+import { type TestableProps, useTestId } from '../../utils/testId';
 import { useTabsContext } from './TabsContext';
 import { TabsIndicator } from './TabsIndicator';
 import { TabsListScrollButton } from './TabsListScrollButton';
@@ -16,16 +16,23 @@ const tabsListClasses = cn(
   'border-b-1 border-border-primary-light',
 );
 
-export type TabsListProps = ComponentPropsWithRef<'div'> & { asChild?: boolean };
+export type TabsListProps = ComponentPropsWithRef<'div'> & TestableProps & { asChild?: boolean };
 
 /**
  * The tab bar: a layout wrapper (`data-slot='tabs-list'`, which DS CSS such as Drawer's selects on)
  * holding the scroll buttons and the scroll area, and inside it the `tablist` that gets `ref` and
  * the consumer's props (`aria-label`, `className`, …), as components/Tabs puts them.
  */
-export const TabsList: FC<TabsListProps> = ({ className, children, ref, ...props }) => {
+export const TabsList: FC<TabsListProps> = ({
+  className,
+  children,
+  ref,
+  'data-testid': ownTestId,
+  ...props
+}) => {
   const testId = useTestId('list');
-  const tablistTestId = useTestId('tablist');
+  // A consumer's data-testid goes on the tablist with the rest of its props.
+  const tablistTestId = useTestId('tablist', ownTestId);
   const { scrollRef } = useTabsContext();
   const listRef = useRef<HTMLDivElement>(null);
   const mergedRef = useMergedRef<HTMLDivElement>(listRef, ref);

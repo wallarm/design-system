@@ -51,7 +51,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Accordion | `accordion` | `accordion` | `components/Accordion` (Ark) |
 | Checkbox, CheckboxGroup | `checkbox`, `checkboxGroup` | `checkbox` | `components/Checkbox`, `CheckboxGroup` (Ark) |
 | RadioGroup | `radioGroup` | `radio-group` | `components/RadioGroup` (Ark) |
-| Switch | `switch` (the checkbox config) | `switch` | `components/Switch` (Ark) |
+| Switch | `switchPrimitive` (the checkbox config) | `switch` | `components/Switch` (Ark) |
 | SegmentedControl | `radioGroup` (no own primitive) | `radio-group` | `components/SegmentedControl` (Ark) |
 | ToggleGroup | `toggleGroup` | `toggle-group` (lab pattern) | none; look from `ToggleButton` |
 | Toolbar | `toolbar` | `toolbar` | none; look from `Button` / `ToggleButton` |
@@ -87,10 +87,13 @@ Per widget:
     `unmountOnExit`.
   - Kept as in Ark: `TabsButton` and `TabsLineActions` sit inside the tablist (invalid ARIA) and have
     no `data-slot`. The lab stays horizontal only.
+  - Parent CSS that selects Ark parts (`NotificationCenterTabs`, `CodeSnippetTabs`, Drawer) needs
+    the `data-slot` selectors listed in Tabs/API.md → Parent CSS.
 - **SegmentedTabs**
   - Everything listed for Tabs.
   - `SegmentedTabsList` can be named.
-  - The root `data-slot` is the kernel's `tabs`, not `segmented-tabs`. Drawer CSS still matches.
+  - The root `data-slot` is the kernel's `tabs`, not `segmented-tabs`. Drawer's "Tabs follow the
+    header" rule selects `+[data-scope=tabs]` and needs a `+[data-slot=tabs]` twin.
   - `fullWidth` sets `w-full` directly instead of using `[data-part]` selectors.
   - Kept as in Ark: `SegmentedTabsTriggerButton` sits inside the tab and is reachable by mouse only.
 - **Accordion**
@@ -135,7 +138,9 @@ Per widget:
 - **Toolbar** (no Ark counterpart; Radix is the reference)
   - Disabled items are skipped and never hold the stop.
   - One `ToolbarItem` with `asChild` replaces Radix's Button, Link and ToggleGroup parts. A nested
-    lab ToggleGroup joins the toolbar's roving on its own.
+    lab ToggleGroup joins the toolbar's roving on its own. It finds the toolbar through React
+    context, which reaches into portals: a ToggleGroup in a popover opened from the toolbar would
+    join it too. The lab has no overlays yet; layers (step 3) reset the context at the portal.
   - `type='button'` is the default.
 - **Listbox** (compared with Ark Select options)
   - Focus moves into the option. There is no `data-highlighted` and no `aria-activedescendant`.

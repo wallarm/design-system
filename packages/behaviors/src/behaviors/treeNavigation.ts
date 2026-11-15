@@ -59,7 +59,10 @@ export function createTreeNavigation(options: TreeNavigationOptions): TreeNaviga
       case rtl ? 'ArrowLeft' : 'ArrowRight':
         if (!isBranch(row)) return undefined;
         if (!open) return expanded.open(key, event) ? key : undefined;
-        return rows[at + 1]?.parent === key ? focus(rows[at + 1]?.item.value) : undefined;
+        // The first child that takes focus (a disabled first child is skipped).
+        for (const child of rows)
+          if (child.parent === key && roving.focus(child.item.value)) return child.item.value;
+        return undefined;
       case rtl ? 'ArrowRight' : 'ArrowLeft':
         if (open) return expanded.close(key, event) ? key : undefined;
         return focus(row.parent ?? undefined);

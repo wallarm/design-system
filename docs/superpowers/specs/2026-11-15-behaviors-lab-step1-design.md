@@ -64,7 +64,7 @@ packages/design-system/src/lab/
 
 - `src/pilots/tabs` moves to `src/primitives/tabs`; `pilots/` disappears.
 - Behaviors exports stay two entries: primitive configs from `.` (framework-agnostic), unstyled parts from `./react`.
-- DS: `src/lab/**` is excluded from the published build in all three synced places (`rslib.config.ts` entry, `tsconfig.app.json` exclude, `scripts/compiler-audit.ts` ignore) — but still typechecked (a separate tsconfig include or the existing check covers it; builder's call) and still compiled by Storybook and Rstest. `@wallarm-org/behaviors` stays a DS **devDependency**.
+- DS: `src/lab/**` is excluded from the published build in `rslib.config.ts` (entry) and `tsconfig.app.json` (exclude), and still audited by `scripts/compiler-audit.ts` (lab components must be Compiler-clean; plan Task 18 ruling) — but still typechecked (a separate tsconfig include or the existing check covers it; builder's call) and still compiled by Storybook and Rstest. `@wallarm-org/behaviors` stays a DS **devDependency**.
 - Storybook titles: `Behaviors Lab/Primitives/<Name>` and `Behaviors Lab/Components/<Name>`.
 - **Lab stories are local only** (decided): `.storybook/main.ts` adds the `src/lab/**` story glob only when an env flag is set (e.g. `STORYBOOK_LAB=1`, with a `storybook:lab` script). The default glob excludes `src/lab/**`, so the deployed Storybook (`deploy-site.yml`), the e2e Storybook build and the Claude Design export never see the lab.
 

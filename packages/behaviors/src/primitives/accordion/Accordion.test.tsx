@@ -186,11 +186,15 @@ describe('Accordion primitive', () => {
     );
     await userEvent.click(trigger('b'));
     expect(open()).toEqual(['›Section b']);
+    // APG: the open header of a panel that can't collapse is aria-disabled.
+    expect(trigger('b')).toHaveAttribute('aria-disabled', 'true');
+    expect(trigger('a')).not.toHaveAttribute('aria-disabled');
   });
 
   it('single collapsible: the open item closes', async () => {
     const onValueChange = rs.fn();
     render(<Fixture collapsible defaultValue={['a']} onValueChange={onValueChange} />);
+    expect(trigger('a')).not.toHaveAttribute('aria-disabled');
     await userEvent.click(trigger('a'));
     expect(open()).toEqual([]);
     expect(onValueChange).toHaveBeenLastCalledWith([], expect.anything());

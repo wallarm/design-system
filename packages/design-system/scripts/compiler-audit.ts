@@ -41,7 +41,7 @@ const firstLine = (text: string | undefined): string => (text ?? '').split('\n')
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
-// Published source only: mirrors the non-runtime exclusions in rslib.config.ts.
+// Published source plus src/lab (unpublished, audited on purpose); otherwise mirrors rslib.config.ts.
 const files = globSync('src/**/*.{ts,tsx}', {
   cwd: ROOT,
   ignore: [

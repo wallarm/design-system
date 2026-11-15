@@ -347,6 +347,9 @@ jobs:
       - name: Prune Turborepo cache
         run: find .turbo/cache -type f -mtime +7 -delete 2>/dev/null || true
 
+      - name: Check the design-system dist has no lab code
+        run: pnpm --filter=@wallarm-org/design-system check:no-lab
+
       - name: Check CodeSnippet consumer bundles
         run: pnpm --filter=@wallarm-org/design-system test:bundles
       - name: Build Storybook

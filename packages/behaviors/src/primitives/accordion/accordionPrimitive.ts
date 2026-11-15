@@ -26,6 +26,8 @@ export interface AccordionState {
   stop: string | null;
   disabled: boolean;
   level: AccordionHeadingLevel;
+  /** Single and not collapsible: the open item's header can't close it. */
+  locked: boolean;
   /** Items opened or closed since mount: only their Content shows `data-state`, so a panel open at mount doesn't animate in. */
   changed: string[];
   /** Closed items whose Content stays shown until its close animation ends. */
@@ -99,12 +101,14 @@ export const accordion = definePrimitive({
     stop: null,
     disabled: false,
     level: 3,
+    locked: true,
     changed: [],
     leaving: [],
   }),
   sync: options => ({
     disabled: options.disabled ?? false,
     level: options.headingLevel ?? 3,
+    locked: !options.multiple && !options.collapsible,
   }),
   options: ['multiple', 'collapsible', 'headingLevel'],
   api: ctx => ({
@@ -141,6 +145,8 @@ export const accordion = definePrimitive({
           id: view.id('trigger', key),
           'aria-controls': view.id('content', key),
           'aria-expanded': state.value.includes(key),
+          // APG: the header of a panel that can't be collapsed is aria-disabled (as Radix).
+          'aria-disabled': (state.locked && state.value.includes(key)) || undefined,
           disabled: isOff(state, view.props) ? true : undefined,
           'data-state': stateOf(state, key),
           'data-orientation': 'vertical',

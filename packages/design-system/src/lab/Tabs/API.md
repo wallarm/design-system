@@ -90,3 +90,15 @@ const handleValueChange = (next: string, details: TabsChangeDetails) => {
 | `TabsButton`, `TabsSeparator`, `TabsLineActions` | same |
 | test ids `{id}`, `--list`, `--trigger`, `--content`, `--button`, `--separator`, `--line-actions` | same; `--tablist` new on the inner `tablist` |
 | `data-scope`/`data-part`, Zag ids | gone; style on `data-slot` and state attributes |
+| `TabsList` `data-testid` | lands on the inner `tablist` (`--list` stays on the outer wrapper) |
+
+### Parent CSS that selects on Ark parts
+
+Look parity compares only the widget's own subtree, so these call sites outside it need the
+`data-slot` selector when they move to the lab Tabs:
+
+| Call site | Ark selector today | Lab selector |
+| --- | --- | --- |
+| `components/NotificationCenter/NotificationCenterTabs.tsx` (panel fills and scrolls) | `[&>[data-part=content]…]` | `[&>[data-slot=tabs-content]…]` |
+| `components/CodeSnippet/CodeSnippetTabs.tsx` (indicator at `bottom-0`) | `[&_[data-part=indicator]]:bottom-0` | `[&_[data-slot=tabs-indicator]]:bottom-0` |
+| `components/Drawer/classes.ts` (no body top border when Tabs follow the header) | `[data-slot=drawer-header]+[data-scope=tabs]` | `[data-slot=drawer-header]+[data-slot=tabs]` |

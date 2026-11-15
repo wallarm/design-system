@@ -28,7 +28,12 @@ async function checkToggles(
   el: Element,
   key: string,
   state: () => string,
-  { name, source, cycle = 2 }: { name: string; source: string; cycle?: number },
+  {
+    name,
+    source,
+    cycle = 2,
+    back = true,
+  }: { name: string; source: string; cycle?: number; back?: boolean },
 ) {
   await context.focus(el);
   const before = state();
@@ -37,6 +42,7 @@ async function checkToggles(
     context.problem(el, `${key} should change ${name} from "${before}" (APG ${source}).`);
     return;
   }
+  if (!back) return;
   for (let press = 1; press < cycle && state() !== before; press++) {
     await context.press(key);
   }

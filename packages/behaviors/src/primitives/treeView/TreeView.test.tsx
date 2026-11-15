@@ -253,6 +253,35 @@ describe('TreeView primitive', () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
+  it('a toggle click leaves focus on its row, so the arrows keep working', async () => {
+    render(<Fixture />);
+    await userEvent.click(item('docs-toggle'));
+    expect(item('docs')).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(item('guide')).toHaveFocus();
+  });
+
+  it('selecting a nested row puts the one tab stop on it; Shift+Tab leaves the tree', async () => {
+    render(
+      <>
+        <button type='button'>before</button>
+        <Fixture selectable defaultExpanded={['docs']} />
+      </>,
+    );
+    await keys('docs', '{ArrowDown}{ArrowDown}{Enter}');
+    expect(item('api')).toHaveFocus();
+    expect(stops()).toEqual([item('api')]);
+    await userEvent.tab({ shift: true });
+    expect(screen.getByText('before')).toHaveFocus();
+    await userEvent.click(screen.getByText('guide', { selector: 'div' }));
+    expect(stops()).toEqual([item('guide')]);
+  });
+
+  it('Right on an open branch whose first child is disabled moves to the first enabled child', async () => {
+    render(<Fixture defaultExpanded={['docs']} off={['guide']} />);
+    expect(await keys('docs', '{ArrowRight}')).toBe(item('api'));
+  });
+
   it('Enter and Space press the focused row', async () => {
     render(<Fixture selectable />);
     await keys('readme', '{Enter}');

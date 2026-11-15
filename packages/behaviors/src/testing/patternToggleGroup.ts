@@ -50,11 +50,19 @@ async function toggleGroup(context: PatternContext) {
     homeEnd: false,
   });
   await returnTo(context, composite, start, arrows);
-  const button = start && !isDisabledElement(start) ? start : enabled[0]!;
+  const stop = start && !isDisabledElement(start) ? start : enabled[0]!;
+  // A pressed stop may not unpress (a single group that can't deselect, as Ark's
+  // deselectable={false}), so then an unpressed item is checked, only for turning on.
+  const oneWay = stop.getAttribute('aria-pressed') === 'true';
   for (const key of ['Space', 'Enter']) {
+    const off = oneWay
+      ? enabled.find(el => el.getAttribute('aria-pressed') === 'false')
+      : undefined;
+    const button = off ?? stop;
     await checkToggles(context, button, key, () => button.getAttribute('aria-pressed') ?? '', {
       name: 'aria-pressed',
       source: 'button',
+      back: !off,
     });
   }
 }

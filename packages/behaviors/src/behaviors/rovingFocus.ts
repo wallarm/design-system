@@ -80,7 +80,11 @@ export function createRovingFocus<O, S>(
   let preferred = options.preferred?.(store.get()) ?? null;
   // The item focus is in, so its unregister can tell that focus fell to <body> with it.
   let focused: HTMLElement | null = null;
+  // focusin bubbles through nested items (tree rows): the innermost, which hears it first, is it.
+  const heard = new WeakSet<Event>();
   const onFocusIn = (event: FocusEvent) => {
+    if (heard.has(event)) return;
+    heard.add(event);
     focused = event.currentTarget as HTMLElement;
     if (!remember) return;
     // Focus that came another way (a click, `el.focus()`) also makes the item the one focused last.

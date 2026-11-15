@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef, FC } from 'react';
 import { ListboxItem as ItemPart } from '@wallarm-org/behaviors/react';
-import { dropdownMenuItemVariants } from '../../components/DropdownMenu';
+import { dropdownMenuItemVariants } from '../../components/DropdownMenu/classes';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { ListboxItemContext } from './ListboxContext';
