@@ -1,0 +1,696 @@
+// Ported from components/Tabs/Tabs.test.tsx: every scenario (all four assert user-visible
+// attributes, none asserts Zag internals, so none is dropped). The rest pins the lab API, look
+// parity with every components/Tabs story, the pattern check and behavior the Ark version has.
+import {
+  type ComponentPropsWithRef,
+  type ComponentType,
+  type ReactElement,
+  type Ref,
+  useState,
+} from 'react';
+import { describe, expect, it, rs } from '@rstest/core';
+import { act, render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { checkPattern } from '@wallarm-org/behaviors/testing';
+import { Button } from '../../components/Button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '../../components/DropdownMenu';
+import { NumericBadge } from '../../components/NumericBadge';
+import { VStack } from '../../components/Stack';
+import {
+  Tabs as ArkTabs,
+  TabsButton as ArkTabsButton,
+  TabsLineActions as ArkTabsLineActions,
+  TabsList as ArkTabsList,
+  TabsSeparator as ArkTabsSeparator,
+  TabsTrigger as ArkTabsTrigger,
+} from '../../components/Tabs';
+import * as ArkStories from '../../components/Tabs/Tabs.stories';
+import { CircleDashed, Earth, Ellipsis, LayoutDashboard, Search } from '../../icons';
+import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
+import { lookParity } from '../testing/lookParity';
+import type { Equals } from '../testing/typeEquals';
+import {
+  Tabs,
+  TabsButton,
+  type TabsChangeDetails,
+  TabsContent,
+  type TabsContentProps,
+  TabsLineActions,
+  TabsList,
+  type TabsListProps,
+  type TabsProps,
+  TabsSeparator,
+  TabsTrigger,
+  type TabsTriggerProps,
+} from './index';
+
+const renderTabs = () =>
+  render(
+    <Tabs defaultValue='one'>
+      <TabsList>
+        <TabsTrigger value='one' data-analytics-id='OPEN_TAB_ONE'>
+          One
+        </TabsTrigger>
+        <TabsTrigger value='two' data-analytics-id='OPEN_TAB_TWO'>
+          Two
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent value='one'>Body one</TabsContent>
+      <TabsContent value='two'>Body two</TabsContent>
+    </Tabs>,
+  );
+
+describe('Attribute pass-through', () => {
+  it('forwards data-analytics-id to each tab trigger <button>', () => {
+    renderTabs();
+
+    const tabOne = screen.getByRole('tab', { name: /one/i });
+    const tabTwo = screen.getByRole('tab', { name: /two/i });
+
+    expect(tabOne.tagName).toBe('BUTTON');
+    expect(tabOne).toHaveAttribute('data-analytics-id', 'OPEN_TAB_ONE');
+    expect(tabTwo).toHaveAttribute('data-analytics-id', 'OPEN_TAB_TWO');
+  });
+
+  it('forwards data-analytics-props JSON payload verbatim', () => {
+    const payload = JSON.stringify({ feature: 'docs', tab: 'one' });
+
+    render(
+      <Tabs defaultValue='one'>
+        <TabsList>
+          <TabsTrigger value='one' data-analytics-id='OPEN_TAB_ONE' data-analytics-props={payload}>
+            One
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value='one'>Body one</TabsContent>
+      </Tabs>,
+    );
+
+    const tab = screen.getByRole('tab', { name: /one/i });
+    expect(tab).toHaveAttribute('data-analytics-id', 'OPEN_TAB_ONE');
+    expect(tab).toHaveAttribute('data-analytics-props', payload);
+  });
+
+  it('preserves data-analytics-id across tab selection changes', async () => {
+    renderTabs();
+
+    const tabOne = screen.getByRole('tab', { name: /one/i });
+    const tabTwo = screen.getByRole('tab', { name: /two/i });
+
+    await userEvent.click(tabTwo);
+    expect(tabOne).toHaveAttribute('data-analytics-id', 'OPEN_TAB_ONE');
+    expect(tabTwo).toHaveAttribute('data-analytics-id', 'OPEN_TAB_TWO');
+
+    await userEvent.click(tabOne);
+    expect(tabOne).toHaveAttribute('data-analytics-id', 'OPEN_TAB_ONE');
+    expect(tabTwo).toHaveAttribute('data-analytics-id', 'OPEN_TAB_TWO');
+  });
+
+  it('each tab trigger captures its own data-analytics-id via closest()', async () => {
+    const captured = captureAnalyticsClicks();
+
+    renderTabs();
+
+    await userEvent.click(screen.getByRole('tab', { name: /two/i }));
+    await userEvent.click(screen.getByRole('tab', { name: /one/i }));
+
+    expect(captured).toHaveBeenNthCalledWith(1, 'OPEN_TAB_TWO');
+    expect(captured).toHaveBeenNthCalledWith(2, 'OPEN_TAB_ONE');
+  });
+});
+
+describe('Props', () => {
+  it('pins the public props of every part, with no third-party type', () => {
+    type Pins = [
+      Equals<TabsProps['value'], string | null | undefined>,
+      Equals<TabsProps['defaultValue'], string | null | undefined>,
+      Equals<
+        TabsProps['onValueChange'],
+        ((value: string, details: TabsChangeDetails) => void) | undefined
+      >,
+      Equals<TabsChangeDetails['reason'], 'item-press' | 'list-navigation'>,
+      Equals<TabsProps['activationMode'], 'automatic' | 'manual' | undefined>,
+      Equals<TabsProps['size'], 'small' | 'medium' | undefined>,
+      Equals<TabsProps['variant'], 'default' | 'grayscale' | undefined>,
+      Equals<TabsProps['disabled'], boolean | undefined>,
+      Equals<TabsProps['asChild'], boolean | undefined>,
+      Equals<TabsProps['data-testid'], string | undefined>,
+      Equals<TabsProps['ref'], Ref<HTMLDivElement> | undefined>,
+      Equals<'onChange' extends keyof TabsProps ? true : false, false>,
+      Equals<'lazyMount' | 'unmountOnExit' extends keyof TabsProps ? true : false, false>,
+      Equals<TabsListProps, ComponentPropsWithRef<'div'> & { asChild?: boolean }>,
+      Equals<TabsTriggerProps['value'], string>,
+      Equals<TabsTriggerProps['disabled'], boolean | undefined>,
+      Equals<TabsTriggerProps['ref'], Ref<HTMLButtonElement> | undefined>,
+      Equals<TabsTriggerProps['data-testid'], string | undefined>,
+      Equals<TabsContentProps['value'], string>,
+      Equals<TabsContentProps['ref'], Ref<HTMLDivElement> | undefined>,
+    ];
+    const pins: Pins = [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ];
+    expect(pins.every(Boolean)).toBe(true);
+  });
+});
+
+const panels = (count: number) =>
+  Array.from({ length: count }, (_, index) => (
+    <TabsContent key={String(index + 1)} value={String(index + 1)}>
+      Content for Tab {index + 1}
+    </TabsContent>
+  ));
+
+const moreMenu = (
+  <DropdownMenu>
+    <DropdownMenuTrigger asChild>
+      <TabsButton>
+        <Ellipsis />
+        More
+      </TabsButton>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent>
+      <DropdownMenuItem>Action 1</DropdownMenuItem>
+      <DropdownMenuItem>Action 2</DropdownMenuItem>
+    </DropdownMenuContent>
+  </DropdownMenu>
+);
+
+function ControlledLab() {
+  const [value, setValue] = useState('1');
+  return (
+    <Tabs value={value} onValueChange={setValue}>
+      <TabsList>
+        <TabsTrigger value='1'>Tab 1</TabsTrigger>
+        <TabsTrigger value='2'>Tab 2</TabsTrigger>
+        <TabsTrigger value='3'>Tab 3</TabsTrigger>
+      </TabsList>
+      {panels(3)}
+    </Tabs>
+  );
+}
+
+const three = (label = (key: number) => `Tab ${key}`) =>
+  [1, 2, 3].map(key => (
+    <TabsTrigger key={key} value={String(key)}>
+      {label(key)}
+    </TabsTrigger>
+  ));
+
+/** The lab version of every components/Tabs story, through the lab API. */
+const labStories: Record<string, ReactElement> = {
+  Basic: (
+    <div className='w-600'>
+      <Tabs defaultValue='1' data-testid='tabs'>
+        <TabsList>{three()}</TabsList>
+        {panels(3)}
+      </Tabs>
+    </div>
+  ),
+  Variants: (
+    <div className='w-600'>
+      <VStack gap={32}>
+        <Tabs defaultValue='1'>
+          <TabsList>{three(key => `Tab ${key} (Default)`)}</TabsList>
+          {panels(3)}
+        </Tabs>
+        <Tabs defaultValue='1' variant='grayscale'>
+          <TabsList>{three(key => `Tab ${key} (Grayscale)`)}</TabsList>
+          {panels(3)}
+        </Tabs>
+      </VStack>
+    </div>
+  ),
+  Icons: (
+    <div className='w-600'>
+      <Tabs defaultValue='1'>
+        <TabsList>
+          <TabsTrigger value='1'>
+            <CircleDashed />
+            Tab 1
+          </TabsTrigger>
+          <TabsTrigger value='2'>
+            Tab 2
+            <CircleDashed />
+          </TabsTrigger>
+          <TabsTrigger value='3'>
+            <CircleDashed />
+            Tab 3
+            <CircleDashed />
+          </TabsTrigger>
+        </TabsList>
+        {panels(3)}
+      </Tabs>
+    </div>
+  ),
+  IconsOnly: (
+    <div className='w-600'>
+      <Tabs defaultValue='1'>
+        <TabsList>
+          <TabsTrigger value='1'>
+            <LayoutDashboard />
+          </TabsTrigger>
+          <TabsTrigger value='2'>
+            <Search />
+          </TabsTrigger>
+          <TabsTrigger value='3'>
+            <Earth />
+          </TabsTrigger>
+        </TabsList>
+        {panels(3)}
+      </Tabs>
+    </div>
+  ),
+  Badge: (
+    <div className='w-600'>
+      <Tabs defaultValue='1'>
+        <TabsList>
+          <TabsTrigger value='1'>
+            <CircleDashed />
+            Tab 1<NumericBadge>2 </NumericBadge>
+          </TabsTrigger>
+          <TabsTrigger value='2'>
+            Tab 2<NumericBadge>2 </NumericBadge>
+          </TabsTrigger>
+          <TabsTrigger value='3'>
+            <CircleDashed />
+            Tab 3
+            <CircleDashed />
+            <NumericBadge>2 </NumericBadge>
+          </TabsTrigger>
+        </TabsList>
+        {panels(3)}
+      </Tabs>
+    </div>
+  ),
+  Sizes: (
+    <div className='w-600'>
+      <VStack gap={32}>
+        <Tabs defaultValue='1' size='medium'>
+          <TabsList>{three()}</TabsList>
+          {panels(3)}
+        </Tabs>
+        <Tabs defaultValue='1' size='small'>
+          <TabsList>{three()}</TabsList>
+          {panels(3)}
+        </Tabs>
+      </VStack>
+    </div>
+  ),
+  Scrollable: (
+    <div className='w-400'>
+      <Tabs defaultValue='1'>
+        <TabsList>
+          {Array.from({ length: 20 }, (_, index) => (
+            <TabsTrigger key={String(index + 1)} value={String(index + 1)}>
+              Tab {index + 1}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {panels(20)}
+      </Tabs>
+    </div>
+  ),
+  Controlled: <ControlledLab />,
+  Disabled: (
+    <Tabs defaultValue='1'>
+      <TabsList>
+        <TabsTrigger value='1'>Tab 1</TabsTrigger>
+        <TabsTrigger value='2' disabled>
+          Tab 2 (Disabled)
+        </TabsTrigger>
+        <TabsTrigger value='3'>Tab 3</TabsTrigger>
+        <TabsTrigger value='4'>Tab 4</TabsTrigger>
+      </TabsList>
+      {panels(4)}
+    </Tabs>
+  ),
+  WithSeparator: (
+    <div className='w-600'>
+      <Tabs defaultValue='1'>
+        <TabsList>
+          {three()}
+          <TabsSeparator />
+          {moreMenu}
+        </TabsList>
+        {panels(3)}
+      </Tabs>
+    </div>
+  ),
+  WithLineActions: (
+    <div className='w-600'>
+      <Tabs defaultValue='1'>
+        <TabsList>
+          {three()}
+          <TabsSeparator />
+          {moreMenu}
+          <TabsLineActions>
+            <Button variant='ghost' color='neutral' size='medium'>
+              <CircleDashed />
+            </Button>
+            <TabsSeparator mx={8} />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant='secondary' color='brand' size='medium'>
+                  <CircleDashed />
+                  Button
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem>Action 1</DropdownMenuItem>
+                <DropdownMenuItem>Action 2</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </TabsLineActions>
+        </TabsList>
+        {panels(3)}
+      </Tabs>
+    </div>
+  ),
+};
+
+const arkStories = Object.entries(ArkStories).filter(([name]) => name !== 'default') as [
+  string,
+  ComponentType,
+][];
+
+describe('Look parity with components/Tabs', () => {
+  it('has a lab case for every Ark story', () => {
+    expect(Object.keys(labStories).sort()).toEqual(arkStories.map(([name]) => name).sort());
+  });
+
+  for (const [name, ArkStory] of arkStories) {
+    it(`${name}: every slot has the classes and state attributes of the Ark story`, () => {
+      const lab = labStories[name] as ReactElement;
+      expect(lookParity(lab, <ArkStory />)).toBe('');
+    });
+  }
+
+  it('the underline indicator has the Ark classes for each variant', () => {
+    for (const variant of ['default', 'grayscale'] as const) {
+      const { container: lab, unmount } = render(
+        <Tabs defaultValue='1' variant={variant}>
+          <TabsList>
+            <TabsTrigger value='1'>Tab 1</TabsTrigger>
+          </TabsList>
+        </Tabs>,
+      );
+      const labClass = lab.querySelector('[data-slot="tabs-indicator"]')?.className;
+      unmount();
+      const { container: ark } = render(
+        <ArkTabs defaultValue='1' variant={variant}>
+          <ArkTabsList>
+            <ArkTabsTrigger value='1'>Tab 1</ArkTabsTrigger>
+          </ArkTabsList>
+        </ArkTabs>,
+      );
+      const arkClass = ark.querySelector('[data-part="indicator"]')?.className;
+      expect(labClass).toBeDefined();
+      expect(labClass?.split(' ').sort()).toEqual(arkClass?.split(' ').sort());
+    }
+  });
+
+  // These keep the components/Tabs markup (no data-slot), so lookParity sees only the parts an
+  // Ark wrapper marks (a TabsButton under DropdownMenuTrigger); compare their whole subtree here.
+  it('TabsButton, TabsSeparator and TabsLineActions look like Ark', () => {
+    const looks = (root: HTMLElement) =>
+      ['t--button', 't--separator', 't--line-actions'].map(id =>
+        [...(root.querySelector(`[data-testid="${id}"]`)?.querySelectorAll('*') ?? [])]
+          .concat(root.querySelector(`[data-testid="${id}"]`) ?? [])
+          .map(el => el.className),
+      );
+    const { container: lab, unmount } = render(
+      <Tabs defaultValue='1' data-testid='t'>
+        <TabsList>
+          <TabsTrigger value='1'>Tab 1</TabsTrigger>
+          <TabsSeparator mx={8} />
+          <TabsButton size='small'>More</TabsButton>
+          <TabsLineActions>
+            <span>Actions</span>
+          </TabsLineActions>
+        </TabsList>
+      </Tabs>,
+    );
+    const labLooks = looks(lab);
+    unmount();
+    const { container: ark } = render(
+      <ArkTabs defaultValue='1' data-testid='t'>
+        <ArkTabsList>
+          <ArkTabsTrigger value='1'>Tab 1</ArkTabsTrigger>
+          <ArkTabsSeparator mx={8} />
+          <ArkTabsButton size='small'>More</ArkTabsButton>
+          <ArkTabsLineActions>
+            <span>Actions</span>
+          </ArkTabsLineActions>
+        </ArkTabsList>
+      </ArkTabs>,
+    );
+    expect(labLooks.every(list => list.length > 0)).toBe(true);
+    expect(labLooks).toEqual(looks(ark));
+  });
+});
+
+const tab = (name: string) => screen.getByRole('tab', { name });
+const stops = () => screen.getAllByRole('tab').filter(el => el.tabIndex === 0);
+
+function Fixture(props: Partial<TabsProps> & { disabledTab?: string }) {
+  const { disabledTab, ...rest } = props;
+  return (
+    <Tabs data-testid='tabs' {...rest}>
+      <TabsList aria-label='Sections'>
+        {['a', 'b', 'c'].map(key => (
+          <TabsTrigger key={key} value={key} disabled={key === disabledTab}>
+            Tab {key}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {['a', 'b', 'c'].map(key => (
+        <TabsContent key={key} value={key}>
+          Panel {key}
+        </TabsContent>
+      ))}
+    </Tabs>
+  );
+}
+
+describe('Behavior', () => {
+  it('passes checkPattern tabs', async () => {
+    render(<Fixture defaultValue='a' />);
+    await checkPattern(screen.getByTestId('tabs'), 'tabs', { act });
+  });
+
+  it('has one tab stop, on the selected tab; arrows move and select', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture defaultValue='b' onValueChange={onValueChange} />);
+    expect(stops()).toEqual([tab('Tab b')]);
+    act(() => tab('Tab b').focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(tab('Tab c')).toHaveFocus();
+    expect(tab('Tab c')).toHaveAttribute('aria-selected', 'true');
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      'c',
+      expect.objectContaining({ reason: 'list-navigation' }),
+    );
+    await userEvent.keyboard('{Home}');
+    expect(tab('Tab a')).toHaveFocus();
+  });
+
+  it('manual activation moves focus with arrows and selects on Enter', async () => {
+    render(<Fixture defaultValue='a' activationMode='manual' />);
+    act(() => tab('Tab a').focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(tab('Tab b')).toHaveFocus();
+    expect(tab('Tab a')).toHaveAttribute('aria-selected', 'true');
+    await userEvent.keyboard('{Enter}');
+    expect(tab('Tab b')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('mounts only the selected panel content; the other panels stay hidden and empty', async () => {
+    render(<Fixture defaultValue='a' />);
+    const [a, b] = screen.getAllByTestId('tabs--content');
+    expect(a).toHaveTextContent('Panel a');
+    expect(b).toHaveAttribute('hidden');
+    expect(b).toBeEmptyDOMElement();
+    await userEvent.click(tab('Tab b'));
+    expect(a).toBeEmptyDOMElement();
+    expect(b).toHaveTextContent('Panel b');
+  });
+
+  it('controlled: onValueChange(value, details) and the value stays until the parent changes it', async () => {
+    const onValueChange = rs.fn();
+    const { rerender } = render(<Fixture value='a' onValueChange={onValueChange} />);
+    await userEvent.click(tab('Tab b'));
+    expect(onValueChange).toHaveBeenCalledWith(
+      'b',
+      expect.objectContaining({ reason: 'item-press' }),
+    );
+    expect(tab('Tab a')).toHaveAttribute('aria-selected', 'true');
+    rerender(<Fixture value='b' onValueChange={onValueChange} />);
+    expect(tab('Tab b')).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getAllByTestId('tabs--content')[1]).toHaveTextContent('Panel b');
+  });
+
+  it('details.cancel() vetoes an uncontrolled switch', async () => {
+    const veto = (_value: string, details: TabsChangeDetails) => details.cancel();
+    render(<Fixture defaultValue='a' onValueChange={veto} />);
+    await userEvent.click(tab('Tab b'));
+    expect(tab('Tab a')).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getAllByTestId('tabs--content')[0]).toHaveTextContent('Panel a');
+  });
+
+  it('a value no tab has: nothing selected, the first enabled tab takes Tab, value kept', () => {
+    const onValueChange = rs.fn();
+    render(<Fixture value='missing' disabledTab='a' onValueChange={onValueChange} />);
+    expect(stops()).toEqual([tab('Tab b')]);
+    expect(screen.queryAllByRole('tab', { selected: true })).toEqual([]);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('nothing selected (value null): the first enabled tab takes Tab', () => {
+    render(<Fixture value={null} />);
+    expect(stops()).toEqual([tab('Tab a')]);
+    expect(screen.queryAllByRole('tab', { selected: true })).toEqual([]);
+  });
+
+  it('disabled on Tabs disables every trigger: no tab stop, no change', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture defaultValue='a' disabled onValueChange={onValueChange} />);
+    for (const el of screen.getAllByRole('tab')) {
+      expect(el).toBeDisabled();
+      expect(el).toHaveAttribute('data-disabled', '');
+    }
+    expect(stops()).toEqual([]);
+    await userEvent.click(tab('Tab b'));
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('a disabled trigger is skipped by the arrows', async () => {
+    render(<Fixture defaultValue='a' disabledTab='b' />);
+    act(() => tab('Tab a').focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(tab('Tab c')).toHaveFocus();
+  });
+
+  it('cascades test ids as today, plus --tablist on the tablist', () => {
+    render(
+      <Tabs defaultValue='1' data-testid='tabs'>
+        <TabsList>
+          <TabsTrigger value='1'>Tab 1</TabsTrigger>
+          <TabsSeparator />
+          <TabsButton>More</TabsButton>
+          <TabsLineActions>
+            <span>Actions</span>
+          </TabsLineActions>
+        </TabsList>
+        <TabsContent value='1'>Content</TabsContent>
+      </Tabs>,
+    );
+    expect(screen.getByTestId('tabs')).toHaveAttribute('data-slot', 'tabs');
+    expect(screen.getByTestId('tabs--list')).toContainElement(screen.getByRole('tablist'));
+    expect(screen.getByTestId('tabs--tablist')).toBe(screen.getByRole('tablist'));
+    expect(screen.getByTestId('tabs--trigger')).toBe(screen.getByRole('tab'));
+    expect(screen.getByTestId('tabs--content')).toBe(screen.getByRole('tabpanel'));
+    for (const slot of ['separator', 'button', 'line-actions'])
+      expect(screen.getByTestId(`tabs--${slot}`)).toBeInTheDocument();
+  });
+
+  it('without a root test id renders no test ids', () => {
+    const { container } = render(<ControlledLab />);
+    expect(container.querySelectorAll('[data-testid]')).toHaveLength(0);
+  });
+
+  it('ref and consumer props land on the tablist, the tab and the tabpanel', () => {
+    const refs = { list: rs.fn(), tab: rs.fn(), panel: rs.fn() };
+    render(
+      <Tabs defaultValue='1'>
+        <TabsList ref={refs.list} aria-label='Sections' data-analytics-id='LIST'>
+          <TabsTrigger value='1' ref={refs.tab}>
+            Tab 1
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value='1' ref={refs.panel} data-analytics-id='PANEL'>
+          Content
+        </TabsContent>
+      </Tabs>,
+    );
+    expect(refs.list).toHaveBeenCalledWith(screen.getByRole('tablist'));
+    expect(refs.tab).toHaveBeenCalledWith(screen.getByRole('tab'));
+    expect(refs.panel).toHaveBeenCalledWith(screen.getByRole('tabpanel'));
+    expect(screen.getByRole('tablist')).toHaveAttribute('data-analytics-id', 'LIST');
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('data-analytics-id', 'PANEL');
+    expect(screen.getByRole('tablist')).toHaveAccessibleName('Sections');
+  });
+
+  it('asChild trigger renders the consumer element with tab semantics', async () => {
+    render(
+      <Tabs defaultValue='1'>
+        <TabsList aria-label='Sections'>
+          <TabsTrigger value='1'>Tab 1</TabsTrigger>
+          <TabsTrigger value='2' asChild>
+            <a href='#two'>Tab 2</a>
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value='2'>Two</TabsContent>
+      </Tabs>,
+    );
+    const link = tab('Tab 2');
+    expect(link.tagName).toBe('A');
+    await userEvent.click(link);
+    expect(link).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('the indicator takes the selected tab offsets and follows the selection', async () => {
+    render(<Fixture defaultValue='a' />);
+    const offsets: Record<string, [number, number]> = { a: [24, 40], b: [68, 50], c: [122, 30] };
+    for (const [key, [left, width]] of Object.entries(offsets)) {
+      Object.defineProperty(tab(`Tab ${key}`), 'offsetLeft', { value: left });
+      Object.defineProperty(tab(`Tab ${key}`), 'offsetWidth', { value: width });
+    }
+    await userEvent.click(tab('Tab b'));
+    const indicator = screen
+      .getByRole('tablist')
+      .querySelector<HTMLElement>('[data-slot="tabs-indicator"]');
+    expect(indicator).not.toHaveAttribute('hidden');
+    expect(indicator?.style.getPropertyValue('--left')).toBe('68px');
+    expect(indicator?.style.getPropertyValue('--width')).toBe('50px');
+    await userEvent.click(tab('Tab c'));
+    expect(indicator?.style.getPropertyValue('--left')).toBe('122px');
+  });
+
+  it('a focused trigger outside the scroll area scrolls it into view', () => {
+    render(<Fixture defaultValue='a' />);
+    const scrollArea = screen.getByRole('tablist').parentElement as HTMLElement;
+    const scrollBy = rs.spyOn(scrollArea, 'scrollBy');
+    rs.spyOn(scrollArea, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 0, width: 100 }),
+    );
+    rs.spyOn(tab('Tab c'), 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 150, width: 40 }),
+    );
+    act(() => tab('Tab c').focus());
+    expect(scrollBy).toHaveBeenCalledWith({ left: 122, behavior: 'smooth' });
+  });
+});
