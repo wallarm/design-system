@@ -18,7 +18,11 @@ const LOOK_ATTRS = [
 
 const describeLook = (el: Element, classAliases: Record<string, string>): string[] => [
   `class="${[...el.classList]
-    .map(token => classAliases[token] ?? token)
+    // An empty alias drops the token: an Ark state the lab never sets (its look comes another way).
+    .flatMap(token => {
+      const alias = classAliases[token] ?? token;
+      return alias === '' ? [] : [alias];
+    })
     .sort()
     .join(' ')}"`,
   ...LOOK_ATTRS.flatMap(name =>
@@ -135,7 +139,8 @@ const collect = (
  * renames slots on both sides, for an Ark part whose scope isn't its widget's (a DS part rendering
  * its own `data-scope`). `classAliases` reads an Ark class token as the lab token that draws the
  * same thing (Ark's `focus-visible:` on a focused label is the lab's `has-focus-visible:`, since its
- * focused node is the input inside); Ark side only, so the lab must carry the aliased token.
+ * focused node is the input inside), or as nothing (`''`) for an Ark state the lab never sets; Ark
+ * side only, so the lab must carry the aliased token.
  * Returns '' when they match, else one line per difference.
  */
 export const lookParity = (

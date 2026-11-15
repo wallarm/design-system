@@ -229,6 +229,16 @@ describe('lookParity', () => {
     expect(lookParity(lab('px-2 focus-visible:ring-3'), ark, { classAliases })).toMatch(/^item:/);
     expect(lookParity(lab('px-2'), ark, { classAliases })).toMatch(/^item:/);
   });
+
+  it('an empty class alias reads an Ark class as nothing: a state the lab never sets', () => {
+    const ark = <div data-slot='item' className='px-2 data-highlighted:bg-x' />;
+    const lab = (cls: string) => <div data-slot='item' className={cls} />;
+    const classAliases = { 'data-highlighted:bg-x': '' };
+    expect(lookParity(lab('px-2'), ark)).toMatch(/^item:/);
+    expect(lookParity(lab('px-2'), ark, { classAliases })).toBe('');
+    // The lab keeping the dead token still differs.
+    expect(lookParity(lab('px-2 data-highlighted:bg-x'), ark, { classAliases })).toMatch(/^item:/);
+  });
 });
 
 describe('Equals', () => {

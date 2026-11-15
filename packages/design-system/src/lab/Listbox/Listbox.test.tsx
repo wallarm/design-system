@@ -1,0 +1,935 @@
+// No DS Listbox exists; options, groups, separators, hints and indicators look like the
+// components/Select option parts. Ported from components/Select: the option-level scenarios of
+// Select.test.tsx (analytics on options, click resolution, analytics kept after a value change,
+// consumer and cascaded test ids on group / group label / list, SelectOptionHint), all four of
+// __tests__/SelectSeparator.test.tsx and both of __tests__/SelectWithSearch.test.tsx (filtering
+// keeps arrows on the shown options and keeps a hidden selected value). Dropped, since the lab
+// Listbox has no trigger, popup, search input or footer (they come with the lab Select, spec step
+// 4): SelectButton / SelectInput analytics, sizes and tags, SelectClearTrigger and
+// SelectSearchInput analytics and keys, the open → close cycle, SelectPositioner props,
+// SelectFooter variants, the trigger's leading element, SelectEmptyState, and the consumer
+// `data-slot` override on SelectGroup (the lab's data-slot is the kernel's). No scenario asserts
+// Zag internals. Look parity: every Select story's option list is rebuilt twice from one table, as
+// a lab Listbox and as real Select option parts inside an Ark Select root (no popup: the options
+// render in place), and compared. The lab listbox root and Ark's select root are no counterparts
+// (Ark draws the panel on SelectPositioner/SelectContent), so both are ignored; Ark parts pair by
+// alias (`select-item` → `listbox-item`, …), and Ark's description, an `item-text` like the label,
+// is tagged with the lab's description slot on the reference side.
+import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
+import { Fragment, useState } from 'react';
+import { createListCollection } from '@ark-ui/react/collection';
+import { describe, expect, it, rs } from '@rstest/core';
+import { act, render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { checkPattern } from '@wallarm-org/behaviors/testing';
+import { AgentGlyph } from '../../components/AgentGlyph';
+import {
+  Select,
+  SelectGroup,
+  SelectGroupLabel,
+  SelectOption,
+  SelectOptionDescription,
+  SelectOptionHint,
+  SelectOptionIndicator,
+  SelectOptionText,
+  SelectSeparator,
+} from '../../components/Select';
+import * as SelectStories from '../../components/Select/Select.stories';
+import { LayoutGrid, LayoutTemplate, Pen, Search } from '../../icons';
+import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
+import { TestIdProvider } from '../../utils/testId';
+import { lookParity } from '../testing/lookParity';
+import type { Equals } from '../testing/typeEquals';
+import {
+  Listbox,
+  type ListboxChangeDetails,
+  ListboxDescription,
+  type ListboxDescriptionProps,
+  ListboxGroup,
+  ListboxGroupLabel,
+  type ListboxGroupLabelProps,
+  type ListboxGroupProps,
+  ListboxHint,
+  type ListboxHintProps,
+  ListboxIndicator,
+  type ListboxIndicatorProps,
+  ListboxItem,
+  type ListboxItemProps,
+  ListboxLabel,
+  type ListboxLabelProps,
+  type ListboxProps,
+  ListboxSeparator,
+  type ListboxSeparatorProps,
+} from './index';
+
+const frameworks = [
+  { value: 'react', label: 'React' },
+  { value: 'vue', label: 'Vue' },
+  { value: 'angular', label: 'Angular' },
+];
+
+// The Select.test fixture's options, as a page listbox.
+const renderListbox = (extra: { multiple?: boolean } = {}) =>
+  render(
+    <Listbox data-testid='list' aria-label='Framework' multiple={extra.multiple}>
+      {frameworks.map(item => (
+        <ListboxItem
+          key={item.value}
+          value={item.value}
+          data-testid={`option-${item.value}`}
+          data-analytics-id={`FRAMEWORK_${item.value.toUpperCase()}`}
+        >
+          <ListboxLabel>{item.label}</ListboxLabel>
+        </ListboxItem>
+      ))}
+    </Listbox>,
+  );
+
+describe('Attribute pass-through (Select.test)', () => {
+  it('forwards data-analytics-id to each ListboxItem (was SelectOption)', () => {
+    renderListbox();
+    expect(screen.getByTestId('option-react')).toHaveAttribute(
+      'data-analytics-id',
+      'FRAMEWORK_REACT',
+    );
+    expect(screen.getByTestId('option-vue')).toHaveAttribute('data-analytics-id', 'FRAMEWORK_VUE');
+    expect(screen.getByTestId('option-vue')).toHaveAttribute('role', 'option');
+  });
+
+  it('forwards data-analytics-props verbatim on the option', () => {
+    const payload = JSON.stringify({ feature: 'framework', pick: 'react' });
+    render(
+      <Listbox aria-label='Framework'>
+        <ListboxItem value='react' data-analytics-id='PICK' data-analytics-props={payload}>
+          React
+        </ListboxItem>
+      </Listbox>,
+    );
+    expect(screen.getByRole('option')).toHaveAttribute('data-analytics-props', payload);
+  });
+
+  it('resolves clicks on an option to its analytics-id, never to the listbox', async () => {
+    const captured = captureAnalyticsClicks();
+    renderListbox();
+    await userEvent.click(screen.getByText('React'));
+    expect(captured).toHaveBeenCalledWith('FRAMEWORK_REACT');
+    expect(screen.getByTestId('list')).not.toHaveAttribute('data-analytics-id');
+  });
+
+  it('keeps analytics-id on an option after a value change', async () => {
+    renderListbox({ multiple: true });
+    await userEvent.click(screen.getByTestId('option-react'));
+    expect(screen.getByTestId('option-react')).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('option-react')).toHaveAttribute(
+      'data-analytics-id',
+      'FRAMEWORK_REACT',
+    );
+  });
+});
+
+describe('Consumer data-testid on Listbox parts (Select.test)', () => {
+  it('accepts a consumer data-testid on the list, group and group label', () => {
+    render(
+      <Listbox data-testid='my-list' aria-label='Frameworks'>
+        <ListboxGroup data-testid='my-group'>
+          <ListboxGroupLabel data-testid='my-label'>Frameworks</ListboxGroupLabel>
+          <ListboxItem value='react'>
+            <ListboxLabel>React</ListboxLabel>
+          </ListboxItem>
+        </ListboxGroup>
+      </Listbox>,
+    );
+    expect(screen.getByTestId('my-list')).toHaveAttribute('role', 'listbox');
+    expect(screen.getByTestId('my-group')).toHaveAttribute('data-slot', 'listbox-group');
+    expect(screen.getByTestId('my-label')).toHaveTextContent('Frameworks');
+    expect(screen.getByRole('group', { name: 'Frameworks' })).toBe(screen.getByTestId('my-group'));
+  });
+
+  it('falls back to the cascaded ids without a consumer data-testid', () => {
+    render(
+      <Listbox data-testid='select' aria-label='Frameworks'>
+        <ListboxGroup>
+          <ListboxGroupLabel>Frameworks</ListboxGroupLabel>
+          <ListboxItem value='react'>
+            <ListboxLabel>React</ListboxLabel>
+            <ListboxDescription>A library</ListboxDescription>
+            <ListboxHint>12</ListboxHint>
+            <ListboxIndicator />
+          </ListboxItem>
+        </ListboxGroup>
+        <ListboxSeparator />
+      </Listbox>,
+    );
+    for (const suffix of [
+      'group',
+      'group-label',
+      'option',
+      'option-text',
+      'option-description',
+      'option-hint',
+      'option-indicator',
+      'separator',
+    ])
+      expect(screen.getByTestId(`select--${suffix}`)).toBeInTheDocument();
+  });
+});
+
+describe('ListboxHint (SelectOptionHint, Select.test)', () => {
+  it('renders right-side text and keeps the option row on one line', () => {
+    render(
+      <Listbox aria-label='Framework'>
+        <ListboxItem value='react' data-testid='option'>
+          <ListboxLabel>React</ListboxLabel>
+          <ListboxHint data-testid='hint'>12</ListboxHint>
+        </ListboxItem>
+      </Listbox>,
+    );
+    expect(screen.getByTestId('hint')).toHaveTextContent('12');
+    expect(screen.getByTestId('hint')).toHaveAttribute('data-slot', 'listbox-item-hint');
+    expect(screen.getByTestId('option').className).toContain(
+      'has-[>[data-slot=listbox-item-hint]]:flex-nowrap',
+    );
+  });
+});
+
+describe('ListboxSeparator (SelectSeparator.test)', () => {
+  it('renders a decorative horizontal rule without a listbox around it', () => {
+    const { container } = render(<ListboxSeparator />);
+    const separator = container.querySelector('hr');
+    expect(separator).toHaveAttribute('data-slot', 'listbox-separator');
+    // A listbox owns only options and groups, so the rule is no separator to assistive tech.
+    expect(separator).toHaveAttribute('role', 'none');
+    expect(screen.queryByRole('separator')).toBeNull();
+  });
+
+  it('omits data-testid when no TestIdProvider is present', () => {
+    const { container } = render(<ListboxSeparator />);
+    expect(container.querySelector('hr')).not.toHaveAttribute('data-testid');
+  });
+
+  it('derives a cascaded data-testid from the provider', () => {
+    render(
+      <TestIdProvider value='my-select'>
+        <ListboxSeparator />
+      </TestIdProvider>,
+    );
+    expect(screen.getByTestId('my-select--separator').tagName).toBe('HR');
+  });
+
+  it('merges className and forwards extra props', () => {
+    const { container } = render(<ListboxSeparator className='mt-0' id='sep-1' />);
+    const separator = container.querySelector('hr');
+    expect(separator).toHaveClass('mt-0', 'h-px');
+    expect(separator).toHaveAttribute('id', 'sep-1');
+  });
+});
+
+// The WithSearch story's list (Select.stories), filtered by a search field as useSelectSearch does.
+const searchable = [
+  { label: 'React', value: 'react' },
+  { label: 'Vue', value: 'vue' },
+  { label: 'Java', value: 'java' },
+  { label: 'JavaScript', value: 'javascript' },
+  { label: 'SQL', value: 'sql' },
+];
+function SearchFixture({ onValueChange }: { onValueChange?: (value: string | null) => void }) {
+  const [query, setQuery] = useState('');
+  const [value, setValue] = useState<string | null>(null);
+  const shown = searchable.filter(item => item.label.toLowerCase().includes(query.toLowerCase()));
+  const change = (next: string | null) => {
+    setValue(next);
+    onValueChange?.(next);
+  };
+  return (
+    <>
+      <input aria-label='Search' value={query} onChange={event => setQuery(event.target.value)} />
+      <output data-testid='value'>{value ?? 'none'}</output>
+      <Listbox data-testid='list' aria-label='Skills' value={value} onValueChange={change}>
+        {shown.map(item => (
+          <ListboxItem key={item.value} value={item.value}>
+            <ListboxLabel>{item.label}</ListboxLabel>
+          </ListboxItem>
+        ))}
+      </Listbox>
+    </>
+  );
+}
+
+describe('Filtering (SelectWithSearch.test)', () => {
+  it('arrows stay on the options the search left visible', async () => {
+    const user = userEvent.setup();
+    render(<SearchFixture />);
+    await user.type(screen.getByRole('textbox', { name: 'Search' }), 'java');
+    expect(screen.getAllByTestId('list--option')).toHaveLength(2);
+    await user.tab();
+    expect(screen.getByRole('option', { name: 'Java' })).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('option', { name: 'JavaScript' })).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('option', { name: 'JavaScript' })).toHaveFocus();
+  });
+
+  it('keeps a selected value while the search hides its option', async () => {
+    const onValueChange = rs.fn();
+    const user = userEvent.setup();
+    render(<SearchFixture onValueChange={onValueChange} />);
+    await user.click(screen.getByText('React'));
+    await user.type(screen.getByRole('textbox', { name: 'Search' }), 'java');
+    expect(screen.getAllByTestId('list--option')).toHaveLength(2);
+    expect(screen.getByTestId('value')).toHaveTextContent('react');
+    await user.clear(screen.getByRole('textbox', { name: 'Search' }));
+    expect(screen.getByRole('option', { name: 'React' })).toHaveAttribute('aria-selected', 'true');
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Props', () => {
+  it('pins the public props of every part, with no third-party type', () => {
+    type Single = Extract<ListboxProps, { multiple?: false }>;
+    type Multiple = Extract<ListboxProps, { multiple: true }>;
+    type Pins = [
+      Equals<Single['value'], string | null | undefined>,
+      Equals<Single['defaultValue'], string | null | undefined>,
+      Equals<
+        Single['onValueChange'],
+        ((value: string | null, details: ListboxChangeDetails) => void) | undefined
+      >,
+      Equals<Single['deselectable'], boolean | undefined>,
+      Equals<Multiple['value'], string[] | undefined>,
+      Equals<Multiple['defaultValue'], string[] | undefined>,
+      Equals<
+        Multiple['onValueChange'],
+        ((value: string[], details: ListboxChangeDetails) => void) | undefined
+      >,
+      Equals<Multiple['deselectable'], undefined>,
+      Equals<ListboxChangeDetails['reason'], 'item-press' | 'select-all'>,
+      Equals<ListboxProps['disabled'], boolean | undefined>,
+      Equals<ListboxProps['orientation'], 'horizontal' | 'vertical' | undefined>,
+      Equals<ListboxProps['loop'], boolean | undefined>,
+      Equals<ListboxProps['asChild'], boolean | undefined>,
+      Equals<ListboxProps['ref'], Ref<HTMLDivElement> | undefined>,
+      Equals<ListboxProps['className'], string | undefined>,
+      Equals<ListboxProps['style'], CSSProperties | undefined>,
+      Equals<ListboxProps['data-testid'], string | undefined>,
+      Equals<'onChange' | 'collection' extends keyof ListboxProps ? true : false, false>,
+      Equals<ListboxItemProps['value'], string>,
+      Equals<ListboxItemProps['disabled'], boolean | undefined>,
+      Equals<ListboxItemProps['variant'], 'default' | 'brand' | 'destructive' | undefined>,
+      Equals<ListboxItemProps['asChild'], boolean | undefined>,
+      Equals<ListboxItemProps['ref'], Ref<HTMLDivElement> | undefined>,
+      Equals<ListboxItemProps['className'], string | undefined>,
+      Equals<ListboxItemProps['style'], CSSProperties | undefined>,
+      Equals<ListboxItemProps['children'], ReactNode>,
+      Equals<ListboxItemProps['data-testid'], string | undefined>,
+      Equals<'item' extends keyof ListboxItemProps ? true : false, false>,
+      Equals<ListboxLabelProps['ref'], Ref<HTMLSpanElement> | undefined>,
+      Equals<ListboxLabelProps['asChild'], boolean | undefined>,
+      Equals<ListboxDescriptionProps['ref'], Ref<HTMLSpanElement> | undefined>,
+      Equals<ListboxDescriptionProps['asChild'], boolean | undefined>,
+      Equals<ListboxHintProps['ref'], Ref<HTMLSpanElement> | undefined>,
+      Equals<ListboxHintProps['asChild'], boolean | undefined>,
+      Equals<ListboxIndicatorProps['ref'], Ref<HTMLDivElement> | undefined>,
+      Equals<ListboxIndicatorProps['asChild'], boolean | undefined>,
+      Equals<ListboxGroupProps['ref'], Ref<HTMLDivElement> | undefined>,
+      Equals<ListboxGroupProps['asChild'], boolean | undefined>,
+      Equals<ListboxGroupLabelProps['ref'], Ref<HTMLDivElement> | undefined>,
+      Equals<ListboxGroupLabelProps['asChild'], boolean | undefined>,
+      Equals<ListboxSeparatorProps['ref'], Ref<HTMLHRElement> | undefined>,
+      Equals<ListboxSeparatorProps['asChild'], boolean | undefined>,
+      Equals<ListboxSeparatorProps['data-testid'], string | undefined>,
+    ];
+    const pins: Pins = [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ];
+    expect(pins.every(Boolean)).toBe(true);
+  });
+});
+
+// The Select stories' options (components/Select/Select.stories.tsx).
+interface Skill {
+  label: string;
+  value: string;
+  category: string;
+  icon?: typeof LayoutGrid;
+  description?: string;
+  leading?: ReactNode;
+}
+const SKILLS: Skill[] = [
+  { label: 'React', value: 'react', icon: LayoutGrid, category: 'Frontend' },
+  { label: 'Vue', value: 'vue', icon: LayoutTemplate, category: 'Frontend' },
+  { label: 'Angular', value: 'angular', icon: Search, category: 'Frontend' },
+  { label: 'Node.js', value: 'nodejs', icon: Pen, category: 'Backend' },
+  { label: 'Python', value: 'python', icon: LayoutGrid, category: 'Backend' },
+  { label: 'Java', value: 'java', icon: LayoutGrid, category: 'Backend' },
+  {
+    label: 'TypeScript',
+    value: 'typescript',
+    icon: LayoutGrid,
+    category: 'Language',
+    description: 'Language',
+  },
+  {
+    label: 'JavaScript',
+    value: 'javascript',
+    icon: LayoutGrid,
+    category: 'Language',
+    description: 'Language',
+  },
+  { label: 'SQL', value: 'sql', icon: LayoutGrid, category: 'Database' },
+  { label: 'MongoDB', value: 'mongodb', icon: LayoutGrid, category: 'Database' },
+];
+const AGENTS: Skill[] = (['radar', 'sift', 'tune', 'trim', 'lens', 'bard'] as const).map(agent => ({
+  label: agent[0]?.toUpperCase() + agent.slice(1),
+  value: agent,
+  category: '',
+  leading: <AgentGlyph agent={agent} size={20} />,
+}));
+const SEVEN = ['react', 'vue', 'angular', 'nodejs', 'python', 'java', 'typescript'];
+
+// One Select's option list in a story.
+interface LookCase {
+  agents?: boolean;
+  icons?: boolean;
+  grouped?: boolean;
+  descriptions?: boolean;
+  hints?: boolean;
+  separatorAfter?: number;
+  multiple?: boolean;
+  value?: string[];
+  disabled?: boolean;
+  off?: string[];
+  /** The WithSearch story's search, as useSelectSearch filters. */
+  query?: string;
+  variant?: 'default' | 'brand' | 'destructive';
+}
+
+// Each Select story's lists at their default args; several selects with the same options are one case.
+const LOOKS: Record<string, LookCase[]> = {
+  Basic: [{ off: ['angular'] }],
+  Sizes: [{}],
+  DifferentButtons: [{}, { disabled: true }],
+  Multiple: [
+    { multiple: true, value: SEVEN },
+    { multiple: true, value: SEVEN, disabled: true },
+  ],
+  MultipleWithIcons: [
+    { icons: true, multiple: true, value: SEVEN },
+    { icons: true, multiple: true, value: SEVEN, disabled: true },
+  ],
+  // Its first group label also holds a SelectClearTrigger, which the lab has no part for (step 4).
+  Grouped: [{ grouped: true }],
+  Disabled: [{ disabled: true }],
+  Loading: [{}],
+  WithSelectInput: [{}, { disabled: true }],
+  WithSeparator: [{ separatorAfter: 3 }],
+  WithIcons: [{ icons: true }],
+  WithAgents: [{ agents: true, value: ['radar'] }],
+  WithFooter: [{ grouped: true, descriptions: true }],
+  WithSearch: [
+    { grouped: true, descriptions: true },
+    { grouped: true, descriptions: true, query: 'java' },
+  ],
+  WithFormField: [
+    {},
+    { value: ['react'] },
+    { multiple: true, value: ['react', 'vue'] },
+    { multiple: true, value: ['react', 'vue', 'angular'] },
+  ],
+  WithTags: [{ multiple: true, value: SEVEN }],
+};
+// Option looks no story shows: a hint (Select.test), the brand and destructive variants, selected.
+const EXTRA: Record<string, LookCase[]> = {
+  Hints: [{ hints: true, value: ['vue'] }],
+  Variants: [
+    { variant: 'brand', value: ['react'] },
+    { variant: 'destructive', multiple: true, value: ['react'], off: ['vue'] },
+  ],
+};
+
+const itemsOf = (look: LookCase) =>
+  (look.agents ? AGENTS : SKILLS).filter(item =>
+    item.label.toLowerCase().includes((look.query ?? '').toLowerCase()),
+  );
+// The options in groups (one unnamed group when not grouped), in list order.
+const sectionsOf = (look: LookCase): [string, Skill[]][] => {
+  const items = itemsOf(look);
+  if (!look.grouped) return [['', items]];
+  const order = [...new Set(items.map(item => item.category))];
+  return order.map(category => [category, items.filter(item => item.category === category)]);
+};
+const leadOf = (item: Skill, look: LookCase) => {
+  const Icon = item.icon;
+  if (item.leading) return item.leading;
+  return look.icons && Icon ? <Icon /> : null;
+};
+
+const labTree = (look: LookCase) => {
+  const off = look.off ?? [];
+  const options = (items: Skill[], start: number) =>
+    items.map((item, i) => (
+      <Fragment key={item.value}>
+        <ListboxItem value={item.value} disabled={off.includes(item.value)} variant={look.variant}>
+          {leadOf(item, look)}
+          <ListboxLabel>{item.label}</ListboxLabel>
+          {look.descriptions && item.description && (
+            <ListboxDescription>{item.description}</ListboxDescription>
+          )}
+          {look.hints && <ListboxHint>12</ListboxHint>}
+          <ListboxIndicator />
+        </ListboxItem>
+        {start + i === look.separatorAfter && <ListboxSeparator />}
+      </Fragment>
+    ));
+  const sections = sectionsOf(look);
+  const value = look.value ?? [];
+  const common = { 'aria-label': 'Skills', disabled: look.disabled, 'data-testid': 'list' };
+  const body = look.grouped
+    ? sections.map(([category, items]) => (
+        <ListboxGroup key={category}>
+          <ListboxGroupLabel>{category}</ListboxGroupLabel>
+          {options(items, 0)}
+        </ListboxGroup>
+      ))
+    : options(sections[0]?.[1] ?? [], 0);
+  return look.multiple ? (
+    <Listbox {...common} multiple defaultValue={value}>
+      {body}
+    </Listbox>
+  ) : (
+    <Listbox {...common} defaultValue={value[0] ?? null}>
+      {body}
+    </Listbox>
+  );
+};
+
+const selectTree = (look: LookCase) => {
+  const off = look.off ?? [];
+  const collection = createListCollection({
+    items: itemsOf(look),
+    isItemDisabled: item => off.includes(item.value),
+  });
+  const options = (items: Skill[]) =>
+    items.map((item, i) => (
+      <Fragment key={item.value}>
+        <SelectOption item={item} variant={look.variant}>
+          {leadOf(item, look)}
+          <SelectOptionText>{item.label}</SelectOptionText>
+          {look.descriptions && item.description && (
+            <SelectOptionDescription data-slot='listbox-item-description'>
+              {item.description}
+            </SelectOptionDescription>
+          )}
+          {look.hints && <SelectOptionHint>12</SelectOptionHint>}
+          <SelectOptionIndicator />
+        </SelectOption>
+        {i === look.separatorAfter && <SelectSeparator />}
+      </Fragment>
+    ));
+  const sections = sectionsOf(look);
+  return (
+    <Select
+      collection={collection}
+      multiple={look.multiple}
+      disabled={look.disabled}
+      defaultValue={look.value}
+      data-testid='list'
+    >
+      {look.grouped
+        ? sections.map(([category, items]) => (
+            <SelectGroup key={category}>
+              <SelectGroupLabel>{category}</SelectGroupLabel>
+              {options(items)}
+            </SelectGroup>
+          ))
+        : options(sections[0]?.[1] ?? [])}
+    </Select>
+  );
+};
+
+const PARITY = {
+  // The lab's listbox and Ark's select root aren't counterparts (Ark draws the panel elsewhere).
+  ignoreSlots: ['listbox', 'select'],
+  aliases: {
+    'select-item': 'listbox-item',
+    'select-item-text': 'listbox-item-text',
+    'select-item-indicator': 'listbox-item-indicator',
+    'select-item-group': 'listbox-group',
+    'select-item-group-label': 'listbox-group-label',
+    'select-option-hint': 'listbox-item-hint',
+    'select-separator': 'listbox-separator',
+  },
+  classAliases: {
+    // The same selector on the renamed hint slot.
+    'has-[>[data-slot=select-option-hint]]:flex-nowrap':
+      'has-[>[data-slot=listbox-item-hint]]:flex-nowrap',
+    // Ark highlights an option it doesn't focus; the lab focuses it, drawn by the recipe's focus:.
+    'data-highlighted:bg-states-primary-hover': '',
+  },
+};
+
+// lookParity sees slotted elements only; an option's icons, indicator wrapper and Checkmark have none.
+const inner = (tree: ReactElement) => {
+  const { container, unmount } = render(tree);
+  const looks = [...container.querySelectorAll('[role="option"]')].map(option =>
+    [...option.querySelectorAll('*')]
+      .map(el =>
+        [
+          el.tagName,
+          [...el.classList].sort().join(' '),
+          el.hasAttribute('hidden') ? 'hidden' : '',
+          // A part's state is lookParity's; this reads the state of the unslotted (Checkmark).
+          el.hasAttribute('data-slot') || el.hasAttribute('data-part')
+            ? ''
+            : (el.getAttribute('data-state') ?? ''),
+        ].join(' '),
+      )
+      .join(' | '),
+  );
+  unmount();
+  return looks;
+};
+
+describe('Look parity with components/Select options', () => {
+  it('has a look case for every Select story', () => {
+    const stories = Object.keys(SelectStories).filter(name => name !== 'default');
+    expect(Object.keys(LOOKS).sort()).toEqual(stories.sort());
+  });
+
+  for (const [name, cases] of Object.entries({ ...LOOKS, ...EXTRA })) {
+    cases.forEach((look, index) => {
+      it(`${name} #${index}: every option part has the Select classes and state attributes`, () => {
+        expect(lookParity(labTree(look), selectTree(look), PARITY)).toBe('');
+      });
+      it(`${name} #${index}: every element inside each option has the Select classes`, () => {
+        const lab = inner(labTree(look));
+        expect(lab.length).toBeGreaterThan(0);
+        expect(lab).toEqual(inner(selectTree(look)));
+      });
+    });
+  }
+
+  it('a selected option draws differently from an unselected one (the comparison sees state)', () => {
+    expect(lookParity(labTree({}), selectTree({ value: ['react'] }), PARITY)).toMatch(
+      /listbox-item\[list--option#0\]:/,
+    );
+  });
+
+  it('a missing description is reported (the comparison sees every part)', () => {
+    expect(
+      lookParity(
+        labTree({ grouped: true }),
+        selectTree({ grouped: true, descriptions: true }),
+        PARITY,
+      ),
+    ).toMatch(/listbox-item-description.*missing in lab/);
+  });
+});
+
+const option = (name: string) => screen.getByRole('option', { name });
+const selected = () =>
+  screen
+    .getAllByRole('option')
+    .filter(el => el.getAttribute('aria-selected') === 'true')
+    .map(el => el.textContent);
+
+function Controlled() {
+  const [value, setValue] = useState<string | null>('vue');
+  return (
+    <>
+      <output data-testid='value'>{value ?? 'none'}</output>
+      <Listbox aria-label='Framework' value={value} onValueChange={setValue}>
+        {frameworks.map(item => (
+          <ListboxItem key={item.value} value={item.value}>
+            {item.label}
+          </ListboxItem>
+        ))}
+      </Listbox>
+    </>
+  );
+}
+
+describe('Behavior', () => {
+  for (const [name, cases] of Object.entries({ ...LOOKS, ...EXTRA })) {
+    it(`${name}: every list passes checkPattern listbox`, async () => {
+      for (const look of cases) {
+        const { unmount } = render(labTree(look));
+        await checkPattern(screen.getByTestId('list'), 'listbox', { act });
+        unmount();
+      }
+    });
+  }
+
+  it('single: a click selects; onValueChange={setState} works', async () => {
+    render(<Controlled />);
+    expect(selected()).toEqual(['Vue']);
+    await userEvent.click(option('React'));
+    expect(selected()).toEqual(['React']);
+    expect(screen.getByTestId('value')).toHaveTextContent('react');
+  });
+
+  it('single: the selected option draws its check, the others none', () => {
+    render(labTree({ value: ['vue'] }));
+    const [react, vue] = screen.getAllByTestId('list--option');
+    expect(vue?.querySelector('[data-slot="listbox-item-indicator"]')).not.toHaveAttribute(
+      'hidden',
+    );
+    expect(react?.querySelector('[data-slot="listbox-item-indicator"]')).toHaveAttribute('hidden');
+  });
+
+  it('multiple: clicks toggle a Checkmark per option; Shift+click selects a range; cancel() vetoes', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <Listbox aria-label='Framework' multiple onValueChange={onValueChange}>
+        {frameworks.map(item => (
+          <ListboxItem key={item.value} value={item.value}>
+            <ListboxLabel>{item.label}</ListboxLabel>
+            <ListboxIndicator data-testid={`indicator-${item.value}`} />
+          </ListboxItem>
+        ))}
+      </Listbox>,
+    );
+    await userEvent.click(option('React'));
+    expect(selected()).toEqual(['React']);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      ['react'],
+      expect.objectContaining({ reason: 'item-press' }),
+    );
+    // The test id sits on the placing wrapper (as SelectOptionIndicator); the mark is inside.
+    const mark = screen.getByTestId('indicator-vue').firstElementChild;
+    expect(mark).not.toHaveAttribute('hidden');
+    expect(mark).toHaveAttribute('data-state', 'unchecked');
+    const user = userEvent.setup();
+    await user.keyboard('{Shift>}');
+    await user.click(option('Angular'));
+    await user.keyboard('{/Shift}');
+    expect(selected()).toEqual(['React', 'Vue', 'Angular']);
+    onValueChange.mockImplementation((_value, details: ListboxChangeDetails) => details.cancel());
+    await userEvent.click(option('Vue'));
+    expect(selected()).toEqual(['React', 'Vue', 'Angular']);
+  });
+
+  it('one tab stop on the selected option; arrows move focus without selecting; typeahead', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <Listbox aria-label='Skills' defaultValue='vue' onValueChange={onValueChange}>
+        {SKILLS.map(item => (
+          <ListboxItem key={item.value} value={item.value}>
+            <ListboxLabel>{item.label}</ListboxLabel>
+          </ListboxItem>
+        ))}
+      </Listbox>,
+    );
+    await userEvent.tab();
+    expect(option('Vue')).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(option('Angular')).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    expect(option('MongoDB')).toHaveFocus();
+    await userEvent.keyboard('p');
+    expect(option('Python')).toHaveFocus();
+    expect(onValueChange).not.toHaveBeenCalled();
+    await userEvent.keyboard(' ');
+    expect(onValueChange).toHaveBeenCalledWith('python', expect.anything());
+  });
+
+  it('nothing selected: the first enabled option is the tab stop; a value naming no option is kept', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <Listbox aria-label='Framework' value='gone' onValueChange={onValueChange}>
+        <ListboxItem value='react' disabled>
+          React
+        </ListboxItem>
+        <ListboxItem value='vue'>Vue</ListboxItem>
+      </Listbox>,
+    );
+    expect(selected()).toEqual([]);
+    await userEvent.tab();
+    expect(option('Vue')).toHaveFocus();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('every option disabled (or the listbox): no tab stop, nothing selects, no error', async () => {
+    const onValueChange = rs.fn();
+    const { rerender } = render(
+      <>
+        <Listbox aria-label='Framework' onValueChange={onValueChange}>
+          <ListboxItem value='react' disabled>
+            React
+          </ListboxItem>
+          <ListboxItem value='vue' disabled>
+            Vue
+          </ListboxItem>
+        </Listbox>
+        <button type='button'>After</button>
+      </>,
+    );
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    rerender(
+      <>
+        <Listbox aria-label='Framework' disabled onValueChange={onValueChange}>
+          <ListboxItem value='react'>React</ListboxItem>
+        </Listbox>
+        <button type='button'>After</button>
+      </>,
+    );
+    expect(screen.getByRole('listbox')).toHaveAttribute('aria-disabled', 'true');
+    expect(option('React')).toHaveAttribute('aria-disabled', 'true');
+    expect(option('React')).toHaveAttribute('data-disabled', '');
+    await userEvent.click(option('React'));
+    await userEvent.keyboard('{ArrowDown} ');
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('focus on an option draws the recipe hover look, without data-highlighted', async () => {
+    render(labTree({}));
+    await userEvent.tab();
+    const focused = document.activeElement;
+    expect(focused).toHaveAttribute('role', 'option');
+    expect(focused?.className).toContain('not-data-disabled:focus:bg-states-primary-hover');
+    expect(focused).not.toHaveAttribute('data-highlighted');
+  });
+
+  it('horizontal orientation marks the listbox and moves on Left/Right', async () => {
+    render(
+      <Listbox aria-label='Size' orientation='horizontal' data-testid='list'>
+        <ListboxItem value='s'>S</ListboxItem>
+        <ListboxItem value='m'>M</ListboxItem>
+      </Listbox>,
+    );
+    expect(screen.getByTestId('list')).toHaveAttribute('aria-orientation', 'horizontal');
+    expect(screen.getByTestId('list').className).toContain('flex-row');
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(option('M')).toHaveFocus();
+  });
+});
+
+describe('Test ids, refs and props', () => {
+  it('cascades test ids as Select did; an own test id wins', () => {
+    render(
+      <Listbox aria-label='Framework' data-testid='list'>
+        <ListboxItem value='react'>
+          <ListboxLabel>React</ListboxLabel>
+        </ListboxItem>
+        <ListboxItem value='vue' data-testid='own'>
+          <ListboxLabel data-testid='own-text'>Vue</ListboxLabel>
+          <ListboxHint data-testid='own-hint'>3</ListboxHint>
+        </ListboxItem>
+      </Listbox>,
+    );
+    expect(screen.getByTestId('list--option')).toBe(option('React'));
+    expect(screen.getByTestId('list--option-text')).toHaveTextContent('React');
+    expect(screen.getByTestId('own')).toHaveAttribute('role', 'option');
+    expect(screen.getByTestId('own-text')).toHaveTextContent('Vue');
+    expect(screen.getByTestId('own-hint')).toHaveTextContent('3');
+  });
+
+  it('renders no derived test id when the listbox has none', () => {
+    const { container } = render(
+      <Listbox aria-label='Framework'>
+        <ListboxItem value='react'>
+          <ListboxLabel>React</ListboxLabel>
+          <ListboxIndicator />
+        </ListboxItem>
+        <ListboxSeparator />
+      </Listbox>,
+    );
+    expect(container.querySelectorAll('[data-testid]')).toHaveLength(0);
+  });
+
+  it('ref lands on the listbox div and the option; className and style pass through', () => {
+    const listRef = rs.fn();
+    const itemRef = rs.fn();
+    const labelRef = rs.fn();
+    render(
+      <Listbox aria-label='Framework' ref={listRef} className='mt-4' style={{ width: 10 }}>
+        <ListboxItem value='react' ref={itemRef} className='mb-4' style={{ height: 10 }}>
+          <ListboxLabel ref={labelRef} className='font-bold'>
+            React
+          </ListboxLabel>
+        </ListboxItem>
+      </Listbox>,
+    );
+    expect(listRef).toHaveBeenCalledWith(screen.getByRole('listbox'));
+    expect(itemRef).toHaveBeenCalledWith(option('React'));
+    expect(labelRef).toHaveBeenCalledWith(screen.getByText('React'));
+    expect(screen.getByRole('listbox')).toHaveClass('mt-4');
+    expect(screen.getByRole('listbox')).toHaveStyle({ width: '10px' });
+    expect(option('React')).toHaveClass('mb-4');
+    expect(option('React')).toHaveStyle({ height: '10px' });
+    expect(screen.getByText('React')).toHaveClass('font-bold');
+  });
+
+  it('asChild on the listbox, an option, the label and the separator', async () => {
+    render(
+      <Listbox aria-label='Framework' asChild>
+        <ul>
+          <ListboxItem value='react' asChild>
+            <li>
+              <ListboxLabel asChild>
+                <strong>React</strong>
+              </ListboxLabel>
+            </li>
+          </ListboxItem>
+          <ListboxSeparator asChild>
+            <li />
+          </ListboxSeparator>
+        </ul>
+      </Listbox>,
+    );
+    expect(screen.getByRole('listbox').tagName).toBe('UL');
+    expect(option('React').tagName).toBe('LI');
+    expect(screen.getByText('React').tagName).toBe('STRONG');
+    expect(document.querySelector('[data-slot="listbox-separator"]')?.tagName).toBe('LI');
+    await userEvent.click(option('React'));
+    expect(option('React')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('renders no data-part or data-scope', () => {
+    const { container } = render(labTree({ grouped: true, descriptions: true, multiple: true }));
+    expect(container.querySelectorAll('[data-part], [data-scope]')).toHaveLength(0);
+  });
+});

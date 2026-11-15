@@ -18,15 +18,15 @@ exports only.
 | `ListboxLabel` | `span`, the option's text | `listbox-item-text` | `{list}--option-text` |
 | `ListboxDescription` | `span`, a second line | `listbox-item-description` | `{list}--option-description` |
 | `ListboxHint` | `span`, right-side text (a count) | `listbox-item-hint` | `{id}` or `{list}--option-hint` |
-| `ListboxIndicator` | `div` (`aria-hidden`): a check (single) or a `Checkmark` (multiple) | `listbox-item-indicator` | `{list}--option-indicator` (on its wrapper, as today) |
+| `ListboxIndicator` | a placing `div` (test id) around the mark `div` (`aria-hidden`; `ref` and props): a check (single, `hidden` unless selected) or a `Checkmark` (multiple, always shown) | `listbox-item-indicator` (the mark) | `{list}--option-indicator` (on the wrapper, as today) |
 | `ListboxGroup` | `div` `role="group"`, labelled by its label | `listbox-group` | `{id}` or `{list}--group` |
 | `ListboxGroupLabel` | `div` | `listbox-group-label` | `{id}` or `{list}--group-label` |
 | `ListboxSeparator` | `hr` `role="none"` (decorative; a listbox owns only options and groups) | `listbox-separator` | `{list}--separator` |
 
 State attributes: the listbox has `aria-orientation`, `aria-multiselectable`, `aria-disabled`,
 `data-orientation`, `data-disabled`; each option `aria-selected`, `data-state="checked" |
-"unchecked"` (as Ark), `data-disabled` + `aria-disabled`, `data-orientation`; label, description
-and indicator repeat their option's `data-state` / `data-disabled`.
+"unchecked"` (as Ark), `data-disabled` + `aria-disabled`; label and description repeat their
+option's `data-state` / `data-disabled`, the indicator its `data-state` (as Ark's item parts).
 
 ## Props
 
@@ -140,7 +140,8 @@ shown on the page instead of in a popup:
 | `SelectSeparator` (`hr`) | `ListboxSeparator` (`hr role="none"`) |
 | `SelectContent` / `SelectPositioner` / `SelectButton` / `SelectInput` / search / footer / clear trigger / `SelectValueIcon` | out of scope: the popup and trigger come with the lab Select (spec step 4) |
 | highlight follows the pointer and the keyboard (`data-highlighted`), focus stays on the trigger | focus moves to the option (roving); the hover/focus look is the recipe's `hover:` / `focus:` |
-| test ids `{id}--option`, `--option-text`, `--option-description`, `--option-hint`, `--option-indicator`, `--group`, `--group-label`, `--separator` | same |
+| test ids `{id}--option`, `--option-text`, `--option-description`, `--option-hint`, `--option-indicator`, `--group`, `--group-label`, `--separator` (`{id}--content--option…` inside `SelectContent`) | same suffixes on the listbox's id: `{id}--option`, … (no content part in between) |
+| `SelectGroup data-slot` override | gone: `data-slot` is the kernel's (`listbox-group`) |
 | `data-scope` / `data-part` / Zag ids | gone; style on `data-slot` and state attributes |
 
 ## Not covered (kept for later)
