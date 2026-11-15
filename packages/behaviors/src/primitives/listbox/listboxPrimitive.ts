@@ -130,7 +130,6 @@ export const listbox = definePrimitive({
           tabIndex: view.api.roving.tabIndex(state.stop, key, off),
           // A div takes no `disabled`: the adapter turns it into `aria-disabled`.
           disabled: off || undefined,
-          'data-orientation': state.orientation,
         };
       },
       press: (ctx, event) => {
@@ -175,12 +174,12 @@ export const listbox = definePrimitive({
     'item-indicator': {
       props: itemProps,
       attrs: (state, view) => {
-        const key = String(view.key);
+        const on = isOn(state, String(view.key));
         return {
           'aria-hidden': true,
-          ...look(state, key, view.props),
-          // Shown when selected (as Ark); a multiple look that draws the unchecked box passes `hidden={false}`.
-          hidden: isOn(state, key) ? undefined : true,
+          'data-state': on ? 'checked' : 'unchecked',
+          // Shown when selected (a check), always with multiple (a box, checked or not), as Ark.
+          hidden: on || state.multiple ? undefined : true,
         };
       },
     },

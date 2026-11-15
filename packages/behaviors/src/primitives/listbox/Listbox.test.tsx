@@ -140,7 +140,8 @@ describe('Listbox primitive', () => {
     expect(option('apple')).toHaveAttribute('data-state', 'unchecked');
     expect(option('banana')).toHaveAttribute('aria-selected', 'true');
     expect(option('banana')).toHaveAttribute('data-state', 'checked');
-    expect(option('banana')).toHaveAttribute('data-orientation', 'vertical');
+    // As Ark's select items: the orientation is on the listbox only.
+    expect(option('banana')).not.toHaveAttribute('data-orientation');
     expect(option('banana')).not.toHaveAttribute('data-disabled');
     expect(option('banana')).not.toHaveAttribute('aria-disabled');
   });
@@ -262,7 +263,7 @@ describe('Listbox primitive', () => {
   it('horizontal orientation moves on Left/Right, swapped in rtl', async () => {
     const { unmount } = render(<Fixture orientation='horizontal' />);
     expect(screen.getByTestId('list')).toHaveAttribute('aria-orientation', 'horizontal');
-    for (const el of options()) expect(el).toHaveAttribute('data-orientation', 'horizontal');
+    expect(screen.getByTestId('list')).toHaveAttribute('data-orientation', 'horizontal');
     expect(await keys('apple', '{ArrowDown}')).toBe(option('apple'));
     expect(await keys('apple', '{ArrowRight}')).toBe(option('banana'));
     unmount();
@@ -480,7 +481,27 @@ describe('Listbox primitive', () => {
     expect(on).toHaveAttribute('data-state', 'checked');
     expect(on).not.toHaveAttribute('hidden');
     expect(off).toHaveAttribute('hidden');
-    expect(off).toHaveAttribute('data-disabled', '');
+    // As Ark's item indicator: its state, not the option's disabled flag.
+    expect(off).not.toHaveAttribute('data-disabled');
+  });
+
+  it('multiple: every indicator shows, so an unchecked box can be drawn', () => {
+    render(
+      <Root aria-label='Fruit' multiple defaultValue={['apple']}>
+        <Item value='apple'>
+          Apple
+          <ItemIndicator value='apple' />
+        </Item>
+        <Item value='kale'>
+          Kale
+          <ItemIndicator value='kale' />
+        </Item>
+      </Root>,
+    );
+    const [on, off] = document.querySelectorAll('[data-slot="listbox-item-indicator"]');
+    expect(on).toHaveAttribute('data-state', 'checked');
+    expect(off).toHaveAttribute('data-state', 'unchecked');
+    expect(off).not.toHaveAttribute('hidden');
   });
 
   it('StrictMode keeps one tab stop and single change calls', async () => {
