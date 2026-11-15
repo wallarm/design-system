@@ -72,21 +72,34 @@ interface PartConfig<S, A> {
 const pascal = (name: string) =>
   name.replace(/(^|-)(\w)/g, (_match, _dash, letter: string) => letter.toUpperCase());
 
-// React prop names for DOM event types: `keydown` → `onKeyDown`, `focusin` → `onFocus`.
+// The DOM event types React has props for (react-dom's event plugins), as React spells them.
+const REACT_NAMES =
+  'abort animationEnd animationIteration animationStart auxClick beforeInput beforeToggle blur ' +
+  'cancel canPlay canPlayThrough change click close compositionEnd compositionStart ' +
+  'compositionUpdate contextMenu copy cut drag dragEnd dragEnter dragExit dragLeave dragOver ' +
+  'dragStart drop durationChange emptied encrypted ended error focus fullscreenChange ' +
+  'fullscreenError gotPointerCapture input invalid keyDown keyPress keyUp load loadedData ' +
+  'loadedMetadata loadStart lostPointerCapture mouseDown mouseEnter mouseLeave mouseMove mouseOut ' +
+  'mouseOver mouseUp paste pause play playing pointerCancel pointerDown pointerEnter pointerLeave ' +
+  'pointerMove pointerOut pointerOver pointerUp progress rateChange reset resize scroll scrollEnd ' +
+  'seeked seeking select stalled submit suspend timeUpdate toggle touchCancel touchEnd touchMove ' +
+  'touchStart transitionCancel transitionEnd transitionRun transitionStart volumeChange waiting wheel';
+// React prop names by DOM event type: `keydown` → `onKeyDown`, `focusin` → `onFocus`.
 const REACT_EVENTS: Record<string, string> = {
   dblclick: 'onDoubleClick',
   focusin: 'onFocus',
   focusout: 'onBlur',
-  gotpointercapture: 'onGotPointerCapture',
-  lostpointercapture: 'onLostPointerCapture',
 };
-const reactEvent = (type: string) =>
-  REACT_EVENTS[type] ??
-  `on${type.replace(
-    /^(key|pointer|mouse|touch|drag|composition|animation|transition|context|before)?(\w)/,
-    (_match, prefix: string | undefined, rest: string) =>
-      prefix ? `${pascal(prefix)}${rest.toUpperCase()}` : rest.toUpperCase(),
-  )}`;
+for (const name of REACT_NAMES.split(' ')) {
+  REACT_EVENTS[name.toLowerCase()] = `on${name[0]?.toUpperCase()}${name.slice(1)}`;
+}
+// `focus`/`blur` don't bubble in the DOM; React's onFocus/onBlur do (they are focusin/focusout).
+const OWN_TARGET = new Set(['focus', 'blur']);
+
+// Elements that turn Enter/Space into a click themselves; others get `press` from the keyboard.
+const NATIVE = new Set(['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA', 'SUMMARY']);
+const activatable = (el: HTMLElement) =>
+  NATIVE.has(el.tagName) || (el.tagName === 'A' && el.hasAttribute('href'));
 
 // What `getSnapshot` returns for a part that is not present.
 const HIDDEN = '';
@@ -203,18 +216,47 @@ function usePart<O, S, A>(
     ...(JSON.parse(snapshot) as Attrs),
     'data-testid': testId,
   };
+  // Built-in handlers per React prop, run in order until one prevents the event.
+  const handlers: Record<string, ((event: SyntheticEvent<HTMLElement>) => void)[]> = {};
+  const add = (prop: string, run: (event: SyntheticEvent<HTMLElement>) => void) => {
+    handlers[prop] = [...(handlers[prop] ?? []), run];
+  };
   for (const type in def.on) {
     const handler = def.on[type as keyof HTMLElementEventMap] as (
       event: Event,
       ctx: SlotEventContext<S, A>,
     ) => void;
-    builtIn[reactEvent(type)] = (event: SyntheticEvent<HTMLElement>) => {
-      if (!event.defaultPrevented) handler(event.nativeEvent, context(event.currentTarget));
-    };
+    const prop = REACT_EVENTS[type];
+    if (!prop) continue;
+    add(prop, event => {
+      if (OWN_TARGET.has(type) && event.target !== event.currentTarget) return;
+      handler(event.nativeEvent, context(event.currentTarget));
+    });
   }
-  if (press && !def.on?.click) {
-    builtIn.onClick = (event: SyntheticEvent<HTMLElement>) => {
-      if (!event.defaultPrevented) press(context(event.currentTarget), event.nativeEvent);
+  if (press) {
+    const run = (event: SyntheticEvent<HTMLElement>) =>
+      press(context(event.currentTarget), event.nativeEvent);
+    add('onClick', run);
+    // Keyboard press for elements that don't click on Enter/Space: Enter on keydown, Space on
+    // keyup (its keydown is prevented so the page doesn't scroll, as for a native button).
+    const own = (event: SyntheticEvent<HTMLElement>, key: string) =>
+      (event.nativeEvent as KeyboardEvent).key === key &&
+      event.target === event.currentTarget &&
+      !activatable(event.currentTarget);
+    add('onKeyDown', event => {
+      if (own(event, ' ')) event.preventDefault();
+      else if (own(event, 'Enter')) run(event);
+    });
+    add('onKeyUp', event => {
+      if (own(event, ' ')) run(event);
+    });
+  }
+  for (const [prop, list] of Object.entries(handlers)) {
+    builtIn[prop] = (event: SyntheticEvent<HTMLElement>) => {
+      // A slot handler prevents the native event; the consumer may prevent either.
+      for (const run of list) {
+        if (!event.defaultPrevented && !event.nativeEvent.defaultPrevented) run(event);
+      }
     };
   }
   if (DEV && options === undefined && rest.id !== undefined && 'id' in builtIn) {
@@ -260,6 +302,10 @@ export function createParts<
   for (const [slot, tag] of Object.entries(elements)) {
     const def = slots[slot];
     if (!def) throw new Error(`[behaviors] ${primitive.name} has no slot "${slot}".`);
+    for (const type in def.on) {
+      if (DEV && !REACT_EVENTS[type])
+        throw new Error(`[behaviors] ${primitive.name}-${slot}: unknown event "${type}".`);
+    }
     const part: PartConfig<S, A> = { name: primitive.name, slot, def, tag };
     const displayName = `${name}${pascal(slot)}`;
 
