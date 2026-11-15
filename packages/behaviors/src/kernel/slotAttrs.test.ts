@@ -61,6 +61,11 @@ describe('slotAttrs', () => {
     const missing: Def = { role: 'option' };
     const declared: Def = { role: 'option', focus: 'active-descendant' };
     const plain: Def = { role: 'listbox' };
+    // @ts-expect-error role "searchbox" (a textbox) is focusable, so `focus` is required
+    const search: Def = { role: 'searchbox' };
+    expect(() => slotAttrs('typed', 'search', search, state, view, {})).toThrow(
+      '[behaviors] typed-search:',
+    );
     definePrimitive({
       name: 'typed',
       state: (_options: Record<never, never>) => ({}),
