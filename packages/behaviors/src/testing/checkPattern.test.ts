@@ -488,6 +488,73 @@ describe('broken markup fails', () => {
   });
 });
 
+// A hand-made toggle group: arrows rove, a click toggles aria-pressed.
+function toggleGroup(markup: string) {
+  const root = render(markup);
+  rove(root, 'button', { next: 'ArrowRight', previous: 'ArrowLeft' });
+  for (const button of root.querySelectorAll('button')) {
+    button.addEventListener('click', () => {
+      button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
+    });
+  }
+  return root;
+}
+
+describe('toggle-group', () => {
+  it('a hand-made toggle group passes', async () => {
+    const root = toggleGroup(`
+      <div role="group" aria-label="Text style">
+        <button type="button" aria-pressed="true" tabindex="0">Bold</button>
+        <button type="button" aria-pressed="false" tabindex="-1">Italic</button>
+        <button type="button" aria-pressed="false" tabindex="-1">Underline</button>
+      </div>`);
+    expect(await patternProblems(root, 'toggle-group')).toEqual([]);
+  });
+
+  it('a toggle group with every item disabled has no tab stop and passes', async () => {
+    const root = render(`
+      <div role="group" aria-label="Text style">
+        <button type="button" aria-pressed="false" disabled>Bold</button>
+        <button type="button" aria-pressed="false" disabled>Italic</button>
+      </div>`);
+    expect(await patternProblems(root, 'toggle-group')).toEqual([]);
+  });
+
+  it('an item without aria-pressed', async () => {
+    const root = toggleGroup(`
+      <div role="group" aria-label="Text style">
+        <button type="button" aria-pressed="false" tabindex="0">Bold</button>
+        <button type="button" tabindex="-1">Italic</button>
+      </div>`);
+    const problems = await patternProblems(root, 'toggle-group');
+    expect(problems.some(p => p.startsWith('button') && p.includes('has no aria-pressed'))).toBe(
+      true,
+    );
+  });
+
+  it('a group without a name, two tab stops and an item Space does not toggle', async () => {
+    const root = render(`
+      <div role="group">
+        <button type="button" aria-pressed="false" tabindex="0">Bold</button>
+        <button type="button" aria-pressed="false" tabindex="0">Italic</button>
+      </div>`);
+    const problems = (await patternProblems(root, 'toggle-group')).join('\n');
+    expect(problems).toContain('div[role=group]: has no accessible name');
+    expect(problems).toContain('has 2 tab stops');
+    expect(problems).toContain('Space should change aria-pressed');
+  });
+
+  it("arrows that don't move", async () => {
+    const root = render(`
+      <div role="group" aria-label="Text style">
+        <button type="button" aria-pressed="false" tabindex="0">Bold</button>
+        <button type="button" aria-pressed="false" tabindex="-1">Italic</button>
+      </div>`);
+    const problems = (await patternProblems(root, 'toggle-group')).join('\n');
+    expect(problems).toContain('ArrowRight should move focus to the next');
+  });
+});
+
 it('patternProblems returns problems instead of throwing', async () => {
   document.body.innerHTML = '<div role="tablist"><button role="tab">A</button></div>';
   const problems = await patternProblems(document.body, 'tabs');

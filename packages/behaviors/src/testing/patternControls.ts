@@ -325,4 +325,4 @@ async function pressToward(
   }
 }
 
-export { accordion, checkbox, disclosure, slider, switchPattern };
+export { accordion, checkbox, checkToggles, disclosure, slider, switchPattern };

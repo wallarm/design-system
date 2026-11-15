@@ -1,5 +1,11 @@
 /** Framework-agnostic core: kernel, behaviors, collections, text. The React adapter is `./react`. */
 export {
+  type CheckedState,
+  groupChecked,
+  nextChecked,
+  toggleAll,
+} from './behaviors/checked';
+export {
   createDisclosure,
   type Disclosure,
   type DisclosureOptions,
