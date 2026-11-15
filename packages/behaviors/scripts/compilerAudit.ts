@@ -42,8 +42,7 @@ const firstLine = (text: string | undefined): string => (text ?? '').split('\n')
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
-// Runtime source: rslib.config.ts's entry, plus the pilots it leaves out of the build on purpose
-// (they are the kernel's proof that real components compile).
+// Runtime source: rslib.config.ts's entry, plus src/contract, which it leaves out of the build.
 const files = globSync('src/**/*.{ts,tsx}', {
   cwd: ROOT,
   ignore: ['**/*.test.*', 'src/tests/**', '**/*.d.ts'],

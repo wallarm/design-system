@@ -4,7 +4,13 @@ import { fileURLToPath } from 'node:url';
 
 const config: StorybookConfig = {
   framework: getAbsolutePath('storybook-react-rsbuild'),
-  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)', '../src/**/*.mdx'],
+  // The Behaviors Lab (src/lab) loads only under `storybook:lab` (STORYBOOK_LAB=1), so the
+  // deployed Storybook, the e2e build and the Claude Design export never see it.
+  stories: [
+    '../src/!(lab)/**/*.stories.@(js|jsx|mjs|ts|tsx)',
+    '../src/!(lab)/**/*.mdx',
+    ...(process.env.STORYBOOK_LAB === '1' ? ['../src/lab/**/*.stories.@(js|jsx|mjs|ts|tsx)'] : []),
+  ],
   addons: [getAbsolutePath('@storybook/addon-docs'), getAbsolutePath('@storybook/addon-themes')],
   docs: {
     // The sidebar entry reads "Overview" instead of Storybook's default "Docs".

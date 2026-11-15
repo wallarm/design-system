@@ -67,6 +67,7 @@ export type {
   SlotView,
   Store,
 } from './kernel/types';
+export { type TabsOptions, type TabsState, tabs } from './primitives/tabs/tabsPrimitive';
 export {
   createFolder,
   foldText,
