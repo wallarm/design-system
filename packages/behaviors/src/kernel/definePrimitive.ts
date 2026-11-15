@@ -20,16 +20,27 @@ export interface Instance<O, S, A> {
 
 export interface Primitive<O, S, A, Slots> {
   name: string;
-  config: PrimitiveConfig<O, S, A, Slots & Record<string, SlotDefinition<S, A>>>;
+  config: PrimitiveConfig<
+    O,
+    S,
+    A,
+    Slots extends Record<string, SlotDefinition<S, A>>
+      ? Slots
+      : Record<string, SlotDefinition<S, A>>
+  >;
   create(options: O, id: string): Instance<O, S, A>;
 }
 
-export function definePrimitive<O, S, A, Slots extends Record<string, SlotDefinition<S, A>>>(
-  config: PrimitiveConfig<O, S, A, Slots>,
-): Primitive<O, S, A, Slots> {
-  const primitive: Primitive<O, S, A, Slots> = {
+// `Slots` is not a type parameter here: one whose constraint mentions `A` stops TS from inferring
+// `A` (from `api`) into slot callbacks. Cost: each slot's `Pub` type is `unknown`.
+export function definePrimitive<O, S, A, K extends string>(
+  config: PrimitiveConfig<O, S, A, Record<K, SlotDefinition<S, A>>>,
+): Primitive<O, S, A, Record<K, SlotDefinition<S, A>>> {
+  type Self = Primitive<O, S, A, Record<K, SlotDefinition<S, A>>>;
+  const primitive: Self = {
     name: config.name,
-    config,
+    // TS keeps `Primitive['config']`'s conditional deferred while K is generic; it is this type.
+    config: config as Self['config'],
     create(initialOptions, id) {
       let options = initialOptions;
       const cleanups: (() => void)[] = [];
@@ -46,7 +57,7 @@ export function definePrimitive<O, S, A, Slots extends Record<string, SlotDefini
         api,
         setOptions(next) {
           options = next;
-          if (config.sync) store.set(config.sync(next));
+          store.set(optionState(primitive, store.get(), next));
         },
         destroy() {
           for (const cleanup of cleanups.splice(0)) cleanup();
@@ -57,12 +68,33 @@ export function definePrimitive<O, S, A, Slots extends Record<string, SlotDefini
   return primitive;
 }
 
-/** The state to render: `stored` with `sync(options)` over it. Pure, so the adapter can call it in render. */
+// Keys controlled by default when `controlled` is omitted and the state has them (upstream's default).
+const DEFAULT_CONTROLLED = ['open', 'value', 'checked'];
+
+/** What options impose on state: `sync(options)`, then each controlled key whose option is defined. */
+function optionState<O, S>(
+  primitive: Primitive<O, S, unknown, unknown>,
+  stored: S,
+  options: O,
+): Partial<S> {
+  const given = options as Record<string, unknown>;
+  const keys =
+    primitive.config.controlled ?? DEFAULT_CONTROLLED.filter(key => key in (stored as object));
+  const patch: Record<string, unknown> = { ...primitive.config.sync?.(options) };
+  for (const key of keys) {
+    if (given[key] !== undefined) patch[key] = given[key];
+  }
+  return patch as Partial<S>;
+}
+
+/**
+ * The state to render: `stored` with `sync(options)` and the defined controlled options over it.
+ * Pure, so the adapter can call it in render.
+ */
 export function readState<O, S>(
   primitive: Primitive<O, S, unknown, unknown>,
   stored: S,
   options: O,
 ): S {
-  const synced = primitive.config.sync?.(options);
-  return synced ? { ...stored, ...synced } : stored;
+  return { ...stored, ...optionState(primitive, stored, options) };
 }
