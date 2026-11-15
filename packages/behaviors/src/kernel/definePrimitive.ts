@@ -17,7 +17,10 @@ export interface Instance<O, S, A> {
   store: Store<S>;
   api: A;
   setOptions(options: O): void;
-  destroy(): void;
+  /** Runs the `onConnect` setups; a no-op while connected. */
+  connect(): void;
+  /** Runs their cleanups; `connect` sets them up again. */
+  disconnect(): void;
 }
 
 export interface Primitive<O, S, A, Slots> {
@@ -45,13 +48,14 @@ export function definePrimitive<O, S, A, K extends string>(
     config: config as Self['config'],
     create(initialOptions, id) {
       let options = initialOptions;
-      const cleanups: (() => void)[] = [];
+      const setups: (() => void | (() => void))[] = [];
+      let cleanups: (() => void)[] | null = null;
       const store = createStore<S>(readState(primitive, config.state(options), options));
       const api = config.api({
         id,
         store,
         options: () => options,
-        onDestroy: cleanup => cleanups.push(cleanup),
+        onConnect: setup => setups.push(setup),
       });
       return {
         id,
@@ -61,8 +65,13 @@ export function definePrimitive<O, S, A, K extends string>(
           options = next;
           store.set(optionState(primitive, store.get(), next));
         },
-        destroy() {
-          for (const cleanup of cleanups.splice(0)) cleanup();
+        connect() {
+          if (cleanups) return;
+          cleanups = setups.map(setup => setup()).filter(cleanup => cleanup !== undefined);
+        },
+        disconnect() {
+          for (const cleanup of cleanups ?? []) cleanup();
+          cleanups = null;
         },
       };
     },
