@@ -15,6 +15,8 @@ import {
 } from 'react';
 import type { Primitive } from '../kernel/definePrimitive';
 import { readState } from '../kernel/definePrimitive';
+import { DEV } from '../kernel/dev';
+import { type Ids, slotId } from '../kernel/ids';
 import { slotAttrs } from '../kernel/slotAttrs';
 import type { Attrs, SlotDefinition, SlotEventContext, SlotView, Store } from '../kernel/types';
 import { mergeProps, useMergedRef } from './mergeProps';
@@ -34,10 +36,15 @@ export type PartProps<E extends Tag, SlotProps = Record<never, never>> = Omit<
 > &
   SlotProps & { asChild?: boolean; 'data-testid'?: string };
 
-/** The root takes the primitive's options as props; other parts take a `value` (their key). */
+/**
+ * The root takes the primitive's options (and `ids`, overriding generated ids per slot) as props;
+ * other parts take a `value` (their key).
+ */
 export type Parts<O, E extends Record<string, Tag>> = {
   [K in keyof E & string as Pascal<K>]: ComponentType<
-    K extends 'root' ? PartProps<E[K], O> : PartProps<E[K], { value?: string }>
+    K extends 'root'
+      ? PartProps<E[K], O & { ids?: Ids<keyof E & string> }>
+      : PartProps<E[K], { value?: string }>
   >;
 };
 
@@ -85,7 +92,7 @@ function isOption(prop: string, state: object) {
  * render's props. Outside the component: React Compiler bails out on object getters.
  */
 function eventContext<S, A>(
-  id: string,
+  id: SlotView<A>['id'],
   key: string | undefined,
   api: A,
   latest: Box<Record<string, unknown>>,
@@ -126,10 +133,11 @@ function usePart<O, S, A>(
   // The root's props are options: its `value` is state, not a key.
   const ownKey = options === undefined ? (props.value ?? props.id) : undefined;
   const key = ownKey === undefined ? undefined : String(ownKey);
-  const id =
-    typeof props.id === 'string'
-      ? props.id
-      : `${instance.id}-${slot}${key === undefined ? '' : `-${key}`}`;
+  // Render reads this render's options; handlers read the committed ones (and stay stable).
+  const id = (target: string, targetKey?: string) =>
+    slotId(instance.id, options ?? handle.options(), target, targetKey);
+  const committedId = (target: string, targetKey?: string) =>
+    slotId(instance.id, handle.options(), target, targetKey);
   const view: SlotView<A> = { id, key, props, api };
 
   // Handlers and `bind` read the latest committed props, so they don't depend on `props` and the
@@ -138,7 +146,7 @@ function usePart<O, S, A>(
   // The bound element, and whether `bind` ran for it in this commit (then `update` waits a render).
   const [bound] = useState(() => box<{ el: HTMLElement; fresh: boolean } | null>(null));
   const { store } = instance;
-  const context = (el: HTMLElement) => eventContext<S, A>(id, key, api, latest, el, store);
+  const context = (el: HTMLElement) => eventContext<S, A>(committedId, key, api, latest, el, store);
   const { press, bind, update } = def;
   // Before refs attach, so a `bind` that runs in this commit (a new ref callback) sees these props.
   useInsertionEffect(() => latest.set(props));
@@ -190,6 +198,12 @@ function usePart<O, S, A>(
       if (!event.defaultPrevented) press(context(event.currentTarget), event.nativeEvent);
     };
   }
+  if (DEV && options === undefined && rest.id !== undefined && 'id' in builtIn) {
+    throw new Error(
+      `[behaviors] ${pascal(part.name)}${pascal(slot)}: a consumer \`id\` breaks the ids other parts ` +
+        'reference; set it through Root `ids` instead.',
+    );
+  }
   const merged = mergeProps(builtIn, rest);
   if (asChild) {
     return (
@@ -221,7 +235,7 @@ export function createParts<
   const slots = primitive.config.slots as Record<string, SlotDefinition<S, A>>;
   const HandleContext = createContext<PrimitiveHandle<O, S, A> | undefined>(undefined);
   const name = pascal(primitive.name);
-  const optionKeys: readonly string[] | undefined = primitive.config.options;
+  const optionKeys = primitive.options;
   const parts: Record<string, ComponentType<Record<string, unknown>>> = {};
 
   for (const [slot, tag] of Object.entries(elements)) {
@@ -235,7 +249,7 @@ export function createParts<
       const state = handle.instance.store.get() as object;
       const domProps = Object.fromEntries(
         Object.entries(props).filter(
-          ([prop]) => !isOption(prop, state) && !optionKeys?.includes(prop),
+          ([prop]) => !isOption(prop, state) && !optionKeys.includes(prop),
         ),
       );
       const testId = props['data-testid'] as string | undefined;

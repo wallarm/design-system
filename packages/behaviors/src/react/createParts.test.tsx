@@ -58,7 +58,11 @@ const keyed = definePrimitive({
   name: 'keyed',
   state: (options: { value?: string }) => ({ value: options.value ?? null }),
   api: () => null,
-  slots: { root: { attrs: (_state, view) => ({ 'data-key': view.key, 'data-id': view.id }) } },
+  slots: {
+    root: {
+      attrs: (_state, view) => ({ 'data-key': view.key, 'data-id': view.id('root', view.key) }),
+    },
+  },
 });
 const Keyed = createParts(keyed, { root: 'div' }).Root;
 

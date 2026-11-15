@@ -49,6 +49,7 @@ export {
   type Primitive,
   type PrimitiveConfig,
 } from './kernel/definePrimitive';
+export { type Ids, partId } from './kernel/ids';
 export type {
   Attrs,
   ChangeDetails,
