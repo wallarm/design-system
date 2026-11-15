@@ -1,0 +1,185 @@
+import { createDisclosure, type DisclosureReason } from '../../behaviors/disclosure';
+import { createRovingFocus } from '../../behaviors/rovingFocus';
+import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import type { ChangeDetails, SlotEventContext } from '../../kernel/types';
+
+export type AccordionHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface AccordionOptions {
+  /** The open items. */
+  value?: string[];
+  defaultValue?: string[];
+  onValueChange?: (value: string[], details: ChangeDetails<DisclosureReason>) => void;
+  /** Items open independently; otherwise opening one closes the other. */
+  multiple?: boolean;
+  /** Single mode: the open item can be closed, leaving none. Multiple items always close. */
+  collapsible?: boolean;
+  /** Disables every item. */
+  disabled?: boolean;
+  /** `aria-level` of each Heading. Defaults to 3. */
+  headingLevel?: AccordionHeadingLevel;
+}
+
+export interface AccordionState {
+  value: string[];
+  /** Roving bookkeeping only: every header stays in the tab order (APG accordion). */
+  stop: string | null;
+  disabled: boolean;
+  level: AccordionHeadingLevel;
+  /** Items opened or closed since mount: only their Content shows `data-state`, so a panel open at mount doesn't animate in. */
+  changed: string[];
+  /** Closed items whose Content stays shown until its close animation ends. */
+  leaving: string[];
+}
+
+const present = (flag: unknown) => (flag ? '' : undefined);
+const add = (list: string[], key: string) => (list.includes(key) ? list : [...list, key]);
+const remove = (list: string[], key: string) =>
+  list.includes(key) ? list.filter(item => item !== key) : list;
+
+type ItemProps = { value: string; disabled?: boolean };
+const itemProps = slotProps<ItemProps>({ value: true, disabled: true });
+const isOff = (state: AccordionState, props: { disabled?: boolean }) =>
+  state.disabled || Boolean(props.disabled);
+const stateOf = (state: AccordionState, key: string) =>
+  state.value.includes(key) ? 'open' : 'closed';
+const itemAttrs = (state: AccordionState, key: string, props: ItemProps) => ({
+  'data-state': stateOf(state, key),
+  'data-disabled': present(isOff(state, props)),
+  'data-orientation': 'vertical',
+});
+
+// A running animation-name; jsdom and `animation: none` (reduced motion) give none.
+const animates = (el: HTMLElement) => {
+  const name = getComputedStyle(el).animationName;
+  return name !== '' && name !== 'none';
+};
+// The open height for the keyframes (`var(--height)`), as Ark sets it.
+const measure = (el: HTMLElement) => {
+  if (!el.hidden) el.style.setProperty('--height', `${el.scrollHeight}px`);
+};
+
+/**
+ * Follows its item's open state: marks it changed, and keeps a closing panel shown while it
+ * animates. ponytail: per-panel presence written here; a shared presence behavior replaces it
+ * when layers (spec step 3) need one.
+ */
+function bindContent(el: HTMLElement, ctx: SlotEventContext<AccordionState, unknown>) {
+  const key = String(ctx.key);
+  const { store } = ctx;
+  let open = store.get().value.includes(key);
+  measure(el);
+  const settle = (event: AnimationEvent) => {
+    if (event.target === el) store.set({ leaving: remove(store.get().leaving, key) });
+  };
+  el.addEventListener('animationend', settle);
+  el.addEventListener('animationcancel', settle);
+  const unsubscribe = store.subscribe(() => {
+    const state = store.get();
+    const now = state.value.includes(key);
+    if (now === open) return;
+    open = now;
+    store.set({
+      changed: add(state.changed, key),
+      leaving: !now && animates(el) ? add(state.leaving, key) : remove(state.leaving, key),
+    });
+  });
+  return () => {
+    unsubscribe();
+    el.removeEventListener('animationend', settle);
+    el.removeEventListener('animationcancel', settle);
+  };
+}
+
+/** Accordion (APG): header buttons in headings, each showing or hiding its region. */
+export const accordion = definePrimitive({
+  name: 'accordion',
+  state: (options: AccordionOptions): AccordionState => ({
+    value: options.value ?? options.defaultValue ?? [],
+    stop: null,
+    disabled: false,
+    level: 3,
+    changed: [],
+    leaving: [],
+  }),
+  sync: options => ({
+    disabled: options.disabled ?? false,
+    level: options.headingLevel ?? 3,
+  }),
+  options: ['multiple', 'collapsible', 'headingLevel'],
+  api: ctx => ({
+    disclosure: createDisclosure(ctx, {
+      key: 'value',
+      multiple: () => ctx.options().multiple ?? false,
+      collapsible: () => ctx.options().collapsible ?? false,
+    }),
+    // Arrows move between headers (APG optional keys, as Ark); the tab stop is not used.
+    roving: createRovingFocus(ctx, {
+      key: 'stop',
+      orientation: () => 'vertical',
+      loop: () => true,
+    }),
+  }),
+  slots: {
+    root: {
+      attrs: () => ({ 'data-orientation': 'vertical' }),
+    },
+    item: {
+      props: itemProps,
+      attrs: (state, view) => itemAttrs(state, String(view.key), view.props),
+    },
+    heading: {
+      role: 'heading',
+      attrs: state => ({ 'aria-level': state.level }),
+    },
+    trigger: {
+      props: itemProps,
+      attrs: (state, view) => {
+        const key = String(view.key);
+        return {
+          type: 'button',
+          id: view.id('trigger', key),
+          'aria-controls': view.id('content', key),
+          'aria-expanded': state.value.includes(key),
+          disabled: isOff(state, view.props) ? true : undefined,
+          'data-state': stateOf(state, key),
+          'data-orientation': 'vertical',
+        };
+      },
+      press: (ctx, event) => {
+        if (!isOff(ctx.store.get(), ctx.props)) ctx.api.disclosure.toggle(String(ctx.key), event);
+      },
+      on: { keydown: (event, ctx) => ctx.api.roving.keydown(event) },
+      bind: (el, ctx) =>
+        ctx.api.roving.register(String(ctx.key), el, {
+          disabled: isOff(ctx.store.get(), ctx.props),
+        }),
+      update: (_el, ctx) =>
+        ctx.api.roving.update(String(ctx.key), { disabled: isOff(ctx.store.get(), ctx.props) }),
+    },
+    indicator: {
+      props: itemProps,
+      attrs: (state, view) => ({
+        'aria-hidden': true,
+        ...itemAttrs(state, String(view.key), view.props),
+      }),
+    },
+    content: {
+      role: 'region',
+      props: itemProps,
+      attrs: (state, view) => {
+        const key = String(view.key);
+        const open = state.value.includes(key);
+        return {
+          ...itemAttrs(state, key, view.props),
+          id: view.id('content', key),
+          'aria-labelledby': view.id('trigger', key),
+          hidden: open || state.leaving.includes(key) ? undefined : true,
+          'data-state': open && !state.changed.includes(key) ? undefined : stateOf(state, key),
+        };
+      },
+      bind: bindContent,
+      update: measure,
+    },
+  },
+});
