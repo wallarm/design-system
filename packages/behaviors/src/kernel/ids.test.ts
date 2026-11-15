@@ -12,4 +12,10 @@ describe('partId', () => {
     expect(id).toBe('r1-trigger-a_20b_25_C3_A7');
     expect(id).not.toMatch(/[\s%]/);
   });
+
+  it('maps different keys to different ids (a literal _ is escaped too)', () => {
+    expect(partId('r1', 'trigger', 'a b')).not.toBe(partId('r1', 'trigger', 'a_20b'));
+    expect(partId('r1', 'trigger', 'é')).not.toBe(partId('r1', 'trigger', '_C3_A9'));
+    expect(partId('r1', 'trigger', 'a_b')).toBe('r1-trigger-a_5Fb');
+  });
 });
