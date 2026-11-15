@@ -4,8 +4,8 @@ import { AUTHOR_OWNED } from '../kernel/slotAttrs';
 type Handler = (event: { defaultPrevented?: boolean }) => void;
 type Cleanup = () => void;
 
-// What the consumer always decides: the element's name and typing hints, and its id.
-const USER_WINS = new Set([...AUTHOR_OWNED, 'id']);
+// What the consumer always decides: the element's name and typing hints, its id and test id.
+const USER_WINS = new Set([...AUTHOR_OWNED, 'id', 'data-testid']);
 
 function attach<T>(ref: Ref<T> | undefined, node: T): Cleanup | undefined {
   if (typeof ref === 'function') {
@@ -45,8 +45,8 @@ export function useMergedRef<T>(a: Ref<T> | undefined, b: Ref<T> | undefined): R
  * The props of a part: built-in (kernel) props merged with the consumer's. Handlers run consumer
  * first, and the built-in is skipped once the event is `defaultPrevented`. `className` concatenates
  * (consumer first), `style` merges with the consumer winning, refs are all set. Other keys keep the
- * built-in value unless it is undefined, except author-owned attributes and `id`, where the
- * consumer wins.
+ * built-in value unless it is undefined, except author-owned attributes, `id` and `data-testid`,
+ * where the consumer wins.
  */
 export function mergeProps(
   builtIn: Record<string, unknown>,

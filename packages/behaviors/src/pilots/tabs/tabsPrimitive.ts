@@ -70,7 +70,7 @@ export const tabs = definePrimitive({
           disabled: view.props.disabled ? true : undefined,
           'data-selected': present(selected),
           'data-disabled': present(view.props.disabled),
-          'data-focus': state.focused === key ? 'true' : undefined,
+          'data-focus': present(state.focused === key),
         };
       },
       press: (ctx, event) => {

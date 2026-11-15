@@ -53,6 +53,15 @@ const keeper = definePrimitive({
 });
 const Keeper = createParts(keeper, { root: 'div' }).Root;
 
+// A root whose `value` option is state: the root's view must not take it as its key.
+const keyed = definePrimitive({
+  name: 'keyed',
+  state: (options: { value?: string }) => ({ value: options.value ?? null }),
+  api: () => null,
+  slots: { root: { attrs: (_state, view) => ({ 'data-key': view.key, 'data-id': view.id }) } },
+});
+const Keyed = createParts(keyed, { root: 'div' }).Root;
+
 // Rendered through `asChild`: Slot clones it with new props on every Item render, so each entry
 // is one Item render. (Profiler can't count these: it skips renders reached through context.)
 function Counter({ name, ...props }: { name: string }) {
@@ -170,17 +179,17 @@ describe('createParts', () => {
     renders.length = 0;
     render(
       <Root aria-label='r'>
-        <Item value='a' asChild>
+        <Item value='a' asChild data-testid='item-a'>
           <Counter name='a' />
         </Item>
-        <Item value='b' asChild>
+        <Item value='b' asChild data-testid='item-b'>
           <Counter name='b' />
         </Item>
       </Root>,
     );
     renders.length = 0;
     await userEvent.click(screen.getByRole('button', { name: 'r' }));
-    expect(screen.getByText('a')).toHaveAttribute('data-on', '');
+    expect(screen.getByTestId('item-a')).toHaveAttribute('data-on', '');
     expect(renders).toEqual(['a']);
   });
 
@@ -217,17 +226,17 @@ describe('createParts', () => {
     renders.length = 0;
     render(
       <ControlledShell>
-        <Item value='a' asChild>
+        <Item value='a' asChild data-testid='item-a'>
           <Counter name='a' />
         </Item>
-        <Item value='b' asChild>
+        <Item value='b' asChild data-testid='item-b'>
           <Counter name='b' />
         </Item>
       </ControlledShell>,
     );
     renders.length = 0;
     await userEvent.click(screen.getByRole('button', { name: 'shell' }));
-    expect(screen.getByText('a')).toHaveAttribute('data-on', '');
+    expect(screen.getByTestId('item-a')).toHaveAttribute('data-on', '');
     expect(renders).toEqual(['a']);
   });
 
@@ -253,5 +262,12 @@ describe('createParts', () => {
     rerender(<Keeper title='two' />);
     expect(bound).toBe(kept);
     expect(kept?.props.title).toBe('two');
+  });
+
+  it('the root view takes no key from its value option', () => {
+    render(<Keyed value='x' data-testid='keyed' />);
+    const root = screen.getByTestId('keyed');
+    expect(root).not.toHaveAttribute('data-key');
+    expect(root.getAttribute('data-id')).toMatch(/-root$/);
   });
 });

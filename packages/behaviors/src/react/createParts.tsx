@@ -123,7 +123,8 @@ function usePart<O, S, A>(
   const rest = def.props
     ? Object.fromEntries(Object.entries(attrProps).filter(([prop]) => !def.props?.includes(prop)))
     : attrProps;
-  const ownKey = props.value ?? props.id;
+  // The root's props are options: its `value` is state, not a key.
+  const ownKey = options === undefined ? (props.value ?? props.id) : undefined;
   const key = ownKey === undefined ? undefined : String(ownKey);
   const id =
     typeof props.id === 'string'

@@ -137,7 +137,7 @@ describe('Tabs pilot', () => {
     render(<Fixture onValueChange={onValueChange} />);
     expect(await press('a', '{ArrowRight}')).toBe(tab('b'));
     expect(selected()).toEqual(['Tab b']);
-    expect(tab('b')).toHaveAttribute('data-focus', 'true');
+    expect(tab('b')).toHaveAttribute('data-focus', '');
     expect(tab('a')).not.toHaveAttribute('data-focus');
     expect(onValueChange).toHaveBeenLastCalledWith(
       'b',
@@ -264,7 +264,7 @@ describe('Tabs pilot', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(onFocus).toHaveBeenCalledTimes(1);
     expect(selected()).toEqual(['Tab b']);
-    expect(tab('b')).toHaveAttribute('data-focus', 'true');
+    expect(tab('b')).toHaveAttribute('data-focus', '');
   });
 
   it('consumer preventDefault on click cancels selection', async () => {
