@@ -1,0 +1,105 @@
+# Lab RadioGroup — API sketch
+
+RadioGroup on the behaviors `radioGroup` primitive (APG `radio-group`: native
+`<input type="radio">`s inside `<label>`s, one tab stop through `createRovingFocus`, the value
+through `createSelection` with select-follows-focus), styled 1:1 like `components/Radio`. No
+Ark/Zag type or import; flat named exports only.
+
+## Parts
+
+| Part | Element (`ref` lands on) | `data-slot` | Test id |
+| --- | --- | --- | --- |
+| `RadioGroup` | `div` `role="radiogroup"` | `radio-group` | `{id}` or `{parent}--group` |
+| `RadioGroupItem` | `<label>` (layout) + `<input type="radio">` (the control; `ref` and consumer props) | `radio-group-item` (input: `radio-group-item-input`) | `{id}` on the label, `{id}--input` (new) |
+| `RadioGroupIndicator` | `div` (`aria-hidden`), the dot when checked | `radio-group-item-control` | `{id}--indicator` |
+| `RadioGroupLabel` | `span` | `radio-group-item-text` | `{id}--label` |
+| `RadioGroupDescription` | `p` | `radio-group-description` | `{id}--description` |
+
+The slot names follow Ark's parts (`item-control`, `item-text`) so DS CSS keyed today on
+`[data-part=…]` reads the same on `[data-slot=radio-group-…]`.
+
+## Props
+
+```ts
+type RadioGroupChangeDetails = ChangeDetails<'item-press' | 'list-navigation' | 'reset'>; // reason, event, cancel()
+
+interface RadioGroupProps
+  extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange' | 'dir'>, TestableProps {
+  value?: string | null;          // the checked item; null = none
+  defaultValue?: string | null;
+  onValueChange?: (value: string | null, details: RadioGroupChangeDetails) => void; // null only on a reset to none
+  name?: string;                  // every radio's input name
+  disabled?: boolean;             // disables every item
+  required?: boolean;             // every radio is required (native)
+  orientation?: 'horizontal' | 'vertical'; // aria-/data-orientation, default 'vertical'; arrows work on both axes
+  variant?: 'default' | 'card';
+  asChild?: boolean;
+}
+
+interface RadioGroupItemProps
+  extends Omit<ComponentPropsWithRef<'input'>,
+      'type' | 'checked' | 'defaultChecked' | 'value' | 'name' | 'required' | 'onChange' | 'children'>,
+    TestableProps {
+  value: string;              // its key in the group's value and its form value
+  disabled?: boolean;
+  // aria-*, data-*, id, form, ref, handlers → the <input>
+  // className, style, data-testid → the <label>
+  children?: ReactNode;       // inside the label, before the input
+}
+interface RadioGroupIndicatorProps extends ComponentPropsWithRef<'div'>, TestableProps { asChild?: boolean }
+interface RadioGroupLabelProps extends ComponentPropsWithRef<'span'>, TestableProps { asChild?: boolean }
+interface RadioGroupDescriptionProps
+  extends Omit<ComponentPropsWithRef<'p'>, 'color'>, TestableProps { asChild?: boolean }
+```
+
+Rules (spec §5.6): `value`/`defaultValue`/`onValueChange` (1); `(value, details)` with `cancel()`
+(2); single by nature, so `string | null`, never an array (3); only DS/behaviors and DOM types
+(4); `RadioGroup*` flat names after `Root`/`Item`/`Indicator`/`Label`/`Description`, `disabled` on
+`RadioGroup` and `RadioGroupItem` (5); `ref` and consumer props on the `<input>` (the radio), the
+label is the layout wrapper (keeps `className`/`style`/`data-testid`) (6); `asChild`, `className`,
+`style` pass through (7) — not on `RadioGroupItem` (its label must hold the input); styling keys
+on `data-slot`, `data-state`, `data-disabled`, `data-orientation` (8); `variant`, `orientation` are
+props (9); test ids cascade as today, plus `--input` (10).
+
+## Usage
+
+```tsx
+const [value, setValue] = useState<string | null>('svelte');
+
+<RadioGroup name='framework' aria-label='Framework' value={value} onValueChange={setValue}>
+  <RadioGroupItem value='react' data-testid='radio-react' data-analytics-id='PICK_REACT'>
+    <RadioGroupIndicator />
+    <RadioGroupLabel>React</RadioGroupLabel>
+    <RadioGroupDescription>A UI library.</RadioGroupDescription>
+  </RadioGroupItem>
+  <RadioGroupItem value='vue' disabled>
+    <RadioGroupIndicator />
+    <RadioGroupLabel>Vue</RadioGroupLabel>
+  </RadioGroupItem>
+</RadioGroup>
+```
+
+## Migration (today → lab)
+
+| Today | Lab |
+| --- | --- |
+| `RadioGroup` (`Omit<ArkUiRadioGroup.RootProps, 'className'>`) | `RadioGroup` (own props, no Ark type) |
+| `value`, `defaultValue` (`string \| null`) | same |
+| `onValueChange({ value })` (Ark details) | `onValueChange(value, details)` — `details.cancel()` vetoes |
+| `name`, `disabled`, `orientation`, `variant`, `data-testid` | same |
+| `required` | same (native `required` on every radio) |
+| `readOnly` | gone: control `value` and ignore the change |
+| `form` | `form` on each `RadioGroupItem` (lands on its `<input>`), or put the group in the form |
+| `ids`, `invalid` | gone: `aria-invalid` on an item's `<input>`; the DS draws no invalid look |
+| — | `className`, `ref`, `asChild` on `RadioGroup` (new) |
+| `Radio` (`ArkUiRadioGroup.ItemProps`) | `RadioGroupItem` |
+| `Radio` `value`, `disabled` | same |
+| `Radio` `ref` → `HTMLLabelElement` | `ref` → `HTMLInputElement` |
+| `Radio` `data-*`/`aria-*`/handlers on the `<label>` | on the `<input>` (metrics contract: the interactive node); `className`, `style`, `data-testid` stay on the label |
+| `Radio` `invalid`, `asChild` | gone (the label must hold the input) |
+| `RadioIndicator` (no props) | `RadioGroupIndicator`; takes `div` props, `asChild` and a test id |
+| `RadioLabel` | `RadioGroupLabel`; `asChild` new; the input is labelled by it (`aria-labelledby`) |
+| `RadioDescription` | `RadioGroupDescription`; `asChild` new; the input is described by it (`aria-describedby`, new) |
+| test ids `{id}`, `--group`, `--indicator`, `--label`, `--description` | same; `--input` new |
+| the browser's native radio keyboard (Zag adds none) | one tab stop (the checked radio, else the first enabled), arrows on both axes check the radio they move to and wrap |
+| `data-scope`/`data-part`, Zag ids, `aria-labelledby` to a label part that isn't rendered | gone; style on `data-slot` and state attributes; name the group with `aria-label`/`aria-labelledby` |
