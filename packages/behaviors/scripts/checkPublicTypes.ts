@@ -1,7 +1,8 @@
 /**
  * Fails when a built .d.ts leaks a headless-library import into the public types,
  * or when the framework-agnostic root entry (`dist/index.{js,d.ts}` and everything it
- * imports) reaches React — React lives only behind `./react`.
+ * imports) reaches React — React lives only behind `./react`, or when the built DEV flag
+ * no longer reads the literal `process.env.NODE_ENV` bundlers replace.
  */
 
 import { globSync } from 'glob';
@@ -48,8 +49,13 @@ function reactImports(entry: string): string[] {
 
 hits.push(...reactImports('dist/index.js'), ...reactImports('dist/index.d.ts'));
 
+// Bundlers replace only the literal `process.env.NODE_ENV`; any other read leaves DEV off in browser dev builds.
+if (!readFileSync(path.join(ROOT, 'dist/kernel/dev.js'), 'utf8').includes('process.env.NODE_ENV')) {
+  hits.push('dist/kernel/dev.js does not read the literal process.env.NODE_ENV');
+}
+
 if (hits.length > 0) {
-  process.stderr.write(`check:types: forbidden imports:\n${hits.join('\n')}\n`);
+  process.stderr.write(`check:types: failed:\n${hits.join('\n')}\n`);
   process.exit(1);
 }
 process.stdout.write(`check:types: ${files.length} .d.ts files clean\n`);
