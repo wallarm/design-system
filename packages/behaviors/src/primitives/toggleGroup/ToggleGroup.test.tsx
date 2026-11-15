@@ -60,10 +60,12 @@ afterEach(() => {
 });
 
 describe('ToggleGroup primitive', () => {
-  it('passes checkPattern toggle-group: single, multiple, vertical, a disabled item, rtl', async () => {
+  it('passes checkPattern toggle-group: single, not deselectable, multiple, vertical, a disabled item, rtl', async () => {
     const cases: FixtureProps[] = [
       {},
       { defaultValue: 'b' },
+      // The stop is pressed and can't unpress: Space/Enter on it rightly do nothing.
+      { defaultValue: 'a', deselectable: false },
       { multiple: true, defaultValue: ['a', 'c'] },
       { orientation: 'vertical' },
       { off: ['a'] },

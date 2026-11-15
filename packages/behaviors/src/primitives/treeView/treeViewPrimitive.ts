@@ -394,7 +394,10 @@ export const treeView = definePrimitive({
         // Handled here: the row around it must not press too.
         event?.preventDefault();
         if (isOff(ctx.store.get(), ctx.props)) return;
-        ctx.api.expanded.toggle(String(ctx.key), event);
+        const key = String(ctx.key);
+        ctx.api.expanded.toggle(key, event);
+        // A click focuses even a tabIndex=-1 button; the arrows work on the row, so focus goes back there.
+        ctx.api.roving.focus(key);
       },
     },
     group: {

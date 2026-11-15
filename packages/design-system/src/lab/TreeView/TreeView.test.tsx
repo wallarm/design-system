@@ -282,6 +282,21 @@ describe('Expand / collapse', () => {
     expect(toggle).toHaveAttribute('aria-label', 'Collapse');
   });
 
+  it('a toggle click keeps focus on the row, so ArrowDown moves to the first child', async () => {
+    render(
+      <TreeView data-testid='tv'>
+        <TreeViewItem value='branch'>
+          Branch
+          <TreeViewItem value='child'>Child</TreeViewItem>
+        </TreeViewItem>
+      </TreeView>,
+    );
+    await userEvent.click(screen.getByTestId('tv--toggle'));
+    expect(treeitem('Branch')).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(treeitem('Child')).toHaveFocus();
+  });
+
   it('calls onExpandedChange when toggled', async () => {
     const onExpandedChange = rs.fn();
     render(

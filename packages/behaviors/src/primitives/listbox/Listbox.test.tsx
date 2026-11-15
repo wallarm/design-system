@@ -348,6 +348,12 @@ describe('Listbox primitive', () => {
     expect(selected()).toEqual([]);
   });
 
+  it('arrows move on from a disabled option that got focus (a click)', async () => {
+    render(<Fixture off={['banana']} />);
+    expect(await keys('banana', '{ArrowDown}')).toBe(option('cherry'));
+    expect(await keys('banana', '{ArrowUp}')).toBe(option('apple'));
+  });
+
   it('every option disabled: no tab stop, keys do nothing, no error', async () => {
     const onValueChange = rs.fn();
     render(

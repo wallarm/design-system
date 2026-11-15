@@ -32,6 +32,7 @@ import {
 import * as ArkStories from '../../components/Tabs/Tabs.stories';
 import { CircleDashed, Earth, Ellipsis, LayoutDashboard, Search } from '../../icons';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
+import type { TestableProps } from '../../utils/testId';
 import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
 import {
@@ -143,7 +144,7 @@ describe('Props', () => {
       Equals<TabsProps['ref'], Ref<HTMLDivElement> | undefined>,
       Equals<'onChange' extends keyof TabsProps ? true : false, false>,
       Equals<'lazyMount' | 'unmountOnExit' extends keyof TabsProps ? true : false, false>,
-      Equals<TabsListProps, ComponentPropsWithRef<'div'> & { asChild?: boolean }>,
+      Equals<TabsListProps, ComponentPropsWithRef<'div'> & TestableProps & { asChild?: boolean }>,
       Equals<TabsTriggerProps['value'], string>,
       Equals<TabsTriggerProps['disabled'], boolean | undefined>,
       Equals<TabsTriggerProps['ref'], Ref<HTMLButtonElement> | undefined>,
@@ -642,6 +643,18 @@ describe('Behavior', () => {
     expect(screen.getByRole('tablist')).toHaveAttribute('data-analytics-id', 'LIST');
     expect(screen.getByRole('tabpanel')).toHaveAttribute('data-analytics-id', 'PANEL');
     expect(screen.getByRole('tablist')).toHaveAccessibleName('Sections');
+  });
+
+  it('a consumer data-testid on TabsList lands on the tablist', () => {
+    render(
+      <Tabs defaultValue='1' data-testid='tabs'>
+        <TabsList data-testid='nav'>
+          <TabsTrigger value='1'>Tab 1</TabsTrigger>
+        </TabsList>
+      </Tabs>,
+    );
+    expect(screen.getByTestId('nav')).toBe(screen.getByRole('tablist'));
+    expect(screen.getByTestId('tabs--list')).toContainElement(screen.getByRole('tablist'));
   });
 
   it('asChild trigger renders the consumer element with tab semantics', async () => {

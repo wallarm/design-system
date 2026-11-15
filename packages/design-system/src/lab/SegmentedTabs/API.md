@@ -18,7 +18,8 @@ Pill tabs on the behaviors `tabs` primitive (APG `tabs`, no new primitive), styl
 
 `SegmentedTabsList` also renders the sliding pill (`data-slot='tabs-indicator'`, internal). The
 `indicator` dot of a trigger is `data-slot='segmented-tabs-indicator'`, as today. The kernel owns
-the `tabs*` slot names (the Ark version has `data-scope='tabs'` there, which Drawer CSS selects on).
+the `tabs*` slot names (the Ark version has `data-scope='tabs'` there, which Drawer CSS selects on;
+its `+[data-scope=tabs]` rule needs a `+[data-slot=tabs]` twin, see Tabs/API.md → Parent CSS).
 
 ## Props
 

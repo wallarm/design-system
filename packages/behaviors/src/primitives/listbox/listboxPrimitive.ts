@@ -143,8 +143,14 @@ export const listbox = definePrimitive({
       on: {
         keydown: (event, ctx) => {
           const { multiple } = ctx.store.get();
-          if (isOff(ctx.store.get(), ctx.props)) return;
-          if (multiple && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+          // A disabled option can still hold focus (a click): arrows move on from it.
+          const off = isOff(ctx.store.get(), ctx.props);
+          if (
+            !off &&
+            multiple &&
+            (event.ctrlKey || event.metaKey) &&
+            event.key.toLowerCase() === 'a'
+          ) {
             event.preventDefault();
             ctx.api.selection.selectAll(ctx.api.roving.keys(), event);
             return;
