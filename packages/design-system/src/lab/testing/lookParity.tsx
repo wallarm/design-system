@@ -16,8 +16,11 @@ const LOOK_ATTRS = [
   'aria-disabled',
 ];
 
-const describeLook = (el: Element): string[] => [
-  `class="${[...el.classList].sort().join(' ')}"`,
+const describeLook = (el: Element, classAliases: Record<string, string>): string[] => [
+  `class="${[...el.classList]
+    .map(token => classAliases[token] ?? token)
+    .sort()
+    .join(' ')}"`,
   ...LOOK_ATTRS.flatMap(name =>
     el.hasAttribute(name) ? [`${name}="${el.getAttribute(name)}"`] : [],
   ),
@@ -82,6 +85,7 @@ const collect = (
   tree: ReactElement,
   ignore: string[],
   aliases: Record<string, string>,
+  classAliases: Record<string, string> = {},
 ): Map<string, Look> => {
   const { container, unmount } = render(tree);
   resolvePartClasses(container);
@@ -116,7 +120,10 @@ const collect = (
       : testId === null
         ? `${slot}[#${index}]`
         : `${slot}[${testId}${(counts.get(id) ?? 0) > 1 ? `#${same}` : ''}]`;
-    looks.set(repeated ? `${slot}#${index}` : slot, { label, look: describeLook(el) });
+    looks.set(repeated ? `${slot}#${index}` : slot, {
+      label,
+      look: describeLook(el, classAliases),
+    });
   }
   unmount();
   return looks;
@@ -126,17 +133,24 @@ const collect = (
  * Renders both trees and compares every slotted element that isn't hidden (see `slotOf`): sorted
  * class tokens and the attributes in LOOK_ATTRS. A repeated slot pairs by position. `aliases`
  * renames slots on both sides, for an Ark part whose scope isn't its widget's (a DS part rendering
- * its own `data-scope`). Returns '' when they match, else one line per difference.
+ * its own `data-scope`). `classAliases` reads an Ark class token as the lab token that draws the
+ * same thing (Ark's `focus-visible:` on a focused label is the lab's `has-focus-visible:`, since its
+ * focused node is the input inside); Ark side only, so the lab must carry the aliased token.
+ * Returns '' when they match, else one line per difference.
  */
 export const lookParity = (
   lab: ReactElement,
   ark: ReactElement,
-  opts: { ignoreSlots?: string[]; aliases?: Record<string, string> } = {},
+  opts: {
+    ignoreSlots?: string[];
+    aliases?: Record<string, string>;
+    classAliases?: Record<string, string>;
+  } = {},
 ): string => {
   const ignore = opts.ignoreSlots ?? [];
   const aliases = opts.aliases ?? {};
   const labLooks = collect(lab, ignore, aliases);
-  const arkLooks = collect(ark, ignore, aliases);
+  const arkLooks = collect(ark, ignore, aliases, opts.classAliases);
   const lines: string[] = [];
   for (const [key, { label, look }] of labLooks) {
     const ark = arkLooks.get(key);
