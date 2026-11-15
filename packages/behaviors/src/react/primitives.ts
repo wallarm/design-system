@@ -40,3 +40,8 @@ export {
   Root as TabsRoot,
   Trigger as TabsTrigger,
 } from '../primitives/tabs/Tabs';
+export {
+  Item as ToggleGroupItem,
+  Root as ToggleGroupRoot,
+  useToggleGroupState,
+} from '../primitives/toggleGroup/ToggleGroup';

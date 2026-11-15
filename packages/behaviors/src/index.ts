@@ -122,6 +122,12 @@ export {
 } from './primitives/switch/switchPrimitive';
 export { type TabsOptions, type TabsState, tabs } from './primitives/tabs/tabsPrimitive';
 export {
+  type ToggleGroupOptions,
+  type ToggleGroupReason,
+  type ToggleGroupState,
+  toggleGroup,
+} from './primitives/toggleGroup/toggleGroupPrimitive';
+export {
   createFolder,
   foldText,
   type MatchRange,

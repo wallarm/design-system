@@ -63,5 +63,13 @@ describe('behaviors', () => {
       expect(root[`Switch${part}`]).toBeUndefined();
     }
     expect(react.useSwitchState).toBe(switchParts.useSwitchState);
+    const { toggleGroup } = await import('./primitives/toggleGroup/toggleGroupPrimitive');
+    const toggleGroupParts = await import('./primitives/toggleGroup/ToggleGroup');
+    expect(root.toggleGroup).toBe(toggleGroup);
+    for (const part of ['Root', 'Item'] as const) {
+      expect(react[`ToggleGroup${part}`]).toBe(toggleGroupParts[part]);
+      expect(root[`ToggleGroup${part}`]).toBeUndefined();
+    }
+    expect(react.useToggleGroupState).toBe(toggleGroupParts.useToggleGroupState);
   });
 });
