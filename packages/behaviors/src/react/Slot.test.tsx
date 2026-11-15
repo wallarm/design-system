@@ -6,7 +6,7 @@ import { toggle, unbound } from '../tests/togglePrimitive';
 import { createParts } from './createParts';
 import { Slot } from './Slot';
 
-const { Root } = createParts(toggle, { root: 'button', item: 'span' });
+const { Root, Item } = createParts(toggle, { root: 'button', item: 'span' });
 
 describe('Slot', () => {
   it('asChild puts attrs, handlers and ref on the consumer element', async () => {
@@ -47,5 +47,17 @@ describe('Slot', () => {
       </Slot>,
     );
     expect(screen.getByTestId('s')).toHaveAttribute('class', 'child part');
+  });
+
+  it('asChild keeps the child element own data-testid over the cascaded one', () => {
+    render(
+      <Root data-testid='t'>
+        <Item value='a' asChild>
+          <span data-testid='own'>a</span>
+        </Item>
+      </Root>,
+    );
+    expect(screen.getByTestId('own')).toHaveAttribute('data-slot', 'toggle-item');
+    expect(screen.queryByTestId('t--item')).toBeNull();
   });
 });
