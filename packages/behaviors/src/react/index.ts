@@ -24,6 +24,8 @@ export {
   TabsRoot,
   TabsTrigger,
   useCheckboxState,
+  useRadioGroupState,
 } from './primitives';
 export { Slot, type SlotProps } from './Slot';
+export { TestIdProvider } from './testId';
 export { type PrimitiveHandle, usePrimitive, useSlotState } from './usePrimitive';
