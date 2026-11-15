@@ -16,6 +16,7 @@ export const FOCUSABLE_ROLES = [
   'spinbutton',
   'combobox',
   'textbox',
+  'searchbox',
 ] as const;
 
 export type FocusableRole = (typeof FOCUSABLE_ROLES)[number];
@@ -71,7 +72,6 @@ export type StaticRole =
   | 'rowheader'
   | 'scrollbar'
   | 'search'
-  | 'searchbox'
   | 'separator'
   | 'status'
   | 'strong'
