@@ -6,6 +6,8 @@ export interface PrimitiveConfig<O, S, A, Slots extends Record<string, SlotDefin
   state(options: O): S;
   sync?(options: O): Partial<S>;
   controlled?: (keyof S & string)[];
+  /** Option props that are neither state keys nor `default<Key>`/`on<Key>Change`; adapters keep them off the DOM. */
+  options?: readonly (keyof O & string)[];
   api(ctx: PrimitiveContext<O, S>): A;
   slots: Slots;
 }

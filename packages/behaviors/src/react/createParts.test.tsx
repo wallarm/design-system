@@ -1,4 +1,4 @@
-import { type KeyboardEvent, Profiler, StrictMode, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, StrictMode, useState } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -22,6 +22,25 @@ function Readout({ pressed }: { pressed?: boolean }) {
       {state}
     </button>
   );
+}
+
+// Children come from above, so only the Root re-renders when `pressed` changes (no memo needed).
+function ControlledShell({ children }: { children: ReactNode }) {
+  const [pressed, setPressed] = useState(false);
+  return (
+    <Root pressed={pressed} onPressedChange={setPressed} aria-label='shell'>
+      {children}
+    </Root>
+  );
+}
+
+const renders: string[] = [];
+
+// Rendered through `asChild`: Slot clones it with new props on every Item render, so each entry
+// is one Item render. (Profiler can't count these: it skips renders reached through context.)
+function Counter({ name, ...props }: { name: string }) {
+  renders.push(name);
+  return <span {...props}>{name}</span>;
 }
 
 function Frozen() {
@@ -131,20 +150,66 @@ describe('createParts', () => {
   });
 
   it('re-renders only the parts whose attributes changed', async () => {
-    const renders: string[] = [];
-    const onRender = (id: string) => renders.push(id);
+    renders.length = 0;
     render(
       <Root aria-label='r'>
-        <Profiler id='a' onRender={onRender}>
-          <Item value='a'>a</Item>
-        </Profiler>
-        <Profiler id='b' onRender={onRender}>
-          <Item value='b'>b</Item>
-        </Profiler>
+        <Item value='a' asChild>
+          <Counter name='a' />
+        </Item>
+        <Item value='b' asChild>
+          <Counter name='b' />
+        </Item>
       </Root>,
     );
     renders.length = 0;
     await userEvent.click(screen.getByRole('button', { name: 'r' }));
+    expect(screen.getByText('a')).toHaveAttribute('data-on', '');
+    expect(renders).toEqual(['a']);
+  });
+
+  it('keeps non-state options and slot props off the DOM', () => {
+    const errors: unknown[] = [];
+    const { error } = console;
+    console.error = (...args: unknown[]) => errors.push(args);
+    try {
+      render(
+        <Root activationMode='manual' defaultPressed data-testid='o'>
+          <Item value='a'>a</Item>
+        </Root>,
+      );
+    } finally {
+      console.error = error;
+    }
+    expect(screen.getByTestId('o')).not.toHaveAttribute('activationmode');
+    expect(screen.getByTestId('o')).not.toHaveAttribute('activationMode');
+    expect(screen.getByText('a')).not.toHaveAttribute('value');
+    expect(errors).toEqual([]);
+  });
+
+  it('does not unbind when a controlled value changes', async () => {
+    render(<Controlled />);
+    unbound.length = 0;
+    const root = screen.getByRole('button', { name: 'controlled' });
+    await userEvent.click(root);
+    await userEvent.click(root);
+    expect(root).toHaveAttribute('aria-pressed', 'true');
+    expect(unbound).toEqual([]);
+  });
+
+  it('re-renders only the affected part when a controlled value changes', async () => {
+    renders.length = 0;
+    render(
+      <ControlledShell>
+        <Item value='a' asChild>
+          <Counter name='a' />
+        </Item>
+        <Item value='b' asChild>
+          <Counter name='b' />
+        </Item>
+      </ControlledShell>,
+    );
+    renders.length = 0;
+    await userEvent.click(screen.getByRole('button', { name: 'shell' }));
     expect(screen.getByText('a')).toHaveAttribute('data-on', '');
     expect(renders).toEqual(['a']);
   });
