@@ -5,9 +5,10 @@
 // (toggles on click and back, takes focus) are ported as jsdom tests. Look parity: every
 // ToggleButton story's state is rebuilt twice from one table, as lab ToggleGroups and as real
 // ToggleButtons, and compared. ToggleButton renders no data-slot and no state attributes, so the
-// reference side tags each button with the item's data-slot and states the attributes the lab adds
-// (aria-pressed, data-state, data-orientation, data-disabled); no ToggleButton class selects on
-// them, so the class comparison is untouched.
+// reference side tags each button with the item's data-slot and copies the attributes the lab adds
+// (aria-pressed, data-state, data-orientation, data-disabled) by hand. Only the classes are compared
+// against ToggleButton; those attributes are restated, so their match proves nothing — the behavior
+// tests below assert them against the pressed state. No ToggleButton class selects on them.
 import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
 import { useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';

@@ -84,10 +84,9 @@ export function createRovingFocus<O, S>(
     // Focus that came another way (a click, `el.focus()`) also makes the item the one focused last.
     for (const [key, entry] of entries) {
       if (entry.el !== focused) continue;
-      if (focusable(entry) && store.get()[options.key] !== key) {
-        remembered = key;
-        setStop(key);
-      }
+      if (!focusable(entry)) return;
+      remembered = key;
+      if (store.get()[options.key] !== key) setStop(key);
       return;
     }
   };
@@ -107,6 +106,13 @@ export function createRovingFocus<O, S>(
     });
   const setStop = (stop: string | null) => store.set({ [options.key]: stop } as Partial<S>);
 
+  // The registered, focusable item that holds focus right now, if any.
+  function focusedKey() {
+    if (!focused?.isConnected || !focused.contains(document.activeElement)) return null;
+    for (const [key, entry] of entries) if (entry.el === focused && focusable(entry)) return key;
+    return null;
+  }
+
   function recompute() {
     const candidates: RovingCandidate[] = ordered().map(([key, entry]) => ({
       key,
@@ -121,7 +127,8 @@ export function createRovingFocus<O, S>(
     const next = options.preferred?.(store.get()) ?? null;
     if (next !== preferred) {
       preferred = next;
-      remembered = null;
+      // Focus stays where it is (a press of the focused item), so the stop stays with it.
+      remembered = focusedKey();
     }
     // With no items yet, keep a stop the primitive's state may have computed from data.
     if (entries.size) recompute();
