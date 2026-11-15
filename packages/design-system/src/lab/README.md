@@ -1,0 +1,177 @@
+# Behaviors Lab
+
+Each widget is built twice on the `@wallarm-org/behaviors` kernel. One build is an unstyled
+primitive. The other is a DS-styled lab component with a redesigned API, shown next to today's
+DS component. The lab is for local use only. It is not part of the published package.
+
+Spec: `docs/superpowers/specs/2026-11-15-behaviors-lab-step1-design.md` (§5.6 API rules, §8 kernel
+additions).
+
+## Run it
+
+```sh
+pnpm --filter @wallarm-org/design-system storybook:lab   # STORYBOOK_LAB=1, port 6007
+```
+
+Open the «Behaviors Lab» section. `Primitives/<Name>` holds the unstyled examples.
+`Components/<Name>` shows the lab component above its DS counterpart, in the same state.
+
+Lab stories load only when `STORYBOOK_LAB=1` is set (`.storybook/main.ts`). Plain `storybook`,
+`build-storybook`, the deployed site, the e2e build and the Claude Design export all leave them out.
+
+How the lab is wired:
+
+| Concern | Where |
+| --- | --- |
+| Kept out of `dist` | `rslib.config.ts` entry `!./src/lab/**`, `tsconfig.app.json` exclude; proved by `pnpm build && pnpm check:no-lab` |
+| Typechecked | `tsconfig.lab.json` (last step of `pnpm typecheck`) |
+| React Compiler | audited by `pnpm compiler:audit` (lab is not in its ignore list; 0 bailouts) |
+| Tests | `pnpm exec rstest run src/lab src/patternBaseline.test.tsx` |
+| Dependency | `@wallarm-org/behaviors` is a DS devDependency, used only here |
+
+## Layout
+
+```
+src/lab/
+  primitives/<Name>.stories.tsx   unstyled primitive examples (parts from @wallarm-org/behaviors/react)
+  <Name>/                         lab component: parts, index.ts (flat named exports), API.md (sketch +
+                                  migration), <Name>.test.tsx (API types, behavior parity, look parity,
+                                  checkPattern), <Name>.stories.tsx (side by side with the DS component)
+  testing/                        lookParity (class + state-attribute diff against the DS component), typeEquals
+```
+
+No `@ark-ui` or `@zag-js` import appears outside stories.
+
+## Widgets
+
+| Widget | Primitive (`packages/behaviors/src/primitives/`) | APG pattern | Compared with |
+| --- | --- | --- | --- |
+| Tabs | `tabs` | `tabs` | `components/Tabs` (Ark) |
+| SegmentedTabs | `tabs` (no own primitive) | `tabs` | `components/SegmentedTabs` (Ark) |
+| Accordion | `accordion` | `accordion` | `components/Accordion` (Ark) |
+| Checkbox, CheckboxGroup | `checkbox`, `checkboxGroup` | `checkbox` | `components/Checkbox`, `CheckboxGroup` (Ark) |
+| RadioGroup | `radioGroup` | `radio-group` | `components/RadioGroup` (Ark) |
+| Switch | `switch` (the checkbox config) | `switch` | `components/Switch` (Ark) |
+| SegmentedControl | `radioGroup` (no own primitive) | `radio-group` | `components/SegmentedControl` (Ark) |
+| ToggleGroup | `toggleGroup` | `toggle-group` (lab pattern) | none; look from `ToggleButton` |
+| Toolbar | `toolbar` | `toolbar` | none; look from `Button` / `ToggleButton` |
+| Listbox | `listbox` | `listbox` | none; look from the `SelectOption` recipes |
+| TreeView | `treeView` | `tree` | `components/TreeView` (hand-written, not Ark) |
+
+Every lab component passes `checkPattern` with 0 problems. Each `API.md` carries its migration
+table.
+
+## Differs from Ark (or from the counterpart)
+
+These apply to every widget:
+
+- `ref` and consumer props land on the interactive element (the `input`, `button` or `role="tab"`).
+  `className`, `style` and `data-testid` stay on the visual wrapper, as the metrics contract asks.
+- Callbacks have the form `(value, details)`. `details.cancel()` vetoes a change. Single-select takes
+  `value: string | null`; `multiple` takes `string[]`.
+- Ark/Zag types are gone from the Props. Where Ark had them, so are `ids`, `readOnly` and
+  `invalid` (use `aria-invalid`), along with
+  `data-scope`/`data-part`, Zag ids and inline visually-hidden styles (the lab uses `sr-only`).
+- `aria-labelledby` and `aria-describedby` point only at a Label or Description that is mounted.
+  Ark always points at its part id, so its references can dangle.
+- Composite widgets have one tab stop with roving arrows.
+
+Per widget:
+
+- **Tabs**
+  - One tab stop. The DS forces `tabIndex={0}` on every Ark trigger.
+  - Hidden panels stay in the DOM (`hidden`, empty), so `aria-controls` resolves. Their children
+    mount only while selected.
+  - `TabsList` takes a name, `ref` and props on the tablist.
+  - New: `activationMode`, root `disabled`, `value: null`. Gone: `onChange`, `lazyMount`,
+    `unmountOnExit`.
+  - Kept as in Ark: `TabsButton` and `TabsLineActions` sit inside the tablist (invalid ARIA) and have
+    no `data-slot`. The lab stays horizontal only.
+- **SegmentedTabs**
+  - Everything listed for Tabs.
+  - `SegmentedTabsList` can be named.
+  - The root `data-slot` is the kernel's `tabs`, not `segmented-tabs`. Drawer CSS still matches.
+  - `fullWidth` sets `w-full` directly instead of using `[data-part]` selectors.
+  - Kept as in Ark: `SegmentedTabsTriggerButton` sits inside the tab and is reachable by mouse only.
+- **Accordion**
+  - Each trigger sits in `role="heading"` with `aria-level` (`headingLevel`, default 3). Ark renders
+    no heading and fails `checkPattern`.
+  - `collapsible` is rejected together with `multiple`.
+  - `disabled` and `value` belong on `AccordionItem`, not on the trigger.
+  - The chevron is a `span`; Ark puts a `div` in a `button`.
+- **Checkbox / CheckboxGroup**
+  - The input is described by `CheckboxDescription` (new).
+  - Gone: group `maxSelectedValues` and Ark `asChild` on the root.
+  - Not wired to Ark's `Field` context: inside `Field`, `FieldLabel` does not label a lab checkbox.
+  - Kept as in Ark: no `data-disabled` on the group, so the default variant's disabled CSS stays
+    dead. That is a DS bug.
+- **RadioGroup**
+  - The primitive does the roving with wrapping arrows on both axes. Ark leaves this to the
+    browser's native radio keys.
+  - Without `name` nothing is submitted. Ark falls back to its generated id.
+  - Gone: group `form` (put `form` on each item) and `data-focus` / `data-readonly` / `data-invalid`
+    / `data-required`.
+  - Known limit, same as Ark: a named group whose checked radio is disabled has no tab stop in the
+    browser.
+- **Switch**
+  - The input has `role="switch"`. Ark renders a plain checkbox and fails `checkPattern switch`.
+  - `a11yMode` becomes `SwitchIndicator variant='icons'`, and `SwitchControl` becomes
+    `SwitchIndicator`.
+  - Hover is tracked on `pointerenter`; Ark uses `pointermove`.
+- **SegmentedControl**
+  - One tab stop. Arrows check and wrap. Enter no longer checks. Ark makes every label a tab stop.
+  - `onValueChange` replaces `onChange`.
+  - The focus ring is drawn on the label through `has-focus-visible:`.
+  - The root `data-slot` is the kernel's `radio-group`.
+  - Kept as in Ark: `vertical` orientation attributes on a horizontal row, and
+    `SegmentedControlButton` as a second tab stop inside the radiogroup.
+- **ToggleGroup**
+  - With several items pressed, the tab stop is the first key of `value`, not the first pressed item
+    in the DOM (Radix uses the DOM order).
+  - No `aria-orientation` on the group, because `role="group"` does not allow it.
+  - `deselectable` defaults to true.
+  - Compared with `ToggleButton`: `aria-pressed` is added, `className` passes through, and variant,
+    color and size are set per group.
+- **Toolbar** (no Ark counterpart; Radix is the reference)
+  - Disabled items are skipped and never hold the stop.
+  - One `ToolbarItem` with `asChild` replaces Radix's Button, Link and ToggleGroup parts. A nested
+    lab ToggleGroup joins the toolbar's roving on its own.
+  - `type='button'` is the default.
+- **Listbox** (compared with Ark Select options)
+  - Focus moves into the option. There is no `data-highlighted` and no `aria-activedescendant`.
+  - `multiple` adds Shift ranges and Ctrl/Cmd+A.
+  - The entry stop is the first key of `value`.
+  - `ListboxSeparator` is `role="none"`.
+  - Out of scope: form participation, popup and trigger, virtualization.
+- **TreeView** (compared with today's hand-written component)
+  - One tab stop. Right and Left move to the child and the parent. `*` opens sibling branches.
+    Typeahead works.
+  - Expansion lives on the root (`expanded` / `onExpandedChange`), and `value` is required on every
+    item.
+  - `selectedIds` becomes `value`, and `multiSelect` becomes `multiple`.
+  - An item without an id becomes `selectable={false}`.
+  - `TreeViewCheckbox` gives tri-state cascading checks (`checkStrategy`) and puts `aria-checked` on
+    the treeitem.
+  - The toggle is `aria-hidden`.
+  - Not supported: `asChild` on `TreeView` and on `TreeViewItem`.
+
+## Hand-written instead of a behavior
+
+These are inputs for the v1.5 agent guide. Several widgets repeat the same code, which makes each
+one a candidate for a behavior:
+
+| Hand-written code | Where | Behavior that would replace it |
+| --- | --- | --- |
+| Hover / press / focus-visible tracking, plus "a keyboard move marks focus visible" | `checkbox` (also used by `switch`), `radioGroup` | a shared interaction / focus-modality behavior |
+| Native form glue: syncing the `indeterminate` property, re-syncing after a cancelled click, `form.reset()` → `change(initial, 'reset')` | `checkbox`, `checkboxGroup`, `radioGroup`, `switch` | `formControl` |
+| Lists of mounted parts (`labelled` / `described` / group labels), so idrefs never dangle | `checkbox`, `radioGroup`, `listbox` | a "part is mounted" kernel helper |
+| Item scope: `Trigger`, `Content` and `Indicator` take the item's `value` / `disabled` again, and a checkbox inside a group is wired by hand through `useRoot` | `accordion`, `radioGroup`, `checkbox` | a kernel item scope, which is the parent spec's public `usePart` |
+| Measuring the indicator or pill (offsets of the selected tab, Mutation- and ResizeObserver, animating only on change) | lab `TabsIndicator`, used by Tabs, SegmentedTabs and SegmentedControl | `createIndicator` |
+| Panel presence (keep a closing panel until `animationend`, measure `--height`) | `accordion` | presence (spec step 3, layers) |
+| Tabs: a mirror of the uncontrolled value, so panels mount only while selected; root `disabled` in a lab context; scroll overflow copied from `components/Tabs` | lab Tabs, SegmentedTabs | a public state read, a root `disabled` option, a scroll-area behavior |
+| Roving key from `useId` for keyless items; a toggle group that joins a toolbar through `rovingFocus: false` plus `ToolbarItem asChild` | `toolbar`, `toggleGroup` | slot `keys` (parent spec §12); a "join the enclosing roving" seam |
+| Normalizing `keysOf(value)` in render | `toggleGroup`, lab ToggleGroupItem | a pure `selectedKeys(value)` next to `createSelection` |
+| Multi-select keys (Ctrl/Cmd+A, Shift+arrow ranges, reading the modifiers for `selection.press`) | `listbox`, `treeView` | a multi-select keyboard layer over roving + selection |
+| Registry of mounted rows → `rows()` and a tree collection; refreshing hidden rows (O(rows²), `ponytail:`); a `shape` counter; disclosure guarded against disabled branches; clicks and keys that bubble through nested treeitems; wiring of checked state | `treeView` | composed-tree navigation; `hidden` on `RovingItem`; `disabled(key)` on `createDisclosure` / `createTreeNavigation`; `treeChecks` |
+| Loader markup copied from `ButtonBase` | lab ToggleGroupItem | a shared `ButtonBase` content helper |
+| Detecting the empty state and branches by `displayName` | lab TreeView | kept from today's component |
