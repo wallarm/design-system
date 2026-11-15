@@ -1,0 +1,683 @@
+// Ported from components/Checkbox/Checkbox.test.tsx: all six scenarios, none dropped (none asserts
+// Zag internals). Two follow the lab API on purpose (spec §5.6 rule 6): consumer data-* attributes
+// land on the <input> (the interactive node), no longer on the <label>, so "forwards arbitrary
+// data-* to the root element" asserts the input, and "does not strand data-analytics-id on the
+// hidden <input>" becomes "lands data-analytics-id on the input, not on the label". The
+// interaction and accessibility scenarios of Checkbox.e2e.ts and the checkbox scenarios of
+// components/Field/Field.test.tsx are ported too (as jsdom tests). The rest pins the lab API, look
+// parity with every components/Checkbox story, the pattern check and the form behavior.
+import type { ComponentType, CSSProperties, ReactElement, ReactNode, Ref } from 'react';
+import { useState } from 'react';
+import { describe, expect, it, rs } from '@rstest/core';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { groupChecked, toggleAll } from '@wallarm-org/behaviors';
+import { checkPattern } from '@wallarm-org/behaviors/testing';
+import {
+  Checkbox as ArkCheckbox,
+  CheckboxGroup as ArkCheckboxGroup,
+  CheckboxIndicator as ArkCheckboxIndicator,
+  CheckboxLabel as ArkCheckboxLabel,
+} from '../../components/Checkbox';
+import * as ArkStories from '../../components/Checkbox/Checkbox.stories';
+import { Field, FieldDescription, FieldLabel, FieldLegend } from '../../components/Field';
+import { HStack, VStack } from '../../components/Stack';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/Tooltip';
+import { Info } from '../../icons';
+import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
+import { lookParity } from '../testing/lookParity';
+import type { Equals } from '../testing/typeEquals';
+import {
+  Checkbox,
+  type CheckboxChangeDetails,
+  type CheckboxCheckedState,
+  CheckboxDescription,
+  type CheckboxDescriptionProps,
+  CheckboxGroup,
+  type CheckboxGroupChangeDetails,
+  type CheckboxGroupProps,
+  CheckboxIndicator,
+  type CheckboxIndicatorProps,
+  CheckboxLabel,
+  type CheckboxLabelProps,
+  type CheckboxProps,
+} from './index';
+
+describe('Attribute pass-through', () => {
+  it('keeps the data-testid passed to CheckboxGroup', () => {
+    render(
+      <CheckboxGroup data-testid='frameworks'>
+        <Checkbox value='react'>
+          <CheckboxLabel>React</CheckboxLabel>
+        </Checkbox>
+      </CheckboxGroup>,
+    );
+
+    expect(screen.getByTestId('frameworks')).toBeInTheDocument();
+  });
+
+  it('forwards arbitrary data-* to the input (the interactive node)', () => {
+    render(
+      <Checkbox data-testid='checkbox' data-analytics-id='ACCEPT_TOS'>
+        Accept
+      </Checkbox>,
+    );
+
+    expect(screen.getByTestId('checkbox--input')).toHaveAttribute(
+      'data-analytics-id',
+      'ACCEPT_TOS',
+    );
+    expect(screen.getByTestId('checkbox--input')).toBe(screen.getByRole('checkbox'));
+  });
+
+  it('forwards data-analytics-props JSON payload verbatim', () => {
+    const payload = JSON.stringify({ feature: 'settings', field: 'accept-tos' });
+
+    render(
+      <Checkbox
+        data-testid='checkbox'
+        data-analytics-id='ACCEPT_TOS'
+        data-analytics-props={payload}
+      >
+        Accept
+      </Checkbox>,
+    );
+
+    const input = screen.getByRole('checkbox');
+    expect(input).toHaveAttribute('data-analytics-id', 'ACCEPT_TOS');
+    expect(input).toHaveAttribute('data-analytics-props', payload);
+  });
+
+  it('does not let {...rest} fight disabled defaults', () => {
+    render(
+      <Checkbox disabled data-testid='checkbox' data-analytics-id='X'>
+        Accept
+      </Checkbox>,
+    );
+
+    expect(screen.getByRole('checkbox')).toHaveAttribute('data-analytics-id', 'X');
+    expect(screen.getByRole('checkbox')).toBeDisabled();
+    expect(screen.getByTestId('checkbox')).toHaveAttribute('data-disabled');
+  });
+
+  it('user clicks resolve to the data-analytics-id element via closest()', async () => {
+    const captured = captureAnalyticsClicks();
+
+    render(
+      <Checkbox data-testid='checkbox' data-analytics-id='ACCEPT_TOS'>
+        Accept
+      </Checkbox>,
+    );
+    await userEvent.click(screen.getByTestId('checkbox'));
+
+    expect(captured).toHaveBeenCalledWith('ACCEPT_TOS');
+    expect(screen.getByRole('checkbox')).toBeChecked();
+  });
+
+  it('lands data-analytics-id on the input, not on the label', () => {
+    render(
+      <Checkbox data-testid='checkbox' data-analytics-id='ACCEPT_TOS'>
+        Accept
+      </Checkbox>,
+    );
+
+    expect(screen.getByTestId('checkbox')).not.toHaveAttribute('data-analytics-id');
+    expect(screen.getByRole('checkbox')).toHaveAttribute('data-analytics-id', 'ACCEPT_TOS');
+  });
+});
+
+describe('Props', () => {
+  it('pins the public props of every part, with no third-party type', () => {
+    type Pins = [
+      Equals<CheckboxCheckedState, boolean | 'indeterminate'>,
+      Equals<CheckboxProps['checked'], CheckboxCheckedState | undefined>,
+      Equals<CheckboxProps['defaultChecked'], CheckboxCheckedState | undefined>,
+      Equals<
+        CheckboxProps['onCheckedChange'],
+        ((checked: CheckboxCheckedState, details: CheckboxChangeDetails) => void) | undefined
+      >,
+      Equals<CheckboxChangeDetails['reason'], 'press' | 'reset'>,
+      Equals<CheckboxProps['value'], string | undefined>,
+      Equals<CheckboxProps['name'], string | undefined>,
+      Equals<CheckboxProps['disabled'], boolean | undefined>,
+      Equals<CheckboxProps['required'], boolean | undefined>,
+      Equals<CheckboxProps['ref'], Ref<HTMLInputElement> | undefined>,
+      Equals<CheckboxProps['className'], string | undefined>,
+      Equals<CheckboxProps['style'], CSSProperties | undefined>,
+      Equals<CheckboxProps['children'], ReactNode>,
+      Equals<CheckboxProps['data-testid'], string | undefined>,
+      Equals<'onChange' | 'type' extends keyof CheckboxProps ? true : false, false>,
+      Equals<CheckboxIndicatorProps['ref'], Ref<HTMLDivElement> | undefined>,
+      Equals<CheckboxIndicatorProps['data-testid'], string | undefined>,
+      Equals<CheckboxLabelProps['ref'], Ref<HTMLSpanElement> | undefined>,
+      Equals<CheckboxLabelProps['asChild'], boolean | undefined>,
+      Equals<CheckboxDescriptionProps['ref'], Ref<HTMLParagraphElement> | undefined>,
+      Equals<CheckboxDescriptionProps['asChild'], boolean | undefined>,
+      Equals<CheckboxGroupProps['value'], string[] | undefined>,
+      Equals<CheckboxGroupProps['defaultValue'], string[] | undefined>,
+      Equals<
+        CheckboxGroupProps['onValueChange'],
+        ((value: string[], details: CheckboxGroupChangeDetails) => void) | undefined
+      >,
+      Equals<CheckboxGroupChangeDetails['reason'], 'item-press' | 'reset'>,
+      Equals<CheckboxGroupProps['variant'], 'default' | 'card' | undefined>,
+      Equals<CheckboxGroupProps['name'], string | undefined>,
+      Equals<CheckboxGroupProps['disabled'], boolean | undefined>,
+      Equals<CheckboxGroupProps['asChild'], boolean | undefined>,
+      Equals<CheckboxGroupProps['ref'], Ref<HTMLDivElement> | undefined>,
+      Equals<'onChange' extends keyof CheckboxGroupProps ? true : false, false>,
+    ];
+    const pins: Pins = [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ];
+    expect(pins.every(Boolean)).toBe(true);
+  });
+});
+
+const tooltip = (
+  <Tooltip>
+    <TooltipTrigger>
+      <Info />
+    </TooltipTrigger>
+    <TooltipContent>Additional information</TooltipContent>
+  </Tooltip>
+);
+const terms = 'By clicking this checkbox, you agree to the terms and conditions.';
+const FRAMEWORKS = ['react', 'solid', 'vue', 'svelte'];
+const label = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
+
+const plainGroup = (variant?: 'card') => (
+  <CheckboxGroup variant={variant} name='framework' defaultValue={['vue']}>
+    {FRAMEWORKS.map(name => (
+      <Checkbox key={name} value={name}>
+        <CheckboxIndicator />
+        <CheckboxLabel>{label(name)}</CheckboxLabel>
+      </Checkbox>
+    ))}
+  </CheckboxGroup>
+);
+
+/** The lab version of every components/Checkbox story, through the lab API. */
+const labStories: Record<string, ReactElement> = {
+  Basic: (
+    <Checkbox data-testid='checkbox'>
+      <CheckboxIndicator />
+      <CheckboxLabel>Accept terms and conditions</CheckboxLabel>
+    </Checkbox>
+  ),
+  Checked: (
+    <Checkbox checked>
+      <CheckboxIndicator />
+      <CheckboxLabel>Accept terms and conditions</CheckboxLabel>
+    </Checkbox>
+  ),
+  Indeterminate: (
+    <Checkbox checked='indeterminate'>
+      <CheckboxIndicator />
+      <CheckboxLabel>Accept terms and conditions</CheckboxLabel>
+    </Checkbox>
+  ),
+  Disabled: (
+    <VStack>
+      {([false, true, 'indeterminate'] as const).map(checked => (
+        <Checkbox key={String(checked)} checked={checked || undefined} disabled>
+          <CheckboxIndicator />
+          <CheckboxLabel>Accept terms and conditions</CheckboxLabel>
+        </Checkbox>
+      ))}
+    </VStack>
+  ),
+  WithDescription: (
+    <Checkbox>
+      <CheckboxIndicator />
+      <CheckboxLabel>
+        Accept terms and conditions
+        {tooltip}
+      </CheckboxLabel>
+      <CheckboxDescription>{terms}</CheckboxDescription>
+    </Checkbox>
+  ),
+  Group: plainGroup(),
+  Card: (
+    <CheckboxGroup variant='card' name='framework' defaultValue={['vue', 'angular']}>
+      {[...FRAMEWORKS, 'angular'].map(name => (
+        <Checkbox key={name} value={name} disabled={name === 'svelte' || name === 'angular'}>
+          <CheckboxIndicator />
+          <CheckboxLabel>
+            {label(name)}
+            {name === 'solid' && tooltip}
+          </CheckboxLabel>
+          <CheckboxDescription>{terms}</CheckboxDescription>
+        </Checkbox>
+      ))}
+    </CheckboxGroup>
+  ),
+  FormField: (
+    <HStack align='start' gap={40}>
+      <Field>
+        <FieldLabel>Label {tooltip}</FieldLabel>
+        <FieldDescription>This is an input description.</FieldDescription>
+        {plainGroup()}
+      </Field>
+      <Field>
+        <FieldLabel>Label{tooltip}</FieldLabel>
+        <FieldDescription>This is an input description.</FieldDescription>
+        {plainGroup('card')}
+      </Field>
+    </HStack>
+  ),
+};
+
+const arkStories = Object.entries(ArkStories).filter(([name]) => name !== 'default') as [
+  string,
+  ComponentType,
+][];
+
+// The input is the control in both; Ark's carries no data-scope/data-part, the lab's a data-slot.
+const IGNORE = { ignoreSlots: ['checkbox-input'] };
+
+// lookParity sees slotted elements only; the indicator wrapper and the box icons have no
+// data-slot, so every element inside each checkbox (the input aside) is compared here too.
+const inner = (tree: ReactElement) => {
+  const { container, unmount } = render(tree);
+  const looks = [...container.querySelectorAll('[data-slot="checkbox"], [data-part="root"]')]
+    .filter(el => el.tagName === 'LABEL')
+    .map(box =>
+      [...box.querySelectorAll('*')]
+        .filter(el => el.tagName !== 'INPUT')
+        .map(el => `${el.tagName} ${[...el.classList].sort().join(' ')}`)
+        .join(' | '),
+    );
+  unmount();
+  return looks;
+};
+
+describe('Look parity with components/Checkbox', () => {
+  it('has a lab case for every Ark story', () => {
+    expect(Object.keys(labStories).sort()).toEqual(arkStories.map(([name]) => name).sort());
+  });
+
+  for (const [name, ArkStory] of arkStories) {
+    it(`${name}: every slot has the classes and state attributes of the Ark story`, () => {
+      expect(lookParity(labStories[name] as ReactElement, <ArkStory />, IGNORE)).toBe('');
+    });
+    it(`${name}: unslotted elements inside each checkbox have the Ark classes`, () => {
+      const lab = inner(labStories[name] as ReactElement);
+      expect(lab.length).toBeGreaterThan(0);
+      expect(lab).toEqual(inner(<ArkStory />));
+    });
+  }
+
+  it('a disabled group, default and card: every slot matches Ark', () => {
+    for (const variant of ['default', 'card'] as const) {
+      const lab = (
+        <CheckboxGroup variant={variant} disabled defaultValue={['a']}>
+          <Checkbox value='a'>
+            <CheckboxIndicator />
+            <CheckboxLabel>A</CheckboxLabel>
+          </Checkbox>
+        </CheckboxGroup>
+      );
+      const ark = (
+        <ArkCheckboxGroup variant={variant} disabled defaultValue={['a']}>
+          <ArkCheckbox value='a'>
+            <ArkCheckboxIndicator />
+            <ArkCheckboxLabel>A</ArkCheckboxLabel>
+          </ArkCheckbox>
+        </ArkCheckboxGroup>
+      );
+      expect(lookParity(lab, ark, IGNORE)).toBe('');
+    }
+  });
+
+  // lookParity can't interact: compare the box's state attributes after the same steps.
+  const boxAttrs = ['data-state', 'data-hover', 'data-active', 'data-focus-visible'];
+  const steps = async (tree: ReactElement) => {
+    const { container, unmount } = render(tree);
+    const box = () =>
+      container.querySelector('[data-slot="checkbox-control"], [data-part="control"]');
+    const snap = () => boxAttrs.map(attr => `${attr}=${box()?.getAttribute(attr)}`).join(' ');
+    const root = container.querySelector('label') as HTMLElement;
+    const seen: string[] = [];
+    await userEvent.hover(root);
+    seen.push(snap());
+    fireEvent.pointerDown(root);
+    seen.push(snap());
+    fireEvent.pointerUp(root);
+    await userEvent.click(root);
+    seen.push(snap());
+    await userEvent.unhover(root);
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    await userEvent.tab();
+    seen.push(snap());
+    await userEvent.keyboard(' ');
+    seen.push(snap());
+    unmount();
+    return seen;
+  };
+
+  it('hover, press, click and keyboard focus put the same state attributes on the box as Ark', async () => {
+    const lab = await steps(
+      <Checkbox>
+        <CheckboxIndicator />
+        <CheckboxLabel>Accept</CheckboxLabel>
+      </Checkbox>,
+    );
+    const ark = await steps(
+      <ArkCheckbox>
+        <ArkCheckboxIndicator />
+        <ArkCheckboxLabel>Accept</ArkCheckboxLabel>
+      </ArkCheckbox>,
+    );
+    expect(lab).toEqual(ark);
+    expect(lab[3]).toMatch(/data-focus-visible=(?!null)/);
+  });
+});
+
+const box = (name: string | RegExp = 'Accept') =>
+  screen.getByRole('checkbox', { name }) as HTMLInputElement;
+const checkedValues = () =>
+  (screen.getAllByRole('checkbox') as HTMLInputElement[])
+    .filter(el => el.checked)
+    .map(el => el.value);
+
+// Checked and Indeterminate are read-only (controlled, no handler): Space can't change them, so
+// the pattern runs on the same state as a default. FormField's Field (Ark) references a legend it
+// doesn't render, so the pattern runs on its groups.
+const patternCases: Record<string, ReactElement> = {
+  ...labStories,
+  Checked: (
+    <Checkbox defaultChecked>
+      <CheckboxIndicator />
+      <CheckboxLabel>Accept terms and conditions</CheckboxLabel>
+    </Checkbox>
+  ),
+  Indeterminate: (
+    <Checkbox defaultChecked='indeterminate'>
+      <CheckboxIndicator />
+      <CheckboxLabel>Accept terms and conditions</CheckboxLabel>
+    </Checkbox>
+  ),
+};
+
+describe('Behavior', () => {
+  for (const [name, story] of Object.entries(patternCases)) {
+    it(`${name}: passes checkPattern checkbox`, async () => {
+      const { container } = render(story);
+      const groups = [...container.querySelectorAll('[data-slot="checkbox-group"]')];
+      for (const root of name === 'FormField' ? groups : [container.firstElementChild as Element])
+        await checkPattern(root, 'checkbox', { act });
+    });
+  }
+
+  it('Checked and Indeterminate stay as given: controlled without a handler', async () => {
+    render(labStories.Indeterminate as ReactElement);
+    await userEvent.click(box(/Accept/));
+    expect(box(/Accept/).indeterminate).toBe(true);
+  });
+
+  it('toggles checked state when clicked (data-state on the label)', async () => {
+    render(labStories.Basic as ReactElement);
+    const checkbox = screen.getByTestId('checkbox');
+    expect(checkbox).toHaveAttribute('data-state', 'unchecked');
+    await userEvent.click(checkbox);
+    expect(checkbox).toHaveAttribute('data-state', 'checked');
+    await userEvent.click(checkbox);
+    expect(checkbox).toHaveAttribute('data-state', 'unchecked');
+  });
+
+  it('is toggleable via keyboard Space key after Tab', async () => {
+    render(labStories.Basic as ReactElement);
+    await userEvent.tab();
+    await userEvent.keyboard(' ');
+    expect(screen.getByTestId('checkbox')).toHaveAttribute('data-state', 'checked');
+  });
+
+  it('labels the input with CheckboxLabel and describes it with CheckboxDescription', () => {
+    render(labStories.WithDescription as ReactElement);
+    expect(screen.getByRole('checkbox')).toHaveAccessibleName('Accept terms and conditions');
+    expect(screen.getByRole('checkbox')).toHaveAccessibleDescription(terms);
+  });
+
+  it('onCheckedChange(checked, details): controlled stays when ignored; cancel() vetoes', async () => {
+    const onCheckedChange = rs.fn();
+    const { unmount } = render(
+      <Checkbox checked='indeterminate' onCheckedChange={onCheckedChange}>
+        <CheckboxIndicator />
+        <CheckboxLabel>Accept</CheckboxLabel>
+      </Checkbox>,
+    );
+    await userEvent.click(box());
+    expect(onCheckedChange).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({ reason: 'press' }),
+    );
+    expect(box().indeterminate).toBe(true);
+    unmount();
+    render(
+      <Checkbox defaultChecked onCheckedChange={(_checked, details) => details.cancel()}>
+        <CheckboxLabel>Accept</CheckboxLabel>
+      </Checkbox>,
+    );
+    await userEvent.click(box());
+    expect(box()).toBeChecked();
+  });
+
+  it('the indicator draws the check and the dash from the state', async () => {
+    function Controlled() {
+      const [checked, setChecked] = useState<CheckboxCheckedState>('indeterminate');
+      return (
+        <Checkbox checked={checked} onCheckedChange={setChecked} data-testid='box'>
+          <CheckboxIndicator />
+          <CheckboxLabel>Accept</CheckboxLabel>
+        </Checkbox>
+      );
+    }
+    render(<Controlled />);
+    const icon = () => screen.getByTestId('box--indicator').querySelector('svg')?.outerHTML;
+    const dash = icon();
+    expect(dash).toBeDefined();
+    await userEvent.click(box());
+    expect(icon()).toBeDefined();
+    expect(icon()).not.toBe(dash);
+    await userEvent.click(box());
+    expect(icon()).toBeUndefined();
+  });
+
+  it('group: value array through onValueChange(value, details); items toggle independently', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <CheckboxGroup name='framework' defaultValue={['vue']} onValueChange={onValueChange}>
+        {FRAMEWORKS.map(name => (
+          <Checkbox key={name} value={name}>
+            <CheckboxLabel>{label(name)}</CheckboxLabel>
+          </Checkbox>
+        ))}
+      </CheckboxGroup>,
+    );
+    await userEvent.click(screen.getByText('React'));
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      ['vue', 'react'],
+      expect.objectContaining({ reason: 'item-press' }),
+    );
+    expect(checkedValues()).toEqual(['react', 'vue']);
+    for (const el of screen.getAllByRole('checkbox'))
+      expect(el).toHaveAttribute('name', 'framework');
+  });
+
+  it('group: details.cancel() vetoes; disabled disables every item', async () => {
+    const { rerender } = render(
+      <CheckboxGroup onValueChange={(_value, details) => details.cancel()}>
+        <Checkbox value='a'>
+          <CheckboxLabel>A</CheckboxLabel>
+        </Checkbox>
+      </CheckboxGroup>,
+    );
+    await userEvent.click(box('A'));
+    expect(box('A')).not.toBeChecked();
+    rerender(
+      <CheckboxGroup disabled>
+        <Checkbox value='a'>
+          <CheckboxLabel>A</CheckboxLabel>
+        </Checkbox>
+      </CheckboxGroup>,
+    );
+    expect(box('A')).toBeDisabled();
+  });
+
+  it('a "select all" parent outside the group, with groupChecked and toggleAll', async () => {
+    function SelectAll() {
+      const [value, setValue] = useState<string[]>(['vue']);
+      const handleAllChange = () => setValue(toggleAll(FRAMEWORKS, value));
+      return (
+        <>
+          <Checkbox checked={groupChecked(FRAMEWORKS, value)} onCheckedChange={handleAllChange}>
+            <CheckboxLabel>All</CheckboxLabel>
+          </Checkbox>
+          <CheckboxGroup value={value} onValueChange={setValue}>
+            {FRAMEWORKS.map(name => (
+              <Checkbox key={name} value={name}>
+                <CheckboxLabel>{label(name)}</CheckboxLabel>
+              </Checkbox>
+            ))}
+          </CheckboxGroup>
+        </>
+      );
+    }
+    render(<SelectAll />);
+    expect(box('All').indeterminate).toBe(true);
+    await userEvent.click(box('All'));
+    expect(checkedValues()).toEqual(['on', ...FRAMEWORKS]);
+  });
+
+  it('in a form: submits name=value while checked, form.reset() restores the defaults', async () => {
+    render(
+      <form data-testid='form'>
+        <Checkbox name='tos' required>
+          <CheckboxLabel>Accept</CheckboxLabel>
+        </Checkbox>
+        <CheckboxGroup name='framework' defaultValue={['vue']}>
+          {FRAMEWORKS.map(name => (
+            <Checkbox key={name} value={name}>
+              <CheckboxLabel>{label(name)}</CheckboxLabel>
+            </Checkbox>
+          ))}
+        </CheckboxGroup>
+      </form>,
+    );
+    const form = screen.getByTestId('form') as HTMLFormElement;
+    expect(form.checkValidity()).toBe(false);
+    await userEvent.click(box('Accept'));
+    await userEvent.click(box('React'));
+    await userEvent.click(box('Vue'));
+    const data = () => [...new FormData(form)].map(([name, value]) => `${name}=${value}`);
+    expect(data()).toEqual(['tos=on', 'framework=react']);
+    act(() => form.reset());
+    await waitFor(() => expect(data()).toEqual(['framework=vue']));
+    expect(box('Accept')).not.toBeChecked();
+  });
+
+  it('inside a Field: a direct CheckboxGroup makes it a fieldset; each checkbox toggles alone', async () => {
+    render(
+      <Field data-testid='regions'>
+        <FieldLegend>Regions</FieldLegend>
+        <CheckboxGroup>
+          {['us1', 'eu1'].map(value => (
+            <Checkbox key={value} value={value}>
+              <CheckboxLabel>{value}</CheckboxLabel>
+            </Checkbox>
+          ))}
+        </CheckboxGroup>
+      </Field>,
+    );
+    expect(screen.getByTestId('regions').tagName).toBe('FIELDSET');
+    await userEvent.click(screen.getByText('eu1'));
+    expect(box('us1')).not.toBeChecked();
+    expect(box('eu1')).toBeChecked();
+  });
+});
+
+describe('Test ids, refs and props', () => {
+  it('cascades test ids: --indicator, --label, --description, --input; the group as --group', () => {
+    render(
+      <Field data-testid='field'>
+        <CheckboxGroup>
+          <Checkbox value='a' data-testid='a'>
+            <CheckboxIndicator />
+            <CheckboxLabel>A</CheckboxLabel>
+            <CheckboxDescription>About A</CheckboxDescription>
+          </Checkbox>
+        </CheckboxGroup>
+      </Field>,
+    );
+    expect(screen.getByTestId('field--group')).toHaveAttribute('role', 'group');
+    expect(screen.getByTestId('a').tagName).toBe('LABEL');
+    expect(screen.getByTestId('a--indicator')).toBeInTheDocument();
+    expect(screen.getByTestId('a--label')).toHaveTextContent('A');
+    expect(screen.getByTestId('a--description')).toHaveTextContent('About A');
+    expect(screen.getByTestId('a--input')).toBe(box('A'));
+  });
+
+  it('renders no derived test id without a root one', () => {
+    const { container } = render(labStories.WithDescription as ReactElement);
+    expect(container.querySelectorAll('[data-testid]')).toHaveLength(0);
+  });
+
+  it('ref lands on the input; className and style on the label; div props on the group', () => {
+    const ref = { current: null as HTMLInputElement | null };
+    const groupRef = { current: null as HTMLDivElement | null };
+    render(
+      <CheckboxGroup ref={groupRef} aria-label='Options' className='extra-group'>
+        <Checkbox value='a' ref={ref} id='a' className='extra' style={{ order: 1 }} data-testid='a'>
+          <CheckboxLabel className='extra-label'>A</CheckboxLabel>
+        </Checkbox>
+      </CheckboxGroup>,
+    );
+    expect(ref.current).toBe(box('A'));
+    expect(box('A')).toHaveAttribute('id', 'a');
+    expect(screen.getByTestId('a')).toHaveClass('extra');
+    expect(screen.getByTestId('a')).toHaveStyle({ order: '1' });
+    expect(screen.getByText('A')).toHaveClass('extra-label');
+    expect(groupRef.current).toBe(screen.getByRole('group', { name: 'Options' }));
+    expect(groupRef.current).toHaveClass('extra-group');
+  });
+
+  it('carries no Ark markup (data-scope, data-part)', () => {
+    for (const story of Object.values(labStories)) {
+      const { container, unmount } = render(story);
+      const ark = [...container.querySelectorAll('[data-scope="checkbox"]')];
+      expect(ark).toHaveLength(0);
+      unmount();
+    }
+  });
+});

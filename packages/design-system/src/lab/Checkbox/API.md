@@ -35,8 +35,7 @@ interface CheckboxProps
   value?: string;            // form value (default "on"); the key inside a CheckboxGroup
   // name, disabled, required, form, aria-*, data-*, id, ref, handlers → the <input>
   // className, style, data-testid → the <label>
-  asChild?: boolean;         // on the label
-  children?: ReactNode;
+  children?: ReactNode;      // inside the label, before the input
 }
 interface CheckboxIndicatorProps extends ComponentPropsWithRef<'div'>, TestableProps {}
 interface CheckboxLabelProps extends ComponentPropsWithRef<'span'>, TestableProps { asChild?: boolean }
@@ -60,7 +59,8 @@ Rules (spec §5.6): `checked`/`defaultChecked`/`onCheckedChange` and `value`/`de
 multiple by nature) (3); only DS/behaviors and DOM types (4); `Checkbox*` flat names, `disabled` on
 `CheckboxGroup` and `Checkbox` (5); `ref` and consumer props on the `<input>`, the label is the
 layout wrapper (keeps `className`/`style`/`data-testid`) (6); `asChild`, `className`, `style` pass
-through (7); styling keys on `data-slot`, `data-state`, `data-disabled` (8); `variant` is a prop (9);
+through (7) — not on `Checkbox` (its label must hold the input) nor on `CheckboxIndicator` (a
+wrapper plus the `Checkmark` box); styling keys on `data-slot`, `data-state`, `data-disabled` (8); `variant` is a prop (9);
 test ids cascade as today, plus `--input` (10).
 
 ## Usage
@@ -100,7 +100,8 @@ The "select all" parent is a plain `Checkbox` outside the group; inside one it w
 | `ids` | gone: pass `id` (the input's) |
 | `ref` → `HTMLLabelElement` | `ref` → `HTMLInputElement` |
 | `data-*`/`aria-*`/handlers on the `<label>` | on the `<input>` (metrics contract: the interactive node); `className`, `style`, `data-testid` stay on the label |
-| `CheckboxIndicator` (no props) | same; takes `div` props and a test id |
+| `CheckboxIndicator` (no props) | same; takes `div` props (on the wrapper) and a test id |
+| `asChild` on the label (Ark `RootProps`) | gone: the label must hold the input |
 | `CheckboxLabel`, `CheckboxDescription` | same; `asChild` new; the input is labelled by the label (`aria-labelledby`) and described by the description (`aria-describedby`, new) |
 | `CheckboxGroup` `value`, `defaultValue`, `name`, `disabled`, `variant`, `data-testid` | same |
 | `CheckboxGroup` `onValueChange(value)` | `onValueChange(value, details)` with `cancel()` |
