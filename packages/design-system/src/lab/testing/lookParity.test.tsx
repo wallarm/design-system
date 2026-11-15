@@ -239,6 +239,21 @@ describe('lookParity', () => {
     // The lab keeping the dead token still differs.
     expect(lookParity(lab('px-2 data-highlighted:bg-x'), ark, { classAliases })).toMatch(/^item:/);
   });
+
+  it('a lab-only attribute must be on the lab slot and is then left out on both sides', () => {
+    const ark = <div data-slot='item' aria-expanded='true' />;
+    const lab = (checked?: string) => (
+      <div data-slot='item' aria-expanded='true' aria-checked={checked} />
+    );
+    const labOnlyAttrs = { item: ['aria-checked'] };
+    expect(lookParity(lab('mixed'), ark)).toMatch(/^item:/);
+    expect(lookParity(lab('mixed'), ark, { labOnlyAttrs })).toBe('');
+    // Missing on the lab side is a difference; the other attributes still compare.
+    expect(lookParity(lab(), ark, { labOnlyAttrs })).toMatch(/aria-checked/);
+    expect(lookParity(<div data-slot='item' aria-checked='true' />, ark, { labOnlyAttrs })).toMatch(
+      /aria-expanded/,
+    );
+  });
 });
 
 describe('Equals', () => {
