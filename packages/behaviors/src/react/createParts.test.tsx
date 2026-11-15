@@ -6,7 +6,7 @@ import {
   useState,
 } from 'react';
 import { describe, expect, it } from '@rstest/core';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { definePrimitive } from '../kernel/definePrimitive';
 import type { SlotEventContext } from '../kernel/types';
@@ -444,6 +444,52 @@ describe('createParts events', () => {
     expect(native).toHaveAttribute('aria-pressed', 'true');
     await userEvent.keyboard(' ');
     expect(native).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('gives a link (no role or role="link") no keyboard press', () => {
+    const pressed: string[] = [];
+    const link = definePrimitive({
+      name: 'link',
+      state: (_options: Record<never, never>) => ({}),
+      api: () => null,
+      slots: { root: { press: ctx => pressed.push(ctx.id('root')) } },
+    });
+    const { Root: Link } = createParts(link, { root: 'a' });
+    render(
+      <>
+        <Link href='#a'>plain</Link>
+        <Link asChild>
+          {/* biome-ignore lint/a11y/noRedundantRoles: an explicit link role is the case under test */}
+          <a href='#b' role='link'>
+            explicit
+          </a>
+        </Link>
+      </>,
+    );
+    const plain = screen.getByRole('link', { name: 'plain' });
+    expect(fireEvent.keyDown(plain, { key: ' ' })).toBe(true);
+    fireEvent.keyUp(plain, { key: ' ' });
+    fireEvent.keyDown(plain, { key: 'Enter' });
+    expect(pressed).toEqual([]);
+
+    const explicit = screen.getByRole('link', { name: 'explicit' });
+    expect(fireEvent.keyDown(explicit, { key: ' ' })).toBe(true);
+    fireEvent.keyUp(explicit, { key: ' ' });
+    expect(pressed).toEqual([]);
+  });
+
+  it('cancels a pending Space press when focus leaves before keyup', () => {
+    render(
+      <Root asChild tabIndex={0}>
+        <span>span</span>
+      </Root>,
+    );
+    const span = screen.getByRole('button', { name: 'span' });
+    act(() => span.focus());
+    fireEvent.keyDown(span, { key: ' ' });
+    act(() => span.blur());
+    fireEvent.keyUp(span, { key: ' ' });
+    expect(span).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('does not press on Space keyup when the consumer prevented Space keydown', async () => {

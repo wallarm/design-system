@@ -99,10 +99,13 @@ const OWN_TARGET = new Set(['focus', 'blur']);
 
 // Elements that turn Enter/Space into a click themselves; others get `press` from the keyboard.
 const NATIVE = new Set(['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA', 'SUMMARY']);
-// An `a[href]` activates on Enter only, and on Space never — so Space still presses one with a
-// non-link role (`<a href role="button">`).
+// An `a[href]` activates on Enter itself. A link (no role or `role="link"`) gets no keyboard press
+// at all; one with another role (`<a href role="button">`) still presses on Space.
 const activatesOn = (el: HTMLElement, key: string) =>
-  NATIVE.has(el.tagName) || (el.tagName === 'A' && el.hasAttribute('href') && key === 'Enter');
+  NATIVE.has(el.tagName) ||
+  (el.tagName === 'A' &&
+    el.hasAttribute('href') &&
+    (key === 'Enter' || (el.getAttribute('role') ?? 'link') === 'link'));
 // Elements whose Space keydown the adapter took (not prevented first by the consumer): only those
 // press on keyup, as a native button skips its click when Space keydown was prevented.
 const spaceArmed = new WeakSet<HTMLElement>();
@@ -282,6 +285,10 @@ function usePart<O, S, A>(
     });
     add('onKeyUp', event => {
       if (own(event, ' ') && spaceArmed.delete(event.currentTarget)) run(event);
+    });
+    // Like a native button, losing focus cancels a pending Space press.
+    add('onBlur', event => {
+      if (event.target === event.currentTarget) spaceArmed.delete(event.currentTarget);
     });
   }
   for (const [prop, list] of Object.entries(handlers)) {
