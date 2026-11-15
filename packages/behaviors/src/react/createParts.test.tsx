@@ -1,5 +1,6 @@
 import {
   type ComponentProps,
+  type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
   StrictMode,
@@ -340,6 +341,10 @@ describe('createParts without React Compiler in the consumer', () => {
   });
 });
 
+function preventBlur(event: FocusEvent<HTMLElement>) {
+  event.preventDefault();
+}
+
 function preventSpace(event: KeyboardEvent<HTMLElement>) {
   if (event.key === ' ') event.preventDefault();
 }
@@ -488,6 +493,21 @@ describe('createParts events', () => {
     act(() => span.focus());
     fireEvent.keyDown(span, { key: ' ' });
     act(() => span.blur());
+    fireEvent.keyUp(span, { key: ' ' });
+    expect(span).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('cancels a pending Space press on blur even when a blur handler prevents it', () => {
+    render(
+      <Root asChild tabIndex={0} onBlur={preventBlur}>
+        <span>span</span>
+      </Root>,
+    );
+    const span = screen.getByRole('button', { name: 'span' });
+    act(() => span.focus());
+    fireEvent.keyDown(span, { key: ' ' });
+    act(() => span.blur());
+    act(() => span.focus());
     fireEvent.keyUp(span, { key: ' ' });
     expect(span).toHaveAttribute('aria-pressed', 'false');
   });
