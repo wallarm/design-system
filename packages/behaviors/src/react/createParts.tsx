@@ -15,11 +15,11 @@ import {
 import type { Primitive } from '../kernel/definePrimitive';
 import { readState } from '../kernel/definePrimitive';
 import { slotAttrs } from '../kernel/slotAttrs';
-import type { Attrs, SlotDefinition, SlotEventContext, SlotView } from '../kernel/types';
+import type { Attrs, SlotDefinition, SlotEventContext, SlotView, Store } from '../kernel/types';
 import { mergeProps, useMergedRef } from './mergeProps';
 import { Slot } from './Slot';
 import { TestIdProvider, useTestId } from './testId';
-import { box, type PrimitiveHandle, usePrimitive } from './usePrimitive';
+import { type Box, box, type PrimitiveHandle, usePrimitive } from './usePrimitive';
 
 type Tag = keyof React.JSX.IntrinsicElements;
 
@@ -80,6 +80,30 @@ function isOption(prop: string, state: object) {
 }
 
 /**
+ * A slot event context whose `props` is a getter, so a ctx kept by `bind` sees each committed
+ * render's props. Outside the component: React Compiler bails out on object getters.
+ */
+function eventContext<S, A>(
+  id: string,
+  key: string | undefined,
+  api: A,
+  latest: Box<Record<string, unknown>>,
+  el: HTMLElement,
+  store: Store<S>,
+): SlotEventContext<S, A> {
+  return {
+    id,
+    key,
+    get props() {
+      return latest.get();
+    },
+    api,
+    el,
+    store,
+  };
+}
+
+/**
  * Renders one slot of `handle`: kernel attrs and handlers merged with `props`, re-rendering only
  * when its attrs change. `options` is the root's own (this render's); parts read the committed ones.
  */
@@ -113,14 +137,7 @@ function usePart<O, S, A>(
     latest.set(props);
   });
   const { store } = instance;
-  const context = (el: HTMLElement): SlotEventContext<S, A> => ({
-    id,
-    key,
-    props: latest.get(),
-    api,
-    el,
-    store,
-  });
+  const context = (el: HTMLElement) => eventContext<S, A>(id, key, api, latest, el, store);
 
   // A string snapshot: equal attrs compare equal, so unrelated store changes skip this part.
   const getSnapshot = () => {
