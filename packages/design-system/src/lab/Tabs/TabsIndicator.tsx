@@ -50,9 +50,10 @@ const px = (value: number | undefined) => (value === undefined ? undefined : `${
 /**
  * The underline under the selected tab, measured from its offsets like Ark's: hidden until there is
  * a rect, animated only when the selection moves to another tab. Geometry goes in `style` (measured
- * values), so the classes stay exactly the components/Tabs recipe.
+ * values), so the classes stay exactly the components/Tabs recipe; `className` replaces that recipe
+ * (SegmentedTabs' pill).
  */
-export const TabsIndicator: FC = () => {
+export const TabsIndicator: FC<{ className?: string }> = ({ className }) => {
   const { variant } = useTabsContext();
   const ref = useRef<HTMLDivElement>(null);
   const [rect, setRect] = useState<Rect | null>(null);
@@ -114,7 +115,7 @@ export const TabsIndicator: FC = () => {
       data-slot='tabs-indicator'
       data-orientation='horizontal'
       hidden={empty}
-      className={cn(tabsIndicatorVariants({ variant }))}
+      className={cn(className ?? tabsIndicatorVariants({ variant }))}
       style={style}
       onTransitionEnd={handleTransitionEnd}
     />
