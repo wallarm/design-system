@@ -1,7 +1,7 @@
 import type { ComponentProps, ComponentPropsWithRef, FC } from 'react';
 import { cva } from 'class-variance-authority';
 import type { ChangeDetails, ToggleGroupReason } from '@wallarm-org/behaviors';
-import { ToggleGroupRoot } from '@wallarm-org/behaviors/react';
+import { ToggleGroupRoot, useToolbarState } from '@wallarm-org/behaviors/react';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import {
@@ -62,6 +62,7 @@ const toggleGroupVariants = cva('flex gap-4', {
 /**
  * A row (or column) of toggle buttons over one value: `string | null`, or `string[]` with
  * `multiple`. A named `role="group"` with one tab stop; arrows move focus, Enter/Space toggle.
+ * Inside a lab `Toolbar` it has no tab stop of its own: its items rove with the toolbar's.
  */
 export const ToggleGroup: FC<ToggleGroupProps> = ({
   variant = 'outline',
@@ -71,18 +72,22 @@ export const ToggleGroup: FC<ToggleGroupProps> = ({
   className,
   'data-testid': testId,
   ...props
-}) => (
-  <TestIdProvider value={testId}>
-    <ToggleGroupContext value={{ variant, color, size }}>
-      <ToggleGroupRoot
-        // The rest keeps the value union; TS loses it through the destructuring above.
-        {...(props as ComponentProps<typeof ToggleGroupRoot>)}
-        orientation={orientation}
-        data-testid={testId}
-        className={cn(toggleGroupVariants({ orientation }), className)}
-      />
-    </ToggleGroupContext>
-  </TestIdProvider>
-);
+}) => {
+  const inToolbar = useToolbarState(() => true) ?? false;
+  return (
+    <TestIdProvider value={testId}>
+      <ToggleGroupContext value={{ variant, color, size }}>
+        <ToggleGroupRoot
+          // The rest keeps the value union; TS loses it through the destructuring above.
+          {...(props as ComponentProps<typeof ToggleGroupRoot>)}
+          orientation={orientation}
+          rovingFocus={!inToolbar}
+          data-testid={testId}
+          className={cn(toggleGroupVariants({ orientation }), className)}
+        />
+      </ToggleGroupContext>
+    </TestIdProvider>
+  );
+};
 
 ToggleGroup.displayName = 'ToggleGroup';
