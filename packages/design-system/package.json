@@ -138,6 +138,7 @@
     "@types/prismjs": "1.26.6",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@wallarm-org/behaviors": "workspace:*",
     "@wallarm-org/mcp-core": "workspace:*",
     "@wallarm-org/playwright-config": "workspace:*",
     "@wallarm-org/publish-scripts": "workspace:*",
