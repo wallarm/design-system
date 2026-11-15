@@ -1,0 +1,454 @@
+import { type ComponentProps, type KeyboardEvent, StrictMode, useState } from 'react';
+import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
+import { checkPattern, patternProblems } from '../../testing';
+import { Description, Item, ItemControl, ItemInput, ItemText, Root } from './RadioGroup';
+
+const KEYS = ['a', 'b', 'c'];
+
+type FixtureProps = ComponentProps<typeof Root> & {
+  keys?: string[];
+  off?: string[];
+  inputProps?: Omit<ComponentProps<typeof ItemInput>, 'value'>;
+};
+
+function Fixture({ keys = KEYS, off = [], inputProps, ...props }: FixtureProps) {
+  return (
+    <Root data-testid='group' aria-label='Size' {...props}>
+      {keys.map(key => {
+        const disabled = off.includes(key);
+        return (
+          <Item key={key} value={key} disabled={disabled}>
+            <ItemControl value={key} disabled={disabled} />
+            <ItemText value={key} disabled={disabled}>
+              Radio {key}
+            </ItemText>
+            <ItemInput value={key} disabled={disabled} {...inputProps} />
+          </Item>
+        );
+      })}
+    </Root>
+  );
+}
+
+const radio = (key: string) =>
+  screen.getByRole('radio', { name: `Radio ${key}` }) as HTMLInputElement;
+const radios = () => screen.getAllByRole('radio') as HTMLInputElement[];
+const stops = () => radios().filter(el => el.tabIndex === 0);
+const checked = () =>
+  radios()
+    .filter(el => el.checked)
+    .map(el => el.value);
+
+async function press(start: string, keys: string) {
+  act(() => radio(start).focus());
+  await userEvent.keyboard(keys);
+  return document.activeElement;
+}
+
+const listeners: ((event: Event) => void)[] = [];
+function captureAnalyticsClicks() {
+  const captured = rs.fn();
+  const listener = (event: Event) => {
+    const target = (event.target as Element).closest('[data-analytics-id]');
+    if (target) captured(target.getAttribute('data-analytics-id'));
+  };
+  document.addEventListener('click', listener, true);
+  listeners.push(listener);
+  return captured;
+}
+afterEach(() => {
+  for (const listener of listeners.splice(0)) document.removeEventListener('click', listener, true);
+});
+
+describe('RadioGroup primitive', () => {
+  it('passes checkPattern radio-group: none checked, one checked, a disabled item', async () => {
+    for (const props of [{}, { defaultValue: 'b' }, { defaultValue: 'a', off: ['b'] }]) {
+      const { unmount } = render(<Fixture {...props} />);
+      await checkPattern(screen.getByTestId('group'), 'radio-group', { act });
+      unmount();
+    }
+  });
+
+  it('breaking the group name (no aria-label) is reported', async () => {
+    render(<Fixture defaultValue='b' aria-label={undefined} />);
+    const problems = await patternProblems(screen.getByTestId('group'), 'radio-group', { act });
+    expect(problems.join('\n')).toMatch(/has no accessible name/);
+  });
+
+  it('is a radiogroup of native radios inside their labels, labelled by ItemText and described by Description', () => {
+    render(
+      <Root data-testid='group' aria-label='Size' orientation='horizontal'>
+        <Item value='s' data-testid='s'>
+          <ItemControl value='s' />
+          <ItemText value='s'>Small</ItemText>
+          <Description value='s'>Fits one</Description>
+          <ItemInput value='s' />
+        </Item>
+      </Root>,
+    );
+    const group = screen.getByRole('radiogroup', { name: 'Size' });
+    expect(group).toHaveAttribute('aria-orientation', 'horizontal');
+    expect(group).toHaveAttribute('data-orientation', 'horizontal');
+    const input = screen.getByRole('radio');
+    expect(input.tagName).toBe('INPUT');
+    expect(input).toHaveAttribute('type', 'radio');
+    expect(input).toHaveAttribute('value', 's');
+    expect(input.closest('label')).toBe(screen.getByTestId('s'));
+    expect(input).toHaveAccessibleName('Small');
+    expect(input).toHaveAccessibleDescription('Fits one');
+    expect(screen.getByTestId('group--item-control')).toHaveAttribute('aria-hidden', 'true');
+    for (const id of ['s', 'group--item-control', 'group--item-text'])
+      expect(screen.getByTestId(id)).toHaveAttribute('data-orientation', 'horizontal');
+  });
+
+  it('without ItemText or Description the input references neither', () => {
+    render(
+      <Root aria-label='Size'>
+        <Item value='s'>
+          Small
+          <ItemInput value='s' />
+        </Item>
+      </Root>,
+    );
+    expect(screen.getByRole('radio')).not.toHaveAttribute('aria-labelledby');
+    expect(screen.getByRole('radio')).not.toHaveAttribute('aria-describedby');
+    expect(screen.getByRole('radio')).toHaveAccessibleName('Small');
+  });
+
+  it('orientation defaults to vertical', () => {
+    render(<Fixture />);
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-orientation', 'vertical');
+  });
+
+  it('a click on the label checks it, calling onValueChange(value, details); marks the parts with data-state', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture defaultValue='a' onValueChange={onValueChange} />);
+    await userEvent.click(screen.getByText('Radio b'));
+    expect(checked()).toEqual(['b']);
+    expect(onValueChange).toHaveBeenCalledWith(
+      'b',
+      expect.objectContaining({ reason: 'item-press' }),
+    );
+    const states = (id: string) =>
+      screen.getAllByTestId(id).map(el => el.getAttribute('data-state'));
+    expect(states('group--item')).toEqual(['unchecked', 'checked', 'unchecked']);
+    expect(states('group--item-control')).toEqual(['unchecked', 'checked', 'unchecked']);
+    expect(states('group--item-text')).toEqual(['unchecked', 'checked', 'unchecked']);
+    // Pressing the checked radio again changes nothing.
+    await userEvent.click(radio('b'));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('arrows on both axes move focus, check the radio they reach and wrap; Space checks', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture onValueChange={onValueChange} />);
+    expect(await press('a', '{ArrowDown}')).toBe(radio('b'));
+    expect(checked()).toEqual(['b']);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      'b',
+      expect.objectContaining({ reason: 'list-navigation' }),
+    );
+    expect(await press('b', '{ArrowRight}')).toBe(radio('c'));
+    expect(await press('c', '{ArrowDown}')).toBe(radio('a'));
+    expect(await press('a', '{ArrowUp}')).toBe(radio('c'));
+    expect(await press('c', '{ArrowLeft}')).toBe(radio('b'));
+    expect(checked()).toEqual(['b']);
+    expect(stops()).toEqual([radio('b')]);
+    act(() => radio('a').focus());
+    await userEvent.keyboard(' ');
+    expect(checked()).toEqual(['a']);
+  });
+
+  it('right to left swaps Left and Right', async () => {
+    render(<Fixture dir='rtl' defaultValue='a' />);
+    expect(await press('a', '{ArrowLeft}')).toBe(radio('b'));
+    expect(await press('b', '{ArrowRight}')).toBe(radio('a'));
+  });
+
+  it('Tab enters on the checked radio and leaves the group in one step; the stop returns to the checked one', async () => {
+    render(
+      <>
+        <Fixture defaultValue='b' />
+        <button type='button'>after</button>
+      </>,
+    );
+    expect(stops()).toEqual([radio('b')]);
+    await userEvent.tab();
+    expect(radio('b')).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'after' })).toHaveFocus();
+  });
+
+  it('nothing checked (value null): the first enabled radio is the tab stop', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture value={null} off={['a']} onValueChange={onValueChange} />);
+    expect(checked()).toEqual([]);
+    expect(stops()).toEqual([radio('b')]);
+    await userEvent.tab();
+    expect(radio('b')).toHaveFocus();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('a value that names no radio checks none, keeps the first enabled one as the stop and is not rewritten', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture value='missing' off={['a']} onValueChange={onValueChange} />);
+    expect(checked()).toEqual([]);
+    expect(stops()).toEqual([radio('b')]);
+    await userEvent.click(radio('c'));
+    expect(onValueChange).toHaveBeenCalledWith('c', expect.anything());
+    expect(checked()).toEqual([]);
+  });
+
+  it('every radio disabled: no tab stop, keys and clicks do nothing, no error', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <>
+        <Fixture defaultValue='a' off={KEYS} onValueChange={onValueChange} />
+        <button type='button'>after</button>
+      </>,
+    );
+    expect(stops()).toEqual([]);
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'after' })).toHaveFocus();
+    await userEvent.click(screen.getByText('Radio b'));
+    fireEvent.keyDown(radio('a'), { key: 'ArrowDown' });
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(checked()).toEqual(['a']);
+  });
+
+  it('disabled on the root disables every item; on an item only it, which arrows skip', async () => {
+    const { rerender } = render(<Fixture disabled defaultValue='a' />);
+    for (const el of radios()) expect(el).toBeDisabled();
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('data-disabled', '');
+    for (const el of screen.getAllByTestId('group--item'))
+      expect(el).toHaveAttribute('data-disabled', '');
+    expect(stops()).toEqual([]);
+    rerender(<Fixture defaultValue='a' off={['b']} />);
+    expect(screen.getByRole('radiogroup')).not.toHaveAttribute('data-disabled');
+    expect(radio('b')).toBeDisabled();
+    expect(radio('a')).toBeEnabled();
+    expect(screen.getAllByTestId('group--item-control')[1]).toHaveAttribute('data-disabled', '');
+    expect(await press('a', '{ArrowDown}')).toBe(radio('c'));
+    expect(checked()).toEqual(['c']);
+  });
+
+  it('the checked radio disabled: the first enabled radio takes the stop', () => {
+    render(<Fixture value='a' off={['a']} />);
+    expect(stops()).toEqual([radio('b')]);
+  });
+
+  it('controlled: an ignored change keeps the value, by click and by arrow', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture name='size' value='a' onValueChange={onValueChange} />);
+    await userEvent.click(screen.getByText('Radio b'));
+    expect(checked()).toEqual(['a']);
+    expect(await press('a', '{ArrowDown}')).toBe(radio('b'));
+    expect(onValueChange).toHaveBeenCalledTimes(2);
+    expect(checked()).toEqual(['a']);
+  });
+
+  it('details.cancel() keeps the uncontrolled value', async () => {
+    render(
+      <Fixture
+        name='size'
+        defaultValue='a'
+        onValueChange={(_value, details) => details.cancel()}
+      />,
+    );
+    await userEvent.click(radio('c'));
+    expect(checked()).toEqual(['a']);
+    expect(await press('a', '{ArrowDown}')).toBe(radio('b'));
+    expect(checked()).toEqual(['a']);
+  });
+
+  it('removing the checked, focused radio keeps the value and moves focus to the first enabled radio', async () => {
+    const onValueChange = rs.fn();
+    const { rerender } = render(<Fixture value='b' off={['a']} onValueChange={onValueChange} />);
+    act(() => radio('b').focus());
+    rerender(<Fixture value='b' keys={['a', 'c']} off={['a']} onValueChange={onValueChange} />);
+    await act(() => Promise.resolve());
+    expect(stops()).toEqual([radio('c')]);
+    expect(radio('c')).toHaveFocus();
+    expect(onValueChange).not.toHaveBeenCalled();
+    rerender(<Fixture value='b' off={['a']} onValueChange={onValueChange} />);
+    expect(checked()).toEqual(['b']);
+  });
+
+  it('consumer preventDefault on keydown cancels navigation', async () => {
+    const onKeyDown = (event: KeyboardEvent) => event.preventDefault();
+    render(<Fixture defaultValue='a' inputProps={{ onKeyDown }} />);
+    expect(await press('a', '{ArrowDown}')).toBe(radio('a'));
+    expect(checked()).toEqual(['a']);
+  });
+
+  it('the control shows hover, press and keyboard focus of its item', async () => {
+    render(<Fixture />);
+    const [control] = screen.getAllByTestId('group--item-control') as [HTMLElement];
+    const [item] = screen.getAllByTestId('group--item') as [HTMLElement];
+    await userEvent.hover(item);
+    expect(control).toHaveAttribute('data-hover', '');
+    fireEvent.pointerDown(item);
+    expect(control).toHaveAttribute('data-active', '');
+    fireEvent.pointerUp(item);
+    expect(control).not.toHaveAttribute('data-active');
+    await userEvent.unhover(item);
+    expect(control).not.toHaveAttribute('data-hover');
+    await userEvent.tab();
+    expect(radio('a')).toHaveFocus();
+    expect(control).toHaveAttribute('data-focus-visible', '');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(control).not.toHaveAttribute('data-focus-visible');
+    expect(screen.getAllByTestId('group--item-control')[1]).toHaveAttribute(
+      'data-focus-visible',
+      '',
+    );
+  });
+
+  it('a disabled item shows no hover or press', async () => {
+    render(<Fixture off={['a']} />);
+    const [item] = screen.getAllByTestId('group--item') as [HTMLElement];
+    await userEvent.hover(item);
+    fireEvent.pointerDown(item);
+    const [control] = screen.getAllByTestId('group--item-control');
+    expect(control).not.toHaveAttribute('data-hover');
+    expect(control).not.toHaveAttribute('data-active');
+  });
+
+  it('in a form: submits name=value of the checked radio only; required is native', async () => {
+    render(
+      <form data-testid='form'>
+        <Fixture name='size' required />
+      </form>,
+    );
+    const form = screen.getByTestId('form') as HTMLFormElement;
+    for (const el of radios()) {
+      expect(el).toHaveAttribute('name', 'size');
+      expect(el).toBeRequired();
+    }
+    expect(new FormData(form).getAll('size')).toEqual([]);
+    expect(form.checkValidity()).toBe(false);
+    await userEvent.click(radio('b'));
+    expect(new FormData(form).getAll('size')).toEqual(['b']);
+    expect(form.checkValidity()).toBe(true);
+  });
+
+  it('form.reset() restores the default, and tells a controlled parent with reason "reset"', async () => {
+    const onValueChange = rs.fn();
+    function Controlled() {
+      const [value, setValue] = useState<string | null>('c');
+      const handleValueChange = (next: string | null, details: { reason: string }) => {
+        onValueChange(next, details.reason);
+        setValue(next);
+      };
+      return (
+        <Root aria-label='Controlled' name='c' value={value} onValueChange={handleValueChange}>
+          {KEYS.map(key => (
+            <Item key={key} value={key}>
+              <ItemText value={key}>Controlled {key}</ItemText>
+              <ItemInput value={key} />
+            </Item>
+          ))}
+        </Root>
+      );
+    }
+    render(
+      <form data-testid='form'>
+        <Fixture name='u' defaultValue='a' />
+        <Controlled />
+      </form>,
+    );
+    const form = screen.getByTestId('form') as HTMLFormElement;
+    await userEvent.click(radio('b'));
+    await userEvent.click(screen.getByRole('radio', { name: 'Controlled a' }));
+    expect(new FormData(form).getAll('u')).toEqual(['b']);
+    expect(new FormData(form).getAll('c')).toEqual(['a']);
+    act(() => form.reset());
+    await waitFor(() => expect(new FormData(form).getAll('u')).toEqual(['a']));
+    expect(new FormData(form).getAll('c')).toEqual(['c']);
+    expect(onValueChange).toHaveBeenLastCalledWith('c', 'reset');
+  });
+
+  it('StrictMode keeps one tab stop and single change calls', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <StrictMode>
+        <Fixture onValueChange={onValueChange} />
+      </StrictMode>,
+    );
+    expect(stops()).toEqual([radio('a')]);
+    await userEvent.click(radio('b'));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    await press('b', '{ArrowDown}');
+    expect(onValueChange).toHaveBeenCalledTimes(2);
+    expect(stops()).toEqual([radio('c')]);
+  });
+
+  it('server render has the checked radio and one tab stop on it', () => {
+    const html = document.createElement('div');
+    html.innerHTML = renderToString(<Fixture name='size' defaultValue='b' />);
+    const inputs = [...html.querySelectorAll('input')];
+    expect(inputs.filter(el => el.checked).map(el => el.value)).toEqual(['b']);
+    expect(inputs.filter(el => el.getAttribute('tabindex') === '0').map(el => el.value)).toEqual([
+      'b',
+    ]);
+  });
+
+  it('cascades data-testid: --item, --item-control, --item-text, --description, --item-input', () => {
+    render(
+      <Root data-testid='group' aria-label='Size'>
+        <Item value='s'>
+          <ItemControl value='s' />
+          <ItemText value='s'>Small</ItemText>
+          <Description value='s'>Fits one</Description>
+          <ItemInput value='s' />
+        </Item>
+      </Root>,
+    );
+    expect(screen.getByTestId('group')).toBe(screen.getByRole('radiogroup'));
+    expect(screen.getByTestId('group--item').tagName).toBe('LABEL');
+    expect(screen.getByTestId('group--item-control').tagName).toBe('DIV');
+    expect(screen.getByTestId('group--item-text').tagName).toBe('SPAN');
+    expect(screen.getByTestId('group--description').tagName).toBe('P');
+    expect(screen.getByTestId('group--item-input')).toBe(screen.getByRole('radio'));
+  });
+
+  it('forwards data-analytics-id and consumer props to the input', async () => {
+    const captured = captureAnalyticsClicks();
+    render(
+      <Root aria-label='Size'>
+        <Item value='b'>
+          <ItemText value='b'>Radio b</ItemText>
+          <ItemInput value='b' data-analytics-id='PICK' id='size-b' />
+        </Item>
+      </Root>,
+    );
+    await userEvent.click(screen.getByText('Radio b'));
+    expect(captured).toHaveBeenCalledWith('PICK');
+    expect(radio('b')).toHaveAttribute('data-analytics-id', 'PICK');
+    expect(radio('b')).toHaveAttribute('id', 'size-b');
+  });
+
+  it('keeps options off the DOM; data-slot names', () => {
+    render(<Fixture name='n' defaultValue='a' required disabled={false} />);
+    const root = screen.getByTestId('group');
+    for (const attr of ['name', 'value', 'defaultvalue', 'required', 'disabled'])
+      expect(root).not.toHaveAttribute(attr);
+    expect(root).toHaveAttribute('data-slot', 'radio-group');
+    expect(screen.getAllByTestId('group--item')[0]).toHaveAttribute(
+      'data-slot',
+      'radio-group-item',
+    );
+    expect(screen.getAllByTestId('group--item-control')[0]).toHaveAttribute(
+      'data-slot',
+      'radio-group-item-control',
+    );
+    expect(screen.getAllByTestId('group--item-text')[0]).toHaveAttribute(
+      'data-slot',
+      'radio-group-item-text',
+    );
+    expect(radio('a')).toHaveAttribute('data-slot', 'radio-group-item-input');
+  });
+});

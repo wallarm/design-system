@@ -108,6 +108,12 @@ export {
   checkbox,
   checkboxGroup,
 } from './primitives/checkbox/checkboxPrimitive';
+export {
+  type RadioGroupOptions,
+  type RadioGroupReason,
+  type RadioGroupState,
+  radioGroup,
+} from './primitives/radioGroup/radioGroupPrimitive';
 export { type TabsOptions, type TabsState, tabs } from './primitives/tabs/tabsPrimitive';
 export {
   createFolder,
