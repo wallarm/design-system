@@ -26,25 +26,28 @@ import { TabsList } from './components/Tabs/TabsList';
 import { TabsTrigger } from './components/Tabs/TabsTrigger';
 
 // Baseline: APG problems of today's Zag/Ark-based components, recorded in the snapshot.
-// Each entry is a current gap or possibly a jsdom/timing artifact (dialog focus trap, dialog Escape,
-// menu ArrowDown); the future behaviors kernel must clear the real ones.
+// Each entry is a current gap or possibly a jsdom/timing artifact (dialog focus trap, dialog Escape);
+// the future behaviors kernel must clear the real ones. Menu ArrowDown was one: it went away once
+// every key ran inside its own act.
 // DateInput is skipped: it has no spinbutton pattern to check.
 
 const exempt = STRICTER_THAN_APG;
 
-// React useId values (_r_e_) depend on render order; strip them so the snapshot stays stable.
+// React useId values depend on render order and on the React version's format
+// (_r_e_ in 19.1+, «re» in 19.0, :re: in 18); strip them so the snapshot stays stable.
 // Zag moves focus into an opened overlay a frame later; wait for it (up to 500ms) so the
 // snapshot is deterministic. A component that never moves focus in still records the gap.
-// patternProblems drives keys through the behaviors package's own userEvent, which RTL's act
-// wrappers don't see, so the call is wrapped in act() here.
+// patternProblems dispatches raw DOM events, which RTL's act wrappers don't see, so it gets
+// RTL's act to run every key press inside.
+const reactId = /_r_[0-9a-z]+_|«r[0-9a-z]+»|:r[0-9a-z]+:/g;
 const problems = async (root: Element, pattern: Pattern, overlay = true) => {
   if (overlay) {
     await waitFor(() => expect(root.contains(document.activeElement)).toBe(true), {
       timeout: 500,
     }).catch(() => undefined);
   }
-  const found = await act(async () => patternProblems(root, pattern, { exempt }));
-  return found.map(p => p.replace(/_r_[0-9a-z]+_/g, '_r_'));
+  const found = await patternProblems(root, pattern, { exempt, act });
+  return found.map(p => p.replace(reactId, '_r_'));
 };
 const items = [
   { value: 'react', label: 'React' },
