@@ -42,8 +42,6 @@ export const tabs = definePrimitive({
         preferred: state => state.value,
         remember: false,
       }),
-      triggerId: (value: string) => `${ctx.id}-trigger-${value}`,
-      contentId: (value: string) => `${ctx.id}-content-${value}`,
       select: (value: string, reason: 'item-press' | 'list-navigation', event?: Event) =>
         change('value', value, { reason, event }),
       automatic: () => (ctx.options().activationMode ?? 'automatic') === 'automatic',
@@ -63,9 +61,9 @@ export const tabs = definePrimitive({
         const key = String(view.key);
         const selected = state.value === key;
         return {
-          id: view.api.triggerId(key),
+          id: view.id('trigger', key),
           'aria-selected': selected,
-          'aria-controls': view.api.contentId(key),
+          'aria-controls': view.id('content', key),
           tabIndex: view.api.roving.tabIndex(state.stop, key),
           disabled: view.props.disabled ? true : undefined,
           'data-selected': present(selected),
@@ -96,8 +94,8 @@ export const tabs = definePrimitive({
       attrs: (state, view) => {
         const key = String(view.key);
         return {
-          id: view.api.contentId(key),
-          'aria-labelledby': view.api.triggerId(key),
+          id: view.id('content', key),
+          'aria-labelledby': view.id('trigger', key),
           hidden: state.value === key ? undefined : true,
           tabIndex: 0,
         };

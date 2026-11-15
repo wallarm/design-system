@@ -40,8 +40,8 @@ export const toggle = definePrimitive({
       // `p` toggles too, to cover `on` handlers.
       on: { keydown: (event, ctx) => event.key === 'p' && ctx.api.toggle(event) },
       bind: (el, ctx) => {
-        el.dataset.bound = ctx.id;
-        return () => unbound.push(ctx.id);
+        el.dataset.bound = ctx.id('root');
+        return () => unbound.push(ctx.id('root'));
       },
     },
     item: {

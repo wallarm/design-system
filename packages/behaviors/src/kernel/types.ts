@@ -27,7 +27,11 @@ export interface PrimitiveContext<O, S> {
 export type Focus = 'roving' | 'tab-stop' | 'active-descendant' | 'native' | { none: string };
 
 export interface SlotView<A> {
-  id: string;
+  /**
+   * The id of a part: `view.id(slot, key)`. Build every id a slot renders or references through it,
+   * so the root's `ids` option overrides all of them consistently.
+   */
+  id(slot: string, key?: string): string;
   key: string | undefined;
   props: Record<string, unknown>;
   api: A;

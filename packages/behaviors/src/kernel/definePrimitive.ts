@@ -25,6 +25,8 @@ export interface Instance<O, S, A> {
 
 export interface Primitive<O, S, A, Slots> {
   name: string;
+  /** `config.options` plus the kernel's own (`ids`): option props adapters keep off the DOM. */
+  options: readonly string[];
   config: PrimitiveConfig<
     O,
     S,
@@ -44,6 +46,7 @@ export function definePrimitive<O, S, A, K extends string>(
   type Self = Primitive<O, S, A, Record<K, SlotDefinition<S, A>>>;
   const primitive: Self = {
     name: config.name,
+    options: [...(config.options ?? []), 'ids'],
     // TS keeps `Primitive['config']`'s conditional deferred while K is generic; it is this type.
     config: config as Self['config'],
     create(initialOptions, id) {

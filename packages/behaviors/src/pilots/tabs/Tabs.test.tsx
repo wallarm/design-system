@@ -346,6 +346,50 @@ describe('Tabs pilot', () => {
     expect(stops()).toEqual([tab('b')]);
   });
 
+  it('ids built from values with spaces stay valid idrefs that link trigger and panel', () => {
+    render(
+      <Root defaultValue='a b'>
+        <List aria-label='Sections'>
+          <Trigger value='a b'>Tab a b</Trigger>
+        </List>
+        <Content value='a b'>Panel</Content>
+      </Root>,
+    );
+    const trigger = screen.getByRole('tab');
+    const panel = screen.getByRole('tabpanel');
+    expect(trigger.id).not.toMatch(/\s/);
+    expect(trigger).toHaveAttribute('aria-controls', panel.id);
+    expect(panel).toHaveAttribute('aria-labelledby', trigger.id);
+  });
+
+  it('Root ids override generated ids on every slot that builds or references them', () => {
+    render(
+      <Fixture ids={{ trigger: key => `my-tab-${key}`, content: key => `my-panel-${key}` }} />,
+    );
+    expect(tab('a')).toHaveAttribute('id', 'my-tab-a');
+    expect(tab('a')).toHaveAttribute('aria-controls', 'my-panel-a');
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toHaveAttribute('id', 'my-panel-a');
+    expect(panel).toHaveAttribute('aria-labelledby', 'my-tab-a');
+    expect(screen.getByTestId('tabs')).not.toHaveAttribute('ids');
+  });
+
+  it('a consumer id on a part with a generated id throws in development, pointing to Root ids', () => {
+    rs.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(() =>
+      render(
+        <Root defaultValue='a'>
+          <List aria-label='Sections'>
+            <Trigger value='a' id='mine'>
+              Tab a
+            </Trigger>
+          </List>
+        </Root>,
+      ),
+    ).toThrow(/TabsTrigger.*Root `ids`/);
+    rs.restoreAllMocks();
+  });
+
   it('manual activation: Tab back into the tablist lands on the selected tab', async () => {
     render(<Fixture activationMode='manual' />);
     expect(await press('a', '{ArrowRight}')).toBe(tab('b'));

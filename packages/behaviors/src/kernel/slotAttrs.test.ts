@@ -6,7 +6,7 @@ interface State {
   value: string;
 }
 const state: State = { value: 'a' };
-const view: SlotView<null> = { id: 'tabs-1', key: undefined, props: {}, api: null };
+const view: SlotView<null> = { id: slot => `tabs-1-${slot}`, key: undefined, props: {}, api: null };
 type Def = SlotDefinition<State, null>;
 
 describe('slotAttrs', () => {
