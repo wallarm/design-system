@@ -39,5 +39,12 @@ describe('behaviors', () => {
       expect(react[`Tabs${part}`]).toBe(parts[part]);
       expect(root[`Tabs${part}`]).toBeUndefined();
     }
+    const { accordion } = await import('./primitives/accordion/accordionPrimitive');
+    const accordionParts = await import('./primitives/accordion/Accordion');
+    expect(root.accordion).toBe(accordion);
+    for (const part of ['Root', 'Item', 'Heading', 'Trigger', 'Indicator', 'Content'] as const) {
+      expect(react[`Accordion${part}`]).toBe(accordionParts[part]);
+      expect(root[`Accordion${part}`]).toBeUndefined();
+    }
   });
 });

@@ -92,6 +92,12 @@ export type {
   SlotView,
   Store,
 } from './kernel/types';
+export {
+  type AccordionHeadingLevel,
+  type AccordionOptions,
+  type AccordionState,
+  accordion,
+} from './primitives/accordion/accordionPrimitive';
 export { type TabsOptions, type TabsState, tabs } from './primitives/tabs/tabsPrimitive';
 export {
   createFolder,

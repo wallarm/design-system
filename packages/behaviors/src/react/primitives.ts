@@ -1,5 +1,13 @@
 /** Unstyled parts of every primitive, named `<Name><Part>`; their configs are exported from `.`. */
 export {
+  Content as AccordionContent,
+  Heading as AccordionHeading,
+  Indicator as AccordionIndicator,
+  Item as AccordionItem,
+  Root as AccordionRoot,
+  Trigger as AccordionTrigger,
+} from '../primitives/accordion/Accordion';
+export {
   Content as TabsContent,
   List as TabsList,
   Root as TabsRoot,
