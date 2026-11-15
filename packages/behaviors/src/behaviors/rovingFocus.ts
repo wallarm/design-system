@@ -16,6 +16,7 @@ export interface RovingFocusOptions<S> {
   /**
    * Whether the stop stays on the item focused last after focus leaves the group. Defaults to
    * `true`; `false` gives it back to `preferred` (APG tabs: the selected tab is the tab stop).
+   * With `true`, an item focused by a click or `el.focus()` takes the stop too, not only arrows.
    */
   remember?: boolean;
   /** Whether a printable key moves focus to the next item whose label starts with it. Defaults to `false`. */
@@ -79,6 +80,16 @@ export function createRovingFocus<O, S>(
   let focused: HTMLElement | null = null;
   const onFocusIn = (event: FocusEvent) => {
     focused = event.currentTarget as HTMLElement;
+    if (!remember) return;
+    // Focus that came another way (a click, `el.focus()`) also makes the item the one focused last.
+    for (const [key, entry] of entries) {
+      if (entry.el !== focused) continue;
+      if (focusable(entry) && store.get()[options.key] !== key) {
+        remembered = key;
+        setStop(key);
+      }
+      return;
+    }
   };
   // A blur while still in the document is focus moving on; a removed node keeps the mark.
   const onFocusLeave = (event: FocusEvent) => {
