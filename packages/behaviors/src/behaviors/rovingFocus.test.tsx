@@ -416,6 +416,22 @@ describe('createRovingFocus', () => {
     expect(await press('c', '{ArrowRight}')).toBe(button('a'));
   });
 
+  it('an item focused by a click takes the stop, and keeps it once focus leaves', async () => {
+    render(
+      <>
+        <Root defaultValue='a'>
+          <Items />
+        </Root>
+        <input aria-label='outside' />
+      </>,
+    );
+    await userEvent.click(button('c'));
+    expect(stops()).toEqual([button('c')]);
+    await userEvent.tab();
+    await userEvent.tab({ shift: true });
+    expect(button('c')).toHaveFocus();
+  });
+
   it('forgets the remembered item when it unregisters', async () => {
     const outside = <input aria-label='outside' />;
     const { rerender } = render(
