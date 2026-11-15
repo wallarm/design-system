@@ -32,6 +32,27 @@ export {
   treeFromPaths,
   visibleTreeRows,
 } from './collections/treeCollection';
+export { createChange } from './kernel/createChange';
+export {
+  definePrimitive,
+  type Instance,
+  type Primitive,
+  type PrimitiveConfig,
+  readState,
+} from './kernel/definePrimitive';
+export { DEV } from './kernel/dev';
+export { AUTHOR_OWNED, slotAttrs } from './kernel/slotAttrs';
+export { createStore } from './kernel/store';
+export type {
+  Attrs,
+  ChangeDetails,
+  Focus,
+  PrimitiveContext,
+  SlotDefinition,
+  SlotEventContext,
+  SlotView,
+  Store,
+} from './kernel/types';
 export {
   createFolder,
   foldText,
