@@ -294,10 +294,6 @@ function usePart<O, S, A>(
     add('onKeyUp', event => {
       if (own(event, ' ') && spaceArmed.delete(event.currentTarget)) run(event);
     });
-    // Like a native button, losing focus cancels a pending Space press.
-    add('onBlur', event => {
-      if (event.target === event.currentTarget) spaceArmed.delete(event.currentTarget);
-    });
   }
   for (const [prop, list] of Object.entries(handlers)) {
     builtIn[prop] = (event: SyntheticEvent<HTMLElement>) => {
@@ -314,6 +310,15 @@ function usePart<O, S, A>(
     );
   }
   const merged = mergeProps(builtIn, rest);
+  if (press) {
+    // Like a native button, losing focus cancels a pending Space press. Wraps the merged handler:
+    // blur can't be canceled, so neither a slot's nor the consumer's preventDefault may skip it.
+    const blur = merged.onBlur as ((event: SyntheticEvent<HTMLElement>) => void) | undefined;
+    merged.onBlur = (event: SyntheticEvent<HTMLElement>) => {
+      if (event.target === event.currentTarget) spaceArmed.delete(event.currentTarget);
+      blur?.(event);
+    };
+  }
   if (asChild) {
     return (
       <Slot {...merged} ref={ref}>
