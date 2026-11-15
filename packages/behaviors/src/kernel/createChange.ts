@@ -3,10 +3,11 @@ import type { ChangeDetails, PrimitiveContext } from './types';
 /**
  * Returns `change(key, value, details)`: calls `on<Key>Change(value, details)` first, then writes the
  * store only if the key is uncontrolled, the callback didn't `cancel()` and didn't ask for another
- * change of the same key (the inner change wins). Returns whether the change was accepted.
+ * change of the same key (the inner change wins). A key is controlled when `ctx.controlled` lists it
+ * and its option is defined. Returns whether the change was accepted.
  */
 export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
-  const { store, options } = ctx;
+  const { store, options, controlled } = ctx;
   // How many changes each key was asked for, so a change asked from inside its callback stands.
   const asked = new Map<string, number>();
   // The value each key is changing to while its callback runs.
@@ -33,7 +34,7 @@ export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
       },
     };
     const current = options() as Record<string, unknown>;
-    const isControlled = current[key] !== undefined;
+    const isControlled = controlled.includes(key) && current[key] !== undefined;
     const outer = changing.has(key);
     const outerValue = changing.get(key);
     changing.set(key, value);

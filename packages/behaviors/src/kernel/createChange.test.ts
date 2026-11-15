@@ -1,5 +1,6 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { createChange } from './createChange';
+import { definePrimitive } from './definePrimitive';
 import { createStore } from './store';
 import type { ChangeDetails, PrimitiveContext } from './types';
 
@@ -16,6 +17,7 @@ function setup(options: Options) {
     id: 'p1',
     store: createStore<State>({ value: 'a' }),
     options: () => options,
+    controlled: ['value'],
     onConnect: () => undefined,
   };
   return { ctx, change: createChange(ctx) };
@@ -89,5 +91,18 @@ describe('createChange', () => {
     expect(change('value', 'b', { reason: 'item-press' })).toBe(true);
     expect(calls).toEqual(['b', 'c']);
     expect(ctx.store.get().value).toBe('c');
+  });
+
+  it('an option named like a state key is uncontrolled when the primitive does not control it', () => {
+    const plain = definePrimitive({
+      name: 'plain',
+      state: (_options: Options): State => ({ value: 'a' }),
+      controlled: [],
+      api: ctx => createChange(ctx),
+      slots: {},
+    });
+    const instance = plain.create({ value: 'x' }, 'p2');
+    expect(instance.api('value', 'b', { reason: 'item-press' })).toBe(true);
+    expect(instance.store.get().value).toBe('b');
   });
 });
