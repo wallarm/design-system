@@ -263,6 +263,11 @@ jobs:
           restore-keys: |
             turbo-typecheck-${{ runner.os }}-
 
+      # Behaviors package gates ride the cheapest slot (test:harness is a few node --test files)
+      - name: Behaviors build, public types and compiler audit
+        if: matrix.check == 'test:harness'
+        run: pnpm --filter @wallarm-org/behaviors build && pnpm --filter @wallarm-org/behaviors check:types && pnpm --filter @wallarm-org/behaviors compiler:audit
+
       - name: Run ${{ matrix.check }}
         env:
           CHANGED_SINCE: ${{ needs.setup.outputs.unit-changed-since }}
