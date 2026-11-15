@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [pluginReact({ reactCompiler: true })],
   source: {
     entry: {
-      index: ['./src/**/*.{ts,tsx}', '!./src/**/*.test.*', '!./src/tests/**'],
+      index: ['./src/**/*.{ts,tsx}', '!./src/**/*.test.*', '!./src/tests/**', '!./src/pilots/**'],
     },
     tsconfigPath: './tsconfig.build.json',
   },

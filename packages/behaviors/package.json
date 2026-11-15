@@ -27,9 +27,13 @@
     "test:run": "rstest run",
     "typecheck": "tsc --noEmit",
     "lint": "biome check",
-    "lint:fix": "biome check --fix"
+    "lint:fix": "biome check --fix",
+    "compiler:audit": "tsx scripts/compilerAudit.ts",
+    "check:types": "tsx scripts/checkPublicTypes.ts"
   },
   "devDependencies": {
+    "@babel/core": "7.29.7",
+    "@babel/preset-typescript": "7.29.7",
     "@rsbuild/plugin-react": "catalog:",
     "@rslib/core": "catalog:",
     "@rstest/core": "catalog:",
@@ -41,9 +45,12 @@
     "@types/react-dom": "catalog:",
     "@wallarm-org/rstest-config": "workspace:*",
     "@wallarm-org/typescript-config": "workspace:*",
+    "babel-plugin-react-compiler": "1.0.0",
+    "glob": "13.0.6",
     "jsdom": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "tsx": "4.23.15",
     "typescript": "catalog:"
   },
   "peerDependencies": {
