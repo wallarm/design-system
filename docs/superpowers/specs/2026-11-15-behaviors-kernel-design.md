@@ -212,4 +212,5 @@ Smaller:
 - `press` maps only to `click` and is dropped when the slot also has `on.click`; focus/blur slot handlers map to bubbling React events.
 - `createChange` returns misleading booleans for a nested change back to the current value; a controlled key going to `undefined` keeps its last value.
 - `asChild` `<a>` with `disabled` gets no `aria-disabled`.
+- Slot `attrs` that read `ctx.options()` through the api during render see the committed options, one render behind; sync the value into the store (as Tabs does with `orientation`).
 - `checkPattern` needs a manual `act()` wrapper in React tests; DS baseline entries for Dialog Escape / Menu ArrowDown may be timing artifacts (`checkEscape` asserts without settle).

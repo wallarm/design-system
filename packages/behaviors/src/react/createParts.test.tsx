@@ -1,4 +1,10 @@
-import { type KeyboardEvent, type ReactNode, StrictMode, useState } from 'react';
+import {
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactNode,
+  StrictMode,
+  useState,
+} from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -334,6 +340,10 @@ describe('createParts without React Compiler in the consumer', () => {
   });
 });
 
+function preventSpace(event: KeyboardEvent<HTMLElement>) {
+  if (event.key === ' ') event.preventDefault();
+}
+
 const events: string[] = [];
 const noisy = definePrimitive({
   name: 'noisy',
@@ -413,12 +423,39 @@ describe('createParts events', () => {
     await userEvent.keyboard(' ');
     expect(span).toHaveAttribute('aria-pressed', 'false');
 
+    // An anchor with a non-link role: Space is not native, Enter is (no double press).
+    render(
+      <Root asChild>
+        <a href='#a' role='button'>
+          anchor
+        </a>
+      </Root>,
+    );
+    const anchor = screen.getByRole('button', { name: 'anchor' });
+    act(() => anchor.focus());
+    await userEvent.keyboard(' ');
+    expect(anchor).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.keyboard('{Enter}');
+    expect(anchor).toHaveAttribute('aria-pressed', 'false');
+
     const native = screen.getByRole('button', { name: 'native' });
     act(() => native.focus());
     await userEvent.keyboard('{Enter}');
     expect(native).toHaveAttribute('aria-pressed', 'true');
     await userEvent.keyboard(' ');
     expect(native).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('does not press on Space keyup when the consumer prevented Space keydown', async () => {
+    render(
+      <Root asChild tabIndex={0} onKeyDown={preventSpace}>
+        <span>span</span>
+      </Root>,
+    );
+    const span = screen.getByRole('button', { name: 'span' });
+    act(() => span.focus());
+    await userEvent.keyboard(' ');
+    expect(span).toHaveAttribute('aria-pressed', 'false');
   });
 });
 
@@ -428,6 +465,9 @@ const lockable = definePrimitive({
   api: () => null,
   slots: { root: {}, item: { attrs: () => ({ disabled: true }) } },
 });
+function Plain(props: ComponentProps<'button'>) {
+  return <button type='button' {...props} />;
+}
 const Locked = createParts(lockable, { root: 'div', item: 'span' });
 const LockedButton = createParts(lockable, { root: 'div', item: 'button' });
 
@@ -454,6 +494,19 @@ describe('createParts disabled', () => {
     const button = screen.getByText('button');
     expect(button).toBeDisabled();
     expect(button).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('gives a component asChild child both disabled and aria-disabled (tag unknown)', () => {
+    render(
+      <Locked.Root>
+        <Locked.Item value='c' asChild>
+          <Plain>component</Plain>
+        </Locked.Item>
+      </Locked.Root>,
+    );
+    const el = screen.getByText('component');
+    expect(el).toHaveAttribute('disabled');
+    expect(el).toHaveAttribute('aria-disabled', 'true');
   });
 });
 
