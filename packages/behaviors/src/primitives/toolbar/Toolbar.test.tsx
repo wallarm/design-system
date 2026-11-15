@@ -222,6 +222,7 @@ describe('Toolbar primitive', () => {
       </>,
     );
     expect(stops()).toEqual([]);
+    await checkPattern(screen.getByTestId('bar'), 'toolbar', { act });
     await userEvent.tab();
     expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}{End}{Enter} ');
