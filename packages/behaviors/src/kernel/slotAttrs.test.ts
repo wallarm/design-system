@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+import { definePrimitive } from './definePrimitive';
 import { AUTHOR_OWNED, slotAttrs } from './slotAttrs';
 import type { SlotDefinition, SlotView } from './types';
 
@@ -44,6 +45,7 @@ describe('slotAttrs', () => {
   });
 
   it('throws in development when a focusable role has no focus', () => {
+    // @ts-expect-error a focusable role needs `focus` (the runtime check stays for untyped callers)
     const def: Def = { role: 'tab' };
     expect(() => slotAttrs('tabs', 'trigger', def, state, view, {})).toThrow(
       '[behaviors] tabs-trigger:',
@@ -52,6 +54,24 @@ describe('slotAttrs', () => {
     expect(() => slotAttrs('tabs', 'trigger', viaAttrs, state, view, {})).toThrow(
       '[behaviors] tabs-trigger:',
     );
+  });
+
+  it('a focusable role without focus is a type error, in a slot literal too', () => {
+    // @ts-expect-error role "option" is focusable, so `focus` is required
+    const missing: Def = { role: 'option' };
+    const declared: Def = { role: 'option', focus: 'active-descendant' };
+    const plain: Def = { role: 'listbox' };
+    definePrimitive({
+      name: 'typed',
+      state: (_options: Record<never, never>) => ({}),
+      api: () => null,
+      slots: {
+        // @ts-expect-error role "button" is focusable, so `focus` is required
+        root: { role: 'button' },
+        item: { role: 'menuitem', focus: 'roving' },
+      },
+    });
+    expect([missing, declared, plain]).toHaveLength(3);
   });
 
   it('throws in development when attrs emit data-testid or data-analytics-*', () => {

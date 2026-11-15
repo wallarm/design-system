@@ -50,11 +50,14 @@ export {
   type PrimitiveConfig,
 } from './kernel/definePrimitive';
 export { type Ids, partId } from './kernel/ids';
+export type { FocusableRole, StaticRole } from './kernel/roles';
 export type {
   Attrs,
   ChangeDetails,
   Focus,
   PrimitiveContext,
+  RoleFocus,
+  SlotBehavior,
   SlotDefinition,
   SlotEventContext,
   SlotView,
