@@ -49,4 +49,6 @@ export interface SlotDefinition<S, A, Pub = unknown> {
   press?(ctx: SlotEventContext<S, A>, event?: Event): void;
   on?: { [K in keyof HTMLElementEventMap]?: SlotHandler<HTMLElementEventMap[K], S, A> };
   bind?(el: HTMLElement, ctx: SlotEventContext<S, A>): void | (() => void);
+  /** Runs after each later commit while bound (not the one `bind` ran in): the props may have changed. */
+  update?(el: HTMLElement, ctx: SlotEventContext<S, A>): void;
 }

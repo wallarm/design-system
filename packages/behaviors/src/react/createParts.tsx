@@ -133,11 +133,18 @@ function usePart<O, S, A>(
   // Handlers and `bind` read the latest committed props, so they don't depend on `props` and the
   // ref callback stays the same while id/key do (a new ref callback makes React re-run `bind`).
   const [latest] = useState(() => box(props));
-  useLayoutEffect(() => {
-    latest.set(props);
-  });
+  // The bound element, and whether `bind` ran for it in this commit (then `update` waits a render).
+  const [bound] = useState(() => box<{ el: HTMLElement; fresh: boolean } | null>(null));
   const { store } = instance;
   const context = (el: HTMLElement) => eventContext<S, A>(id, key, api, latest, el, store);
+  const { press, bind, update } = def;
+  useLayoutEffect(() => {
+    latest.set(props);
+    const current = bound.get();
+    if (!current) return;
+    if (current.fresh) current.fresh = false;
+    else update?.(current.el, context(current.el));
+  });
 
   // A string snapshot: equal attrs compare equal, so unrelated store changes skip this part.
   const getSnapshot = () => {
@@ -146,10 +153,18 @@ function usePart<O, S, A>(
     return JSON.stringify(slotAttrs(part.name, slot, def, state, view, rest));
   };
   const snapshot = useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot);
-  const { press, bind } = def;
-  const bindRef = bind
-    ? (el: HTMLElement | null) => (el ? (bind(el, context(el)) ?? undefined) : undefined)
-    : undefined;
+  const bindRef =
+    bind || update
+      ? (el: HTMLElement | null) => {
+          if (!el) return;
+          bound.set({ el, fresh: true });
+          const cleanup = bind?.(el, context(el));
+          return () => {
+            bound.set(null);
+            cleanup?.();
+          };
+        }
+      : undefined;
   const ref = useMergedRef(bindRef, rest.ref as Ref<HTMLElement> | undefined);
 
   if (snapshot === HIDDEN) return null;
