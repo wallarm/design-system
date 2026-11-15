@@ -4,6 +4,7 @@ exports[`APG pattern baseline > dialog 1`] = `
 [
   "div#_r_[role=dialog]: Tab keeps focus on div#_r_[role=dialog]; it moves through the dialog's 2 tab stops, wrapping at the ends (APG dialog (modal)).",
   "div#_r_[role=dialog]: Shift+Tab keeps focus on div#_r_[role=dialog]; it moves through the dialog's 2 tab stops, wrapping at the ends (APG dialog (modal)).",
+  "div#_r_[role=dialog]: Escape should close it (APG dialog (modal)).",
 ]
 `;
 
@@ -18,6 +19,7 @@ exports[`APG pattern baseline > listbox 1`] = `
 exports[`APG pattern baseline > menu 1`] = `
 [
   "div#menu:_r_:content[role=menu]: has 2 tab stops (div#menu:_r_:content[role=menu], div#scroll-area-_r_:viewport[role=presentation]); a composite has one, and arrows move within it (APG menu).",
+  "div#menu:_r_:content[role=menu]: ArrowDown should move focus to the first item, div#_r_/a[role=menuitem], but focus went to div#menu:_r_:content[role=menu], outside the items (APG menu).",
 ]
 `;
 
