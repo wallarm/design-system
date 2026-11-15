@@ -471,7 +471,12 @@ async function tree(context: PatternContext) {
     source: 'tree view',
   };
   orientationOf(context, box);
-  checkTabStop(context, composite);
+  // Every shown item disabled (or the tree): no tab stop, as in a listbox.
+  checkTabStop(
+    context,
+    composite,
+    !isDisabledElement(box) && composite.items().some(item => !isDisabledElement(item)),
+  );
   if (!items.length) {
     return;
   }

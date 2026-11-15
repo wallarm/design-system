@@ -281,6 +281,27 @@ it('a listbox with every option disabled, or disabled itself, has no tab stop an
   expect((await patternProblems(none, 'listbox')).join('\n')).toMatch(/has no tab stop/);
 });
 
+it('a tree with every shown item disabled, or disabled itself, has no tab stop and passes', async () => {
+  const off = render(`
+    <div role="tree" aria-label="Files">
+      <div role="treeitem" aria-expanded="false" aria-disabled="true" tabindex="-1">src
+        <div role="group" inert><div role="treeitem" tabindex="-1">index.ts</div></div>
+      </div>
+      <div role="treeitem" aria-disabled="true" tabindex="-1">README.md</div>
+    </div>`);
+  expect(await patternProblems(off, 'tree')).toEqual([]);
+  const box = render(`
+    <div role="tree" aria-label="Files" aria-disabled="true">
+      <div role="treeitem" tabindex="-1">README.md</div>
+    </div>`);
+  expect(await patternProblems(box, 'tree')).toEqual([]);
+  const none = render(`
+    <div role="tree" aria-label="Files">
+      <div role="treeitem" tabindex="-1">README.md</div>
+    </div>`);
+  expect((await patternProblems(none, 'tree')).join('\n')).toMatch(/has no tab stop/);
+});
+
 it('a native radio group passes when styles hide its first radio, which Tab skips', async () => {
   const root = render(`
     <div role="radiogroup" aria-label="Size">
