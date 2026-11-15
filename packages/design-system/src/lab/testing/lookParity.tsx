@@ -51,6 +51,25 @@ const resolvePartClasses = (container: Element) => {
   }
 };
 
+// The rest of an Ark class keyed to a part (`[&:has([data-part=description])]:grid`,
+// `*:data-[part=description]:col-start-2`) is the same selector on the kernel's data-slot name,
+// which is what the lab writes: read it so, in the scope of the element (or its nearest scoped
+// ancestor), named as `slotOf` names parts.
+const PART_SELECTOR = /\[data-part=([\w-]+)\]|data-\[part=([\w-]+)\]/g;
+const translatePartSelectors = (container: Element) => {
+  for (const el of container.querySelectorAll('[class*="part="]')) {
+    const scope = el.closest('[data-scope]')?.getAttribute('data-scope');
+    if (!scope) continue;
+    const slot = (part: string) => (part === 'root' ? scope : `${scope}-${part}`);
+    const classes = [...el.classList].map(token =>
+      token.replace(PART_SELECTOR, (_match, attr?: string, variant?: string) =>
+        attr ? `[data-slot=${slot(attr)}]` : `data-[slot=${slot(variant ?? '')}]`,
+      ),
+    );
+    el.setAttribute('class', classes.join(' '));
+  }
+};
+
 interface Look {
   label: string;
   look: string[];
@@ -62,6 +81,7 @@ interface Look {
 const collect = (tree: ReactElement, ignore: string[]): Map<string, Look> => {
   const { container, unmount } = render(tree);
   resolvePartClasses(container);
+  translatePartSelectors(container);
   const elements = [...container.querySelectorAll('*')].filter(el => {
     const slot = slotOf(el);
     return slot !== null && !ignore.includes(slot) && !el.closest('[hidden]');

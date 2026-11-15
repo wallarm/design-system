@@ -163,6 +163,40 @@ describe('lookParity', () => {
     ).toMatch(/tabs-list:\n {2}lab: class="flex w-fit"\n {2}ark: class="flex w-full"/);
   });
 
+  it('reads an Ark class selecting a part by [data-part=x] or data-[part=x] as the same selector on its data-slot', () => {
+    // The lab rewrites `[data-part=…]` selectors to the kernel's data-slot names (spec §5.6 rule 8).
+    const ark = (
+      <label
+        data-scope='checkbox'
+        data-part='root'
+        className='[&:has([data-part=description])]:grid *:data-[part=description]:col-start-2 [&_[data-part=root][data-state=checked]]:border'
+      >
+        <p data-scope='checkbox' data-part='description' />
+      </label>
+    );
+    const lab = (classes: string) => (
+      <label data-slot='checkbox' className={classes}>
+        <p data-slot='checkbox-description' />
+      </label>
+    );
+    expect(
+      lookParity(
+        lab(
+          '[&:has([data-slot=checkbox-description])]:grid *:data-[slot=checkbox-description]:col-start-2 [&_[data-slot=checkbox][data-state=checked]]:border',
+        ),
+        ark,
+      ),
+    ).toBe('');
+    expect(
+      lookParity(
+        lab(
+          '[&:has([data-part=description])]:grid *:data-[part=description]:col-start-2 [&_[data-part=root][data-state=checked]]:border',
+        ),
+        ark,
+      ),
+    ).toMatch(/^checkbox:/);
+  });
+
   it('pairs a repeated slot by position, even when the test ids repeat', () => {
     const tree = (second: string) => (
       <div>
