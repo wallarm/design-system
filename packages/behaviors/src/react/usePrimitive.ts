@@ -52,14 +52,17 @@ export function usePrimitive<O, S, A>(
 }
 
 /**
- * `select(state)`, re-rendering when the store changes; state is the store with the committed
- * options over it (`setOptions` writes controlled values into the store too).
+ * `select(state)`, re-rendering when the store changes; state is the store with the options over it
+ * (`setOptions` writes controlled values into the store too). Pass the `options` given to
+ * `usePrimitive` in this render: the handle alone only has the committed ones, one render behind
+ * (the store catches up in the same commit, but this render would show the previous value).
  */
 export function useSlotState<O, S, A, T>(
   handle: PrimitiveHandle<O, S, A>,
   select: (state: S) => T,
+  options?: O,
 ): T {
   const { store } = handle.instance;
   const stored = useSyncExternalStore(store.subscribe, store.get, store.get);
-  return select(readState(handle.primitive, stored, handle.options()));
+  return select(readState(handle.primitive, stored, options ?? handle.options()));
 }

@@ -152,7 +152,8 @@ function eventContext<S, A>(
 
 /**
  * Renders one slot of `handle`: kernel attrs and handlers merged with `props`, re-rendering only
- * when its attrs change. `options` is the root's own (this render's); parts read the committed ones.
+ * when its attrs change. `options` are this render's (the root's props, passed down to parts
+ * through context), so a part never renders the previous render's options.
  */
 function usePart<O, S, A>(
   handle: PrimitiveHandle<O, S, A>,
@@ -160,7 +161,8 @@ function usePart<O, S, A>(
   props: Record<string, unknown>,
   domProps: Record<string, unknown>,
   testId: string | undefined,
-  options?: O,
+  options: O,
+  root: boolean,
 ): ReactElement | null {
   const { primitive, instance, api } = handle;
   const { def, slot } = part;
@@ -170,11 +172,11 @@ function usePart<O, S, A>(
     ? Object.fromEntries(Object.entries(attrProps).filter(([prop]) => !def.props?.includes(prop)))
     : attrProps;
   // The root's props are options: its `value` is state, not a key.
-  const ownKey = options === undefined ? (props.value ?? props.id) : undefined;
+  const ownKey = root ? undefined : (props.value ?? props.id);
   const key = ownKey === undefined ? undefined : String(ownKey);
   // Render reads this render's options; handlers read the committed ones (and stay stable).
   const id = (target: string, targetKey?: string) =>
-    slotId(instance.id, options ?? handle.options(), target, targetKey);
+    slotId(instance.id, options, target, targetKey);
   const committedId = (target: string, targetKey?: string) =>
     slotId(instance.id, handle.options(), target, targetKey);
   const view: SlotView<A> = { id, key, props, api };
@@ -199,7 +201,7 @@ function usePart<O, S, A>(
 
   // A string snapshot: equal attrs compare equal, so unrelated store changes skip this part.
   const getSnapshot = () => {
-    const state = readState(primitive, store.get(), options ?? handle.options());
+    const state = readState(primitive, store.get(), options);
     if (def.present?.(state, view) === false) return HIDDEN;
     return JSON.stringify(slotAttrs(part.name, slot, def, state, view, rest));
   };
@@ -282,7 +284,7 @@ function usePart<O, S, A>(
       }
     };
   }
-  if (DEV && options === undefined && rest.id !== undefined && 'id' in builtIn) {
+  if (DEV && !root && rest.id !== undefined && 'id' in builtIn) {
     throw new Error(
       `[behaviors] ${pascal(part.name)}${pascal(slot)}: a consumer \`id\` breaks the ids other parts ` +
         'reference; set it through Root `ids` instead.',
@@ -318,6 +320,8 @@ export function createParts<
   const kernel = primitive as unknown as Primitive<O, S, A, unknown>;
   const slots = primitive.config.slots as Record<string, SlotDefinition<S, A>>;
   const HandleContext = createContext<PrimitiveHandle<O, S, A> | undefined>(undefined);
+  // The root's options of this render. Separate from the handle, which never changes.
+  const OptionsContext = createContext<O | undefined>(undefined);
   const name = pascal(primitive.name);
   const optionKeys = primitive.options;
   const parts: Record<string, ComponentType<Record<string, unknown>>> = {};
@@ -341,18 +345,21 @@ export function createParts<
         ),
       );
       const testId = props['data-testid'] as string | undefined;
-      const element = usePart(handle, part, props, domProps, testId, props as O);
+      const element = usePart(handle, part, props, domProps, testId, props as O, true);
       return (
         <HandleContext value={handle}>
-          <TestIdProvider value={testId}>{element}</TestIdProvider>
+          <OptionsContext value={props as O}>
+            <TestIdProvider value={testId}>{element}</TestIdProvider>
+          </OptionsContext>
         </HandleContext>
       );
     };
     const Part = (props: Record<string, unknown>) => {
       const handle = useContext(HandleContext);
+      const options = useContext(OptionsContext) as O;
       const testId = useTestId(slot, props['data-testid'] as string | undefined);
       if (!handle) throw new Error(`[behaviors] ${displayName} must be inside <${name}Root>`);
-      return usePart(handle, part, props, props, testId);
+      return usePart(handle, part, props, props, testId, options, false);
     };
 
     const Component: ComponentType<Record<string, unknown>> = slot === 'root' ? Root : Part;

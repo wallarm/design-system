@@ -456,3 +456,65 @@ describe('createParts disabled', () => {
     expect(button).not.toHaveAttribute('aria-disabled');
   });
 });
+
+const seen: unknown[] = [];
+function Recorder(props: { 'data-on'?: string; id?: string }) {
+  seen.push(props['data-on'] ?? props.id);
+  return <span {...props}>rec</span>;
+}
+
+const labelled = definePrimitive({
+  name: 'labelled',
+  state: (_options: Record<never, never>) => ({}),
+  api: () => null,
+  slots: { root: {}, item: { attrs: (_state, view) => ({ id: view.id('item', view.key) }) } },
+});
+const Labelled = createParts(labelled, { root: 'div', item: 'span' });
+
+function Owner({ pressed }: { pressed: boolean }) {
+  'use no memo';
+  const options = { pressed };
+  const handle = usePrimitive(toggle, options);
+  seen.push(useSlotState(handle, state => state.pressed, options));
+  return null;
+}
+
+describe('createParts reads this render’s options', () => {
+  it('a part renders the controlled value of the same render, never the previous one', () => {
+    const tree = (pressed: boolean) => (
+      <Root pressed={pressed}>
+        <Item value='a' asChild>
+          <Recorder />
+        </Item>
+      </Root>
+    );
+    const { rerender } = render(tree(false));
+    seen.length = 0;
+    rerender(tree(true));
+    expect(seen).toEqual(['']);
+  });
+
+  it('a part takes a changed Root `ids` without a store change', () => {
+    const tree = (prefix: string) => (
+      <Labelled.Root ids={{ item: key => `${prefix}-${key}` }}>
+        <Labelled.Item value='x' asChild>
+          <Recorder />
+        </Labelled.Item>
+      </Labelled.Root>
+    );
+    const { rerender } = render(tree('a'));
+    seen.length = 0;
+    rerender(tree('b'));
+    expect(seen).toEqual(['b-x']);
+    expect(screen.getByText('rec')).toHaveAttribute('id', 'b-x');
+  });
+
+  it('useSlotState given the options reads them in the same render', () => {
+    const { rerender } = render(<Owner pressed={false} />);
+    seen.length = 0;
+    rerender(<Owner pressed />);
+    // It renders again when `setOptions` writes the value into the store; never with `false`.
+    expect(seen).not.toContain(false);
+    expect(seen.at(-1)).toBe(true);
+  });
+});

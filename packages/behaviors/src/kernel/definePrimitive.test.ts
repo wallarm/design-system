@@ -145,3 +145,31 @@ describe('definePrimitive', () => {
     slotProps<{ value: string; disabled?: boolean }>({ value: true });
   });
 });
+
+describe('onConnect', () => {
+  it('a setup registered while connected runs at once, and its cleanup on disconnect', () => {
+    const log: string[] = [];
+    let later: (() => void) | undefined;
+    const lazy = definePrimitive({
+      name: 'lazy',
+      state: (_options: Record<never, never>) => ({}),
+      api: ctx => {
+        later = () =>
+          ctx.onConnect(() => {
+            log.push('setup');
+            return () => log.push('cleanup');
+          });
+        return null;
+      },
+      slots: {},
+    });
+    const instance = lazy.create({}, 'l');
+    instance.connect();
+    later?.();
+    expect(log).toEqual(['setup']);
+    instance.disconnect();
+    expect(log).toEqual(['setup', 'cleanup']);
+    instance.connect();
+    expect(log).toEqual(['setup', 'cleanup', 'setup']);
+  });
+});

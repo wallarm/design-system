@@ -65,7 +65,12 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
         store,
         options: () => options,
         controlled: controlledKeys(config.controlled, store.get()),
-        onConnect: setup => setups.push(setup),
+        onConnect: setup => {
+          setups.push(setup);
+          // Registered after connecting (a lazy api part): set it up now, like the others were.
+          const cleanup = cleanups ? setup() : undefined;
+          if (cleanup) cleanups?.push(cleanup);
+        },
       });
       return {
         id,
