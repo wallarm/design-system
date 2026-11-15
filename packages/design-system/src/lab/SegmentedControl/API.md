@@ -1,0 +1,105 @@
+# Lab SegmentedControl — API sketch
+
+A segmented control on the behaviors `radioGroup` primitive (APG `radio-group`, no new
+primitive): native `<input type="radio">`s inside `<label>`s, one tab stop through
+`createRovingFocus`, the value through `createSelection` with select-follows-focus. Styled 1:1
+like `components/SegmentedControl` with its `classes.ts` recipes. No Ark/Zag type or import; flat
+named exports only.
+
+## Parts
+
+| Part | Element (`ref` lands on) | `data-slot` | Test id |
+| --- | --- | --- | --- |
+| `SegmentedControl` | `div` `role="radiogroup"` | `radio-group` (kernel) | `{id}` |
+| `SegmentedControlItem` | `<label>` (layout) + `<input type="radio">` (the control; `ref` and consumer props) | `radio-group-item` (input: `radio-group-item-input`) | `{id}` or `{parent}--item` on the label, `{item}--input` (new) |
+| `SegmentedControlButton` | `button` (DS `ButtonBase`, as today) | — | `{parent}--button` |
+| `SegmentedControlSeparator` | `div` (as today) | — | `{parent}--separator` |
+
+The root also renders the sliding pill (`div`, `data-slot='segmented-control-indicator'`,
+internal) under the checked item, and each item an invisible `aria-hidden` control
+(`radio-group-item-control`, as Ark's `item-control`). The kernel owns the `radio-group*` slot
+names; Ark's are `data-scope='segment-group'`.
+
+## Props
+
+```ts
+type SegmentedControlChangeDetails = ChangeDetails<'item-press' | 'list-navigation' | 'reset'>; // reason, event, cancel()
+
+interface SegmentedControlProps
+  extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>, TestableProps {
+  value?: string | null;          // the checked item; null = none (the first enabled item takes Tab)
+  defaultValue?: string | null;
+  onValueChange?: (value: string | null, details: SegmentedControlChangeDetails) => void; // null only on a reset to none
+  name?: string;                  // every radio's input name (form value)
+  disabled?: boolean;             // disables every item
+  fullWidth?: boolean;            // default false: stretch and split the width evenly
+  asChild?: boolean;
+}
+
+interface SegmentedControlItemProps
+  extends Omit<ComponentPropsWithRef<'input'>,
+      'type' | 'checked' | 'defaultChecked' | 'value' | 'name' | 'required' | 'onChange' | 'children'>,
+    TestableProps {
+  value: string;              // its key in the value and its form value
+  disabled?: boolean;
+  // aria-*, data-*, id, form, ref, handlers → the <input>
+  // className, style, data-testid → the <label>
+  children?: ReactNode;       // the visible content (text, icon, NumericBadge)
+}
+type SegmentedControlButtonProps = ButtonBaseProps & { ref?: Ref<HTMLButtonElement> };   // as today
+type SegmentedControlSeparatorProps = SeparatorProps & { mx?: …; className?: string };  // as today
+```
+
+Rules (spec §5.6): `value`/`defaultValue`/`onValueChange` (1); `(value, details)` with `cancel()`
+(2); single by nature, `string | null`, never an array (3); only DS/behaviors and DOM types (4);
+`SegmentedControl*` flat names — the item is `…Item`; `Button` and `Separator` keep their DS names
+(today's public parts, not rule-5 roles); `disabled` on `SegmentedControl` and
+`SegmentedControlItem` (5); `ref` and consumer props on the `<input>` (the radio), the label is
+the layout wrapper (keeps `className`/`style`/`data-testid`) (6); `asChild`, `className`, `style`
+on the root, `className`/`style` on the item — no `asChild` there (its label must hold the input)
+(7); styling keys on `data-slot`, `data-state`, `data-disabled`; the item's focus ring is
+`has-focus-visible:` because the focused node is the input inside the label (8); `fullWidth` is a
+prop (9); test ids cascade as today, plus `--input` (10).
+
+## Usage
+
+```tsx
+const [view, setView] = useState<string | null>('list');
+
+<SegmentedControl aria-label='View' name='view' value={view} onValueChange={setView}>
+  <SegmentedControlItem value='list' data-analytics-id='VIEW_LIST'>List</SegmentedControlItem>
+  <SegmentedControlItem value='grid' data-analytics-id='VIEW_GRID'>
+    Grid
+    <NumericBadge>3</NumericBadge>
+  </SegmentedControlItem>
+  <SegmentedControlSeparator />
+  <SegmentedControlButton onClick={showMore}>More</SegmentedControlButton>
+</SegmentedControl>
+```
+
+## Migration (today → lab)
+
+| Today | Lab |
+| --- | --- |
+| `SegmentedControl` (div props + Ark `SegmentGroup.Root` underneath) | `SegmentedControl` (own props, no Ark type) |
+| `value`, `defaultValue` (`string`) | same, also accept `null` (nothing checked) |
+| `onChange(value)` | `onValueChange(value, details)` — `details.cancel()` vetoes |
+| `fullWidth`, `className`, `ref`, `data-testid`, div props | same |
+| — | `name`, `disabled`, `asChild` (new) |
+| `SegmentedControlItem` `value`, `disabled`, `children`, `className` | same |
+| `SegmentedControlItem` `ref` → `HTMLLabelElement` | `ref` → `HTMLInputElement` |
+| `SegmentedControlItem` `data-*`/`aria-*`/handlers on the `<label>` | on the `<input>` (metrics contract: the interactive node); `className`, `style`, `data-testid` stay on the label |
+| `SegmentedControlItem` `onKeyDown` (label) | `onKeyDown` on the input |
+| `SegmentedControlButton`, `SegmentedControlSeparator` | same components (re-exported) |
+| test ids `{id}`, `--item`, `--button`, `--separator` | same; `--input` new |
+| every item a tab stop (`tabindex=0` labels); Space/Enter check | one tab stop (the checked item, else the first enabled); arrows on both axes check the item they move to and wrap; Space checks (native); Enter no longer checks (APG radio) |
+| a form submits Ark's generated `name` | nothing submitted without `name`; with `name`, `name=value` of the checked item; `form.reset()` restores the first value |
+| `data-scope`/`data-part`, Zag ids, `aria-labelledby` to a label part that isn't rendered | gone; name the group with `aria-label`/`aria-labelledby` |
+
+## Same as Ark (not fixed)
+
+- `aria-orientation`/`data-orientation` stay `vertical` (Ark's and the primitive's default) on a
+  row that is drawn horizontally; arrows move on both axes, so the keyboard isn't affected.
+  Changing it changes the `data-orientation` the look parity pins; do it when the component moves.
+- `SegmentedControlButton` (and anything focusable inside an item) is a second tab stop inside the
+  `radiogroup`, which APG doesn't allow; `SegmentedControlSeparator` (`role="none"`) sits in it too.
