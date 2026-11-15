@@ -1,7 +1,7 @@
 import { createStore } from './store';
-import type { PrimitiveContext, SlotDefinition, Store } from './types';
+import type { PrimitiveContext, SlotDefinition, SlotProps, Store } from './types';
 
-export interface PrimitiveConfig<O, S, A, Slots extends Record<string, SlotDefinition<S, A>>> {
+export interface PrimitiveConfig<O, S, A, Slots> {
   name: string;
   state(options: O): S;
   sync?(options: O): Partial<S>;
@@ -27,28 +27,32 @@ export interface Primitive<O, S, A, Slots> {
   name: string;
   /** `config.options` plus the kernel's own (`ids`): option props adapters keep off the DOM. */
   options: readonly string[];
-  config: PrimitiveConfig<
-    O,
-    S,
-    A,
-    Slots extends Record<string, SlotDefinition<S, A>>
-      ? Slots
-      : Record<string, SlotDefinition<S, A>>
-  >;
+  config: PrimitiveConfig<O, S, A, Slots>;
   create(options: O, id: string): Instance<O, S, A>;
 }
 
+/** Each slot's definition, typed by its declared input props (`P[K]`, `unknown` when untyped). */
+export type SlotsOf<S, A, P> = { [K in keyof P]: SlotDefinition<S, A, unknown, P[K]> };
+
+/**
+ * Declares a slot's input props: `props: slotProps<{ value: string; disabled?: boolean }>({ value:
+ * true, disabled: true })`. The record must list every key, so the runtime list matches the type.
+ */
+export function slotProps<P extends object>(keys: Record<keyof P & string, true>): SlotProps<P> {
+  return Object.keys(keys);
+}
+
 // `Slots` is not a type parameter here: one whose constraint mentions `A` stops TS from inferring
-// `A` (from `api`) into slot callbacks. Cost: each slot's `Pub` type is `unknown`.
-export function definePrimitive<O, S, A, K extends string>(
-  config: PrimitiveConfig<O, S, A, Record<K, SlotDefinition<S, A>>>,
-): Primitive<O, S, A, Record<K, SlotDefinition<S, A>>> {
-  type Self = Primitive<O, S, A, Record<K, SlotDefinition<S, A>>>;
+// `A` (from `api`) into slot callbacks. `P` (each slot's input props) is inferred from the slots
+// through a mapped type instead. Cost: each slot's `Pub` type is `unknown`.
+export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
+  config: PrimitiveConfig<O, S, A, SlotsOf<S, A, P>>,
+): Primitive<O, S, A, SlotsOf<S, A, P>> {
+  type Self = Primitive<O, S, A, SlotsOf<S, A, P>>;
   const primitive: Self = {
     name: config.name,
     options: [...(config.options ?? []), 'ids'],
-    // TS keeps `Primitive['config']`'s conditional deferred while K is generic; it is this type.
-    config: config as Self['config'],
+    config,
     create(initialOptions, id) {
       let options = initialOptions;
       const setups: (() => void | (() => void))[] = [];

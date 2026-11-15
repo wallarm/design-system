@@ -390,6 +390,23 @@ describe('Tabs pilot', () => {
     rs.restoreAllMocks();
   });
 
+  it('types slot inputs: value is required on Trigger and Content, disabled is boolean', () => {
+    render(
+      <Root defaultValue='a'>
+        <List aria-label='Sections'>
+          {/* @ts-expect-error a trigger needs its value */}
+          <Trigger>Tab a</Trigger>
+          <Trigger value='b' disabled>
+            Tab b
+          </Trigger>
+        </List>
+        {/* @ts-expect-error a panel needs its value */}
+        <Content>Panel</Content>
+      </Root>,
+    );
+    expect(screen.getAllByRole('tab')).toHaveLength(2);
+  });
+
   it('manual activation: Tab back into the tablist lands on the selected tab', async () => {
     render(<Fixture activationMode='manual' />);
     expect(await press('a', '{ArrowRight}')).toBe(tab('b'));

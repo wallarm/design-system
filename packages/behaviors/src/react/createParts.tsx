@@ -18,7 +18,14 @@ import { readState } from '../kernel/definePrimitive';
 import { DEV } from '../kernel/dev';
 import { type Ids, slotId } from '../kernel/ids';
 import { slotAttrs } from '../kernel/slotAttrs';
-import type { Attrs, SlotDefinition, SlotEventContext, SlotView, Store } from '../kernel/types';
+import type {
+  Attrs,
+  SlotDefinition,
+  SlotEventContext,
+  SlotInputs,
+  SlotView,
+  Store,
+} from '../kernel/types';
 import { mergeProps, useMergedRef } from './mergeProps';
 import { Slot } from './Slot';
 import { TestIdProvider, useTestId } from './testId';
@@ -38,15 +45,22 @@ export type PartProps<E extends Tag, SlotProps = Record<never, never>> = Omit<
 
 /**
  * The root takes the primitive's options (and `ids`, overriding generated ids per slot) as props;
- * other parts take a `value` (their key).
+ * other parts take their slot's typed inputs (`slotProps`), else an optional `value` (their key).
  */
-export type Parts<O, E extends Record<string, Tag>> = {
+export type Parts<O, E extends Record<string, Tag>, Slots = unknown> = {
   [K in keyof E & string as Pascal<K>]: ComponentType<
     K extends 'root'
       ? PartProps<E[K], O & { ids?: Ids<keyof E & string> }>
-      : PartProps<E[K], { value?: string }>
+      : PartProps<E[K], InputsOf<Slots, K>>
   >;
 };
+
+type InputsOf<Slots, K extends string> =
+  Slots extends Record<K, infer D>
+    ? unknown extends SlotInputs<D>
+      ? { value?: string }
+      : SlotInputs<D>
+    : { value?: string };
 
 interface PartConfig<S, A> {
   name: string;
@@ -230,7 +244,7 @@ export function createParts<
   A,
   Slots,
   E extends { [K in keyof Slots]: Tag } & Record<string, Tag>,
->(primitive: Primitive<O, S, A, Slots>, elements: E): Parts<O, E> {
+>(primitive: Primitive<O, S, A, Slots>, elements: E): Parts<O, E, Slots> {
   const kernel = primitive as unknown as Primitive<O, S, A, unknown>;
   const slots = primitive.config.slots as Record<string, SlotDefinition<S, A>>;
   const HandleContext = createContext<PrimitiveHandle<O, S, A> | undefined>(undefined);
@@ -271,5 +285,5 @@ export function createParts<
     Component.displayName = displayName;
     parts[pascal(slot)] = Component;
   }
-  return parts as unknown as Parts<O, E>;
+  return parts as unknown as Parts<O, E, Slots>;
 }

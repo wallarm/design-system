@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
-import { definePrimitive, readState } from './definePrimitive';
+import { definePrimitive, readState, slotProps } from './definePrimitive';
 
 interface Options {
   value?: string;
@@ -108,5 +108,27 @@ describe('definePrimitive', () => {
       slots: {},
     });
     expect(plain.create({ value: 'x' }, 'p1').store.get().value).toBe('off');
+  });
+
+  it('slotProps lists every declared key and types view.props', () => {
+    const typed = definePrimitive({
+      name: 'typed',
+      state: (_options: Options) => ({}),
+      api: () => null,
+      slots: {
+        item: {
+          props: slotProps<{ value: string; disabled?: boolean }>({ value: true, disabled: true }),
+          attrs: (_state, view) => {
+            const disabled: boolean | undefined = view.props.disabled;
+            // @ts-expect-error a declared input keeps its type
+            const value: number = view.props.value;
+            return { 'data-value': value, 'data-disabled': disabled };
+          },
+        },
+      },
+    });
+    expect(typed.config.slots.item.props).toEqual(['value', 'disabled']);
+    // @ts-expect-error the record must list every input, so the runtime list matches the type
+    slotProps<{ value: string; disabled?: boolean }>({ value: true });
   });
 });
