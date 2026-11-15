@@ -207,8 +207,8 @@ export const checkboxGroup = definePrimitive({
   },
   slots: {
     root: {
+      // No data-disabled, as Ark: its items carry the disabled state.
       role: 'group',
-      attrs: state => ({ 'data-disabled': present(state.disabled) }),
       bind: (el, ctx) => {
         const form = el.closest('form');
         const onReset = () => ctx.api.reset();
