@@ -334,6 +334,19 @@ function usePart<O, S, A>(
   );
 }
 
+/** What `createParts` returns besides the parts: a hook into the nearest `Root`. */
+export interface PartsRoot<S, A> {
+  /**
+   * `select(state, api)` of the nearest `Root` above (state is this render's options over the
+   * store), re-rendering when the store changes; `undefined` outside one. For what a styled part
+   * draws from state (an icon) and for composing primitives (a group feeding its items).
+   */
+  useRoot<T>(select: (state: S, api: A) => T): T | undefined;
+}
+
+// What `useRoot` subscribes to outside a Root.
+const NO_STORE = { subscribe: () => () => undefined, get: () => undefined };
+
 /**
  * React components for each slot of `primitive`, rendered as the given elements. `Root` owns the
  * instance (its props are the options) and the `data-testid` base; the other parts read both from it.
@@ -344,7 +357,7 @@ export function createParts<
   A,
   Slots,
   E extends { [K in keyof Slots]: Tag } & Record<string, Tag>,
->(primitive: Primitive<O, S, A, Slots>, elements: E): Parts<O, E, Slots> {
+>(primitive: Primitive<O, S, A, Slots>, elements: E): Parts<O, E, Slots> & PartsRoot<S, A> {
   const kernel = primitive as unknown as Primitive<O, S, A, unknown>;
   const slots = primitive.config.slots as Record<string, SlotDefinition<S, A>>;
   const HandleContext = createContext<PrimitiveHandle<O, S, A> | undefined>(undefined);
@@ -398,5 +411,12 @@ export function createParts<
     Component.displayName = displayName;
     parts[pascal(slot)] = Component;
   }
-  return parts as unknown as Parts<O, E, Slots>;
+  function useRoot<T>(select: (state: S, api: A) => T): T | undefined {
+    const handle = useContext(HandleContext);
+    const options = useContext(OptionsContext) as O;
+    const store = handle?.instance.store ?? NO_STORE;
+    const stored = useSyncExternalStore(store.subscribe, store.get, store.get);
+    return handle ? select(readState(kernel, stored as S, options), handle.api) : undefined;
+  }
+  return Object.assign(parts, { useRoot }) as unknown as Parts<O, E, Slots> & PartsRoot<S, A>;
 }
