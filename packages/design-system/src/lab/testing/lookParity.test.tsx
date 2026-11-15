@@ -218,6 +218,17 @@ describe('lookParity', () => {
       lookParity(lab, <p data-scope='radio' data-part='description' className='b' />, { aliases }),
     ).toMatch(/^radio-group-description:/);
   });
+
+  it('reads an Ark class as the lab class that draws it (classAliases), only on the Ark side', () => {
+    const ark = <label data-slot='item' className='px-2 focus-visible:ring-3' />;
+    const lab = (cls: string) => <label data-slot='item' className={cls} />;
+    const classAliases = { 'focus-visible:ring-3': 'has-focus-visible:ring-3' };
+    expect(lookParity(lab('px-2 has-focus-visible:ring-3'), ark)).toMatch(/^item:/);
+    expect(lookParity(lab('px-2 has-focus-visible:ring-3'), ark, { classAliases })).toBe('');
+    // The lab keeping Ark's token, or dropping the ring, still differs.
+    expect(lookParity(lab('px-2 focus-visible:ring-3'), ark, { classAliases })).toMatch(/^item:/);
+    expect(lookParity(lab('px-2'), ark, { classAliases })).toMatch(/^item:/);
+  });
 });
 
 describe('Equals', () => {
