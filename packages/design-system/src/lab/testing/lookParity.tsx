@@ -16,7 +16,14 @@ const LOOK_ATTRS = [
   'aria-disabled',
 ];
 
-const describeLook = (el: Element, classAliases: Record<string, string>): string[] => [
+// `labOnly`: attributes the lab adds on this slot that Ark lacks (`aria-checked` on a treeitem with
+// a check box). Left out of the comparison; on the lab side (`require`) a missing one is a difference.
+const describeLook = (
+  el: Element,
+  classAliases: Record<string, string>,
+  labOnly: string[] = [],
+  require = false,
+): string[] => [
   `class="${[...el.classList]
     // An empty alias drops the token: an Ark state the lab never sets (its look comes another way).
     .flatMap(token => {
@@ -25,9 +32,10 @@ const describeLook = (el: Element, classAliases: Record<string, string>): string
     })
     .sort()
     .join(' ')}"`,
-  ...LOOK_ATTRS.flatMap(name =>
-    el.hasAttribute(name) ? [`${name}="${el.getAttribute(name)}"`] : [],
-  ),
+  ...LOOK_ATTRS.flatMap(name => {
+    if (labOnly.includes(name)) return require && !el.hasAttribute(name) ? [`no ${name}`] : [];
+    return el.hasAttribute(name) ? [`${name}="${el.getAttribute(name)}"`] : [];
+  }),
 ];
 
 // The slot an element pairs by: its data-slot, else an Ark part's scope and part named the way the
@@ -90,6 +98,7 @@ const collect = (
   ignore: string[],
   aliases: Record<string, string>,
   classAliases: Record<string, string> = {},
+  labOnly: { attrs: Record<string, string[]>; require: boolean } = { attrs: {}, require: false },
 ): Map<string, Look> => {
   const { container, unmount } = render(tree);
   resolvePartClasses(container);
@@ -126,7 +135,7 @@ const collect = (
         : `${slot}[${testId}${(counts.get(id) ?? 0) > 1 ? `#${same}` : ''}]`;
     looks.set(repeated ? `${slot}#${index}` : slot, {
       label,
-      look: describeLook(el, classAliases),
+      look: describeLook(el, classAliases, labOnly.attrs[slot], labOnly.require),
     });
   }
   unmount();
@@ -140,7 +149,9 @@ const collect = (
  * its own `data-scope`). `classAliases` reads an Ark class token as the lab token that draws the
  * same thing (Ark's `focus-visible:` on a focused label is the lab's `has-focus-visible:`, since its
  * focused node is the input inside), or as nothing (`''`) for an Ark state the lab never sets; Ark
- * side only, so the lab must carry the aliased token.
+ * side only, so the lab must carry the aliased token. `labOnlyAttrs` names, per slot, attributes the lab
+ * adds that Ark lacks (an a11y fix, not a look): they must be on every such lab element and are not
+ * compared.
  * Returns '' when they match, else one line per difference.
  */
 export const lookParity = (
@@ -150,12 +161,14 @@ export const lookParity = (
     ignoreSlots?: string[];
     aliases?: Record<string, string>;
     classAliases?: Record<string, string>;
+    labOnlyAttrs?: Record<string, string[]>;
   } = {},
 ): string => {
   const ignore = opts.ignoreSlots ?? [];
   const aliases = opts.aliases ?? {};
-  const labLooks = collect(lab, ignore, aliases);
-  const arkLooks = collect(ark, ignore, aliases, opts.classAliases);
+  const attrs = opts.labOnlyAttrs ?? {};
+  const labLooks = collect(lab, ignore, aliases, {}, { attrs, require: true });
+  const arkLooks = collect(ark, ignore, aliases, opts.classAliases, { attrs, require: false });
   const lines: string[] = [];
   for (const [key, { label, look }] of labLooks) {
     const ark = arkLooks.get(key);
