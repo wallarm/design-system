@@ -17,13 +17,13 @@ export interface RovingFocusOptions<S> {
 export interface RovingFocus {
   /** Joins an item from its slot's `bind`; returns the cleanup. `item` is read lazily, so a getter stays live. */
   register(key: string, el: HTMLElement, item: { disabled: boolean }): () => void;
-  /** Replaces a registered item's data and recomputes the stop. */
+  /** Replaces a registered item's data and recomputes the stop; call it from the slot's `update`. */
   update(key: string, item: { disabled: boolean }): void;
   /** The item's `tabIndex`: `0` for the stop, `-1` for the rest. Pure, so `attrs` can call it. */
   tabIndex(stop: string | null, key: string): 0 | -1;
   /** Moves focus for a key pressed in an item; returns the key moved to and prevents the default. */
   keydown(event: KeyboardEvent): string | undefined;
-  /** Focuses an item and moves the stop to it. */
+  /** Focuses an item and moves the stop to it; an item that can't take focus is ignored. */
   focus(key: string): void;
 }
 
@@ -55,9 +55,6 @@ export function createRovingFocus<O, S>(
     );
   const setStop = (stop: string | null) => store.set({ [options.key]: stop } as Partial<S>);
 
-  // ponytail: disabled is read lazily but nothing hears it change, so a stop item that becomes
-  // disabled keeps tabIndex 0 until the next register/unregister/update/store change/key press.
-  // Upgrade: have the item slot call `update` from a props-changed hook once the adapter has one.
   function recompute() {
     const candidates: RovingCandidate[] = ordered().map(([key, entry]) => ({
       key,
@@ -101,8 +98,10 @@ export function createRovingFocus<O, S>(
     update(key, item) {
       const entry = entries.get(key);
       if (!entry) return;
+      // Pass a fresh snapshot: the slot's `update` runs every commit, so only a change recomputes.
+      const changed = entry.item.disabled !== item.disabled;
       entry.item = item;
-      recompute();
+      if (changed) recompute();
     },
     tabIndex: (stop, key) => (stop === key ? 0 : -1),
     keydown(event) {
@@ -110,23 +109,23 @@ export function createRovingFocus<O, S>(
       if (event.isComposing) return;
       recompute();
       const list = ordered().filter(([, entry]) => focusable(entry));
-      const target = event.target as Node;
-      // `event.currentTarget` is React's root here, so the item is the one holding the target.
-      const from = list.findIndex(([, entry]) => entry.el.contains(target));
+      // `event.currentTarget` is React's root here. Only the item itself: keys typed in a
+      // descendant (an input, a nested group) are not the group's.
+      const from = list.findIndex(([, entry]) => entry.el === event.target);
       const current = list[from];
       if (!current) return;
       const rtl = getComputedStyle(current[1].el).direction === 'rtl';
       const step = stepFor(event.key, options.orientation?.() ?? 'vertical', rtl);
       if (step === undefined) return;
       const next = list[moveIndex(from, step, list.length, options.loop?.() ?? false)];
-      if (!next) return;
+      if (!next || next === current) return;
       event.preventDefault();
       moveTo(next[0], next[1].el);
       return next[0];
     },
     focus(key) {
       const entry = entries.get(key);
-      if (entry) moveTo(key, entry.el);
+      if (entry && focusable(entry)) moveTo(key, entry.el);
     },
   };
 }

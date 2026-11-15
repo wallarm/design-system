@@ -43,11 +43,9 @@ const list = definePrimitive({
       }),
       on: { keydown: (event, ctx) => ctx.api.roving.keydown(event) },
       bind: (el, ctx) =>
-        ctx.api.roving.register(String(ctx.key), el, {
-          get disabled() {
-            return Boolean(ctx.props.disabled);
-          },
-        }),
+        ctx.api.roving.register(String(ctx.key), el, { disabled: Boolean(ctx.props.disabled) }),
+      update: (_el, ctx) =>
+        ctx.api.roving.update(String(ctx.key), { disabled: Boolean(ctx.props.disabled) }),
     },
   },
 });
@@ -163,6 +161,77 @@ describe('createRovingFocus', () => {
       </Root>,
     );
     expect(stops()).toEqual([button('b')]);
+  });
+
+  it('does not prevent default when focus stays at a clamped end', () => {
+    render(
+      <Root>
+        <Items />
+      </Root>,
+    );
+    const keydown = (name: string, key: string) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      act(() => {
+        button(name).focus();
+        button(name).dispatchEvent(event);
+      });
+      return event.defaultPrevented;
+    };
+    expect(keydown('c', 'ArrowRight')).toBe(false);
+    expect(keydown('c', 'End')).toBe(false);
+    expect(keydown('a', 'ArrowLeft')).toBe(false);
+    expect(keydown('a', 'Home')).toBe(false);
+    expect(keydown('a', 'ArrowRight')).toBe(true);
+  });
+
+  it('leaves keys typed in a descendant alone', async () => {
+    render(
+      <Root>
+        <Item value='a'>
+          a <input aria-label='field' />
+        </Item>
+        <Item value='b'>b</Item>
+      </Root>,
+    );
+    act(() => screen.getByRole('textbox', { name: 'field' }).focus());
+    await userEvent.keyboard('{ArrowRight}{End}');
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'field' }));
+  });
+
+  it('a disabled change moves the stop', () => {
+    const { rerender } = render(
+      <Root>
+        <Items disabled={['a', 'b', 'c']} />
+      </Root>,
+    );
+    expect(stops()).toEqual([]);
+    rerender(
+      <Root>
+        <Items disabled={['a', 'c']} />
+      </Root>,
+    );
+    expect(stops()).toEqual([button('b')]);
+    rerender(
+      <Root>
+        <Items disabled={['b']} />
+      </Root>,
+    );
+    expect(stops()).toEqual([button('a')]);
+  });
+
+  it('focus() ignores an item that cannot take focus', () => {
+    const instance = list.create({}, 'l1');
+    const { roving } = instance.api;
+    const a = document.createElement('button');
+    const b = document.createElement('button');
+    document.body.append(a, b);
+    roving.register('a', a, { disabled: false });
+    roving.register('b', b, { disabled: true });
+    roving.focus('b');
+    expect(instance.store.get().stop).toBe('a');
+    expect(document.activeElement).not.toBe(b);
+    a.remove();
+    b.remove();
   });
 
   it('follows the preferred item and reads disabled lazily', async () => {
