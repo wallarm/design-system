@@ -12,6 +12,11 @@ export interface RovingFocusOptions<S> {
   skipDisabled?: boolean;
   /** The item that takes the stop before focus moved in the group, e.g. the selected value. */
   preferred?: (state: S) => string | null;
+  /**
+   * Whether the stop stays on the item focused last after focus leaves the group. Defaults to
+   * `true`; `false` gives it back to `preferred` (APG tabs: the selected tab is the tab stop).
+   */
+  remember?: boolean;
 }
 
 export interface RovingFocus {
@@ -43,6 +48,7 @@ export function createRovingFocus<O, S>(
 ): RovingFocus {
   const { store } = ctx;
   const skipDisabled = options.skipDisabled ?? true;
+  const remember = options.remember ?? true;
   const entries = new Map<string, Entry>();
   // The item focus was moved to last, which keeps the stop until the preferred item changes.
   let remembered: string | null = null;
@@ -80,6 +86,14 @@ export function createRovingFocus<O, S>(
     return store.subscribe(sync);
   });
 
+  // Focus left the group: forget the item it was on.
+  function onFocusOut(event: FocusEvent) {
+    const to = event.relatedTarget;
+    if (to instanceof Node && [...entries.values()].some(entry => entry.el.contains(to))) return;
+    remembered = null;
+    recompute();
+  }
+
   function moveTo(key: string, el: HTMLElement) {
     remembered = key;
     setStop(key);
@@ -90,8 +104,10 @@ export function createRovingFocus<O, S>(
     register(key, el, item) {
       const entry = { el, item };
       entries.set(key, entry);
+      if (!remember) el.addEventListener('focusout', onFocusOut);
       recompute();
       return () => {
+        el.removeEventListener('focusout', onFocusOut);
         // A StrictMode re-bind or a key reused by a new element may have replaced the entry.
         if (entries.get(key) !== entry) return;
         entries.delete(key);

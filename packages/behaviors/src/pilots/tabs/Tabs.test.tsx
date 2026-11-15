@@ -345,4 +345,14 @@ describe('Tabs pilot', () => {
     expect(selected()).toEqual(['Tab b']);
     expect(stops()).toEqual([tab('b')]);
   });
+
+  it('manual activation: Tab back into the tablist lands on the selected tab', async () => {
+    render(<Fixture activationMode='manual' />);
+    expect(await press('a', '{ArrowRight}')).toBe(tab('b'));
+    await userEvent.tab();
+    expect(screen.getByRole('tabpanel')).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(tab('a')).toHaveFocus();
+    expect(stops()).toEqual([tab('a')]);
+  });
 });

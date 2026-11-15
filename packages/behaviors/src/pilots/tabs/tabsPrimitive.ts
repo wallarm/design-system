@@ -40,6 +40,7 @@ export const tabs = definePrimitive({
         orientation: () => ctx.store.get().orientation,
         loop: () => ctx.options().loop ?? true,
         preferred: state => state.value,
+        remember: false,
       }),
       triggerId: (value: string) => `${ctx.id}-trigger-${value}`,
       contentId: (value: string) => `${ctx.id}-content-${value}`,
