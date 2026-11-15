@@ -112,6 +112,11 @@ export interface Mounted {
 
 export interface ContractAdapter {
   name: string;
+  /**
+   * Mounts `fixture` with `props`. The scenarios assume this markup: the toggle root is a
+   * `<button>` and its items render no text; list items are `<button>`s whose text is their
+   * `value`; `hidden` is a keep-alive hide (the same instance disconnects, then reconnects).
+   */
   render(fixture: ContractFixture, props: ContractProps): Mounted;
   /** Wraps every event and focus move (React: Testing Library's `act`). */
   act?: PatternOptions['act'];

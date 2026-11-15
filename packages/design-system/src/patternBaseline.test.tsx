@@ -34,7 +34,7 @@ import { TabsTrigger } from './components/Tabs/TabsTrigger';
 const exempt = STRICTER_THAN_APG;
 
 // React useId values depend on render order and on the React version's format
-// (_r_e_ in 19.1+, «re» in 19.0, :re: in 18); strip them so the snapshot stays stable.
+// (_r_e_ in 19.2+, «re» in 19.1, :re: in 18 and 19.0); strip them so the snapshot stays stable.
 // Zag moves focus into an opened overlay a frame later; wait for it (up to 500ms) so the
 // snapshot is deterministic. A component that never moves focus in still records the gap.
 // patternProblems dispatches raw DOM events, which RTL's act wrappers don't see, so it gets
