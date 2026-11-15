@@ -9,7 +9,7 @@ const FORBIDDEN = /@zag-js|@ark-ui|@radix-ui|react-aria|@react-stately\//;
 
 const files = globSync('dist/**/*.d.ts', { cwd: ROOT });
 if (files.length === 0) {
-  console.error('check:types: no dist/**/*.d.ts found — run build first');
+  process.stderr.write('check:types: no dist/**/*.d.ts found — run build first\n');
   process.exit(1);
 }
 
@@ -20,7 +20,7 @@ const hits = files.flatMap(rel =>
 );
 
 if (hits.length > 0) {
-  console.error(`check:types: forbidden imports in public types:\n${hits.join('\n')}`);
+  process.stderr.write(`check:types: forbidden imports in public types:\n${hits.join('\n')}\n`);
   process.exit(1);
 }
-console.log(`check:types: ${files.length} .d.ts files clean`);
+process.stdout.write(`check:types: ${files.length} .d.ts files clean\n`);

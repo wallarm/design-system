@@ -4,9 +4,10 @@
  * The build compiles components with Rspack's native (SWC) React Compiler,
  * which has no logger. This script runs the reference Babel implementation
  * (babel-plugin-react-compiler, same `target`/`panicThreshold`) over the
- * published source and reports every function the compiler skipped, grouped
+ * runtime source and reports every function the compiler skipped, grouped
  * by category and file. A bailout is safe — the function is simply left
- * uncompiled — but it means no automatic memoization there.
+ * uncompiled — but it means no automatic memoization there, so any bailout
+ * exits 1.
  *
  * Usage: pnpm compiler:audit [--json <out.json>]
  */
@@ -41,24 +42,11 @@ const firstLine = (text: string | undefined): string => (text ?? '').split('\n')
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
-// Published source only: mirrors the non-runtime exclusions in rslib.config.ts.
+// Runtime source: rslib.config.ts's entry, plus the pilots it leaves out of the build on purpose
+// (they are the kernel's proof that real components compile).
 const files = globSync('src/**/*.{ts,tsx}', {
   cwd: ROOT,
-  ignore: [
-    '**/*.test.*',
-    '**/*.spec.*',
-    '**/*.e2e.*',
-    '**/*.stories.*',
-    '**/*.figma.*',
-    '**/__tests__/**',
-    'src/**/tests/**',
-    '**/stories/**',
-    '**/story-content/**',
-    '**/mocks.{ts,tsx}',
-    '**/mocks/**',
-    'src/testUtils/**',
-    '**/*.d.ts',
-  ],
+  ignore: ['**/*.test.*', 'src/tests/**', '**/*.d.ts'],
 }).sort();
 
 const bailouts: Bailout[] = [];
@@ -139,12 +127,15 @@ if (jsonOut) {
   writeFileSync(path.resolve(jsonOut), `${JSON.stringify(report, null, 2)}\n`);
 }
 
-console.log(
+const lines = [
   `React Compiler audit: ${report.files} files, ${report.compiledFunctions} functions compiled, ` +
     `${report.bailouts} bailouts in ${report.bailoutFiles} files, ${report.optedOutFiles} files (${report.optedOutFunctions} functions) opted out ('use no memo').`,
-);
-console.log('\nBy category:');
-for (const [k, v] of Object.entries(report.byCategory))
-  console.log(`  ${String(v).padStart(4)}  ${k}`);
-console.log('\nBy file:');
-for (const b of bailouts) console.log(`  ${b.file}:${b.line ?? '?'}  [${b.category}] ${b.reason}`);
+  '',
+  'By category:',
+  ...Object.entries(report.byCategory).map(([k, v]) => `  ${String(v).padStart(4)}  ${k}`),
+  '',
+  'By file:',
+  ...bailouts.map(b => `  ${b.file}:${b.line ?? '?'}  [${b.category}] ${b.reason}`),
+];
+process.stdout.write(`${lines.join('\n')}\n`);
+if (bailouts.length > 0) process.exitCode = 1;
