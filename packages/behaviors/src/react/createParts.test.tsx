@@ -333,3 +333,91 @@ describe('createParts without React Compiler in the consumer', () => {
     expect(unbound).toEqual([]);
   });
 });
+
+const events: string[] = [];
+const noisy = definePrimitive({
+  name: 'noisy',
+  state: (_options: { stop?: boolean }) => ({}),
+  options: ['stop'],
+  api: ctx => ({ stop: () => ctx.options().stop ?? false }),
+  slots: {
+    root: {
+      focus: 'native',
+      press: () => events.push('press'),
+      on: {
+        click: (event, ctx) => {
+          events.push('click');
+          if (ctx.api.stop()) event.preventDefault();
+        },
+        focus: () => events.push('focus'),
+        blur: () => events.push('blur'),
+        focusin: () => events.push('focusin'),
+      },
+    },
+  },
+});
+const Noisy = createParts(noisy, { root: 'div' }).Root;
+
+describe('createParts events', () => {
+  it('runs on.click, then press unless it was prevented', async () => {
+    events.length = 0;
+    const { rerender } = render(<Noisy data-testid='n' />);
+    await userEvent.click(screen.getByTestId('n'));
+    expect(events).toEqual(['click', 'press']);
+    events.length = 0;
+    rerender(<Noisy data-testid='n' stop />);
+    await userEvent.click(screen.getByTestId('n'));
+    expect(events).toEqual(['click']);
+  });
+
+  it('fires focus and blur only for the part itself; focusin bubbles', () => {
+    render(
+      <Noisy data-testid='n' tabIndex={-1}>
+        <input aria-label='inner' />
+      </Noisy>,
+    );
+    events.length = 0;
+    act(() => screen.getByLabelText('inner').focus());
+    act(() => screen.getByLabelText('inner').blur());
+    expect(events).toEqual(['focusin']);
+    act(() => screen.getByTestId('n').focus());
+    act(() => screen.getByTestId('n').blur());
+    expect(events).toEqual(['focusin', 'focus', 'focusin', 'blur']);
+  });
+
+  it('throws for an event React has no prop for', () => {
+    const odd = definePrimitive({
+      name: 'odd',
+      state: (_options: Record<never, never>) => ({}),
+      api: () => null,
+      slots: { root: { on: { securitypolicyviolation: () => undefined } } },
+    });
+    expect(() => createParts(odd, { root: 'div' })).toThrow(
+      '[behaviors] odd-root: unknown event "securitypolicyviolation"',
+    );
+  });
+
+  it('presses a non-native element on Enter and Space, a native button once', async () => {
+    render(
+      <>
+        <Root asChild tabIndex={0}>
+          <span>span</span>
+        </Root>
+        <Root>native</Root>
+      </>,
+    );
+    const span = screen.getByRole('button', { name: 'span' });
+    act(() => span.focus());
+    await userEvent.keyboard('{Enter}');
+    expect(span).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.keyboard(' ');
+    expect(span).toHaveAttribute('aria-pressed', 'false');
+
+    const native = screen.getByRole('button', { name: 'native' });
+    act(() => native.focus());
+    await userEvent.keyboard('{Enter}');
+    expect(native).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.keyboard(' ');
+    expect(native).toHaveAttribute('aria-pressed', 'false');
+  });
+});
