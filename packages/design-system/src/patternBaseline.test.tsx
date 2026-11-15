@@ -1,6 +1,6 @@
 import { createListCollection } from '@ark-ui/react/collection';
 import { describe, expect, it } from '@rstest/core';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type Pattern, patternProblems, STRICTER_THAN_APG } from '@wallarm-org/behaviors/testing';
 import { Button } from './components/Button';
@@ -26,7 +26,7 @@ import { TabsList } from './components/Tabs/TabsList';
 import { TabsTrigger } from './components/Tabs/TabsTrigger';
 
 // Baseline: APG problems of today's Zag/Ark-based components, recorded in the snapshot.
-// Every entry is a real current gap; the future behaviors kernel must clear them.
+// Entries are current gaps (the dialog focus-trap one may be a jsdom artifact); the future behaviors kernel must clear them.
 // DateInput is skipped: it has no spinbutton pattern to check.
 
 const exempt = STRICTER_THAN_APG;
@@ -34,13 +34,16 @@ const exempt = STRICTER_THAN_APG;
 // React useId values (_r_e_) depend on render order; strip them so the snapshot stays stable.
 // Zag moves focus into an opened overlay a frame later; wait for it (up to 500ms) so the
 // snapshot is deterministic. A component that never moves focus in still records the gap.
-const problems = async (root: Element, pattern: Pattern) => {
-  await waitFor(() => expect(root.contains(document.activeElement)).toBe(true), {
-    timeout: 500,
-  }).catch(() => undefined);
-  return (await patternProblems(root, pattern, { exempt })).map(p =>
-    p.replace(/_r_[0-9a-z]+_/g, '_r_'),
-  );
+// patternProblems drives keys through the behaviors package's own userEvent, which RTL's act
+// wrappers don't see, so the call is wrapped in act() here.
+const problems = async (root: Element, pattern: Pattern, overlay = true) => {
+  if (overlay) {
+    await waitFor(() => expect(root.contains(document.activeElement)).toBe(true), {
+      timeout: 500,
+    }).catch(() => undefined);
+  }
+  const found = await act(async () => patternProblems(root, pattern, { exempt }));
+  return found.map(p => p.replace(/_r_[0-9a-z]+_/g, '_r_'));
 };
 const items = [
   { value: 'react', label: 'React' },
@@ -64,7 +67,7 @@ describe('APG pattern baseline', () => {
         <TabsContent value='three'>Body three</TabsContent>
       </Tabs>,
     );
-    expect(await problems(screen.getByTestId('tabs'), 'tabs')).toMatchSnapshot();
+    expect(await problems(screen.getByTestId('tabs'), 'tabs', false)).toMatchSnapshot();
   });
 
   it('menu', async () => {
