@@ -242,7 +242,7 @@ describe('lookParity', () => {
 
   it('a lab-only attribute must be on the lab slot and is then left out on both sides', () => {
     const ark = <div data-slot='item' aria-expanded='true' />;
-    const lab = (checked?: string) => (
+    const lab = (checked?: 'true' | 'mixed') => (
       <div data-slot='item' aria-expanded='true' aria-checked={checked} />
     );
     const labOnlyAttrs = { item: ['aria-checked'] };
