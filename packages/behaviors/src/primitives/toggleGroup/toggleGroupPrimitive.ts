@@ -1,0 +1,129 @@
+import { createRovingFocus } from '../../behaviors/rovingFocus';
+import { createSelection } from '../../behaviors/selection';
+import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import type { ChangeDetails } from '../../kernel/types';
+
+export type ToggleGroupReason = 'item-press';
+
+interface ToggleGroupCommon {
+  /** Disables every item. */
+  disabled?: boolean;
+  /** Which arrows move focus, and `data-orientation`. Defaults to horizontal. */
+  orientation?: 'horizontal' | 'vertical';
+  /** Whether the arrows wrap at the ends. Defaults to `true`. */
+  loop?: boolean;
+}
+
+/** `multiple` absent: one pressed item or none; `multiple`: any set of them. */
+export type ToggleGroupOptions = ToggleGroupCommon &
+  (
+    | {
+        multiple?: false;
+        /** The pressed item; `null` presses none. */
+        value?: string | null;
+        defaultValue?: string | null;
+        /** Called before the change; `details.cancel()` keeps the current value. */
+        onValueChange?: (value: string | null, details: ChangeDetails<ToggleGroupReason>) => void;
+        /** Whether pressing the pressed item clears it. Defaults to `true`. */
+        deselectable?: boolean;
+      }
+    | {
+        multiple: true;
+        value?: string[];
+        defaultValue?: string[];
+        onValueChange?: (value: string[], details: ChangeDetails<ToggleGroupReason>) => void;
+        deselectable?: never;
+      }
+  );
+
+export interface ToggleGroupState {
+  value: string | null | string[];
+  /** The item holding the tab stop; seeded from the value so the first render has one. */
+  stop: string | null;
+  disabled: boolean;
+  orientation: 'horizontal' | 'vertical';
+}
+
+const present = (flag: unknown) => (flag ? '' : undefined);
+const keysOf = (value: ToggleGroupState['value']) =>
+  Array.isArray(value) ? value : value === null ? [] : [value];
+const isOff = (state: ToggleGroupState, props: { disabled?: boolean }) =>
+  state.disabled || Boolean(props.disabled);
+
+/**
+ * Toggle group (as Ark and Radix): `button`s with `aria-pressed` in a `role="group"`, one tab stop
+ * and arrows between them, so it nests inside a toolbar. The APG has no pattern of its own for it.
+ */
+export const toggleGroup = definePrimitive({
+  name: 'toggle-group',
+  state: (options: ToggleGroupOptions): ToggleGroupState => {
+    const value = options.value ?? options.defaultValue ?? (options.multiple ? [] : null);
+    return {
+      value,
+      stop: keysOf(value)[0] ?? null,
+      disabled: false,
+      orientation: 'horizontal',
+    };
+  },
+  sync: options => ({
+    disabled: options.disabled ?? false,
+    orientation: options.orientation ?? 'horizontal',
+  }),
+  options: ['multiple', 'deselectable', 'loop'],
+  api: ctx => ({
+    roving: createRovingFocus(ctx, {
+      key: 'stop',
+      orientation: () => ctx.store.get().orientation,
+      loop: () => ctx.options().loop ?? true,
+      // The first pressed item in document order would need the items; the first in the value
+      // is what a reader of `value` expects and what the server render can know.
+      preferred: state => keysOf(state.value)[0] ?? null,
+    }),
+    selection: createSelection(ctx, {
+      key: 'value',
+      mode: () => (ctx.options().multiple ? 'multiple' : 'single'),
+      deselect: () => ctx.options().deselectable ?? true,
+    }),
+  }),
+  slots: {
+    root: {
+      role: 'group',
+      attrs: state => ({
+        'data-orientation': state.orientation,
+        'data-disabled': present(state.disabled),
+      }),
+    },
+    item: {
+      focus: 'roving',
+      props: slotProps<{ value: string; disabled?: boolean }>({ value: true, disabled: true }),
+      attrs: (state, view) => {
+        const key = String(view.key);
+        const on = keysOf(state.value).includes(key);
+        const off = isOff(state, view.props);
+        return {
+          type: 'button',
+          'aria-pressed': on,
+          tabIndex: view.api.roving.tabIndex(state.stop, key, off),
+          disabled: off || undefined,
+          'data-state': on ? 'on' : 'off',
+          'data-disabled': present(off),
+          'data-orientation': state.orientation,
+        };
+      },
+      press: (ctx, event) => {
+        if (!isOff(ctx.store.get(), ctx.props)) ctx.api.selection.press(String(ctx.key), event);
+      },
+      on: {
+        keydown: (event, ctx) => {
+          ctx.api.roving.keydown(event);
+        },
+      },
+      bind: (el, ctx) =>
+        ctx.api.roving.register(String(ctx.key), el, {
+          disabled: isOff(ctx.store.get(), ctx.props),
+        }),
+      update: (_el, ctx) =>
+        ctx.api.roving.update(String(ctx.key), { disabled: isOff(ctx.store.get(), ctx.props) }),
+    },
+  },
+});

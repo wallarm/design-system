@@ -29,9 +29,12 @@ export {
   TabsList,
   TabsRoot,
   TabsTrigger,
+  ToggleGroupItem,
+  ToggleGroupRoot,
   useCheckboxState,
   useRadioGroupState,
   useSwitchState,
+  useToggleGroupState,
 } from './primitives';
 export { Slot, type SlotProps } from './Slot';
 export { TestIdProvider } from './testId';
