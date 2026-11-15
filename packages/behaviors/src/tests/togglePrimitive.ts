@@ -5,6 +5,8 @@ import type { ChangeDetails } from '../kernel/types';
 export interface ToggleOptions {
   pressed?: boolean;
   defaultPressed?: boolean;
+  /** A non-state option: only `options` keeps it off the DOM. */
+  activationMode?: 'auto' | 'manual';
   onPressedChange?(pressed: boolean, details: ChangeDetails): void;
 }
 
@@ -16,6 +18,7 @@ export const toggle = definePrimitive({
   name: 'toggle',
   state: (options: ToggleOptions) => ({ pressed: options.defaultPressed ?? false }),
   controlled: ['pressed'],
+  options: ['activationMode'],
   api: ctx => {
     const change = createChange(ctx);
     ctx.onDestroy(() => destroyed.push(ctx.id));
@@ -38,6 +41,7 @@ export const toggle = definePrimitive({
       },
     },
     item: {
+      props: ['value'],
       attrs: (state, view) => ({ 'data-on': state.pressed && view.key === 'a' ? '' : undefined }),
     },
   },

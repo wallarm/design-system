@@ -41,6 +41,8 @@ export type Attrs = Record<string, string | number | boolean | undefined>;
 export interface SlotDefinition<S, A, Pub = unknown> {
   role?: string;
   focus?: Focus;
+  /** Part inputs that are not attributes (e.g. `['value', 'disabled']`): in `view.props`, never on the DOM. */
+  props?: readonly string[];
   present?(state: S, view: SlotView<A>): boolean;
   attrs?(state: S, view: SlotView<A>): Attrs;
   state?(state: S, view: SlotView<A>): Pub;

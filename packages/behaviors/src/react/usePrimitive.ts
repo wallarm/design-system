@@ -5,19 +5,43 @@ export interface PrimitiveHandle<O, S, A> {
   primitive: Primitive<O, S, A, unknown>;
   instance: Instance<O, S, A>;
   api: A;
-  /** The options of the latest render; state is read through them (`readState`). */
-  options: O;
+  /** The latest committed options. The handle itself never changes, so context consumers don't re-render. */
+  options(): O;
 }
 
-/** One primitive instance for the component's lifetime, kept in sync with `options`. */
+/** A value read outside render (handlers, ref callbacks, store snapshots) and written in effects. */
+export interface Box<T> {
+  get(): T;
+  set(value: T): void;
+}
+
+export function box<T>(value: T): Box<T> {
+  let current = value;
+  return {
+    get: () => current,
+    set: next => {
+      current = next;
+    },
+  };
+}
+
+/** One primitive instance and one handle for the component's lifetime, kept in sync with `options`. */
 export function usePrimitive<O, S, A>(
   primitive: Primitive<O, S, A, unknown>,
   options: O,
 ): PrimitiveHandle<O, S, A> {
   const id = useId();
-  const [instance] = useState(() => primitive.create(options, id));
+  const [{ handle, latest }] = useState(() => {
+    const instance = primitive.create(options, id);
+    const latest = box(options);
+    return {
+      latest,
+      handle: { primitive, instance, api: instance.api, options: latest.get },
+    };
+  });
   useLayoutEffect(() => {
-    instance.setOptions(options);
+    latest.set(options);
+    handle.instance.setOptions(options);
   });
   // StrictMode unmounts and remounts effects at once: destroy only if no remount follows.
   const unmounted = useRef(false);
@@ -26,19 +50,22 @@ export function usePrimitive<O, S, A>(
     return () => {
       unmounted.current = true;
       queueMicrotask(() => {
-        if (unmounted.current) instance.destroy();
+        if (unmounted.current) handle.instance.destroy();
       });
     };
-  }, [instance]);
-  return { primitive, instance, api: instance.api, options };
+  }, [handle]);
+  return handle;
 }
 
-/** `select(state)`, re-rendering when the store changes; state is the store with options over it. */
+/**
+ * `select(state)`, re-rendering when the store changes; state is the store with the committed
+ * options over it (`setOptions` writes controlled values into the store too).
+ */
 export function useSlotState<O, S, A, T>(
   handle: PrimitiveHandle<O, S, A>,
   select: (state: S) => T,
 ): T {
   const { store } = handle.instance;
   const stored = useSyncExternalStore(store.subscribe, store.get, store.get);
-  return select(readState(handle.primitive, stored, handle.options));
+  return select(readState(handle.primitive, stored, handle.options()));
 }

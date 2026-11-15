@@ -8,6 +8,8 @@ import {
   type Ref,
   type SyntheticEvent,
   useContext,
+  useLayoutEffect,
+  useState,
   useSyncExternalStore,
 } from 'react';
 import type { Primitive } from '../kernel/definePrimitive';
@@ -17,7 +19,7 @@ import type { Attrs, SlotDefinition, SlotEventContext, SlotView } from '../kerne
 import { mergeProps, useMergedRef } from './mergeProps';
 import { Slot } from './Slot';
 import { TestIdProvider, useTestId } from './testId';
-import { type PrimitiveHandle, usePrimitive } from './usePrimitive';
+import { box, type PrimitiveHandle, usePrimitive } from './usePrimitive';
 
 type Tag = keyof React.JSX.IntrinsicElements;
 
@@ -25,7 +27,10 @@ type Pascal<S extends string> = S extends `${infer Head}-${infer Tail}`
   ? `${Capitalize<Head>}${Pascal<Tail>}`
   : Capitalize<S>;
 
-export type PartProps<E extends Tag, SlotProps = Record<never, never>> = ComponentPropsWithRef<E> &
+export type PartProps<E extends Tag, SlotProps = Record<never, never>> = Omit<
+  ComponentPropsWithRef<E>,
+  keyof SlotProps
+> &
   SlotProps & { asChild?: boolean; 'data-testid'?: string };
 
 /** The root takes the primitive's options as props; other parts take a `value` (their key). */
@@ -74,17 +79,25 @@ function isOption(prop: string, state: object) {
   return key in state;
 }
 
-/** Renders one slot of `handle`: kernel attrs and handlers merged with `props`, re-rendering only when its attrs change. */
+/**
+ * Renders one slot of `handle`: kernel attrs and handlers merged with `props`, re-rendering only
+ * when its attrs change. `options` is the root's own (this render's); parts read the committed ones.
+ */
 function usePart<O, S, A>(
   handle: PrimitiveHandle<O, S, A>,
   part: PartConfig<S, A>,
   props: Record<string, unknown>,
   domProps: Record<string, unknown>,
   testId: string | undefined,
+  options?: O,
 ): ReactElement | null {
-  const { primitive, instance, api, options } = handle;
+  const { primitive, instance, api } = handle;
   const { def, slot } = part;
-  const { asChild, children, ...rest } = domProps;
+  const { asChild, children, ...attrProps } = domProps;
+  // Part inputs (`value`, `disabled`, …) stay in `view.props` but never reach the DOM.
+  const rest = def.props
+    ? Object.fromEntries(Object.entries(attrProps).filter(([prop]) => !def.props?.includes(prop)))
+    : attrProps;
   const ownKey = props.value ?? props.id;
   const key = ownKey === undefined ? undefined : String(ownKey);
   const id =
@@ -93,14 +106,25 @@ function usePart<O, S, A>(
       : `${instance.id}-${slot}${key === undefined ? '' : `-${key}`}`;
   const view: SlotView<A> = { id, key, props, api };
 
-  // From the view's fields, not `view` itself, so the ref callback below stays the same between
-  // renders with the same props (a new ref callback makes React re-run `bind`).
+  // Handlers and `bind` read the latest committed props, so they don't depend on `props` and the
+  // ref callback stays the same while id/key do (a new ref callback makes React re-run `bind`).
+  const [latest] = useState(() => box(props));
+  useLayoutEffect(() => {
+    latest.set(props);
+  });
   const { store } = instance;
-  const context = (el: HTMLElement): SlotEventContext<S, A> => ({ id, key, props, api, el, store });
+  const context = (el: HTMLElement): SlotEventContext<S, A> => ({
+    id,
+    key,
+    props: latest.get(),
+    api,
+    el,
+    store,
+  });
 
   // A string snapshot: equal attrs compare equal, so unrelated store changes skip this part.
   const getSnapshot = () => {
-    const state = readState(primitive, store.get(), options);
+    const state = readState(primitive, store.get(), options ?? handle.options());
     if (def.present?.(state, view) === false) return HIDDEN;
     return JSON.stringify(slotAttrs(part.name, slot, def, state, view, rest));
   };
@@ -162,6 +186,7 @@ export function createParts<
   const slots = primitive.config.slots as Record<string, SlotDefinition<S, A>>;
   const HandleContext = createContext<PrimitiveHandle<O, S, A> | undefined>(undefined);
   const name = pascal(primitive.name);
+  const optionKeys: readonly string[] | undefined = primitive.config.options;
   const parts: Record<string, ComponentType<Record<string, unknown>>> = {};
 
   for (const [slot, tag] of Object.entries(elements)) {
@@ -174,10 +199,12 @@ export function createParts<
       const handle = usePrimitive(kernel, props as O);
       const state = handle.instance.store.get() as object;
       const domProps = Object.fromEntries(
-        Object.entries(props).filter(([prop]) => !isOption(prop, state)),
+        Object.entries(props).filter(
+          ([prop]) => !isOption(prop, state) && !optionKeys?.includes(prop),
+        ),
       );
       const testId = props['data-testid'] as string | undefined;
-      const element = usePart(handle, part, props, domProps, testId);
+      const element = usePart(handle, part, props, domProps, testId, props as O);
       return (
         <HandleContext value={handle}>
           <TestIdProvider value={testId}>{element}</TestIdProvider>
