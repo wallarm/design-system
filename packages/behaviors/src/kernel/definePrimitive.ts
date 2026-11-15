@@ -55,6 +55,7 @@ export function definePrimitive<O, S, A, K extends string>(
         id,
         store,
         options: () => options,
+        controlled: controlledKeys(config.controlled, store.get()),
         onConnect: setup => setups.push(setup),
       });
       return {
@@ -82,6 +83,17 @@ export function definePrimitive<O, S, A, K extends string>(
 // Keys controlled by default when `controlled` is omitted and the state has them (upstream's default).
 const DEFAULT_CONTROLLED = ['open', 'value', 'checked'];
 
+/** The state keys options control: `controlled`, or the defaults the state has. */
+function controlledKeys<S>(
+  controlled: readonly (keyof S & string)[] | undefined,
+  state: S,
+): readonly (keyof S & string)[] {
+  return (
+    controlled ??
+    DEFAULT_CONTROLLED.filter((key): key is keyof S & string => key in (state as object))
+  );
+}
+
 /** What options impose on state: `sync(options)`, then each controlled key whose option is defined. */
 function optionState<O, S>(
   primitive: Primitive<O, S, unknown, unknown>,
@@ -89,10 +101,8 @@ function optionState<O, S>(
   options: O,
 ): Partial<S> {
   const given = options as Record<string, unknown>;
-  const keys =
-    primitive.config.controlled ?? DEFAULT_CONTROLLED.filter(key => key in (stored as object));
   const patch: Record<string, unknown> = { ...primitive.config.sync?.(options) };
-  for (const key of keys) {
+  for (const key of controlledKeys(primitive.config.controlled, stored)) {
     if (given[key] !== undefined) patch[key] = given[key];
   }
   return patch as Partial<S>;

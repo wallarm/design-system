@@ -15,6 +15,8 @@ export interface PrimitiveContext<O, S> {
   id: string;
   store: Store<S>;
   options(): O;
+  /** The state keys an option of the same name controls (when defined). */
+  controlled: readonly (keyof S & string)[];
   /**
    * Runs `setup` each time the instance connects (mounts, or shows again after `<Activity>` hid
    * it); the cleanup it returns runs on disconnect. Subscribe to the store here.
