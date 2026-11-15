@@ -163,3 +163,5 @@ Size: the counterparts total about 4k lines of source and ~140 unit tests (Accor
 ## 8. Kernel additions made in this step
 
 (filled in during implementation)
+
+- `createSelection` (`src/behaviors/selection.ts`): single/multiple selection in one state field through `createChange`, Shift ranges from the anchor (`meta` adds to the earlier selection), `deselect`, `followFocus`, `selectAll`. Beyond the plan's interface it takes `order()` (list order for ranges) and `disabled(key)`.
