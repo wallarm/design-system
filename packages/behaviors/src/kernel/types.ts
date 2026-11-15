@@ -1,3 +1,5 @@
+import type { FocusableRole, StaticRole } from './roles';
+
 export interface Store<S> {
   get(): S;
   set(patch: Partial<S>): void;
@@ -48,9 +50,17 @@ type SlotHandler<E, S, A> = { handle(event: E, ctx: SlotEventContext<S, A>): voi
 
 export type Attrs = Record<string, string | number | boolean | undefined>;
 
-export interface SlotDefinition<S, A, Pub = unknown> {
-  role?: string;
-  focus?: Focus;
+/**
+ * A focusable role must come with `focus` (how the slot takes focus); other roles may omit it.
+ * `attrs().role` is checked only at runtime, in development.
+ */
+export type RoleFocus =
+  | { role: FocusableRole; focus: Focus }
+  | { role?: StaticRole; focus?: Focus };
+
+export type SlotDefinition<S, A, Pub = unknown> = SlotBehavior<S, A, Pub> & RoleFocus;
+
+export interface SlotBehavior<S, A, Pub = unknown> {
   /** Part inputs that are not attributes (e.g. `['value', 'disabled']`): in `view.props`, never on the DOM. */
   props?: readonly string[];
   present?(state: S, view: SlotView<A>): boolean;

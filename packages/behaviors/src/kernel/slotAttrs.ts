@@ -1,4 +1,5 @@
 import { DEV } from './dev';
+import { FOCUSABLE_ROLES } from './roles';
 import type { Attrs, Focus, SlotDefinition, SlotView } from './types';
 
 /** Attributes that name an element or hint how to type in it: the author's value replaces the slot's. */
@@ -15,24 +16,7 @@ export const AUTHOR_OWNED: readonly string[] = [
   'enterkeyhint',
 ];
 
-const FOCUSABLE_ROLES = new Set([
-  'tab',
-  'option',
-  'menuitem',
-  'menuitemradio',
-  'menuitemcheckbox',
-  'treeitem',
-  'radio',
-  'gridcell',
-  'button',
-  'link',
-  'switch',
-  'checkbox',
-  'slider',
-  'spinbutton',
-  'combobox',
-  'textbox',
-]);
+const FOCUSABLE: ReadonlySet<string> = new Set(FOCUSABLE_ROLES);
 
 function checkSlot(label: string, focus: Focus | undefined, own: Attrs, role: unknown) {
   const fail = (message: string) => {
@@ -43,7 +27,7 @@ function checkSlot(label: string, focus: Focus | undefined, own: Attrs, role: un
     if (name === 'data-testid' || name.startsWith('data-analytics-'))
       fail(`attrs may not set ${name}.`);
   }
-  if (typeof role === 'string' && FOCUSABLE_ROLES.has(role) && focus === undefined) {
+  if (typeof role === 'string' && FOCUSABLE.has(role) && focus === undefined) {
     fail(`role "${role}" is focusable, so the slot must declare focus.`);
   }
 }
