@@ -1,0 +1,214 @@
+import { createRovingFocus } from '../../behaviors/rovingFocus';
+import { createSelection } from '../../behaviors/selection';
+import { createChange } from '../../kernel/createChange';
+import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import type { ChangeDetails, SlotEventContext, Store } from '../../kernel/types';
+
+export type RadioGroupReason = 'item-press' | 'list-navigation' | 'reset';
+
+export interface RadioGroupOptions {
+  /** The checked item; `null` checks none (the first enabled radio then takes Tab). */
+  value?: string | null;
+  defaultValue?: string | null;
+  /** Called before the change; `details.cancel()` keeps the current value. */
+  onValueChange?: (value: string | null, details: ChangeDetails<RadioGroupReason>) => void;
+  /** Disables every item. */
+  disabled?: boolean;
+  /** Every radio is `required` (native). */
+  required?: boolean;
+  /** Every radio's input name. */
+  name?: string;
+  /** `aria-orientation` and `data-orientation`; arrows on both axes move either way. Defaults to vertical. */
+  orientation?: 'horizontal' | 'vertical';
+}
+
+export interface RadioGroupState {
+  value: string | null;
+  /** The radio holding the tab stop; seeded from the value so the first render has one. */
+  stop: string | null;
+  disabled: boolean;
+  required: boolean;
+  name: string | undefined;
+  orientation: 'horizontal' | 'vertical';
+  /** The item under the pointer / pressed / whose input has keyboard focus: its control's look. */
+  hover: string | null;
+  active: string | null;
+  focusVisible: string | null;
+  /** Items whose ItemText / Description is mounted, so their input may reference it. */
+  labelled: string[];
+  described: string[];
+}
+
+type ItemProps = { value: string; disabled?: boolean };
+const itemProps = slotProps<ItemProps>({ value: true, disabled: true });
+type ItemContext = SlotEventContext<RadioGroupState, unknown>;
+
+const present = (flag: unknown) => (flag ? '' : undefined);
+const isOff = (state: RadioGroupState, props: { disabled?: boolean }) =>
+  state.disabled || Boolean(props.disabled);
+const keyOf = (view: { key?: string }) => String(view.key);
+const look = (state: RadioGroupState, key: string, props: ItemProps) => ({
+  'data-state': state.value === key ? 'checked' : 'unchecked',
+  'data-disabled': present(isOff(state, props)),
+  'data-orientation': state.orientation,
+});
+// A mounted part the input references: its key is listed while it's in the DOM.
+const mounted = (store: Store<RadioGroupState>, field: 'labelled' | 'described', key: string) => {
+  store.set({ [field]: [...store.get()[field], key] });
+  return () => store.set({ [field]: store.get()[field].filter(item => item !== key) });
+};
+// Hover / press of an item, off while it is disabled.
+const pointer = (field: 'hover' | 'active', on: boolean) => (_event: Event, ctx: ItemContext) => {
+  const key = String(ctx.key);
+  const { store } = ctx;
+  const off = isOff(store.get(), ctx.props as ItemProps);
+  const patch = on ? { [field]: off ? null : key } : { [field]: null };
+  store.set(field === 'hover' && !on ? { hover: null, active: null } : patch);
+};
+
+/** Radio group (APG): native `input type="radio"`s inside labels, one tab stop, select follows focus. */
+export const radioGroup = definePrimitive({
+  name: 'radio-group',
+  state: (options: RadioGroupOptions): RadioGroupState => {
+    const value = options.value ?? options.defaultValue ?? null;
+    return {
+      value,
+      stop: value,
+      disabled: false,
+      required: false,
+      name: undefined,
+      orientation: 'vertical',
+      hover: null,
+      active: null,
+      focusVisible: null,
+      labelled: [],
+      described: [],
+    };
+  },
+  sync: options => ({
+    disabled: options.disabled ?? false,
+    required: options.required ?? false,
+    name: options.name,
+    orientation: options.orientation ?? 'vertical',
+  }),
+  options: ['orientation'],
+  api: ctx => {
+    const change = createChange(ctx);
+    // What a form reset goes back to: the first render's value (controlled or default).
+    const initial = ctx.store.get().value;
+    return {
+      roving: createRovingFocus(ctx, {
+        key: 'stop',
+        orientation: () => 'both',
+        loop: () => true,
+        preferred: state => state.value,
+        remember: false,
+      }),
+      selection: createSelection(ctx, {
+        key: 'value',
+        mode: () => 'single',
+        followFocus: () => true,
+      }),
+      reset: () => change('value', initial, { reason: 'reset' }),
+    };
+  },
+  slots: {
+    root: {
+      role: 'radiogroup',
+      attrs: state => ({
+        'aria-orientation': state.orientation,
+        'data-orientation': state.orientation,
+        'data-disabled': present(state.disabled),
+      }),
+      bind: (el, ctx) => {
+        const form = el.closest('form');
+        // React puts each input's `checked` back after the native reset, as after an ignored click.
+        const onReset = () => ctx.api.reset();
+        form?.addEventListener('reset', onReset);
+        return () => form?.removeEventListener('reset', onReset);
+      },
+    },
+    item: {
+      props: itemProps,
+      attrs: (state, view) => look(state, keyOf(view), view.props),
+      // ponytail: hover/press tracked per group, as in checkbox; a shared interaction behavior
+      // replaces both when more primitives draw these states.
+      on: {
+        pointerenter: pointer('hover', true),
+        pointerleave: pointer('hover', false),
+        pointerdown: pointer('active', true),
+        pointerup: pointer('active', false),
+      },
+    },
+    'item-control': {
+      props: itemProps,
+      attrs: (state, view) => {
+        const key = keyOf(view);
+        return {
+          'aria-hidden': true,
+          ...look(state, key, view.props),
+          'data-hover': present(state.hover === key),
+          'data-active': present(state.active === key),
+          'data-focus-visible': present(state.focusVisible === key),
+        };
+      },
+    },
+    'item-text': {
+      props: itemProps,
+      attrs: (state, view) => ({
+        id: view.id('item-text', keyOf(view)),
+        ...look(state, keyOf(view), view.props),
+      }),
+      bind: (_el, ctx) => mounted(ctx.store, 'labelled', String(ctx.key)),
+    },
+    description: {
+      props: itemProps,
+      attrs: (_state, view) => ({ id: view.id('description', keyOf(view)) }),
+      bind: (_el, ctx) => mounted(ctx.store, 'described', String(ctx.key)),
+    },
+    'item-input': {
+      focus: 'roving',
+      props: itemProps,
+      attrs: (state, view) => {
+        const key = keyOf(view);
+        const off = isOff(state, view.props);
+        return {
+          type: 'radio',
+          name: state.name,
+          value: key,
+          checked: state.value === key,
+          disabled: off || undefined,
+          required: state.required || undefined,
+          tabIndex: view.api.roving.tabIndex(state.stop, key, off),
+          'aria-labelledby': state.labelled.includes(key) ? view.id('item-text', key) : undefined,
+          'aria-describedby': state.described.includes(key)
+            ? view.id('description', key)
+            : undefined,
+        };
+      },
+      on: {
+        change: (event, ctx) => {
+          if (!isOff(ctx.store.get(), ctx.props)) ctx.api.selection.press(String(ctx.key), event);
+        },
+        keydown: (event, ctx) => {
+          const moved = ctx.api.roving.keydown(event);
+          if (moved === undefined) return;
+          // Focus moved by the keyboard is visible (jsdom can't tell for a radio still at tabindex -1).
+          ctx.store.set({ focusVisible: moved });
+          ctx.api.selection.focusMoved(moved, event);
+        },
+        focus: (_event, ctx) =>
+          ctx.store.set({
+            focusVisible: ctx.el.matches(':focus-visible') ? String(ctx.key) : null,
+          }),
+        blur: (_event, ctx) => ctx.store.set({ focusVisible: null }),
+      },
+      bind: (el, ctx) =>
+        ctx.api.roving.register(String(ctx.key), el, {
+          disabled: isOff(ctx.store.get(), ctx.props),
+        }),
+      update: (_el, ctx) =>
+        ctx.api.roving.update(String(ctx.key), { disabled: isOff(ctx.store.get(), ctx.props) }),
+    },
+  },
+});

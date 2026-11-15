@@ -17,6 +17,14 @@ export {
   useCheckboxState,
 } from '../primitives/checkbox/Checkbox';
 export {
+  Description as RadioGroupDescription,
+  Item as RadioGroupItem,
+  ItemControl as RadioGroupItemControl,
+  ItemInput as RadioGroupItemInput,
+  ItemText as RadioGroupItemText,
+  Root as RadioGroupRoot,
+} from '../primitives/radioGroup/RadioGroup';
+export {
   Content as TabsContent,
   List as TabsList,
   Root as TabsRoot,
