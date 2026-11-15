@@ -3,8 +3,17 @@ import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
+import { TestIdProvider } from '../../react/testId';
 import { checkPattern, patternProblems } from '../../testing';
-import { Description, Item, ItemControl, ItemInput, ItemText, Root } from './RadioGroup';
+import {
+  Description,
+  Item,
+  ItemControl,
+  ItemInput,
+  ItemText,
+  Root,
+  useRadioGroupState,
+} from './RadioGroup';
 
 const KEYS = ['a', 'b', 'c'];
 
@@ -14,7 +23,7 @@ type FixtureProps = ComponentProps<typeof Root> & {
   inputProps?: Omit<ComponentProps<typeof ItemInput>, 'value'>;
 };
 
-function Fixture({ keys = KEYS, off = [], inputProps, ...props }: FixtureProps) {
+function Fixture({ keys = KEYS, off = [], inputProps, children, ...props }: FixtureProps) {
   return (
     <Root data-testid='group' aria-label='Size' {...props}>
       {keys.map(key => {
@@ -29,6 +38,7 @@ function Fixture({ keys = KEYS, off = [], inputProps, ...props }: FixtureProps) 
           </Item>
         );
       })}
+      {children}
     </Root>
   );
 }
@@ -223,11 +233,13 @@ describe('RadioGroup primitive', () => {
     const { rerender } = render(<Fixture disabled defaultValue='a' />);
     for (const el of radios()) expect(el).toBeDisabled();
     expect(screen.getByRole('radiogroup')).toHaveAttribute('data-disabled', '');
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-disabled', 'true');
     for (const el of screen.getAllByTestId('group--item'))
       expect(el).toHaveAttribute('data-disabled', '');
     expect(stops()).toEqual([]);
     rerender(<Fixture defaultValue='a' off={['b']} />);
     expect(screen.getByRole('radiogroup')).not.toHaveAttribute('data-disabled');
+    expect(screen.getByRole('radiogroup')).not.toHaveAttribute('aria-disabled');
     expect(radio('b')).toBeDisabled();
     expect(radio('a')).toBeEnabled();
     expect(screen.getAllByTestId('group--item-control')[1]).toHaveAttribute('data-disabled', '');
@@ -290,7 +302,9 @@ describe('RadioGroup primitive', () => {
     const [item] = screen.getAllByTestId('group--item') as [HTMLElement];
     await userEvent.hover(item);
     expect(control).toHaveAttribute('data-hover', '');
-    fireEvent.pointerDown(item);
+    fireEvent.pointerDown(item, { button: 2 });
+    expect(control).not.toHaveAttribute('data-active');
+    fireEvent.pointerDown(item, { button: 0 });
     expect(control).toHaveAttribute('data-active', '');
     fireEvent.pointerUp(item);
     expect(control).not.toHaveAttribute('data-active');
@@ -299,6 +313,12 @@ describe('RadioGroup primitive', () => {
     await userEvent.tab();
     expect(radio('a')).toHaveFocus();
     expect(control).toHaveAttribute('data-focus-visible', '');
+    // Space shows the press until it is released, as a pointer press does.
+    const user = userEvent.setup();
+    await user.keyboard('[Space>]');
+    expect(control).toHaveAttribute('data-active', '');
+    await user.keyboard('[/Space]');
+    expect(control).not.toHaveAttribute('data-active');
     await userEvent.keyboard('{ArrowDown}');
     expect(control).not.toHaveAttribute('data-focus-visible');
     expect(screen.getAllByTestId('group--item-control')[1]).toHaveAttribute(
@@ -311,7 +331,7 @@ describe('RadioGroup primitive', () => {
     render(<Fixture off={['a']} />);
     const [item] = screen.getAllByTestId('group--item') as [HTMLElement];
     await userEvent.hover(item);
-    fireEvent.pointerDown(item);
+    fireEvent.pointerDown(item, { button: 0 });
     const [control] = screen.getAllByTestId('group--item-control');
     expect(control).not.toHaveAttribute('data-hover');
     expect(control).not.toHaveAttribute('data-active');
@@ -324,6 +344,7 @@ describe('RadioGroup primitive', () => {
       </form>,
     );
     const form = screen.getByTestId('form') as HTMLFormElement;
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
     for (const el of radios()) {
       expect(el).toHaveAttribute('name', 'size');
       expect(el).toBeRequired();
@@ -450,5 +471,37 @@ describe('RadioGroup primitive', () => {
       'radio-group-item-text',
     );
     expect(radio('a')).toHaveAttribute('data-slot', 'radio-group-item-input');
+  });
+
+  it('useRadioGroupState reads the group state inside a Root, undefined outside', async () => {
+    function State() {
+      const value = useRadioGroupState(state => state.value);
+      return <span data-testid='state'>{String(value)}</span>;
+    }
+    render(
+      <>
+        <Fixture defaultValue='a'>
+          <State />
+        </Fixture>
+        <State />
+      </>,
+    );
+    expect(screen.getAllByTestId('state').map(el => el.textContent)).toEqual(['a', 'undefined']);
+    await userEvent.click(radio('b'));
+    expect(screen.getAllByTestId('state')[0]).toHaveTextContent('b');
+  });
+
+  it('a TestIdProvider without a base stops the cascade for a styled item', () => {
+    render(
+      <Root data-testid='group' aria-label='Size'>
+        <TestIdProvider value={undefined}>
+          <Item value='s'>
+            <ItemText value='s'>Small</ItemText>
+            <ItemInput value='s' />
+          </Item>
+        </TestIdProvider>
+      </Root>,
+    );
+    expect(screen.getByTestId('group').querySelectorAll('[data-testid]')).toHaveLength(0);
   });
 });

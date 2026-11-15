@@ -57,10 +57,11 @@ const mounted = (store: Store<RadioGroupState>, field: 'labelled' | 'described',
   store.set({ [field]: [...store.get()[field], key] });
   return () => store.set({ [field]: store.get()[field].filter(item => item !== key) });
 };
-// Hover / press of an item, off while it is disabled.
-const pointer = (field: 'hover' | 'active', on: boolean) => (_event: Event, ctx: ItemContext) => {
+// Hover / press of an item, off while it is disabled; only the main button presses.
+const pointer = (field: 'hover' | 'active', on: boolean) => (event: Event, ctx: ItemContext) => {
   const key = String(ctx.key);
   const { store } = ctx;
+  if (on && field === 'active' && (event as PointerEvent).button !== 0) return;
   const off = isOff(store.get(), ctx.props as ItemProps);
   const patch = on ? { [field]: off ? null : key } : { [field]: null };
   store.set(field === 'hover' && !on ? { hover: null, active: null } : patch);
@@ -117,6 +118,8 @@ export const radioGroup = definePrimitive({
       role: 'radiogroup',
       attrs: state => ({
         'aria-orientation': state.orientation,
+        'aria-disabled': state.disabled || undefined,
+        'aria-required': state.required || undefined,
         'data-orientation': state.orientation,
         'data-disabled': present(state.disabled),
       }),
@@ -191,11 +194,16 @@ export const radioGroup = definePrimitive({
           if (!isOff(ctx.store.get(), ctx.props)) ctx.api.selection.press(String(ctx.key), event);
         },
         keydown: (event, ctx) => {
+          // Space shows the press until keyup, as a pointer press does.
+          if (event.key === ' ') ctx.store.set({ active: String(ctx.key) });
           const moved = ctx.api.roving.keydown(event);
           if (moved === undefined) return;
           // Focus moved by the keyboard is visible (jsdom can't tell for a radio still at tabindex -1).
           ctx.store.set({ focusVisible: moved });
           ctx.api.selection.focusMoved(moved, event);
+        },
+        keyup: (event, ctx) => {
+          if (event.key === ' ') ctx.store.set({ active: null });
         },
         focus: (_event, ctx) =>
           ctx.store.set({

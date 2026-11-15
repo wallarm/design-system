@@ -23,6 +23,7 @@ export {
   ItemInput as RadioGroupItemInput,
   ItemText as RadioGroupItemText,
   Root as RadioGroupRoot,
+  useRadioGroupState,
 } from '../primitives/radioGroup/RadioGroup';
 export {
   Content as TabsContent,
