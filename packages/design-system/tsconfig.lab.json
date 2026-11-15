@@ -8,5 +8,5 @@
     "types": ["node"]
   },
   "include": ["src/lab", "src/**/*.d.ts"],
-  "exclude": ["**/*.test.*", "**/*.stories.*", "src/testUtils", "node_modules", "dist"]
+  "exclude": ["**/*.stories.*", "src/testUtils", "node_modules", "dist"]
 }
