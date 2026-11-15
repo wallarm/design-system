@@ -199,18 +199,24 @@ Each DS component moved onto the kernel that changes public behavior/types/`data
 
 ## 12. v1.5 backlog (left open by the v1 implementation)
 
-Must close before agents get the package:
-- Consumer `id` on a part breaks cross-slot ARIA links (`aria-controls` / `aria-labelledby`): add an `ids` option or a dev warning. Ids built from raw values break on whitespace — encode them.
-- Role↔focus pairing is a dev runtime check; make it a type error (§6.1).
-- Without React Compiler `bind` re-runs every render (correct, wasteful); `dev.ts` reads bare `process` (needs a bundler). Both matter for uncompiled consumers.
-- `Parts` typing carries no slot-input types except `value`; options kinds schema, a public `usePart` and slot `keys` are not implemented.
-- Gates (`compiler:audit`, `check:types`) are not wired into CI.
+Still open:
+- Options kinds schema, a public `usePart` and slot `keys` are not implemented.
+- Slot `attrs` that read `ctx.options()` through the api during render see the committed options, one render behind; sync the value into the store (as Tabs does with `orientation`). Parts and `useSlotState(handle, select, options)` get this render's options; a caller holding only the handle cannot.
+- The DS baseline still reports Dialog Escape (`checkEscape` already settles after the key): a Zag gap or a jsdom artifact, not yet told apart.
+- `react` / `react-dom` are required peers although `.` no longer imports React; they could be optional (`peerDependenciesMeta`).
 
-Smaller:
-- Focus recovery when the focused item unmounts (focus falls to `<body>`); arrows do nothing when focus sits on a disabled item.
-- First-render tab stop is missing when no value / value names no item (client bind fixes it; SSR gap).
-- `press` maps only to `click` and is dropped when the slot also has `on.click`; focus/blur slot handlers map to bubbling React events.
-- `createChange` returns misleading booleans for a nested change back to the current value; a controlled key going to `undefined` keeps its last value.
-- `asChild` `<a>` with `disabled` gets no `aria-disabled`.
-- Slot `attrs` that read `ctx.options()` through the api during render see the committed options, one render behind; sync the value into the store (as Tabs does with `orientation`).
-- `checkPattern` needs a manual `act()` wrapper in React tests; DS baseline entries for Dialog Escape / Menu ArrowDown may be timing artifacts (`checkEscape` asserts without settle).
+Done in the v1 backlog wave:
+- Exports: `.` is the framework-agnostic core, the React adapter is `./react`; `check:types` fails when `dist/index.{js,d.ts}` reaches React.
+- `dev.ts` reads `process` through `globalThis`: without `process` (unbundled ESM) DEV is off instead of throwing.
+- Ids: `partId` encodes keys into valid idref tokens; Root `ids` overrides generated ids per slot (every id goes through `view.id`); a consumer `id` on a part with a generated id is a dev error.
+- Role↔focus pairing is a type error (§6.1), with the dev runtime check kept.
+- `Parts` typing: slot inputs declared with `slotProps<…>()` type `view.props` and the part's props (required where required).
+- Without React Compiler the part's host ref stays identity-stable (`bind` no longer re-runs every render); a consumer ref swap is applied in a layout effect.
+- Slot events: `on.focus` / `on.blur` fire only for the part itself; unknown event names are a dev error; `on.click` runs, then `press` unless it was prevented; `press` fires on Enter/Space for elements that don't activate natively.
+- Slot `disabled` on a non-form element becomes `aria-disabled="true"` (`asChild` included).
+- Roving: focus moves to the new stop when the focused item unmounts; arrows step from a focused disabled item; `remembered` clears on unregister; detached elements sort last, stably; with no stop every enabled item is tabbable (SSR) until items register.
+- `createChange` returns whether the value is now in effect (a nested revert returns false); a controlled key going to `undefined` warns once in development and keeps its last value.
+- Parts render from this render's options (separate options context); `onConnect` registered after connecting runs at once.
+- `checkPattern` takes an `act` option (every key and focus move runs inside it); `textOf` / `labelOf` are tested; the DS baseline uses it and normalizes every `useId` format (the Menu ArrowDown entry was a timing artifact and is gone).
+- CI quality job runs the behaviors `build`, `check:types` and `compiler:audit`.
+- Adapter contract: `src/contract/adapterContract.ts` is a framework-agnostic suite (two contract primitives, DOM-only scenarios) that an adapter test runs with its own parts; `src/react/adapterContract.test.tsx` runs it on React.
