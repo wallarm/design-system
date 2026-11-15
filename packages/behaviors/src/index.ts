@@ -1,3 +1,4 @@
+/** Framework-agnostic core: kernel, behaviors, collections, text. The React adapter is `./react`. */
 export {
   createRovingFocus,
   type RovingFocus,
@@ -58,10 +59,6 @@ export type {
   SlotView,
   Store,
 } from './kernel/types';
-export { createParts, type PartProps, type Parts } from './react/createParts';
-export { mergeProps, mergeRefs, useMergedRef } from './react/mergeProps';
-export { Slot, type SlotProps } from './react/Slot';
-export { type PrimitiveHandle, usePrimitive, useSlotState } from './react/usePrimitive';
 export {
   createFolder,
   foldText,
