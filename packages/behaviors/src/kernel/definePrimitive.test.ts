@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@rstest/core';
+import { describe, expect, it, rs } from '@rstest/core';
 import { definePrimitive, readState, slotProps } from './definePrimitive';
 
 interface Options {
@@ -92,6 +92,19 @@ describe('definePrimitive', () => {
 
     instance.setOptions({ value: 'y' });
     expect(instance.store.get().value).toBe('y');
+  });
+
+  it('controlled going to undefined keeps the last value and warns once in development', () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const instance = toggle.create({ value: 'x' }, 't8');
+    instance.setOptions({ value: 'y' });
+    instance.setOptions({ value: undefined });
+    instance.setOptions({ value: 'z' });
+    instance.setOptions({ value: undefined });
+    expect(instance.store.get().value).toBe('z');
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toMatch(/toggle.*`value`.*controlled to uncontrolled/);
+    warn.mockRestore();
   });
 
   it('a sync-only derived field still works', () => {
