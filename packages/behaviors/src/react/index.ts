@@ -41,12 +41,21 @@ export {
   ToolbarItem,
   ToolbarRoot,
   ToolbarSeparator,
+  TreeViewCheckbox,
+  TreeViewGroup,
+  TreeViewItem,
+  type TreeViewItemContextValue,
+  TreeViewRoot,
+  TreeViewRow,
+  TreeViewToggle,
   useCheckboxState,
   useListboxState,
   useRadioGroupState,
   useSwitchState,
   useToggleGroupState,
   useToolbarState,
+  useTreeViewItem,
+  useTreeViewState,
 } from './primitives';
 export { Slot, type SlotProps } from './Slot';
 export { TestIdProvider } from './testId';

@@ -61,3 +61,14 @@ export {
   Separator as ToolbarSeparator,
   useToolbarState,
 } from '../primitives/toolbar/Toolbar';
+export {
+  Checkbox as TreeViewCheckbox,
+  Group as TreeViewGroup,
+  Item as TreeViewItem,
+  Root as TreeViewRoot,
+  Row as TreeViewRow,
+  Toggle as TreeViewToggle,
+  type TreeViewItemContextValue,
+  useTreeViewItem,
+  useTreeViewState,
+} from '../primitives/treeView/TreeView';
