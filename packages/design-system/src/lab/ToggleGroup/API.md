@@ -38,7 +38,7 @@ type ToggleGroupValueProps =
       deselectable?: never;           // multiple always toggles
     };
 
-type ToggleGroupProps = Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'> &
+type ToggleGroupProps = Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange' | 'color'> &
   TestableProps &
   ToggleGroupValueProps & {
     disabled?: boolean;                        // disables every item
@@ -99,7 +99,7 @@ like this:
 | `variant`, `color`, `size` per button | the same props on `ToggleGroup`, for every item |
 | `loading`, `disabled`, `asChild`, `ref` (→ `HTMLButtonElement`), button props | same on `ToggleGroupItem` |
 | — (no `aria-pressed`, so a reader doesn't hear the state) | `aria-pressed` and `data-state` on every item |
-| every button a tab stop | one tab stop (the first pressed item, else the first enabled); arrows move by `orientation`, Home/End jump, wrap with `loop` |
+| every button a tab stop | one tab stop (the first key of the value, else the first enabled item); arrows move by `orientation`, Home/End jump, wrap with `loop` |
 | `className` dropped (ToggleButton overrides it) | `className` and `style` pass through, merged after the recipe |
 | test id per button | `{group}--item` when the item has none |
 

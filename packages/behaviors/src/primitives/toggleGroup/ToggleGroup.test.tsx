@@ -221,6 +221,29 @@ describe('ToggleGroup primitive', () => {
     expect(item('b')).toHaveFocus();
   });
 
+  it('pressing the focused item keeps the tab stop on it, and Shift+Tab back returns to it', async () => {
+    const cases: FixtureProps[] = [
+      { defaultValue: 'c' },
+      { multiple: true, defaultValue: ['b', 'c'] },
+    ];
+    for (const props of cases) {
+      const start = props.multiple ? 'b' : 'c';
+      const { unmount } = render(
+        <>
+          <Fixture {...props} />
+          <button type='button'>After</button>
+        </>,
+      );
+      expect(await keys(start, ' ')).toBe(item(start));
+      expect(stops()).toEqual([item(start)]);
+      await userEvent.tab();
+      expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+      await userEvent.tab({ shift: true });
+      expect(item(start)).toHaveFocus();
+      unmount();
+    }
+  });
+
   it('first render already has one tab stop on the pressed item', () => {
     const html = document.createElement('div');
     html.innerHTML = renderToString(<Fixture defaultValue='b' />);
