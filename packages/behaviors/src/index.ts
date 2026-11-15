@@ -5,6 +5,13 @@ export {
   type RovingFocusOptions,
 } from './behaviors/rovingFocus';
 export {
+  createSelection,
+  type Selection,
+  type SelectionMode,
+  type SelectionOptions,
+  type SelectionReason,
+} from './behaviors/selection';
+export {
   inOrder,
   moveIndex,
   orientationOf,

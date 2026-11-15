@@ -1,0 +1,104 @@
+import { createKeySelection } from '../collections/selectionModel';
+import { createChange } from '../kernel/createChange';
+import type { PrimitiveContext } from '../kernel/types';
+
+export type SelectionMode = 'single' | 'multiple';
+export type SelectionReason = 'item-press' | 'list-navigation' | 'select-all';
+
+export interface SelectionOptions<S> {
+  /** The state key holding `string | null` (single) or `string[]` (multiple). */
+  key: keyof S & string;
+  mode: () => SelectionMode;
+  /** Single: pressing the selected item clears it (ToggleGroup). Defaults to `false`. */
+  deselect?: () => boolean;
+  /** Selection follows roving focus (RadioGroup, automatic Tabs). Defaults to `false`. */
+  followFocus?: () => boolean;
+  /** The item keys in list order, for Shift ranges. Defaults to none (a range is the pressed key). */
+  order?: () => readonly string[];
+  /** Keys that can't be selected: presses, ranges and select-all skip them. */
+  disabled?: (key: string) => boolean;
+}
+
+export interface Selection {
+  isSelected(key: string): boolean;
+  /**
+   * An item pressed. Single selects it (or clears it with `deselect`); multiple toggles it, Shift
+   * selects the range from the anchor (adding to the earlier selection with `meta` too). Returns
+   * whether the result is in effect: false for a disabled key or a canceled change.
+   */
+  press(key: string, event?: Event, modifiers?: { shift?: boolean; meta?: boolean }): boolean;
+  /** Roving focus moved to `key`: selects only it when `followFocus`, otherwise a no-op (false). */
+  focusMoved(key: string, event?: Event): boolean;
+  /** Multiple only: adds every enabled key of `keys`. False in single mode or with none enabled. */
+  selectAll(keys: string[], event?: Event): boolean;
+  /** The selected keys, as stored: a controlled key no item has is kept, never rewritten. */
+  keysOf(): string[];
+}
+
+/**
+ * Single or multiple selection over string keys in one state field, written through
+ * `createChange`, so `on<Key>Change(value, details)`, controlled mode and `cancel()` work.
+ */
+export function createSelection<O, S>(
+  ctx: PrimitiveContext<O, S>,
+  options: SelectionOptions<S>,
+): Selection {
+  const change = createChange(ctx);
+  const { key } = options;
+  const single = () => options.mode() === 'single';
+  const selectable = (item: string) => !options.disabled?.(item);
+
+  function keysOf(): string[] {
+    const value = ctx.store.get()[key] as string | null | readonly string[];
+    if (Array.isArray(value)) return [...value];
+    return value === null || value === undefined ? [] : [value as string];
+  }
+
+  // The result of the last write, so `press` can report it; undefined when nothing was written.
+  let written: boolean | undefined;
+  const write = (keys: string[], why: { reason: SelectionReason; event?: Event }) => {
+    const value = single() ? (keys[0] ?? null) : keys;
+    written = change(key, value as S[typeof key], why);
+    return written;
+  };
+  const model = createKeySelection<SelectionReason>({
+    keys: keysOf,
+    set: write,
+    order: () => options.order?.() ?? [],
+    selectable,
+  });
+  const run = (step: () => void) => {
+    written = undefined;
+    step();
+    return written ?? true;
+  };
+
+  return {
+    isSelected: item => keysOf().includes(item),
+    press(item, event, modifiers = {}) {
+      if (!selectable(item)) return false;
+      const why = { reason: 'item-press' as const, event };
+      return run(() => {
+        if (single()) {
+          if (keysOf().includes(item)) {
+            if (options.deselect?.()) model.toggle(item, why);
+          } else model.replace(item, why);
+        } else if (modifiers.shift) {
+          model.extend(item, { from: null, additive: Boolean(modifiers.meta) }, why);
+        } else model.toggle(item, why);
+      });
+    },
+    focusMoved(item, event) {
+      if (!options.followFocus?.() || !selectable(item)) return false;
+      return run(() => model.replace(item, { reason: 'list-navigation', event }));
+    },
+    selectAll(keys, event) {
+      const enabled = keys.filter(selectable);
+      if (single() || !enabled.length) return false;
+      const current = keysOf();
+      const added = enabled.filter(item => !current.includes(item));
+      return added.length ? write([...current, ...added], { reason: 'select-all', event }) : true;
+    },
+    keysOf,
+  };
+}

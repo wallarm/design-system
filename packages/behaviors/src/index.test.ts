@@ -14,6 +14,12 @@ describe('behaviors', () => {
     }
   });
 
+  it('exports the selection behavior from the root', async () => {
+    const root: Record<string, unknown> = await import('./index');
+    const { createSelection } = await import('./behaviors/selection');
+    expect(root.createSelection).toBe(createSelection);
+  });
+
   it('exports primitive configs from the root and their unstyled parts from ./react', async () => {
     const root: Record<string, unknown> = await import('./index');
     const react: Record<string, unknown> = await import('./react/index');
