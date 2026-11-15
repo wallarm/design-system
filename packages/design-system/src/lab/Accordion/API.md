@@ -10,7 +10,7 @@ flat named exports only.
 | --- | --- | --- | --- | --- |
 | `Accordion` | `div` | — | `accordion` | `{id}` |
 | `AccordionItem` | `div` | — | `accordion-item` | `{id}--item-{value}` |
-| `AccordionTrigger` | `button` (inside a `div` heading, internal) | `button` in `heading` | `accordion-trigger` (heading: `accordion-heading`) | `{id}--item-{value}--trigger` (heading: `…--heading`, new) |
+| `AccordionTrigger` | `button` (inside a `div` heading, internal) | `button` in `heading` | `accordion-trigger` (heading: `accordion-heading`) | `{id}--item-{value}--trigger` (heading `…--heading`, chevron `…--indicator`, both new) |
 | `AccordionActions` | `div` | — | `accordion-actions` | `{id}--item-{value}--actions` |
 | `AccordionContent` | `div` | `region` | `accordion-content` | `{id}--item-{value}--content` |
 
@@ -42,14 +42,16 @@ interface AccordionMultipleProps extends AccordionBaseProps {
   value?: string[];
   defaultValue?: string[];
   onValueChange?: (value: string[], details: AccordionChangeDetails) => void;
+  collapsible?: undefined;       // multiple items always close
 }
 type AccordionProps = AccordionSingleProps | AccordionMultipleProps;
 
 interface AccordionItemProps extends Omit<ComponentPropsWithRef<'div'>, 'value'> {
   value: string; disabled?: boolean; asChild?: boolean;
 }
-interface AccordionTriggerProps extends ComponentPropsWithRef<'button'>, TestableProps {
-  asChild?: boolean;
+interface AccordionTriggerProps
+  extends Omit<ComponentPropsWithRef<'button'>, 'disabled' | 'value'>, TestableProps {
+  asChild?: boolean; // the item's value and disabled reach the button from AccordionItem
 }
 interface AccordionContentProps extends ComponentPropsWithRef<'div'>, TestableProps {
   asChild?: boolean;
@@ -64,7 +66,7 @@ discriminated union (3); only DS/behaviors and DOM types (4); `Accordion*` flat 
 `region`, the item and root on their `div` (6); `asChild`, `className`, `style` on every kernel part
 (7); styling keys on `data-slot`, `data-state`, `data-disabled`, `data-orientation`, `:disabled` (8);
 `variant`, `multiple`, `collapsible`, `headingLevel` are props (9); test ids cascade as today, plus
-`--heading` (10).
+`--heading` and `--indicator` (10).
 
 ## Usage
 
@@ -99,9 +101,9 @@ const handleValueChange = (next: string | null, details: AccordionChangeDetails)
 | `variant`, `multiple`, `collapsible` (default `true`), `disabled`, `className`, `data-testid` | same; `collapsible` only without `multiple` (multiple items always close) |
 | — | `headingLevel`, `ref`, `asChild`, any `div` prop on the root (new) |
 | `AccordionItem` `value`, `disabled`, `className`, `ref`, `div` props | same; `asChild` new |
-| `AccordionTrigger` `children`, `className`, `ref`, button props | same; the button now sits in a `role="heading"` element (`aria-level` from `headingLevel`) |
+| `AccordionTrigger` `children`, `className`, `ref`, button props | same, minus `disabled`/`value` (set them on `AccordionItem`); the button now sits in a `role="heading"` element (`aria-level` from `headingLevel`); `asChild` new |
 | `AccordionContent` `children`, `className`, `ref`, `div` props | same |
 | `AccordionActions` | same component |
 | `AccordionVariant` type | same |
-| test ids `{id}`, `--item-{value}`, `--trigger`, `--actions`, `--content` | same; `--heading` new |
+| test ids `{id}`, `--item-{value}`, `--trigger`, `--actions`, `--content` | same; `--heading` and `--indicator` new |
 | `data-scope`/`data-part`, Zag ids | gone; style on `data-slot` and state attributes |

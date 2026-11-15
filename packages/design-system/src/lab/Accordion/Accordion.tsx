@@ -1,0 +1,96 @@
+import type { ComponentPropsWithRef, FC } from 'react';
+import type {
+  AccordionHeadingLevel,
+  ChangeDetails,
+  DisclosureReason,
+} from '@wallarm-org/behaviors';
+import { AccordionRoot } from '@wallarm-org/behaviors/react';
+import type { AccordionVariant } from '../../components/Accordion/AccordionContext';
+import { accordionRootVariants } from '../../components/Accordion/classes';
+import { cn } from '../../utils/cn';
+import { type TestableProps, TestIdProvider } from '../../utils/testId';
+import { AccordionContext } from './AccordionContext';
+
+export type AccordionChangeDetails = ChangeDetails<'trigger-press'>;
+
+interface AccordionBaseProps
+  extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>,
+    TestableProps {
+  variant?: AccordionVariant;
+  /** Disables every item. */
+  disabled?: boolean;
+  /** `aria-level` of each header. Defaults to 3. */
+  headingLevel?: AccordionHeadingLevel;
+  asChild?: boolean;
+}
+
+export interface AccordionSingleProps extends AccordionBaseProps {
+  multiple?: false;
+  /** The open item; `null` opens none. */
+  value?: string | null;
+  defaultValue?: string | null;
+  /** Called before the change; `details.cancel()` keeps the current item. */
+  onValueChange?: (value: string | null, details: AccordionChangeDetails) => void;
+  /** The open item can be closed, leaving none. Defaults to `true`. */
+  collapsible?: boolean;
+}
+
+export interface AccordionMultipleProps extends AccordionBaseProps {
+  multiple: true;
+  value?: string[];
+  defaultValue?: string[];
+  onValueChange?: (value: string[], details: AccordionChangeDetails) => void;
+  /** Multiple items always close. */
+  collapsible?: undefined;
+}
+
+export type AccordionProps = AccordionSingleProps | AccordionMultipleProps;
+
+const toList = (value: string | string[] | null | undefined) =>
+  value === undefined
+    ? undefined
+    : value === null
+      ? []
+      : typeof value === 'string'
+        ? [value]
+        : value;
+
+/** Accordion on the behaviors `accordion` primitive, styled as `components/Accordion`. */
+export const Accordion: FC<AccordionProps> = ({
+  variant = 'primary',
+  multiple = false,
+  collapsible = true,
+  value,
+  defaultValue,
+  onValueChange,
+  className,
+  'data-testid': testId,
+  ...props
+}) => {
+  const handleValueChange = (next: string[], details: ChangeDetails<DisclosureReason>) => {
+    const emit = onValueChange as
+      | ((value: string | string[] | null, details: AccordionChangeDetails) => void)
+      | undefined;
+    emit?.(multiple ? next : (next[0] ?? null), details as AccordionChangeDetails);
+  };
+
+  return (
+    <TestIdProvider value={testId}>
+      <AccordionContext value={{ variant }}>
+        <AccordionRoot
+          {...props}
+          data-testid={testId}
+          data-variant={variant}
+          className={cn(accordionRootVariants(), className)}
+          multiple={multiple}
+          collapsible={collapsible}
+          value={toList(value)}
+          defaultValue={toList(defaultValue)}
+          onValueChange={handleValueChange}
+        />
+      </AccordionContext>
+    </TestIdProvider>
+  );
+};
+
+Accordion.displayName = 'Accordion';
