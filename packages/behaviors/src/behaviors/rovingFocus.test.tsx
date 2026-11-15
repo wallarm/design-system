@@ -247,6 +247,20 @@ describe('createRovingFocus', () => {
     expect(stops()).toEqual([button('a')]);
   });
 
+  it('keys() lists the reachable items in document order, without the disabled ones', () => {
+    const instance = list.create({}, 'l1');
+    const { roving } = instance.api;
+    const [a, b, c] = ['a', 'b', 'c'].map(() => document.createElement('button'));
+    document.body.append(a as HTMLElement, b as HTMLElement, c as HTMLElement);
+    roving.register('c', c as HTMLElement, { disabled: false });
+    roving.register('b', b as HTMLElement, { disabled: true });
+    roving.register('a', a as HTMLElement, { disabled: false });
+    expect(roving.keys()).toEqual(['a', 'c']);
+    roving.update('b', { disabled: false });
+    expect(roving.keys()).toEqual(['a', 'b', 'c']);
+    for (const el of [a, b, c]) el?.remove();
+  });
+
   it('focus() ignores an item that cannot take focus', () => {
     const instance = list.create({}, 'l1');
     const { roving } = instance.api;

@@ -261,6 +261,26 @@ it('a toolbar with every control disabled has no tab stop and passes; an enabled
   expect((await patternProblems(none, 'toolbar')).join('\n')).toMatch(/has no tab stop/);
 });
 
+it('a listbox with every option disabled, or disabled itself, has no tab stop and passes', async () => {
+  const off = render(`
+    <div role="listbox" aria-label="Fruit">
+      <div role="option" aria-selected="false" aria-disabled="true" tabindex="-1">Apple</div>
+      <div role="option" aria-selected="false" aria-disabled="true" tabindex="-1">Banana</div>
+    </div>`);
+  expect(await patternProblems(off, 'listbox')).toEqual([]);
+  const box = render(`
+    <div role="listbox" aria-label="Fruit" aria-disabled="true">
+      <div role="option" aria-selected="false" tabindex="-1">Apple</div>
+    </div>`);
+  expect(await patternProblems(box, 'listbox')).toEqual([]);
+  const none = render(`
+    <div role="listbox" aria-label="Fruit">
+      <div role="option" aria-selected="false" tabindex="-1">Apple</div>
+      <div role="option" aria-selected="false" tabindex="-1">Banana</div>
+    </div>`);
+  expect((await patternProblems(none, 'listbox')).join('\n')).toMatch(/has no tab stop/);
+});
+
 it('a native radio group passes when styles hide its first radio, which Tab skips', async () => {
   const root = render(`
     <div role="radiogroup" aria-label="Size">

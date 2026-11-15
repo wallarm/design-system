@@ -23,10 +23,15 @@ export interface Selection {
   isSelected(key: string): boolean;
   /**
    * An item pressed. Single selects it (or clears it with `deselect`); multiple toggles it, Shift
-   * selects the range from the anchor (adding to the earlier selection with `meta` too). Returns
-   * whether the result is in effect: false for a disabled key or a canceled change.
+   * selects the range from the anchor (adding to the earlier selection with `meta` too); with no
+   * anchor yet the range starts at `from` (the item focus left), else at the key. Returns whether
+   * the result is in effect: false for a disabled key or a canceled change.
    */
-  press(key: string, event?: Event, modifiers?: { shift?: boolean; meta?: boolean }): boolean;
+  press(
+    key: string,
+    event?: Event,
+    modifiers?: { shift?: boolean; meta?: boolean; from?: string },
+  ): boolean;
   /** Roving focus moved to `key`: selects only it when `followFocus`, otherwise a no-op (false). */
   focusMoved(key: string, event?: Event): boolean;
   /** Multiple only: adds every enabled key of `keys`. False in single mode or with none enabled. */
@@ -84,7 +89,11 @@ export function createSelection<O, S>(
             if (options.deselect?.()) model.toggle(item, why);
           } else model.replace(item, why);
         } else if (modifiers.shift) {
-          model.extend(item, { from: null, additive: Boolean(modifiers.meta) }, why);
+          model.extend(
+            item,
+            { from: modifiers.from ?? null, additive: Boolean(modifiers.meta) },
+            why,
+          );
         } else model.toggle(item, why);
       });
     },

@@ -85,6 +85,15 @@ describe('createSelection', () => {
     expect(value()).toEqual(['a', 'b', 'd', 'c']);
   });
 
+  it('shift-press with no anchor yet starts the range at `from`', () => {
+    const { selection, value } = setup([]);
+    selection.press('c', undefined, { shift: true, from: 'b' });
+    expect(value()).toEqual(['b', 'c']);
+    // Once set, the anchor wins over `from`.
+    selection.press('d', undefined, { shift: true, from: 'c' });
+    expect(value()).toEqual(['b', 'c', 'd']);
+  });
+
   it('skips disabled keys in presses and ranges', () => {
     const { selection, value } = setup([], {}, { disabled: key => key === 'c' });
     expect(selection.press('c')).toBe(false);

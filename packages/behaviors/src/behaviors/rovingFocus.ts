@@ -52,6 +52,8 @@ export interface RovingFocus {
   focus(key: string): boolean;
   /** The key of the registered item `el` is, for behaviors layered on top (tree navigation). */
   keyOf(el: EventTarget | null): string | undefined;
+  /** The keys the keyboard reaches (registered, not skipped as disabled), in document order. */
+  keys(): string[];
 }
 
 interface Entry {
@@ -253,5 +255,9 @@ export function createRovingFocus<O, S>(
       for (const [key, entry] of entries) if (entry.el === el) return key;
       return undefined;
     },
+    keys: () =>
+      ordered()
+        .filter(([, entry]) => focusable(entry))
+        .map(([key]) => key),
   };
 }
