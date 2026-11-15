@@ -3,11 +3,14 @@ export type Ids<Slot extends string = string> = Partial<Record<Slot, (key?: stri
 
 /**
  * A part's generated id. The key is URI-encoded with `%` replaced by `_`, so any value
- * (spaces included) makes a valid idref token.
+ * (spaces included) makes a valid idref token; a literal `_` is escaped first (`_5F`) so two
+ * keys never share an id.
  */
 export function partId(instanceId: string, slot: string, key?: string): string {
   const base = `${instanceId}-${slot}`;
-  return key === undefined ? base : `${base}-${encodeURIComponent(key).replace(/%/g, '_')}`;
+  return key === undefined
+    ? base
+    : `${base}-${encodeURIComponent(key).replace(/_/g, '%5F').replace(/%/g, '_')}`;
 }
 
 /** The id of `slot`/`key`: the root's `ids` override when given, else `partId`. */
