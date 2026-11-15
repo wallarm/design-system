@@ -727,6 +727,9 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.0)
+      '@wallarm-org/behaviors':
+        specifier: workspace:*
+        version: link:../behaviors
       '@wallarm-org/mcp-core':
         specifier: workspace:*
         version: link:../mcp-core
