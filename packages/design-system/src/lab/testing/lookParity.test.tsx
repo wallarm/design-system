@@ -207,6 +207,17 @@ describe('lookParity', () => {
     expect(lookParity(tree('b'), tree('b'))).toBe('');
     expect(lookParity(tree('b'), tree('c'))).toContain('item[x--item#1]');
   });
+
+  it('pairs an Ark part named apart from its scope (a DS part with its own data-scope) by an alias', () => {
+    const lab = <p data-slot='radio-group-description' className='a' />;
+    const ark = <p data-scope='radio' data-part='description' className='a' />;
+    expect(lookParity(lab, ark)).toMatch(/missing in ark/);
+    const aliases = { 'radio-description': 'radio-group-description' };
+    expect(lookParity(lab, ark, { aliases })).toBe('');
+    expect(
+      lookParity(lab, <p data-scope='radio' data-part='description' className='b' />, { aliases }),
+    ).toMatch(/^radio-group-description:/);
+  });
 });
 
 describe('Equals', () => {

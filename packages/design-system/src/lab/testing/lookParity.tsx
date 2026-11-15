@@ -78,24 +78,32 @@ interface Look {
 // Keyed by slot; a repeated slot by its position among that slot's elements, labelled with its
 // data-testid (plus the position when the test id repeats too). A hidden element draws nothing,
 // so it and what it contains are skipped.
-const collect = (tree: ReactElement, ignore: string[]): Map<string, Look> => {
+const collect = (
+  tree: ReactElement,
+  ignore: string[],
+  aliases: Record<string, string>,
+): Map<string, Look> => {
   const { container, unmount } = render(tree);
   resolvePartClasses(container);
   translatePartSelectors(container);
-  const elements = [...container.querySelectorAll('*')].filter(el => {
+  const named = (el: Element) => {
     const slot = slotOf(el);
+    return slot === null ? null : (aliases[slot] ?? slot);
+  };
+  const elements = [...container.querySelectorAll('*')].filter(el => {
+    const slot = named(el);
     return slot !== null && !ignore.includes(slot) && !el.closest('[hidden]');
   });
   const counts = new Map<string, number>();
   for (const el of elements) {
-    const slot = slotOf(el) ?? '';
+    const slot = named(el) ?? '';
     for (const key of [slot, `${slot}|${el.getAttribute('data-testid') ?? ''}`])
       counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   const seen = new Map<string, number>();
   const looks = new Map<string, Look>();
   for (const el of elements) {
-    const slot = slotOf(el) ?? '';
+    const slot = named(el) ?? '';
     const testId = el.getAttribute('data-testid');
     const id = `${slot}|${testId ?? ''}`;
     const index = seen.get(slot) ?? 0;
@@ -116,17 +124,19 @@ const collect = (tree: ReactElement, ignore: string[]): Map<string, Look> => {
 
 /**
  * Renders both trees and compares every slotted element that isn't hidden (see `slotOf`): sorted
- * class tokens and the attributes in LOOK_ATTRS. A repeated slot pairs by position. Returns '' when
- * they match, else one line per difference.
+ * class tokens and the attributes in LOOK_ATTRS. A repeated slot pairs by position. `aliases`
+ * renames slots on both sides, for an Ark part whose scope isn't its widget's (a DS part rendering
+ * its own `data-scope`). Returns '' when they match, else one line per difference.
  */
 export const lookParity = (
   lab: ReactElement,
   ark: ReactElement,
-  opts: { ignoreSlots?: string[] } = {},
+  opts: { ignoreSlots?: string[]; aliases?: Record<string, string> } = {},
 ): string => {
   const ignore = opts.ignoreSlots ?? [];
-  const labLooks = collect(lab, ignore);
-  const arkLooks = collect(ark, ignore);
+  const aliases = opts.aliases ?? {};
+  const labLooks = collect(lab, ignore, aliases);
+  const arkLooks = collect(ark, ignore, aliases);
   const lines: string[] = [];
   for (const [key, { label, look }] of labLooks) {
     const ark = arkLooks.get(key);
