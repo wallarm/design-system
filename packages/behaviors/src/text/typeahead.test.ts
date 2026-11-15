@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
-import { createTypeahead, normalize } from './typeahead';
+import { createTypeahead, labelOf, normalize, textOf } from './typeahead';
 
 const type = (labels: string[], keys: string, current = -1) => {
   const search = createTypeahead();
@@ -53,5 +53,31 @@ describe('typeahead', () => {
   it('space only continues a search', () => {
     const search = createTypeahead();
     expect(search(' ', ['Open file'], -1)).toBe(-1);
+  });
+});
+
+describe('textOf and labelOf', () => {
+  const el = (markup: string) => {
+    const host = document.createElement('div');
+    host.innerHTML = markup.trim();
+    return host.firstElementChild as HTMLElement;
+  };
+
+  it('textOf skips aria-hidden and hidden parts, but not the element itself being hidden', () => {
+    expect(
+      textOf(el('<div>Copy <kbd aria-hidden="true">⌘C</kbd><span hidden>✓</span></div>')),
+    ).toBe('Copy ');
+    expect(textOf(el('<div hidden>Filtered out</div>'))).toBe('Filtered out');
+    expect(textOf(el('<div aria-hidden="true">Shortcut</div>'))).toBe('');
+  });
+
+  it('labelOf collapses whitespace and falls back to aria-label', () => {
+    expect(labelOf(el('<div>  New \n  file  <kbd aria-hidden="true">⌘N</kbd></div>'))).toBe(
+      'New file',
+    );
+    expect(labelOf(el('<div aria-label="Delete"><svg aria-hidden="true"></svg></div>'))).toBe(
+      'Delete',
+    );
+    expect(labelOf(el('<div></div>'))).toBe('');
   });
 });
