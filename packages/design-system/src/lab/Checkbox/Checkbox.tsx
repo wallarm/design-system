@@ -25,7 +25,7 @@ export interface CheckboxProps
 }
 
 // components/Checkbox's root, with its `[data-part=description]` selectors on the data-slot.
-const checkboxVariants = cva(
+export const checkboxVariants = cva(
   [
     // Layout ---- basic
     'items-center gap-x-8',
