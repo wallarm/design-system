@@ -1,40 +1,39 @@
 import { describe, expect, it } from '@rstest/core';
 import { definePrimitive, readState } from './definePrimitive';
-import type { PrimitiveContext } from './types';
 
 interface Options {
   value?: string;
   defaultValue?: string;
   disabled?: boolean;
 }
-interface State {
-  value: string;
-  disabled: boolean;
-}
 
 const cleanups: string[] = [];
 
+// `value` is controlled by default (it is in the state); `sync` only derives `disabled`.
 const toggle = definePrimitive({
   name: 'toggle',
-  state: (options: Options): State => ({ value: options.defaultValue ?? 'off', disabled: false }),
-  sync: (options: Options) => ({
-    disabled: options.disabled ?? false,
-    ...(options.value === undefined ? {} : { value: options.value }),
-  }),
-  // Annotating `ctx` lets TS infer the api type into slot handlers (`ctx.api` below).
-  api: (ctx: PrimitiveContext<Options, State>) => {
+  state: (options: Options) => ({ value: options.defaultValue ?? 'off', disabled: false }),
+  sync: (options: Options) => ({ disabled: options.disabled ?? false }),
+  api: ctx => {
     ctx.onDestroy(() => cleanups.push(`destroy ${ctx.id}`));
     return { value: () => ctx.store.get().value };
   },
   slots: {
-    // `on` with a concrete api must still fit `readState`'s `Primitive<O, S, unknown, unknown>` (typecheck).
+    // `ctx.api` is inferred from `api`, and a concrete api still fits `readState`'s
+    // `Primitive<O, S, unknown, unknown>` (typecheck).
     root: {
       role: 'button',
       focus: 'native',
+      attrs: (_state, view) => ({ 'data-value': view.api.value() }),
       on: { keydown: (_event, ctx) => ctx.api.value() },
     },
   },
 });
+
+// Slot keys stay literal.
+toggle.config.slots.root satisfies object;
+// @ts-expect-error unknown slot key
+toggle.config.slots.missing;
 
 describe('definePrimitive', () => {
   it('initial state is state(options) merged with sync(options)', () => {
@@ -43,9 +42,6 @@ describe('definePrimitive', () => {
     expect(instance.id).toBe('t1');
     expect(instance.store.get()).toEqual({ value: 'on', disabled: true });
     expect(instance.api.value()).toBe('on');
-
-    const controlled = toggle.create({ value: 'x', defaultValue: 'on' }, 't2');
-    expect(controlled.store.get().value).toBe('x');
   });
 
   it('setOptions re-applies sync and notifies subscribers once', () => {
@@ -55,11 +51,11 @@ describe('definePrimitive', () => {
       calls += 1;
     });
 
-    instance.setOptions({ value: 'x', disabled: true });
+    instance.setOptions({ disabled: true });
     expect(calls).toBe(1);
-    expect(instance.store.get()).toEqual({ value: 'x', disabled: true });
+    expect(instance.store.get()).toEqual({ value: 'off', disabled: true });
 
-    instance.setOptions({ value: 'x', disabled: true });
+    instance.setOptions({ disabled: true });
     expect(calls).toBe(1);
   });
 
@@ -70,10 +66,39 @@ describe('definePrimitive', () => {
     expect(cleanups).toEqual(['destroy t4']);
   });
 
-  it('readState overlays sync(options) on the stored state', () => {
-    const instance = toggle.create({}, 't5');
+  it('uncontrolled stays uncontrolled when value is undefined in options', () => {
+    const instance = toggle.create({ defaultValue: 'on' }, 't5');
+    instance.store.set({ value: 'picked' });
+    instance.setOptions({ value: undefined, defaultValue: 'on' });
+    expect(instance.store.get().value).toBe('picked');
+    expect(readState(toggle, instance.store.get(), { value: undefined }).value).toBe('picked');
+  });
+
+  it('controlled value overlays the state and setOptions updates it', () => {
+    const instance = toggle.create({ value: 'x', defaultValue: 'on' }, 't6');
+    expect(instance.store.get().value).toBe('x');
+
     const stored = instance.store.get();
-    expect(readState(toggle, stored, { value: 'x' })).toEqual({ value: 'x', disabled: false });
+    expect(readState(toggle, stored, { value: 'y' })).toEqual({ value: 'y', disabled: false });
     expect(instance.store.get()).toBe(stored);
+
+    instance.setOptions({ value: 'y' });
+    expect(instance.store.get().value).toBe('y');
+  });
+
+  it('a sync-only derived field still works', () => {
+    const instance = toggle.create({}, 't7');
+    expect(readState(toggle, instance.store.get(), { disabled: true }).disabled).toBe(true);
+  });
+
+  it('an explicit controlled list replaces the default', () => {
+    const plain = definePrimitive({
+      name: 'plain',
+      state: (_options: Options) => ({ value: 'off' }),
+      controlled: [],
+      api: () => null,
+      slots: {},
+    });
+    expect(plain.create({ value: 'x' }, 'p1').store.get().value).toBe('off');
   });
 });
