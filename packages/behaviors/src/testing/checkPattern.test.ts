@@ -1,0 +1,504 @@
+import { afterEach, describe, expect, it } from '@rstest/core';
+import { danglingReferences } from './aria';
+import { checkPattern, patternProblems } from './checkPattern';
+import { popupOf, triggerOf } from './patternContext';
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+// Hand-made markup, in the page as is.
+function render(markup: string) {
+  const container = document.createElement('div');
+  container.innerHTML = markup.trim();
+  document.body.append(container);
+  return container.firstElementChild as HTMLElement;
+}
+
+// Roving focus done by hand: arrows, Home and End move focus and the tab stop
+// among `selector`'s items, wrapping, and `onMove` runs on the item they reach.
+function rove(
+  container: HTMLElement,
+  selector: string,
+  {
+    next = 'ArrowDown',
+    previous = 'ArrowUp',
+    onMove,
+  }: {
+    next?: string;
+    previous?: string;
+    onMove?: (item: HTMLElement) => void;
+  } = {},
+) {
+  container.addEventListener('keydown', event => {
+    const items = [...container.querySelectorAll<HTMLElement>(selector)];
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    const moves: Record<string, number> = {
+      [next]: index + 1,
+      [previous]: index - 1,
+      Home: 0,
+      End: items.length - 1,
+    };
+    if (!(event.key in moves)) {
+      return;
+    }
+    event.preventDefault();
+    const target = items[((moves[event.key] ?? 0) + items.length) % items.length];
+    for (const item of items) {
+      item.tabIndex = item === target ? 0 : -1;
+    }
+    target?.focus();
+    if (target) {
+      onMove?.(target);
+    }
+  });
+  return container;
+}
+
+// Selection that follows focus, by aria-selected.
+const selectOnly = (selector: string) => (item: HTMLElement) => {
+  for (const other of item.closest('[role]')!.parentElement!.querySelectorAll(selector)) {
+    other.setAttribute('aria-selected', String(other === item));
+  }
+};
+
+it('a hand-made menubar passes', async () => {
+  const root = render(`
+    <div role="menubar" aria-label="App">
+      <div role="menuitem" tabindex="0">File</div>
+      <div role="menuitem" tabindex="-1">Edit</div>
+      <div role="menuitem" tabindex="-1">View</div>
+    </div>`);
+  rove(root, '[role=menuitem]', { next: 'ArrowRight', previous: 'ArrowLeft' });
+  await checkPattern(root, 'menubar');
+});
+
+it('a hand-made vertical menubar passes, its menus opening with ArrowRight', async () => {
+  const root = render(`
+    <div>
+      <div role="menubar" aria-label="App" aria-orientation="vertical">
+        <div role="menuitem" tabindex="0" aria-haspopup="menu" aria-expanded="false" aria-controls="file-menu">File</div>
+        <div role="menuitem" tabindex="-1">Edit</div>
+        <div role="menuitem" tabindex="-1">View</div>
+      </div>
+      <div role="menu" id="file-menu" aria-label="File" hidden>
+        <div role="menuitem" tabindex="-1">New</div>
+        <div role="menuitem" tabindex="-1">Open</div>
+      </div>
+    </div>`);
+  const bar = root.querySelector<HTMLElement>('[role=menubar]')!;
+  const file = bar.querySelector<HTMLElement>('[aria-haspopup]')!;
+  const fileMenu = root.querySelector<HTMLElement>('#file-menu')!;
+  rove(bar, '[role=menuitem]');
+  const openMenu = (open: boolean) => {
+    fileMenu.hidden = !open;
+    file.setAttribute('aria-expanded', String(open));
+    (open ? fileMenu.querySelector<HTMLElement>('[role=menuitem]')! : file).focus();
+  };
+  file.addEventListener('keydown', event => event.key === 'ArrowRight' && openMenu(true));
+  fileMenu.addEventListener('keydown', event => event.key === 'Escape' && openMenu(false));
+  await checkPattern(root, 'menubar');
+});
+
+it('a hand-made slider with a range past a hundred steps gets its value back', async () => {
+  const root = render(`
+    <div role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="500"></div>`);
+  const moves: Record<string, (value: number) => number> = {
+    ArrowRight: value => value + 1,
+    ArrowUp: value => value + 1,
+    ArrowLeft: value => value - 1,
+    ArrowDown: value => value - 1,
+    PageUp: value => value + 100,
+    PageDown: value => value - 100,
+    Home: () => 0,
+    End: () => 1000,
+  };
+  root.addEventListener('keydown', event => {
+    const move = moves[event.key];
+    if (!move) {
+      return;
+    }
+    event.preventDefault();
+    const value = Math.min(1000, Math.max(0, move(Number(root.getAttribute('aria-valuenow')))));
+    root.setAttribute('aria-valuenow', String(value));
+  });
+  await checkPattern(root, 'slider');
+  expect(root.getAttribute('aria-valuenow')).toBe('500');
+});
+
+it('a hand-made slider with fractional steps gets its value back', async () => {
+  const root = render(`
+    <div role="slider" tabindex="0" aria-label="Opacity" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0.5"></div>`);
+  const moves: Record<string, (value: number) => number> = {
+    ArrowRight: value => value + 0.1,
+    ArrowUp: value => value + 0.1,
+    ArrowLeft: value => value - 0.1,
+    ArrowDown: value => value - 0.1,
+    PageUp: value => value + 0.3,
+    PageDown: value => value - 0.3,
+    Home: () => 0,
+    End: () => 1,
+  };
+  root.addEventListener('keydown', event => {
+    const move = moves[event.key];
+    if (!move) {
+      return;
+    }
+    event.preventDefault();
+    const value = Math.min(1, Math.max(0, move(Number(root.getAttribute('aria-valuenow')))));
+    root.setAttribute('aria-valuenow', String(Number(value.toFixed(6))));
+  });
+  await checkPattern(root, 'slider');
+  expect(root.getAttribute('aria-valuenow')).toBe('0.5');
+});
+
+// A combobox whose popup is a grid, like a date picker's: ArrowDown opens it
+// and Escape closes it, with focus on the input throughout.
+function gridCombobox(haspopup: string) {
+  const root = render(`
+    <div>
+      <input role="combobox" aria-label="Date" aria-expanded="false" aria-controls="dates" ${haspopup}>
+      <div role="grid" id="dates" aria-label="Dates" hidden><div role="row"><div role="gridcell">1</div></div></div>
+    </div>`);
+  const input = root.querySelector('input')!;
+  const grid = root.querySelector<HTMLElement>('[role=grid]')!;
+  input.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowDown' && event.key !== 'Escape') {
+      return;
+    }
+    grid.hidden = event.key === 'Escape';
+    input.setAttribute('aria-expanded', String(!grid.hidden));
+  });
+  return root;
+}
+
+it('a hand-made combobox with a grid popup passes with aria-haspopup naming it', async () => {
+  await checkPattern(gridCombobox(`aria-haspopup="grid"`), 'combobox');
+});
+
+it('id references inside a shadow root resolve in that shadow root', () => {
+  const host = render(`<div></div>`);
+  const shadow = host.attachShadow({ mode: 'open' });
+  shadow.innerHTML = `
+    <span id="fruit-label">Fruit</span>
+    <input role="combobox" aria-labelledby="fruit-label" aria-expanded="true" aria-controls="fruits">
+    <div role="listbox" id="fruits"><div role="option" aria-selected="false">Apple</div></div>`;
+  const input = shadow.querySelector('input')!;
+  const list = shadow.querySelector('[role=listbox]')!;
+  expect(danglingReferences(input)).toEqual([]);
+  expect(popupOf(input, ['listbox'])).toBe(list);
+  expect(triggerOf(list)).toBe(input);
+  const lookalike = render(`<div><span id="other"></span></div>`);
+  input.setAttribute('aria-describedby', 'other');
+  expect(danglingReferences(input)).toMatchObject([{ attribute: 'aria-describedby', id: 'other' }]);
+  lookalike.remove();
+});
+
+it('a hand-made listbox passes when its styles hide an option, which arrows skip', async () => {
+  // Names that start alike, so typeahead has no single target and stays out of it.
+  const root = render(`
+    <div role="listbox" aria-label="Fruit">
+      <div role="option" aria-selected="true" tabindex="0">Apple</div>
+      <div role="option" aria-selected="false" tabindex="-1" style="display: none">Apricot</div>
+      <div role="option" aria-selected="false" tabindex="-1">Avocado</div>
+    </div>`);
+  rove(root, '[role=option]:not([style])', {
+    onMove: selectOnly('[role=option]'),
+  });
+  await checkPattern(root, 'listbox');
+});
+
+it('a hand-made listbox passes when a stylesheet hides the group around options, which arrows skip', async () => {
+  const root = render(`
+    <div>
+    <style>.closed { display: none }</style>
+    <div role="listbox" aria-label="Fruit">
+      <div role="option" aria-selected="true" tabindex="0">Apple</div>
+      <div class="closed"><div role="option" aria-selected="false" tabindex="-1">Apricot</div></div>
+      <div role="option" aria-selected="false" tabindex="-1">Avocado</div>
+    </div>
+    </div>`);
+  rove(root, '[role=listbox] > [role=option]', {
+    onMove: selectOnly('[role=option]'),
+  });
+  await checkPattern(root, 'listbox');
+});
+
+it('a hand-made toolbar passes when a stylesheet hides a control, which arrows skip', async () => {
+  const root = render(`
+    <div>
+    <style>.closed { display: none }</style>
+    <div role="toolbar" aria-label="Format">
+      <button tabindex="0">Bold</button>
+      <span class="closed"><button tabindex="-1">Italic</button></span>
+      <button tabindex="-1">Underline</button>
+    </div>
+    </div>`);
+  rove(root, '[role=toolbar] > button', {
+    next: 'ArrowRight',
+    previous: 'ArrowLeft',
+  });
+  await checkPattern(root, 'toolbar');
+});
+
+it('a native radio group passes when styles hide its first radio, which Tab skips', async () => {
+  const root = render(`
+    <div role="radiogroup" aria-label="Size">
+      <label style="display: none"><input type="radio" name="size" value="s">Small</label>
+      <label><input type="radio" name="size" value="m">Medium</label>
+    </div>`);
+  await expect(checkPattern(root, 'radio-group')).resolves.toBeUndefined();
+});
+
+it('a hand-made listbox passes when the slot it renders an option in is hidden', async () => {
+  const root = render(`<div role="listbox" aria-label="Fruit">
+    <div role="option" aria-selected="true" tabindex="0">Apple</div>
+    <div role="option" aria-selected="false" tabindex="-1" slot="closed">Apricot</div>
+    <div role="option" aria-selected="false" tabindex="-1">Avocado</div>
+  </div>`);
+  root.attachShadow({
+    mode: 'open',
+  }).innerHTML = `<slot></slot><slot name="closed" style="display: none"></slot>`;
+  rove(root, '[role=option]:not([slot])', {
+    onMove: selectOnly('[role=option]'),
+  });
+  await checkPattern(root, 'listbox');
+});
+
+describe('broken markup fails', () => {
+  it("a listbox whose arrows don't move past an option its styles hide", async () => {
+    const root = render(`
+      <div role="listbox" aria-label="Fruit">
+        <div role="option" aria-selected="true" tabindex="0">Apple</div>
+        <div role="option" aria-selected="false" tabindex="-1" style="display: none">Apricot</div>
+        <div role="option" aria-selected="false" tabindex="-1">Avocado</div>
+      </div>`);
+    await expect(checkPattern(root, 'listbox')).rejects.toThrow(/ArrowDown/);
+  });
+
+  it('a tree branch whose group its styles hide, without aria-expanded', async () => {
+    const root = render(`
+      <div role="tree" aria-label="Files">
+        <div role="treeitem" tabindex="0">src
+          <div role="group" style="display: none"><div role="treeitem" tabindex="-1">index.ts</div></div>
+        </div>
+      </div>`);
+    await expect(checkPattern(root, 'tree')).rejects.toThrow(
+      /has child items but no aria-expanded/,
+    );
+  });
+
+  it('a dialog that keeps Tab inside without aria-modal', async () => {
+    const root = render(`<div>
+      <button id="opener" aria-haspopup="dialog" aria-expanded="true" aria-controls="box">Open</button>
+      <div id="box" role="dialog" aria-label="Box"><button id="one">One</button><button id="two">Two</button></div>
+    </div>`);
+    const box = root.querySelector<HTMLElement>('#box')!;
+    // Tab wraps by hand, the way a modal dialog keeps focus inside.
+    box.addEventListener('keydown', event => {
+      if (event.key !== 'Tab') {
+        return;
+      }
+      event.preventDefault();
+      const stops = [...box.querySelectorAll('button')];
+      const next =
+        stops[
+          (stops.indexOf(document.activeElement as HTMLButtonElement) +
+            (event.shiftKey ? stops.length - 1 : 1)) %
+            stops.length
+        ];
+      next?.focus();
+    });
+    root.querySelector<HTMLElement>('#one')!.focus();
+    await expect(checkPattern(root, 'dialog')).rejects.toThrow(
+      /is modal but has no aria-modal="true"/,
+    );
+  });
+
+  it('a modal dialog whose Tab keeps focus where it is', async () => {
+    const root = render(`<div>
+      <div role="dialog" aria-modal="true" aria-label="Box"><button id="one">One</button><button id="two">Two</button></div>
+    </div>`);
+    const box = root.querySelector<HTMLElement>('[role=dialog]')!;
+    box.addEventListener('keydown', event => {
+      if (event.key === 'Tab') {
+        event.preventDefault();
+      }
+      if (event.key === 'Escape') {
+        box.hidden = true;
+      }
+    });
+    root.querySelector<HTMLElement>('#one')!.focus();
+    const error = await checkPattern(root, 'dialog').catch((caught: Error) => caught);
+    expect(String(error)).toContain(
+      'checkPattern found 2 problems with the dialog pattern:\n- div[role=dialog]: Tab keeps focus on button#one',
+    );
+    expect(String(error)).toContain('- div[role=dialog]: Shift+Tab keeps focus on button#one');
+  });
+
+  it('a combobox with a grid popup and no aria-haspopup', async () => {
+    await expect(checkPattern(gridCombobox(''), 'combobox')).rejects.toThrow(
+      `checkPattern found 1 problem with the combobox pattern:\n- input[role=combobox]: controls a grid, so it has aria-haspopup="grid"`,
+    );
+  });
+
+  it('an accordion header button with no name', async () => {
+    const root = render(`
+      <div>
+        <h3><button type="button" aria-expanded="false" aria-controls="panel"></button></h3>
+        <div id="panel" hidden>Ships in a day.</div>
+      </div>`);
+    const button = root.querySelector('button')!;
+    button.addEventListener('click', () => {
+      const expanded = button.getAttribute('aria-expanded') === 'true';
+      button.setAttribute('aria-expanded', String(!expanded));
+      root.querySelector<HTMLElement>('#panel')!.hidden = expanded;
+    });
+    await expect(checkPattern(root, 'accordion')).rejects.toThrow(
+      'checkPattern found 1 problem with the accordion pattern:\n- button: has no accessible name',
+    );
+  });
+
+  it('a tablist with two tab stops', async () => {
+    const root = render(`
+      <div>
+        <div role="tablist" aria-label="Settings">
+          <button role="tab" id="tab-a" aria-selected="true" aria-controls="panel-a" tabindex="0">Account</button>
+          <button role="tab" id="tab-b" aria-selected="false" aria-controls="panel-b" tabindex="0">Password</button>
+        </div>
+        <div role="tabpanel" id="panel-a" aria-labelledby="tab-a">Account panel</div>
+        <div role="tabpanel" id="panel-b" aria-labelledby="tab-b" hidden>Password panel</div>
+      </div>`);
+    rove(root.querySelector('[role=tablist]')!, '[role=tab]', {
+      next: 'ArrowRight',
+      previous: 'ArrowLeft',
+      onMove: selectOnly('[role=tab]'),
+    });
+    await expect(checkPattern(root, 'tabs')).rejects.toThrow(
+      'checkPattern found 1 problem with the tabs pattern:\n- div[role=tablist]: has 2 tab stops (button#tab-a[role=tab], button#tab-b[role=tab]); a composite has one',
+    );
+  });
+
+  it('a listbox option without aria-selected', async () => {
+    // Names that start alike, so typeahead has no single target and stays out of it.
+    const root = render(`
+      <div role="listbox" aria-label="Fruit">
+        <div role="option" id="apple" aria-selected="true" tabindex="0">Apple</div>
+        <div role="option" id="apricot" tabindex="-1">Apricot</div>
+        <div role="option" id="avocado" aria-selected="false" tabindex="-1">Avocado</div>
+      </div>`);
+    rove(root, '[role=option]', { onMove: selectOnly('[role=option]') });
+    await expect(checkPattern(root, 'listbox')).rejects.toThrow(
+      `checkPattern found 1 problem with the listbox pattern:\n- div#apricot[role=option]: has no aria-selected`,
+    );
+  });
+
+  it('an aria-controls that points nowhere', async () => {
+    const root = render(`
+      <div>
+        <button type="button" aria-expanded="true" aria-controls="details">Details</button>
+        <div id="detail">More about it.</div>
+      </div>`);
+    const button = root.querySelector('button')!;
+    button.addEventListener('click', () =>
+      button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true')),
+    );
+    await expect(checkPattern(root, 'disclosure')).rejects.toThrow(
+      `checkPattern found 1 problem with the disclosure pattern:\n- button "Details": aria-controls points at "details", which isn't in the page`,
+    );
+  });
+
+  it('a disclosure button with no name', async () => {
+    const button = render(`<button type="button" aria-expanded="false"></button>`);
+    button.addEventListener('click', () =>
+      button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true')),
+    );
+    await expect(checkPattern(button, 'disclosure')).rejects.toThrow(
+      'checkPattern found 1 problem with the disclosure pattern:\n- button: has no accessible name',
+    );
+  });
+
+  it("arrows that don't move", async () => {
+    const root = render(`
+      <div role="listbox" aria-label="Fruit">
+        <div role="option" id="apple" aria-selected="true" tabindex="0">Apple</div>
+        <div role="option" id="banana" aria-selected="false" tabindex="-1">Banana</div>
+      </div>`);
+    const error = await checkPattern(root, 'listbox').catch((caught: Error) => caught);
+    expect(String(error)).toContain(
+      'div#apple[role=option]: ArrowDown should move focus to the next option, div#banana[role=option], but focus stayed (APG listbox).',
+    );
+  });
+
+  it("arrows that don't swap right to left", async () => {
+    const root = render(`
+      <div dir="rtl">
+        <div role="tablist" aria-label="Settings">
+          <button role="tab" id="tab-a" aria-selected="true" aria-controls="panel" tabindex="0">Account</button>
+          <button role="tab" id="tab-b" aria-selected="false" tabindex="-1">Password</button>
+          <button role="tab" id="tab-c" aria-selected="false" tabindex="-1">Billing</button>
+        </div>
+        <div role="tabpanel" id="panel" aria-labelledby="tab-a">Panel</div>
+      </div>`);
+    rove(root.querySelector('[role=tablist]')!, '[role=tab]', {
+      next: 'ArrowRight',
+      previous: 'ArrowLeft',
+    });
+    const error = await checkPattern(root, 'tabs').catch((caught: Error) => caught);
+    expect(String(error)).toContain(
+      'button#tab-a[role=tab]: ArrowLeft should move focus to the next tab',
+    );
+  });
+
+  it('a key that drops focus to the body', async () => {
+    const root = render(`
+      <div role="radiogroup" aria-label="Size">
+        <button role="radio" aria-checked="true" tabindex="0">Small</button>
+        <button role="radio" aria-checked="false" tabindex="-1">Large</button>
+      </div>`);
+    root.addEventListener('keydown', event => {
+      if (event.key.startsWith('Arrow')) {
+        (event.target as HTMLElement).remove();
+      }
+    });
+    await expect(checkPattern(root, 'radio-group')).rejects.toThrow(
+      `- button[role=radio] "Small": after ArrowDown, focus fell to the body`,
+    );
+  });
+
+  it('one error lists every problem', async () => {
+    const root = render(`
+      <div role="listbox">
+        <div role="option" tabindex="0">Apple</div>
+        <button role="option" tabindex="0">Banana</button>
+      </div>`);
+    const error = await checkPattern(root, 'listbox').catch((caught: Error) => caught);
+    const message = String(error);
+    expect(message).toContain('- div[role=listbox]: has no accessible name');
+    expect(message).toContain(`- div[role=option] "Apple": has no aria-selected`);
+    expect(message).toContain('- div[role=listbox]: has 2 tab stops');
+  });
+
+  it("a pattern it doesn't support yet says which it does", async () => {
+    await expect(
+      // @ts-expect-error A grid isn't a pattern it checks yet, which its type says too.
+      checkPattern(render(`<div role="grid"></div>`), 'grid'),
+    ).rejects.toThrow(
+      'checkPattern doesn\'t support "grid" yet. It supports listbox, menu, menubar, tabs, radio-group',
+    );
+  });
+});
+
+it('patternProblems returns problems instead of throwing', async () => {
+  document.body.innerHTML = '<div role="tablist"><button role="tab">A</button></div>';
+  const problems = await patternProblems(document.body, 'tabs');
+  expect(problems.some(p => p.includes('has no accessible name'))).toBe(true);
+});
+
+it('exempt drops matching problems', async () => {
+  document.body.innerHTML =
+    '<div role="tablist"><button role="tab" aria-selected="true" tabindex="0">A</button></div>';
+  const problems = await patternProblems(document.body, 'tabs', {
+    exempt: ['has no accessible name'],
+  });
+  expect(problems.some(p => p.includes('has no accessible name'))).toBe(false);
+});
