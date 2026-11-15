@@ -1,0 +1,44 @@
+import { createChange } from '../kernel/createChange';
+import { definePrimitive } from '../kernel/definePrimitive';
+import type { ChangeDetails } from '../kernel/types';
+
+export interface ToggleOptions {
+  pressed?: boolean;
+  defaultPressed?: boolean;
+  onPressedChange?(pressed: boolean, details: ChangeDetails): void;
+}
+
+export const destroyed: string[] = [];
+export const unbound: string[] = [];
+
+/** A tiny test primitive: a pressable root and items that light up while it is pressed. */
+export const toggle = definePrimitive({
+  name: 'toggle',
+  state: (options: ToggleOptions) => ({ pressed: options.defaultPressed ?? false }),
+  controlled: ['pressed'],
+  api: ctx => {
+    const change = createChange(ctx);
+    ctx.onDestroy(() => destroyed.push(ctx.id));
+    return {
+      toggle: (event?: Event) =>
+        change('pressed', !ctx.store.get().pressed, { reason: 'press', event }),
+    };
+  },
+  slots: {
+    root: {
+      role: 'button',
+      focus: 'native',
+      attrs: state => ({ 'aria-pressed': state.pressed }),
+      press: (ctx, event) => ctx.api.toggle(event),
+      // `p` toggles too, to cover `on` handlers.
+      on: { keydown: (event, ctx) => event.key === 'p' && ctx.api.toggle(event) },
+      bind: (el, ctx) => {
+        el.dataset.bound = ctx.id;
+        return () => unbound.push(ctx.id);
+      },
+    },
+    item: {
+      attrs: (state, view) => ({ 'data-on': state.pressed && view.key === 'a' ? '' : undefined }),
+    },
+  },
+});
