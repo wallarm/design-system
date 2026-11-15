@@ -282,7 +282,7 @@ async function modal(context: PatternContext, role: 'dialog' | 'alertdialog') {
     );
   }
   if (!inside()) {
-    first?.focus();
+    await context.act(async () => first?.focus());
   }
   const trigger = triggerOf(popup);
   if ((await checkEscape(context, popup, trigger, source)) && trigger) {

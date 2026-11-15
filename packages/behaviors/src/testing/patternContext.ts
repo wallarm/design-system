@@ -50,7 +50,10 @@ const widgetRoles = new Set([
   'treeitem',
 ]);
 
-function createContext(root: Element) {
+/** Runs a key press or focus move and what it schedules, like React Testing Library's `act`. */
+type Act = (fn: () => Promise<void>) => Promise<void>;
+
+function createContext(root: Element, act: Act = fn => fn()) {
   const doc = root.ownerDocument;
   const problems = new Set<string>();
   // Where id references are checked after every key: the root, and popups that render elsewhere.
@@ -75,7 +78,7 @@ function createContext(root: Element) {
   /** Presses a key on the focused element, then checks focus wasn't lost or hidden. */
   async function press(key: string) {
     const before = doc.activeElement;
-    await keys(doc, [key]);
+    await act(() => keys(doc, [key]));
     const after = doc.activeElement;
     if (!after || after === doc.body || after === doc.documentElement) {
       problem(
@@ -95,8 +98,10 @@ function createContext(root: Element) {
 
   /** Focuses an element, as Tab or a script would, and waits for what that schedules. */
   async function focus(el: Element) {
-    (el as HTMLElement).focus();
-    await settle();
+    await act(async () => {
+      (el as HTMLElement).focus();
+      await settle();
+    });
     const active = doc.activeElement;
     if (active && active !== doc.body) {
       return;
@@ -113,6 +118,7 @@ function createContext(root: Element) {
     press,
     focus,
     checkReferences,
+    act,
     /** Checks id references in a popup that renders outside the root too. */
     watch: (el: Element) => watched.add(el),
   };
@@ -221,6 +227,7 @@ function isShown(el: Element | null | undefined) {
 }
 
 export {
+  type Act,
   arrowsFor,
   checkOwned,
   createContext,

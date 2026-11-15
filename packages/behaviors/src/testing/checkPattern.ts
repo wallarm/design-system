@@ -3,7 +3,7 @@
 // then the pattern's keys, pressed from the focused element. Every problem
 // is collected and thrown in one error. The invariants a key fuzzer would
 // hold widgets to, pressed one key at a time.
-import { createContext, type PatternContext, stopped } from './patternContext';
+import { type Act, createContext, type PatternContext, stopped } from './patternContext';
 import { accordion, checkbox, disclosure, slider, switchPattern } from './patternControls';
 import { listbox, menubar, radioGroup, tabs, toolbar, tree } from './patternLists';
 import { alertdialog, combobox, dialog, menu } from './patternPopups';
@@ -47,6 +47,11 @@ const checks: Partial<Record<Pattern, (context: PatternContext) => Promise<void>
 export interface PatternOptions {
   /** Substrings; a problem containing any of them is dropped. */
   exempt?: readonly string[];
+  /**
+   * Runs every key press and focus move, with what it schedules, inside it.
+   * Pass React Testing Library's `act` so React flushes the updates they cause.
+   */
+  act?: Act;
 }
 
 /**
@@ -73,7 +78,7 @@ export async function patternProblems(
       `checkPattern doesn't support "${pattern}" yet. It supports ${Object.keys(checks).join(', ')}.`,
     );
   }
-  const context = createContext(root);
+  const context = createContext(root, options.act);
   context.checkReferences();
   try {
     await check(context);
