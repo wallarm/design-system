@@ -27,6 +27,11 @@ const isBranch = (row: TreeRow) => row.item.children !== undefined;
  * Keyboard for a tree on top of roving focus and a disclosure of open branches. Moves go through
  * `rows()`, so a row that is mounted but hidden under a closed branch is never stepped into, and
  * rows added after a branch opens are reachable as soon as they render.
+ *
+ * Render the rows flat from `visibleTreeRows` and unmount collapsed children: typeahead (any other
+ * key, via `roving.keydown`) searches every registered row, not `rows()`, so a row kept mounted
+ * under a closed branch would match. Register each row with `fallback: row.parent` so a focused row
+ * that is removed hands focus to its parent.
  */
 export function createTreeNavigation(options: TreeNavigationOptions): TreeNavigation {
   const { roving, expanded } = options;

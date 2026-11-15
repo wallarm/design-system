@@ -161,12 +161,15 @@ describe('createTreeNavigation', () => {
   });
 
   it('focused row removed → focus moves to its parent', async () => {
-    const { rerender } = render(<Tree items={data()} initial={['docs']} />);
-    expect(await press('docs', '{ArrowDown}{ArrowDown}')).toBe(row('api'));
-    rerender(<Tree items={data(['guide'])} />);
+    // The parent is not the first row, so landing on the stop (`docs`) would fail this.
+    const { rerender } = render(
+      <Tree items={data(undefined, ['lib', 'index'])} initial={['src']} />,
+    );
+    act(() => row('index').focus());
+    rerender(<Tree items={data(undefined, ['lib'])} />);
     await act(() => Promise.resolve());
-    expect(document.activeElement).toBe(row('docs'));
-    expect(row('docs')).toHaveAttribute('tabindex', '0');
+    expect(document.activeElement).toBe(row('src'));
+    expect(row('src')).toHaveAttribute('tabindex', '0');
   });
 
   it('other keys fall through to roving typeahead', async () => {

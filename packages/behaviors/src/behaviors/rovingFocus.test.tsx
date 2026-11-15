@@ -39,10 +39,11 @@ const list = definePrimitive({
     item: {
       role: 'button',
       focus: 'roving',
-      props: slotProps<{ value: string; disabled?: boolean; label?: string }>({
+      props: slotProps<{ value: string; disabled?: boolean; label?: string; fallback?: string }>({
         value: true,
         disabled: true,
         label: true,
+        fallback: true,
       }),
       attrs: (state, view) => ({
         tabIndex: view.api.roving.tabIndex(
@@ -57,11 +58,13 @@ const list = definePrimitive({
         ctx.api.roving.register(String(ctx.key), el, {
           disabled: Boolean(ctx.props.disabled),
           label: ctx.props.label,
+          fallback: ctx.props.fallback,
         }),
       update: (_el, ctx) =>
         ctx.api.roving.update(String(ctx.key), {
           disabled: Boolean(ctx.props.disabled),
           label: ctx.props.label,
+          fallback: ctx.props.fallback,
         }),
     },
   },
@@ -72,9 +75,17 @@ const { Root, Item } = createParts(list, { root: 'div', item: 'button' });
 const button = (name: string) => screen.getByRole('button', { name });
 const stops = () => screen.getAllByRole('button').filter(el => el.tabIndex === 0);
 
-function Items({ disabled = [], only }: { disabled?: string[]; only?: string[] }) {
+function Items({
+  disabled = [],
+  only,
+  fallback = {},
+}: {
+  disabled?: string[];
+  only?: string[];
+  fallback?: Record<string, string>;
+}) {
   return (only ?? ['a', 'b', 'c']).map(key => (
-    <Item key={key} value={key} disabled={disabled.includes(key)}>
+    <Item key={key} value={key} disabled={disabled.includes(key)} fallback={fallback[key]}>
       {key}
     </Item>
   ));
@@ -318,6 +329,39 @@ describe('createRovingFocus', () => {
     );
     await act(() => Promise.resolve());
     expect(stops()).toEqual([button('a')]);
+    expect(document.activeElement).toBe(button('a'));
+  });
+
+  it('moves focus to the fallback when the focused item unmounts', async () => {
+    const { rerender } = render(
+      <Root>
+        <Items fallback={{ b: 'c' }} />
+      </Root>,
+    );
+    expect(await press('a', '{ArrowRight}')).toBe(button('b'));
+    rerender(
+      <Root>
+        <Items only={['a', 'c']} />
+      </Root>,
+    );
+    await act(() => Promise.resolve());
+    expect(document.activeElement).toBe(button('c'));
+    expect(stops()).toEqual([button('c')]);
+  });
+
+  it('falls back to the stop when the fallback unmounts too', async () => {
+    const { rerender } = render(
+      <Root>
+        <Items fallback={{ b: 'c' }} />
+      </Root>,
+    );
+    expect(await press('a', '{ArrowRight}')).toBe(button('b'));
+    rerender(
+      <Root>
+        <Items only={['a']} />
+      </Root>,
+    );
+    await act(() => Promise.resolve());
     expect(document.activeElement).toBe(button('a'));
   });
 
