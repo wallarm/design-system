@@ -1,0 +1,52 @@
+import { definePrimitive, type PrimitiveConfig } from '../../kernel/definePrimitive';
+import type { ChangeDetails } from '../../kernel/types';
+import {
+  type CheckboxOptions,
+  type CheckboxReason,
+  type CheckboxState,
+  checkbox,
+} from '../checkbox/checkboxPrimitive';
+
+export type SwitchReason = CheckboxReason;
+
+export interface SwitchOptions
+  extends Omit<CheckboxOptions, 'checked' | 'defaultChecked' | 'onCheckedChange'> {
+  checked?: boolean;
+  defaultChecked?: boolean;
+  /** Called before the change; `details.cancel()` keeps the current state. */
+  onCheckedChange?: (checked: boolean, details: ChangeDetails<SwitchReason>) => void;
+}
+
+export interface SwitchState extends Omit<CheckboxState, 'checked'> {
+  checked: boolean;
+}
+
+type CheckboxConfig = typeof checkbox.config;
+
+// The checkbox's state, api and slots, read for on/off only: from boolean options its toggle
+// (`nextChecked`) and form reset (the first render's value) only ever produce booleans, so the
+// checkbox config is a switch config — the cast narrows `CheckedState` to `boolean`, nothing else.
+const base = checkbox.config as unknown as PrimitiveConfig<
+  SwitchOptions,
+  SwitchState,
+  ReturnType<CheckboxConfig['api']>,
+  CheckboxConfig['slots']
+>;
+const look = (state: SwitchState) => ({
+  'data-state': state.checked ? 'checked' : 'unchecked',
+  'data-disabled': state.disabled ? '' : undefined,
+});
+
+/**
+ * Switch (APG): a native `input type="checkbox" role="switch"` inside a label, on or off. The
+ * checkbox primitive with a `thumb` slot and no indeterminate state.
+ */
+export const switchPrimitive = definePrimitive({
+  ...base,
+  name: 'switch',
+  slots: {
+    ...base.slots,
+    thumb: { attrs: state => ({ 'aria-hidden': true, ...look(state) }) },
+    input: { ...base.slots.input, role: 'switch', focus: 'native' },
+  },
+});

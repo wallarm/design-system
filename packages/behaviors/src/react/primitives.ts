@@ -26,6 +26,15 @@ export {
   useRadioGroupState,
 } from '../primitives/radioGroup/RadioGroup';
 export {
+  Control as SwitchControl,
+  Description as SwitchDescription,
+  Input as SwitchInput,
+  Label as SwitchLabel,
+  Root as SwitchRoot,
+  Thumb as SwitchThumb,
+  useSwitchState,
+} from '../primitives/switch/Switch';
+export {
   Content as TabsContent,
   List as TabsList,
   Root as TabsRoot,
