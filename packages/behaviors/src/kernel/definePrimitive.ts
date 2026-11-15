@@ -1,3 +1,4 @@
+import { DEV } from './dev';
 import { createStore } from './store';
 import type { PrimitiveContext, SlotDefinition, SlotProps, Store } from './types';
 
@@ -57,6 +58,7 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
       let options = initialOptions;
       const setups: (() => void | (() => void))[] = [];
       let cleanups: (() => void)[] | null = null;
+      const warned = new Set<string>();
       const store = createStore<S>(readState(primitive, config.state(options), options));
       const api = config.api({
         id,
@@ -70,6 +72,7 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
         store,
         api,
         setOptions(next) {
+          if (DEV) warnUncontrolled(primitive, store.get(), options, next, warned);
           options = next;
           store.set(optionState(primitive, store.get(), next));
         },
@@ -99,6 +102,27 @@ function controlledKeys<S>(
     controlled ??
     DEFAULT_CONTROLLED.filter((key): key is keyof S & string => key in (state as object))
   );
+}
+
+/** Warns once per key when a controlled option goes to `undefined`: the store keeps its last value. */
+function warnUncontrolled<O, S>(
+  primitive: Primitive<O, S, unknown, unknown>,
+  stored: S,
+  previous: O,
+  next: O,
+  warned: Set<string>,
+) {
+  const before = previous as Record<string, unknown>;
+  const after = next as Record<string, unknown>;
+  for (const key of controlledKeys(primitive.config.controlled, stored)) {
+    if (before[key] === undefined || after[key] !== undefined || warned.has(key)) continue;
+    warned.add(key);
+    // biome-ignore lint/suspicious/noConsole: dev-only misuse warning
+    console.warn(
+      `[behaviors] ${primitive.name}: \`${key}\` is switching from controlled to uncontrolled; ` +
+        'it keeps its last value. Pass a defined value for the whole lifetime, or never.',
+    );
+  }
 }
 
 /** What options impose on state: `sync(options)`, then each controlled key whose option is defined. */

@@ -4,7 +4,9 @@ import type { ChangeDetails, PrimitiveContext } from './types';
  * Returns `change(key, value, details)`: calls `on<Key>Change(value, details)` first, then writes the
  * store only if the key is uncontrolled, the callback didn't `cancel()` and didn't ask for another
  * change of the same key (the inner change wins). A key is controlled when `ctx.controlled` lists it
- * and its option is defined. Returns whether the change was accepted.
+ * and its option is defined. Returns whether `value` is now in effect: false when canceled, a no-op,
+ * or superseded by a nested change (a revert included). Controlled, true means accepted — the parent
+ * owns the value.
  */
 export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
   const { store, options, controlled } = ctx;
@@ -38,16 +40,16 @@ export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
     const outer = changing.has(key);
     const outerValue = changing.get(key);
     changing.set(key, value);
+    let accepted = false;
     try {
       const callback = current[`on${key.charAt(0).toUpperCase()}${key.slice(1)}Change`];
       if (typeof callback === 'function') callback(value, callbackDetails);
-      if (!canceled && !isControlled && asked.get(key) === ask) {
-        store.set({ [key]: value } as unknown as Partial<S>);
-      }
+      accepted = !canceled && asked.get(key) === ask;
+      if (accepted && !isControlled) store.set({ [key]: value } as unknown as Partial<S>);
     } finally {
       if (outer) changing.set(key, outerValue);
       else changing.delete(key);
     }
-    return !canceled;
+    return accepted;
   };
 }

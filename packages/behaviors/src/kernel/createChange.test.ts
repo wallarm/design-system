@@ -88,9 +88,22 @@ describe('createChange', () => {
     };
     const { ctx, change } = setup(options);
 
-    expect(change('value', 'b', { reason: 'item-press' })).toBe(true);
+    // 'b' is not in effect: the inner change to 'c' won.
+    expect(change('value', 'b', { reason: 'item-press' })).toBe(false);
     expect(calls).toEqual(['b', 'c']);
     expect(ctx.store.get().value).toBe('c');
+  });
+
+  it('a nested change back to the current value reverts it and the outer change returns false', () => {
+    const options: Options = {
+      onValueChange: value => {
+        if (value === 'b') change('value', 'a', { reason: 'revert' });
+      },
+    };
+    const { ctx, change } = setup(options);
+
+    expect(change('value', 'b', { reason: 'item-press' })).toBe(false);
+    expect(ctx.store.get().value).toBe('a');
   });
 
   it('an option named like a state key is uncontrolled when the primitive does not control it', () => {
