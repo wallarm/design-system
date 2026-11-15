@@ -10,7 +10,8 @@ export interface ToggleOptions {
   onPressedChange?(pressed: boolean, details: ChangeDetails): void;
 }
 
-export const destroyed: string[] = [];
+/** Ids of the connected instances. */
+export const connected = new Set<string>();
 export const unbound: string[] = [];
 
 /** A tiny test primitive: a pressable root and items that light up while it is pressed. */
@@ -21,7 +22,10 @@ export const toggle = definePrimitive({
   options: ['activationMode'],
   api: ctx => {
     const change = createChange(ctx);
-    ctx.onDestroy(() => destroyed.push(ctx.id));
+    ctx.onConnect(() => {
+      connected.add(ctx.id);
+      return () => connected.delete(ctx.id);
+    });
     return {
       toggle: (event?: Event) =>
         change('pressed', !ctx.store.get().pressed, { reason: 'press', event }),

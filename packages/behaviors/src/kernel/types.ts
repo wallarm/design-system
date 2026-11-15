@@ -15,7 +15,11 @@ export interface PrimitiveContext<O, S> {
   id: string;
   store: Store<S>;
   options(): O;
-  onDestroy(cleanup: () => void): void;
+  /**
+   * Runs `setup` each time the instance connects (mounts, or shows again after `<Activity>` hid
+   * it); the cleanup it returns runs on disconnect. Subscribe to the store here.
+   */
+  onConnect(setup: () => void | (() => void)): void;
 }
 
 export type Focus = 'roving' | 'tab-stop' | 'active-descendant' | 'native' | { none: string };

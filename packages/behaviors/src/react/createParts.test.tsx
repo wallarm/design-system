@@ -4,7 +4,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { definePrimitive } from '../kernel/definePrimitive';
 import type { SlotEventContext } from '../kernel/types';
-import { destroyed, toggle, unbound } from '../tests/togglePrimitive';
+import { connected, toggle, unbound } from '../tests/togglePrimitive';
 import { createParts } from './createParts';
 import { usePrimitive, useSlotState } from './usePrimitive';
 
@@ -232,7 +232,7 @@ describe('createParts', () => {
   });
 
   it('keeps one instance per mounted root in StrictMode', async () => {
-    destroyed.length = 0;
+    connected.clear();
     const { unmount } = render(
       <StrictMode>
         <Root aria-label='s' />
@@ -241,12 +241,10 @@ describe('createParts', () => {
     const root = screen.getByRole('button', { name: 's' });
     await userEvent.click(root);
     expect(root).toHaveAttribute('aria-pressed', 'true');
-    await act(() => Promise.resolve());
-    expect(destroyed).toEqual([]);
+    expect(connected.size).toBe(1);
 
     unmount();
-    await act(() => Promise.resolve());
-    expect(destroyed).toHaveLength(1);
+    expect(connected.size).toBe(0);
   });
 
   it('a ctx kept by bind sees the latest committed props', () => {

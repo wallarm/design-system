@@ -15,7 +15,10 @@ const toggle = definePrimitive({
   state: (options: Options) => ({ value: options.defaultValue ?? 'off', disabled: false }),
   sync: (options: Options) => ({ disabled: options.disabled ?? false }),
   api: ctx => {
-    ctx.onDestroy(() => cleanups.push(`destroy ${ctx.id}`));
+    ctx.onConnect(() => {
+      cleanups.push(`connect ${ctx.id}`);
+      return () => cleanups.push(`disconnect ${ctx.id}`);
+    });
     return { value: () => ctx.store.get().value };
   },
   slots: {
@@ -59,11 +62,16 @@ describe('definePrimitive', () => {
     expect(calls).toBe(1);
   });
 
-  it('destroy runs onDestroy cleanups', () => {
+  it('connect runs onConnect setups once, disconnect their cleanups, and it can reconnect', () => {
     cleanups.length = 0;
     const instance = toggle.create({}, 't4');
-    instance.destroy();
-    expect(cleanups).toEqual(['destroy t4']);
+    expect(cleanups).toEqual([]);
+    instance.connect();
+    instance.connect();
+    instance.disconnect();
+    instance.disconnect();
+    instance.connect();
+    expect(cleanups).toEqual(['connect t4', 'disconnect t4', 'connect t4']);
   });
 
   it('uncontrolled stays uncontrolled when value is undefined in options', () => {

@@ -65,17 +65,20 @@ export function createRovingFocus<O, S>(
     setStop(rovingStop(candidates, remembered));
   }
 
-  ctx.onDestroy(
-    store.subscribe(() => {
-      const next = options.preferred?.(store.get()) ?? null;
-      if (next !== preferred) {
-        preferred = next;
-        remembered = null;
-      }
-      // With no items yet, keep a stop the primitive's state may have computed from data.
-      if (entries.size) recompute();
-    }),
-  );
+  function sync() {
+    const next = options.preferred?.(store.get()) ?? null;
+    if (next !== preferred) {
+      preferred = next;
+      remembered = null;
+    }
+    // With no items yet, keep a stop the primitive's state may have computed from data.
+    if (entries.size) recompute();
+  }
+  // Catch up with changes made while disconnected (or before the first connect), then follow.
+  ctx.onConnect(() => {
+    sync();
+    return store.subscribe(sync);
+  });
 
   function moveTo(key: string, el: HTMLElement) {
     remembered = key;

@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { type Instance, type Primitive, readState } from '../kernel/definePrimitive';
 
 export interface PrimitiveHandle<O, S, A> {
@@ -43,16 +43,10 @@ export function usePrimitive<O, S, A>(
     latest.set(options);
     handle.instance.setOptions(options);
   });
-  // StrictMode unmounts and remounts effects at once: destroy only if no remount follows.
-  const unmounted = useRef(false);
+  // Reversible: StrictMode and a hidden `<Activity>` disconnect, then connect the same instance again.
   useEffect(() => {
-    unmounted.current = false;
-    return () => {
-      unmounted.current = true;
-      queueMicrotask(() => {
-        if (unmounted.current) handle.instance.destroy();
-      });
-    };
+    handle.instance.connect();
+    return () => handle.instance.disconnect();
   }, [handle]);
   return handle;
 }

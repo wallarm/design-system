@@ -16,7 +16,7 @@ function setup(options: Options) {
     id: 'p1',
     store: createStore<State>({ value: 'a' }),
     options: () => options,
-    onDestroy: () => undefined,
+    onConnect: () => undefined,
   };
   return { ctx, change: createChange(ctx) };
 }

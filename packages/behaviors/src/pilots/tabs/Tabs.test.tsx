@@ -1,4 +1,10 @@
-import { type ComponentProps, type KeyboardEvent, type MouseEvent, StrictMode } from 'react';
+import {
+  Activity,
+  type ComponentProps,
+  type KeyboardEvent,
+  type MouseEvent,
+  StrictMode,
+} from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -316,5 +322,27 @@ describe('Tabs pilot', () => {
     expect(stops()).toEqual([tab('b')]);
     rerender(<InlineRef disabled={false} />);
     expect(stops()).toEqual([tab('a')]);
+  });
+
+  it('tab stop follows selection after an Activity is hidden and shown again', async () => {
+    const { rerender } = render(
+      <Activity mode='visible'>
+        <Fixture />
+      </Activity>,
+    );
+    rerender(
+      <Activity mode='hidden'>
+        <Fixture />
+      </Activity>,
+    );
+    await act(() => Promise.resolve());
+    rerender(
+      <Activity mode='visible'>
+        <Fixture />
+      </Activity>,
+    );
+    await userEvent.click(tab('b'));
+    expect(selected()).toEqual(['Tab b']);
+    expect(stops()).toEqual([tab('b')]);
   });
 });
