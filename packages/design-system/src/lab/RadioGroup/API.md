@@ -24,7 +24,7 @@ The slot names follow Ark's parts (`item-control`, `item-text`) so DS CSS keyed 
 type RadioGroupChangeDetails = ChangeDetails<'item-press' | 'list-navigation' | 'reset'>; // reason, event, cancel()
 
 interface RadioGroupProps
-  extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange' | 'dir'>, TestableProps {
+  extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>, TestableProps {
   value?: string | null;          // the checked item; null = none
   defaultValue?: string | null;
   onValueChange?: (value: string | null, details: RadioGroupChangeDetails) => void; // null only on a reset to none
