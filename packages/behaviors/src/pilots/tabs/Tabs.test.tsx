@@ -37,6 +37,22 @@ function Fixture({
   );
 }
 
+// Uncompiled, so the inline ref is a new callback each render and re-binds the trigger in the
+// same commit as the `disabled` change.
+function InlineRef({ disabled }: { disabled: boolean }) {
+  'use no memo';
+  return (
+    <Root defaultValue='a'>
+      <List aria-label='Sections'>
+        <Trigger value='a' disabled={disabled} ref={() => undefined}>
+          Tab a
+        </Trigger>
+        <Trigger value='b'>Tab b</Trigger>
+      </List>
+    </Root>
+  );
+}
+
 const tab = (key: string) => screen.getByRole('tab', { name: `Tab ${key}` });
 const stops = () => screen.getAllByRole('tab').filter(el => el.tabIndex === 0);
 const selected = () =>
@@ -291,5 +307,14 @@ describe('Tabs pilot', () => {
     render(<Fixture loop={false} />);
     expect(await press('a', '{ArrowLeft}')).toBe(tab('a'));
     expect(await press('c', '{ArrowRight}')).toBe(tab('c'));
+  });
+
+  it('a re-bind in the same commit as a disabled change sees the new props', () => {
+    const { rerender } = render(<InlineRef disabled={false} />);
+    expect(stops()).toEqual([tab('a')]);
+    rerender(<InlineRef disabled />);
+    expect(stops()).toEqual([tab('b')]);
+    rerender(<InlineRef disabled={false} />);
+    expect(stops()).toEqual([tab('a')]);
   });
 });

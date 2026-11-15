@@ -8,6 +8,7 @@ import {
   type Ref,
   type SyntheticEvent,
   useContext,
+  useInsertionEffect,
   useLayoutEffect,
   useState,
   useSyncExternalStore,
@@ -138,8 +139,9 @@ function usePart<O, S, A>(
   const { store } = instance;
   const context = (el: HTMLElement) => eventContext<S, A>(id, key, api, latest, el, store);
   const { press, bind, update } = def;
+  // Before refs attach, so a `bind` that runs in this commit (a new ref callback) sees these props.
+  useInsertionEffect(() => latest.set(props));
   useLayoutEffect(() => {
-    latest.set(props);
     const current = bound.get();
     if (!current) return;
     if (current.fresh) current.fresh = false;
