@@ -109,4 +109,16 @@ describe('createDisclosure', () => {
     expect(disclosure.open('b')).toBe(false);
     expect(value()).toEqual(['a']);
   });
+
+  it('open takes several keys in one change, so controlled mode keeps them all', () => {
+    const onValueChange = rs.fn();
+    const { disclosure } = setup(['a'], { value: ['a'], onValueChange }, { multiple: true });
+    expect(disclosure.open(['a', 'b', 'c'])).toBe(true);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenCalledWith(['a', 'b', 'c'], expect.anything());
+
+    const single = setup([]);
+    single.disclosure.open(['a', 'b']);
+    expect(single.value()).toEqual(['b']);
+  });
 });

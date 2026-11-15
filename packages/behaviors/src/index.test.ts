@@ -14,12 +14,14 @@ describe('behaviors', () => {
     }
   });
 
-  it('exports the selection and disclosure behaviors from the root', async () => {
+  it('exports the selection, disclosure and tree navigation behaviors from the root', async () => {
     const root: Record<string, unknown> = await import('./index');
     const { createSelection } = await import('./behaviors/selection');
     const { createDisclosure } = await import('./behaviors/disclosure');
     expect(root.createSelection).toBe(createSelection);
     expect(root.createDisclosure).toBe(createDisclosure);
+    const { createTreeNavigation } = await import('./behaviors/treeNavigation');
+    expect(root.createTreeNavigation).toBe(createTreeNavigation);
   });
 
   it('exports primitive configs from the root and their unstyled parts from ./react', async () => {

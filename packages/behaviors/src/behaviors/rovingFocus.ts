@@ -1,5 +1,6 @@
 import { moveIndex, type RovingCandidate, rovingStop, stepFor } from '../collections/collection';
 import type { PrimitiveContext } from '../kernel/types';
+import { createTypeahead, isTypeaheadKey, labelOf } from '../text/typeahead';
 
 export interface RovingFocusOptions<S> {
   /** The state field holding the stop key (`string | null`). */
@@ -17,6 +18,17 @@ export interface RovingFocusOptions<S> {
    * `true`; `false` gives it back to `preferred` (APG tabs: the selected tab is the tab stop).
    */
   remember?: boolean;
+  /** Whether a printable key moves focus to the next item whose label starts with it. Defaults to `false`. */
+  typeahead?: () => boolean;
+}
+
+/** What an item registers with: a fresh snapshot, replaced by `update`. */
+export interface RovingItem {
+  disabled: boolean;
+  /** What typeahead matches; defaults to the item's text (`labelOf`). */
+  label?: string;
+  /** The item that takes focus when this one unmounts while focused, e.g. a tree row's parent. */
+  fallback?: string;
 }
 
 export interface RovingFocus {
@@ -24,9 +36,9 @@ export interface RovingFocus {
    * Joins an item from its slot's `bind`; returns the cleanup. Pass a fresh snapshot (a getter is
    * not re-read); `update` replaces it when the item's props change.
    */
-  register(key: string, el: HTMLElement, item: { disabled: boolean }): () => void;
+  register(key: string, el: HTMLElement, item: RovingItem): () => void;
   /** Replaces a registered item's data and recomputes the stop; call it from the slot's `update`. */
-  update(key: string, item: { disabled: boolean }): void;
+  update(key: string, item: RovingItem): void;
   /**
    * The item's `tabIndex`: `0` for the stop, `-1` for the rest. Pure, so `attrs` can call it.
    * With no stop yet (server render, or before any item registered) every enabled item is `0`,
@@ -35,13 +47,15 @@ export interface RovingFocus {
   tabIndex(stop: string | null, key: string, disabled?: boolean): 0 | -1;
   /** Moves focus for a key pressed in an item; returns the key moved to and prevents the default. */
   keydown(event: KeyboardEvent): string | undefined;
-  /** Focuses an item and moves the stop to it; an item that can't take focus is ignored. */
-  focus(key: string): void;
+  /** Focuses an item and moves the stop to it; an item that can't take focus is ignored (`false`). */
+  focus(key: string): boolean;
+  /** The key of the registered item `el` is, for behaviors layered on top (tree navigation). */
+  keyOf(el: EventTarget | null): string | undefined;
 }
 
 interface Entry {
   el: HTMLElement;
-  item: { disabled: boolean };
+  item: RovingItem;
 }
 
 /**
@@ -57,6 +71,7 @@ export function createRovingFocus<O, S>(
   const skipDisabled = options.skipDisabled ?? true;
   const remember = options.remember ?? true;
   const entries = new Map<string, Entry>();
+  const typeahead = createTypeahead();
   // The item focus was moved to last, which keeps the stop until the preferred item changes.
   let remembered: string | null = null;
   let preferred = options.preferred?.(store.get()) ?? null;
@@ -116,9 +131,15 @@ export function createRovingFocus<O, S>(
 
   // The focused item unmounted: once the commit is done, put focus on the new stop, unless
   // something else took focus meanwhile.
-  function recoverFocus() {
+  function recoverFocus(fallback?: string) {
     const active = document.activeElement;
     if (active && active !== document.body && active.isConnected) return;
+    // ponytail: one level only; a removed fallback falls through to the stop, not to its own fallback.
+    const back = fallback === undefined ? undefined : entries.get(fallback);
+    if (back?.el.isConnected && focusable(back)) {
+      moveTo(fallback as string, back.el);
+      return;
+    }
     const stop = store.get()[options.key] as string | null;
     const entry = stop === null ? undefined : entries.get(stop);
     if (entry?.el.isConnected) moveTo(stop as string, entry.el);
@@ -151,7 +172,7 @@ export function createRovingFocus<O, S>(
         const hadFocus = el.contains(document.activeElement) || (focused === el && !el.isConnected);
         if (focused === el) focused = null;
         recompute();
-        if (hadFocus) queueMicrotask(recoverFocus);
+        if (hadFocus) queueMicrotask(() => recoverFocus(entry.item.fallback));
       };
     },
     update(key, item) {
@@ -159,6 +180,7 @@ export function createRovingFocus<O, S>(
       if (!entry) return;
       // Pass a fresh snapshot: the slot's `update` runs every commit, so only a change recomputes.
       const changed = entry.item.disabled !== item.disabled;
+      // A new label or fallback is read at the next key press or unmount; no recompute needed.
       entry.item = item;
       if (changed) recompute();
     },
@@ -176,8 +198,18 @@ export function createRovingFocus<O, S>(
       if (!current) return;
       const rtl = getComputedStyle(current[1].el).direction === 'rtl';
       const step = stepFor(event.key, options.orientation?.() ?? 'vertical', rtl);
-      if (step === undefined) return;
       const list = all.filter(([, entry]) => focusable(entry));
+      if (step === undefined) {
+        if (!options.typeahead?.() || !isTypeaheadKey(event)) return;
+        const labels = list.map(([, entry]) => entry.item.label ?? labelOf(entry.el));
+        const found = list[typeahead(event.key, labels, list.indexOf(current))];
+        if (!found) return;
+        // The key was the search's (a repeat that stays put, or Space continuing a query).
+        event.preventDefault();
+        if (found === current) return;
+        moveTo(found[0], found[1].el);
+        return found[0];
+      }
       const loop = options.loop?.() ?? false;
       let from = list.indexOf(current);
       if (from === -1) {
@@ -195,7 +227,13 @@ export function createRovingFocus<O, S>(
     },
     focus(key) {
       const entry = entries.get(key);
-      if (entry && focusable(entry)) moveTo(key, entry.el);
+      if (!entry || !focusable(entry)) return false;
+      moveTo(key, entry.el);
+      return true;
+    },
+    keyOf(el) {
+      for (const [key, entry] of entries) if (entry.el === el) return key;
+      return undefined;
     },
   };
 }

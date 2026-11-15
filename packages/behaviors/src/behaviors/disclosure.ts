@@ -16,8 +16,11 @@ export interface Disclosure {
   isOpen(key: string): boolean;
   /** A trigger pressed: opens or closes `key`. Returns whether the result is in effect. */
   toggle(key: string, event?: Event): boolean;
-  /** Opens `key` (true if already open); false when canceled. */
-  open(key: string, event?: Event): boolean;
+  /**
+   * Opens `key`, or several keys in one change (a tree's `*`); true if already open, false when
+   * canceled. Single mode keeps the last key given.
+   */
+  open(key: string | readonly string[], event?: Event): boolean;
   /** Closes `key` (true if already closed); false when canceled or refused (single, not collapsible). */
   close(key: string, event?: Event): boolean;
 }
@@ -37,8 +40,12 @@ export function createDisclosure<O, S>(
   const write = (value: string[], reason: DisclosureReason, event?: Event) =>
     change(key, value as S[typeof key], { reason, event });
 
-  const open = (item: string, reason: DisclosureReason, event?: Event) =>
-    isOpen(item) || write(options.multiple() ? [...openKeys(), item] : [item], reason, event);
+  const open = (items: string | readonly string[], reason: DisclosureReason, event?: Event) => {
+    const add = (typeof items === 'string' ? [items] : items).filter(item => !isOpen(item));
+    const last = add.at(-1);
+    if (last === undefined) return true;
+    return write(options.multiple() ? [...openKeys(), ...add] : [last], reason, event);
+  };
   const close = (item: string, reason: DisclosureReason, event?: Event) => {
     if (!isOpen(item)) return true;
     if (!options.multiple() && !options.collapsible()) return false;
