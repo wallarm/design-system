@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
-import { checkPattern } from '../../testing';
+import { checkPattern, patternProblems } from '../../testing';
 import { Content, List, Root, Trigger } from './Tabs';
 
 type FixtureProps = ComponentProps<typeof Root> & {
@@ -66,7 +66,7 @@ const selected = () =>
     .getAllByRole('tab')
     .filter(el => el.getAttribute('aria-selected') === 'true')
     .map(el => el.textContent);
-const shown = () => screen.getAllByRole('tabpanel').map(el => el.textContent);
+const shown = () => screen.queryAllByRole('tabpanel').map(el => el.textContent);
 
 async function press(start: string, keys: string) {
   act(() => tab(start).focus());
@@ -94,11 +94,97 @@ afterEach(() => {
   for (const listener of listeners.splice(0)) document.removeEventListener('click', listener, true);
 });
 
-describe('Tabs pilot', () => {
+describe('Tabs primitive', () => {
   it('passes checkPattern tabs', async () => {
     render(<Fixture aria-label='Sections' />);
     // checkPattern dispatches raw DOM events, so React's updates need act around each key.
     await checkPattern(screen.getByTestId('tabs'), 'tabs', { act });
+  });
+
+  it('breaking aria-labelledby on a panel is reported', async () => {
+    render(
+      <Root data-testid='tabs' defaultValue='a'>
+        <List aria-label='Sections'>
+          <Trigger value='a'>Tab a</Trigger>
+          <Trigger value='b'>Tab b</Trigger>
+        </List>
+        <Content value='a' aria-labelledby='nowhere'>
+          Panel a
+        </Content>
+        <Content value='b'>Panel b</Content>
+      </Root>,
+    );
+    const problems = await patternProblems(screen.getByTestId('tabs'), 'tabs', { act });
+    expect(problems.join('\n')).toMatch(/is labelled by its tab/);
+  });
+
+  it('marks every part with data-orientation and the panels with data-state', () => {
+    const { rerender } = render(<Fixture />);
+    const parts = () => [
+      screen.getByTestId('tabs'),
+      screen.getByRole('tablist'),
+      ...screen.getAllByRole('tab'),
+      ...screen.getAllByTestId('tabs--content'),
+    ];
+    for (const el of parts()) expect(el).toHaveAttribute('data-orientation', 'horizontal');
+    const [a, b] = screen.getAllByTestId('tabs--content');
+    expect(a).toHaveAttribute('data-state', 'open');
+    expect(a).toHaveAttribute('data-selected', '');
+    expect(b).toHaveAttribute('data-state', 'closed');
+    expect(b).not.toHaveAttribute('data-selected');
+    rerender(<Fixture orientation='vertical' />);
+    for (const el of parts()) expect(el).toHaveAttribute('data-orientation', 'vertical');
+  });
+
+  it('nothing selected (value null): the first enabled tab is the tab stop', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture value={null} disabled={['a']} onValueChange={onValueChange} />);
+    expect(selected()).toEqual([]);
+    expect(stops()).toEqual([tab('b')]);
+    expect(shown()).toEqual([]);
+    await userEvent.tab();
+    expect(tab('b')).toHaveFocus();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('every tab disabled: no tab stop, keys do nothing, no error', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture disabled={['a', 'b', 'c']} onValueChange={onValueChange} />);
+    expect(stops()).toEqual([]);
+    await userEvent.tab();
+    // Tab skips the tablist and lands on the panel.
+    expect(screen.getByRole('tabpanel')).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}{End}{Enter}');
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(selected()).toEqual(['Tab a']);
+  });
+
+  it('removing the selected, focused tab keeps the value and moves the stop to the first enabled tab', async () => {
+    const onValueChange = rs.fn();
+    const tree = (keys: string[]) => (
+      <Root value='b' onValueChange={onValueChange}>
+        <List aria-label='Sections'>
+          {keys.map(key => (
+            <Trigger key={key} value={key} disabled={key === 'a'}>
+              Tab {key}
+            </Trigger>
+          ))}
+        </List>
+      </Root>
+    );
+    const { rerender } = render(tree(['a', 'b', 'c']));
+    act(() => tab('b').focus());
+    rerender(tree(['a', 'c']));
+    await act(() => Promise.resolve());
+    expect(stops()).toEqual([tab('c')]);
+    expect(tab('c')).toHaveFocus();
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(selected()).toEqual([]);
+    rerender(tree(['a', 'b', 'c']));
+    expect(selected()).toEqual(['Tab b']);
+    // Focus still holds the stop on c; once it leaves, the selected tab takes it back.
+    act(() => tab('c').blur());
+    expect(stops()).toEqual([tab('b')]);
   });
 
   it('first render already has one tab stop on the selected tab', () => {
