@@ -247,6 +247,12 @@ it('a toolbar with every control disabled has no tab stop and passes; an enabled
       <button disabled>Italic</button>
     </div>`);
   expect(await patternProblems(off, 'toolbar')).toEqual([]);
+  const link = render(`
+    <div role="toolbar" aria-label="Format">
+      <button disabled>Bold</button>
+      <a href="#help" tabindex="-1" aria-disabled="true">Help</a>
+    </div>`);
+  expect(await patternProblems(link, 'toolbar')).toEqual([]);
   const none = render(`
     <div role="toolbar" aria-label="Format">
       <button tabindex="-1">Bold</button>

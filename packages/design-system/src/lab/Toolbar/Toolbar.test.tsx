@@ -413,7 +413,12 @@ describe('Behavior', () => {
   }
 
   it('with a nested toggle group, vertical and disabled: passes checkPattern toolbar', async () => {
-    for (const props of [{}, { orientation: 'vertical' as const }, { loop: false }]) {
+    for (const props of [
+      {},
+      { orientation: 'vertical' as const },
+      { loop: false },
+      { disabled: true },
+    ]) {
       const { unmount } = render(<Editor {...props} />);
       await checkPattern(screen.getByRole('toolbar'), 'toolbar', { act });
       unmount();

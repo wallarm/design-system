@@ -67,6 +67,11 @@ export const toolbar = definePrimitive({
         keydown: (event, ctx) => {
           ctx.api.roving.keydown(event);
         },
+        // A disabled link (aria-disabled) doesn't navigate. The consumer's onClick still runs: it
+        // runs before the slot's, so it can't be blocked here (a disabled button gets no click).
+        click: (event, ctx) => {
+          if (isOff(ctx.store.get(), ctx.props)) event.preventDefault();
+        },
       },
       bind: (el, ctx) =>
         ctx.api.roving.register(String(ctx.key), el, {

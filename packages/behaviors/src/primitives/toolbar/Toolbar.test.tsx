@@ -109,6 +109,19 @@ describe('Toolbar primitive', () => {
     expect(problems.join('\n')).toMatch(/2 tab stops/);
   });
 
+  it('breaking the name is reported: two toolbars on the page, one has no name', async () => {
+    render(
+      <>
+        <Fixture />
+        <Root data-testid='second'>
+          <Item type='button'>Item x</Item>
+        </Root>
+      </>,
+    );
+    const problems = await patternProblems(screen.getByTestId('second'), 'toolbar', { act });
+    expect(problems.join('\n')).toMatch(/name/);
+  });
+
   it('renders role="toolbar" with orientation, items and a separator across it', () => {
     render(
       <Root data-testid='bar' aria-label='Editor'>
@@ -236,6 +249,25 @@ describe('Toolbar primitive', () => {
     expect(control('Help')).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(control('bold'));
     expect(control('bold')).toHaveAttribute('aria-pressed', 'false');
+    await checkPattern(screen.getByTestId('bar'), 'toolbar', { act });
+  });
+
+  it('a disabled link does not navigate; its onClick still runs (it runs before the slot)', async () => {
+    const onClick = rs.fn((event: { defaultPrevented: boolean }) => event.defaultPrevented);
+    render(
+      <Root data-testid='bar' aria-label='Editor' disabled>
+        <Item asChild onClick={onClick}>
+          <a href='#help'>Help</a>
+        </Item>
+      </Root>,
+    );
+    const seen: boolean[] = [];
+    const listener = (event: Event) => seen.push(event.defaultPrevented);
+    document.addEventListener('click', listener);
+    await userEvent.click(control('Help'));
+    document.removeEventListener('click', listener);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(seen).toEqual([true]);
   });
 
   it('removing the focused item moves focus to the new stop', async () => {
