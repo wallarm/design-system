@@ -65,11 +65,11 @@ describe('createChange', () => {
     expect(ctx.store.get().value).toBe('a');
   });
 
-  it('same value is a no-op and does not call the callback', () => {
+  it('same value is a no-op, does not call the callback and returns true (it is in effect)', () => {
     const onValueChange = rs.fn();
     const { ctx, change } = setup({ onValueChange });
 
-    expect(change('value', 'a', { reason: 'item-press' })).toBe(false);
+    expect(change('value', 'a', { reason: 'item-press' })).toBe(true);
     expect(onValueChange).not.toHaveBeenCalled();
     expect(ctx.store.get().value).toBe('a');
   });
@@ -80,7 +80,8 @@ describe('createChange', () => {
       onValueChange: value => {
         calls.push(value);
         if (value === 'b') {
-          // Asking for the value already in flight is the same change: a no-op.
+          // Asking for the value already in flight is the same change: a no-op, and false
+          // because the outer change has not committed it yet.
           expect(change('value', 'b', { reason: 'echo' })).toBe(false);
           change('value', 'c', { reason: 'clamp' });
         }
