@@ -1,6 +1,6 @@
 import { createRovingFocus } from '../../behaviors/rovingFocus';
 import { createChange } from '../../kernel/createChange';
-import { definePrimitive } from '../../kernel/definePrimitive';
+import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 
 export interface TabsOptions {
@@ -56,7 +56,7 @@ export const tabs = definePrimitive({
     trigger: {
       role: 'tab',
       focus: 'roving',
-      props: ['value', 'disabled'],
+      props: slotProps<{ value: string; disabled?: boolean }>({ value: true, disabled: true }),
       attrs: (state, view) => {
         const key = String(view.key);
         const selected = state.value === key;
@@ -90,7 +90,7 @@ export const tabs = definePrimitive({
     },
     content: {
       role: 'tabpanel',
-      props: ['value'],
+      props: slotProps<{ value: string }>({ value: true }),
       attrs: (state, view) => {
         const key = String(view.key);
         return {

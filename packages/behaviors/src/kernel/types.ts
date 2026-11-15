@@ -28,25 +28,39 @@ export interface PrimitiveContext<O, S> {
 
 export type Focus = 'roving' | 'tab-stop' | 'active-descendant' | 'native' | { none: string };
 
-export interface SlotView<A> {
+export interface SlotView<A, P = Record<string, unknown>> {
   /**
    * The id of a part: `view.id(slot, key)`. Build every id a slot renders or references through it,
    * so the root's `ids` option overrides all of them consistently.
    */
   id(slot: string, key?: string): string;
   key: string | undefined;
-  props: Record<string, unknown>;
+  /** The part's props (typed by the slot's `props` declaration when it has one). */
+  props: P;
   api: A;
 }
 
-export interface SlotEventContext<S, A> extends SlotView<A> {
+export interface SlotEventContext<S, A, P = Record<string, unknown>> extends SlotView<A, P> {
   el: HTMLElement;
   store: Store<S>;
 }
 
 // Method syntax keeps handler params bivariant, so a primitive with a concrete `A` still fits
 // `Primitive<O, S, unknown, unknown>` (what `readState` and the adapter accept).
-type SlotHandler<E, S, A> = { handle(event: E, ctx: SlotEventContext<S, A>): void }['handle'];
+type SlotHandler<E, S, A, P> = {
+  handle(event: E, ctx: SlotEventContext<S, A, P>): void;
+}['handle'];
+
+declare const inputs: unique symbol;
+/** A slot's input prop names, typed as `P` (see `slotProps`). A plain string array leaves them untyped. */
+export type SlotProps<P> = readonly string[] & { readonly [inputs]?: P };
+/** The input props `slotProps` declared for a slot definition `D`; `unknown` when untyped. */
+export type SlotInputs<D> = D extends { props?: infer L }
+  ? L extends { readonly [inputs]?: infer P }
+    ? P
+    : unknown
+  : unknown;
+type PropsOf<P> = unknown extends P ? Record<string, unknown> : P;
 
 export type Attrs = Record<string, string | number | boolean | undefined>;
 
@@ -58,17 +72,23 @@ export type RoleFocus =
   | { role: FocusableRole; focus: Focus }
   | { role?: StaticRole; focus?: Focus };
 
-export type SlotDefinition<S, A, Pub = unknown> = SlotBehavior<S, A, Pub> & RoleFocus;
+export type SlotDefinition<S, A, Pub = unknown, P = unknown> = SlotBehavior<S, A, Pub, P> &
+  RoleFocus;
 
-export interface SlotBehavior<S, A, Pub = unknown> {
-  /** Part inputs that are not attributes (e.g. `['value', 'disabled']`): in `view.props`, never on the DOM. */
-  props?: readonly string[];
-  present?(state: S, view: SlotView<A>): boolean;
-  attrs?(state: S, view: SlotView<A>): Attrs;
-  state?(state: S, view: SlotView<A>): Pub;
-  press?(ctx: SlotEventContext<S, A>, event?: Event): void;
-  on?: { [K in keyof HTMLElementEventMap]?: SlotHandler<HTMLElementEventMap[K], S, A> };
-  bind?(el: HTMLElement, ctx: SlotEventContext<S, A>): void | (() => void);
+export interface SlotBehavior<S, A, Pub = unknown, P = unknown> {
+  /**
+   * Part inputs that are not attributes: in `view.props`, never on the DOM. Declare them with
+   * `slotProps<{ value: string }>({ value: true })` to type `view.props` and the part's props.
+   */
+  props?: SlotProps<P>;
+  present?(state: S, view: SlotView<A, PropsOf<P>>): boolean;
+  attrs?(state: S, view: SlotView<A, PropsOf<P>>): Attrs;
+  state?(state: S, view: SlotView<A, PropsOf<P>>): Pub;
+  press?(ctx: SlotEventContext<S, A, PropsOf<P>>, event?: Event): void;
+  on?: {
+    [K in keyof HTMLElementEventMap]?: SlotHandler<HTMLElementEventMap[K], S, A, PropsOf<P>>;
+  };
+  bind?(el: HTMLElement, ctx: SlotEventContext<S, A, PropsOf<P>>): void | (() => void);
   /** Runs after each later commit while bound (not the one `bind` ran in): the props may have changed. */
-  update?(el: HTMLElement, ctx: SlotEventContext<S, A>): void;
+  update?(el: HTMLElement, ctx: SlotEventContext<S, A, PropsOf<P>>): void;
 }

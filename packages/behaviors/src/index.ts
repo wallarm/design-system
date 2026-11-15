@@ -48,6 +48,8 @@ export {
   type Instance,
   type Primitive,
   type PrimitiveConfig,
+  type SlotsOf,
+  slotProps,
 } from './kernel/definePrimitive';
 export { type Ids, partId } from './kernel/ids';
 export type { FocusableRole, StaticRole } from './kernel/roles';
@@ -60,6 +62,8 @@ export type {
   SlotBehavior,
   SlotDefinition,
   SlotEventContext,
+  SlotInputs,
+  SlotProps,
   SlotView,
   Store,
 } from './kernel/types';
