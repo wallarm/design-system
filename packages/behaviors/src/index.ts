@@ -1,5 +1,11 @@
 /** Framework-agnostic core: kernel, behaviors, collections, text. The React adapter is `./react`. */
 export {
+  createDisclosure,
+  type Disclosure,
+  type DisclosureOptions,
+  type DisclosureReason,
+} from './behaviors/disclosure';
+export {
   createRovingFocus,
   type RovingFocus,
   type RovingFocusOptions,
