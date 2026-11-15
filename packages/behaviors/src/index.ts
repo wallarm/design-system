@@ -139,6 +139,15 @@ export {
   toolbar,
 } from './primitives/toolbar/toolbarPrimitive';
 export {
+  type TreeViewCheckReason,
+  type TreeViewExpandReason,
+  type TreeViewOptions,
+  type TreeViewRowData,
+  type TreeViewSelectReason,
+  type TreeViewState,
+  treeView,
+} from './primitives/treeView/treeViewPrimitive';
+export {
   createFolder,
   foldText,
   type MatchRange,
