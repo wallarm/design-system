@@ -165,3 +165,4 @@ Size: the counterparts total about 4k lines of source and ~140 unit tests (Accor
 (filled in during implementation)
 
 - `createSelection` (`src/behaviors/selection.ts`): single/multiple selection in one state field through `createChange`, Shift ranges from the anchor (`meta` adds to the earlier selection), `deselect`, `followFocus`, `selectAll`. Beyond the plan's interface it takes `order()` (list order for ranges) and `disabled(key)`.
+- `createDisclosure` (`src/behaviors/disclosure.ts`): the open items as one `string[]` state field through `createChange`; single mode keeps at most one, `collapsible` lets single close its last item (multiple always closes). `toggle` emits `'trigger-press'`, `open`/`close` emit `'imperative'`. Interface as planned; no `disabled` option — the primitive guards disabled triggers.
