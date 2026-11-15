@@ -459,13 +459,13 @@ describe('Listbox primitive', () => {
         <Item value='apple'>
           <ItemText value='apple'>Apple</ItemText>
           <ItemDescription value='apple'>Red</ItemDescription>
-          <ItemIndicator value='apple' />
+          <ItemIndicator value='apple' data-testid='on' />
         </Item>
         <Item value='kale' disabled>
           <ItemText value='kale' disabled>
             Kale
           </ItemText>
-          <ItemIndicator value='kale' disabled />
+          <ItemIndicator value='kale' disabled data-testid='off' />
         </Item>
       </Root>,
     );
@@ -476,7 +476,8 @@ describe('Listbox primitive', () => {
     expect(screen.getByText('Red')).toHaveAttribute('data-state', 'checked');
     expect(screen.getByText('Kale')).toHaveAttribute('data-state', 'unchecked');
     expect(screen.getByText('Kale')).toHaveAttribute('data-disabled', '');
-    const [on, off] = document.querySelectorAll('[data-slot="listbox-item-indicator"]');
+    const on = screen.getByTestId('on');
+    const off = screen.getByTestId('off');
     expect(on).toHaveAttribute('aria-hidden', 'true');
     expect(on).toHaveAttribute('data-state', 'checked');
     expect(on).not.toHaveAttribute('hidden');
@@ -490,15 +491,16 @@ describe('Listbox primitive', () => {
       <Root aria-label='Fruit' multiple defaultValue={['apple']}>
         <Item value='apple'>
           Apple
-          <ItemIndicator value='apple' />
+          <ItemIndicator value='apple' data-testid='on' />
         </Item>
         <Item value='kale'>
           Kale
-          <ItemIndicator value='kale' />
+          <ItemIndicator value='kale' data-testid='off' />
         </Item>
       </Root>,
     );
-    const [on, off] = document.querySelectorAll('[data-slot="listbox-item-indicator"]');
+    const on = screen.getByTestId('on');
+    const off = screen.getByTestId('off');
     expect(on).toHaveAttribute('data-state', 'checked');
     expect(off).toHaveAttribute('data-state', 'unchecked');
     expect(off).not.toHaveAttribute('hidden');
