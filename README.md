@@ -73,6 +73,7 @@ design-system/
 │   └── website/             # Documentation site (Rspress)
 ├── packages/
 │   ├── design-system/       # Core design system library
+│   ├── behaviors/           # Behaviors kernel and APG pattern checker (private, v1)
 │   ├── claude-design/       # Claude Design export
 │   ├── gen-ui/              # Generative UI catalog (A2UI, json-render)
 │   ├── mcp/                 # MCP server for AI assistants
@@ -104,6 +105,7 @@ design-system/
 
 - `@wallarm-org/design-system` - Core design system library with React components and Storybook documentation
 - `@wallarm-org/mcp` - MCP server that gives AI assistants component metadata, props, variants, and design tokens
+- `@wallarm-org/behaviors` - Headless behaviors kernel (primitives, React parts, roving focus, collections) and the `checkPattern` APG checker; private v1, not published and not used by the design system at runtime (only its tests import the checker)
 - `@wallarm-org/mcp-core` - Shared types and Zod schemas for MCP metadata (bundled into `@wallarm-org/mcp`, not published)
 - `@wallarm-org/migrator` - Codemod CLI that migrates consumer apps across design-system breaking changes
 - `@wallarm-org/gen-ui` - Generative UI catalog: one definition per component, rendered from A2UI, json-render and OpenUI (experimental)

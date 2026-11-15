@@ -26,7 +26,8 @@ import { TabsList } from './components/Tabs/TabsList';
 import { TabsTrigger } from './components/Tabs/TabsTrigger';
 
 // Baseline: APG problems of today's Zag/Ark-based components, recorded in the snapshot.
-// Entries are current gaps (the dialog focus-trap one may be a jsdom artifact); the future behaviors kernel must clear them.
+// Each entry is a current gap or possibly a jsdom/timing artifact (dialog focus trap, dialog Escape,
+// menu ArrowDown); the future behaviors kernel must clear the real ones.
 // DateInput is skipped: it has no spinbutton pattern to check.
 
 const exempt = STRICTER_THAN_APG;
