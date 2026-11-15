@@ -1,0 +1,282 @@
+import { type ChangeEvent, Fragment, useState } from 'react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import { AgentGlyph } from '../../components/AgentGlyph';
+import { Input } from '../../components/Input';
+import {
+  createListCollection,
+  Select,
+  SelectButton,
+  SelectContent,
+  SelectOption,
+  SelectOptionIndicator,
+  SelectOptionText,
+  SelectPositioner,
+} from '../../components/Select';
+import { HStack, VStack } from '../../components/Stack';
+import { LayoutGrid, LayoutTemplate, Pen, Search } from '../../icons';
+import {
+  Listbox,
+  ListboxDescription,
+  ListboxGroup,
+  ListboxGroupLabel,
+  ListboxHint,
+  ListboxIndicator,
+  ListboxItem,
+  ListboxLabel,
+  ListboxSeparator,
+} from './index';
+
+const DESCRIPTION = [
+  'The lab Listbox (behaviors `listbox` primitive): a list of options on the page, each drawn exactly like a `Select` option, holding one value — `string | null`, or `string[]` with `multiple`.',
+  'New widget, no DS counterpart: a named `role="listbox"` with one tab stop (roving focus, no `aria-activedescendant`). Arrows move focus, typing jumps to an option, click / Space / Enter select; with `multiple`, Shift+click or Shift+arrow select a range and Ctrl/Cmd+A selects all.',
+].join(' ');
+
+const meta = {
+  title: 'Behaviors Lab/Components/Listbox',
+  component: Listbox,
+  subcomponents: {
+    ListboxItem,
+    ListboxLabel,
+    ListboxDescription,
+    ListboxHint,
+    ListboxIndicator,
+    ListboxGroup,
+    ListboxGroupLabel,
+    ListboxSeparator,
+  },
+  parameters: {
+    layout: 'centered',
+    docs: { description: { component: DESCRIPTION } },
+  },
+} satisfies Meta<typeof Listbox>;
+
+export default meta;
+
+type Story = StoryFn<typeof meta>;
+
+const skills = [
+  { label: 'React', value: 'react', icon: LayoutGrid, category: 'Frontend' },
+  { label: 'Vue', value: 'vue', icon: LayoutTemplate, category: 'Frontend' },
+  { label: 'Angular', value: 'angular', icon: Search, category: 'Frontend' },
+  { label: 'Node.js', value: 'nodejs', icon: Pen, category: 'Backend' },
+  { label: 'Python', value: 'python', icon: LayoutGrid, category: 'Backend' },
+  { label: 'Java', value: 'java', icon: LayoutGrid, category: 'Backend' },
+  { label: 'TypeScript', value: 'typescript', icon: LayoutGrid, category: 'Language' },
+  { label: 'JavaScript', value: 'javascript', icon: LayoutGrid, category: 'Language' },
+  { label: 'SQL', value: 'sql', icon: LayoutGrid, category: 'Database' },
+  { label: 'MongoDB', value: 'mongodb', icon: LayoutGrid, category: 'Database' },
+];
+const categories = [...new Set(skills.map(skill => skill.category))];
+const agents = ['radar', 'sift', 'tune', 'trim', 'lens', 'bard'] as const;
+
+const panel = 'w-300 rounded-12 border border-border-primary-light bg-bg-surface-2';
+const label = 'text-xs text-text-secondary mb-8';
+
+/** Single: one selected option or none; a disabled option is skipped. */
+export const Basic: Story = () => (
+  <Listbox data-testid='listbox' aria-label='Skill' className={panel}>
+    {skills.map(skill => (
+      <ListboxItem key={skill.value} value={skill.value} disabled={skill.value === 'angular'}>
+        <ListboxLabel>{skill.label}</ListboxLabel>
+        <ListboxIndicator />
+      </ListboxItem>
+    ))}
+  </Listbox>
+);
+
+/** `multiple`: a `Checkmark` per option; Shift+click / Shift+arrow ranges, Ctrl/Cmd+A selects all. */
+export const Multiple: Story = () => (
+  <Listbox
+    data-testid='listbox'
+    aria-label='Skills'
+    multiple
+    defaultValue={['react', 'vue', 'python']}
+    className={panel}
+  >
+    {skills.map(skill => (
+      <ListboxItem key={skill.value} value={skill.value}>
+        <skill.icon />
+        <ListboxLabel>{skill.label}</ListboxLabel>
+        <ListboxIndicator />
+      </ListboxItem>
+    ))}
+  </Listbox>
+);
+
+/** Groups with labels; arrows run across them as one list. Descriptions wrap under the text. */
+export const Grouped: Story = () => (
+  <Listbox data-testid='listbox' aria-label='Skills' defaultValue='typescript' className={panel}>
+    {categories.map(category => (
+      <ListboxGroup key={category}>
+        <ListboxGroupLabel>{category}</ListboxGroupLabel>
+        {skills
+          .filter(skill => skill.category === category)
+          .map(skill => (
+            <ListboxItem key={skill.value} value={skill.value}>
+              <ListboxLabel>{skill.label}</ListboxLabel>
+              {category === 'Language' && <ListboxDescription>Language</ListboxDescription>}
+              <ListboxIndicator />
+            </ListboxItem>
+          ))}
+      </ListboxGroup>
+    ))}
+  </Listbox>
+);
+
+/** A separator after the fourth option, and a right-side hint (a count) on each. */
+export const WithSeparatorAndHints: Story = () => (
+  <Listbox data-testid='listbox' aria-label='Skill' className={panel}>
+    {skills.map((skill, index) => (
+      <Fragment key={skill.value}>
+        <ListboxItem value={skill.value}>
+          <ListboxLabel>{skill.label}</ListboxLabel>
+          <ListboxHint>{(index + 1) * 3}</ListboxHint>
+          <ListboxIndicator />
+        </ListboxItem>
+        {index === 3 && <ListboxSeparator />}
+      </Fragment>
+    ))}
+  </Listbox>
+);
+
+/** An agent's glyph leads its option at its own 20 px. */
+export const WithAgents: Story = () => (
+  <Listbox data-testid='listbox' aria-label='Agent' defaultValue='radar' className={panel}>
+    {agents.map(agent => (
+      <ListboxItem key={agent} value={agent}>
+        <AgentGlyph agent={agent} size={20} />
+        <ListboxLabel>{agent[0]?.toUpperCase() + agent.slice(1)}</ListboxLabel>
+        <ListboxIndicator />
+      </ListboxItem>
+    ))}
+  </Listbox>
+);
+
+/** SelectOption's `variant`s. */
+export const Variants: Story = () => (
+  <Listbox data-testid='listbox' aria-label='Action' className={panel}>
+    <ListboxItem value='keep'>
+      <ListboxLabel>Default</ListboxLabel>
+    </ListboxItem>
+    <ListboxItem value='promote' variant='brand'>
+      <ListboxLabel>Brand</ListboxLabel>
+    </ListboxItem>
+    <ListboxItem value='remove' variant='destructive'>
+      <ListboxLabel>Destructive</ListboxLabel>
+    </ListboxItem>
+  </Listbox>
+);
+
+/** A disabled listbox: every option is out and there is no tab stop. */
+export const Disabled: Story = () => (
+  <Listbox data-testid='listbox' aria-label='Skill' disabled defaultValue='react' className={panel}>
+    {skills.slice(0, 4).map(skill => (
+      <ListboxItem key={skill.value} value={skill.value}>
+        <ListboxLabel>{skill.label}</ListboxLabel>
+        <ListboxIndicator />
+      </ListboxItem>
+    ))}
+  </Listbox>
+);
+
+/** `onValueChange={setValue}` just works: the value comes first, `details` second. */
+export const Controlled: Story = () => {
+  const [value, setValue] = useState<string | null>('vue');
+
+  return (
+    <VStack>
+      <p data-testid='listbox-value'>Selected: {value ?? 'none'}</p>
+      <Listbox
+        data-testid='listbox'
+        aria-label='Skill'
+        value={value}
+        onValueChange={setValue}
+        className={panel}
+      >
+        {skills.slice(0, 5).map(skill => (
+          <ListboxItem key={skill.value} value={skill.value}>
+            <ListboxLabel>{skill.label}</ListboxLabel>
+            <ListboxIndicator />
+          </ListboxItem>
+        ))}
+      </Listbox>
+    </VStack>
+  );
+};
+
+/** A search field filters the options; the selection keeps a key whose option is filtered out. */
+export const WithSearch: Story = () => {
+  const [query, setQuery] = useState('');
+  const [value, setValue] = useState<string[]>(['react']);
+  const shown = skills.filter(skill => skill.label.toLowerCase().includes(query.toLowerCase()));
+
+  const handleQuery = (event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value);
+
+  return (
+    <VStack>
+      <Input
+        data-testid='listbox-search'
+        aria-label='Search skills'
+        placeholder='Search'
+        value={query}
+        onChange={handleQuery}
+      />
+      <p data-testid='listbox-value'>Selected: {value.join(', ') || 'none'}</p>
+      <Listbox
+        data-testid='listbox'
+        aria-label='Skills'
+        multiple
+        value={value}
+        onValueChange={setValue}
+        className={panel}
+      >
+        {shown.map(skill => (
+          <ListboxItem key={skill.value} value={skill.value}>
+            <ListboxLabel>{skill.label}</ListboxLabel>
+            <ListboxIndicator />
+          </ListboxItem>
+        ))}
+      </Listbox>
+    </VStack>
+  );
+};
+
+/** The lab Listbox next to today's `Select` (open it): the same option look, on the page. */
+export const NextToSelect: Story = () => {
+  const collection = createListCollection({
+    items: skills.slice(0, 5),
+    isItemDisabled: item => item.value === 'angular',
+  });
+
+  return (
+    <HStack gap={32} align='start'>
+      <div data-testid='lab'>
+        <p className={label}>Lab Listbox</p>
+        <Listbox data-testid='listbox' aria-label='Skill' defaultValue='vue' className={panel}>
+          {collection.items.map(skill => (
+            <ListboxItem key={skill.value} value={skill.value} disabled={skill.value === 'angular'}>
+              <ListboxLabel>{skill.label}</ListboxLabel>
+              <ListboxIndicator />
+            </ListboxItem>
+          ))}
+        </Listbox>
+      </div>
+      <div data-testid='ark' className='w-300'>
+        <p className={label}>Select (Ark)</p>
+        <Select collection={collection} defaultValue={['vue']} data-testid='select'>
+          <SelectButton />
+          <SelectPositioner>
+            <SelectContent>
+              {collection.items.map(skill => (
+                <SelectOption key={skill.value} item={skill}>
+                  <SelectOptionText>{skill.label}</SelectOptionText>
+                  <SelectOptionIndicator />
+                </SelectOption>
+              ))}
+            </SelectContent>
+          </SelectPositioner>
+        </Select>
+      </div>
+    </HStack>
+  );
+};
