@@ -124,6 +124,14 @@ const DISABLEABLE = new Set([
 // What `getSnapshot` returns for a part that is not present.
 const HIDDEN = '';
 
+function shallowEqual(a: object, b: object) {
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every(key => Object.is(a[key as keyof object], b[key as keyof object]))
+  );
+}
+
 /** Option props of the root: each state key, its `default<Key>` and its `on<Key>Change`. */
 function isOption(prop: string, state: object) {
   const key = prop.replace(
@@ -354,16 +362,20 @@ export function createParts<
     const Root = (props: Record<string, unknown>) => {
       const handle = usePrimitive(kernel, props as O);
       const state = handle.instance.store.get() as object;
-      const domProps = Object.fromEntries(
-        Object.entries(props).filter(
-          ([prop]) => !isOption(prop, state) && !optionKeys.includes(prop),
-        ),
-      );
+      const isOptionProp = (prop: string) => isOption(prop, state) || optionKeys.includes(prop);
+      const entries = Object.entries(props);
+      const domProps = Object.fromEntries(entries.filter(([prop]) => !isOptionProp(prop)));
+      const optionProps = Object.fromEntries(entries.filter(([prop]) => isOptionProp(prop)));
+      // Parts read this render's options from context; keep its value while no option changed,
+      // so a parent re-render (new children, DOM props) doesn't re-render every part.
+      const [options, setOptions] = useState(optionProps);
+      const same = shallowEqual(options, optionProps);
+      if (!same) setOptions(optionProps);
       const testId = props['data-testid'] as string | undefined;
-      const element = usePart(handle, part, props, domProps, testId, props as O, true);
+      const element = usePart(handle, part, props, domProps, testId, optionProps as O, true);
       return (
         <HandleContext value={handle}>
-          <OptionsContext value={props as O}>
+          <OptionsContext value={(same ? options : optionProps) as O}>
             <TestIdProvider value={testId}>{element}</TestIdProvider>
           </OptionsContext>
         </HandleContext>
