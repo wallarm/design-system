@@ -556,3 +556,65 @@ it('STRICTER_THAN_APG drops the problems the APG does not require', async () => 
     ),
   ).toEqual([]);
 });
+
+it('act wraps every key press and focus move, with what each schedules', async () => {
+  const root = render(`
+    <div role="menubar" aria-label="App">
+      <div role="menuitem" tabindex="0">File</div>
+      <div role="menuitem" tabindex="-1">Edit</div>
+    </div>`);
+  rove(root, '[role=menuitem]', { next: 'ArrowRight', previous: 'ArrowLeft' });
+  let inside = false;
+  let calls = 0;
+  const outside: string[] = [];
+  const record = (event: Event) => {
+    if (!inside) {
+      outside.push(event.type);
+    }
+  };
+  document.addEventListener('keydown', record, true);
+  document.addEventListener('focusin', record, true);
+  const act = async (fn: () => Promise<void>) => {
+    calls++;
+    inside = true;
+    try {
+      await fn();
+    } finally {
+      inside = false;
+    }
+  };
+  try {
+    await checkPattern(root, 'menubar', { act });
+  } finally {
+    document.removeEventListener('keydown', record, true);
+    document.removeEventListener('focusin', record, true);
+  }
+  expect(calls).toBeGreaterThan(0);
+  expect(outside).toEqual([]);
+});
+
+it('Escape is checked after what it schedules, like a close and focus return a frame later', async () => {
+  const root = render(`<div>
+    <button id="opener" aria-haspopup="dialog" aria-expanded="true" aria-controls="box">Open</button>
+    <div id="box" role="dialog" aria-modal="true" aria-label="Box"><button id="one">One</button></div>
+  </div>`);
+  const opener = root.querySelector<HTMLElement>('#opener')!;
+  const box = root.querySelector<HTMLElement>('#box')!;
+  // Tab stays on the one button, the way a modal dialog keeps focus inside.
+  box.addEventListener('keydown', event => {
+    if (event.key === 'Tab') {
+      event.preventDefault();
+    }
+    if (event.key === 'Escape') {
+      requestAnimationFrame(() => {
+        box.hidden = true;
+        opener.setAttribute('aria-expanded', 'false');
+        requestAnimationFrame(() => opener.focus());
+      });
+    }
+  });
+  root.querySelector<HTMLElement>('#one')!.focus();
+  const problems = await patternProblems(root, 'dialog');
+  expect(problems.filter(problem => /Escape|fell to the body/.test(problem))).toEqual([]);
+  expect(box.hidden).toBe(true);
+});

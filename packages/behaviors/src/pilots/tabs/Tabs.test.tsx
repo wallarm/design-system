@@ -97,8 +97,8 @@ afterEach(() => {
 describe('Tabs pilot', () => {
   it('passes checkPattern tabs', async () => {
     render(<Fixture aria-label='Sections' />);
-    // checkPattern dispatches raw DOM events, so React's updates need act around it.
-    await act(() => checkPattern(screen.getByTestId('tabs'), 'tabs'));
+    // checkPattern dispatches raw DOM events, so React's updates need act around each key.
+    await checkPattern(screen.getByTestId('tabs'), 'tabs', { act });
   });
 
   it('first render already has one tab stop on the selected tab', () => {
