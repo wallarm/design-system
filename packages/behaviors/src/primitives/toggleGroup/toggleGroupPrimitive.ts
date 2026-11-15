@@ -12,6 +12,11 @@ interface ToggleGroupCommon {
   orientation?: 'horizontal' | 'vertical';
   /** Whether the arrows wrap at the ends. Defaults to `true`. */
   loop?: boolean;
+  /**
+   * Whether the group roves focus itself (one tab stop, arrows). Defaults to `true`; `false` inside
+   * a toolbar, whose items (each toggle item wrapped in one) rove instead (as Radix).
+   */
+  rovingFocus?: boolean;
 }
 
 /** `multiple` absent: one pressed item or none; `multiple`: any set of them. */
@@ -42,6 +47,7 @@ export interface ToggleGroupState {
   stop: string | null;
   disabled: boolean;
   orientation: 'horizontal' | 'vertical';
+  rovingFocus: boolean;
 }
 
 const present = (flag: unknown) => (flag ? '' : undefined);
@@ -63,11 +69,13 @@ export const toggleGroup = definePrimitive({
       stop: keysOf(value)[0] ?? null,
       disabled: false,
       orientation: 'horizontal',
+      rovingFocus: true,
     };
   },
   sync: options => ({
     disabled: options.disabled ?? false,
     orientation: options.orientation ?? 'horizontal',
+    rovingFocus: options.rovingFocus ?? true,
   }),
   options: ['multiple', 'deselectable', 'loop'],
   api: ctx => ({
@@ -103,7 +111,7 @@ export const toggleGroup = definePrimitive({
         return {
           type: 'button',
           'aria-pressed': on,
-          tabIndex: view.api.roving.tabIndex(state.stop, key, off),
+          tabIndex: state.rovingFocus ? view.api.roving.tabIndex(state.stop, key, off) : undefined,
           disabled: off || undefined,
           'data-state': on ? 'on' : 'off',
           'data-disabled': present(off),
@@ -115,13 +123,16 @@ export const toggleGroup = definePrimitive({
       },
       on: {
         keydown: (event, ctx) => {
-          ctx.api.roving.keydown(event);
+          if (ctx.store.get().rovingFocus) ctx.api.roving.keydown(event);
         },
       },
+      // ponytail: read once at bind; flipping rovingFocus on a mounted group needs a remount.
       bind: (el, ctx) =>
-        ctx.api.roving.register(String(ctx.key), el, {
-          disabled: isOff(ctx.store.get(), ctx.props),
-        }),
+        ctx.store.get().rovingFocus
+          ? ctx.api.roving.register(String(ctx.key), el, {
+              disabled: isOff(ctx.store.get(), ctx.props),
+            })
+          : undefined,
       update: (_el, ctx) =>
         ctx.api.roving.update(String(ctx.key), { disabled: isOff(ctx.store.get(), ctx.props) }),
     },

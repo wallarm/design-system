@@ -45,3 +45,9 @@ export {
   Root as ToggleGroupRoot,
   useToggleGroupState,
 } from '../primitives/toggleGroup/ToggleGroup';
+export {
+  Item as ToolbarItem,
+  Root as ToolbarRoot,
+  Separator as ToolbarSeparator,
+  useToolbarState,
+} from '../primitives/toolbar/Toolbar';

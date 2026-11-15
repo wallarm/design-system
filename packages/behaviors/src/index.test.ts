@@ -71,5 +71,13 @@ describe('behaviors', () => {
       expect(root[`ToggleGroup${part}`]).toBeUndefined();
     }
     expect(react.useToggleGroupState).toBe(toggleGroupParts.useToggleGroupState);
+    const { toolbar } = await import('./primitives/toolbar/toolbarPrimitive');
+    const toolbarParts = await import('./primitives/toolbar/Toolbar');
+    expect(root.toolbar).toBe(toolbar);
+    for (const part of ['Root', 'Item', 'Separator'] as const) {
+      expect(react[`Toolbar${part}`]).toBe(toolbarParts[part]);
+      expect(root[`Toolbar${part}`]).toBeUndefined();
+    }
+    expect(react.useToolbarState).toBe(toolbarParts.useToolbarState);
   });
 });

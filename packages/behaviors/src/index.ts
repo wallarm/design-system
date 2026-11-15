@@ -128,6 +128,11 @@ export {
   toggleGroup,
 } from './primitives/toggleGroup/toggleGroupPrimitive';
 export {
+  type ToolbarOptions,
+  type ToolbarState,
+  toolbar,
+} from './primitives/toolbar/toolbarPrimitive';
+export {
   createFolder,
   foldText,
   type MatchRange,

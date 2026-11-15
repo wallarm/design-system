@@ -31,10 +31,14 @@ export {
   TabsTrigger,
   ToggleGroupItem,
   ToggleGroupRoot,
+  ToolbarItem,
+  ToolbarRoot,
+  ToolbarSeparator,
   useCheckboxState,
   useRadioGroupState,
   useSwitchState,
   useToggleGroupState,
+  useToolbarState,
 } from './primitives';
 export { Slot, type SlotProps } from './Slot';
 export { TestIdProvider } from './testId';
