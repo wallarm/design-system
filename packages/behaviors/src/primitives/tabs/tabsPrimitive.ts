@@ -1,11 +1,12 @@
 import { createRovingFocus } from '../../behaviors/rovingFocus';
-import { createChange } from '../../kernel/createChange';
+import { createSelection } from '../../behaviors/selection';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 
 export interface TabsOptions {
-  value?: string;
-  defaultValue?: string;
+  /** The selected tab; `null` selects none (the first enabled tab then takes Tab). */
+  value?: string | null;
+  defaultValue?: string | null;
   onValueChange?: (value: string, details: ChangeDetails<'item-press' | 'list-navigation'>) => void;
   orientation?: 'horizontal' | 'vertical';
   activationMode?: 'automatic' | 'manual';
@@ -32,26 +33,31 @@ export const tabs = definePrimitive({
   },
   sync: options => ({ orientation: options.orientation ?? 'horizontal' }),
   options: ['orientation', 'activationMode', 'loop'],
-  api: ctx => {
-    const change = createChange(ctx);
-    return {
-      roving: createRovingFocus(ctx, {
-        key: 'stop',
-        orientation: () => ctx.store.get().orientation,
-        loop: () => ctx.options().loop ?? true,
-        preferred: state => state.value,
-        remember: false,
-      }),
-      select: (value: string, reason: 'item-press' | 'list-navigation', event?: Event) =>
-        change('value', value, { reason, event }),
-      automatic: () => (ctx.options().activationMode ?? 'automatic') === 'automatic',
-    };
-  },
+  api: ctx => ({
+    roving: createRovingFocus(ctx, {
+      key: 'stop',
+      orientation: () => ctx.store.get().orientation,
+      loop: () => ctx.options().loop ?? true,
+      preferred: state => state.value,
+      remember: false,
+    }),
+    // Automatic tabs select the tab focus moves to; manual ones only on press.
+    selection: createSelection(ctx, {
+      key: 'value',
+      mode: () => 'single',
+      followFocus: () => (ctx.options().activationMode ?? 'automatic') === 'automatic',
+    }),
+  }),
   slots: {
-    root: {},
+    root: {
+      attrs: state => ({ 'data-orientation': state.orientation }),
+    },
     list: {
       role: 'tablist',
-      attrs: state => ({ 'aria-orientation': state.orientation }),
+      attrs: state => ({
+        'aria-orientation': state.orientation,
+        'data-orientation': state.orientation,
+      }),
     },
     trigger: {
       role: 'tab',
@@ -66,19 +72,19 @@ export const tabs = definePrimitive({
           'aria-controls': view.id('content', key),
           tabIndex: view.api.roving.tabIndex(state.stop, key, view.props.disabled),
           disabled: view.props.disabled ? true : undefined,
+          'data-orientation': state.orientation,
           'data-selected': present(selected),
           'data-disabled': present(view.props.disabled),
           'data-focus': present(state.focused === key),
         };
       },
       press: (ctx, event) => {
-        if (!ctx.props.disabled) ctx.api.select(String(ctx.key), 'item-press', event);
+        if (!ctx.props.disabled) ctx.api.selection.press(String(ctx.key), event);
       },
       on: {
         keydown: (event, ctx) => {
           const moved = ctx.api.roving.keydown(event);
-          if (moved !== undefined && ctx.api.automatic())
-            ctx.api.select(moved, 'list-navigation', event);
+          if (moved !== undefined) ctx.api.selection.focusMoved(moved, event);
         },
         focus: (_event, ctx) => ctx.store.set({ focused: String(ctx.key) }),
         blur: (_event, ctx) => ctx.store.set({ focused: null }),
@@ -93,11 +99,15 @@ export const tabs = definePrimitive({
       props: slotProps<{ value: string }>({ value: true }),
       attrs: (state, view) => {
         const key = String(view.key);
+        const selected = state.value === key;
         return {
           id: view.id('content', key),
           'aria-labelledby': view.id('trigger', key),
-          hidden: state.value === key ? undefined : true,
+          hidden: selected ? undefined : true,
           tabIndex: 0,
+          'data-orientation': state.orientation,
+          'data-selected': present(selected),
+          'data-state': selected ? 'open' : 'closed',
         };
       },
     },
