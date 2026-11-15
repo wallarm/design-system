@@ -275,3 +275,61 @@ describe('createParts', () => {
     expect(root.getAttribute('data-id')).toMatch(/-root$/);
   });
 });
+
+// An uncompiled consumer: a new inline ref and new children on every render.
+function Uncompiled({ asChild, log }: { asChild?: boolean; log: unknown[] }) {
+  'use no memo';
+  const [count, setCount] = useState(0);
+  const onClick = () => setCount(count + 1);
+  const ref = (el: HTMLElement | null) => {
+    log.push(el ? 'el' : null);
+  };
+  return (
+    <>
+      <button type='button' onClick={onClick}>
+        bump {count}
+      </button>
+      {asChild ? (
+        <Root asChild aria-label='u'>
+          <span ref={ref}>u</span>
+        </Root>
+      ) : (
+        <Root aria-label='u' ref={ref} />
+      )}
+    </>
+  );
+}
+
+describe('createParts without React Compiler in the consumer', () => {
+  it('keeps the element bound across re-renders with an inline ref', async () => {
+    for (const asChild of [false, true]) {
+      const log: unknown[] = [];
+      const { unmount } = render(<Uncompiled asChild={asChild} log={log} />);
+      unbound.length = 0;
+      await userEvent.click(screen.getByRole('button', { name: /bump/ }));
+      await userEvent.click(screen.getByRole('button', { name: /bump/ }));
+      expect(unbound).toEqual([]);
+      // Each new inline ref gets the element, the old one gets null (what React does for host refs).
+      expect(log.at(-1)).toBe('el');
+      unmount();
+      expect(unbound).toHaveLength(1);
+    }
+  });
+
+  it('swaps a changed consumer ref without rebinding', () => {
+    const first: unknown[] = [];
+    const second: unknown[] = [];
+    const a = (el: HTMLElement | null) => {
+      first.push(el ? 'el' : null);
+    };
+    const b = (el: HTMLElement | null) => {
+      second.push(el ? 'el' : null);
+    };
+    const { rerender } = render(<Root aria-label='s' ref={a} />);
+    unbound.length = 0;
+    rerender(<Root aria-label='s' ref={b} />);
+    expect(first).toEqual(['el', null]);
+    expect(second).toEqual(['el']);
+    expect(unbound).toEqual([]);
+  });
+});
