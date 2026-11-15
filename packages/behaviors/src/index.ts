@@ -1,4 +1,9 @@
 export {
+  createRovingFocus,
+  type RovingFocus,
+  type RovingFocusOptions,
+} from './behaviors/rovingFocus';
+export {
   inOrder,
   moveIndex,
   orientationOf,

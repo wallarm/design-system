@@ -1,0 +1,221 @@
+import { StrictMode } from 'react';
+import { describe, expect, it } from '@rstest/core';
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { definePrimitive } from '../kernel/definePrimitive';
+import { createParts } from '../react/createParts';
+import { createRovingFocus } from './rovingFocus';
+
+interface ListOptions {
+  value?: string | null;
+  defaultValue?: string | null;
+  orientation?: 'horizontal' | 'vertical' | 'both';
+  loop?: boolean;
+  skipDisabled?: boolean;
+}
+
+// A toolbar of buttons with one tab stop; `value` is the preferred item.
+const list = definePrimitive({
+  name: 'list',
+  state: (options: ListOptions) => ({
+    stop: null as string | null,
+    value: options.defaultValue ?? null,
+  }),
+  options: ['orientation', 'loop', 'skipDisabled'],
+  api: ctx => ({
+    roving: createRovingFocus(ctx, {
+      key: 'stop',
+      orientation: () => ctx.options().orientation ?? 'horizontal',
+      loop: () => ctx.options().loop ?? false,
+      skipDisabled: ctx.options().skipDisabled,
+      preferred: state => state.value,
+    }),
+  }),
+  slots: {
+    root: { role: 'toolbar' },
+    item: {
+      role: 'button',
+      focus: 'roving',
+      props: ['value', 'disabled'],
+      attrs: (state, view) => ({
+        tabIndex: view.api.roving.tabIndex(state.stop, String(view.key)),
+        'aria-disabled': view.props.disabled ? true : undefined,
+      }),
+      on: { keydown: (event, ctx) => ctx.api.roving.keydown(event) },
+      bind: (el, ctx) =>
+        ctx.api.roving.register(String(ctx.key), el, {
+          get disabled() {
+            return Boolean(ctx.props.disabled);
+          },
+        }),
+    },
+  },
+});
+
+const { Root, Item } = createParts(list, { root: 'div', item: 'button' });
+
+const button = (name: string) => screen.getByRole('button', { name });
+const stops = () => screen.getAllByRole('button').filter(el => el.tabIndex === 0);
+
+function Items({ disabled = [], only }: { disabled?: string[]; only?: string[] }) {
+  return (only ?? ['a', 'b', 'c']).map(key => (
+    <Item key={key} value={key} disabled={disabled.includes(key)}>
+      {key}
+    </Item>
+  ));
+}
+
+async function press(start: string, keys: string) {
+  act(() => button(start).focus());
+  await userEvent.keyboard(keys);
+  return document.activeElement;
+}
+
+describe('createRovingFocus', () => {
+  it('exactly one item has tabindex 0 and it is the preferred one', () => {
+    render(
+      <StrictMode>
+        <Root defaultValue='b'>
+          <Items />
+        </Root>
+      </StrictMode>,
+    );
+    expect(stops()).toEqual([button('b')]);
+    expect(button('a')).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('ArrowRight/ArrowLeft move in horizontal, Home/End jump', async () => {
+    render(
+      <Root>
+        <Items />
+      </Root>,
+    );
+    expect(await press('a', '{ArrowRight}')).toBe(button('b'));
+    expect(stops()).toEqual([button('b')]);
+    expect(await press('b', '{ArrowLeft}')).toBe(button('a'));
+    expect(await press('a', '{ArrowDown}')).toBe(button('a'));
+    expect(await press('a', '{End}')).toBe(button('c'));
+    expect(await press('c', '{Home}')).toBe(button('a'));
+    expect(stops()).toEqual([button('a')]);
+  });
+
+  it('loop wraps at the ends, no loop clamps', async () => {
+    const { unmount } = render(
+      <Root loop>
+        <Items />
+      </Root>,
+    );
+    expect(await press('c', '{ArrowRight}')).toBe(button('a'));
+    expect(await press('a', '{ArrowLeft}')).toBe(button('c'));
+    unmount();
+
+    render(
+      <Root>
+        <Items />
+      </Root>,
+    );
+    expect(await press('c', '{ArrowRight}')).toBe(button('c'));
+    expect(await press('a', '{ArrowLeft}')).toBe(button('a'));
+  });
+
+  it('skips disabled items when skipDisabled', async () => {
+    const { unmount } = render(
+      <Root>
+        <Items disabled={['a', 'b']} />
+      </Root>,
+    );
+    expect(stops()).toEqual([button('c')]);
+    expect(await press('c', '{Home}')).toBe(button('c'));
+    unmount();
+
+    render(
+      <Root skipDisabled={false}>
+        <Items disabled={['b']} />
+      </Root>,
+    );
+    expect(await press('a', '{ArrowRight}')).toBe(button('b'));
+  });
+
+  it('swaps arrows in rtl', async () => {
+    render(
+      <div dir='rtl'>
+        <Root>
+          <Items />
+        </Root>
+      </div>,
+    );
+    expect(await press('a', '{ArrowLeft}')).toBe(button('b'));
+    expect(await press('b', '{ArrowRight}')).toBe(button('a'));
+  });
+
+  it('stop falls back to first enabled when the stop item unmounts', async () => {
+    const { rerender } = render(
+      <Root>
+        <Items disabled={['a']} />
+      </Root>,
+    );
+    await press('b', '{ArrowRight}');
+    expect(stops()).toEqual([button('c')]);
+
+    rerender(
+      <Root>
+        <Items disabled={['a']} only={['a', 'b']} />
+      </Root>,
+    );
+    expect(stops()).toEqual([button('b')]);
+  });
+
+  it('follows the preferred item and reads disabled lazily', async () => {
+    const { rerender } = render(
+      <Root value='a'>
+        <Items />
+      </Root>,
+    );
+    rerender(
+      <Root value='c'>
+        <Items />
+      </Root>,
+    );
+    expect(stops()).toEqual([button('c')]);
+
+    // `a` became disabled after it registered: Home skips it on the next key press.
+    rerender(
+      <Root value='c'>
+        <Items disabled={['a']} />
+      </Root>,
+    );
+    expect(await press('c', '{Home}')).toBe(button('b'));
+  });
+
+  it('no tab stop when every item is disabled', () => {
+    render(
+      <Root>
+        <Items disabled={['a', 'b', 'c']} />
+      </Root>,
+    );
+    expect(stops()).toEqual([]);
+  });
+
+  it('ignores keydown with modifier keys or during composition', async () => {
+    render(
+      <Root>
+        <Items />
+      </Root>,
+    );
+    expect(await press('a', '{Control>}{ArrowRight}{/Control}')).toBe(button('a'));
+    expect(await press('a', '{Alt>}{ArrowRight}{/Alt}')).toBe(button('a'));
+    expect(await press('a', '{Meta>}{ArrowRight}{/Meta}')).toBe(button('a'));
+
+    const composing = new KeyboardEvent('keydown', {
+      key: 'ArrowRight',
+      bubbles: true,
+      cancelable: true,
+      isComposing: true,
+    });
+    act(() => {
+      button('a').dispatchEvent(composing);
+    });
+    expect(composing.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(button('a'));
+  });
+});
