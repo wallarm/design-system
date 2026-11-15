@@ -2,6 +2,8 @@ import { type KeyboardEvent, type ReactNode, StrictMode, useState } from 'react'
 import { describe, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { definePrimitive } from '../kernel/definePrimitive';
+import type { SlotEventContext } from '../kernel/types';
 import { destroyed, toggle, unbound } from '../tests/togglePrimitive';
 import { createParts } from './createParts';
 import { usePrimitive, useSlotState } from './usePrimitive';
@@ -35,6 +37,21 @@ function ControlledShell({ children }: { children: ReactNode }) {
 }
 
 const renders: string[] = [];
+
+let bound: SlotEventContext<unknown, null> | undefined;
+const keeper = definePrimitive({
+  name: 'keeper',
+  state: (_options: Record<never, never>) => ({}),
+  api: () => null,
+  slots: {
+    root: {
+      bind: (_el, ctx) => {
+        bound = ctx;
+      },
+    },
+  },
+});
+const Keeper = createParts(keeper, { root: 'div' }).Root;
 
 // Rendered through `asChild`: Slot clones it with new props on every Item render, so each entry
 // is one Item render. (Profiler can't count these: it skips renders reached through context.)
@@ -230,5 +247,13 @@ describe('createParts', () => {
     unmount();
     await act(() => Promise.resolve());
     expect(destroyed).toHaveLength(1);
+  });
+
+  it('a ctx kept by bind sees the latest committed props', () => {
+    const { rerender } = render(<Keeper title='one' />);
+    const kept = bound;
+    rerender(<Keeper title='two' />);
+    expect(bound).toBe(kept);
+    expect(kept?.props.title).toBe('two');
   });
 });
