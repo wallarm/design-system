@@ -103,3 +103,12 @@ const [value, setValue] = useState<string | null>('svelte');
 | test ids `{id}`, `--group`, `--indicator`, `--label`, `--description` | same; `--input` new |
 | the browser's native radio keyboard (Zag adds none) | one tab stop (the checked radio, else the first enabled), arrows on both axes check the radio they move to and wrap |
 | `data-scope`/`data-part`, Zag ids, `aria-labelledby` to a label part that isn't rendered | gone; style on `data-slot` and state attributes; name the group with `aria-label`/`aria-labelledby` |
+
+## Known limits (same in Ark)
+
+- Radios are native, so a named group whose checked radio is disabled has no tab stop in the
+  browser (Chromium focuses only the checked radio of a named group), and two groups sharing a
+  `name` are one native group. Give each group its own `name`; don't default to a disabled value.
+- A focusable element inside a label (the stories' `Tooltip` trigger) is a second tab stop inside
+  the radiogroup, which APG radio group doesn't allow.
+
