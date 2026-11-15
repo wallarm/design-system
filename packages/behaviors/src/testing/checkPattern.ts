@@ -7,6 +7,7 @@ import { type Act, createContext, type PatternContext, stopped } from './pattern
 import { accordion, checkbox, disclosure, slider, switchPattern } from './patternControls';
 import { listbox, menubar, radioGroup, tabs, toolbar, tree } from './patternLists';
 import { alertdialog, combobox, dialog, menu } from './patternPopups';
+import { toggleGroup } from './patternToggleGroup';
 
 /** A WAI-ARIA Authoring Practices pattern, by its APG name. */
 export type Pattern =
@@ -24,7 +25,9 @@ export type Pattern =
   | 'combobox'
   | 'slider'
   | 'switch'
-  | 'checkbox';
+  | 'checkbox'
+  /** Not an APG pattern: toggle buttons (`aria-pressed`) in a `role="group"`, roving like a toolbar. */
+  | 'toggle-group';
 
 const checks: Partial<Record<Pattern, (context: PatternContext) => Promise<void>>> = {
   listbox,
@@ -42,6 +45,7 @@ const checks: Partial<Record<Pattern, (context: PatternContext) => Promise<void>
   slider,
   switch: switchPattern,
   checkbox,
+  'toggle-group': toggleGroup,
 };
 
 export interface PatternOptions {
