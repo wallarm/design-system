@@ -20,7 +20,11 @@ export {
   rangeSelection,
   toggledKeys,
 } from './collections/listboxRange';
-export { createKeySelection } from './collections/selectionModel';
+export {
+  type ChangeReason,
+  createKeySelection,
+  type KeySelection,
+} from './collections/selectionModel';
 export {
   type TreeCheckedState,
   type TreeCheckStrategy,
@@ -43,11 +47,7 @@ export {
   type Instance,
   type Primitive,
   type PrimitiveConfig,
-  readState,
 } from './kernel/definePrimitive';
-export { DEV } from './kernel/dev';
-export { AUTHOR_OWNED, slotAttrs } from './kernel/slotAttrs';
-export { createStore } from './kernel/store';
 export type {
   Attrs,
   ChangeDetails,
@@ -61,7 +61,6 @@ export type {
 export { createParts, type PartProps, type Parts } from './react/createParts';
 export { mergeProps, mergeRefs, useMergedRef } from './react/mergeProps';
 export { Slot, type SlotProps } from './react/Slot';
-export { TestIdProvider, useTestId } from './react/testId';
 export { type PrimitiveHandle, usePrimitive, useSlotState } from './react/usePrimitive';
 export {
   createFolder,
@@ -77,5 +76,6 @@ export {
   isTypeaheadKey,
   labelOf,
   normalize,
+  type Typeahead,
   textOf,
 } from './text/typeahead';
