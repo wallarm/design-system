@@ -13,4 +13,17 @@ describe('behaviors', () => {
       expect(react[name]).toBeDefined();
     }
   });
+
+  it('exports primitive configs from the root and their unstyled parts from ./react', async () => {
+    const root: Record<string, unknown> = await import('./index');
+    const react: Record<string, unknown> = await import('./react/index');
+    const { tabs } = await import('./primitives/tabs/tabsPrimitive');
+    const parts = await import('./primitives/tabs/Tabs');
+    expect(root.tabs).toBe(tabs);
+    expect(react.tabs).toBeUndefined();
+    for (const part of ['Root', 'List', 'Trigger', 'Content'] as const) {
+      expect(react[`Tabs${part}`]).toBe(parts[part]);
+      expect(root[`Tabs${part}`]).toBeUndefined();
+    }
+  });
 });
