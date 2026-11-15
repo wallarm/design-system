@@ -1,0 +1,50 @@
+export interface Store<S> {
+  get(): S;
+  set(patch: Partial<S>): void;
+  subscribe(listener: () => void): () => void;
+}
+
+export interface ChangeDetails<R extends string = string> {
+  reason: R;
+  event?: Event;
+  cancel(): void;
+  readonly canceled: boolean;
+}
+
+export interface PrimitiveContext<O, S> {
+  id: string;
+  store: Store<S>;
+  options(): O;
+  onDestroy(cleanup: () => void): void;
+}
+
+export type Focus = 'roving' | 'tab-stop' | 'active-descendant' | 'native' | { none: string };
+
+export interface SlotView<A> {
+  id: string;
+  key: string | undefined;
+  props: Record<string, unknown>;
+  api: A;
+}
+
+export interface SlotEventContext<S, A> extends SlotView<A> {
+  el: HTMLElement;
+  store: Store<S>;
+}
+
+// Method syntax keeps handler params bivariant, so a primitive with a concrete `A` still fits
+// `Primitive<O, S, unknown, unknown>` (what `readState` and the adapter accept).
+type SlotHandler<E, S, A> = { handle(event: E, ctx: SlotEventContext<S, A>): void }['handle'];
+
+export type Attrs = Record<string, string | number | boolean | undefined>;
+
+export interface SlotDefinition<S, A, Pub = unknown> {
+  role?: string;
+  focus?: Focus;
+  present?(state: S, view: SlotView<A>): boolean;
+  attrs?(state: S, view: SlotView<A>): Attrs;
+  state?(state: S, view: SlotView<A>): Pub;
+  press?(ctx: SlotEventContext<S, A>, event?: Event): void;
+  on?: { [K in keyof HTMLElementEventMap]?: SlotHandler<HTMLElementEventMap[K], S, A> };
+  bind?(el: HTMLElement, ctx: SlotEventContext<S, A>): void | (() => void);
+}
