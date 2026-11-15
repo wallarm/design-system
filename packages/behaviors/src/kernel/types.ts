@@ -16,6 +16,7 @@ export interface ChangeDetails<R extends string = string> {
 export interface PrimitiveContext<O, S> {
   id: string;
   store: Store<S>;
+  /** Committed options; attrs needing this render's value should read synced store state. */
   options(): O;
   /** The state keys an option of the same name controls (when defined). */
   controlled: readonly (keyof S & string)[];

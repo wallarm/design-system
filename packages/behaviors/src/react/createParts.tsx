@@ -99,8 +99,13 @@ const OWN_TARGET = new Set(['focus', 'blur']);
 
 // Elements that turn Enter/Space into a click themselves; others get `press` from the keyboard.
 const NATIVE = new Set(['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA', 'SUMMARY']);
-const activatable = (el: HTMLElement) =>
-  NATIVE.has(el.tagName) || (el.tagName === 'A' && el.hasAttribute('href'));
+// An `a[href]` activates on Enter only, and on Space never — so Space still presses one with a
+// non-link role (`<a href role="button">`).
+const activatesOn = (el: HTMLElement, key: string) =>
+  NATIVE.has(el.tagName) || (el.tagName === 'A' && el.hasAttribute('href') && key === 'Enter');
+// Elements whose Space keydown the adapter took (not prevented first by the consumer): only those
+// press on keyup, as a native button skips its click when Space keydown was prevented.
+const spaceArmed = new WeakSet<HTMLElement>();
 
 // Elements with a `disabled` attribute; on others the adapter sets `aria-disabled` instead.
 const DISABLEABLE = new Set([
@@ -237,7 +242,8 @@ function usePart<O, S, A>(
         ? children.type
         : undefined
       : part.tag;
-    // A component child may render a form control, so it gets both.
+    // A component child may render a form control, so it gets both (deliberate: `disabled` keeps a
+    // rendered <button> inert, `aria-disabled` covers a non-form host; tested in createParts disabled).
     if (tag === undefined || !DISABLEABLE.has(tag)) builtIn['aria-disabled'] = 'true';
     if (tag !== undefined && !DISABLEABLE.has(tag)) delete builtIn.disabled;
   }
@@ -267,13 +273,15 @@ function usePart<O, S, A>(
     const own = (event: SyntheticEvent<HTMLElement>, key: string) =>
       (event.nativeEvent as KeyboardEvent).key === key &&
       event.target === event.currentTarget &&
-      !activatable(event.currentTarget);
+      !activatesOn(event.currentTarget, key);
     add('onKeyDown', event => {
-      if (own(event, ' ')) event.preventDefault();
-      else if (own(event, 'Enter')) run(event);
+      if (own(event, ' ')) {
+        event.preventDefault();
+        spaceArmed.add(event.currentTarget);
+      } else if (own(event, 'Enter')) run(event);
     });
     add('onKeyUp', event => {
-      if (own(event, ' ')) run(event);
+      if (own(event, ' ') && spaceArmed.delete(event.currentTarget)) run(event);
     });
   }
   for (const [prop, list] of Object.entries(handlers)) {
