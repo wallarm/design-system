@@ -22,36 +22,63 @@ const describeLook = (el: Element): string[] => [
   ),
 ];
 
-// Keyed by slot; a repeated slot is keyed by its data-testid, or by its position when it has none.
-const collect = (tree: ReactElement, ignore: string[]): Map<string, string[]> => {
+// The slot an element pairs by: its data-slot, else an Ark part's scope and part named the way the
+// kernel names slots (`root` → the scope, others `<scope>-<part>`), since Ark parts carry no data-slot.
+const slotOf = (el: Element): string | null => {
+  const slot = el.getAttribute('data-slot');
+  if (slot !== null) return slot;
+  const scope = el.getAttribute('data-scope');
+  const part = el.getAttribute('data-part');
+  if (scope === null || part === null) return null;
+  return part === 'root' ? scope : `${scope}-${part}`;
+};
+
+interface Look {
+  label: string;
+  look: string[];
+}
+
+// Keyed by slot; a repeated slot by its position among that slot's elements, labelled with its
+// data-testid (plus the position when the test id repeats too). A hidden element draws nothing,
+// so it and what it contains are skipped.
+const collect = (tree: ReactElement, ignore: string[]): Map<string, Look> => {
   const { container, unmount } = render(tree);
-  const elements = [...container.querySelectorAll('[data-slot]')].filter(
-    el => !ignore.includes(el.getAttribute('data-slot') ?? ''),
-  );
+  const elements = [...container.querySelectorAll('*')].filter(el => {
+    const slot = slotOf(el);
+    return slot !== null && !ignore.includes(slot) && !el.closest('[hidden]');
+  });
   const counts = new Map<string, number>();
   for (const el of elements) {
-    const slot = el.getAttribute('data-slot') ?? '';
-    counts.set(slot, (counts.get(slot) ?? 0) + 1);
+    const slot = slotOf(el) ?? '';
+    for (const key of [slot, `${slot}|${el.getAttribute('data-testid') ?? ''}`])
+      counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   const seen = new Map<string, number>();
-  const looks = new Map<string, string[]>();
+  const looks = new Map<string, Look>();
   for (const el of elements) {
-    const slot = el.getAttribute('data-slot') ?? '';
+    const slot = slotOf(el) ?? '';
+    const testId = el.getAttribute('data-testid');
+    const id = `${slot}|${testId ?? ''}`;
     const index = seen.get(slot) ?? 0;
+    const same = seen.get(id) ?? 0;
     seen.set(slot, index + 1);
-    const key =
-      (counts.get(slot) ?? 0) > 1
-        ? `${slot}[${el.getAttribute('data-testid') ?? `#${index}`}]`
-        : slot;
-    looks.set(key, describeLook(el));
+    seen.set(id, same + 1);
+    const repeated = (counts.get(slot) ?? 0) > 1;
+    const label = !repeated
+      ? slot
+      : testId === null
+        ? `${slot}[#${index}]`
+        : `${slot}[${testId}${(counts.get(id) ?? 0) > 1 ? `#${same}` : ''}]`;
+    looks.set(repeated ? `${slot}#${index}` : slot, { label, look: describeLook(el) });
   }
   unmount();
   return looks;
 };
 
 /**
- * Renders both trees and compares every `data-slot` element: sorted class tokens and the
- * attributes in LOOK_ATTRS. Returns '' when they match, else one line per difference.
+ * Renders both trees and compares every slotted element that isn't hidden (see `slotOf`): sorted
+ * class tokens and the attributes in LOOK_ATTRS. A repeated slot pairs by position. Returns '' when
+ * they match, else one line per difference.
  */
 export const lookParity = (
   lab: ReactElement,
@@ -62,12 +89,13 @@ export const lookParity = (
   const labLooks = collect(lab, ignore);
   const arkLooks = collect(ark, ignore);
   const lines: string[] = [];
-  for (const [key, labLook] of labLooks) {
-    const arkLook = arkLooks.get(key);
-    if (!arkLook) lines.push(`${key}: missing in ark`);
-    else if (labLook.join(' ') !== arkLook.join(' '))
-      lines.push(`${key}:\n  lab: ${labLook.join(' ')}\n  ark: ${arkLook.join(' ')}`);
+  for (const [key, { label, look }] of labLooks) {
+    const ark = arkLooks.get(key);
+    if (!ark) lines.push(`${label}: missing in ark`);
+    else if (look.join(' ') !== ark.look.join(' '))
+      lines.push(`${label}:\n  lab: ${look.join(' ')}\n  ark: ${ark.look.join(' ')}`);
   }
-  for (const key of arkLooks.keys()) if (!labLooks.has(key)) lines.push(`${key}: missing in lab`);
+  for (const [key, { label }] of arkLooks)
+    if (!labLooks.has(key)) lines.push(`${label}: missing in lab`);
   return lines.join('\n');
 };
