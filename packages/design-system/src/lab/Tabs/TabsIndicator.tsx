@@ -51,9 +51,14 @@ const px = (value: number | undefined) => (value === undefined ? undefined : `${
  * The underline under the selected tab, measured from its offsets like Ark's: hidden until there is
  * a rect, animated only when the selection moves to another tab. Geometry goes in `style` (measured
  * values), so the classes stay exactly the components/Tabs recipe; `className` replaces that recipe
- * (SegmentedTabs' pill).
+ * (SegmentedTabs' pill). `selected` finds the element to measure among the parent's descendants and
+ * `slot` names the indicator (SegmentedControl's pill under the checked item).
  */
-export const TabsIndicator: FC<{ className?: string }> = ({ className }) => {
+export const TabsIndicator: FC<{ className?: string; selected?: string; slot?: string }> = ({
+  className,
+  selected = '[role="tab"][aria-selected="true"]',
+  slot = 'tabs-indicator',
+}) => {
   const { variant } = useTabsContext();
   const ref = useRef<HTMLDivElement>(null);
   const [rect, setRect] = useState<Rect | null>(null);
@@ -64,7 +69,7 @@ export const TabsIndicator: FC<{ className?: string }> = ({ className }) => {
     if (!list) return;
     let tab: HTMLElement | null = null;
     const measure = () => {
-      const next = list.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+      const next = list.querySelector<HTMLElement>(selected);
       if (tab && next && next !== tab) setAnimate(true);
       tab = next;
       const measured = next && {
@@ -81,7 +86,7 @@ export const TabsIndicator: FC<{ className?: string }> = ({ className }) => {
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: ['aria-selected'],
+      attributeFilter: ['aria-selected', 'data-state'],
     });
     const resize = new ResizeObserver(measure);
     resize.observe(list);
@@ -89,7 +94,7 @@ export const TabsIndicator: FC<{ className?: string }> = ({ className }) => {
       mutations.disconnect();
       resize.disconnect();
     };
-  }, []);
+  }, [selected]);
 
   const handleTransitionEnd = (event: TransitionEvent<HTMLDivElement>) => {
     if (event.target === event.currentTarget) setAnimate(false);
@@ -112,7 +117,7 @@ export const TabsIndicator: FC<{ className?: string }> = ({ className }) => {
   return (
     <div
       ref={ref}
-      data-slot='tabs-indicator'
+      data-slot={slot}
       data-orientation='horizontal'
       hidden={empty}
       className={cn(className ?? tabsIndicatorVariants({ variant }))}
