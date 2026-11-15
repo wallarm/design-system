@@ -53,6 +53,11 @@ export type {
   SlotView,
   Store,
 } from './kernel/types';
+export { createParts, type PartProps, type Parts } from './react/createParts';
+export { mergeProps, mergeRefs, useMergedRef } from './react/mergeProps';
+export { Slot, type SlotProps } from './react/Slot';
+export { TestIdProvider, useTestId } from './react/testId';
+export { type PrimitiveHandle, usePrimitive, useSlotState } from './react/usePrimitive';
 export {
   createFolder,
   foldText,

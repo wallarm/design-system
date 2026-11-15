@@ -1,0 +1,199 @@
+import {
+  type ComponentPropsWithRef,
+  type ComponentType,
+  createContext,
+  type ElementType,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+  type SyntheticEvent,
+  useContext,
+  useSyncExternalStore,
+} from 'react';
+import type { Primitive } from '../kernel/definePrimitive';
+import { readState } from '../kernel/definePrimitive';
+import { slotAttrs } from '../kernel/slotAttrs';
+import type { Attrs, SlotDefinition, SlotEventContext, SlotView } from '../kernel/types';
+import { mergeProps, useMergedRef } from './mergeProps';
+import { Slot } from './Slot';
+import { TestIdProvider, useTestId } from './testId';
+import { type PrimitiveHandle, usePrimitive } from './usePrimitive';
+
+type Tag = keyof React.JSX.IntrinsicElements;
+
+type Pascal<S extends string> = S extends `${infer Head}-${infer Tail}`
+  ? `${Capitalize<Head>}${Pascal<Tail>}`
+  : Capitalize<S>;
+
+export type PartProps<E extends Tag, SlotProps = Record<never, never>> = ComponentPropsWithRef<E> &
+  SlotProps & { asChild?: boolean; 'data-testid'?: string };
+
+/** The root takes the primitive's options as props; other parts take a `value` (their key). */
+export type Parts<O, E extends Record<string, Tag>> = {
+  [K in keyof E & string as Pascal<K>]: ComponentType<
+    K extends 'root' ? PartProps<E[K], O> : PartProps<E[K], { value?: string }>
+  >;
+};
+
+interface PartConfig<S, A> {
+  name: string;
+  slot: string;
+  def: SlotDefinition<S, A>;
+  tag: Tag;
+}
+
+const pascal = (name: string) =>
+  name.replace(/(^|-)(\w)/g, (_match, _dash, letter: string) => letter.toUpperCase());
+
+// React prop names for DOM event types: `keydown` → `onKeyDown`, `focusin` → `onFocus`.
+const REACT_EVENTS: Record<string, string> = {
+  dblclick: 'onDoubleClick',
+  focusin: 'onFocus',
+  focusout: 'onBlur',
+  gotpointercapture: 'onGotPointerCapture',
+  lostpointercapture: 'onLostPointerCapture',
+};
+const reactEvent = (type: string) =>
+  REACT_EVENTS[type] ??
+  `on${type.replace(
+    /^(key|pointer|mouse|touch|drag|composition|animation|transition|context|before)?(\w)/,
+    (_match, prefix: string | undefined, rest: string) =>
+      prefix ? `${pascal(prefix)}${rest.toUpperCase()}` : rest.toUpperCase(),
+  )}`;
+
+// What `getSnapshot` returns for a part that is not present.
+const HIDDEN = '';
+
+/** Option props of the root: each state key, its `default<Key>` and its `on<Key>Change`. */
+function isOption(prop: string, state: object) {
+  const key = prop.replace(
+    /^default(\w)|^on(\w)(.*)Change$/,
+    (_match, first: string, onFirst: string, rest: string) =>
+      first ? first.toLowerCase() : `${onFirst.toLowerCase()}${rest}`,
+  );
+  return key in state;
+}
+
+/** Renders one slot of `handle`: kernel attrs and handlers merged with `props`, re-rendering only when its attrs change. */
+function usePart<O, S, A>(
+  handle: PrimitiveHandle<O, S, A>,
+  part: PartConfig<S, A>,
+  props: Record<string, unknown>,
+  domProps: Record<string, unknown>,
+  testId: string | undefined,
+): ReactElement | null {
+  const { primitive, instance, api, options } = handle;
+  const { def, slot } = part;
+  const { asChild, children, ...rest } = domProps;
+  const ownKey = props.value ?? props.id;
+  const key = ownKey === undefined ? undefined : String(ownKey);
+  const id =
+    typeof props.id === 'string'
+      ? props.id
+      : `${instance.id}-${slot}${key === undefined ? '' : `-${key}`}`;
+  const view: SlotView<A> = { id, key, props, api };
+
+  // From the view's fields, not `view` itself, so the ref callback below stays the same between
+  // renders with the same props (a new ref callback makes React re-run `bind`).
+  const { store } = instance;
+  const context = (el: HTMLElement): SlotEventContext<S, A> => ({ id, key, props, api, el, store });
+
+  // A string snapshot: equal attrs compare equal, so unrelated store changes skip this part.
+  const getSnapshot = () => {
+    const state = readState(primitive, store.get(), options);
+    if (def.present?.(state, view) === false) return HIDDEN;
+    return JSON.stringify(slotAttrs(part.name, slot, def, state, view, rest));
+  };
+  const snapshot = useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot);
+  const { press, bind } = def;
+  const bindRef = bind
+    ? (el: HTMLElement | null) => (el ? (bind(el, context(el)) ?? undefined) : undefined)
+    : undefined;
+  const ref = useMergedRef(bindRef, rest.ref as Ref<HTMLElement> | undefined);
+
+  if (snapshot === HIDDEN) return null;
+
+  const builtIn: Record<string, unknown> = {
+    ...(JSON.parse(snapshot) as Attrs),
+    'data-testid': testId,
+  };
+  for (const type in def.on) {
+    const handler = def.on[type as keyof HTMLElementEventMap] as (
+      event: Event,
+      ctx: SlotEventContext<S, A>,
+    ) => void;
+    builtIn[reactEvent(type)] = (event: SyntheticEvent<HTMLElement>) => {
+      if (!event.defaultPrevented) handler(event.nativeEvent, context(event.currentTarget));
+    };
+  }
+  if (press && !def.on?.click) {
+    builtIn.onClick = (event: SyntheticEvent<HTMLElement>) => {
+      if (!event.defaultPrevented) press(context(event.currentTarget), event.nativeEvent);
+    };
+  }
+  const merged = mergeProps(builtIn, rest);
+  if (asChild) {
+    return (
+      <Slot {...merged} ref={ref}>
+        {children as ReactElement}
+      </Slot>
+    );
+  }
+  const Element = part.tag as ElementType;
+  return (
+    <Element {...merged} ref={ref}>
+      {children as ReactNode}
+    </Element>
+  );
+}
+
+/**
+ * React components for each slot of `primitive`, rendered as the given elements. `Root` owns the
+ * instance (its props are the options) and the `data-testid` base; the other parts read both from it.
+ */
+export function createParts<
+  O,
+  S,
+  A,
+  Slots,
+  E extends { [K in keyof Slots]: Tag } & Record<string, Tag>,
+>(primitive: Primitive<O, S, A, Slots>, elements: E): Parts<O, E> {
+  const kernel = primitive as unknown as Primitive<O, S, A, unknown>;
+  const slots = primitive.config.slots as Record<string, SlotDefinition<S, A>>;
+  const HandleContext = createContext<PrimitiveHandle<O, S, A> | undefined>(undefined);
+  const name = pascal(primitive.name);
+  const parts: Record<string, ComponentType<Record<string, unknown>>> = {};
+
+  for (const [slot, tag] of Object.entries(elements)) {
+    const def = slots[slot];
+    if (!def) throw new Error(`[behaviors] ${primitive.name} has no slot "${slot}".`);
+    const part: PartConfig<S, A> = { name: primitive.name, slot, def, tag };
+    const displayName = `${name}${pascal(slot)}`;
+
+    const Root = (props: Record<string, unknown>) => {
+      const handle = usePrimitive(kernel, props as O);
+      const state = handle.instance.store.get() as object;
+      const domProps = Object.fromEntries(
+        Object.entries(props).filter(([prop]) => !isOption(prop, state)),
+      );
+      const testId = props['data-testid'] as string | undefined;
+      const element = usePart(handle, part, props, domProps, testId);
+      return (
+        <HandleContext value={handle}>
+          <TestIdProvider value={testId}>{element}</TestIdProvider>
+        </HandleContext>
+      );
+    };
+    const Part = (props: Record<string, unknown>) => {
+      const handle = useContext(HandleContext);
+      const testId = useTestId(slot, props['data-testid'] as string | undefined);
+      if (!handle) throw new Error(`[behaviors] ${displayName} must be inside <${name}Root>`);
+      return usePart(handle, part, props, props, testId);
+    };
+
+    const Component: ComponentType<Record<string, unknown>> = slot === 'root' ? Root : Part;
+    Component.displayName = displayName;
+    parts[pascal(slot)] = Component;
+  }
+  return parts as unknown as Parts<O, E>;
+}
