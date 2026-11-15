@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import type { ChangeDetails } from '@wallarm-org/behaviors';
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '@wallarm-org/behaviors/react';
 
 const meta = {
@@ -9,7 +10,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Unstyled Tabs primitive on the behaviors kernel (APG `tabs`): one tab stop, arrow keys move between tabs, Home/End jump, disabled tabs are skipped. Utility classes are only for readability.',
+          'Unstyled Tabs primitive on the behaviors kernel (APG `tabs`): one tab stop, arrow keys move between tabs, Home/End jump, disabled tabs are skipped. `onValueChange(value, details)` can veto a switch with `details.cancel()`. Utility classes are only for readability.',
       },
     },
   },
@@ -116,6 +117,62 @@ export const Controlled: StoryFn<typeof meta> = () => {
   return (
     <TabsRoot data-testid='tabs' value={value} onValueChange={handleValueChange}>
       <p data-testid='tabs-value'>Selected: {value}</p>
+      <TabsList aria-label='Sections' className='flex gap-4'>
+        <TabsTrigger value='a' className={triggerClass}>
+          Overview
+        </TabsTrigger>
+        <TabsTrigger value='b' className={triggerClass}>
+          Settings
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent value='a' className='p-12'>
+        Overview panel
+      </TabsContent>
+      <TabsContent value='b' className='p-12'>
+        Settings panel
+      </TabsContent>
+    </TabsRoot>
+  );
+};
+
+export const NothingSelected: StoryFn<typeof meta> = () => (
+  <TabsRoot data-testid='tabs' defaultValue={null}>
+    <TabsList aria-label='Sections' className='flex gap-4'>
+      <TabsTrigger value='a' className={triggerClass}>
+        Overview
+      </TabsTrigger>
+      <TabsTrigger value='b' className={triggerClass}>
+        Settings
+      </TabsTrigger>
+    </TabsList>
+    <TabsContent value='a' className='p-12'>
+      Overview panel
+    </TabsContent>
+    <TabsContent value='b' className='p-12'>
+      Settings panel
+    </TabsContent>
+  </TabsRoot>
+);
+
+export const VetoChange: StoryFn<typeof meta> = () => {
+  const [locked, setLocked] = useState(true);
+
+  const handleLockedChange = () => setLocked(current => !current);
+  const handleValueChange = (_next: string, details: ChangeDetails) => {
+    if (locked) details.cancel();
+  };
+
+  return (
+    <TabsRoot data-testid='tabs' defaultValue='a' onValueChange={handleValueChange}>
+      <label className='flex gap-8 p-12'>
+        <input
+          type='checkbox'
+          checked={locked}
+          onChange={handleLockedChange}
+          data-testid='tabs-locked'
+        />
+        Unsaved changes (cancel every switch)
+      </label>
       <TabsList aria-label='Sections' className='flex gap-4'>
         <TabsTrigger value='a' className={triggerClass}>
           Overview
