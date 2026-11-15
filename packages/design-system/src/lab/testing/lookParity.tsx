@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { render } from '@testing-library/react';
+import { cn } from '../../utils/cn';
 
 /** Attributes DS CSS selects on; everything else (ids, data-part, data-scope) is Ark/Zag markup and ignored. */
 const LOOK_ATTRS = [
@@ -33,6 +34,23 @@ const slotOf = (el: Element): string | null => {
   return part === 'root' ? scope : `${scope}-${part}`;
 };
 
+// `[&_[data-part=list]]:w-full` on an Ark ancestor styles its `[data-part=list]` descendants. The
+// lab may not key styles to data-part (spec §5.6 rule 8), so it puts `w-full` on the part itself:
+// move such a class onto the parts it selects, merged after theirs (`cn`), since the descendant
+// selector is more specific and wins over a same-group utility the part has.
+const PART_CLASS = /^\[&_\[data-part=([\w-]+)\]\]:(.+)$/;
+const resolvePartClasses = (container: Element) => {
+  for (const el of container.querySelectorAll('[class*="[data-part="]')) {
+    for (const token of [...el.classList]) {
+      const [, part, utility] = token.match(PART_CLASS) ?? [];
+      if (!part || !utility) continue;
+      el.classList.remove(token);
+      for (const target of el.querySelectorAll(`[data-part="${part}"]`))
+        target.setAttribute('class', cn(target.getAttribute('class'), utility));
+    }
+  }
+};
+
 interface Look {
   label: string;
   look: string[];
@@ -43,6 +61,7 @@ interface Look {
 // so it and what it contains are skipped.
 const collect = (tree: ReactElement, ignore: string[]): Map<string, Look> => {
   const { container, unmount } = render(tree);
+  resolvePartClasses(container);
   const elements = [...container.querySelectorAll('*')].filter(el => {
     const slot = slotOf(el);
     return slot !== null && !ignore.includes(slot) && !el.closest('[hidden]');

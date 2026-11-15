@@ -138,6 +138,31 @@ describe('lookParity', () => {
     ).toBe('');
   });
 
+  it('moves an Ark ancestor class keyed to [data-part=x] onto the parts it selects', () => {
+    // The lab may not key styles to data-part (spec §5.6 rule 8): it puts the class on the part.
+    const ark = (
+      <div data-scope='tabs' data-part='root' className='relative [&_[data-part=list]]:w-full'>
+        <div data-scope='tabs' data-part='list' className='flex w-fit' />
+      </div>
+    );
+    expect(
+      lookParity(
+        <div data-slot='tabs' className='relative'>
+          <div data-slot='tabs-list' className='flex w-full' />
+        </div>,
+        ark,
+      ),
+    ).toBe('');
+    expect(
+      lookParity(
+        <div data-slot='tabs' className='relative'>
+          <div data-slot='tabs-list' className='flex w-fit' />
+        </div>,
+        ark,
+      ),
+    ).toMatch(/tabs-list:\n {2}lab: class="flex w-fit"\n {2}ark: class="flex w-full"/);
+  });
+
   it('pairs a repeated slot by position, even when the test ids repeat', () => {
     const tree = (second: string) => (
       <div>
