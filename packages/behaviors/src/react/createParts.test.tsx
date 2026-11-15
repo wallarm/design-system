@@ -616,4 +616,37 @@ describe('createParts reads this render’s options', () => {
     expect(seen).not.toContain(false);
     expect(seen.at(-1)).toBe(true);
   });
+
+  it('does not re-render parts when Root re-renders with the same options', () => {
+    let itemRenders = 0;
+    const counted = definePrimitive({
+      name: 'counted',
+      state: (_options: { mode?: string }) => ({}),
+      options: ['mode'],
+      api: () => null,
+      slots: {
+        root: {},
+        item: {
+          attrs: () => {
+            itemRenders += 1;
+            return {};
+          },
+        },
+      },
+    });
+    const Counted = createParts(counted, { root: 'div', item: 'span' });
+    // Compiled, so the item element is memoized: only a context change re-renders it.
+    const App = ({ tick, mode }: { tick: number; mode: string }) => (
+      <Counted.Root mode={mode}>
+        <Counted.Item />
+        <span>{tick}</span>
+      </Counted.Root>
+    );
+    const { rerender } = render(<App tick={0} mode='a' />);
+    const before = itemRenders;
+    rerender(<App tick={1} mode='a' />);
+    expect(itemRenders).toBe(before);
+    rerender(<App tick={2} mode='b' />);
+    expect(itemRenders).toBeGreaterThan(before);
+  });
 });
