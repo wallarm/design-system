@@ -215,6 +215,36 @@ describe('TreeView primitive', () => {
     expect(selected()).toEqual(['guide', 'api', 'src']);
   });
 
+  it('an item with selectable={false}: no aria-selected, a press does nothing, ranges skip it, still focusable', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <Root data-testid='tree' aria-label='Files' selectable multiple onValueChange={onValueChange}>
+        <Item value='a' data-testid='a'>
+          <Row>a</Row>
+        </Item>
+        <Item value='folder' branch selectable={false} data-testid='folder'>
+          <Row>folder</Row>
+          <Group />
+        </Item>
+        <Item value='b' data-testid='b'>
+          <Row>b</Row>
+        </Item>
+      </Root>,
+    );
+    expect(item('folder')).not.toHaveAttribute('aria-selected');
+    await click('folder');
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(item('folder')).toHaveAttribute('aria-expanded', 'false');
+    await click('a');
+    const user = userEvent.setup();
+    await user.keyboard('{Shift>}');
+    await user.click(screen.getByText('b', { selector: 'div' }));
+    await user.keyboard('{/Shift}');
+    expect(onValueChange).toHaveBeenLastCalledWith(['a', 'b'], expect.anything());
+    expect(await keys('a', '{ArrowDown}')).toBe(item('folder'));
+    await checkPattern(item('tree'), 'tree', { act });
+  });
+
   it('the toggle does not select its row', async () => {
     const onValueChange = rs.fn();
     render(<Fixture selectable onValueChange={onValueChange} />);

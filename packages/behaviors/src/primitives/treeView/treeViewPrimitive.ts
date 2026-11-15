@@ -77,9 +77,21 @@ export interface TreeViewState {
   shape: number;
 }
 
-type ItemProps = { value: string; parent?: string | null; branch?: boolean; disabled?: boolean };
-type PartProps = { value: string; branch?: boolean; disabled?: boolean };
-const partProps = slotProps<PartProps>({ value: true, branch: true, disabled: true });
+type ItemProps = {
+  value: string;
+  parent?: string | null;
+  branch?: boolean;
+  disabled?: boolean;
+  /** `false`: a row a selectable tree can't select (a folder in a file picker). */
+  selectable?: boolean;
+};
+type PartProps = { value: string; branch?: boolean; disabled?: boolean; selectable?: boolean };
+const partProps = slotProps<PartProps>({
+  value: true,
+  branch: true,
+  disabled: true,
+  selectable: true,
+});
 
 /** A mounted row as the tree reads it. */
 export interface TreeViewRowData {
@@ -87,6 +99,7 @@ export interface TreeViewRowData {
   parent: string | null;
   branch: boolean;
   disabled: boolean;
+  selectable: boolean;
 }
 
 const present = (flag: unknown) => (flag ? '' : undefined);
@@ -95,6 +108,8 @@ const keysOf = (value: TreeViewState['value']) =>
 const isOff = (state: TreeViewState, props: { disabled?: boolean }) =>
   state.disabled || Boolean(props.disabled);
 const isOn = (state: TreeViewState, key: string) => keysOf(state.value).includes(key);
+const canSelect = (state: TreeViewState, props: { disabled?: boolean; selectable?: boolean }) =>
+  state.selectable && props.selectable !== false && !isOff(state, props);
 const openState = (state: TreeViewState, key: string) =>
   state.expanded.includes(key) ? 'open' : 'closed';
 const ariaChecked = (checked: TreeCheckedState) =>
@@ -204,6 +219,7 @@ export const treeView = definePrimitive({
       deselect: () => true,
       // Ranges run over the rows the keyboard reaches: shown and enabled.
       order: () => roving.keys(),
+      disabled: key => rows.get(key)?.selectable === false,
     });
     const change = createChange(ctx);
 
@@ -258,11 +274,16 @@ export const treeView = definePrimitive({
           if (labels.get(key) === el) labels.delete(key);
         };
       },
-      /** A row pressed: selects it when selectable, else opens or closes a branch. */
+      /**
+       * A row pressed: selects it when selectable, else opens or closes a branch. In a selectable
+       * tree an unselectable row does nothing (its toggle still opens it), as components/TreeView.
+       */
       activate(key: string, event?: Event, modifiers?: { shift?: boolean; meta?: boolean }) {
         if (offKey(key)) return;
-        if (store.get().selectable) selection.press(key, event, modifiers);
-        else if (rows.get(key)?.branch) expanded.toggle(key, event);
+        const row = rows.get(key);
+        if (store.get().selectable) {
+          if (row?.selectable !== false) selection.press(key, event, modifiers);
+        } else if (row?.branch) expanded.toggle(key, event);
       },
       toggleChecked(key: string, event?: Event) {
         if (offKey(key)) return;
@@ -287,14 +308,20 @@ export const treeView = definePrimitive({
     item: {
       role: 'treeitem',
       focus: 'roving',
-      props: slotProps<ItemProps>({ value: true, parent: true, branch: true, disabled: true }),
+      props: slotProps<ItemProps>({
+        value: true,
+        parent: true,
+        branch: true,
+        disabled: true,
+        selectable: true,
+      }),
       attrs: (state, view) => {
         const key = String(view.key);
         const off = isOff(state, view.props);
         return {
           tabIndex: view.api.roving.tabIndex(state.stop, key, off),
           'aria-expanded': view.props.branch ? state.expanded.includes(key) : undefined,
-          'aria-selected': state.selectable && !off ? isOn(state, key) : undefined,
+          'aria-selected': canSelect(state, view.props) ? isOn(state, key) : undefined,
           'aria-checked': state.checkable.includes(key)
             ? ariaChecked(view.api.checkedOf(state, key))
             : undefined,
@@ -330,12 +357,14 @@ export const treeView = definePrimitive({
           parent: ctx.props.parent ?? null,
           branch: Boolean(ctx.props.branch),
           disabled: isOff(ctx.store.get(), ctx.props),
+          selectable: ctx.props.selectable !== false,
         }),
       update: (_el, ctx) =>
         ctx.api.update(String(ctx.key), {
           parent: ctx.props.parent ?? null,
           branch: Boolean(ctx.props.branch),
           disabled: isOff(ctx.store.get(), ctx.props),
+          selectable: ctx.props.selectable !== false,
         }),
     },
     row: {
@@ -344,8 +373,9 @@ export const treeView = definePrimitive({
         const key = String(view.key);
         return {
           'data-state': view.props.branch ? openState(state, key) : undefined,
-          'data-selected': present(state.selectable && isOn(state, key)),
-          'data-disabled': present(isOff(state, view.props)),
+          // `"true"` when set, as components/TreeView's row renders them.
+          'data-selected': (canSelect(state, view.props) && isOn(state, key)) || undefined,
+          'data-disabled': isOff(state, view.props) || undefined,
         };
       },
       bind: (el, ctx) => ctx.api.label(String(ctx.key), el),

@@ -20,6 +20,7 @@ export interface TreeViewItemContextValue {
   value: string;
   branch?: boolean;
   disabled?: boolean;
+  selectable?: boolean;
 }
 
 // The enclosing Item: its parts take its key and flags, a nested Item takes it as its parent.
@@ -34,16 +35,16 @@ export const { Root } = parts;
  */
 export function Item(props: Omit<ComponentProps<typeof ItemPart>, 'parent'>) {
   const parent = useContext(ItemContext);
-  const { value, branch, disabled } = props;
+  const { value, branch, disabled, selectable } = props;
   return (
-    <ItemContext value={{ value, branch, disabled }}>
+    <ItemContext value={{ value, branch, disabled, selectable }}>
       <ItemPart {...props} parent={parent?.value ?? null} />
     </ItemContext>
   );
 }
 Item.displayName = 'TreeViewItem';
 
-type Own<P> = Omit<P, 'value' | 'branch' | 'disabled'>;
+type Own<P> = Omit<P, 'value' | 'branch' | 'disabled' | 'selectable'>;
 
 function useItem(part: string): TreeViewItemContextValue {
   const item = useContext(ItemContext);
@@ -78,5 +79,5 @@ Checkbox.displayName = 'TreeViewCheckbox';
 /** `select(state, api)` of the enclosing TreeView Root (`expanded`, `api.checkedOf(state, key)`, …). */
 export const useTreeViewState = parts.useRoot;
 
-/** The enclosing Item's `value`, `branch` and `disabled`, or `null` outside one. */
+/** The enclosing Item's `value`, `branch`, `disabled` and `selectable`, or `null` outside one. */
 export const useTreeViewItem = () => useContext(ItemContext);
