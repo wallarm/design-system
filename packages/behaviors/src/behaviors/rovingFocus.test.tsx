@@ -3,7 +3,7 @@ import { describe, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
-import { definePrimitive } from '../kernel/definePrimitive';
+import { definePrimitive, slotProps } from '../kernel/definePrimitive';
 import { createParts } from '../react/createParts';
 import { createRovingFocus } from './rovingFocus';
 
@@ -13,6 +13,7 @@ interface ListOptions {
   orientation?: 'horizontal' | 'vertical' | 'both';
   loop?: boolean;
   skipDisabled?: boolean;
+  typeahead?: boolean;
 }
 
 // A toolbar of buttons with one tab stop; `value` is the preferred item.
@@ -22,7 +23,7 @@ const list = definePrimitive({
     stop: null as string | null,
     value: options.defaultValue ?? null,
   }),
-  options: ['orientation', 'loop', 'skipDisabled'],
+  options: ['orientation', 'loop', 'skipDisabled', 'typeahead'],
   api: ctx => ({
     roving: createRovingFocus(ctx, {
       key: 'stop',
@@ -30,6 +31,7 @@ const list = definePrimitive({
       loop: () => ctx.options().loop ?? false,
       skipDisabled: ctx.options().skipDisabled,
       preferred: state => state.value,
+      typeahead: () => ctx.options().typeahead ?? false,
     }),
   }),
   slots: {
@@ -37,7 +39,11 @@ const list = definePrimitive({
     item: {
       role: 'button',
       focus: 'roving',
-      props: ['value', 'disabled'],
+      props: slotProps<{ value: string; disabled?: boolean; label?: string }>({
+        value: true,
+        disabled: true,
+        label: true,
+      }),
       attrs: (state, view) => ({
         tabIndex: view.api.roving.tabIndex(
           state.stop,
@@ -48,9 +54,15 @@ const list = definePrimitive({
       }),
       on: { keydown: (event, ctx) => ctx.api.roving.keydown(event) },
       bind: (el, ctx) =>
-        ctx.api.roving.register(String(ctx.key), el, { disabled: Boolean(ctx.props.disabled) }),
+        ctx.api.roving.register(String(ctx.key), el, {
+          disabled: Boolean(ctx.props.disabled),
+          label: ctx.props.label,
+        }),
       update: (_el, ctx) =>
-        ctx.api.roving.update(String(ctx.key), { disabled: Boolean(ctx.props.disabled) }),
+        ctx.api.roving.update(String(ctx.key), {
+          disabled: Boolean(ctx.props.disabled),
+          label: ctx.props.label,
+        }),
     },
   },
 });
@@ -438,5 +450,74 @@ describe('createRovingFocus', () => {
     await Promise.resolve();
     expect(document.activeElement).toBe(a);
     a.remove();
+  });
+
+  describe('typeahead', () => {
+    const fruits = ['apple', 'banana', 'blueberry', 'cherry'];
+    function Fruits({ disabled = [] }: { disabled?: string[] }) {
+      return fruits.map(key => (
+        <Item key={key} value={key} disabled={disabled.includes(key)}>
+          {key}
+        </Item>
+      ));
+    }
+
+    it('typing "b" focuses the next item starting with b', async () => {
+      render(
+        <Root typeahead>
+          <Fruits />
+        </Root>,
+      );
+      expect(await press('apple', 'b')).toBe(button('banana'));
+      expect(stops()).toEqual([button('banana')]);
+      expect(await press('banana', 'b')).toBe(button('blueberry'));
+    });
+
+    it('typeahead skips disabled', async () => {
+      render(
+        <Root typeahead>
+          <Fruits disabled={['banana']} />
+        </Root>,
+      );
+      expect(await press('apple', 'b')).toBe(button('blueberry'));
+    });
+
+    it('typeahead off by default', async () => {
+      render(
+        <Root>
+          <Fruits />
+        </Root>,
+      );
+      expect(await press('apple', 'b')).toBe(button('apple'));
+    });
+
+    it('matches a registered label over the text', async () => {
+      render(
+        <Root typeahead>
+          <Item value='a'>a</Item>
+          <Item value='z' label='zebra'>
+            icon
+          </Item>
+        </Root>,
+      );
+      expect(await press('a', 'z')).toBe(button('icon'));
+    });
+
+    it('prevents default only for a key the search used', () => {
+      render(
+        <Root typeahead>
+          <Fruits />
+        </Root>,
+      );
+      const keydown = (key: string) => {
+        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+        act(() => button('apple').dispatchEvent(event));
+        return event.defaultPrevented;
+      };
+      act(() => button('apple').focus());
+      expect(keydown(' ')).toBe(false);
+      expect(keydown('c')).toBe(true);
+      expect(keydown('x')).toBe(false);
+    });
   });
 });

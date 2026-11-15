@@ -9,6 +9,7 @@ export {
   createRovingFocus,
   type RovingFocus,
   type RovingFocusOptions,
+  type RovingItem,
 } from './behaviors/rovingFocus';
 export {
   createSelection,
@@ -17,6 +18,11 @@ export {
   type SelectionOptions,
   type SelectionReason,
 } from './behaviors/selection';
+export {
+  createTreeNavigation,
+  type TreeNavigation,
+  type TreeNavigationOptions,
+} from './behaviors/treeNavigation';
 export {
   inOrder,
   moveIndex,
