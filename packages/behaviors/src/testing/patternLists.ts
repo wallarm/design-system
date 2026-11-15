@@ -327,8 +327,9 @@ async function toolbar(context: PatternContext) {
     source: 'toolbar',
   };
   const arrows = arrowsFor(orientationOf(context, bar), isRtl(bar));
-  checkTabStop(context, composite);
   const items = composite.items();
+  // Every control disabled (and so not focusable): no tab stop, as in a toggle group.
+  checkTabStop(context, composite, items.length > 0);
   // Arrows edit text in a text field, so the toolbar's own arrows can't be checked past one.
   if (items.length < 2 || items.some(isEditable)) {
     return;

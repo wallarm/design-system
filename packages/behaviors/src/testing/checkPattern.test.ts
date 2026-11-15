@@ -240,6 +240,21 @@ it('a hand-made toolbar passes when a stylesheet hides a control, which arrows s
   await checkPattern(root, 'toolbar');
 });
 
+it('a toolbar with every control disabled has no tab stop and passes; an enabled one needs one', async () => {
+  const off = render(`
+    <div role="toolbar" aria-label="Format">
+      <button disabled>Bold</button>
+      <button disabled>Italic</button>
+    </div>`);
+  expect(await patternProblems(off, 'toolbar')).toEqual([]);
+  const none = render(`
+    <div role="toolbar" aria-label="Format">
+      <button tabindex="-1">Bold</button>
+      <button tabindex="-1">Italic</button>
+    </div>`);
+  expect((await patternProblems(none, 'toolbar')).join('\n')).toMatch(/has no tab stop/);
+});
+
 it('a native radio group passes when styles hide its first radio, which Tab skips', async () => {
   const root = render(`
     <div role="radiogroup" aria-label="Size">
