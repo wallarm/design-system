@@ -1,0 +1,295 @@
+import { type ComponentProps, type KeyboardEvent, type MouseEvent, StrictMode } from 'react';
+import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
+import { checkPattern } from '../../testing';
+import { Content, List, Root, Trigger } from './Tabs';
+
+type FixtureProps = ComponentProps<typeof Root> & {
+  'aria-label'?: string;
+  disabled?: string[];
+  triggerProps?: Omit<ComponentProps<typeof Trigger>, 'value'>;
+};
+
+function Fixture({
+  'aria-label': label = 'Sections',
+  disabled = [],
+  triggerProps,
+  defaultValue = 'a',
+  ...props
+}: FixtureProps) {
+  return (
+    <Root data-testid='tabs' defaultValue={defaultValue} {...props}>
+      <List aria-label={label}>
+        {['a', 'b', 'c'].map(key => (
+          <Trigger key={key} value={key} disabled={disabled.includes(key)} {...triggerProps}>
+            Tab {key}
+          </Trigger>
+        ))}
+      </List>
+      {['a', 'b', 'c'].map(key => (
+        <Content key={key} value={key}>
+          Panel {key}
+        </Content>
+      ))}
+    </Root>
+  );
+}
+
+const tab = (key: string) => screen.getByRole('tab', { name: `Tab ${key}` });
+const stops = () => screen.getAllByRole('tab').filter(el => el.tabIndex === 0);
+const selected = () =>
+  screen
+    .getAllByRole('tab')
+    .filter(el => el.getAttribute('aria-selected') === 'true')
+    .map(el => el.textContent);
+const shown = () => screen.getAllByRole('tabpanel').map(el => el.textContent);
+
+async function press(start: string, keys: string) {
+  act(() => tab(start).focus());
+  await userEvent.keyboard(keys);
+  return document.activeElement;
+}
+
+// How an analytics SDK resolves a click: the closest data-analytics-id from the target.
+const listeners: ((event: Event) => void)[] = [];
+function captureAnalyticsClicks() {
+  const captured = rs.fn();
+  const listener = (event: Event) => {
+    const target = (event.target as Element).closest('[data-analytics-id]');
+    if (target)
+      captured(
+        target.getAttribute('data-analytics-id'),
+        target.getAttribute('data-analytics-props'),
+      );
+  };
+  document.addEventListener('click', listener, true);
+  listeners.push(listener);
+  return captured;
+}
+afterEach(() => {
+  for (const listener of listeners.splice(0)) document.removeEventListener('click', listener, true);
+});
+
+describe('Tabs pilot', () => {
+  it('passes checkPattern tabs', async () => {
+    render(<Fixture aria-label='Sections' />);
+    // checkPattern dispatches raw DOM events, so React's updates need act around it.
+    await act(() => checkPattern(screen.getByTestId('tabs'), 'tabs'));
+  });
+
+  it('first render already has one tab stop on the selected tab', () => {
+    // No effects run on the server, so no trigger has bound to roving yet.
+    const html = document.createElement('div');
+    html.innerHTML = renderToString(<Fixture defaultValue='b' />);
+    const serverStops = [...html.querySelectorAll('[role="tab"][tabindex="0"]')];
+    expect(serverStops.map(el => el.textContent)).toEqual(['Tab b']);
+
+    render(<Fixture defaultValue='b' />);
+    expect(stops()).toEqual([tab('b')]);
+    expect(tab('b')).toHaveAttribute('id', expect.stringMatching(/-trigger-b$/));
+    expect(tab('b')).toHaveAttribute('aria-controls', tab('b').id.replace('trigger', 'content'));
+    expect(screen.getByRole('tablist')).toHaveAttribute('aria-orientation', 'horizontal');
+  });
+
+  it('click selects and shows only its panel', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture onValueChange={onValueChange} />);
+    await userEvent.click(tab('c'));
+    expect(selected()).toEqual(['Tab c']);
+    expect(shown()).toEqual(['Panel c']);
+    expect(tab('c')).toHaveAttribute('data-selected', '');
+    expect(tab('a')).not.toHaveAttribute('data-selected');
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toHaveAttribute('aria-labelledby', tab('c').id);
+    expect(panel).toHaveAttribute('tabindex', '0');
+    expect(onValueChange).toHaveBeenCalledWith(
+      'c',
+      expect.objectContaining({ reason: 'item-press' }),
+    );
+  });
+
+  it('ArrowRight/ArrowLeft move and select (automatic), Home/End jump', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture onValueChange={onValueChange} />);
+    expect(await press('a', '{ArrowRight}')).toBe(tab('b'));
+    expect(selected()).toEqual(['Tab b']);
+    expect(tab('b')).toHaveAttribute('data-focus', 'true');
+    expect(tab('a')).not.toHaveAttribute('data-focus');
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      'b',
+      expect.objectContaining({ reason: 'list-navigation' }),
+    );
+    expect(await press('b', '{ArrowLeft}')).toBe(tab('a'));
+    expect(await press('a', '{ArrowLeft}')).toBe(tab('c'));
+    expect(await press('c', '{Home}')).toBe(tab('a'));
+    expect(await press('a', '{End}')).toBe(tab('c'));
+    expect(selected()).toEqual(['Tab c']);
+    expect(stops()).toEqual([tab('c')]);
+  });
+
+  it('vertical orientation uses Up/Down', async () => {
+    render(<Fixture orientation='vertical' />);
+    expect(screen.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical');
+    expect(await press('a', '{ArrowRight}')).toBe(tab('a'));
+    expect(await press('a', '{ArrowDown}')).toBe(tab('b'));
+  });
+
+  it('manual activation selects only on Enter/Space', async () => {
+    render(<Fixture activationMode='manual' />);
+    expect(await press('a', '{ArrowRight}')).toBe(tab('b'));
+    expect(selected()).toEqual(['Tab a']);
+    await userEvent.keyboard('{Enter}');
+    expect(selected()).toEqual(['Tab b']);
+    await userEvent.keyboard('{ArrowRight}');
+    expect(selected()).toEqual(['Tab b']);
+    await userEvent.keyboard(' ');
+    expect(selected()).toEqual(['Tab c']);
+    expect(shown()).toEqual(['Panel c']);
+  });
+
+  it('disabled tab is skipped by arrows and not selectable by click', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture disabled={['b']} onValueChange={onValueChange} />);
+    expect(tab('b')).toBeDisabled();
+    expect(tab('b')).toHaveAttribute('data-disabled', '');
+    expect(await press('a', '{ArrowRight}')).toBe(tab('c'));
+    onValueChange.mockClear();
+    await userEvent.click(tab('b'));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(selected()).toEqual(['Tab c']);
+  });
+
+  it('controlled value stays when consumer ignores change', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture value='a' onValueChange={onValueChange} />);
+    await userEvent.click(tab('b'));
+    expect(await press('a', '{ArrowRight}')).toBe(tab('b'));
+    expect(onValueChange).toHaveBeenCalledTimes(2);
+    expect(selected()).toEqual(['Tab a']);
+    expect(shown()).toEqual(['Panel a']);
+  });
+
+  it('value that names no tab leaves first enabled tab as tab stop', () => {
+    render(<Fixture value='missing' disabled={['a']} />);
+    expect(stops()).toEqual([tab('b')]);
+    expect(selected()).toEqual([]);
+  });
+
+  it('consumer preventDefault on keydown cancels navigation', async () => {
+    const onKeyDown = (event: KeyboardEvent) => event.preventDefault();
+    render(<Fixture triggerProps={{ onKeyDown }} />);
+    expect(await press('a', '{ArrowRight}')).toBe(tab('a'));
+    expect(selected()).toEqual(['Tab a']);
+  });
+
+  it('StrictMode keeps one tab stop and single change calls', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <StrictMode>
+        <Fixture onValueChange={onValueChange} />
+      </StrictMode>,
+    );
+    expect(stops()).toEqual([tab('a')]);
+    await userEvent.click(tab('b'));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    await press('b', '{ArrowRight}');
+    expect(onValueChange).toHaveBeenCalledTimes(2);
+    expect(stops()).toEqual([tab('c')]);
+  });
+
+  it('cascades data-testid: tabs, tabs--list, tabs--trigger, tabs--content', () => {
+    render(<Fixture />);
+    expect(screen.getByTestId('tabs').tagName).toBe('DIV');
+    expect(screen.getByTestId('tabs--list')).toBe(screen.getByRole('tablist'));
+    expect(screen.getAllByTestId('tabs--trigger')).toEqual(screen.getAllByRole('tab'));
+    expect(screen.getAllByTestId('tabs--content')).toHaveLength(3);
+  });
+
+  it('forwards data-analytics-id and data-analytics-props to the trigger button', async () => {
+    const captured = captureAnalyticsClicks();
+    const payload = '{"tab":"b","count":3}';
+    render(
+      <Root data-testid='tabs' defaultValue='a'>
+        <List aria-label='Sections'>
+          <Trigger value='a'>Tab a</Trigger>
+          <Trigger
+            value='b'
+            data-testid='tab-b'
+            data-analytics-id='TABS_B'
+            data-analytics-props={payload}
+          >
+            Tab b
+          </Trigger>
+        </List>
+      </Root>,
+    );
+    const trigger = screen.getByTestId('tab-b');
+    expect(trigger.tagName).toBe('BUTTON');
+    expect(trigger).toHaveAttribute('data-analytics-id', 'TABS_B');
+    expect(trigger).toHaveAttribute('data-analytics-props', payload);
+    await userEvent.click(trigger);
+    expect(captured).toHaveBeenCalledWith('TABS_B', payload);
+    expect(screen.getByTestId('tabs--list')).not.toHaveAttribute('data-analytics-id');
+  });
+
+  it('composes consumer onClick and onFocus', async () => {
+    const onClick = rs.fn();
+    const onFocus = rs.fn();
+    render(<Fixture triggerProps={{ onClick, onFocus }} />);
+    await userEvent.click(tab('b'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(selected()).toEqual(['Tab b']);
+    expect(tab('b')).toHaveAttribute('data-focus', 'true');
+  });
+
+  it('consumer preventDefault on click cancels selection', async () => {
+    const onClick = (event: MouseEvent) => event.preventDefault();
+    render(<Fixture triggerProps={{ onClick }} />);
+    await userEvent.click(tab('b'));
+    expect(selected()).toEqual(['Tab a']);
+  });
+
+  it('asChild trigger renders the consumer element with tab semantics', async () => {
+    render(
+      <Root defaultValue='a'>
+        <List aria-label='Sections'>
+          <Trigger value='a'>Tab a</Trigger>
+          <Trigger value='b' asChild>
+            <a href='#b'>Tab b</a>
+          </Trigger>
+        </List>
+        <Content value='b'>Panel b</Content>
+      </Root>,
+    );
+    const link = tab('b');
+    expect(link.tagName).toBe('A');
+    expect(link).toHaveAttribute('aria-selected', 'false');
+    expect(link).toHaveAttribute('tabindex', '-1');
+    await userEvent.click(link);
+    expect(link).toHaveAttribute('aria-selected', 'true');
+    expect(shown()).toEqual(['Panel b']);
+  });
+
+  it('does not render data-slot-overriding or zag attributes', () => {
+    render(<Fixture activationMode='manual' orientation='horizontal' loop={false} />);
+    const root = screen.getByTestId('tabs');
+    expect(root.querySelectorAll('[data-scope], [data-part]')).toHaveLength(0);
+    expect(root).toHaveAttribute('data-slot', 'tabs');
+    expect(screen.getByRole('tablist')).toHaveAttribute('data-slot', 'tabs-list');
+    expect(tab('a')).toHaveAttribute('data-slot', 'tabs-trigger');
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('data-slot', 'tabs-content');
+    for (const attr of ['activationmode', 'orientation', 'loop', 'defaultvalue', 'value']) {
+      expect(root).not.toHaveAttribute(attr);
+      expect(tab('a')).not.toHaveAttribute(attr);
+    }
+  });
+
+  it('loop false clamps at the ends', async () => {
+    render(<Fixture loop={false} />);
+    expect(await press('a', '{ArrowLeft}')).toBe(tab('a'));
+    expect(await press('c', '{ArrowRight}')).toBe(tab('c'));
+  });
+});
