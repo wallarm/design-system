@@ -10,17 +10,17 @@ import {
 } from './listboxRange';
 
 // Why a selection changed, passed on to the change it asks for.
-type Why<Reason extends string> = { reason: Reason; event?: Event };
+type ChangeReason<Reason extends string> = { reason: Reason; event?: Event };
 
 type KeySelection<Reason extends string> = {
-  toggle: (key: string, why: Why<Reason>) => void;
-  replace: (key: string, why: Why<Reason>) => void;
+  toggle: (key: string, why: ChangeReason<Reason>) => void;
+  replace: (key: string, why: ChangeReason<Reason>) => void;
   extend: (
     to: string,
     options: { from: string | null; additive: boolean },
-    why: Why<Reason>,
+    why: ChangeReason<Reason>,
   ) => void;
-  toggleAll: (why: Why<Reason>) => void;
+  toggleAll: (why: ChangeReason<Reason>) => void;
   anchor: () => string | null;
   resetAnchor: () => void;
 };
@@ -29,7 +29,7 @@ type KeySelection<Reason extends string> = {
 // whether the change went through, so a refused one moves no anchor.
 function createKeySelection<Reason extends string>(config: {
   keys: () => readonly string[];
-  set: (keys: string[], why: Why<Reason>) => boolean;
+  set: (keys: string[], why: ChangeReason<Reason>) => boolean;
   order: () => readonly string[];
   selectable: (key: string) => boolean;
 }): KeySelection<Reason> {
@@ -38,7 +38,7 @@ function createKeySelection<Reason extends string>(config: {
   let anchor: RangeAnchor | null = null;
 
   return {
-    toggle(key: string, why: Why<Reason>) {
+    toggle(key: string, why: ChangeReason<Reason>) {
       if (!selectable(key)) {
         return;
       }
@@ -47,7 +47,7 @@ function createKeySelection<Reason extends string>(config: {
         anchor = { key, base: next };
       }
     },
-    replace(key: string, why: Why<Reason>) {
+    replace(key: string, why: ChangeReason<Reason>) {
       if (!selectable(key)) {
         return;
       }
@@ -61,7 +61,7 @@ function createKeySelection<Reason extends string>(config: {
     extend(
       to: string,
       { from, additive }: { from: string | null; additive: boolean },
-      why: Why<Reason>,
+      why: ChangeReason<Reason>,
     ) {
       const list = order();
       if (!anchor || !list.includes(anchor.key)) {
@@ -72,7 +72,7 @@ function createKeySelection<Reason extends string>(config: {
         set(next, why);
       }
     },
-    toggleAll(why: Why<Reason>) {
+    toggleAll(why: ChangeReason<Reason>) {
       const next = allToggled(keys(), order().filter(selectable));
       if (!isSameKeys(next, keys())) {
         set(next, why);
@@ -85,4 +85,4 @@ function createKeySelection<Reason extends string>(config: {
   };
 }
 
-export { createKeySelection, type KeySelection, type Why };
+export { type ChangeReason, createKeySelection, type KeySelection };

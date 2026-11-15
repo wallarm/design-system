@@ -20,7 +20,10 @@ export interface RovingFocusOptions<S> {
 }
 
 export interface RovingFocus {
-  /** Joins an item from its slot's `bind`; returns the cleanup. `item` is read lazily, so a getter stays live. */
+  /**
+   * Joins an item from its slot's `bind`; returns the cleanup. Pass a fresh snapshot (a getter is
+   * not re-read); `update` replaces it when the item's props change.
+   */
   register(key: string, el: HTMLElement, item: { disabled: boolean }): () => void;
   /** Replaces a registered item's data and recomputes the stop; call it from the slot's `update`. */
   update(key: string, item: { disabled: boolean }): void;

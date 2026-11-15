@@ -128,4 +128,4 @@ function createTypeahead(timeout = 500): Typeahead {
   return Object.assign(search, { reset, active: () => query.length > 0 });
 }
 
-export { createTypeahead, isTypeaheadKey, labelOf, normalize, textOf };
+export { createTypeahead, isTypeaheadKey, labelOf, normalize, type Typeahead, textOf };
