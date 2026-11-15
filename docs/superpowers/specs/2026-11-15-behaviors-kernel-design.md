@@ -196,3 +196,20 @@ Each DS component moved onto the kernel that changes public behavior/types/`data
 - Which UI SDK option kinds / slot fields beyond those listed are needed by the Tabs pilot.
 - How the dev-check export condition is wired (§6.1), as long as production builds carry no checks.
 - Package name, if `@wallarm-org/behaviors` collides with anything.
+
+## 12. v1.5 backlog (left open by the v1 implementation)
+
+Must close before agents get the package:
+- Consumer `id` on a part breaks cross-slot ARIA links (`aria-controls` / `aria-labelledby`): add an `ids` option or a dev warning. Ids built from raw values break on whitespace — encode them.
+- Role↔focus pairing is a dev runtime check; make it a type error (§6.1).
+- Without React Compiler `bind` re-runs every render (correct, wasteful); `dev.ts` reads bare `process` (needs a bundler). Both matter for uncompiled consumers.
+- `Parts` typing carries no slot-input types except `value`; options kinds schema, a public `usePart` and slot `keys` are not implemented.
+- Gates (`compiler:audit`, `check:types`) are not wired into CI.
+
+Smaller:
+- Focus recovery when the focused item unmounts (focus falls to `<body>`); arrows do nothing when focus sits on a disabled item.
+- First-render tab stop is missing when no value / value names no item (client bind fixes it; SSR gap).
+- `press` maps only to `click` and is dropped when the slot also has `on.click`; focus/blur slot handlers map to bubbling React events.
+- `createChange` returns misleading booleans for a nested change back to the current value; a controlled key going to `undefined` keeps its last value.
+- `asChild` `<a>` with `disabled` gets no `aria-disabled`.
+- `checkPattern` needs a manual `act()` wrapper in React tests; DS baseline entries for Dialog Escape / Menu ArrowDown may be timing artifacts (`checkEscape` asserts without settle).
