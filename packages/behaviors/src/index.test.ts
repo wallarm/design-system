@@ -55,5 +55,13 @@ describe('behaviors', () => {
       expect(root[`Checkbox${part}`]).toBeUndefined();
     }
     expect(react.useCheckboxState).toBe(checkboxParts.useCheckboxState);
+    const { switchPrimitive } = await import('./primitives/switch/switchPrimitive');
+    const switchParts = await import('./primitives/switch/Switch');
+    expect(root.switchPrimitive).toBe(switchPrimitive);
+    for (const part of ['Root', 'Control', 'Thumb', 'Label', 'Description', 'Input'] as const) {
+      expect(react[`Switch${part}`]).toBe(switchParts[part]);
+      expect(root[`Switch${part}`]).toBeUndefined();
+    }
+    expect(react.useSwitchState).toBe(switchParts.useSwitchState);
   });
 });

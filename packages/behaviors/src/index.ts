@@ -114,6 +114,12 @@ export {
   type RadioGroupState,
   radioGroup,
 } from './primitives/radioGroup/radioGroupPrimitive';
+export {
+  type SwitchOptions,
+  type SwitchReason,
+  type SwitchState,
+  switchPrimitive,
+} from './primitives/switch/switchPrimitive';
 export { type TabsOptions, type TabsState, tabs } from './primitives/tabs/tabsPrimitive';
 export {
   createFolder,

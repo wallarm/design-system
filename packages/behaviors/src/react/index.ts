@@ -19,12 +19,19 @@ export {
   RadioGroupItemInput,
   RadioGroupItemText,
   RadioGroupRoot,
+  SwitchControl,
+  SwitchDescription,
+  SwitchInput,
+  SwitchLabel,
+  SwitchRoot,
+  SwitchThumb,
   TabsContent,
   TabsList,
   TabsRoot,
   TabsTrigger,
   useCheckboxState,
   useRadioGroupState,
+  useSwitchState,
 } from './primitives';
 export { Slot, type SlotProps } from './Slot';
 export { TestIdProvider } from './testId';
