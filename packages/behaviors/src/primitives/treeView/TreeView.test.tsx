@@ -70,7 +70,15 @@ const selected = () =>
   items()
     .filter(el => el.getAttribute('aria-selected') === 'true')
     .map(el => el.dataset.testid);
-const checkedOf = (key: string) => item(key).getAttribute('aria-checked');
+const checkedOf = (key: string) => item(`${key}-check`).getAttribute('aria-checked');
+// What components/TreeView does that an APG tree doesn't: a tab stop per pressable row, no arrows
+// between rows, no typeahead, and a toggle button a click can focus.
+const DS_KEYS = [
+  'inside a tree, which owns only treeitem',
+  'a composite has one, and arrows move within it',
+  'should move focus',
+  'the item whose name starts with it',
+];
 
 async function keys(start: string, sequence: string) {
   act(() => item(start).focus());
@@ -85,7 +93,7 @@ afterEach(() => {
 });
 
 describe('TreeView primitive', () => {
-  it('passes checkPattern tree: plain, open, selectable single and multiple, disabled, rtl, checks', async () => {
+  it('is checked as an APG tree minus what components/TreeView does differently', async () => {
     const cases: FixtureProps[] = [
       {},
       { defaultExpanded: ['docs'] },
@@ -94,21 +102,15 @@ describe('TreeView primitive', () => {
       { off: ['docs'] },
       { dir: 'rtl', defaultExpanded: ['src'] },
       { checks: true, defaultChecked: ['guide'], defaultExpanded: ['docs'] },
+      { off: ['docs', 'src', 'readme'] },
+      { disabled: true },
     ];
     for (const props of cases) {
       const { unmount } = render(<Fixture {...props} />);
-      await checkPattern(item('tree'), 'tree', { act });
-      unmount();
-    }
-  });
-
-  it('passes checkPattern tree when every item, or the tree, is disabled', async () => {
-    for (const props of [
-      { off: ['docs', 'src', 'readme'] },
-      { disabled: true },
-    ] as FixtureProps[]) {
-      const { unmount } = render(<Fixture {...props} />);
-      await checkPattern(item('tree'), 'tree', { act });
+      // Right opens and Left closes whatever the direction, as components/TreeView.
+      const rtl = ['should expand a closed branch', 'should collapse an open branch'];
+      const exempt = props.dir === 'rtl' ? [...DS_KEYS, ...rtl] : DS_KEYS;
+      await checkPattern(item('tree'), 'tree', { act, exempt });
       unmount();
     }
   });
@@ -150,12 +152,14 @@ describe('TreeView primitive', () => {
     expect(item('tree')).not.toHaveAttribute('aria-multiselectable');
   });
 
-  it('the toggle opens and closes its branch with (value, details)', async () => {
+  it('the toggle opens and closes its branch with (value, details), and keeps the focus a click gives it', async () => {
     const onExpandedChange = rs.fn();
     render(<Fixture onExpandedChange={onExpandedChange} />);
     expect(item('docs-toggle')).toHaveAttribute('tabindex', '-1');
+    expect(item('docs-toggle')).not.toHaveAttribute('aria-hidden');
     await userEvent.click(item('docs-toggle'));
     expect(item('docs')).toHaveAttribute('aria-expanded', 'true');
+    expect(item('docs-toggle')).toHaveFocus();
     expect(onExpandedChange).toHaveBeenLastCalledWith(
       ['docs'],
       expect.objectContaining({ reason: 'trigger-press' }),
@@ -164,13 +168,27 @@ describe('TreeView primitive', () => {
     expect(item('docs')).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('not selectable: pressing a branch row toggles it, a leaf row does nothing', async () => {
+  it('keys on the focused toggle are its row’s: Right/Left open and close, Enter presses the row', async () => {
+    render(<Fixture />);
+    await userEvent.click(item('docs-toggle'));
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(item('docs')).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.keyboard('{ArrowRight}');
+    expect(item('docs')).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Enter}');
+    expect(item('docs')).toHaveAttribute('aria-expanded', 'false');
+    expect(item('docs-toggle')).toHaveFocus();
+  });
+
+  it('not selectable: pressing a branch row toggles it, a leaf row does nothing but takes focus', async () => {
     render(<Fixture />);
     await click('docs');
     expect(item('docs')).toHaveAttribute('aria-expanded', 'true');
+    expect(item('docs')).toHaveFocus();
     // A click in the subtree belongs to the child row, not to the branch around it.
     await click('guide');
     expect(item('docs')).toHaveAttribute('aria-expanded', 'true');
+    expect(item('guide')).toHaveFocus();
     await keys('docs', '{Enter}');
     expect(item('docs')).toHaveAttribute('aria-expanded', 'false');
     expect(item('readme')).not.toHaveAttribute('aria-selected');
@@ -194,7 +212,7 @@ describe('TreeView primitive', () => {
     expect(onValueChange).toHaveBeenLastCalledWith(null, expect.anything());
   });
 
-  it('multiple: each press toggles its row; Shift+click selects the shown range', async () => {
+  it('multiple: each press toggles its row, Shift+click too (no ranges)', async () => {
     const onValueChange = rs.fn();
     render(
       <Fixture selectable multiple defaultExpanded={['docs']} onValueChange={onValueChange} />,
@@ -205,17 +223,14 @@ describe('TreeView primitive', () => {
     expect(selected()).toEqual(['guide', 'readme']);
     await click('readme');
     expect(onValueChange).toHaveBeenLastCalledWith(['guide'], expect.anything());
-    await click('guide');
-    await click('guide');
     const user = userEvent.setup();
     await user.keyboard('{Shift>}');
     await user.click(screen.getByText('src', { selector: 'div' }));
     await user.keyboard('{/Shift}');
-    // From guide to src over the rows that show: lib and index stay hidden under src.
-    expect(selected()).toEqual(['guide', 'api', 'src']);
+    expect(selected()).toEqual(['guide', 'src']);
   });
 
-  it('an item with selectable={false}: no aria-selected, a press does nothing, ranges skip it, still focusable', async () => {
+  it('an item with selectable={false}: no aria-selected, no tab stop, a press does nothing', async () => {
     const onValueChange = rs.fn();
     render(
       <Root data-testid='tree' aria-label='Files' selectable multiple onValueChange={onValueChange}>
@@ -226,23 +241,14 @@ describe('TreeView primitive', () => {
           <Row>folder</Row>
           <Group />
         </Item>
-        <Item value='b' data-testid='b'>
-          <Row>b</Row>
-        </Item>
       </Root>,
     );
     expect(item('folder')).not.toHaveAttribute('aria-selected');
+    expect(stops()).toEqual([item('a')]);
     await click('folder');
     expect(onValueChange).not.toHaveBeenCalled();
     expect(item('folder')).toHaveAttribute('aria-expanded', 'false');
-    await click('a');
-    const user = userEvent.setup();
-    await user.keyboard('{Shift>}');
-    await user.click(screen.getByText('b', { selector: 'div' }));
-    await user.keyboard('{/Shift}');
-    expect(onValueChange).toHaveBeenLastCalledWith(['a', 'b'], expect.anything());
-    expect(await keys('a', '{ArrowDown}')).toBe(item('folder'));
-    await checkPattern(item('tree'), 'tree', { act });
+    expect(item('folder')).toHaveFocus();
   });
 
   it('the toggle does not select its row', async () => {
@@ -253,121 +259,83 @@ describe('TreeView primitive', () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it('a toggle click leaves focus on its row, so the arrows keep working', async () => {
-    render(<Fixture />);
-    await userEvent.click(item('docs-toggle'));
-    expect(item('docs')).toHaveFocus();
-    await userEvent.keyboard('{ArrowDown}');
-    expect(item('guide')).toHaveFocus();
-  });
-
-  it('selecting a nested row puts the one tab stop on it; Shift+Tab leaves the tree', async () => {
+  it('tab stops: every branch, or in a selectable tree every row; shown and enabled only', async () => {
+    const { unmount } = render(<Fixture defaultExpanded={['docs']} />);
+    expect(stops()).toEqual([item('docs'), item('src')]);
+    unmount();
     render(
       <>
         <button type='button'>before</button>
-        <Fixture selectable defaultExpanded={['docs']} />
+        <Fixture selectable defaultValue='api' defaultExpanded={['docs']} off={['guide']} />
       </>,
     );
-    await keys('docs', '{ArrowDown}{ArrowDown}{Enter}');
+    expect(stops()).toEqual([item('docs'), item('api'), item('src'), item('readme')]);
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(item('docs')).toHaveFocus();
+    await userEvent.tab();
     expect(item('api')).toHaveFocus();
-    expect(stops()).toEqual([item('api')]);
     await userEvent.tab({ shift: true });
-    expect(screen.getByText('before')).toHaveFocus();
-    await userEvent.click(screen.getByText('guide', { selector: 'div' }));
-    expect(stops()).toEqual([item('guide')]);
+    expect(item('docs')).toHaveFocus();
   });
 
-  it('Right on an open branch whose first child is disabled moves to the first enabled child', async () => {
-    render(<Fixture defaultExpanded={['docs']} off={['guide']} />);
-    expect(await keys('docs', '{ArrowRight}')).toBe(item('api'));
-  });
-
-  it('Enter and Space press the focused row', async () => {
+  it('Enter and Space press the focused row; Right opens and Left closes a branch, focus stays', async () => {
     render(<Fixture selectable />);
     await keys('readme', '{Enter}');
     expect(selected()).toEqual(['readme']);
     await keys('docs', ' ');
     expect(selected()).toEqual(['docs']);
+    expect(await keys('docs', '{ArrowRight}')).toBe(item('docs'));
+    expect(item('docs')).toHaveAttribute('aria-expanded', 'true');
+    expect(await keys('docs', '{ArrowRight}')).toBe(item('docs'));
+    expect(await keys('docs', '{ArrowLeft}')).toBe(item('docs'));
+    expect(item('docs')).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('Up/Down/Home/End move over the rows that show; Right/Left open, close, go to child and parent', async () => {
+  it('Up/Down/Home/End, * and letters do nothing', async () => {
     render(<Fixture defaultExpanded={['docs']} />);
-    expect(await keys('docs', '{ArrowDown}')).toBe(item('guide'));
-    expect(await keys('api', '{ArrowDown}')).toBe(item('src'));
-    // src is closed: its children are mounted but skipped.
-    expect(await keys('src', '{ArrowDown}')).toBe(item('readme'));
-    expect(await keys('readme', '{Home}')).toBe(item('docs'));
-    expect(await keys('docs', '{End}')).toBe(item('readme'));
-    expect(await keys('src', '{ArrowRight}')).toBe(item('src'));
-    expect(item('src')).toHaveAttribute('aria-expanded', 'true');
-    expect(await keys('src', '{ArrowRight}')).toBe(item('lib'));
-    expect(await keys('lib', '{ArrowLeft}')).toBe(item('src'));
-    expect(await keys('src', '{ArrowLeft}')).toBe(item('src'));
+    for (const key of ['{ArrowDown}', '{ArrowUp}', '{Home}', '{End}', '*', 'r'])
+      expect(await keys('docs', key)).toBe(item('docs'));
     expect(item('src')).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('* opens every sibling branch', async () => {
-    render(<Fixture />);
-    await keys('readme', '*');
+  it('a key a row does not take goes on to the rows around it', async () => {
+    const { unmount } = render(<Fixture defaultExpanded={['docs']} />);
+    // guide is a leaf of an unselectable tree: Left and Enter close docs around it.
+    await keys('guide', '{ArrowLeft}');
+    expect(item('docs')).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(item('docs-toggle'));
+    await keys('guide', '{Enter}');
+    expect(item('docs')).toHaveAttribute('aria-expanded', 'false');
+    unmount();
+    // A selectable row takes Enter and Space itself; Left goes on from a leaf.
+    render(<Fixture selectable defaultExpanded={['docs']} off={['api']} />);
+    await keys('guide', '{Enter}');
+    expect(selected()).toEqual(['guide']);
     expect(item('docs')).toHaveAttribute('aria-expanded', 'true');
-    expect(item('src')).toHaveAttribute('aria-expanded', 'true');
+    // A disabled row takes nothing: Enter presses docs around it.
+    await keys('api', '{Enter}');
+    expect(selected()).toEqual(['docs']);
+    await keys('guide', '{ArrowLeft}');
+    expect(item('docs')).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('typeahead matches the row text of shown rows only', async () => {
-    const settle = () => act(() => new Promise(resolve => setTimeout(resolve, 600)));
-    render(<Fixture />);
-    expect(await keys('docs', 'r')).toBe(item('readme'));
-    await settle();
-    // `index` hides under the closed `src`; the row text of `docs` is "docs", not "docs guide api".
-    expect(await keys('docs', 'i')).toBe(item('docs'));
-    await settle();
-    expect(await keys('readme', 'g')).toBe(item('readme'));
-    await settle();
-    await keys('src', '{ArrowRight}');
-    expect(await keys('src', 'i')).toBe(item('index'));
-  });
-
-  it('the tab stop is the selected row, else the first enabled one; Tab back lands on it', async () => {
-    render(
-      <>
-        <button type='button'>before</button>
-        <Fixture selectable defaultValue='readme' />
-      </>,
-    );
-    expect(stops()).toEqual([item('readme')]);
-    await keys('readme', '{ArrowUp}');
-    await userEvent.tab({ shift: true });
-    await userEvent.tab();
-    expect(item('readme')).toHaveFocus();
-  });
-
-  it('a selected row hidden under a closed branch: the first enabled row is the stop', () => {
-    render(<Fixture selectable defaultValue='api' off={['docs']} />);
-    expect(stops()).toEqual([item('src')]);
-  });
-
-  it('a disabled row is marked, skipped by arrows, not pressable, and its toggle is disabled', async () => {
+  it('a disabled row is marked, no tab stop, not pressable, its toggle disabled, a click still focuses it', async () => {
     const onValueChange = rs.fn();
     render(<Fixture selectable off={['src']} onValueChange={onValueChange} />);
     expect(item('src')).toHaveAttribute('aria-disabled', 'true');
     expect(item('src')).not.toHaveAttribute('aria-selected');
+    expect(item('src')).toHaveAttribute('tabindex', '-1');
     expect(item('src').querySelector('[data-slot="tree-view-row"]')).toHaveAttribute(
       'data-disabled',
     );
     expect(item('src-toggle')).toBeDisabled();
     await click('src');
+    expect(item('src')).toHaveFocus();
+    await userEvent.keyboard('{Enter}{ArrowRight}');
     await userEvent.click(item('src-toggle'));
     expect(onValueChange).not.toHaveBeenCalled();
     expect(item('src')).toHaveAttribute('aria-expanded', 'false');
-    expect(await keys('docs', '{ArrowDown}')).toBe(item('readme'));
-  });
-
-  it('every row disabled: no tab stop, keys do nothing, no error', async () => {
-    render(<Fixture selectable off={['docs', 'src', 'readme']} />);
-    expect(stops()).toEqual([]);
-    await keys('docs', '{ArrowDown}{Enter}{ArrowRight}');
-    expect(selected()).toEqual([]);
-    expect(item('docs')).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('a disabled Root disables every row and marks the tree', async () => {
@@ -388,39 +356,16 @@ describe('TreeView primitive', () => {
     expect(item('docs')).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('a value that names no row: no crash, the first enabled row is the stop, value kept', async () => {
+  it('a value that names no row: no crash, a press replaces it', async () => {
     const onValueChange = rs.fn();
     render(<Fixture selectable value='missing' off={['docs']} onValueChange={onValueChange} />);
     expect(selected()).toEqual([]);
-    expect(stops()).toEqual([item('src')]);
-    await userEvent.tab();
-    expect(item('src')).toHaveFocus();
-    expect(onValueChange).not.toHaveBeenCalled();
+    expect(stops()).toEqual([item('src'), item('readme')]);
+    await click('readme');
+    expect(onValueChange).toHaveBeenCalledWith('readme', expect.anything());
   });
 
-  it('a focused, selected row removed: focus goes to its parent, value kept', async () => {
-    const onValueChange = rs.fn();
-    const tree = (src: Node[]) => (
-      <Fixture
-        data={[DATA[0] as Node, { value: 'src', children: src }, DATA[2] as Node]}
-        selectable
-        value='index'
-        expanded={['src']}
-        onValueChange={onValueChange}
-      />
-    );
-    const { rerender } = render(tree([{ value: 'lib' }, { value: 'index' }]));
-    act(() => item('index').focus());
-    rerender(tree([{ value: 'lib' }]));
-    await act(() => Promise.resolve());
-    expect(item('src')).toHaveFocus();
-    expect(stops()).toEqual([item('src')]);
-    expect(onValueChange).not.toHaveBeenCalled();
-    rerender(tree([{ value: 'lib' }, { value: 'index' }]));
-    expect(selected()).toEqual(['index']);
-  });
-
-  it('children that load after a branch opens are reachable, and keep selection and checks by key', async () => {
+  it('children that load after a branch opens keep selection and checks by key', async () => {
     const tree = (src: Node[]) => (
       <Fixture
         data={[{ value: 'src', children: src }]}
@@ -436,8 +381,7 @@ describe('TreeView primitive', () => {
     await keys('src', '{ArrowRight}');
     expect(item('src')).toHaveAttribute('aria-expanded', 'true');
     rerender(tree([{ value: 'lib' }, { value: 'index' }]));
-    expect(await keys('src', '{ArrowDown}')).toBe(item('lib'));
-    expect(await keys('lib', '{ArrowDown}')).toBe(item('index'));
+    expect(stops()).toContain(item('lib'));
     expect(selected()).toEqual(['lib']);
     expect(checkedOf('lib')).toBe('true');
     expect(checkedOf('src')).toBe('mixed');
@@ -447,8 +391,9 @@ describe('TreeView primitive', () => {
     const onCheckedChange = rs.fn();
     render(<Fixture checks defaultExpanded={['docs']} onCheckedChange={onCheckedChange} />);
     expect(checkedOf('guide')).toBe('false');
-    expect(item('guide-check')).toHaveAttribute('aria-hidden', 'true');
+    expect(item('guide-check')).toHaveAttribute('role', 'checkbox');
     await userEvent.click(item('guide-check'));
+    expect(item('guide-check')).toHaveFocus();
     expect(checkedOf('guide')).toBe('true');
     expect(checkedOf('docs')).toBe('mixed');
     expect(item('docs-check')).toHaveAttribute('data-state', 'indeterminate');
@@ -464,16 +409,39 @@ describe('TreeView primitive', () => {
     expect(item('docs')).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('checks: Space toggles the focused row, a disabled row keeps its state', async () => {
+  it('checks: each enabled checkbox is a tab stop after its row; Space checks it, Enter presses the row', async () => {
     render(<Fixture checks selectable defaultExpanded={['docs']} off={['api']} />);
-    await keys('guide', ' ');
+    const order = [...document.querySelectorAll<HTMLElement>('[tabindex="0"]')].filter(
+      el => !el.closest('[inert]'),
+    );
+    expect(order.map(el => el.dataset.testid)).toEqual([
+      'docs',
+      'docs-check',
+      'guide',
+      'guide-check',
+      'src',
+      'src-check',
+      'readme',
+      'readme-check',
+    ]);
+    await keys('guide-check', ' ');
     expect(checkedOf('guide')).toBe('true');
     expect(selected()).toEqual([]);
+    await keys('guide-check', '{Enter}');
+    expect(selected()).toEqual(['guide']);
+    expect(checkedOf('guide')).toBe('true');
     // api is disabled, so docs is fully checked once guide is: its toggle unchecks guide only.
     await userEvent.click(item('docs-check'));
     expect(checkedOf('guide')).toBe('false');
     await userEvent.click(item('api-check'));
     expect(checkedOf('api')).toBe('false');
+  });
+
+  it('checks: Space on a row presses the row, not its checkbox', async () => {
+    render(<Fixture checks selectable />);
+    await keys('readme', ' ');
+    expect(selected()).toEqual(['readme']);
+    expect(checkedOf('readme')).toBe('false');
   });
 
   it('checks: checkStrategy independent checks one row without cascading', async () => {
@@ -483,23 +451,22 @@ describe('TreeView primitive', () => {
     expect(checkedOf('guide')).toBe('false');
   });
 
-  it('rows without a Checkbox carry no aria-checked', () => {
-    render(<Fixture defaultChecked={['readme']} />);
+  it('the treeitem carries no aria-checked; the checkbox does', () => {
+    render(<Fixture checks defaultChecked={['readme']} />);
     expect(item('readme')).not.toHaveAttribute('aria-checked');
+    expect(checkedOf('readme')).toBe('true');
   });
 
-  it('StrictMode keeps one tab stop and single change calls', async () => {
+  it('StrictMode keeps the tab stops and single change calls', async () => {
     const onValueChange = rs.fn();
     render(
       <StrictMode>
         <Fixture selectable onValueChange={onValueChange} />
       </StrictMode>,
     );
-    expect(stops()).toEqual([item('docs')]);
+    expect(stops()).toEqual([item('docs'), item('src'), item('readme')]);
     await click('readme');
     expect(onValueChange).toHaveBeenCalledTimes(1);
-    expect(await keys('docs', '{ArrowDown}')).toBe(item('src'));
-    expect(stops()).toEqual([item('src')]);
   });
 
   it('cascades data-testid: tree--item, --row, --toggle, --group, --checkbox', () => {

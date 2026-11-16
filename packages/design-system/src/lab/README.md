@@ -56,9 +56,9 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | ToggleGroup | `toggleGroup` | `toggle-group` (lab pattern) | none; look from `ToggleButton` |
 | Toolbar | `toolbar` | `toolbar` | none; look from `Button` / `ToggleButton` |
 | Listbox | `listbox` | `listbox` | none; look from the `SelectOption` recipes |
-| TreeView | `treeView` | `tree` | `components/TreeView` (hand-written, not Ark) |
+| TreeView | `treeView` | `tree`, minus today's keys (a tab stop per row, no arrows between rows, no typeahead) | `components/TreeView` (hand-written, not Ark) |
 
-Every lab component passes `checkPattern` with 0 problems. Each `API.md` carries its migration
+Every lab component passes `checkPattern` with 0 problems (TreeView with today's keys exempted). Each `API.md` carries its migration
 table.
 
 ## Differs from Ark (or from the counterpart)
@@ -158,15 +158,14 @@ Per widget:
   - `ListboxSeparator` is `role="none"`.
   - Out of scope: form participation, popup and trigger, virtualization.
 - **TreeView** (compared with today's hand-written component)
-  - One tab stop. Right and Left move to the child and the parent. `*` opens sibling branches.
-    Typeahead works.
+  - Keys, tab stops, clicks and focus as today. Kept from today on purpose: Space on a checkbox
+    checks it (today the row takes Space from its checkbox, so a keyboard can't check a branch).
   - Expansion lives on the root (`expanded` / `onExpandedChange`), and `value` is required on every
     item.
   - `selectedIds` becomes `value`, and `multiSelect` becomes `multiple`.
   - An item without an id becomes `selectable={false}`.
-  - `TreeViewCheckbox` gives tri-state cascading checks (`checkStrategy`) and puts `aria-checked` on
-    the treeitem.
-  - The toggle is `aria-hidden`.
+  - `TreeViewCheckbox` gives tri-state cascading checks (`checkStrategy`); it is the
+    `role="checkbox"` (Ark's is a hidden input).
   - Not supported: `asChild` on `TreeView` and on `TreeViewItem`.
 
 ## Hand-written instead of a behavior
@@ -185,7 +184,7 @@ one a candidate for a behavior:
 | Tabs: a mirror of the uncontrolled value, so panels mount only while selected; root `disabled` in a lab context; scroll overflow copied from `components/Tabs` | lab Tabs, SegmentedTabs | a public state read, a root `disabled` option, a scroll-area behavior |
 | Roving key from `useId` for keyless items; a toggle group that joins a toolbar through `rovingFocus: false` plus `ToolbarItem asChild` | `toolbar`, `toggleGroup` | slot `keys` (parent spec §12); a "join the enclosing roving" seam |
 | Normalizing `keysOf(value)` in render | `toggleGroup`, lab ToggleGroupItem | a pure `selectedKeys(value)` next to `createSelection` |
-| Multi-select keys (Ctrl/Cmd+A, Shift+arrow ranges, reading the modifiers for `selection.press`) | `listbox`, `treeView` | a multi-select keyboard layer over roving + selection |
-| Registry of mounted rows → `rows()` and a tree collection; refreshing hidden rows (O(rows²), `ponytail:`); a `shape` counter; disclosure guarded against disabled branches; clicks and keys that bubble through nested treeitems; wiring of checked state | `treeView` | composed-tree navigation; `hidden` on `RovingItem`; `disabled(key)` on `createDisclosure` / `createTreeNavigation`; `treeChecks` |
+| Multi-select keys (Ctrl/Cmd+A, Shift+arrow ranges, reading the modifiers for `selection.press`) | `listbox` | a multi-select keyboard layer over roving + selection |
+| Registry of mounted rows → a tree collection; a `shape` counter; clicks and keys that bubble through nested treeitems (each row takes its own keys, the rest go on to its ancestors, as today); wiring of checked state | `treeView` | a mounted-parts registry; `treeChecks` |
 | Loader markup copied from `ButtonBase` | lab ToggleGroupItem | a shared `ButtonBase` content helper |
 | Detecting the empty state and branches by `displayName` | lab TreeView | kept from today's component |
