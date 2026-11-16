@@ -1,8 +1,9 @@
-import type { ComponentProps, ComponentPropsWithRef, FC } from 'react';
+import { type ComponentProps, type ComponentPropsWithRef, type FC, useState } from 'react';
 import { cva } from 'class-variance-authority';
 import type { ChangeDetails, ToggleGroupReason } from '@wallarm-org/behaviors';
 import { ToggleGroupRoot, useToolbarState } from '@wallarm-org/behaviors/react';
 import { cn } from '../../utils/cn';
+import { mergeRefs } from '../../utils/mergeRefs';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import {
   type ToggleGroupColor,
@@ -70,16 +71,21 @@ export const ToggleGroup: FC<ToggleGroupProps> = ({
   size = 'large',
   orientation = 'horizontal',
   className,
+  ref,
   'data-testid': testId,
   ...props
 }) => {
-  const inToolbar = useToolbarState(() => true) ?? false;
+  const hasToolbar = useToolbarState(() => true) ?? false;
+  // React context also reaches into portals: once mounted, join only a toolbar the group sits in.
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
+  const inToolbar = hasToolbar && (el === null || el.parentElement?.closest('[role=toolbar]') != null);
   return (
     <TestIdProvider value={testId}>
-      <ToggleGroupContext value={{ variant, color, size }}>
+      <ToggleGroupContext value={{ variant, color, size, inToolbar }}>
         <ToggleGroupRoot
           // The rest keeps the value union; TS loses it through the destructuring above.
           {...(props as ComponentProps<typeof ToggleGroupRoot>)}
+          ref={mergeRefs(ref, setEl)}
           orientation={orientation}
           rovingFocus={!inToolbar}
           data-testid={testId}

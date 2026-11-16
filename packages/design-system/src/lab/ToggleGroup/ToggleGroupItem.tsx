@@ -4,7 +4,6 @@ import {
   ToggleGroupItem as ItemPart,
   ToolbarItem as ToolbarItemPart,
   useToggleGroupState,
-  useToolbarState,
 } from '@wallarm-org/behaviors/react';
 import { buttonBaseVariants } from '../../components/ButtonBase/classes';
 import { Loader } from '../../components/Loader';
@@ -120,11 +119,10 @@ export const ToggleGroupItem: FC<ToggleGroupItemProps> = ({
   'data-testid': ownTestId,
   ...props
 }) => {
-  const { variant, color, size } = useToggleGroupContext();
+  const { variant, color, size, inToolbar } = useToggleGroupContext();
   const testId = useTestId('item', ownTestId);
   const pressed = useToggleGroupState(state => [state.value].flat().includes(value)) ?? false;
   const groupDisabled = useToggleGroupState(state => state.disabled) ?? false;
-  const inToolbar = useToolbarState(() => true) ?? false;
 
   const item = (
     <ItemPart

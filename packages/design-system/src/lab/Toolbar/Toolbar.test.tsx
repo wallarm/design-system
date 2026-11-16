@@ -11,6 +11,7 @@
 // Separator renders its own aria-orientation and data-orientation, so those are compared for real.
 import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
+import { createPortal } from 'react-dom';
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
@@ -476,6 +477,25 @@ describe('Behavior', () => {
     expect(button('After')).toHaveFocus();
     await userEvent.tab({ shift: true });
     expect(button('Underline')).toHaveFocus();
+  });
+
+  it('a toggle group portalled out of the toolbar keeps its own tab stop', async () => {
+    render(
+      <Toolbar aria-label='Format'>
+        <ToolbarItem>Cut</ToolbarItem>
+        {createPortal(
+          <ToggleGroup aria-label='Style'>
+            <ToggleGroupItem value='a'>A</ToggleGroupItem>
+            <ToggleGroupItem value='b'>B</ToggleGroupItem>
+          </ToggleGroup>,
+          document.body,
+        )}
+      </Toolbar>,
+    );
+    expect(button('A')).toHaveAttribute('tabindex', '0');
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(button('Cut')).toHaveFocus();
   });
 
   it('the nested toggle group keeps its value: Space toggles, onValueChange(value, details)', async () => {

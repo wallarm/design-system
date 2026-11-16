@@ -505,3 +505,26 @@ describe('RadioGroup primitive', () => {
     expect(screen.getByTestId('group').querySelectorAll('[data-testid]')).toHaveLength(0);
   });
 });
+
+describe('label with a button inside', () => {
+  it('a click on the item text checks its radio, not the button', async () => {
+    const onClick = rs.fn();
+    render(
+      <Root aria-label='Size'>
+        <Item value='a'>
+          <ItemControl value='a' />
+          <ItemText value='a'>
+            Radio a
+            <button type='button' onClick={onClick}>
+              info
+            </button>
+          </ItemText>
+          <ItemInput value='a' />
+        </Item>
+      </Root>,
+    );
+    await userEvent.click(screen.getByText('Radio a'));
+    expect((screen.getByRole('radio') as HTMLInputElement).checked).toBe(true);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+});

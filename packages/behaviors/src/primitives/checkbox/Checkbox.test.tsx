@@ -506,3 +506,20 @@ describe('CheckboxGroup primitive', () => {
       expect(group).not.toHaveAttribute(attr);
   });
 });
+
+describe('label with a button inside', () => {
+  it('a click on the label text toggles the input, not the button', async () => {
+    const onClick = rs.fn();
+    render(
+      <Box>
+        Accept
+        <button type='button' onClick={onClick}>
+          info
+        </button>
+      </Box>,
+    );
+    await userEvent.click(screen.getByText('Accept'));
+    expect(box(/Accept/).checked).toBe(true);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+});
