@@ -78,7 +78,8 @@ export const ToggleGroup: FC<ToggleGroupProps> = ({
   const hasToolbar = useToolbarState(() => true) ?? false;
   // React context also reaches into portals: once mounted, join only a toolbar the group sits in.
   const [el, setEl] = useState<HTMLDivElement | null>(null);
-  const inToolbar = hasToolbar && (el === null || el.parentElement?.closest('[role=toolbar]') != null);
+  const inToolbar =
+    hasToolbar && (el === null || el.parentElement?.closest('[role=toolbar]') != null);
   return (
     <TestIdProvider value={testId}>
       <ToggleGroupContext value={{ variant, color, size, inToolbar }}>
