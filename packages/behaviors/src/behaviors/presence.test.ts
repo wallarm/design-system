@@ -7,8 +7,8 @@ function element(animationName = 'fade') {
   el.appendChild(document.createElement('span'));
   return el;
 }
-const fire = (target: Element, type: 'animationend' | 'animationcancel') =>
-  target.dispatchEvent(new Event(type, { bubbles: true }));
+const fire = (target: Element, type: 'animationend' | 'animationcancel', animationName?: string) =>
+  target.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { animationName }));
 
 afterEach(() => document.body.replaceChildren());
 
@@ -46,6 +46,16 @@ describe('presence', () => {
     // Cancelled for good (reduced motion switched it off).
     el.style.animationName = 'none';
     fire(el, 'animationcancel');
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('animationcancel of the running animation ends (el or an ancestor hidden mid-exit)', () => {
+    const el = element('a, fade');
+    const done = rs.fn();
+    whenExitEnds(el, done);
+    fire(el, 'animationcancel', 'open');
+    expect(done).not.toHaveBeenCalled();
+    fire(el, 'animationcancel', 'fade');
     expect(done).toHaveBeenCalledTimes(1);
   });
 
