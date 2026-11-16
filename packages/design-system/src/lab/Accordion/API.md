@@ -107,3 +107,8 @@ const handleValueChange = (next: string | null, details: AccordionChangeDetails)
 | `AccordionVariant` type | same |
 | test ids `{id}`, `--item-{value}`, `--trigger`, `--actions`, `--content` | same; `--heading` and `--indicator` new |
 | `data-scope`/`data-part`, Zag ids | gone; style on `data-slot` and state attributes |
+| the open header that can't collapse: no ARIA hint | `aria-disabled` on it (ARIA only: the click still does nothing, as in Ark) |
+
+Behavior is Ark's: Enter/Space toggle, ArrowUp/ArrowDown wrap and Home/End move between enabled
+headers, every enabled header is a tab stop, and a closing panel stays shown until its close
+animation ends.
