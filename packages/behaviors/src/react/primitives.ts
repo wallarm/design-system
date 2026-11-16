@@ -71,6 +71,14 @@ export {
   useToolbarState,
 } from '../primitives/toolbar/Toolbar';
 export {
+  Content as TooltipContent,
+  type ContentProps as TooltipContentProps,
+  Positioner as TooltipPositioner,
+  Root as TooltipRoot,
+  Trigger as TooltipTrigger,
+  useTooltipState,
+} from '../primitives/tooltip/Tooltip';
+export {
   Checkbox as TreeCheckbox,
   Group as TreeGroup,
   Item as TreeItem,

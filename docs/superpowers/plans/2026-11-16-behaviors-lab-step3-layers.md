@@ -96,7 +96,7 @@ interface Layer {
 function pushLayer(options: LayerOptions): Layer;
 function topLayer(): Layer | undefined;
 /** Per-protocol shared record (other behaviors keep cross-copy state here, e.g. tooltip warm delay). */
-function layerShared(): { tooltipWarmUntil: number; openTooltip: { close(): void } | null };
+function layerShared(): { openTooltip: { close(): void } | null };
 ```
 
 Read the UI SDK design first. Shallow-clone `https://github.com/vercel-labs/ui` into the session scratchpad and check out commit `220c1a0`. Read `foundation/platform/layers.ts` there and port its stack and `plan()` with no `any`. Never copy the clone into the repo.
@@ -302,14 +302,14 @@ function whenExitEnds(el: HTMLElement, done: () => void): () => void;
       interactive?: boolean; disabled?: boolean;
       positioning?: PositionOptions;
     }
-    type TooltipReason = 'pointer' | 'focus' | 'escape' | 'pointer-down' | 'scroll' | 'imperative';
+    type TooltipReason = 'pointer' | 'focus' | 'escape' | 'pointer-down' | 'trigger-press' | 'scroll' | 'imperative';
     ```
   - **Parts:** `Root`, `Trigger`, `Positioner`, `Content`.
   - **Content:** `role="tooltip"`, `id`, `data-state`, `data-floating-content`.
   - **Trigger:** `aria-describedby` set to the content id while open, and `data-state`.
   - **Warm delay and exclusivity:**
     - A tooltip opening closes the one in `layerShared().openTooltip`.
-    - While `layerShared().tooltipWarmUntil > now`, the tooltip opens with no delay. Measure Ark's warm window.
+    - While `layerShared().openTooltip` holds another tooltip (open, or waiting out its `closeDelay`), the tooltip opens with no delay. Task 6 measured this as Ark's whole warm window; it has no time of its own, so the record has no `tooltipWarmUntil`.
 
 - [ ] **Step 1: Measure Ark** on `Tooltip/Basic` and `Popover/WithTooltip`:
   - the default `openDelay` and `closeDelay`;

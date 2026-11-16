@@ -1,9 +1,9 @@
 import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
-import { whenExitEnds } from '../../behaviors/presence';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
-import type { ChangeDetails, SlotEventContext, Store } from '../../kernel/types';
+import type { ChangeDetails } from '../../kernel/types';
+import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
 
 export type PopoverReason =
   | 'trigger-press'
@@ -25,11 +25,7 @@ export interface PopoverOptions {
   closeOnOutsidePress?: boolean;
 }
 
-export interface PopoverState {
-  open: boolean;
-  /** The content is in the page: while open, and after a close until its exit animation ends. */
-  mounted: boolean;
-}
+export type PopoverState = OverlayState;
 
 // Zag's (dom-query's) focusable elements; a tabbable one also has no negative tabindex.
 const FOCUSABLE =
@@ -110,48 +106,6 @@ export interface PopoverApi {
   bindTrigger(el: HTMLElement): () => void;
   bindPositioner(el: HTMLElement): () => void;
   bindContent(el: HTMLElement, parent: () => Layer | null): () => void;
-}
-
-/** Runs `start` while the popover is open; the returned cleanup stops it and listening. */
-function whileOpen(store: Store<PopoverState>, start: () => () => void) {
-  let stop = store.get().open ? start() : null;
-  const unsubscribe = store.subscribe(() => {
-    const { open } = store.get();
-    if (open && !stop) stop = start();
-    else if (!open && stop) {
-      stop();
-      stop = null;
-    }
-  });
-  return () => {
-    unsubscribe();
-    stop?.();
-  };
-}
-
-/** The pending exit of each leaving content: its cancel. */
-const exits = new WeakMap<HTMLElement, () => void>();
-const stopExit = (el: HTMLElement) => {
-  exits.get(el)?.();
-  exits.delete(el);
-};
-
-/**
- * After each render, a content that shows `data-state="closed"` stays until its exit animation
- * ends. Read from the DOM: with `open` controlled, the store catches up only after this runs.
- */
-function contentUpdate(el: HTMLElement, ctx: SlotEventContext<PopoverState, PopoverApi>) {
-  if (el.getAttribute('data-state') !== 'closed') stopExit(el);
-  else if (!exits.has(el)) {
-    // With nothing animating, `done` runs inside `whenExitEnds`: nothing is left pending.
-    let ended = false;
-    const cancel = whenExitEnds(el, () => {
-      ended = true;
-      exits.delete(el);
-      ctx.store.set({ mounted: false });
-    });
-    if (!ended) exits.set(el, cancel);
-  }
 }
 
 type ContentProps = { parentLayer?: () => Layer | null };
