@@ -139,14 +139,14 @@ export {
   toolbar,
 } from './primitives/toolbar/toolbarPrimitive';
 export {
-  type TreeViewCheckReason,
-  type TreeViewExpandReason,
-  type TreeViewOptions,
-  type TreeViewRowData,
-  type TreeViewSelectReason,
-  type TreeViewState,
-  treeView,
-} from './primitives/treeView/treeViewPrimitive';
+  type TreeCheckReason,
+  type TreeExpandReason,
+  type TreeOptions,
+  type TreeRowData,
+  type TreeSelectReason,
+  type TreeState,
+  tree,
+} from './primitives/tree/treePrimitive';
 export {
   createFolder,
   foldText,

@@ -88,14 +88,14 @@ describe('behaviors', () => {
       expect(root[`Listbox${part}`]).toBeUndefined();
     }
     expect(react.useListboxState).toBe(listboxParts.useListboxState);
-    const { treeView } = await import('./primitives/treeView/treeViewPrimitive');
-    const treeParts = await import('./primitives/treeView/TreeView');
-    expect(root.treeView).toBe(treeView);
+    const { tree } = await import('./primitives/tree/treePrimitive');
+    const treeParts = await import('./primitives/tree/Tree');
+    expect(root.tree).toBe(tree);
     for (const part of ['Root', 'Item', 'Row', 'Toggle', 'Group', 'Checkbox'] as const) {
-      expect(react[`TreeView${part}`]).toBe(treeParts[part]);
-      expect(root[`TreeView${part}`]).toBeUndefined();
+      expect(react[`Tree${part}`]).toBe(treeParts[part]);
+      expect(root[`Tree${part}`]).toBeUndefined();
     }
-    expect(react.useTreeViewState).toBe(treeParts.useTreeViewState);
-    expect(react.useTreeViewItem).toBe(treeParts.useTreeViewItem);
+    expect(react.useTreeState).toBe(treeParts.useTreeState);
+    expect(react.useTreeItem).toBe(treeParts.useTreeItem);
   });
 });

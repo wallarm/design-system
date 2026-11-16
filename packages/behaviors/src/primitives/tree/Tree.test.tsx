@@ -3,16 +3,7 @@ import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { checkPattern, patternProblems } from '../../testing';
-import {
-  Checkbox,
-  Group,
-  Item,
-  Root,
-  Row,
-  Toggle,
-  useTreeViewItem,
-  useTreeViewState,
-} from './TreeView';
+import { Checkbox, Group, Item, Root, Row, Toggle, useTreeItem, useTreeState } from './Tree';
 
 interface Node {
   value: string;
@@ -92,7 +83,7 @@ afterEach(() => {
   for (const listener of listeners.splice(0)) document.removeEventListener('click', listener, true);
 });
 
-describe('TreeView primitive', () => {
+describe('Tree primitive', () => {
   it('is checked as an APG tree minus what components/TreeView does differently', async () => {
     const cases: FixtureProps[] = [
       {},
@@ -522,10 +513,10 @@ describe('TreeView primitive', () => {
       expect(item('docs')).not.toHaveAttribute(attr);
   });
 
-  it('useTreeViewState and useTreeViewItem read the Root and the enclosing Item', async () => {
+  it('useTreeState and useTreeItem read the Root and the enclosing Item', async () => {
     function Probe() {
-      const key = useTreeViewItem()?.value ?? '';
-      const open = useTreeViewState(state => state.expanded.includes(key));
+      const key = useTreeItem()?.value ?? '';
+      const open = useTreeState(state => state.expanded.includes(key));
       return <output>{`${key}:${open}`}</output>;
     }
     render(

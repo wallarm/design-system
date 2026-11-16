@@ -4,7 +4,7 @@
 // `onSelectionChange(ids)`, `multiple` instead of `multiSelect`). None dropped: the counterpart is
 // hand-written, so no scenario asserts Zag internals. The data-slot scenarios find elements by role
 // or test id and assert the slot on them. Look parity: every components/TreeView story is rebuilt
-// on the lab API and compared slot by slot; WithCheckboxes uses TreeViewCheckbox, which pairs with
+// on the lab API and compared slot by slot; WithCheckboxes uses TreeCheckbox, which pairs with
 // the Ark Checkbox parts by alias; it is the `role="checkbox"` itself (Ark's is a hidden input).
 import type { ComponentType, ReactElement, Ref } from 'react';
 import { useState } from 'react';
@@ -32,15 +32,15 @@ import {
 import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
 import {
-  TreeView,
-  TreeViewCheckbox,
-  type TreeViewCheckboxProps,
-  type TreeViewCheckDetails,
-  type TreeViewExpandDetails,
-  TreeViewItem,
-  type TreeViewItemProps,
-  type TreeViewProps,
-  type TreeViewSelectDetails,
+  Tree,
+  TreeCheckbox,
+  type TreeCheckboxProps,
+  type TreeCheckDetails,
+  type TreeExpandDetails,
+  TreeItem,
+  type TreeItemProps,
+  type TreeProps,
+  type TreeSelectDetails,
 } from './index';
 
 const treeitem = (text: string) =>
@@ -49,13 +49,13 @@ const treeitem = (text: string) =>
 describe('Node rendering', () => {
   it('renders leaf and branch items', () => {
     render(
-      <TreeView defaultExpanded={['parent']}>
-        <TreeViewItem value='parent'>
+      <Tree defaultExpanded={['parent']}>
+        <TreeItem value='parent'>
           Parent
-          <TreeViewItem value='child'>Child</TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='sibling'>Sibling</TreeViewItem>
-      </TreeView>,
+          <TreeItem value='child'>Child</TreeItem>
+        </TreeItem>
+        <TreeItem value='sibling'>Sibling</TreeItem>
+      </Tree>,
     );
 
     expect(screen.getByText('Parent')).toBeInTheDocument();
@@ -65,13 +65,13 @@ describe('Node rendering', () => {
 
   it('renders composed children (icon, badge, text) as row content', () => {
     render(
-      <TreeView>
-        <TreeViewItem value='endpoint'>
+      <Tree>
+        <TreeItem value='endpoint'>
           <span data-testid='icon' />
           <span data-testid='badge'>new</span>
           Endpoint
-        </TreeViewItem>
-      </TreeView>,
+        </TreeItem>
+      </Tree>,
     );
 
     expect(screen.getByTestId('icon')).toBeInTheDocument();
@@ -87,9 +87,9 @@ describe('Node rendering', () => {
 describe('data-slot attributes', () => {
   it('renders data-slot="tree-view" on the root', () => {
     render(
-      <TreeView>
-        <TreeViewItem value='item'>Item</TreeViewItem>
-      </TreeView>,
+      <Tree>
+        <TreeItem value='item'>Item</TreeItem>
+      </Tree>,
     );
 
     expect(screen.getByRole('tree')).toHaveAttribute('data-slot', 'tree-view');
@@ -97,10 +97,10 @@ describe('data-slot attributes', () => {
 
   it('renders data-slot="tree-view-item" on items', () => {
     render(
-      <TreeView>
-        <TreeViewItem value='a'>A</TreeViewItem>
-        <TreeViewItem value='b'>B</TreeViewItem>
-      </TreeView>,
+      <Tree>
+        <TreeItem value='a'>A</TreeItem>
+        <TreeItem value='b'>B</TreeItem>
+      </Tree>,
     );
 
     const items = screen.getAllByRole('treeitem');
@@ -110,12 +110,12 @@ describe('data-slot attributes', () => {
 
   it('renders a toggle on branches and a spacer on leaves', () => {
     render(
-      <TreeView data-testid='tv' defaultExpanded={['branch']}>
-        <TreeViewItem value='branch'>
+      <Tree data-testid='tv' defaultExpanded={['branch']}>
+        <TreeItem value='branch'>
           Branch
-          <TreeViewItem value='leaf'>Leaf</TreeViewItem>
-        </TreeViewItem>
-      </TreeView>,
+          <TreeItem value='leaf'>Leaf</TreeItem>
+        </TreeItem>
+      </Tree>,
     );
 
     expect(screen.getByTestId('tv--toggle')).toHaveAttribute('data-slot', 'tree-view-toggle');
@@ -130,12 +130,12 @@ describe('data-slot attributes', () => {
 describe('ARIA roles', () => {
   it('applies tree, treeitem and group roles', () => {
     render(
-      <TreeView defaultExpanded={['parent']}>
-        <TreeViewItem value='parent'>
+      <Tree defaultExpanded={['parent']}>
+        <TreeItem value='parent'>
           Parent
-          <TreeViewItem value='child'>Child</TreeViewItem>
-        </TreeViewItem>
-      </TreeView>,
+          <TreeItem value='child'>Child</TreeItem>
+        </TreeItem>
+      </Tree>,
     );
 
     expect(screen.getByRole('tree')).toBeInTheDocument();
@@ -145,12 +145,12 @@ describe('ARIA roles', () => {
 
   it('sets aria-expanded on branch items only', () => {
     render(
-      <TreeView>
-        <TreeViewItem value='branch'>
+      <Tree>
+        <TreeItem value='branch'>
           Branch
-          <TreeViewItem value='leaf'>Leaf</TreeViewItem>
-        </TreeViewItem>
-      </TreeView>,
+          <TreeItem value='leaf'>Leaf</TreeItem>
+        </TreeItem>
+      </Tree>,
     );
 
     expect(treeitem('Branch')).toHaveAttribute('aria-expanded', 'false');
@@ -161,9 +161,9 @@ describe('ARIA roles', () => {
 describe('data-testid', () => {
   it('forwards and cascades data-testid', () => {
     render(
-      <TreeView data-testid='files'>
-        <TreeViewItem value='item'>Item</TreeViewItem>
-      </TreeView>,
+      <Tree data-testid='files'>
+        <TreeItem value='item'>Item</TreeItem>
+      </Tree>,
     );
 
     expect(screen.getByTestId('files')).toBeInTheDocument();
@@ -172,15 +172,15 @@ describe('data-testid', () => {
 
   it('does not render data-testid when none is provided', () => {
     const { container } = render(
-      <TreeView>
-        <TreeViewItem value='item'>
+      <Tree>
+        <TreeItem value='item'>
           Item
-          <TreeViewItem value='child'>
-            <TreeViewCheckbox />
+          <TreeItem value='child'>
+            <TreeCheckbox />
             Child
-          </TreeViewItem>
-        </TreeViewItem>
-      </TreeView>,
+          </TreeItem>
+        </TreeItem>
+      </Tree>,
     );
 
     expect(container.querySelector('[data-testid]')).toBeNull();
@@ -188,14 +188,14 @@ describe('data-testid', () => {
 
   it('cascades --item, --toggle, --group, --checkbox; a consumer test id wins', () => {
     render(
-      <TreeView data-testid='tv' defaultExpanded={['a']}>
-        <TreeViewItem value='a'>
-          <TreeViewCheckbox />A
-          <TreeViewItem value='b' data-testid='own'>
+      <Tree data-testid='tv' defaultExpanded={['a']}>
+        <TreeItem value='a'>
+          <TreeCheckbox />A
+          <TreeItem value='b' data-testid='own'>
             B
-          </TreeViewItem>
-        </TreeViewItem>
-      </TreeView>,
+          </TreeItem>
+        </TreeItem>
+      </Tree>,
     );
 
     expect(screen.getByTestId('tv--item')).toBe(treeitem('A'));
@@ -208,11 +208,11 @@ describe('data-testid', () => {
 describe('Analytics-readiness', () => {
   it('forwards arbitrary data-* attributes to the treeitem root', () => {
     render(
-      <TreeView>
-        <TreeViewItem value='node' data-analytics-id='node-1' data-analytics-props='{"a":1}'>
+      <Tree>
+        <TreeItem value='node' data-analytics-id='node-1' data-analytics-props='{"a":1}'>
           Item
-        </TreeViewItem>
-      </TreeView>,
+        </TreeItem>
+      </Tree>,
     );
 
     expect(screen.getByRole('treeitem')).toHaveAttribute('data-analytics-id', 'node-1');
@@ -222,11 +222,11 @@ describe('Analytics-readiness', () => {
   it('calls the consumer onClick', async () => {
     const onClick = rs.fn();
     render(
-      <TreeView>
-        <TreeViewItem value='item' onClick={onClick}>
+      <Tree>
+        <TreeItem value='item' onClick={onClick}>
           Item
-        </TreeViewItem>
-      </TreeView>,
+        </TreeItem>
+      </Tree>,
     );
 
     await userEvent.click(screen.getByText('Item'));
@@ -236,11 +236,11 @@ describe('Analytics-readiness', () => {
   it('puts ref on the treeitem', () => {
     const ref = rs.fn();
     render(
-      <TreeView>
-        <TreeViewItem value='item' ref={ref}>
+      <Tree>
+        <TreeItem value='item' ref={ref}>
           Item
-        </TreeViewItem>
-      </TreeView>,
+        </TreeItem>
+      </Tree>,
     );
 
     expect(ref).toHaveBeenCalledWith(screen.getByRole('treeitem'));
@@ -250,12 +250,12 @@ describe('Analytics-readiness', () => {
 describe('Expand / collapse', () => {
   it('hides the group when closed', () => {
     render(
-      <TreeView data-testid='tv'>
-        <TreeViewItem value='branch'>
+      <Tree data-testid='tv'>
+        <TreeItem value='branch'>
           Branch
-          <TreeViewItem value='child'>Child</TreeViewItem>
-        </TreeViewItem>
-      </TreeView>,
+          <TreeItem value='child'>Child</TreeItem>
+        </TreeItem>
+      </Tree>,
     );
 
     expect(screen.getByTestId('tv--group')).toHaveAttribute('data-state', 'closed');
@@ -264,12 +264,12 @@ describe('Expand / collapse', () => {
 
   it('toggles open state when the toggle is clicked', async () => {
     render(
-      <TreeView data-testid='tv'>
-        <TreeViewItem value='branch'>
+      <Tree data-testid='tv'>
+        <TreeItem value='branch'>
           Branch
-          <TreeViewItem value='child'>Child</TreeViewItem>
-        </TreeViewItem>
-      </TreeView>,
+          <TreeItem value='child'>Child</TreeItem>
+        </TreeItem>
+      </Tree>,
     );
 
     const toggle = screen.getByTestId('tv--toggle');
@@ -284,12 +284,12 @@ describe('Expand / collapse', () => {
 
   it('a toggle click focuses the toggle, as today; Left there closes its branch', async () => {
     render(
-      <TreeView data-testid='tv' defaultExpanded={['branch']}>
-        <TreeViewItem value='branch'>
+      <Tree data-testid='tv' defaultExpanded={['branch']}>
+        <TreeItem value='branch'>
           Branch
-          <TreeViewItem value='child'>Child</TreeViewItem>
-        </TreeViewItem>
-      </TreeView>,
+          <TreeItem value='child'>Child</TreeItem>
+        </TreeItem>
+      </Tree>,
     );
     await userEvent.click(screen.getByTestId('tv--toggle'));
     expect(screen.getByTestId('tv--toggle')).toHaveFocus();
@@ -302,12 +302,12 @@ describe('Expand / collapse', () => {
   it('calls onExpandedChange when toggled', async () => {
     const onExpandedChange = rs.fn();
     render(
-      <TreeView data-testid='tv' onExpandedChange={onExpandedChange}>
-        <TreeViewItem value='branch'>
+      <Tree data-testid='tv' onExpandedChange={onExpandedChange}>
+        <TreeItem value='branch'>
           Branch
-          <TreeViewItem value='child'>Child</TreeViewItem>
-        </TreeViewItem>
-      </TreeView>,
+          <TreeItem value='child'>Child</TreeItem>
+        </TreeItem>
+      </Tree>,
     );
 
     await userEvent.click(screen.getByTestId('tv--toggle'));
@@ -319,12 +319,12 @@ describe('Expand / collapse', () => {
 
   it('respects controlled expanded state', () => {
     render(
-      <TreeView data-testid='tv' expanded={['branch']}>
-        <TreeViewItem value='branch'>
+      <Tree data-testid='tv' expanded={['branch']}>
+        <TreeItem value='branch'>
           Branch
-          <TreeViewItem value='child'>Child</TreeViewItem>
-        </TreeViewItem>
-      </TreeView>,
+          <TreeItem value='child'>Child</TreeItem>
+        </TreeItem>
+      </Tree>,
     );
 
     expect(screen.getByTestId('tv--group')).toHaveAttribute('data-state', 'open');
@@ -335,10 +335,10 @@ describe('Selection', () => {
   it('selects a row on click and marks aria-selected', async () => {
     const onValueChange = rs.fn();
     render(
-      <TreeView selectable onValueChange={onValueChange}>
-        <TreeViewItem value='a'>Alpha</TreeViewItem>
-        <TreeViewItem value='b'>Beta</TreeViewItem>
-      </TreeView>,
+      <Tree selectable onValueChange={onValueChange}>
+        <TreeItem value='a'>Alpha</TreeItem>
+        <TreeItem value='b'>Beta</TreeItem>
+      </Tree>,
     );
 
     await userEvent.click(screen.getByText('Alpha'));
@@ -353,10 +353,10 @@ describe('Selection', () => {
   it('replaces selection in single-select mode', async () => {
     const onValueChange = rs.fn();
     render(
-      <TreeView selectable onValueChange={onValueChange}>
-        <TreeViewItem value='a'>Alpha</TreeViewItem>
-        <TreeViewItem value='b'>Beta</TreeViewItem>
-      </TreeView>,
+      <Tree selectable onValueChange={onValueChange}>
+        <TreeItem value='a'>Alpha</TreeItem>
+        <TreeItem value='b'>Beta</TreeItem>
+      </Tree>,
     );
 
     await userEvent.click(screen.getByText('Alpha'));
@@ -368,10 +368,10 @@ describe('Selection', () => {
   it('accumulates selection in multiple mode', async () => {
     const onValueChange = rs.fn();
     render(
-      <TreeView selectable multiple onValueChange={onValueChange}>
-        <TreeViewItem value='a'>Alpha</TreeViewItem>
-        <TreeViewItem value='b'>Beta</TreeViewItem>
-      </TreeView>,
+      <Tree selectable multiple onValueChange={onValueChange}>
+        <TreeItem value='a'>Alpha</TreeItem>
+        <TreeItem value='b'>Beta</TreeItem>
+      </Tree>,
     );
 
     await userEvent.click(screen.getByText('Alpha'));
@@ -383,12 +383,12 @@ describe('Selection', () => {
   it('does not select the row when the toggle is clicked', async () => {
     const onValueChange = rs.fn();
     render(
-      <TreeView data-testid='tv' selectable onValueChange={onValueChange}>
-        <TreeViewItem value='a'>
+      <Tree data-testid='tv' selectable onValueChange={onValueChange}>
+        <TreeItem value='a'>
           Branch
-          <TreeViewItem value='child'>Child</TreeViewItem>
-        </TreeViewItem>
-      </TreeView>,
+          <TreeItem value='child'>Child</TreeItem>
+        </TreeItem>
+      </Tree>,
     );
 
     await userEvent.click(screen.getByTestId('tv--toggle'));
@@ -399,12 +399,12 @@ describe('Selection', () => {
   it('selectable={false} keeps a row out of the selection, as an id-less row today', async () => {
     const onValueChange = rs.fn();
     render(
-      <TreeView selectable onValueChange={onValueChange}>
-        <TreeViewItem value='folder' selectable={false}>
+      <Tree selectable onValueChange={onValueChange}>
+        <TreeItem value='folder' selectable={false}>
           Folder
-          <TreeViewItem value='file'>File</TreeViewItem>
-        </TreeViewItem>
-      </TreeView>,
+          <TreeItem value='file'>File</TreeItem>
+        </TreeItem>
+      </Tree>,
     );
 
     expect(treeitem('Folder')).not.toHaveAttribute('aria-selected');
@@ -413,12 +413,12 @@ describe('Selection', () => {
   });
 
   it('cancel() keeps the selection', async () => {
-    const handleValueChange = (_value: string | null, details: TreeViewSelectDetails) =>
+    const handleValueChange = (_value: string | null, details: TreeSelectDetails) =>
       details.cancel();
     render(
-      <TreeView selectable onValueChange={handleValueChange}>
-        <TreeViewItem value='a'>Alpha</TreeViewItem>
-      </TreeView>,
+      <Tree selectable onValueChange={handleValueChange}>
+        <TreeItem value='a'>Alpha</TreeItem>
+      </Tree>,
     );
 
     await userEvent.click(screen.getByText('Alpha'));
@@ -430,11 +430,11 @@ describe('Disabled', () => {
   it('marks the row aria-disabled and does not select on click', async () => {
     const onValueChange = rs.fn();
     render(
-      <TreeView selectable onValueChange={onValueChange}>
-        <TreeViewItem value='a' disabled>
+      <Tree selectable onValueChange={onValueChange}>
+        <TreeItem value='a' disabled>
           Alpha
-        </TreeViewItem>
-      </TreeView>,
+        </TreeItem>
+      </Tree>,
     );
 
     expect(treeitem('Alpha')).toHaveAttribute('aria-disabled', 'true');
@@ -445,12 +445,12 @@ describe('Disabled', () => {
 
   it('does not toggle a disabled branch and disables its toggle button', async () => {
     render(
-      <TreeView data-testid='tv'>
-        <TreeViewItem value='branch' disabled>
+      <Tree data-testid='tv'>
+        <TreeItem value='branch' disabled>
           Branch
-          <TreeViewItem value='child'>Child</TreeViewItem>
-        </TreeViewItem>
-      </TreeView>,
+          <TreeItem value='child'>Child</TreeItem>
+        </TreeItem>
+      </Tree>,
     );
 
     const toggle = screen.getByTestId('tv--toggle');
@@ -461,12 +461,12 @@ describe('Disabled', () => {
     expect(group).toHaveAttribute('data-state', 'closed');
   });
 
-  it('a disabled TreeView disables every row', async () => {
+  it('a disabled Tree disables every row', async () => {
     const onValueChange = rs.fn();
     render(
-      <TreeView selectable disabled onValueChange={onValueChange}>
-        <TreeViewItem value='a'>Alpha</TreeViewItem>
-      </TreeView>,
+      <Tree selectable disabled onValueChange={onValueChange}>
+        <TreeItem value='a'>Alpha</TreeItem>
+      </Tree>,
     );
 
     expect(treeitem('Alpha')).toHaveAttribute('aria-disabled', 'true');
@@ -478,12 +478,12 @@ describe('Disabled', () => {
 describe('Keyboard', () => {
   it('toggles a branch with ArrowRight / ArrowLeft', async () => {
     render(
-      <TreeView data-testid='tv'>
-        <TreeViewItem value='branch'>
+      <Tree data-testid='tv'>
+        <TreeItem value='branch'>
           Branch
-          <TreeViewItem value='child'>Child</TreeViewItem>
-        </TreeViewItem>
-      </TreeView>,
+          <TreeItem value='child'>Child</TreeItem>
+        </TreeItem>
+      </Tree>,
     );
 
     const group = screen.getByTestId('tv--group');
@@ -499,9 +499,9 @@ describe('Keyboard', () => {
   it('selects a row with Enter', async () => {
     const onValueChange = rs.fn();
     render(
-      <TreeView selectable onValueChange={onValueChange}>
-        <TreeViewItem value='a'>Alpha</TreeViewItem>
-      </TreeView>,
+      <Tree selectable onValueChange={onValueChange}>
+        <TreeItem value='a'>Alpha</TreeItem>
+      </Tree>,
     );
 
     act(() => treeitem('Alpha').focus());
@@ -512,17 +512,17 @@ describe('Keyboard', () => {
 
   it('tab stops as today: each branch, or each selectable row; arrows only open and close', async () => {
     const { unmount } = render(
-      <TreeView aria-label='Files' defaultExpanded={['src']}>
-        <TreeViewItem value='src'>
+      <Tree aria-label='Files' defaultExpanded={['src']}>
+        <TreeItem value='src'>
           src
-          <TreeViewItem value='index'>index.ts</TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='utils'>
+          <TreeItem value='index'>index.ts</TreeItem>
+        </TreeItem>
+        <TreeItem value='utils'>
           utils
-          <TreeViewItem value='cn'>cn.ts</TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='readme'>README.md</TreeViewItem>
-      </TreeView>,
+          <TreeItem value='cn'>cn.ts</TreeItem>
+        </TreeItem>
+        <TreeItem value='readme'>README.md</TreeItem>
+      </Tree>,
     );
 
     await userEvent.tab();
@@ -536,10 +536,10 @@ describe('Keyboard', () => {
     unmount();
 
     render(
-      <TreeView aria-label='Files' selectable defaultValue='b'>
-        <TreeViewItem value='a'>Alpha</TreeViewItem>
-        <TreeViewItem value='b'>Beta</TreeViewItem>
-      </TreeView>,
+      <Tree aria-label='Files' selectable defaultValue='b'>
+        <TreeItem value='a'>Alpha</TreeItem>
+        <TreeItem value='b'>Beta</TreeItem>
+      </Tree>,
     );
     await userEvent.tab();
     expect(treeitem('Alpha')).toHaveFocus();
@@ -549,12 +549,12 @@ describe('Keyboard', () => {
 
   it('a key a row does not take goes on to its parent, as today: Left on a child closes the branch', async () => {
     render(
-      <TreeView data-testid='tv' defaultExpanded={['branch']}>
-        <TreeViewItem value='branch'>
+      <Tree data-testid='tv' defaultExpanded={['branch']}>
+        <TreeItem value='branch'>
           Branch
-          <TreeViewItem value='child'>Child</TreeViewItem>
-        </TreeViewItem>
-      </TreeView>,
+          <TreeItem value='child'>Child</TreeItem>
+        </TreeItem>
+      </Tree>,
     );
     await userEvent.click(screen.getByText('Child'));
     expect(treeitem('Child')).toHaveFocus();
@@ -566,25 +566,25 @@ describe('Keyboard', () => {
 describe('Empty state', () => {
   it('renders "No results" when there are no items', () => {
     render(
-      <TreeView>
+      <Tree>
         <div>chrome</div>
-      </TreeView>,
+      </Tree>,
     );
 
     expect(screen.getByText('No results')).toBeInTheDocument();
   });
 
   it('renders "No results" when there are no children at all', () => {
-    render(<TreeView />);
+    render(<Tree />);
 
     expect(screen.getByText('No results')).toBeInTheDocument();
   });
 
   it('does not render the empty state when items exist', () => {
     render(
-      <TreeView>
-        <TreeViewItem value='item'>Item</TreeViewItem>
-      </TreeView>,
+      <Tree>
+        <TreeItem value='item'>Item</TreeItem>
+      </Tree>,
     );
 
     expect(screen.queryByText('No results')).not.toBeInTheDocument();
@@ -592,21 +592,21 @@ describe('Empty state', () => {
 });
 
 describe('Checks', () => {
-  it('TreeViewCheckbox cascades: a branch shows mixed and checks everything under it', async () => {
+  it('TreeCheckbox cascades: a branch shows mixed and checks everything under it', async () => {
     const onCheckedChange = rs.fn();
     render(
-      <TreeView data-testid='tv' defaultExpanded={['all']} onCheckedChange={onCheckedChange}>
-        <TreeViewItem value='all'>
-          <TreeViewCheckbox data-testid='all-check' />
+      <Tree data-testid='tv' defaultExpanded={['all']} onCheckedChange={onCheckedChange}>
+        <TreeItem value='all'>
+          <TreeCheckbox data-testid='all-check' />
           All
-          <TreeViewItem value='a'>
-            <TreeViewCheckbox data-testid='a-check' />A
-          </TreeViewItem>
-          <TreeViewItem value='b'>
-            <TreeViewCheckbox />B
-          </TreeViewItem>
-        </TreeViewItem>
-      </TreeView>,
+          <TreeItem value='a'>
+            <TreeCheckbox data-testid='a-check' />A
+          </TreeItem>
+          <TreeItem value='b'>
+            <TreeCheckbox />B
+          </TreeItem>
+        </TreeItem>
+      </Tree>,
     );
 
     await userEvent.click(screen.getByTestId('a-check'));
@@ -626,11 +626,11 @@ describe('Checks', () => {
 
   it('the checkbox is a tab stop after its row, as today; Space checks it, Space on the row presses the row', async () => {
     render(
-      <TreeView selectable data-testid='tv'>
-        <TreeViewItem value='a'>
-          <TreeViewCheckbox />A
-        </TreeViewItem>
-      </TreeView>,
+      <Tree selectable data-testid='tv'>
+        <TreeItem value='a'>
+          <TreeCheckbox />A
+        </TreeItem>
+      </Tree>,
     );
 
     await userEvent.tab();
@@ -651,12 +651,12 @@ describe('Review focus', () => {
   it('a value that names no item: no crash, the enabled row is the tab stop, value kept', async () => {
     const onValueChange = rs.fn();
     render(
-      <TreeView selectable value='missing' onValueChange={onValueChange}>
-        <TreeViewItem value='a' disabled>
+      <Tree selectable value='missing' onValueChange={onValueChange}>
+        <TreeItem value='a' disabled>
           Alpha
-        </TreeViewItem>
-        <TreeViewItem value='b'>Beta</TreeViewItem>
-      </TreeView>,
+        </TreeItem>
+        <TreeItem value='b'>Beta</TreeItem>
+      </Tree>,
     );
 
     await userEvent.tab();
@@ -667,18 +667,18 @@ describe('Review focus', () => {
   it('children loaded on expand keep selection, expansion and checks by key', async () => {
     const loaded = ['lib', 'index'];
     const tree = (children: string[]) => (
-      <TreeView selectable defaultValue='lib' defaultChecked={['lib']}>
-        <TreeViewItem value='src' expandable>
-          <TreeViewCheckbox />
+      <Tree selectable defaultValue='lib' defaultChecked={['lib']}>
+        <TreeItem value='src' expandable>
+          <TreeCheckbox />
           src
           {children.map(child => (
-            <TreeViewItem key={child} value={child}>
-              <TreeViewCheckbox />
+            <TreeItem key={child} value={child}>
+              <TreeCheckbox />
               {child}
-            </TreeViewItem>
+            </TreeItem>
           ))}
-        </TreeViewItem>
-      </TreeView>
+        </TreeItem>
+      </Tree>
     );
     const { rerender } = render(tree([]));
     act(() => treeitem('src').focus());
@@ -704,7 +704,7 @@ describe('Pattern', () => {
       'should move focus',
       'the item whose name starts with it',
     ];
-    const cases: TreeViewProps[] = [
+    const cases: TreeProps[] = [
       {},
       { selectable: true, defaultValue: 'button', defaultExpanded: ['components'] },
       { selectable: true, multiple: true, defaultValue: ['input'] },
@@ -713,21 +713,21 @@ describe('Pattern', () => {
     ];
     for (const props of cases) {
       const { unmount } = render(
-        <TreeView aria-label='Files' data-testid='tv' {...props}>
-          <TreeViewItem value='components'>
-            <TreeViewCheckbox />
+        <Tree aria-label='Files' data-testid='tv' {...props}>
+          <TreeItem value='components'>
+            <TreeCheckbox />
             Components
-            <TreeViewItem value='button'>
-              <TreeViewCheckbox />
+            <TreeItem value='button'>
+              <TreeCheckbox />
               Button.tsx
-            </TreeViewItem>
-            <TreeViewItem value='input' disabled>
-              <TreeViewCheckbox />
+            </TreeItem>
+            <TreeItem value='input' disabled>
+              <TreeCheckbox />
               Input.tsx
-            </TreeViewItem>
-          </TreeViewItem>
-          <TreeViewItem value='index'>index.ts</TreeViewItem>
-        </TreeView>,
+            </TreeItem>
+          </TreeItem>
+          <TreeItem value='index'>index.ts</TreeItem>
+        </Tree>,
       );
       await checkPattern(screen.getByTestId('tv'), 'tree', { act, exempt });
       unmount();
@@ -737,47 +737,47 @@ describe('Pattern', () => {
 
 describe('Types', () => {
   it('pins the public props of every part', () => {
-    type Value = Extract<TreeViewProps, { multiple?: false }>;
-    type Multiple = Extract<TreeViewProps, { multiple: true }>;
+    type Value = Extract<TreeProps, { multiple?: false }>;
+    type Multiple = Extract<TreeProps, { multiple: true }>;
     type Pins = [
-      Equals<TreeViewSelectDetails, ChangeDetails<'item-press'>>,
-      Equals<TreeViewExpandDetails, ChangeDetails<'trigger-press' | 'imperative'>>,
-      Equals<TreeViewCheckDetails, ChangeDetails<'item-press'>>,
+      Equals<TreeSelectDetails, ChangeDetails<'item-press'>>,
+      Equals<TreeExpandDetails, ChangeDetails<'trigger-press' | 'imperative'>>,
+      Equals<TreeCheckDetails, ChangeDetails<'item-press'>>,
       Equals<Value['value'], string | null | undefined>,
       Equals<Value['defaultValue'], string | null | undefined>,
       Equals<
         Value['onValueChange'],
-        ((value: string | null, details: TreeViewSelectDetails) => void) | undefined
+        ((value: string | null, details: TreeSelectDetails) => void) | undefined
       >,
       Equals<Multiple['value'], string[] | undefined>,
       Equals<
         Multiple['onValueChange'],
-        ((value: string[], details: TreeViewSelectDetails) => void) | undefined
+        ((value: string[], details: TreeSelectDetails) => void) | undefined
       >,
-      Equals<TreeViewProps['selectable'], boolean | undefined>,
-      Equals<TreeViewProps['disabled'], boolean | undefined>,
-      Equals<TreeViewProps['expanded'], string[] | undefined>,
-      Equals<TreeViewProps['defaultExpanded'], string[] | undefined>,
+      Equals<TreeProps['selectable'], boolean | undefined>,
+      Equals<TreeProps['disabled'], boolean | undefined>,
+      Equals<TreeProps['expanded'], string[] | undefined>,
+      Equals<TreeProps['defaultExpanded'], string[] | undefined>,
       Equals<
-        TreeViewProps['onExpandedChange'],
-        ((expanded: string[], details: TreeViewExpandDetails) => void) | undefined
+        TreeProps['onExpandedChange'],
+        ((expanded: string[], details: TreeExpandDetails) => void) | undefined
       >,
-      Equals<TreeViewProps['checked'], string[] | undefined>,
-      Equals<TreeViewProps['defaultChecked'], string[] | undefined>,
+      Equals<TreeProps['checked'], string[] | undefined>,
+      Equals<TreeProps['defaultChecked'], string[] | undefined>,
       Equals<
-        TreeViewProps['onCheckedChange'],
-        ((checked: string[], details: TreeViewCheckDetails) => void) | undefined
+        TreeProps['onCheckedChange'],
+        ((checked: string[], details: TreeCheckDetails) => void) | undefined
       >,
-      Equals<TreeViewProps['checkStrategy'], TreeCheckStrategy | undefined>,
-      Equals<TreeViewItemProps['value'], string>,
-      Equals<TreeViewItemProps['disabled'], boolean | undefined>,
-      Equals<TreeViewItemProps['expandable'], boolean | undefined>,
-      Equals<TreeViewItemProps['selectable'], boolean | undefined>,
-      Equals<TreeViewCheckboxProps['asChild'], boolean | undefined>,
-      Equals<TreeViewItemProps['ref'], Ref<HTMLDivElement> | undefined>,
-      Equals<TreeViewCheckboxProps['ref'], Ref<HTMLDivElement> | undefined>,
-      Equals<TreeViewProps['ref'], Ref<HTMLDivElement> | undefined>,
-      Equals<'onChange' extends keyof TreeViewProps ? true : false, false>,
+      Equals<TreeProps['checkStrategy'], TreeCheckStrategy | undefined>,
+      Equals<TreeItemProps['value'], string>,
+      Equals<TreeItemProps['disabled'], boolean | undefined>,
+      Equals<TreeItemProps['expandable'], boolean | undefined>,
+      Equals<TreeItemProps['selectable'], boolean | undefined>,
+      Equals<TreeCheckboxProps['asChild'], boolean | undefined>,
+      Equals<TreeItemProps['ref'], Ref<HTMLDivElement> | undefined>,
+      Equals<TreeCheckboxProps['ref'], Ref<HTMLDivElement> | undefined>,
+      Equals<TreeProps['ref'], Ref<HTMLDivElement> | undefined>,
+      Equals<'onChange' extends keyof TreeProps ? true : false, false>,
     ];
     const pins: Pins = [
       true,
@@ -813,12 +813,12 @@ describe('Types', () => {
   it('types the value by multiple and requires an item value', () => {
     render(
       <>
-        <TreeView selectable defaultValue='a'>
+        <Tree selectable defaultValue='a'>
           {/* @ts-expect-error an item needs its value */}
-          <TreeViewItem>a</TreeViewItem>
-        </TreeView>
+          <TreeItem>a</TreeItem>
+        </Tree>
         {/* @ts-expect-error multiple takes an array */}
-        <TreeView multiple defaultValue='a' />
+        <Tree multiple defaultValue='a' />
       </>,
     );
     expect(screen.getAllByRole('tree')).toHaveLength(2);
@@ -869,268 +869,264 @@ function SearchHeader() {
 const labStories: Record<string, ReactElement> = {
   Basic: (
     <div className='w-320'>
-      <TreeView data-testid='tree-view' defaultExpanded={['components']}>
-        <TreeViewItem value='components'>
+      <Tree data-testid='tree-view' defaultExpanded={['components']}>
+        <TreeItem value='components'>
           <Folder />
           Components
-          <TreeViewItem value='button'>
+          <TreeItem value='button'>
             <FileText />
             Button.tsx
-          </TreeViewItem>
-          <TreeViewItem value='input'>
+          </TreeItem>
+          <TreeItem value='input'>
             <FileText />
             Input.tsx
-          </TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='utils'>
+          </TreeItem>
+        </TreeItem>
+        <TreeItem value='utils'>
           <Folder />
           Utils
-          <TreeViewItem value='cn'>
+          <TreeItem value='cn'>
             <FileText />
             cn.ts
-          </TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='index'>
+          </TreeItem>
+        </TreeItem>
+        <TreeItem value='index'>
           <FileText />
           index.ts
-        </TreeViewItem>
-      </TreeView>
+        </TreeItem>
+      </Tree>
     </div>
   ),
   Nested: (
     <div className='w-320'>
-      <TreeView data-testid='tree-view' defaultExpanded={['src', 'components', 'treeview']}>
-        <TreeViewItem value='src'>
+      <Tree data-testid='tree-view' defaultExpanded={['src', 'components', 'treeview']}>
+        <TreeItem value='src'>
           <Folder />
           src
-          <TreeViewItem value='components'>
+          <TreeItem value='components'>
             <Folder />
             components
-            <TreeViewItem value='treeview'>
+            <TreeItem value='treeview'>
               <Folder />
               TreeView
-              <TreeViewItem value='treeview-tsx'>
+              <TreeItem value='treeview-tsx'>
                 <FileText />
                 TreeView.tsx
-              </TreeViewItem>
-            </TreeViewItem>
-            <TreeViewItem value='button'>
+              </TreeItem>
+            </TreeItem>
+            <TreeItem value='button'>
               <FileText />
               Button.tsx
-            </TreeViewItem>
-          </TreeViewItem>
-          <TreeViewItem value='index'>
+            </TreeItem>
+          </TreeItem>
+          <TreeItem value='index'>
             <FileText />
             index.ts
-          </TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='public'>
+          </TreeItem>
+        </TreeItem>
+        <TreeItem value='public'>
           <Folder />
           public
-          <TreeViewItem value='favicon'>
+          <TreeItem value='favicon'>
             <FileText />
             favicon.ico
-          </TreeViewItem>
-        </TreeViewItem>
-      </TreeView>
+          </TreeItem>
+        </TreeItem>
+      </Tree>
     </div>
   ),
   // Today's checks don't cascade (each row's Checkbox is the consumer's), so `independent`.
   WithCheckboxes: (
     <div className='w-320'>
-      <TreeView
-        defaultExpanded={['endpoints']}
-        checkStrategy='independent'
-        defaultChecked={['users']}
-      >
-        <TreeViewItem value='endpoints'>
-          <TreeViewCheckbox />
+      <Tree defaultExpanded={['endpoints']} checkStrategy='independent' defaultChecked={['users']}>
+        <TreeItem value='endpoints'>
+          <TreeCheckbox />
           <Folder />
           Endpoints
-          <TreeViewItem value='users'>
-            <TreeViewCheckbox />
+          <TreeItem value='users'>
+            <TreeCheckbox />
             <FileText />
             /users
-          </TreeViewItem>
-          <TreeViewItem value='orders'>
-            <TreeViewCheckbox />
+          </TreeItem>
+          <TreeItem value='orders'>
+            <TreeCheckbox />
             <FileText />
             /orders
-          </TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='health'>
-          <TreeViewCheckbox />
+          </TreeItem>
+        </TreeItem>
+        <TreeItem value='health'>
+          <TreeCheckbox />
           <FileText />
           /health
-        </TreeViewItem>
-      </TreeView>
+        </TreeItem>
+      </Tree>
     </div>
   ),
   Selectable: (
     <div className='w-320'>
-      <TreeView selectable defaultValue='button' defaultExpanded={['components']}>
-        <TreeViewItem value='components'>
+      <Tree selectable defaultValue='button' defaultExpanded={['components']}>
+        <TreeItem value='components'>
           <Folder />
           Components
-          <TreeViewItem value='button'>
+          <TreeItem value='button'>
             <FileText />
             Button.tsx
-          </TreeViewItem>
-          <TreeViewItem value='input'>
+          </TreeItem>
+          <TreeItem value='input'>
             <FileText />
             Input.tsx
-          </TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='index'>
+          </TreeItem>
+        </TreeItem>
+        <TreeItem value='index'>
           <FileText />
           index.ts
-        </TreeViewItem>
-      </TreeView>
+        </TreeItem>
+      </Tree>
     </div>
   ),
   WithInlineBadge: (
     <div className='w-320'>
-      <TreeView data-testid='tree-view' defaultExpanded={['endpoints']}>
-        <TreeViewItem value='endpoints'>
+      <Tree data-testid='tree-view' defaultExpanded={['endpoints']}>
+        <TreeItem value='endpoints'>
           <Folder />
           Endpoints
-          <TreeViewItem value='users'>
+          <TreeItem value='users'>
             <FileText />
             <Badge color='slate' size='small'>
               new
             </Badge>
             /users
-          </TreeViewItem>
-          <TreeViewItem value='orders'>
+          </TreeItem>
+          <TreeItem value='orders'>
             <FileText />
             <Badge color='green' type='secondary' size='small' textVariant='code'>
               GET
             </Badge>
             /orders
-          </TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='health'>
+          </TreeItem>
+        </TreeItem>
+        <TreeItem value='health'>
           <FileText />
           <Badge color='amber' size='small'>
             wip
           </Badge>
           /health
-        </TreeViewItem>
-      </TreeView>
+        </TreeItem>
+      </Tree>
     </div>
   ),
   WithTrailingContent: (
     <div className='w-320'>
-      <TreeView data-testid='tree-view' defaultExpanded={['src']}>
-        <TreeViewItem value='src'>
+      <Tree data-testid='tree-view' defaultExpanded={['src']}>
+        <TreeItem value='src'>
           <Folder />
           src
           <CountBadge value={3} />
-          <TreeViewItem value='index'>
+          <TreeItem value='index'>
             <FileText />
             index.ts
             <CountBadge value={12} />
-          </TreeViewItem>
-          <TreeViewItem value='config'>
+          </TreeItem>
+          <TreeItem value='config'>
             <FileText />
             config.ts
             <Badge color='blue' size='small'>
               label
             </Badge>
-          </TreeViewItem>
-          <TreeViewItem value='types'>
+          </TreeItem>
+          <TreeItem value='types'>
             <FileText />
             types.ts
-          </TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='public'>
+          </TreeItem>
+        </TreeItem>
+        <TreeItem value='public'>
           <Folder />
           public
           <CountBadge value={1} />
-          <TreeViewItem value='favicon'>
+          <TreeItem value='favicon'>
             <FileText />
             favicon.ico
-          </TreeViewItem>
-        </TreeViewItem>
-      </TreeView>
+          </TreeItem>
+        </TreeItem>
+      </Tree>
     </div>
   ),
   Disabled: (
     <div className='w-320'>
-      <TreeView data-testid='tree-view' selectable defaultExpanded={['components']}>
-        <TreeViewItem value='components'>
+      <Tree data-testid='tree-view' selectable defaultExpanded={['components']}>
+        <TreeItem value='components'>
           <Folder />
           Components
-          <TreeViewItem value='button'>
+          <TreeItem value='button'>
             <FileText />
             Button.tsx
-          </TreeViewItem>
-          <TreeViewItem value='input' disabled>
+          </TreeItem>
+          <TreeItem value='input' disabled>
             <FileText />
             Input.tsx (disabled)
-          </TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='utils' disabled>
+          </TreeItem>
+        </TreeItem>
+        <TreeItem value='utils' disabled>
           <Folder />
           Utils (disabled)
           {/* No id today: a row a selectable tree can't select. */}
-          <TreeViewItem value='cn' selectable={false}>
+          <TreeItem value='cn' selectable={false}>
             <FileText />
             cn.ts
-          </TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='index'>
+          </TreeItem>
+        </TreeItem>
+        <TreeItem value='index'>
           <FileText />
           index.ts
-        </TreeViewItem>
-      </TreeView>
+        </TreeItem>
+      </Tree>
     </div>
   ),
   WithHeaderAndSearch: (
     <div className='w-320'>
-      <TreeView data-testid='tree-view' defaultExpanded={['src', 'components']}>
+      <Tree data-testid='tree-view' defaultExpanded={['src', 'components']}>
         <SearchHeader />
-        <TreeViewItem value='src'>
+        <TreeItem value='src'>
           <Folder />
           src
-          <TreeViewItem value='components'>
+          <TreeItem value='components'>
             <Folder />
             components
-            <TreeViewItem value='button'>
+            <TreeItem value='button'>
               <FileText />
               Button.tsx
-            </TreeViewItem>
-            <TreeViewItem value='input'>
+            </TreeItem>
+            <TreeItem value='input'>
               <FileText />
               Input.tsx
-            </TreeViewItem>
-            <TreeViewItem value='treeview'>
+            </TreeItem>
+            <TreeItem value='treeview'>
               <FileText />
               TreeView.tsx
-            </TreeViewItem>
-          </TreeViewItem>
-          <TreeViewItem value='index'>
+            </TreeItem>
+          </TreeItem>
+          <TreeItem value='index'>
             <FileText />
             index.ts
-          </TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='utils'>
+          </TreeItem>
+        </TreeItem>
+        <TreeItem value='utils'>
           <Folder />
           utils
-          <TreeViewItem value='cn'>
+          <TreeItem value='cn'>
             <FileText />
             cn.ts
-          </TreeViewItem>
-          <TreeViewItem value='format'>
+          </TreeItem>
+          <TreeItem value='format'>
             <FileText />
             formatValue.ts
-          </TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='readme'>
+          </TreeItem>
+        </TreeItem>
+        <TreeItem value='readme'>
           <FileText />
           README.md
-        </TreeViewItem>
-      </TreeView>
+        </TreeItem>
+      </Tree>
     </div>
   ),
 };
@@ -1141,7 +1137,7 @@ const dsStories = Object.entries(DsStories).filter(([name]) => name !== 'default
 ][];
 const { args } = DsStories.default;
 
-// TreeViewCheckbox draws the Ark Checkbox's root and control; the hidden input has no lab part.
+// TreeCheckbox draws the Ark Checkbox's root and control; the hidden input has no lab part.
 const ALIASES = {
   aliases: { checkbox: 'tree-view-checkbox', 'checkbox-control': 'tree-view-checkbox-indicator' },
 };
@@ -1164,18 +1160,18 @@ describe('Look parity with components/TreeView', () => {
 
   it('a checked and an indeterminate check look like the Ark Checkbox in the same states', () => {
     const lab = (
-      <TreeView defaultChecked={['a']} defaultExpanded={['all']}>
-        <TreeViewItem value='all'>
-          <TreeViewCheckbox />
+      <Tree defaultChecked={['a']} defaultExpanded={['all']}>
+        <TreeItem value='all'>
+          <TreeCheckbox />
           All
-          <TreeViewItem value='a'>
-            <TreeViewCheckbox />A
-          </TreeViewItem>
-          <TreeViewItem value='b' disabled>
-            <TreeViewCheckbox />B
-          </TreeViewItem>
-        </TreeViewItem>
-      </TreeView>
+          <TreeItem value='a'>
+            <TreeCheckbox />A
+          </TreeItem>
+          <TreeItem value='b' disabled>
+            <TreeCheckbox />B
+          </TreeItem>
+        </TreeItem>
+      </Tree>
     );
     const ark = (
       <DsTreeView>
@@ -1209,7 +1205,7 @@ describe('Controlled', () => {
       const [expanded, setExpanded] = useState<string[]>([]);
       const [value, setValue] = useState<string | null>(null);
       return (
-        <TreeView
+        <Tree
           data-testid='tv'
           selectable
           expanded={expanded}
@@ -1217,11 +1213,11 @@ describe('Controlled', () => {
           value={value}
           onValueChange={setValue}
         >
-          <TreeViewItem value='branch'>
+          <TreeItem value='branch'>
             Branch
-            <TreeViewItem value='child'>Child</TreeViewItem>
-          </TreeViewItem>
-        </TreeView>
+            <TreeItem value='child'>Child</TreeItem>
+          </TreeItem>
+        </Tree>
       );
     }
     render(<Controlled />);

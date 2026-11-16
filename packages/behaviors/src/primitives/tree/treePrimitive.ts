@@ -11,11 +11,11 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 
-export type TreeViewSelectReason = 'item-press';
-export type TreeViewCheckReason = 'item-press';
-export type TreeViewExpandReason = DisclosureReason;
+export type TreeSelectReason = 'item-press';
+export type TreeCheckReason = 'item-press';
+export type TreeExpandReason = DisclosureReason;
 
-interface TreeViewCommon {
+interface TreeCommon {
   /** Rows select on press; otherwise a branch row's press opens or closes it. */
   selectable?: boolean;
   /** Disables every item. */
@@ -23,17 +23,17 @@ interface TreeViewCommon {
   /** The open branches, by item value. */
   expanded?: string[];
   defaultExpanded?: string[];
-  onExpandedChange?: (value: string[], details: ChangeDetails<TreeViewExpandReason>) => void;
+  onExpandedChange?: (value: string[], details: ChangeDetails<TreeExpandReason>) => void;
   /** The checked items, as `checkStrategy` reports them (rows with a Checkbox show them). */
   checked?: string[];
   defaultChecked?: string[];
-  onCheckedChange?: (value: string[], details: ChangeDetails<TreeViewCheckReason>) => void;
+  onCheckedChange?: (value: string[], details: ChangeDetails<TreeCheckReason>) => void;
   /** How checks cascade and what `checked` lists. Defaults to `'leaf'`. */
   checkStrategy?: TreeCheckStrategy;
 }
 
 /** `multiple` absent: one selected item or none; `multiple`: any set, each press toggling its row. */
-export type TreeViewOptions = TreeViewCommon &
+export type TreeOptions = TreeCommon &
   (
     | {
         multiple?: false;
@@ -41,20 +41,17 @@ export type TreeViewOptions = TreeViewCommon &
         value?: string | null;
         defaultValue?: string | null;
         /** Called before the change; `details.cancel()` keeps the current value. */
-        onValueChange?: (
-          value: string | null,
-          details: ChangeDetails<TreeViewSelectReason>,
-        ) => void;
+        onValueChange?: (value: string | null, details: ChangeDetails<TreeSelectReason>) => void;
       }
     | {
         multiple: true;
         value?: string[];
         defaultValue?: string[];
-        onValueChange?: (value: string[], details: ChangeDetails<TreeViewSelectReason>) => void;
+        onValueChange?: (value: string[], details: ChangeDetails<TreeSelectReason>) => void;
       }
   );
 
-export interface TreeViewState {
+export interface TreeState {
   value: string | null | string[];
   expanded: string[];
   checked: string[];
@@ -83,7 +80,7 @@ const partProps = slotProps<PartProps>({
 });
 
 /** A mounted row as the tree reads it. */
-export interface TreeViewRowData {
+export interface TreeRowData {
   el: HTMLElement;
   parent: string | null;
   branch: boolean;
@@ -92,14 +89,14 @@ export interface TreeViewRowData {
 }
 
 const present = (flag: unknown) => (flag ? '' : undefined);
-const keysOf = (value: TreeViewState['value']) =>
+const keysOf = (value: TreeState['value']) =>
   Array.isArray(value) ? value : value === null ? [] : [value];
-const isOff = (state: TreeViewState, props: { disabled?: boolean }) =>
+const isOff = (state: TreeState, props: { disabled?: boolean }) =>
   state.disabled || Boolean(props.disabled);
-const isOn = (state: TreeViewState, key: string) => keysOf(state.value).includes(key);
-const canSelect = (state: TreeViewState, props: { disabled?: boolean; selectable?: boolean }) =>
+const isOn = (state: TreeState, key: string) => keysOf(state.value).includes(key);
+const canSelect = (state: TreeState, props: { disabled?: boolean; selectable?: boolean }) =>
   state.selectable && props.selectable !== false && !isOff(state, props);
-const openState = (state: TreeViewState, key: string) =>
+const openState = (state: TreeState, key: string) =>
   state.expanded.includes(key) ? 'open' : 'closed';
 const ariaChecked = (checked: TreeCheckedState) =>
   checked === 'indeterminate' ? 'mixed' : String(checked);
@@ -108,7 +105,7 @@ const ariaChecked = (checked: TreeCheckedState) =>
  * selectable one, else a branch, as components/TreeView. Other rows still take focus on a click.
  */
 const isActive = (
-  state: TreeViewState,
+  state: TreeState,
   props: { disabled?: boolean; branch?: boolean; selectable?: boolean },
 ) =>
   !isOff(state, props) && (state.selectable ? props.selectable !== false : Boolean(props.branch));
@@ -125,9 +122,9 @@ const before = (a: HTMLElement, b: HTMLElement) =>
  * key a row doesn't take goes on to the rows around it. Optional single or multiple selection and
  * tri-state checks.
  */
-export const treeView = definePrimitive({
+export const tree = definePrimitive({
   name: 'tree-view',
-  state: (options: TreeViewOptions): TreeViewState => {
+  state: (options: TreeOptions): TreeState => {
     const value = options.value ?? options.defaultValue ?? (options.multiple ? [] : null);
     return {
       value,
@@ -151,7 +148,7 @@ export const treeView = definePrimitive({
   api: ctx => {
     const { store } = ctx;
     // The mounted rows, for checks (the tree's shape) and presses.
-    const rows = new Map<string, TreeViewRowData>();
+    const rows = new Map<string, TreeRowData>();
     const ordered = () => [...rows].sort(([, a], [, b]) => before(a.el, b.el));
     const expanded = createDisclosure(ctx, {
       key: 'expanded',
@@ -173,8 +170,8 @@ export const treeView = definePrimitive({
         ordered().map(([key, row]) => ({ key, parent: row.parent, branch: row.branch })),
       );
     // One pass over the tree per state, shared by every row's attrs.
-    let cached: { state: TreeViewState; read: (key: string) => TreeCheckedState } | undefined;
-    const checkedOf = (state: TreeViewState, key: string) => {
+    let cached: { state: TreeState; read: (key: string) => TreeCheckedState } | undefined;
+    const checkedOf = (state: TreeState, key: string) => {
       const last = cached?.state;
       if (
         !cached ||
@@ -190,7 +187,7 @@ export const treeView = definePrimitive({
       expanded,
       selection,
       checkedOf,
-      register(key: string, el: HTMLElement, data: Omit<TreeViewRowData, 'el'>) {
+      register(key: string, el: HTMLElement, data: Omit<TreeRowData, 'el'>) {
         const row = { el, ...data };
         rows.set(key, row);
         reshape();
@@ -200,7 +197,7 @@ export const treeView = definePrimitive({
           reshape();
         };
       },
-      update(key: string, data: Omit<TreeViewRowData, 'el'>) {
+      update(key: string, data: Omit<TreeRowData, 'el'>) {
         const row = rows.get(key);
         if (!row) return;
         const moved = row.parent !== data.parent || row.branch !== data.branch;

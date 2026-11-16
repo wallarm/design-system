@@ -1,15 +1,15 @@
 import type { ComponentPropsWithRef, FC } from 'react';
 import {
-  TreeViewCheckbox as CheckboxPart,
-  useTreeViewItem,
-  useTreeViewState,
+  TreeCheckbox as CheckboxPart,
+  useTreeItem,
+  useTreeState,
 } from '@wallarm-org/behaviors/react';
 import { Checkmark } from '../../components/Checkmark';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { checkboxVariants } from '../Checkbox/Checkbox';
 
-export interface TreeViewCheckboxProps extends ComponentPropsWithRef<'div'>, TestableProps {
+export interface TreeCheckboxProps extends ComponentPropsWithRef<'div'>, TestableProps {
   asChild?: boolean;
 }
 
@@ -17,7 +17,7 @@ export interface TreeViewCheckboxProps extends ComponentPropsWithRef<'div'>, Tes
  * The item's check box (`role="checkbox"`, a tab stop), drawn like components/Checkbox. A click or
  * Space checks the item; Enter goes on to its row.
  */
-export const TreeViewCheckbox: FC<TreeViewCheckboxProps> = ({
+export const TreeCheckbox: FC<TreeCheckboxProps> = ({
   asChild,
   className,
   children,
@@ -25,10 +25,10 @@ export const TreeViewCheckbox: FC<TreeViewCheckboxProps> = ({
   ...props
 }) => {
   const testId = useTestId('checkbox', ownTestId);
-  const item = useTreeViewItem();
+  const item = useTreeItem();
   const value = item?.value ?? '';
-  const checked = useTreeViewState((state, api) => api.checkedOf(state, value)) ?? false;
-  const disabled = useTreeViewState(state => state.disabled || Boolean(item?.disabled));
+  const checked = useTreeState((state, api) => api.checkedOf(state, value)) ?? false;
+  const disabled = useTreeState(state => state.disabled || Boolean(item?.disabled));
 
   if (asChild) {
     return (
@@ -54,4 +54,4 @@ export const TreeViewCheckbox: FC<TreeViewCheckboxProps> = ({
   );
 };
 
-TreeViewCheckbox.displayName = 'TreeViewCheckbox';
+TreeCheckbox.displayName = 'TreeCheckbox';

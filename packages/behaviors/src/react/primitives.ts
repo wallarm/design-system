@@ -62,13 +62,13 @@ export {
   useToolbarState,
 } from '../primitives/toolbar/Toolbar';
 export {
-  Checkbox as TreeViewCheckbox,
-  Group as TreeViewGroup,
-  Item as TreeViewItem,
-  Root as TreeViewRoot,
-  Row as TreeViewRow,
-  Toggle as TreeViewToggle,
-  type TreeViewItemContextValue,
-  useTreeViewItem,
-  useTreeViewState,
-} from '../primitives/treeView/TreeView';
+  Checkbox as TreeCheckbox,
+  Group as TreeGroup,
+  Item as TreeItem,
+  Root as TreeRoot,
+  Row as TreeRow,
+  Toggle as TreeToggle,
+  type TreeItemContextValue,
+  useTreeItem,
+  useTreeState,
+} from '../primitives/tree/Tree';
