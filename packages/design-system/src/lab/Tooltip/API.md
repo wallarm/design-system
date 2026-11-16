@@ -36,7 +36,7 @@ interface TooltipTriggerProps extends Omit<ComponentPropsWithRef<'button'>, 'val
   asChild?: boolean;
   value?: string;
 }
-interface TooltipContentProps extends ComponentPropsWithRef<'div'>, TestableProps {
+interface TooltipContentProps extends Omit<ComponentPropsWithRef<'div'>, 'id'>, TestableProps {
   asChild?: boolean;
 }
 ```

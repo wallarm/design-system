@@ -17,7 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from './index';
 
 const DESCRIPTION = [
   'The lab Popover (behaviors `popover` primitive) above, today’s Ark `Popover` story below, in the same state.',
-  'Look and behavior are meant to be the same: a click toggles it, focus moves to the first tabbable element (or the content), Tab past the end goes on after the trigger and closes it, Escape and an outside press close it and give focus back to the trigger, and the open and close animations play in full.',
+  'Look and behavior are meant to be the same: a click toggles it, focus moves to the first tabbable element (or the content), Tab past the end goes on after the trigger and closes it, Escape and an outside press close it (focus goes back to the trigger unless the press lands on another focusable element or is a right press, as in Ark), and the open and close animations play in full.',
   'What differs is API only: `onOpenChange(open, details)` can veto with `details.cancel()`, `defaultOpen` is new, `positioning` is a DS type, and `ids` is gone: a tooltip on the same button nests its trigger around the popover’s (`TooltipTrigger asChild` > `PopoverTrigger asChild`), so the button shows the popover’s `data-state`, as in Ark.',
   'A lab popover does not nest with Ark overlays: a press in an Ark overlay closes it, and the other way round.',
 ].join(' ');

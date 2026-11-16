@@ -26,7 +26,7 @@ interface PopoverProps extends TestableProps {
   positioning?: PositionOptions;      // behaviors type; default { gutter: 8, offset: { mainAxis: 12 } }
 }
 interface PopoverTriggerProps
-  extends Omit<ComponentPropsWithRef<'button'>, 'children' | 'color' | 'value'>, TestableProps {
+  extends Omit<ComponentPropsWithRef<'button'>, 'children' | 'color' | 'value' | 'id'>, TestableProps {
   children: ReactNode;
   asChild?: boolean;
   value?: string;
