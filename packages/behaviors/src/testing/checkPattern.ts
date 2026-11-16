@@ -6,7 +6,7 @@
 import { type Act, createContext, type PatternContext, stopped } from './patternContext';
 import { accordion, checkbox, disclosure, slider, switchPattern } from './patternControls';
 import { listbox, menubar, radioGroup, tabs, toolbar, tree } from './patternLists';
-import { alertdialog, combobox, dialog, menu } from './patternPopups';
+import { alertdialog, combobox, dialog, menu, tooltip } from './patternPopups';
 import { toggleGroup } from './patternToggleGroup';
 
 /** A WAI-ARIA Authoring Practices pattern, by its APG name. */
@@ -26,6 +26,7 @@ export type Pattern =
   | 'slider'
   | 'switch'
   | 'checkbox'
+  | 'tooltip'
   /** Not an APG pattern: toggle buttons (`aria-pressed`) in a `role="group"`, roving like a toolbar. */
   | 'toggle-group';
 
@@ -45,6 +46,7 @@ const checks: Partial<Record<Pattern, (context: PatternContext) => Promise<void>
   slider,
   switch: switchPattern,
   checkbox,
+  tooltip,
   'toggle-group': toggleGroup,
 };
 
@@ -99,8 +101,8 @@ export async function patternProblems(
  * Checks a rendered widget against its WAI-ARIA pattern, and throws one
  * error that lists every problem, each with its element and rule, or returns
  * nothing when there are none. `root` is the widget's element or one around
- * it; a popup's trigger finds a popup rendered elsewhere. Open a menu or a
- * dialog before checking it.
+ * it; a popup's trigger finds a popup rendered elsewhere. Open a menu, a
+ * dialog or a tooltip before checking it.
  *
  * It checks roles, required states, names and id references, one tab stop
  * per composite, then drives the pattern's keys from the focused element:

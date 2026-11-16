@@ -1,5 +1,6 @@
 export { createParts, type PartProps, type Parts, type PartsRoot } from './createParts';
 export { mergeProps, mergeRefs, useMergedRef } from './mergeProps';
+export { Portal, type PortalProps } from './Portal';
 export {
   AccordionContent,
   AccordionHeading,

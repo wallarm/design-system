@@ -1,8 +1,10 @@
 // The patterns that open over the page: menu (with its menu button),
-// dialog, alert dialog and combobox. Each checks the open popup and its
+// dialog, alert dialog, combobox and tooltip. Each checks the open popup and its
 // trigger, drives its keys, and opens it again when a key closed it.
 import {
+  byId,
   describe,
+  focusables,
   ids,
   isDisabledElement,
   isRtl,
@@ -222,6 +224,8 @@ async function modal(context: PatternContext, role: 'dialog' | 'alertdialog') {
     return;
   }
   context.watch(popup);
+  // Found while open: a popup unmounted on close is out of the page, where its trigger isn't.
+  const trigger = triggerOf(popup);
   requireName(context, popup, source);
   if (role === 'alertdialog' && !ids(popup, 'aria-describedby').length) {
     context.problem(
@@ -281,11 +285,19 @@ async function modal(context: PatternContext, role: 'dialog' | 'alertdialog') {
       `is modal but has no aria-modal="true", which tells screen readers the page behind it is inert (APG ${source}).`,
     );
   }
-  if (!inside()) {
+  let open: Element | undefined = popup;
+  if (!isShown(popup)) {
+    // A non-modal one, like a popover, may close when Tab moves focus out of
+    // it; its trigger opens it again for Escape.
+    open = undefined;
+    if (trigger) {
+      await context.focus(trigger);
+      open = await reopen(context, trigger, 'Enter', [role], source);
+    }
+  } else if (!inside()) {
     await context.act(async () => first?.focus());
   }
-  const trigger = triggerOf(popup);
-  if ((await checkEscape(context, popup, trigger, source)) && trigger) {
+  if (open && (await checkEscape(context, open, trigger, source)) && trigger) {
     await reopen(context, trigger, 'Enter', [role], source);
   }
 }
@@ -400,4 +412,76 @@ async function checkActiveOption(context: PatternContext, box: Element, popup: E
   stays('ArrowUp');
 }
 
-export { alertdialog, combobox, dialog, menu };
+// The open tooltip a trigger in the root names with aria-describedby, else
+// the root's own, else the one open in the page: a portal renders it elsewhere.
+function findTooltip(context: PatternContext) {
+  const { root } = context;
+  for (const el of [root, ...root.querySelectorAll('[aria-describedby]')]) {
+    for (const id of ids(el, 'aria-describedby')) {
+      const tip = byId(el, id);
+      if (tip && roleOf(tip) === 'tooltip' && isShown(tip)) {
+        return tip;
+      }
+    }
+  }
+  return (
+    findWidget(context, ['tooltip']) ??
+    withRole(context.doc.body, ['tooltip']).find(tip => isShown(tip))
+  );
+}
+
+/**
+ * Tooltip: an id the trigger's aria-describedby names while it's open, no
+ * focusable element inside, and Escape closing it with focus left on the
+ * trigger. An interactive tooltip may hold focusable elements; exempt
+ * "holds a focusable" for one.
+ */
+async function tooltip(context: PatternContext) {
+  const tip = findTooltip(context);
+  if (!tip) {
+    context.problem(
+      context.root,
+      'has no open tooltip; open it before checking the tooltip pattern.',
+    );
+    return;
+  }
+  context.watch(tip);
+  if (!tip.id) {
+    context.problem(tip, 'has no id, so no aria-describedby can name it (APG tooltip).');
+  }
+  for (const el of focusables(tip)) {
+    context.problem(
+      tip,
+      `holds a focusable ${describe(el)}; a tooltip never takes focus, so an interactive one is exempt (APG tooltip).`,
+    );
+  }
+  const trigger = tip.id
+    ? [...(tip.getRootNode() as ParentNode).querySelectorAll('[aria-describedby]')].find(
+        el => !tip.contains(el) && ids(el, 'aria-describedby').includes(tip.id),
+      )
+    : undefined;
+  if (!trigger) {
+    context.problem(
+      tip,
+      'no element has aria-describedby naming it, so its trigger is not described by it (APG tooltip).',
+    );
+  } else {
+    context.watch(trigger);
+    if (context.doc.activeElement !== trigger) {
+      await context.focus(trigger);
+    }
+  }
+  const from = context.doc.activeElement;
+  await context.press('Escape');
+  const now = (tip.id && context.doc.getElementById(tip.id)) || tip;
+  if (isShown(now)) {
+    context.problem(tip, 'Escape should close it (APG tooltip).');
+  } else if (context.doc.activeElement !== from) {
+    context.problem(
+      tip,
+      `Escape closed it but moved focus from ${describe(from)} to ${describe(context.doc.activeElement)}; a tooltip leaves focus where it is (APG tooltip).`,
+    );
+  }
+}
+
+export { alertdialog, combobox, dialog, menu, tooltip };

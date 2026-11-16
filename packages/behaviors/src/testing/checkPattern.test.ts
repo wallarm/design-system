@@ -550,6 +550,108 @@ describe('broken markup fails', () => {
   });
 });
 
+// A non-modal popover with role dialog, like Ark's: Enter on the trigger
+// opens it with focus inside, and Escape or focus leaving it closes it and
+// unmounts it. Tab out of it reaches the button after the trigger.
+function popover() {
+  const root = render(`<div>
+    <button id="opener" aria-haspopup="dialog" aria-expanded="false" aria-controls="box">Open</button>
+    <button id="after">After</button>
+  </div>`);
+  const opener = root.querySelector<HTMLElement>('#opener')!;
+  const box = render(`<div id="box" role="dialog" aria-label="Box"><button>One</button></div>`);
+  const show = (open: boolean) => {
+    if (open) {
+      opener.after(box);
+    } else {
+      box.remove();
+    }
+    opener.setAttribute('aria-expanded', String(open));
+  };
+  opener.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      show(true);
+      box.querySelector('button')!.focus();
+    }
+  });
+  box.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      show(false);
+      opener.focus();
+    }
+  });
+  box.addEventListener('focusout', event => {
+    if (!box.contains(event.relatedTarget as Node | null)) {
+      show(false);
+    }
+  });
+  show(false);
+  opener.focus();
+  opener.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+  return root;
+}
+
+it('a non-modal popover that closes when Tab leaves it passes the dialog pattern', async () => {
+  const problems = await patternProblems(popover(), 'dialog');
+  expect(problems).toEqual([]);
+  expect(document.getElementById('box')).not.toBe(null);
+});
+
+// A hand-made tooltip, rendered in the body the way a portal renders it:
+// open, named by the trigger's aria-describedby, and gone on Escape.
+function tooltip({ describedby = true, content = 'Copies the link' } = {}) {
+  const root = render(`<div><button type="button" id="copy">Copy</button></div>`);
+  const trigger = root.querySelector('button')!;
+  const tip = document.createElement('div');
+  tip.id = 'tip';
+  tip.setAttribute('role', 'tooltip');
+  tip.innerHTML = content;
+  document.body.append(tip);
+  if (describedby) {
+    trigger.setAttribute('aria-describedby', 'tip');
+  }
+  trigger.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      tip.remove();
+      trigger.removeAttribute('aria-describedby');
+    }
+  });
+  trigger.focus();
+  return root;
+}
+
+describe('tooltip', () => {
+  it('checkPattern tooltip: 0 problems on a correct fixture', async () => {
+    expect(await patternProblems(tooltip(), 'tooltip')).toEqual([]);
+  });
+
+  it('checkPattern tooltip reports missing aria-describedby', async () => {
+    await expect(checkPattern(tooltip({ describedby: false }), 'tooltip')).rejects.toThrow(
+      'checkPattern found 1 problem with the tooltip pattern:\n- div#tip[role=tooltip]: no element has aria-describedby naming it',
+    );
+  });
+
+  it('reports a tooltip with no id, one that holds focusable elements, and an Escape that keeps it', async () => {
+    const root = render(`<div><button type="button" aria-describedby="x">Copy</button></div>`);
+    const tip = render(`<div role="tooltip">Copied <a href="/undo">Undo</a></div>`);
+    root.querySelector('button')!.focus();
+    const problems = await patternProblems(root, 'tooltip', { exempt: ['points at "x"'] });
+    expect(problems).toEqual([
+      'div[role=tooltip]: has no id, so no aria-describedby can name it (APG tooltip).',
+      'div[role=tooltip]: holds a focusable a "Undo"; a tooltip never takes focus, so an interactive one is exempt (APG tooltip).',
+      'div[role=tooltip]: no element has aria-describedby naming it, so its trigger is not described by it (APG tooltip).',
+      'div[role=tooltip]: Escape should close it (APG tooltip).',
+    ]);
+    expect(tip.isConnected).toBe(true);
+  });
+
+  it('a page with no open tooltip', async () => {
+    await expect(checkPattern(render(`<button>Copy</button>`), 'tooltip')).rejects.toThrow(
+      'has no open tooltip; open it before checking the tooltip pattern.',
+    );
+  });
+});
+
 // A hand-made toggle group: arrows rove, a click toggles aria-pressed.
 function toggleGroup(markup: string) {
   const root = render(markup);
