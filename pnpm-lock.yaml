@@ -311,6 +311,10 @@ importers:
         version: 7.0.2
 
   packages/behaviors:
+    dependencies:
+      '@floating-ui/dom':
+        specifier: 1.8.0
+        version: 1.8.0
     devDependencies:
       '@babel/core':
         specifier: 7.29.7
