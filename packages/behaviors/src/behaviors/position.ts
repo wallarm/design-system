@@ -1,0 +1,118 @@
+// Places a floating element (the positioner) next to its reference, with the
+// same middleware, options and output as Ark's (Zag's) popper, so DS classes
+// that read `data-side`, `--transform-origin` or `--available-*` work as is.
+
+import {
+  arrow,
+  autoUpdate,
+  computePosition,
+  flip,
+  limitShift,
+  offset,
+  shift,
+  size,
+} from '@floating-ui/dom';
+
+export type Side = 'top' | 'right' | 'bottom' | 'left';
+export type Placement = Side | `${Side}-start` | `${Side}-end`;
+
+export interface PositionOptions {
+  /** Default `'bottom'`. */
+  placement?: Placement;
+  /** The gap to the reference. Default 8. */
+  gutter?: number;
+  /** `mainAxis` replaces `gutter` when given, as in Ark. */
+  offset?: { mainAxis?: number; crossAxis?: number };
+  /** Flip to the opposite side when there is no room. Default true. */
+  flip?: boolean;
+  /** The distance kept from the viewport edge when flipping, shifting and sizing. Default 8. */
+  overflowPadding?: number;
+  /** Make the floating element as wide as the reference. Default false. */
+  sameWidth?: boolean;
+  /** Default `'absolute'`. */
+  strategy?: 'absolute' | 'fixed';
+}
+
+const ORIGIN = {
+  top: (x: number, _y: number, gap: number) => `${x}px calc(100% + ${gap}px)`,
+  bottom: (x: number, _y: number, gap: number) => `${x}px ${-gap}px`,
+  left: (_x: number, y: number, gap: number) => `calc(100% + ${gap}px) ${y}px`,
+  right: (_x: number, y: number, gap: number) => `${-gap}px ${y}px`,
+};
+
+/** Positions `floating` against `reference` and follows scroll and resize until the returned stop() runs. */
+export function autoPosition(
+  reference: Element,
+  floating: HTMLElement,
+  options: PositionOptions = {},
+): () => void {
+  const {
+    placement = 'bottom',
+    gutter = 8,
+    flip: flips = true,
+    overflowPadding: padding = 8,
+    sameWidth = false,
+    strategy = 'absolute',
+  } = options;
+  const gap = options.offset?.mainAxis ?? gutter;
+  // Zag runs the arrow middleware on a detached element when there is no arrow:
+  // its x/y point at the reference's center, which is where the content scales from.
+  const pointer = floating.ownerDocument.createElement('div');
+
+  Object.assign(floating.style, {
+    position: strategy,
+    isolation: 'isolate',
+    minWidth: sameWidth ? '' : 'max-content',
+    width: sameWidth ? 'var(--reference-width)' : '',
+    top: '0px',
+    left: '0px',
+    transform: 'translate3d(var(--x), var(--y), 0)',
+    zIndex: 'var(--z-index)',
+  });
+
+  let stopped = false;
+  const update = async () => {
+    const result = await computePosition(reference, floating, {
+      placement,
+      strategy,
+      middleware: [
+        offset({ mainAxis: gap, crossAxis: options.offset?.crossAxis }),
+        flips && flip({ padding }),
+        shift({ padding, limiter: limitShift() }),
+        arrow({ element: pointer, padding: 4 }),
+        size({
+          padding,
+          apply({ rects, availableWidth, availableHeight }) {
+            const style = floating.style;
+            style.setProperty('--reference-width', `${Math.round(rects.reference.width)}px`);
+            style.setProperty('--reference-height', `${Math.round(rects.reference.height)}px`);
+            style.setProperty('--available-width', `${Math.floor(availableWidth)}px`);
+            style.setProperty('--available-height', `${Math.floor(availableHeight)}px`);
+          },
+        }),
+      ],
+    });
+    if (stopped) return;
+    const dpr = window.devicePixelRatio || 1;
+    const [side, align = 'center'] = result.placement.split('-') as [Side, string?];
+    const { x = 0, y = 0 } = result.middlewareData.arrow ?? {};
+    const style = floating.style;
+    style.setProperty('--x', `${Math.round(result.x * dpr) / dpr}px`);
+    style.setProperty('--y', `${Math.round(result.y * dpr) / dpr}px`);
+    style.setProperty('--transform-origin', ORIGIN[side](x, y, gap));
+    const content = floating.querySelectorAll(':scope > [data-floating-content]');
+    for (const el of [floating, ...content]) {
+      el.setAttribute('data-side', side);
+      el.setAttribute('data-align', align);
+    }
+    // The positioner is a stacking context, so it carries the content's z-index, as in Zag.
+    const first = floating.firstElementChild;
+    if (first) style.setProperty('--z-index', getComputedStyle(first).zIndex);
+  };
+
+  const cleanup = autoUpdate(reference, floating, update);
+  return () => {
+    stopped = true;
+    cleanup();
+  };
+}

@@ -21,6 +21,12 @@ export {
   topLayer,
 } from './behaviors/layers';
 export {
+  autoPosition,
+  type Placement,
+  type PositionOptions,
+  type Side,
+} from './behaviors/position';
+export {
   createRovingFocus,
   type RovingFocus,
   type RovingFocusOptions,
