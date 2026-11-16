@@ -21,7 +21,7 @@ export type SegmentedControlChangeDetails = ChangeDetails<RadioGroupReason>;
 export interface SegmentedControlProps
   extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>,
     TestableProps {
-  /** The checked item; `null` checks none (the first enabled item then takes Tab). */
+  /** The checked item; `null` checks none. */
   value?: string | null;
   defaultValue?: string | null;
   /** Called before the change; `details.cancel()` keeps the current value. */
@@ -45,8 +45,9 @@ const pill = (
 );
 
 /**
- * A row of segments over one `string | null` value: a `role="radiogroup"` of native radios, one
- * tab stop, arrows check. Owns no panel: re-render the content from `value`.
+ * A row of segments over one `string | null` value: a `role="radiogroup"` of native radios. As in
+ * Ark's SegmentGroup every segment is a tab stop; Space or Enter checks it and focuses its radio,
+ * where arrows check. Owns no panel: re-render the content from `value`.
  */
 export const SegmentedControl: FC<SegmentedControlProps> = ({
   fullWidth = false,
@@ -68,6 +69,7 @@ export const SegmentedControl: FC<SegmentedControlProps> = ({
   return (
     <RadioGroupRoot
       {...props}
+      itemTabStops
       asChild={asChild}
       data-testid={testId}
       className={cn(segmentedControlVariants({ fullWidth }), className)}

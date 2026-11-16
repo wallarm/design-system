@@ -15,7 +15,8 @@ import {
 
 const DESCRIPTION = [
   'The lab RadioGroup (behaviors `radioGroup` primitive) above, today’s Ark `Radio` story below, in the same state.',
-  'Look is the same recipe; differences: one tab stop (the checked radio, else the first enabled one) and arrows on both axes that check the radio they reach and wrap, instead of the browser’s native radio keys; `ref` and every prop but `className`/`style`/`data-testid` land on the native `<input>` (the interactive node); the input is described by `RadioGroupDescription`; `onValueChange(value, details)` can veto with `details.cancel()`.',
+  'Look and keyboard are the same (the browser’s native radio keys). Differences: `ref` and every prop but `className`/`style`/`data-testid` land on the native `<input>` (the interactive node); the input is described by `RadioGroupDescription`; `onValueChange(value, details)` can veto with `details.cancel()`.',
+  'In FormField the Ark story gives both groups the name `framework`, so the browser unchecks the first group and Tab skips it; the lab names each group.',
 ].join(' ');
 
 const meta = {

@@ -28,10 +28,12 @@ export interface SegmentedControlItemProps
   children?: ReactNode;
 }
 
-// The shared recipe with its focus ring on the label while its input (the focused node) shows focus.
-const itemClassNames = segmentedControlItemClassNamesBase.replaceAll(
-  'focus-visible:',
-  'has-focus-visible:',
+// The shared recipe, its focus ring on the label while the label or its input shows focus. Ark
+// draws it on the label only, so its ring vanishes once Space or a click focuses the input.
+// Written out, so Tailwind's scanner sees the classes.
+const itemClassNames = segmentedControlItemClassNamesBase.replace(
+  'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary',
+  '[&:focus-visible,&:has(:focus-visible)]:outline-none [&:focus-visible,&:has(:focus-visible)]:ring-3 [&:focus-visible,&:has(:focus-visible)]:ring-focus-primary',
 );
 
 /**

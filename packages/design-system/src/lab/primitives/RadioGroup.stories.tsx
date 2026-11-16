@@ -16,7 +16,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Unstyled RadioGroup primitive on the behaviors kernel (APG `radio-group`): native `input type="radio"`s inside `label`s, one tab stop (the checked radio, else the first enabled one), arrows on both axes move focus, check the radio they reach and wrap; Space checks the focused one. Forms get `name=value` of the checked radio and `form.reset()` brings the default back. Every part but `RadioGroupRoot` takes its item\'s `value` (and `disabled`). The control (`aria-hidden`) carries `data-state`, `data-hover`, `data-active` and `data-focus-visible`. Utility classes are only for readability.',
+          'Unstyled RadioGroup primitive on the behaviors kernel (APG `radio-group`): native `input type="radio"`s inside `label`s, one tab stop (the checked radio, else the first enabled one), arrows on both axes move focus, check the radio they reach and wrap; Space checks the focused one; Home and End do nothing, as on native radios. With `itemTabStops` every item (the label) is a tab stop instead, and Space or Enter on it checks it and focuses its radio (Ark SegmentGroup, used by the lab SegmentedControl). Forms get `name=value` of the checked radio and `form.reset()` brings the default back. Every part but `RadioGroupRoot` takes its item\'s `value` (and `disabled`). The control (`aria-hidden`) carries `data-state`, `data-hover`, `data-active` and `data-focus-visible`. Utility classes are only for readability.',
       },
     },
   },

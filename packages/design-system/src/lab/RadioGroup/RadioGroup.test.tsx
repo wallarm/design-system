@@ -562,6 +562,26 @@ describe('Behavior', () => {
     expect(radio('svelte')).toHaveFocus();
   });
 
+  it('Home and End do nothing, as on Ark’s native radios', () => {
+    const onValueChange = rs.fn();
+    render(
+      <RadioGroup name='framework' defaultValue='solid' onValueChange={onValueChange}>
+        {['react', 'solid', 'svelte'].map(value => (
+          <RadioGroupItem key={value} value={value}>
+            <RadioGroupLabel>{value}</RadioGroupLabel>
+          </RadioGroupItem>
+        ))}
+      </RadioGroup>,
+    );
+    act(() => radio('solid').focus());
+    // user-event can't press Home/End in a radio (it moves a text caret): dispatch the keydown.
+    fireEvent.keyDown(radio('solid'), { key: 'Home' });
+    fireEvent.keyDown(radio('solid'), { key: 'End' });
+    expect(radio('solid')).toHaveFocus();
+    expect(checkedValues()).toEqual(['solid']);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
   it('labels the input with RadioGroupLabel and describes it with RadioGroupDescription', () => {
     render(labStories.Basic as ReactElement);
     expect(radio('React')).toHaveAccessibleDescription(terms);

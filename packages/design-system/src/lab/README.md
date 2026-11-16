@@ -111,8 +111,9 @@ Per widget:
   - Kept as in Ark: no `data-disabled` on the group, so the default variant's disabled CSS stays
     dead. That is a DS bug.
 - **RadioGroup**
-  - The primitive does the roving with wrapping arrows on both axes. Ark leaves this to the
-    browser's native radio keys.
+  - The keyboard is Ark's (the browser's native radio keys): Tab enters at the checked radio, else
+    the first enabled one; arrows on both axes check the radio they reach and wrap; Home and End do
+    nothing. The primitive does it, so it works without a `name`.
   - Without `name` nothing is submitted. Ark falls back to its generated id.
   - Gone: group `form` (put `form` on each item) and `data-focus` / `data-readonly` / `data-invalid`
     / `data-required`.
@@ -124,9 +125,11 @@ Per widget:
     `SwitchIndicator`.
   - Hover is tracked on `pointerenter`; Ark uses `pointermove`.
 - **SegmentedControl**
-  - One tab stop. Arrows check and wrap. Enter no longer checks. Ark makes every label a tab stop.
+  - The keyboard is Ark's: every enabled segment is a tab stop and arrows on it do nothing; Space or
+    Enter checks it and focuses its radio, where arrows check and wrap.
+  - Not copied from Ark: its focus ring vanishes once Space, Enter or a click focuses the radio
+    inside the label. The lab keeps the ring while the label or its radio shows focus.
   - `onValueChange` replaces `onChange`.
-  - The focus ring is drawn on the label through `has-focus-visible:`.
   - The root `data-slot` is the kernel's `radio-group`.
   - Kept as in Ark: `vertical` orientation attributes on a horizontal row, and
     `SegmentedControlButton` as a second tab stop inside the radiogroup.

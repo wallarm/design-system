@@ -26,7 +26,7 @@ import {
 
 const DESCRIPTION = [
   'The lab SegmentedControl (behaviors `radioGroup` primitive) above, today’s Ark `SegmentedControl` story below, in the same state.',
-  'Look is the same recipe; differences are behavioral: one tab stop with arrow keys that check the segment they move to (Ark makes every segment a tab stop), `data-*` props land on each segment’s radio input, `name` puts the value in a form, and `onValueChange(value, details)` can veto with `details.cancel()`.',
+  'Look and keyboard are the same: every segment is a tab stop; Space or Enter checks it and focuses its radio, where arrows check and wrap. Differences: the focus ring stays on the segment while its radio has focus (Ark’s vanishes); `data-*` props land on each segment’s radio input; `name` puts the value in a form; `onValueChange(value, details)` can veto with `details.cancel()`.',
 ].join(' ');
 
 const onShowMore = fn().mockName('onShowMore');
