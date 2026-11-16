@@ -168,6 +168,46 @@ describe('Accordion primitive', () => {
     expect(content).toHaveAttribute('hidden');
   });
 
+  it('a panel open at mount still animates out: the check runs once data-state is closed (as Ark)', async () => {
+    const sheet = document.createElement('style');
+    sheet.textContent = '[data-state="closed"] { animation-name: collapse; }';
+    document.head.append(sheet);
+    try {
+      render(<Fixture collapsible defaultValue={['a']} />);
+      const content = screen.getAllByTestId('accordion--content')[0] as HTMLElement;
+      expect(content).not.toHaveAttribute('data-state');
+      await userEvent.click(trigger('a'));
+      expect(content).not.toHaveAttribute('hidden');
+      fireEvent.animationEnd(content);
+      expect(content).toHaveAttribute('hidden');
+    } finally {
+      sheet.remove();
+    }
+  });
+
+  it('closing mid-open: the cancelled open animation does not hide the panel (as Ark)', async () => {
+    render(<Fixture collapsible />);
+    const content = screen.getAllByTestId('accordion--content')[0] as HTMLElement;
+    content.style.animationName = 'collapse';
+    await userEvent.click(trigger('a'));
+    await userEvent.click(trigger('a'));
+    // The open animation is replaced by the close one: its cancel is not the end.
+    fireEvent(content, new Event('animationcancel'));
+    expect(content).not.toHaveAttribute('hidden');
+    fireEvent.animationEnd(content);
+    expect(content).toHaveAttribute('hidden');
+  });
+
+  it('a closing panel whose animation is cancelled for good (reduced motion) hides', async () => {
+    render(<Fixture collapsible defaultValue={['a']} />);
+    const content = screen.getAllByTestId('accordion--content')[0] as HTMLElement;
+    content.style.animationName = 'collapse';
+    await userEvent.click(trigger('a'));
+    content.style.animationName = 'none';
+    fireEvent(content, new Event('animationcancel'));
+    expect(content).toHaveAttribute('hidden');
+  });
+
   it('a panel without an animation hides at once', async () => {
     render(<Fixture collapsible defaultValue={['a']} />);
     await userEvent.click(trigger('a'));

@@ -16,7 +16,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Unstyled Accordion primitive on the behaviors kernel (APG `accordion`): header buttons inside headings, each in the tab order; Enter/Space toggle, ArrowUp/ArrowDown/Home/End move between headers (wrapping), disabled items are skipped. `onValueChange(value, details)` can veto with `details.cancel()`. A panel open at mount carries no `data-state`, so it does not animate in. Utility classes are only for readability.',
+          'Unstyled Accordion primitive on the behaviors kernel (APG `accordion`): header buttons inside headings, each in the tab order; Enter/Space toggle, ArrowUp/ArrowDown/Home/End move between headers (wrapping), disabled items are skipped. `onValueChange(value, details)` can veto with `details.cancel()`. A panel open at mount carries no `data-state`, so it does not animate in; a closing panel stays shown until its close animation ends (as Ark). Utility classes are only for readability.',
       },
     },
   },

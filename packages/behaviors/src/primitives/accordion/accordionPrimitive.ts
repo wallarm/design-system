@@ -61,9 +61,13 @@ const measure = (el: HTMLElement) => {
   if (!el.hidden) el.style.setProperty('--height', `${el.scrollHeight}px`);
 };
 
+const settle = (ctx: SlotEventContext<AccordionState, unknown>) =>
+  ctx.store.set({ leaving: remove(ctx.store.get().leaving, String(ctx.key)) });
+
 /**
  * Follows its item's open state: marks it changed, and keeps a closing panel shown while it
- * animates. ponytail: per-panel presence written here; a shared presence behavior replaces it
+ * animates (as Ark: `contentUpdate` checks the animation once the panel shows `data-state="closed"`).
+ * ponytail: per-panel presence written here; a shared presence behavior replaces it
  * when layers (spec step 3) need one.
  */
 function bindContent(el: HTMLElement, ctx: SlotEventContext<AccordionState, unknown>) {
@@ -71,11 +75,12 @@ function bindContent(el: HTMLElement, ctx: SlotEventContext<AccordionState, unkn
   const { store } = ctx;
   let open = store.get().value.includes(key);
   measure(el);
-  const settle = (event: AnimationEvent) => {
-    if (event.target === el) store.set({ leaving: remove(store.get().leaving, key) });
+  // A cancel that hands over to another animation (closing mid-open) is not the end.
+  const done = (event: AnimationEvent) => {
+    if (event.target === el && (event.type === 'animationend' || !animates(el))) settle(ctx);
   };
-  el.addEventListener('animationend', settle);
-  el.addEventListener('animationcancel', settle);
+  el.addEventListener('animationend', done);
+  el.addEventListener('animationcancel', done);
   const unsubscribe = store.subscribe(() => {
     const state = store.get();
     const now = state.value.includes(key);
@@ -83,14 +88,20 @@ function bindContent(el: HTMLElement, ctx: SlotEventContext<AccordionState, unkn
     open = now;
     store.set({
       changed: add(state.changed, key),
-      leaving: !now && animates(el) ? add(state.leaving, key) : remove(state.leaving, key),
+      leaving: now ? remove(state.leaving, key) : add(state.leaving, key),
     });
   });
   return () => {
     unsubscribe();
-    el.removeEventListener('animationend', settle);
-    el.removeEventListener('animationcancel', settle);
+    el.removeEventListener('animationend', done);
+    el.removeEventListener('animationcancel', done);
   };
+}
+
+/** After each render: measure, and let a closed panel go when nothing animates it out. */
+function contentUpdate(el: HTMLElement, ctx: SlotEventContext<AccordionState, unknown>) {
+  measure(el);
+  if (ctx.store.get().leaving.includes(String(ctx.key)) && !animates(el)) settle(ctx);
 }
 
 /** Accordion (APG): header buttons in headings, each showing or hiding its region. */
@@ -185,7 +196,7 @@ export const accordion = definePrimitive({
         };
       },
       bind: bindContent,
-      update: measure,
+      update: contentUpdate,
     },
   },
 });

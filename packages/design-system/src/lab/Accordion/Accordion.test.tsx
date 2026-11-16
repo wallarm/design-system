@@ -485,6 +485,33 @@ describe('Behavior', () => {
     expect(second).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('keeps a panel open at mount shown until its close animation ends, as Ark', async () => {
+    // jsdom has no Tailwind: this stands in for `data-[state=closed]:animate-[ds-accordion-up…]`.
+    const sheet = document.createElement('style');
+    sheet.textContent = '[data-state="closed"] { animation-name: ds-accordion-up; }';
+    document.head.append(sheet);
+    try {
+      render(
+        <Accordion variant='section' defaultValue='1' data-testid='acc'>
+          <AccordionItem value='1'>
+            <AccordionTrigger>Title</AccordionTrigger>
+            <AccordionContent>Body</AccordionContent>
+          </AccordionItem>
+        </Accordion>,
+      );
+      const panel = screen.getByTestId('acc--item-1--content');
+      await userEvent.click(trigger('Title'));
+      expect(panel).toHaveAttribute('data-state', 'closed');
+      expect(panel).not.toHaveAttribute('hidden');
+      act(() => {
+        panel.dispatchEvent(new Event('animationend', { bubbles: true }));
+      });
+      expect(panel).toHaveAttribute('hidden');
+    } finally {
+      sheet.remove();
+    }
+  });
+
   it('collapsible false keeps the open item open', async () => {
     render(
       <Accordion collapsible={false} defaultValue='1'>

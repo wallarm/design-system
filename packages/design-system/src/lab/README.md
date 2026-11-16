@@ -100,6 +100,8 @@ Per widget:
   - Each trigger sits in `role="heading"` with `aria-level` (`headingLevel`, default 3). Ark renders
     no heading and fails `checkPattern`.
   - `collapsible` is rejected together with `multiple`.
+  - The open header that can't collapse (single, not `collapsible`) is `aria-disabled`; the click
+    does nothing, as in Ark.
   - `disabled` and `value` belong on `AccordionItem`, not on the trigger.
   - The chevron is a `span`; Ark puts a `div` in a `button`.
 - **Checkbox / CheckboxGroup**
