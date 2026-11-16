@@ -397,9 +397,11 @@ const arkStories = Object.entries(ArkStories).filter(([name]) => name !== 'defau
 ][];
 
 // Ark's parts are `data-scope="segment-group"`, the kernel's slots `radio-group*`. The input is
-// the radio in both; Ark's carries no data-scope/data-part, the lab's a data-slot. Ark focuses the
-// label (`tabindex=0`), the lab the input inside it, so Ark's `focus-visible:` ring on the label is
-// the lab's `has-focus-visible:` ring.
+// the radio in both; Ark's carries no data-scope/data-part, the lab's a data-slot. Both focus the
+// label (`tabindex=0`) and, after Space, Enter or a click, the input inside it. Ark's
+// `focus-visible:` ring is on the focused label only, so it vanishes on the input; the lab's ring
+// stays while either shows focus.
+const RING = '[&:focus-visible,&:has(:focus-visible)]:';
 const PARITY = {
   ignoreSlots: ['radio-group-item-input'],
   aliases: {
@@ -409,9 +411,9 @@ const PARITY = {
     'segment-group-indicator': 'segmented-control-indicator',
   },
   classAliases: {
-    'focus-visible:outline-none': 'has-focus-visible:outline-none',
-    'focus-visible:ring-3': 'has-focus-visible:ring-3',
-    'focus-visible:ring-focus-primary': 'has-focus-visible:ring-focus-primary',
+    'focus-visible:outline-none': `${RING}outline-none`,
+    'focus-visible:ring-3': `${RING}ring-3`,
+    'focus-visible:ring-focus-primary': `${RING}ring-focus-primary`,
   },
 };
 
@@ -498,35 +500,55 @@ describe('Look parity with components/SegmentedControl', () => {
   });
 });
 
-// The stories without a focusable element inside the group (APG: one tab stop per radiogroup).
+// The stories without a focusable element inside the group.
 const patternCases = Object.fromEntries(
   Object.entries(labStories).filter(([name]) => name !== 'MoreButton' && name !== 'Many'),
 );
 
+// Ark's SegmentGroup keyboard model, which the lab matches, is not the APG's: every segment is a
+// tab stop, and arrows work only once Space, Enter or a click has focused the radio inside.
+const SEGMENT_MODEL = ['tab stops (', 'takes Tab, but the checked radio', 'outside the radios'];
+const kinds = (problems: string[]) =>
+  [...new Set(problems.flatMap(problem => SEGMENT_MODEL.filter(kind => problem.includes(kind))))]
+    .sort()
+    .join('\n');
+
 describe('Behavior', () => {
   for (const [name, story] of Object.entries(patternCases)) {
-    it(`${name}: passes checkPattern radio-group`, async () => {
+    it(`${name}: passes checkPattern radio-group, but for Ark's segment keyboard model`, async () => {
       const { container } = render(story);
       const group = container.querySelector('[role="radiogroup"]') as Element;
       // The stories don't name their groups: name it here.
       group.setAttribute('aria-label', 'View');
-      await checkPattern(group, 'radio-group', { act });
+      await checkPattern(group, 'radio-group', { act, exempt: SEGMENT_MODEL });
     });
   }
 
-  it('the More button is a second tab stop inside the radiogroup (same in Ark)', async () => {
-    const { container } = render(labStories.MoreButton as ReactElement);
-    const group = container.querySelector('[role="radiogroup"]') as Element;
-    group.setAttribute('aria-label', 'View');
-    const problems = await patternProblems(group, 'radio-group', { act });
-    expect(problems.length).toBeGreaterThan(0);
-    const tabStops = [...group.querySelectorAll<HTMLElement>('input, button')].filter(
-      el => el.tabIndex >= 0,
-    );
-    expect(tabStops.map(el => el.tagName)).toEqual(['INPUT', 'BUTTON']);
+  it('departs from the APG pattern exactly as Ark does', async () => {
+    const problems = async (tree: ReactElement) => {
+      const { container, unmount } = render(tree);
+      const group = container.querySelector('[role="radiogroup"]') as Element;
+      group.setAttribute('aria-label', 'View');
+      const found = await patternProblems(group, 'radio-group', { act });
+      unmount();
+      return kinds(found);
+    };
+    const lab = await problems(labStories.Basic as ReactElement);
+    expect(lab.split('\n')).toHaveLength(SEGMENT_MODEL.length);
+    const ArkBasic = ArkStories.Basic as ComponentType;
+    expect(lab).toBe(await problems(<ArkBasic />));
   });
 
-  it('one tab stop on the checked item; arrows check the next enabled one, skipping the disabled, and wrap', async () => {
+  it('the More button is one more tab stop inside the radiogroup (same in Ark)', async () => {
+    const { container } = render(labStories.MoreButton as ReactElement);
+    const group = container.querySelector('[role="radiogroup"]') as Element;
+    const tabStops = [...group.querySelectorAll<HTMLElement>('label, input, button')].filter(
+      el => el.tabIndex >= 0,
+    );
+    expect(tabStops.map(el => el.tagName)).toEqual(['LABEL', 'LABEL', 'LABEL', 'BUTTON']);
+  });
+
+  it('every enabled segment is a tab stop (Ark); arrows on a segment do nothing', async () => {
     const onValueChange = rs.fn();
     render(
       <SegmentedControl defaultValue='1' onValueChange={onValueChange}>
@@ -537,25 +559,59 @@ describe('Behavior', () => {
         <SegmentedControlItem value='3'>Normal</SegmentedControlItem>
       </SegmentedControl>,
     );
+    const segment = (name: string) => screen.getByText(name).closest('label') as HTMLElement;
+    for (const name of ['Active', 'Disabled', 'Normal'])
+      expect(radio(name)).toHaveAttribute('tabindex', '-1');
     await userEvent.tab();
-    expect(radio('Active')).toHaveFocus();
-    expect(radio('Normal')).toHaveAttribute('tabindex', '-1');
-    await userEvent.keyboard('{ArrowRight}');
+    expect(segment('Active')).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}{ArrowDown}');
+    expect(segment('Active')).toHaveFocus();
+    await userEvent.tab();
+    expect(segment('Normal')).toHaveFocus();
+    await userEvent.tab();
+    expect(document.body).toHaveFocus();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('Space or Enter on a segment checks it and focuses its radio, where arrows check the next enabled one and wrap (Ark)', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <SegmentedControl defaultValue='1' onValueChange={onValueChange}>
+        <SegmentedControlItem value='1'>Active</SegmentedControlItem>
+        <SegmentedControlItem value='2' disabled>
+          Disabled
+        </SegmentedControlItem>
+        <SegmentedControlItem value='3'>Normal</SegmentedControlItem>
+      </SegmentedControl>,
+    );
+    const segment = (name: string) => screen.getByText(name).closest('label') as HTMLElement;
+    act(() => segment('Normal').focus());
+    await userEvent.keyboard(' ');
     expect(radio('Normal')).toHaveFocus();
     expect(checkedValues()).toEqual(['3']);
     expect(onValueChange).toHaveBeenLastCalledWith(
       '3',
-      expect.objectContaining({ reason: 'list-navigation' }),
+      expect.objectContaining({ reason: 'item-press' }),
     );
     await userEvent.keyboard('{ArrowRight}');
     expect(radio('Active')).toHaveFocus();
+    expect(checkedValues()).toEqual(['1']);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      '1',
+      expect.objectContaining({ reason: 'list-navigation' }),
+    );
     await userEvent.keyboard('{ArrowUp}');
     expect(radio('Normal')).toHaveFocus();
-    await userEvent.tab();
-    expect(document.body).toHaveFocus();
+    act(() => segment('Active').focus());
+    await userEvent.keyboard('{Enter}');
+    expect(radio('Active')).toHaveFocus();
+    expect(checkedValues()).toEqual(['1']);
+    // Shift+Tab from the radio goes to its own segment, Tab to the next one.
+    await userEvent.tab({ shift: true });
+    expect(segment('Active')).toHaveFocus();
   });
 
-  it('value null: nothing checked, the first enabled item takes Tab (Review Focus 2)', async () => {
+  it('value null: nothing checked, every enabled segment still takes Tab', async () => {
     render(
       <SegmentedControl value={null}>
         <SegmentedControlItem value='a' disabled>
@@ -567,10 +623,10 @@ describe('Behavior', () => {
     );
     expect(checkedValues()).toEqual([]);
     await userEvent.tab();
-    expect(radio('B')).toHaveFocus();
+    expect(screen.getByText('B').closest('label')).toHaveFocus();
   });
 
-  it('a value naming no item checks none and is not rewritten; the first enabled item takes Tab', async () => {
+  it('a value naming no item checks none and is not rewritten', async () => {
     const onValueChange = rs.fn();
     render(
       <SegmentedControl value='gone' onValueChange={onValueChange}>
@@ -580,11 +636,11 @@ describe('Behavior', () => {
     );
     expect(checkedValues()).toEqual([]);
     await userEvent.tab();
-    expect(radio('A')).toHaveFocus();
+    expect(screen.getByText('A').closest('label')).toHaveFocus();
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it('Space checks the focused item (native); clicks report item-press', async () => {
+  it('Space on the focused segment and a click report item-press', async () => {
     const onValueChange = rs.fn();
     render(
       <SegmentedControl value={null} onValueChange={onValueChange}>

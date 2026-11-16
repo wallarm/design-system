@@ -21,6 +21,11 @@ export interface RadioGroupOptions {
   name?: string;
   /** `aria-orientation` and `data-orientation`; arrows on both axes move either way. Defaults to vertical. */
   orientation?: 'horizontal' | 'vertical';
+  /**
+   * Every enabled item (the label) is its own tab stop and the inputs leave Tab; Space or Enter on
+   * an item checks it and moves focus to its input, where arrows work (Ark SegmentGroup).
+   */
+  itemTabStops?: boolean;
 }
 
 export interface RadioGroupState {
@@ -31,6 +36,7 @@ export interface RadioGroupState {
   required: boolean;
   name: string | undefined;
   orientation: 'horizontal' | 'vertical';
+  itemTabStops: boolean;
   /** The item under the pointer / pressed / whose input has keyboard focus: its control's look. */
   hover: string | null;
   active: string | null;
@@ -68,7 +74,7 @@ const pointer = (field: 'hover' | 'active', on: boolean) => (event: Event, ctx: 
   store.set(field === 'hover' && !on ? { hover: null, active: null } : patch);
 };
 
-/** Radio group (APG): native `input type="radio"`s inside labels, one tab stop, select follows focus. */
+/** Radio group: native `input type="radio"`s inside labels, one tab stop, select follows focus; keys as native radios. */
 export const radioGroup = definePrimitive({
   name: 'radio-group',
   state: (options: RadioGroupOptions): RadioGroupState => {
@@ -80,6 +86,7 @@ export const radioGroup = definePrimitive({
       required: false,
       name: undefined,
       orientation: 'vertical',
+      itemTabStops: false,
       hover: null,
       active: null,
       focusVisible: null,
@@ -92,6 +99,7 @@ export const radioGroup = definePrimitive({
     required: options.required ?? false,
     name: options.name,
     orientation: options.orientation ?? 'vertical',
+    itemTabStops: options.itemTabStops ?? false,
   }),
   options: ['orientation'],
   api: ctx => {
@@ -134,7 +142,10 @@ export const radioGroup = definePrimitive({
     },
     item: {
       props: itemProps,
-      attrs: (state, view) => look(state, keyOf(view), view.props),
+      attrs: (state, view) => ({
+        ...look(state, keyOf(view), view.props),
+        tabIndex: state.itemTabStops ? (isOff(state, view.props) ? -1 : 0) : undefined,
+      }),
       // ponytail: hover/press tracked per group, as in checkbox; a shared interaction behavior
       // replaces both when more primitives draw these states.
       on: {
@@ -143,6 +154,16 @@ export const radioGroup = definePrimitive({
         pointerdown: pointer('active', true),
         pointerup: pointer('active', false),
         click: (event, ctx) => clickOwnInput(event, ctx.el),
+        keydown: (event, ctx) => {
+          const { key } = event as KeyboardEvent;
+          if (event.target !== ctx.el || (key !== ' ' && key !== 'Enter')) return;
+          const state = ctx.store.get();
+          if (!state.itemTabStops || isOff(state, ctx.props as ItemProps)) return;
+          event.preventDefault();
+          const input = ctx.el.querySelector('input');
+          input?.focus();
+          input?.click();
+        },
       },
     },
     'item-control': {
@@ -184,7 +205,7 @@ export const radioGroup = definePrimitive({
           checked: state.value === key,
           disabled: off || undefined,
           required: state.required || undefined,
-          tabIndex: view.api.roving.tabIndex(state.stop, key, off),
+          tabIndex: state.itemTabStops ? -1 : view.api.roving.tabIndex(state.stop, key, off),
           'aria-labelledby': state.labelled.includes(key) ? view.id('item-text', key) : undefined,
           'aria-describedby': state.described.includes(key)
             ? view.id('description', key)
@@ -198,6 +219,8 @@ export const radioGroup = definePrimitive({
         keydown: (event, ctx) => {
           // Space shows the press until keyup, as a pointer press does.
           if (event.key === ' ') ctx.store.set({ active: String(ctx.key) });
+          // Native radios: Home and End do nothing.
+          if (event.key === 'Home' || event.key === 'End') return;
           const moved = ctx.api.roving.keydown(event);
           if (moved === undefined) return;
           // Focus moved by the keyboard is visible (jsdom can't tell for a radio still at tabindex -1).

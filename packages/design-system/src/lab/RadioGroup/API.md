@@ -2,7 +2,9 @@
 
 RadioGroup on the behaviors `radioGroup` primitive (APG `radio-group`: native
 `<input type="radio">`s inside `<label>`s, one tab stop through `createRovingFocus`, the value
-through `createSelection` with select-follows-focus), styled 1:1 like `components/Radio`. No
+through `createSelection` with select-follows-focus), styled 1:1 like `components/Radio`. The
+keyboard is the browser's native radio keys, as in Ark: arrows on both axes check and wrap, Home
+and End do nothing. No
 Ark/Zag type or import; flat named exports only.
 
 ## Parts
@@ -101,7 +103,7 @@ const [value, setValue] = useState<string | null>('svelte');
 | `RadioLabel` | `RadioGroupLabel`; `asChild` new; the input is labelled by it (`aria-labelledby`) |
 | `RadioDescription` | `RadioGroupDescription`; `asChild` new; the input is described by it (`aria-describedby`, new) |
 | test ids `{id}`, `--group`, `--indicator`, `--label`, `--description` | same; `--input` new |
-| the browser's native radio keyboard (Zag adds none) | one tab stop (the checked radio, else the first enabled), arrows on both axes check the radio they move to and wrap |
+| the browser's native radio keyboard (Zag adds none) | the same keys from the primitive, also without a `name`: one tab stop (the checked radio, else the first enabled), arrows on both axes check and wrap, Home/End do nothing |
 | `data-scope`/`data-part`, Zag ids, `aria-labelledby` to a label part that isn't rendered | gone; style on `data-slot` and state attributes; name the group with `aria-label`/`aria-labelledby` |
 
 ## Known limits (same in Ark)
@@ -109,6 +111,8 @@ const [value, setValue] = useState<string | null>('svelte');
 - Radios are native, so a named group whose checked radio is disabled has no tab stop in the
   browser (Chromium focuses only the checked radio of a named group), and two groups sharing a
   `name` are one native group. Give each group its own `name`; don't default to a disabled value.
+  The Ark `FormField` story renders two groups named `framework`, so the browser unchecks the
+  first one's radio and Tab skips that group: a story bug the lab story doesn't copy.
 - A focusable element inside a label (the stories' `Tooltip` trigger) is a second tab stop inside
   the radiogroup, which APG radio group doesn't allow.
 

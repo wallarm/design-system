@@ -172,6 +172,82 @@ describe('RadioGroup primitive', () => {
     expect(checked()).toEqual(['a']);
   });
 
+  it('Home and End do nothing, as on native radios (Ark RadioGroup)', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture defaultValue='b' onValueChange={onValueChange} />);
+    // user-event can't press Home/End in a radio (it moves a text caret): dispatch the keydown.
+    act(() => radio('b').focus());
+    fireEvent.keyDown(radio('b'), { key: 'Home' });
+    fireEvent.keyDown(radio('b'), { key: 'End' });
+    expect(radio('b')).toHaveFocus();
+    expect(checked()).toEqual(['b']);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('itemTabStops: every enabled item is a tab stop, its input is not (Ark SegmentGroup)', async () => {
+    render(
+      <>
+        <Fixture itemTabStops defaultValue='b' off={['c']} keys={['a', 'b', 'c', 'd']} />
+        <button type='button'>after</button>
+      </>,
+    );
+    const items = screen.getAllByTestId('group--item');
+    expect(items.map(el => el.getAttribute('tabindex'))).toEqual(['0', '0', '-1', '0']);
+    expect(stops()).toEqual([]);
+    await userEvent.tab();
+    expect(items[0]).toHaveFocus();
+    await userEvent.tab();
+    expect(items[1]).toHaveFocus();
+    await userEvent.tab();
+    expect(items[3]).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'after' })).toHaveFocus();
+  });
+
+  it('itemTabStops: arrows on an item do nothing; Space and Enter check it and focus its input, where arrows move, check and wrap', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture itemTabStops defaultValue='a' onValueChange={onValueChange} />);
+    const [first, second, third] = screen.getAllByTestId('group--item') as [
+      HTMLElement,
+      HTMLElement,
+      HTMLElement,
+    ];
+    act(() => second.focus());
+    await userEvent.keyboard('{ArrowRight}{ArrowDown}{Home}');
+    expect(second).toHaveFocus();
+    expect(checked()).toEqual(['a']);
+    await userEvent.keyboard(' ');
+    expect(radio('b')).toHaveFocus();
+    expect(checked()).toEqual(['b']);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      'b',
+      expect.objectContaining({ reason: 'item-press' }),
+    );
+    act(() => third.focus());
+    await userEvent.keyboard('{Enter}');
+    expect(radio('c')).toHaveFocus();
+    expect(checked()).toEqual(['c']);
+    await userEvent.keyboard('{ArrowRight}');
+    expect(radio('a')).toHaveFocus();
+    expect(checked()).toEqual(['a']);
+    fireEvent.keyDown(radio('a'), { key: 'End' });
+    expect(radio('a')).toHaveFocus();
+    expect(checked()).toEqual(['a']);
+    // Shift+Tab from the input lands on its own item (the label precedes it).
+    await userEvent.tab({ shift: true });
+    expect(first).toHaveFocus();
+  });
+
+  it('itemTabStops: Space on a disabled item does nothing', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture itemTabStops defaultValue='a' off={['b']} onValueChange={onValueChange} />);
+    const item = screen.getAllByTestId('group--item')[1] as HTMLElement;
+    act(() => item.focus());
+    await userEvent.keyboard(' {Enter}');
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(checked()).toEqual(['a']);
+  });
+
   it('right to left swaps Left and Right', async () => {
     render(<Fixture dir='rtl' defaultValue='a' />);
     expect(await press('a', '{ArrowLeft}')).toBe(radio('b'));
