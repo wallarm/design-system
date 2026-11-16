@@ -10,7 +10,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Unstyled Tabs primitive on the behaviors kernel (APG `tabs`): one tab stop, arrow keys move between tabs, Home/End jump, disabled tabs are skipped. `onValueChange(value, details)` can veto a switch with `details.cancel()`. Utility classes are only for readability.',
+          'Unstyled Tabs primitive on the behaviors kernel (APG `tabs`): one tab stop, the selected tab (a `tabbable` trigger is one of its own), arrow keys move between tabs, Home/End jump, disabled tabs are skipped. `onValueChange(value, details)` can veto a switch with `details.cancel()`. Utility classes are only for readability.',
       },
     },
   },

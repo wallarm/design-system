@@ -24,7 +24,7 @@ internal, not exported) exactly as today.
 type TabsChangeDetails = ChangeDetails<'item-press' | 'list-navigation'>; // reason, event, cancel()
 
 interface TabsProps extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>, TestableProps {
-  value?: string | null;            // null = nothing selected; the first enabled tab takes Tab
+  value?: string | null;            // null = nothing selected
   defaultValue?: string | null;
   onValueChange?: (value: string, details: TabsChangeDetails) => void;
   activationMode?: 'automatic' | 'manual'; // default 'automatic': arrows select
@@ -84,7 +84,7 @@ const handleValueChange = (next: string, details: TabsChangeDetails) => {
 | — | `activationMode`, `disabled`, `ref`, any `div` prop (new) |
 | `TabsList` `className`, `children` | same; plus `aria-label`/`aria-labelledby` (the tablist now needs a name), `ref` and props on the `tablist` |
 | `TabsTrigger` `value`, `disabled`, `asChild`, `className`, `onFocus`, button props, `data-testid` | same |
-| `TabsTrigger` always `tabIndex={0}` | one tab stop (the selected tab); arrows move between tabs |
+| `TabsTrigger` always `tabIndex={0}` | same: every enabled tab is a tab stop; arrows move and select |
 | `TabsContent` `value`, `children` | same; plus `className`, `ref`, `asChild`, `div` props |
 | `TabsContent` unmounted when not selected | the `tabpanel` element stays (hidden), so every `aria-controls` resolves; its children still unmount |
 | `TabsButton`, `TabsSeparator`, `TabsLineActions` | same |

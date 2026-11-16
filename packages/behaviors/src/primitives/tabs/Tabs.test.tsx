@@ -48,7 +48,7 @@ function Fixture({
 function InlineRef({ disabled }: { disabled: boolean }) {
   'use no memo';
   return (
-    <Root defaultValue='a'>
+    <Root value={null}>
       <List aria-label='Sections'>
         <Trigger value='a' disabled={disabled} ref={() => undefined}>
           Tab a
@@ -147,10 +147,11 @@ describe('Tabs primitive', () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it('every tab disabled: no tab stop, keys do nothing, no error', async () => {
+  it('every tab disabled: no tab takes focus, keys do nothing, no error', async () => {
     const onValueChange = rs.fn();
     render(<Fixture disabled={['a', 'b', 'c']} onValueChange={onValueChange} />);
-    expect(stops()).toEqual([]);
+    // The disabled selected tab keeps tabindex 0 (as Ark), but a disabled button takes no focus.
+    expect(stops()).toEqual([tab('a')]);
     await userEvent.tab();
     // Tab skips the tablist and lands on the panel.
     expect(screen.getByRole('tabpanel')).toHaveFocus();
@@ -159,7 +160,7 @@ describe('Tabs primitive', () => {
     expect(selected()).toEqual(['Tab a']);
   });
 
-  it('removing the selected, focused tab keeps the value and moves the stop to the first enabled tab', async () => {
+  it('removing the selected, focused tab keeps the value and moves focus to the first enabled tab', async () => {
     const onValueChange = rs.fn();
     const tree = (keys: string[]) => (
       <Root value='b' onValueChange={onValueChange}>
@@ -176,14 +177,13 @@ describe('Tabs primitive', () => {
     act(() => tab('b').focus());
     rerender(tree(['a', 'c']));
     await act(() => Promise.resolve());
-    expect(stops()).toEqual([tab('c')]);
     expect(tab('c')).toHaveFocus();
+    // The value names no tab, so no tab is a stop (as Ark).
+    expect(stops()).toEqual([]);
     expect(onValueChange).not.toHaveBeenCalled();
     expect(selected()).toEqual([]);
     rerender(tree(['a', 'b', 'c']));
     expect(selected()).toEqual(['Tab b']);
-    // Focus still holds the stop on c; once it leaves, the selected tab takes it back.
-    act(() => tab('c').blur());
     expect(stops()).toEqual([tab('b')]);
   });
 
@@ -279,9 +279,9 @@ describe('Tabs primitive', () => {
     expect(shown()).toEqual(['Panel a']);
   });
 
-  it('value that names no tab leaves first enabled tab as tab stop', () => {
+  it('value that names no tab: no tab stop (as Ark)', () => {
     render(<Fixture value='missing' disabled={['a']} />);
-    expect(stops()).toEqual([tab('b')]);
+    expect(stops()).toEqual([]);
     expect(selected()).toEqual([]);
   });
 
@@ -491,6 +491,42 @@ describe('Tabs primitive', () => {
       </Root>,
     );
     expect(screen.getAllByRole('tab')).toHaveLength(2);
+  });
+
+  it('the selected tab is the tab stop even when disabled: Tab skips the tabs (as Ark)', async () => {
+    render(<Fixture defaultValue='a' disabled={['a']} />);
+    expect(stops()).toEqual([tab('a')]);
+    await userEvent.tab();
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Panel a');
+    expect(screen.getByRole('tabpanel')).toHaveFocus();
+  });
+
+  it('tabbable triggers each take Tab, the disabled one skipped; arrows still move and select', async () => {
+    render(<Fixture disabled={['b']} triggerProps={{ tabbable: true }} />);
+    expect(stops()).toEqual(screen.getAllByRole('tab'));
+    expect(tab('a')).not.toHaveAttribute('tabbable');
+    await userEvent.tab();
+    expect(tab('a')).toHaveFocus();
+    await userEvent.tab();
+    expect(tab('c')).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('tabpanel')).toHaveFocus();
+    expect(await press('a', '{ArrowRight}')).toBe(tab('c'));
+    expect(selected()).toEqual(['Tab c']);
+  });
+
+  it('triggers are type=button: pressing one inside a form does not submit it', async () => {
+    const onSubmit = rs.fn((event: SubmitEvent) => event.preventDefault());
+    render(
+      <form onSubmit={e => onSubmit(e.nativeEvent as SubmitEvent)}>
+        <Fixture />
+      </form>,
+    );
+    for (const el of screen.getAllByRole('tab')) expect(el).toHaveAttribute('type', 'button');
+    await userEvent.click(tab('b'));
+    await userEvent.keyboard('{Enter}');
+    expect(selected()).toEqual(['Tab b']);
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('manual activation: Tab back into the tablist lands on the selected tab', async () => {
