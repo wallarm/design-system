@@ -18,7 +18,7 @@ import { TreeView, TreeViewCheckbox, TreeViewItem } from './index';
 
 const DESCRIPTION = [
   'The lab TreeView (behaviors `treeView` primitive) above, today’s hand-written `TreeView` story below, in the same state.',
-  'Look is the same recipe. Differences: one tab stop, and every enabled shown row is reachable with Up/Down/Home/End (today each selectable row or branch is its own tab stop); Right moves to the first child and Left to the parent, `*` opens sibling branches, typing jumps to a row; expansion lives on the tree (`expanded` / `onExpandedChange`, by item `value`); checks come from `TreeViewCheckbox` with cascading tri-state (`checkStrategy`), Space checks the focused row, and the treeitem carries `aria-checked`; the toggle is `aria-hidden` (a pointer affordance).',
+  'Look, clicks, keys and tab stops are today’s. Differences: expansion lives on the tree (`expanded` / `onExpandedChange`, by item `value`); checks come from `TreeViewCheckbox` with cascading tri-state (`checkStrategy`), and Space on a checkbox checks it (today the row takes that Space, so a branch can’t be checked from the keyboard).',
 ].join(' ');
 
 const meta = {

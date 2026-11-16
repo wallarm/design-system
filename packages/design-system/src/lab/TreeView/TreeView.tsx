@@ -60,8 +60,9 @@ export type TreeViewProps = Omit<
   };
 
 /**
- * An interactive hierarchy drawn like components/TreeView: nested `TreeViewItem`s are the
- * subtree. One tab stop; arrows, Home/End, `*` and typeahead move over the rows that show.
+ * An interactive hierarchy drawn and keyed like components/TreeView: nested `TreeViewItem`s are the
+ * subtree. Each branch (or, when selectable, each row) is a tab stop; Enter/Space press it and
+ * Right/Left open and close a branch.
  */
 export const TreeView: FC<TreeViewProps> = ({
   className,

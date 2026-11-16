@@ -1,8 +1,9 @@
 # Lab TreeView — API sketch
 
-TreeView on the behaviors `treeView` primitive (APG `tree`): one tab stop through
-`createRovingFocus` with typeahead, arrows / Home / End / `*` through `createTreeNavigation`, open
-branches through `createDisclosure`, the selection through `createSelection`, optional tri-state
+TreeView on the behaviors `treeView` primitive (roles of APG `tree`, keys of today's TreeView: each
+branch, or each selectable row, is a tab stop; Enter/Space press it, Right/Left open and close a
+branch, and a key a row doesn't take goes on to its ancestors), open branches through
+`createDisclosure`, the selection through `createSelection`, optional tri-state
 checks through `toggleTreeChecked` / `treeCheckedStates`. Styled 1:1 like the hand-written
 `components/TreeView` (rows, rails, toggle, collapse). Composed like today: nested `TreeViewItem`s
 are the subtree. No Ark/Zag type or import; flat named exports only.
@@ -17,16 +18,15 @@ are the subtree. No Ark/Zag type or import; flat named exports only.
 | ↳ toggle (internal) | `button` `tabIndex=-1`, `aria-label` Expand / Collapse | `tree-view-toggle` | `{tree}--toggle` |
 | ↳ group (internal) | `div` `role="group"`, the collapsing subtree (`inert` while closed) | `tree-view-group` | `{tree}--group` |
 | ↳ spacer (internal) | `span` `aria-hidden`, a leaf's place for the toggle | `tree-view-toggle-spacer` | `{tree}--toggle-spacer` (new) |
-| `TreeViewCheckbox` | `div` `aria-hidden`, drawn like the Checkbox root around a `Checkmark` (`tree-view-checkbox-indicator`); the treeitem carries `aria-checked` | `tree-view-checkbox` | `{id}` or `{tree}--checkbox` |
+| `TreeViewCheckbox` | `div` `role="checkbox"` (a tab stop, `aria-checked`), drawn like the Checkbox root around a `Checkmark` (`tree-view-checkbox-indicator`) | `tree-view-checkbox` | `{id}` or `{tree}--checkbox` |
 
 Rails (`tree-view-rail`), the indented content (`tree-view-left`) and the empty state
 (`tree-view-empty`, "No results") are drawn as today.
 
 State attributes: the tree has `aria-multiselectable`, `aria-disabled`; each item `aria-expanded`
-(branches), `aria-selected` (selectable tree, enabled row not opted out), `aria-checked` (with a
-`TreeViewCheckbox`: `true` / `false` / `mixed`), `aria-disabled`; the row `data-state="open" |
+(branches), `aria-selected` (selectable tree, enabled row not opted out), `aria-disabled`; the row `data-state="open" |
 "closed"` (branches), `data-selected="true"`, `data-disabled="true"` (as today's row); the group
-`data-state` and `inert` while closed; the checkbox `data-state="checked" | "unchecked" |
+`data-state` and `inert` while closed; the checkbox `aria-checked` (`true` / `false` / `mixed`), `data-state="checked" | "unchecked" |
 "indeterminate"` and `data-disabled`.
 
 ## Props
@@ -44,7 +44,7 @@ type TreeViewValueProps =
       onValueChange?: (value: string | null, details: TreeViewSelectDetails) => void;
     }
   | {
-      multiple: true;                 // any set; Shift+click extends a range
+      multiple: true;                 // any set; each press toggles its row
       value?: string[];
       defaultValue?: string[];
       onValueChange?: (value: string[], details: TreeViewSelectDetails) => void;
@@ -139,8 +139,8 @@ const [checked, setChecked] = useState<string[]>([]);
 | `TreeViewItem expandable`, `disabled`, `className` (the row), `ref` and `div` props (the treeitem) | same |
 | `TreeViewItem onClick` on the row | `onClick` on the treeitem (clicks in its subtree bubble to it, as in the DOM) |
 | a `Checkbox` child with your own checked set and `stopPropagation` | `TreeViewCheckbox` + `TreeView checked` / `onCheckedChange` (cascading tri-state by `checkStrategy`; `'independent'` keeps today's per-row checks) |
-| only selectable rows and branches are focusable, each a tab stop | one tab stop; every enabled shown row is reachable by arrows (APG tree) |
-| keys: Enter/Space activate, Right/Left open/close | + Up/Down/Home/End, Right to the first child, Left to the parent, `*` opens siblings, typeahead; Space toggles the check of a row with a `TreeViewCheckbox` |
+| selectable rows and branches are each a tab stop | same |
+| keys: Enter/Space activate, Right/Left open/close, others bubble to the parent row | same; Space on a `TreeViewCheckbox` checks it (today the row takes it) |
 | `TREE_VIEW_INDENT_STEP` | same value, drawn the same; not exported from the lab |
 | test ids `{id}`, `--item`, `--toggle`, `--group` | same; `--row`, `--toggle-spacer`, `--checkbox` new |
-| the toggle `button` has `aria-label` Expand / Collapse | same, and `aria-hidden` (a tree owns only treeitems; the keyboard and `aria-expanded` cover it) |
+| the toggle `button` has `aria-label` Expand / Collapse | same |

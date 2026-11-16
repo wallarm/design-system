@@ -5,7 +5,7 @@
 // hand-written, so no scenario asserts Zag internals. The data-slot scenarios find elements by role
 // or test id and assert the slot on them. Look parity: every components/TreeView story is rebuilt
 // on the lab API and compared slot by slot; WithCheckboxes uses TreeViewCheckbox, which pairs with
-// the Ark Checkbox parts by alias, and adds `aria-checked` on the treeitem (lab-only).
+// the Ark Checkbox parts by alias; it is the `role="checkbox"` itself (Ark's is a hidden input).
 import type { ComponentType, ReactElement, Ref } from 'react';
 import { useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
@@ -282,9 +282,9 @@ describe('Expand / collapse', () => {
     expect(toggle).toHaveAttribute('aria-label', 'Collapse');
   });
 
-  it('a toggle click keeps focus on the row, so ArrowDown moves to the first child', async () => {
+  it('a toggle click focuses the toggle, as today; Left there closes its branch', async () => {
     render(
-      <TreeView data-testid='tv'>
+      <TreeView data-testid='tv' defaultExpanded={['branch']}>
         <TreeViewItem value='branch'>
           Branch
           <TreeViewItem value='child'>Child</TreeViewItem>
@@ -292,9 +292,11 @@ describe('Expand / collapse', () => {
       </TreeView>,
     );
     await userEvent.click(screen.getByTestId('tv--toggle'));
-    expect(treeitem('Branch')).toHaveFocus();
-    await userEvent.keyboard('{ArrowDown}');
-    expect(treeitem('Child')).toHaveFocus();
+    expect(screen.getByTestId('tv--toggle')).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByTestId('tv--group')).toHaveAttribute('data-state', 'open');
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(screen.getByTestId('tv--group')).toHaveAttribute('data-state', 'closed');
   });
 
   it('calls onExpandedChange when toggled', async () => {
@@ -508,8 +510,8 @@ describe('Keyboard', () => {
     expect(onValueChange).toHaveBeenCalledWith('a', expect.anything());
   });
 
-  it('one tab stop; Up/Down/Home/End over shown rows, Right to the child, Left to the parent', async () => {
-    render(
+  it('tab stops as today: each branch, or each selectable row; arrows only open and close', async () => {
+    const { unmount } = render(
       <TreeView aria-label='Files' defaultExpanded={['src']}>
         <TreeViewItem value='src'>
           src
@@ -525,16 +527,39 @@ describe('Keyboard', () => {
 
     await userEvent.tab();
     expect(treeitem('src')).toHaveFocus();
-    await userEvent.keyboard('{ArrowRight}');
-    expect(treeitem('index.ts')).toHaveFocus();
-    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
-    expect(treeitem('README.md')).toHaveFocus();
-    await userEvent.keyboard('{Home}');
+    await userEvent.keyboard('{ArrowRight}{ArrowDown}{End}{Home}*r');
     expect(treeitem('src')).toHaveFocus();
-    await userEvent.keyboard('{End}{ArrowUp}');
+    await userEvent.tab();
     expect(treeitem('utils')).toHaveFocus();
-    await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowLeft}');
-    expect(treeitem('utils')).toHaveFocus();
+    // Leaves aren't tab stops in a tree that doesn't select.
+    expect(treeitem('README.md')).toHaveAttribute('tabindex', '-1');
+    unmount();
+
+    render(
+      <TreeView aria-label='Files' selectable defaultValue='b'>
+        <TreeViewItem value='a'>Alpha</TreeViewItem>
+        <TreeViewItem value='b'>Beta</TreeViewItem>
+      </TreeView>,
+    );
+    await userEvent.tab();
+    expect(treeitem('Alpha')).toHaveFocus();
+    await userEvent.tab();
+    expect(treeitem('Beta')).toHaveFocus();
+  });
+
+  it('a key a row does not take goes on to its parent, as today: Left on a child closes the branch', async () => {
+    render(
+      <TreeView data-testid='tv' defaultExpanded={['branch']}>
+        <TreeViewItem value='branch'>
+          Branch
+          <TreeViewItem value='child'>Child</TreeViewItem>
+        </TreeViewItem>
+      </TreeView>,
+    );
+    await userEvent.click(screen.getByText('Child'));
+    expect(treeitem('Child')).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(screen.getByTestId('tv--group')).toHaveAttribute('data-state', 'closed');
   });
 });
 
@@ -585,8 +610,9 @@ describe('Checks', () => {
     );
 
     await userEvent.click(screen.getByTestId('a-check'));
-    expect(treeitem('A')).toHaveAttribute('aria-checked', 'true');
-    expect(treeitem('All')).toHaveAttribute('aria-checked', 'mixed');
+    expect(screen.getByTestId('a-check')).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByTestId('all-check')).toHaveAttribute('aria-checked', 'mixed');
+    expect(treeitem('All')).not.toHaveAttribute('aria-checked');
     expect(screen.getByTestId('all-check')).toHaveAttribute('data-state', 'indeterminate');
     expect(onCheckedChange).toHaveBeenLastCalledWith(
       ['a'],
@@ -598,24 +624,31 @@ describe('Checks', () => {
     expect(screen.getByTestId('tv--group')).toHaveAttribute('data-state', 'open');
   });
 
-  it('Space checks the focused row', async () => {
+  it('the checkbox is a tab stop after its row, as today; Space checks it, Space on the row presses the row', async () => {
     render(
-      <TreeView selectable>
+      <TreeView selectable data-testid='tv'>
         <TreeViewItem value='a'>
           <TreeViewCheckbox />A
         </TreeViewItem>
       </TreeView>,
     );
 
+    await userEvent.tab();
+    expect(treeitem('A')).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByTestId('tv--checkbox')).toHaveFocus();
+    await userEvent.keyboard(' ');
+    expect(screen.getByTestId('tv--checkbox')).toHaveAttribute('aria-checked', 'true');
+    expect(treeitem('A')).toHaveAttribute('aria-selected', 'false');
     act(() => treeitem('A').focus());
     await userEvent.keyboard(' ');
-    expect(treeitem('A')).toHaveAttribute('aria-checked', 'true');
-    expect(treeitem('A')).toHaveAttribute('aria-selected', 'false');
+    expect(treeitem('A')).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('tv--checkbox')).toHaveAttribute('aria-checked', 'true');
   });
 });
 
 describe('Review focus', () => {
-  it('a value that names no item: no crash, the first enabled row is the tab stop, value kept', async () => {
+  it('a value that names no item: no crash, the enabled row is the tab stop, value kept', async () => {
     const onValueChange = rs.fn();
     render(
       <TreeView selectable value='missing' onValueChange={onValueChange}>
@@ -652,15 +685,25 @@ describe('Review focus', () => {
     await userEvent.keyboard('{ArrowRight}');
     rerender(tree(loaded));
     expect(treeitem('src')).toHaveAttribute('aria-expanded', 'true');
-    expect(treeitem('src')).toHaveAttribute('aria-checked', 'mixed');
+    expect(within(treeitem('src')).getAllByRole('checkbox')[0]).toHaveAttribute(
+      'aria-checked',
+      'mixed',
+    );
     expect(treeitem('lib')).toHaveAttribute('aria-selected', 'true');
-    await userEvent.keyboard('{ArrowDown}');
-    expect(treeitem('lib')).toHaveFocus();
+    expect(treeitem('lib')).toHaveAttribute('tabindex', '0');
   });
 });
 
 describe('Pattern', () => {
-  it('passes checkPattern tree: plain, selectable, multiple, disabled, checks', async () => {
+  it('passes checkPattern tree minus what today does differently: plain, selectable, multiple, disabled, checks', async () => {
+    // Today's keys, not the APG's: a tab stop per pressable row, no arrows between rows, no
+    // typeahead; and a toggle and checkbox a click or Tab can focus.
+    const exempt = [
+      'inside a tree, which owns only treeitem',
+      'a composite has one, and arrows move within it',
+      'should move focus',
+      'the item whose name starts with it',
+    ];
     const cases: TreeViewProps[] = [
       {},
       { selectable: true, defaultValue: 'button', defaultExpanded: ['components'] },
@@ -686,7 +729,7 @@ describe('Pattern', () => {
           <TreeViewItem value='index'>index.ts</TreeViewItem>
         </TreeView>,
       );
-      await checkPattern(screen.getByTestId('tv'), 'tree', { act });
+      await checkPattern(screen.getByTestId('tv'), 'tree', { act, exempt });
       unmount();
     }
   });
@@ -1102,8 +1145,8 @@ const { args } = DsStories.default;
 const ALIASES = {
   aliases: { checkbox: 'tree-view-checkbox', 'checkbox-control': 'tree-view-checkbox-indicator' },
 };
-// With checks, the lab's treeitem carries its check (`aria-checked`); today's is a separate control.
-const CHECKS = { ...ALIASES, labOnlyAttrs: { 'tree-view-item': ['aria-checked'] } };
+// With checks, the lab's checkbox root is the `role="checkbox"` (`aria-checked`); Ark's is its hidden input.
+const CHECKS = { ...ALIASES, labOnlyAttrs: { 'tree-view-checkbox': ['aria-checked'] } };
 const parityFor = (name: string) => (name === 'WithCheckboxes' ? CHECKS : ALIASES);
 
 describe('Look parity with components/TreeView', () => {
