@@ -285,6 +285,7 @@ describe('Props', () => {
       Equals<PopoverTriggerProps['ref'], Ref<HTMLButtonElement> | undefined>,
       Equals<PopoverTriggerProps['asChild'], boolean | undefined>,
       Equals<PopoverTriggerProps['value'], string | undefined>,
+      Equals<'id' extends keyof PopoverTriggerProps ? true : false, false>,
       Equals<PopoverContentProps['ref'], Ref<HTMLDivElement> | undefined>,
       Equals<PopoverContentProps['minHeight'], PopoverSizeDimension | undefined>,
       Equals<PopoverContentProps['maxHeight'], PopoverSizeDimension | undefined>,
@@ -293,6 +294,7 @@ describe('Props', () => {
       Equals<'style' | 'id' extends keyof PopoverContentProps ? true : false, false>,
     ];
     const pins: Pins = [
+      true,
       true,
       true,
       true,
@@ -503,6 +505,29 @@ describe('Behavior', () => {
     act(() => screen.getByRole('button', { name: 'Show' }).click());
     expect(screen.getByRole('dialog').parentElement?.parentElement).toBe(
       screen.getByTestId('container'),
+    );
+  });
+
+  it('portals into a container placed after the content in the same commit', async () => {
+    // claude-design's Root renders the host div after `children`: its ref attaches after the
+    // content's layout effects, as Ark's Portal reads it in a passive effect.
+    function HostAfter() {
+      const ref = useRef<HTMLDivElement>(null);
+      return (
+        <PortalContainerContext value={ref}>
+          <Popover open>
+            <PopoverTrigger>Open</PopoverTrigger>
+            <PopoverContent>Body</PopoverContent>
+          </Popover>
+          <div ref={ref} data-testid='container' />
+        </PortalContainerContext>
+      );
+    }
+    render(<HostAfter />);
+    await waitFor(() =>
+      expect(screen.getByRole('dialog').parentElement?.parentElement).toBe(
+        screen.getByTestId('container'),
+      ),
     );
   });
 });

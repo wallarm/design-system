@@ -199,7 +199,6 @@ one a candidate for a behavior:
 | Lists of mounted parts (`labelled` / `described` / group labels), so idrefs never dangle | `checkbox`, `radioGroup`, `listbox` | a "part is mounted" kernel helper |
 | Item scope: `Trigger`, `Content` and `Indicator` take the item's `value` / `disabled` again, and a checkbox inside a group is wired by hand through `useRoot` | `accordion`, `radioGroup`, `checkbox` | a kernel item scope, which is the parent spec's public `usePart` |
 | Measuring the indicator or pill (offsets of the selected tab, Mutation- and ResizeObserver, animating only on change) | lab `TabsIndicator`, used by Tabs, SegmentedTabs and SegmentedControl | `createIndicator` |
-| Panel presence (keep a closing panel until `animationend`, measure `--height`) | `accordion` | presence (spec step 3, layers) |
 | Tabs: a mirror of the uncontrolled value, so panels mount only while selected; root `disabled` in a lab context; scroll overflow copied from `components/Tabs` | lab Tabs, SegmentedTabs | a public state read, a root `disabled` option, a scroll-area behavior |
 | Roving key from `useId` for keyless items; a toggle group that joins a toolbar through `rovingFocus: false` plus `ToolbarItem asChild` | `toolbar`, `toggleGroup` | slot `keys` (parent spec §12); a "join the enclosing roving" seam |
 | Normalizing `keysOf(value)` in render | `toggleGroup`, lab ToggleGroupItem | a pure `selectedKeys(value)` next to `createSelection` |

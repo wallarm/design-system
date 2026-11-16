@@ -3,7 +3,7 @@ import { PopoverTrigger as TriggerPart } from '@wallarm-org/behaviors/react';
 import { type TestableProps, useTestId } from '../../utils/testId';
 
 export interface PopoverTriggerProps
-  extends Omit<ComponentPropsWithRef<'button'>, 'children' | 'color' | 'value'>,
+  extends Omit<ComponentPropsWithRef<'button'>, 'children' | 'color' | 'id' | 'value'>,
     TestableProps {
   children: ReactNode;
   asChild?: boolean;
