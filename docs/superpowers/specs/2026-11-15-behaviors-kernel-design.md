@@ -113,7 +113,7 @@ Ported files lose UI SDK's `any` (`Props = any` in `roving-focus.ts`, `focus-rec
 - Modality = Tab trap + `inert` outside, both ref-counted; scroll lock ref-counted. Presets `dialog | popover | menu | select | combobox | tooltip`.
 - React surface: `useLayer(preset, …)` hook, not a raw `bindLayer`.
 - **z-order strategy is internal and swappable.** v2 uses `--layer-index` (existing `calc(50 + var(--layer-index) * 20)` keeps working, `syncLayerZIndex` stays). A top-layer strategy (`popover="manual"`) is added later in one release, once the browser minimum is known and the last Ark overlay is gone. Nothing outside the stack knows which strategy runs.
-- **Zag bridge** — one internal DS file `src/lib/layers/zagBridge.ts` (the behaviors package never imports Zag); deleted with the last Ark overlay:
+- **Zag bridge: dropped** (2026-11-16, user). All DS overlays migrate to the new stack at once, so the two stacks never meet in the DS; see `2026-11-16-behaviors-lab-step3-layers-design.md` §4. Original plan, kept for history: one internal DS file `src/lib/layers/zagBridge.ts` (the behaviors package never imports Zag); deleted with the last Ark overlay:
   1. Our layer registers with Zag via `trackDismissableElement(node, { pointerBlocking: modal, onRequestDismiss })` (no `onDismiss`), as `CodeSnippetFrame.tsx:96–121` already does, so Zag sees it as nested-on-top; modal also pauses Zag's trap with `trapFocus(node)`; non-modal uses `trackDismissableBranch`.
   2. Our modal Dialog/Drawer provide `PortalContainerContext` = their content so Ark children portal inside (needs an unclipped portal slot beside the scroll area).
   3. Our `inert` auto-keeps `[data-scope][data-part=positioner]` so Ark portals stay alive.
