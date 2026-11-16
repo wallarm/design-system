@@ -14,7 +14,7 @@ describe('behaviors', () => {
     }
   });
 
-  it('exports the selection, disclosure, tree navigation and checked-state behaviors from the root', async () => {
+  it('exports the selection, disclosure, tree navigation, layer and checked-state behaviors from the root', async () => {
     const root: Record<string, unknown> = await import('./index');
     const { createSelection } = await import('./behaviors/selection');
     const { createDisclosure } = await import('./behaviors/disclosure');
@@ -22,6 +22,10 @@ describe('behaviors', () => {
     expect(root.createDisclosure).toBe(createDisclosure);
     const { createTreeNavigation } = await import('./behaviors/treeNavigation');
     expect(root.createTreeNavigation).toBe(createTreeNavigation);
+    const layers = await import('./behaviors/layers');
+    for (const name of ['pushLayer', 'topLayer', 'layerShared'] as const) {
+      expect(root[name]).toBe(layers[name]);
+    }
     const checked = await import('./behaviors/checked');
     for (const name of ['nextChecked', 'groupChecked', 'toggleAll'] as const) {
       expect(root[name]).toBe(checked[name]);
