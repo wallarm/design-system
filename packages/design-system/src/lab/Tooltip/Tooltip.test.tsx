@@ -152,8 +152,10 @@ describe('Props', () => {
       Equals<TooltipTriggerProps['asChild'], boolean | undefined>,
       Equals<TooltipContentProps['ref'], Ref<HTMLDivElement> | undefined>,
       Equals<TooltipContentProps['asChild'], boolean | undefined>,
+      Equals<'id' extends keyof TooltipContentProps ? true : false, false>,
     ];
     const pins: Pins = [
+      true,
       true,
       true,
       true,

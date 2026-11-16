@@ -10,7 +10,9 @@ import { hasNonTextEnd } from '../../utils/hasNonTextEnd';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { usePortalContainer } from '../Popover/usePortalContainer';
 
-export interface TooltipContentProps extends ComponentPropsWithRef<'div'>, TestableProps {
+export interface TooltipContentProps
+  extends Omit<ComponentPropsWithRef<'div'>, 'id'>,
+    TestableProps {
   asChild?: boolean;
 }
 
