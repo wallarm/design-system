@@ -107,12 +107,14 @@ const byDefault = (entry: Entry, option?: () => boolean) =>
 // Walks down from the top: each layer the interaction is outside of is dismissed,
 // until one that contains it, whose logical descendants include everything above.
 // A tooltip that ignores it is passed over, as Ark tooltips are no layers.
-function dismissOutside(cause: Event, event: Event, reason: DismissReason) {
+// Only the layers open when the cause happened count, as Ark listens per layer
+// from its mount: the click that opens a layer must not dismiss it.
+function dismissOutside(cause: Event, open: readonly Entry[], event: Event, reason: DismissReason) {
   const target = cause.target;
   if (!(target instanceof Node) || !target.isConnected) return;
   const pointer = cause instanceof MouseEvent;
   const bar = pointer ? pressedScrollbar(cause) : null;
-  for (const entry of [...realm.layers].reverse()) {
+  for (const entry of [...open].reverse()) {
     const { dismissOnOutsidePress, dismissOnFocusOutside } = entry.options;
     const allowed = byDefault(
       entry,
@@ -127,26 +129,34 @@ function dismissOutside(cause: Event, event: Event, reason: DismissReason) {
 
 function listen() {
   let pressing = false;
-  let touch: PointerEvent | null = null;
+  let touch: { event: PointerEvent; open: Entry[] } | null = null;
 
   // Like Ark, a mouse press dismisses on the next frame after pointerdown, once
   // it has moved focus. A touch waits for its click, so a scroll never dismisses.
   const onPointerDown = (event: PointerEvent) => {
     pressing = true;
-    touch = event.pointerType === 'touch' ? event : null;
-    if (!touch) requestAnimationFrame(() => dismissOutside(event, event, 'outside-press'));
+    const open = [...realm.layers];
+    touch = event.pointerType === 'touch' ? { event, open } : null;
+    if (!touch) requestAnimationFrame(() => dismissOutside(event, open, event, 'outside-press'));
   };
   const onPointerUp = () => {
     pressing = false;
   };
+  // A touch that turned into a scroll gets no click; a later keyboard click must not pick it up.
+  const onPointerCancel = () => {
+    pressing = false;
+    touch = null;
+  };
   const onClick = (event: MouseEvent) => {
     const press = touch;
     touch = null;
-    if (press) dismissOutside(press, event, 'outside-press');
+    if (press) dismissOutside(press.event, press.open, event, 'outside-press');
   };
   // Focus that a press moves is the press's to decide.
   const onFocusIn = (event: FocusEvent) => {
-    if (!pressing) requestAnimationFrame(() => dismissOutside(event, event, 'focus-outside'));
+    if (pressing) return;
+    const open = [...realm.layers];
+    requestAnimationFrame(() => dismissOutside(event, open, event, 'focus-outside'));
   };
   // The top layer that takes Escape gets it. A tooltip that doesn't passes it on;
   // a popover that doesn't keeps it. The key is marked handled but not stopped.
@@ -164,7 +174,7 @@ function listen() {
   const listeners = [
     ['pointerdown', onPointerDown],
     ['pointerup', onPointerUp],
-    ['pointercancel', onPointerUp],
+    ['pointercancel', onPointerCancel],
     ['click', onClick],
     ['focusin', onFocusIn],
     ['keydown', onKeyDown],

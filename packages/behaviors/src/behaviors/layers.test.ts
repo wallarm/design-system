@@ -119,6 +119,36 @@ describe('layers', () => {
     expect(a.onDismiss).not.toHaveBeenCalled();
   });
 
+  it('a layer pushed after a press began is not dismissed by it', async () => {
+    const a = layer();
+    const opener = document.body.appendChild(document.createElement('button'));
+    press(opener);
+    // The click opens a layer whose inside() does not hold the opener.
+    const b = layer();
+    await frame();
+    expect(a.onDismiss).toHaveBeenCalledTimes(1);
+    expect(b.onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('a layer pushed between a touch press and its click is not dismissed by it', () => {
+    layer();
+    pointer('pointerdown', document.body, 'touch');
+    const b = layer();
+    pointer('pointerup', document.body, 'touch');
+    click(document.body);
+    expect(b.onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('a cancelled touch leaves nothing for a later click', async () => {
+    const a = layer();
+    pointer('pointerdown', document.body, 'touch');
+    pointer('pointercancel', document.body, 'touch');
+    await frame();
+    // A keyboard or programmatic click, with no pointerdown before it.
+    click(a.element.appendChild(document.createElement('button')));
+    expect(a.onDismiss).not.toHaveBeenCalled();
+  });
+
   it('press inside a logical child does not dismiss the parent', async () => {
     const a = layer();
     const b = layer({ parent: a.handle });
@@ -223,6 +253,14 @@ describe('layers', () => {
     await frame();
     expect(b.onDismiss).toHaveBeenCalledWith('focus-outside', expect.any(FocusEvent));
     expect(a.onDismiss).toHaveBeenCalledWith('focus-outside', expect.any(FocusEvent));
+  });
+
+  it('a layer pushed after focus moved is not dismissed by that focus', async () => {
+    layer();
+    document.body.appendChild(document.createElement('button')).focus();
+    const b = layer();
+    await frame();
+    expect(b.onDismiss).not.toHaveBeenCalled();
   });
 
   it('focus that a press moves is left to the press', async () => {
