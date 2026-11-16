@@ -162,6 +162,13 @@ export {
   toolbar,
 } from './primitives/toolbar/toolbarPrimitive';
 export {
+  type TooltipApi,
+  type TooltipOptions,
+  type TooltipReason,
+  type TooltipState,
+  tooltip,
+} from './primitives/tooltip/tooltipPrimitive';
+export {
   type TreeCheckReason,
   type TreeExpandReason,
   type TreeOptions,

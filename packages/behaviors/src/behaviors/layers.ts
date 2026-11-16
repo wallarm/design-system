@@ -39,14 +39,17 @@ interface Entry extends Layer {
 }
 
 interface Shared {
-  tooltipWarmUntil: number;
+  /**
+   * The tooltip open or waiting to close. While one is, the next opens at once and closes it:
+   * Ark's warm hand-over, which has no time window of its own.
+   */
   openTooltip: { close(): void } | null;
 }
 
 // The record is the protocol between package copies: change its shape only with a new key.
 const realm = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.layers@1')] ??= {
   layers: [],
-  shared: { tooltipWarmUntil: 0, openTooltip: null },
+  shared: { openTooltip: null },
   stop: null,
 }) as { layers: Entry[]; shared: Shared; stop: (() => void) | null };
 

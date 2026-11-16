@@ -1,0 +1,333 @@
+import { type Layer, layerShared, pushLayer } from '../../behaviors/layers';
+import { autoPosition, type PositionOptions } from '../../behaviors/position';
+import { createChange } from '../../kernel/createChange';
+import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import type { ChangeDetails, Store } from '../../kernel/types';
+import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
+
+export type TooltipReason =
+  | 'pointer'
+  | 'focus'
+  | 'escape'
+  | 'pointer-down'
+  | 'trigger-press'
+  | 'scroll'
+  | 'imperative';
+
+export interface TooltipOptions {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean, details: ChangeDetails<TooltipReason>) => void;
+  /** Hover time before it opens, in ms. Default 400, as in Ark. */
+  openDelay?: number;
+  /** Time before it closes once the pointer leaves, in ms. Default 150, as in Ark. */
+  closeDelay?: number;
+  /** Default true. A click on the trigger closes it either way, as Ark's `closeOnClick`. */
+  closeOnPointerDown?: boolean;
+  /** Default true. */
+  closeOnEscape?: boolean;
+  /** Default true: a scroll anywhere in the page closes it. */
+  closeOnScroll?: boolean;
+  /** Default false. True keeps it open while the pointer is over the content. */
+  interactive?: boolean;
+  /** Default false. True never opens it, and closes it when open. */
+  disabled?: boolean;
+  /** Where the content sits; `autoPosition`'s defaults when not given. */
+  positioning?: PositionOptions;
+}
+
+export interface TooltipState extends OverlayState {
+  disabled: boolean;
+  interactive: boolean;
+}
+
+export interface TooltipApi {
+  /** Opens or closes it at once through `onOpenChange`; false when canceled. */
+  setOpen(open: boolean, reason?: TooltipReason, event?: Event): boolean;
+  /** For the parts: each binds its element, and the returned cleanup unbinds it. */
+  bindTrigger(el: HTMLElement): () => void;
+  bindPositioner(el: HTMLElement): () => void;
+  bindContent(el: HTMLElement, parent: () => Layer | null): () => void;
+  /** For the parts: what the trigger and the content do on each event. */
+  on: {
+    triggerMove(event: PointerEvent): void;
+    triggerLeave(event: PointerEvent): void;
+    triggerFocus(event: FocusEvent): void;
+    triggerBlur(event: FocusEvent): void;
+    triggerPointerDown(event: PointerEvent): void;
+    triggerClick(event: MouseEvent): void;
+    contentEnter(): void;
+    contentLeave(event: PointerEvent): void;
+  };
+}
+
+// Zag's focus-visible: focus opens a tooltip only when the last input was a key, not a pointer.
+// ponytail: no "virtual" modality (a focus no input preceded, like a screen reader's); add it if one misses tooltips.
+let keyboard = false;
+const tracked = new WeakSet<Document>();
+function trackModality(doc: Document) {
+  if (tracked.has(doc)) return;
+  tracked.add(doc);
+  const mac = /mac/i.test(navigator.platform);
+  const onKey = (event: KeyboardEvent) => {
+    const modifier = event.metaKey || event.ctrlKey || (!mac && event.altKey);
+    if (!modifier && !['Control', 'Shift', 'Meta'].includes(event.key)) keyboard = true;
+  };
+  let last: { x: number; y: number } | null = null;
+  const onPointer = (event: PointerEvent) => {
+    // A move the page made under a still pointer is no input.
+    const still = last?.x === event.clientX && last?.y === event.clientY;
+    if (event.type === 'pointermove' && still) return;
+    last = { x: event.clientX, y: event.clientY };
+    keyboard = false;
+  };
+  for (const type of ['keydown', 'keyup'] as const) doc.addEventListener(type, onKey, true);
+  for (const type of ['pointerdown', 'pointermove', 'pointerup'] as const)
+    doc.addEventListener(type, onPointer, true);
+}
+
+type ContentProps = { parentLayer?: () => Layer | null };
+
+const sync = (options: TooltipOptions) => ({
+  disabled: options.disabled ?? false,
+  interactive: options.interactive ?? false,
+});
+
+// Ark's content takes the pointer only when interactive; otherwise it lets presses through.
+const pointerEvents = (el: HTMLElement, ctx: { store: Store<TooltipState> }) => {
+  el.style.pointerEvents = ctx.store.get().interactive ? 'auto' : 'none';
+};
+
+/**
+ * Tooltip: a description its trigger shows on hover after a delay, or at once on keyboard focus.
+ * Timing, dismissal and the warm hand-over between tooltips follow Ark's (Zag's) tooltip.
+ */
+export const tooltip = definePrimitive({
+  name: 'tooltip',
+  state: (options: TooltipOptions): TooltipState => {
+    const open = options.open ?? options.defaultOpen ?? false;
+    return { open, mounted: open, ...sync(options) };
+  },
+  sync,
+  options: [
+    'openDelay',
+    'closeDelay',
+    'closeOnPointerDown',
+    'closeOnEscape',
+    'closeOnScroll',
+    'interactive',
+    'disabled',
+    'positioning',
+  ],
+  api: (ctx): TooltipApi => {
+    const change = createChange(ctx);
+    const { store } = ctx;
+    const options = ctx.options;
+    const shared = layerShared();
+    let trigger: HTMLElement | null = null;
+    // The pending delay, if any: before it opens, or before it closes while still open.
+    let phase: 'opening' | 'closing' | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Opened by the pointer: moving on the trigger won't reopen it until the pointer leaves, as in Ark.
+    let pointerOpened = false;
+    const clear = () => {
+      clearTimeout(timer);
+      phase = null;
+    };
+    const setOpen = (open: boolean, reason: TooltipReason = 'imperative', event?: Event) => {
+      clear();
+      return change('open', open, { reason, event });
+    };
+    const after = (next: 'opening' | 'closing', ms: number, run: () => void) => {
+      clear();
+      phase = next;
+      timer = setTimeout(() => {
+        phase = null;
+        run();
+      }, ms);
+    };
+    // Its entry in the shared record while open, so the next tooltip closes it and opens at once.
+    const self = {
+      close: () => {
+        setOpen(false);
+      },
+    };
+    const visible = () => shared.openTooltip === self;
+    const disabled = () => store.get().disabled;
+    const closeLater = (event: Event) =>
+      after('closing', options().closeDelay ?? 150, () => setOpen(false, 'pointer', event));
+
+    ctx.onConnect(() => {
+      trackModality(document);
+      let open = false;
+      let wasDisabled = false;
+      const onState = () => {
+        const state = store.get();
+        if (state.disabled !== wasDisabled) {
+          wasDisabled = state.disabled;
+          if (state.disabled && (state.open || phase)) setOpen(false);
+        }
+        const now = store.get().open;
+        if (now === open) return;
+        open = now;
+        if (open) {
+          if (!store.get().mounted) store.set({ mounted: true });
+          const other = shared.openTooltip;
+          shared.openTooltip = self;
+          if (other && other !== self) other.close();
+        } else {
+          clear();
+          if (visible()) shared.openTooltip = null;
+        }
+      };
+      onState();
+      const unsubscribe = store.subscribe(onState);
+      // Ark listens on every scroll container around the trigger and the window; the window,
+      // capturing, hears them all. Not while it waits to close.
+      const onScroll = (event: Event) => {
+        if (!(options().closeOnScroll ?? true) || phase === 'closing') return;
+        if (phase === 'opening' || store.get().open) setOpen(false, 'scroll', event);
+      };
+      window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+      return () => {
+        unsubscribe();
+        window.removeEventListener('scroll', onScroll, true);
+        clear();
+        if (visible()) shared.openTooltip = null;
+      };
+    });
+
+    return {
+      setOpen,
+      bindTrigger: el => {
+        trigger = el;
+        return () => {
+          if (trigger === el) trigger = null;
+        };
+      },
+      bindPositioner: el =>
+        whileOpen(store, () =>
+          trigger ? autoPosition(trigger, el, options().positioning) : () => undefined,
+        ),
+      bindContent: (el, parent) => {
+        const stop = whileOpen(store, () => {
+          const own = pushLayer({
+            preset: 'tooltip',
+            element: el,
+            parent: parent(),
+            inside: () => (trigger ? [trigger] : []),
+            // Waiting to close, it lets Escape through to the layer below, as Ark does.
+            dismissOnEscape: () => (options().closeOnEscape ?? true) && phase !== 'closing',
+            onDismiss: (_reason, event) => setOpen(false, 'escape', event),
+          });
+          return () => own.remove();
+        });
+        return () => {
+          stop();
+          stopExit(el);
+        };
+      },
+      on: {
+        triggerMove: event => {
+          if (disabled() || event.pointerType === 'touch') return;
+          if (store.get().open) {
+            if (phase === 'closing') {
+              clear();
+              pointerOpened = true;
+            }
+            return;
+          }
+          if (pointerOpened || phase === 'opening') return;
+          const open = () => {
+            pointerOpened = true;
+            setOpen(true, 'pointer', event);
+          };
+          // While another one is open or waiting to close, it opens at once.
+          if (shared.openTooltip && !visible()) open();
+          else after('opening', options().openDelay ?? 400, open);
+        },
+        // Ark skips this while disabled and keeps `pointerOpened`, so the tooltip never opens on
+        // hover again once enabled: a bug, not copied.
+        triggerLeave: event => {
+          pointerOpened = false;
+          if (disabled()) return;
+          if (phase === 'opening') clear();
+          else if (store.get().open && phase === null) {
+            if (visible()) closeLater(event);
+            else setOpen(false, 'pointer', event);
+          }
+        },
+        triggerFocus: event => {
+          if (!disabled() && !store.get().open && keyboard) setOpen(true, 'focus', event);
+        },
+        triggerBlur: event => {
+          if (!disabled() && store.get().open) setOpen(false, 'focus', event);
+        },
+        triggerPointerDown: event => {
+          if (disabled() || event.button !== 0 || !store.get().open) return;
+          if (options().closeOnPointerDown ?? true) setOpen(false, 'pointer-down', event);
+        },
+        // Ark's `closeOnClick`, which DS leaves on: a click, Enter on a button included, closes it.
+        triggerClick: event => {
+          if (!disabled() && (phase === 'opening' || store.get().open))
+            setOpen(false, 'trigger-press', event);
+        },
+        contentEnter: () => {
+          if (store.get().interactive && phase === 'closing') clear();
+        },
+        contentLeave: event => {
+          const { interactive, open } = store.get();
+          if (interactive && open && phase === null) closeLater(event);
+        },
+      },
+    };
+  },
+  slots: {
+    root: {},
+    trigger: {
+      attrs: (state, view) => ({
+        type: 'button',
+        id: view.id('trigger'),
+        'aria-describedby': state.open ? view.id('content') : undefined,
+        'data-state': state.open ? 'open' : 'closed',
+      }),
+      on: {
+        pointermove: (event, ctx) => ctx.api.on.triggerMove(event),
+        pointerover: (event, ctx) => ctx.api.on.triggerMove(event),
+        pointerleave: (event, ctx) => ctx.api.on.triggerLeave(event),
+        pointercancel: (event, ctx) => ctx.api.on.triggerLeave(event),
+        focus: (event, ctx) => ctx.api.on.triggerFocus(event),
+        blur: (event, ctx) => ctx.api.on.triggerBlur(event),
+        pointerdown: (event, ctx) => ctx.api.on.triggerPointerDown(event),
+        click: (event, ctx) => ctx.api.on.triggerClick(event),
+      },
+      bind: (el, ctx) => ctx.api.bindTrigger(el),
+    },
+    positioner: {
+      present: state => state.open || state.mounted,
+      bind: (el, ctx) => ctx.api.bindPositioner(el),
+    },
+    content: {
+      role: 'tooltip',
+      props: slotProps<ContentProps>({ parentLayer: true }),
+      present: state => state.open || state.mounted,
+      attrs: (state, view) => ({
+        id: view.id('content'),
+        'data-state': state.open ? 'open' : 'closed',
+        'data-floating-content': '',
+      }),
+      on: {
+        pointerenter: (_event, ctx) => ctx.api.on.contentEnter(),
+        pointerleave: (event, ctx) => ctx.api.on.contentLeave(event),
+      },
+      bind: (el, ctx) => {
+        pointerEvents(el, ctx);
+        return ctx.api.bindContent(el, () => ctx.props.parentLayer?.() ?? null);
+      },
+      update: (el, ctx) => {
+        pointerEvents(el, ctx);
+        contentUpdate(el, ctx);
+      },
+    },
+  },
+});

@@ -58,6 +58,14 @@ describe('behaviors', () => {
       expect(root[`Popover${part}`]).toBeUndefined();
     }
     expect(react.usePopoverState).toBe(popoverParts.usePopoverState);
+    const { tooltip } = await import('./primitives/tooltip/tooltipPrimitive');
+    const tooltipParts = await import('./primitives/tooltip/Tooltip');
+    expect(root.tooltip).toBe(tooltip);
+    for (const part of ['Root', 'Trigger', 'Positioner', 'Content'] as const) {
+      expect(react[`Tooltip${part}`]).toBe(tooltipParts[part]);
+      expect(root[`Tooltip${part}`]).toBeUndefined();
+    }
+    expect(react.useTooltipState).toBe(tooltipParts.useTooltipState);
     const { LayerParentContext } = await import('./react/LayerParentContext');
     expect(react.LayerParentContext).toBe(LayerParentContext);
     const { checkbox, checkboxGroup } = await import('./primitives/checkbox/checkboxPrimitive');
