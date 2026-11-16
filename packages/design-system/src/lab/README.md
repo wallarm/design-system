@@ -74,7 +74,10 @@ These apply to every widget:
   `data-scope`/`data-part`, Zag ids and inline visually-hidden styles (the lab uses `sr-only`).
 - `aria-labelledby` and `aria-describedby` point only at a Label or Description that is mounted.
   Ark always points at its part id, so its references can dangle.
-- Composite widgets have one tab stop with roving arrows.
+- Keyboard, clicks, focus and animations match the DS counterpart (measured with Playwright against
+  the Ark half of each story). The tab stops therefore follow the DS widget, per widget below.
+  Only the widgets with no DS counterpart (Listbox, ToggleGroup, Toolbar) have one tab stop with
+  roving arrows.
 
 Per widget:
 
