@@ -76,14 +76,15 @@ The `tooltip` and `popover` primitives use them through `definePrimitive` slots 
 - Produces:
 ```ts
 type LayerPreset = 'popover' | 'tooltip';
-type DismissReason = 'escape' | 'outside-press';
+type DismissReason = 'escape' | 'outside-press' | 'focus-outside';
 interface LayerOptions {
   preset: LayerPreset;
   element: HTMLElement;                 // the layer's content (gets --layer-index)
   parent?: Layer | null;                // logical parent; null/undefined → top-level
   inside?: () => readonly Element[];    // extra nodes that count as inside (the trigger)
-  dismissOnEscape?: () => boolean;      // default true
+  dismissOnEscape?: () => boolean;      // default true; a popover that refuses still takes the key, a tooltip passes it down
   dismissOnOutsidePress?: () => boolean;// default: preset popover → true, tooltip → false
+  dismissOnFocusOutside?: () => boolean;// default: preset popover → true, tooltip → false
   onDismiss(reason: DismissReason, event: Event): void;
 }
 interface Layer {
@@ -103,7 +104,7 @@ Read the UI SDK design first. Shallow-clone `https://github.com/vercel-labs/ui` 
 - [ ] **Step 1: Write failing tests** in `layers.test.ts`. Use jsdom, and dispatch real `PointerEvent`/`MouseEvent`/`KeyboardEvent` on `document`.
   - `pushes in order and sets --layer-index`: two layers. `a.index() === 0`, `b.index() === 1`, and `b.element.style.getPropertyValue('--layer-index') === '1'`.
   - `Escape dismisses the top layer only`: push a, then b (parent a), then press Escape. b's `onDismiss` is called with `'escape'`, and a's `onDismiss` is not called.
-  - `outside press dismisses after click`: on a pointerdown on `document.body`, `onDismiss` is not yet called. On the following click on body it is called once with `'outside-press'`.
+  - `outside press dismisses after click`: on a pointerdown on `document.body`, `onDismiss` is not yet called. On the following click on body it is called once with `'outside-press'`. *(Task 1 measured Ark and replaced this with `mouse outside press dismisses on the next frame after pointerdown, not on click` and `touch outside press waits for the click`.)*
   - `deferred dismiss: pointerdown inside, click outside keeps the layer`.
   - `press inside a logical child does not dismiss the parent`: child b with `parent: a`, and its element appended to body, not inside a. Pointerdown and click on b's element: a's `onDismiss` is not called.
   - `press on an inside() node does not dismiss`: the trigger.
@@ -114,12 +115,10 @@ Read the UI SDK design first. Shallow-clone `https://github.com/vercel-labs/ui` 
 - [ ] **Step 2: Run the tests.** Run `pnpm --filter @wallarm-org/behaviors exec rstest run src/behaviors/layers.test.ts`. Expected: FAIL, because the module does not exist.
 - [ ] **Step 3: Implement `layers.ts`.**
   - Keep one record at `globalThis[Symbol.for('wds.layers@1')]`, holding `{ layers, shared, listening }`.
-  - Add window listeners when the first layer is pushed and remove them when the stack empties:
-    - `keydown` in the capture phase;
-    - `pointerdown` in the capture phase;
-    - `click` in the capture phase.
+  - Add `document` capture listeners (as built: like Zag, so a window listener can handle a key first) when the first layer is pushed and remove them when the stack empties: `keydown`, `pointerdown`, `pointerup`, `pointercancel`, `click`, `focusin`.
   - **Escape** walks from the top layer down to the first layer whose `dismissOnEscape()` is true, calls its `onDismiss`, and calls `event.preventDefault()`. It does not call `stopPropagation`, per the metrics contract.
-  - **Outside press:** `pointerdown` arms the layers that do not `contains()` the target. The `click` that follows dismisses the topmost armed layer whose `dismissOnOutsidePress()` is true. A `pointerdown` inside clears the arming.
+  - **Outside press (as built, measured on Ark):** a mouse `pointerdown` dismisses one frame later; a touch `pointerdown` waits for its `click`, and `pointercancel` drops it. The walk goes down from the top and dismisses every layer the press is outside of, until one `contains()` it. Only layers open at the `pointerdown` count, so the click that opens a layer never dismisses it. A tooltip that ignores the press is skipped.
+  - **Outside focus (as built, measured on Ark):** a `focusin` not caused by a press dismisses one frame later with `'focus-outside'`, by the same walk.
   - `--layer-index` is set on `element` on push and rewritten for every layer when the stack changes.
 - [ ] **Step 4: Run the tests.** Run the same command. Expected: PASS.
 - [ ] **Step 5: Commit** `refactor(behaviors): add the layer stack`.
@@ -246,7 +245,7 @@ function whenExitEnds(el: HTMLElement, done: () => void): () => void;
       positioning?: PositionOptions;   // default { gutter: 8, offset: { mainAxis: 12 } } is the DS lab component's, not the primitive's
       closeOnEscape?: boolean; closeOnOutsidePress?: boolean; // default true
     }
-    type PopoverReason = 'trigger-press' | 'escape' | 'outside-press' | 'imperative';
+    type PopoverReason = 'trigger-press' | 'escape' | 'outside-press' | 'focus-outside' | 'imperative';
     ```
   - **Parts** (`createParts`): `Root`, `Trigger` (button), `Positioner` (div), `Content` (div), `Close` (button).
   - **Content:**
@@ -258,7 +257,7 @@ function whenExitEnds(el: HTMLElement, done: () => void): () => void;
   - **Focus:**
     - On open, focus moves into the content: measure on Ark DS Popover `Basic` whether it lands on the first tabbable element or on the content.
     - On Escape or outside press, focus returns to the trigger.
-    - On Tab out of the content: measure on Ark whether it closes, and match.
+    - On Tab out of the content: Task 1 measured that Ark closes it and does not return focus to the trigger. The layer reports `'focus-outside'`.
 
 - [ ] **Step 1: Measure Ark.** Open http://localhost:6007 → `Popover/Basic` with headless Playwright (helper scripts in the step-1 brief: `$SP/foc.cjs`, `$SP/run-parity.cjs`). Record:
   - focus target on open;

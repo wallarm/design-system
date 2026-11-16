@@ -16,8 +16,12 @@ The kernel gets its own layer stack, and the first two overlays are built on it:
   - **layer stack:**
     - one stack shared by every copy of the package (`globalThis[Symbol.for('wds.layers@1')]`);
     - each layer has a logical `parent`, so nesting does not depend on where its DOM sits;
-    - Escape closes the top layer only;
-    - outside press uses window-capture `pointerdown`, with deferred click-dismiss;
+    - Escape closes the top layer only; a popover that refuses Escape still takes the key, a tooltip that refuses passes it down;
+    - listeners go on `document` in the capture phase, like Zag, so a window listener can handle a key or press first;
+    - a mouse press outside dismisses on `pointerdown` plus one frame (measured on Ark); a touch press waits for its `click`, so a scroll never dismisses;
+    - focus moving outside dismisses a popover (measured on Ark), with the reason `'focus-outside'` and the option `dismissOnFocusOutside`;
+    - an outside press or focus dismisses every layer it is outside of, down to the first that contains it; only layers open when the press or focus began count;
+    - three dismiss reasons: `'escape'`, `'outside-press'`, `'focus-outside'`;
     - presets `popover` and `tooltip`.
   - **positioning:** a thin wrapper over `@floating-ui/dom` that sets `data-side` and `data-align`, plus the `--available-width`, `--available-height` and `--transform-origin` CSS variables. It takes the same options DS uses today: `placement`, `gutter`, `offset`, `flip`, `shift`, `sameWidth`.
   - **presence:** the content stays mounted until its exit animation ends. Promote the logic the lab Accordion already has (it handles `animationend` and `animationcancel`) into a shared behavior. Accordion then uses the shared one.
@@ -132,7 +136,7 @@ The gates are those of step 1 §5.5. Overlays add these:
 
 - **Where the UI SDK source comes from.** UI SDK is not vendored. The design is ported from [vercel-labs/ui](https://github.com/vercel-labs/ui) at commit `220c1a0`, the commit the kernel spec studied. The builder makes a shallow clone into the session scratchpad, reads `foundation/platform/layers.ts`, `popups/popup-behavior.ts` and `motion/presence.ts` there, and never copies the clone into the repo.
   - `plan()` is UI SDK's function that decides which layers close on Escape or on an outside press: the top one, and its children before it.
-  - Deferred click-dismiss means a pointerdown outside only arms the dismiss. The press closes the layer on the following `click`, so that a drag which starts inside and ends outside does not close it.
+  - Deferred click-dismiss was the spec-time call: a pointerdown outside arms, the click dismisses. Task 1 measured Ark and replaced it: a mouse press dismisses on `pointerdown` plus one frame, once the press has moved focus; a touch press waits for its `click`. A drag that starts inside still keeps the layer, because the pointerdown was inside.
 - **Outside press is DOM-blind about Ark.** A press outside the lab layer and every one of its logical children closes it, the way Ark closes on any outside press. Nothing filters Ark layer roots. In side-by-side stories, a click on the Ark half closes an open lab popover, and the reverse also holds. That matches today's DS.
 - **z-order.** The lab stack sets `--layer-index` on its own content. It starts from 0, like Zag. The lab positions its content itself and has no Zag positioner, so `syncLayerZIndex` is neither used nor changed. A lab layer and an Ark layer never stay open together: each one's outside press closes the other. So their indices cannot visibly collide.
 - **Where logic lives.**
