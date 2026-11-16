@@ -10,8 +10,8 @@
 // attributes are restated, so their match proves nothing — the behavior tests below assert them.
 // Separator renders its own aria-orientation and data-orientation, so those are compared for real.
 import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
-import { describe, expect, it, rs } from '@rstest/core';
 import { createPortal } from 'react-dom';
+import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
