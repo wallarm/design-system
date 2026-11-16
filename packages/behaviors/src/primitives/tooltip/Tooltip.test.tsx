@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { layerShared, topLayer } from '../../behaviors/layers';
@@ -501,6 +501,42 @@ describe('tooltip primitive, with real timers', () => {
     leave(trigger());
     await keys(document, ['Escape']);
     expect(screen.queryByRole('dialog')).toBe(null);
+  });
+
+  // DS composes a tooltip and a popover on one button through a shared `ids.trigger`; here the
+  // triggers nest through `asChild`, so the tooltip trigger sets no id of its own.
+  it('nests with a popover trigger on one button, in either order', async () => {
+    for (const tooltipOutside of [true, false]) {
+      const button = <button type='button'>Both</button>;
+      const tip = (child: ReactElement) => <Trigger asChild>{child}</Trigger>;
+      const pop = (child: ReactElement) => <Popover.Trigger asChild>{child}</Popover.Trigger>;
+      const { unmount } = render(
+        <Popover.Root>
+          <Root>
+            {tooltipOutside ? tip(pop(button)) : pop(tip(button))}
+            <Portal>
+              <Positioner>
+                <Content>Tip</Content>
+              </Positioner>
+            </Portal>
+          </Root>
+          <Portal>
+            <Popover.Positioner>
+              <Popover.Content aria-label='Details'>Body</Popover.Content>
+            </Popover.Positioner>
+          </Portal>
+        </Popover.Root>,
+      );
+      const both = screen.getByRole('button', { name: 'Both' });
+      lastInputKeyboard();
+      act(() => both.focus());
+      expect(both).toHaveAttribute('aria-describedby', tooltip('Tip')?.id);
+      fireEvent.click(both);
+      await act(settle);
+      expect(both).toHaveAttribute('aria-controls', screen.getByRole('dialog').id);
+      expect(both.id).not.toBe('');
+      unmount();
+    }
   });
 
   it('a press on the tooltip trigger inside a popover keeps the popover open', async () => {

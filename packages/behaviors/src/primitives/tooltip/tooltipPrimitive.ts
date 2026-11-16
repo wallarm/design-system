@@ -318,9 +318,10 @@ export const tooltip = definePrimitive({
   slots: {
     root: {},
     trigger: {
+      // No id: nothing points at it, and a popover trigger it shares a button with (nested
+      // `asChild`, either way round) keeps its own.
       attrs: (state, view) => ({
         type: 'button',
-        id: view.id('trigger'),
         'aria-describedby': state.open ? view.id('content') : undefined,
         'data-state': state.open ? 'open' : 'closed',
       }),
