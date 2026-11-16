@@ -363,3 +363,20 @@ describe('Switch primitive', () => {
     expect(screen.getAllByTestId('state')[0]).toHaveTextContent('true');
   });
 });
+
+describe('label with a button inside', () => {
+  it('a click on the label text toggles the input, not the button', async () => {
+    const onClick = rs.fn();
+    render(
+      <Toggle>
+        Wi-Fi
+        <button type='button' onClick={onClick}>
+          info
+        </button>
+      </Toggle>,
+    );
+    await userEvent.click(screen.getByText('Wi-Fi'));
+    expect(control(/Wi-Fi/).checked).toBe(true);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+});

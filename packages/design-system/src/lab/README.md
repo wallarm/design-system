@@ -138,9 +138,9 @@ Per widget:
 - **Toolbar** (no Ark counterpart; Radix is the reference)
   - Disabled items are skipped and never hold the stop.
   - One `ToolbarItem` with `asChild` replaces Radix's Button, Link and ToggleGroup parts. A nested
-    lab ToggleGroup joins the toolbar's roving on its own. It finds the toolbar through React
-    context, which reaches into portals: a ToggleGroup in a popover opened from the toolbar would
-    join it too. The lab has no overlays yet; layers (step 3) reset the context at the portal.
+    lab ToggleGroup joins the toolbar's roving on its own: it finds the toolbar through React
+    context and, once mounted, joins only when it also sits inside it in the DOM, so a ToggleGroup
+    portalled out of the toolbar (a popover) keeps its own tab stop.
   - `type='button'` is the default.
 - **Listbox** (compared with Ark Select options)
   - Focus moves into the option. There is no `data-highlighted` and no `aria-activedescendant`.

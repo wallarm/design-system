@@ -1,3 +1,4 @@
+import { clickOwnInput } from '../../behaviors/checked';
 import { createRovingFocus } from '../../behaviors/rovingFocus';
 import { createSelection } from '../../behaviors/selection';
 import { createChange } from '../../kernel/createChange';
@@ -141,6 +142,7 @@ export const radioGroup = definePrimitive({
         pointerleave: pointer('hover', false),
         pointerdown: pointer('active', true),
         pointerup: pointer('active', false),
+        click: (event, ctx) => clickOwnInput(event, ctx.el),
       },
     },
     'item-control': {
