@@ -100,7 +100,8 @@ const collect = (
   classAliases: Record<string, string> = {},
   labOnly: { attrs: Record<string, string[]>; require: boolean } = { attrs: {}, require: false },
 ): Map<string, Look> => {
-  const { container, unmount } = render(tree);
+  // The body, not the container: an open overlay portals its content there.
+  const { baseElement: container, unmount } = render(tree);
   resolvePartClasses(container);
   translatePartSelectors(container);
   const named = (el: Element) => {
@@ -152,6 +153,7 @@ const collect = (
  * side only, so the lab must carry the aliased token. `labOnlyAttrs` names, per slot, attributes the lab
  * adds that Ark lacks (an a11y fix, not a look): they must be on every such lab element and are not
  * compared.
+ * Portaled elements (an open overlay's content) count too.
  * Returns '' when they match, else one line per difference.
  */
 export const lookParity = (

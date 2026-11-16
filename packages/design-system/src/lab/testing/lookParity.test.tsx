@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { describe, expect, it } from '@rstest/core';
 import { lookParity } from './lookParity';
 import type { Equals } from './typeEquals';
@@ -195,6 +196,16 @@ describe('lookParity', () => {
         ark,
       ),
     ).toMatch(/^checkbox:/);
+  });
+
+  it('compares what a tree portals into the body, as an open overlay does', () => {
+    const tree = (cls: string) => (
+      <div data-slot='popover'>
+        {createPortal(<div data-slot='popover-content' className={cls} />, document.body)}
+      </div>
+    );
+    expect(lookParity(tree('p-12'), tree('p-12'))).toBe('');
+    expect(lookParity(tree('p-12'), tree('p-8'))).toMatch(/^popover-content:/);
   });
 
   it('pairs a repeated slot by position, even when the test ids repeat', () => {
