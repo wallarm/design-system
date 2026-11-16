@@ -169,6 +169,18 @@ describe('createParts', () => {
     expect(screen.getByText('c')).toHaveAttribute('data-slot', 'toggle-item');
   });
 
+  it('a root with no element renders only its children and still cascades the test id', () => {
+    const Bare = createParts(toggle, { root: null, item: 'span' });
+    const { container } = render(
+      <Bare.Root data-testid='x'>
+        <Bare.Item value='a'>a</Bare.Item>
+      </Bare.Root>,
+    );
+    expect(container.innerHTML).toBe(
+      '<span data-slot="toggle-item" data-testid="x--item">a</span>',
+    );
+  });
+
   it('sets displayName from primitive and slot names', () => {
     expect(Root.displayName).toBe('ToggleRoot');
     expect(Item.displayName).toBe('ToggleItem');

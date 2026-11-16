@@ -44,15 +44,20 @@ export type PartProps<E extends Tag, SlotProps = Record<never, never>> = Omit<
 > &
   SlotProps & { asChild?: boolean; 'data-testid'?: string };
 
+/** The props of a root with no element (`root: null`): only children and the test-id base. */
+type BareProps<O> = O & { children?: ReactNode; 'data-testid'?: string };
+
 /**
  * The root takes the primitive's options (and `ids`, overriding generated ids per slot) as props;
  * other parts take their slot's typed inputs (`slotProps`), else an optional `value` (their key).
  */
-export type Parts<O, E extends Record<string, Tag>, Slots = unknown> = {
+export type Parts<O, E extends Record<string, Tag | null>, Slots = unknown> = {
   [K in keyof E & string as Pascal<K>]: ComponentType<
     K extends 'root'
-      ? PartProps<E[K], O & { ids?: Ids<keyof E & string> }>
-      : PartProps<E[K], InputsOf<Slots, K>>
+      ? E[K] extends Tag
+        ? PartProps<E[K], O & { ids?: Ids<keyof E & string> }>
+        : BareProps<O & { ids?: Ids<keyof E & string> }>
+      : PartProps<E[K] & Tag, InputsOf<Slots, K>>
   >;
 };
 
@@ -67,7 +72,8 @@ interface PartConfig<S, A> {
   name: string;
   slot: string;
   def: SlotDefinition<S, A>;
-  tag: Tag;
+  /** `null` for a root that renders no element of its own, like an overlay's. */
+  tag: Tag | null;
 }
 
 const pascal = (name: string) =>
@@ -241,6 +247,7 @@ function usePart<O, S, A>(
   const ref = useMergedRef(binding.ref, rest.ref as Ref<HTMLElement> | undefined);
 
   if (snapshot === HIDDEN) return null;
+  if (part.tag === null) return <>{children as ReactNode}</>;
 
   const builtIn: Record<string, unknown> = {
     ...(JSON.parse(snapshot) as Attrs),
@@ -356,7 +363,7 @@ export function createParts<
   S,
   A,
   Slots,
-  E extends { [K in keyof Slots]: Tag } & Record<string, Tag>,
+  E extends { [K in keyof Slots]: Tag | null } & Record<string, Tag | null>,
 >(primitive: Primitive<O, S, A, Slots>, elements: E): Parts<O, E, Slots> & PartsRoot<S, A> {
   const kernel = primitive as unknown as Primitive<O, S, A, unknown>;
   const slots = primitive.config.slots as Record<string, SlotDefinition<S, A>>;

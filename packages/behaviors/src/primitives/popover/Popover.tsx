@@ -1,0 +1,41 @@
+import type { ComponentProps } from 'react';
+import { createParts } from '../../react/createParts';
+import {
+  type LayerParent,
+  LayerParentContext,
+  useLayerParent,
+} from '../../react/LayerParentContext';
+import { popover } from './popoverPrimitive';
+
+const parts = createParts(popover, {
+  root: null,
+  trigger: 'button',
+  positioner: 'div',
+  content: 'div',
+  close: 'button',
+});
+
+/**
+ * Unstyled Popover parts on the behaviors kernel; published from `./react` as `Popover<Part>` (see
+ * `react/primitives.ts`). `Root` renders no element; put `Positioner` in a `Portal`.
+ */
+export const { Root, Trigger, Positioner, Close } = parts;
+/** `select(state, api)` of the enclosing popover Root (e.g. its `open`). */
+export const usePopoverState = parts.useRoot;
+
+export type ContentProps = Omit<ComponentProps<typeof parts.Content>, 'parentLayer'>;
+
+const ownLayer = (_state: unknown, api: { layer: LayerParent }) => api.layer;
+
+/** The dialog. A popover or tooltip opened from inside it nests in its layer. */
+export function Content(props: ContentProps) {
+  const parent = useLayerParent();
+  const layer = parts.useRoot(ownLayer);
+  return (
+    <LayerParentContext value={layer ?? parent}>
+      <parts.Content {...props} parentLayer={parent} />
+    </LayerParentContext>
+  );
+}
+
+Content.displayName = 'PopoverContent';

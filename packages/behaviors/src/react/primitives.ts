@@ -27,6 +27,15 @@ export {
   useListboxState,
 } from '../primitives/listbox/Listbox';
 export {
+  Close as PopoverClose,
+  Content as PopoverContent,
+  type ContentProps as PopoverContentProps,
+  Positioner as PopoverPositioner,
+  Root as PopoverRoot,
+  Trigger as PopoverTrigger,
+  usePopoverState,
+} from '../primitives/popover/Popover';
+export {
   Description as RadioGroupDescription,
   Item as RadioGroupItem,
   ItemControl as RadioGroupItemControl,

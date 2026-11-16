@@ -131,6 +131,13 @@ export {
   listbox,
 } from './primitives/listbox/listboxPrimitive';
 export {
+  type PopoverApi,
+  type PopoverOptions,
+  type PopoverReason,
+  type PopoverState,
+  popover,
+} from './primitives/popover/popoverPrimitive';
+export {
   type RadioGroupOptions,
   type RadioGroupReason,
   type RadioGroupState,
