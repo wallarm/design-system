@@ -12,6 +12,15 @@ export {
   type DisclosureReason,
 } from './behaviors/disclosure';
 export {
+  type DismissReason,
+  type Layer,
+  type LayerOptions,
+  type LayerPreset,
+  layerShared,
+  pushLayer,
+  topLayer,
+} from './behaviors/layers';
+export {
   createRovingFocus,
   type RovingFocus,
   type RovingFocusOptions,
