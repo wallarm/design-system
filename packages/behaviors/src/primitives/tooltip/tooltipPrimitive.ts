@@ -61,15 +61,20 @@ export interface TooltipApi {
   };
 }
 
-// Zag's focus-visible: focus opens a tooltip only when the last input was a key, not a pointer.
-// ponytail: no "virtual" modality (a focus no input preceded, like a screen reader's); add it if one misses tooltips.
+// Zag's focus-visible: focus opens a tooltip after a key, or with no input before it (a screen
+// reader's, "virtual"), not after a pointer or a script `focus()`, which Zag patches to tell apart.
+// ponytail: Zag's label-click focus case is left out; a tooltip trigger is not a label's control.
 let keyboard = false;
+let inputBeforeFocus = false;
+let windowBlurred = false;
 const tracked = new WeakSet<Document>();
 function trackModality(doc: Document) {
-  if (tracked.has(doc)) return;
+  const win = doc.defaultView;
+  if (!win || tracked.has(doc)) return;
   tracked.add(doc);
   const mac = /mac/i.test(navigator.platform);
   const onKey = (event: KeyboardEvent) => {
+    inputBeforeFocus = true;
     const modifier = event.metaKey || event.ctrlKey || (!mac && event.altKey);
     if (!modifier && !['Control', 'Shift', 'Meta'].includes(event.key)) keyboard = true;
   };
@@ -80,10 +85,37 @@ function trackModality(doc: Document) {
     if (event.type === 'pointermove' && still) return;
     last = { x: event.clientX, y: event.clientY };
     keyboard = false;
+    if (event.type === 'pointerdown') inputBeforeFocus = true;
   };
+  // A click with no pointer behind it (detail 0) is a screen reader's or a key's.
+  const onClick = (event: MouseEvent) => {
+    if (event.detail !== 0 || (event as PointerEvent).pointerType) return;
+    inputBeforeFocus = true;
+    keyboard = true;
+  };
+  const onFocus = (event: FocusEvent) => {
+    if (event.target === win || event.target === doc || !event.isTrusted) return;
+    if (!inputBeforeFocus && !windowBlurred) keyboard = true;
+    inputBeforeFocus = false;
+    windowBlurred = false;
+  };
+  const focus = win.HTMLElement.prototype.focus;
+  Object.defineProperty(win.HTMLElement.prototype, 'focus', {
+    configurable: true,
+    value(this: HTMLElement, ...args: Parameters<HTMLElement['focus']>) {
+      inputBeforeFocus = true;
+      focus.apply(this, args);
+    },
+  });
   for (const type of ['keydown', 'keyup'] as const) doc.addEventListener(type, onKey, true);
   for (const type of ['pointerdown', 'pointermove', 'pointerup'] as const)
     doc.addEventListener(type, onPointer, true);
+  doc.addEventListener('click', onClick, true);
+  win.addEventListener('focus', onFocus, true);
+  win.addEventListener('blur', () => {
+    inputBeforeFocus = false;
+    windowBlurred = true;
+  });
 }
 
 type ContentProps = { parentLayer?: () => Layer | null };
@@ -147,9 +179,10 @@ export const tooltip = definePrimitive({
       }, ms);
     };
     // Its entry in the shared record while open, so the next tooltip closes it and opens at once.
+    // Ark has no veto here: a cancel is ignored, so only one stays open. Controlled, the parent decides.
     const self = {
       close: () => {
-        setOpen(false);
+        if (!setOpen(false) && options().open === undefined) store.set({ open: false });
       },
     };
     const visible = () => shared.openTooltip === self;

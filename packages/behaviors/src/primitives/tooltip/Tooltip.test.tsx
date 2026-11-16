@@ -47,6 +47,8 @@ const pressEscape = () =>
 // The last input decides whether focus opens it, as in Ark (Zag's focus-visible).
 const lastInputKeyboard = () => fireEvent.keyDown(document.body, { key: 'Tab' });
 const lastInputPointer = () => fireEvent.pointerDown(document.body, mouse);
+// Focus no script call made, as a screen reader's: the tooltip patches `focus` to tell them apart.
+const nativeFocus = HTMLElement.prototype.focus;
 
 describe('tooltip primitive', () => {
   beforeEach(() => {
@@ -166,6 +168,17 @@ describe('tooltip primitive', () => {
     act(() => trigger().focus());
     wait(1000);
     expect(tooltip()).toBe(null);
+  });
+
+  it('opens on a focus no input preceded (a screen reader), not on a script focus', () => {
+    render(<Fixture />);
+    lastInputPointer();
+    act(() => trigger().focus());
+    expect(tooltip()).toBe(null);
+    act(() => screen.getByRole('button', { name: 'before' }).focus());
+    act(() => nativeFocus.call(trigger()));
+    expect(tooltip()).toHaveAttribute('data-state', 'open');
+    expect(trigger()).toHaveAttribute('aria-describedby', tooltip()!.id);
   });
 
   it('Escape closes; it opens again only after the pointer leaves and comes back', () => {
@@ -363,6 +376,28 @@ describe('tooltip primitive', () => {
     expect(tooltip('Shares the link')).not.toBe(null);
     expect(tooltip()).toBe(null);
     expect(layerShared().openTooltip).not.toBe(null);
+  });
+
+  it('stays one open when the replaced one cancels its close', () => {
+    const cancel = rs.fn((open: boolean, details: { cancel(): void }) => {
+      if (!open) details.cancel();
+    });
+    render(
+      <>
+        <Tip onOpenChange={cancel} />
+        <Tip name='Share' tip='Shares the link' />
+      </>,
+    );
+    hover(trigger());
+    wait(400);
+    leave(trigger());
+    hover(trigger('Share'));
+    expect(cancel).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'imperative' }),
+    );
+    expect(tooltip('Shares the link')).toHaveAttribute('data-state', 'open');
+    expect(tooltip()?.getAttribute('data-state')).not.toBe('open');
   });
 
   it('unmount while open removes its layer and frees the warm slot', () => {
