@@ -1,4 +1,5 @@
 import { createDisclosure, type DisclosureReason } from '../../behaviors/disclosure';
+import { whenExitEnds } from '../../behaviors/presence';
 import { createRovingFocus } from '../../behaviors/rovingFocus';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, SlotEventContext } from '../../kernel/types';
@@ -51,11 +52,6 @@ const itemAttrs = (state: AccordionState, key: string, props: ItemProps) => ({
   'data-orientation': 'vertical',
 });
 
-// A running animation-name; jsdom and `animation: none` (reduced motion) give none.
-const animates = (el: HTMLElement) => {
-  const name = getComputedStyle(el).animationName;
-  return name !== '' && name !== 'none';
-};
 // The open height for the keyframes (`var(--height)`), as Ark sets it.
 const measure = (el: HTMLElement) => {
   if (!el.hidden) el.style.setProperty('--height', `${el.scrollHeight}px`);
@@ -64,23 +60,19 @@ const measure = (el: HTMLElement) => {
 const settle = (ctx: SlotEventContext<AccordionState, unknown>) =>
   ctx.store.set({ leaving: remove(ctx.store.get().leaving, String(ctx.key)) });
 
-/**
- * Follows its item's open state: marks it changed, and keeps a closing panel shown while it
- * animates (as Ark: `contentUpdate` checks the animation once the panel shows `data-state="closed"`).
- * ponytail: per-panel presence written here; a shared presence behavior replaces it
- * when layers (spec step 3) need one.
- */
+/** The pending exit of each closing panel: its cancel. */
+const exits = new WeakMap<HTMLElement, () => void>();
+const stopExit = (el: HTMLElement) => {
+  exits.get(el)?.();
+  exits.delete(el);
+};
+
+/** Follows its item's open state: marks it changed, and marks a closing panel as leaving. */
 function bindContent(el: HTMLElement, ctx: SlotEventContext<AccordionState, unknown>) {
   const key = String(ctx.key);
   const { store } = ctx;
   let open = store.get().value.includes(key);
   measure(el);
-  // A cancel that hands over to another animation (closing mid-open) is not the end.
-  const done = (event: AnimationEvent) => {
-    if (event.target === el && (event.type === 'animationend' || !animates(el))) settle(ctx);
-  };
-  el.addEventListener('animationend', done);
-  el.addEventListener('animationcancel', done);
   const unsubscribe = store.subscribe(() => {
     const state = store.get();
     const now = state.value.includes(key);
@@ -93,15 +85,27 @@ function bindContent(el: HTMLElement, ctx: SlotEventContext<AccordionState, unkn
   });
   return () => {
     unsubscribe();
-    el.removeEventListener('animationend', done);
-    el.removeEventListener('animationcancel', done);
+    stopExit(el);
   };
 }
 
-/** After each render: measure, and let a closed panel go when nothing animates it out. */
+/**
+ * After each render: measure, and keep a leaving panel shown until its exit ends. The check runs
+ * once the panel shows `data-state="closed"`, as Ark's does, so a panel open at mount animates out.
+ */
 function contentUpdate(el: HTMLElement, ctx: SlotEventContext<AccordionState, unknown>) {
   measure(el);
-  if (ctx.store.get().leaving.includes(String(ctx.key)) && !animates(el)) settle(ctx);
+  if (!ctx.store.get().leaving.includes(String(ctx.key))) stopExit(el);
+  else if (!exits.has(el)) {
+    // With nothing animating, `done` runs inside `whenExitEnds`: nothing is left pending.
+    let ended = false;
+    const cancel = whenExitEnds(el, () => {
+      ended = true;
+      exits.delete(el);
+      settle(ctx);
+    });
+    if (!ended) exits.set(el, cancel);
+  }
 }
 
 /** Accordion (APG): header buttons in headings, each showing or hiding its region. */
