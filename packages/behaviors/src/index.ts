@@ -26,6 +26,7 @@ export {
   type PositionOptions,
   type Side,
 } from './behaviors/position';
+export { animates, whenExitEnds } from './behaviors/presence';
 export {
   createRovingFocus,
   type RovingFocus,

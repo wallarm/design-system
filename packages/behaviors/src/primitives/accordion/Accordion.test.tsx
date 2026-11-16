@@ -214,6 +214,28 @@ describe('Accordion primitive', () => {
     expect(screen.getAllByTestId('accordion--content')[0]).toHaveAttribute('hidden');
   });
 
+  it('a panel without an animation hides at once on every close', async () => {
+    render(<Fixture collapsible defaultValue={['a']} />);
+    await userEvent.click(trigger('a'));
+    await userEvent.click(trigger('a'));
+    await userEvent.click(trigger('a'));
+    expect(screen.getAllByTestId('accordion--content')[0]).toHaveAttribute('hidden');
+  });
+
+  it('reopening a closing panel drops its exit; the next close waits for its own animation', async () => {
+    render(<Fixture collapsible defaultValue={['a']} />);
+    const content = screen.getAllByTestId('accordion--content')[0] as HTMLElement;
+    content.style.animationName = 'collapse';
+    await userEvent.click(trigger('a'));
+    await userEvent.click(trigger('a'));
+    fireEvent.animationEnd(content);
+    expect(content).toHaveAttribute('data-state', 'open');
+    await userEvent.click(trigger('a'));
+    expect(content).not.toHaveAttribute('hidden');
+    fireEvent.animationEnd(content);
+    expect(content).toHaveAttribute('hidden');
+  });
+
   it('single: opening one closes the other; not collapsible keeps the open one', async () => {
     const onValueChange = rs.fn();
     render(<Fixture defaultValue={['a']} onValueChange={onValueChange} />);
