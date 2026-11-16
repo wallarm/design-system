@@ -14,22 +14,22 @@ import {
   PanelRightClose,
   Search,
 } from '../../icons';
-import { TreeView, TreeViewCheckbox, TreeViewItem } from './index';
+import { Tree, TreeCheckbox, TreeItem } from './index';
 
 const DESCRIPTION = [
-  'The lab TreeView (behaviors `treeView` primitive) above, today’s hand-written `TreeView` story below, in the same state.',
-  'Look, clicks, keys and tab stops are today’s. Differences: expansion lives on the tree (`expanded` / `onExpandedChange`, by item `value`); checks come from `TreeViewCheckbox` with cascading tri-state (`checkStrategy`), and Space on a checkbox checks it (today the row takes that Space, so a branch can’t be checked from the keyboard).',
+  'The lab Tree (behaviors `tree` primitive) above, today’s hand-written `TreeView` story below, in the same state.',
+  'Look, clicks, keys and tab stops are today’s. Differences: expansion lives on the tree (`expanded` / `onExpandedChange`, by item `value`); checks come from `TreeCheckbox` with cascading tri-state (`checkStrategy`), and Space on a checkbox checks it (today the row takes that Space, so a branch can’t be checked from the keyboard).',
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/TreeView',
-  component: TreeView,
-  subcomponents: { TreeViewItem, TreeViewCheckbox },
+  title: 'Behaviors Lab/Components/Tree',
+  component: Tree,
+  subcomponents: { TreeItem, TreeCheckbox },
   parameters: {
     layout: 'centered',
     docs: { description: { component: DESCRIPTION } },
   },
-} satisfies Meta<typeof TreeView>;
+} satisfies Meta<typeof Tree>;
 
 export default meta;
 
@@ -44,32 +44,32 @@ export const Basic: Story = () => (
   <VStack gap={32}>
     <div data-testid='lab' className='w-320'>
       <p className={label}>Lab</p>
-      <TreeView data-testid='tree-view' aria-label='Files' defaultExpanded={['components']}>
-        <TreeViewItem value='components'>
+      <Tree data-testid='tree-view' aria-label='Files' defaultExpanded={['components']}>
+        <TreeItem value='components'>
           <Folder />
           Components
-          <TreeViewItem value='button'>
+          <TreeItem value='button'>
             <FileText />
             Button.tsx
-          </TreeViewItem>
-          <TreeViewItem value='input'>
+          </TreeItem>
+          <TreeItem value='input'>
             <FileText />
             Input.tsx
-          </TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='utils'>
+          </TreeItem>
+        </TreeItem>
+        <TreeItem value='utils'>
           <Folder />
           Utils
-          <TreeViewItem value='cn'>
+          <TreeItem value='cn'>
             <FileText />
             cn.ts
-          </TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='index'>
+          </TreeItem>
+        </TreeItem>
+        <TreeItem value='index'>
           <FileText />
           index.ts
-        </TreeViewItem>
-      </TreeView>
+        </TreeItem>
+      </Tree>
     </div>
     <div data-testid='ds'>
       <p className={label}>Today</p>
@@ -82,44 +82,44 @@ export const Nested: Story = () => (
   <VStack gap={32}>
     <div data-testid='lab' className='w-320'>
       <p className={label}>Lab</p>
-      <TreeView
+      <Tree
         data-testid='tree-view'
         aria-label='Files'
         defaultExpanded={['src', 'components', 'treeview']}
       >
-        <TreeViewItem value='src'>
+        <TreeItem value='src'>
           <Folder />
           src
-          <TreeViewItem value='components'>
+          <TreeItem value='components'>
             <Folder />
             components
-            <TreeViewItem value='treeview'>
+            <TreeItem value='treeview'>
               <Folder />
               TreeView
-              <TreeViewItem value='treeview-tsx'>
+              <TreeItem value='treeview-tsx'>
                 <FileText />
                 TreeView.tsx
-              </TreeViewItem>
-            </TreeViewItem>
-            <TreeViewItem value='button'>
+              </TreeItem>
+            </TreeItem>
+            <TreeItem value='button'>
               <FileText />
               Button.tsx
-            </TreeViewItem>
-          </TreeViewItem>
-          <TreeViewItem value='index'>
+            </TreeItem>
+          </TreeItem>
+          <TreeItem value='index'>
             <FileText />
             index.ts
-          </TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='public'>
+          </TreeItem>
+        </TreeItem>
+        <TreeItem value='public'>
           <Folder />
           public
-          <TreeViewItem value='favicon'>
+          <TreeItem value='favicon'>
             <FileText />
             favicon.ico
-          </TreeViewItem>
-        </TreeViewItem>
-      </TreeView>
+          </TreeItem>
+        </TreeItem>
+      </Tree>
     </div>
     <div data-testid='ds'>
       <p className={label}>Today</p>
@@ -136,7 +136,7 @@ export const WithCheckboxes: Story = () => {
     <VStack gap={32}>
       <div data-testid='lab' className='w-320'>
         <p className={label}>Lab</p>
-        <TreeView
+        <Tree
           data-testid='tree-view'
           aria-label='Endpoints'
           defaultExpanded={['endpoints']}
@@ -144,27 +144,27 @@ export const WithCheckboxes: Story = () => {
           checked={checked}
           onCheckedChange={setChecked}
         >
-          <TreeViewItem value='endpoints'>
-            <TreeViewCheckbox />
+          <TreeItem value='endpoints'>
+            <TreeCheckbox />
             <Folder />
             Endpoints
-            <TreeViewItem value='users'>
-              <TreeViewCheckbox />
+            <TreeItem value='users'>
+              <TreeCheckbox />
               <FileText />
               /users
-            </TreeViewItem>
-            <TreeViewItem value='orders'>
-              <TreeViewCheckbox />
+            </TreeItem>
+            <TreeItem value='orders'>
+              <TreeCheckbox />
               <FileText />
               /orders
-            </TreeViewItem>
-          </TreeViewItem>
-          <TreeViewItem value='health'>
-            <TreeViewCheckbox />
+            </TreeItem>
+          </TreeItem>
+          <TreeItem value='health'>
+            <TreeCheckbox />
             <FileText />
             /health
-          </TreeViewItem>
-        </TreeView>
+          </TreeItem>
+        </Tree>
       </div>
       <div data-testid='ds'>
         <p className={label}>Today</p>
@@ -181,7 +181,7 @@ export const Selectable: Story = () => {
     <VStack gap={32}>
       <div data-testid='lab' className='w-320'>
         <p className={label}>Lab</p>
-        <TreeView
+        <Tree
           data-testid='tree-view'
           aria-label='Files'
           selectable
@@ -189,23 +189,23 @@ export const Selectable: Story = () => {
           onValueChange={setSelected}
           defaultExpanded={['components']}
         >
-          <TreeViewItem value='components'>
+          <TreeItem value='components'>
             <Folder />
             Components
-            <TreeViewItem value='button'>
+            <TreeItem value='button'>
               <FileText />
               Button.tsx
-            </TreeViewItem>
-            <TreeViewItem value='input'>
+            </TreeItem>
+            <TreeItem value='input'>
               <FileText />
               Input.tsx
-            </TreeViewItem>
-          </TreeViewItem>
-          <TreeViewItem value='index'>
+            </TreeItem>
+          </TreeItem>
+          <TreeItem value='index'>
             <FileText />
             index.ts
-          </TreeViewItem>
-        </TreeView>
+          </TreeItem>
+        </Tree>
       </div>
       <div data-testid='ds'>
         <p className={label}>Today</p>
@@ -219,33 +219,33 @@ export const WithInlineBadge: Story = () => (
   <VStack gap={32}>
     <div data-testid='lab' className='w-320'>
       <p className={label}>Lab</p>
-      <TreeView data-testid='tree-view' aria-label='Endpoints' defaultExpanded={['endpoints']}>
-        <TreeViewItem value='endpoints'>
+      <Tree data-testid='tree-view' aria-label='Endpoints' defaultExpanded={['endpoints']}>
+        <TreeItem value='endpoints'>
           <Folder />
           Endpoints
-          <TreeViewItem value='users'>
+          <TreeItem value='users'>
             <FileText />
             <Badge color='slate' size='small'>
               new
             </Badge>
             /users
-          </TreeViewItem>
-          <TreeViewItem value='orders'>
+          </TreeItem>
+          <TreeItem value='orders'>
             <FileText />
             <Badge color='green' type='secondary' size='small' textVariant='code'>
               GET
             </Badge>
             /orders
-          </TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='health'>
+          </TreeItem>
+        </TreeItem>
+        <TreeItem value='health'>
           <FileText />
           <Badge color='amber' size='small'>
             wip
           </Badge>
           /health
-        </TreeViewItem>
-      </TreeView>
+        </TreeItem>
+      </Tree>
     </div>
     <div data-testid='ds'>
       <p className={label}>Today</p>
@@ -258,44 +258,44 @@ export const WithTrailingContent: Story = () => (
   <VStack gap={32}>
     <div data-testid='lab' className='w-320'>
       <p className={label}>Lab</p>
-      <TreeView data-testid='tree-view' aria-label='Files' defaultExpanded={['src']}>
-        <TreeViewItem value='src'>
+      <Tree data-testid='tree-view' aria-label='Files' defaultExpanded={['src']}>
+        <TreeItem value='src'>
           <Folder />
           src
           <Badge size='small' color='slate' type='secondary' textVariant='code'>
             3
           </Badge>
-          <TreeViewItem value='index'>
+          <TreeItem value='index'>
             <FileText />
             index.ts
             <Badge size='small' color='slate' type='secondary' textVariant='code'>
               12
             </Badge>
-          </TreeViewItem>
-          <TreeViewItem value='config'>
+          </TreeItem>
+          <TreeItem value='config'>
             <FileText />
             config.ts
             <Badge color='blue' size='small'>
               label
             </Badge>
-          </TreeViewItem>
-          <TreeViewItem value='types'>
+          </TreeItem>
+          <TreeItem value='types'>
             <FileText />
             types.ts
-          </TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='public'>
+          </TreeItem>
+        </TreeItem>
+        <TreeItem value='public'>
           <Folder />
           public
           <Badge size='small' color='slate' type='secondary' textVariant='code'>
             1
           </Badge>
-          <TreeViewItem value='favicon'>
+          <TreeItem value='favicon'>
             <FileText />
             favicon.ico
-          </TreeViewItem>
-        </TreeViewItem>
-      </TreeView>
+          </TreeItem>
+        </TreeItem>
+      </Tree>
     </div>
     <div data-testid='ds'>
       <p className={label}>Today</p>
@@ -309,37 +309,32 @@ export const Disabled: Story = () => (
   <VStack gap={32}>
     <div data-testid='lab' className='w-320'>
       <p className={label}>Lab</p>
-      <TreeView
-        data-testid='tree-view'
-        aria-label='Files'
-        selectable
-        defaultExpanded={['components']}
-      >
-        <TreeViewItem value='components'>
+      <Tree data-testid='tree-view' aria-label='Files' selectable defaultExpanded={['components']}>
+        <TreeItem value='components'>
           <Folder />
           Components
-          <TreeViewItem value='button'>
+          <TreeItem value='button'>
             <FileText />
             Button.tsx
-          </TreeViewItem>
-          <TreeViewItem value='input' disabled>
+          </TreeItem>
+          <TreeItem value='input' disabled>
             <FileText />
             Input.tsx (disabled)
-          </TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='utils' disabled>
+          </TreeItem>
+        </TreeItem>
+        <TreeItem value='utils' disabled>
           <Folder />
           Utils (disabled)
-          <TreeViewItem value='cn' selectable={false}>
+          <TreeItem value='cn' selectable={false}>
             <FileText />
             cn.ts
-          </TreeViewItem>
-        </TreeViewItem>
-        <TreeViewItem value='index'>
+          </TreeItem>
+        </TreeItem>
+        <TreeItem value='index'>
           <FileText />
           index.ts
-        </TreeViewItem>
-      </TreeView>
+        </TreeItem>
+      </Tree>
     </div>
     <div data-testid='ds'>
       <p className={label}>Today</p>
@@ -405,19 +400,19 @@ export const WithHeaderAndSearch: Story = () => {
       const kids = node.children.map(renderNode).filter(Boolean);
       if (q && !selfMatch && kids.length === 0) return null;
       return (
-        <TreeViewItem key={node.id} value={node.id}>
+        <TreeItem key={node.id} value={node.id}>
           {icon}
           {node.label}
           {kids}
-        </TreeViewItem>
+        </TreeItem>
       );
     }
     if (!selfMatch) return null;
     return (
-      <TreeViewItem key={node.id} value={node.id}>
+      <TreeItem key={node.id} value={node.id}>
         {icon}
         {node.label}
-      </TreeViewItem>
+      </TreeItem>
     );
   };
 
@@ -425,7 +420,7 @@ export const WithHeaderAndSearch: Story = () => {
     <VStack gap={32}>
       <div data-testid='lab' className='w-320'>
         <p className={label}>Lab</p>
-        <TreeView
+        <Tree
           data-testid='tree-view'
           aria-label='Files'
           expanded={q ? BRANCH_IDS : expanded}
@@ -476,7 +471,7 @@ export const WithHeaderAndSearch: Story = () => {
             </div>
           </div>
           {TREE_DATA.map(renderNode)}
-        </TreeView>
+        </Tree>
       </div>
       <div data-testid='ds'>
         <p className={label}>Today</p>
@@ -492,44 +487,44 @@ export const TriStateChecks: Story = () => {
 
   return (
     <div data-testid='lab' className='w-320'>
-      <TreeView
+      <Tree
         data-testid='tree-view'
         aria-label='Endpoints'
         defaultExpanded={['api', 'v2']}
         checked={checked}
         onCheckedChange={setChecked}
       >
-        <TreeViewItem value='api'>
-          <TreeViewCheckbox />
+        <TreeItem value='api'>
+          <TreeCheckbox />
           <Folder />
           api
-          <TreeViewItem value='users'>
-            <TreeViewCheckbox />
+          <TreeItem value='users'>
+            <TreeCheckbox />
             <FileText />
             /users
-          </TreeViewItem>
-          <TreeViewItem value='orders'>
-            <TreeViewCheckbox />
+          </TreeItem>
+          <TreeItem value='orders'>
+            <TreeCheckbox />
             <FileText />
             /orders
-          </TreeViewItem>
-          <TreeViewItem value='v2'>
-            <TreeViewCheckbox />
+          </TreeItem>
+          <TreeItem value='v2'>
+            <TreeCheckbox />
             <Folder />
             v2
-            <TreeViewItem value='v2-users'>
-              <TreeViewCheckbox />
+            <TreeItem value='v2-users'>
+              <TreeCheckbox />
               <FileText />
               /v2/users
-            </TreeViewItem>
-            <TreeViewItem value='v2-admin' disabled>
-              <TreeViewCheckbox />
+            </TreeItem>
+            <TreeItem value='v2-admin' disabled>
+              <TreeCheckbox />
               <FileText />
               /v2/admin (disabled)
-            </TreeViewItem>
-          </TreeViewItem>
-        </TreeViewItem>
-      </TreeView>
+            </TreeItem>
+          </TreeItem>
+        </TreeItem>
+      </Tree>
       <Text size='xs' color='secondary' data-testid='tree-view-checked'>
         checked: {checked.join(', ') || 'none'}
       </Text>

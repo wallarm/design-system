@@ -6,11 +6,11 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  TreeViewGroup as GroupPart,
-  TreeViewItem as ItemPart,
-  TreeViewRow as RowPart,
-  TreeViewToggle as TogglePart,
-  useTreeViewState,
+  TreeGroup as GroupPart,
+  TreeItem as ItemPart,
+  TreeRow as RowPart,
+  TreeToggle as TogglePart,
+  useTreeState,
 } from '@wallarm-org/behaviors/react';
 import { TREE_VIEW_INDENT_STEP } from '../../components/TreeView';
 import { treeViewRowVariants } from '../../components/TreeView/classes';
@@ -23,9 +23,7 @@ import { TreeDepthProvider, useTreeDepth } from '../../utils/treeDepth';
 /** X position (px) of the first connector rail, measured from the row's left edge. */
 const RAIL_BASE_LEFT = 14;
 
-export interface TreeViewItemProps
-  extends Omit<ComponentPropsWithRef<'div'>, 'value'>,
-    TestableProps {
+export interface TreeItemProps extends Omit<ComponentPropsWithRef<'div'>, 'value'>, TestableProps {
   /** Its key in the tree's value, expanded and checked. */
   value: string;
   disabled?: boolean;
@@ -33,7 +31,7 @@ export interface TreeViewItemProps
   expandable?: boolean;
   /** `false`: a selectable tree can't select this row (a folder in a file picker). */
   selectable?: boolean;
-  /** Row content, then nested `TreeViewItem`s: the collapsible subtree. */
+  /** Row content, then nested `TreeItem`s: the collapsible subtree. */
   children?: ReactNode;
 }
 
@@ -42,9 +40,9 @@ const keysOf = (value: string | null | string[]) =>
 
 /**
  * A `role="treeitem"`, which takes `ref` and every prop but `className` (the drawn row's, as today).
- * Nested `TreeViewItem` children are its subtree and make it a branch.
+ * Nested `TreeItem` children are its subtree and make it a branch.
  */
-export const TreeViewItem: FC<TreeViewItemProps> = ({
+export const TreeItem: FC<TreeItemProps> = ({
   value,
   disabled = false,
   expandable,
@@ -59,7 +57,7 @@ export const TreeViewItem: FC<TreeViewItemProps> = ({
   const toggleTestId = useTestId('toggle');
   const spacerTestId = useTestId('toggle-spacer');
   const groupTestId = useTestId('group');
-  const tree = useTreeViewState(state => ({
+  const tree = useTreeState(state => ({
     open: state.expanded.includes(value),
     selected: state.selectable && ownSelectable && keysOf(state.value).includes(value),
     selectable: state.selectable,
@@ -72,7 +70,7 @@ export const TreeViewItem: FC<TreeViewItemProps> = ({
   const content: ReactNode[] = [];
   let labelIndex = 0;
   for (const child of Children.toArray(children)) {
-    if (isValidElement(child) && child.type === TreeViewItem) {
+    if (isValidElement(child) && child.type === TreeItem) {
       nestedItems.push(child);
     } else if (typeof child === 'string' || typeof child === 'number') {
       // Wrap bare text so long titles truncate while inline slots keep their size.
@@ -158,4 +156,4 @@ export const TreeViewItem: FC<TreeViewItemProps> = ({
   );
 };
 
-TreeViewItem.displayName = 'TreeViewItem';
+TreeItem.displayName = 'TreeItem';
