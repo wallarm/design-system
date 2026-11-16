@@ -1,4 +1,5 @@
 export { createParts, type PartProps, type Parts, type PartsRoot } from './createParts';
+export { type LayerParent, LayerParentContext, useLayerParent } from './LayerParentContext';
 export { mergeProps, mergeRefs, useMergedRef } from './mergeProps';
 export { Portal, type PortalProps } from './Portal';
 export {
@@ -21,6 +22,12 @@ export {
   ListboxItemIndicator,
   ListboxItemText,
   ListboxRoot,
+  PopoverClose,
+  PopoverContent,
+  type PopoverContentProps,
+  PopoverPositioner,
+  PopoverRoot,
+  PopoverTrigger,
   RadioGroupDescription,
   RadioGroupItem,
   RadioGroupItemControl,
@@ -51,6 +58,7 @@ export {
   TreeToggle,
   useCheckboxState,
   useListboxState,
+  usePopoverState,
   useRadioGroupState,
   useSwitchState,
   useToggleGroupState,

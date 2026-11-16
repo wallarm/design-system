@@ -245,9 +245,9 @@ function whenExitEnds(el: HTMLElement, done: () => void): () => void;
       positioning?: PositionOptions;   // default { gutter: 8, offset: { mainAxis: 12 } } is the DS lab component's, not the primitive's
       closeOnEscape?: boolean; closeOnOutsidePress?: boolean; // default true
     }
-    type PopoverReason = 'trigger-press' | 'escape' | 'outside-press' | 'focus-outside' | 'imperative';
+    type PopoverReason = 'trigger-press' | 'close-press' | 'escape' | 'outside-press' | 'focus-outside' | 'imperative';
     ```
-  - **Parts** (`createParts`): `Root`, `Trigger` (button), `Positioner` (div), `Content` (div), `Close` (button).
+  - **Parts** (`createParts`): `Root` (no element, as Ark's: `createParts` takes `root: null`), `Trigger` (button), `Positioner` (div), `Content` (div), `Close` (button). `usePopoverState` is `useRoot`.
   - **Content:**
     - `present` while open or leaving;
     - `role="dialog"`, `id`, `data-state="open|closed"`, `data-floating-content`;

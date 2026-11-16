@@ -50,6 +50,16 @@ describe('behaviors', () => {
       expect(react[`Accordion${part}`]).toBe(accordionParts[part]);
       expect(root[`Accordion${part}`]).toBeUndefined();
     }
+    const { popover } = await import('./primitives/popover/popoverPrimitive');
+    const popoverParts = await import('./primitives/popover/Popover');
+    expect(root.popover).toBe(popover);
+    for (const part of ['Root', 'Trigger', 'Positioner', 'Content', 'Close'] as const) {
+      expect(react[`Popover${part}`]).toBe(popoverParts[part]);
+      expect(root[`Popover${part}`]).toBeUndefined();
+    }
+    expect(react.usePopoverState).toBe(popoverParts.usePopoverState);
+    const { LayerParentContext } = await import('./react/LayerParentContext');
+    expect(react.LayerParentContext).toBe(LayerParentContext);
     const { checkbox, checkboxGroup } = await import('./primitives/checkbox/checkboxPrimitive');
     const checkboxParts = await import('./primitives/checkbox/Checkbox');
     expect(root.checkbox).toBe(checkbox);
