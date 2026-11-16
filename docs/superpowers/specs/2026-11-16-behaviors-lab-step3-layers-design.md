@@ -22,7 +22,7 @@ The kernel gets its own layer stack, and the first two overlays are built on it:
   - **positioning:** a thin wrapper over `@floating-ui/dom` that sets `data-side` and `data-align`, plus the `--available-width`, `--available-height` and `--transform-origin` CSS variables. It takes the same options DS uses today: `placement`, `gutter`, `offset`, `flip`, `shift`, `sameWidth`.
   - **presence:** the content stays mounted until its exit animation ends. Promote the logic the lab Accordion already has (it handles `animationend` and `animationcancel`) into a shared behavior. Accordion then uses the shared one.
   - **z-order:** the `--layer-index` variable, so DS's `calc(50 + var(--layer-index) * 20)` and `syncLayerZIndex` keep working.
-- **React surface** (`./react`): a `useLayer(preset, …)` hook, and a portal part.
+- **React surface** (`./react`): a `Portal` part and a `LayerParentContext` for logical nesting. Primitives bind layers in their slot `bind`, so no separate `useLayer` hook (plan-time call: it would have no consumer).
 - **Primitives:** `tooltip` and `popover`, each with an unstyled example story.
 - **Lab components:** `Tooltip` (`TooltipTrigger`, `TooltipContent`) and `Popover` (`PopoverTrigger`, `PopoverContent`). Each one looks and behaves like its DS counterpart, 1:1. The API follows step 1 §5.6.
   - The state triad is `open` / `defaultOpen` / `onOpenChange(open, details)`, and `details.cancel()` vetoes the change.
