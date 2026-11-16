@@ -498,15 +498,40 @@ function Fixture(props: Partial<TabsProps> & { disabledTab?: string }) {
 }
 
 describe('Behavior', () => {
-  it('passes checkPattern tabs', async () => {
+  it('passes checkPattern tabs, except the one tab stop (every tab is one, as components/Tabs)', async () => {
     render(<Fixture defaultValue='a' />);
-    await checkPattern(screen.getByTestId('tabs'), 'tabs', { act });
+    await checkPattern(screen.getByTestId('tabs'), 'tabs', { act, exempt: ['tab stops'] });
   });
 
-  it('has one tab stop, on the selected tab; arrows move and select', async () => {
+  it('every enabled tab is its own Tab stop, then the panel (as components/Tabs)', async () => {
+    render(<Fixture defaultValue='a' disabledTab='b' />);
+    await userEvent.tab();
+    expect(tab('Tab a')).toHaveFocus();
+    await userEvent.tab();
+    expect(tab('Tab c')).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('tabpanel')).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(tab('Tab c')).toHaveFocus();
+  });
+
+  it('triggers are type=button: pressing one inside a form does not submit it', async () => {
+    const onSubmit = rs.fn();
+    render(
+      <form onSubmit={onSubmit}>
+        <Fixture defaultValue='a' />
+      </form>,
+    );
+    for (const el of screen.getAllByRole('tab')) expect(el).toHaveAttribute('type', 'button');
+    await userEvent.click(tab('Tab b'));
+    await userEvent.keyboard('{Enter}');
+    expect(tab('Tab b')).toHaveAttribute('aria-selected', 'true');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('arrows move and select, wrap at the ends, Home/End jump', async () => {
     const onValueChange = rs.fn();
     render(<Fixture defaultValue='b' onValueChange={onValueChange} />);
-    expect(stops()).toEqual([tab('Tab b')]);
     act(() => tab('Tab b').focus());
     await userEvent.keyboard('{ArrowRight}');
     expect(tab('Tab c')).toHaveFocus();
@@ -515,6 +540,11 @@ describe('Behavior', () => {
       'c',
       expect.objectContaining({ reason: 'list-navigation' }),
     );
+    await userEvent.keyboard('{ArrowRight}');
+    expect(tab('Tab a')).toHaveFocus();
+    expect(tab('Tab a')).toHaveAttribute('aria-selected', 'true');
+    await userEvent.keyboard('{End}');
+    expect(tab('Tab c')).toHaveFocus();
     await userEvent.keyboard('{Home}');
     expect(tab('Tab a')).toHaveFocus();
   });
@@ -562,28 +592,29 @@ describe('Behavior', () => {
     expect(screen.getAllByTestId('tabs--content')[0]).toHaveTextContent('Panel a');
   });
 
-  it('a value no tab has: nothing selected, the first enabled tab takes Tab, value kept', () => {
+  it('a value no tab has: nothing selected, every tab still takes Tab, value kept', () => {
     const onValueChange = rs.fn();
-    render(<Fixture value='missing' disabledTab='a' onValueChange={onValueChange} />);
-    expect(stops()).toEqual([tab('Tab b')]);
+    render(<Fixture value='missing' onValueChange={onValueChange} />);
+    expect(stops()).toEqual(screen.getAllByRole('tab'));
     expect(screen.queryAllByRole('tab', { selected: true })).toEqual([]);
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it('nothing selected (value null): the first enabled tab takes Tab', () => {
+  it('nothing selected (value null): every tab takes Tab', () => {
     render(<Fixture value={null} />);
-    expect(stops()).toEqual([tab('Tab a')]);
+    expect(stops()).toEqual(screen.getAllByRole('tab'));
     expect(screen.queryAllByRole('tab', { selected: true })).toEqual([]);
   });
 
-  it('disabled on Tabs disables every trigger: no tab stop, no change', async () => {
+  it('disabled on Tabs disables every trigger: Tab skips them to the panel, no change', async () => {
     const onValueChange = rs.fn();
     render(<Fixture defaultValue='a' disabled onValueChange={onValueChange} />);
     for (const el of screen.getAllByRole('tab')) {
       expect(el).toBeDisabled();
       expect(el).toHaveAttribute('data-disabled', '');
     }
-    expect(stops()).toEqual([]);
+    await userEvent.tab();
+    expect(screen.getByRole('tabpanel')).toHaveFocus();
     await userEvent.click(tab('Tab b'));
     expect(onValueChange).not.toHaveBeenCalled();
   });
@@ -691,6 +722,41 @@ describe('Behavior', () => {
     expect(indicator?.style.getPropertyValue('--width')).toBe('50px');
     await userEvent.click(tab('Tab c'));
     expect(indicator?.style.getPropertyValue('--left')).toBe('122px');
+  });
+
+  it('the indicator re-measures when the selected tab itself resizes (as Ark)', () => {
+    // A font or icon that loads late resizes the tab but not a fixed-width list.
+    const observers: { callback: () => void; targets: Element[] }[] = [];
+    const Original = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      targets: Element[] = [];
+      constructor(callback: () => void) {
+        observers.push({ callback, targets: this.targets });
+      }
+      observe(el: Element) {
+        this.targets.push(el);
+      }
+      unobserve(el: Element) {
+        this.targets.splice(this.targets.indexOf(el), 1);
+      }
+      disconnect() {
+        this.targets.length = 0;
+      }
+    } as unknown as typeof ResizeObserver;
+    try {
+      render(<Fixture defaultValue='a' />);
+      expect(observers.some(o => o.targets.includes(tab('Tab a')))).toBe(true);
+      Object.defineProperty(tab('Tab a'), 'offsetWidth', { value: 48 });
+      act(() => {
+        for (const o of observers) if (o.targets.includes(tab('Tab a'))) o.callback();
+      });
+      const indicator = screen
+        .getByRole('tablist')
+        .querySelector<HTMLElement>('[data-slot="tabs-indicator"]');
+      expect(indicator?.style.getPropertyValue('--width')).toBe('48px');
+    } finally {
+      globalThis.ResizeObserver = Original;
+    }
   });
 
   it('a focused trigger outside the scroll area scrolls it into view', () => {

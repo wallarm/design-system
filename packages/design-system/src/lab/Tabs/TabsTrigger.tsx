@@ -52,6 +52,8 @@ export const TabsTrigger: FC<TabsTriggerProps> = ({
       aria-disabled={isDisabled}
       className={cn(tabsTriggerVariants({ size }), className)}
       onFocus={handleFocus}
+      // As components/Tabs, which overrides Ark's single tab stop: every enabled tab takes Tab.
+      tabbable
     />
   );
 };

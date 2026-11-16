@@ -79,7 +79,8 @@ These apply to every widget:
 Per widget:
 
 - **Tabs**
-  - One tab stop. The DS forces `tabIndex={0}` on every Ark trigger.
+  - The keyboard is the DS's: every enabled tab is a tab stop (the DS forces `tabIndex={0}` on
+    every Ark trigger); arrows move and select, wrap and skip disabled tabs.
   - Hidden panels stay in the DOM (`hidden`, empty), so `aria-controls` resolves. Their children
     mount only while selected.
   - `TabsList` takes a name, `ref` and props on the tablist.
@@ -90,7 +91,10 @@ Per widget:
   - Parent CSS that selects Ark parts (`NotificationCenterTabs`, `CodeSnippetTabs`, Drawer) needs
     the `data-slot` selectors listed in Tabs/API.md → Parent CSS.
 - **SegmentedTabs**
-  - Everything listed for Tabs.
+  - Everything listed for Tabs, except the tab stop. As in Ark, the selected tab is the only one,
+    even when it is disabled (Tab then skips the tabs to the panel).
+  - Not copied from Ark: with nothing selected (`value: null`) the first enabled tab takes Tab. In
+    Ark no tab does, so the keyboard can't reach the tablist.
   - `SegmentedTabsList` can be named.
   - The root `data-slot` is the kernel's `tabs`, not `segmented-tabs`. Drawer's "Tabs follow the
     header" rule selects `+[data-scope=tabs]` and needs a `+[data-slot=tabs]` twin.

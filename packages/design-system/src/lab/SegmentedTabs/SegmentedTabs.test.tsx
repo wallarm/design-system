@@ -547,24 +547,60 @@ describe('Behavior', () => {
     expect(screen.queryAllByRole('tab', { selected: true })).toEqual([]);
   });
 
-  it('a value no tab has: nothing selected, the first enabled tab takes Tab, value kept', () => {
+  it('a value no tab has: nothing selected, no tab takes Tab (as Ark), value kept', () => {
     const onValueChange = rs.fn();
     render(<Fixture value='missing' onValueChange={onValueChange} />);
-    expect(stops()).toEqual([tab('Tab a')]);
+    expect(stops()).toEqual([]);
     expect(screen.queryAllByRole('tab', { selected: true })).toEqual([]);
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it('disabled on SegmentedTabs disables every trigger: no tab stop, no change', async () => {
+  it('disabled on SegmentedTabs disables every trigger: Tab skips them to the panel, no change', async () => {
     const onValueChange = rs.fn();
     render(<Fixture defaultValue='a' disabled onValueChange={onValueChange} />);
     for (const el of screen.getAllByRole('tab')) {
       expect(el).toBeDisabled();
       expect(el).toHaveAttribute('data-disabled', '');
     }
-    expect(stops()).toEqual([]);
+    await userEvent.tab();
+    expect(screen.getByRole('tabpanel')).toHaveFocus();
     await userEvent.click(tab('Tab b'));
     expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('a disabled selected tab is still the one tab stop: Tab skips the tabs to its panel (as Ark)', async () => {
+    render(<Fixture defaultValue='a' disabledTab='a' />);
+    await userEvent.tab();
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Panel a');
+    expect(screen.getByRole('tabpanel')).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(document.body).toHaveFocus();
+  });
+
+  it('triggers are type=button: pressing one inside a form does not submit it', async () => {
+    const onSubmit = rs.fn();
+    render(
+      <form onSubmit={onSubmit}>
+        <Fixture defaultValue='a' />
+      </form>,
+    );
+    for (const el of screen.getAllByRole('tab')) expect(el).toHaveAttribute('type', 'button');
+    await userEvent.click(tab('Tab b'));
+    await userEvent.keyboard('{Enter}');
+    expect(tab('Tab b')).toHaveAttribute('aria-selected', 'true');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('arrows wrap at the ends; End and Home jump', async () => {
+    render(<Fixture defaultValue='a' />);
+    act(() => tab('Tab a').focus());
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(tab('Tab c')).toHaveFocus();
+    expect(tab('Tab c')).toHaveAttribute('aria-selected', 'true');
+    await userEvent.keyboard('{ArrowRight}');
+    expect(tab('Tab a')).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    expect(tab('Tab c')).toHaveFocus();
   });
 
   it('a disabled trigger is skipped by the arrows', async () => {

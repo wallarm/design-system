@@ -27,7 +27,7 @@ its `+[data-scope=tabs]` rule needs a `+[data-slot=tabs]` twin, see Tabs/API.md 
 type SegmentedTabsChangeDetails = TabsChangeDetails; // ChangeDetails<'item-press' | 'list-navigation'>
 
 interface SegmentedTabsProps extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>, TestableProps {
-  value?: string | null;            // null = nothing selected; the first enabled tab takes Tab
+  value?: string | null;            // null = nothing selected; the first enabled tab takes Tab (Ark: none)
   defaultValue?: string | null;
   onValueChange?: (value: string, details: SegmentedTabsChangeDetails) => void;
   activationMode?: 'automatic' | 'manual'; // default 'automatic': arrows select

@@ -59,26 +59,38 @@ export const TabsIndicator: FC<{ className?: string; selected?: string; slot?: s
   selected = '[role="tab"][aria-selected="true"]',
   slot = 'tabs-indicator',
 }) => {
-  const { variant } = useTabsContext();
+  const { variant, value } = useTabsContext();
   const ref = useRef<HTMLDivElement>(null);
+  // The tab measured last, kept across effect runs so a new selection animates from it.
+  const measured = useRef<HTMLElement | null>(null);
   const [rect, setRect] = useState<Rect | null>(null);
   const [animate, setAnimate] = useState(false);
 
+  // Runs again in the commit that changes the Tabs `value`, so the move starts in that frame as
+  // Ark's does, not a task later from the MutationObserver (which still covers SegmentedControl).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: value is the trigger, not an input
   useLayoutEffect(() => {
     const list = ref.current?.parentElement;
     if (!list) return;
-    let tab: HTMLElement | null = null;
+    const resize = new ResizeObserver(() => measure());
+    // Ark tracks the selected tab's own size too: a late font resizes the tab, not the list.
+    if (measured.current) resize.observe(measured.current);
     const measure = () => {
       const next = list.querySelector<HTMLElement>(selected);
-      if (tab && next && next !== tab) setAnimate(true);
-      tab = next;
-      const measured = next && {
+      const tab = measured.current;
+      if (next !== tab) {
+        if (tab && next) setAnimate(true);
+        if (tab) resize.unobserve(tab);
+        if (next) resize.observe(next);
+        measured.current = next;
+      }
+      const box = next && {
         x: next.offsetLeft,
         y: next.offsetTop,
         width: next.offsetWidth,
         height: next.offsetHeight,
       };
-      setRect(prev => (sameRect(prev, measured) ? prev : measured));
+      setRect(prev => (sameRect(prev, box) ? prev : box));
     };
     measure();
     const mutations = new MutationObserver(measure);
@@ -88,13 +100,12 @@ export const TabsIndicator: FC<{ className?: string; selected?: string; slot?: s
       attributes: true,
       attributeFilter: ['aria-selected', 'data-state'],
     });
-    const resize = new ResizeObserver(measure);
     resize.observe(list);
     return () => {
       mutations.disconnect();
       resize.disconnect();
     };
-  }, [selected]);
+  }, [selected, value]);
 
   const handleTransitionEnd = (event: TransitionEvent<HTMLDivElement>) => {
     if (event.target === event.currentTarget) setAnimate(false);

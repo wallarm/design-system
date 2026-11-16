@@ -4,7 +4,7 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 
 export interface TabsOptions {
-  /** The selected tab; `null` selects none (the first enabled tab then takes Tab). */
+  /** The selected tab, the one tab stop; `null` selects none (the first enabled tab then takes Tab). */
   value?: string | null;
   defaultValue?: string | null;
   onValueChange?: (value: string, details: ChangeDetails<'item-press' | 'list-navigation'>) => void;
@@ -62,15 +62,30 @@ export const tabs = definePrimitive({
     trigger: {
       role: 'tab',
       focus: 'roving',
-      props: slotProps<{ value: string; disabled?: boolean }>({ value: true, disabled: true }),
+      // `tabbable` makes the trigger a tab stop of its own, beside the selected one.
+      props: slotProps<{ value: string; disabled?: boolean; tabbable?: boolean }>({
+        value: true,
+        disabled: true,
+        tabbable: true,
+      }),
       attrs: (state, view) => {
         const key = String(view.key);
         const selected = state.value === key;
         return {
           id: view.id('trigger', key),
+          type: 'button',
           'aria-selected': selected,
           'aria-controls': view.id('content', key),
-          tabIndex: view.api.roving.tabIndex(state.stop, key, view.props.disabled),
+          // As Ark: the selected tab is the one tab stop, even while disabled (Tab then skips the
+          // tabs to the panel); with nothing selected the first enabled tab takes it instead. A
+          // `tabbable` trigger is a stop of its own (components/Tabs gives every tab tabIndex 0).
+          tabIndex: view.props.tabbable
+            ? 0
+            : state.value === null
+              ? view.api.roving.tabIndex(state.stop, key, view.props.disabled)
+              : selected
+                ? 0
+                : -1,
           disabled: view.props.disabled ? true : undefined,
           'data-orientation': state.orientation,
           'data-selected': present(selected),

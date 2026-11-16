@@ -11,7 +11,7 @@ export type TabsChangeDetails = ChangeDetails<'item-press' | 'list-navigation'>;
 export interface TabsProps
   extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>,
     TestableProps {
-  /** The selected tab; `null` selects none, and the first enabled tab takes Tab. */
+  /** The selected tab; `null` selects none. */
   value?: string | null;
   defaultValue?: string | null;
   /** Called before the change; `details.cancel()` keeps the current tab. */

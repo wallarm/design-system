@@ -23,7 +23,7 @@ import {
 
 const DESCRIPTION = [
   'The lab SegmentedTabs (behaviors `tabs` primitive, the lab `Tabs` root) above, today’s Ark `SegmentedTabs` story below, in the same state.',
-  'Look is the same recipe; differences are behavioral: one tab stop with arrow keys between pills, every `aria-controls` resolves because hidden panels stay in the DOM with their children unmounted, the tablist takes an `aria-label`, and `onValueChange(value, details)` can veto with `details.cancel()`.',
+  'Look and behavior are the same: the selected pill is the one tab stop (when it is disabled, Tab skips the pills to the panel), arrows move and select, wrap, and skip disabled pills. What differs is API and ARIA: every `aria-controls` resolves because hidden panels stay in the DOM with their children unmounted, the tablist takes an `aria-label`, and `onValueChange(value, details)` can veto with `details.cancel()`. The Controlled story adds a veto checkbox the Ark story lacks.',
 ].join(' ');
 
 const meta = {
