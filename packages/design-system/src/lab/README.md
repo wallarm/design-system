@@ -57,9 +57,11 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Toolbar | `toolbar` | `toolbar` | none; look from `Button` / `ToggleButton` |
 | Listbox | `listbox` | `listbox` | none; look from the `SelectOption` recipes |
 | Tree | `tree` | `tree`, minus today's keys (a tab stop per row, no arrows between rows, no typeahead) | `components/TreeView` (hand-written, not Ark) |
+| Popover | `popover` | `dialog` (non-modal: Tab may leave) | `components/Popover` (Ark) |
+| Tooltip | `tooltip` | `tooltip` | `components/Tooltip` (Ark) |
 
-Every lab component passes `checkPattern` with 0 problems (Tree with today's TreeView keys exempted). Each `API.md` carries its migration
-table.
+Every lab component passes `checkPattern` with 0 problems (Tree with today's TreeView keys exempted;
+Popover runs the `dialog` pattern non-modal). Each `API.md` carries its migration table.
 
 ## Differs from Ark (or from the counterpart)
 
@@ -172,6 +174,18 @@ Per widget:
   - Renamed: `TreeView` → `Tree`, `TreeViewItem` → `TreeItem`, `TreeViewCheckbox` → `TreeCheckbox`;
     `data-slot` values stay `tree-view-*`, the slots look parity pairs with today's.
   - Not supported: `asChild` on `Tree` and on `TreeItem`.
+
+- **Popover**
+  - `onOpenChange(open, details)` and `defaultOpen`; `positioning` is the behaviors
+    `PositionOptions`. `ids` is gone: a tooltip on the same button nests `TooltipTrigger asChild`
+    around `PopoverTrigger asChild`, so the button shows the popover's `data-state`, as in Ark.
+  - A consumer `data-slot` on `PopoverContent` does not replace the kernel's.
+  - It does not nest with Ark overlays (spec step 3 §4): a press in one closes the other.
+- **Tooltip**
+  - Not copied from Ark: a disabled tooltip that never opens on hover again once enabled, and one
+    Escape closing both a tooltip and the popover around it.
+  - The trigger sets no id. No `WithNestedDialog` story until the lab Dialog (step 5);
+    `SuppressTooltipsContext` is not ported.
 
 ## Hand-written instead of a behavior
 

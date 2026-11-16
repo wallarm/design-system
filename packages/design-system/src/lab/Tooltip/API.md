@@ -1,0 +1,71 @@
+# Lab Tooltip — API sketch
+
+Tooltip on the behaviors `tooltip` primitive (APG `tooltip`, a `tooltip` layer on the kernel
+stack), styled 1:1 like `components/Tooltip`. No Ark/Zag type or import; flat named exports only.
+
+## Parts
+
+| Part | Element (`ref` lands on) | Role | `data-slot` | Test id |
+| --- | --- | --- | --- | --- |
+| `Tooltip` | none (as Ark's root) | — | — | `{id}` (base only) |
+| `TooltipTrigger` | `button` (or the `asChild` child), `aria-describedby` the content while open | — | `tooltip-trigger` | `{id}--trigger` |
+| `TooltipContent` | `div`, in a portaled positioner `div` | `tooltip` | `tooltip-content` (positioner `tooltip-positioner`) | `{id}--content` (positioner `{id}--positioner`, new) |
+
+## Props
+
+```ts
+type TooltipChangeDetails = ChangeDetails<
+  'pointer' | 'focus' | 'escape' | 'pointer-down' | 'trigger-press' | 'scroll' | 'imperative'
+>;                                    // reason, event, cancel()
+
+interface TooltipProps extends TestableProps {
+  children: ReactNode;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean, details: TooltipChangeDetails) => void;
+  openDelay?: number;                 // default 400, as Ark
+  closeDelay?: number;                // default 150, as Ark
+  closeOnPointerDown?: boolean;       // default true
+  closeOnEscape?: boolean;            // default true
+  closeOnScroll?: boolean;            // default true
+  interactive?: boolean;
+  disabled?: boolean;
+  positioning?: PositionOptions;      // behaviors type; default { offset: { mainAxis: 6 }, overflowPadding: 8 }
+}
+interface TooltipTriggerProps extends Omit<ComponentPropsWithRef<'button'>, 'value'>, TestableProps {
+  asChild?: boolean;
+  value?: string;
+}
+interface TooltipContentProps extends ComponentPropsWithRef<'div'>, TestableProps {
+  asChild?: boolean;
+}
+```
+
+## Usage
+
+```tsx
+<Tooltip>
+  <TooltipTrigger asChild>
+    <Button aria-label='Next'>
+      <ChevronRight />
+    </Button>
+  </TooltipTrigger>
+  <TooltipContent>
+    Next <Kbd>→</Kbd>
+  </TooltipContent>
+</Tooltip>
+```
+
+## Migration (today → lab)
+
+| Today | Lab |
+| --- | --- |
+| `onOpenChange(open)` | `onOpenChange(open, details)` — `details.cancel()` vetoes |
+| `positioning` (Ark `PositioningOptions`) | `positioning` (`PositionOptions`) |
+| `ids={{ trigger }}` shared with `Popover` | gone: nest the triggers through `asChild` (see the lab Popover API). The tooltip trigger has no id of its own |
+| `TooltipTrigger` / `TooltipContent` take Ark part props | DOM `button` / `div` props, `asChild` |
+| `SuppressTooltipsContext` (internal, HoverCard holds tooltips closed) | not ported: HoverCard is not in the lab yet |
+| `WithNestedDialog` story | none yet: it needs the lab Dialog (step 5); a lab tooltip in an Ark dialog does not nest |
+| a disabled tooltip ignores the pointer leaving and never opens on hover again once enabled (Ark bug) | not copied: it opens on the next hover |
+| one Escape closes a tooltip and the popover around it (Ark bug) | not copied: the tooltip first, the popover on a second Escape |
+| `data-scope` / `data-part`, Zag ids | gone; style on `data-slot` and state attributes |
