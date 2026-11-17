@@ -117,14 +117,41 @@ export function closestThumb(values: readonly number[], value: number, max: numb
       index = at;
     }
   });
-  const picked = values[index];
-  return picked === max ? values.indexOf(picked) : index;
+  return movableThumb(values, index, max);
+}
+
+/** A thumb stacked at `max` can only move down, so the lowest of its stack moves (zag `selectMovableThumb`). */
+export function movableThumb(values: readonly number[], index: number, max: number) {
+  return values[index] === max ? values.indexOf(max) : index;
+}
+
+/**
+ * zag `snapValueToStep`: the value on the `step` grid counted from `base`, half-way going up (away
+ * from the base); below the base, the base; past `top`, the last grid value under it.
+ */
+export function snapFrom(value: number, base: number, top: number, step: number) {
+  const decimals = decimalsOf(step);
+  const remainder = (value - base) % step;
+  let snapped =
+    Math.abs(remainder) * 2 >= step
+      ? value + Math.sign(remainder) * (step - Math.abs(remainder))
+      : value - remainder;
+  snapped = roundTo(snapped, decimals);
+  if (snapped < base) snapped = base;
+  else if (snapped > top) {
+    const steps = Math.floor(stepCount(top - base, step));
+    const last = base + steps * step;
+    snapped = steps <= 0 || last < base ? top : last;
+  }
+  return roundTo(snapped, decimals);
 }
 
 /**
  * What a key does to a thumb's value, or `null` for a key the slider leaves alone (Ark): only the
  * arrows along the orientation step, Shift takes the large step like Page Up/Down, Ctrl, Meta and
- * Alt change nothing, Home and End go to the thumb's own bounds.
+ * Alt change nothing, Home and End go to the thumb's own bounds. A step lands on its own grid,
+ * counted from `base` (the thumb below, else `min`) up to `top` (the thumb above, else `max`),
+ * as zag does: 63 Page Up is 70.
  */
 export function keyTarget(
   key: string,
@@ -133,6 +160,8 @@ export function keyTarget(
   bounds: { lower: number; upper: number },
   range: SliderRange,
   orientation: 'horizontal' | 'vertical',
+  base = range.min,
+  top = range.max,
 ) {
   const [up, down] =
     orientation === 'vertical' ? ['ArrowUp', 'ArrowDown'] : ['ArrowRight', 'ArrowLeft'];
@@ -142,9 +171,7 @@ export function keyTarget(
   const direction =
     key === up || key === 'PageUp' ? 1 : key === down || key === 'PageDown' ? -1 : 0;
   if (!direction) return null;
-  if (large || shiftKey) {
-    const next = clamp(value + direction * range.largeStep, range.min, range.max);
-    return snapToStep(next, range);
-  }
-  return stepValue(value, direction, range);
+  const step = large || shiftKey ? range.largeStep : range.step;
+  if (!(step > 0)) return clamp(value + direction, range.min, range.max);
+  return snapFrom(value + direction * step, base, top, step);
 }
