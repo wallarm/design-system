@@ -32,6 +32,15 @@ describe('behaviors', () => {
     }
   });
 
+  it('exports the viewport, visual viewport and announce behaviors from the root', async () => {
+    const root: Record<string, unknown> = await import('./index');
+    expect(root.createViewport).toBe((await import('./behaviors/viewport')).createViewport);
+    const visual = await import('./behaviors/visualViewport');
+    expect(root.bindViewport).toBe(visual.bindViewport);
+    expect(root.bindAvoidKeyboard).toBe(visual.bindAvoidKeyboard);
+    expect(root.announce).toBe((await import('./behaviors/announce')).announce);
+  });
+
   it('exports primitive configs from the root and their unstyled parts from ./react', async () => {
     const root: Record<string, unknown> = await import('./index');
     const react: Record<string, unknown> = await import('./react/index');
