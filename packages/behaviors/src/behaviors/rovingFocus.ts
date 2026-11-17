@@ -21,6 +21,22 @@ export interface RovingFocusOptions<S> {
   remember?: boolean;
   /** Whether a printable key moves focus to the next item whose label starts with it. Defaults to `false`. */
   typeahead?: () => boolean;
+  /**
+   * The key focus moves to for a key press, or `undefined` to leave the press alone. Replaces the
+   * arrows, Home and End along `orientation`, for any other shape, like `spatialMove()` on a board.
+   * Ported from UI SDK's roving focus.
+   */
+  move?: (event: KeyboardEvent, context: RovingFocusMoveContext) => string | undefined;
+}
+
+/** What a custom `move` gets besides the event. */
+export interface RovingFocusMoveContext {
+  /** The item focus is on. */
+  from: { key: string; el: HTMLElement };
+  /** The items that can take focus now, in document order. */
+  items: readonly { key: string; el: HTMLElement }[];
+  /** Whether the item is laid out right to left, so Left and Right swap. */
+  rtl: boolean;
 }
 
 /** What an item registers with: a fresh snapshot, replaced by `update`. */
@@ -221,8 +237,20 @@ export function createRovingFocus<O, S>(
       const current = all[at];
       if (!current) return;
       const rtl = getComputedStyle(current[1].el).direction === 'rtl';
-      const step = stepFor(event.key, options.orientation?.() ?? 'vertical', rtl);
       const list = all.filter(([, entry]) => focusable(entry));
+      if (options.move) {
+        const to = options.move(event, {
+          from: { key: current[0], el: current[1].el },
+          items: list.map(([key, { el }]) => ({ key, el })),
+          rtl,
+        });
+        const found = list.find(([key]) => key === to);
+        if (!found) return;
+        event.preventDefault();
+        if (found !== current) moveTo(found[0], found[1].el);
+        return found[0];
+      }
+      const step = stepFor(event.key, options.orientation?.() ?? 'vertical', rtl);
       if (step === undefined) {
         if (!options.typeahead?.() || !isTypeaheadKey(event)) return;
         const labels = list.map(([, entry]) => entry.item.label ?? labelOf(entry.el));
