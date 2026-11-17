@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // Shared looks of the UI SDK canvas examples, mapped to DS tokens.
 /** A board, map or dots surface: 320 × 224, a dot grid, grab cursor (UI SDK's behaviors.css, in DS tokens). */
 export const surfaceClass =
@@ -6,3 +7,9 @@ export const noteClass =
   'absolute box-border w-128 rounded-8 bg-bg-surface-1 p-8 text-sm text-text-primary shadow-sm';
 export const buttonClass =
   'inline-flex h-28 min-w-28 items-center justify-center gap-4 rounded-8 border border-border-primary bg-bg-surface-1 px-8 text-sm text-text-primary hover:bg-bg-surface-2 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary';
+/** The move examples' board: 272 × 176, sized so every bound the demo sets stays on screen. */
+export const moveBoardClass =
+  'relative box-border h-176 w-272 shrink-0 rounded-10 bg-bg-surface-1 shadow-sm';
+/** A movable sticker or note: placed in canvas units, grab cursor, lifted while dragged. */
+export const moveItemClass =
+  'absolute box-border touch-none select-none cursor-grab rounded-8 bg-bg-surface-1 text-text-primary shadow-xs ring-1 ring-inset ring-border-strong-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary data-dragging:z-1 data-dragging:cursor-grabbing data-dragging:shadow-md';
