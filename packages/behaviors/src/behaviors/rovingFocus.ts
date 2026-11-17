@@ -227,7 +227,9 @@ export function createRovingFocus<O, S>(
     tabIndex: (stop, key, disabled) =>
       stop === null ? (disabled ? -1 : 0) : stop === key ? 0 : -1,
     keydown(event) {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.defaultPrevented || event.altKey) return;
+      // UI SDK bails only on Alt: Ctrl and ⌘ keys go to a custom `move`, which decides.
+      if (!options.move && (event.ctrlKey || event.metaKey)) return;
       if (event.isComposing) return;
       recompute();
       const all = ordered();
