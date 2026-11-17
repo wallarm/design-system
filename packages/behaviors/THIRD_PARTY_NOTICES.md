@@ -11,6 +11,10 @@ Ported files (keep this list current):
 
 - `src/behaviors/drag.ts`, from `packages/core/src/foundation/drag-and-drop/pointer.ts`
 - `src/primitives/slider/sliderValues.ts`, from `packages/core/src/components/slider/slider-values.ts` and `packages/core/src/foundation/number/steps.ts`
+- `src/behaviors/announce.ts`, from `packages/core/src/foundation/platform/announce.ts`
+- `src/behaviors/viewport.ts` and `src/behaviors/viewport.test.tsx`, from `packages/core/src/foundation/canvas/viewport.ts` and `packages/core/test/canvas-blocks.test.ts`
+- `src/behaviors/keyboard.ts`, from `packages/core/src/foundation/platform/keyboard.ts`
+- `src/behaviors/visualViewport.ts` and `src/behaviors/visualViewport.test.ts`, from `packages/core/src/foundation/platform/viewport.ts` and `packages/core/test/viewport.test.ts`
 
 ---
 

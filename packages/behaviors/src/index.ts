@@ -1,5 +1,11 @@
 /** Framework-agnostic core: kernel, behaviors, collections, text. The React adapter is `./react`. */
 export {
+  type AnnouncePriority,
+  announce,
+  prepareAnnouncements,
+  setAnnouncer,
+} from './behaviors/announce';
+export {
   type CheckedState,
   groupChecked,
   nextChecked,
@@ -54,6 +60,14 @@ export {
   type TreeNavigation,
   type TreeNavigationOptions,
 } from './behaviors/treeNavigation';
+export {
+  type CanvasRect,
+  createViewport,
+  type Viewport,
+  type ViewportOptions,
+  type ViewportReason,
+} from './behaviors/viewport';
+export { bindAvoidKeyboard, bindViewport, type ViewportState } from './behaviors/visualViewport';
 export {
   inOrder,
   moveIndex,
