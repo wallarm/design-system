@@ -20,8 +20,9 @@ Ported files (keep this list current):
 - `src/behaviors/lasso.ts` and `src/behaviors/lasso.test.tsx`, from `packages/core/src/foundation/selection/lasso.ts` (the tests pin the lasso examples' oracle measurements)
 - `src/behaviors/connect.ts` and `src/behaviors/connect.test.tsx`, from `packages/core/src/foundation/canvas/connect.ts` (the tests pin the connect examples' oracle measurements)
 - `src/behaviors/spatial.ts`, and the `move` option of `src/behaviors/rovingFocus.ts`, from `packages/core/src/foundation/focus/spatial.ts` and `packages/core/src/foundation/focus/roving-focus.ts`
-- The Behaviors Lab canvas examples (`packages/design-system/src/lab/Canvas/examples/`), from `examples/behaviors/react/`
-- The Behaviors Lab edge path helper (`packages/design-system/src/lab/Canvas/edgePath.ts`), from `examples/experiments/edge-path.ts`
+- `src/primitives/canvas/canvasPrimitive.ts`, `Canvas.tsx` and `Canvas.test.tsx`, from `examples/experiments/react/canvas.tsx` (the tests pin its oracle measurements)
+- `src/primitives/canvas/edgePath.ts` and `edgePath.test.ts`, from `examples/experiments/edge-path.ts`
+- The Behaviors Lab canvas examples (`packages/design-system/src/lab/Canvas/examples/`), from `examples/behaviors/react/`, and the lab `Canvas` (`packages/design-system/src/lab/Canvas/`), from `examples/experiments/react/canvas.tsx`
 
 ---
 

@@ -7,11 +7,11 @@ import {
   createChange,
   createConnect,
   definePrimitive,
+  edgePath,
   paintStyle,
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
-import { edgePath } from '../edgePath';
 
 export interface Cable {
   from: string;
