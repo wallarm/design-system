@@ -19,3 +19,12 @@ export const resizeStageClass =
 /** A 10 px resize handle on its box's edge or corner, by `data-resize-handle`, with a 6 px larger hit area. */
 export const resizeHandleClass =
   'absolute box-border size-10 rounded-2 border border-border-strong-primary bg-bg-surface-1 p-0 outline-none before:absolute before:-inset-6 before:content-[""] hover:bg-bg-strong-primary focus-visible:bg-bg-strong-primary focus-visible:ring-3 focus-visible:ring-focus-primary [&[data-resize-handle*=n]]:-top-5 [&[data-resize-handle*=s]]:-bottom-5 [&[data-resize-handle*=w]]:-left-5 [&[data-resize-handle*=e]]:-right-5 [&:is([data-resize-handle=n],[data-resize-handle=s])]:left-1/2 [&:is([data-resize-handle=n],[data-resize-handle=s])]:-translate-x-1/2 [&:is([data-resize-handle=e],[data-resize-handle=w])]:top-1/2 [&:is([data-resize-handle=e],[data-resize-handle=w])]:-translate-y-1/2';
+/** A lasso surface (UI SDK's shapes and photos): 320 wide, no scroll or text selection while drawing. */
+export const lassoSurfaceClass =
+  'relative box-border w-320 max-w-full touch-none select-none rounded-10 bg-bg-surface-1 shadow-sm';
+/** A shape or photo the lasso selects: outlined, darker while the rectangle touches it, filled when selected. */
+export const lassoItemClass =
+  'pointer-events-none box-border rounded-8 ring-1 ring-inset ring-border-primary data-lassoed:ring-border-strong-primary data-selected:bg-bg-light-brand data-selected:ring-border-strong-primary';
+/** The lasso rectangle; `bindStyle` places it and hides it while none is drawn. */
+export const lassoClass =
+  'box-border rounded-3 border border-border-strong-primary bg-bg-light-primary/60';
