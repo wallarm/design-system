@@ -281,7 +281,7 @@ Each task follows the same shape:
 | 6 | `move.ts` | `createMove`, `MovePoint`, `MoveDraft`, `MoveReason` | move, move-zoom, move-group | `drag moves by delta`; `at zoom 2 moves by delta/2`; `arrow keys move by the measured step`; `group moves together`; `Escape mid-drag puts back`; announcement text |
 | 7 | `resize.ts` | `createResize`, `resizeBox`, `ResizeBox`, `ResizeHandle`, `ResizeDraft`, `ResizeReason`, `ResizeLimits` | resize, resize-ratio, resize-windows | `each of 8 handles`; `min/max limits`; `ratio lock`; `at zoom 2`; `resize keys`; announcement text |
 | 8 | `lasso.ts` | `createLasso`, `LassoDraft`, `LassoOptions` | lasso, lasso-photos | `selects touched items on lift only`; `Shift adds`; `Escape cancels without selecting`; `under threshold is a click that clears`; `at zoom 2` |
-| 9 | `connect.ts`, plus `examples/edge-path` ported to `lab/Canvas/edgePath.ts` | `createConnect`, `ConnectDraft`, `ConnectReason` | connect, connect-patch | `snaps to nearest accepting port`; `drop on nothing connects nothing`; `keyboard: arrows pick port in direction, Enter connects, Escape lets go`; `at zoom 2`; announcement text |
+| 9 | `connect.ts`, plus `examples/edge-path` ported to `packages/behaviors/src/primitives/canvas/edgePath.ts` (moved there in Task 10) | `createConnect`, `ConnectDraft`, `ConnectReason` | connect, connect-patch | `snaps to nearest accepting port`; `drop on nothing connects nothing`; `keyboard: arrows pick port in direction, Enter connects, Escape lets go`; `at zoom 2`; announcement text |
 
 Each task's steps are:
 - [ ] Measure the oracle.
