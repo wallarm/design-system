@@ -55,6 +55,7 @@ export const stickers = definePrimitive({
   slots: {
     root: { role: 'group' },
     sticker: {
+      focus: 'roving',
       props: slotProps<{ value: string }>({ value: true }),
       attrs: (state, { api, props }) => ({
         tabIndex: api.roving.tabIndex(state.focused, props.value),

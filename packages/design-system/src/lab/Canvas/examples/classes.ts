@@ -13,3 +13,9 @@ export const moveBoardClass =
 /** A movable sticker or note: placed in canvas units, grab cursor, lifted while dragged. */
 export const moveItemClass =
   'absolute box-border touch-none select-none cursor-grab rounded-8 bg-bg-surface-1 text-text-primary shadow-xs ring-1 ring-inset ring-border-strong-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary data-dragging:z-1 data-dragging:cursor-grabbing data-dragging:shadow-md';
+/** The resize examples' stage: 272 × 176, the bounds the demos set, with a dot grid. */
+export const resizeStageClass =
+  'relative box-border h-176 w-272 shrink-0 rounded-10 bg-bg-surface-1 bg-[radial-gradient(var(--color-border-primary-light)_1px,transparent_1px)] bg-size-[16px_16px] shadow-sm';
+/** A 10 px resize handle on its box's edge or corner, by `data-resize-handle`, with a 6 px larger hit area. */
+export const resizeHandleClass =
+  'absolute box-border size-10 rounded-2 border border-border-strong-primary bg-bg-surface-1 p-0 touch-none outline-none before:absolute before:-inset-6 before:content-[""] hover:bg-bg-strong-primary focus-visible:bg-bg-strong-primary focus-visible:ring-3 focus-visible:ring-focus-primary [&[data-resize-handle*=n]]:-top-5 [&[data-resize-handle*=s]]:-bottom-5 [&[data-resize-handle*=w]]:-left-5 [&[data-resize-handle*=e]]:-right-5 [&:is([data-resize-handle=n],[data-resize-handle=s])]:left-1/2 [&:is([data-resize-handle=n],[data-resize-handle=s])]:-translate-x-1/2 [&:is([data-resize-handle=e],[data-resize-handle=w])]:top-1/2 [&:is([data-resize-handle=e],[data-resize-handle=w])]:-translate-y-1/2';
