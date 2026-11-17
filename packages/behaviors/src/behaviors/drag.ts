@@ -36,6 +36,12 @@ type BindDragOptions = {
    */
   capture?: boolean;
   /**
+   * Whether a release after a drag swallows the click it sends. `false` lets that click through
+   * to what it lands on and to document listeners, like Ark's slider (a release on a tick clicks
+   * it). Defaults to `true`. Our addition, not in UI SDK.
+   */
+  swallowClick?: boolean;
+  /**
    * The pointer lifted, or the browser took it over, like for a scroll. A move
    * still pending runs first, so the last position is never lost.
    */
@@ -171,7 +177,7 @@ function bindDrag(el: HTMLElement, down: PointerEvent, options: BindDragOptions)
     if (event.pointerId !== pointerId) {
       return;
     }
-    if (dragged) {
+    if (dragged && options.swallowClick !== false) {
       swallowNextClick(el.ownerDocument);
     }
     end(event, false);

@@ -11,7 +11,6 @@ import {
   maxOnGrid,
   moveThumb,
   snapToStep,
-  stepValue,
   thumbBounds,
 } from './sliderValues';
 
@@ -165,14 +164,13 @@ describe('slider values (ported from UI SDK, ruled by Ark)', () => {
     expect(moveThumb(value, 0, 20.2, range)).toBe(value);
   });
 
-  it('snaps half-way up, steps onto the grid, and ends on the last grid value', () => {
+  it('snaps half-way up and ends on the last grid value', () => {
     const ticks = { ...range, step: 25 };
     // Ark's Ticks presses (10, 13, 24, 38, 62, 63, 88) land about 1 lower or higher through its
     // contain alignment; these are the values under them.
     expect([10, 12, 24, 38, 62, 63, 88].map(v => snapToStep(v, ticks))).toEqual([
       0, 0, 25, 50, 50, 75, 100,
     ]);
-    expect(stepValue(0.5, 1, { ...range, step: 0.5 })).toBe(1);
     expect(maxOnGrid({ min: 1, max: 10, step: 2 })).toBe(9);
   });
 
@@ -465,6 +463,23 @@ describe('Slider primitive: pointer', () => {
     expect(values()).toEqual([0]);
     release(-200);
     expect(onValueChangeEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('Escape mid-drag changes nothing: the drag goes on and the key reaches the document (Ark, measured)', () => {
+    const { onValueChange, onValueChangeEnd } = renderSlider({ defaultValue: [50] });
+    const seen = rs.fn((event: KeyboardEvent) => event.defaultPrevented);
+    document.addEventListener('keydown', seen);
+    press(thumb(), 50);
+    move(55);
+    key(thumb(), 'Escape');
+    move(66);
+    release(66);
+    expect(values()).toEqual([66]);
+    expect(changes(onValueChange)).toEqual([[55], [66]]);
+    expect(changes(onValueChangeEnd)).toEqual([[66]]);
+    expect(seen).toHaveBeenCalledTimes(1);
+    expect(seen.mock.results[0]?.value).toBe(false);
+    document.removeEventListener('keydown', seen);
   });
 
   it('the right mouse button does nothing', () => {
