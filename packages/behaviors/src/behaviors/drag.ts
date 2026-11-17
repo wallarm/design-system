@@ -21,8 +21,14 @@ type PointerSample = {
  * @stable
  */
 type BindDragOptions = {
-  /** At most once per frame, with the latest position and the movement since the last call. */
+  /** At most once per frame (see `coalesce`), with the latest position and the movement since the last call. */
   onMove: (sample: PointerSample) => void;
+  /**
+   * Whether moves inside one frame are reported once, at the frame. `false` reports each
+   * pointermove as it comes, like a slider whose every move changes its value (Ark). Defaults to
+   * `true`. Our addition, not in UI SDK.
+   */
+  coalesce?: boolean;
   /**
    * The pointer lifted, or the browser took it over, like for a scroll. A move
    * still pending runs first, so the last position is never lost.
@@ -148,7 +154,11 @@ function bindDrag(el: HTMLElement, down: PointerEvent, options: BindDragOptions)
     pending.locked = isLocked;
     pending.event = event;
     hasPending = true;
-    frame ||= view.requestAnimationFrame(flush);
+    if (options.coalesce === false) {
+      flush();
+    } else {
+      frame ||= view.requestAnimationFrame(flush);
+    }
   };
 
   const onUp = (event: PointerEvent) => {
