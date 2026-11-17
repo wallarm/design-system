@@ -238,7 +238,7 @@ None. All 17 UI SDK examples are ported.
 - UI SDK is Apache-2.0, not MIT. Each ported file starts with a notice; `packages/behaviors/THIRD_PARTY_NOTICES.md` ships in `files`.
 - No `dir` on Slider (the DS never sets it) and no `repeat` (Ark does not repeat a held track press).
 - The Slider has no drag threshold (Ark moves the value at 0.5 px). `dragThreshold` is for canvas drags only.
-- The lab Slider reads the DS Field through `components/Field/useFieldContext.ts`, a one-line internal re-export that is emitted in `dist`. Delete it when Field migrates.
+- The lab Slider does not read the DS Field (the user: no Ark inside the lab). Like the lab Checkbox, a wrapping `Field` neither labels nor disables it until a lab Field exists.
 - The Canvas control row is plain DS-styled buttons, not the lab Toolbar. The Toolbar is one tab stop; UI SDK has three, and parity outranks the §5.3 call.
 - Viewport panning starts on the first pixel of empty space (no threshold), as UI SDK does.
 

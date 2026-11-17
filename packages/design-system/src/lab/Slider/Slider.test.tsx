@@ -3,7 +3,7 @@
 // mocked control box): the marker click jumps, and the WithTooltip bubble opens on a drag. The
 // Ark-only `aria-labelledby=""` override (for a Zag fallback id that dangles) becomes "no
 // aria-labelledby without a label". The rest pins the lab API, look parity with all 14
-// components/Slider stories, Field context, the input and value readouts, and the pattern check.
+// components/Slider stories, no Field wiring, the input and value readouts, and the pattern check.
 import { type ComponentProps, createRef, type FC, type ReactElement, type Ref } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -133,79 +133,12 @@ describe('Slider — states', () => {
   });
 });
 
-describe('Slider — Field context', () => {
-  it('inherits invalid from a wrapping <Field invalid>', () => {
+describe('Slider — no Field wiring', () => {
+  it('ignores a wrapping DS Field (Ark): no inherited state, label or description', () => {
     render(
-      <Field invalid>
+      <Field invalid disabled>
         <FieldLabel>Risk</FieldLabel>
         <Slider data-testid='s'>
-          <SliderControl>
-            <SliderThumb />
-          </SliderControl>
-        </Slider>
-      </Field>,
-    );
-    expect(screen.getByTestId('s')).toHaveAttribute('data-invalid');
-  });
-
-  it('inherits disabled from a wrapping <Field disabled>', () => {
-    render(
-      <Field disabled>
-        <FieldLabel>Risk</FieldLabel>
-        <Slider data-testid='s'>
-          <SliderControl>
-            <SliderThumb />
-          </SliderControl>
-        </Slider>
-      </Field>,
-    );
-    expect(screen.getByTestId('s')).toHaveAttribute('data-disabled');
-    expect(getThumbs()[0]).not.toHaveAttribute('tabindex');
-  });
-
-  it('inherits readOnly from a wrapping <Field readOnly>: focusable, but a press changes nothing', () => {
-    const onValueChange = rs.fn();
-    render(
-      <Field readOnly>
-        <FieldLabel>Risk</FieldLabel>
-        <Slider data-testid='s' onValueChange={onValueChange}>
-          <SliderControl>
-            <SliderThumb />
-          </SliderControl>
-        </Slider>
-      </Field>,
-    );
-    const control = screen.getByTestId('s--control');
-    layOut(control);
-    expect(getThumbs()[0]).toHaveAttribute('tabindex', '0');
-    press(control, 80);
-    release(80);
-    fireEvent.keyDown(getThumbs()[0] as HTMLElement, { key: 'ArrowRight' });
-    expect(values()).toEqual([50]);
-    expect(onValueChange).not.toHaveBeenCalled();
-  });
-
-  it('is labelled by the FieldLabel via aria-labelledby (single, no explicit label)', () => {
-    render(
-      <Field>
-        <FieldLabel>Risk threshold</FieldLabel>
-        <Slider>
-          <SliderControl>
-            <SliderThumb />
-          </SliderControl>
-        </Slider>
-      </Field>,
-    );
-    const labelledBy = getThumbs()[0]?.getAttribute('aria-labelledby');
-    expect(labelledBy).toBeTruthy();
-    expect(document.getElementById(labelledBy as string)).toHaveTextContent('Risk threshold');
-  });
-
-  it('is described by the FieldDescription', () => {
-    render(
-      <Field>
-        <FieldLabel>Risk threshold</FieldLabel>
-        <Slider>
           <SliderControl>
             <SliderThumb />
           </SliderControl>
@@ -213,8 +146,13 @@ describe('Slider — Field context', () => {
         <FieldDescription>Approximate.</FieldDescription>
       </Field>,
     );
-    const describedBy = getThumbs()[0]?.getAttribute('aria-describedby');
-    expect(document.getElementById(describedBy as string)).toHaveTextContent('Approximate.');
+    const root = screen.getByTestId('s');
+    expect(root).not.toHaveAttribute('data-invalid');
+    expect(root).not.toHaveAttribute('data-disabled');
+    const thumb = getThumbs()[0];
+    expect(thumb).toHaveAttribute('aria-label', 'Value');
+    expect(thumb).not.toHaveAttribute('aria-labelledby');
+    expect(thumb).not.toHaveAttribute('aria-describedby');
   });
 });
 
@@ -467,41 +405,19 @@ describe('Slider — thumb tooltip', () => {
 describe('Slider — inline SliderInput', () => {
   it('gives the two range inputs distinct, non-empty ids', () => {
     render(
-      <Field>
-        <FieldLabel>Price range</FieldLabel>
-        <Slider defaultValue={[20, 80]} data-testid='s'>
-          <SliderInput index={0} />
-          <SliderControl>
-            <SliderThumb index={0} />
-            <SliderThumb index={1} />
-          </SliderControl>
-          <SliderInput index={1} />
-        </Slider>
-      </Field>,
+      <Slider defaultValue={[20, 80]} data-testid='s'>
+        <SliderInput index={0} />
+        <SliderControl>
+          <SliderThumb index={0} />
+          <SliderThumb index={1} />
+        </SliderControl>
+        <SliderInput index={1} />
+      </Slider>,
     );
     const ids = [screen.getByTestId('s--input-0').id, screen.getByTestId('s--input-1').id];
     expect(ids[0]).toBeTruthy();
     expect(ids[1]).toBeTruthy();
     expect(ids[0]).not.toBe(ids[1]);
-  });
-
-  it('keeps the FieldLabel naming the thumb, not the input box', () => {
-    render(
-      <Field>
-        <FieldLabel>Risk threshold</FieldLabel>
-        <Slider defaultValue={[50]} data-testid='s'>
-          <SliderControl>
-            <SliderThumb />
-          </SliderControl>
-          <SliderInput />
-        </Slider>
-      </Field>,
-    );
-    const labelledBy = getThumbs()[0]?.getAttribute('aria-labelledby');
-    expect(document.getElementById(labelledBy as string)).toHaveTextContent('Risk threshold');
-    const box = screen.getByTestId('s--input');
-    expect(box).toHaveAttribute('aria-label', 'Value');
-    expect(box.id).toBeTruthy();
   });
 
   it('reflects the current thumb value in the box', () => {
@@ -516,17 +432,14 @@ describe('Slider — inline SliderInput', () => {
     expect(screen.getByTestId('s--input')).toHaveValue('42');
   });
 
-  it('inherits disabled from a wrapping <Field disabled>', () => {
+  it('disables the box with the slider', () => {
     render(
-      <Field disabled>
-        <FieldLabel>Risk</FieldLabel>
-        <Slider defaultValue={[50]} data-testid='s'>
-          <SliderControl>
-            <SliderThumb />
-          </SliderControl>
-          <SliderInput />
-        </Slider>
-      </Field>,
+      <Slider defaultValue={[50]} disabled data-testid='s'>
+        <SliderControl>
+          <SliderThumb />
+        </SliderControl>
+        <SliderInput />
+      </Slider>,
     );
     expect(screen.getByTestId('s--input')).toBeDisabled();
   });
@@ -926,7 +839,7 @@ const labStories: Record<string, ReactElement> = {
   FieldWithError: (
     <Field invalid>
       <FieldLabel>Risk threshold</FieldLabel>
-      <Slider>
+      <Slider error>
         <SliderControl>
           <SliderThumb />
         </SliderControl>

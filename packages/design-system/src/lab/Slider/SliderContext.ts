@@ -6,16 +6,12 @@ export interface SliderContextValue {
   isRange: boolean;
   /** How many thumbs the value asks for (the dev thumb-count guard). */
   thumbCount: number;
-  /** Own `error` or the Field's `invalid`. */
+  /** The `error` prop. */
   invalid: boolean;
-  /** Own `disabled`, else the Field's. */
+  /** The `disabled` prop. */
   disabled: boolean;
-  /** Own `readOnly`, else the Field's. */
+  /** The `readOnly` prop. */
   readOnly: boolean;
-  /** The Field's description / error ids for the thumb. */
-  ariaDescribedby?: string;
-  /** The Field label id: names a single thumb that has no label of its own. */
-  fieldLabelId?: string;
   /** The hidden inputs' form name and form id. */
   name?: string;
   form?: string;

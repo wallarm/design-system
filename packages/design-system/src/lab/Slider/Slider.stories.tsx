@@ -17,6 +17,7 @@ const DESCRIPTION = [
   'The lab Slider (behaviors `slider` primitive) above, today’s Ark `Slider` story below, in the same state. Story args (the callbacks in the Actions panel) go to both halves.',
   'Look and behavior are meant to be the same, measured on the Ark half: a thumb press drags from where it was grabbed (the 44px hit area counts), a track press jumps the closest thumb (a tie to the higher one) and drags it, thumbs never cross, keys step by `step` (Shift and Page keys by 10 steps, Home/End to the thumb’s bounds, Up/Down do nothing), one `onValueChange` per pointermove that changes the value and an `onValueChangeEnd` on release and after every handled key. A press on a tick is a track press, and its click then lands the nearest thumb on the tick (a second end). The `WithTooltip` bubble opens only while dragging.',
   'Not copied from Ark: on a quick click (press and release) Ark’s bubble fades out at the page’s top-left corner, because it closes before it is ever placed; the lab’s fades out above the thumb.',
+  'No Ark inside the lab, so the lab Slider is not wired to the DS `Field` (Ark), like the lab Checkbox: in the `Field` stories `FieldLabel` does not name the lab thumb (it is “Value”) and `FieldWithError` passes `error` itself.',
   'What differs is API only: `onValueChange(value, details)` can veto with `details.cancel()`, `onValueChangeEnd(value, details)`, `getAriaValueText(value, index)`, `ref` on `SliderThumb` is the `role="slider"` node, and `thumbCollisionBehavior` is gone (thumbs stop at each other, the DS default).',
 ].join(' ');
 
@@ -248,7 +249,7 @@ export const FieldWithError: Story = args => (
       <p className={label}>Lab</p>
       <Field invalid>
         <FieldLabel>Risk threshold</FieldLabel>
-        <Slider {...args}>
+        <Slider {...args} error>
           <SliderControl>
             <SliderThumb />
           </SliderControl>

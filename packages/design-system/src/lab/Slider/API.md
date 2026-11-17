@@ -2,8 +2,8 @@
 
 Slider on the behaviors `slider` primitive (APG `slider`), styled 1:1 like `components/Slider` with
 its recipes (`components/Slider/classes.ts`). No Ark/Zag type or import; flat named exports only.
-It reads a wrapping DS `Field` (label, description, `disabled`, `readOnly`, `invalid`) like the DS
-Slider.
+Not wired to the DS `Field` (Ark): a wrapping `Field` does not label, describe, disable or
+invalidate it; pass `error`, `disabled` and the thumb's `aria-label` directly.
 
 ## Parts
 

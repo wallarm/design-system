@@ -1,7 +1,6 @@
 import { type FC, type ReactNode, type Ref, useState } from 'react';
 import type { ChangeDetails, SliderReason } from '@wallarm-org/behaviors';
 import { SliderRoot } from '@wallarm-org/behaviors/react';
-import { useFieldContext } from '../../components/Field/useFieldContext';
 import { sliderVariants } from '../../components/Slider/classes';
 import type { SliderMark } from '../../components/Slider/types';
 import { cn } from '../../utils/cn';
@@ -36,7 +35,7 @@ export interface SliderProps extends TestableProps {
   disabled?: boolean;
   /** Focusable, but nothing changes the value. */
   readOnly?: boolean;
-  /** Error state: repaints the thumb (the message is the Field's job). */
+  /** Error state: repaints the thumb. */
   error?: boolean;
   /** The thumb's `aria-valuetext`. Default: the mark label at the value, else the number. */
   getAriaValueText?: (value: number, index: number) => string;
@@ -56,7 +55,8 @@ const sameMarks = (a: SliderMark[], b: SliderMark[]) =>
 /**
  * Slider on the behaviors `slider` primitive, styled as `components/Slider`. Compose
  * `SliderControl` holding one `SliderThumb` per value entry (and `SliderMarks`), plus optional
- * `SliderInput` / `SliderValue`. Reads a wrapping `Field` like the DS Slider.
+ * `SliderInput` / `SliderValue`. Not wired to the DS `Field` (Ark): a wrapping `Field` does not
+ * label, describe or disable it.
  */
 export const Slider: FC<SliderProps> = ({
   value,
@@ -78,10 +78,9 @@ export const Slider: FC<SliderProps> = ({
   ref,
   'data-testid': testId,
 }) => {
-  const field = useFieldContext();
-  const invalid = error || Boolean(field?.invalid);
-  const isDisabled = disabled ?? field?.disabled ?? false;
-  const isReadOnly = readOnly ?? field?.readOnly ?? false;
+  const invalid = error;
+  const isDisabled = disabled ?? false;
+  const isReadOnly = readOnly ?? false;
   const thumbCount = (value ?? defaultValue).length;
   const isRange = thumbCount > 1;
 
@@ -116,8 +115,6 @@ export const Slider: FC<SliderProps> = ({
           invalid,
           disabled: isDisabled,
           readOnly: isReadOnly,
-          ariaDescribedby: field?.ariaDescribedby,
-          fieldLabelId: field && !isRange ? field.ids.label : undefined,
           name,
           form,
           marks,

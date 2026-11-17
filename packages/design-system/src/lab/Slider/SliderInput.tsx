@@ -8,7 +8,7 @@ import type {
 } from 'react';
 import { useId, useState } from 'react';
 import { useSliderState } from '@wallarm-org/behaviors/react';
-import { Input } from '../../components/Input';
+import { inputVariants } from '../../components/Input/classes';
 import { sliderInputBoxClassNames } from '../../components/Slider/classes';
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
@@ -23,7 +23,7 @@ export interface SliderInputProps
 }
 
 /**
- * A numbers-only DS `Input` two-way bound to the thumb at `index`. While focused it shows what was
+ * A numbers-only `<input>` drawn like the DS `Input` (no Ark Field), two-way bound to the thumb at `index`. While focused it shows what was
  * typed; blur or Enter commits it (clamped and snapped by the slider), as the DS SliderInput.
  */
 export const SliderInput: FC<SliderInputProps> = ({
@@ -67,7 +67,7 @@ export const SliderInput: FC<SliderInputProps> = ({
   };
 
   return (
-    <Input
+    <input
       {...rest}
       ref={ref}
       inputMode='numeric'
@@ -75,12 +75,14 @@ export const SliderInput: FC<SliderInputProps> = ({
       value={draft ?? sliderText}
       disabled={disabled}
       readOnly={readOnly}
-      error={invalid}
+      aria-invalid={invalid}
+      aria-disabled={disabled}
+      data-slot='input'
       aria-label={
         ariaLabel ?? (isRange ? (index === 0 ? 'Minimum value' : 'Maximum value') : 'Value')
       }
       data-testid={testId}
-      className={cn(sliderInputBoxClassNames, className)}
+      className={cn(inputVariants({ error: invalid }), sliderInputBoxClassNames, className)}
       onChange={handleChange}
       onBlur={handleBlur}
       onKeyDown={handleKeyDown}
