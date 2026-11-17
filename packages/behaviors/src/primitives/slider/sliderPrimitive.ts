@@ -7,6 +7,7 @@ import {
   fractionAlong,
   keyTarget,
   maxOnGrid,
+  movableThumb,
   moveThumb,
   percentOf,
   type SliderRange,
@@ -60,6 +61,8 @@ export interface SliderState {
   readOnly: boolean;
   invalid: boolean;
   getAriaValueText: ((value: number, index: number) => string) | undefined;
+  /** How many steps apart neighbouring thumbs stay. */
+  minStepsBetweenThumbs: number;
   /** A pointer gesture is running (for the value bubble). */
   dragging: boolean;
   /** The thumb holding focus, or `null`. */
@@ -75,6 +78,16 @@ const flags = (state: SliderState) => ({
   'data-disabled': present(state.disabled),
   'data-dragging': present(state.dragging),
 });
+
+const ariaRange = (state: SliderState, index: number) => {
+  const gap = state.step * state.minStepsBetweenThumbs;
+  const before = state.value[index - 1];
+  const after = state.value[index + 1];
+  return {
+    'aria-valuemin': before === undefined ? state.min : before + gap,
+    'aria-valuemax': after === undefined ? state.max : after - gap,
+  };
+};
 
 /**
  * Writes what `paint` returns as CSS custom properties on `el` now and on every store change: the
@@ -112,6 +125,7 @@ export const slider = definePrimitive({
     readOnly: false,
     invalid: false,
     getAriaValueText: undefined,
+    minStepsBetweenThumbs: 0,
     dragging: false,
     focusedIndex: null,
   }),
@@ -124,9 +138,10 @@ export const slider = definePrimitive({
     readOnly: options.readOnly ?? false,
     invalid: options.invalid ?? false,
     getAriaValueText: options.getAriaValueText,
+    minStepsBetweenThumbs: options.minStepsBetweenThumbs ?? 0,
   }),
   controlled: ['value'],
-  options: ['onValueChangeEnd', 'largeStep', 'minStepsBetweenThumbs'],
+  options: ['onValueChangeEnd', 'largeStep'],
   api: ctx => {
     const { store } = ctx;
     const change = createChange(ctx);
@@ -143,8 +158,8 @@ export const slider = definePrimitive({
     );
 
     const range = (): SliderRange => {
-      const { min, max, step } = store.get();
-      const { largeStep, minStepsBetweenThumbs = 0 } = ctx.options();
+      const { min, max, step, minStepsBetweenThumbs } = store.get();
+      const { largeStep } = ctx.options();
       return { min, max, step, largeStep: largeStep ?? step * 10, minStepsBetweenThumbs };
     };
     const vertical = () => store.get().orientation === 'vertical';
@@ -153,11 +168,15 @@ export const slider = definePrimitive({
      * alignment: a press at 80 reads 81, at 30 reads 29), so the value runs along the control
      * minus a thumb, from half a thumb in at each end.
      */
-    const valueAt = (event: PointerEvent, offset = 0) => {
+    const valueAt = (event: PointerEvent, offset = { x: 0, y: 0 }) => {
       const { min, max } = store.get();
       const box = control?.getBoundingClientRect();
       if (!box) return min;
-      const size = thumbs.values().next().value?.getBoundingClientRect();
+      // The layout size, as zag measures it (offsetWidth): a hovered thumb draws scaled.
+      const first = thumbs.values().next().value;
+      const size = first?.offsetWidth
+        ? { width: first.offsetWidth, height: first.offsetHeight }
+        : first?.getBoundingClientRect();
       const inset = vertical() ? (size?.height ?? 0) : (size?.width ?? 0);
       const contained = vertical()
         ? { left: box.left, width: box.width, top: box.top + inset / 2, height: box.height - inset }
@@ -167,8 +186,8 @@ export const slider = definePrimitive({
             top: box.top,
             height: box.height,
           };
-      const fraction = fractionAlong({ x: event.clientX, y: event.clientY }, contained, vertical());
-      return min + (fraction - offset) * (max - min);
+      const point = { x: event.clientX - offset.x, y: event.clientY - offset.y };
+      return min + fractionAlong(point, contained, vertical()) * (max - min);
     };
     // The value a gesture asked for last, accepted: what its end reports (a controlled value
     // reaches the store only on the parent's next render).
@@ -183,27 +202,35 @@ export const slider = definePrimitive({
     };
 
     /**
-     * Starts a pointer gesture on `index`: `target` (a track or marker press) jumps it there first;
-     * without one (a thumb press) it keeps the grab offset. `ends` is how many ends a release fires.
+     * Starts a pointer gesture on `index`: `target` (a track press) jumps it there first; without
+     * one (a thumb press) it keeps the grab offset.
      */
     const begin = (
       el: HTMLElement,
       event: PointerEvent,
       index: number,
       target: number | undefined,
-      ends = 1,
     ) => {
-      const { min, max } = store.get();
       const reason = target === undefined ? 'drag' : 'track-press';
-      const offset =
-        target === undefined && max > min
-          ? (valueAt(event) - min) / (max - min) -
-            percentOf(store.get().value[index] ?? min, store.get()) / 100
-          : 0;
-      // Without it, the press's mousedown would focus the control's ancestor, blurring the thumb.
-      event.preventDefault();
-      store.set({ dragging: true });
-      thumbs.get(index)?.focus();
+      // A thumb press keeps where it grabbed, in pixels from the thumb's centre as drawn (zag
+      // thumbDragOffset): a scaled (hovered) thumb draws 0.6 px off, and Ark follows that.
+      const box = target === undefined ? el.getBoundingClientRect() : undefined;
+      const offset = box
+        ? {
+            x: event.clientX - (box.left + box.width / 2),
+            y: event.clientY - (box.top + box.height / 2),
+          }
+        : { x: 0, y: 0 };
+      // A track press prevents its mousedown (zag's control does), which would focus the control's
+      // ancestor; a thumb press keeps it (zag). The thumb takes focus a frame later, as zag
+      // focuses it: after the press, so the browser counts it as a pointer focus (no focus ring
+      // unless the keyboard was used last), and after a thumb press's mousedown focused the pressed
+      // thumb, which on a stack at max is not the one that moves. The moving thumb is the
+      // focused index at once.
+      if (target !== undefined) event.preventDefault();
+      store.set({ dragging: true, focusedIndex: index });
+      const thumb = thumbs.get(index);
+      el.ownerDocument.defaultView?.requestAnimationFrame(() => thumb?.focus());
       if (target !== undefined)
         set(moveThumb(store.get().value, index, target, range()), reason, event);
       let moved = false;
@@ -214,6 +241,9 @@ export const slider = definePrimitive({
       const options: BindDragOptions = {
         // One change per pointermove whose value differs, as Ark (no coalescing).
         coalesce: false,
+        // zag follows the pointer on the document without capturing it: :hover and the cursor
+        // follow the pointer, and a press and release on a marker click it.
+        capture: false,
         onMove: sample => {
           moved = true;
           const next = moveThumb(store.get().value, index, valueAt(sample.event, offset), range());
@@ -228,10 +258,19 @@ export const slider = definePrimitive({
             asked = null;
             return;
           }
-          for (let at = 0; at < ends; at++) end(moved ? 'drag' : reason, up);
+          end(moved ? 'drag' : reason, up);
         },
       };
       session.start(el, event, options);
+    };
+    /**
+     * Moves one thumb, snapped and kept between its neighbours, then ends, even when nothing
+     * moved (Ark `setThumbValue`; a SliderInput commit, a marker click).
+     */
+    const setThumbValue = (index: number, value: number, event?: Event) => {
+      if (locked(store.get())) return;
+      set(moveThumb(store.get().value, index, value, range()), 'imperative', event);
+      end('imperative', event);
     };
     const accepts = (event: PointerEvent) =>
       session.accepts(event) && !locked(store.get()) && control !== null;
@@ -249,20 +288,38 @@ export const slider = definePrimitive({
         begin(el, event, closestThumb(value, pointed, maxOnGrid(range())), pointed);
       },
       thumbPress(el: HTMLElement, event: PointerEvent, index: number) {
-        if (accepts(event)) begin(el, event, index, undefined);
-      },
-      /** Ark fires the end twice for a marker click (measured: end 6, end 6). */
-      markerPress(el: HTMLElement, event: PointerEvent, value: number) {
         if (!accepts(event)) return;
-        const { value: values } = store.get();
-        begin(el, event, closestThumb(values, value, maxOnGrid(range())), value, 2);
+        begin(el, event, movableThumb(store.get().value, index, maxOnGrid(range())), undefined);
+      },
+      setThumbValue,
+      /**
+       * A click on a marker, after its press moved a thumb like a track press: the nearest thumb,
+       * a tie to the lower one, lands on the marker (DS SliderMarks, measured: 27 then 25).
+       */
+      markerClick(value: number, event: Event) {
+        const values = store.get().value;
+        let nearest = 0;
+        values.forEach((thumb, at) => {
+          if (Math.abs(thumb - value) < Math.abs((values[nearest] ?? 0) - value)) nearest = at;
+        });
+        setThumbValue(nearest, value, event);
       },
       keydown(event: KeyboardEvent, index: number) {
         const state = store.get();
         if (locked(state)) return;
         const current = state.value[index] ?? state.min;
         const bounds = thumbBounds(state.value, index, range());
-        const target = keyTarget(event.key, event, current, bounds, range(), state.orientation);
+        const last = state.value.length - 1;
+        const target = keyTarget(
+          event.key,
+          event,
+          current,
+          bounds,
+          range(),
+          state.orientation,
+          index > 0 ? (state.value[index - 1] ?? state.min) : state.min,
+          index < last ? (state.value[index + 1] ?? state.max) : state.max,
+        );
         if (target === null) return;
         event.preventDefault();
         set(moveThumb(state.value, index, target, range()), 'key', event);
@@ -312,14 +369,17 @@ export const slider = definePrimitive({
         const value = state.value[index] ?? state.min;
         return {
           'aria-valuenow': value,
-          'aria-valuemin': state.min,
-          'aria-valuemax': state.max,
+          // Ark (zag getRangeAtIndex): a range thumb's range stops at its neighbour.
+          ...ariaRange(state, index),
           'aria-valuetext': state.getAriaValueText?.(value, index) ?? String(value),
           'aria-orientation': state.orientation,
           'aria-disabled': state.disabled ? 'true' : undefined,
           tabIndex: state.disabled ? undefined : 0,
           'data-index': index,
           ...flags(state),
+          // Ark: only the moving thumb drags, and the focused one sits on top (its z-index).
+          'data-dragging': present(state.dragging && state.focusedIndex === index),
+          'data-focus': present(state.focusedIndex === index),
         };
       },
       on: {
@@ -346,9 +406,21 @@ export const slider = definePrimitive({
     marker: {
       role: 'presentation',
       props: slotProps<{ value: number }>({ value: true }),
-      attrs: (state, view) => ({ 'data-value': view.props.value, ...flags(state) }),
+      attrs: (state, view) => {
+        const value = view.props.value;
+        const first = state.value[0] ?? state.min;
+        const last = state.value[state.value.length - 1] ?? state.min;
+        return {
+          'data-value': value,
+          ...flags(state),
+          'data-state': value < first ? 'under-value' : value > last ? 'over-value' : 'at-value',
+        };
+      },
       on: {
-        pointerdown: (event, ctx) => ctx.api.markerPress(ctx.el, event, ctx.props.value),
+        // A track press, wherever the marker sits (inside the control, the bubbled press is the
+        // same gesture); the release on it clicks it (Ark).
+        pointerdown: (event, ctx) => ctx.api.trackPress(ctx.el, event),
+        click: (event, ctx) => ctx.api.markerClick(ctx.props.value, event),
       },
       bind: (el, ctx) =>
         paintVars(el, ctx.store, state => ({

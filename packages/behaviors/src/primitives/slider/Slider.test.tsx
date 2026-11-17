@@ -1,6 +1,6 @@
 // Every expected value comes from the Ark Slider measurements (Task 1, slider-ark.md). The tests
 // lay the control out 100 px wide from x = 0, with min 0 and max 100, so x is the value.
-import { type ComponentProps, Profiler } from 'react';
+import { type ComponentProps, Profiler, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { checkPattern } from '../../testing';
@@ -20,9 +20,17 @@ type FixtureProps = ComponentProps<typeof Root> & {
   marks?: number[];
   onRangeRender?: () => void;
   onThumbRender?: () => void;
+  extra?: ReactNode;
 };
 
-function Fixture({ thumbs = 1, marks = [], onRangeRender, onThumbRender, ...props }: FixtureProps) {
+function Fixture({
+  thumbs = 1,
+  marks = [],
+  onRangeRender,
+  onThumbRender,
+  extra,
+  ...props
+}: FixtureProps) {
   const indexes = Array.from({ length: thumbs }, (_, index) => index);
   const countRange = () => onRangeRender?.();
   const countThumb = () => onThumbRender?.();
@@ -47,7 +55,19 @@ function Fixture({ thumbs = 1, marks = [], onRangeRender, onThumbRender, ...prop
         <HiddenInput key={index} index={index} />
       ))}
       <State />
+      {extra}
     </Root>
+  );
+}
+
+/** Calls `api.setThumbValue(index, value)` on click, as a SliderInput commit does. */
+function SetThumb({ index, value }: { index: number; value: number }) {
+  const api = useSliderState((_state, sliderApi) => sliderApi);
+  const set = () => api?.setThumbValue(index, value);
+  return (
+    <button type='button' onClick={set}>
+      set
+    </button>
   );
 }
 
@@ -62,10 +82,20 @@ const control = () => screen.getByTestId('slider--control');
 const values = () =>
   screen.getAllByRole('slider').map(el => Number(el.getAttribute('aria-valuenow')));
 
-/** The control is 100 px wide from 0, so a pointer at x sits at value x (min 0, max 100). */
+/**
+ * The control is 100 px wide from 0, so a pointer at x sits at value x (min 0, max 100). Each
+ * thumb draws as a point at its value (zero size, so no contain inset).
+ */
 function layOut() {
   const box = { left: 0, top: 0, width: 100, height: 10, right: 100, bottom: 10, x: 0, y: 0 };
   control().getBoundingClientRect = () => ({ ...box, toJSON: () => box }) as DOMRect;
+  for (const el of screen.queryAllByRole('slider')) {
+    el.getBoundingClientRect = () => {
+      const at = Number(el.getAttribute('aria-valuenow'));
+      const rect = { left: at, top: 5, width: 0, height: 0, right: at, bottom: 5, x: at, y: 5 };
+      return { ...rect, toJSON: () => rect } as DOMRect;
+    };
+  }
 }
 
 // jsdom has no PointerEvent: a MouseEvent carrying the pointer fields.
@@ -94,6 +124,11 @@ const move = (x: number) =>
 const release = (x: number) =>
   act(() => {
     document.dispatchEvent(pointer('pointerup', x, { buttons: 0 }));
+  });
+/** One frame: the thumb takes focus a frame after the press (zag). */
+const frame = () =>
+  act(() => {
+    rs.advanceTimersByTime(20);
   });
 const key = (el: Element, name: string, init: KeyboardEventInit = {}) =>
   fireEvent.keyDown(el, { key: name, ...init });
@@ -139,6 +174,24 @@ describe('slider values (ported from UI SDK, ruled by Ark)', () => {
     ]);
     expect(stepValue(0.5, 1, { ...range, step: 0.5 })).toBe(1);
     expect(maxOnGrid({ min: 1, max: 10, step: 2 })).toBe(9);
+  });
+
+  it('a key snaps to the step it moves by, counted from the thumb below (zag snapValueToStep)', () => {
+    const at = (name: string, value: number, init = {}, base = 0, top = 100) =>
+      keyTarget(name, init, value, { lower: 0, upper: 100 }, range, 'horizontal', base, top);
+    // Ark TicksWithoutSnapping: 63 PageUp -> 70, Shift+ArrowRight -> 80 (measured).
+    expect(at('PageUp', 63)).toBe(70);
+    expect(at('ArrowRight', 70, { shiftKey: true })).toBe(80);
+    // Ark WithInput: 9 Shift+ArrowRight -> 20, 19 PageDown -> 10 (Task 4 parity).
+    expect(at('ArrowRight', 9, { shiftKey: true })).toBe(20);
+    expect(at('PageDown', 19)).toBe(10);
+    // Half-way goes up, away from the base; past the top, the last grid value; below the base, it.
+    expect(at('PageUp', 5)).toBe(20);
+    expect(at('PageUp', 95, {}, 0, 97)).toBe(90);
+    expect(at('PageDown', 25, {}, 20)).toBe(20);
+    // Counted from the thumb below: 22 + 10k.
+    expect(at('PageUp', 50, {}, 22)).toBe(62);
+    expect(at('ArrowRight', 50.5, {}, 0)).toBe(52);
   });
 
   it('a tie between two thumbs goes to the higher one', () => {
@@ -188,6 +241,62 @@ describe('Slider primitive: pointer', () => {
     expect(thumb()).not.toHaveAttribute('data-dragging');
   });
 
+  it('the grab offset is in pixels from the thumb as drawn (zag thumbDragOffset)', () => {
+    renderSlider({ defaultValue: [50] });
+    // Hovered, Ark's thumb draws its centre 0.6 px left of its place (scale over translate).
+    const drawn = {
+      left: 49.4,
+      top: 5,
+      width: 0,
+      height: 0,
+      right: 49.4,
+      bottom: 5,
+      x: 49.4,
+      y: 5,
+    };
+    thumb().getBoundingClientRect = () => ({ ...drawn, toJSON: () => drawn }) as DOMRect;
+    press(thumb(), 55);
+    move(65);
+    release(65);
+    // 65 - 5.6 = 59.4: 59, where a value offset would give 60.
+    expect(values()).toEqual([59]);
+  });
+
+  it('a thumb press keeps its pointerdown default, a track press prevents it (zag: the browser focus modality follows)', () => {
+    renderSlider({ defaultValue: [20, 80], thumbs: 2 });
+    const onThumb = pointer('pointerdown', 80);
+    act(() => {
+      thumb(1).dispatchEvent(onThumb);
+    });
+    expect(onThumb.defaultPrevented).toBe(false);
+    // The control does not take the press its thumb started.
+    expect(values()).toEqual([20, 80]);
+    frame();
+    expect(document.activeElement).toBe(thumb(1));
+    release(80);
+    const onTrack = pointer('pointerdown', 50);
+    act(() => {
+      control().dispatchEvent(onTrack);
+    });
+    expect(onTrack.defaultPrevented).toBe(true);
+    release(50);
+  });
+
+  it('a press on the high thumb stacked at max moves and keeps focus on the low one, after the browser focuses the pressed thumb', () => {
+    renderSlider({ defaultValue: [100, 100], thumbs: 2 });
+    press(thumb(1), 100);
+    // The press's mousedown default focuses the pressed thumb; the next frame moves it on (zag).
+    act(() => thumb(1).focus());
+    act(() => {
+      rs.advanceTimersByTime(20);
+    });
+    expect(document.activeElement).toBe(thumb(0));
+    expect(thumb(0)).toHaveAttribute('data-dragging');
+    move(60);
+    release(60);
+    expect(values()).toEqual([60, 100]);
+  });
+
   it('track press jumps then drags', () => {
     const { onValueChange, onValueChangeEnd } = renderSlider({ defaultValue: [50] });
     press(control(), 80);
@@ -195,6 +304,9 @@ describe('Slider primitive: pointer', () => {
     expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'track-press' });
     expect(control()).toHaveAttribute('data-dragging');
     expect(screen.getByTestId('state')).toHaveTextContent('true:0');
+    // Focus comes a frame later, as Ark (measured: body right after the press, then the thumb).
+    expect(document.activeElement).toBe(document.body);
+    frame();
     expect(document.activeElement).toBe(thumb());
     move(70);
     expect(values()).toEqual([70]);
@@ -222,6 +334,7 @@ describe('Slider primitive: pointer', () => {
       const { unmount } = renderSlider({ defaultValue: [20, 80], thumbs: 2 });
       press(control(), x);
       release(x);
+      frame();
       expect(values()).toEqual(expected);
       const moved = expected[0] === 20 ? 1 : 0;
       expect(document.activeElement).toBe(thumb(moved));
@@ -331,6 +444,18 @@ describe('Slider primitive: pointer', () => {
     ]);
   });
 
+  it('contain alignment reads the layout width (zag offsetWidth), not a scaled (hovered) rect', () => {
+    renderSlider({ defaultValue: [50] });
+    // Hovered, the 10 px thumb draws 11 px wide (scale-110); its layout width stays 10.
+    const box = { left: 0, top: 0, width: 11, height: 11, right: 11, bottom: 11, x: 0, y: 0 };
+    thumb().getBoundingClientRect = () => ({ ...box, toJSON: () => box }) as DOMRect;
+    Object.defineProperty(thumb(), 'offsetWidth', { value: 10 });
+    Object.defineProperty(thumb(), 'offsetHeight', { value: 10 });
+    press(control(), 80);
+    release(80);
+    expect(values()).toEqual([83]);
+  });
+
   it('keeps tracking outside the control, clamped, and ends once on release outside', () => {
     const { onValueChangeEnd } = renderSlider({ defaultValue: [50] });
     press(thumb(), 50);
@@ -424,6 +549,8 @@ describe('Slider primitive: pointer', () => {
     release(88);
     drag.unmount();
 
+    // A marker press is a track press, then its click lands the thumb on the marker. Measured
+    // on Ark's Ticks: chg [75] on the press, an end on release and another on the click.
     const { onValueChange, onValueChangeEnd } = renderSlider({
       defaultValue: [0],
       step: 25,
@@ -433,10 +560,93 @@ describe('Slider primitive: pointer', () => {
     expect(marker).toHaveAttribute('role', 'presentation');
     press(marker, 75);
     release(75);
+    fireEvent.click(marker);
     expect(values()).toEqual([75]);
     expect(changes(onValueChange)).toEqual([[75]]);
-    // Ark fires onValueChangeEnd twice on a marker click (measured: end 6, end 6).
     expect(changes(onValueChangeEnd)).toEqual([[75], [75]]);
+  });
+
+  it('a marker press is a track press at the pointer; its click then moves the nearest thumb onto the marker (Ark: 27 then 25)', () => {
+    // Ark TicksWithoutSnapping, a press on the right edge of the "25" label: chg [27], end [27]
+    // on release, then the click: chg [25], end [25].
+    const { onValueChange, onValueChangeEnd } = renderSlider({
+      defaultValue: [40],
+      marks: [0, 25, 50, 75, 100],
+    });
+    const marker = screen.getAllByTestId('slider--marker')[1] as HTMLElement;
+    press(marker, 27);
+    expect(values()).toEqual([27]);
+    release(27);
+    fireEvent.click(marker);
+    expect(values()).toEqual([25]);
+    expect(changes(onValueChange)).toEqual([[27], [25]]);
+    expect(changes(onValueChangeEnd)).toEqual([[27], [25]]);
+  });
+
+  it('a marker click on a read-only or disabled slider does nothing', () => {
+    for (const locked of [{ readOnly: true }, { disabled: true }]) {
+      const { onValueChange, onValueChangeEnd, unmount } = renderSlider({
+        defaultValue: [40],
+        marks: [25],
+        ...locked,
+      });
+      fireEvent.click(screen.getByTestId('slider--marker'));
+      expect(values()).toEqual([40]);
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(onValueChangeEnd).not.toHaveBeenCalled();
+      unmount();
+    }
+  });
+
+  it('marker data-state: under-value, at-value (within the range) or over-value (Ark)', () => {
+    const states = () =>
+      screen.getAllByTestId('slider--marker').map(el => el.getAttribute('data-state'));
+    const single = renderSlider({ defaultValue: [50], marks: [25, 50, 75] });
+    expect(states()).toEqual(['under-value', 'at-value', 'over-value']);
+    single.unmount();
+    renderSlider({ defaultValue: [20, 60], thumbs: 2, marks: [0, 25, 50, 75] });
+    expect(states()).toEqual(['under-value', 'at-value', 'at-value', 'over-value']);
+  });
+
+  it('only the dragged thumb has data-dragging, and the focused thumb data-focus (Ark z-index)', () => {
+    renderSlider({ defaultValue: [20, 80], thumbs: 2 });
+    expect(thumb(0)).not.toHaveAttribute('data-focus');
+    press(control(), 70);
+    expect(thumb(1)).toHaveAttribute('data-dragging');
+    expect(thumb(0)).not.toHaveAttribute('data-dragging');
+    expect(control()).toHaveAttribute('data-dragging');
+    expect(thumb(1)).toHaveAttribute('data-focus');
+    expect(thumb(0)).not.toHaveAttribute('data-focus');
+    release(70);
+    act(() => thumb(0).focus());
+    expect(thumb(0)).toHaveAttribute('data-focus');
+    expect(thumb(1)).not.toHaveAttribute('data-focus');
+  });
+
+  it('api.setThumbValue: snapped, kept between the neighbours, then an end (Ark setThumbValue)', () => {
+    const { onValueChange, onValueChangeEnd } = renderSlider({
+      defaultValue: [20, 80],
+      thumbs: 2,
+      step: 5,
+      extra: <SetThumb index={1} value={12} />,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'set' }));
+    expect(values()).toEqual([20, 20]);
+    expect(changes(onValueChange)).toEqual([[20, 20]]);
+    expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'imperative' });
+    expect(changes(onValueChangeEnd)).toEqual([[20, 20]]);
+    // The same value again: only the end, as Ark.
+    fireEvent.click(screen.getByRole('button', { name: 'set' }));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChangeEnd).toHaveBeenCalledTimes(2);
+  });
+
+  it('a press on a thumb stacked at max moves the lowest of the stack (zag selectMovableThumb)', () => {
+    renderSlider({ defaultValue: [100, 100], thumbs: 2 });
+    press(thumb(1), 100);
+    move(60);
+    release(60);
+    expect(values()).toEqual([60, 100]);
   });
 
   it('onValueChange count during drag = Ark (press + 1 per move) and onValueChangeEnd once on release', () => {
@@ -588,14 +798,23 @@ describe('Slider primitive: keyboard and ARIA', () => {
       />,
     );
     expect(thumb(1)).toHaveAttribute('aria-valuenow', '80');
-    expect(thumb(1)).toHaveAttribute('aria-valuemin', '0');
+    // Ark (zag getRangeAtIndex): each thumb's range stops at its neighbour.
+    expect(thumb(1)).toHaveAttribute('aria-valuemin', '20');
     expect(thumb(1)).toHaveAttribute('aria-valuemax', '100');
+    expect(thumb(0)).toHaveAttribute('aria-valuemin', '0');
+    expect(thumb(0)).toHaveAttribute('aria-valuemax', '80');
     expect(thumb(1)).toHaveAttribute('aria-valuetext', '1:80');
     expect(thumb(1)).toHaveAttribute('aria-orientation', 'horizontal');
     expect(thumb(1)).toHaveAttribute('tabindex', '0');
     expect(thumb(1)).not.toHaveAttribute('aria-disabled');
     const inputs = screen.getAllByTestId('slider--hidden-input') as HTMLInputElement[];
     expect(inputs.map(input => input.value)).toEqual(['20', '80']);
+  });
+
+  it('a thumb ARIA range keeps minSteps x step from its neighbour (zag getRangeAtIndex)', () => {
+    render(<Fixture defaultValue={[20, 80]} thumbs={2} step={5} minStepsBetweenThumbs={2} />);
+    expect(thumb(0)).toHaveAttribute('aria-valuemax', '70');
+    expect(thumb(1)).toHaveAttribute('aria-valuemin', '30');
   });
 
   it('value text falls back to the number', () => {
@@ -613,8 +832,9 @@ describe('Slider primitive: keyboard and ARIA', () => {
       ['PageUp', {}, 60],
       ['PageDown', {}, 50],
       ['ArrowRight', { ctrlKey: true }, 51],
-      ['ArrowRight', { ctrlKey: true, shiftKey: true }, 61],
-      ['PageUp', { shiftKey: true }, 71],
+      // A large step lands on its own grid (zag snapValueToStep): 51 + 10 is 60.
+      ['ArrowRight', { ctrlKey: true, shiftKey: true }, 60],
+      ['PageUp', { shiftKey: true }, 70],
       ['Home', {}, 0],
       ['End', {}, 100],
     ];
@@ -640,20 +860,22 @@ describe('Slider primitive: keyboard and ARIA', () => {
     const five = renderSlider({ defaultValue: [50], step: 5 });
     key(thumb(), 'ArrowRight');
     expect(values()).toEqual([55]);
+    // The large step (50) lands on its own grid: 55 - 50 is 0, then 50.
     key(thumb(), 'PageDown');
-    expect(values()).toEqual([5]);
+    expect(values()).toEqual([0]);
     key(thumb(), 'ArrowRight', { shiftKey: true });
-    expect(values()).toEqual([55]);
+    expect(values()).toEqual([50]);
     five.unmount();
     const half = renderSlider({ defaultValue: [50], step: 0.5 });
     key(thumb(), 'ArrowRight');
     expect(values()).toEqual([50.5]);
     key(thumb(), 'PageUp');
-    expect(values()).toEqual([55.5]);
+    expect(values()).toEqual([55]);
     half.unmount();
+    // From zag source (the DS sets no largeStep): 50 + 20 is 70, half-way on the 20 grid, so 80.
     renderSlider({ defaultValue: [50], largeStep: 20 });
     key(thumb(), 'PageUp');
-    expect(values()).toEqual([70]);
+    expect(values()).toEqual([80]);
   });
 
   it('range keys stop at the other thumb and at minSteps x step', () => {
@@ -709,15 +931,8 @@ describe('Slider primitive: keyboard and ARIA', () => {
     const ARK_KEYS = ['ArrowUp should raise', 'ArrowDown should lower'];
     const cases: [FixtureProps, readonly string[]][] = [
       [{ defaultValue: [30] }, ARK_KEYS],
-      // A range thumb's Home/End stop at the other thumb (Ark), not at min/max.
-      [
-        { defaultValue: [20, 80], thumbs: 2 },
-        [
-          ...ARK_KEYS,
-          'End should set the value to its maximum',
-          'Home should set the value to its minimum',
-        ],
-      ],
+      // A range thumb's Home/End stop at the other thumb (Ark), its aria-valuemin/max.
+      [{ defaultValue: [20, 80], thumbs: 2 }, ARK_KEYS],
       [{ defaultValue: [10], step: 5 }, ARK_KEYS],
       [{ defaultValue: [30], orientation: 'vertical' }, []],
       [{ defaultValue: [30], disabled: true }, []],

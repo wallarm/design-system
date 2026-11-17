@@ -30,6 +30,12 @@ type BindDragOptions = {
    */
   coalesce?: boolean;
   /**
+   * Whether the element captures the pointer. `false` follows it on the document only, so
+   * `:hover`, the cursor and the release's click go to what is under the pointer, like Ark's
+   * slider (zag listens on the document). Defaults to `true`. Our addition, not in UI SDK.
+   */
+  capture?: boolean;
+  /**
    * The pointer lifted, or the browser took it over, like for a scroll. A move
    * still pending runs first, so the last position is never lost.
    */
@@ -99,7 +105,7 @@ function bindDrag(el: HTMLElement, down: PointerEvent, options: BindDragOptions)
   let dragged = false;
 
   try {
-    el.setPointerCapture(pointerId);
+    if (options.capture !== false) el.setPointerCapture(pointerId);
   } catch {
     // Synthetic events have no active pointer to capture.
   }

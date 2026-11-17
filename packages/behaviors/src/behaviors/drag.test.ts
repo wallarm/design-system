@@ -84,6 +84,15 @@ describe('bindDrag', () => {
     expect(onMove).toHaveBeenCalledTimes(2);
   });
 
+  it('capture: false leaves the pointer uncaptured and still follows it on the document', () => {
+    const { onMove, onEnd } = start({ capture: false, coalesce: false });
+    expect(captured).toBe(false);
+    move(5);
+    up(5);
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onEnd).toHaveBeenCalledWith(expect.anything(), false);
+  });
+
   it('flushes the pending move before onEnd', () => {
     const { onMove, onEnd } = start();
     move(7);
