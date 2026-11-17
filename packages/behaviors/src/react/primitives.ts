@@ -45,6 +45,16 @@ export {
   useRadioGroupState,
 } from '../primitives/radioGroup/RadioGroup';
 export {
+  Control as SliderControl,
+  HiddenInput as SliderHiddenInput,
+  Marker as SliderMarker,
+  Range as SliderRange,
+  Root as SliderRoot,
+  Thumb as SliderThumb,
+  Track as SliderTrack,
+  useSliderState,
+} from '../primitives/slider/Slider';
+export {
   Control as SwitchControl,
   Description as SwitchDescription,
   Input as SwitchInput,

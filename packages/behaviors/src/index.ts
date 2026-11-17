@@ -153,6 +153,12 @@ export {
   radioGroup,
 } from './primitives/radioGroup/radioGroupPrimitive';
 export {
+  type SliderOptions,
+  type SliderReason,
+  type SliderState,
+  slider,
+} from './primitives/slider/sliderPrimitive';
+export {
   type SwitchOptions,
   type SwitchReason,
   type SwitchState,
