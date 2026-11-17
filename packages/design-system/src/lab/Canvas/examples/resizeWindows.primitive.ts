@@ -93,6 +93,8 @@ export const desktop = definePrimitive({
         pointerdown: (event, { el, api, props }) =>
           api.resize.pointerdown(event, props.box, 'se', el),
       },
+      // UI SDK sets the cursor and touch-action in `handleAttrs().style`; our attrs carry no style.
+      bind: (el, { api }) => api.resize.bindHandle(el, 'se'),
     },
     action: {
       props: slotProps<{ value: string }>({ value: true }),

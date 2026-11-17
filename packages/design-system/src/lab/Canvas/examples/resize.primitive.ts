@@ -8,7 +8,6 @@ import {
   type ResizeDraft,
   type ResizeHandle,
   type ResizeReason,
-  resizeCursors,
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
@@ -70,10 +69,8 @@ export const frame = definePrimitive({
           api.resize.keydown(event, 'frame', props.handle);
         },
       },
-      // UI SDK sets the cursor in `handleAttrs().style`; our attrs carry no style.
-      bind: (el, { props }) => {
-        el.style.cursor = resizeCursors[props.handle];
-      },
+      // UI SDK sets the cursor and touch-action in `handleAttrs().style`; our attrs carry no style.
+      bind: (el, { api, props }) => api.resize.bindHandle(el, props.handle),
     },
   },
 });

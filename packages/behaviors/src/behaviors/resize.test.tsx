@@ -366,6 +366,20 @@ describe('createResize, as the UI SDK examples measured', () => {
   });
 });
 
+describe('createResize bindHandle', () => {
+  test('paints the handle’s cursor and touch-action none, as UI SDK’s handleAttrs style; cleanup clears them', () => {
+    const ctx = setup();
+    const unbind = ctx.api.resize.bindHandle(ctx.handle, 'se');
+    expect(ctx.handle.style.cursor).toBe('nwse-resize');
+    expect(ctx.handle.style.touchAction).toBe('none');
+    unbind();
+    expect(ctx.handle.style.cursor).toBe('');
+    expect(ctx.handle.style.touchAction).toBe('');
+    ctx.api.resize.bindHandle(ctx.handle, 'n');
+    expect(ctx.handle.style.cursor).toBe('ns-resize');
+  });
+});
+
 describe('createResize keys', () => {
   test('resize keys: an arrow moves the handle’s edge a step, Shift ten steps; off-axis and modified keys are not handled', () => {
     const ctx = setup(frame, { x: 128, y: 116, width: 84, height: 40 });
