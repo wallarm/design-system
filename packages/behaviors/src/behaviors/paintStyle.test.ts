@@ -3,6 +3,16 @@ import { createStore } from '../kernel/store';
 import { paintStyle } from './paintStyle';
 
 describe('paintStyle', () => {
+  it('trims spaces around names and values', () => {
+    const el = document.createElement('div');
+    const cleanup = paintStyle(el, () => 'left:4px; top:8px ; width : 2px');
+    expect(el.style.left).toBe('4px');
+    expect(el.style.top).toBe('8px');
+    expect(el.style.width).toBe('2px');
+    cleanup();
+    expect(el.style.top).toBe('');
+  });
+
   it('paints on each change, drops what the new string leaves out, and clears on cleanup', () => {
     const el = document.createElement('div');
     el.style.color = 'red';

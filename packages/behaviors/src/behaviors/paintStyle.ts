@@ -24,8 +24,8 @@ function paintStyle(
     for (const declaration of next?.split(';') ?? []) {
       const colon = declaration.indexOf(':');
       if (colon < 0) continue;
-      const name = declaration.slice(0, colon);
-      el.style.setProperty(name, declaration.slice(colon + 1));
+      const name = declaration.slice(0, colon).trim();
+      el.style.setProperty(name, declaration.slice(colon + 1).trim());
       names.push(name);
     }
   };
