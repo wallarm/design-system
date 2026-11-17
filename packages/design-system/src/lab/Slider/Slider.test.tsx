@@ -401,6 +401,35 @@ describe('Slider — marks / ordinal scale', () => {
   });
 });
 
+describe('Slider — tick press that drags', () => {
+  it('a tick press that drags past 3px and is released on the tick ends on the tick (Ark: 27, 26, then 25)', () => {
+    const onValueChangeEnd = rs.fn();
+    const onClick = rs.fn();
+    document.addEventListener('click', onClick);
+    render(
+      <Slider defaultValue={[40]} data-testid='s' onValueChangeEnd={onValueChangeEnd}>
+        <SliderControl>
+          <SliderThumb aria-label='Volume' />
+          <SliderMarks marks={[{ value: 25, label: '25' }]} />
+        </SliderControl>
+      </Slider>,
+    );
+    layOut(screen.getByTestId('s--control'));
+    const tick = screen.getByText('25');
+    press(tick, 25);
+    move(31);
+    move(26);
+    release(26);
+    // The browser's click for a press and release on the same tick.
+    fireEvent.click(tick);
+    expect(values()).toEqual([25]);
+    expect(onValueChangeEnd.mock.calls.map(call => call[0])).toEqual([[26], [25]]);
+    // The click is not swallowed: document listeners see it too (metrics contract).
+    expect(onClick).toHaveBeenCalledTimes(1);
+    document.removeEventListener('click', onClick);
+  });
+});
+
 describe('Slider — thumb tooltip', () => {
   beforeEach(() => {
     rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });

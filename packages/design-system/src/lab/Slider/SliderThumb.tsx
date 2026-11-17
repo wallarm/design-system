@@ -1,10 +1,11 @@
-import type { ComponentPropsWithRef, FC } from 'react';
+import type { ComponentPropsWithRef, FC, ReactElement } from 'react';
 import {
   SliderHiddenInput as HiddenInputPart,
   SliderThumb as ThumbPart,
   useSliderState,
 } from '@wallarm-org/behaviors/react';
 import { sliderThumbClassNames } from '../../components/Slider/classes';
+import type { SliderMark } from '../../components/Slider/types';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
@@ -44,8 +45,6 @@ export const SliderThumb: FC<SliderThumbProps> = ({
   const { isRange, disabled, ariaDescribedby, fieldLabelId, marks, name, form } =
     useSliderContext();
   const testId = useTestId(isRange ? `thumb-${index}` : 'thumb', testIdProp);
-  const dragging = useSliderState(state => state.dragging) ?? false;
-  const current = useSliderState(state => state.value[index]) ?? 0;
 
   // Explicit props win; else a range names its thumbs, a single one in a Field takes the label.
   const hasExplicit = ariaLabelProp !== undefined || ariaLabelledbyProp !== undefined;
@@ -72,6 +71,21 @@ export const SliderThumb: FC<SliderThumbProps> = ({
   );
 
   if (!tooltip) return thumb;
+  return <ThumbTooltip index={index} disabled={disabled} marks={marks} thumb={thumb} />;
+};
+
+/**
+ * The value bubble around a thumb. Its own component, so only a thumb with a bubble re-renders
+ * on every value (the bubble text); the thumb's position is painted without a render.
+ */
+const ThumbTooltip: FC<{
+  index: number;
+  disabled: boolean;
+  marks: SliderMark[];
+  thumb: ReactElement;
+}> = ({ index, disabled, marks, thumb }) => {
+  const dragging = useSliderState(state => state.dragging) ?? false;
+  const current = useSliderState(state => state.value[index]) ?? 0;
 
   return (
     <Tooltip
