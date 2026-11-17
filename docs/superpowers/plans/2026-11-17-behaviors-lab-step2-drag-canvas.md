@@ -43,7 +43,7 @@
   - stage with `git add <paths>`, never `-A`.
 - **No new runtime dependency** in `@wallarm-org/behaviors`.
 - **No Zag or Ark** imports in `packages/behaviors` or in lab component code. Slider stories may import the Ark DS Slider.
-- **Nothing from `$VUI`** enters the repo except the ported source. Keep UI SDK's MIT header where the source file has one.
+- **Nothing from `$VUI`** enters the repo except the ported source. UI SDK is Apache-2.0: each ported file starts with `// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.`, and Task 2 adds `packages/behaviors/THIRD_PARTY_NOTICES.md` (the Apache-2.0 text, listed in package.json `files`).
 - **Oracles:**
   - Slider is checked against the DS Ark Slider;
   - Canvas is checked against UI SDK `220c1a0` examples.

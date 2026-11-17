@@ -54,7 +54,7 @@ The user then checks both by hand in Storybook, as in steps 1 and 3.
 - **Behavior parity** works as in step 3 §3: measure the oracle with Playwright first, match it, and name each oracle bug you do not copy in the story overview and in the report.
   - The oracle for Slider is the DS Ark Slider in the dev Storybook on :6007.
   - The oracle for Canvas is UI SDK's own examples, run locally (§5.3).
-- The ported files keep UI SDK's license header if the source has one. UI SDK is MIT.
+- UI SDK is Apache-2.0 (Task 0 found this; the spec first said MIT). Each ported file starts with a one-line notice: `Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.` `packages/behaviors/THIRD_PARTY_NOTICES.md` carries the Apache-2.0 text and is listed in the package `files`, so it ships with `dist`.
 
 ## 4. Approaches (decided)
 
