@@ -62,7 +62,7 @@ export const ResizeWindows: StoryFn<typeof meta> = () => (
             </div>
             <DesktopCorner
               box={key}
-              className='absolute right-3 bottom-3 size-12 cursor-nwse-resize bg-[linear-gradient(135deg,transparent_50%,var(--color-border-primary)_50%)] before:absolute before:-inset-12 before:content-[""] group-aria-disabled:bg-[linear-gradient(135deg,transparent_50%,var(--color-border-primary-light)_50%)]'
+              className='absolute right-3 bottom-3 size-12 bg-[linear-gradient(135deg,transparent_50%,var(--color-border-primary)_50%)] before:absolute before:-inset-12 before:content-[""] group-aria-disabled:bg-[linear-gradient(135deg,transparent_50%,var(--color-border-primary-light)_50%)]'
             />
           </DesktopWindow>
         ))}

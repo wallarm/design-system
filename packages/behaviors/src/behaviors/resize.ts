@@ -387,10 +387,23 @@ function createResize<State extends object>(
     },
     /**
      * A handle's attributes: `data-resize-handle`. UI SDK also sets its cursor and
-     * `touch-action: none` here; our attrs carry no style, so style them from `resizeCursors`.
+     * `touch-action: none` here; our attrs carry no style, so `bindHandle` paints them.
      */
     handleAttrs(handle: ResizeHandle) {
       return { 'data-resize-handle': handle };
+    },
+    /**
+     * Paints a handle's cursor (from `resizeCursors`) and `touch-action: none`, the style UI SDK's
+     * `handleAttrs` carries. Call it from the handle slot's `bind`; returns the cleanup, which
+     * clears both. Our addition, not in UI SDK.
+     */
+    bindHandle(el: HTMLElement, handle: ResizeHandle) {
+      el.style.cursor = resizeCursors[handle];
+      el.style.touchAction = 'none';
+      return () => {
+        el.style.removeProperty('cursor');
+        el.style.removeProperty('touch-action');
+      };
     },
   };
   return api;
