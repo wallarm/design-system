@@ -51,6 +51,15 @@ describe('behaviors', () => {
     expect(root.nearestInDirection).toBe(spatial.nearestInDirection);
   });
 
+  it('exports the resize behavior from the root', async () => {
+    const root: Record<string, unknown> = await import('./index');
+    const resize = await import('./behaviors/resize');
+    expect(root.createResize).toBe(resize.createResize);
+    expect(root.resizeBox).toBe(resize.resizeBox);
+    expect(root.resizeCursors).toBe(resize.resizeCursors);
+    expect(root.resizeMessage).toBe(resize.resizeMessage);
+  });
+
   it('exports primitive configs from the root and their unstyled parts from ./react', async () => {
     const root: Record<string, unknown> = await import('./index');
     const react: Record<string, unknown> = await import('./react/index');
