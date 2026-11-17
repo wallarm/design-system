@@ -1,7 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // No DS canvas exists: the behavior is UI SDK's canvas.tsx (pinned in depth by the behaviors
 // canvas primitive's tests). These pin what the lab component adds: the triads, the test-id
-// cascade, the edges it renders, and the control row as a lab Toolbar.
+// cascade, the edges it renders, and the control row (plain buttons, as UI SDK's).
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { setAnnouncer } from '@wallarm-org/behaviors';
@@ -150,7 +150,7 @@ function mount(props: Partial<CanvasProps> = {}) {
 }
 
 describe('lab Canvas', () => {
-  it('cascades test ids to every part, and the control row is a lab Toolbar', () => {
+  it('cascades test ids to every part, and the control row holds three plain buttons', () => {
     mount();
     for (const id of ['world', 'lasso', 'instructions', 'zoom', 'zoom-in', 'zoom-out', 'fit']) {
       expect(screen.getByTestId(`canvas--${id}`)).toBeInTheDocument();
@@ -159,7 +159,8 @@ describe('lab Canvas', () => {
     expect(screen.getAllByTestId('canvas--port')).toHaveLength(8);
     expect(screen.getAllByTestId('canvas--edge')).toHaveLength(4);
     expect(screen.getAllByTestId('canvas--unlink')).toHaveLength(4);
-    expect(screen.getByTestId('canvas--controls')).toHaveAttribute('role', 'toolbar');
+    expect(screen.getByTestId('canvas--controls')).toHaveAttribute('data-slot', 'canvas-controls');
+    expect(screen.getByTestId('canvas--controls')).not.toHaveAttribute('role');
     expect(screen.getByTestId('canvas--zoom-in')).toHaveAttribute('data-slot', 'canvas-zoom-in');
     expect(screen.getByTestId('canvas--zoom-in')).toHaveAttribute('aria-label', 'Zoom in');
     expect(screen.getByTestId('canvas--world')).toHaveAttribute('role', 'listbox');
@@ -183,17 +184,18 @@ describe('lab Canvas', () => {
     expect(view()).toEqual({ x: 266, y: 74, zoom: 1 });
   });
 
-  it('Tab order: the nodes are one stop, then the control row (one Toolbar stop; arrows move in it)', () => {
+  it('Tab order matches the oracle: one stop for the nodes, then zoom out, zoom in and fit', () => {
     mount();
     const stops = [...surface().querySelectorAll<HTMLElement>('[tabindex], button')].filter(
       el => el.tabIndex >= 0,
     );
-    expect(stops.map(el => el.dataset.testid)).toEqual(['canvas--node', 'canvas--zoom-out']);
-    act(() => screen.getByTestId('canvas--zoom-out').focus());
-    key(screen.getByTestId('canvas--zoom-out'), 'ArrowRight');
-    expect(document.activeElement).toBe(screen.getByTestId('canvas--zoom-in'));
-    key(screen.getByTestId('canvas--zoom-in'), 'ArrowRight');
-    expect(document.activeElement).toBe(screen.getByTestId('canvas--fit'));
+    expect(stops.map(el => el.dataset.testid)).toEqual([
+      'canvas--node',
+      'canvas--zoom-out',
+      'canvas--zoom-in',
+      'canvas--fit',
+    ]);
+    for (const el of screen.getAllByTestId('canvas--unlink')) expect(el.tabIndex).toBe(-1);
   });
 
   it('lasso then move moves the group', () => {
@@ -309,6 +311,26 @@ describe('lab Canvas', () => {
     expect(screen.getAllByTestId('canvas--edge')).toHaveLength(5);
     act(() => screen.getAllByTestId('canvas--unlink')[0]?.click());
     expect(screen.getAllByTestId('canvas--edge')).toHaveLength(4);
+    expect(node('User prompt')).toHaveAttribute('aria-description', 'Connected to draft.');
+  });
+
+  it('mirrors only a committed edge change: one superseded by a change asked from its callback is not drawn', () => {
+    // From inside the connection's callback, press an unlink: that inner change (the four edges
+    // minus one) wins, and the connection, superseded, is never committed.
+    let nested = false;
+    const onEdgesChange = (_edges: CanvasEdgeData[], details: { reason: string }) => {
+      if (details.reason !== 'connect-key' || nested) return;
+      nested = true;
+      screen.getAllByTestId('canvas--unlink')[0]?.click();
+    };
+    mount({ onEdgesChange });
+    act(() => node('Check facts').focus());
+    key(node('Check facts'), 'c');
+    key(node('Check facts'), 'ArrowDown');
+    key(node('Check facts'), 'Enter');
+    expect(screen.getAllByTestId('canvas--edge')).toHaveLength(3);
+    // What's drawn agrees with the store the descriptions read.
+    expect(node('Reply')).toHaveAttribute('aria-description', 'Not connected.');
     expect(node('User prompt')).toHaveAttribute('aria-description', 'Connected to draft.');
   });
 });

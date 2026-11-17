@@ -1,5 +1,5 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
-import { type FC, type ReactNode, type Ref, useState } from 'react';
+import { type FC, type ReactNode, type Ref, useRef, useState } from 'react';
 import type {
   CanvasEdgesReason,
   CanvasSelectionReason,
@@ -24,10 +24,10 @@ import {
   CanvasEdge as EdgePart,
   CanvasNode as NodePart,
 } from '@wallarm-org/behaviors/react';
+import { buttonBaseVariants } from '../../components/ButtonBase/classes';
 import { Maximize, Minus, Plus, X } from '../../icons';
 import { cn } from '../../utils/cn';
 import type { TestableProps } from '../../utils/testId';
-import { Toolbar, ToolbarItem } from '../Toolbar';
 
 /** A node: its key, the name screen readers hear, and which ports it has. */
 export type CanvasNodeData = KernelNode;
@@ -88,16 +88,26 @@ const rootClass =
 const nodeClass =
   'flex items-center box-border px-16 rounded-8 bg-bg-surface-1 text-sm font-medium text-text-primary shadow-sm cursor-default outline-none focus-visible:ring-3 focus-visible:ring-focus-primary data-lassoed:bg-bg-light-brand data-selected:bg-bg-light-brand data-selected:ring-1 data-selected:ring-border-strong-brand data-dragging:shadow-md data-dragging:cursor-grabbing';
 const portClass =
-  'absolute top-1/2 box-border size-12 -translate-y-1/2 rounded-full border-2 border-bg-surface-1 bg-border-strong-primary transition-[scale,background-color] ease-[ease] hover:scale-150 data-[side=left]:-left-6 data-[side=right]:-right-6 data-[connect=candidate]:bg-(--color-text-secondary) data-[connect=source]:bg-(--color-text-primary) data-[connect=target]:bg-(--color-text-primary) data-[connect=target]:scale-150';
+  'absolute top-1/2 box-border size-12 -translate-y-1/2 rounded-full border-2 border-bg-surface-1 bg-bg-strong-primary transition-[scale,background-color] ease-[ease] hover:scale-150 data-[side=left]:-left-6 data-[side=right]:-right-6 data-[connect=candidate]:bg-bg-strong-brand data-[connect=source]:bg-bg-fill-brand data-[connect=target]:bg-bg-fill-brand data-[connect=target]:scale-150';
 const unlinkClass =
   'grid place-items-center box-border size-20 p-0 rounded-full bg-bg-surface-1 text-text-secondary shadow-sm ring-1 ring-border-strong-primary opacity-0 transition-opacity outline-none hover:opacity-100 hover:text-text-primary focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-focus-primary [&_svg]:size-12';
-const controlClass = 'w-28 p-4';
+// A 28 px icon-only ghost neutral `Button`: `buttonBaseVariants` plus Button's file-private
+// ghost/neutral recipe, copied (as lab ToolbarItem does).
+const controlClass = cn(
+  buttonBaseVariants({
+    size: 'inline-edit',
+    iconOnly: true,
+    hasNonTextEnd: false,
+    fullWidth: false,
+  }),
+  'text-text-primary disabled:opacity-50 focus-visible:ring-focus-primary bg-transparent border-1 border-transparent hover:not-disabled:bg-states-primary-hover active:not-disabled:bg-states-primary-pressed focus-visible:border-border-primary',
+);
 
 /**
  * A node editor on the behaviors `canvas` primitive (UI SDK's `canvas.tsx`, behavior as 220c1a0):
  * nodes on a canvas that pans and zooms, selected by a click, Shift or a lasso, moved by a drag or
  * Alt with the arrows, wired port to port by a drag or with C, the arrows and Enter. The control row
- * is a lab `Toolbar`.
+ * is three plain buttons drawn like a ghost `Button`, each a tab stop, as in UI SDK.
  */
 export const Canvas: FC<CanvasProps> = ({
   nodes,
@@ -109,14 +119,19 @@ export const Canvas: FC<CanvasProps> = ({
   'data-testid': testId,
   ...props
 }) => {
-  // The edges on screen: UI SDK's root hands them to its children; ours mirrors what went through.
+  // The edges on screen: UI SDK's root hands them to its children; ours mirrors each change the
+  // kernel commits. As `createChange` does, a change is committed unless canceled or superseded by
+  // a change asked from inside its callback (the inner one wins), so count the asks.
   const [ownEdges, setOwnEdges] = useState(defaultEdges ?? []);
+  const asks = useRef(0);
   const shown = edges ?? ownEdges;
   const handleEdgesChange = (next: CanvasEdgeData[], details: CanvasEdgesChangeDetails) => {
+    asks.current += 1;
+    const ask = asks.current;
     onEdgesChange?.(next, details);
-    if (!details.canceled) setOwnEdges(next);
+    if (!details.canceled && asks.current === ask) setOwnEdges(next);
   };
-  const sub = (slot: string) => (testId ? `${testId}--${slot}` : undefined);
+  const controls = testId ? `${testId}--controls` : undefined;
 
   return (
     <CanvasRoot
@@ -164,52 +179,22 @@ export const Canvas: FC<CanvasProps> = ({
         ))}
       </CanvasWorld>
       <CanvasLasso className='box-content rounded-4 border border-border-strong-primary bg-bg-light-primary/60' />
-      <Toolbar
-        aria-label='Zoom'
-        data-testid={sub('controls')}
-        className='absolute right-12 bottom-12 gap-2 rounded-12 bg-bg-surface-1 p-4 shadow-md'
+      <div
+        data-slot='canvas-controls'
+        data-testid={controls}
+        className='absolute right-12 bottom-12 flex items-center gap-2 rounded-12 bg-bg-surface-1 p-4 shadow-md'
       >
-        <ToolbarItem
-          asChild
-          variant='ghost'
-          color='neutral'
-          size='inline-edit'
-          className={controlClass}
-          data-testid={sub('zoom-out')}
-        >
-          <CanvasZoomOut>
-            <Minus />
-          </CanvasZoomOut>
-        </ToolbarItem>
-        <CanvasZoom
-          data-testid={sub('zoom')}
-          className='w-40 text-center text-xs leading-20 tabular-nums text-text-secondary'
-        />
-        <ToolbarItem
-          asChild
-          variant='ghost'
-          color='neutral'
-          size='inline-edit'
-          className={controlClass}
-          data-testid={sub('zoom-in')}
-        >
-          <CanvasZoomIn>
-            <Plus />
-          </CanvasZoomIn>
-        </ToolbarItem>
-        <ToolbarItem
-          asChild
-          variant='ghost'
-          color='neutral'
-          size='inline-edit'
-          className={controlClass}
-          data-testid={sub('fit')}
-        >
-          <CanvasFit>
-            <Maximize />
-          </CanvasFit>
-        </ToolbarItem>
-      </Toolbar>
+        <CanvasZoomOut className={controlClass}>
+          <Minus />
+        </CanvasZoomOut>
+        <CanvasZoom className='w-40 text-center text-xs leading-20 tabular-nums text-text-secondary' />
+        <CanvasZoomIn className={controlClass}>
+          <Plus />
+        </CanvasZoomIn>
+        <CanvasFit className={controlClass}>
+          <Maximize />
+        </CanvasFit>
+      </div>
       <CanvasInstructions>{instructions}</CanvasInstructions>
     </CanvasRoot>
   );

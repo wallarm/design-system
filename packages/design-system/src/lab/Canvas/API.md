@@ -5,8 +5,9 @@ SDK's `examples/experiments/react/canvas.tsx` (behavior as UI SDK `220c1a0`, the
 on a canvas that pans and zooms; a click, Shift/Ctrl/⌘ click, Space or a lasso selects; a drag or
 Alt with the arrows moves the selection on an 8 px grid; a drag from an output port, or C with the
 arrows and Enter, connects to another node's input, and connecting a pair again disconnects it. The
-control row is a lab `Toolbar` of `ToolbarItem asChild` around the canvas's zoom parts. UI SDK's
-layout, DS tokens for color, DS icons. No Ark/Zag type or import; flat named exports only.
+control row is three plain buttons drawn like a 28 px ghost `Button` (`buttonBaseVariants` plus
+Button's ghost/neutral recipe), each a tab stop as in UI SDK. UI SDK's layout, DS tokens for color,
+DS icons. No Ark/Zag type or import; flat named exports only.
 
 ## Parts
 
@@ -22,7 +23,7 @@ layout, DS tokens for color, DS icons. No Ark/Zag type or import; flat named exp
 | unlink | `button` `tabindex=-1` at the edge's middle | `canvas-unlink` | `{id}--unlink` |
 | wire (the loose edge) | `path` | `canvas-wire` | `{id}--wire` |
 | lasso | `div` `aria-hidden` | `canvas-lasso` | `{id}--lasso` |
-| control row | lab `Toolbar` `aria-label="Zoom"` | `toolbar` | `{id}--controls` |
+| control row | `div` holding the zoom buttons | `canvas-controls` | `{id}--controls` |
 | zoom out / level / in / fit | `button` / `span` / `button` / `button` | `canvas-zoom-out`, `canvas-zoom`, `canvas-zoom-in`, `canvas-fit` | `{id}--zoom-out`, `{id}--zoom`, `{id}--zoom-in`, `{id}--fit` |
 | instructions | `div` `hidden`, the world's `aria-describedby` | `canvas-instructions` | `{id}--instructions` |
 
@@ -81,13 +82,13 @@ const [edges, setEdges] = useState(initialEdges);
 
 ## Differs from UI SDK
 
-- The control row is one tab stop (an APG toolbar: arrows between its buttons, Tab returns to the
-  one focused last). UI SDK's three buttons are three tab stops.
 - Positions and selection are UI SDK's; `selected` is spelled `selection`, and the viewport is a
   triad too (UI SDK keeps it internal).
 - Not copied: connecting a pair again announced "Connected …" while it disconnected (ours
   "Disconnected … from …."); an edge change from a connection reported reason `imperative` (ours
-  `drag` / `connect-key`); `1` and `c` acted with Ctrl or ⌘ held.
+  `drag` / `connect-key`); `1` and `c` acted with Ctrl or ⌘ held; the wheel went through React's
+  passive `onWheel`, so Ctrl+wheel also zoomed the page and the wheel scrolled it (ours listens
+  non-passively and prevents both).
 - Kept as in UI SDK: node descriptions and unlink names use node keys ("Connected to search",
   "Disconnect prompt from search"), not labels.
 

@@ -37,7 +37,9 @@ src/lab/
   <Name>/                         lab component: parts, index.ts (flat named exports), API.md (sketch +
                                   migration), <Name>.test.tsx (API types, behavior parity, look parity,
                                   checkPattern), <Name>.stories.tsx (side by side with the DS component)
-  Canvas/                         the lab Canvas node editor (no DS counterpart), as above
+  Canvas/                         the lab Canvas node editor: Canvas.tsx, index.ts, API.md (sketch; new widget, no
+                                  migration), Canvas.test.tsx (API, behavior), Canvas.stories.tsx (alone: no DS
+                                  counterpart, no look parity, no checkPattern); behavior checked against UI SDK
   Canvas/examples/                UI SDK canvas examples, one story each (`Behaviors Lab/Canvas/<Example>`), with a small
                                   per-example primitive in `<example>.primitive.ts`
   testing/                        lookParity (class + state-attribute diff against the DS component), typeEquals
@@ -65,7 +67,8 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Slider | `slider` | `slider`, minus ArrowUp/ArrowDown on a horizontal slider (Ark ignores them) | `components/Slider` (Ark) |
 | Canvas | `canvas` | none (no APG pattern; tests pin UI SDK's behavior) | none; UI SDK `canvas.tsx` is the oracle, look from DS tokens |
 
-Every lab component passes `checkPattern` with 0 problems (Tree with today's TreeView keys exempted;
+Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
+keys are pinned by unit tests and the UI SDK parity probe; Tree with today's TreeView keys exempted;
 Popover runs the `dialog` pattern non-modal; Slider without the Up/Down keys Ark ignores). Each `API.md` carries its migration table.
 
 ## Differs from Ark (or from the counterpart)
@@ -83,7 +86,7 @@ These apply to every widget:
   Ark always points at its part id, so its references can dangle.
 - Keyboard, clicks, focus and animations match the DS counterpart (measured with Playwright against
   the Ark half of each story). The tab stops therefore follow the DS widget, per widget below.
-  Only the widgets with no DS counterpart (Listbox, ToggleGroup, Toolbar, Canvas) have one tab stop
+  Only the widgets with no DS counterpart (Listbox, ToggleGroup, Toolbar, the Canvas nodes) have one tab stop
   with roving arrows.
 
 Per widget:
@@ -209,15 +212,15 @@ Per widget:
     import sits in the lab), so the lab Slider still reaches Ark through the DS Field context
     until a lab Field exists.
 - **Canvas** (no DS counterpart; UI SDK `canvas.tsx` at 220c1a0 is the oracle, checked step by step
-  by a Playwright probe: 49/54 steps match, the five that don't are named below)
-  - The control row is a lab `Toolbar`: one tab stop that returns to the control focused last, where
-    UI SDK's three buttons are three tab stops (four probe steps of Tab).
+  by a Playwright probe: 53/54 steps match, nothing skipped, the other is the message named below)
+  - The control row is three plain buttons drawn like a ghost `Button`, each a tab stop, as in UI SDK.
   - Not copied from UI SDK: connecting a pair again announced "Connected …" while it disconnected
-    (one probe step); an edge change from a connection reported reason `imperative`; `1` and `c`
-    acted with Ctrl or ⌘ held.
+    (the one probe step); an edge change from a connection reported reason `imperative`; `1` and
+    `c` acted with Ctrl or ⌘ held; the wheel went through React's passive `onWheel`, so Ctrl+wheel
+    also zoomed the page and the wheel scrolled it (ours listens non-passively and prevents both).
   - The viewport is a triad (UI SDK keeps it internal); with none given, every node is fitted a
     frame after mounting, as in UI SDK.
-  - The edges on screen mirror what `onEdgesChange` let through (UI SDK's root hands them to a
+  - The edges on screen mirror each change the kernel commits (UI SDK's root hands them to a
     render prop; our parts have none).
 
 ## Hand-written instead of a behavior
