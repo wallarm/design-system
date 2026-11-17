@@ -1,0 +1,212 @@
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+import {
+  type BindDragOptions,
+  bindDrag,
+  createDragSession,
+  dragThreshold,
+  isDrag,
+  type PointerSample,
+} from './drag';
+
+function pointer(type: string, init: PointerEventInit = {}) {
+  return new MouseEvent(type, { bubbles: true, cancelable: true, ...init }) as PointerEvent;
+}
+// jsdom has no PointerEvent: a MouseEvent carrying the pointer fields.
+function ev(type: string, init: { x?: number; y?: number; id?: number; buttons?: number } = {}) {
+  const e = pointer(type, {
+    clientX: init.x ?? 0,
+    clientY: init.y ?? 0,
+    buttons: init.buttons ?? 1,
+  });
+  Object.assign(e, { pointerId: init.id ?? 1, pointerType: 'mouse', isPrimary: true });
+  return e;
+}
+
+let el: HTMLElement;
+let captured: boolean;
+beforeEach(() => {
+  rs.useFakeTimers();
+  el = document.body.appendChild(document.createElement('div'));
+  captured = false;
+  el.setPointerCapture = () => {
+    captured = true;
+  };
+  el.releasePointerCapture = () => {
+    captured = false;
+  };
+  el.hasPointerCapture = () => captured;
+});
+afterEach(() => {
+  rs.runAllTimers();
+  rs.useRealTimers();
+  document.body.replaceChildren();
+});
+
+const frame = () => rs.advanceTimersByTime(20);
+
+function start(options: Partial<BindDragOptions> = {}) {
+  const onMove = rs.fn();
+  const onEnd = rs.fn();
+  const stop = bindDrag(el, ev('pointerdown'), { onMove, onEnd, ...options });
+  return { onMove, onEnd, stop };
+}
+const move = (x: number, y = 0, id = 1) => document.dispatchEvent(ev('pointermove', { x, y, id }));
+const up = (x = 0) => document.dispatchEvent(ev('pointerup', { x, buttons: 0 }));
+
+describe('bindDrag', () => {
+  it('reports at most once per frame', () => {
+    // The sample is one reused object, so copy it as it arrives.
+    const seen: { x: number; movementX: number; locked: boolean }[] = [];
+    const onMove = rs.fn((s: PointerSample) =>
+      seen.push({ x: s.x, movementX: s.movementX, locked: s.locked }),
+    );
+    start({ onMove });
+    move(5);
+    move(9);
+    expect(onMove).not.toHaveBeenCalled();
+    frame();
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(seen[0]).toEqual({ x: 9, movementX: 9, locked: false });
+    move(12);
+    frame();
+    expect(onMove).toHaveBeenCalledTimes(2);
+    expect(seen[1]).toEqual({ x: 12, movementX: 3, locked: false });
+  });
+
+  it('flushes the pending move before onEnd', () => {
+    const { onMove, onEnd } = start();
+    move(7);
+    up(7);
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onEnd).toHaveBeenCalledWith(expect.anything(), false);
+  });
+
+  it('short press stays a click', () => {
+    const { onMove, onEnd } = start({ threshold: dragThreshold });
+    const click = rs.fn();
+    document.addEventListener('click', click);
+    move(dragThreshold - 1, dragThreshold - 1);
+    frame();
+    up();
+    document.dispatchEvent(pointer('click'));
+    expect(onMove).not.toHaveBeenCalled();
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(onEnd).toHaveBeenCalledWith(expect.anything(), false);
+    document.removeEventListener('click', click);
+  });
+
+  it('drag swallows the release click', () => {
+    start({ threshold: dragThreshold });
+    const click = rs.fn();
+    document.body.addEventListener('click', click);
+    move(10);
+    frame();
+    up(10);
+    document.body.dispatchEvent(pointer('click'));
+    expect(click).not.toHaveBeenCalled();
+    // The swallow lapses after the release's task, so a later click goes through.
+    rs.runAllTimers();
+    document.body.dispatchEvent(pointer('click'));
+    expect(click).toHaveBeenCalledTimes(1);
+  });
+
+  it('pointercancel ends as canceled', () => {
+    const { onEnd } = start();
+    document.dispatchEvent(ev('pointercancel'));
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    expect(onEnd).toHaveBeenCalledWith(expect.anything(), true);
+  });
+
+  it('capture lost ends the drag', () => {
+    // The pointer left the window with no buttons down: the missed pointerup.
+    const { onEnd } = start();
+    document.dispatchEvent(ev('pointermove', { x: 4, buttons: 0 }));
+    expect(onEnd).toHaveBeenCalledWith(expect.anything(), false);
+    expect(captured).toBe(false);
+  });
+
+  it('ignores other pointers', () => {
+    const { onMove, onEnd } = start();
+    move(5, 0, 2);
+    document.dispatchEvent(ev('pointerup', { id: 2 }));
+    frame();
+    expect(onMove).not.toHaveBeenCalled();
+    expect(onEnd).not.toHaveBeenCalled();
+  });
+
+  it('cancelOnEscape ends as canceled and stops the key', () => {
+    const { onEnd } = start({ cancelOnEscape: true });
+    const outer = rs.fn();
+    document.body.addEventListener('keydown', outer);
+    const key = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    el.dispatchEvent(key);
+    expect(onEnd).toHaveBeenCalledWith(expect.anything(), true);
+    expect(key.defaultPrevented).toBe(true);
+    expect(outer).not.toHaveBeenCalled();
+  });
+
+  it('onStart returning false stops following', () => {
+    const onStart = rs.fn(() => false);
+    const { onMove, onEnd } = start({ threshold: dragThreshold, onStart });
+    move(10);
+    move(20);
+    frame();
+    up(20);
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(onMove).not.toHaveBeenCalled();
+    expect(onEnd).not.toHaveBeenCalled();
+  });
+
+  it('cleanup mid-drag removes listeners', () => {
+    const { onMove, onEnd, stop } = start();
+    move(5);
+    stop();
+    move(9);
+    frame();
+    up(9);
+    expect(onMove).not.toHaveBeenCalled();
+    expect(onEnd).not.toHaveBeenCalled();
+    expect(captured).toBe(false);
+  });
+});
+
+describe('createDragSession', () => {
+  it('runs one drag at a time and accepts again after the release', () => {
+    const session = createDragSession();
+    const down = ev('pointerdown');
+    expect(session.accepts(down)).toBe(true);
+    session.start(el, down, { onMove: rs.fn(), onEnd: rs.fn() });
+    // A press of another kind, like a pen, leaves the running drag alone.
+    const pen = Object.assign(ev('pointerdown', { id: 2 }), { pointerType: 'pen' });
+    expect(session.accepts(pen)).toBe(false);
+    // The same kind means the running one missed its release.
+    expect(session.accepts(ev('pointerdown', { id: 3 }))).toBe(true);
+    session.start(el, ev('pointerdown'), { onMove: rs.fn(), onEnd: rs.fn() });
+    up();
+    expect(session.accepts(ev('pointerdown'))).toBe(true);
+  });
+
+  it('ignores secondary buttons', () => {
+    const e = ev('pointerdown');
+    Object.defineProperty(e, 'button', { value: 2 });
+    expect(createDragSession().accepts(e)).toBe(false);
+  });
+
+  it('destroy ends a running drag as canceled', () => {
+    let destroy: () => void = () => undefined;
+    const session = createDragSession(cleanup => {
+      destroy = cleanup;
+    });
+    const onEnd = rs.fn();
+    session.start(el, ev('pointerdown'), { onMove: rs.fn(), onEnd });
+    destroy();
+    expect(onEnd).toHaveBeenCalledWith(expect.anything(), true);
+  });
+});
+
+describe('isDrag', () => {
+  it('is true from dragThreshold on either axis', () => {
+    expect(isDrag(dragThreshold - 1, 0)).toBe(false);
+    expect(isDrag(0, -dragThreshold)).toBe(true);
+  });
+});

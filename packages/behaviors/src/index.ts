@@ -12,6 +12,15 @@ export {
   type DisclosureReason,
 } from './behaviors/disclosure';
 export {
+  type BindDragOptions,
+  bindDrag,
+  createDragSession,
+  type DragSession,
+  dragThreshold,
+  isDrag,
+  type PointerSample,
+} from './behaviors/drag';
+export {
   type DismissReason,
   type Layer,
   type LayerOptions,
