@@ -603,8 +603,8 @@ describe('createRovingFocus', () => {
       api: ctx => ({
         roving: createRovingFocus(ctx, {
           key: 'stop',
-          move: (event, { items }) =>
-            event.ctrlKey && event.key === 'ArrowRight' ? items.at(-1)?.key : undefined,
+          // Ignores modifiers, so only the Alt bail keeps Alt+→ from jumping.
+          move: (event, { items }) => (event.key === 'ArrowRight' ? items.at(-1)?.key : undefined),
         }),
       }),
       slots: {
