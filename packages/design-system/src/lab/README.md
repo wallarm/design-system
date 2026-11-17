@@ -202,7 +202,8 @@ Per widget:
   - Not copied from Ark: on a quick click the `WithTooltip` bubble fades out at the page's top-left
     corner (Ark closes it before placing it).
   - It reads the DS `Field` through `components/Field/useFieldContext` (a re-export, so no Ark
-    import sits in the lab).
+    import sits in the lab), so the lab Slider still reaches Ark through the DS Field context
+    until a lab Field exists.
 
 ## Hand-written instead of a behavior
 
