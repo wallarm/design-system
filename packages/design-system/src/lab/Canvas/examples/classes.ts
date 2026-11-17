@@ -28,3 +28,14 @@ export const lassoItemClass =
 /** The lasso rectangle; `bindStyle` places it and hides it while none is drawn. */
 export const lassoClass =
   'box-border rounded-3 border border-border-strong-primary bg-bg-light-primary/60';
+/** The connect examples' edge layer: an SVG over the surface, 1.5 px strokes, not hit-tested. Give it `fill='none'`: the DS base fills an SVG without a `fill` attribute, outside any layer. */
+export const connectEdgesClass =
+  'pointer-events-none absolute inset-0 size-full overflow-visible stroke-text-primary stroke-[1.5]';
+/** The loose edge being drawn, dashed. */
+export const connectDraftClass = '[stroke-dasharray:4_3]';
+/** A port or jack: a ring, tinted while it can take the connection, filled as its source or target. */
+export const connectPortClass =
+  'box-border cursor-crosshair rounded-full border border-border-strong-primary bg-bg-surface-1 data-[connect=candidate]:bg-bg-light-brand data-[connect=source]:bg-bg-strong-primary data-[connect=target]:bg-bg-strong-primary';
+/** A connect node or source: outlined, raised, medium weight. */
+export const connectNodeClass =
+  'box-border rounded-8 bg-bg-surface-1 font-medium text-text-primary shadow-xs ring-1 ring-inset ring-border-strong-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary';
