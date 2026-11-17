@@ -37,6 +37,7 @@ src/lab/
   <Name>/                         lab component: parts, index.ts (flat named exports), API.md (sketch +
                                   migration), <Name>.test.tsx (API types, behavior parity, look parity,
                                   checkPattern), <Name>.stories.tsx (side by side with the DS component)
+  Canvas/                         the lab Canvas node editor (no DS counterpart), as above
   Canvas/examples/                UI SDK canvas examples, one story each (`Behaviors Lab/Canvas/<Example>`), with a small
                                   per-example primitive in `<example>.primitive.ts`
   testing/                        lookParity (class + state-attribute diff against the DS component), typeEquals
@@ -62,6 +63,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Popover | `popover` | `dialog` (non-modal: Tab may leave) | `components/Popover` (Ark) |
 | Tooltip | `tooltip` | `tooltip` | `components/Tooltip` (Ark) |
 | Slider | `slider` | `slider`, minus ArrowUp/ArrowDown on a horizontal slider (Ark ignores them) | `components/Slider` (Ark) |
+| Canvas | `canvas` | none (no APG pattern; tests pin UI SDK's behavior) | none; UI SDK `canvas.tsx` is the oracle, look from DS tokens |
 
 Every lab component passes `checkPattern` with 0 problems (Tree with today's TreeView keys exempted;
 Popover runs the `dialog` pattern non-modal; Slider without the Up/Down keys Ark ignores). Each `API.md` carries its migration table.
@@ -81,8 +83,8 @@ These apply to every widget:
   Ark always points at its part id, so its references can dangle.
 - Keyboard, clicks, focus and animations match the DS counterpart (measured with Playwright against
   the Ark half of each story). The tab stops therefore follow the DS widget, per widget below.
-  Only the widgets with no DS counterpart (Listbox, ToggleGroup, Toolbar) have one tab stop with
-  roving arrows.
+  Only the widgets with no DS counterpart (Listbox, ToggleGroup, Toolbar, Canvas) have one tab stop
+  with roving arrows.
 
 Per widget:
 
@@ -206,6 +208,17 @@ Per widget:
   - It reads the DS `Field` through `components/Field/useFieldContext` (a re-export, so no Ark
     import sits in the lab), so the lab Slider still reaches Ark through the DS Field context
     until a lab Field exists.
+- **Canvas** (no DS counterpart; UI SDK `canvas.tsx` at 220c1a0 is the oracle, checked step by step
+  by a Playwright probe: 49/54 steps match, the five that don't are named below)
+  - The control row is a lab `Toolbar`: one tab stop that returns to the control focused last, where
+    UI SDK's three buttons are three tab stops (four probe steps of Tab).
+  - Not copied from UI SDK: connecting a pair again announced "Connected …" while it disconnected
+    (one probe step); an edge change from a connection reported reason `imperative`; `1` and `c`
+    acted with Ctrl or ⌘ held.
+  - The viewport is a triad (UI SDK keeps it internal); with none given, every node is fitted a
+    frame after mounting, as in UI SDK.
+  - The edges on screen mirror what `onEdgesChange` let through (UI SDK's root hands them to a
+    render prop; our parts have none).
 
 ## Hand-written instead of a behavior
 
