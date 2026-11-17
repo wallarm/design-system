@@ -10,6 +10,7 @@ Apache License 2.0 (full text below). Each ported file starts with
 Ported files (keep this list current):
 
 - `src/behaviors/drag.ts`, from `packages/core/src/foundation/drag-and-drop/pointer.ts`
+- `src/primitives/slider/sliderValues.ts`, from `packages/core/src/components/slider/slider-values.ts` and `packages/core/src/foundation/number/steps.ts`
 
 ---
 
