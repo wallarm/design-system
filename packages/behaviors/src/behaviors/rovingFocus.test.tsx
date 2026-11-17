@@ -594,4 +594,57 @@ describe('createRovingFocus', () => {
       expect(keydown('x')).toBe(false);
     });
   });
+
+  describe('custom move', () => {
+    // UI SDK (roving-focus.ts) bails only on Alt: Ctrl and ⌘ keys go to a custom `move`.
+    const jump = definePrimitive({
+      name: 'jump',
+      state: () => ({ stop: null as string | null }),
+      api: ctx => ({
+        roving: createRovingFocus(ctx, {
+          key: 'stop',
+          move: (event, { items }) =>
+            event.ctrlKey && event.key === 'ArrowRight' ? items.at(-1)?.key : undefined,
+        }),
+      }),
+      slots: {
+        root: { role: 'toolbar' },
+        item: {
+          role: 'button',
+          focus: 'roving',
+          props: slotProps<{ value: string }>({ value: true }),
+          attrs: (state, view) => ({
+            tabIndex: view.api.roving.tabIndex(state.stop, String(view.key)),
+          }),
+          on: { keydown: (event, ctx) => ctx.api.roving.keydown(event) },
+          bind: (el, ctx) => ctx.api.roving.register(String(ctx.key), el, { disabled: false }),
+        },
+      },
+    });
+    const Jump = createParts(jump, { root: 'div', item: 'button' });
+
+    it('hands Ctrl keys to `move`; Alt stays ignored', async () => {
+      render(
+        <Jump.Root>
+          {['a', 'b', 'c'].map(key => (
+            <Jump.Item key={key} value={key}>
+              {key}
+            </Jump.Item>
+          ))}
+        </Jump.Root>,
+      );
+      expect(await press('a', '{Alt>}{ArrowRight}{/Alt}')).toBe(button('a'));
+      expect(await press('a', '{Control>}{ArrowRight}{/Control}')).toBe(button('c'));
+    });
+
+    it('without `move`, Ctrl and ⌘ arrows stay ignored', async () => {
+      render(
+        <Root>
+          <Items />
+        </Root>,
+      );
+      expect(await press('a', '{Control>}{ArrowRight}{/Control}')).toBe(button('a'));
+      expect(await press('a', '{Meta>}{ArrowRight}{/Meta}')).toBe(button('a'));
+    });
+  });
 });
