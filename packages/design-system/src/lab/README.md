@@ -37,6 +37,8 @@ src/lab/
   <Name>/                         lab component: parts, index.ts (flat named exports), API.md (sketch +
                                   migration), <Name>.test.tsx (API types, behavior parity, look parity,
                                   checkPattern), <Name>.stories.tsx (side by side with the DS component)
+  Canvas/examples/                UI SDK canvas examples, one story each (`Behaviors Lab/Canvas/<Example>`), with a small
+                                  per-example primitive in `<example>.primitive.ts`
   testing/                        lookParity (class + state-attribute diff against the DS component), typeEquals
 ```
 
