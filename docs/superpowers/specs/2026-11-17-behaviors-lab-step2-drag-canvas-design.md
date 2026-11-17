@@ -179,3 +179,69 @@ The gates are those of step 1 §5.5. This step adds:
 - How to serve the UI SDK examples (§5.3).
 - Whether the Slider bubble is a Tooltip.
 - How to split the canvas primitive.
+
+## 8. Result
+
+Step 2 is done. Every gate in the plan's Global Constraints exits 0. Parity is the count of oracle probe steps that match (Slider: the DS Ark Slider; Canvas: UI SDK `220c1a0`).
+
+### Parity
+
+| Story / example | Result | Not matched |
+| --- | --- | --- |
+| Slider (14 stories) | 13/14 | WithTooltip: Ark bug, see below |
+| viewport | 16/16 | |
+| viewport-fit | 18/18 | |
+| viewport-find | 9/9 | |
+| viewport-avoid-keyboard | 8/8 | |
+| viewport-points | 5/8 | 3 steps: two UI SDK bugs (named below) |
+| viewport-bind | 6/9 | 3 steps: `data-focused` on UI SDK's Field parts; our field is a plain label and input |
+| move / move-zoom / move-group | 16/16, 19/19, 19/19 | |
+| resize / resize-ratio / resize-windows | 27/27, 20/20, 19/19 | |
+| lasso / lasso-photos | 15/15, 11/11 | |
+| connect / connect-patch | 20/20, 21/21 | |
+| NodeEditor (primitive and lab Canvas) | 53/54 | 1 step: the disconnect message (UI SDK bug) |
+
+Correction to the task 10 hand-off: the lab Canvas first scored 49/54. After the fix round (plain buttons in the control row, matching UI SDK's three tab stops) it scores 53/54, the same as the primitive.
+
+### Skips
+
+Probe comparisons skip only rects and sizes that follow the font. Behavior (transforms, flags, text, focus) is still compared.
+
+- Rect skips: controls, action buttons and pills (move-zoom, viewport-bind and -points, lasso-photos "Locked" badge, resize-ratio and resize-windows rows, connect-patch Cancel).
+- Size skips: label widths (viewport-points dots, connect-patch channels).
+- Aliases and anchors only rename a part the lab renders differently (for example the lab root is the resize stage).
+
+### Oracle bugs not copied
+
+- Ark Slider: on a quick click, the WithTooltip bubble closes before it is positioned and fades out at the page's top-left corner for about 150 ms. The lab bubble fades out above the thumb.
+- UI SDK viewport-points: the "In view" readout reads "0, 0 to 0, 0" until the first change.
+- UI SDK viewport zoom keys on a controlled viewport announce the zoom before the key; ours announces the zoom it asked for.
+- UI SDK canvas: connecting a connected pair again disconnects it but announces "Connected"; ours says "Disconnected".
+- UI SDK canvas: an edge change from a connection reports reason `imperative`; ours reports `drag` or `connect-key`.
+- UI SDK canvas: `1` and `c` act with Ctrl, Cmd or Alt held; ours needs the plain key.
+- Lasso, move, resize and connect: none found.
+
+### Examples dropped
+
+None. All 17 UI SDK examples are ported.
+
+### API additions to ported code
+
+- `bindDrag` gained `coalesce` (opt out of once-per-frame reports; the Slider needs per-pointermove), `capture` (default true; the Slider passes false) and `swallowClick`.
+- `bindStyle` and `paintStyle` paint live drafts (viewport, move, resize, lasso, connect) straight into `el.style`; they stand in for UI SDK's `live` state. `paintStyle` is exported from the root.
+- UI SDK's `slot` is replaced by `bind*` binders on the parts. Added `bindHandle` (cursor and touch-action for resize handles) and a `move` option on `rovingFocus`.
+- `edgePath` lives in `packages/behaviors/src/primitives/canvas/edgePath.ts`, not in the lab.
+- The lab Canvas takes `selection` instead of `selected` and a controllable viewport; UI SDK keeps both internal.
+
+### Rulings made during execution
+
+- UI SDK is Apache-2.0, not MIT. Each ported file starts with a notice; `packages/behaviors/THIRD_PARTY_NOTICES.md` ships in `files`.
+- No `dir` on Slider (the DS never sets it) and no `repeat` (Ark does not repeat a held track press).
+- The Slider has no drag threshold (Ark moves the value at 0.5 px). `dragThreshold` is for canvas drags only.
+- The lab Slider reads the DS Field through `components/Field/useFieldContext.ts`, a one-line internal re-export that is emitted in `dist`. Delete it when Field migrates.
+- The Canvas control row is plain DS-styled buttons, not the lab Toolbar. The Toolbar is one tab stop; UI SDK has three, and parity outranks the §5.3 call.
+- Viewport panning starts on the first pixel of empty space (no threshold), as UI SDK does.
+
+### Known test noise
+
+`act(...)` warnings from earlier steps remain in `src/primitives/popover` and `src/primitives/tooltip` tests (behaviors) and in the lab Popover, Tabs and SegmentedTabs tests (design-system), plus a `@zag-js/dismissable` "node is null" log. None come from Slider or Canvas code.
