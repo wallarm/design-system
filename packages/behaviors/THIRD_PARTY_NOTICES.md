@@ -17,6 +17,7 @@ Ported files (keep this list current):
 - `src/behaviors/visualViewport.ts` and `src/behaviors/visualViewport.test.ts`, from `packages/core/src/foundation/platform/viewport.ts` and `packages/core/test/viewport.test.ts`
 - `src/behaviors/move.ts` and `src/behaviors/move.test.tsx`, from `packages/core/src/foundation/direct-manipulation/move.ts` and `packages/core/test/experiment-blocks.test.ts`
 - `src/behaviors/resize.ts` and `src/behaviors/resize.test.tsx`, from `packages/core/src/foundation/direct-manipulation/resize.ts` (the tests pin the resize examples' oracle measurements)
+- `src/behaviors/lasso.ts` and `src/behaviors/lasso.test.tsx`, from `packages/core/src/foundation/selection/lasso.ts` (the tests pin the lasso examples' oracle measurements)
 - `src/behaviors/spatial.ts`, and the `move` option of `src/behaviors/rovingFocus.ts`, from `packages/core/src/foundation/focus/spatial.ts` and `packages/core/src/foundation/focus/roving-focus.ts`
 - The Behaviors Lab canvas examples (`packages/design-system/src/lab/Canvas/examples/`), from `examples/behaviors/react/`
 
