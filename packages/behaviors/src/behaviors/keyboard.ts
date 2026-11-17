@@ -59,35 +59,6 @@ function keyboardInset(view: Window, size: ViewportSize, keyboard: number) {
   return size.scale > (pageZoom.get(view) ?? 1) + 0.01 ? 0 : Math.round(covered);
 }
 
-// Writes --keyboard-inset and --visual-viewport-height on `el`, and data-keyboard while the
-// keyboard covers part of the page, until the cleanup runs. `onChange` hears an inset change
-// around the write: `before` runs first, so it can read the layout the change is about to replace.
-function trackKeyboard(el: HTMLElement, onChange?: { before: () => void; after: () => void }) {
-  const view = el.ownerDocument.defaultView;
-  const viewport = view?.visualViewport;
-  if (!view || !viewport) return () => undefined;
-  let current: number | null = null;
-  // Only the covered part, which components need: the keyboard's height is `bindViewport`'s.
-  const apply = (size: ViewportSize) => {
-    const inset = keyboardInset(view, size, 0);
-    const changed = current !== null && inset !== current;
-    current = inset;
-    if (changed) onChange?.before();
-    el.style.setProperty('--keyboard-inset', `${inset}px`);
-    el.style.setProperty('--visual-viewport-height', `${Math.round(size.height)}px`);
-    el.toggleAttribute('data-keyboard', inset > 0);
-    if (changed) onChange?.after();
-  };
-  apply(measureViewport(view, viewport));
-  const stop = followViewport(view, viewport, apply);
-  return () => {
-    stop();
-    el.style.removeProperty('--keyboard-inset');
-    el.style.removeProperty('--visual-viewport-height');
-    el.removeAttribute('data-keyboard');
-  };
-}
-
 type ViewportSize = {
   width: number;
   layoutHeight: number;
@@ -142,11 +113,4 @@ function followViewport(view: Window, viewport: VisualViewport, follower: Viewpo
   };
 }
 
-export {
-  followViewport,
-  keyboardHeight,
-  keyboardInset,
-  measureViewport,
-  trackKeyboard,
-  type ViewportSize,
-};
+export { followViewport, keyboardHeight, keyboardInset, measureViewport, type ViewportSize };

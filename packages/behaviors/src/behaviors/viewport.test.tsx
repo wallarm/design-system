@@ -689,7 +689,7 @@ describe('createViewport on the React adapter', () => {
   });
 
   test('focus-in brings a node into view: a focused item off screen pans in with 16 px around it', () => {
-    const { root, world } = renderBoard();
+    const { world } = renderBoard();
     const note = screen.getByText('Plan');
     // The item sits at canvas (640, 380), 96 × 28, wherever the viewport puts it on screen.
     note.getBoundingClientRect = () => {
@@ -699,6 +699,5 @@ describe('createViewport on the React adapter', () => {
     };
     act(() => note.focus());
     expect(world.style.transform).toBe('translate(-432px,-200px) scale(1)');
-    expect(root).toBeInTheDocument();
   });
 });

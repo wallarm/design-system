@@ -1,7 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // UI SDK's packages/core/test/viewport.test.ts: the visual viewport and the on-screen keyboard.
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
-import { trackKeyboard } from './keyboard';
 import { bindAvoidKeyboard, bindViewport } from './visualViewport';
 
 type FakeViewport = EventTarget & {
@@ -470,33 +469,13 @@ describe('bindAvoidKeyboard', () => {
   });
 });
 
-describe('trackKeyboard', () => {
-  test("writes the covered part and the visual viewport's height on each element", () => {
-    const { move } = phone();
-    const dialog = document.createElement('div');
-    const region = document.createElement('div');
-    const [stopDialog, stopRegion] = [trackKeyboard(dialog), trackKeyboard(region)];
-    move({ height: 500 });
-    for (const el of [dialog, region]) {
-      expect(el.style.getPropertyValue('--keyboard-inset')).toBe('300px');
-      expect(el.style.getPropertyValue('--visual-viewport-height')).toBe('500px');
-      expect(el.hasAttribute('data-keyboard')).toBe(true);
-    }
-    stopDialog();
-    move({ height: 800 });
-    expect(dialog.style.getPropertyValue('--keyboard-inset')).toBe('');
-    expect(region.style.getPropertyValue('--keyboard-inset')).toBe('0px');
-    stopRegion();
-  });
-});
-
 describe('the shared viewport', () => {
   test('measures the visual viewport once per event for everything following it', () => {
     const { visual } = phone();
     cleanups.push(
       bindViewport(document.createElement('div')),
-      trackKeyboard(document.createElement('div')),
-      trackKeyboard(document.createElement('div')),
+      bindViewport(document.createElement('div')),
+      bindAvoidKeyboard(document.createElement('div')),
     );
     const reads = countHeightReads(visual);
     visual.dispatchEvent(new Event('scroll'));
@@ -507,7 +486,7 @@ describe('the shared viewport', () => {
     const { visual } = phone();
     const stops = [
       bindViewport(document.createElement('div')),
-      trackKeyboard(document.createElement('div')),
+      bindAvoidKeyboard(document.createElement('div')),
     ];
     const reads = countHeightReads(visual);
     for (const stop of stops) {
