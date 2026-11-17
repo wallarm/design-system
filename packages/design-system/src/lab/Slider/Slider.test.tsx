@@ -1,0 +1,971 @@
+// Ported from components/Slider/Slider.test.tsx: every scenario. None is dropped; two that the DS
+// could not run under jsdom are now real here (Ark's machine needs layout, the primitive reads a
+// mocked control box): the marker click jumps, and the WithTooltip bubble opens on a drag. The
+// Ark-only `aria-labelledby=""` override (for a Zag fallback id that dangles) becomes "no
+// aria-labelledby without a label". The rest pins the lab API, look parity with all 14
+// components/Slider stories, Field context, the input and value readouts, and the pattern check.
+import { type ComponentProps, createRef, type FC, type ReactElement, type Ref } from 'react';
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { checkPattern } from '@wallarm-org/behaviors/testing';
+import { Field, FieldDescription, FieldError, FieldLabel } from '../../components/Field';
+import * as ArkStories from '../../components/Slider/Slider.stories';
+import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
+import { lookParity } from '../testing/lookParity';
+import type { Equals } from '../testing/typeEquals';
+import {
+  Slider,
+  type SliderChangeDetails,
+  SliderControl,
+  type SliderControlProps,
+  type SliderEndDetails,
+  SliderInput,
+  type SliderInputProps,
+  type SliderMark,
+  SliderMarks,
+  type SliderMarksProps,
+  type SliderProps,
+  SliderThumb,
+  type SliderThumbProps,
+  SliderValue,
+  type SliderValueProps,
+} from './index';
+import { SLIDER_RANGE_POSITION } from './SliderControl';
+import { SLIDER_MARKER_POSITION } from './SliderMarks';
+import { SLIDER_THUMB_POSITION } from './SliderThumb';
+
+const Ark = ArkStories as unknown as Record<string, FC>;
+
+const MARKS = [
+  { value: 0, label: 'Low' },
+  { value: 50, label: 'Medium' },
+  { value: 100, label: 'High' },
+];
+
+const getThumbs = () => screen.getAllByRole('slider');
+
+const Single = (props: ComponentProps<typeof Slider>) => (
+  <Slider {...props}>
+    <SliderControl>
+      <SliderThumb aria-label='Value' />
+    </SliderControl>
+  </Slider>
+);
+
+const Range = (props: ComponentProps<typeof Slider>) => (
+  <Slider defaultValue={[20, 80]} {...props}>
+    <SliderControl>
+      <SliderThumb index={0} />
+      <SliderThumb index={1} />
+    </SliderControl>
+  </Slider>
+);
+
+// The control laid out 100 px wide from x = 0 (min 0, max 100): a pointer at x is the value x.
+// jsdom gives the thumb no size, so the contain inset is 0.
+const layOut = (control: HTMLElement) => {
+  const box = { left: 0, top: 0, width: 100, height: 32, right: 100, bottom: 32, x: 0, y: 0 };
+  control.getBoundingClientRect = () => ({ ...box, toJSON: () => box }) as DOMRect;
+};
+
+// jsdom has no PointerEvent: a MouseEvent carrying the pointer fields.
+const pointer = (type: string, x: number, buttons = 1) => {
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX: x,
+    clientY: 16,
+    button: 0,
+    buttons,
+  });
+  Object.assign(event, { pointerId: 1, pointerType: 'mouse', isPrimary: true });
+  return event;
+};
+const press = (el: Element, x: number) =>
+  act(() => {
+    el.dispatchEvent(pointer('pointerdown', x));
+  });
+const move = (x: number) =>
+  act(() => {
+    document.dispatchEvent(pointer('pointermove', x));
+  });
+const release = (x: number) =>
+  act(() => {
+    document.dispatchEvent(pointer('pointerup', x, 0));
+  });
+const values = () => getThumbs().map(el => Number(el.getAttribute('aria-valuenow')));
+
+describe('Slider — rendering & value model', () => {
+  it('renders a single thumb (role="slider") for a 1-entry value', () => {
+    render(<Single defaultValue={[50]} />);
+    const thumbs = getThumbs();
+    expect(thumbs).toHaveLength(1);
+    expect(thumbs[0]).toHaveAttribute('role', 'slider');
+    expect(thumbs[0]).toHaveAttribute('aria-valuenow', '50');
+  });
+
+  it('defaults to [50], as the DS', () => {
+    render(<Single />);
+    expect(values()).toEqual([50]);
+  });
+
+  it('accepts a custom aria-label as a string on the thumb', () => {
+    render(
+      <Slider defaultValue={[40]}>
+        <SliderControl>
+          <SliderThumb aria-label='Brightness' />
+        </SliderControl>
+      </Slider>,
+    );
+    expect(getThumbs()[0]).toHaveAttribute('aria-label', 'Brightness');
+  });
+});
+
+describe('Slider — states', () => {
+  it('marks the root disabled (data-disabled)', () => {
+    render(<Single disabled data-testid='s' />);
+    expect(screen.getByTestId('s')).toHaveAttribute('data-disabled');
+  });
+
+  it('maps error → invalid (data-invalid) on the root', () => {
+    render(<Single error data-testid='s' />);
+    expect(screen.getByTestId('s')).toHaveAttribute('data-invalid');
+  });
+});
+
+describe('Slider — Field context', () => {
+  it('inherits invalid from a wrapping <Field invalid>', () => {
+    render(
+      <Field invalid>
+        <FieldLabel>Risk</FieldLabel>
+        <Slider data-testid='s'>
+          <SliderControl>
+            <SliderThumb />
+          </SliderControl>
+        </Slider>
+      </Field>,
+    );
+    expect(screen.getByTestId('s')).toHaveAttribute('data-invalid');
+  });
+
+  it('inherits disabled from a wrapping <Field disabled>', () => {
+    render(
+      <Field disabled>
+        <FieldLabel>Risk</FieldLabel>
+        <Slider data-testid='s'>
+          <SliderControl>
+            <SliderThumb />
+          </SliderControl>
+        </Slider>
+      </Field>,
+    );
+    expect(screen.getByTestId('s')).toHaveAttribute('data-disabled');
+    expect(getThumbs()[0]).not.toHaveAttribute('tabindex');
+  });
+
+  it('inherits readOnly from a wrapping <Field readOnly>: focusable, but a press changes nothing', () => {
+    const onValueChange = rs.fn();
+    render(
+      <Field readOnly>
+        <FieldLabel>Risk</FieldLabel>
+        <Slider data-testid='s' onValueChange={onValueChange}>
+          <SliderControl>
+            <SliderThumb />
+          </SliderControl>
+        </Slider>
+      </Field>,
+    );
+    const control = screen.getByTestId('s--control');
+    layOut(control);
+    expect(getThumbs()[0]).toHaveAttribute('tabindex', '0');
+    press(control, 80);
+    release(80);
+    fireEvent.keyDown(getThumbs()[0] as HTMLElement, { key: 'ArrowRight' });
+    expect(values()).toEqual([50]);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('is labelled by the FieldLabel via aria-labelledby (single, no explicit label)', () => {
+    render(
+      <Field>
+        <FieldLabel>Risk threshold</FieldLabel>
+        <Slider>
+          <SliderControl>
+            <SliderThumb />
+          </SliderControl>
+        </Slider>
+      </Field>,
+    );
+    const labelledBy = getThumbs()[0]?.getAttribute('aria-labelledby');
+    expect(labelledBy).toBeTruthy();
+    expect(document.getElementById(labelledBy as string)).toHaveTextContent('Risk threshold');
+  });
+
+  it('is described by the FieldDescription', () => {
+    render(
+      <Field>
+        <FieldLabel>Risk threshold</FieldLabel>
+        <Slider>
+          <SliderControl>
+            <SliderThumb />
+          </SliderControl>
+        </Slider>
+        <FieldDescription>Approximate.</FieldDescription>
+      </Field>,
+    );
+    const describedBy = getThumbs()[0]?.getAttribute('aria-describedby');
+    expect(document.getElementById(describedBy as string)).toHaveTextContent('Approximate.');
+  });
+});
+
+describe('Slider — range', () => {
+  it('renders two thumbs defaulting to Minimum / Maximum labels', () => {
+    render(<Range />);
+    const thumbs = getThumbs();
+    expect(thumbs).toHaveLength(2);
+    expect(thumbs[0]).toHaveAttribute('aria-label', 'Minimum');
+    expect(thumbs[1]).toHaveAttribute('aria-label', 'Maximum');
+    expect(thumbs[0]).toHaveAttribute('aria-valuenow', '20');
+    expect(thumbs[1]).toHaveAttribute('aria-valuenow', '80');
+  });
+
+  it('clamps range thumbs so they cannot cross', () => {
+    render(<Range />);
+    const [low, high] = getThumbs();
+    expect(low).toHaveAttribute('aria-valuemax', '80');
+    expect(high).toHaveAttribute('aria-valuemin', '20');
+    fireEvent.keyDown(low as HTMLElement, { key: 'End' });
+    expect(values()).toEqual([80, 80]);
+  });
+
+  it('accepts per-thumb aria-labels', () => {
+    render(
+      <Slider defaultValue={[10, 90]}>
+        <SliderControl>
+          <SliderThumb index={0} aria-label='Floor' />
+          <SliderThumb index={1} aria-label='Ceiling' />
+        </SliderControl>
+      </Slider>,
+    );
+    const thumbs = getThumbs();
+    expect(thumbs[0]).toHaveAttribute('aria-label', 'Floor');
+    expect(thumbs[1]).toHaveAttribute('aria-label', 'Ceiling');
+  });
+});
+
+describe('Slider — analytics pass-through (each thumb is the real node)', () => {
+  it('forwards a distinct data-analytics-id to each range thumb', () => {
+    render(
+      <Slider defaultValue={[20, 80]} data-testid='s'>
+        <SliderControl>
+          <SliderThumb index={0} data-analytics-id='PRICE_MIN' />
+          <SliderThumb index={1} data-analytics-id='PRICE_MAX' />
+        </SliderControl>
+      </Slider>,
+    );
+    const thumbs = getThumbs();
+    expect(thumbs[0]).toHaveAttribute('role', 'slider');
+    expect(thumbs[0]).toHaveAttribute('data-analytics-id', 'PRICE_MIN');
+    expect(thumbs[1]).toHaveAttribute('data-analytics-id', 'PRICE_MAX');
+    expect(screen.getByTestId('s')).not.toHaveAttribute('data-analytics-id');
+  });
+
+  it('forwards data-analytics-props byte-for-byte to the thumb', () => {
+    const payload = '{"feature":"risk","unit":"score"}';
+    render(
+      <Slider defaultValue={[50]}>
+        <SliderControl>
+          <SliderThumb aria-label='Risk' data-analytics-id='RISK' data-analytics-props={payload} />
+        </SliderControl>
+      </Slider>,
+    );
+    expect(getThumbs()[0]).toHaveAttribute('data-analytics-props', payload);
+  });
+
+  it('forwards analytics + arbitrary data-* to the real SliderInput <input>', () => {
+    const payload = '{"feature":"risk","unit":"score"}';
+    render(
+      <Slider defaultValue={[50]} data-testid='s'>
+        <SliderControl>
+          <SliderThumb aria-label='Risk' />
+        </SliderControl>
+        <SliderInput data-analytics-id='RISK_ENTRY' data-analytics-props={payload} />
+      </Slider>,
+    );
+    const box = screen.getByTestId('s--input');
+    expect(box).toHaveAttribute('data-analytics-id', 'RISK_ENTRY');
+    expect(box).toHaveAttribute('data-analytics-props', payload);
+  });
+
+  it('resolves a thumb click to its analytics-id via closest()', () => {
+    const captured = captureAnalyticsClicks();
+    render(
+      <Slider defaultValue={[50]}>
+        <SliderControl>
+          <SliderThumb aria-label='Risk' data-analytics-id='RISK_THRESHOLD' />
+        </SliderControl>
+      </Slider>,
+    );
+    fireEvent.click(getThumbs()[0] as HTMLElement);
+    expect(captured).toHaveBeenCalledWith('RISK_THRESHOLD');
+  });
+});
+
+describe('Slider — data-testid cascade', () => {
+  it('derives the single thumb id as `{base}--thumb`', () => {
+    render(<Single data-testid='risk' />);
+    expect(getThumbs()[0]).toHaveAttribute('data-testid', 'risk--thumb');
+  });
+
+  it('derives indexed thumb ids for a range (`{base}--thumb-0/1`)', () => {
+    render(<Range data-testid='price' />);
+    const thumbs = getThumbs();
+    expect(thumbs[0]).toHaveAttribute('data-testid', 'price--thumb-0');
+    expect(thumbs[1]).toHaveAttribute('data-testid', 'price--thumb-1');
+  });
+
+  it('keeps the thumb id with a tooltip around it', () => {
+    render(
+      <Slider data-testid='risk'>
+        <SliderControl>
+          <SliderThumb tooltip />
+        </SliderControl>
+      </Slider>,
+    );
+    expect(getThumbs()[0]).toHaveAttribute('data-testid', 'risk--thumb');
+  });
+
+  it('stays clean (no derived ids) when no data-testid is passed', () => {
+    render(<Single />);
+    expect(getThumbs()[0]).not.toHaveAttribute('data-testid');
+  });
+});
+
+describe('Slider — marks / ordinal scale', () => {
+  it('renders a tick + label per mark', () => {
+    render(
+      <Slider defaultValue={[50]} min={0} max={100} step={50} data-testid='s'>
+        <SliderControl>
+          <SliderThumb aria-label='Volume' />
+          <SliderMarks marks={MARKS} />
+        </SliderControl>
+      </Slider>,
+    );
+    const markers = screen.getByTestId('s--marker-group').children;
+    expect(markers).toHaveLength(3);
+    expect(markers[1]).toHaveTextContent('Medium');
+  });
+
+  it('announces the mark label as aria-valuetext instead of the number', () => {
+    render(
+      <Slider defaultValue={[50]} min={0} max={100} step={50}>
+        <SliderControl>
+          <SliderThumb aria-label='Risk level' />
+          <SliderMarks marks={MARKS} />
+        </SliderControl>
+      </Slider>,
+    );
+    expect(getThumbs()[0]).toHaveAttribute('aria-valuetext', 'Medium');
+  });
+
+  it('a press on a tick is a track press, and its click lands the thumb on the tick (Ark)', () => {
+    // The DS could only assert the ticks render (Ark needs layout); the lab runs it.
+    const onValueChange = rs.fn();
+    const onValueChangeEnd = rs.fn();
+    render(
+      <Slider
+        defaultValue={[50]}
+        min={0}
+        max={100}
+        step={50}
+        data-testid='s'
+        onValueChange={onValueChange}
+        onValueChangeEnd={onValueChangeEnd}
+      >
+        <SliderControl>
+          <SliderThumb aria-label='Risk level' />
+          <SliderMarks marks={MARKS} />
+        </SliderControl>
+      </Slider>,
+    );
+    layOut(screen.getByTestId('s--control'));
+    const high = screen.getByText('High');
+    expect(high).toHaveAttribute('data-slot', 'slider-marker');
+    press(high, 96);
+    release(96);
+    fireEvent.click(high);
+    expect(values()).toEqual([100]);
+    expect(getThumbs()[0]).toHaveAttribute('aria-valuetext', 'High');
+    expect(onValueChange.mock.calls.map(call => call[0])).toEqual([[100]]);
+    expect(onValueChangeEnd.mock.calls.map(call => call[0])).toEqual([[100], [100]]);
+  });
+});
+
+describe('Slider — thumb tooltip', () => {
+  beforeEach(() => {
+    rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+  afterEach(() => {
+    rs.runAllTimers();
+    rs.useRealTimers();
+  });
+
+  it('opens only while dragging, showing the live value; hover and focus never open it', () => {
+    render(
+      <Slider defaultValue={[50]} data-testid='s'>
+        <SliderControl>
+          <SliderThumb aria-label='Value' tooltip />
+        </SliderControl>
+      </Slider>,
+    );
+    layOut(screen.getByTestId('s--control'));
+    const thumb = getThumbs()[0] as HTMLElement;
+    expect(thumb).toHaveAttribute('role', 'slider');
+    expect(thumb).toHaveAttribute('data-state', 'closed');
+    fireEvent.pointerMove(thumb);
+    act(() => thumb.focus());
+    act(() => rs.advanceTimersByTime(1200));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    press(screen.getByTestId('s--control'), 85);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('85');
+    move(67);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('67');
+    release(67);
+    expect(thumb).toHaveAttribute('data-state', 'closed');
+  });
+});
+
+describe('Slider — inline SliderInput', () => {
+  it('gives the two range inputs distinct, non-empty ids', () => {
+    render(
+      <Field>
+        <FieldLabel>Price range</FieldLabel>
+        <Slider defaultValue={[20, 80]} data-testid='s'>
+          <SliderInput index={0} />
+          <SliderControl>
+            <SliderThumb index={0} />
+            <SliderThumb index={1} />
+          </SliderControl>
+          <SliderInput index={1} />
+        </Slider>
+      </Field>,
+    );
+    const ids = [screen.getByTestId('s--input-0').id, screen.getByTestId('s--input-1').id];
+    expect(ids[0]).toBeTruthy();
+    expect(ids[1]).toBeTruthy();
+    expect(ids[0]).not.toBe(ids[1]);
+  });
+
+  it('keeps the FieldLabel naming the thumb, not the input box', () => {
+    render(
+      <Field>
+        <FieldLabel>Risk threshold</FieldLabel>
+        <Slider defaultValue={[50]} data-testid='s'>
+          <SliderControl>
+            <SliderThumb />
+          </SliderControl>
+          <SliderInput />
+        </Slider>
+      </Field>,
+    );
+    const labelledBy = getThumbs()[0]?.getAttribute('aria-labelledby');
+    expect(document.getElementById(labelledBy as string)).toHaveTextContent('Risk threshold');
+    const box = screen.getByTestId('s--input');
+    expect(box).toHaveAttribute('aria-label', 'Value');
+    expect(box.id).toBeTruthy();
+  });
+
+  it('reflects the current thumb value in the box', () => {
+    render(
+      <Slider defaultValue={[42]} data-testid='s'>
+        <SliderControl>
+          <SliderThumb aria-label='Value' />
+        </SliderControl>
+        <SliderInput />
+      </Slider>,
+    );
+    expect(screen.getByTestId('s--input')).toHaveValue('42');
+  });
+
+  it('inherits disabled from a wrapping <Field disabled>', () => {
+    render(
+      <Field disabled>
+        <FieldLabel>Risk</FieldLabel>
+        <Slider defaultValue={[50]} data-testid='s'>
+          <SliderControl>
+            <SliderThumb />
+          </SliderControl>
+          <SliderInput />
+        </Slider>
+      </Field>,
+    );
+    expect(screen.getByTestId('s--input')).toBeDisabled();
+  });
+
+  it('keeps the raw draft while editing — an emptied box is not snapped back', () => {
+    render(
+      <Slider defaultValue={[42]} data-testid='s'>
+        <SliderControl>
+          <SliderThumb aria-label='Value' />
+        </SliderControl>
+        <SliderInput />
+      </Slider>,
+    );
+    const box = screen.getByTestId('s--input');
+    fireEvent.change(box, { target: { value: '' } });
+    expect(box).toHaveValue('');
+    fireEvent.change(box, { target: { value: '-' } });
+    expect(box).toHaveValue('-');
+  });
+
+  it('buffers until blur, then re-syncs a non-committable draft to the slider value', () => {
+    render(
+      <Slider defaultValue={[42]} data-testid='s'>
+        <SliderControl>
+          <SliderThumb aria-label='Value' />
+        </SliderControl>
+        <SliderInput />
+      </Slider>,
+    );
+    const box = screen.getByTestId('s--input');
+    fireEvent.change(box, { target: { value: '-' } });
+    fireEvent.blur(box);
+    expect(box).toHaveValue('42');
+  });
+
+  it('commits on Enter or blur, clamped to the other thumb and snapped: a change, then an end (Ark setThumbValue)', () => {
+    const onValueChange = rs.fn();
+    const onValueChangeEnd = rs.fn();
+    render(
+      <Slider
+        defaultValue={[20, 80]}
+        step={5}
+        data-testid='s'
+        onValueChange={onValueChange}
+        onValueChangeEnd={onValueChangeEnd}
+      >
+        <SliderInput index={0} />
+        <SliderControl>
+          <SliderThumb index={0} />
+          <SliderThumb index={1} />
+        </SliderControl>
+        <SliderInput index={1} />
+      </Slider>,
+    );
+    const low = screen.getByTestId('s--input-0');
+    fireEvent.change(low, { target: { value: '33' } });
+    fireEvent.keyDown(low, { key: 'Enter' });
+    expect(values()).toEqual([35, 80]);
+    expect(low).toHaveValue('35');
+    fireEvent.change(low, { target: { value: '95' } });
+    fireEvent.blur(low);
+    expect(values()).toEqual([80, 80]);
+    expect(onValueChange.mock.calls.map(call => call[0])).toEqual([
+      [35, 80],
+      [80, 80],
+    ]);
+    expect(onValueChangeEnd.mock.calls.map(call => call[0])).toEqual([
+      [35, 80],
+      [80, 80],
+    ]);
+  });
+
+  it('is read-only (and drops edits) when the slider is readOnly', () => {
+    render(
+      <Slider defaultValue={[50]} readOnly data-testid='s'>
+        <SliderControl>
+          <SliderThumb aria-label='Value' />
+        </SliderControl>
+        <SliderInput />
+      </Slider>,
+    );
+    const box = screen.getByTestId('s--input');
+    expect(box).toHaveAttribute('readonly');
+    fireEvent.change(box, { target: { value: '9' } });
+    expect(box).toHaveValue('50');
+  });
+});
+
+describe('Slider — SliderValue readout', () => {
+  it('shows a single value', () => {
+    render(
+      <Slider defaultValue={[42]}>
+        <SliderControl>
+          <SliderThumb aria-label='V' />
+        </SliderControl>
+        <SliderValue />
+      </Slider>,
+    );
+    expect(screen.getByText('42')).toBeInTheDocument();
+  });
+
+  it('shows both ends of a range joined by an en-dash', () => {
+    render(
+      <Slider defaultValue={[20, 80]}>
+        <SliderControl>
+          <SliderThumb index={0} />
+          <SliderThumb index={1} />
+        </SliderControl>
+        <SliderValue />
+      </Slider>,
+    );
+    expect(screen.getByText('20 – 80')).toBeInTheDocument();
+  });
+
+  it('shows the ordinal mark label for the current value', () => {
+    render(
+      <Slider defaultValue={[50]} min={0} max={100} step={50} data-testid='s'>
+        <SliderControl>
+          <SliderThumb aria-label='Risk' />
+          <SliderMarks marks={MARKS} />
+        </SliderControl>
+        <SliderValue />
+      </Slider>,
+    );
+    expect(screen.getByTestId('s--value')).toHaveTextContent('Medium');
+  });
+
+  it('follows a drag', () => {
+    render(
+      <Slider defaultValue={[60]} data-testid='s'>
+        <SliderControl>
+          <SliderThumb aria-label='Volume' />
+        </SliderControl>
+        <SliderValue />
+      </Slider>,
+    );
+    layOut(screen.getByTestId('s--control'));
+    press(screen.getByTestId('s--control'), 30);
+    release(30);
+    expect(screen.getByTestId('s--value')).toHaveTextContent('30');
+  });
+});
+
+describe('Slider — accessible naming (no dangling aria-labelledby)', () => {
+  it('names a bare single thumb (no Field, no explicit label) with no aria-labelledby', () => {
+    render(
+      <Slider defaultValue={[50]}>
+        <SliderControl>
+          <SliderThumb />
+        </SliderControl>
+      </Slider>,
+    );
+    const thumb = getThumbs()[0];
+    expect(thumb).toHaveAttribute('aria-label', 'Value');
+    expect(thumb).not.toHaveAttribute('aria-labelledby');
+  });
+
+  it('keeps range Minimum/Maximum names with no aria-labelledby', () => {
+    render(<Range />);
+    const thumbs = getThumbs();
+    expect(thumbs[0]).toHaveAttribute('aria-label', 'Minimum');
+    expect(thumbs[1]).toHaveAttribute('aria-label', 'Maximum');
+    for (const thumb of thumbs) expect(thumb).not.toHaveAttribute('aria-labelledby');
+  });
+
+  it('forwards a consumer aria-describedby to the thumb (not clobbered by Field wiring)', () => {
+    render(
+      <Slider defaultValue={[50]}>
+        <SliderControl>
+          <SliderThumb aria-label='V' aria-describedby='ext-hint' />
+        </SliderControl>
+      </Slider>,
+    );
+    expect(getThumbs()[0]).toHaveAttribute('aria-describedby', 'ext-hint');
+  });
+});
+
+describe('Slider — dev thumb-count guard', () => {
+  it('warns when the rendered thumb count does not match the value length', () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    render(
+      <Slider defaultValue={[20, 80]}>
+        <SliderControl>
+          <SliderThumb index={0} />
+        </SliderControl>
+      </Slider>,
+    );
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Rendered 1 <SliderThumb>'));
+    warn.mockRestore();
+  });
+
+  it('stays silent when thumb count matches', () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    render(<Range />);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+});
+
+describe('Slider — ref forwarding (compound parts)', () => {
+  it('forwards a ref to each part’s real DOM node, the thumb included', () => {
+    const root = createRef<HTMLDivElement>();
+    const control = createRef<HTMLDivElement>();
+    const thumb = createRef<HTMLDivElement>();
+    const marks = createRef<HTMLDivElement>();
+    const value = createRef<HTMLSpanElement>();
+    const input = createRef<HTMLInputElement>();
+    render(
+      <Slider ref={root} defaultValue={[50]} min={0} max={100} step={50}>
+        <SliderControl ref={control}>
+          <SliderThumb ref={thumb} aria-label='V' />
+          <SliderMarks ref={marks} marks={MARKS} />
+        </SliderControl>
+        <SliderValue ref={value} />
+        <SliderInput ref={input} />
+      </Slider>,
+    );
+    expect(root.current).toHaveAttribute('data-slot', 'slider');
+    expect(control.current).toHaveAttribute('data-slot', 'slider-control');
+    expect(thumb.current).toHaveAttribute('role', 'slider');
+    expect(marks.current).toHaveAttribute('data-slot', 'slider-marker-group');
+    expect(value.current).toHaveAttribute('data-slot', 'slider-value');
+    expect(input.current?.tagName).toBe('INPUT');
+  });
+});
+
+describe('Slider — lab API', () => {
+  it('pins the public props, with no third-party type', () => {
+    type Pins = [
+      Equals<SliderProps['value'], number[] | undefined>,
+      Equals<SliderProps['defaultValue'], number[] | undefined>,
+      Equals<
+        SliderProps['onValueChange'],
+        ((value: number[], details: SliderChangeDetails) => void) | undefined
+      >,
+      Equals<
+        SliderProps['onValueChangeEnd'],
+        ((value: number[], details: SliderEndDetails) => void) | undefined
+      >,
+      Equals<SliderChangeDetails['reason'], 'drag' | 'track-press' | 'key' | 'imperative'>,
+      Equals<'cancel' extends keyof SliderEndDetails ? true : false, false>,
+      Equals<
+        SliderProps['getAriaValueText'],
+        ((value: number, index: number) => string) | undefined
+      >,
+      Equals<SliderProps['min'], number | undefined>,
+      Equals<SliderProps['max'], number | undefined>,
+      Equals<SliderProps['step'], number | undefined>,
+      Equals<SliderProps['minStepsBetweenThumbs'], number | undefined>,
+      Equals<SliderProps['error'], boolean | undefined>,
+      Equals<SliderProps['readOnly'], boolean | undefined>,
+      Equals<SliderProps['data-testid'], string | undefined>,
+      Equals<'thumbCollisionBehavior' extends keyof SliderProps ? true : false, false>,
+      Equals<SliderThumbProps['ref'], Ref<HTMLDivElement> | undefined>,
+      Equals<SliderThumbProps['tooltip'], boolean | undefined>,
+      Equals<SliderThumbProps['index'], number | undefined>,
+      Equals<SliderControlProps['ref'], Ref<HTMLDivElement> | undefined>,
+      Equals<SliderMarksProps['marks'], SliderMark[]>,
+      Equals<SliderValueProps['index'], number | undefined>,
+      Equals<SliderInputProps['ref'], Ref<HTMLInputElement> | undefined>,
+    ];
+    const pins: Pins = [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ];
+    expect(pins.every(Boolean)).toBe(true);
+  });
+
+  it('onValueChange(value, details) can veto with details.cancel(); the end reports the kept value', () => {
+    const cancel = (_value: number[], details: SliderChangeDetails) => details.cancel();
+    const onValueChangeEnd = rs.fn();
+    render(<Single data-testid='s' onValueChange={cancel} onValueChangeEnd={onValueChangeEnd} />);
+    layOut(screen.getByTestId('s--control'));
+    press(screen.getByTestId('s--control'), 80);
+    release(80);
+    expect(values()).toEqual([50]);
+    expect(onValueChangeEnd.mock.calls[0]?.[0]).toEqual([50]);
+    expect(onValueChangeEnd.mock.calls[0]?.[1]).toMatchObject({ reason: 'track-press' });
+  });
+
+  it('submits each thumb under `name` (`name[]` for a range), as Ark', () => {
+    const { container } = render(<Range name='price' />);
+    const inputs = [...container.querySelectorAll('input')];
+    expect(inputs.map(input => [input.name, input.value])).toEqual([
+      ['price[]', '20'],
+      ['price[]', '80'],
+    ]);
+  });
+
+  it('passes checkPattern slider (minus the keys Ark leaves out)', async () => {
+    // Ark ignores ArrowUp/ArrowDown on a horizontal slider.
+    const ARK_KEYS = ['ArrowUp should raise', 'ArrowDown should lower'];
+    const cases: [ReactElement, readonly string[]][] = [
+      [<Single key='single' data-testid='s' />, ARK_KEYS],
+      [<Range key='range' data-testid='s' />, ARK_KEYS],
+    ];
+    for (const [tree, exempt] of cases) {
+      const { unmount } = render(tree);
+      await checkPattern(screen.getByTestId('s'), 'slider', { act, exempt });
+      unmount();
+    }
+  });
+});
+
+// Every components/Slider story, rebuilt with the lab parts (the stories render them side by side).
+const TICKS = [
+  { value: 0, label: '0' },
+  { value: 25, label: '25' },
+  { value: 50, label: '50' },
+  { value: 75, label: '75' },
+  { value: 100, label: '100' },
+];
+const labStories: Record<string, ReactElement> = {
+  Basic: <Single />,
+  Range: <Range />,
+  Ticks: (
+    <Slider step={25} defaultValue={[50]}>
+      <SliderControl>
+        <SliderThumb aria-label='Volume' />
+        <SliderMarks marks={TICKS} />
+      </SliderControl>
+    </Slider>
+  ),
+  TicksWithoutSnapping: (
+    <Slider step={1} defaultValue={[40]}>
+      <SliderControl>
+        <SliderThumb aria-label='Volume' />
+        <SliderMarks marks={TICKS} />
+      </SliderControl>
+    </Slider>
+  ),
+  Labeled: (
+    <Slider min={0} max={100} step={50} defaultValue={[50]}>
+      <SliderControl>
+        <SliderThumb aria-label='Risk level' />
+        <SliderMarks marks={MARKS} />
+      </SliderControl>
+    </Slider>
+  ),
+  WithTooltip: (
+    <Slider>
+      <SliderControl>
+        <SliderThumb aria-label='Value' tooltip />
+      </SliderControl>
+    </Slider>
+  ),
+  WithInput: (
+    <Slider data-testid='slider-with-input'>
+      <SliderControl>
+        <SliderThumb aria-label='Value' />
+      </SliderControl>
+      <SliderInput />
+    </Slider>
+  ),
+  RangeWithInput: (
+    <Slider defaultValue={[20, 80]} data-testid='slider-range-with-input'>
+      <SliderInput index={0} />
+      <SliderControl>
+        <SliderThumb index={0} />
+        <SliderThumb index={1} />
+      </SliderControl>
+      <SliderInput index={1} />
+    </Slider>
+  ),
+  Disabled: <Single disabled />,
+  InField: (
+    <Field>
+      <FieldLabel>Risk threshold</FieldLabel>
+      <Slider>
+        <SliderControl>
+          <SliderThumb />
+        </SliderControl>
+      </Slider>
+      <FieldDescription>Approximate — fine-tune the exact value later.</FieldDescription>
+    </Field>
+  ),
+  FieldWithError: (
+    <Field invalid>
+      <FieldLabel>Risk threshold</FieldLabel>
+      <Slider>
+        <SliderControl>
+          <SliderThumb />
+        </SliderControl>
+      </Slider>
+      <FieldError>Enter a value between 0 and 100.</FieldError>
+    </Field>
+  ),
+  FieldWithValue: (
+    <Field>
+      <div className='flex w-full items-center justify-between'>
+        <FieldLabel>Risk threshold</FieldLabel>
+        <span className='text-sm font-medium text-text-primary tabular-nums'>40</span>
+      </div>
+      <Slider value={[40]}>
+        <SliderControl>
+          <SliderThumb />
+        </SliderControl>
+      </Slider>
+    </Field>
+  ),
+  RangeFieldWithValue: (
+    <Field>
+      <div className='flex w-full items-center justify-between'>
+        <FieldLabel>Risk range</FieldLabel>
+        <span className='text-sm font-medium text-text-primary tabular-nums'>20, 80</span>
+      </div>
+      <Slider value={[20, 80]}>
+        <SliderControl>
+          <SliderThumb index={0} />
+          <SliderThumb index={1} />
+        </SliderControl>
+      </Slider>
+    </Field>
+  ),
+  WithValueReadout: (
+    <Slider defaultValue={[60]}>
+      <SliderControl>
+        <SliderThumb aria-label='Volume' />
+      </SliderControl>
+      <SliderValue className='w-32 shrink-0 text-right font-medium' />
+    </Slider>
+  ),
+};
+
+describe('Look parity with components/Slider', () => {
+  it('covers all 14 DS stories', () => {
+    expect(Object.keys(labStories).sort()).toEqual(
+      Object.keys(Ark)
+        .filter(name => name !== 'default')
+        .sort(),
+    );
+  });
+
+  for (const [name, lab] of Object.entries(labStories)) {
+    it(`${name} looks the same`, () => {
+      const ArkStory = Ark[name] as FC;
+      expect(
+        lookParity(lab, <ArkStory />, {
+          // The lab's hidden form inputs; Ark's carry no slot and are `hidden`.
+          ignoreSlots: ['slider-hidden-input'],
+          // What Ark sets as inline style (position from its CSS variables), the lab as classes.
+          labOnlyClasses: {
+            'slider-thumb': SLIDER_THUMB_POSITION,
+            'slider-range': SLIDER_RANGE_POSITION,
+            'slider-marker': SLIDER_MARKER_POSITION,
+          },
+        }),
+      ).toBe('');
+    });
+  }
+});

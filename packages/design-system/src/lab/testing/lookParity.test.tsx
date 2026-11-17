@@ -265,6 +265,22 @@ describe('lookParity', () => {
       /aria-expanded/,
     );
   });
+
+  it('lab-only classes stand in for an Ark inline style: required on the lab slot, then left out', () => {
+    // Ark places a slider thumb with an inline style; the lab writes the same with classes.
+    const ark = <div data-slot='thumb' className='h-16 w-12' style={{ position: 'absolute' }} />;
+    const lab = (cls: string) => <div data-slot='thumb' className={cls} />;
+    const labOnlyClasses = { thumb: 'absolute left-[var(--p)]' };
+    expect(lookParity(lab('h-16 w-12 absolute left-[var(--p)]'), ark)).toMatch(/^thumb:/);
+    expect(lookParity(lab('h-16 w-12 absolute left-[var(--p)]'), ark, { labOnlyClasses })).toBe('');
+    // A missing one is a difference, and the rest still compares.
+    expect(lookParity(lab('h-16 w-12 absolute'), ark, { labOnlyClasses })).toMatch(
+      /no class left-\[var\(--p\)\]/,
+    );
+    expect(lookParity(lab('h-16 absolute left-[var(--p)]'), ark, { labOnlyClasses })).toMatch(
+      /^thumb:/,
+    );
+  });
 });
 
 describe('Equals', () => {
