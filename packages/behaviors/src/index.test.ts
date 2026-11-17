@@ -66,6 +66,13 @@ describe('behaviors', () => {
     expect(root.createLasso).toBe(lasso.createLasso);
   });
 
+  it('exports the connect behavior from the root', async () => {
+    const root: Record<string, unknown> = await import('./index');
+    const connect = await import('./behaviors/connect');
+    expect(root.createConnect).toBe(connect.createConnect);
+    expect(root.connectMessage).toBe(connect.connectMessage);
+  });
+
   it('exports primitive configs from the root and their unstyled parts from ./react', async () => {
     const root: Record<string, unknown> = await import('./index');
     const react: Record<string, unknown> = await import('./react/index');

@@ -12,6 +12,15 @@ export {
   toggleAll,
 } from './behaviors/checked';
 export {
+  type Connect,
+  type ConnectDraft,
+  type ConnectMessage,
+  type ConnectOptions,
+  type ConnectReason,
+  connectMessage,
+  createConnect,
+} from './behaviors/connect';
+export {
   createDisclosure,
   type Disclosure,
   type DisclosureOptions,
