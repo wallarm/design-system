@@ -8,6 +8,22 @@ export {
   Trigger as AccordionTrigger,
 } from '../primitives/accordion/Accordion';
 export {
+  Edge as CanvasEdge,
+  Fit as CanvasFit,
+  Instructions as CanvasInstructions,
+  Lasso as CanvasLasso,
+  Node as CanvasNode,
+  Port as CanvasPort,
+  Root as CanvasRoot,
+  Unlink as CanvasUnlink,
+  useCanvasState,
+  Wire as CanvasWire,
+  World as CanvasWorld,
+  Zoom as CanvasZoom,
+  ZoomIn as CanvasZoomIn,
+  ZoomOut as CanvasZoomOut,
+} from '../primitives/canvas/Canvas';
+export {
   Control as CheckboxControl,
   Description as CheckboxDescription,
   GroupRoot as CheckboxGroupRoot,

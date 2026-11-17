@@ -174,6 +174,23 @@ export {
   accordion,
 } from './primitives/accordion/accordionPrimitive';
 export {
+  type CanvasEdgeData,
+  type CanvasEdgesReason,
+  type CanvasNodeData,
+  type CanvasOptions,
+  type CanvasSelectionReason,
+  type CanvasState,
+  canvas,
+} from './primitives/canvas/canvasPrimitive';
+export {
+  type EdgeEnd,
+  type EdgePath,
+  type EdgePathOptions,
+  type EdgeShape,
+  type EdgeSide,
+  edgePath,
+} from './primitives/canvas/edgePath';
+export {
   type CheckboxGroupOptions,
   type CheckboxGroupReason,
   type CheckboxGroupState,

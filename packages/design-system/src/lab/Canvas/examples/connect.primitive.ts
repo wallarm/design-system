@@ -6,10 +6,10 @@ import {
   createChange,
   createConnect,
   definePrimitive,
+  edgePath,
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
-import { edgePath } from '../edgePath';
 import { place } from './surface';
 
 export interface FlowNode {
