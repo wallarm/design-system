@@ -310,6 +310,18 @@ describe('createConnect, as the UI SDK examples measured', () => {
     ]);
   });
 
+  test('bindDraft cleanup removes the d it painted', () => {
+    const { api } = setup();
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const unbind = api.connect.bindDraft(path, draft => `M0,0 L${draft.x},${draft.y}`);
+    api.connect.start('prompt:out');
+    expect(path.getAttribute('d')).toBe('M0,0 L121,90');
+    unbind();
+    expect(path.hasAttribute('d')).toBe(false);
+    api.connect.cancel();
+    expect(path.hasAttribute('d')).toBe(false);
+  });
+
   test('start, target and commit chain from code (connect-patch "Synth into 3")', () => {
     const ctx = setup();
     const { connect } = ctx.api;

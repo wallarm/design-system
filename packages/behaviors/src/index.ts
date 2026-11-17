@@ -54,6 +54,7 @@ export {
   type MoveReason,
   moveMessage,
 } from './behaviors/move';
+export { paintStyle } from './behaviors/paintStyle';
 export {
   autoPosition,
   type Placement,

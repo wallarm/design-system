@@ -39,6 +39,7 @@ describe('behaviors', () => {
     expect(root.bindViewport).toBe(visual.bindViewport);
     expect(root.bindAvoidKeyboard).toBe(visual.bindAvoidKeyboard);
     expect(root.announce).toBe((await import('./behaviors/announce')).announce);
+    expect(root.paintStyle).toBe((await import('./behaviors/paintStyle')).paintStyle);
   });
 
   it('exports the move and spatial focus behaviors from the root', async () => {
