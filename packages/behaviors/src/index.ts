@@ -52,6 +52,20 @@ export {
 } from './behaviors/position';
 export { animates, whenExitEnds } from './behaviors/presence';
 export {
+  createResize,
+  type Resize,
+  type ResizeBox,
+  type ResizeDraft,
+  type ResizeHandle,
+  type ResizeLimits,
+  type ResizeMessage,
+  type ResizeOptions,
+  type ResizeReason,
+  resizeBox,
+  resizeCursors,
+  resizeMessage,
+} from './behaviors/resize';
+export {
   createRovingFocus,
   type RovingFocus,
   type RovingFocusMoveContext,
