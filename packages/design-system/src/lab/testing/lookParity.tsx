@@ -18,13 +18,18 @@ const LOOK_ATTRS = [
 
 // `labOnly`: attributes the lab adds on this slot that Ark lacks (`aria-checked` on a treeitem with
 // a check box). Left out of the comparison; on the lab side (`require`) a missing one is a difference.
+// `labClasses`: lab tokens standing in for an Ark inline style (a slider thumb's position); on the
+// lab side each must be there (else `no class x`), and is then left out.
 const describeLook = (
   el: Element,
   classAliases: Record<string, string>,
   labOnly: string[] = [],
   require = false,
+  labClasses: string[] = [],
 ): string[] => [
+  ...labClasses.flatMap(token => (el.classList.contains(token) ? [] : [`no class ${token}`])),
   `class="${[...el.classList]
+    .filter(token => !labClasses.includes(token))
     // An empty alias drops the token: an Ark state the lab never sets (its look comes another way).
     .flatMap(token => {
       const alias = classAliases[token] ?? token;
@@ -99,6 +104,7 @@ const collect = (
   aliases: Record<string, string>,
   classAliases: Record<string, string> = {},
   labOnly: { attrs: Record<string, string[]>; require: boolean } = { attrs: {}, require: false },
+  labClasses: Record<string, string> = {},
 ): Map<string, Look> => {
   // The body, not the container: an open overlay portals its content there.
   const { baseElement: container, unmount } = render(tree);
@@ -136,7 +142,13 @@ const collect = (
         : `${slot}[${testId}${(counts.get(id) ?? 0) > 1 ? `#${same}` : ''}]`;
     looks.set(repeated ? `${slot}#${index}` : slot, {
       label,
-      look: describeLook(el, classAliases, labOnly.attrs[slot], labOnly.require),
+      look: describeLook(
+        el,
+        classAliases,
+        labOnly.attrs[slot],
+        labOnly.require,
+        labClasses[slot]?.split(' ').filter(Boolean),
+      ),
     });
   }
   unmount();
@@ -152,7 +164,8 @@ const collect = (
  * focused node is the input inside), or as nothing (`''`) for an Ark state the lab never sets; Ark
  * side only, so the lab must carry the aliased token. `labOnlyAttrs` names, per slot, attributes the lab
  * adds that Ark lacks (an a11y fix, not a look): they must be on every such lab element and are not
- * compared.
+ * compared. `labOnlyClasses` names, per slot, the lab classes that draw what Ark sets as an inline
+ * style (position from a CSS variable): they must be on every such lab element and are not compared.
  * Portaled elements (an open overlay's content) count too.
  * Returns '' when they match, else one line per difference.
  */
@@ -164,12 +177,13 @@ export const lookParity = (
     aliases?: Record<string, string>;
     classAliases?: Record<string, string>;
     labOnlyAttrs?: Record<string, string[]>;
+    labOnlyClasses?: Record<string, string>;
   } = {},
 ): string => {
   const ignore = opts.ignoreSlots ?? [];
   const aliases = opts.aliases ?? {};
   const attrs = opts.labOnlyAttrs ?? {};
-  const labLooks = collect(lab, ignore, aliases, {}, { attrs, require: true });
+  const labLooks = collect(lab, ignore, aliases, {}, { attrs, require: true }, opts.labOnlyClasses);
   const arkLooks = collect(ark, ignore, aliases, opts.classAliases, { attrs, require: false });
   const lines: string[] = [];
   for (const [key, { label, look }] of labLooks) {

@@ -59,9 +59,10 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Tree | `tree` | `tree`, minus today's keys (a tab stop per row, no arrows between rows, no typeahead) | `components/TreeView` (hand-written, not Ark) |
 | Popover | `popover` | `dialog` (non-modal: Tab may leave) | `components/Popover` (Ark) |
 | Tooltip | `tooltip` | `tooltip` | `components/Tooltip` (Ark) |
+| Slider | `slider` | `slider`, minus ArrowUp/ArrowDown on a horizontal slider (Ark ignores them) | `components/Slider` (Ark) |
 
 Every lab component passes `checkPattern` with 0 problems (Tree with today's TreeView keys exempted;
-Popover runs the `dialog` pattern non-modal). Each `API.md` carries its migration table.
+Popover runs the `dialog` pattern non-modal; Slider without the Up/Down keys Ark ignores). Each `API.md` carries its migration table.
 
 ## Differs from Ark (or from the counterpart)
 
@@ -187,6 +188,22 @@ Per widget:
   - The trigger sets no id. No `WithNestedDialog` story until the lab Dialog (step 5);
     `SuppressTooltipsContext` is not ported.
 
+- **Slider**
+  - Pointer, keys, focus and the `WithTooltip` bubble are Ark's, measured on all 14 stories:
+    thumb presses keep their pixel grab offset, a track press jumps the closest thumb (ties go
+    high, a stack at max moves its lowest thumb), large steps land on their own grid (63 Page Up is
+    70), one change per pointermove, an end on release and after every handled key, focus a frame
+    after the press, no pointer capture (`:hover` and the cursor follow the pointer).
+  - A tick press is a track press; its click then lands the nearest thumb on the tick (a second
+    end), as the DS `SliderMarks` on Ark.
+  - Thumbs and ticks sit in a box inset by half a thumb inside `SliderControl` (Ark's "contain"
+    alignment), placed with classes from the primitive's CSS variables instead of inline styles.
+  - Gone: `thumbCollisionBehavior` (thumbs stop at each other, the DS default).
+  - Not copied from Ark: on a quick click the `WithTooltip` bubble fades out at the page's top-left
+    corner (Ark closes it before placing it).
+  - It reads the DS `Field` through `components/Field/useFieldContext` (a re-export, so no Ark
+    import sits in the lab).
+
 ## Hand-written instead of a behavior
 
 These are inputs for the v1.5 agent guide. Several widgets repeat the same code, which makes each
@@ -206,3 +223,4 @@ one a candidate for a behavior:
 | Registry of mounted rows → a tree collection; a `shape` counter; clicks and keys that bubble through nested treeitems (each row takes its own keys, the rest go on to its ancestors, as today); wiring of checked state | `tree` | a mounted-parts registry; `treeChecks` |
 | Loader markup copied from `ButtonBase` | lab ToggleGroupItem | a shared `ButtonBase` content helper |
 | Detecting the empty state and branches by `displayName` | lab Tree | kept from today's component |
+| Marks published to the root (layout effect) for the value text; the dev thumb-count guard | lab Slider | kept from today's component |
