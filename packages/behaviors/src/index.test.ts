@@ -60,6 +60,12 @@ describe('behaviors', () => {
     expect(root.resizeMessage).toBe(resize.resizeMessage);
   });
 
+  it('exports the lasso behavior from the root', async () => {
+    const root: Record<string, unknown> = await import('./index');
+    const lasso = await import('./behaviors/lasso');
+    expect(root.createLasso).toBe(lasso.createLasso);
+  });
+
   it('exports primitive configs from the root and their unstyled parts from ./react', async () => {
     const root: Record<string, unknown> = await import('./index');
     const react: Record<string, unknown> = await import('./react/index');

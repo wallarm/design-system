@@ -26,6 +26,7 @@ export {
   isDrag,
   type PointerSample,
 } from './behaviors/drag';
+export { createLasso, type Lasso, type LassoDraft, type LassoOptions } from './behaviors/lasso';
 export {
   type DismissReason,
   type Layer,
