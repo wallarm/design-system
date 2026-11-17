@@ -36,6 +36,15 @@ export {
   topLayer,
 } from './behaviors/layers';
 export {
+  createMove,
+  type MoveDraft,
+  type MoveMessage,
+  type MoveOptions,
+  type MovePoint,
+  type MoveReason,
+  moveMessage,
+} from './behaviors/move';
+export {
   autoPosition,
   type Placement,
   type PositionOptions,
@@ -45,6 +54,7 @@ export { animates, whenExitEnds } from './behaviors/presence';
 export {
   createRovingFocus,
   type RovingFocus,
+  type RovingFocusMoveContext,
   type RovingFocusOptions,
   type RovingItem,
 } from './behaviors/rovingFocus';
@@ -55,6 +65,7 @@ export {
   type SelectionOptions,
   type SelectionReason,
 } from './behaviors/selection';
+export { nearestInDirection, type SpatialRect, spatialMove } from './behaviors/spatial';
 export {
   createTreeNavigation,
   type TreeNavigation,

@@ -41,6 +41,16 @@ describe('behaviors', () => {
     expect(root.announce).toBe((await import('./behaviors/announce')).announce);
   });
 
+  it('exports the move and spatial focus behaviors from the root', async () => {
+    const root: Record<string, unknown> = await import('./index');
+    const move = await import('./behaviors/move');
+    expect(root.createMove).toBe(move.createMove);
+    expect(root.moveMessage).toBe(move.moveMessage);
+    const spatial = await import('./behaviors/spatial');
+    expect(root.spatialMove).toBe(spatial.spatialMove);
+    expect(root.nearestInDirection).toBe(spatial.nearestInDirection);
+  });
+
   it('exports primitive configs from the root and their unstyled parts from ./react', async () => {
     const root: Record<string, unknown> = await import('./index');
     const react: Record<string, unknown> = await import('./react/index');
