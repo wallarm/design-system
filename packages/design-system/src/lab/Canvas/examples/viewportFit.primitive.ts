@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { createViewport, definePrimitive, slotProps, type Viewport } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
 import { surfaceHolder } from './surface';
