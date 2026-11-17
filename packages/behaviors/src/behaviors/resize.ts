@@ -7,6 +7,7 @@ import type { PrimitiveContext } from '../kernel/types';
 import { clamp } from '../primitives/slider/sliderValues';
 import { announce } from './announce';
 import { createDragSession, dragThreshold } from './drag';
+import { paintStyle } from './paintStyle';
 
 /** Where a box sits and how big it is, in the units your boxes use, usually CSS pixels. */
 type ResizeBox = { x: number; y: number; width: number; height: number };
@@ -180,8 +181,6 @@ function resizeBox(
   const y = north ? anchorY - height : south ? anchorY : from.y + (from.height - height) / 2;
   return { x, y, width, height };
 }
-
-const draftProperties = ['--resize-x', '--resize-y', '--resize-width', '--resize-height'];
 
 /**
  * Lets users resize a slot's parts by handles on their edges and corners, and move them by dragging
@@ -373,17 +372,11 @@ function createResize<State extends object>(
      * Call it from the box slot's `bind`; returns the cleanup. Our addition, not in UI SDK.
      */
     bindStyle(el: HTMLElement, key: string) {
-      const paint = () => {
+      const style = () => {
         const state = store.get();
-        for (const name of draftProperties) el.style.removeProperty(name);
-        const style = [api.boxStyle(state, key), api.style(state, key)].filter(Boolean).join(';');
-        for (const declaration of style ? style.split(';') : []) {
-          const colon = declaration.indexOf(':');
-          el.style.setProperty(declaration.slice(0, colon), declaration.slice(colon + 1));
-        }
+        return [api.boxStyle(state, key), api.style(state, key)].filter(Boolean).join(';');
       };
-      paint();
-      return store.subscribe(paint);
+      return paintStyle(el, style, store.subscribe);
     },
     /**
      * A handle's attributes: `data-resize-handle`. UI SDK also sets its cursor and
@@ -398,12 +391,7 @@ function createResize<State extends object>(
      * clears both. Our addition, not in UI SDK.
      */
     bindHandle(el: HTMLElement, handle: ResizeHandle) {
-      el.style.cursor = resizeCursors[handle];
-      el.style.touchAction = 'none';
-      return () => {
-        el.style.removeProperty('cursor');
-        el.style.removeProperty('touch-action');
-      };
+      return paintStyle(el, () => `cursor:${resizeCursors[handle]};touch-action:none`);
     },
   };
   return api;

@@ -7,6 +7,7 @@ import { isSameKeys } from '../collections/listboxRange';
 import type { PrimitiveContext } from '../kernel/types';
 import { announce } from './announce';
 import { createDragSession, dragThreshold } from './drag';
+import { paintStyle } from './paintStyle';
 
 /** The rectangle being drawn, relative to the surface, and what it selects so far. */
 type LassoDraft = {
@@ -154,20 +155,7 @@ function createLasso<State extends object>(
      * cleanup. Our addition, not in UI SDK.
      */
     bindStyle(el: HTMLElement) {
-      let painted: string[] = [];
-      const clear = () => {
-        for (const name of painted) el.style.removeProperty(name);
-        painted = [];
-      };
-      return follow(() => {
-        clear();
-        for (const declaration of api.style(store.get()).split(';')) {
-          const colon = declaration.indexOf(':');
-          const name = declaration.slice(0, colon);
-          el.style.setProperty(name, declaration.slice(colon + 1));
-          painted.push(name);
-        }
-      }, clear);
+      return paintStyle(el, () => api.style(store.get()), store.subscribe);
     },
     /**
      * Makes `el` an item the rectangle selects as `key`, and paints `data-lassoed` on it while the

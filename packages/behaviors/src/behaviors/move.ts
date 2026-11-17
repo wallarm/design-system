@@ -7,6 +7,7 @@
 import type { PrimitiveContext } from '../kernel/types';
 import { announce } from './announce';
 import { createDragSession, dragThreshold } from './drag';
+import { paintStyle } from './paintStyle';
 
 /** Where an item is, in the units your positions use, usually CSS pixels. */
 type MovePoint = { x: number; y: number };
@@ -205,19 +206,7 @@ function createMove<State extends object>(
      * item slot's `bind`; returns the cleanup. Our addition, not in UI SDK.
      */
     bindStyle(el: HTMLElement, key: string) {
-      let painted = false;
-      const paint = () => {
-        const style = api.style(store.get(), key);
-        if (!style && !painted) return;
-        painted = !!style;
-        for (const name of ['translate', '--move-x', '--move-y']) el.style.removeProperty(name);
-        for (const declaration of style?.split(';') ?? []) {
-          const colon = declaration.indexOf(':');
-          el.style.setProperty(declaration.slice(0, colon), declaration.slice(colon + 1));
-        }
-      };
-      paint();
-      return store.subscribe(paint);
+      return paintStyle(el, () => api.style(store.get(), key), store.subscribe);
     },
   };
   return api;
