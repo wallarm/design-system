@@ -45,19 +45,6 @@ export function snapToStep(value: number, range: StepRange) {
   return roundTo(clamp(snapped, range.min, maxOnGrid(range)), precisionOf(range));
 }
 
-/** The value `steps` steps away on the grid; a value off the grid moves onto it first. */
-export function stepValue(value: number, steps: number, range: StepRange) {
-  if (!(range.step > 0)) return clamp(value + steps, range.min, range.max);
-  const position = stepCount(value - range.min, range.step);
-  const from = Number.isInteger(position)
-    ? position
-    : steps > 0
-      ? Math.floor(position)
-      : Math.ceil(position);
-  const next = range.min + (from + steps) * range.step;
-  return roundTo(clamp(next, range.min, maxOnGrid(range)), precisionOf(range));
-}
-
 /**
  * Where one thumb may go: between its neighbours, `minStepsBetweenThumbs × step` apart, and never
  * past the bounds. When the thumbs are too close to keep the gap, the bounds win.

@@ -244,6 +244,9 @@ export const slider = definePrimitive({
         // zag follows the pointer on the document without capturing it: :hover and the cursor
         // follow the pointer, and a press and release on a marker click it.
         capture: false,
+        // Nor does it swallow the click after a drag: a release on a tick still clicks it, and
+        // document click listeners see it.
+        swallowClick: false,
         onMove: sample => {
           moved = true;
           const next = moveThumb(store.get().value, index, valueAt(sample.event, offset), range());

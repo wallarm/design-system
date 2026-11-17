@@ -93,6 +93,17 @@ describe('bindDrag', () => {
     expect(onEnd).toHaveBeenCalledWith(expect.anything(), false);
   });
 
+  it('swallowClick: false lets the click after a drag through', () => {
+    const onClick = rs.fn();
+    document.addEventListener('click', onClick);
+    start({ swallowClick: false });
+    move(20);
+    up(20);
+    el.click();
+    expect(onClick).toHaveBeenCalledTimes(1);
+    document.removeEventListener('click', onClick);
+  });
+
   it('flushes the pending move before onEnd', () => {
     const { onMove, onEnd } = start();
     move(7);
