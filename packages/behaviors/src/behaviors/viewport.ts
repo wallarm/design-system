@@ -6,6 +6,7 @@
 // fingers pinch, and the keys zoom too.
 import type { PrimitiveContext } from '../kernel/types';
 import { announce } from './announce';
+import { paintStyle } from './paintStyle';
 
 /** Where the canvas sits on screen: its origin's offset from the surface's top left, in CSS pixels, and its scale. */
 type Viewport = { x: number; y: number; zoom: number };
@@ -343,14 +344,7 @@ function createViewport<State extends object>(
      * the cleanup. Our addition, not in UI SDK.
      */
     bindStyle(el: HTMLElement) {
-      const paint = () => {
-        for (const declaration of api.style(store.get()).split(';')) {
-          const colon = declaration.indexOf(':');
-          el.style.setProperty(declaration.slice(0, colon), declaration.slice(colon + 1));
-        }
-      };
-      paint();
-      return store.subscribe(paint);
+      return paintStyle(el, () => api.style(store.get()), store.subscribe);
     },
     /**
      * Turns the browser's scrolls inside `el` into pans, until the returned function runs, so find
