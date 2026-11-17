@@ -1,3 +1,4 @@
+// The `move` option is ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { moveIndex, type RovingCandidate, rovingStop, stepFor } from '../collections/collection';
 import type { PrimitiveContext } from '../kernel/types';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../text/typeahead';

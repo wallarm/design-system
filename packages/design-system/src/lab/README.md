@@ -216,7 +216,7 @@ Per widget:
   - The control row is three plain buttons drawn like a ghost `Button`, each a tab stop, as in UI SDK.
   - Not copied from UI SDK: connecting a pair again announced "Connected …" while it disconnected
     (the one probe step); an edge change from a connection reported reason `imperative`; `1` and
-    `c` acted with Ctrl or ⌘ held; the wheel went through React's passive `onWheel`, so Ctrl+wheel
+    `c` acted with Ctrl, ⌘ or Alt held; the wheel went through React's passive `onWheel`, so Ctrl+wheel
     also zoomed the page and the wheel scrolled it (ours listens non-passively and prevents both).
   - The viewport is a triad (UI SDK keeps it internal); with none given, every node is fitted a
     frame after mounting, as in UI SDK.

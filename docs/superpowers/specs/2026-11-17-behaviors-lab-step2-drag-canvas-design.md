@@ -228,7 +228,7 @@ None. All 17 UI SDK examples are ported.
 ### API additions to ported code
 
 - `bindDrag` gained `coalesce` (opt out of once-per-frame reports; the Slider needs per-pointermove), `capture` (default true; the Slider passes false) and `swallowClick`.
-- `bindStyle` and `paintStyle` paint live drafts (viewport, move, resize, lasso, connect) straight into `el.style`; they stand in for UI SDK's `live` state. `paintStyle` is exported from the root.
+- `bindStyle` and `paintStyle` paint live drafts (viewport, move, resize, lasso) straight into `el.style`; `connect` paints its draft through `bindPort` / `bindDraft`; they stand in for UI SDK's `live` state. `paintStyle` is exported from the root.
 - UI SDK's `slot` is replaced by `bind*` binders on the parts. Added `bindHandle` (cursor and touch-action for resize handles) and a `move` option on `rovingFocus`.
 - `edgePath` lives in `packages/behaviors/src/primitives/canvas/edgePath.ts`, not in the lab.
 - The lab Canvas takes `selection` instead of `selected` and a controllable viewport; UI SDK keeps both internal.
