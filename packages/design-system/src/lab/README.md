@@ -208,9 +208,9 @@ Per widget:
   - Gone: `thumbCollisionBehavior` (thumbs stop at each other, the DS default).
   - Not copied from Ark: on a quick click the `WithTooltip` bubble fades out at the page's top-left
     corner (Ark closes it before placing it).
-  - It reads the DS `Field` through `components/Field/useFieldContext` (a re-export, so no Ark
-    import sits in the lab), so the lab Slider still reaches Ark through the DS Field context
-    until a lab Field exists.
+  - Not wired to Ark's `Field` context, like the lab Checkbox: inside `Field`, `FieldLabel` does not
+    label the thumb and `Field invalid` does not repaint it (`FieldWithError` passes `error`).
+    `SliderInput` is a plain `<input>` drawn with the DS `Input` recipe, not the DS `Input`.
 - **Canvas** (no DS counterpart; UI SDK `canvas.tsx` at 220c1a0 is the oracle, checked step by step
   by a Playwright probe: 53/54 steps match, nothing skipped, the other is the message named below)
   - The control row is three plain buttons drawn like a ghost `Button`, each a tab stop, as in UI SDK.

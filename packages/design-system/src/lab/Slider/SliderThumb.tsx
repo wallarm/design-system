@@ -42,17 +42,14 @@ export const SliderThumb: FC<SliderThumbProps> = ({
   'aria-describedby': ariaDescribedbyProp,
   ...props
 }) => {
-  const { isRange, disabled, ariaDescribedby, fieldLabelId, marks, name, form } =
-    useSliderContext();
+  const { isRange, disabled, marks, name, form } = useSliderContext();
   const testId = useTestId(isRange ? `thumb-${index}` : 'thumb', testIdProp);
 
-  // Explicit props win; else a range names its thumbs, a single one in a Field takes the label.
+  // Explicit props win; else a range names its thumbs and a single one is 'Value'.
   const hasExplicit = ariaLabelProp !== undefined || ariaLabelledbyProp !== undefined;
   let ariaLabel = ariaLabelProp;
-  let ariaLabelledby = ariaLabelledbyProp;
   if (!hasExplicit) {
     if (isRange) ariaLabel = index === 0 ? 'Minimum' : 'Maximum';
-    else if (fieldLabelId) ariaLabelledby = fieldLabelId;
     else ariaLabel = 'Value';
   }
 
@@ -61,8 +58,8 @@ export const SliderThumb: FC<SliderThumbProps> = ({
       {...props}
       index={index}
       aria-label={ariaLabel}
-      aria-labelledby={ariaLabelledby}
-      aria-describedby={ariaDescribedbyProp ?? ariaDescribedby}
+      aria-labelledby={ariaLabelledbyProp}
+      aria-describedby={ariaDescribedbyProp}
       data-testid={testId}
       className={cn(sliderThumbClassNames, SLIDER_THUMB_POSITION, className)}
     >
