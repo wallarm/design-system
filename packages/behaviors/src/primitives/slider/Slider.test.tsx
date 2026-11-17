@@ -222,7 +222,10 @@ describe('Slider primitive: pointer', () => {
     rs.useFakeTimers();
   });
   afterEach(() => {
-    rs.runAllTimers();
+    // A press focuses its thumb a frame later: flush that inside act, while still mounted.
+    act(() => {
+      rs.runAllTimers();
+    });
     rs.useRealTimers();
   });
 

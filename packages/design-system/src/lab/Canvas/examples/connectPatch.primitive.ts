@@ -7,6 +7,7 @@ import {
   createChange,
   createConnect,
   definePrimitive,
+  paintStyle,
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
@@ -43,11 +44,13 @@ function jack(port: string) {
   return { x: source ? 104 : 184, y: 20 + row * 48 };
 }
 
-/** Places a jack where `jack` says (UI SDK sets it in `attrs().style`; our attrs carry no style). */
+/**
+ * Places a jack where `jack` says (UI SDK sets it in `attrs().style`; our attrs carry no style).
+ * Returns the cleanup, which removes it.
+ */
 function placeJack(el: HTMLElement, port: string) {
   const { x, y } = jack(port);
-  el.style.left = `${x}px`;
-  el.style.top = `${y}px`;
+  return paintStyle(el, () => `left:${x}px;top:${y}px`);
 }
 
 /**
@@ -135,8 +138,12 @@ export const bay = definePrimitive({
         pointerdown: (event, { el, api, props }) => api.connect.pointerdown(event, props.value, el),
       },
       bind: (el, { api, props }) => {
-        placeJack(el, props.value);
-        return api.connect.bindPort(el, props.value);
+        const unplace = placeJack(el, props.value);
+        const unbind = api.connect.bindPort(el, props.value);
+        return () => {
+          unbind();
+          unplace();
+        };
       },
     },
     cable: {

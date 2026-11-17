@@ -263,7 +263,7 @@ function createConnect<State extends object>(
     /**
      * Paints the loose line's `d` attribute, `path(draft, state)`, now and on each store change,
      * without a React render, and `d=""` while none is drawn (UI SDK's draft `live`). Call it from
-     * the line slot's `bind`; returns the cleanup. Our addition, not in UI SDK.
+     * the line slot's `bind`; returns the cleanup, which removes `d`. Our addition, not in UI SDK.
      */
     bindDraft(el: Element, path: (draft: ConnectDraft, state: State) => string) {
       const paint = () => {
@@ -273,7 +273,11 @@ function createConnect<State extends object>(
         if (el.getAttribute('d') !== d) el.setAttribute('d', d);
       };
       paint();
-      return store.subscribe(paint);
+      const unsubscribe = store.subscribe(paint);
+      return () => {
+        unsubscribe();
+        el.removeAttribute('d');
+      };
     },
   };
   return api;
