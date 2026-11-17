@@ -6,6 +6,7 @@ import {
   closestThumb,
   fractionAlong,
   keyTarget,
+  maxOnGrid,
   moveThumb,
   percentOf,
   type SliderRange,
@@ -131,7 +132,15 @@ export const slider = definePrimitive({
     const change = createChange(ctx);
     const thumbs = new Map<number, HTMLElement>();
     let control: HTMLElement | null = null;
-    const session = createDragSession(cleanup => ctx.onConnect(() => cleanup));
+    // Unmounting cancels the drag silently; any other cancel ends it like a release (below).
+    let unmounting = false;
+    const session = createDragSession(cleanup =>
+      ctx.onConnect(() => () => {
+        unmounting = true;
+        cleanup();
+        unmounting = false;
+      }),
+    );
 
     const range = (): SliderRange => {
       const { min, max, step } = store.get();
@@ -198,16 +207,24 @@ export const slider = definePrimitive({
       if (target !== undefined)
         set(moveThumb(store.get().value, index, target, range()), reason, event);
       let moved = false;
+      // zag ends on a contextmenu mid-drag like on a release (trackPointerMove).
+      const doc = el.ownerDocument;
+      const onContextMenu = () => session.cancel();
+      doc.addEventListener('contextmenu', onContextMenu);
       const options: BindDragOptions = {
+        // One change per pointermove whose value differs, as Ark (no coalescing).
+        coalesce: false,
         onMove: sample => {
           moved = true;
           const next = moveThumb(store.get().value, index, valueAt(sample.event, offset), range());
           set(next, 'drag', sample.event);
         },
         onEnd: (up, canceled) => {
+          doc.removeEventListener('contextmenu', onContextMenu);
           store.set({ dragging: false });
-          // A canceled gesture (pointercancel, unmount) ends without a callback.
-          if (canceled) {
+          // zag routes pointercancel and contextmenu to its pointerup: they end like a release.
+          // Only an unmount ends silently.
+          if (canceled && unmounting) {
             asked = null;
             return;
           }
@@ -228,8 +245,8 @@ export const slider = definePrimitive({
       trackPress(el: HTMLElement, event: PointerEvent) {
         if (!accepts(event)) return;
         const pointed = valueAt(event);
-        const { value, max } = store.get();
-        begin(el, event, closestThumb(value, pointed, max), pointed);
+        const { value } = store.get();
+        begin(el, event, closestThumb(value, pointed, maxOnGrid(range())), pointed);
       },
       thumbPress(el: HTMLElement, event: PointerEvent, index: number) {
         if (accepts(event)) begin(el, event, index, undefined);
@@ -237,8 +254,8 @@ export const slider = definePrimitive({
       /** Ark fires the end twice for a marker click (measured: end 6, end 6). */
       markerPress(el: HTMLElement, event: PointerEvent, value: number) {
         if (!accepts(event)) return;
-        const { value: values, max } = store.get();
-        begin(el, event, closestThumb(values, value, max), value, 2);
+        const { value: values } = store.get();
+        begin(el, event, closestThumb(values, value, maxOnGrid(range())), value, 2);
       },
       keydown(event: KeyboardEvent, index: number) {
         const state = store.get();

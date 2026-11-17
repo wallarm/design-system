@@ -73,6 +73,17 @@ describe('bindDrag', () => {
     expect(seen[1]).toEqual({ x: 12, movementX: 3, locked: false });
   });
 
+  it('coalesce: false reports every move as it comes', () => {
+    const xs: number[] = [];
+    const onMove = rs.fn((s: PointerSample) => xs.push(s.x));
+    start({ onMove, coalesce: false });
+    move(5);
+    move(9);
+    expect(xs).toEqual([5, 9]);
+    frame();
+    expect(onMove).toHaveBeenCalledTimes(2);
+  });
+
   it('flushes the pending move before onEnd', () => {
     const { onMove, onEnd } = start();
     move(7);

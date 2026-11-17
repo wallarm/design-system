@@ -231,6 +231,9 @@ describe('Slider primitive: pointer', () => {
 
   it('stacked thumbs pick like Ark', () => {
     // [80, 80]: a press below or on the stack picks the high thumb (tie), clamped at the low one.
+    // Ark's row "81 -> NOTHING" is its 44 px ::before thumb hit area: 81 is within 22 px of the
+    // thumb, so it was a thumb press there. A pure track press at 81 is [80, 81] by the zag rule;
+    // Task 4 parity checks it with real geometry.
     for (const x of [70, 79, 80, 81]) {
       const { unmount, onValueChange } = renderSlider({ defaultValue: [80, 80], thumbs: 2 });
       press(control(), x);
@@ -313,7 +316,7 @@ describe('Slider primitive: pointer', () => {
     expect(values()).toEqual([20, 30]);
   });
 
-  it('contain alignment: the value maps across the control minus the thumb (Ark: press 80 -> 81, 30 -> 29)', () => {
+  it('contain alignment: the value maps across the control minus the thumb (Ark: press 80 -> 81, 30 -> 29; magnitudes here from the fixture 100 px control and 10 px thumb)', () => {
     renderSlider({ defaultValue: [50] });
     // A 10 px thumb travels from 5 to 95 on the 100 px control.
     const box = { left: 0, top: 0, width: 10, height: 10, right: 10, bottom: 10, x: 0, y: 0 };
@@ -348,16 +351,46 @@ describe('Slider primitive: pointer', () => {
     expect(onValueChangeEnd).not.toHaveBeenCalled();
   });
 
-  it('pointercancel ends the drag: the thumb stops following', () => {
-    const { onValueChange } = renderSlider({ defaultValue: [50] });
+  it('pointercancel ends the drag like a release (zag routes it to pointerup): the thumb stops following', () => {
+    const { onValueChange, onValueChangeEnd } = renderSlider({ defaultValue: [50] });
     press(control(), 60);
     act(() => {
       document.dispatchEvent(pointer('pointercancel', 60));
     });
     expect(thumb()).not.toHaveAttribute('data-dragging');
+    expect(changes(onValueChangeEnd)).toEqual([[60]]);
     move(90);
     expect(values()).toEqual([60]);
     expect(onValueChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('a contextmenu mid-drag ends it like a release (zag trackPointerMove)', () => {
+    const { onValueChangeEnd } = renderSlider({ defaultValue: [50] });
+    press(control(), 60);
+    act(() => {
+      document.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
+    });
+    expect(thumb()).not.toHaveAttribute('data-dragging');
+    expect(changes(onValueChangeEnd)).toEqual([[60]]);
+  });
+
+  it('no coalescing: several pointermoves inside one frame give one change each (Ark)', () => {
+    const { onValueChange } = renderSlider({ defaultValue: [50] });
+    press(thumb(), 50);
+    act(() => {
+      for (const x of [52, 54, 54, 56]) document.dispatchEvent(pointer('pointermove', x));
+    });
+    // 54 twice: the second asks for no new value.
+    expect(changes(onValueChange)).toEqual([[52], [54], [56]]);
+    release(56);
+  });
+
+  it('stacked at the last grid value below an off-grid max: the low thumb moves (zag selectMovableThumb, confirm in Task 4 parity)', () => {
+    // max 100 with step 30: the grid ends at 90.
+    renderSlider({ defaultValue: [90, 90], thumbs: 2, step: 30 });
+    press(control(), 60);
+    release(60);
+    expect(values()).toEqual([60, 90]);
   });
 
   it('snaps to the step on the Ticks slider (step 25, marks), and a marker click jumps', () => {
@@ -503,9 +536,11 @@ describe('Slider primitive: pointer', () => {
 
   it('unmount while dragging removes the listeners: later moves change nothing', () => {
     const removed = rs.spyOn(document, 'removeEventListener');
-    const { onValueChange, unmount } = renderSlider({ defaultValue: [50] });
+    const { onValueChange, onValueChangeEnd, unmount } = renderSlider({ defaultValue: [50] });
     press(control(), 60);
     unmount();
+    // An unmount ends silently.
+    expect(onValueChangeEnd).not.toHaveBeenCalled();
     const types = removed.mock.calls.map(call => call[0]);
     expect(types).toEqual(expect.arrayContaining(['pointermove', 'pointerup', 'pointercancel']));
     move(90);
@@ -514,7 +549,7 @@ describe('Slider primitive: pointer', () => {
     removed.mockRestore();
   });
 
-  it('live state: N pointermoves cause 0 React renders of the range; the thumb renders at most once per frame', () => {
+  it('live state: N pointermoves cause 0 React renders of the range; the thumb renders for aria-valuenow only', () => {
     const onRangeRender = rs.fn();
     const onThumbRender = rs.fn();
     renderSlider({ defaultValue: [50], onRangeRender, onThumbRender });
@@ -524,7 +559,7 @@ describe('Slider primitive: pointer', () => {
     press(thumb(), 50);
     onRangeRender.mockClear();
     onThumbRender.mockClear();
-    // Five moves inside one frame: one report.
+    // Five moves inside one frame: each reported (no coalescing), still 0 range renders.
     act(() => {
       for (const x of [52, 54, 56, 58, 60]) document.dispatchEvent(pointer('pointermove', x));
       rs.advanceTimersByTime(20);
@@ -534,7 +569,8 @@ describe('Slider primitive: pointer', () => {
     expect(range.style.getPropertyValue('--slider-range-end')).toBe('66%');
     expect(thumb().style.getPropertyValue('--slider-thumb-position')).toBe('66%');
     expect(onRangeRender).not.toHaveBeenCalled();
-    expect(onThumbRender.mock.calls.length).toBeLessThanOrEqual(4);
+    // At most one render per value change (8 moves), for aria-valuenow.
+    expect(onThumbRender.mock.calls.length).toBeLessThanOrEqual(8);
     release(66);
   });
 });
