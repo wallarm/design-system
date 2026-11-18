@@ -355,6 +355,17 @@ describe('menu primitive', () => {
     expect(document.activeElement).toBe(trigger());
   });
 
+  it('the trigger takes focus back in a microtask, as Zag `focusTrigger`, not a frame later', async () => {
+    render(<Fixture />);
+    await click(trigger());
+    const content = menu()!;
+    act(() => {
+      fireEvent.keyDown(content, { key: 'Escape' });
+    });
+    await act(() => Promise.resolve());
+    expect(document.activeElement).toBe(trigger());
+  });
+
   it('outside press closes; closeOnInteractOutside false keeps it', async () => {
     const onOpenChange = rs.fn();
     const { unmount } = render(<Fixture onOpenChange={onOpenChange} />);
@@ -404,6 +415,16 @@ describe('menu primitive', () => {
     await keys(document, ['Shift+Tab', 'Shift+Tab']);
     expect(document.activeElement).toBe(one);
     expect(menu()).not.toBe(null);
+  });
+
+  it('opening focuses the first tabbable in the content, as Zag `focusMenu` (measured: a search input)', async () => {
+    render(<Fixture body={<input aria-label='Filter' />} />);
+    await openByKey();
+    expect(document.activeElement).toBe(screen.getByRole('textbox'));
+    expect(highlighted()).toBe('Settings');
+    await keys(document, ['Escape']);
+    await click(trigger());
+    expect(document.activeElement).toBe(screen.getByRole('textbox'));
   });
 
   it('an input in the content keeps Space, arrows across, Home, End and letters; ArrowUp/Down still move', async () => {

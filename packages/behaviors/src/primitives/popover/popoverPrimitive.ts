@@ -46,7 +46,7 @@ export const tabbables = (root: ParentNode) =>
   );
 
 // Ark's initial focus: an `[autofocus]`/`[data-autofocus]` element, else the first tabbable one, else the content.
-const initialFocus = (content: HTMLElement) =>
+export const initialFocus = (content: HTMLElement) =>
   content.querySelector<HTMLElement>('[data-autofocus],[autofocus]') ??
   tabbables(content).find(el => !el.hasAttribute('data-no-autofocus')) ??
   content;
