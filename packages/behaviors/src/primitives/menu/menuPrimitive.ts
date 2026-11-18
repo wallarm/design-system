@@ -3,7 +3,7 @@ import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layer
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
-import type { ChangeDetails } from '../../kernel/types';
+import type { ChangeDetails, SlotDefinition, SlotProps } from '../../kernel/types';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
 import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
 import { restoresFocus, tabbables } from '../popover/popoverPrimitive';
@@ -31,8 +31,8 @@ export interface MenuOptions {
   onOpenChange?: (open: boolean, details: ChangeDetails<MenuReason>) => void;
   /** Where the content sits; `autoPosition`'s defaults when not given. */
   positioning?: PositionOptions;
-  /** A point to open at instead of the trigger, like a context menu's pointer. */
-  anchorPoint?: { x: number; y: number } | null;
+  /** A point to open at instead of the trigger; the gutter is 0 there, as in Ark. */
+  anchorPoint?: MenuPoint | null;
   highlightedValue?: string | null;
   defaultHighlightedValue?: string | null;
   onHighlightChange?: (value: string | null, details: ChangeDetails<MenuHighlightReason>) => void;
@@ -48,8 +48,14 @@ export interface MenuOptions {
   parent?: MenuApi | null;
 }
 
+export type MenuPoint = { x: number; y: number };
+
 export interface MenuState extends OverlayState {
   highlighted: string | null;
+  /** Where a ContextTrigger opened it, until it closes. */
+  contextPoint: MenuPoint | null;
+  /** Uncontrolled checkbox and radio-group values, kept here since the content unmounts on close. */
+  kept: Record<string, boolean | string>;
 }
 
 export interface MenuApi {
@@ -71,7 +77,11 @@ export interface MenuInternals extends MenuApi {
   bindTrigger(el: HTMLElement): () => void;
   bindPositioner(el: HTMLElement): () => void;
   bindContent(el: HTMLElement, parent: () => Layer | null): () => void;
-  registerItem(key: string, el: HTMLElement, props: () => ItemProps): () => void;
+  bindContextTrigger(el: HTMLElement): () => void;
+  contextMenu(event: MouseEvent): void;
+  longPress(event: PointerEvent): void;
+  registerItem(key: string, el: HTMLElement, props: () => Registered): () => void;
+  keep(key: string, value: boolean | string): void;
 }
 
 type ItemProps = {
@@ -79,19 +89,36 @@ type ItemProps = {
   disabled?: boolean;
   /** What typeahead matches; the item's text when not given. */
   valueText?: string;
+  /** Default true for a plain item (or the root's); false for a checkbox or radio item, as in the DS. */
   closeOnSelect?: boolean;
   onSelect?: (details: ChangeDetails<'item-select'>) => void;
 };
-const itemProps = slotProps<ItemProps>({
+const itemKeys = {
   value: true,
   disabled: true,
   valueText: true,
   closeOnSelect: true,
   onSelect: true,
-});
+} as const;
+/** A checkbox or radio item: the parent owns `checked`; selecting asks `onCheckedChange`. */
+type OptionProps = ItemProps & {
+  checked: boolean;
+  onCheckedChange?: (checked: boolean) => void;
+};
+type OptionType = 'checkbox' | 'radio';
+type Registered = ItemProps & Partial<OptionProps> & { type?: OptionType };
 type ContentProps = { parentLayer?: () => Layer | null };
 
 const present = (flag: unknown) => (flag ? '' : undefined);
+
+// Zag's `waitForLongPress`: a touch held this long opens a context menu.
+const LONG_PRESS = 700;
+// Zag's `isContextMenuEvent`: a right press, or Control+press on a Mac.
+const isContextPress = (event: Event) =>
+  event instanceof MouseEvent &&
+  (event.button === 2 || (event.ctrlKey && event.button === 0 && /Mac/.test(navigator.platform)));
+const within = (el: Element | null, event: Event) =>
+  Boolean(el && event.target instanceof Node && el.contains(event.target));
 
 function changeDetails<R extends string>(reason: R, event?: Event): ChangeDetails<R> {
   let canceled = false;
@@ -112,6 +139,55 @@ const FIELD_KEYS = new Set([' ', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
 const isField = (el: EventTarget | null) =>
   el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement;
 
+type MenuSlot<P> = SlotDefinition<MenuState, MenuInternals, unknown, P>;
+
+// A touch press starts the long-press timer; a move, lift or cancel stops it, as in Zag.
+const touchOnly: NonNullable<MenuSlot<unknown>['on']>['pointerdown'] = (event, ctx) => {
+  if (event.pointerType !== 'mouse') ctx.api.longPress(event);
+};
+
+/** A plain item, or with `type` a checkbox or radio one: `aria-checked` and `data-state` from `checked`. */
+function itemSlot<P extends ItemProps>(
+  role: 'menuitem' | 'menuitemcheckbox' | 'menuitemradio',
+  props: SlotProps<P>,
+  type?: OptionType,
+): MenuSlot<P> {
+  // `P` is generic here, so its props read through the widest shape.
+  const own = (view: { props: unknown }) => view.props as Registered;
+  return {
+    role,
+    focus: 'active-descendant',
+    props,
+    attrs: (state, view) => {
+      const { value, disabled, checked } = own(view);
+      return {
+        id: view.id('item', value),
+        'aria-disabled': disabled ? 'true' : undefined,
+        'aria-checked': type ? Boolean(checked) : undefined,
+        'data-state': type ? (checked ? 'checked' : 'unchecked') : undefined,
+        'data-disabled': present(disabled),
+        'data-highlighted': present(state.highlighted === value),
+        'data-value': value,
+      };
+    },
+    on: {
+      pointermove: (event, ctx) => {
+        const { value, disabled } = own(ctx);
+        if (event.pointerType !== 'mouse' || disabled) return;
+        ctx.api.highlight(value, 'pointer');
+      },
+      // Leaving an item clears the highlight; the next item's move takes it, as in Zag.
+      pointerleave: (event, ctx) => {
+        const { value, disabled } = own(ctx);
+        if (event.pointerType !== 'mouse' || disabled) return;
+        if (ctx.store.get().highlighted === value) ctx.api.highlight(null, 'pointer');
+      },
+      click: (event, ctx) => ctx.api.select(own(ctx).value, event),
+    },
+    bind: (el, ctx) => ctx.api.registerItem(own(ctx).value, el, () => ({ ...own(ctx), type })),
+  };
+}
+
 /**
  * Menu: a menu button's popup. Focus stays on the content and `aria-activedescendant` names the
  * highlighted item, as in Ark (Zag); dismissed like the popover; not modal, but Tab is kept inside.
@@ -121,7 +197,7 @@ export const menu = definePrimitive({
   state: (options: MenuOptions): MenuState => {
     const open = options.open ?? options.defaultOpen ?? false;
     const highlighted = options.highlightedValue ?? options.defaultHighlightedValue ?? null;
-    return { open, mounted: open, highlighted };
+    return { open, mounted: open, highlighted, contextPoint: null, kept: {} };
   },
   sync: options =>
     options.highlightedValue === undefined ? {} : { highlighted: options.highlightedValue },
@@ -144,12 +220,14 @@ export const menu = definePrimitive({
     let trigger: HTMLElement | null = null;
     let content: HTMLElement | null = null;
     let layer: Layer | null = null;
-    const items = new Map<string, { el: HTMLElement; props: () => ItemProps }>();
+    const items = new Map<string, { el: HTMLElement; props: () => Registered }>();
     const typeahead = createTypeahead(350);
     // Whether the close under way gives focus back to the trigger.
     let restore = true;
     // The item a keyboard open highlights once the items are in the page.
     let pending: 'first' | 'last' | null = null;
+    let contextTrigger: HTMLElement | null = null;
+    let pressTimer: ReturnType<typeof setTimeout> | undefined;
 
     // Enabled items in document order, as `rovingFocus` orders them.
     const enabled = () =>
@@ -169,6 +247,11 @@ export const menu = definePrimitive({
     };
 
     const setOpen = (open: boolean, reason: MenuReason = 'imperative', event?: Event) => {
+      // A keyboard or context open the parent ignored must not carry into a later open.
+      pending = null;
+      if (open && reason !== 'context-menu' && store.get().contextPoint) {
+        store.set({ contextPoint: null });
+      }
       restore = open || restoresFocus(reason, event);
       const done = change('open', open, { reason, event });
       if (!done) restore = true;
@@ -183,10 +266,12 @@ export const menu = definePrimitive({
     const select = (value: string, event?: Event) => {
       const item = items.get(value)?.props();
       if (!item || item.disabled) return;
+      if (item.type) item.onCheckedChange?.(item.type === 'radio' || !item.checked);
       const details = changeDetails('item-select' as const, event);
       item.onSelect?.(details);
       options().onSelect?.(value, details);
-      if (!details.canceled && (item.closeOnSelect ?? options().closeOnSelect ?? true)) {
+      const close = item.closeOnSelect ?? (item.type ? false : (options().closeOnSelect ?? true));
+      if (!details.canceled && close) {
         closeChain('item-select', event);
       }
     };
@@ -243,6 +328,12 @@ export const menu = definePrimitive({
       if (found !== -1) highlight(list[found]?.[0] ?? null, 'typeahead');
     };
 
+    const openAt = (point: MenuPoint, event: Event) => {
+      const before = store.get().contextPoint;
+      store.set({ contextPoint: point });
+      if (!setOpen(true, 'context-menu', event)) store.set({ contextPoint: before });
+    };
+
     ctx.onConnect(() => {
       let { open } = store.get();
       return store.subscribe(() => {
@@ -250,12 +341,15 @@ export const menu = definePrimitive({
         if (state.open === open) return;
         open = state.open;
         if (open && !state.mounted) store.set({ mounted: true });
-        const back = restore;
+        let back = restore;
         restore = true;
+        // Opened at a point, nothing takes focus back on close, as in Zag (`focusTrigger`).
+        if (state.contextPoint || options().anchorPoint) back = false;
         if (!open) {
           pending = null;
           typeahead.reset();
           highlight(null);
+          if (state.contextPoint) store.set({ contextPoint: null });
         }
         // A frame later, once the content and its items are in the page, as in Ark.
         requestAnimationFrame(() => {
@@ -281,8 +375,8 @@ export const menu = definePrimitive({
       select,
       keydown,
       openOn: (at, event) => {
-        pending = at;
-        if (!setOpen(true, 'trigger-key', event)) pending = null;
+        // Set after: the open subscriber reads it a frame later, and `setOpen` clears it.
+        if (setOpen(true, 'trigger-key', event)) pending = at;
       },
       bindTrigger: el => {
         trigger = el;
@@ -292,17 +386,21 @@ export const menu = definePrimitive({
       },
       bindPositioner: el =>
         whileOpen(store, () => {
-          const point = options().anchorPoint;
+          const point = options().anchorPoint ?? store.get().contextPoint;
           const reference = point
             ? {
                 getBoundingClientRect: () => ({
                   ...{ x: point.x, y: point.y, left: point.x, top: point.y },
                   ...{ right: point.x, bottom: point.y, width: 0, height: 0 },
                 }),
-                contextElement: trigger ?? undefined,
+                contextElement: contextTrigger ?? trigger ?? undefined,
               }
             : trigger;
-          return reference ? autoPosition(reference, el, options().positioning) : () => undefined;
+          // Ark puts the corner on the point itself (measured: --x/--y equal the pointer).
+          const positioning = point
+            ? { ...options().positioning, gutter: 0 }
+            : options().positioning;
+          return reference ? autoPosition(reference, el, positioning) : () => undefined;
         }),
       bindContent: (el, parent) => {
         content = el;
@@ -314,7 +412,16 @@ export const menu = definePrimitive({
             inside: () => (trigger ? [trigger] : []),
             dismissOnOutsidePress: () => options().closeOnInteractOutside ?? true,
             dismissOnFocusOutside: () => options().closeOnInteractOutside ?? true,
-            onDismiss: (reason: DismissReason, event) => setOpen(false, reason, event),
+            onDismiss: (reason: DismissReason, event) => {
+              // A right press on the context trigger keeps it open, as in Zag (`onPointerDownOutside`).
+              if (
+                reason === 'outside-press' &&
+                isContextPress(event) &&
+                within(contextTrigger, event)
+              )
+                return;
+              setOpen(false, reason, event);
+            },
           });
           layer = own;
           return () => {
@@ -327,6 +434,30 @@ export const menu = definePrimitive({
           stopExit(el);
           if (content === el) content = null;
         };
+      },
+      keep: (key, value) => store.set({ kept: { ...store.get().kept, [key]: value } }),
+      bindContextTrigger: el => {
+        contextTrigger = el;
+        // No text selection or iOS callout under a long press, as Ark's.
+        el.style.setProperty('-webkit-touch-callout', 'none');
+        el.style.userSelect = 'none';
+        return () => {
+          clearTimeout(pressTimer);
+          if (contextTrigger === el) contextTrigger = null;
+        };
+      },
+      contextMenu: event => {
+        clearTimeout(pressTimer);
+        event.preventDefault();
+        // Measured: a second right press while open leaves the menu where it is.
+        if (store.get().open) return;
+        openAt({ x: event.clientX, y: event.clientY }, event);
+      },
+      longPress: event => {
+        clearTimeout(pressTimer);
+        if (event.type !== 'pointerdown' || store.get().open) return;
+        const point = { x: event.clientX, y: event.clientY };
+        pressTimer = setTimeout(() => openAt(point, event), LONG_PRESS);
       },
       registerItem: (key, el, props) => {
         const entry = { el, props };
@@ -374,7 +505,7 @@ export const menu = definePrimitive({
       attrs: (state, view) => ({
         id: view.id('content'),
         tabIndex: -1,
-        'aria-labelledby': view.id('trigger'),
+        'aria-labelledby': view.id(state.contextPoint ? 'context-trigger' : 'trigger'),
         'aria-activedescendant':
           state.highlighted === null ? undefined : view.id('item', state.highlighted),
         'data-state': state.open ? 'open' : 'closed',
@@ -386,31 +517,40 @@ export const menu = definePrimitive({
       bind: (el, ctx) => ctx.api.bindContent(el, () => ctx.props.parentLayer?.() ?? null),
       update: contentUpdate,
     },
-    item: {
-      role: 'menuitem',
-      focus: 'active-descendant',
-      props: itemProps,
+    item: itemSlot('menuitem', slotProps<ItemProps>(itemKeys)),
+    'checkbox-item': itemSlot(
+      'menuitemcheckbox',
+      slotProps<OptionProps>({ ...itemKeys, checked: true, onCheckedChange: true }),
+      'checkbox',
+    ),
+    'radio-item': itemSlot(
+      'menuitemradio',
+      slotProps<OptionProps>({ ...itemKeys, checked: true, onCheckedChange: true }),
+      'radio',
+    ),
+    // Ark's: `hidden` while its item is unchecked.
+    'item-indicator': {
+      props: slotProps<{ checked: boolean }>({ checked: true }),
+      attrs: (_state, { props }) => ({
+        hidden: !props.checked,
+        'data-state': props.checked ? 'checked' : 'unchecked',
+      }),
+    },
+    // An area whose right press or touch long-press opens the menu at the pointer. No
+    // aria-haspopup or aria-expanded, as Ark's (measured).
+    'context-trigger': {
       attrs: (state, view) => ({
-        id: view.id('item', view.props.value),
-        'aria-disabled': view.props.disabled ? 'true' : undefined,
-        'data-disabled': present(view.props.disabled),
-        'data-highlighted': present(state.highlighted === view.props.value),
-        'data-value': view.props.value,
+        id: view.id('context-trigger'),
+        'data-state': state.open ? 'open' : 'closed',
       }),
       on: {
-        pointermove: (event, ctx) => {
-          const { value, disabled } = ctx.props;
-          if (event.pointerType !== 'mouse' || disabled) return;
-          ctx.api.highlight(value, 'pointer');
-        },
-        // Leaving an item clears the highlight; the next item's move takes it, as in Zag.
-        pointerleave: (event, ctx) => {
-          if (event.pointerType !== 'mouse' || ctx.props.disabled) return;
-          if (ctx.store.get().highlighted === ctx.props.value) ctx.api.highlight(null, 'pointer');
-        },
-        click: (event, ctx) => ctx.api.select(ctx.props.value, event),
+        contextmenu: (event, ctx) => ctx.api.contextMenu(event),
+        pointerdown: touchOnly,
+        pointermove: touchOnly,
+        pointerup: touchOnly,
+        pointercancel: touchOnly,
       },
-      bind: (el, ctx) => ctx.api.registerItem(ctx.props.value, el, () => ctx.props),
+      bind: (el, ctx) => ctx.api.bindContextTrigger(el),
     },
     'item-group': {
       role: 'group',
