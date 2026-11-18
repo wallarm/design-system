@@ -190,14 +190,16 @@ Per widget:
     around `PopoverTrigger asChild`, so the button shows the popover's `data-state`, as in Ark.
   - A consumer `data-slot` on `PopoverContent` does not replace the kernel's.
   - It does not nest with Ark overlays (spec step 3 §4): a press in one closes the other.
-- **DropdownMenu**
+- **DropdownMenu** (checked side by side by a Playwright probe on the 10 stories with an Ark half:
+  213/224 rows match, nothing skipped; the other 11 are the Ark bugs named below)
   - Focus stays on the content (or on a `DropdownMenuInput`, which takes it on open), and the
     highlighted item is `aria-activedescendant` + `data-highlighted`, as in Ark. Keys, hover delays
     (200 ms open, 100 ms close), the submenu safe area, the 350 ms typeahead and the Tab trap are
     Ark's, measured (`docs/superpowers/specs/2026-11-18-behaviors-lab-step4-ark-measurements.md`).
   - Not copied from Ark: Escape in a submenu closing the whole chain (the lab closes one level),
-    focus left on the body after a pointer select (the lab returns it to the trigger), and a
-    search field that can't type a space or move its caret.
+    focus left on the body after a pointer select (the lab returns it to the trigger), a
+    search field that can't type a space or move its caret, and typeahead that never reaches a
+    checkbox item given no `value` (Ark matches its generated id; the lab matches its text).
   - `onOpenChange(open, details)`, `onHighlightChange(value, details)`, radio
     `onValueChange(value, details)`; `positioning` is `PositionOptions`. Gone: `ids`, `onRequestDismiss`
     (no layer event yet). `modal` is kept and does nothing: Ark's menu is not modal.
