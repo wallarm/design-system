@@ -1,12 +1,14 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
+import { createSafeArea } from '../../behaviors/safeArea';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { slotId } from '../../kernel/ids';
 import type { ChangeDetails, SlotDefinition, SlotProps } from '../../kernel/types';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
 import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
-import { restoresFocus, tabbables } from '../popover/popoverPrimitive';
+import { isContextPress, restoresFocus, tabbables } from '../popover/popoverPrimitive';
 
 export type MenuReason =
   | 'trigger-press'
@@ -36,7 +38,10 @@ export interface MenuOptions {
   highlightedValue?: string | null;
   defaultHighlightedValue?: string | null;
   onHighlightChange?: (value: string | null, details: ChangeDetails<MenuHighlightReason>) => void;
-  /** Default true. An item's own `closeOnSelect` wins. */
+  /**
+   * Default true; covers plain items only. An item's own `closeOnSelect` wins, and checkbox and
+   * radio items stay open unless theirs says otherwise (measured on the DS).
+   */
   closeOnSelect?: boolean;
   /** Default true; covers outside press and focus outside. */
   closeOnInteractOutside?: boolean;
@@ -44,7 +49,10 @@ export interface MenuOptions {
   loop?: boolean;
   /** An item was selected; `details.cancel()` keeps the menu open. */
   onSelect?: (value: string, details: ChangeDetails<'item-select'>) => void;
-  /** Set by a nested Root from MenuParentContext; Task 5. */
+  /**
+   * The menu this one is a submenu of. A Root inside a menu's Content gets it from
+   * `MenuParentContext`; its layer then nests in the parent's, and its TriggerItem is the parent's item.
+   */
   parent?: MenuApi | null;
 }
 
@@ -54,7 +62,10 @@ export interface MenuState extends OverlayState {
   highlighted: string | null;
   /** Where a ContextTrigger opened it, until it closes. */
   contextPoint: MenuPoint | null;
-  /** Uncontrolled checkbox and radio-group values, kept here since the content unmounts on close. */
+  /**
+   * @internal Uncontrolled checkbox and radio-group values, kept here since the content unmounts
+   * on close.
+   */
   kept: Record<string, boolean | string>;
 }
 
@@ -72,7 +83,7 @@ export interface MenuApi {
 export interface MenuInternals extends MenuApi {
   select(value: string, event?: Event): void;
   /** Opens from the keyboard with the first or last item highlighted. */
-  openOn(at: 'first' | 'last', event: Event): void;
+  openOn(at: 'first' | 'last', event?: Event): void;
   keydown(event: KeyboardEvent, content: HTMLElement): void;
   bindTrigger(el: HTMLElement): () => void;
   bindPositioner(el: HTMLElement): () => void;
@@ -82,6 +93,31 @@ export interface MenuInternals extends MenuApi {
   longPress(event: PointerEvent): void;
   registerItem(key: string, el: HTMLElement, props: () => Registered): () => void;
   keep(key: string, value: boolean | string): void;
+  /** This menu's key among its parent's items: its TriggerItem's value. */
+  readonly key: string;
+  isOpen(): boolean;
+  /** The id of this menu's item `key`, which its `aria-activedescendant` names. */
+  itemId(key: string): string;
+  /** A submenu's TriggerItem id, which is its parent's item id. */
+  triggerItemId(): string | undefined;
+  /** Registers a submenu; the returned cleanup removes it. */
+  adopt(child: MenuInternals): () => void;
+  /** The open submenu, except the one keyed `except`. */
+  openChild(except?: string): MenuInternals | undefined;
+  /**
+   * A pointer move on item `value`. An open submenu whose safe area holds the pointer keeps it (false);
+   * otherwise it closes at once and the item takes the highlight (true). `onRest` runs if it rests.
+   */
+  hoverItem(value: string, event: PointerEvent, onRest?: () => void): boolean;
+  /** Whether this submenu's safe area holds the pointer. */
+  holds(point: MenuPoint, onRest: () => void): boolean;
+  /** Runs `fn` now and on each store change; the returned cleanup stops it. */
+  watch(fn: (state: MenuState) => void): () => void;
+  focusContent(): void;
+  bindTriggerItem(el: HTMLElement, props: () => TriggerItemProps): () => void;
+  hoverTrigger(event: PointerEvent): void;
+  leaveTrigger(event: PointerEvent): void;
+  enterContent(): void;
 }
 
 type ItemProps = {
@@ -106,17 +142,21 @@ type OptionProps = ItemProps & {
   onCheckedChange?: (checked: boolean) => void;
 };
 type OptionType = 'checkbox' | 'radio';
-type Registered = ItemProps & Partial<OptionProps> & { type?: OptionType };
+type TriggerItemProps = { disabled?: boolean; valueText?: string };
+type Registered = ItemProps &
+  Partial<OptionProps> & {
+    type?: OptionType /** The submenu a TriggerItem opens. */;
+    submenu?: MenuInternals;
+  };
 type ContentProps = { parentLayer?: () => Layer | null };
 
 const present = (flag: unknown) => (flag ? '' : undefined);
 
 // Zag's `waitForLongPress`: a touch held this long opens a context menu.
 const LONG_PRESS = 700;
-// Zag's `isContextMenuEvent`: a right press, or Control+press on a Mac.
-const isContextPress = (event: Event) =>
-  event instanceof MouseEvent &&
-  (event.button === 2 || (event.ctrlKey && event.button === 0 && /Mac/.test(navigator.platform)));
+// Zag's `waitForOpenDelay` and `waitForCloseDelay` for a submenu's trigger item (measured).
+const OPEN_DELAY = 200;
+const CLOSE_DELAY = 100;
 const within = (el: Element | null, event: Event) =>
   Boolean(el && event.target instanceof Node && el.contains(event.target));
 
@@ -174,7 +214,7 @@ function itemSlot<P extends ItemProps>(
       pointermove: (event, ctx) => {
         const { value, disabled } = own(ctx);
         if (event.pointerType !== 'mouse' || disabled) return;
-        ctx.api.highlight(value, 'pointer');
+        ctx.api.hoverItem(value, event);
       },
       // Leaving an item clears the highlight; the next item's move takes it, as in Zag.
       pointerleave: (event, ctx) => {
@@ -228,6 +268,17 @@ export const menu = definePrimitive({
     let pending: 'first' | 'last' | null = null;
     let contextTrigger: HTMLElement | null = null;
     let pressTimer: ReturnType<typeof setTimeout> | undefined;
+    // Submenus: this one's TriggerItem in its parent, its open and close timers and its safe area.
+    let triggerItem: HTMLElement | null = null;
+    let triggerProps: (() => TriggerItemProps) | undefined;
+    let openTimer: ReturnType<typeof setTimeout> | undefined;
+    let closeTimer: ReturnType<typeof setTimeout> | undefined;
+    const safeArea = createSafeArea();
+    const children = new Set<MenuInternals>();
+    // Only a menu's own api reaches `parent`, through MenuParentContext.
+    const parentMenu = () => options().parent as MenuInternals | null | undefined;
+    const openChild = (except?: string) =>
+      [...children].find(child => child.key !== except && child.isOpen());
 
     // Enabled items in document order, as `rovingFocus` orders them.
     const enabled = () =>
@@ -248,13 +299,23 @@ export const menu = definePrimitive({
 
     const setOpen = (open: boolean, reason: MenuReason = 'imperative', event?: Event) => {
       // A keyboard or context open the parent ignored must not carry into a later open.
+      // ponytail: an open that arrives by the prop alone, after a request the parent ignored, still
+      // applies that request's `pending` highlight and `contextPoint`; tag requests if that bites.
       pending = null;
+      const parent = parentMenu();
+      // Opening a submenu closes an open sibling first; one that refuses stays the open one.
+      const sibling = open ? parent?.openChild(ctx.id) : undefined;
+      if (sibling && !sibling.setOpen(false, 'submenu-switch', event)) return false;
       if (open && reason !== 'context-menu' && store.get().contextPoint) {
         store.set({ contextPoint: null });
       }
       restore = open || restoresFocus(reason, event);
       const done = change('open', open, { reason, event });
       if (!done) restore = true;
+      // Closing one level by key hands the highlight back to its trigger item.
+      if (done && !open && (reason === 'escape' || reason === 'arrow-left')) {
+        parent?.highlight(ctx.id, 'keyboard');
+      }
       return done;
     };
 
@@ -266,6 +327,8 @@ export const menu = definePrimitive({
     const select = (value: string, event?: Event) => {
       const item = items.get(value)?.props();
       if (!item || item.disabled) return;
+      // Enter or Space on a trigger item opens its submenu on the first item, as in Ark.
+      if (item.submenu) return item.submenu.openOn('first', event);
       if (item.type) item.onCheckedChange?.(item.type === 'radio' || !item.checked);
       const details = changeDetails('item-select' as const, event);
       item.onSelect?.(details);
@@ -313,6 +376,19 @@ export const menu = definePrimitive({
         case 'Enter':
           event.preventDefault();
           return select(store.get().highlighted ?? '', event);
+        case 'ArrowRight': {
+          const submenu = items.get(store.get().highlighted ?? '')?.props().submenu;
+          if (!submenu) return;
+          event.preventDefault();
+          return submenu.openOn('first', event);
+        }
+        // ArrowLeft closes a submenu only: one level, back to its trigger item.
+        // ponytail: left to right only; swap the arrows here when a menu takes `dir`.
+        case 'ArrowLeft':
+          if (!parentMenu()) return;
+          event.preventDefault();
+          setOpen(false, 'arrow-left', event);
+          return;
         default:
           break;
       }
@@ -341,6 +417,9 @@ export const menu = definePrimitive({
         if (state.open === open) return;
         open = state.open;
         if (open && !state.mounted) store.set({ mounted: true });
+        clearTimeout(openTimer);
+        openTimer = undefined;
+        clearTimeout(closeTimer);
         let back = restore;
         restore = true;
         // Opened at a point, nothing takes focus back on close, as in Zag (`focusTrigger`).
@@ -350,12 +429,18 @@ export const menu = definePrimitive({
           typeahead.reset();
           highlight(null);
           if (state.contextPoint) store.set({ contextPoint: null });
+          for (const child of children) if (child.isOpen()) child.setOpen(false, 'parent-close');
         }
         // A frame later, once the content and its items are in the page, as in Ark.
         requestAnimationFrame(() => {
           if (store.get().open !== open) return;
           if (!open) {
-            if (back) trigger?.focus({ preventScroll: true });
+            const parent = parentMenu();
+            // A submenu closing on its own leaves focus on its parent's content, not on the body.
+            const active = document.activeElement;
+            if (parent?.isOpen() && (active === document.body || content?.contains(active))) {
+              parent.focusContent();
+            } else if (!parent && back) trigger?.focus({ preventScroll: true });
             return;
           }
           content?.focus({ preventScroll: true });
@@ -367,7 +452,101 @@ export const menu = definePrimitive({
       });
     });
 
-    return {
+    ctx.onConnect(() => {
+      const leave = parentMenu()?.adopt(self);
+      return () => {
+        leave?.();
+        clearTimeout(openTimer);
+        clearTimeout(closeTimer);
+        safeArea.stop();
+      };
+    });
+
+    const hoverItem = (
+      value: string,
+      event: PointerEvent,
+      onRest: () => void = () => {
+        hoverItem(value, event);
+      },
+    ): boolean => {
+      // A rest timer may outlive the menu, as after a select.
+      if (!store.get().open) return false;
+      const child = openChild(value);
+      if (child) {
+        if (child.holds({ x: event.clientX, y: event.clientY }, onRest)) return false;
+        if (!child.setOpen(false, 'submenu-switch', event)) return false;
+      }
+      highlight(value, 'pointer');
+      return true;
+    };
+
+    const hoverTrigger = (event: PointerEvent) => {
+      const parent = parentMenu();
+      if (!parent || event.pointerType !== 'mouse' || triggerProps?.().disabled) return;
+      if (!parent.hoverItem(ctx.id, event, () => hoverTrigger(event))) return;
+      clearTimeout(closeTimer);
+      safeArea.stop();
+      if (store.get().open || openTimer !== undefined) return;
+      openTimer = setTimeout(() => {
+        openTimer = undefined;
+        if (!triggerProps?.().disabled) setOpen(true, 'trigger-hover', event);
+      }, OPEN_DELAY);
+    };
+
+    const self: MenuInternals = {
+      key: ctx.id,
+      isOpen: () => store.get().open,
+      itemId: key => slotId(ctx.id, options(), 'item', key),
+      triggerItemId: () => parentMenu()?.itemId(ctx.id),
+      adopt: child => {
+        children.add(child);
+        return () => {
+          children.delete(child);
+        };
+      },
+      openChild,
+      hoverItem,
+      holds: (point, onRest) => safeArea.contains(point, onRest),
+      watch: fn => {
+        fn(store.get());
+        return store.subscribe(() => fn(store.get()));
+      },
+      focusContent: () => content?.focus({ preventScroll: true }),
+      bindTriggerItem: (el, props) => {
+        triggerItem = el;
+        triggerProps = props;
+        const parent = parentMenu();
+        const unregister = parent?.registerItem(ctx.id, el, () => ({
+          ...props(),
+          value: ctx.id,
+          submenu: self,
+        }));
+        // The highlight is the parent's state, so it is written here rather than rendered.
+        const unwatch = parent?.watch(state =>
+          el.toggleAttribute('data-highlighted', state.highlighted === ctx.id),
+        );
+        return () => {
+          unregister?.();
+          unwatch?.();
+          if (triggerItem === el) triggerItem = null;
+        };
+      },
+      hoverTrigger,
+      leaveTrigger: event => {
+        if (event.pointerType !== 'mouse') return;
+        clearTimeout(openTimer);
+        openTimer = undefined;
+        if (!store.get().open || !content) return;
+        // Zag's intent polygon: from the pointer, 5 px back toward the parent, to the submenu.
+        const toRight = content.getBoundingClientRect().left >= event.clientX;
+        safeArea.start({ x: event.clientX + (toRight ? -5 : 5), y: event.clientY }, content, 'x');
+        clearTimeout(closeTimer);
+        closeTimer = setTimeout(() => setOpen(false, 'pointer-leave', event), CLOSE_DELAY);
+      },
+      enterContent: () => {
+        clearTimeout(closeTimer);
+        safeArea.stop();
+      },
       setOpen,
       highlight,
       layer: () => layer,
@@ -395,11 +574,13 @@ export const menu = definePrimitive({
                 }),
                 contextElement: contextTrigger ?? trigger ?? undefined,
               }
-            : trigger;
+            : (trigger ?? triggerItem);
+          // A submenu opens to the right of its trigger item by default, as in Zag.
+          const given =
+            options().positioning ??
+            (parentMenu() ? { placement: 'right-start' as const } : undefined);
           // Ark puts the corner on the point itself (measured: --x/--y equal the pointer).
-          const positioning = point
-            ? { ...options().positioning, gutter: 0 }
-            : options().positioning;
+          const positioning = point ? { ...given, gutter: 0 } : given;
           return reference ? autoPosition(reference, el, positioning) : () => undefined;
         }),
       bindContent: (el, parent) => {
@@ -408,8 +589,8 @@ export const menu = definePrimitive({
           const own = pushLayer({
             preset: 'popover',
             element: el,
-            parent: parent(),
-            inside: () => (trigger ? [trigger] : []),
+            parent: parentMenu()?.layer() ?? parent(),
+            inside: () => [trigger, triggerItem].filter(el => el !== null),
             dismissOnOutsidePress: () => options().closeOnInteractOutside ?? true,
             dismissOnFocusOutside: () => options().closeOnInteractOutside ?? true,
             onDismiss: (reason: DismissReason, event) => {
@@ -443,6 +624,8 @@ export const menu = definePrimitive({
         el.style.userSelect = 'none';
         return () => {
           clearTimeout(pressTimer);
+          el.style.removeProperty('-webkit-touch-callout');
+          el.style.removeProperty('user-select');
           if (contextTrigger === el) contextTrigger = null;
         };
       },
@@ -467,6 +650,7 @@ export const menu = definePrimitive({
         };
       },
     };
+    return self;
   },
   slots: {
     root: {},
@@ -505,7 +689,9 @@ export const menu = definePrimitive({
       attrs: (state, view) => ({
         id: view.id('content'),
         tabIndex: -1,
-        'aria-labelledby': view.id(state.contextPoint ? 'context-trigger' : 'trigger'),
+        'aria-labelledby': state.contextPoint
+          ? view.id('context-trigger')
+          : (view.api.triggerItemId() ?? view.id('trigger')),
         'aria-activedescendant':
           state.highlighted === null ? undefined : view.id('item', state.highlighted),
         'data-state': state.open ? 'open' : 'closed',
@@ -513,6 +699,8 @@ export const menu = definePrimitive({
       }),
       on: {
         keydown: (event, ctx) => ctx.api.keydown(event, ctx.el),
+        // Reaching a submenu ends its parent's close timer and safe area.
+        pointerenter: (_event, ctx) => ctx.api.enterContent(),
       },
       bind: (el, ctx) => ctx.api.bindContent(el, () => ctx.props.parentLayer?.() ?? null),
       update: contentUpdate,
@@ -528,6 +716,29 @@ export const menu = definePrimitive({
       slotProps<OptionProps>({ ...itemKeys, checked: true, onCheckedChange: true }),
       'radio',
     ),
+    // The item in the parent menu that opens this one: the first part inside a nested Root.
+    'trigger-item': {
+      role: 'menuitem',
+      focus: 'active-descendant',
+      props: slotProps<TriggerItemProps>({ disabled: true, valueText: true }),
+      attrs: (state, view) => ({
+        id: view.api.triggerItemId(),
+        'aria-haspopup': 'menu',
+        'aria-expanded': state.open,
+        'aria-controls': state.open || state.mounted ? view.id('content') : undefined,
+        'aria-disabled': view.props.disabled ? 'true' : undefined,
+        'data-disabled': present(view.props.disabled),
+        'data-state': state.open ? 'open' : 'closed',
+      }),
+      on: {
+        pointermove: (event, ctx) => ctx.api.hoverTrigger(event),
+        pointerleave: (event, ctx) => ctx.api.leaveTrigger(event),
+        click: (event, ctx) => {
+          if (!ctx.props.disabled) ctx.api.setOpen(true, 'trigger-press', event);
+        },
+      },
+      bind: (el, ctx) => ctx.api.bindTriggerItem(el, () => ctx.props),
+    },
     // Ark's: `hidden` while its item is unchecked.
     'item-indicator': {
       props: slotProps<{ checked: boolean }>({ checked: true }),

@@ -60,6 +60,7 @@ export {
   Root as MenuRoot,
   Separator as MenuSeparator,
   Trigger as MenuTrigger,
+  TriggerItem as MenuTriggerItem,
   useMenuState,
 } from '../primitives/menu/Menu';
 export {

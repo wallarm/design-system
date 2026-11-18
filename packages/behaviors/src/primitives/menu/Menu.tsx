@@ -17,6 +17,7 @@ const parts = createParts(menu, {
   'radio-item': 'div',
   'item-indicator': 'div',
   'context-trigger': 'div',
+  'trigger-item': 'div',
   'item-group': 'div',
   'item-group-label': 'div',
   separator: 'div',
@@ -28,22 +29,43 @@ const ItemGroupLabelPart = parts.ItemGroupLabel;
  * Unstyled Menu parts on the behaviors kernel; published from `./react` as `Menu<Part>` (see
  * `react/primitives.ts`). `Root` renders no element; put `Positioner` in a `Portal`.
  */
-export const { Root, Trigger, ContextTrigger, Positioner, Item, Separator } = parts;
+export const { Trigger, ContextTrigger, Positioner, Item, Separator } = parts;
+/**
+ * A submenu's opener, the first part inside a nested Root: a `menuitem` of the parent menu with
+ * `aria-haspopup="menu"`. Hover opens it after 200 ms; ArrowRight, Enter and Space open it on the first item.
+ */
+export const TriggerItem = parts.TriggerItem;
 /** `select(state, api)` of the enclosing menu Root (e.g. its `open` or `highlighted`). */
 export const useMenuState = parts.useRoot;
 
 export type ContentProps = Omit<ComponentProps<typeof parts.Content>, 'parentLayer'>;
 
 const ownLayer = (_state: unknown, api: { layer: LayerParent }) => api.layer;
+const ownApi = (_state: unknown, api: MenuInternals) => api;
 const keeper = (_state: unknown, api: MenuInternals) => api.keep;
+
+/** The menu whose Content is around a part: a Root inside it is that menu's submenu. */
+export const MenuParentContext = createContext<MenuInternals | null>(null);
+
+const RootPart = parts.Root;
+
+/** The menu. Inside another menu's Content it is a submenu, opened by its TriggerItem. */
+export function Root(props: ComponentProps<typeof RootPart>) {
+  const parent = useContext(MenuParentContext);
+  return <RootPart parent={parent} {...props} />;
+}
+Root.displayName = 'MenuRoot';
 
 /** The menu. A popup opened from inside it, like a tooltip, nests in its layer. */
 export function Content(props: ContentProps) {
   const parent = useLayerParent();
   const layer = parts.useRoot(ownLayer);
+  const menu = parts.useRoot(ownApi) ?? null;
   return (
     <LayerParentContext value={layer ?? parent}>
-      <parts.Content {...props} parentLayer={parent} />
+      <MenuParentContext value={menu}>
+        <parts.Content {...props} parentLayer={parent} />
+      </MenuParentContext>
     </LayerParentContext>
   );
 }
@@ -123,7 +145,8 @@ export function RadioItemGroup({
   onValueChange,
   ...props
 }: RadioItemGroupProps) {
-  // Item values are unique in a menu, so the default names the group across remounts.
+  // Item values are unique in a menu, so the default names the group across remounts: an
+  // uncontrolled group needs `defaultValue` to keep its value when the menu reopens.
   // ponytail: with no defaultValue the key is a useId, which a remount renews; key by a group id if that bites.
   const own = useId();
   const key = `radio:${defaultValue ?? own}`;

@@ -52,6 +52,7 @@ export {
   MenuRoot,
   MenuSeparator,
   MenuTrigger,
+  MenuTriggerItem,
   PopoverClose,
   PopoverContent,
   type PopoverContentProps,
