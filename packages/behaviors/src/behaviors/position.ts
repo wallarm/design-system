@@ -1,6 +1,6 @@
 // Places a floating element (the positioner) next to its reference, with the
 // same middleware, options and output as Ark's (Zag's) popper, so DS classes
-// that read `data-side`, `--transform-origin` or `--available-*` work as is.
+// that read `data-side`, `data-placement`, `--transform-origin` or `--available-*` work as is.
 
 import {
   arrow,
@@ -114,6 +114,7 @@ export function autoPosition(
     for (const el of [floating, ...content]) {
       el.setAttribute('data-side', side);
       el.setAttribute('data-align', align);
+      el.setAttribute('data-placement', result.placement);
     }
     // The positioner is a stacking context, so it carries the content's z-index, as in Zag.
     const first = floating.firstElementChild;
