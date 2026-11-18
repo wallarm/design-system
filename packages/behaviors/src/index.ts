@@ -83,6 +83,7 @@ export {
   type RovingFocusOptions,
   type RovingItem,
 } from './behaviors/rovingFocus';
+export { createSafeArea, type SafeArea } from './behaviors/safeArea';
 export {
   createSelection,
   type Selection,

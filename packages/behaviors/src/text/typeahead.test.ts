@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@rstest/core';
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { createTypeahead, labelOf, normalize, textOf } from './typeahead';
 
 const type = (labels: string[], keys: string, current = -1) => {
@@ -53,6 +53,56 @@ describe('typeahead', () => {
   it('space only continues a search', () => {
     const search = createTypeahead();
     expect(search(' ', ['Open file'], -1)).toBe(-1);
+  });
+
+  it('space continues a query that has started', () => {
+    const search = createTypeahead();
+    const labels = ['Open', 'New file', 'New folder'];
+    expect(search('n', labels, -1)).toBe(1);
+    expect(search('e', labels, 1)).toBe(1);
+    expect(search('w', labels, 1)).toBe(1);
+    expect(search(' ', labels, 1)).toBe(1);
+    expect(search('f', labels, 1)).toBe(1);
+    expect(search('o', labels, 1)).toBe(2);
+  });
+
+  it('a repeated letter cycles items starting with it and wraps (Ark: s, s, s)', () => {
+    const search = createTypeahead();
+    const labels = ['GitHub', 'Settings', 'Support', 'Log out'];
+    expect(search('s', labels, 0)).toBe(1);
+    expect(search('s', labels, 1)).toBe(2);
+    expect(search('s', labels, 2)).toBe(1);
+  });
+
+  describe('timeout', () => {
+    beforeEach(() => {
+      rs.useFakeTimers();
+    });
+    afterEach(() => {
+      rs.useRealTimers();
+    });
+
+    it('the query clears after the timeout', () => {
+      const search = createTypeahead(350);
+      const labels = ['Settings', 'Support'];
+      expect(search('s', labels, -1)).toBe(0);
+      expect(search('u', labels, 0)).toBe(1);
+      expect(search.active()).toBe(true);
+      rs.advanceTimersByTime(349);
+      expect(search.active()).toBe(true);
+      rs.advanceTimersByTime(1);
+      expect(search.active()).toBe(false);
+      // "u" alone matches nothing: the old "su" is gone.
+      expect(search('u', labels, 1)).toBe(-1);
+    });
+
+    it('a key before the timeout extends the query', () => {
+      const search = createTypeahead(350);
+      const labels = ['Settings', 'Support'];
+      search('s', labels, -1);
+      rs.advanceTimersByTime(340);
+      expect(search('u', labels, 0)).toBe(1);
+    });
   });
 });
 
