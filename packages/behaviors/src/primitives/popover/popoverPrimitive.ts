@@ -39,7 +39,7 @@ const isFocusable = (el: Element): el is HTMLElement =>
   !el.closest('[inert], [hidden]') &&
   (typeof el.checkVisibility !== 'function' || el.checkVisibility());
 // ponytail: no roving radio-group rule (one tab stop per radio group); add it when a popover holds one.
-const tabbables = (root: ParentNode) =>
+export const tabbables = (root: ParentNode) =>
   [...root.querySelectorAll(FOCUSABLE)].filter(
     (el): el is HTMLElement => isFocusable(el) && el.tabIndex >= 0,
   );
@@ -85,8 +85,8 @@ function proxyTab(content: HTMLElement, trigger: () => HTMLElement | null) {
 }
 
 // Ark gives focus back to the trigger on close, unless the press that closed it was a right
-// press or landed on something focusable, or focus itself moved out.
-function restoresFocus(reason: PopoverReason, event?: Event) {
+// press or landed on something focusable, or focus itself moved out. The menu shares it.
+export function restoresFocus(reason: string, event?: Event) {
   if (reason === 'focus-outside' || reason === 'trigger-press') return false;
   if (reason !== 'outside-press' || !(event instanceof MouseEvent)) return true;
   if (event.button === 2 || (event.ctrlKey && event.button === 0 && /Mac/.test(navigator.platform)))

@@ -60,6 +60,7 @@ export {
   type Placement,
   type PositionOptions,
   type Side,
+  type VirtualReference,
 } from './behaviors/position';
 export { animates, whenExitEnds } from './behaviors/presence';
 export {
@@ -207,6 +208,14 @@ export {
   type ListboxState,
   listbox,
 } from './primitives/listbox/listboxPrimitive';
+export {
+  type MenuApi,
+  type MenuHighlightReason,
+  type MenuOptions,
+  type MenuReason,
+  type MenuState,
+  menu,
+} from './primitives/menu/menuPrimitive';
 export {
   type PopoverApi,
   type PopoverOptions,

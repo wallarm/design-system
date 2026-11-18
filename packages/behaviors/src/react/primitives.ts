@@ -43,6 +43,18 @@ export {
   useListboxState,
 } from '../primitives/listbox/Listbox';
 export {
+  Content as MenuContent,
+  type ContentProps as MenuContentProps,
+  Item as MenuItem,
+  ItemGroup as MenuItemGroup,
+  ItemGroupLabel as MenuItemGroupLabel,
+  Positioner as MenuPositioner,
+  Root as MenuRoot,
+  Separator as MenuSeparator,
+  Trigger as MenuTrigger,
+  useMenuState,
+} from '../primitives/menu/Menu';
+export {
   Close as PopoverClose,
   Content as PopoverContent,
   type ContentProps as PopoverContentProps,
