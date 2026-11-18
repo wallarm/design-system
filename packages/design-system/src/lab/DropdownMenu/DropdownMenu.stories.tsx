@@ -78,7 +78,6 @@ const label = 'text-xs text-text-secondary mb-8';
  * The smallest composition — `DropdownMenuTrigger` with `asChild`, so your own `Button`
  * becomes the trigger rather than being wrapped in one.
  */
-
 export const Basic: Story = () => (
   <VStack gap={32}>
     <div data-testid='lab'>
@@ -184,7 +183,6 @@ export const Basic: Story = () => (
  * `DropdownMenuTriggerItem` nests a submenu inside it. Always leave a left-click route to the same
  * actions — a right-click-only affordance is undiscoverable.
  */
-
 export const Context: Story = () => (
   <VStack gap={32}>
     <div data-testid='lab'>
@@ -290,7 +288,6 @@ export const Context: Story = () => (
  * `DropdownMenuItemDescription` for a second line. Descriptions make a menu tall quickly, which is
  * when separators start doing real work.
  */
-
 export const WithDescriptions: Story = () => (
   <VStack gap={32}>
     <div data-testid='lab'>
@@ -347,7 +344,6 @@ export const WithDescriptions: Story = () => (
  * `DropdownMenuItemIcon` sits before the label. Icon every item in a group or none of
  * them — a half-iconned list reads as though some items are missing theirs.
  */
-
 export const WithIcons: Story = () => (
   <VStack gap={32}>
     <div data-testid='lab'>
@@ -409,7 +405,6 @@ export const WithIcons: Story = () => (
  * visible name — the glyph is decorative and never announced. A custom agent passes its stored look
  * (`defaultLook(uid)` until it has one).
  */
-
 export const WithAgents: Story = () => (
   <VStack gap={32}>
     <div data-testid='lab'>
@@ -472,7 +467,6 @@ export const WithAgents: Story = () => (
  * `DropdownMenuFooter` bleeds to the panel edge under a divider and renders at secondary
  * emphasis, so it suits a persistent link or count rather than an action competing with the items.
  */
-
 export const WithFooter: Story = () => (
   <VStack gap={32}>
     <div data-testid='lab'>
@@ -525,7 +519,6 @@ export const WithFooter: Story = () => (
  * Icons and descriptions together, which is the widest an item gets. Past this the
  * menu is doing a panel's job — reach for a `Popover`.
  */
-
 export const WithDescriptionAndIcons: Story = () => (
   <VStack gap={32}>
     <div data-testid='lab'>
@@ -591,7 +584,6 @@ export const WithDescriptionAndIcons: Story = () => (
  * `DropdownMenuCheckboxItem` for options that aren't mutually exclusive. Selecting one
  * leaves the menu open, so several can be toggled in a single visit.
  */
-
 export const WithCheckboxItems: Story = () => {
   const [bold, setBold] = useState(true);
   const [italic, setItalic] = useState(false);
@@ -636,7 +628,6 @@ export const WithCheckboxItems: Story = () => {
  * `DropdownMenuRadioGroup` for one-of-many. It also stays open on select, so the reader
  * sees the indicator move before dismissing it themselves.
  */
-
 export const WithRadioGroup: Story = () => {
   const [view, setView] = useState('list');
 
@@ -678,7 +669,6 @@ export const WithRadioGroup: Story = () => {
  * Commands, checkboxes and a radio group in one menu. `DropdownMenuLabel` and
  * `DropdownMenuSeparator` are what keep the three kinds from reading as one flat list.
  */
-
 export const WithMixedSelectionItems: Story = () => {
   const [bold, setBold] = useState(true);
   const [italic, setItalic] = useState(false);
