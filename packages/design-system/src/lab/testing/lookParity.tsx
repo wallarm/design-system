@@ -81,10 +81,14 @@ const translatePartSelectors = (container: Element) => {
     const scope = el.closest('[data-scope]')?.getAttribute('data-scope');
     if (!scope) continue;
     const slot = (part: string) => (part === 'root' ? scope : `${scope}-${part}`);
+    // A token naming its own `[data-scope=…]` selects another widget's parts (InputGroupAddon's
+    // `[&>[data-scope=select]]:[&>[data-part=trigger]]:…`): the same class on both sides, kept.
     const classes = [...el.classList].map(token =>
-      token.replace(PART_SELECTOR, (_match, attr?: string, variant?: string) =>
-        attr ? `[data-slot=${slot(attr)}]` : `data-[slot=${slot(variant ?? '')}]`,
-      ),
+      token.includes('data-scope=')
+        ? token
+        : token.replace(PART_SELECTOR, (_match, attr?: string, variant?: string) =>
+            attr ? `[data-slot=${slot(attr)}]` : `data-[slot=${slot(variant ?? '')}]`,
+          ),
     );
     el.setAttribute('class', classes.join(' '));
   }
