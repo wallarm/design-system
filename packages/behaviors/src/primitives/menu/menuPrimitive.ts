@@ -8,7 +8,12 @@ import { slotId } from '../../kernel/ids';
 import type { ChangeDetails, SlotDefinition, SlotProps } from '../../kernel/types';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
 import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
-import { isContextPress, restoresFocus, tabbables } from '../popover/popoverPrimitive';
+import {
+  initialFocus,
+  isContextPress,
+  restoresFocus,
+  tabbables,
+} from '../popover/popoverPrimitive';
 
 export type MenuReason =
   | 'trigger-press'
@@ -433,6 +438,12 @@ export const menu = definePrimitive({
           highlight(null);
           if (state.contextPoint) store.set({ contextPoint: null });
           for (const child of children) if (child.isOpen()) child.setOpen(false, 'parent-close');
+          // A root gives focus back in a microtask, as Zag `focusTrigger`.
+          if (!parentMenu() && back) {
+            queueMicrotask(() => {
+              if (!store.get().open) trigger?.focus({ preventScroll: true });
+            });
+          }
         }
         // A frame later, once the content and its items are in the page, as in Ark.
         requestAnimationFrame(() => {
@@ -443,10 +454,14 @@ export const menu = definePrimitive({
             const active = document.activeElement;
             if (parent?.isOpen() && (active === document.body || content?.contains(active))) {
               parent.focusContent();
-            } else if (!parent && back) trigger?.focus({ preventScroll: true });
+            }
             return;
           }
-          content?.focus({ preventScroll: true });
+          // Zag `focusMenu`: the first tabbable (a search input), else the content; never away
+          // from focus already inside. Items take no tab stop, so they are never picked.
+          if (content && !content.contains(document.activeElement)) {
+            initialFocus(content).focus({ preventScroll: true });
+          }
           const list = enabled();
           const first = pending === 'first' ? list[0] : pending === 'last' ? list.at(-1) : null;
           pending = null;
