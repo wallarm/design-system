@@ -191,7 +191,9 @@ Per widget:
   - A consumer `data-slot` on `PopoverContent` does not replace the kernel's.
   - It does not nest with Ark overlays (spec step 3 §4): a press in one closes the other.
 - **DropdownMenu** (checked side by side by a Playwright probe on the 10 stories with an Ark half:
-  213/224 rows match, nothing skipped; the other 11 are the Ark bugs named below)
+  213/224 rows match; the other 11 are the Ark bugs named below. Not probed: `NestedLayers`, which
+  has no Ark half, typing and Enter in a `DropdownMenuInput`, and Space on an item in Firefox.
+  Enter and Space on an item click it, as Ark, checked by a probe on `Basic`)
   - Focus stays on the content (or on a `DropdownMenuInput`, which takes it on open), and the
     highlighted item is `aria-activedescendant` + `data-highlighted`, as in Ark. Keys, hover delays
     (200 ms open, 100 ms close), the submenu safe area, the 350 ms typeahead and the Tab trap are
@@ -202,7 +204,8 @@ Per widget:
     checkbox item given no `value` (Ark matches its generated id; the lab matches its text).
   - `onOpenChange(open, details)`, `onHighlightChange(value, details)`, radio
     `onValueChange(value, details)`; `positioning` is `PositionOptions`. Gone: `ids`, `onRequestDismiss`
-    (no layer event yet). `modal` is kept and does nothing: Ark's menu is not modal.
+    (no layer event yet), and `id` on the trigger, context trigger, trigger item and content (the
+    kernel owns those ids). `modal` is kept and does nothing: Ark's menu is not modal.
   - The DS `ScrollArea` around the items is Ark's, so the content draws its parts itself, with the
     hover thumb but no thumb drag.
   - It does not nest with Ark overlays, as Popover.
