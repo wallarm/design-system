@@ -593,10 +593,11 @@ export const menu = definePrimitive({
                 contextElement: contextTrigger ?? trigger ?? undefined,
               }
             : (trigger ?? triggerItem);
-          // A submenu opens to the right of its trigger item by default, as in Zag.
-          const given =
-            options().positioning ??
-            (parentMenu() ? { placement: 'right-start' as const } : undefined);
+          // A submenu always opens right-start with no gutter: Zag overrides both
+          // (`setSubmenuPlacement`), so the DS gutter 4 never reaches Ark's submenu.
+          const given = parentMenu()
+            ? { ...options().positioning, placement: 'right-start' as const, gutter: 0 }
+            : options().positioning;
           // Ark puts the corner on the point itself (measured: --x/--y equal the pointer).
           const positioning = point ? { ...given, gutter: 0 } : given;
           return reference ? autoPosition(reference, el, positioning) : () => undefined;
