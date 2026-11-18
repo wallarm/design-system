@@ -107,7 +107,11 @@ export type CheckboxItemProps = Omit<OptionPartProps, 'checked' | 'onCheckedChan
   onCheckedChange?: (checked: boolean) => void;
 };
 
-/** A `menuitemcheckbox`; selecting it toggles `checked` and, by default, keeps the menu open. */
+/**
+ * A `menuitemcheckbox`; selecting it toggles `checked` and, by default, keeps the menu open.
+ * Uncontrolled, its value lives in its own menu's store: in a submenu it is lost when the root
+ * closes, since the submenu's Root unmounts with the root's content. Control `checked` there.
+ */
 export function CheckboxItem({
   checked,
   defaultChecked = false,
@@ -157,7 +161,8 @@ export type RadioItemGroupProps = Omit<
 /**
  * A `role="group"` of RadioItems, one of them checked. Uncontrolled, it needs `defaultValue` to
  * keep its value when the menu reopens: item values are unique in a menu, so the default names
- * the group across the content's remounts.
+ * the group across the content's remounts. In a submenu an uncontrolled value is lost when the
+ * root closes, since the submenu's Root unmounts with the root's content; control `value` there.
  */
 export function RadioItemGroup({
   value,
