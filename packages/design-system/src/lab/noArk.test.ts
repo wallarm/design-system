@@ -19,7 +19,8 @@ const sources = (dir: string): string[] =>
 describe('arkReach', () => {
   it('flags a chain through a relative import', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ark-reach-'));
-    const [a, b] = ['a.ts', 'b.ts'].map(name => join(dir, name));
+    const a = join(dir, 'a.ts');
+    const b = join(dir, 'b.ts');
     writeFileSync(a, "import { x } from './b';\nexport const a = x;\n");
     writeFileSync(b, "import { Menu } from '@ark-ui/react/menu';\nexport const x = Menu;\n");
     expect(arkReach([a])).toEqual([{ entry: a, chain: [a, b, '@ark-ui/react/menu'] }]);

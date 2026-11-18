@@ -19,9 +19,13 @@ const specifiers = (file: string): string[] => {
   const found: string[] = [];
   for (const m of code.matchAll(STATIC)) {
     if (m[1] === 'export' && !/\sfrom\s*['"]/.test(m[0])) continue;
-    if (!m[2]) found.push(m[4]);
+    const spec = m[4];
+    if (!m[2] && spec) found.push(spec);
   }
-  for (const m of code.matchAll(DYNAMIC)) found.push(m[2]);
+  for (const m of code.matchAll(DYNAMIC)) {
+    const spec = m[2];
+    if (spec) found.push(spec);
+  }
   return found;
 };
 
