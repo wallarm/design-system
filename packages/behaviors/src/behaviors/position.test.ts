@@ -57,6 +57,8 @@ describe('autoPosition', () => {
     expect(xy()).toEqual(['148px', '100px']);
     expect(content.getAttribute('data-side')).toBe('right');
     expect(content.getAttribute('data-align')).toBe('start');
+    // Zag's content carries the whole placement too (DS classes read `data-[placement=top]`).
+    expect(content.getAttribute('data-placement')).toBe('right-start');
   });
 
   // Measured on Ark: Popover { gutter: 8, offset: { mainAxis: 12 } } sits 12px off its
