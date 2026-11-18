@@ -758,6 +758,20 @@ describe('menu checkbox and radio items', () => {
     expect(indicator(checkbox())).toHaveAttribute('data-testid', 'menu--item-indicator');
   });
 
+  it("ItemIndicator carries its item's data-highlighted and data-disabled, as Zag's", async () => {
+    render(<Options checkboxProps={{ disabled: true }} />);
+    await openByKey();
+    const indicator = (item: Element) => item.querySelector('[data-slot="menu-item-indicator"]')!;
+    expect(indicator(checkbox())).toHaveAttribute('data-disabled');
+    expect(indicator(radio('Ascending'))).not.toHaveAttribute('data-disabled');
+    // The disabled checkbox is skipped, so the first radio is highlighted.
+    expect(indicator(radio('Ascending'))).toHaveAttribute('data-highlighted');
+    expect(indicator(radio('Descending'))).not.toHaveAttribute('data-highlighted');
+    await keys(document, ['ArrowDown']);
+    expect(indicator(radio('Ascending'))).not.toHaveAttribute('data-highlighted');
+    expect(indicator(radio('Descending'))).toHaveAttribute('data-highlighted');
+  });
+
   it("checkPattern(root, 'menu') on checkbox and radio items gives 0 problems", async () => {
     const { container } = render(<Options />);
     await openByKey();

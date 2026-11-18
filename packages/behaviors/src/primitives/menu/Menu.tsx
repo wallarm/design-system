@@ -94,8 +94,8 @@ export function ItemGroupLabel(props: ComponentProps<typeof ItemGroupLabelPart>)
 }
 ItemGroupLabel.displayName = 'MenuItemGroupLabel';
 
-// Whether the enclosing checkbox or radio item is checked, for its ItemIndicator.
-const Checked = createContext(false);
+// The enclosing checkbox or radio item, for its ItemIndicator.
+const Checked = createContext({ checked: false, item: '', disabled: false });
 // The enclosing RadioItemGroup's value and setter.
 const Radio = createContext<{ value: string | null; set(value: string): void } | null>(null);
 
@@ -123,7 +123,7 @@ export function CheckboxItem({
     onCheckedChange?.(next);
   };
   return (
-    <Checked value={value}>
+    <Checked value={{ checked: value, item: props.value, disabled: Boolean(props.disabled) }}>
       <parts.CheckboxItem {...props} checked={value} onCheckedChange={change} />
     </Checked>
   );
@@ -196,7 +196,7 @@ export function RadioItem(props: RadioItemProps) {
   const checked = group?.value === props.value;
   const check = () => group?.set(props.value);
   return (
-    <Checked value={checked}>
+    <Checked value={{ checked, item: props.value, disabled: Boolean(props.disabled) }}>
       <parts.RadioItem {...props} checked={checked} onCheckedChange={check} />
     </Checked>
   );
@@ -204,7 +204,9 @@ export function RadioItem(props: RadioItemProps) {
 RadioItem.displayName = 'MenuRadioItem';
 
 /** Shown only while its checkbox or radio item is checked (`hidden` otherwise, as Ark's). */
-export function ItemIndicator(props: Omit<ComponentProps<typeof parts.ItemIndicator>, 'checked'>) {
-  return <parts.ItemIndicator {...props} checked={useContext(Checked)} />;
+export function ItemIndicator(
+  props: Omit<ComponentProps<typeof parts.ItemIndicator>, 'checked' | 'item' | 'disabled'>,
+) {
+  return <parts.ItemIndicator {...props} {...useContext(Checked)} />;
 }
 ItemIndicator.displayName = 'MenuItemIndicator';
