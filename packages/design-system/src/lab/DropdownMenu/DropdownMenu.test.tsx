@@ -200,6 +200,51 @@ describe('Handler composition', () => {
   });
 });
 
+describe('Keyboard select clicks the item (Zag `clickHighlightedItem`)', () => {
+  for (const search of [false, true]) {
+    it(`Enter${search ? ' from DropdownMenuInput' : ''} fires the consumer onClick and document click capture`, async () => {
+      const user = userEvent.setup();
+      const onClick = rs.fn();
+      const onSelect = rs.fn();
+      const captured: (string | null)[] = [];
+      const capture = (event: Event) =>
+        captured.push(
+          (event.target as Element)
+            .closest('[data-analytics-id]')
+            ?.getAttribute('data-analytics-id') ?? null,
+        );
+      document.addEventListener('click', capture, true);
+      try {
+        render(
+          <DropdownMenu data-testid='menu'>
+            <DropdownMenuTrigger>Open</DropdownMenuTrigger>
+            <DropdownMenuContent>
+              {search && <DropdownMenuInput data-testid='search' />}
+              <DropdownMenuItem
+                data-analytics-id='MENU_ITEM_EDIT'
+                onClick={onClick}
+                onSelect={onSelect}
+              >
+                Edit
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>,
+        );
+        act(() => screen.getByTestId('menu--trigger').focus());
+        await user.keyboard('{Enter}');
+        await screen.findByTestId('menu--content');
+        await frame();
+        await user.keyboard('{Enter}');
+        await waitFor(() => expect(onSelect).toHaveBeenCalledTimes(1));
+      } finally {
+        document.removeEventListener('click', capture, true);
+      }
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(captured).toEqual(['MENU_ITEM_EDIT']);
+    });
+  }
+});
+
 describe('Interact outside', () => {
   it('keeps the menu open on outside interaction when closeOnInteractOutside is false', async () => {
     render(

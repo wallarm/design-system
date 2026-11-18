@@ -319,6 +319,27 @@ describe('menu primitive', () => {
     expect(menu()).toBe(null);
   });
 
+  for (const key of ['Enter', 'Space']) {
+    it(`${key} clicks the item, as Zag \`clickHighlightedItem\`: its onClick and document capture fire`, async () => {
+      const onClick = rs.fn();
+      const onSelect = rs.fn();
+      const targets: string[] = [];
+      const capture = (event: Event) => targets.push((event.target as Element).textContent ?? '');
+      document.addEventListener('click', capture, true);
+      try {
+        render(<Fixture onSelect={onSelect} logoutProps={{ onClick }} />);
+        await openByKey('ArrowUp');
+        await keys(document, [key]);
+      } finally {
+        document.removeEventListener('click', capture, true);
+      }
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(targets).toEqual(['Log out']);
+      expect(onSelect).toHaveBeenCalledTimes(1);
+      expect(menu()).toBe(null);
+    });
+  }
+
   it('details.cancel() in onSelect keeps the menu open', async () => {
     render(<Fixture onSelect={(_value, details) => details.cancel()} />);
     await click(trigger());
@@ -584,11 +605,12 @@ describe('menu primitive', () => {
 
 type OptionsProps = ComponentProps<typeof Root> & {
   checkboxProps?: Partial<ComponentProps<typeof CheckboxItem>>;
+  radioProps?: Partial<ComponentProps<typeof RadioItem>>;
   groupProps?: Partial<ComponentProps<typeof RadioItemGroup>>;
 };
 
 // The DS `WithCheckboxItems` and `WithRadioGroup` stories' shapes, in one menu.
-function Options({ checkboxProps, groupProps, ...props }: OptionsProps) {
+function Options({ checkboxProps, radioProps, groupProps, ...props }: OptionsProps) {
   return (
     <Root data-testid='menu' {...props}>
       <Trigger>Actions</Trigger>
@@ -606,7 +628,7 @@ function Options({ checkboxProps, groupProps, ...props }: OptionsProps) {
                 Ascending
                 <ItemIndicator>✓</ItemIndicator>
               </RadioItem>
-              <RadioItem value='desc'>
+              <RadioItem value='desc' {...radioProps}>
                 Descending
                 <ItemIndicator>✓</ItemIndicator>
               </RadioItem>
@@ -676,6 +698,39 @@ describe('menu checkbox and radio items', () => {
     expect(checkbox()).toHaveAttribute('aria-checked', 'true');
     expect(menu()).not.toBe(null);
   });
+
+  for (const key of ['Enter', 'Space']) {
+    it(`${key} on a checkbox or radio item clicks it: onClick and document capture fire once`, async () => {
+      const onCheckbox = rs.fn();
+      const onRadio = rs.fn();
+      const onCheckedChange = rs.fn();
+      const onValueChange = rs.fn();
+      const targets: string[] = [];
+      const capture = (event: Event) => targets.push((event.target as Element).textContent ?? '');
+      document.addEventListener('click', capture, true);
+      try {
+        render(
+          <Options
+            checkboxProps={{ onClick: onCheckbox, onCheckedChange }}
+            radioProps={{ onClick: onRadio }}
+            groupProps={{ onValueChange }}
+          />,
+        );
+        await openByKey();
+        await keys(document, [key]);
+        await keys(document, ['End', key]);
+      } finally {
+        document.removeEventListener('click', capture, true);
+      }
+      expect(onCheckbox).toHaveBeenCalledTimes(1);
+      expect(onRadio).toHaveBeenCalledTimes(1);
+      expect(onCheckedChange).toHaveBeenCalledTimes(1);
+      expect(onValueChange).toHaveBeenCalledTimes(1);
+      expect(targets).toEqual(['Show grid✓', 'Descending✓']);
+      expect(checkbox()).toHaveAttribute('aria-checked', 'true');
+      expect(radio('Descending')).toHaveAttribute('aria-checked', 'true');
+    });
+  }
 
   it('closeOnSelect on a checkbox item closes the menu after toggling', async () => {
     render(<Options checkboxProps={{ closeOnSelect: true }} />);

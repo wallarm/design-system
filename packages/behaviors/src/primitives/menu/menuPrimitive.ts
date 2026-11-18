@@ -335,8 +335,6 @@ export const menu = definePrimitive({
     const select = (value: string, event?: Event) => {
       const item = items.get(value)?.props();
       if (!item || item.disabled) return;
-      // Enter or Space on a trigger item opens its submenu on the first item, as in Ark.
-      if (item.submenu) return item.submenu.openOn('first', event);
       if (item.type) item.onCheckedChange?.(item.type === 'radio' || !item.checked);
       const details = changeDetails('item-select' as const, event);
       item.onSelect?.(details);
@@ -345,6 +343,17 @@ export const menu = definePrimitive({
       if (!details.canceled && close) {
         closeChain('item-select', event);
       }
+    };
+
+    // Enter or Space: a trigger item opens its submenu on the first item; any other item is clicked
+    // a microtask later, so its `onClick` and document click capture run and the click selects
+    // (Zag `clickHighlightedItem`).
+    const activate = (event: KeyboardEvent) => {
+      const item = items.get(store.get().highlighted ?? '');
+      const props = item?.props();
+      if (!item || !props || props.disabled) return;
+      if (props.submenu) return props.submenu.openOn('first', event);
+      queueMicrotask(() => item.el.click());
     };
 
     // Ported from UI SDK's `onKeyDown` (menu-api.ts), on an active descendant instead of item focus.
@@ -383,7 +392,7 @@ export const menu = definePrimitive({
           return move(list.length - 1);
         case 'Enter':
           event.preventDefault();
-          return select(store.get().highlighted ?? '', event);
+          return activate(event);
         case 'ArrowRight': {
           const submenu = items.get(store.get().highlighted ?? '')?.props().submenu;
           if (!submenu) return;
@@ -404,7 +413,7 @@ export const menu = definePrimitive({
       // Space continues a search under way; otherwise it activates, as Enter.
       if (event.key === ' ' && !typeahead.active()) {
         event.preventDefault();
-        return select(store.get().highlighted ?? '', event);
+        return activate(event);
       }
       event.preventDefault();
       const labels = list.map(([, item]) => item.props().valueText ?? labelOf(item.el));
