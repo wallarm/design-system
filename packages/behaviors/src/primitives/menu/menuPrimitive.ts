@@ -598,9 +598,7 @@ export const menu = definePrimitive({
           const given = parentMenu()
             ? { ...options().positioning, placement: 'right-start' as const, gutter: 0 }
             : options().positioning;
-          // Ark puts the corner on the point itself (measured: --x/--y equal the pointer).
-          const positioning = point ? { ...given, gutter: 0 } : given;
-          return reference ? autoPosition(reference, el, positioning) : () => undefined;
+          return reference ? autoPosition(reference, el, given) : () => undefined;
         }),
       bindContent: (el, parent) => {
         content = el;
