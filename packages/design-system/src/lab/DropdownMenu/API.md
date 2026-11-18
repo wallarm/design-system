@@ -11,7 +11,7 @@ styled 1:1 like `components/DropdownMenu`. No Ark/Zag type or import; flat named
 | `DropdownMenu` | none (as Ark's root) | — | — | `{id}` (base only) |
 | `DropdownMenuTrigger` | `button` (or the `asChild` child) | `aria-haspopup="menu"` | `menu-trigger` | `{id}--trigger` |
 | `DropdownMenuContextTrigger` | `button` (or the `asChild` child) | — | `menu-context-trigger` | `{id}--context-trigger` |
-| `DropdownMenuContent` | `div`, in a portaled positioner `div` | `menu` | `menu-content` (positioner `menu-positioner`) | `{id}--content` |
+| `DropdownMenuContent` | `div`, in a portaled positioner `div` | `menu` | `menu-content` (positioner `menu-positioner`) | `{id}--content` (positioner `{id}--positioner`, new) |
 | `DropdownMenuItem` | `div` | `menuitem` | `menu-item` | `{id}--item` |
 | `DropdownMenuCheckboxItem` | `div` | `menuitemcheckbox` | `menu-checkbox-item` | `{id}--checkbox-item` |
 | `DropdownMenuRadioGroup` | `div` | `group` | `menu-item-group` | `{id}--radio-group` |
@@ -70,6 +70,7 @@ open and unmounts after its exit animation (`lazyMount` + `unmountOnExit`).
 | DS prop | Why |
 | --- | --- |
 | `onRequestDismiss` | The kernel layer stack has no "a layer below asks this one to dismiss" event yet. |
+| `id` on `DropdownMenuTrigger`, `DropdownMenuContextTrigger`, `DropdownMenuTriggerItem`, `DropdownMenuContent` | The kernel owns those ids (`aria-controls`, `aria-labelledby` and `aria-activedescendant` name them); a consumer `id` throws in dev. |
 | `ids` | It existed to share one trigger id with `Tooltip` / `Popover` (Zag finds its anchor by id). The kernel binds the trigger by element: nest `TooltipTrigger asChild` > `DropdownMenuTrigger asChild`. |
 
 ### `modal`
@@ -124,6 +125,7 @@ the lab builds no modality (spec step 4 non-goal, with Dialog in step 5).
 | `DropdownMenuRadioGroup` accepts the native `defaultValue` type (it does nothing there) | omitted: the native type (`string \| number \| string[]`) doesn't fit the group's, and the DS group has no uncontrolled value |
 | `positioning` (Ark `PositioningOptions`) | `positioning` (`PositionOptions`; same names for what DS passes) |
 | `ids={{ trigger }}` | gone: nest the triggers with `asChild` |
+| `id` on the trigger, context trigger, trigger item or content | gone: the kernel sets those ids; locate by `data-testid` |
 | `onRequestDismiss` | gone (no layer event yet) |
 | `data-scope` / `data-part`, Zag ids | gone; style on `data-slot` and state attributes. A checkbox / radio item is `menu-checkbox-item` / `menu-radio-item`, not Ark's `item` |
 | nests with Ark overlays (one Zag layer stack) | does not, until every DS overlay moves (spec step 3 §4) |

@@ -7,7 +7,7 @@ import { type TestableProps, useTestId } from '../../utils/testId';
 import type { DropdownMenuItemVariantsProps } from './DropdownMenuItem';
 
 export interface DropdownMenuTriggerItemProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'children'>,
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'id'>,
     DropdownMenuItemVariantsProps,
     TestableProps {
   children: ReactNode;

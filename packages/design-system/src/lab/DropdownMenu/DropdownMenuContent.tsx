@@ -15,7 +15,7 @@ import { DropdownMenuFooter } from './DropdownMenuFooter';
 import { DropdownMenuInput } from './DropdownMenuInput';
 import { DropdownMenuScrollArea } from './DropdownMenuScrollArea';
 
-interface DropdownMenuContentProps extends HTMLAttributes<HTMLDivElement> {
+interface DropdownMenuContentProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id'> {
   children: ReactNode;
   ref?: Ref<HTMLDivElement>;
 }

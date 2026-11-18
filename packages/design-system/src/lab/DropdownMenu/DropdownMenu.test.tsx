@@ -2,7 +2,7 @@
 // (`onOpenChange(open, details)`, `onValueChange(value)`). The rest pins the lab API, look parity
 // with every components/DropdownMenu story (open), the DS defaults, typing in the search input
 // (Review Focus 4) and a lab Tooltip nesting in an item.
-import type { ReactElement, Ref } from 'react';
+import type { ComponentProps, ReactElement, Ref } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -37,6 +37,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
   DropdownMenuTriggerItem,
+  type DropdownMenuTriggerItemProps,
   type DropdownMenuTriggerProps,
 } from './index';
 
@@ -486,6 +487,11 @@ describe('Props', () => {
       Equals<DropdownMenuTriggerProps['ref'], Ref<HTMLButtonElement> | undefined>,
       Equals<DropdownMenuTriggerProps['value'], string | undefined>,
       Equals<DropdownMenuContextTriggerProps['ref'], Ref<HTMLButtonElement> | undefined>,
+      // The kernel owns these ids (a consumer `id` throws in dev), as lab Popover.
+      Equals<'id' extends keyof DropdownMenuTriggerProps ? true : false, false>,
+      Equals<'id' extends keyof DropdownMenuContextTriggerProps ? true : false, false>,
+      Equals<'id' extends keyof DropdownMenuTriggerItemProps ? true : false, false>,
+      Equals<'id' extends keyof ComponentProps<typeof DropdownMenuContent> ? true : false, false>,
       Equals<DropdownMenuItemProps['onSelect'], (() => void) | undefined>,
       Equals<DropdownMenuItemProps['value'], string | undefined>,
       Equals<DropdownMenuItemProps['ref'], Ref<HTMLDivElement> | undefined>,
@@ -501,6 +507,10 @@ describe('Props', () => {
       Equals<DropdownMenuRadioGroupChangeDetails['reason'], 'item-select'>,
     ];
     const pins: Pins = [
+      true,
+      true,
+      true,
+      true,
       true,
       true,
       true,
@@ -901,6 +911,28 @@ describe('Behavior', () => {
     expect(screen.queryByTestId('m--positioner')).toBe(null);
     await userEvent.click(screen.getByTestId('m--trigger'));
     expect(screen.getByTestId('m--content')).toBeInTheDocument();
+    expect(screen.getByTestId('m--positioner')).toContainElement(screen.getByTestId('m--content'));
+  });
+
+  it('typeahead reaches a checkbox item given no value (Ark matches its generated id: a bug)', async () => {
+    const user = userEvent.setup();
+    render(
+      <DropdownMenu data-testid='m'>
+        <DropdownMenuTrigger>Open</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuCheckboxItem checked={false}>Bold</DropdownMenuCheckboxItem>
+          <DropdownMenuCheckboxItem checked={false}>Italic</DropdownMenuCheckboxItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    act(() => screen.getByTestId('m--trigger').focus());
+    await user.keyboard('{Enter}');
+    await screen.findByTestId('m--content');
+    await frame();
+    await user.keyboard('i');
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Italic' })).toHaveAttribute(
+      'data-highlighted',
+    );
   });
 
   it('a trigger without asChild puts data-state on its child, as the DS trigger does', async () => {
