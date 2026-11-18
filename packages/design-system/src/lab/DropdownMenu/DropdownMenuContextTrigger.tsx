@@ -10,7 +10,7 @@ import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 
 export interface DropdownMenuContextTriggerProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color'>,
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color' | 'id'>,
     TestableProps {
   children: ReactNode;
   asChild?: boolean;

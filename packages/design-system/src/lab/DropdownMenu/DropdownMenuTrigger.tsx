@@ -10,7 +10,7 @@ import { MenuTrigger, useMenuState } from '@wallarm-org/behaviors/react';
 import { type TestableProps, useTestId } from '../../utils/testId';
 
 export interface DropdownMenuTriggerProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color' | 'value'>,
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color' | 'id' | 'value'>,
     TestableProps {
   children: ReactNode;
   asChild?: boolean;
