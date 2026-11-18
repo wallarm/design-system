@@ -40,9 +40,19 @@ const ORIGIN = {
   right: (_x: number, y: number, gap: number) => `${-gap}px ${y}px`,
 };
 
+/** A reference with no element of its own, like a point: what `autoPosition` reads of an element. */
+export interface VirtualReference {
+  getBoundingClientRect(): Pick<
+    DOMRect,
+    'x' | 'y' | 'width' | 'height' | 'top' | 'left' | 'right' | 'bottom'
+  >;
+  /** The element whose scroll parents it follows. */
+  contextElement?: Element;
+}
+
 /** Positions `floating` against `reference` and follows scroll and resize until the returned stop() runs. */
 export function autoPosition(
-  reference: Element,
+  reference: Element | VirtualReference,
   floating: HTMLElement,
   options: PositionOptions = {},
 ): () => void {
