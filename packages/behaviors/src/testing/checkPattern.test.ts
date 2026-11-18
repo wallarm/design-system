@@ -99,6 +99,49 @@ it('a hand-made vertical menubar passes, its menus opening with ArrowRight', asy
   await checkPattern(root, 'menubar');
 });
 
+// A hand-made open menu with roving focus and an item that names a submenu; `opens` wires
+// ArrowRight to open it (focus on its first item) and ArrowLeft back to close it.
+function submenuFixture(opens: boolean) {
+  const root = render(`
+    <div>
+      <div role="menu" aria-label="Actions">
+        <div role="menuitem" tabindex="0">Copy</div>
+        <div role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="share">Share</div>
+        <div role="menuitem" tabindex="-1">Delete</div>
+      </div>
+      <div role="menu" id="share" aria-label="Share" hidden>
+        <div role="menuitem" tabindex="-1">Email</div>
+      </div>
+    </div>`);
+  const menu = root.querySelector<HTMLElement>('[role=menu]')!;
+  const share = menu.querySelector<HTMLElement>('[aria-haspopup]')!;
+  const sub = root.querySelector<HTMLElement>('#share')!;
+  rove(menu, ':scope > [role=menuitem]');
+  menu.addEventListener('keydown', event => {
+    if (!opens || event.key !== 'ArrowRight' || document.activeElement !== share) return;
+    sub.hidden = false;
+    share.setAttribute('aria-expanded', 'true');
+    sub.querySelector<HTMLElement>('[role=menuitem]')!.focus();
+  });
+  sub.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowLeft') return;
+    sub.hidden = true;
+    share.setAttribute('aria-expanded', 'false');
+    share.focus();
+  });
+  menu.querySelector<HTMLElement>('[role=menuitem]')!.focus();
+  return root;
+}
+
+it('a hand-made menu whose submenu does not open on ArrowRight fails', async () => {
+  const submenuRule = (problems: string[]) => problems.filter(p => /submenu/.test(p));
+  expect(submenuRule(await patternProblems(submenuFixture(false), 'menu'))).toEqual([
+    'div[role=menuitem] "Share": ArrowRight should open its submenu, with aria-expanded="true" (APG menu).',
+  ]);
+  document.body.replaceChildren();
+  expect(submenuRule(await patternProblems(submenuFixture(true), 'menu'))).toEqual([]);
+});
+
 it('a hand-made slider with a range past a hundred steps gets its value back', async () => {
   const root = render(`
     <div role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="500"></div>`);

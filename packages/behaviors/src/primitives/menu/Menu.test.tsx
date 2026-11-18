@@ -20,6 +20,7 @@ import {
   Root,
   Separator,
   Trigger,
+  TriggerItem,
 } from './Menu';
 
 type FixtureProps = ComponentProps<typeof Root> & {
@@ -541,6 +542,10 @@ describe('menu primitive', () => {
     expect(positioner.style.getPropertyValue('--x')).toBe('430px');
     // No gutter at a point, as Ark (measured: --y is the pointer's y even with gutter 4).
     expect(positioner.style.getPropertyValue('--y')).toBe('364px');
+    // Opened at a point, Escape gives no focus back to the trigger, as Zag (`focusTrigger`).
+    await act(() => keys(document, ['Escape']));
+    expect(menu()).toBe(null);
+    expect(document.activeElement).not.toBe(trigger());
   });
 
   it("checkPattern(root, 'menu') gives 0 problems", async () => {
@@ -787,5 +792,338 @@ describe('menu context trigger', () => {
     rs.useRealTimers();
     await act(settle);
     expect(position()).toEqual(['120px', '240px']);
+  });
+});
+
+type NestedProps = ComponentProps<typeof Root> & {
+  shareProps?: Partial<ComponentProps<typeof Root>>;
+};
+
+// The DS DropdownMenu `Nested` shape: New Tab, a Share submenu (Email, Messages and a More
+// submenu), New Team, and an Invite submenu.
+function Nested({ shareProps, ...props }: NestedProps) {
+  return (
+    <>
+      <button type='button'>outside</button>
+      <Root data-testid='menu' {...props}>
+        <Trigger>Actions</Trigger>
+        <Portal>
+          <Positioner>
+            <Content>
+              <Item value='new-tab'>New Tab</Item>
+              <Root data-testid='share' {...shareProps}>
+                <TriggerItem>Share</TriggerItem>
+                <Portal>
+                  <Positioner>
+                    <Content>
+                      <Item value='email'>Email</Item>
+                      <Item value='messages'>Messages</Item>
+                      <Root data-testid='more'>
+                        <TriggerItem>More</TriggerItem>
+                        <Portal>
+                          <Positioner>
+                            <Content>
+                              <Item value='link'>Copy link</Item>
+                            </Content>
+                          </Positioner>
+                        </Portal>
+                      </Root>
+                    </Content>
+                  </Positioner>
+                </Portal>
+              </Root>
+              <Item value='new-team'>New Team</Item>
+              <Root data-testid='invite'>
+                <TriggerItem>Invite</TriggerItem>
+                <Portal>
+                  <Positioner>
+                    <Content>
+                      <Item value='slack'>Slack</Item>
+                    </Content>
+                  </Positioner>
+                </Portal>
+              </Root>
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>
+    </>
+  );
+}
+
+const level = (testId: string) => screen.queryByTestId(`${testId}--content`);
+const highlightedIn = (testId: string) => {
+  const id = level(testId)?.getAttribute('aria-activedescendant');
+  return id ? document.getElementById(id)?.textContent : undefined;
+};
+// A frame for the focus and highlight that an open or close schedules; rAF is not faked.
+const frame = () => act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
+const at = (x: number, y: number) => ({ ...mouse, clientX: x, clientY: y });
+// Share is the item at 0..200 x 30..60; its submenu sits to the right at 200..400 x 20..220.
+const stubRect = (el: Element, left: number, top: number, right: number, bottom: number) => {
+  const rect = {
+    left,
+    top,
+    right,
+    bottom,
+    x: left,
+    y: top,
+    width: right - left,
+    height: bottom - top,
+  };
+  el.getBoundingClientRect = () => ({ ...rect, toJSON: () => rect }) as DOMRect;
+};
+// Opens the root by click, then Share by hovering it for the measured 200 ms (fake timers on).
+async function hoverOpenShare(onShareChange = rs.fn()) {
+  render(<Nested shareProps={{ onOpenChange: onShareChange }} />);
+  await click(trigger());
+  fakeTimers();
+  fireEvent.pointerMove(item('Share'), at(100, 45));
+  wait(200);
+  await frame();
+  stubRect(level('share')!, 200, 20, 400, 220);
+  return onShareChange;
+}
+
+describe('menu submenus', () => {
+  it('hover on trigger item opens after the delay', async () => {
+    const onShareChange = rs.fn();
+    render(<Nested shareProps={{ onOpenChange: onShareChange }} />);
+    await click(trigger());
+    const share = item('Share');
+    expect(share).toHaveAttribute('aria-haspopup', 'menu');
+    expect(share).toHaveAttribute('aria-expanded', 'false');
+    expect(share).not.toHaveAttribute('aria-controls');
+    expect(share).toHaveAttribute('data-state', 'closed');
+    fakeTimers();
+    fireEvent.pointerMove(share, at(100, 45));
+    expect(highlightedIn('menu')).toBe('Share');
+    expect(share).toHaveAttribute('data-highlighted');
+    wait(199);
+    expect(level('share')).toBe(null);
+    wait(1);
+    expect(onShareChange).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({ reason: 'trigger-hover' }),
+    );
+    await frame();
+    // Measured: no highlight inside, focus on the submenu, the trigger item keeps its highlight.
+    expect(level('share')).not.toBe(null);
+    expect(highlightedIn('share')).toBe(undefined);
+    expect(document.activeElement).toBe(level('share'));
+    expect(share).toHaveAttribute('aria-expanded', 'true');
+    expect(share).toHaveAttribute('aria-controls', level('share')!.id);
+    expect(share).toHaveAttribute('data-state', 'open');
+    expect(level('share')).toHaveAttribute('aria-labelledby', share.id);
+    expect(highlightedIn('menu')).toBe('Share');
+  });
+
+  it('leaving closes after the close delay', async () => {
+    const onShareChange = await hoverOpenShare();
+    fireEvent.pointerLeave(item('Share'), at(150, 100));
+    wait(99);
+    expect(level('share')).not.toBe(null);
+    wait(1);
+    expect(onShareChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'pointer-leave' }),
+    );
+    await frame();
+    expect(level('share')).toBe(null);
+    expect(level('menu')).not.toBe(null);
+    expect(document.activeElement).toBe(level('menu'));
+  });
+
+  it('ArrowRight opens and highlights first; ArrowLeft closes and re-highlights trigger item', async () => {
+    render(<Nested />);
+    await openByKey();
+    await keys(document, ['ArrowDown']);
+    expect(highlightedIn('menu')).toBe('Share');
+    for (const key of ['ArrowRight', 'Enter', 'Space']) {
+      await keys(document, [key]);
+      expect(highlightedIn('share')).toBe('Email');
+      expect(document.activeElement).toBe(level('share'));
+      expect(highlightedIn('menu')).toBe('Share');
+      await keys(document, ['ArrowLeft']);
+      expect(level('share')).toBe(null);
+      expect(document.activeElement).toBe(level('menu'));
+      expect(highlightedIn('menu')).toBe('Share');
+    }
+  });
+
+  it('Escape closes one level at a time', async () => {
+    render(<Nested />);
+    await openByKey();
+    await keys(document, ['ArrowDown', 'ArrowRight', 'End', 'ArrowRight']);
+    expect(highlightedIn('more')).toBe('Copy link');
+    await keys(document, ['Escape']);
+    expect(level('more')).toBe(null);
+    expect(document.activeElement).toBe(level('share'));
+    expect(highlightedIn('share')).toBe('More');
+    await keys(document, ['Escape']);
+    expect(level('share')).toBe(null);
+    expect(document.activeElement).toBe(level('menu'));
+    expect(highlightedIn('menu')).toBe('Share');
+    await keys(document, ['Escape']);
+    expect(level('menu')).toBe(null);
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it('safe area: crossing a sibling on the way keeps the submenu', async () => {
+    await hoverOpenShare();
+    // Diagonally down and right from Share, over New Team, into the submenu within 100 ms.
+    fireEvent.pointerLeave(item('Share'), at(190, 45));
+    wait(30);
+    fireEvent.pointerMove(item('New Team'), at(194, 70));
+    wait(30);
+    fireEvent.pointerMove(item('New Team'), at(197, 80));
+    expect(highlightedIn('menu')).toBe('Share');
+    expect(item('New Team')).not.toHaveAttribute('data-highlighted');
+    wait(30);
+    fireEvent.pointerEnter(level('share')!, at(205, 85));
+    wait(500);
+    expect(level('share')).not.toBe(null);
+    expect(highlightedIn('menu')).toBe('Share');
+  });
+
+  it('resting on the sibling switches after the rest timeout', async () => {
+    const onShareChange = await hoverOpenShare();
+    fireEvent.pointerLeave(item('Share'), at(190, 45));
+    fireEvent.pointerMove(item('New Team'), at(194, 70));
+    wait(99);
+    expect(level('share')).not.toBe(null);
+    expect(highlightedIn('menu')).toBe('Share');
+    wait(1);
+    expect(onShareChange).toHaveBeenLastCalledWith(false, expect.anything());
+    expect(highlightedIn('menu')).toBe('New Team');
+    await frame();
+    expect(level('share')).toBe(null);
+    expect(document.activeElement).toBe(level('menu'));
+  });
+
+  it('a move outside the safe area switches at once (as Zag `trackPointerMove`)', async () => {
+    const onShareChange = await hoverOpenShare();
+    // Straight down onto New Team: away from the submenu, so outside the area.
+    fireEvent.pointerLeave(item('Share'), at(100, 59));
+    fireEvent.pointerMove(item('New Team'), at(100, 70));
+    expect(onShareChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'submenu-switch' }),
+    );
+    expect(highlightedIn('menu')).toBe('New Team');
+  });
+
+  it("opening one submenu closes a sibling's (submenu-switch)", async () => {
+    const onShareChange = await hoverOpenShare();
+    fireEvent.pointerLeave(item('Share'), at(100, 59));
+    fireEvent.pointerMove(item('Invite'), at(100, 100));
+    expect(onShareChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'submenu-switch' }),
+    );
+    wait(200);
+    await frame();
+    expect(level('share')).toBe(null);
+    expect(level('invite')).not.toBe(null);
+    expect(document.activeElement).toBe(level('invite'));
+  });
+
+  it('select in a nested submenu closes the chain, focus on root trigger, topLayer() undefined', async () => {
+    const onSelect = rs.fn();
+    render(<Nested />);
+    await openByKey();
+    await keys(document, ['ArrowDown', 'ArrowRight', 'End', 'ArrowRight']);
+    expect(topLayer()).not.toBe(undefined);
+    await keys(document, ['Enter']);
+    expect(level('more')).toBe(null);
+    expect(level('share')).toBe(null);
+    expect(level('menu')).toBe(null);
+    expect(document.activeElement).toBe(trigger());
+    expect(topLayer()).toBe(undefined);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('a click in a submenu closes the chain too', async () => {
+    render(<Nested />);
+    await openByKey();
+    await keys(document, ['ArrowDown', 'ArrowRight']);
+    await click(item('Messages'));
+    expect(level('share')).toBe(null);
+    expect(level('menu')).toBe(null);
+    expect(document.activeElement).toBe(trigger());
+    expect(topLayer()).toBe(undefined);
+  });
+
+  it('unmount with an open submenu removes every layer', async () => {
+    const { unmount } = render(<Nested />);
+    await openByKey();
+    await keys(document, ['ArrowDown', 'ArrowRight', 'End', 'ArrowRight']);
+    expect(level('more')).not.toBe(null);
+    unmount();
+    expect(topLayer()).toBe(undefined);
+  });
+
+  it('outside press closes the chain', async () => {
+    render(<Nested />);
+    await openByKey();
+    await keys(document, ['ArrowDown', 'ArrowRight']);
+    await pressOutside(screen.getByRole('button', { name: 'outside' }));
+    expect(level('share')).toBe(null);
+    expect(level('menu')).toBe(null);
+    expect(topLayer()).toBe(undefined);
+  });
+
+  it('press inside a submenu keeps the parent open', async () => {
+    render(<Nested />);
+    await openByKey();
+    const rootLayer = topLayer()!;
+    await keys(document, ['ArrowDown', 'ArrowRight']);
+    // The submenu's layer is the root's logical child, wherever it portals.
+    expect(rootLayer.contains(item('Email'))).toBe(true);
+    pointer('pointerdown', item('Email'));
+    pointer('pointerup', item('Email'));
+    await act(settle);
+    expect(level('share')).not.toBe(null);
+    expect(level('menu')).not.toBe(null);
+    // So does a press on the trigger item, which opened it.
+    pointer('pointerdown', item('Share'));
+    pointer('pointerup', item('Share'));
+    await act(settle);
+    expect(level('share')).not.toBe(null);
+  });
+
+  it('submenu positioning defaults pass through', async () => {
+    // A viewport for flip to measure; jsdom's is 0 wide.
+    const root = document.documentElement;
+    Object.defineProperty(root, 'clientWidth', { value: 1024, configurable: true });
+    Object.defineProperty(root, 'clientHeight', { value: 768, configurable: true });
+    const positioning = { placement: 'right-start', gutter: 4, offset: { crossAxis: -9 } } as const;
+    const { unmount } = render(<Nested shareProps={{ positioning }} />);
+    await openByKey();
+    stubRect(item('Share'), 0, 30, 200, 60);
+    await keys(document, ['ArrowDown', 'ArrowRight']);
+    await act(settle);
+    const positioner = level('share')!.parentElement!;
+    expect(positioner).toHaveAttribute('data-side', 'right');
+    expect(positioner).toHaveAttribute('data-align', 'start');
+    // The gutter reaches it: 200 + 4. (`crossAxis` is not checked: jsdom gives the content no
+    // height, so `limitShift` pins it to the item's top.)
+    expect(positioner.style.getPropertyValue('--x')).toBe('204px');
+    unmount();
+    // With no positioning, a submenu still opens to the right of its item, as in Zag.
+    render(<Nested />);
+    await openByKey();
+    stubRect(item('Share'), 0, 30, 200, 60);
+    await keys(document, ['ArrowDown', 'ArrowRight']);
+    await act(settle);
+    expect(level('share')!.parentElement).toHaveAttribute('data-side', 'right');
+    Reflect.deleteProperty(root, 'clientWidth');
+    Reflect.deleteProperty(root, 'clientHeight');
+  });
+
+  it("checkPattern(root, 'menu') with a submenu gives 0 problems", async () => {
+    const { container } = render(<Nested />);
+    await openByKey();
+    expect(await patternProblems(container, 'menu')).toEqual([]);
   });
 });

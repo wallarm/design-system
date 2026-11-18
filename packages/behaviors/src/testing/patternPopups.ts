@@ -150,6 +150,7 @@ async function menu(context: PatternContext) {
     homeEnd: true,
   });
   await checkTypeahead(context, composite, arrows);
+  await checkSubmenu(context, composite, arrows);
   await returnTo(context, composite, start, arrows);
   if (!(await checkEscape(context, popup, trigger, 'menu button')) || !trigger) {
     return;
@@ -163,6 +164,58 @@ async function menu(context: PatternContext) {
   const reopened = await reopen(context, trigger, 'Enter', ['menu'], 'menu button');
   if (reopened) {
     await checkEnterActivates(context, reopened, trigger);
+  }
+}
+
+// An item that opens a submenu: the arrow toward it (Right, or Left right to left) opens it with
+// focus, or the active descendant, inside; the arrow back closes it with the item current again.
+async function checkSubmenu(
+  context: PatternContext,
+  composite: Composite,
+  arrows: { next: string; previous: string },
+) {
+  const item = composite
+    .items()
+    .find(
+      el =>
+        ['menu', 'true'].includes(el.getAttribute('aria-haspopup') ?? '') && !isDisabledElement(el),
+    );
+  if (!item || arrows.next !== 'ArrowDown') {
+    return;
+  }
+  await returnTo(context, composite, item, arrows);
+  if (currentItem(context, composite) !== item) {
+    return;
+  }
+  const [open, close] = isRtl(composite.container)
+    ? ['ArrowLeft', 'ArrowRight']
+    : ['ArrowRight', 'ArrowLeft'];
+  await context.press(open);
+  const sub = popupOf(item, ['menu']);
+  if (!sub || !isShown(sub) || item.getAttribute('aria-expanded') !== 'true') {
+    context.problem(item, `${open} should open its submenu, with aria-expanded="true" (APG menu).`);
+    return;
+  }
+  context.watch(sub);
+  const active = context.doc.activeElement;
+  const descendant = active?.getAttribute('aria-activedescendant');
+  const target = descendant ? byId(active as Element, descendant) : null;
+  if (!sub.contains(active) && !(target && sub.contains(target))) {
+    context.problem(
+      sub,
+      `opened with ${open}, but focus stayed on ${describe(active)}; it moves into the submenu (APG menu).`,
+    );
+    return;
+  }
+  await context.press(close);
+  const now = (sub.id && context.doc.getElementById(sub.id)) || sub;
+  if (isShown(now) || item.getAttribute('aria-expanded') === 'true') {
+    context.problem(sub, `${close} should close the submenu (APG menu).`);
+  } else if (currentItem(context, composite) !== item) {
+    context.problem(
+      item,
+      `${close} closed its submenu, but ${describe(context.doc.activeElement)} is current, not this item (APG menu).`,
+    );
   }
 }
 
