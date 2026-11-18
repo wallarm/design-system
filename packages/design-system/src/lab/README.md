@@ -63,6 +63,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Listbox | `listbox` | `listbox` | none; look from the `SelectOption` recipes |
 | Tree | `tree` | `tree`, minus today's keys (a tab stop per row, no arrows between rows, no typeahead) | `components/TreeView` (hand-written, not Ark) |
 | Popover | `popover` | `dialog` (non-modal: Tab may leave) | `components/Popover` (Ark) |
+| DropdownMenu | `menu` | `menu` | `components/DropdownMenu` (Ark) |
 | Tooltip | `tooltip` | `tooltip` | `components/Tooltip` (Ark) |
 | Slider | `slider` | `slider`, minus ArrowUp/ArrowDown on a horizontal slider (Ark ignores them) | `components/Slider` (Ark) |
 | Canvas | `canvas` | none (no APG pattern; tests pin UI SDK's behavior) | none; UI SDK `canvas.tsx` is the oracle, look from DS tokens |
@@ -189,6 +190,20 @@ Per widget:
     around `PopoverTrigger asChild`, so the button shows the popover's `data-state`, as in Ark.
   - A consumer `data-slot` on `PopoverContent` does not replace the kernel's.
   - It does not nest with Ark overlays (spec step 3 §4): a press in one closes the other.
+- **DropdownMenu**
+  - Focus stays on the content (or on a `DropdownMenuInput`, which takes it on open), and the
+    highlighted item is `aria-activedescendant` + `data-highlighted`, as in Ark. Keys, hover delays
+    (200 ms open, 100 ms close), the submenu safe area, the 350 ms typeahead and the Tab trap are
+    Ark's, measured (`docs/superpowers/specs/2026-11-18-behaviors-lab-step4-ark-measurements.md`).
+  - Not copied from Ark: Escape in a submenu closing the whole chain (the lab closes one level),
+    focus left on the body after a pointer select (the lab returns it to the trigger), and a
+    search field that can't type a space or move its caret.
+  - `onOpenChange(open, details)`, `onHighlightChange(value, details)`, radio
+    `onValueChange(value)`; `positioning` is `PositionOptions`. Gone: `ids`, `onRequestDismiss`
+    (no layer event yet). `modal` is kept and does nothing: Ark's menu is not modal.
+  - The DS `ScrollArea` around the items is Ark's, so the content draws its parts itself, with the
+    hover thumb but no thumb drag.
+  - It does not nest with Ark overlays, as Popover.
 - **Tooltip**
   - Not copied from Ark: a disabled tooltip that never opens on hover again once enabled, and one
     Escape closing both a tooltip and the popover around it.
@@ -240,6 +255,7 @@ one a candidate for a behavior:
 | Normalizing `keysOf(value)` in render | `toggleGroup`, lab ToggleGroupItem | a pure `selectedKeys(value)` next to `createSelection` |
 | Multi-select keys (Ctrl/Cmd+A, Shift+arrow ranges, reading the modifiers for `selection.press`) | `listbox` | a multi-select keyboard layer over roving + selection |
 | Registry of mounted rows → a tree collection; a `shape` counter; clicks and keys that bubble through nested treeitems (each row takes its own keys, the rest go on to its ancestors, as today); wiring of checked state | `tree` | a mounted-parts registry; `treeChecks` |
+| A scroll area (native scroller, hover thumb sized from the scroll metrics) copied from `components/ScrollArea` | lab DropdownMenuContent | a scroll-area behavior (also Tabs) |
 | Loader markup copied from `ButtonBase` | lab ToggleGroupItem | a shared `ButtonBase` content helper |
 | Detecting the empty state and branches by `displayName` | lab Tree | kept from today's component |
 | Marks published to the root (layout effect) for the value text; the dev thumb-count guard | lab Slider | kept from today's component |

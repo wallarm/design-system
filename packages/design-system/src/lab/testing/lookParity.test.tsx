@@ -198,6 +198,22 @@ describe('lookParity', () => {
     ).toMatch(/^checkbox:/);
   });
 
+  it('keeps an Ark class that names its own [data-scope=…]: it selects another widget, the same on both sides', () => {
+    // InputGroupAddon inside a menu: its select-trigger selectors are not the menu's parts.
+    const token = '[&>[data-scope=select]]:[&>[data-part=trigger]]:border-none';
+    const tree = (
+      <div data-scope='menu' data-part='content'>
+        <div data-slot='input-group-addon' className={token} />
+      </div>
+    );
+    const lab = (
+      <div data-slot='menu-content'>
+        <div data-slot='input-group-addon' className={token} />
+      </div>
+    );
+    expect(lookParity(lab, tree)).toBe('');
+  });
+
   it('compares what a tree portals into the body, as an open overlay does', () => {
     const tree = (cls: string) => (
       <div data-slot='popover'>

@@ -1,0 +1,125 @@
+# Lab DropdownMenu — API sketch
+
+DropdownMenu on the behaviors `menu` primitive (APG `menu`: focus on the content,
+`aria-activedescendant` + `data-highlighted` on the item, a `popover` layer on the kernel stack),
+styled 1:1 like `components/DropdownMenu`. No Ark/Zag type or import; flat named exports only.
+
+## Parts
+
+| Part | Element (`ref` lands on) | Role | `data-slot` | Test id |
+| --- | --- | --- | --- | --- |
+| `DropdownMenu` | none (as Ark's root) | — | — | `{id}` (base only) |
+| `DropdownMenuTrigger` | `button` (or the `asChild` child) | `aria-haspopup="menu"` | `menu-trigger` | `{id}--trigger` |
+| `DropdownMenuContextTrigger` | `button` (or the `asChild` child) | — | `menu-context-trigger` | `{id}--context-trigger` |
+| `DropdownMenuContent` | `div`, in a portaled positioner `div` | `menu` | `menu-content` (positioner `menu-positioner`) | `{id}--content` |
+| `DropdownMenuItem` | `div` | `menuitem` | `menu-item` | `{id}--item` |
+| `DropdownMenuCheckboxItem` | `div` | `menuitemcheckbox` | `menu-checkbox-item` | `{id}--checkbox-item` |
+| `DropdownMenuRadioGroup` | `div` | `group` | `menu-item-group` | `{id}--radio-group` |
+| `DropdownMenuRadioItem` | `div` | `menuitemradio` | `menu-radio-item` | `{id}--radio-item` |
+| `DropdownMenuItemIndicator` | `div` (`hidden` while unchecked) | — | `menu-item-indicator` | `{id}--item-indicator` |
+| `DropdownMenuTriggerItem` | `div` | `menuitem`, `aria-haspopup="menu"` | `menu-trigger-item` | `{id}--trigger-item` |
+| `DropdownMenuGroup` | `div` | `group` | `menu-item-group` | `{id}--group` |
+| `DropdownMenuSeparator` | `hr` | `separator` | `menu-separator` | `{id}--separator` |
+| `DropdownMenuInput` | the `input` | — | `input` (in `input-group`) | consumer's |
+| `DropdownMenuLabel`, `…Footer`, `…Shortcut`, `…ItemContent`, `…ItemText`, `…ItemDescription`, `…ItemIcon` | the DS parts themselves (no Ark in them) | — | as the DS | as the DS |
+
+`DropdownMenuContent` draws the DS `ScrollArea` around the items with plain parts
+(`scroll-area`, `-viewport`, `-content`, `-scrollbar`, `-thumb`), since the DS one is Ark's.
+
+## Props
+
+Every part keeps the DS props. `DropdownMenu` changes these:
+
+```ts
+type DropdownMenuChangeDetails = ChangeDetails<
+  | 'trigger-press' | 'trigger-key' | 'context-menu' | 'item-select' | 'escape' | 'outside-press'
+  | 'focus-outside' | 'trigger-hover' | 'pointer-leave' | 'submenu-switch' | 'arrow-left'
+  | 'parent-close' | 'imperative'
+>;                                    // reason, event, cancel()
+type DropdownMenuHighlightDetails = ChangeDetails<'pointer' | 'keyboard' | 'typeahead' | 'imperative'>;
+
+interface DropdownMenuProps extends TestableProps {
+  children: ReactNode;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean, details: DropdownMenuChangeDetails) => void;
+  modal?: boolean;                    // kept, does nothing (see below)
+  anchorPoint?: { x: number; y: number };
+  positioning?: PositionOptions;      // behaviors type; default below
+  highlightedValue?: string | null;   // null: uncontrolled, as the DS
+  onHighlightChange?: (value: string | null, details: DropdownMenuHighlightDetails) => void;
+  closeOnSelect?: boolean;            // default true; checkbox and radio items stay open
+  closeOnInteractOutside?: boolean;   // default true
+}
+interface DropdownMenuRadioGroupProps {
+  value?: string;
+  onValueChange?: (value: string) => void;  // was ({ value }) => void
+  // …the DS props
+}
+```
+
+Defaults, as the DS: the root `{ placement: 'bottom-start', gutter: 4, overflowPadding: 4 }`, a
+submenu (a `DropdownMenu` inside another, through `DropdownMenuContext`)
+`{ placement: 'right-start', gutter: 4, offset: { crossAxis: -9 } }`. Content mounts on the first
+open and unmounts after its exit animation (`lazyMount` + `unmountOnExit`).
+
+### Dropped
+
+| DS prop | Why |
+| --- | --- |
+| `onRequestDismiss` | The kernel layer stack has no "a layer below asks this one to dismiss" event yet. |
+| `ids` | It existed to share one trigger id with `Tooltip` / `Popover` (Zag finds its anchor by id). The kernel binds the trigger by element: nest `TooltipTrigger asChild` > `DropdownMenuTrigger asChild`. |
+
+### `modal`
+
+Kept so the DS call sites type-check; it does nothing. Ark's menu was measured not modal: no
+`inert`, no scroll lock, the trigger keeps its pointer events. Tab is kept inside the content (as
+Ark's), which is not modality. A modal menu would make the page outside `inert` and lock the scroll;
+the lab builds no modality (spec step 4 non-goal, with Dialog in step 5).
+
+## Usage
+
+```tsx
+<DropdownMenu>
+  <DropdownMenuTrigger asChild>
+    <Button variant='outline' color='neutral'>Open</Button>
+  </DropdownMenuTrigger>
+  <DropdownMenuContent>
+    <DropdownMenuInput placeholder='Search' />
+    <DropdownMenuItem onSelect={handleEdit}>Edit</DropdownMenuItem>
+    <DropdownMenu>
+      <DropdownMenuTriggerItem>Invite users</DropdownMenuTriggerItem>
+      <DropdownMenuContent>
+        <DropdownMenuItem>Email</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  </DropdownMenuContent>
+</DropdownMenu>
+```
+
+## Behavior that differs from Ark (Ark bugs, not copied)
+
+- Escape in a submenu closes that level only and re-highlights its trigger item. Ark closes the whole chain.
+- After a pointer select, focus returns to the trigger. Ark leaves it on `BODY`.
+- In `DropdownMenuInput`, Space, ArrowLeft/Right, Home and End type and move the caret. Ark
+  swallows them (no space can be typed). ArrowUp/Down move the highlight, Enter selects, and
+  typeahead never runs from the field, as in Ark.
+
+## Look
+
+- The scroll area's thumb shows on hover and follows the scroll, as Ark's. Not built: dragging the
+  thumb and pressing the track (Ark has both).
+- Content `tabindex` is `-1` (Ark: `0`); Tab is trapped either way.
+
+## Migration (today → lab)
+
+| Today | Lab |
+| --- | --- |
+| `onOpenChange(open)` | `onOpenChange(open, details)` — `details.cancel()` vetoes |
+| `onHighlightChange({ highlightedValue })` | `onHighlightChange(value, details)` |
+| `DropdownMenuRadioGroup onValueChange({ value })` | `onValueChange(value)` |
+| `positioning` (Ark `PositioningOptions`) | `positioning` (`PositionOptions`; same names for what DS passes) |
+| `ids={{ trigger }}` | gone: nest the triggers with `asChild` |
+| `onRequestDismiss` | gone (no layer event yet) |
+| `data-scope` / `data-part`, Zag ids | gone; style on `data-slot` and state attributes. A checkbox / radio item is `menu-checkbox-item` / `menu-radio-item`, not Ark's `item` |
+| nests with Ark overlays (one Zag layer stack) | does not, until every DS overlay moves (spec step 3 §4) |
