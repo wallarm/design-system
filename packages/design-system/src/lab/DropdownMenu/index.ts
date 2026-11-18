@@ -25,6 +25,7 @@ export { DropdownMenuItemText } from './DropdownMenuItemText';
 export { DropdownMenuLabel, type DropdownMenuLabelProps } from './DropdownMenuLabel';
 export {
   DropdownMenuRadioGroup,
+  type DropdownMenuRadioGroupChangeDetails,
   type DropdownMenuRadioGroupProps,
 } from './DropdownMenuRadioGroup';
 export { DropdownMenuRadioItem, type DropdownMenuRadioItemProps } from './DropdownMenuRadioItem';

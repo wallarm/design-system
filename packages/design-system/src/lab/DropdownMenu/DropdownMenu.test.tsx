@@ -10,11 +10,13 @@ import { type PositionOptions, topLayer } from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { Button } from '../../components/Button';
 import * as Ark from '../../components/DropdownMenu';
+import { dropdownMenuClassNames } from '../../components/DropdownMenu/classes';
 import { Kbd, KbdGroup } from '../../components/Kbd';
 import { CirclePlus, Earth, LayoutTemplate, Plus } from '../../icons';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
+import { contentClassNames } from './DropdownMenuContent';
 import * as Lab from './index';
 import {
   DropdownMenu,
@@ -30,6 +32,7 @@ import {
   type DropdownMenuItemProps,
   type DropdownMenuProps,
   DropdownMenuRadioGroup,
+  type DropdownMenuRadioGroupChangeDetails,
   type DropdownMenuRadioGroupProps,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
@@ -446,9 +449,14 @@ describe('Props', () => {
         DropdownMenuCheckboxItemProps['onCheckedChange'],
         ((checked: boolean) => void) | undefined
       >,
-      Equals<DropdownMenuRadioGroupProps['onValueChange'], ((value: string) => void) | undefined>,
+      Equals<
+        DropdownMenuRadioGroupProps['onValueChange'],
+        ((value: string, details: DropdownMenuRadioGroupChangeDetails) => void) | undefined
+      >,
+      Equals<DropdownMenuRadioGroupChangeDetails['reason'], 'item-select'>,
     ];
     const pins: Pins = [
+      true,
       true,
       true,
       true,
@@ -677,6 +685,13 @@ const MENU_PARITY = {
 };
 
 describe('Look parity with components/DropdownMenu (each story, open)', () => {
+  it('the content drops exactly the viewport part token from dropdownMenuClassNames', () => {
+    const token = '[&_[data-part=viewport]]:overscroll-none';
+    const ark = dropdownMenuClassNames.split(' ');
+    expect(ark).toContain(token);
+    expect(contentClassNames.split(' ')).toEqual(ark.filter(t => t !== token));
+  });
+
   for (const [name, story] of Object.entries(stories)) {
     it(`${name}: trigger, content, scroll area and every item look the same`, () => {
       expect(lookParity(story(Lab), story(Ark), MENU_PARITY)).toBe('');
@@ -800,8 +815,47 @@ describe('Behavior', () => {
     await userEvent.click(screen.getByRole('menuitemcheckbox'));
     await userEvent.click(screen.getByRole('menuitemradio', { name: 'Grid' }));
     expect(onCheckedChange).toHaveBeenCalledWith(true);
-    expect(onValueChange).toHaveBeenCalledWith('grid');
+    expect(onValueChange).toHaveBeenCalledWith(
+      'grid',
+      expect.objectContaining({ reason: 'item-select' }),
+    );
     expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('radio group onValueChange(value, details): details.cancel() keeps the old value', async () => {
+    const onValueChange = rs.fn((_value: string, details: DropdownMenuRadioGroupChangeDetails) =>
+      details.cancel(),
+    );
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Open</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuRadioGroup onValueChange={onValueChange}>
+            <DropdownMenuRadioItem value='list'>List</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value='grid'>Grid</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const grid = screen.getByRole('menuitemradio', { name: 'Grid' });
+    await userEvent.click(grid);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(grid).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('lazyMount: no content node before the first open', async () => {
+    render(
+      <DropdownMenu data-testid='m'>
+        <DropdownMenuTrigger>Open</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>A</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    expect(screen.queryByTestId('m--content')).toBe(null);
+    expect(screen.queryByTestId('m--positioner')).toBe(null);
+    await userEvent.click(screen.getByTestId('m--trigger'));
+    expect(screen.getByTestId('m--content')).toBeInTheDocument();
   });
 
   it('a trigger without asChild puts data-state on its child, as the DS trigger does', async () => {

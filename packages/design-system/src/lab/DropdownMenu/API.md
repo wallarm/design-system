@@ -51,11 +51,13 @@ interface DropdownMenuProps extends TestableProps {
   closeOnSelect?: boolean;            // default true; checkbox and radio items stay open
   closeOnInteractOutside?: boolean;   // default true
 }
-interface DropdownMenuRadioGroupProps {
+type DropdownMenuRadioGroupChangeDetails = ChangeDetails<'item-select'>;
+interface DropdownMenuRadioGroupProps
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'>, TestableProps {
   value?: string;
-  onValueChange?: (value: string) => void;  // was ({ value }) => void
-  // …the DS props
+  onValueChange?: (value: string, details: DropdownMenuRadioGroupChangeDetails) => void;
 }
+// DropdownMenuCheckboxItemProps / DropdownMenuRadioItemProps: `onSelect?: () => void`
 ```
 
 Defaults, as the DS: the root `{ placement: 'bottom-start', gutter: 4, overflowPadding: 4 }`, a
@@ -117,7 +119,9 @@ the lab builds no modality (spec step 4 non-goal, with Dialog in step 5).
 | --- | --- |
 | `onOpenChange(open)` | `onOpenChange(open, details)` — `details.cancel()` vetoes |
 | `onHighlightChange({ highlightedValue })` | `onHighlightChange(value, details)` |
-| `DropdownMenuRadioGroup onValueChange({ value })` | `onValueChange(value)` |
+| `DropdownMenuRadioGroup onValueChange({ value })` | `onValueChange(value, details)` — `details.cancel()` keeps the old value |
+| `DropdownMenuCheckboxItem` / `DropdownMenuRadioItem` `onSelect` typed as the native `ReactEventHandler` (from `HTMLAttributes`; Ark calls it with no argument) | `onSelect?: () => void`, called after the check changes |
+| `DropdownMenuRadioGroup` accepts the native `defaultValue` type (it does nothing there) | omitted: the native type (`string \| number \| string[]`) doesn't fit the group's, and the DS group has no uncontrolled value |
 | `positioning` (Ark `PositioningOptions`) | `positioning` (`PositionOptions`; same names for what DS passes) |
 | `ids={{ trigger }}` | gone: nest the triggers with `asChild` |
 | `onRequestDismiss` | gone (no layer event yet) |

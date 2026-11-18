@@ -199,7 +199,7 @@ Per widget:
     focus left on the body after a pointer select (the lab returns it to the trigger), and a
     search field that can't type a space or move its caret.
   - `onOpenChange(open, details)`, `onHighlightChange(value, details)`, radio
-    `onValueChange(value)`; `positioning` is `PositionOptions`. Gone: `ids`, `onRequestDismiss`
+    `onValueChange(value, details)`; `positioning` is `PositionOptions`. Gone: `ids`, `onRequestDismiss`
     (no layer event yet). `modal` is kept and does nothing: Ark's menu is not modal.
   - The DS `ScrollArea` around the items is Ark's, so the content draws its parts itself, with the
     hover thumb but no thumb drag.
