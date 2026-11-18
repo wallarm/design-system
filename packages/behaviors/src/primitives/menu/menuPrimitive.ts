@@ -756,12 +756,18 @@ export const menu = definePrimitive({
       },
       bind: (el, ctx) => ctx.api.bindTriggerItem(el, () => ctx.props),
     },
-    // Ark's: `hidden` while its item is unchecked.
+    // Ark's: `hidden` while its item is unchecked; its item's highlight and disabled state too.
     'item-indicator': {
-      props: slotProps<{ checked: boolean }>({ checked: true }),
-      attrs: (_state, { props }) => ({
+      props: slotProps<{ checked: boolean; item: string; disabled?: boolean }>({
+        checked: true,
+        item: true,
+        disabled: true,
+      }),
+      attrs: (state, { props }) => ({
         hidden: !props.checked,
         'data-state': props.checked ? 'checked' : 'unchecked',
+        'data-highlighted': present(state.highlighted === props.item),
+        'data-disabled': present(props.disabled),
       }),
     },
     // An area whose right press or touch long-press opens the menu at the pointer. No
