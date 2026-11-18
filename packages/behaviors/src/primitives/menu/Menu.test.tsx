@@ -1013,6 +1013,25 @@ describe('menu submenus', () => {
     expect(highlightedIn('menu')).toBe('New Team');
   });
 
+  it('a keyboard reopen after a pointer-leave close drops the old safe area', async () => {
+    const onShareChange = await hoverOpenShare();
+    fireEvent.pointerLeave(item('Share'), at(190, 45));
+    wait(100);
+    await frame();
+    expect(level('share')).toBe(null);
+    expect(highlightedIn('menu')).toBe('Share');
+    fireEvent.keyDown(level('menu')!, { key: 'ArrowRight' });
+    await frame();
+    expect(level('share')).not.toBe(null);
+    // Inside the old area, but nothing holds it now: the move switches at once.
+    fireEvent.pointerMove(item('New Team'), at(194, 70));
+    expect(onShareChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'submenu-switch' }),
+    );
+    expect(highlightedIn('menu')).toBe('New Team');
+  });
+
   it("opening one submenu closes a sibling's (submenu-switch)", async () => {
     const onShareChange = await hoverOpenShare();
     fireEvent.pointerLeave(item('Share'), at(100, 59));
@@ -1029,7 +1048,6 @@ describe('menu submenus', () => {
   });
 
   it('select in a nested submenu closes the chain, focus on root trigger, topLayer() undefined', async () => {
-    const onSelect = rs.fn();
     render(<Nested />);
     await openByKey();
     await keys(document, ['ArrowDown', 'ArrowRight', 'End', 'ArrowRight']);
@@ -1040,7 +1058,6 @@ describe('menu submenus', () => {
     expect(level('menu')).toBe(null);
     expect(document.activeElement).toBe(trigger());
     expect(topLayer()).toBe(undefined);
-    expect(onSelect).not.toHaveBeenCalled();
   });
 
   it('a click in a submenu closes the chain too', async () => {
@@ -1097,28 +1114,35 @@ describe('menu submenus', () => {
     const root = document.documentElement;
     Object.defineProperty(root, 'clientWidth', { value: 1024, configurable: true });
     Object.defineProperty(root, 'clientHeight', { value: 768, configurable: true });
-    const positioning = { placement: 'right-start', gutter: 4, offset: { crossAxis: -9 } } as const;
-    const { unmount } = render(<Nested shareProps={{ positioning }} />);
-    await openByKey();
-    stubRect(item('Share'), 0, 30, 200, 60);
-    await keys(document, ['ArrowDown', 'ArrowRight']);
-    await act(settle);
-    const positioner = level('share')!.parentElement!;
-    expect(positioner).toHaveAttribute('data-side', 'right');
-    expect(positioner).toHaveAttribute('data-align', 'start');
-    // The gutter reaches it: 200 + 4. (`crossAxis` is not checked: jsdom gives the content no
-    // height, so `limitShift` pins it to the item's top.)
-    expect(positioner.style.getPropertyValue('--x')).toBe('204px');
-    unmount();
-    // With no positioning, a submenu still opens to the right of its item, as in Zag.
-    render(<Nested />);
-    await openByKey();
-    stubRect(item('Share'), 0, 30, 200, 60);
-    await keys(document, ['ArrowDown', 'ArrowRight']);
-    await act(settle);
-    expect(level('share')!.parentElement).toHaveAttribute('data-side', 'right');
-    Reflect.deleteProperty(root, 'clientWidth');
-    Reflect.deleteProperty(root, 'clientHeight');
+    try {
+      const positioning = {
+        placement: 'right-start',
+        gutter: 4,
+        offset: { crossAxis: -9 },
+      } as const;
+      const { unmount } = render(<Nested shareProps={{ positioning }} />);
+      await openByKey();
+      stubRect(item('Share'), 0, 30, 200, 60);
+      await keys(document, ['ArrowDown', 'ArrowRight']);
+      await act(settle);
+      const positioner = level('share')!.parentElement!;
+      expect(positioner).toHaveAttribute('data-side', 'right');
+      expect(positioner).toHaveAttribute('data-align', 'start');
+      // The gutter reaches it: 200 + 4. (`crossAxis` is not checked: jsdom gives the content no
+      // height, so `limitShift` pins it to the item's top.)
+      expect(positioner.style.getPropertyValue('--x')).toBe('204px');
+      unmount();
+      // With no positioning, a submenu still opens to the right of its item, as in Zag.
+      render(<Nested />);
+      await openByKey();
+      stubRect(item('Share'), 0, 30, 200, 60);
+      await keys(document, ['ArrowDown', 'ArrowRight']);
+      await act(settle);
+      expect(level('share')!.parentElement).toHaveAttribute('data-side', 'right');
+    } finally {
+      Reflect.deleteProperty(root, 'clientWidth');
+      Reflect.deleteProperty(root, 'clientHeight');
+    }
   });
 
   it("checkPattern(root, 'menu') with a submenu gives 0 problems", async () => {

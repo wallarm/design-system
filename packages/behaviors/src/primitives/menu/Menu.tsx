@@ -138,15 +138,17 @@ export type RadioItemGroupProps = Omit<
   onValueChange?: (value: string) => void;
 };
 
-/** A `role="group"` of RadioItems, one of them checked. */
+/**
+ * A `role="group"` of RadioItems, one of them checked. Uncontrolled, it needs `defaultValue` to
+ * keep its value when the menu reopens: item values are unique in a menu, so the default names
+ * the group across the content's remounts.
+ */
 export function RadioItemGroup({
   value,
   defaultValue = null,
   onValueChange,
   ...props
 }: RadioItemGroupProps) {
-  // Item values are unique in a menu, so the default names the group across remounts: an
-  // uncontrolled group needs `defaultValue` to keep its value when the menu reopens.
   // ponytail: with no defaultValue the key is a useId, which a remount renews; key by a group id if that bites.
   const own = useId();
   const key = `radio:${defaultValue ?? own}`;

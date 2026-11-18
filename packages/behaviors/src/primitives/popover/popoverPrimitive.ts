@@ -85,12 +85,13 @@ function proxyTab(content: HTMLElement, trigger: () => HTMLElement | null) {
   return () => doc.removeEventListener('keydown', onKeyDown, true);
 }
 
-// Ark gives focus back to the trigger on close, unless the press that closed it was a right
-// press or landed on something focusable, or focus itself moved out. The menu shares it.
 /** Zag's `isContextMenuEvent`: a right press, or Control+press on a Mac. */
 export const isContextPress = (event: Event) =>
   event instanceof MouseEvent &&
   (event.button === 2 || (event.ctrlKey && event.button === 0 && /Mac/.test(navigator.platform)));
+
+// Ark gives focus back to the trigger on close, unless the press that closed it was a right
+// press or landed on something focusable, or focus itself moved out. The menu shares it.
 
 export function restoresFocus(reason: PopoverReason | MenuReason, event?: Event) {
   if (reason === 'focus-outside' || reason === 'trigger-press') return false;

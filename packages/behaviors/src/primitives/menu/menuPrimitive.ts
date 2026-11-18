@@ -52,8 +52,9 @@ export interface MenuOptions {
   /**
    * The menu this one is a submenu of. A Root inside a menu's Content gets it from
    * `MenuParentContext`; its layer then nests in the parent's, and its TriggerItem is the parent's item.
+   * @internal Only a menu's own api fits here; never set it by hand.
    */
-  parent?: MenuApi | null;
+  parent?: MenuInternals | null;
 }
 
 export type MenuPoint = { x: number; y: number };
@@ -145,7 +146,8 @@ type OptionType = 'checkbox' | 'radio';
 type TriggerItemProps = { disabled?: boolean; valueText?: string };
 type Registered = ItemProps &
   Partial<OptionProps> & {
-    type?: OptionType /** The submenu a TriggerItem opens. */;
+    type?: OptionType;
+    /** The submenu a TriggerItem opens. */
     submenu?: MenuInternals;
   };
 type ContentProps = { parentLayer?: () => Layer | null };
@@ -275,8 +277,7 @@ export const menu = definePrimitive({
     let closeTimer: ReturnType<typeof setTimeout> | undefined;
     const safeArea = createSafeArea();
     const children = new Set<MenuInternals>();
-    // Only a menu's own api reaches `parent`, through MenuParentContext.
-    const parentMenu = () => options().parent as MenuInternals | null | undefined;
+    const parentMenu = () => options().parent;
     const openChild = (except?: string) =>
       [...children].find(child => child.key !== except && child.isOpen());
 
@@ -306,6 +307,8 @@ export const menu = definePrimitive({
       // Opening a submenu closes an open sibling first; one that refuses stays the open one.
       const sibling = open ? parent?.openChild(ctx.id) : undefined;
       if (sibling && !sibling.setOpen(false, 'submenu-switch', event)) return false;
+      // A safe area left from an earlier hover must not hold the pointer for this open.
+      if (open && reason !== 'trigger-hover') safeArea.stop();
       if (open && reason !== 'context-menu' && store.get().contextPoint) {
         store.set({ contextPoint: null });
       }
