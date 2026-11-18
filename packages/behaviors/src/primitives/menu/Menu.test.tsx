@@ -1,5 +1,5 @@
 import { type ComponentProps, type ReactNode, StrictMode } from 'react';
-import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { topLayer } from '../../behaviors/layers';
 import { Portal } from '../../react/Portal';
@@ -556,13 +556,19 @@ describe('menu primitive', () => {
     await act(settle);
     expect(menu()!.parentElement).toHaveAttribute('data-side', 'bottom');
     unmount();
-    render(<Fixture anchorPoint={{ x: 430, y: 364 }} />);
-    await click(trigger());
-    await act(settle);
+    stubViewport();
+    try {
+      render(<Fixture anchorPoint={{ x: 430, y: 364 }} />);
+      await click(trigger());
+      await act(settle);
+    } finally {
+      unstubViewport();
+    }
     const positioner = menu()!.parentElement!;
     expect(positioner.style.getPropertyValue('--x')).toBe('430px');
-    // No gutter at a point, as Ark (measured: --y is the pointer's y even with gutter 4).
-    expect(positioner.style.getPropertyValue('--y')).toBe('364px');
+    // The gutter (default 8) applies at a point too, as Ark (Task 8 probe: with gutter 4 the
+    // content top is the pointer's y + 4, and y - height - 4 when it flips up).
+    expect(positioner.style.getPropertyValue('--y')).toBe('372px');
     // Opened at a point, Escape gives no focus back to the trigger, as Zag (`focusTrigger`).
     await act(() => keys(document, ['Escape']));
     expect(menu()).toBe(null);
@@ -759,7 +765,21 @@ describe('menu checkbox and radio items', () => {
   });
 });
 
+// A viewport, so the content does not flip up (jsdom's is 0 high).
+function stubViewport() {
+  const root = document.documentElement;
+  Object.defineProperty(root, 'clientWidth', { value: 1024, configurable: true });
+  Object.defineProperty(root, 'clientHeight', { value: 768, configurable: true });
+}
+function unstubViewport() {
+  Reflect.deleteProperty(document.documentElement, 'clientWidth');
+  Reflect.deleteProperty(document.documentElement, 'clientHeight');
+}
+
 describe('menu context trigger', () => {
+  beforeEach(stubViewport);
+  afterEach(unstubViewport);
+
   it('contextmenu opens at the pointer and prevents default', async () => {
     const onOpenChange = rs.fn();
     render(<Context onOpenChange={onOpenChange} />);
@@ -772,8 +792,9 @@ describe('menu context trigger', () => {
       true,
       expect.objectContaining({ reason: 'context-menu' }),
     );
-    // Measured: the corner on the pointer, no highlight, focus on the content.
-    expect(position()).toEqual(['430px', '364px']);
+    // Measured: the corner at the pointer plus the gutter (4) below it, as Ark; no highlight,
+    // focus on the content.
+    expect(position()).toEqual(['430px', '368px']);
     expect(highlighted()).toBe(undefined);
     expect(document.activeElement).toBe(menu());
     expect(menu()).toHaveAttribute('aria-labelledby', area().id);
@@ -788,14 +809,14 @@ describe('menu context trigger', () => {
   it('a second contextmenu while open leaves it in place (measured); a left press closes it', async () => {
     render(<Context />);
     expect(await rightPress(area(), 430, 364)).toBe(false);
-    expect(position()).toEqual(['430px', '364px']);
+    expect(position()).toEqual(['430px', '368px']);
     expect(await rightPress(area(), 200, 100)).toBe(false);
     expect(menu()).not.toBe(null);
-    expect(position()).toEqual(['430px', '364px']);
+    expect(position()).toEqual(['430px', '368px']);
     await pressOutside(area());
     expect(menu()).toBe(null);
     await rightPress(area(), 200, 100);
-    expect(position()).toEqual(['200px', '100px']);
+    expect(position()).toEqual(['200px', '104px']);
   });
 
   it('touch long-press opens after the measured 700 ms; a short tap or a move does not', async () => {
@@ -825,7 +846,7 @@ describe('menu context trigger', () => {
     expect(menu()).not.toBe(null);
     rs.useRealTimers();
     await act(settle);
-    expect(position()).toEqual(['120px', '240px']);
+    expect(position()).toEqual(['120px', '244px']);
   });
 });
 
