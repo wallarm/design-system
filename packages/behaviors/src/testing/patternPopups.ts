@@ -205,6 +205,8 @@ async function checkSubmenu(
       sub,
       `opened with ${open}, but focus stayed on ${describe(active)}; it moves into the submenu (APG menu).`,
     );
+    // Closed again, so the checks after this one start from the menu.
+    await context.press(close);
     return;
   }
   await context.press(close);
