@@ -1143,7 +1143,7 @@ describe('menu submenus', () => {
     expect(level('share')).not.toBe(null);
   });
 
-  it('submenu positioning defaults pass through', async () => {
+  it('a submenu opens right-start with no gutter, whatever positioning says, as Zag', async () => {
     // A viewport for flip to measure; jsdom's is 0 wide.
     const root = document.documentElement;
     Object.defineProperty(root, 'clientWidth', { value: 1024, configurable: true });
@@ -1162,10 +1162,19 @@ describe('menu submenus', () => {
       const positioner = level('share')!.parentElement!;
       expect(positioner).toHaveAttribute('data-side', 'right');
       expect(positioner).toHaveAttribute('data-align', 'start');
-      // The gutter reaches it: 200 + 4. (`crossAxis` is not checked: jsdom gives the content no
-      // height, so `limitShift` pins it to the item's top.)
-      expect(positioner.style.getPropertyValue('--x')).toBe('204px');
+      // Zag's `setSubmenuPlacement` sets gutter 0, so the submenu touches the item: 200, not 204.
+      // (`crossAxis` is not checked: jsdom gives the content no height, so `limitShift` pins it
+      // to the item's top.)
+      expect(positioner.style.getPropertyValue('--x')).toBe('200px');
       unmount();
+      // A placement given for a submenu is overridden too.
+      const other = render(<Nested shareProps={{ positioning: { placement: 'bottom' } }} />);
+      await openByKey();
+      stubRect(item('Share'), 0, 30, 200, 60);
+      await keys(document, ['ArrowDown', 'ArrowRight']);
+      await act(settle);
+      expect(level('share')!.parentElement).toHaveAttribute('data-side', 'right');
+      other.unmount();
       // With no positioning, a submenu still opens to the right of its item, as in Zag.
       render(<Nested />);
       await openByKey();
