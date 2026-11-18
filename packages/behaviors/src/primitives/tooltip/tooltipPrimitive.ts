@@ -99,9 +99,11 @@ function trackModality(doc: Document) {
     inputBeforeFocus = false;
     windowBlurred = false;
   };
-  const focus = win.HTMLElement.prototype.focus;
-  Object.defineProperty(win.HTMLElement.prototype, 'focus', {
-    configurable: true,
+  const proto = win.HTMLElement.prototype;
+  const focus = proto.focus;
+  // Keeps the original descriptor (writable, enumerable, configurable); only the value changes.
+  Object.defineProperty(proto, 'focus', {
+    ...Object.getOwnPropertyDescriptor(proto, 'focus'),
     value(this: HTMLElement, ...args: Parameters<HTMLElement['focus']>) {
       inputBeforeFocus = true;
       focus.apply(this, args);

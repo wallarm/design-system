@@ -129,6 +129,47 @@ describe('menu primitive', () => {
     expect(trigger()).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('a trigger click that closes focuses the trigger, as Zag `focusTrigger` (Safari focuses no button on press)', async () => {
+    render(<Fixture />);
+    await click(trigger());
+    expect(document.activeElement).toBe(menu());
+    await click(trigger());
+    expect(menu()).toBe(null);
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it('the menu keys stop at the content; Escape and Tab bubble on (Zag)', async () => {
+    const seen: string[] = [];
+    const onKeyDown = (event: { key: string }) => seen.push(event.key);
+    render(
+      <div onKeyDown={onKeyDown}>
+        <Fixture body={<Item value='more'>More</Item>} />
+      </div>,
+    );
+    // The trigger's own keys bubble, as Zag's trigger; `seen` restarts after each open.
+    const open = async () => {
+      await openByKey();
+      seen.length = 0;
+    };
+    await open();
+    await keys(document, [
+      'ArrowDown',
+      'ArrowUp',
+      'End',
+      'Home',
+      'ArrowRight',
+      'ArrowLeft',
+      'Enter',
+    ]);
+    expect(seen).toEqual([]);
+    await open();
+    await keys(document, ['Space']);
+    expect(seen).toEqual([]);
+    await open();
+    await keys(document, ['Tab', 'Escape']);
+    expect(seen).toEqual(['Tab', 'Escape']);
+  });
+
   for (const key of ['Enter', 'Space', 'ArrowDown']) {
     it(`${key} opens and highlights the first item`, async () => {
       const onOpenChange = rs.fn();
@@ -222,10 +263,10 @@ describe('menu primitive', () => {
     wait(340);
     press('u');
     expect(highlighted()).toBe('Support');
+    // Only a fresh query matches g: had it gone on as "sug", nothing would.
     wait(350);
-    press('Home');
-    press('u');
-    expect(highlighted()).toBe('Settings');
+    press('g');
+    expect(highlighted()).toBe('GitHub');
   });
 
   it('pointer move highlights; leaving the content clears it (measured)', async () => {
@@ -582,14 +623,14 @@ describe('menu primitive', () => {
       render(<Fixture anchorPoint={{ x: 430, y: 364 }} />);
       await click(trigger());
       await act(settle);
+      const positioner = menu()!.parentElement!;
+      expect(positioner.style.getPropertyValue('--x')).toBe('430px');
+      // The gutter (default 8) applies at a point too, as Ark (Task 8 probe: with gutter 4 the
+      // content top is the pointer's y + 4, and y - height - 4 when it flips up).
+      expect(positioner.style.getPropertyValue('--y')).toBe('372px');
     } finally {
       unstubViewport();
     }
-    const positioner = menu()!.parentElement!;
-    expect(positioner.style.getPropertyValue('--x')).toBe('430px');
-    // The gutter (default 8) applies at a point too, as Ark (Task 8 probe: with gutter 4 the
-    // content top is the pointer's y + 4, and y - height - 4 when it flips up).
-    expect(positioner.style.getPropertyValue('--y')).toBe('372px');
     // Opened at a point, Escape gives no focus back to the trigger, as Zag (`focusTrigger`).
     await act(() => keys(document, ['Escape']));
     expect(menu()).toBe(null);
@@ -1235,9 +1276,7 @@ describe('menu submenus', () => {
 
   it('a submenu opens right-start with no gutter, whatever positioning says, as Zag', async () => {
     // A viewport for flip to measure; jsdom's is 0 wide.
-    const root = document.documentElement;
-    Object.defineProperty(root, 'clientWidth', { value: 1024, configurable: true });
-    Object.defineProperty(root, 'clientHeight', { value: 768, configurable: true });
+    stubViewport();
     try {
       const positioning = {
         placement: 'right-start',
@@ -1273,8 +1312,7 @@ describe('menu submenus', () => {
       await act(settle);
       expect(level('share')!.parentElement).toHaveAttribute('data-side', 'right');
     } finally {
-      Reflect.deleteProperty(root, 'clientWidth');
-      Reflect.deleteProperty(root, 'clientHeight');
+      unstubViewport();
     }
   });
 

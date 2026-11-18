@@ -38,7 +38,10 @@ export interface MenuOptions {
   onOpenChange?: (open: boolean, details: ChangeDetails<MenuReason>) => void;
   /** Where the content sits; `autoPosition`'s defaults when not given. */
   positioning?: PositionOptions;
-  /** A point to open at instead of the trigger; the gutter is 0 there, as in Ark. */
+  /**
+   * A point to open at instead of the trigger. `positioning.gutter` still applies there, as in Ark
+   * (measured: the DS gutter 4 puts the content 4 px below the point).
+   */
   anchorPoint?: MenuPoint | null;
   highlightedValue?: string | null;
   defaultHighlightedValue?: string | null;
@@ -183,6 +186,16 @@ function changeDetails<R extends string>(reason: R, event?: Event): ChangeDetail
 
 // Keys an editable field in the content keeps for typing and its caret; ArrowUp/Down still move.
 const FIELD_KEYS = new Set([' ', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
+const MENU_KEYS = new Set([
+  'ArrowDown',
+  'ArrowUp',
+  'ArrowLeft',
+  'ArrowRight',
+  'Home',
+  'End',
+  'Enter',
+  ' ',
+]);
 const isField = (el: EventTarget | null) =>
   el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement;
 
@@ -317,7 +330,9 @@ export const menu = definePrimitive({
       if (open && reason !== 'context-menu' && store.get().contextPoint) {
         store.set({ contextPoint: null });
       }
-      restore = open || restoresFocus(reason, event);
+      // A trigger click that closes focuses the trigger, as Zag `focusTrigger`: Safari and macOS
+      // Firefox focus no button on press, so focus would fall to the body.
+      restore = open || reason === 'trigger-press' || restoresFocus(reason, event);
       const done = change('open', open, { reason, event });
       if (!done) restore = true;
       // Closing one level by key hands the highlight back to its trigger item.
@@ -371,6 +386,8 @@ export const menu = definePrimitive({
         return;
       }
       if (isField(target) && FIELD_KEYS.has(event.key)) return;
+      // Zag stops the keys it maps at the content; Escape and Tab bubble on.
+      if (MENU_KEYS.has(event.key)) event.stopPropagation();
       const list = enabled();
       const index = list.findIndex(([key]) => key === store.get().highlighted);
       const move = (next: number) => {
@@ -400,7 +417,8 @@ export const menu = definePrimitive({
           return submenu.openOn('first', event);
         }
         // ArrowLeft closes a submenu only: one level, back to its trigger item.
-        // ponytail: left to right only; swap the arrows here when a menu takes `dir`.
+        // ponytail: left to right only; when a menu takes `dir`, swap the arrows here and open a
+        // submenu `left-start` instead of `right-start` in RTL (`bindPositioner`).
         case 'ArrowLeft':
           if (!parentMenu()) return;
           event.preventDefault();

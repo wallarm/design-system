@@ -280,6 +280,8 @@ function usePart<O, S, A>(
     add(prop, event => {
       if (OWN_TARGET.has(type) && event.target !== event.currentTarget) return;
       handler(event.nativeEvent, context(event.currentTarget));
+      // A slot handler stops the native event; React's own bubbling has to stop with it.
+      if (event.nativeEvent.cancelBubble) event.stopPropagation();
     });
   }
   if (press) {
