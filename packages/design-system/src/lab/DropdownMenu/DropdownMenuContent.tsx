@@ -21,10 +21,11 @@ interface DropdownMenuContentProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 // The lab scroll area puts `overscroll-none` on its viewport itself (no `[data-part]` selectors).
-const contentClassNames = dropdownMenuClassNames.replace(
-  '[&_[data-part=viewport]]:overscroll-none',
-  '',
-);
+const VIEWPORT_TOKEN = '[&_[data-part=viewport]]:overscroll-none';
+export const contentClassNames = dropdownMenuClassNames
+  .split(' ')
+  .filter(token => token !== VIEWPORT_TOKEN)
+  .join(' ');
 
 // The search input renders ABOVE the scroll area (pinned, unclipped), and the footer below it.
 // The input matches by identity OR by a `dropdownMenuSlot: 'input'` tag, as in the DS, so a

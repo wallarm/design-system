@@ -700,7 +700,10 @@ describe('menu checkbox and radio items', () => {
     expect(radio('Ascending')).toHaveAttribute('aria-checked', 'true');
     expect(radio('Descending')).toHaveAttribute('aria-checked', 'false');
     await click(radio('Descending'));
-    expect(onValueChange).toHaveBeenCalledWith('desc');
+    expect(onValueChange).toHaveBeenCalledWith(
+      'desc',
+      expect.objectContaining({ reason: 'item-select' }),
+    );
     expect(radio('Descending')).toHaveAttribute('aria-checked', 'true');
     expect(radio('Descending')).toHaveAttribute('data-state', 'checked');
     expect(radio('Ascending')).toHaveAttribute('aria-checked', 'false');
@@ -714,12 +717,22 @@ describe('menu checkbox and radio items', () => {
     expect(radio('Descending')).toHaveAttribute('aria-checked', 'true');
   });
 
+  it('uncontrolled radio: details.cancel() keeps the old value', async () => {
+    const onValueChange = rs.fn((_value: string, details: { cancel(): void }) => details.cancel());
+    render(<Options groupProps={{ onValueChange }} />);
+    await click(trigger());
+    await click(radio('Descending'));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(radio('Ascending')).toHaveAttribute('aria-checked', 'true');
+    expect(radio('Descending')).toHaveAttribute('aria-checked', 'false');
+  });
+
   it('controlled radio value', async () => {
     const onValueChange = rs.fn();
     const { rerender } = render(<Options groupProps={{ value: 'asc', onValueChange }} />);
     await click(trigger());
     await click(radio('Descending'));
-    expect(onValueChange).toHaveBeenCalledWith('desc');
+    expect(onValueChange).toHaveBeenCalledWith('desc', expect.anything());
     expect(radio('Ascending')).toHaveAttribute('aria-checked', 'true');
     rerender(<Options groupProps={{ value: 'desc', onValueChange }} />);
     expect(radio('Descending')).toHaveAttribute('aria-checked', 'true');

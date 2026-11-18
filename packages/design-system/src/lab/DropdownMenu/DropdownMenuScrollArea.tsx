@@ -53,13 +53,11 @@ export const DropdownMenuScrollArea: FC<{ children: ReactNode }> = ({ children }
     if (viewport.firstElementChild) observer.observe(viewport.firstElementChild);
     viewport.addEventListener('scroll', measure);
     root.addEventListener('pointerenter', enter);
-    root.addEventListener('pointermove', enter);
     root.addEventListener('pointerleave', leave);
     return () => {
       observer.disconnect();
       viewport.removeEventListener('scroll', measure);
       root.removeEventListener('pointerenter', enter);
-      root.removeEventListener('pointermove', enter);
       root.removeEventListener('pointerleave', leave);
     };
   }, []);
