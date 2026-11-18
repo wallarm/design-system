@@ -64,9 +64,7 @@ export const Basic: StoryFn<typeof meta> = () => {
               API
             </MenuItem>
             <MenuRoot>
-              <MenuTriggerItem className={itemClass}>
-                Invite users
-              </MenuTriggerItem>
+              <MenuTriggerItem className={itemClass}>Invite users</MenuTriggerItem>
               <Portal>
                 <MenuPositioner>
                   <MenuContent aria-label='Invite users' className={contentClass}>
