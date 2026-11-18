@@ -8,11 +8,13 @@ import { arkReach } from './testing/arkReach';
 
 const SRC = resolve(__dirname, '..');
 const BEHAVIORS = resolve(__dirname, '../../../behaviors/src');
+const LAB_TESTING = join(__dirname, 'testing');
 
 const sources = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) return entry.name === 'testing' ? [] : sources(path);
+    // The lab's own test helpers are Node-only; behaviors `src/testing` is published, so it is checked.
+    if (entry.isDirectory()) return path === LAB_TESTING ? [] : sources(path);
     return /\.tsx?$/.test(entry.name) && !/\.(test|stories)\./.test(entry.name) ? [path] : [];
   });
 
@@ -25,6 +27,31 @@ describe('arkReach', () => {
     writeFileSync(b, "import { Menu } from '@ark-ui/react/menu';\nexport const x = Menu;\n");
     expect(arkReach([a])).toEqual([{ entry: a, chain: [a, b, '@ark-ui/react/menu'] }]);
   });
+
+  it('flags a chain through an export-from', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ark-reach-'));
+    const a = join(dir, 'a.ts');
+    const b = join(dir, 'b.ts');
+    writeFileSync(a, "export { x } from './b';\n");
+    writeFileSync(b, "import { machine } from '@zag-js/menu';\nexport const x = machine;\n");
+    expect(arkReach([a])).toEqual([{ entry: a, chain: [a, b, '@zag-js/menu'] }]);
+  });
+
+  for (const [spec, index, first] of [
+    ['@wallarm-org/behaviors', 'index.ts', './behaviors/announce'],
+    ['@wallarm-org/behaviors/testing', 'testing/index.ts', './accessibleName'],
+  ] as const) {
+    it(`follows '${spec}' into behaviors src/${index}`, () => {
+      const dir = mkdtempSync(join(tmpdir(), 'ark-reach-'));
+      const a = join(dir, 'a.ts');
+      writeFileSync(a, `import { x } from '${spec}';\nexport const a = x;\n`);
+      // The entry's first import stands in for a forbidden package, to see the walk enter it.
+      const forbidden = new RegExp(`^${first.replace(/[./]/g, '\\$&')}$`);
+      expect(arkReach([a], forbidden)).toEqual([
+        { entry: a, chain: [a, join(BEHAVIORS, index), first] },
+      ]);
+    });
+  }
 
   it('skips type-only imports', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ark-reach-'));

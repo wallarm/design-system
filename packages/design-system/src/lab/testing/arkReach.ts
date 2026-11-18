@@ -7,6 +7,7 @@ const BEHAVIORS_SRC = resolve(__dirname, '../../../../behaviors/src');
 const WORKSPACE: Record<string, string> = {
   '@wallarm-org/behaviors': `${BEHAVIORS_SRC}/index.ts`,
   '@wallarm-org/behaviors/react': `${BEHAVIORS_SRC}/react/index.ts`,
+  '@wallarm-org/behaviors/testing': `${BEHAVIORS_SRC}/testing/index.ts`,
 };
 
 const STATIC = /\b(import|export)\s+(type\s+)?(?:[^'";]*?\sfrom\s*|\s*)(['"])([^'"]+)\3/g;
