@@ -212,6 +212,7 @@ export {
   type MenuApi,
   type MenuHighlightReason,
   type MenuOptions,
+  type MenuPoint,
   type MenuReason,
   type MenuState,
   menu,

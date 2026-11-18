@@ -7,11 +7,16 @@ import { patternProblems } from '../../testing';
 import { keys, settle } from '../../testing/input';
 import * as Tooltip from '../tooltip/Tooltip';
 import {
+  CheckboxItem,
   Content,
+  ContextTrigger,
   Item,
   ItemGroup,
   ItemGroupLabel,
+  ItemIndicator,
   Positioner,
+  RadioItem,
+  RadioItemGroup,
   Root,
   Separator,
   Trigger,
@@ -84,8 +89,13 @@ async function openByKey(key = 'Enter') {
   act(() => trigger().focus());
   await keys(document, [key]);
 }
+// For fake timers: `keys` waits on a real timer, so these press on the content at once.
+const press = (key: string) => fireEvent.keyDown(menu()!, { key });
+const wait = (ms: number) => act(() => rs.advanceTimersByTime(ms));
+const fakeTimers = () => rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
 afterEach(() => {
+  rs.useRealTimers();
   document.head.querySelector('style[data-test]')?.remove();
 });
 
@@ -184,31 +194,36 @@ describe('menu primitive', () => {
   it('typeahead highlights the next item by label, using valueText when given', async () => {
     render(<Fixture logoutProps={{ valueText: 'Exit' }} />);
     await openByKey();
-    // Measured: s goes to Settings, a fast second s to Support, a third back to Settings.
-    await keys(document, ['s']);
+    fakeTimers();
+    // Opened on Settings, s moves on to the next s item, Support; a fast second s wraps back to
+    // Settings (measured: a repeated letter cycles through the items it matches).
+    press('s');
     expect(highlighted()).toBe('Support');
-    await keys(document, ['s']);
+    press('s');
     expect(highlighted()).toBe('Settings');
-    await act(() => new Promise(resolve => setTimeout(resolve, 360)));
-    await keys(document, ['g']);
+    wait(350);
+    press('g');
     expect(highlighted()).toBe('GitHub');
-    await act(() => new Promise(resolve => setTimeout(resolve, 360)));
-    await keys(document, ['l']);
+    wait(350);
+    press('l');
     expect(highlighted()).toBe('GitHub');
-    await act(() => new Promise(resolve => setTimeout(resolve, 360)));
-    await keys(document, ['e']);
+    wait(350);
+    press('e');
     expect(highlighted()).toBe('Log out');
   });
 
-  it('typeahead waits 350 ms (measured): a shorter pause extends the query, 360 ms resets it', async () => {
+  it('typeahead waits 350 ms (measured): a 340 ms pause extends the query, 350 ms resets it', async () => {
     render(<Fixture />);
     await openByKey();
-    await keys(document, ['End', 's']);
-    await act(() => new Promise(resolve => setTimeout(resolve, 250)));
-    await keys(document, ['u']);
+    fakeTimers();
+    press('End');
+    press('s');
+    wait(340);
+    press('u');
     expect(highlighted()).toBe('Support');
-    await act(() => new Promise(resolve => setTimeout(resolve, 360)));
-    await keys(document, ['Home', 'u']);
+    wait(350);
+    press('Home');
+    press('u');
     expect(highlighted()).toBe('Settings');
   });
 
@@ -419,6 +434,17 @@ describe('menu primitive', () => {
     expect(menu()).toBe(null);
   });
 
+  it('controlled: a keyboard open the parent ignored leaves no highlight for a later click open', async () => {
+    const { rerender } = render(<Fixture open={false} />);
+    await openByKey();
+    expect(menu()).toBe(null);
+    await click(trigger());
+    rerender(<Fixture open />);
+    await act(settle);
+    expect(menu()).not.toBe(null);
+    expect(highlighted()).toBe(undefined);
+  });
+
   it('controlled open', async () => {
     const onOpenChange = rs.fn();
     const { rerender } = render(<Fixture open={false} onOpenChange={onOpenChange} />);
@@ -513,11 +539,253 @@ describe('menu primitive', () => {
     await act(settle);
     const positioner = menu()!.parentElement!;
     expect(positioner.style.getPropertyValue('--x')).toBe('430px');
+    // No gutter at a point, as Ark (measured: --y is the pointer's y even with gutter 4).
+    expect(positioner.style.getPropertyValue('--y')).toBe('364px');
   });
 
   it("checkPattern(root, 'menu') gives 0 problems", async () => {
     const { container } = render(<Fixture />);
     await openByKey();
     expect(await patternProblems(container, 'menu')).toEqual([]);
+  });
+});
+
+type OptionsProps = ComponentProps<typeof Root> & {
+  checkboxProps?: Partial<ComponentProps<typeof CheckboxItem>>;
+  groupProps?: Partial<ComponentProps<typeof RadioItemGroup>>;
+};
+
+// The DS `WithCheckboxItems` and `WithRadioGroup` stories' shapes, in one menu.
+function Options({ checkboxProps, groupProps, ...props }: OptionsProps) {
+  return (
+    <Root data-testid='menu' {...props}>
+      <Trigger>Actions</Trigger>
+      <Portal>
+        <Positioner>
+          <Content>
+            <CheckboxItem value='grid' {...checkboxProps}>
+              Show grid
+              <ItemIndicator>✓</ItemIndicator>
+            </CheckboxItem>
+            <Separator />
+            <RadioItemGroup defaultValue='asc' {...groupProps}>
+              <ItemGroupLabel>Sort</ItemGroupLabel>
+              <RadioItem value='asc'>
+                Ascending
+                <ItemIndicator>✓</ItemIndicator>
+              </RadioItem>
+              <RadioItem value='desc'>
+                Descending
+                <ItemIndicator>✓</ItemIndicator>
+              </RadioItem>
+            </RadioItemGroup>
+          </Content>
+        </Positioner>
+      </Portal>
+    </Root>
+  );
+}
+
+const checkbox = () => screen.getByRole('menuitemcheckbox', { name: /^Show grid/ });
+const radio = (name: string) => screen.getByRole('menuitemradio', { name: new RegExp(`^${name}`) });
+
+// The DS `Context` story's shape: an area to right-click, over the Basic items.
+function Context(props: ComponentProps<typeof Root>) {
+  return (
+    <Root data-testid='menu' positioning={{ placement: 'bottom-start', gutter: 4 }} {...props}>
+      <ContextTrigger>Right click here</ContextTrigger>
+      <Portal>
+        <Positioner>
+          <Content>
+            <Item value='settings'>Settings</Item>
+            <Item value='github'>GitHub</Item>
+          </Content>
+        </Positioner>
+      </Portal>
+    </Root>
+  );
+}
+
+const area = () => screen.getByText('Right click here');
+const position = () => {
+  const style = menu()!.parentElement!.style;
+  return [style.getPropertyValue('--x'), style.getPropertyValue('--y')];
+};
+// A right press as a browser sends it: pointerdown (button 2), then contextmenu.
+async function rightPress(target: Element, x: number, y: number) {
+  const init = { bubbles: true, cancelable: true, button: 2, clientX: x, clientY: y, ...mouse };
+  target.dispatchEvent(new PointerEvent('pointerdown', init));
+  const proceeds = fireEvent.contextMenu(target, { button: 2, clientX: x, clientY: y });
+  await act(settle);
+  return proceeds;
+}
+const touch = (x = 100, y = 200) => ({ pointerType: 'touch', clientX: x, clientY: y });
+
+describe('menu checkbox and radio items', () => {
+  it('checkbox toggles on click, Enter and Space, and keeps the menu open (measured)', async () => {
+    const onCheckedChange = rs.fn();
+    render(<Options checkboxProps={{ onCheckedChange }} />);
+    await click(trigger());
+    expect(checkbox()).toHaveAttribute('aria-checked', 'false');
+    expect(checkbox()).toHaveAttribute('data-state', 'unchecked');
+    await click(checkbox());
+    expect(onCheckedChange).toHaveBeenLastCalledWith(true);
+    expect(checkbox()).toHaveAttribute('aria-checked', 'true');
+    expect(checkbox()).toHaveAttribute('data-state', 'checked');
+    expect(menu()).not.toBe(null);
+    await click(trigger());
+    await openByKey();
+    // The uncontrolled value outlives the content, which unmounted on close.
+    expect(checkbox()).toHaveAttribute('aria-checked', 'true');
+    expect(highlighted()).toBe('Show grid✓');
+    await keys(document, ['Enter']);
+    expect(checkbox()).toHaveAttribute('aria-checked', 'false');
+    await keys(document, ['Space']);
+    expect(checkbox()).toHaveAttribute('aria-checked', 'true');
+    expect(menu()).not.toBe(null);
+  });
+
+  it('closeOnSelect on a checkbox item closes the menu after toggling', async () => {
+    render(<Options checkboxProps={{ closeOnSelect: true }} />);
+    await click(trigger());
+    await click(checkbox());
+    expect(menu()).toBe(null);
+    await click(trigger());
+    expect(checkbox()).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('controlled checked', async () => {
+    const onCheckedChange = rs.fn();
+    const { rerender } = render(<Options checkboxProps={{ checked: false, onCheckedChange }} />);
+    await click(trigger());
+    await click(checkbox());
+    expect(onCheckedChange).toHaveBeenCalledWith(true);
+    expect(checkbox()).toHaveAttribute('aria-checked', 'false');
+    rerender(<Options checkboxProps={{ checked: true, onCheckedChange }} />);
+    expect(checkbox()).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('radio selects one value in its group and keeps the menu open (measured)', async () => {
+    const onValueChange = rs.fn();
+    render(<Options groupProps={{ onValueChange }} />);
+    await click(trigger());
+    const group = screen.getByRole('group');
+    expect(group).toHaveAccessibleName('Sort');
+    expect(radio('Ascending')).toHaveAttribute('aria-checked', 'true');
+    expect(radio('Descending')).toHaveAttribute('aria-checked', 'false');
+    await click(radio('Descending'));
+    expect(onValueChange).toHaveBeenCalledWith('desc');
+    expect(radio('Descending')).toHaveAttribute('aria-checked', 'true');
+    expect(radio('Descending')).toHaveAttribute('data-state', 'checked');
+    expect(radio('Ascending')).toHaveAttribute('aria-checked', 'false');
+    expect(menu()).not.toBe(null);
+    // Choosing the checked one again changes nothing.
+    await click(radio('Descending'));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    await click(trigger());
+    expect(menu()).toBe(null);
+    await click(trigger());
+    expect(radio('Descending')).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('controlled radio value', async () => {
+    const onValueChange = rs.fn();
+    const { rerender } = render(<Options groupProps={{ value: 'asc', onValueChange }} />);
+    await click(trigger());
+    await click(radio('Descending'));
+    expect(onValueChange).toHaveBeenCalledWith('desc');
+    expect(radio('Ascending')).toHaveAttribute('aria-checked', 'true');
+    rerender(<Options groupProps={{ value: 'desc', onValueChange }} />);
+    expect(radio('Descending')).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('ItemIndicator shows only when its item is checked', async () => {
+    render(<Options />);
+    await click(trigger());
+    const indicator = (item: Element) => item.querySelector('[data-slot="menu-item-indicator"]')!;
+    expect(indicator(checkbox())).toHaveAttribute('hidden');
+    expect(indicator(checkbox())).toHaveAttribute('data-state', 'unchecked');
+    expect(indicator(radio('Ascending'))).not.toHaveAttribute('hidden');
+    expect(indicator(radio('Descending'))).toHaveAttribute('hidden');
+    await click(checkbox());
+    expect(indicator(checkbox())).not.toHaveAttribute('hidden');
+    expect(indicator(checkbox())).toHaveAttribute('data-state', 'checked');
+    expect(indicator(checkbox())).toHaveAttribute('data-testid', 'menu--item-indicator');
+  });
+
+  it("checkPattern(root, 'menu') on checkbox and radio items gives 0 problems", async () => {
+    const { container } = render(<Options />);
+    await openByKey();
+    expect(await patternProblems(container, 'menu')).toEqual([]);
+  });
+});
+
+describe('menu context trigger', () => {
+  it('contextmenu opens at the pointer and prevents default', async () => {
+    const onOpenChange = rs.fn();
+    render(<Context onOpenChange={onOpenChange} />);
+    expect(area()).not.toHaveAttribute('aria-haspopup');
+    expect(area()).not.toHaveAttribute('aria-expanded');
+    expect(area()).toHaveAttribute('data-state', 'closed');
+    expect(fireEvent.contextMenu(area(), { clientX: 430, clientY: 364 })).toBe(false);
+    await act(settle);
+    expect(onOpenChange).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({ reason: 'context-menu' }),
+    );
+    // Measured: the corner on the pointer, no highlight, focus on the content.
+    expect(position()).toEqual(['430px', '364px']);
+    expect(highlighted()).toBe(undefined);
+    expect(document.activeElement).toBe(menu());
+    expect(menu()).toHaveAttribute('aria-labelledby', area().id);
+    expect(area()).toHaveAttribute('data-state', 'open');
+    expect(area()).not.toHaveAttribute('aria-expanded');
+    // Measured: Escape leaves focus on the body, since the area takes none.
+    await keys(document, ['Escape']);
+    expect(menu()).toBe(null);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('a second contextmenu while open leaves it in place (measured); a left press closes it', async () => {
+    render(<Context />);
+    expect(await rightPress(area(), 430, 364)).toBe(false);
+    expect(position()).toEqual(['430px', '364px']);
+    expect(await rightPress(area(), 200, 100)).toBe(false);
+    expect(menu()).not.toBe(null);
+    expect(position()).toEqual(['430px', '364px']);
+    await pressOutside(area());
+    expect(menu()).toBe(null);
+    await rightPress(area(), 200, 100);
+    expect(position()).toEqual(['200px', '100px']);
+  });
+
+  it('touch long-press opens after the measured 700 ms; a short tap or a move does not', async () => {
+    const onOpenChange = rs.fn();
+    render(<Context onOpenChange={onOpenChange} />);
+    fakeTimers();
+    fireEvent.pointerDown(area(), touch());
+    wait(300);
+    fireEvent.pointerUp(area(), touch());
+    wait(1000);
+    fireEvent.pointerDown(area(), touch());
+    wait(300);
+    fireEvent.pointerMove(area(), touch(102, 201));
+    wait(1000);
+    // A mouse press never starts one.
+    fireEvent.pointerDown(area(), { ...mouse, clientX: 100, clientY: 200 });
+    wait(1000);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    fireEvent.pointerDown(area(), touch(120, 240));
+    wait(699);
+    expect(menu()).toBe(null);
+    wait(1);
+    expect(onOpenChange).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({ reason: 'context-menu' }),
+    );
+    expect(menu()).not.toBe(null);
+    rs.useRealTimers();
+    await act(settle);
+    expect(position()).toEqual(['120px', '240px']);
   });
 });
