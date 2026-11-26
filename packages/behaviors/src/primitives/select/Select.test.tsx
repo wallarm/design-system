@@ -1145,6 +1145,33 @@ describe('select primitive, apply commit', () => {
     expect(option('Node.js')).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('Enter on a focusable that is not a button picks the highlighted option', async () => {
+    const onValueChange = rs.fn();
+    const outer = rs.fn();
+    // A ScrollArea viewport-like tab stop after the options (DS WithFooter, measured).
+    render(
+      <div onKeyDown={outer}>
+        <Fixture
+          onValueChange={onValueChange}
+          footer={
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: the measured ScrollArea viewport stop
+            <div tabIndex={0} data-testid='viewport' />
+          }
+        />
+      </div>,
+    );
+    await openByKey('ArrowDown');
+    expect(highlighted()).toBe('React');
+    await press(['Tab']);
+    expect(document.activeElement).toBe(screen.getByTestId('viewport'));
+    outer.mockClear();
+    await press(['Enter']);
+    expect(lastValue(onValueChange)).toEqual([['react']]);
+    expect(listbox()).toBe(null);
+    // Stopped at the content, as Zag's keymap.
+    expect(outer).not.toHaveBeenCalled();
+  });
+
   it('canceled onValueChange on apply keeps the popup open and the draft', async () => {
     render(
       inApply({ defaultValue: [['vue']], onValueChange: (_value, details) => details.cancel() }),
