@@ -228,6 +228,9 @@ function scrollToItem(item: HTMLElement, content: HTMLElement) {
   }
 }
 
+const isScroller = (el: HTMLElement) =>
+  el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY);
+
 // In a level, every item on the open path is highlighted, as Zag's (FilterCascade marks the opener
 // at every depth); elsewhere only the last.
 const onPath = (state: SelectState, value: string, level: string | null | undefined) =>
@@ -369,8 +372,9 @@ export const select = definePrimitive({
 
     const setOpen = (open: boolean, reason: SelectReason = 'imperative', event?: Event) => {
       pending = null;
-      // A trigger click that closes focuses the trigger, as Zag `focusTriggerEl`.
-      restore = open || reason === 'trigger-press' || restoresFocus(reason, event);
+      // A trigger click that closes leaves the focus where the press put it (Zag's open
+      // `TRIGGER.CLICK` has no `focusTriggerEl`): the trigger, or a chip in it.
+      restore = open || restoresFocus(reason, event);
       const done = change('open', open, { reason, event });
       if (!done) restore = true;
       return done;
@@ -387,7 +391,9 @@ export const select = definePrimitive({
 
     const select = (value: string, event?: Event) => {
       if (isDisabled(value) || (!items.has(value) && !node(value))) return;
-      const branch = isBranch(value);
+      // A search result (an option outside the levels) is a leaf, as FilterCascade's search list.
+      const item = items.get(value);
+      const branch = isBranch(value) && !(item?.el.isConnected && item.props().level === undefined);
       // A branch only opens, unless it can be picked (Zag `canSelectItem`).
       if (branch && !options().allowParentSelection) return highlight(value);
       const details = changeDetails<SelectReason>('item-select', event);
@@ -471,13 +477,23 @@ export const select = definePrimitive({
     const stops = (el: HTMLElement) => {
       const all = tabbables(el);
       const first = [...items.values()].find(item => item.el.isConnected)?.el;
-      const split = first
-        ? all.findIndex(
-            stop => first.compareDocumentPosition(stop) & Node.DOCUMENT_POSITION_FOLLOWING,
-          )
-        : -1;
+      // The list starts at the first option's group, if any: Ark's List wraps the group labels,
+      // so a button in one (a clear trigger) comes after it.
+      const group = first?.parentElement?.closest('[role=group]');
+      const start = group && el.contains(group) ? group : first;
+      const after = Node.DOCUMENT_POSITION_FOLLOWING | Node.DOCUMENT_POSITION_CONTAINED_BY;
+      const split = start ? all.findIndex(stop => start.compareDocumentPosition(stop) & after) : -1;
       const at = split === -1 ? all.length : split;
-      return [...all.slice(0, at), el, ...all.slice(at)];
+      // A list that scrolls with no stop inside is a stop of its own right after the list: the
+      // browser makes such a scroller keyboard-focusable, as Ark's ScrollArea viewport (measured).
+      let scroller: HTMLElement | null = first?.parentElement ?? null;
+      while (scroller && scroller !== el && !isScroller(scroller))
+        scroller = scroller.parentElement;
+      const own =
+        scroller && scroller !== el && !all.some(stop => scroller?.contains(stop))
+          ? [scroller]
+          : [];
+      return [...all.slice(0, at), el, ...own, ...all.slice(at)];
     };
     // Tab moves along them and stops at either end (measured: it never closes the popup).
     const tab = (event: KeyboardEvent, el: HTMLElement) => {
@@ -666,9 +682,10 @@ export const select = definePrimitive({
           if (state.draft !== null) store.set({ draft: null });
           typeahead.reset();
           highlight(null);
-          // In a microtask, as Zag `focusTriggerEl`.
+          // A frame later, as Zag `focusTriggerEl` (`raf`): a double-click's second press, on the
+          // closing content, then cannot take the focus back into it.
           if (back) {
-            queueMicrotask(() => {
+            requestAnimationFrame(() => {
               if (!store.get().open) trigger?.focus({ preventScroll: true });
             });
           }
