@@ -1,0 +1,87 @@
+// An Ark-free stand-in for Ark's `createListCollection`, with the semantics the DS Select
+// stories use: `items`, `size`, `firstValue`, first-seen `group()`, `filter()` that keeps
+// the options, `find`, `stringify` and `isItemDisabled`. Plus `tree`, the items as
+// `PathNode`s for nested levels and `pathSearch`.
+import type { PathNode } from '@wallarm-org/behaviors';
+import type { SelectDataItem as DsSelectDataItem } from '../../components/Select/types';
+
+/** The DS `SelectDataItem`, plus `children` for nested levels. */
+export interface SelectDataItem extends DsSelectDataItem {
+  children?: SelectDataItem[];
+}
+
+export interface ListCollection<T extends SelectDataItem> {
+  items: T[];
+  size: number;
+  /** The first enabled value in group order, or null. */
+  firstValue: string | null;
+  /** `[groupKey, items]` in first-seen order; one `''` group without `groupBy`. */
+  group(): [string, T[]][];
+  filter(fn: (itemString: string, index: number, item: T) => boolean): ListCollection<T>;
+  find(value: string): T | undefined;
+  /** The item's string, or `''` for a value the collection lacks. */
+  stringify(value: string): string;
+  isItemDisabled(item: T): boolean;
+  /** The tree, for nested levels and pathSearch. */
+  tree: PathNode[];
+}
+
+interface ListCollectionOptions<T extends SelectDataItem> {
+  items: T[];
+  itemToString?: (item: T) => string;
+  groupBy?: (item: T) => string;
+  isItemDisabled?: (item: T) => boolean;
+}
+
+export function createListCollection<T extends SelectDataItem>(
+  opts: ListCollectionOptions<T>,
+): ListCollection<T> {
+  const { groupBy } = opts;
+  const items = [...opts.items];
+  const stringifyItem = (item: T) => opts.itemToString?.(item) ?? item.label;
+  const isItemDisabled = (item: T) => opts.isItemDisabled?.(item) ?? Boolean(item.disabled);
+
+  const group = (): [string, T[]][] => {
+    if (!groupBy) return [['', [...items]]];
+    const groups = new Map<string, T[]>();
+    for (const item of items) {
+      const key = groupBy(item);
+      const list = groups.get(key);
+      if (list) list.push(item);
+      else groups.set(key, [item]);
+    }
+    return [...groups];
+  };
+
+  const find = (value: string) => items.find(item => item.value === value);
+
+  // Children are typed as plain SelectDataItem; the options apply to them too.
+  const toNode = (item: T): PathNode => {
+    const node: PathNode = { value: item.value, label: stringifyItem(item) };
+    if (isItemDisabled(item)) node.disabled = true;
+    if (item.children) node.children = (item.children as T[]).map(toNode);
+    return node;
+  };
+
+  return {
+    items,
+    size: items.length,
+    firstValue:
+      group()
+        .flatMap(([, list]) => list)
+        .find(item => !isItemDisabled(item))?.value ?? null,
+    group,
+    filter: fn =>
+      createListCollection({
+        ...opts,
+        items: items.filter((item, index) => fn(stringifyItem(item), index, item)),
+      }),
+    find,
+    stringify: value => {
+      const item = find(value);
+      return item ? stringifyItem(item) : '';
+    },
+    isItemDisabled,
+    tree: items.map(toNode),
+  };
+}
