@@ -18,6 +18,7 @@ import { cn } from '../../utils/cn';
 import { TestIdProvider, useTestId } from '../../utils/testId';
 import { Popover, PopoverContent, PopoverTrigger } from '../Popover';
 import type { SelectDataItem } from './collection';
+import { useSelectedItems } from './SelectContext';
 
 type SelectInputSize = 'small' | 'medium' | 'default' | 'inline-edit';
 
@@ -137,7 +138,10 @@ export const SelectInputTags: FC<{ items: SelectDataItem[]; size: SelectInputSiz
 
 /** components/Select/SelectInput/SelectInputClear: clears a multiple select without opening it. */
 export const SelectInputClear: FC = () => {
-  const show = useSelectState(state => state.multiple && state.value.length > 0);
+  // DS: shown while `selectedItems` is not empty.
+  const multiple = useSelectState(state => state.multiple) ?? false;
+  const selectedCount = useSelectedItems().length;
+  const show = multiple && selectedCount > 0;
   const handleClear = (event: MouseEvent) => event.stopPropagation();
   if (!show) return null;
 
