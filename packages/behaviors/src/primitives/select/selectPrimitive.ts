@@ -228,7 +228,12 @@ function scrollToItem(item: HTMLElement, content: HTMLElement) {
   }
 }
 
-type ItemPartProps = { item: string; disabled?: boolean };
+// In a level, every item on the open path is highlighted, as Zag's (FilterCascade marks the opener
+// at every depth); elsewhere only the last.
+const onPath = (state: SelectState, value: string, level: string | null | undefined) =>
+  level === undefined ? state.highlighted.at(-1) === value : state.highlighted.includes(value);
+
+type ItemPartProps = { item: string; disabled?: boolean; level?: string | null };
 // An option's own parts (text, indicator) carry its state, as Zag's; `off` is its disabled.
 const itemPartAttrs = (
   state: SelectState,
@@ -237,12 +242,13 @@ const itemPartAttrs = (
   check: CheckState,
 ) => ({
   'data-state': check,
-  'data-highlighted': present(state.highlighted.at(-1) === props.item),
+  'data-highlighted': present(onPath(state, props.item, props.level)),
   'data-disabled': present(props.disabled || off),
 });
 const itemPartProps = slotProps<ItemPartProps>({
   item: true,
   disabled: true,
+  level: true,
 });
 
 /**
@@ -392,10 +398,18 @@ export const select = definePrimitive({
       const has = isSelected(now, value);
       // The full path from the tree, also for a search result (Zag's one-element value: a bug).
       const path = pathOf(value);
+      // Zag `selectItem` (cascade-select.machine.mjs:654-690): with `allowParentSelection`, a
+      // multiple pick replaces every selected path above or below it (itself included).
+      const related = (other: string[]) =>
+        (other.length < path.length ? other : path).every(
+          (key, i) => key === (other.length < path.length ? path : other)[i],
+        );
       const next = multiple
-        ? has
-          ? now.filter(item => item.at(-1) !== value)
-          : [...now, path]
+        ? options().allowParentSelection
+          ? [...now.filter(other => !related(other)), path]
+          : has
+            ? now.filter(item => item.at(-1) !== value)
+            : [...now, path]
         : has
           ? options().deselectable
             ? []
@@ -872,10 +886,7 @@ export const select = definePrimitive({
         // Disabled by its prop or by its node in `items()`.
         const disabled = props.disabled || api.isDisabled(props.value);
         const inLevel = props.level !== undefined;
-        // In a level, every item on the open path is highlighted, as Zag's.
-        const onPath = inLevel
-          ? state.highlighted.includes(props.value)
-          : state.highlighted.at(-1) === props.value;
+        const highlighted = onPath(state, props.value, props.level);
         // A leaf gets no `aria-expanded`: Zag's `false` says it could expand, a bug not copied.
         const branch = inLevel && api.isBranch(props.value);
         return {
@@ -884,11 +895,11 @@ export const select = definePrimitive({
           'aria-selected': check === 'checked',
           'aria-disabled': disabled ? 'true' : undefined,
           'aria-haspopup': branch ? 'menu' : undefined,
-          'aria-expanded': branch ? onPath : undefined,
+          'aria-expanded': branch ? highlighted : undefined,
           'aria-controls': branch ? id('level', props.value) : undefined,
           'data-state': check,
           'data-disabled': present(disabled),
-          'data-highlighted': present(onPath),
+          'data-highlighted': present(highlighted),
           'data-value': props.value,
         };
       },
@@ -902,6 +913,13 @@ export const select = definePrimitive({
           ctx.api.highlight(keep ? value : level, 'pointer');
         },
         click: (event, ctx) => ctx.api.select(ctx.props.value, event),
+        // A cascade's item closes on a double-click (Zag cascade `onDoubleClick`, measured).
+        dblclick: (event, ctx) => {
+          const { value, level } = ctx.props;
+          if (level !== undefined && !ctx.api.isDisabled(value)) {
+            ctx.api.setOpen(false, 'item-select', event);
+          }
+        },
       },
       bind: (el, ctx) => ctx.api.registerItem(ctx.props.value, el, () => ctx.props),
     },

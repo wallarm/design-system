@@ -1234,6 +1234,7 @@ function Levels() {
       {level.items.map(node => (
         <Item key={node.value} value={node.value} disabled={node.disabled}>
           <ItemText>{node.label}</ItemText>
+          <ItemIndicator />
         </Item>
       ))}
     </Level>
@@ -1470,6 +1471,85 @@ describe('select primitive, nested levels', () => {
 
   it('checkPattern combobox with levels gives 0 problems', async () => {
     const { container } = render(<NestedFixture />);
+    expect(await patternProblems(container, 'combobox', { act })).toEqual([]);
+  });
+});
+
+describe('select primitive, nested fix round', () => {
+  it('double-click on an item closes (measured)', async () => {
+    const onValueChange = rs.fn();
+    render(<NestedFixture allowParentSelection onValueChange={onValueChange} />);
+    await openRegion();
+    await click(treeitem('Europe'));
+    expect(region()).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.doubleClick(treeitem('Europe'));
+    await act(settle);
+    expect(region()).toHaveAttribute('aria-expanded', 'false');
+    expect(lastValue(onValueChange)).toEqual([['europe']]);
+    expect(region()).toHaveFocus();
+  });
+
+  it('multiple with allowParentSelection: a branch replaces its selected descendants', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <NestedFixture
+        multiple
+        allowParentSelection
+        defaultValue={[['europe', 'amsterdam'], ['singapore'], ['europe', 'frankfurt']]}
+        onValueChange={onValueChange}
+      />,
+    );
+    await openRegion();
+    fireEvent.pointerMove(treeitem('Europe'), mouse);
+    await click(treeitem('Europe'));
+    expect(lastValue(onValueChange)).toEqual([['singapore'], ['europe']]);
+  });
+
+  it('multiple with allowParentSelection: a leaf replaces its selected branch', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <NestedFixture
+        multiple
+        allowParentSelection
+        defaultValue={[['us'], ['singapore']]}
+        onValueChange={onValueChange}
+      />,
+    );
+    await openRegion();
+    fireEvent.pointerMove(treeitem('United States'), mouse);
+    await click(treeitem('Oregon'));
+    expect(lastValue(onValueChange)).toEqual([['singapore'], ['us', 'oregon']]);
+  });
+
+  it('item text and indicator are highlighted along the open path', async () => {
+    render(
+      <Root items={tree} defaultValue={[['europe', 'frankfurt']]}>
+        <Trigger aria-label='Region'>Region</Trigger>
+        <Portal>
+          <Positioner>
+            <Content>
+              <Levels />
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>,
+    );
+    await click(region());
+    const part = (name: string, slot: string) =>
+      treeitem(name).querySelector(`[data-slot="select-${slot}"]`);
+    for (const slot of ['item-text', 'item-indicator']) {
+      expect(part('Europe', slot)).toHaveAttribute('data-highlighted');
+      expect(part('Frankfurt', slot)).toHaveAttribute('data-highlighted');
+      expect(part('Amsterdam', slot)).not.toHaveAttribute('data-highlighted');
+    }
+  });
+
+  it('checkPattern combobox with levels right to left, popup portalled, gives 0 problems', async () => {
+    const { container } = render(
+      <div dir='rtl'>
+        <NestedFixture />
+      </div>,
+    );
     expect(await patternProblems(container, 'combobox', { act })).toEqual([]);
   });
 });

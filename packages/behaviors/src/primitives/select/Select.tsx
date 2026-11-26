@@ -57,21 +57,25 @@ export function Content(props: ContentProps) {
 Content.displayName = 'SelectContent';
 
 // The enclosing option, for its ItemText and ItemIndicator.
-const ItemContext = createContext({ item: '', disabled: false });
+const ItemContext = createContext<{ item: string; disabled: boolean; level?: string | null }>({
+  item: '',
+  disabled: false,
+});
 // The enclosing Level's parent; `undefined` outside levels (flat options, search results).
 const LevelContext = createContext<string | null | undefined>(undefined);
 
 /** A `role="option"` (a `treeitem` in a Level); a click or Enter picks it. */
 export function Item(props: Omit<ComponentProps<typeof ItemPart>, 'level'>) {
+  const level = useContext(LevelContext);
   return (
-    <ItemContext value={{ item: props.value, disabled: Boolean(props.disabled) }}>
-      <ItemPart {...props} level={useContext(LevelContext)} />
+    <ItemContext value={{ item: props.value, disabled: Boolean(props.disabled), level }}>
+      <ItemPart {...props} level={level} />
     </ItemContext>
   );
 }
 Item.displayName = 'SelectItem';
 
-type ItemPartProps<P> = Omit<P, 'item' | 'disabled'>;
+type ItemPartProps<P> = Omit<P, 'item' | 'disabled' | 'level'>;
 
 /** The option's label, with its option's `data-state`, `data-highlighted` and `data-disabled`. */
 export function ItemText(props: ItemPartProps<ComponentProps<typeof parts.ItemText>>) {
