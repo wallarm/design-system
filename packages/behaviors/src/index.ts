@@ -280,6 +280,12 @@ export {
   setMatchLocale,
 } from './text/match';
 export {
+  PATH_SEPARATOR,
+  type PathMatch,
+  type PathNode,
+  pathSearch,
+} from './text/pathSearch';
+export {
   createTypeahead,
   isTypeaheadKey,
   labelOf,
