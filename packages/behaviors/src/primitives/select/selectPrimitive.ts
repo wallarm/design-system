@@ -21,6 +21,7 @@ export type SelectReason =
   | 'apply'
   | 'cancel'
   | 'clear'
+  | 'reset'
   | 'typeahead'
   | 'imperative';
 
@@ -53,6 +54,13 @@ export interface SelectOptions {
   positioning?: PositionOptions;
   /** An item was picked, before the value changes; `details.cancel()` drops the pick. */
   onSelect?: (value: string, details: ChangeDetails<SelectReason>) => void;
+  /** The hidden select's `name`: what a form submits the value as. */
+  name?: string;
+  /** The id of the form the hidden select belongs to, when it sits outside it. */
+  form?: string;
+  required?: boolean;
+  autoComplete?: string;
+  invalid?: boolean;
 }
 
 export interface SelectState extends OverlayState {
@@ -61,6 +69,13 @@ export interface SelectState extends OverlayState {
   highlighted: string[];
   multiple: boolean;
   disabled: boolean;
+  /** Inside a disabled `<fieldset>` (tracked from the hidden select, as Zag). */
+  fieldsetDisabled: boolean;
+  name: string | undefined;
+  form: string | undefined;
+  required: boolean;
+  autoComplete: string | undefined;
+  invalid: boolean;
   /** @internal Keys of the groups whose label is mounted. */
   labelled: string[];
 }
@@ -83,7 +98,13 @@ type OpenOn = 'first' | 'last' | 'selected' | null;
 
 /** What the parts reach besides `SelectApi`; not published from the root. */
 export interface SelectInternals extends SelectApi {
+  /** The item at the end of each path in `value`, from `items()` (a bare value when not there). */
+  leaves(value: string[][]): PathNode[];
+  isDisabled(value: string): boolean;
   pressTrigger(event?: Event): void;
+  pressClear(event: Event): void;
+  bindClearTrigger(el: HTMLElement): () => void;
+  bindHiddenSelect(el: HTMLSelectElement): () => void;
   triggerKeydown(event: KeyboardEvent): void;
   keydown(event: KeyboardEvent, content: HTMLElement): void;
   bindTrigger(el: HTMLElement): () => void;
@@ -99,19 +120,22 @@ type ItemProps = {
   valueText?: string;
 };
 type ContentProps = { parentLayer?: () => Layer | null };
+type ValueTextProps = {
+  /** Shown while nothing is selected. */
+  placeholder?: string;
+  /** The selected items' labels as one text. Default: joined with commas, as DS Select. */
+  formatValue?: (labels: string[]) => string;
+};
 
 const present = (flag: unknown) => (flag ? '' : undefined);
 const isSelected = (value: string[][], key: string) => value.some(path => path.at(-1) === key);
+const isOff = (state: SelectState) => state.disabled || state.fieldsetDisabled;
 
-// The same path array for the same value, so a controlled `highlightedValue` does not change state
-// on every render. ponytail: grows with the distinct values ever highlighted; fine for item values.
-const paths = new Map<string, string[]>();
-const pathOf = (value: string | null): string[] => {
-  if (value === null) return [];
-  let path = paths.get(value);
-  if (!path) paths.set(value, (path = [value]));
-  return path;
-};
+const toPath = (value: string | null): string[] => (value === null ? [] : [value]);
+// The stored path while it still ends at `value`, so a controlled `highlightedValue` hands back the
+// same array on every render and the store does not change each time.
+const keepPath = (stored: string[], value: string | null) =>
+  (stored.at(-1) ?? null) === value ? stored : toPath(value);
 
 function changeDetails<R extends string>(reason: R, event?: Event): ChangeDetails<R> {
   let canceled = false;
@@ -153,11 +177,11 @@ function scrollToItem(item: HTMLElement, content: HTMLElement) {
 }
 
 type ItemPartProps = { item: string; disabled?: boolean };
-// An option's own parts (text, indicator) carry its state, as Zag's.
-const itemPartAttrs = (state: SelectState, { props }: { props: ItemPartProps }) => ({
+// An option's own parts (text, indicator) carry its state, as Zag's; `off` is its disabled.
+const itemPartAttrs = (state: SelectState, props: ItemPartProps, off: boolean) => ({
   'data-state': isSelected(state.value, props.item) ? 'checked' : 'unchecked',
   'data-highlighted': present(state.highlighted.at(-1) === props.item),
-  'data-disabled': present(props.disabled),
+  'data-disabled': present(props.disabled || off),
 });
 const itemPartProps = slotProps<ItemPartProps>({
   item: true,
@@ -177,18 +201,29 @@ export const select = definePrimitive({
       open,
       mounted: open,
       value: options.value ?? options.defaultValue ?? [],
-      highlighted: pathOf(options.highlightedValue ?? options.defaultHighlightedValue ?? null),
+      highlighted: toPath(options.highlightedValue ?? options.defaultHighlightedValue ?? null),
       multiple: options.multiple ?? false,
       disabled: options.disabled ?? false,
+      fieldsetDisabled: false,
+      name: options.name,
+      form: options.form,
+      required: options.required ?? false,
+      autoComplete: options.autoComplete,
+      invalid: options.invalid ?? false,
       labelled: [],
     };
   },
-  sync: options => ({
+  sync: (options: SelectOptions, stored: SelectState) => ({
     multiple: options.multiple ?? false,
     disabled: options.disabled ?? false,
+    name: options.name,
+    form: options.form,
+    required: options.required ?? false,
+    autoComplete: options.autoComplete,
+    invalid: options.invalid ?? false,
     ...(options.highlightedValue === undefined
       ? {}
-      : { highlighted: pathOf(options.highlightedValue) }),
+      : { highlighted: keepPath(stored.highlighted, options.highlightedValue) }),
   }),
   controlled: ['open', 'value'],
   options: [
@@ -208,6 +243,9 @@ export const select = definePrimitive({
     const change = createChange(ctx);
     const { store, options } = ctx;
     let trigger: HTMLElement | null = null;
+    let clearTrigger: HTMLElement | null = null;
+    // What a form reset goes back to: the first render's value (controlled or default), as Zag.
+    const initial = store.get().value;
     let content: HTMLElement | null = null;
     let layer: Layer | null = null;
     const items = new Map<string, { el: HTMLElement; props: () => ItemProps }>();
@@ -216,19 +254,27 @@ export const select = definePrimitive({
     let restore = true;
     let pending: OpenOn = null;
 
-    const node = (value: string) =>
-      options()
-        .items()
-        .find(item => item.value === value);
-    const isDisabled = (value: string) =>
-      Boolean(items.get(value)?.props().disabled || node(value)?.disabled);
+    // The top-level items by value, rebuilt when `items()` returns another array.
+    let byValue: { list: PathNode[]; map: Map<string, PathNode> } | undefined;
+    const nodes = () => {
+      const list = options().items();
+      if (byValue?.list !== list) {
+        byValue = { list, map: new Map(list.map(item => [item.value, item])) };
+      }
+      return byValue.map;
+    };
+    const node = (value: string) => nodes().get(value);
+    const isDisabled = (value: string, map = nodes()) =>
+      Boolean(items.get(value)?.props().disabled || map.get(value)?.disabled);
     // Enabled options in the page, in document order, as the menu orders them.
-    const enabled = () =>
-      [...items]
-        .filter(([key, item]) => item.el.isConnected && !isDisabled(key))
+    const enabled = () => {
+      const map = nodes();
+      return [...items]
+        .filter(([key, item]) => item.el.isConnected && !isDisabled(key, map))
         .sort(([, { el: a }], [, { el: b }]) =>
           a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
         );
+    };
     const current = () => store.get().highlighted.at(-1) ?? null;
 
     const scrollToHighlight = () => {
@@ -243,7 +289,7 @@ export const select = definePrimitive({
       const details = changeDetails(reason);
       options().onHighlightChange?.(value, details);
       if (details.canceled || options().highlightedValue !== undefined) return;
-      store.set({ highlighted: pathOf(value) });
+      store.set({ highlighted: toPath(value) });
       // Zag scrolls on every highlight change but a pointer's.
       if (reason !== 'pointer' && store.get().open) scrollToHighlight();
     };
@@ -371,8 +417,9 @@ export const select = definePrimitive({
         return activate(event);
       }
       event.preventDefault();
+      const map = nodes();
       const labels = list.map(
-        ([key, item]) => item.props().valueText ?? node(key)?.label ?? labelOf(item.el),
+        ([key, item]) => item.props().valueText ?? map.get(key)?.label ?? labelOf(item.el),
       );
       const found = typeahead(event.key, labels, index);
       if (found !== -1) highlight(list[found]?.[0] ?? null, 'typeahead');
@@ -420,8 +467,8 @@ export const select = definePrimitive({
     };
 
     const triggerKeydown = (event: KeyboardEvent) => {
-      const { open, disabled, multiple } = store.get();
-      if (open || disabled) return;
+      const state = store.get();
+      if (state.open || isOff(state)) return;
       // Space during a typeahead is one more character (measured).
       const typing = event.key === ' ' && typeahead.active();
       if (event.key === 'ArrowDown' && event.altKey) {
@@ -432,7 +479,7 @@ export const select = definePrimitive({
         event.preventDefault();
         return openOn(event.key === 'ArrowUp' ? 'last' : 'first', 'trigger-key', event);
       }
-      if (!multiple) closedKey(event);
+      if (!state.multiple) closedKey(event);
     };
 
     // When the search unmounts the highlighted option, the first visible one takes the highlight,
@@ -441,6 +488,17 @@ export const select = definePrimitive({
       const key = current();
       if (!store.get().open || key === null || items.get(key)?.el.isConnected) return;
       highlight(enabled()[0]?.[0] ?? null, 'filter');
+    };
+    // Once per tick however many options unmount, and not once the content is gone (the Root
+    // unmounting while open), so an unmounted consumer hears nothing.
+    let recovering = false;
+    const scheduleRecover = () => {
+      if (recovering) return;
+      recovering = true;
+      queueMicrotask(() => {
+        recovering = false;
+        if (content) recover();
+      });
     };
 
     ctx.onConnect(() => {
@@ -492,11 +550,54 @@ export const select = definePrimitive({
       },
       highlight,
       layer: () => layer,
+      leaves: value =>
+        value.map(path => {
+          let found = node(path[0] ?? '');
+          for (const key of path.slice(1))
+            found = found?.children?.find(item => item.value === key);
+          const key = path.at(-1) ?? '';
+          return found ?? { value: key, label: key };
+        }),
+      isDisabled: value => isDisabled(value),
       pressTrigger: event => {
-        const { open, disabled } = store.get();
-        if (disabled) return;
-        if (open) setOpen(false, 'trigger-press', event);
+        const state = store.get();
+        if (isOff(state)) return;
+        if (state.open) setOpen(false, 'trigger-press', event);
         else openOn('selected', 'trigger-press', event);
+      },
+      // Zag `CLEAR.CLICK`: clears, then focuses the trigger.
+      pressClear: event => {
+        if (event.defaultPrevented || isOff(store.get())) return;
+        setValue([], 'clear', event);
+        trigger?.focus({ preventScroll: true });
+      },
+      bindClearTrigger: el => {
+        clearTrigger = el;
+        return () => {
+          if (clearTrigger === el) clearTrigger = null;
+        };
+      },
+      // Zag `trackFormControl`: a form reset goes back to the first value, and a disabled
+      // fieldset disables the select.
+      bindHiddenSelect: el => {
+        const { form } = el;
+        const onReset = (event: Event) => {
+          if (!event.defaultPrevented) setValue(initial, 'reset', event);
+        };
+        form?.addEventListener('reset', onReset);
+        const fieldset = el.closest('fieldset');
+        const observer = new MutationObserver(() =>
+          store.set({ fieldsetDisabled: Boolean(fieldset?.disabled) }),
+        );
+        if (fieldset) {
+          store.set({ fieldsetDisabled: fieldset.disabled });
+          observer.observe(fieldset, { attributes: true, attributeFilter: ['disabled'] });
+        }
+        return () => {
+          form?.removeEventListener('reset', onReset);
+          observer.disconnect();
+          store.set({ fieldsetDisabled: false });
+        };
       },
       triggerKeydown,
       keydown,
@@ -517,7 +618,8 @@ export const select = definePrimitive({
             preset: 'popover',
             element: el,
             parent: parent(),
-            inside: () => (trigger ? [trigger] : []),
+            // The clear trigger too, as Zag: pressing it clears without closing.
+            inside: () => [trigger, clearTrigger].filter(item => item !== null),
             onDismiss: (reason: DismissReason, event) => setOpen(false, reason, event),
           });
           layer = own;
@@ -538,7 +640,7 @@ export const select = definePrimitive({
         return () => {
           if (items.get(key) === entry) items.delete(key);
           // After the commit, once the options that replace it (if any) are registered.
-          queueMicrotask(recover);
+          scheduleRecover();
         };
       },
     };
@@ -551,14 +653,17 @@ export const select = definePrimitive({
       attrs: (state, view) => ({
         type: 'button',
         id: view.id('trigger'),
-        disabled: state.disabled || undefined,
+        disabled: isOff(state) || undefined,
         'aria-haspopup': 'listbox',
         'aria-expanded': state.open,
         // Only while the content is in the page.
         'aria-controls': state.open || state.mounted ? view.id('content') : undefined,
         'data-state': state.open ? 'open' : 'closed',
-        'data-disabled': present(state.disabled),
+        'data-disabled': present(isOff(state)),
         'data-placeholder-shown': present(!state.value.length),
+        'aria-invalid': state.invalid || undefined,
+        'aria-required': state.required || undefined,
+        'data-invalid': present(state.invalid),
       }),
       press: (ctx, event) => ctx.api.pressTrigger(event),
       on: { keydown: (event, ctx) => ctx.api.triggerKeydown(event) },
@@ -591,14 +696,16 @@ export const select = definePrimitive({
       role: 'option',
       focus: 'active-descendant',
       props: slotProps<ItemProps>({ value: true, disabled: true, valueText: true }),
-      attrs: (state, { id, props }) => {
+      attrs: (state, { id, props, api }) => {
         const selected = isSelected(state.value, props.value);
+        // Disabled by its prop or by its node in `items()`.
+        const disabled = props.disabled || api.isDisabled(props.value);
         return {
           id: id('item', props.value),
           'aria-selected': selected,
-          'aria-disabled': props.disabled ? 'true' : undefined,
+          'aria-disabled': disabled ? 'true' : undefined,
           'data-state': selected ? 'checked' : 'unchecked',
-          'data-disabled': present(props.disabled),
+          'data-disabled': present(disabled),
           'data-highlighted': present(state.highlighted.at(-1) === props.value),
           'data-value': props.value,
         };
@@ -612,13 +719,52 @@ export const select = definePrimitive({
       },
       bind: (el, ctx) => ctx.api.registerItem(ctx.props.value, el, () => ctx.props),
     },
-    'item-text': { props: itemPartProps, attrs: itemPartAttrs },
+    'value-text': {
+      props: slotProps<ValueTextProps>({ placeholder: true, formatValue: true }),
+      attrs: state => ({
+        'data-disabled': present(isOff(state)),
+        'data-invalid': present(state.invalid),
+      }),
+    },
+    // Ark's: a button labelled "Clear value", `hidden` while there is no value.
+    'clear-trigger': {
+      attrs: state => ({
+        type: 'button',
+        'aria-label': 'Clear value',
+        hidden: !state.value.length,
+        disabled: isOff(state) || undefined,
+        'data-invalid': present(state.invalid),
+      }),
+      on: { click: (event, ctx) => ctx.api.pressClear(event) },
+      bind: (el, ctx) => ctx.api.bindClearTrigger(el),
+    },
+    // The form value: one selected `<option>` per selected value (the React part renders them from
+    // `leaves`, never from the options in the page, so a value the search hides is still sent).
+    // Zag renders `collection.items`, the filtered ones: a bug, not copied.
+    'hidden-select': {
+      attrs: state => ({
+        hidden: true,
+        'aria-hidden': true,
+        tabIndex: -1,
+        name: state.name,
+        form: state.form,
+        multiple: state.multiple,
+        required: state.required,
+        disabled: state.disabled || undefined,
+        autoComplete: state.autoComplete,
+      }),
+      bind: (el, ctx) => ctx.api.bindHiddenSelect(el as HTMLSelectElement),
+    },
+    'item-text': {
+      props: itemPartProps,
+      attrs: (state, { props, api }) => itemPartAttrs(state, props, api.isDisabled(props.item)),
+    },
     // Ark's: `hidden` while its option is not selected.
     'item-indicator': {
       props: itemPartProps,
-      attrs: (state, view) => ({
-        ...itemPartAttrs(state, view),
-        hidden: !isSelected(state.value, view.props.item),
+      attrs: (state, { props, api }) => ({
+        ...itemPartAttrs(state, props, api.isDisabled(props.item)),
+        hidden: !isSelected(state.value, props.item),
       }),
     },
     'item-group': {
