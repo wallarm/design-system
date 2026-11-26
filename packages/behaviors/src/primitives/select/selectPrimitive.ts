@@ -257,8 +257,14 @@ export const select = definePrimitive({
       return done;
     };
 
+    // Equal paths are no change, as Zag's `isEqual`: a pick that lands on the value calls nothing.
+    const samePaths = (a: string[][], b: string[][]) =>
+      a.length === b.length &&
+      a.every(
+        (path, i) => path.length === b[i]?.length && path.every((key, j) => key === b[i]?.[j]),
+      );
     const setValue = (value: string[][], reason: SelectReason = 'imperative', event?: Event) =>
-      change('value', value, { reason, event });
+      samePaths(store.get().value, value) || change('value', value, { reason, event });
 
     const select = (value: string, event?: Event) => {
       if (isDisabled(value) || (!items.has(value) && !node(value))) return;
@@ -384,7 +390,7 @@ export const select = definePrimitive({
         .filter(item => !item.disabled && !item.children);
       const [first] = store.get().value;
       const index = first ? list.findIndex(item => item.value === first.at(-1)) : -1;
-      const rtl = getComputedStyle(event.currentTarget as Element).direction === 'rtl';
+      const rtl = trigger ? getComputedStyle(trigger).direction === 'rtl' : false;
       const pick = (at: number, reason: SelectReason) => {
         event.preventDefault();
         const item = list[at];
