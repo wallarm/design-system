@@ -76,6 +76,8 @@ export interface MenuState extends OverlayState {
    * on close.
    */
   kept: Record<string, boolean | string>;
+  /** @internal Keys of the groups whose label is mounted. */
+  labelled: string[];
 }
 
 export interface MenuApi {
@@ -257,7 +259,7 @@ export const menu = definePrimitive({
   state: (options: MenuOptions): MenuState => {
     const open = options.open ?? options.defaultOpen ?? false;
     const highlighted = options.highlightedValue ?? options.defaultHighlightedValue ?? null;
-    return { open, mounted: open, highlighted, contextPoint: null, kept: {} };
+    return { open, mounted: open, highlighted, contextPoint: null, kept: {}, labelled: [] };
   },
   sync: options =>
     options.highlightedValue === undefined ? {} : { highlighted: options.highlightedValue },
@@ -832,11 +834,20 @@ export const menu = definePrimitive({
     },
     'item-group': {
       role: 'group',
-      // ponytail: always names its label, mounted or not; track mounted labels as Listbox does if a group goes unlabelled.
-      attrs: (_state, view) => ({ 'aria-labelledby': view.id('item-group-label', view.key) }),
+      attrs: (state, view) => ({
+        'aria-labelledby': state.labelled.includes(String(view.key))
+          ? view.id('item-group-label', view.key)
+          : undefined,
+      }),
     },
     'item-group-label': {
       attrs: (_state, view) => ({ id: view.id('item-group-label', view.key) }),
+      bind: (_el, ctx) => {
+        const key = String(ctx.key);
+        const { store } = ctx;
+        store.set({ labelled: [...store.get().labelled, key] });
+        return () => store.set({ labelled: store.get().labelled.filter(item => item !== key) });
+      },
     },
     separator: {
       role: 'separator',

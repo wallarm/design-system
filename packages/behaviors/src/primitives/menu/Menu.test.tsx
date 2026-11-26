@@ -101,6 +101,22 @@ afterEach(() => {
 });
 
 describe('menu primitive', () => {
+  it('a group without a mounted label has no aria-labelledby', async () => {
+    render(
+      <Fixture
+        body={
+          <ItemGroup>
+            <Item value='bare'>Bare</Item>
+          </ItemGroup>
+        }
+      />,
+    );
+    await openByKey();
+    const [labelled, bare] = screen.getAllByRole('group');
+    expect(labelled).toHaveAttribute('aria-labelledby');
+    expect(bare).not.toHaveAttribute('aria-labelledby');
+  });
+
   it('trigger click toggles, with no highlight', async () => {
     render(<Fixture />);
     expect(trigger()).toHaveAttribute('aria-haspopup', 'menu');
