@@ -27,10 +27,13 @@ import * as Lab from './index';
 import {
   createListCollection,
   Select,
+  SelectApply,
   SelectButton,
+  SelectCancel,
   type SelectChangeDetails,
   SelectClearTrigger,
   SelectContent,
+  type SelectDataItem,
   SelectEmptyState,
   SelectFooter,
   SelectGroup,
@@ -38,6 +41,7 @@ import {
   SelectHeader,
   type SelectHighlightDetails,
   SelectInput,
+  SelectLevels,
   SelectOption,
   SelectOptionHint,
   SelectOptionIndicator,
@@ -859,8 +863,8 @@ describe('useSelectSearch', () => {
 
 describe('Props', () => {
   it('pins the public props, with no third-party type', () => {
-    type Single = Extract<SelectProps, { multiple?: false }>;
-    type Multiple = Extract<SelectProps, { multiple: true }>;
+    type Single = SelectProps<SelectDataItem, false, 'leaf'>;
+    type Multiple = SelectProps<SelectDataItem, true, 'leaf'>;
     type Pins = [
       Equals<Single['value'], string | null | undefined>,
       Equals<Single['defaultValue'], string | null | undefined>,
@@ -1400,5 +1404,387 @@ describe('Behavior', () => {
     await userEvent.keyboard('{Enter}');
     await frame();
     await checkPattern(screen.getByRole('listbox'), 'listbox', { act });
+  });
+});
+
+// FilterCascade's Region tree, as the kernel tests measure it.
+const REGIONS = [
+  {
+    value: 'europe',
+    label: 'Europe',
+    children: [
+      { value: 'amsterdam', label: 'Amsterdam' },
+      { value: 'frankfurt', label: 'Frankfurt' },
+    ],
+  },
+  {
+    value: 'us',
+    label: 'United States',
+    children: [
+      { value: 'virginia', label: 'Virginia' },
+      { value: 'oregon', label: 'Oregon' },
+    ],
+  },
+  { value: 'singapore', label: 'Singapore' },
+];
+
+type NestedRootProps = Omit<SelectProps, 'collection'>;
+
+function Nested({
+  search = false,
+  apply = false,
+  renderItem,
+  ...props
+}: NestedRootProps & {
+  search?: boolean;
+  apply?: boolean;
+  renderItem?: ComponentProps<typeof SelectLevels>['renderItem'];
+}) {
+  const collection = createListCollection({ items: REGIONS });
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(collection);
+  return (
+    <Select {...props} collection={filteredCollection} data-testid='region'>
+      <SelectButton aria-label='Region' />
+      <SelectPositioner>
+        <SelectLevels
+          renderItem={renderItem}
+          header={
+            search ? (
+              <SelectHeader>
+                <SelectSearchInput value={searchValue} onChange={onSearchChange} />
+              </SelectHeader>
+            ) : undefined
+          }
+          footer={
+            apply ? (
+              <SelectFooter>
+                <SelectCancel />
+                <SelectApply />
+              </SelectFooter>
+            ) : undefined
+          }
+        />
+      </SelectPositioner>
+    </Select>
+  );
+}
+
+const region = () => screen.getByRole('combobox', { name: 'Region' });
+const treeitem = (name: string) => screen.getByRole('treeitem', { name });
+const activeText = () => {
+  const id = screen.queryByRole('listbox')?.getAttribute('aria-activedescendant');
+  return id
+    ? document.getElementById(id)?.querySelector('[data-slot=select-item-text]')?.textContent
+    : null;
+};
+const openRegion = async (key = '{ArrowDown}') => {
+  act(() => region().focus());
+  await userEvent.keyboard(key);
+  await frame();
+};
+
+describe('Nested levels and Apply', () => {
+  it('nested Select opens levels beside each other', async () => {
+    const onValueChange = rs.fn();
+    // A layout: the first panel's top at 55, United States at 97 (the measured second row).
+    const rect = rs.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      const top =
+        this.getAttribute('role') === 'treeitem' && this.textContent?.startsWith('United States')
+          ? 97
+          : this.getAttribute('data-testid') === 'region--level'
+            ? 55
+            : 0;
+      return {
+        x: 0,
+        y: top,
+        top,
+        left: 0,
+        right: 0,
+        bottom: top,
+        width: 0,
+        height: 0,
+        toJSON: () => ({}),
+      };
+    });
+    render(<Nested onValueChange={onValueChange} />);
+    await openRegion();
+    expect(activeText()).toBe('Europe');
+    const panels = () => screen.getAllByTestId('region--level');
+    expect(panels()).toHaveLength(2);
+    expect(
+      [...document.querySelectorAll('[aria-level]')].map(group => group.getAttribute('aria-level')),
+    ).toEqual(['1', '2']);
+    // FilterCascadeLevel's panel: 320 px, each next one overlapping the previous by 4 px.
+    for (const panel of panels()) expect(panel).toHaveClass('w-320', 'not-first:-ml-4', 'p-8');
+    expect(panels()[1]?.parentElement).toBe(panels()[0]?.parentElement);
+    expect(
+      within(panels()[1] as HTMLElement).getByRole('treeitem', { name: 'Amsterdam' }),
+    ).toBeInTheDocument();
+    // A branch shows ›, a leaf the check slot.
+    expect(treeitem('Europe').querySelector('[data-slot=select-level-chevron]')).not.toBe(null);
+    expect(treeitem('Singapore').querySelector('[data-slot=select-level-chevron]')).toBe(null);
+    await userEvent.keyboard('{ArrowDown}');
+    await frame();
+    expect(activeText()).toBe('United States');
+    expect(screen.queryByRole('treeitem', { name: 'Amsterdam' })).toBe(null);
+    // PANEL_INSET 9: the next panel's first row lines up with its opener (97 - 55 - 9).
+    expect(panels()[1]).toHaveStyle({ marginTop: '33px' });
+    expect(panels()[0]).toHaveStyle({ marginTop: '' });
+    rect.mockRestore();
+    // R25: no typeahead in levels.
+    await userEvent.keyboard('s');
+    expect(activeText()).toBe('United States');
+    await userEvent.keyboard('{ArrowRight}{ArrowDown}{Enter}');
+    await frame();
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      'oregon',
+      expect.objectContaining({ reason: 'item-select' }),
+    );
+    expect(region()).toHaveAttribute('aria-expanded', 'false');
+    expect(region()).toHaveTextContent('Oregon');
+  });
+
+  it('search shows full paths and selects one', async () => {
+    const onValueChange = rs.fn();
+    const user = userEvent.setup();
+    render(<Nested search valueMode='path' onValueChange={onValueChange} />);
+    await user.click(region());
+    const input = within(await screen.findByTestId('region--search-input')).getByRole('textbox');
+    await waitFor(() => expect(input).toHaveFocus());
+    // R14: branches match too.
+    await user.type(input, 'st');
+    expect(screen.getByRole('listbox').querySelector('[aria-level]')).toBe(null);
+    const rows = screen.getAllByRole('option');
+    expect(rows.map(row => row.querySelector('[data-slot=select-item-text]')?.textContent)).toEqual(
+      ['Amsterdam', 'United States'],
+    );
+    // FilterCascade: the label, then where it sits (the ancestors joined with ' › '), no <mark>.
+    expect(rows[0]).toHaveTextContent('AmsterdamEurope');
+    expect(rows[0]?.querySelector('[data-slot=select-level-path]')?.textContent).toBe('Europe');
+    expect(rows[1]?.querySelector('[data-slot=select-level-path]')).toBe(null);
+    expect(rows[0]?.querySelector('mark')).toBe(null);
+    // The search list is the top panel, with the field still in it and still focused.
+    expect(screen.getAllByTestId('region--level')).toHaveLength(1);
+    expect(input).toHaveFocus();
+    // A branch result takes the highlight only, without allowParentSelection.
+    await user.click(rows[1] as HTMLElement);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    // R10: a result selects its full path.
+    await user.click(rows[0] as HTMLElement);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      ['europe', 'amsterdam'],
+      expect.objectContaining({ reason: 'item-select' }),
+    );
+    expect(region()).toHaveTextContent('Amsterdam');
+  });
+
+  it('valueMode path gives the path, leaf gives the key', async () => {
+    type PathSingle = SelectProps<SelectDataItem, false, 'path'>;
+    type PathMultiple = SelectProps<SelectDataItem, true, 'path'>;
+    type LeafMultiple = SelectProps<SelectDataItem, true, 'leaf'>;
+    type Pins = [
+      Equals<PathSingle['value'], string[] | undefined>,
+      Equals<
+        PathSingle['onValueChange'],
+        ((value: string[], details: SelectChangeDetails) => void) | undefined
+      >,
+      Equals<PathMultiple['value'], string[][] | undefined>,
+      Equals<
+        PathMultiple['onValueChange'],
+        ((value: string[][], details: SelectChangeDetails) => void) | undefined
+      >,
+      Equals<LeafMultiple['value'], string[] | undefined>,
+      Equals<SelectProps['valueMode'], 'leaf' | 'path' | undefined>,
+      // A plain boolean `multiple` (InlineEditSelect passes one) gives the union.
+      Equals<
+        SelectProps<SelectDataItem, boolean, 'leaf'>['value'],
+        string | string[] | null | undefined
+      >,
+    ];
+    const pins: Pins = [true, true, true, true, true, true, true];
+    expect(pins.every(Boolean)).toBe(true);
+
+    const onPath = rs.fn();
+    const { unmount } = render(<Nested valueMode='path' onValueChange={onPath} />);
+    await openRegion();
+    await userEvent.keyboard('{ArrowRight}{ArrowDown}{Enter}');
+    expect(onPath).toHaveBeenLastCalledWith(['europe', 'frankfurt'], expect.anything());
+    unmount();
+
+    const onPaths = rs.fn();
+    const multi = render(
+      <Nested
+        multiple
+        valueMode='path'
+        defaultValue={[['us', 'virginia']]}
+        onValueChange={onPaths}
+      />,
+    );
+    await openRegion();
+    expect(activeText()).toBe('Virginia');
+    await userEvent.click(treeitem('Oregon'));
+    expect(onPaths).toHaveBeenLastCalledWith(
+      [
+        ['us', 'virginia'],
+        ['us', 'oregon'],
+      ],
+      expect.anything(),
+    );
+    multi.unmount();
+
+    // Leaf: the key in and out; the lab finds its path in the tree.
+    const onLeaf = rs.fn();
+    const { container } = render(
+      <Nested defaultValue='oregon' name='region' onValueChange={onLeaf} />,
+    );
+    const hidden = container.querySelector('select') as HTMLSelectElement;
+    expect([...hidden.selectedOptions].map(option => option.value)).toEqual(['oregon']);
+    expect(region()).toHaveTextContent('Oregon');
+    await openRegion();
+    expect(activeText()).toBe('Oregon');
+    expect(treeitem('United States')).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{ArrowUp}{Enter}');
+    expect(onLeaf).toHaveBeenLastCalledWith('virginia', expect.anything());
+  });
+
+  it('Apply and Cancel', async () => {
+    const onValueChange = rs.fn();
+    const collection = createListCollection({ items });
+    const { container } = render(
+      <Select
+        collection={collection}
+        defaultValue='react'
+        name='framework'
+        onValueChange={onValueChange}
+        data-testid='select'
+      >
+        <SelectButton />
+        <SelectPositioner>
+          <SelectContent>
+            {items.map(item => (
+              <SelectOption key={item.value} item={item}>
+                <SelectOptionText>{item.label}</SelectOptionText>
+                <SelectOptionIndicator />
+              </SelectOption>
+            ))}
+          </SelectContent>
+          <SelectFooter>
+            <SelectCancel data-analytics-id='CANCEL' />
+            <SelectApply data-analytics-id='APPLY' />
+          </SelectFooter>
+        </SelectPositioner>
+      </Select>,
+    );
+    const trigger = screen.getByTestId('select--button');
+    const hidden = () =>
+      [...(container.querySelector('select') as HTMLSelectElement).selectedOptions].map(
+        option => option.value,
+      );
+    const option = (name: string) => screen.getByRole('option', { name });
+    await userEvent.click(trigger);
+    const apply = screen.getByTestId('select--apply');
+    const cancel = screen.getByTestId('select--cancel');
+    // DS Buttons (WithFooter's): ghost Cancel, primary Apply; analytics on the buttons.
+    expect(apply).toHaveTextContent('Apply');
+    expect(apply).toHaveAttribute('data-analytics-id', 'APPLY');
+    expect(apply.tagName).toBe('BUTTON');
+    expect(cancel).toHaveTextContent('Cancel');
+    expect(cancel).toHaveAttribute('data-analytics-id', 'CANCEL');
+    // R23: the options show the draft; the trigger and the form keep the committed value.
+    await userEvent.click(option('Vue'));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(option('Vue')).toHaveAttribute('aria-selected', 'true');
+    expect(option('React')).toHaveAttribute('aria-selected', 'false');
+    expect(trigger).toHaveTextContent('React');
+    expect(hidden()).toEqual(['react']);
+    await userEvent.click(apply);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      'vue',
+      expect.objectContaining({ reason: 'apply' }),
+    );
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).toHaveTextContent('Vue');
+    expect(hidden()).toEqual(['vue']);
+    // Cancel drops the draft.
+    await userEvent.click(trigger);
+    await userEvent.click(option('Angular'));
+    await userEvent.click(screen.getByTestId('select--cancel'));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(trigger);
+    expect(option('Vue')).toHaveAttribute('aria-selected', 'true');
+    expect(option('Angular')).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('Apply and Cancel in nested levels: the rows show the draft', async () => {
+    const onValueChange = rs.fn();
+    render(<Nested apply multiple defaultValue={['virginia']} onValueChange={onValueChange} />);
+    await openRegion();
+    const box = (name: string) =>
+      treeitem(name).querySelector('[data-slot=select-level-checkbox] > div');
+    // The footer sits in the top panel, as FilterCascade's sections.
+    expect(
+      within(screen.getAllByTestId('region--level')[0] as HTMLElement).getByTestId('region--apply'),
+    ).toBeInTheDocument();
+    await userEvent.click(treeitem('Oregon'));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(box('Oregon')).toHaveAttribute('data-state', 'checked');
+    expect(box('United States')).toHaveAttribute('data-state', 'checked');
+    expect(region()).toHaveTextContent('Virginia');
+    await userEvent.click(screen.getByTestId('region--apply'));
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      ['virginia', 'oregon'],
+      expect.objectContaining({ reason: 'apply' }),
+    );
+    expect(region()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('nested multiple shows indeterminate branches', async () => {
+    const onValueChange = rs.fn();
+    render(<Nested multiple defaultValue={['virginia']} onValueChange={onValueChange} />);
+    await openRegion();
+    const box = (name: string) =>
+      treeitem(name).querySelector('[data-slot=select-level-checkbox] > div');
+    expect(treeitem('United States')).toHaveAttribute('data-state', 'indeterminate');
+    expect(box('United States')).toHaveAttribute('data-state', 'indeterminate');
+    expect(box('Europe')).toHaveAttribute('data-state', 'unchecked');
+    expect(box('Virginia')).toHaveAttribute('data-state', 'checked');
+    await userEvent.click(treeitem('Oregon'));
+    expect(onValueChange).toHaveBeenLastCalledWith(['virginia', 'oregon'], expect.anything());
+    expect(box('United States')).toHaveAttribute('data-state', 'checked');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+
+  it('renderItem gets the item and its state', async () => {
+    const renderItem = rs.fn(
+      (item: { label: string }, state: { branch: boolean; checked: boolean | 'indeterminate' }) =>
+        `${item.label}:${state.branch ? 'branch' : 'leaf'}:${String(state.checked)}`,
+    );
+    render(<Nested multiple defaultValue={['virginia']} renderItem={renderItem} />);
+    await openRegion();
+    expect(treeitem('United States:branch:indeterminate')).toBeInTheDocument();
+    expect(treeitem('Virginia:leaf:true')).toBeInTheDocument();
+    expect(treeitem('Singapore:leaf:false')).toBeInTheDocument();
+  });
+
+  it('checkPattern', async () => {
+    // The combobox rules plus the cascade ones (a listbox of treeitems is not the listbox
+    // pattern, so that one runs on flat only); R16 exempts the moved DOM focus, as flat.
+    for (const multiple of [false, true]) {
+      const { container, unmount } = render(
+        <div>
+          <Nested multiple={multiple} />
+        </div>,
+      );
+      await checkPattern(container.firstElementChild as Element, 'combobox', {
+        act,
+        exempt: ['moved DOM focus'],
+      });
+      unmount();
+    }
   });
 });

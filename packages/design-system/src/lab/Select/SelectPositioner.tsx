@@ -1,4 +1,10 @@
-import type { ComponentPropsWithRef, FC, ReactNode } from 'react';
+import {
+  Children,
+  type ComponentPropsWithRef,
+  type FC,
+  isValidElement,
+  type ReactNode,
+} from 'react';
 import {
   Portal,
   SelectPositioner as PositionerPart,
@@ -7,6 +13,7 @@ import {
 import { cn } from '../../utils/cn';
 import { contentClassNames } from '../DropdownMenu/DropdownMenuContent';
 import { usePortalContainer } from '../Popover/usePortalContainer';
+import { SelectLevels } from './SelectLevels';
 
 export interface SelectPositionerProps
   extends Omit<ComponentPropsWithRef<'div'>, 'id' | 'children'> {
@@ -30,6 +37,9 @@ export const SelectPositioner: FC<SelectPositionerProps> = ({
   ...props
 }) => {
   const container = usePortalContainer();
+  const hasLevels = Children.toArray(children).some(
+    child => isValidElement(child) && child.type === SelectLevels,
+  );
   if (container === undefined) return null;
 
   return (
@@ -47,6 +57,9 @@ export const SelectPositioner: FC<SelectPositionerProps> = ({
             'max-h-(--available-height)',
             'p-0',
             'origin-(--transform-origin)',
+            // SelectLevels' panels carry the surface (FilterCascadeContent's overrides).
+            hasLevels &&
+              'overflow-visible rounded-none border-0 bg-transparent shadow-none min-w-0 max-w-none',
             className,
           )}
         >
