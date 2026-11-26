@@ -206,7 +206,8 @@ describe('select primitive, flat', () => {
     await click(trigger());
     expect(listbox()).not.toBe(null);
     expect(listbox()).not.toHaveAttribute('aria-activedescendant');
-    // A second click closes; focus stays on the trigger (measured).
+    // A second click closes; focus stays on the trigger (measured), where the press put it.
+    act(() => trigger().focus());
     await click(trigger());
     expect(listbox()).toBe(null);
     expect(document.activeElement).toBe(trigger());
@@ -671,6 +672,97 @@ describe('select primitive, flat', () => {
 });
 
 describe('select primitive, carried fixes', () => {
+  it("a list that scrolls is a Tab stop after the list, as the browser makes Ark's viewport", async () => {
+    // Chromium makes a scroller with no tab stop inside keyboard-focusable (DS WithFooter: List,
+    // viewport, See all). jsdom has no layout: the viewport's heights are set by hand.
+    const scrolls = (el: HTMLDivElement | null) => {
+      if (!el) return;
+      Object.defineProperty(el, 'scrollHeight', { configurable: true, value: 400 });
+      Object.defineProperty(el, 'clientHeight', { configurable: true, value: 200 });
+    };
+    render(
+      <Root items={items}>
+        <Trigger aria-label='Framework'>Choose</Trigger>
+        <Portal>
+          <Positioner>
+            <Content>
+              {/* tabIndex -1: jsdom focuses only focusable elements; Chromium focuses a scroller */}
+              <div ref={scrolls} tabIndex={-1} data-testid='viewport' style={{ overflowY: 'auto' }}>
+                {ITEMS.map(node => (
+                  <Item key={node.value} value={node.value} disabled={node.disabled}>
+                    <ItemText>{node.label}</ItemText>
+                  </Item>
+                ))}
+              </div>
+              <button type='button'>See all</button>
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>,
+    );
+    await openByKey();
+    expect(document.activeElement).toBe(listbox());
+    await press(['Tab']);
+    expect(document.activeElement).toBe(screen.getByTestId('viewport'));
+    await press(['Tab']);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'See all' }));
+    await press(['Shift+Tab', 'Shift+Tab']);
+    expect(document.activeElement).toBe(listbox());
+  });
+
+  it('a trigger press that closes leaves the focus where the press put it, as Zag (a chip)', async () => {
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: a SelectInput chip is a tab stop (DS Tag)
+    render(<Fixture label={<span tabIndex={0}>React</span>} />);
+    await click(trigger());
+    const chip = screen.getByText('React', { selector: 'span[tabindex]' });
+    act(() => chip.focus());
+    await click(chip);
+    expect(listbox()).toBe(null);
+    expect(chip).toHaveFocus();
+  });
+
+  it('a button in a group label comes after the list in the Tab order, as Ark (Grouped)', async () => {
+    render(
+      <Root items={items} defaultValue={[['vue']]}>
+        <Trigger aria-label='Framework'>Choose</Trigger>
+        <Portal>
+          <Positioner>
+            <Content>
+              <ItemGroup>
+                <ItemGroupLabel>
+                  Frontend <button type='button'>Clear all</button>
+                </ItemGroupLabel>
+                {ITEMS.slice(0, 3).map(node => (
+                  <Item key={node.value} value={node.value} disabled={node.disabled}>
+                    <ItemText>{node.label}</ItemText>
+                  </Item>
+                ))}
+              </ItemGroup>
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>,
+    );
+    await openByKey();
+    // Ark's List wraps the group labels, so it takes the focus on open, not their buttons.
+    expect(document.activeElement).toBe(listbox());
+    await press(['Tab']);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Clear all' }));
+    await press(['Shift+Tab']);
+    expect(document.activeElement).toBe(listbox());
+  });
+
+  it('a pick gives focus back to the trigger a frame later, as Zag (a double-click keeps it)', async () => {
+    render(<Fixture />);
+    await click(trigger());
+    fireEvent.click(option('Vue'));
+    // Zag `focusTriggerEl` runs in a rAF: the second press of a double-click lands first.
+    await act(() => Promise.resolve());
+    expect(trigger()).not.toHaveFocus();
+    await act(settle);
+    expect(trigger()).toHaveFocus();
+  });
+
   it('an option disabled only in items() is aria-disabled', async () => {
     render(<Fixture list={ITEMS.map(({ disabled: _disabled, ...node }) => node)} />);
     await click(trigger());
@@ -1439,11 +1531,12 @@ describe('select primitive, nested levels', () => {
     await act(settle);
     // R10: the full path, not Zag's one-element value.
     expect(lastValue(onValueChange)).toEqual([['europe', 'frankfurt']]);
-    // A branch result only takes the highlight, without allowParentSelection.
+    // A branch result is a leaf of the search list, as FilterCascade's: it is picked and closes,
+    // without allowParentSelection too (measured).
     await openRegion();
     await click(screen.getByRole('option', { name: 'United States' }));
-    expect(onValueChange).toHaveBeenCalledTimes(1);
-    expect(active()).toBe('United States');
+    expect(lastValue(onValueChange)).toEqual([['us']]);
+    expect(listbox()).toBe(null);
     unmount();
     const onParent = rs.fn();
     render(<NestedFixture allowParentSelection results={results} onValueChange={onParent} />);
