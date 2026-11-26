@@ -410,7 +410,8 @@ async function combobox(context: PatternContext) {
   if (kind === 'listbox') {
     await checkActiveOption(context, box, popup);
     if (withRole(popup, ['treeitem']).length) {
-      await checkCascade(context, popup);
+      // Read from the combobox: a portalled popup sits outside its `dir`.
+      await checkCascade(context, popup, isRtl(box));
     }
   }
   await context.press('Escape');
@@ -474,7 +475,7 @@ async function checkActiveOption(context: PatternContext, box: Element, popup: E
 // treeitem that opens one has aria-expanded and aria-controls. The arrow toward a level (Right,
 // or Left right to left) opens the branch's with one of its treeitems active; the arrow back
 // makes the branch active again.
-async function checkCascade(context: PatternContext, popup: Element) {
+async function checkCascade(context: PatternContext, popup: Element, rtl: boolean) {
   const groups = withRole(popup, ['group']);
   for (const group of groups) {
     if (!/^[1-9]\d*$/.test(group.getAttribute('aria-level') ?? '')) {
@@ -523,7 +524,7 @@ async function checkCascade(context: PatternContext, popup: Element) {
   if (currentItem(context, root) !== branch) {
     return;
   }
-  const [open, close] = isRtl(popup) ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
+  const [open, close] = rtl ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
   await context.press(open);
   const level = popupOf(branch, ['group']);
   const now = currentItem(context, all);
