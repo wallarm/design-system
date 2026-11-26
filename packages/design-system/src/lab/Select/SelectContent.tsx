@@ -1,22 +1,26 @@
-import { Children, type FC, type ReactNode } from 'react';
+import { Children, type ComponentPropsWithRef, type FC } from 'react';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 import { DropdownMenuScrollArea } from '../DropdownMenu/DropdownMenuScrollArea';
 import { SelectEmptyState } from './SelectEmptyState';
 
-interface SelectContentProps extends TestableProps {
-  children?: ReactNode;
-}
+type SelectContentProps = Omit<ComponentPropsWithRef<'div'>, 'className'> & TestableProps;
 
 /**
  * The scrolling list of options (Ark's `Select.List` on the DS `ScrollArea`), drawn with the lab
- * scroll area. With no children it shows `SelectEmptyState`.
+ * scroll area. With no children it shows `SelectEmptyState`. Other props land on the list root, as
+ * the DS forwards Ark's `ContentProps` to `Select.List`.
  */
-export const SelectContent: FC<SelectContentProps> = ({ children, 'data-testid': testIdProp }) => {
+export const SelectContent: FC<SelectContentProps> = ({
+  children,
+  'data-testid': testIdProp,
+  ...props
+}) => {
   const testId = useTestId('content', testIdProp);
   const isEmpty = Children.count(children) === 0;
 
   return (
     <DropdownMenuScrollArea
+      {...props}
       slot='select-list'
       data-testid={testId}
       className='flex flex-col p-8 overflow-hidden outline-none'

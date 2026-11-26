@@ -1,5 +1,12 @@
-import { type FC, type ReactNode, useLayoutEffect, useRef } from 'react';
+import {
+  type ComponentPropsWithRef,
+  type FC,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import { cn } from '../../utils/cn';
+import { mergeRefs } from '../../utils/mergeRefs';
 import type { TestableProps } from '../../utils/testId';
 
 // Zag's (scroll-area machine) smallest thumb.
@@ -7,7 +14,9 @@ const MIN_THUMB = 20;
 
 const flag = (el: Element, name: string, on: boolean) => el.toggleAttribute(name, on);
 
-interface DropdownMenuScrollAreaProps extends TestableProps {
+interface DropdownMenuScrollAreaProps
+  extends Omit<ComponentPropsWithRef<'div'>, 'className' | 'children'>,
+    TestableProps {
   children: ReactNode;
   /** The root's `data-slot`. Default `scroll-area`; the Select list is Ark's `select-list`. */
   slot?: string;
@@ -32,6 +41,8 @@ export const DropdownMenuScrollArea: FC<DropdownMenuScrollAreaProps> = ({
   viewportClassName,
   contentClassName,
   'data-testid': testId,
+  ref,
+  ...props
 }) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -84,7 +95,9 @@ export const DropdownMenuScrollArea: FC<DropdownMenuScrollAreaProps> = ({
 
   return (
     <div
-      ref={rootRef}
+      // The consumer's attributes (the lab SelectContent's), as the DS list root takes them.
+      {...props}
+      ref={mergeRefs(rootRef, ref)}
       data-slot={slot}
       data-testid={testId}
       role='presentation'

@@ -15,7 +15,7 @@ import {
 } from '../../components/DropdownMenu/classes';
 import { Check, ChevronRight } from '../../icons';
 import { cn } from '../../utils/cn';
-import { type TestableProps, useTestId } from '../../utils/testId';
+import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 import type { SelectDataItem } from './collection';
 import { useSelectContext } from './SelectContext';
 
@@ -61,9 +61,9 @@ interface LevelRowProps {
   renderItem: SelectLevelsProps['renderItem'];
 }
 
-/** One row (FilterCascadeItem): a `treeitem` in a level, an `option` in the search list. */
+/** One row (FilterCascadeItem, `--item`): a `treeitem` in a level, an `option` in the search list. */
 const LevelRow: FC<LevelRowProps> = ({ node, path, renderItem }) => {
-  const testId = useTestId('option');
+  const testId = useTestId('item');
   const { itemOf } = useSelectContext();
   const item = itemOf(node.value) ?? { value: node.value, label: node.label };
   const multiple = useSelectState(isMultiple) ?? false;
@@ -137,7 +137,10 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
   'data-testid': testIdProp,
 }) => {
   const testId = useTestId('levels', testIdProp);
-  const panelTestId = useTestId('level');
+  // FilterCascade's ids, `{select}--level` and `{select}--item`, cascade from the Select root; a
+  // consumer's own data-testid here scopes the panels and rows under it instead.
+  const scope = useTestId(undefined, testIdProp);
+  const panelTestId = scope && `${scope}--level`;
   const { matches } = useSelectContext();
   const { levels } = useSelectLevels();
   const rowRef = useRef<HTMLDivElement>(null);
@@ -176,43 +179,47 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
 
   return (
     <div ref={rowRef} data-slot='select-levels' data-testid={testId} className='flex items-start'>
-      {panels.map((level, depth) => (
-        <div
-          key={level.parent ?? ''}
-          data-slot='select-level-panel'
-          data-testid={panelTestId}
-          className={LEVEL_PANEL}
-        >
-          {depth === 0 && header && (
-            // A wrapper for the key only (no box): `contents`.
-            <div className='contents' onKeyDown={handleHeaderKeyDown}>
-              {header}
-            </div>
-          )}
-          {matches ? (
-            <div className='flex flex-col gap-1'>
-              {matches.length === 0 && (
-                <div className='px-8 py-10 text-center text-sm text-text-secondary'>No results</div>
-              )}
-              {matches.map(match => (
-                <LevelRow
-                  key={match.value}
-                  node={{ value: match.value, label: match.labels.at(-1) ?? match.value }}
-                  path={match.labels.slice(0, -1).join(PATH_SEPARATOR)}
-                  renderItem={renderItem}
-                />
-              ))}
-            </div>
-          ) : (
-            <SelectLevel parent={level.parent} className='flex flex-col gap-1'>
-              {level.items.map(node => (
-                <LevelRow key={node.value} node={node} renderItem={renderItem} />
-              ))}
-            </SelectLevel>
-          )}
-          {depth === 0 && footer}
-        </div>
-      ))}
+      <TestIdProvider value={scope}>
+        {panels.map((level, depth) => (
+          <div
+            key={level.parent ?? ''}
+            data-slot='select-level-panel'
+            data-testid={panelTestId}
+            className={LEVEL_PANEL}
+          >
+            {depth === 0 && header && (
+              // A wrapper for the key only (no box): `contents`.
+              <div className='contents' onKeyDown={handleHeaderKeyDown}>
+                {header}
+              </div>
+            )}
+            {matches ? (
+              <div className='flex flex-col gap-1'>
+                {matches.length === 0 && (
+                  <div className='px-8 py-10 text-center text-sm text-text-secondary'>
+                    No results
+                  </div>
+                )}
+                {matches.map(match => (
+                  <LevelRow
+                    key={match.value}
+                    node={{ value: match.value, label: match.labels.at(-1) ?? match.value }}
+                    path={match.labels.slice(0, -1).join(PATH_SEPARATOR)}
+                    renderItem={renderItem}
+                  />
+                ))}
+              </div>
+            ) : (
+              <SelectLevel parent={level.parent} className='flex flex-col gap-1'>
+                {level.items.map(node => (
+                  <LevelRow key={node.value} node={node} renderItem={renderItem} />
+                ))}
+              </SelectLevel>
+            )}
+            {depth === 0 && footer}
+          </div>
+        ))}
+      </TestIdProvider>
     </div>
   );
 };
