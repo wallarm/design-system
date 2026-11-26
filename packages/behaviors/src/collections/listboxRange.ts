@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // The selection math of a listbox with `multiple`, on keys in list order:
 // toggling one, replacing the selection with one, and Shift ranges. A range
 // runs from the anchor, the option chosen last without Shift, to the option

@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // A language tag Intl accepts, read from a BCP 47 or POSIX one (`en_US`), or
 // undefined. Pages and systems hand out tags every Intl constructor rejects
 // with a RangeError: `lang="en_US"` is common, and headless Chromium on Linux

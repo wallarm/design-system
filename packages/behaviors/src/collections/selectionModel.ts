@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // Single and multiple selection over string keys: choosing, toggling, Shift
 // ranges from an anchor and toggling everything, as a listbox, a tree or a
 // grid selects.
