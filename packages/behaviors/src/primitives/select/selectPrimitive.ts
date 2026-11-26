@@ -484,8 +484,9 @@ export const select = definePrimitive({
       const after = Node.DOCUMENT_POSITION_FOLLOWING | Node.DOCUMENT_POSITION_CONTAINED_BY;
       const split = start ? all.findIndex(stop => start.compareDocumentPosition(stop) & after) : -1;
       const at = split === -1 ? all.length : split;
-      // A list that scrolls with no stop inside is a stop of its own right after the list: the
-      // browser makes such a scroller keyboard-focusable, as Ark's ScrollArea viewport (measured).
+      // A list that scrolls with no stop inside is a stop of its own right after the list:
+      // Chromium makes such a scroller keyboard-focusable, as Ark's ScrollArea viewport (measured
+      // in Chromium only; Firefox and Safari not checked). Where it refuses focus, `tab` skips it.
       let scroller: HTMLElement | null = first?.parentElement ?? null;
       while (scroller && scroller !== el && !isScroller(scroller))
         scroller = scroller.parentElement;
@@ -501,7 +502,15 @@ export const select = definePrimitive({
       const list = stops(el);
       const index = list.indexOf(el.ownerDocument.activeElement as HTMLElement);
       const step = event.shiftKey ? -1 : 1;
-      list[Math.max(0, Math.min(list.length - 1, index + step))]?.focus({ preventScroll: true });
+      const doc = el.ownerDocument;
+      const from = doc.activeElement;
+      // A stop can refuse focus (the scroller stop in Safari, which keeps a scroller with no
+      // tabIndex unfocusable): skip it and go on in the same direction, never trapping the focus.
+      // From outside the stops (index -1) either key goes to the first one, as before.
+      for (let at = index === -1 ? 0 : index + step; at >= 0 && at < list.length; at += step) {
+        list[at]?.focus({ preventScroll: true });
+        if (doc.activeElement !== from) return;
+      }
     };
     // Zag `setInitialFocus`: an `[autofocus]` element, else the first stop (a search field above
     // the options, else the list).
