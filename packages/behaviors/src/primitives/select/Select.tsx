@@ -20,6 +20,8 @@ const parts = createParts(select, {
   'value-text': 'span',
   'clear-trigger': 'button',
   'hidden-select': 'select',
+  'apply-trigger': 'button',
+  'cancel-trigger': 'button',
 });
 const ItemPart = parts.Item;
 const ItemGroupPart = parts.ItemGroup;
@@ -30,6 +32,10 @@ const ItemGroupLabelPart = parts.ItemGroupLabel;
  * `react/primitives.ts`). `Root` renders no element; put `Positioner` in a `Portal`.
  */
 export const { Root, Trigger, Positioner, ClearTrigger } = parts;
+/** Commits the draft and closes; rendering one turns apply mode on (picks edit a draft). */
+export const ApplyTrigger = parts.ApplyTrigger;
+/** Drops the draft and closes. */
+export const CancelTrigger = parts.CancelTrigger;
 /** `select(state, api)` of the enclosing select Root (e.g. its `value` or `open`). */
 export const useSelectState = parts.useRoot;
 

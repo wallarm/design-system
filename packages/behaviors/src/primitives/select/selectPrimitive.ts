@@ -76,6 +76,11 @@ export interface SelectState extends OverlayState {
   required: boolean;
   autoComplete: string | undefined;
   invalid: boolean;
+  /**
+   * The open popup's uncommitted value while an apply part is mounted (apply mode): picks edit it,
+   * Apply commits it, a dismissal drops it. `null` otherwise.
+   */
+  draft: string[][] | null;
   /** @internal Keys of the groups whose label is mounted. */
   labelled: string[];
 }
@@ -88,6 +93,10 @@ export interface SelectApi {
   /** Picks item `value` as a click does: toggles it, and closes when `closeOnSelect`. */
   select(value: string, event?: Event): void;
   clear(event?: Event): void;
+  /** Commits the draft (reason `'apply'`) and closes; a refused value keeps it open. */
+  apply(event?: Event): void;
+  /** Drops the draft and closes (reason `'cancel'`). */
+  cancel(event?: Event): void;
   highlight(value: string | null, reason?: SelectHighlightReason): void;
   /** The open select's layer: the logical parent of a popup opened from inside it. */
   layer(): Layer | null;
@@ -103,6 +112,8 @@ export interface SelectInternals extends SelectApi {
   isDisabled(value: string): boolean;
   pressTrigger(event?: Event): void;
   pressClear(event: Event): void;
+  /** An apply part is mounted: apply mode is on until every one unregisters. */
+  registerApply(): () => void;
   bindClearTrigger(el: HTMLElement): () => void;
   bindHiddenSelect(el: HTMLSelectElement): () => void;
   triggerKeydown(event: KeyboardEvent): void;
@@ -144,6 +155,8 @@ const VISUALLY_HIDDEN = {
 const present = (flag: unknown) => (flag ? '' : undefined);
 const isSelected = (value: string[][], key: string) => value.some(path => path.at(-1) === key);
 const isOff = (state: SelectState) => state.disabled || state.fieldsetDisabled;
+// What the options show: the draft in apply mode, else the value.
+const shown = (state: SelectState) => state.draft ?? state.value;
 
 const toPath = (value: string | null): string[] => (value === null ? [] : [value]);
 // The stored path while it still ends at `value`, so a controlled `highlightedValue` hands back the
@@ -193,7 +206,7 @@ function scrollToItem(item: HTMLElement, content: HTMLElement) {
 type ItemPartProps = { item: string; disabled?: boolean };
 // An option's own parts (text, indicator) carry its state, as Zag's; `off` is its disabled.
 const itemPartAttrs = (state: SelectState, props: ItemPartProps, off: boolean) => ({
-  'data-state': isSelected(state.value, props.item) ? 'checked' : 'unchecked',
+  'data-state': isSelected(shown(state), props.item) ? 'checked' : 'unchecked',
   'data-highlighted': present(state.highlighted.at(-1) === props.item),
   'data-disabled': present(props.disabled || off),
 });
@@ -224,6 +237,7 @@ export const select = definePrimitive({
       required: options.required ?? false,
       autoComplete: options.autoComplete,
       invalid: options.invalid ?? false,
+      draft: null,
       labelled: [],
     };
   },
@@ -267,6 +281,8 @@ export const select = definePrimitive({
     // Whether the close under way gives focus back to the trigger.
     let restore = true;
     let pending: OpenOn = null;
+    // Mounted apply parts; apply mode is on while there is one.
+    let applies = 0;
 
     // The top-level items by value, rebuilt when `items()` returns another array.
     let byValue: { list: PathNode[]; map: Map<string, PathNode> } | undefined;
@@ -331,7 +347,8 @@ export const select = definePrimitive({
       const details = changeDetails<SelectReason>('item-select', event);
       options().onSelect?.(value, details);
       if (details.canceled) return;
-      const { value: now, multiple } = store.get();
+      const { draft, multiple } = store.get();
+      const now = shown(store.get());
       const has = isSelected(now, value);
       const next = multiple
         ? has
@@ -342,9 +359,28 @@ export const select = definePrimitive({
             ? []
             : null
           : [[value]];
+      // Apply mode: the pick edits the draft, and the popup stays open whatever `closeOnSelect`.
+      if (draft !== null) {
+        if (next) store.set({ draft: next });
+        return;
+      }
       // A refused value keeps the popup open, so another item can be picked.
       if (next && !setValue(next, 'item-select', event)) return;
-      if (options().closeOnSelect ?? !multiple) setOpen(false, 'item-select', event);
+      if (closesOnSelect()) setOpen(false, 'item-select', event);
+    };
+    const closesOnSelect = () => {
+      const { draft, multiple } = store.get();
+      return draft === null && (options().closeOnSelect ?? !multiple);
+    };
+
+    const apply = (event?: Event) => {
+      const { draft } = store.get();
+      if (draft !== null && !setValue(draft, 'apply', event)) return;
+      setOpen(false, 'apply', event);
+    };
+    // Clearing commits at once; an open draft empties with it.
+    const clear = (event?: Event) => {
+      if (setValue([], 'clear', event) && store.get().draft !== null) store.set({ draft: [] });
     };
 
     // Enter or Space clicks the highlighted option a microtask later, so its `onClick` and document
@@ -358,7 +394,7 @@ export const select = definePrimitive({
         queueMicrotask(() => item.el.click());
         return;
       }
-      if (options().closeOnSelect ?? !store.get().multiple) setOpen(false, 'item-select', event);
+      if (closesOnSelect()) setOpen(false, 'item-select', event);
     };
 
     // Tab stops in the popup in the DS order: the fields above the options, the list itself, then
@@ -396,6 +432,8 @@ export const select = definePrimitive({
       const target = event.target as HTMLElement;
       if (event.key === 'Tab') return tab(event, el);
       if (isField(target) && FIELD_KEYS.has(event.key)) return;
+      // Enter and Space on a button in the content (Apply, Cancel) press it, not the option.
+      if (target !== el && !isField(target) && (event.key === 'Enter' || event.key === ' ')) return;
       // Zag stops the keys it maps at the content; Escape and Tab bubble on.
       if (LIST_KEYS.has(event.key)) event.stopPropagation();
       const list = enabled();
@@ -522,10 +560,13 @@ export const select = definePrimitive({
         if (state.open === open) return;
         open = state.open;
         if (open && !state.mounted) store.set({ mounted: true });
+        if (open && applies) store.set({ draft: state.value });
         const back = restore;
         restore = true;
         if (!open) {
           pending = null;
+          // Whatever closed it, an uncommitted draft is dropped; the next open starts from value.
+          if (state.draft !== null) store.set({ draft: null });
           typeahead.reset();
           highlight(null);
           // In a microtask, as Zag `focusTriggerEl`.
@@ -559,8 +600,10 @@ export const select = definePrimitive({
       setOpen,
       setValue,
       select,
-      clear: event => {
-        setValue([], 'clear', event);
+      clear,
+      apply,
+      cancel: event => {
+        setOpen(false, 'cancel', event);
       },
       highlight,
       layer: () => layer,
@@ -582,8 +625,19 @@ export const select = definePrimitive({
       // Zag `CLEAR.CLICK`: clears, then focuses the trigger.
       pressClear: event => {
         if (event.defaultPrevented || isOff(store.get())) return;
-        setValue([], 'clear', event);
+        clear(event);
         trigger?.focus({ preventScroll: true });
+      },
+      // The apply parts mount with the content, after the open, so the draft starts here too.
+      // Unmounting the last one while open drops the draft: picks commit at once again.
+      registerApply: () => {
+        applies += 1;
+        const { open, draft, value } = store.get();
+        if (open && draft === null) store.set({ draft: value });
+        return () => {
+          applies -= 1;
+          if (!applies) store.set({ draft: null });
+        };
       },
       bindClearTrigger: el => {
         clearTrigger = el;
@@ -717,7 +771,7 @@ export const select = definePrimitive({
       focus: 'active-descendant',
       props: slotProps<ItemProps>({ value: true, disabled: true, valueText: true }),
       attrs: (state, { id, props, api }) => {
-        const selected = isSelected(state.value, props.value);
+        const selected = isSelected(shown(state), props.value);
         // Disabled by its prop or by its node in `items()`.
         const disabled = props.disabled || api.isDisabled(props.value);
         return {
@@ -775,6 +829,24 @@ export const select = definePrimitive({
       }),
       bind: (el, ctx) => ctx.api.bindHiddenSelect(el as HTMLSelectElement),
     },
+    // Apply and Cancel buttons (a footer's). Rendering an Apply part turns apply mode on.
+    'apply-trigger': {
+      attrs: () => ({ type: 'button' }),
+      on: {
+        click: (event, ctx) => {
+          if (!event.defaultPrevented) ctx.api.apply(event);
+        },
+      },
+      bind: (_el, ctx) => ctx.api.registerApply(),
+    },
+    'cancel-trigger': {
+      attrs: () => ({ type: 'button' }),
+      on: {
+        click: (event, ctx) => {
+          if (!event.defaultPrevented) ctx.api.cancel(event);
+        },
+      },
+    },
     'item-text': {
       props: itemPartProps,
       attrs: (state, { props, api }) => itemPartAttrs(state, props, api.isDisabled(props.item)),
@@ -784,7 +856,7 @@ export const select = definePrimitive({
       props: itemPartProps,
       attrs: (state, { props, api }) => ({
         ...itemPartAttrs(state, props, api.isDisabled(props.item)),
-        hidden: !isSelected(state.value, props.item),
+        hidden: !isSelected(shown(state), props.item),
       }),
     },
     'item-group': {

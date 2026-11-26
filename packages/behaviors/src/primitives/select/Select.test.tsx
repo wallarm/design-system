@@ -7,6 +7,8 @@ import { patternProblems } from '../../testing';
 import { keys, settle } from '../../testing/input';
 import type { PathNode } from '../../text/pathSearch';
 import {
+  ApplyTrigger,
+  CancelTrigger,
   ClearTrigger,
   Content,
   HiddenSelect,
@@ -973,5 +975,203 @@ describe('select primitive, forms, clear and value text', () => {
       />,
     );
     expect(trigger()).toHaveTextContent(/^2 selected$/);
+  });
+});
+
+const APPLY = (
+  <div>
+    <CancelTrigger>Cancel</CancelTrigger>
+    <ApplyTrigger>Apply</ApplyTrigger>
+  </div>
+);
+const button = (name: string) => screen.getByRole('button', { name });
+const inApply = (props: FixtureProps) => (
+  <form aria-label='Form'>
+    <Fixture
+      name='framework'
+      label={<ValueText placeholder='Pick' />}
+      field={
+        <>
+          <HiddenSelect />
+          <ClearTrigger>×</ClearTrigger>
+        </>
+      }
+      footer={APPLY}
+      {...props}
+    />
+  </form>
+);
+
+describe('select primitive, apply commit', () => {
+  it('rendering an apply part switches to the draft', async () => {
+    const onValueChange = rs.fn();
+    render(inApply({ defaultValue: [['vue']], onValueChange }));
+    await click(trigger());
+    await click(option('React'));
+    // The options show the draft; the trigger and the form keep the committed value (R23).
+    expect(option('React')).toHaveAttribute('aria-selected', 'true');
+    expect(option('React')).toHaveAttribute('data-state', 'checked');
+    expect(option('React').querySelector('[hidden]')).toBe(null);
+    expect(option('Vue')).toHaveAttribute('aria-selected', 'false');
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(trigger()).toHaveTextContent(/^Vue$/);
+    expect(formValue(theForm())).toEqual(['vue']);
+    // Clearing commits at once and empties the draft too.
+    await pressOutside(button('Clear value'));
+    expect(lastValue(onValueChange)).toEqual([]);
+    expect(option('React')).toHaveAttribute('aria-selected', 'false');
+    expect(listbox()).not.toBe(null);
+  });
+
+  it('select edits the draft and keeps the popup open', async () => {
+    const { unmount } = render(inApply({ defaultValue: [['vue']], closeOnSelect: true }));
+    await click(trigger());
+    await click(option('Python'));
+    expect(listbox()).not.toBe(null);
+    expect(option('Python')).toHaveAttribute('aria-selected', 'true');
+    // Enter picks into the draft too (a click does not move the highlight from Vue).
+    await press(['ArrowDown', 'Enter']);
+    expect(highlighted()).toBe('Node.js');
+    expect(option('Node.js')).toHaveAttribute('aria-selected', 'true');
+    expect(option('Python')).toHaveAttribute('aria-selected', 'false');
+    expect(listbox()).not.toBe(null);
+    // Enter with no option highlighted does not close either.
+    await press(['Escape']);
+    await openByKey('Alt+ArrowDown');
+    await press(['Enter']);
+    expect(listbox()).not.toBe(null);
+    unmount();
+    // Multiple: picks toggle in the draft.
+    render(inApply({ multiple: true, defaultValue: [['vue']] }));
+    await click(trigger());
+    await click(option('React'));
+    await click(option('Vue'));
+    expect(option('React')).toHaveAttribute('aria-selected', 'true');
+    expect(option('Vue')).toHaveAttribute('aria-selected', 'false');
+    expect(formValue(theForm())).toEqual(['vue']);
+    expect(listbox()).not.toBe(null);
+  });
+
+  it('apply commits once with reason apply and closes', async () => {
+    const onValueChange = rs.fn();
+    const onOpenChange = rs.fn();
+    render(inApply({ multiple: true, defaultValue: [['vue']], onValueChange, onOpenChange }));
+    await click(trigger());
+    await click(option('React'));
+    await click(option('SQL'));
+    // From the keyboard: Tab to Apply, then Enter clicks it.
+    act(() => listbox()?.focus());
+    await press(['Tab', 'Tab']);
+    expect(document.activeElement).toBe(button('Apply'));
+    await press(['Enter']);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      [['vue'], ['react'], ['sql']],
+      expect.objectContaining({ reason: 'apply' }),
+    );
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'apply' }),
+    );
+    expect(listbox()).toBe(null);
+    expect(document.activeElement).toBe(trigger());
+    expect(trigger()).toHaveTextContent(/^Vue, React, SQL$/);
+    expect(formValue(theForm())).toEqual(['vue', 'react', 'sql']);
+    // An untouched draft applies as no change.
+    await click(trigger());
+    await click(button('Apply'));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(listbox()).toBe(null);
+  });
+
+  it('dismissing drops the draft', async () => {
+    const onValueChange = rs.fn();
+    const onOpenChange = rs.fn();
+    render(inApply({ defaultValue: [['vue']], onValueChange, onOpenChange }));
+    const dirty = async () => {
+      await click(trigger());
+      expect(option('Vue')).toHaveAttribute('aria-selected', 'true');
+      await click(option('React'));
+      expect(option('React')).toHaveAttribute('aria-selected', 'true');
+    };
+    await dirty();
+    await press(['Escape']);
+    expect(listbox()).toBe(null);
+    await dirty();
+    await pressOutside(screen.getByRole('button', { name: 'after' }));
+    expect(listbox()).toBe(null);
+    await dirty();
+    await click(button('Cancel'));
+    expect(listbox()).toBe(null);
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'cancel' }),
+    );
+    expect(document.activeElement).toBe(trigger());
+    // Reopening starts from the committed value.
+    await click(trigger());
+    expect(option('Vue')).toHaveAttribute('aria-selected', 'true');
+    expect(option('React')).toHaveAttribute('aria-selected', 'false');
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('closing drops the draft while an apply part outside the content stays mounted', async () => {
+    const draft = rs.fn();
+    function Probe() {
+      draft(useSelectState(state => state.draft));
+      return null;
+    }
+    render(
+      <Fixture
+        defaultValue={[['vue']]}
+        field={
+          <>
+            <ApplyTrigger>Apply</ApplyTrigger>
+            <Probe />
+          </>
+        }
+      />,
+    );
+    expect(draft).toHaveBeenLastCalledWith(null);
+    await click(trigger());
+    expect(draft).toHaveBeenLastCalledWith([['vue']]);
+    await click(option('React'));
+    await press(['Escape']);
+    expect(draft).toHaveBeenLastCalledWith(null);
+    // Closed, the trigger's value keys commit at once (R24).
+    await press(['ArrowRight']);
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+    await click(trigger());
+    expect(option('Node.js')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('canceled onValueChange on apply keeps the popup open and the draft', async () => {
+    render(
+      inApply({ defaultValue: [['vue']], onValueChange: (_value, details) => details.cancel() }),
+    );
+    await click(trigger());
+    await click(option('React'));
+    await click(button('Apply'));
+    expect(listbox()).not.toBe(null);
+    expect(option('React')).toHaveAttribute('aria-selected', 'true');
+    expect(trigger()).toHaveTextContent(/^Vue$/);
+  });
+
+  it('unmounting the apply part returns to immediate commit', async () => {
+    const onValueChange = rs.fn();
+    const { rerender } = render(inApply({ defaultValue: [['vue']], onValueChange }));
+    await click(trigger());
+    await click(option('React'));
+    // The dirty draft is dropped: the options show the committed value again.
+    rerender(inApply({ defaultValue: [['vue']], onValueChange, footer: null }));
+    expect(option('Vue')).toHaveAttribute('aria-selected', 'true');
+    expect(option('React')).toHaveAttribute('aria-selected', 'false');
+    await click(option('Python'));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      [['python']],
+      expect.objectContaining({ reason: 'item-select' }),
+    );
+    expect(listbox()).toBe(null);
   });
 });
