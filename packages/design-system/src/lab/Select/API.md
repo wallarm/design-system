@@ -59,7 +59,8 @@ Drawn here, not reused, because the DS part reaches Ark:
   (`PANEL_INSET` 9): those files reach Ark through `components/DropdownMenu/index.ts`. The row
   recipe is built from `dropdownMenuItemVariants` and `dropdownMenuItemIndicatorClassName`
   (`DropdownMenu/classes`, Ark-free). `SelectPositioner` drops its surface around `SelectLevels`
-  with `FilterCascadeContent`'s overrides, so the panels carry it.
+  with `FilterCascadeContent`'s overrides (`overflow-visible rounded-none border-0 bg-transparent
+  shadow-none`) plus `min-w-0 max-w-none`, so the panels carry it.
 - `selectInputVariants` and `TAG_SIZE_BY_SELECT_SIZE` moved to `components/Select/classes.ts`, so
   both kits share them.
 
@@ -135,6 +136,9 @@ const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(coll
 </Select>
 ```
 
+- **`SelectLevels` must be a direct child of `SelectPositioner`.** The positioner finds it by
+  component identity among its own children (as `FilterCascadeContent.isPart`); wrapped in another
+  element it keeps the flat surface around the panels.
 - **Item values are unique across the whole tree (R27).** The kernel and `valueMode: 'leaf'` find a
   value's path from its key, so the same key under two branches is not supported (Zag keys by
   path).
@@ -165,8 +169,9 @@ const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(coll
   tree stays in it, so picking a result selects its full path (R10). `SelectLevels` then shows the
   top panel alone with the matches as `option`s: the label, then where it sits on a second line
   (the ancestors joined with `PATH_SEPARATOR` ' › '), with no `<mark>`, as FilterCascade's; "No
-  results" when none match. A branch result selects only with `allowParentSelection`; otherwise it
-  takes the highlight only. `filterFn` replaces the label match, given the item at any depth.
+  results" when none match. A result is a leaf of the search list, as FilterCascade's: picking one
+  (a branch too, without `allowParentSelection`) selects its path and closes. ArrowDown in the
+  field moves the focus to the list and highlights its first row (FilterCascadeSearch). `filterFn` replaces the label match, given the item at any depth.
   Without children, `useSelectSearch` filters as before.
 
 ## Apply
@@ -224,6 +229,11 @@ first open and unmounts after its exit animation (`lazyMount` + `unmountOnExit`)
   with no render since a typeahead, Space is still a typeahead key 600 ms later and does nothing.
 - **A value the search hides stays in the hidden select**, so the form still sends it. Zag renders
   the hidden select from the filtered collection and drops it.
+- **The open that a chip's remove button causes highlights the first selected option.** The
+  press bubbles to the `SelectInput`, which opens; Ark highlights the value the press just removed
+  (Zag reads the value before the removal).
+- **A press on a `SelectInput`'s "+N" opens only its overflow popover.** In Ark the press bubbles
+  to the trigger too, and the select opens under the popover.
 - **Enter and Space on a button inside the popup press that button** (a footer's See all, Cancel or
   Apply). Zag's content keymap takes them from every descendant and picks the highlighted option.
 
@@ -237,6 +247,9 @@ Nested, against FilterCascade (Zag `cascade-select`):
   normalization never yields, so Space does nothing there.
 - **R10: a search result selects its full path**, by keyboard and pointer alike. FilterCascade's
   Enter on a result stores a single un-split path key; its click picks the path.
+- **The exit animation plays.** FilterCascade's content stays mounted and Zag hides it at once
+  on close, so its `animate-out` classes never run; the lab keeps the DS Select exit
+  (`unmountOnExit` after the animation).
 - **R26: `aria-level` counts from 1** (Zag's from 0; ARIA requires ≥ 1), and **leaves get no
   `aria-expanded`** (Zag's `false` says a leaf could expand). Branches keep Zag's
   `aria-haspopup="menu"`; `aria-owns` is not copied (it would reparent the level).

@@ -64,13 +64,14 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Tree | `tree` | `tree`, minus today's keys (a tab stop per row, no arrows between rows, no typeahead) | `components/TreeView` (hand-written, not Ark) |
 | Popover | `popover` | `dialog` (non-modal: Tab may leave) | `components/Popover` (Ark) |
 | DropdownMenu | `menu` | `menu` | `components/DropdownMenu` (Ark) |
+| Select | `select` | `combobox` (select-only; `'moved DOM focus'` exempted), `listbox` | `components/Select` (Ark) flat, `components/FilterCascade` (Ark) nested |
 | Tooltip | `tooltip` | `tooltip` | `components/Tooltip` (Ark) |
 | Slider | `slider` | `slider`, minus ArrowUp/ArrowDown on a horizontal slider (Ark ignores them) | `components/Slider` (Ark) |
 | Canvas | `canvas` | none (no APG pattern; tests pin UI SDK's behavior) | none; UI SDK `canvas.tsx` is the oracle, look from DS tokens |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; Tree with today's TreeView keys exempted;
-Popover runs the `dialog` pattern non-modal; Slider without the Up/Down keys Ark ignores). Each `API.md` carries its migration table.
+Popover runs the `dialog` pattern non-modal; Slider without the Up/Down keys Ark ignores; Select runs `combobox` with the `'moved DOM focus'` exemption, because Ark moves DOM focus into the list and the lab follows it, ruling R16, and `listbox` with none). Each `API.md` carries its migration table.
 
 ## Differs from Ark (or from the counterpart)
 
@@ -212,6 +213,37 @@ Per widget:
   - The DS `ScrollArea` around the items is Ark's, so the content draws its parts itself, with the
     hover thumb but no thumb drag.
   - It does not nest with Ark overlays, as Popover.
+- **Select** (flat checked against `components/Select`, nested against `components/FilterCascade`,
+  side by side by a Playwright probe on the 16 DS stories and the 6 nested and Apply stories:
+  128 rows, 106 match; the other 22 are 21 runs into the Ark and FilterCascade bugs named below and the one documented search ARIA difference. The probe also checked SelectInput's "+N" folding against the DS and the nested panels' alignment against FilterCascade, with a scrolled previous panel and after the highlight moves in the deepest level. Not probed: touch, forms, lazy levels, the parent row, and `ApplyFlat` / `ApplyNested`, which have no oracle and were checked alone)
+  - A select-only combobox, as Ark's: DOM focus moves into the popup (the search field, else the
+    listbox), and the highlighted option is `aria-activedescendant` + `data-highlighted`. Keys,
+    typeahead (350 ms), Tab trap, outside press, focus return (a frame later) and the exit animation
+    are Ark's, measured (`docs/superpowers/specs/2026-11-26-behaviors-lab-step5-ark-measurements.md`).
+  - Nested: items with `children` and `SelectLevels`, one 320 px panel per open level, each lined up
+    with the option that opened it, as FilterCascade's. `valueMode: 'path'` gives FilterCascade's
+    `string[]`. `SelectApply` turns on a draft that Apply commits (no oracle).
+  - Not copied from Ark: the highlight never scrolling into view, a highlight the search hides that
+    keeps Enter and the arrows dead, Space after a finished typeahead read as typeahead, a selected
+    value the search hides dropped from the hidden `<select>`, Enter on a footer button picking
+    the highlighted option, the open after a chip's remove button highlighting the removed value,
+    and a press on "+N" opening the select under its overflow popover.
+  - Not copied from FilterCascade: the closed trigger without keys (R8), Space doing nothing in a
+    level (R9), Enter on a search result storing one un-split key (R10), `aria-level` from 0 and
+    `aria-expanded` on leaves (R26), and an exit animation that never plays (always mounted, hidden
+    at once).
+  - Not the same, documented: a nested search lists its matches as plain options outside any
+    level; FilterCascade keeps them as treeitems in one level (ARIA only; keys, pointer and picks
+    match).
+  - `value: string | null` single, `onValueChange(value, details)`, `onOpenChange(open, details)`,
+    `onHighlightChange(value, details)`, `positioning` is `PositionOptions`. `id`, `invalid` and
+    `required` are plain props: there is no lab `Field`, so inside a DS `Field` they are passed by
+    hand (`WithFormField`). Gone: `ids`, `readOnly`, `onSelect`, `loopFocus` and the rest listed in
+    Select/API.md → Dropped.
+  - Deferred: a lab `Field`; lazy levels (`loadChildren`); content levels; `search: 'top'`; the
+    parent option row («Deployment level») and sections; virtualization; moving `FilterCascade`
+    onto the engine; consumer attributes on the `SelectLevels` rows (they are closed targets).
+  - It does not nest with Ark overlays, as Popover.
 - **Tooltip**
   - Not copied from Ark: a disabled tooltip that never opens on hover again once enabled, and one
     Escape closing both a tooltip and the popover around it.
@@ -265,5 +297,11 @@ one a candidate for a behavior:
 | Registry of mounted rows → a tree collection; a `shape` counter; clicks and keys that bubble through nested treeitems (each row takes its own keys, the rest go on to its ancestors, as today); wiring of checked state | `tree` | a mounted-parts registry; `treeChecks` |
 | A scroll area (native scroller, hover thumb sized from the scroll metrics) copied from `components/ScrollArea` | lab DropdownMenuContent | a scroll-area behavior (also Tabs) |
 | Loader markup copied from `ButtonBase` | lab ToggleGroupItem | a shared `ButtonBase` content helper |
+| The FilterCascade panel (`LEVEL_PANEL`), row (`LEVEL_ITEM`: content span, icon slot, text column, description line, `h-20` end slot) and "No results" recipes, copied from `FilterCascadeLevel`, `FilterCascadeItem` and `FilterCascadeEmpty` (they reach Ark through `components/DropdownMenu/index.ts`) | lab SelectLevels | export the recipes from an Ark-free `FilterCascade/classes.ts` |
+| The panel aligner (`PANEL_INSET` 9, a layout effect after every render) copied from `FilterCascadeContent` | lab SelectLevels | a "line up with the opener" layout helper, shared with FilterCascade once it moves onto the engine |
+| The positioner's levels overrides (`overflow-visible rounded-none border-0 bg-transparent shadow-none`, plus `min-w-0 max-w-none`) copied from `FilterCascadeContent` | lab SelectPositioner | the same `classes.ts` |
+| `SearchInput` drawn as a plain `<input>` with its recipes (the DS `Input` reads Ark's Field) | lab SelectSearchInput | a lab `Field` / Input |
+| `OverflowList` redrawn on `useOverflowItems`, its "+N" popover on the lab `Popover` (`OverflowListMore` is on Ark's) | lab SelectInput chips | an overflow-list behavior |
+| The scroll area, shared with DropdownMenu through `DropdownMenuScrollArea` props | lab SelectContent | a lab `ScrollArea` (the scroll-area behavior above) |
 | Detecting the empty state and branches by `displayName` | lab Tree | kept from today's component |
 | Marks published to the root (layout effect) for the value text; the dev thumb-count guard | lab Slider | kept from today's component |
