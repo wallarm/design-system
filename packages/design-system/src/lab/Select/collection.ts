@@ -2,7 +2,7 @@
 // stories use: `items`, `size`, `firstValue`, first-seen `group()`, `filter()` that keeps
 // the options, `find`, `stringify` and `isItemDisabled`. Plus `tree`, the items as
 // `PathNode`s for nested levels and `pathSearch`.
-import type { PathNode } from '@wallarm-org/behaviors';
+import type { PathMatch, PathNode } from '@wallarm-org/behaviors';
 import type { SelectDataItem as DsSelectDataItem } from '../../components/Select/types';
 
 /** The DS `SelectDataItem`, plus `children` for nested levels. */
@@ -18,12 +18,15 @@ export interface ListCollection<T extends SelectDataItem> {
   /** `[groupKey, items]` in first-seen order; one `''` group without `groupBy`. */
   group(): [string, T[]][];
   filter(fn: (itemString: string, index: number, item: T) => boolean): ListCollection<T>;
+  /** The item at any depth. */
   find(value: string): T | undefined;
   /** The item's string, or `''` for a value the collection lacks. */
   stringify(value: string): string;
   isItemDisabled(item: T): boolean;
   /** The tree, for nested levels and pathSearch. */
   tree: PathNode[];
+  /** A nested `useSelectSearch` result: the matches `items` holds, with their paths. */
+  matches?: PathMatch[];
 }
 
 interface ListCollectionOptions<T extends SelectDataItem> {
@@ -53,9 +56,16 @@ export function createListCollection<T extends SelectDataItem>(
     return [...groups];
   };
 
-  const find = (value: string) => items.find(item => item.value === value);
-
   // Children are typed as plain SelectDataItem; the options apply to them too.
+  const find = (value: string, list = items): T | undefined => {
+    for (const item of list) {
+      if (item.value === value) return item;
+      const inner = item.children && find(value, item.children as T[]);
+      if (inner) return inner;
+    }
+    return undefined;
+  };
+
   const toNode = (item: T): PathNode => {
     const node: PathNode = { value: item.value, label: stringifyItem(item) };
     if (isItemDisabled(item)) node.disabled = true;
@@ -76,7 +86,7 @@ export function createListCollection<T extends SelectDataItem>(
         ...opts,
         items: items.filter((item, index) => fn(stringifyItem(item), index, item)),
       }),
-    find,
+    find: value => find(value),
     stringify: value => {
       const item = find(value);
       return item ? stringifyItem(item) : '';

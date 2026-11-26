@@ -1,8 +1,8 @@
 # Lab Select — API sketch
 
 Select on the behaviors `select` primitive, styled 1:1 like `components/Select`. No Ark/Zag type or
-import; flat named exports only. Nested levels, `SelectApply`/`SelectCancel` and `valueMode` come in
-Task 9.
+import; flat named exports only. Items with `children` open nested levels (`SelectLevels`, the look
+and behavior of DS `FilterCascade`); `SelectApply` turns on a draft that Apply commits.
 
 ## ARIA (the kernel's)
 
@@ -14,6 +14,10 @@ A select-only combobox, as Zag's `select`:
   highlighted option) and `aria-multiselectable` when `multiple`.
 - Options are `role="option" aria-selected`, with `aria-disabled` when disabled. A group is
   `role="group"`, labelled by its `SelectGroupLabel` while one is mounted.
+- Nested (`SelectLevels`): each open level is `role="group"` with `aria-level` (1 for the top
+  one), its options `role="treeitem"`; a branch has `aria-haspopup="menu"`, `aria-expanded` (open
+  while it is on the highlighted path) and `aria-controls` (its level). A nested search lists its
+  matches as plain `option`s, as flat.
 - DOM focus moves into the popup on open: to the search field when there is one, else to the
   listbox (Ark moves it to its List). The APG keeps focus on the combobox, so `checkPattern
   combobox` runs with the `'moved DOM focus'` exemption (ruling R16); `checkPattern listbox` runs
@@ -37,6 +41,9 @@ A select-only combobox, as Zag's `select`:
 | `SelectOptionText`, `SelectOptionDescription` | `span` | — | `select-item-text` | `…--option-text`, `…--option-description` |
 | `SelectOptionIndicator` | `div` > indicator `div` | — | `select-item-indicator` | `…--option-indicator` |
 | `SelectSearchInput` | the `<input>` (in the `search-input` group) | — | `input` | `{id}--search-input` (on the group) |
+| `SelectLevels` | the row of panels `div` (no `ref`) | — | `select-levels`; panels `select-level-panel`, the level inside `select-level` | `{id}--levels`; panels `{id}--level`, rows `{id}--option` |
+| `SelectLevels` rows | `div` | `treeitem` (`option` in a search) | `select-item`; `select-level-checkbox`, `select-level-chevron`, `select-level-path`, `select-level-description` inside | `{id}--option` |
+| `SelectApply`, `SelectCancel` | the DS `Button` (`button`) on the kernel's apply / cancel trigger | — | `button` (the Button's) | `{id}--apply`, `{id}--cancel` |
 | `SelectHeader`, `SelectFooter`, `SelectSeparator`, `SelectOptionHint`, `SelectEmptyState`, `selectFooterVariants` | the DS parts themselves (no Ark in them) | — | as the DS | as the DS |
 | `createListCollection`, `useSelectSearch` | the lab collection (`collection.ts`) and the DS hook on it | — | — | — |
 
@@ -47,6 +54,12 @@ Drawn here, not reused, because the DS part reaches Ark:
   reads Ark's Field).
 - `SelectInput`'s chips are `components/OverflowList` redrawn on `useOverflowItems`, with its "+N"
   popover on the lab `Popover` (`OverflowListMore` is on Ark's).
+- `SelectLevels` copies the panel, row and "No results" recipes of `FilterCascadeLevel`,
+  `FilterCascadeItem` and `FilterCascadeEmpty`, and `FilterCascadeContent`'s panel alignment
+  (`PANEL_INSET` 9): those files reach Ark through `components/DropdownMenu/index.ts`. The row
+  recipe is built from `dropdownMenuItemVariants` and `dropdownMenuItemIndicatorClassName`
+  (`DropdownMenu/classes`, Ark-free). `SelectPositioner` drops its surface around `SelectLevels`
+  with `FilterCascadeContent`'s overrides, so the panels carry it.
 - `selectInputVariants` and `TAG_SIZE_BY_SELECT_SIZE` moved to `components/Select/classes.ts`, so
   both kits share them.
 
@@ -63,12 +76,17 @@ type SelectHighlightDetails = ChangeDetails<
   'pointer' | 'keyboard' | 'typeahead' | 'filter' | 'imperative'
 >;
 
-type SelectProps<T extends SelectDataItem> = TestableProps & (
-  | { multiple?: false; value?: string | null; defaultValue?: string | null;
-      onValueChange?: (value: string | null, details: SelectChangeDetails) => void }
-  | { multiple: true; value?: string[]; defaultValue?: string[];
-      onValueChange?: (value: string[], details: SelectChangeDetails) => void }
-) & {
+type SelectValue<M extends boolean, V extends 'leaf' | 'path'> =
+  V extends 'path' ? (M extends true ? string[][] : string[])
+                   : (M extends true ? string[] : string | null);
+
+type SelectProps<T extends SelectDataItem, M extends boolean, V extends 'leaf' | 'path'> =
+  TestableProps & {
+  multiple?: M;                       // default false
+  valueMode?: V;                      // default 'leaf'
+  value?: SelectValue<M, V>;
+  defaultValue?: SelectValue<M, V>;
+  onValueChange?: (value: SelectValue<M, V>, details: SelectChangeDetails) => void;
   children?: ReactNode;
   collection: ListCollection<T>;      // lab createListCollection (or a useSelectSearch result)
   open?: boolean;
@@ -86,11 +104,90 @@ type SelectProps<T extends SelectDataItem> = TestableProps & (
   form?: string;
   id?: string;                        // the trigger's id, for <label htmlFor>
   positioning?: PositionOptions;      // behaviors type, merged over the defaults
-  allowParentSelection?: boolean;     // nested levels (Task 9)
+  allowParentSelection?: boolean;     // nested: a branch can be picked, not only opened
 };
 ```
 
 `details.cancel()` in `onValueChange` keeps the old value, and the popup stays open.
+
+**The value type follows `multiple` and `valueMode`** (generics inferred from the props, not a
+union): `multiple` given as a literal and `valueMode` omitted give `string | null` or `string[]`, as
+before. A `multiple` that is a plain `boolean` (InlineEditSelect passes one) gives the union of
+both shapes; narrow it in the handler. A discriminated union could not do this: TypeScript rejects
+`multiple={boolean}` once two props discriminate.
+
+## Nested levels
+
+Give items `children` and render `SelectLevels` in the positioner:
+
+```tsx
+const collection = createListCollection({ items: regions }); // { value, label, children? }[]
+const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(collection);
+
+<Select collection={filteredCollection} value={value} onValueChange={setValue}>
+  <SelectButton />
+  <SelectPositioner>
+    <SelectLevels
+      header={<SelectHeader><SelectSearchInput value={searchValue} onChange={onSearchChange} /></SelectHeader>}
+      footer={<SelectFooter><SelectCancel /><SelectApply /></SelectFooter>}
+    />
+  </SelectPositioner>
+</Select>
+```
+
+- **Item values are unique across the whole tree (R27).** The kernel and `valueMode: 'leaf'` find a
+  value's path from its key, so the same key under two branches is not supported (Zag keys by
+  path).
+- `SelectLevels({ renderItem?, header?, footer?, 'data-testid'? })`. One 320 px panel per open
+  level (the top one, then one per highlighted branch), side by side, each next one 4 px over the
+  previous and moved down so its first row lines up with the option that opened it (FilterCascade's
+  `PANEL_INSET` 9, measured after every render). `header` and `footer` go in the top panel, as
+  FilterCascade's search and sections.
+- `renderItem(item, { branch, checked })` replaces a row's content (icon, label, description) before
+  its end slot (› on a branch, ✓ on a selected leaf). `checked` is `true`, `false` or
+  `'indeterminate'`. With `multiple`, every row starts with a checkbox: a branch is indeterminate
+  while only some of its leaves are selected, checked with all (`treeCheckedStates`, `leaf`
+  strategy; FilterCascade has no multiple).
+- `valueMode: 'leaf'` (default) gives the picked item's key: `'frankfurt'`. `'path'` gives the
+  root-first path: `['europe', 'frankfurt']` (`[]` for none), or `string[][]` with `multiple`. A
+  `'leaf'` value in is resolved to its path in the tree.
+- `allowParentSelection`: a branch is a value of its own. Without it, picking a branch (click,
+  Enter, Space) only opens its level. With `multiple`, picking a branch replaces its selected
+  descendants and a leaf replaces its selected ancestor (Zag `selectItem`).
+- Keys (the kernel's, FilterCascade's): ArrowDown/Up, Home/End within the level, no loop;
+  ArrowRight opens a branch's level on its first item, ArrowLeft goes back and closes at the top
+  (swapped right to left); Enter or Space picks a leaf and closes (`closeOnSelect`), and enters or
+  picks a branch, which never closes. No typeahead in levels (R25, measured). Hover on a branch
+  opens its level at once; hover on a leaf keeps its parent highlighted. A double-click closes.
+- **Search.** With nested items and a query, `useSelectSearch` keeps its flat API, and its
+  `filteredCollection` holds the matches at every depth, branches too (R14: `pathSearch(tree, q, {
+  branches: true })`), as one flat list in tree order (`matches` carries their paths). The whole
+  tree stays in it, so picking a result selects its full path (R10). `SelectLevels` then shows the
+  top panel alone with the matches as `option`s: the label, then where it sits on a second line
+  (the ancestors joined with `PATH_SEPARATOR` ' › '), with no `<mark>`, as FilterCascade's; "No
+  results" when none match. A branch result selects only with `allowParentSelection`; otherwise it
+  takes the highlight only. `filterFn` replaces the label match, given the item at any depth.
+  Without children, `useSelectSearch` filters as before.
+
+## Apply
+
+Rendering `SelectApply` (anywhere in the popup) turns apply mode on; unmounting the last one turns
+it off.
+
+- Picks edit a draft and the popup stays open (`closeOnSelect` is ignored). The options, rows and
+  checkboxes show the draft; the trigger and the form (the hidden select) keep the committed value
+  until Apply (R23).
+- `SelectApply` commits the draft with reason `'apply'` (one `onValueChange`, none if nothing
+  changed) and closes; a canceled `onValueChange` keeps the popup open with the draft.
+- `SelectCancel`, Escape, an outside press and every other close drop the draft; reopening starts
+  from the committed value.
+- Keys on the closed trigger still commit at once. The clear trigger commits `[]` at once and
+  empties the draft too.
+- **A controlled `value` that changes while a draft is open does not re-seed the draft**: Apply
+  overwrites the new value with the draft. No oracle; left as is.
+- Both are DS `Button`s (Ark-free) with the WithFooter story's looks: `SelectApply` primary brand
+  small "Apply", `SelectCancel` ghost neutral small "Cancel". Every Button prop, `children` and
+  analytics attributes land on the `<button>`.
 
 Defaults, as the DS: `positioning` is
 `{ placement: 'bottom-start', offset: { mainAxis: 4 }, gutter: 4, overflowPadding: 4 }`, with the
@@ -130,6 +227,20 @@ first open and unmounts after its exit animation (`lazyMount` + `unmountOnExit`)
 - **Enter and Space on a button inside the popup press that button** (a footer's See all, Cancel or
   Apply). Zag's content keymap takes them from every descendant and picks the highlighted option.
 
+Nested, against FilterCascade (Zag `cascade-select`):
+
+- **R8: the closed trigger takes the flat trigger's keys.** FilterCascade overrides them, so its
+  trigger arrows do nothing; in the lab, nested is flat with levels: Enter, Space and ArrowDown /
+  ArrowUp open, and on a single select ArrowLeft / ArrowRight, Home / End and typeahead step
+  through the leaves at every depth, in tree order, and pick one (R31).
+- **R9: Space acts as Enter in levels.** Zag's cascade keymap key is `" "`, which its event
+  normalization never yields, so Space does nothing there.
+- **R10: a search result selects its full path**, by keyboard and pointer alike. FilterCascade's
+  Enter on a result stores a single un-split path key; its click picks the path.
+- **R26: `aria-level` counts from 1** (Zag's from 0; ARIA requires ≥ 1), and **leaves get no
+  `aria-expanded`** (Zag's `false` says a leaf could expand). Branches keep Zag's
+  `aria-haspopup="menu"`; `aria-owns` is not copied (it would reparent the level).
+
 Also not the same, by the lab rules:
 
 - `data-slot` belongs to the kernel: a consumer's `data-slot` on a part does not replace it (the DS
@@ -141,6 +252,11 @@ Also not the same, by the lab rules:
 
 Kept as measured: a tag's close button removes its value and the click still bubbles to the
 `SelectInput`, which opens; the clear icon clears without opening; Tab stays in the popup.
+
+- **`SelectLevels` rows are closed targets** (FilterCascade precedent: its default items): they
+  take no consumer attributes. Analytics read the row's `data-value` and the picked value from
+  `onValueChange`; `renderItem` content can carry its own attributes. Export a row part when a
+  consumer needs one.
 
 ## Look
 
@@ -180,6 +296,8 @@ const collection = createListCollection({ items });
 | `onHighlightChange={({ highlightedValue }) => …}` | `onHighlightChange={(value, details) => …}` |
 | `defaultHighlightedValue` | gone: `highlightedValue` + `onHighlightChange` |
 | `positioning` (Ark `PositioningOptions`) | `positioning` (`PositionOptions`; same names for what DS passes: `placement`, `sameWidth`, `offset`, `gutter`) |
+| `onValueChange={({ value, items }) => …}` reading `items` | `details` has no `items`: use `collection.find(value)` (any depth) |
+| `FilterCascade` (nested) | `Select` with `children` in the items and `SelectLevels`; `valueMode: 'path'` for FilterCascade's `string[]` value |
 | `invalid` / `disabled` / `required` from `<Field>` | pass them to `Select`; `id` + `<label htmlFor>` for the name |
 | `ids`, `readOnly`, `onSelect`, `loopFocus`, `onInteractOutside`… | gone (see Dropped) |
 | `SelectPositioner contentProps={{ id }}` | gone: the kernel sets it; locate by `data-testid` |

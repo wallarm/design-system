@@ -1,0 +1,208 @@
+import { type FC, type ReactNode, useLayoutEffect, useRef } from 'react';
+import { PATH_SEPARATOR, type PathNode } from '@wallarm-org/behaviors';
+import {
+  SelectItem,
+  SelectItemIndicator,
+  SelectItemText,
+  SelectLevel,
+  useSelectLevels,
+  useSelectState,
+} from '@wallarm-org/behaviors/react';
+import { Checkmark } from '../../components/Checkmark';
+import {
+  dropdownMenuItemIndicatorClassName,
+  dropdownMenuItemVariants,
+} from '../../components/DropdownMenu/classes';
+import { Check, ChevronRight } from '../../icons';
+import { cn } from '../../utils/cn';
+import { type TestableProps, useTestId } from '../../utils/testId';
+import type { SelectDataItem } from './collection';
+import { useSelectContext } from './SelectContext';
+
+export interface SelectLevelItemState {
+  /** The row opens a level (a search result never does, as FilterCascade's). */
+  branch: boolean;
+  /** Selected; with `multiple`, a branch is `'indeterminate'` while only some of its leaves are. */
+  checked: boolean | 'indeterminate';
+}
+
+export interface SelectLevelsProps extends TestableProps {
+  /** The row's content before its › or ✓; the item's icon, label and description by default. */
+  renderItem?: (item: SelectDataItem, state: SelectLevelItemState) => ReactNode;
+  /** On top of the top-level panel (FilterCascade's search slot), e.g. a `SelectSearchInput`. */
+  header?: ReactNode;
+  /** At the bottom of the top-level panel, e.g. a `SelectFooter` with `SelectApply`. */
+  footer?: ReactNode;
+}
+
+// Copies of FilterCascadeLevel / FilterCascadeItem / FilterCascadeEmpty recipes: those files reach
+// Ark through `components/DropdownMenu/index.ts`.
+const LEVEL_PANEL = cn(
+  // Figma `select-menu`: the `DropdownMenu` panel, 320px wide.
+  'flex w-320 shrink-0 flex-col gap-1 overflow-y-auto overscroll-none',
+  'max-h-[min(400px,var(--available-height))]',
+  'rounded-12 border border-border-primary-light bg-bg-surface-2 p-8 shadow-md',
+  // Each next level overlaps the previous panel's edge, as nested menus do.
+  'not-first:-ml-4',
+);
+const LEVEL_ITEM = cn(
+  dropdownMenuItemVariants({ variant: 'default' }),
+  'items-start gap-4 data-[state=checked]:bg-states-primary-active',
+);
+/** The panels' first row padding plus border: a next panel's top sits this far above its opener. */
+const PANEL_INSET = 9;
+
+const isMultiple = (state: { multiple: boolean }) => state.multiple;
+
+interface LevelRowProps {
+  node: PathNode;
+  /** A search result's ancestors, joined. */
+  path?: string;
+  renderItem: SelectLevelsProps['renderItem'];
+}
+
+/** One row (FilterCascadeItem): a `treeitem` in a level, an `option` in the search list. */
+const LevelRow: FC<LevelRowProps> = ({ node, path, renderItem }) => {
+  const testId = useTestId('option');
+  const { itemOf } = useSelectContext();
+  const item = itemOf(node.value) ?? { value: node.value, label: node.label };
+  const multiple = useSelectState(isMultiple) ?? false;
+  // R23: the draft while Apply is mounted.
+  const check = useSelectState((state, api) =>
+    api.checked(state.draft ?? state.value, state.multiple, node.value),
+  );
+  const checked = check === 'indeterminate' ? check : check === 'checked';
+  const branch = path === undefined && Boolean(node.children);
+  const Icon = item.icon;
+  const description = path || item.description;
+
+  return (
+    <SelectItem
+      value={node.value}
+      disabled={node.disabled}
+      data-testid={testId}
+      className={LEVEL_ITEM}
+    >
+      <span className='flex min-w-0 flex-1 items-start gap-8'>
+        {multiple && (
+          <span aria-hidden data-slot='select-level-checkbox' className='flex shrink-0'>
+            <Checkmark checkedState={checked} />
+          </span>
+        )}
+        {renderItem ? (
+          renderItem(item, { branch, checked })
+        ) : (
+          <>
+            {(item.leading ?? Icon) && (
+              <span className='flex h-20 w-16 shrink-0 items-center justify-center'>
+                {item.leading ?? (Icon && <Icon />)}
+              </span>
+            )}
+            <span className='flex min-w-0 flex-1 flex-col'>
+              <SelectItemText className='truncate'>{item.label}</SelectItemText>
+              {description && (
+                <span
+                  data-slot={path ? 'select-level-path' : 'select-level-description'}
+                  className='truncate text-xs text-text-secondary'
+                >
+                  {description}
+                </span>
+              )}
+            </span>
+          </>
+        )}
+      </span>
+      <span className={cn(dropdownMenuItemIndicatorClassName, 'h-20')}>
+        {branch ? (
+          <ChevronRight data-slot='select-level-chevron' />
+        ) : multiple ? null : (
+          <SelectItemIndicator aria-hidden className='flex'>
+            <Check />
+          </SelectItemIndicator>
+        )}
+      </span>
+    </SelectItem>
+  );
+};
+
+/**
+ * The nested levels, as FilterCascade draws them: one 320px panel per open level side by side,
+ * each next one lined up with the option that opened it. While a nested `useSelectSearch` has a
+ * query, the top panel lists the matches flat, each with where it sits (`Europe › …`).
+ */
+export const SelectLevels: FC<SelectLevelsProps> = ({
+  renderItem,
+  header,
+  footer,
+  'data-testid': testIdProp,
+}) => {
+  const testId = useTestId('levels', testIdProp);
+  const panelTestId = useTestId('level');
+  const { matches } = useSelectContext();
+  const { levels } = useSelectLevels();
+  const rowRef = useRef<HTMLDivElement>(null);
+
+  // FilterCascadeContent: after every render, move each next panel down so its first row lines up
+  // with its opener (the expanded branch in the previous panel), as that panel is scrolled now.
+  useLayoutEffect(() => {
+    const panels = rowRef.current?.querySelectorAll<HTMLElement>(
+      ':scope > [data-slot=select-level-panel]',
+    );
+    if (!panels) return;
+    let offset = 0;
+    panels.forEach((panel, depth) => {
+      if (depth === 0) {
+        panel.style.marginTop = '';
+        return;
+      }
+      const previous = panels[depth - 1] as HTMLElement;
+      const opener = previous.querySelector<HTMLElement>('[role=treeitem][aria-expanded=true]');
+      if (opener)
+        offset +=
+          opener.getBoundingClientRect().top - previous.getBoundingClientRect().top - PANEL_INSET;
+      panel.style.marginTop = `${Math.max(offset, 0)}px`;
+    });
+  });
+
+  // The search list is the top panel alone; its children keep their places, so the field stays.
+  const panels = matches ? levels.slice(0, 1) : levels;
+
+  return (
+    <div ref={rowRef} data-slot='select-levels' data-testid={testId} className='flex items-start'>
+      {panels.map((level, depth) => (
+        <div
+          key={level.parent ?? ''}
+          data-slot='select-level-panel'
+          data-testid={panelTestId}
+          className={LEVEL_PANEL}
+        >
+          {depth === 0 && header}
+          {matches ? (
+            <div className='flex flex-col gap-1'>
+              {matches.length === 0 && (
+                <div className='px-8 py-10 text-center text-sm text-text-secondary'>No results</div>
+              )}
+              {matches.map(match => (
+                <LevelRow
+                  key={match.value}
+                  node={{ value: match.value, label: match.labels.at(-1) ?? match.value }}
+                  path={match.labels.slice(0, -1).join(PATH_SEPARATOR)}
+                  renderItem={renderItem}
+                />
+              ))}
+            </div>
+          ) : (
+            <SelectLevel parent={level.parent} className='flex flex-col gap-1'>
+              {level.items.map(node => (
+                <LevelRow key={node.value} node={node} renderItem={renderItem} />
+              ))}
+            </SelectLevel>
+          )}
+          {depth === 0 && footer}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+SelectLevels.displayName = 'SelectLevels';
