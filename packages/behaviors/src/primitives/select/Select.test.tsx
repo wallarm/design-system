@@ -789,7 +789,10 @@ describe('select primitive, forms, clear and value text', () => {
   it('form submit carries the value', async () => {
     const { unmount } = render(inForm({ defaultValue: [['vue']], required: true, invalid: true }));
     const el = hiddenSelect();
-    expect(el).toHaveAttribute('hidden');
+    // Visually hidden, not `hidden`, so the browser can focus it for its required check (Zag).
+    expect(el).not.toHaveAttribute('hidden');
+    expect(el.style.position).toBe('absolute');
+    expect(el.style.width).toBe('1px');
     expect(el).toHaveAttribute('aria-hidden', 'true');
     expect(el).toHaveAttribute('tabindex', '-1');
     expect(el).toBeRequired();
@@ -821,6 +824,25 @@ describe('select primitive, forms, clear and value text', () => {
     await click(trigger());
     await click(option('Vue'));
     expect(formValue(theForm())).toEqual(['react', 'sql', 'vue']);
+  });
+
+  it('an empty select submits an empty name and fails the required check', async () => {
+    const { unmount } = render(inForm({ required: true }));
+    expect(formValue(theForm())).toEqual(['']);
+    expect(hiddenSelect().checkValidity()).toBe(false);
+    // The browser focuses the invalid control to show its bubble: focus goes to the trigger.
+    act(() => hiddenSelect().focus());
+    expect(document.activeElement).toBe(trigger());
+    act(() => trigger().focus());
+    await press(['ArrowRight']);
+    expect(formValue(theForm())).toEqual(['react']);
+    expect(hiddenSelect().checkValidity()).toBe(true);
+    unmount();
+    // Multiple, as Ark: the empty option is there but not selected, so nothing is sent.
+    render(inForm({ multiple: true, required: true }));
+    expect(hiddenSelect().options).toHaveLength(1);
+    expect(formValue(theForm())).toEqual([]);
+    expect(hiddenSelect().checkValidity()).toBe(false);
   });
 
   it('form reset restores defaultValue', async () => {

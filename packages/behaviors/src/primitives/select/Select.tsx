@@ -116,11 +116,15 @@ const markSelected = (el: HTMLOptionElement | null) => {
   if (el) el.defaultSelected = true;
 };
 
-/** The form value: a hidden `<select>` with one selected option per selected value. */
+/**
+ * The form value: a visually hidden `<select>` with one selected option per selected value, or an
+ * empty option while there is none (Ark's), which a single select sends as `name=`.
+ */
 export function HiddenSelect(props: Omit<ComponentProps<typeof parts.HiddenSelect>, 'children'>) {
   const leaves = parts.useRoot(selectedLeaves) ?? [];
   return (
     <parts.HiddenSelect {...props}>
+      {leaves.length ? null : <option value='' />}
       {leaves.map(leaf => (
         <option key={leaf.value} value={leaf.value} ref={markSelected}>
           {leaf.label}
