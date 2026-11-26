@@ -702,6 +702,59 @@ function WithSearch() {
   );
 }
 
+// WithSearch with a given value: `defaultValue`, or a controlled one the test sets.
+function SearchWith(props: { defaultValue?: string; value?: string | null }) {
+  const collection = createListCollection({
+    items: searchSkills,
+    itemToString: item => item.label,
+  });
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(collection);
+  return (
+    <Select collection={filteredCollection} data-testid='sw' {...props}>
+      <SelectButton />
+      <SelectPositioner>
+        <SelectHeader>
+          <SelectSearchInput value={searchValue} onChange={onSearchChange} />
+        </SelectHeader>
+        <SelectContent>
+          {filteredCollection.items.map(skill => (
+            <SelectOption key={skill.value} item={skill}>
+              <SelectOptionText>{skill.label}</SelectOptionText>
+            </SelectOption>
+          ))}
+        </SelectContent>
+      </SelectPositioner>
+    </Select>
+  );
+}
+
+describe('Selected labels the search hides (Zag selectedItemMap)', () => {
+  const hideBySearch = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByTestId('sw--button'));
+    await user.type(
+      within(await screen.findByTestId('sw--search-input')).getByRole('textbox'),
+      'java',
+    );
+    await waitFor(() => expect(screen.getAllByTestId('sw--content--option')).toHaveLength(2));
+  };
+
+  it('defaultValue plus a search that hides it: the trigger keeps the label', async () => {
+    const user = userEvent.setup();
+    render(<SearchWith defaultValue='react' />);
+    await hideBySearch(user);
+    expect(screen.getByTestId('sw--button')).toHaveTextContent('React');
+  });
+
+  it('a controlled value set while its option is visible, then hidden by the search, keeps its label', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<SearchWith value={null} />);
+    rerender(<SearchWith value='vue' />);
+    expect(screen.getByTestId('sw--button')).toHaveTextContent('Vue');
+    await hideBySearch(user);
+    expect(screen.getByTestId('sw--button')).toHaveTextContent('Vue');
+  });
+});
+
 describe('Select WithSearch story (documented useSelectSearch pattern)', () => {
   const TEST_ID = 'select-with-search';
   const trigger = () => screen.getByTestId(`${TEST_ID}--button`);

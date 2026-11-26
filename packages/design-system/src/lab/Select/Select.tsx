@@ -70,6 +70,22 @@ const toPaths = (value: string | string[] | null | undefined) => {
   return (Array.isArray(value) ? value : [value]).map(item => [item]);
 };
 const leaf = (path: string[]) => path.at(-1) ?? '';
+const listOf = (value: string | string[] | null | undefined) =>
+  value == null ? [] : Array.isArray(value) ? value : [value];
+const sameList = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((item, index) => item === b[index]);
+// Zag `updateSelectedItemMap`: each current value's item, found now or remembered; others dropped.
+const remember = (
+  known: ReadonlyMap<string, SelectDataItem>,
+  collection: ListCollection<SelectDataItem>,
+  values: string[],
+): ReadonlyMap<string, SelectDataItem> =>
+  new Map(
+    values.flatMap(item => {
+      const found = collection.find(item) ?? known.get(item);
+      return found ? [[item, found] as const] : [];
+    }),
+  );
 
 /**
  * Select on the behaviors `select` primitive, styled as `components/Select`. Renders a `div` (Ark's
@@ -93,23 +109,32 @@ export const Select = <T extends SelectDataItem>(props: SelectProps<T>) => {
     'data-testid': testId,
     ...options
   } = props;
-  // Items picked while shown, so a value the search hides still has its label (Zag keeps its
-  // `selectedItems` the same way).
-  const [picked, setPicked] = useState<ReadonlyMap<string, SelectDataItem>>(new Map());
-  const itemOf = (item: string) => collection.find(item) ?? picked.get(item);
+  // Zag's `selectedItemMap`: the selected values' items, from the collection or as last seen, so a
+  // value the search hides keeps its label. Seeded from the first value, refreshed (and pruned to
+  // the current values) whenever the value or the collection changes.
+  const [selection, setSelection] = useState(() => {
+    const values = listOf(value === undefined ? defaultValue : value);
+    return { values, collection, picked: remember(new Map(), collection, values) };
+  });
+  const values = value === undefined ? selection.values : listOf(value);
+  if (selection.collection !== collection || !sameList(selection.values, values)) {
+    setSelection({ values, collection, picked: remember(selection.picked, collection, values) });
+  }
+  const itemOf = (item: string) => collection.find(item) ?? selection.picked.get(item);
 
   const handleValueChange = (paths: string[][], details: SelectChangeDetails) => {
-    const values = paths.map(leaf);
-    setPicked(known => {
-      const next = new Map(known);
-      for (const item of values) {
-        const found = collection.find(item);
-        if (found) next.set(item, found);
-      }
-      return next;
-    });
-    if (props.multiple) props.onValueChange?.(values, details);
-    else props.onValueChange?.(values[0] ?? null, details);
+    const next = paths.map(leaf);
+    if (props.multiple) props.onValueChange?.(next, details);
+    else props.onValueChange?.(next[0] ?? null, details);
+    // Uncontrolled: the kernel holds the value, so record it here (a controlled one comes back
+    // through `value`).
+    if (value === undefined && !details.canceled) {
+      setSelection(known => ({
+        values: next,
+        collection,
+        picked: remember(known.picked, collection, next),
+      }));
+    }
   };
   const items = () => collection.tree;
 
