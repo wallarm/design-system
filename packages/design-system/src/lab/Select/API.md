@@ -42,7 +42,7 @@ A select-only combobox, as Zag's `select`:
 | `SelectOptionIndicator` | `div` > indicator `div` | — | `select-item-indicator` | `…--option-indicator` |
 | `SelectSearchInput` | the `<input>` (in the `search-input` group) | — | `input` | `{id}--search-input` (on the group) |
 | `SelectLevels` | the row of panels `div` (no `ref`) | — | `select-levels`; panels `select-level-panel`, the level inside `select-level` | `{id}--levels`; panels `{id}--level`, rows `{id}--option` |
-| `SelectLevels` rows | `div` | `treeitem` (`option` in a search) | `select-item`; `select-level-checkbox`, `select-level-chevron`, `select-level-path`, `select-level-description` inside | `{id}--option` |
+| `SelectLevels` rows | `div` | `treeitem`; a search match is an `option` outside any level (FilterCascade: a `treeitem` in one level, R34) | `select-item`; `select-level-checkbox`, `select-level-chevron`, `select-level-path`, `select-level-description` inside | `{id}--option` |
 | `SelectApply`, `SelectCancel` | the DS `Button` (`button`) on the kernel's apply / cancel trigger | — | `button` (the Button's) | `{id}--apply`, `{id}--cancel` |
 | `SelectHeader`, `SelectFooter`, `SelectSeparator`, `SelectOptionHint`, `SelectEmptyState`, `selectFooterVariants` | the DS parts themselves (no Ark in them) | — | as the DS | as the DS |
 | `createListCollection`, `useSelectSearch` | the lab collection (`collection.ts`) and the DS hook on it | — | — | — |
@@ -167,12 +167,14 @@ const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(coll
   `filteredCollection` holds the matches at every depth, branches too (R14: `pathSearch(tree, q, {
   branches: true })`), as one flat list in tree order (`matches` carries their paths). The whole
   tree stays in it, so picking a result selects its full path (R10). `SelectLevels` then shows the
-  top panel alone with the matches as `option`s: the label, then where it sits on a second line
-  (the ancestors joined with `PATH_SEPARATOR` ' › '), with no `<mark>`, as FilterCascade's; "No
-  results" when none match. A result is a leaf of the search list, as FilterCascade's: picking one
-  (a branch too, without `allowParentSelection`) selects its path and closes. ArrowDown in the
-  field moves the focus to the list and highlights its first row (FilterCascadeSearch). `filterFn` replaces the label match, given the item at any depth.
-  Without children, `useSelectSearch` filters as before.
+  top panel alone with the matches, each the label, then where it sits on a second line (the
+  ancestors joined with `PATH_SEPARATOR` ' › '), with no `<mark>`, as FilterCascade's rows; "No
+  results" when none match. The matches are `option`s outside any level, where FilterCascade has
+  `treeitem`s in one level (R34, below). A result is a leaf of the search list, as FilterCascade's:
+  picking one (a branch too, without `allowParentSelection`) selects its path and closes.
+  ArrowDown in the field moves the focus to the list and highlights its first row
+  (FilterCascadeSearch). `filterFn` replaces the label match, given the item at any depth. Without
+  children, `useSelectSearch` filters as before.
 
 ## Apply
 
@@ -250,6 +252,11 @@ Nested, against FilterCascade (Zag `cascade-select`):
 - **The exit animation plays.** FilterCascade's content stays mounted and Zag hides it at once
   on close, so its `animate-out` classes never run; the lab keeps the DS Select exit
   (`unmountOnExit` after the animation).
+- **R34: a nested search lists its matches as `option`s outside any level.** FilterCascade keeps
+  them as `treeitem`s in one level (`role=group aria-level`). ARIA only: keys, focus, pointer and
+  picks match (probe); a screen reader announces a list, not a tree level.
+- **Tab stays in the popup**, as in Ark's Select. FilterCascade's Tab from its last stop leaves
+  the open popup for the page, and the popup stays open.
 - **R26: `aria-level` counts from 1** (Zag's from 0; ARIA requires ≥ 1), and **leaves get no
   `aria-expanded`** (Zag's `false` says a leaf could expand). Branches keep Zag's
   `aria-haspopup="menu"`; `aria-owns` is not copied (it would reparent the level).
@@ -262,6 +269,10 @@ Also not the same, by the lab rules:
   puts a bare `disabled` on a `div`, which does nothing.
 - `onValueChange(value, details)`, `onOpenChange(open, details)`, `onHighlightChange(value,
   details)` replace Ark's object arguments.
+
+- **Tab stops:** a list that scrolls with no stop inside is a Tab stop after the list, as
+  Chromium makes Ark's ScrollArea viewport keyboard-focusable (measured in Chromium only; Firefox
+  and Safari not checked). A stop that refuses focus is skipped, so Tab never traps.
 
 Kept as measured: a tag's close button removes its value and the click still bubbles to the
 `SelectInput`, which opens; the clear icon clears without opening; Tab stays in the popup.

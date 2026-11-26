@@ -215,7 +215,12 @@ Per widget:
   - It does not nest with Ark overlays, as Popover.
 - **Select** (flat checked against `components/Select`, nested against `components/FilterCascade`,
   side by side by a Playwright probe on the 16 DS stories and the 6 nested and Apply stories:
-  128 rows, 106 match; the other 22 are 21 runs into the Ark and FilterCascade bugs named below and the one documented search ARIA difference. The probe also checked SelectInput's "+N" folding against the DS and the nested panels' alignment against FilterCascade, with a scrolled previous panel and after the highlight moves in the deepest level. Not probed: touch, forms, lazy levels, the parent row, and `ApplyFlat` / `ApplyNested`, which have no oracle and were checked alone)
+  107/130 rows match; the other 23 are 22 runs into the Ark and FilterCascade bugs named below and
+  R34, the search ARIA difference. The probe also checked SelectInput's "+N" folding against the
+  DS, the nested panels' alignment against FilterCascade (with a scrolled previous panel, and after
+  the highlight moves in the deepest level) and Tab in the levels. Not probed: touch, forms, lazy
+  levels, the parent row, Firefox and Safari, and `ApplyFlat` / `ApplyNested`, which have no
+  oracle and were checked alone)
   - A select-only combobox, as Ark's: DOM focus moves into the popup (the search field, else the
     listbox), and the highlighted option is `aria-activedescendant` + `data-highlighted`. Keys,
     typeahead (350 ms), Tab trap, outside press, focus return (a frame later) and the exit animation
@@ -233,8 +238,12 @@ Per widget:
     `aria-expanded` on leaves (R26), and an exit animation that never plays (always mounted, hidden
     at once).
   - Not the same, documented: a nested search lists its matches as plain options outside any
-    level; FilterCascade keeps them as treeitems in one level (ARIA only; keys, pointer and picks
-    match).
+    level; FilterCascade keeps them as treeitems in one level (R34; ARIA only: keys, pointer and
+    picks match). Tab past the last stop stays in the popup, as in Ark's Select; FilterCascade's
+    Tab leaves its open popup for the page (not copied).
+  - Tab stops follow Ark's in Chromium: a list that scrolls with no stop inside is a stop after the
+    list, as Chromium makes Ark's ScrollArea viewport keyboard-focusable. Firefox and Safari were
+    not checked; a stop that refuses focus is skipped, so Tab never traps.
   - `value: string | null` single, `onValueChange(value, details)`, `onOpenChange(open, details)`,
     `onHighlightChange(value, details)`, `positioning` is `PositionOptions`. `id`, `invalid` and
     `required` are plain props: there is no lab `Field`, so inside a DS `Field` they are passed by
