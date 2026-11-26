@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // A tree's shape as plain data: who each node's parent and children are, its
 // level, its place among its siblings, and which nodes show for a set of
 // expanded branches. Trees, nested menus and outlines read their structure

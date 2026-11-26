@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { foldText } from './match';
 
 // Comparable form of a label in the user's language: case and accents that

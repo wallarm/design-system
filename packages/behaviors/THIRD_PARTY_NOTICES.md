@@ -22,6 +22,16 @@ Ported files (keep this list current):
 - `src/behaviors/spatial.ts`, and the `move` option of `src/behaviors/rovingFocus.ts`, from `packages/core/src/foundation/focus/spatial.ts` and `packages/core/src/foundation/focus/roving-focus.ts`
 - `src/primitives/canvas/canvasPrimitive.ts`, `Canvas.tsx` and `Canvas.test.tsx`, from `examples/experiments/react/canvas.tsx` (the tests pin its oracle measurements)
 - `src/primitives/canvas/edgePath.ts` and `edgePath.test.ts`, from `examples/experiments/edge-path.ts`
+- `src/collections/collection.ts`, from `packages/core/src/foundation/focus/collection.ts`
+- `src/collections/listboxRange.ts` and `listboxRange.test.ts`, from `foundation/selection/listbox-range.ts` and `test/listbox-range.test.ts`
+- `src/collections/selectionModel.ts`, from `foundation/selection/selection-model.ts` (`createKeySelection` only)
+- `src/collections/treeChecked.ts` and `treeChecked.test.ts`, from `foundation/lists/tree-checked.ts` and `test/tree-checked.test.ts`
+- `src/collections/treeCollection.ts` and `treeCollection.test.ts`, from `foundation/lists/tree-collection.ts` and `test/tree-collection.test.ts`
+- `src/text/locale.ts` and `locale.test.ts`, from `foundation/text/locale.ts` and `test/locale.test.ts`
+- `src/text/match.ts` and `match.test.ts`, from `foundation/text/match.ts` and `test/match.test.ts`
+- `src/text/typeahead.ts` and `typeahead.test.ts`, from `foundation/text/typeahead.ts` and `test/typeahead.test.ts`
+- `src/behaviors/safeArea.ts`, from `foundation/popups/safe-area.ts`
+- `src/primitives/menu/menuPrimitive.ts`, from `components/menu/menu-api.ts`
 - The Behaviors Lab canvas examples (`packages/design-system/src/lab/Canvas/examples/`), from `examples/behaviors/react/`, and the lab `Canvas` (`packages/design-system/src/lab/Canvas/`), from `examples/experiments/react/canvas.tsx`
 
 ---

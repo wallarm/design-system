@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // Tri-state checkboxes over a tree: checking a branch checks everything in
 // it, a branch shows mixed while only some of it is checked, and the checked
 // value reports the nodes a strategy asks for. Pure, over a tree collection.

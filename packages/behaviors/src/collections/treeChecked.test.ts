@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { describe, expect, it } from '@rstest/core';
 import { toggleTreeChecked, treeCheckedStates } from './treeChecked';
 import { createTreeCollection, treeDataNodes } from './treeCollection';
