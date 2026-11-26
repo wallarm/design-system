@@ -1,0 +1,1351 @@
+// Ported from components/Select/Select.test.tsx (all 31 scenarios) and its __tests__ (SelectEmptyState,
+// SelectSeparator, SelectWithSearch, useSelectSearch: 12), with the lab API (`value: string | null`
+// or `string[]`, `onValueChange(value, details)`) and the lab collection. The rest pins the lab API,
+// look parity with the DS Basic, Multiple and WithSelectInput stories, the DS defaults, the plain
+// field props, the oracle bugs the lab fixes and checkPattern.
+import type { ComponentProps, Ref } from 'react';
+import { useState } from 'react';
+import { describe, expect, it, rs } from '@rstest/core';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import type { PositionOptions } from '@wallarm-org/behaviors';
+import { checkPattern } from '@wallarm-org/behaviors/testing';
+import * as Ark from '../../components/Select';
+import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
+import { TestIdProvider } from '../../utils/testId';
+import { lookParity } from '../testing/lookParity';
+import type { Equals } from '../testing/typeEquals';
+import * as Lab from './index';
+import {
+  createListCollection,
+  Select,
+  SelectButton,
+  type SelectChangeDetails,
+  SelectClearTrigger,
+  SelectContent,
+  SelectEmptyState,
+  SelectFooter,
+  SelectGroup,
+  SelectGroupLabel,
+  SelectHeader,
+  type SelectHighlightDetails,
+  SelectInput,
+  SelectOption,
+  SelectOptionHint,
+  SelectOptionIndicator,
+  SelectOptionText,
+  SelectPositioner,
+  type SelectProps,
+  SelectSearchInput,
+  SelectSeparator,
+  useSelectSearch,
+} from './index';
+
+const frame = () => act(() => new Promise(resolve => requestAnimationFrame(resolve)));
+
+const items = [
+  { value: 'react', label: 'React' },
+  { value: 'vue', label: 'Vue' },
+  { value: 'angular', label: 'Angular' },
+];
+
+const renderSelect = (extra?: { multiple?: boolean }) => {
+  const collection = createListCollection({ items });
+  return render(
+    <Select collection={collection} multiple={extra?.multiple ?? false} data-testid='select'>
+      <SelectButton data-testid='trigger' data-analytics-id='FRAMEWORK_TRIGGER' />
+      <SelectPositioner>
+        <SelectContent>
+          <SelectSearchInput
+            value=''
+            onChange={() => undefined}
+            data-testid='search'
+            data-analytics-id='FRAMEWORK_SEARCH'
+          />
+          {items.map(item => (
+            <SelectOption
+              key={item.value}
+              item={item}
+              data-testid={`option-${item.value}`}
+              data-analytics-id={`FRAMEWORK_${item.value.toUpperCase()}`}
+            >
+              <SelectOptionText>{item.label}</SelectOptionText>
+            </SelectOption>
+          ))}
+          <SelectClearTrigger data-testid='clear' data-analytics-id='FRAMEWORK_CLEAR'>
+            Clear
+          </SelectClearTrigger>
+        </SelectContent>
+      </SelectPositioner>
+    </Select>,
+  );
+};
+
+describe('Attribute pass-through (compound seams)', () => {
+  it('forwards data-analytics-id to the SelectButton <button>', () => {
+    renderSelect();
+    const trigger = screen.getByTestId('trigger');
+    expect(trigger.tagName).toBe('BUTTON');
+    expect(trigger).toHaveAttribute('data-analytics-id', 'FRAMEWORK_TRIGGER');
+  });
+
+  it('forwards data-analytics-props verbatim on the SelectButton', () => {
+    const payload = '{"feature":"framework-picker"}';
+    const collection = createListCollection({ items });
+    render(
+      <Select collection={collection}>
+        <SelectButton
+          data-testid='trigger'
+          data-analytics-id='FRAMEWORK_TRIGGER'
+          data-analytics-props={payload}
+        />
+      </Select>,
+    );
+    expect(screen.getByTestId('trigger')).toHaveAttribute('data-analytics-props', payload);
+  });
+
+  it('forwards data-analytics-id to each SelectOption', async () => {
+    renderSelect();
+    await userEvent.click(screen.getByTestId('trigger'));
+
+    const reactOption = await screen.findByTestId('option-react');
+    expect(reactOption).toHaveAttribute('data-analytics-id', 'FRAMEWORK_REACT');
+
+    const vueOption = screen.getByTestId('option-vue');
+    expect(vueOption).toHaveAttribute('data-analytics-id', 'FRAMEWORK_VUE');
+  });
+
+  it('forwards data-analytics-id to the SelectClearTrigger <button>', async () => {
+    renderSelect();
+    await userEvent.click(screen.getByTestId('trigger'));
+
+    const clear = await screen.findByTestId('clear');
+    expect(clear.tagName).toBe('BUTTON');
+    expect(clear).toHaveAttribute('data-analytics-id', 'FRAMEWORK_CLEAR');
+  });
+
+  it('forwards data-analytics-id to the SelectSearchInput input', async () => {
+    renderSelect();
+    await userEvent.click(screen.getByTestId('trigger'));
+
+    const searchContainer = await screen.findByTestId('search');
+    const input = searchContainer.querySelector('input');
+    expect(input).toHaveAttribute('data-analytics-id', 'FRAMEWORK_SEARCH');
+  });
+});
+
+describe('Click resolution', () => {
+  it('resolves clicks on a SelectOption to its analytics-id', async () => {
+    const captured = captureAnalyticsClicks();
+    renderSelect();
+    await userEvent.click(screen.getByTestId('trigger'));
+    const reactOption = await screen.findByTestId('option-react');
+    await userEvent.click(reactOption);
+    expect(captured).toHaveBeenCalledWith('FRAMEWORK_REACT');
+  });
+
+  it('resolves clicks on the SelectButton to its analytics-id', async () => {
+    const captured = captureAnalyticsClicks();
+    renderSelect();
+    await userEvent.click(screen.getByTestId('trigger'));
+    expect(captured).toHaveBeenCalledWith('FRAMEWORK_TRIGGER');
+  });
+});
+
+describe('State persistence', () => {
+  it('keeps analytics-id on the trigger after open → close cycle', async () => {
+    renderSelect();
+    const trigger = screen.getByTestId('trigger');
+
+    await userEvent.click(trigger);
+    await userEvent.keyboard('{Escape}');
+
+    expect(screen.getByTestId('trigger')).toHaveAttribute('data-analytics-id', 'FRAMEWORK_TRIGGER');
+  });
+
+  it('keeps analytics-id on a SelectOption after value change', async () => {
+    renderSelect({ multiple: true });
+    await userEvent.click(screen.getByTestId('trigger'));
+
+    const reactOption = await screen.findByTestId('option-react');
+    await userEvent.click(reactOption);
+
+    // closeOnSelect defaults to `!multiple`, so a multi-select list stays open after a pick.
+    const reactOptionAfter = await screen.findByTestId('option-react');
+    expect(reactOptionAfter).toHaveAttribute('data-analytics-id', 'FRAMEWORK_REACT');
+  });
+});
+
+describe('Size variants', () => {
+  const collection = createListCollection({ items });
+
+  it('SelectButton defaults to the default (36px) height with no size prop', () => {
+    render(
+      <Select collection={collection} data-testid='select'>
+        <SelectButton data-testid='trigger' />
+      </Select>,
+    );
+    expect(screen.getByTestId('trigger').className).toContain('h-36');
+  });
+
+  it('SelectButton renders the medium (32px) height', () => {
+    render(
+      <Select collection={collection} data-testid='select'>
+        <SelectButton data-testid='trigger' size='medium' />
+      </Select>,
+    );
+    expect(screen.getByTestId('trigger').className).toContain('h-32');
+  });
+
+  it('SelectButton renders the small (24px) height', () => {
+    render(
+      <Select collection={collection} data-testid='select'>
+        <SelectButton data-testid='trigger' size='small' />
+      </Select>,
+    );
+    expect(screen.getByTestId('trigger').className).toContain('h-24');
+  });
+
+  it('SelectButton renders the inline-edit (28px) height', () => {
+    render(
+      <Select collection={collection} data-testid='select'>
+        <SelectButton data-testid='trigger' size='inline-edit' />
+      </Select>,
+    );
+    expect(screen.getByTestId('trigger').className).toContain('h-28');
+  });
+
+  it('SelectInput defaults to the default (36px) height with no size prop', () => {
+    render(
+      <Select collection={collection} multiple data-testid='select'>
+        <SelectInput data-testid='trigger' />
+      </Select>,
+    );
+    expect(screen.getByTestId('trigger').className).toContain('h-36');
+  });
+
+  it('SelectInput renders the medium (32px) height', () => {
+    render(
+      <Select collection={collection} multiple data-testid='select'>
+        <SelectInput data-testid='trigger' size='medium' />
+      </Select>,
+    );
+    expect(screen.getByTestId('trigger').className).toContain('h-32');
+  });
+
+  it('SelectInput renders the small (24px) height', () => {
+    render(
+      <Select collection={collection} multiple data-testid='select'>
+        <SelectInput data-testid='trigger' size='small' />
+      </Select>,
+    );
+    expect(screen.getByTestId('trigger').className).toContain('h-24');
+  });
+
+  it('SelectInput scales its item Tags to medium at small size (large would leave no vertical margin in a 24px row)', () => {
+    render(
+      <Select collection={collection} multiple defaultValue={['react']} data-testid='select'>
+        <SelectInput data-testid='trigger' size='small' />
+      </Select>,
+    );
+    expect(screen.getAllByTestId('select--tag')[0]?.className).toContain('h-20');
+  });
+
+  it('SelectInput keeps its item Tags at large for medium/default sizes', () => {
+    render(
+      <Select collection={collection} multiple defaultValue={['react']} data-testid='select'>
+        <SelectInput data-testid='trigger' size='medium' />
+      </Select>,
+    );
+    expect(screen.getAllByTestId('select--tag')[0]?.className).toContain('h-24');
+  });
+
+  it('SelectInput tag close keeps the `{select}--close` test id', () => {
+    render(
+      <Select collection={collection} multiple defaultValue={['react']} data-testid='select'>
+        <SelectInput data-testid='trigger' />
+      </Select>,
+    );
+    expect(screen.getAllByTestId('select--close').length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('select--tag--close')).toBeNull();
+  });
+
+  it('SelectInput renders the inline-edit (28px) height', () => {
+    render(
+      <Select collection={collection} multiple data-testid='select'>
+        <SelectInput data-testid='trigger' size='inline-edit' />
+      </Select>,
+    );
+    expect(screen.getByTestId('trigger').className).toContain('h-28');
+  });
+
+  it('SelectInput keeps its item Tags at large for inline-edit size', () => {
+    render(
+      <Select collection={collection} multiple defaultValue={['react']} data-testid='select'>
+        <SelectInput data-testid='trigger' size='inline-edit' />
+      </Select>,
+    );
+    expect(screen.getAllByTestId('select--tag')[0]?.className).toContain('h-24');
+  });
+});
+
+// The DS tests wait for the listbox to take focus, then focus the search: in jsdom Ark focuses the
+// list first. The lab focuses the search on open, as Ark does in the browser (measured), so these
+// wait for the search instead; the keys after that are the DS tests'.
+const openSearch = async () => {
+  await userEvent.click(screen.getByTestId('trigger'));
+  const input = within(await screen.findByTestId('search')).getByRole('textbox');
+  await waitFor(() => expect(input).toHaveFocus());
+  return input;
+};
+
+describe('SelectSearchInput keyboard', () => {
+  const SearchableSelect = ({
+    onKeyDown,
+    onValueChange,
+  }: {
+    onKeyDown?: () => void;
+    onValueChange?: (value: string | null, details: SelectChangeDetails) => void;
+  }) => {
+    const [query, setQuery] = useState('');
+    const collection = createListCollection({ items });
+    return (
+      <Select collection={collection} onValueChange={onValueChange} data-testid='select'>
+        <SelectButton data-testid='trigger' />
+        <SelectPositioner>
+          <SelectHeader>
+            <SelectSearchInput
+              value={query}
+              onChange={setQuery}
+              onKeyDown={onKeyDown}
+              data-testid='search'
+            />
+          </SelectHeader>
+          <SelectContent>
+            {items.map(item => (
+              <SelectOption key={item.value} item={item} data-testid={`option-${item.value}`}>
+                <SelectOptionText>{item.label}</SelectOptionText>
+              </SelectOption>
+            ))}
+          </SelectContent>
+        </SelectPositioner>
+      </Select>
+    );
+  };
+
+  it('types a space instead of picking the highlighted option, and composes onKeyDown', async () => {
+    const onKeyDown = rs.fn();
+    render(<SearchableSelect onKeyDown={onKeyDown} />);
+    const input = await openSearch();
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.type(input, 'a b');
+
+    expect(input).toHaveValue('a b');
+    expect(screen.getByTestId('option-react')).toHaveAttribute('aria-selected', 'false');
+    expect(onKeyDown).toHaveBeenCalled();
+  });
+
+  it('regression: a space typed while an option is highlighted is inserted and picks nothing', async () => {
+    const onValueChange = rs.fn();
+    render(<SearchableSelect onValueChange={onValueChange} />);
+    const input = await openSearch();
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() =>
+      expect(screen.getByTestId('option-react')).toHaveAttribute('data-highlighted', ''),
+    );
+
+    await userEvent.keyboard(' ');
+    expect(input).toHaveValue(' ');
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(screen.getByTestId('option-react')).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByTestId('trigger')).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('Home and End stay in the input and do not move the highlight', async () => {
+    render(<SearchableSelect />);
+    await openSearch();
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() =>
+      expect(screen.getByTestId('option-react')).toHaveAttribute('data-highlighted', ''),
+    );
+
+    await userEvent.keyboard('{End}');
+    expect(screen.getByTestId('option-angular')).not.toHaveAttribute('data-highlighted');
+    await userEvent.keyboard('{Home}');
+    expect(screen.getByTestId('option-react')).toHaveAttribute('data-highlighted', '');
+  });
+
+  it('still lets arrows and Enter reach the list from the input', async () => {
+    const onValueChange = rs.fn();
+    const collection = createListCollection({ items });
+    render(
+      <Select collection={collection} onValueChange={onValueChange} data-testid='select'>
+        <SelectButton data-testid='trigger' />
+        <SelectPositioner>
+          <SelectHeader>
+            <SelectSearchInput value='' onChange={rs.fn()} data-testid='search' />
+          </SelectHeader>
+          <SelectContent>
+            {items.map(item => (
+              <SelectOption key={item.value} item={item} data-testid={`option-${item.value}`}>
+                <SelectOptionText>{item.label}</SelectOptionText>
+              </SelectOption>
+            ))}
+          </SelectContent>
+        </SelectPositioner>
+      </Select>,
+    );
+    await openSearch();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    await waitFor(() =>
+      expect(screen.getByTestId('option-vue')).toHaveAttribute('data-highlighted', ''),
+    );
+    await userEvent.keyboard('{Enter}');
+    expect(onValueChange).toHaveBeenCalledWith(
+      'vue',
+      expect.objectContaining({ reason: 'item-select' }),
+    );
+  });
+});
+
+describe('SelectPositioner contentProps and size override', () => {
+  const renderPositioner = (props: ComponentProps<typeof SelectPositioner>) => {
+    const collection = createListCollection({ items });
+    return render(
+      <Select collection={collection} data-testid='select'>
+        <SelectButton data-testid='trigger' />
+        <SelectPositioner {...props}>
+          <SelectContent>
+            {items.map(item => (
+              <SelectOption key={item.value} item={item}>
+                <SelectOptionText>{item.label}</SelectOptionText>
+              </SelectOption>
+            ))}
+          </SelectContent>
+        </SelectPositioner>
+      </Select>,
+    );
+  };
+
+  it('forwards ref, style and data-* to the listbox content element', async () => {
+    const ref = { current: null as HTMLDivElement | null };
+    renderPositioner({
+      contentProps: {
+        ref,
+        style: { width: 200 },
+        'data-testid': 'panel',
+        'data-analytics-id': 'PANEL',
+      },
+    });
+    await userEvent.click(screen.getByTestId('trigger'));
+    const panel = await screen.findByTestId('panel');
+    expect(panel).toHaveAttribute('role', 'listbox');
+    expect(panel).toHaveAttribute('data-analytics-id', 'PANEL');
+    expect(panel.style.width).toBe('200px');
+    expect(ref.current).toBe(panel);
+  });
+
+  it('lets className replace the default min/max width via tailwind-merge', async () => {
+    renderPositioner({
+      className: 'min-w-128 max-w-360',
+      contentProps: { 'data-testid': 'panel' },
+    });
+    await userEvent.click(screen.getByTestId('trigger'));
+    const panel = await screen.findByTestId('panel');
+    expect(panel.className).toContain('min-w-128');
+    expect(panel.className).toContain('max-w-360');
+    expect(panel.className).not.toContain('min-w-240');
+    expect(panel.className).not.toContain('max-w-320');
+  });
+
+  it('keeps the default sizes without a className', async () => {
+    renderPositioner({ contentProps: { 'data-testid': 'panel' } });
+    await userEvent.click(screen.getByTestId('trigger'));
+    const panel = await screen.findByTestId('panel');
+    expect(panel.className).toContain('min-w-240');
+    expect(panel.className).toContain('max-w-320');
+  });
+});
+
+describe('SelectFooter variants', () => {
+  it('default variant keeps the original classes', () => {
+    render(<SelectFooter data-testid='footer'>x</SelectFooter>);
+    const footer = screen.getByTestId('footer');
+    for (const cls of ['bg-component-outline-button-bg', 'py-8', 'px-16', 'border-t']) {
+      expect(footer.className).toContain(cls);
+    }
+    expect(footer.className).not.toContain('justify-end');
+  });
+
+  it('actions variant right-aligns inside the 8px inset', () => {
+    render(
+      <SelectFooter variant='actions' data-testid='footer'>
+        x
+      </SelectFooter>,
+    );
+    const footer = screen.getByTestId('footer');
+    for (const cls of ['justify-end', 'p-8', 'border-t', 'border-border-primary-light']) {
+      expect(footer.className).toContain(cls);
+    }
+    expect(footer.className).not.toContain('px-16');
+  });
+});
+
+describe('Consumer data-testid on Select parts', () => {
+  it('accepts a consumer data-testid on content, group, group label and footer', async () => {
+    const collection = createListCollection({ items });
+    render(
+      <Select collection={collection} data-testid='select'>
+        <SelectButton data-testid='trigger' />
+        <SelectPositioner>
+          <SelectContent data-testid='my-list'>
+            <SelectGroup data-testid='my-group' data-slot='custom-group'>
+              <SelectGroupLabel data-testid='my-label'>Frameworks</SelectGroupLabel>
+              <SelectOption item={items[0] as Lab.SelectDataItem}>
+                <SelectOptionText>React</SelectOptionText>
+              </SelectOption>
+            </SelectGroup>
+          </SelectContent>
+          <SelectFooter data-testid='my-footer'>footer</SelectFooter>
+        </SelectPositioner>
+      </Select>,
+    );
+    await userEvent.click(screen.getByTestId('trigger'));
+    expect(await screen.findByTestId('my-list')).toBeInTheDocument();
+    // Inverted (intended deviation, lab rule): the kernel owns `data-slot`, so a consumer's does
+    // not replace it (lab README → Popover). Ark's group has none, so the DS passes it through.
+    expect(screen.getByTestId('my-group')).toHaveAttribute('data-slot', 'select-item-group');
+    expect(screen.getByTestId('my-label')).toHaveTextContent('Frameworks');
+    expect(screen.getByTestId('my-footer')).toHaveTextContent('footer');
+  });
+
+  it('falls back to the cascaded ids without a consumer data-testid', async () => {
+    const collection = createListCollection({ items });
+    render(
+      <Select collection={collection} data-testid='select'>
+        <SelectButton />
+        <SelectPositioner>
+          <SelectContent>
+            <SelectGroup>
+              <SelectGroupLabel>Frameworks</SelectGroupLabel>
+            </SelectGroup>
+          </SelectContent>
+        </SelectPositioner>
+      </Select>,
+    );
+    await userEvent.click(screen.getByRole('combobox'));
+    expect(await screen.findByTestId('select--content')).toBeInTheDocument();
+  });
+});
+
+describe('SelectOptionHint', () => {
+  it('renders right-side text and keeps the option row on one line', async () => {
+    const collection = createListCollection({ items });
+    render(
+      <Select collection={collection} data-testid='select'>
+        <SelectButton data-testid='trigger' />
+        <SelectPositioner>
+          <SelectContent>
+            <SelectOption item={items[0] as Lab.SelectDataItem} data-testid='option'>
+              <SelectOptionText>React</SelectOptionText>
+              <SelectOptionHint data-testid='hint'>12</SelectOptionHint>
+            </SelectOption>
+          </SelectContent>
+        </SelectPositioner>
+      </Select>,
+    );
+    await userEvent.click(screen.getByTestId('trigger'));
+    expect(await screen.findByTestId('hint')).toHaveTextContent('12');
+    expect(screen.getByTestId('hint')).toHaveAttribute('data-slot', 'select-option-hint');
+    expect(screen.getByTestId('option').className).toContain(
+      'has-[>[data-slot=select-option-hint]]:flex-nowrap',
+    );
+  });
+});
+
+describe('Select item leading element', () => {
+  const agentItems = [
+    { value: 'radar', label: 'Radar', leading: <span data-testid='lead-radar' /> },
+    { value: 'sift', label: 'Sift', icon: () => <svg data-testid='icon-sift' /> },
+  ];
+
+  it('shows the picked item leading element in the trigger', () => {
+    const collection = createListCollection({ items: agentItems });
+    render(
+      <Select collection={collection} defaultValue='radar'>
+        <SelectButton data-testid='trigger' />
+      </Select>,
+    );
+    expect(within(screen.getByTestId('trigger')).getByTestId('lead-radar')).toBeTruthy();
+  });
+
+  it('still shows the icon component when there is no leading element', () => {
+    const collection = createListCollection({ items: agentItems });
+    render(
+      <Select collection={collection} defaultValue='sift'>
+        <SelectButton data-testid='trigger' />
+      </Select>,
+    );
+    expect(within(screen.getByTestId('trigger')).getByTestId('icon-sift')).toBeTruthy();
+  });
+
+  it('shows the leading element in a SelectInput chip', () => {
+    const collection = createListCollection({ items: agentItems });
+    render(
+      <Select collection={collection} multiple defaultValue={['radar']} data-testid='select'>
+        <SelectInput />
+      </Select>,
+    );
+    expect(
+      within(screen.getAllByTestId('select--tag')[0] as HTMLElement).getByTestId('lead-radar'),
+    ).toBeTruthy();
+  });
+});
+
+// __tests__/SelectEmptyState.test.tsx
+describe('SelectEmptyState', () => {
+  it('renders the default "No results" description', () => {
+    render(<SelectEmptyState />);
+    expect(screen.getByText('No results')).toBeInTheDocument();
+  });
+
+  it('renders a custom description override', () => {
+    render(<SelectEmptyState description='No results for "rust"' />);
+    expect(screen.getByText('No results for "rust"')).toBeInTheDocument();
+    expect(screen.queryByText('No results')).not.toBeInTheDocument();
+  });
+});
+
+// __tests__/SelectSeparator.test.tsx
+describe('SelectSeparator', () => {
+  it('renders a horizontal separator without a Menu context', () => {
+    render(<SelectSeparator />);
+    const separator = screen.getByRole('separator');
+    expect(separator.tagName).toBe('HR');
+    expect(separator).toHaveAttribute('data-slot', 'select-separator');
+    expect(separator).toHaveAttribute('aria-orientation', 'horizontal');
+  });
+
+  it('omits data-testid when no TestIdProvider is present', () => {
+    render(<SelectSeparator />);
+    expect(screen.getByRole('separator')).not.toHaveAttribute('data-testid');
+  });
+
+  it('derives a cascaded data-testid from the provider', () => {
+    render(
+      <TestIdProvider value='my-select'>
+        <SelectSeparator />
+      </TestIdProvider>,
+    );
+    expect(screen.getByRole('separator')).toHaveAttribute('data-testid', 'my-select--separator');
+  });
+
+  it('merges className and forwards extra props', () => {
+    render(<SelectSeparator className='mt-0' id='sep-1' />);
+    const separator = screen.getByRole('separator');
+    expect(separator).toHaveClass('mt-0', 'h-px');
+    expect(separator).toHaveAttribute('id', 'sep-1');
+  });
+});
+
+// __tests__/SelectWithSearch.test.tsx runs the DS WithSearch story; the lab has no stories yet, so
+// this is that story's markup (itemToString, useSelectSearch, header search, empty state, groups).
+const searchSkills = [
+  { label: 'React', value: 'react', category: 'Frontend' },
+  { label: 'Vue', value: 'vue', category: 'Frontend' },
+  { label: 'Node.js', value: 'nodejs', category: 'Backend' },
+  { label: 'Java', value: 'java', category: 'Backend' },
+  { label: 'JavaScript', value: 'javascript', category: 'Language' },
+  { label: 'SQL', value: 'sql', category: 'Database' },
+];
+function WithSearch() {
+  const collection = createListCollection({
+    items: searchSkills,
+    itemToString: item => item.label,
+    groupBy: item => item.category ?? '',
+  });
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(collection);
+  return (
+    <Select collection={filteredCollection} data-testid='select-with-search'>
+      <SelectButton />
+      <SelectPositioner>
+        <SelectHeader>
+          <SelectSearchInput value={searchValue} onChange={onSearchChange} />
+        </SelectHeader>
+        <SelectContent>
+          {filteredCollection.size === 0 ? (
+            <SelectEmptyState description={`No results for "${searchValue}"`} />
+          ) : (
+            filteredCollection.group().map(([category, group]) => (
+              <SelectGroup key={category}>
+                <SelectGroupLabel>{category}</SelectGroupLabel>
+                {group.map(skill => (
+                  <SelectOption key={skill.value} item={skill}>
+                    <SelectOptionText>{skill.label}</SelectOptionText>
+                    <SelectOptionIndicator />
+                  </SelectOption>
+                ))}
+              </SelectGroup>
+            ))
+          )}
+        </SelectContent>
+      </SelectPositioner>
+    </Select>
+  );
+}
+
+describe('Select WithSearch story (documented useSelectSearch pattern)', () => {
+  const TEST_ID = 'select-with-search';
+  const trigger = () => screen.getByTestId(`${TEST_ID}--button`);
+  const options = () => screen.queryAllByTestId(`${TEST_ID}--content--option`);
+  const search = async () =>
+    within(await screen.findByTestId(`${TEST_ID}--search-input`)).getByRole('textbox');
+  const highlighted = () => options().find(option => option.hasAttribute('data-highlighted'));
+
+  it('keyboard highlight stays on options the search left visible', async () => {
+    const user = userEvent.setup();
+    render(<WithSearch />);
+
+    await user.click(trigger());
+    await user.type(await search(), 'java');
+    await waitFor(() => expect(options()).toHaveLength(2));
+
+    await user.keyboard('{ArrowDown}');
+
+    await waitFor(() => expect(highlighted()).toHaveTextContent('Java'));
+  });
+
+  it('keeps a selected value in the trigger while the search hides it', async () => {
+    const user = userEvent.setup();
+    render(<WithSearch />);
+
+    await user.click(trigger());
+    await user.click(
+      await screen.findByText('React', {
+        selector: `[data-testid='${TEST_ID}--content--option-text']`,
+      }),
+    );
+    await user.click(trigger());
+    await user.type(await search(), 'java');
+
+    await waitFor(() => expect(options()).toHaveLength(2));
+    expect(trigger()).toHaveTextContent('React');
+  });
+});
+
+// __tests__/useSelectSearch.test.ts
+describe('useSelectSearch', () => {
+  interface Item {
+    value: string;
+    label: string;
+    description?: string;
+  }
+  const searchItems: Item[] = [
+    { value: 'js', label: 'JavaScript', description: 'Scripting language' },
+    { value: 'ts', label: 'TypeScript', description: 'Typed superset' },
+    { value: 'py', label: 'Python', description: 'General purpose' },
+  ];
+  const buildCollection = () =>
+    createListCollection({ items: searchItems, itemToString: item => item.label });
+
+  it('returns the original collection when searchValue is empty', () => {
+    const collection = buildCollection();
+    const { result } = renderHook(() => useSelectSearch(collection));
+
+    expect(result.current.searchValue).toBe('');
+    expect(result.current.filteredCollection).toBe(collection);
+  });
+
+  it('filters by case-insensitive substring match on the stringified label', () => {
+    const collection = buildCollection();
+    const { result } = renderHook(() => useSelectSearch(collection));
+
+    act(() => {
+      result.current.onSearchChange('script');
+    });
+
+    expect(result.current.searchValue).toBe('script');
+    expect(result.current.filteredCollection.items.map(item => item.value)).toEqual(['js', 'ts']);
+  });
+
+  it('returns an empty collection when nothing matches', () => {
+    const collection = buildCollection();
+    const { result } = renderHook(() => useSelectSearch(collection));
+
+    act(() => {
+      result.current.onSearchChange('rust');
+    });
+
+    expect(result.current.filteredCollection.size).toBe(0);
+  });
+
+  it('supports a custom filterFn matching against the raw item', () => {
+    const collection = buildCollection();
+    const { result } = renderHook(() =>
+      useSelectSearch(collection, {
+        filterFn: (_itemString, item, query) =>
+          item.description?.toLowerCase().includes(query.toLowerCase()) ?? false,
+      }),
+    );
+
+    act(() => {
+      result.current.onSearchChange('typed');
+    });
+
+    expect(result.current.filteredCollection.items.map(item => item.value)).toEqual(['ts']);
+  });
+});
+
+describe('Props', () => {
+  it('pins the public props, with no third-party type', () => {
+    type Single = Extract<SelectProps, { multiple?: false }>;
+    type Multiple = Extract<SelectProps, { multiple: true }>;
+    type Pins = [
+      Equals<Single['value'], string | null | undefined>,
+      Equals<Single['defaultValue'], string | null | undefined>,
+      Equals<
+        Single['onValueChange'],
+        ((value: string | null, details: SelectChangeDetails) => void) | undefined
+      >,
+      Equals<Multiple['value'], string[] | undefined>,
+      Equals<
+        Multiple['onValueChange'],
+        ((value: string[], details: SelectChangeDetails) => void) | undefined
+      >,
+      Equals<
+        SelectChangeDetails['reason'],
+        | 'trigger-press'
+        | 'trigger-key'
+        | 'item-select'
+        | 'escape'
+        | 'outside-press'
+        | 'focus-outside'
+        | 'tab'
+        | 'arrow-left'
+        | 'apply'
+        | 'cancel'
+        | 'clear'
+        | 'reset'
+        | 'typeahead'
+        | 'imperative'
+      >,
+      Equals<SelectProps['open'], boolean | undefined>,
+      Equals<SelectProps['defaultOpen'], boolean | undefined>,
+      Equals<
+        SelectProps['onOpenChange'],
+        ((open: boolean, details: SelectChangeDetails) => void) | undefined
+      >,
+      Equals<SelectProps['highlightedValue'], string | null | undefined>,
+      Equals<
+        SelectProps['onHighlightChange'],
+        ((value: string | null, details: SelectHighlightDetails) => void) | undefined
+      >,
+      Equals<
+        SelectHighlightDetails['reason'],
+        'pointer' | 'keyboard' | 'typeahead' | 'filter' | 'imperative'
+      >,
+      Equals<SelectProps['positioning'], PositionOptions | undefined>,
+      Equals<SelectProps['closeOnSelect'], boolean | undefined>,
+      Equals<SelectProps['deselectable'], boolean | undefined>,
+      Equals<SelectProps['loading'], boolean | undefined>,
+      Equals<SelectProps['disabled'], boolean | undefined>,
+      Equals<SelectProps['invalid'], boolean | undefined>,
+      Equals<SelectProps['required'], boolean | undefined>,
+      Equals<SelectProps['name'], string | undefined>,
+      Equals<SelectProps['form'], string | undefined>,
+      Equals<SelectProps['id'], string | undefined>,
+      Equals<SelectProps['allowParentSelection'], boolean | undefined>,
+      Equals<SelectProps['data-testid'], string | undefined>,
+      // Dropped Ark props (API.md → Dropped).
+      Equals<
+          | 'ids'
+          | 'readOnly'
+          | 'onSelect'
+          | 'loopFocus'
+          | 'defaultHighlightedValue'
+          | 'autoComplete'
+          | 'dir'
+          | 'lazyMount'
+          | 'unmountOnExit'
+          | 'onInteractOutside'
+          | 'onExitComplete'
+          | 'scrollToIndexFn'
+          | 'composite' extends keyof SelectProps
+          ? true
+          : false,
+        false
+      >,
+      Equals<'id' extends keyof ComponentProps<typeof SelectButton> ? true : false, false>,
+      Equals<ComponentProps<typeof SelectSearchInput>['ref'], Ref<HTMLInputElement> | undefined>,
+      Equals<ComponentProps<typeof SelectOption>['ref'], Ref<HTMLDivElement> | undefined>,
+    ];
+    const pins: Pins = [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ];
+    expect(pins.every(Boolean)).toBe(true);
+  });
+
+  it('ref lands on the interactive element: the trigger button, the search input, the option', async () => {
+    const button = { current: null as HTMLButtonElement | null };
+    const input = { current: null as HTMLInputElement | null };
+    const option = { current: null as HTMLDivElement | null };
+    const collection = createListCollection({ items });
+    render(
+      <Select collection={collection} open>
+        <SelectButton ref={button} data-testid='trigger' />
+        <SelectPositioner>
+          <SelectHeader>
+            <SelectSearchInput ref={input} value='' onChange={rs.fn()} />
+          </SelectHeader>
+          <SelectContent>
+            <SelectOption ref={option} item={items[0] as Lab.SelectDataItem} data-testid='react'>
+              <SelectOptionText>React</SelectOptionText>
+            </SelectOption>
+          </SelectContent>
+        </SelectPositioner>
+      </Select>,
+    );
+    await screen.findByTestId('react');
+    expect(button.current).toBe(screen.getByTestId('trigger'));
+    expect(input.current?.tagName).toBe('INPUT');
+    expect(option.current).toBe(screen.getByTestId('react'));
+  });
+
+  it('maps the value: string | null single, string[] multiple', async () => {
+    const onSingle = rs.fn();
+    const collection = createListCollection({ items });
+    const { unmount } = render(
+      <Select collection={collection} defaultValue='vue' onValueChange={onSingle} deselectable>
+        <SelectButton data-testid='trigger' />
+        <SelectPositioner>
+          <SelectContent>
+            {items.map(item => (
+              <SelectOption key={item.value} item={item} data-testid={`option-${item.value}`}>
+                <SelectOptionText>{item.label}</SelectOptionText>
+              </SelectOption>
+            ))}
+          </SelectContent>
+        </SelectPositioner>
+      </Select>,
+    );
+    expect(screen.getByTestId('trigger')).toHaveTextContent('Vue');
+    await userEvent.click(screen.getByTestId('trigger'));
+    await userEvent.click(await screen.findByTestId('option-vue'));
+    expect(onSingle).toHaveBeenLastCalledWith(
+      null,
+      expect.objectContaining({ reason: 'item-select' }),
+    );
+    unmount();
+
+    const onMultiple = rs.fn();
+    render(
+      <Select collection={collection} multiple value={['react']} onValueChange={onMultiple}>
+        <SelectButton data-testid='trigger' />
+        <SelectPositioner>
+          <SelectContent>
+            {items.map(item => (
+              <SelectOption key={item.value} item={item} data-testid={`option-${item.value}`}>
+                <SelectOptionText>{item.label}</SelectOptionText>
+              </SelectOption>
+            ))}
+          </SelectContent>
+        </SelectPositioner>
+      </Select>,
+    );
+    await userEvent.click(screen.getByTestId('trigger'));
+    await userEvent.click(await screen.findByTestId('option-vue'));
+    expect(onMultiple).toHaveBeenLastCalledWith(['react', 'vue'], expect.anything());
+    // Controlled: the value stays until the consumer changes it.
+    expect(screen.getByTestId('option-vue')).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('details.cancel() in onValueChange keeps the old value', async () => {
+    const collection = createListCollection({ items });
+    const onValueChange = (_value: string | null, details: SelectChangeDetails) => details.cancel();
+    render(
+      <Select collection={collection} defaultValue='react' onValueChange={onValueChange}>
+        <SelectButton data-testid='trigger' />
+        <SelectPositioner>
+          <SelectContent>
+            {items.map(item => (
+              <SelectOption key={item.value} item={item} data-testid={`option-${item.value}`}>
+                <SelectOptionText>{item.label}</SelectOptionText>
+              </SelectOption>
+            ))}
+          </SelectContent>
+        </SelectPositioner>
+      </Select>,
+    );
+    await userEvent.click(screen.getByTestId('trigger'));
+    await userEvent.click(await screen.findByTestId('option-vue'));
+    expect(screen.getByTestId('trigger')).toHaveTextContent('React');
+  });
+});
+
+describe('Field props (plain, no Ark Field)', () => {
+  it('id names the trigger; invalid, required, name and form reach the trigger and the form', () => {
+    const collection = createListCollection({ items });
+    render(
+      <form data-testid='form'>
+        <label htmlFor='framework'>Framework</label>
+        <Select
+          collection={collection}
+          id='framework'
+          invalid
+          required
+          name='framework'
+          defaultValue='vue'
+          data-testid='select'
+        >
+          <SelectButton data-testid='trigger' />
+        </Select>
+        <Select collection={collection} invalid>
+          <SelectInput data-testid='input' />
+        </Select>
+      </form>,
+    );
+    const trigger = screen.getByRole('combobox', { name: 'Framework' });
+    expect(trigger).toBe(screen.getByTestId('trigger'));
+    // SelectInput's invalid look comes from the `invalid` prop, not from an Ark Field.
+    expect(screen.getByTestId('input')).toHaveAttribute('data-invalid');
+    expect(trigger).toHaveAttribute('aria-invalid', 'true');
+    expect(trigger).toHaveAttribute('aria-required', 'true');
+    const data = new FormData(screen.getByTestId('form') as HTMLFormElement);
+    expect(data.get('framework')).toBe('vue');
+  });
+
+  it('disabled disables the trigger and the clear button', () => {
+    const collection = createListCollection({ items });
+    render(
+      <Select collection={collection} multiple disabled defaultValue={['vue']}>
+        <SelectInput data-testid='trigger' />
+      </Select>,
+    );
+    expect(screen.getByTestId('trigger')).toHaveAttribute('data-disabled');
+    expect(screen.getByTestId('trigger')).toHaveAttribute('tabindex', '-1');
+    fireEvent.click(screen.getByTestId('trigger'));
+    expect(screen.getByTestId('trigger')).toHaveAttribute('aria-expanded', 'false');
+  });
+});
+
+describe('Oracle bugs the lab does not copy (API.md)', () => {
+  it('a value the search hides stays in the hidden select (Zag drops it)', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<WithSearch />);
+    await user.click(screen.getByTestId('select-with-search--button'));
+    await user.click(
+      await screen.findByText('React', { selector: '[data-slot=select-item-text]' }),
+    );
+    await user.click(screen.getByTestId('select-with-search--button'));
+    await user.type(
+      within(await screen.findByTestId('select-with-search--search-input')).getByRole('textbox'),
+      'java',
+    );
+    const hidden = container.querySelector('select') as HTMLSelectElement;
+    expect([...hidden.selectedOptions].map(option => option.value)).toEqual(['react']);
+  });
+
+  it('a search that hides the highlighted option moves the highlight to the first match', async () => {
+    const user = userEvent.setup();
+    render(<WithSearch />);
+    await user.click(screen.getByTestId('select-with-search--button'));
+    const input = within(await screen.findByTestId('select-with-search--search-input')).getByRole(
+      'textbox',
+    );
+    // The search takes focus a frame after the open.
+    await waitFor(() => expect(input).toHaveFocus());
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() =>
+      expect(screen.getAllByTestId('select-with-search--content--option')[0]).toHaveAttribute(
+        'data-highlighted',
+      ),
+    );
+    await user.type(input, 'sq');
+    const options = () => screen.getAllByTestId('select-with-search--content--option');
+    await waitFor(() => expect(options()).toHaveLength(1));
+    await waitFor(() => expect(options()[0]).toHaveAttribute('data-highlighted'));
+    await user.keyboard('{Enter}');
+    expect(screen.getByTestId('select-with-search--button')).toHaveTextContent('SQL');
+  });
+
+  it('Enter on a button in the popup presses that button', async () => {
+    const onClick = rs.fn();
+    const onValueChange = rs.fn();
+    const collection = createListCollection({ items });
+    render(
+      <Select collection={collection} onValueChange={onValueChange} data-testid='select'>
+        <SelectButton data-testid='trigger' />
+        <SelectPositioner>
+          <SelectContent>
+            {items.map(item => (
+              <SelectOption key={item.value} item={item}>
+                <SelectOptionText>{item.label}</SelectOptionText>
+              </SelectOption>
+            ))}
+          </SelectContent>
+          <SelectFooter>
+            <button type='button' data-testid='see-all' onClick={onClick}>
+              See all
+            </button>
+          </SelectFooter>
+        </SelectPositioner>
+      </Select>,
+    );
+    act(() => screen.getByTestId('trigger').focus());
+    await userEvent.keyboard('{Enter}');
+    await frame();
+    await userEvent.tab();
+    expect(screen.getByTestId('see-all')).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('DS defaults', () => {
+  it('content mounts on the first open and unmounts after its exit animation', async () => {
+    const collection = createListCollection({ items });
+    render(
+      <Select collection={collection} data-testid='select'>
+        <SelectButton data-testid='trigger' />
+        <SelectPositioner>
+          <SelectContent>
+            {items.map(item => (
+              <SelectOption key={item.value} item={item}>
+                <SelectOptionText>{item.label}</SelectOptionText>
+              </SelectOption>
+            ))}
+          </SelectContent>
+        </SelectPositioner>
+      </Select>,
+    );
+    expect(screen.queryByRole('listbox')).toBeNull();
+    await userEvent.click(screen.getByTestId('trigger'));
+    const listbox = await screen.findByRole('listbox');
+    await userEvent.keyboard('{Escape}');
+    expect(listbox).toHaveAttribute('data-state', 'closed');
+    fireEvent.animationEnd(listbox);
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('positioning: bottom-start by default, merged under the consumer', async () => {
+    const placement = async (positioning?: PositionOptions) => {
+      const collection = createListCollection({ items });
+      const { unmount } = render(
+        <Select collection={collection} open positioning={positioning}>
+          <SelectButton />
+          <SelectPositioner contentProps={{ 'data-testid': 'panel' }}>
+            <SelectContent />
+          </SelectPositioner>
+        </Select>,
+      );
+      let found = '';
+      await waitFor(() => {
+        const positioner = screen.getByTestId('panel').parentElement as HTMLElement;
+        found = `${positioner.getAttribute('data-side')}-${positioner.getAttribute('data-align')}`;
+        expect(found).not.toContain('null');
+      });
+      unmount();
+      return found;
+    };
+    // jsdom has no viewport, so flip has room nowhere; give it one.
+    const width = rs.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1000);
+    const height = rs.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800);
+    try {
+      expect(await placement()).toBe('bottom-start');
+      expect(await placement({ placement: 'right' })).toBe('right-center');
+    } finally {
+      width.mockRestore();
+      height.mockRestore();
+    }
+  });
+});
+
+// The DS Basic, Multiple and WithSelectInput stories' markup, built from either kit.
+type Kit = typeof Lab | typeof Ark;
+const skills = [
+  { label: 'React', value: 'react' },
+  { label: 'Vue', value: 'vue' },
+  { label: 'Angular', value: 'angular' },
+  { label: 'Node.js', value: 'nodejs' },
+  { label: 'Python', value: 'python' },
+  { label: 'Java', value: 'java' },
+  { label: 'TypeScript', value: 'typescript', description: 'Language' },
+  { label: 'JavaScript', value: 'javascript', description: 'Language' },
+  { label: 'SQL', value: 'sql' },
+  { label: 'MongoDB', value: 'mongodb' },
+];
+const MULTIPLE_VALUE = ['react', 'vue', 'angular', 'nodejs', 'python', 'java', 'typescript'];
+// The kits' Select and collection types differ; each story builds one kit's tree.
+type AnySelect = (props: Record<string, unknown>) => React.ReactNode;
+const story = (
+  K: Kit,
+  { open = false, multiple = false, input = false, ...extra }: Record<string, unknown> = {},
+) => {
+  // The kits' collections differ in type, not in what these stories use.
+  const create = K.createListCollection as typeof Lab.createListCollection;
+  const collection = create({
+    items: skills,
+    isItemDisabled: item => !input && !multiple && item.value === 'angular',
+  });
+  const S = K.Select as unknown as AnySelect;
+  // Ark's value is always an array.
+  const arkValue = K === Ark && typeof extra.defaultValue === 'string';
+  return (
+    <div className='w-300'>
+      <S
+        collection={collection}
+        open={open}
+        multiple={multiple}
+        data-testid='select'
+        {...extra}
+        {...(arkValue ? { defaultValue: [extra.defaultValue] } : {})}
+      >
+        {input || multiple ? <K.SelectInput /> : <K.SelectButton />}
+        <K.SelectPositioner>
+          <K.SelectContent>
+            {collection.items.map(skill => (
+              <K.SelectOption key={skill.value} item={skill}>
+                <K.SelectOptionText>{skill.label}</K.SelectOptionText>
+                <K.SelectOptionIndicator />
+              </K.SelectOption>
+            ))}
+          </K.SelectContent>
+        </K.SelectPositioner>
+      </S>
+    </div>
+  );
+};
+
+// What the lab draws another way than Ark (see API.md → Look):
+// - the hidden select carries the kernel's data-slot (Ark's has no part attributes);
+// - the scroll area as in lab DropdownMenu (inline styles as classes, no corner); Ark's List is the
+//   ScrollArea root, so its `[data-part=thumb]` selectors read as the select scope's;
+// - a disabled div trigger and the clear icon get `aria-disabled` (the kernel adapter; Ark puts a
+//   bare `disabled` on them, which a div ignores).
+const THUMB = '[data-slot=scroll-area-thumb]';
+const BAR = '[data-slot=scroll-area-scrollbar]';
+const SELECT_PARITY = {
+  ignoreSlots: ['scroll-area-corner', 'select-hidden-select'],
+  classAliases: {
+    '[&:has([data-overflow-x])_[data-orientation=horizontal]_[data-slot=select-thumb][data-hover]]:opacity-50': `[&:has([data-overflow-x])_[data-orientation=horizontal]_${THUMB}[data-hover]]:opacity-50`,
+    '[&:has([data-overflow-y])_[data-orientation=vertical]_[data-slot=select-thumb][data-hover]]:opacity-50': `[&:has([data-overflow-y])_[data-orientation=vertical]_${THUMB}[data-hover]]:opacity-50`,
+    '[&:not(:has([data-overflow-x]))_[data-slot=select-scrollbar][data-orientation=horizontal]]:opacity-0': `[&:not(:has([data-overflow-x]))_${BAR}[data-orientation=horizontal]]:opacity-0`,
+    '[&:not(:has([data-overflow-y]))_[data-slot=select-scrollbar][data-orientation=vertical]]:opacity-0': `[&:not(:has([data-overflow-y]))_${BAR}[data-orientation=vertical]]:opacity-0`,
+  },
+  labOnlyClasses: {
+    'scroll-area-viewport': 'overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+    'scroll-area-scrollbar': 'absolute end-0 top-4 bottom-4 touch-none select-none',
+    'scroll-area-thumb': 'h-(--thumb-height) translate-y-(--thumb-y)',
+  },
+};
+const DISABLED_PARITY = {
+  ...SELECT_PARITY,
+  labOnlyAttrs: { 'select-trigger': ['aria-disabled'], 'select-clear-trigger': ['aria-disabled'] },
+};
+
+describe('Look parity with components/Select (Basic, Multiple, WithSelectInput)', () => {
+  const cases: [string, Record<string, unknown>, typeof SELECT_PARITY][] = [
+    ['Basic', {}, SELECT_PARITY],
+    ['Basic, open', { open: true }, SELECT_PARITY],
+    ['Basic, open with a value', { open: true, defaultValue: 'vue' }, SELECT_PARITY],
+    ['Multiple', { multiple: true, defaultValue: MULTIPLE_VALUE }, SELECT_PARITY],
+    [
+      'Multiple, invalid',
+      { multiple: true, invalid: true, defaultValue: MULTIPLE_VALUE },
+      SELECT_PARITY,
+    ],
+    [
+      'Multiple, disabled',
+      { multiple: true, disabled: true, defaultValue: MULTIPLE_VALUE },
+      DISABLED_PARITY,
+    ],
+    ['Multiple, open', { multiple: true, open: true, defaultValue: MULTIPLE_VALUE }, SELECT_PARITY],
+    ['WithSelectInput', { input: true }, SELECT_PARITY],
+    ['WithSelectInput, invalid', { input: true, invalid: true }, SELECT_PARITY],
+    ['WithSelectInput, disabled', { input: true, disabled: true }, DISABLED_PARITY],
+    ['WithSelectInput, open', { input: true, open: true, defaultValue: 'java' }, SELECT_PARITY],
+  ];
+  for (const [name, props, parity] of cases) {
+    it(`${name}: root, trigger, chips, content, scroll area and every option look the same`, () => {
+      expect(lookParity(story(Lab, props), story(Ark, props), parity)).toBe('');
+    });
+  }
+});
+
+describe('Behavior', () => {
+  const Fixture = (props: { multiple?: boolean }) => {
+    const collection = createListCollection({
+      items: skills.slice(0, 4),
+      isItemDisabled: item => item.value === 'angular',
+    });
+    return (
+      <div>
+        <Select collection={collection} multiple={props.multiple} data-testid='select'>
+          <SelectButton aria-label='Framework' />
+          <SelectPositioner>
+            <SelectContent>
+              {collection.items.map(skill => (
+                <SelectOption key={skill.value} item={skill}>
+                  <SelectOptionText>{skill.label}</SelectOptionText>
+                  <SelectOptionIndicator />
+                </SelectOption>
+              ))}
+            </SelectContent>
+          </SelectPositioner>
+        </Select>
+      </div>
+    );
+  };
+
+  it("passes checkPattern combobox (exempt: 'moved DOM focus', R16) and listbox", async () => {
+    const { container, unmount } = render(<Fixture />);
+    // Measured: Ark moves DOM focus into the popup, where the APG keeps it on the combobox; the
+    // rest of the combobox pattern holds.
+    await checkPattern(container.firstElementChild as Element, 'combobox', {
+      act,
+      exempt: ['moved DOM focus'],
+    });
+    unmount();
+    render(<Fixture multiple />);
+    act(() => screen.getByTestId('select--button').focus());
+    await userEvent.keyboard('{Enter}');
+    await frame();
+    await checkPattern(screen.getByRole('listbox'), 'listbox', { act });
+  });
+});

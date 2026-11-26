@@ -1,18 +1,38 @@
 import { type FC, type ReactNode, useLayoutEffect, useRef } from 'react';
 import { cn } from '../../utils/cn';
+import type { TestableProps } from '../../utils/testId';
 
 // Zag's (scroll-area machine) smallest thumb.
 const MIN_THUMB = 20;
 
 const flag = (el: Element, name: string, on: boolean) => el.toggleAttribute(name, on);
 
+interface DropdownMenuScrollAreaProps extends TestableProps {
+  children: ReactNode;
+  /** The root's `data-slot`. Default `scroll-area`; the Select list is Ark's `select-list`. */
+  slot?: string;
+  className?: string;
+  viewportClassName?: string;
+  contentClassName?: string;
+}
+
+const partTestId = (testId: string | undefined, part: string) => testId && `${testId}--${part}`;
+
 /**
  * The DS `ScrollArea` as `DropdownMenuContent` uses it (an Ark part, so not importable here): the
  * same parts and classes, a native scroller with its bar hidden, and Zag's hover-shown thumb,
  * sized and moved from the scroll metrics. `[data-part=…]` selectors are the `data-slot` ones.
+ * The lab Select draws its list with it too, under its own root slot and classes.
  * ponytail: no thumb drag or track press (Ark has both); add them with a scroll-area behavior.
  */
-export const DropdownMenuScrollArea: FC<{ children: ReactNode }> = ({ children }) => {
+export const DropdownMenuScrollArea: FC<DropdownMenuScrollAreaProps> = ({
+  children,
+  slot = 'scroll-area',
+  className,
+  viewportClassName,
+  contentClassName,
+  'data-testid': testId,
+}) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -65,7 +85,8 @@ export const DropdownMenuScrollArea: FC<{ children: ReactNode }> = ({ children }
   return (
     <div
       ref={rootRef}
-      data-slot='scroll-area'
+      data-slot={slot}
+      data-testid={testId}
       role='presentation'
       className={cn(
         // components/ScrollArea/ScrollArea.tsx
@@ -74,27 +95,26 @@ export const DropdownMenuScrollArea: FC<{ children: ReactNode }> = ({ children }
         '[&:has([data-overflow-y])_[data-orientation=vertical]_[data-slot=scroll-area-thumb][data-hover]]:opacity-50',
         '[&:not(:has([data-overflow-x]))_[data-slot=scroll-area-scrollbar][data-orientation=horizontal]]:opacity-0',
         '[&:not(:has([data-overflow-y]))_[data-slot=scroll-area-scrollbar][data-orientation=vertical]]:opacity-0',
-        // components/DropdownMenu/DropdownMenuContent.tsx (Ark's `position: static` is the default here)
-        'flex flex-col min-h-0',
+        className,
       )}
     >
       <div
         ref={viewportRef}
         data-slot='scroll-area-viewport'
+        data-testid={partTestId(testId, 'viewport')}
         role='presentation'
         className={cn(
           'h-full outline-none',
-          // dropdownMenuClassNames' `[&_[data-part=viewport]]:overscroll-none`, on the viewport itself.
-          'overscroll-none',
+          viewportClassName,
           // Ark's inline `overflow: auto` and theme/index.css's `[data-scope=scroll-area]` rule.
           'overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
         )}
       >
-        {/* !min-w-0 overrides the fit-content min-width of the DS ScrollArea content */}
         <div
           data-slot='scroll-area-content'
+          data-testid={partTestId(testId, 'content')}
           role='presentation'
-          className={cn('h-full outline-none', 'flex flex-col gap-1 !min-w-0')}
+          className={cn('h-full outline-none', contentClassName)}
         >
           {children}
         </div>
@@ -103,6 +123,7 @@ export const DropdownMenuScrollArea: FC<{ children: ReactNode }> = ({ children }
       <div
         ref={barRef}
         data-slot='scroll-area-scrollbar'
+        data-testid={partTestId(testId, 'scrollbar')}
         data-orientation='vertical'
         className={cn(
           'z-30 bg-transparent rounded-8 transition-opacity overflow-hidden',

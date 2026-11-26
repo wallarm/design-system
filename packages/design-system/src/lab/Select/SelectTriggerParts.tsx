@@ -1,0 +1,72 @@
+// The trigger's inner parts, as components/Select draws them: Ark's Control, Indicator (SelectArrow),
+// ValueText and SelectValueIcon. Not exported from the lab index, as in the DS.
+import type { FC, HTMLAttributes } from 'react';
+import { useSelectState, SelectValueText as ValueTextPart } from '@wallarm-org/behaviors/react';
+import { ChevronDown } from '../../icons';
+import { cn } from '../../utils/cn';
+import { useSelectedItems } from './SelectContext';
+
+const present = (flag: boolean) => (flag ? '' : undefined);
+const stateAttrs = (state: {
+  open: boolean;
+  disabled: boolean;
+  fieldsetDisabled: boolean;
+  invalid: boolean;
+}) => ({
+  'data-state': state.open ? 'open' : 'closed',
+  'data-disabled': present(state.disabled || state.fieldsetDisabled),
+  'data-invalid': present(state.invalid),
+});
+
+// Ark's state attributes on the control and the indicator.
+const useStateAttrs = () => useSelectState(stateAttrs);
+
+/** Ark's `Select.Control`: the box around the trigger. */
+export const SelectControl: FC<Pick<HTMLAttributes<HTMLDivElement>, 'children' | 'className'>> = ({
+  children,
+  className,
+}) => (
+  <div {...useStateAttrs()} data-slot='select-control' className={className}>
+    {children}
+  </div>
+);
+
+SelectControl.displayName = 'SelectControl';
+
+/** The chevron; turns over while the list is open. */
+export const SelectArrow: FC<{ className?: string }> = ({ className }) => (
+  <ChevronDown
+    {...useStateAttrs()}
+    data-slot='select-indicator'
+    className={cn('ml-auto icon-md transition-transform data-[state=open]:rotate-180', className)}
+  />
+);
+
+SelectArrow.displayName = 'SelectArrow';
+
+export interface SelectValueTextProps {
+  /** Shown while nothing is selected. */
+  placeholder?: string;
+}
+
+/** The selected labels joined with commas (Ark's `valueAsString`), else the placeholder. */
+export const SelectValueText: FC<SelectValueTextProps> = ({ placeholder }) => {
+  const labels = useSelectedItems().map(item => item.label);
+  return (
+    <ValueTextPart className={cn('truncate')}>
+      {labels.length ? labels.join(', ') : placeholder}
+    </ValueTextPart>
+  );
+};
+
+SelectValueText.displayName = 'SelectValueText';
+
+/** The selected item's leading element or icon (`index` of several). */
+export const SelectValueIcon: FC<{ index?: number }> = ({ index = 0 }) => {
+  const item = useSelectedItems()[index];
+  if (item?.leading) return item.leading;
+  const Icon = item?.icon;
+  return Icon ? <Icon /> : null;
+};
+
+SelectValueIcon.displayName = 'SelectValueIcon';
