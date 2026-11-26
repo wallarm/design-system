@@ -1,0 +1,96 @@
+import { type ComponentProps, createContext, useContext, useId } from 'react';
+import { createParts } from '../../react/createParts';
+import {
+  type LayerParent,
+  LayerParentContext,
+  useLayerParent,
+} from '../../react/LayerParentContext';
+import { select } from './selectPrimitive';
+
+const parts = createParts(select, {
+  root: null,
+  trigger: 'button',
+  positioner: 'div',
+  content: 'div',
+  item: 'div',
+  'item-text': 'span',
+  'item-indicator': 'div',
+  'item-group': 'div',
+  'item-group-label': 'div',
+});
+const ItemPart = parts.Item;
+const ItemGroupPart = parts.ItemGroup;
+const ItemGroupLabelPart = parts.ItemGroupLabel;
+
+/**
+ * Unstyled Select parts on the behaviors kernel; published from `./react` as `Select<Part>` (see
+ * `react/primitives.ts`). `Root` renders no element; put `Positioner` in a `Portal`.
+ */
+export const { Root, Trigger, Positioner } = parts;
+/** `select(state, api)` of the enclosing select Root (e.g. its `value` or `open`). */
+export const useSelectState = parts.useRoot;
+
+export type ContentProps = Omit<ComponentProps<typeof parts.Content>, 'parentLayer'>;
+
+const ownLayer = (_state: unknown, api: { layer: LayerParent }) => api.layer;
+
+/** The listbox. A popup opened from inside it, like a tooltip, nests in its layer. */
+export function Content(props: ContentProps) {
+  const parent = useLayerParent();
+  const layer = parts.useRoot(ownLayer);
+  return (
+    <LayerParentContext value={layer ?? parent}>
+      <parts.Content {...props} parentLayer={parent} />
+    </LayerParentContext>
+  );
+}
+Content.displayName = 'SelectContent';
+
+// The enclosing option, for its ItemText and ItemIndicator.
+const ItemContext = createContext({ item: '', disabled: false });
+
+/** A `role="option"`; a click or Enter picks it. */
+export function Item(props: ComponentProps<typeof ItemPart>) {
+  return (
+    <ItemContext value={{ item: props.value, disabled: Boolean(props.disabled) }}>
+      <ItemPart {...props} />
+    </ItemContext>
+  );
+}
+Item.displayName = 'SelectItem';
+
+type ItemPartProps<P> = Omit<P, 'item' | 'disabled'>;
+
+/** The option's label, with its option's `data-state`, `data-highlighted` and `data-disabled`. */
+export function ItemText(props: ItemPartProps<ComponentProps<typeof parts.ItemText>>) {
+  return <parts.ItemText {...props} {...useContext(ItemContext)} />;
+}
+ItemText.displayName = 'SelectItemText';
+
+/** Shown only while its option is selected (`hidden` otherwise, as Ark's). */
+export function ItemIndicator(props: ItemPartProps<ComponentProps<typeof parts.ItemIndicator>>) {
+  return <parts.ItemIndicator {...props} {...useContext(ItemContext)} />;
+}
+ItemIndicator.displayName = 'SelectItemIndicator';
+
+// The enclosing ItemGroup's key, which its ItemGroupLabel's id is built from.
+const GroupKey = createContext<string | undefined>(undefined);
+
+/** A `role="group"` of options, labelled by its ItemGroupLabel while one is mounted. */
+export function ItemGroup(props: ComponentProps<typeof ItemGroupPart>) {
+  const own = useId();
+  const key = props.value ?? own;
+  return (
+    <GroupKey value={key}>
+      <ItemGroupPart {...props} value={key} />
+    </GroupKey>
+  );
+}
+ItemGroup.displayName = 'SelectItemGroup';
+
+/** The name of the enclosing ItemGroup. */
+export function ItemGroupLabel(props: ComponentProps<typeof ItemGroupLabelPart>) {
+  const key = useContext(GroupKey);
+  return <ItemGroupLabelPart {...props} value={props.value ?? key} />;
+}
+ItemGroupLabel.displayName = 'SelectItemGroupLabel';

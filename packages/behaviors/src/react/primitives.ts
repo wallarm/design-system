@@ -82,6 +82,19 @@ export {
   useRadioGroupState,
 } from '../primitives/radioGroup/RadioGroup';
 export {
+  Content as SelectContent,
+  type ContentProps as SelectContentProps,
+  Item as SelectItem,
+  ItemGroup as SelectItemGroup,
+  ItemGroupLabel as SelectItemGroupLabel,
+  ItemIndicator as SelectItemIndicator,
+  ItemText as SelectItemText,
+  Positioner as SelectPositioner,
+  Root as SelectRoot,
+  Trigger as SelectTrigger,
+  useSelectState,
+} from '../primitives/select/Select';
+export {
   Control as SliderControl,
   HiddenInput as SliderHiddenInput,
   Marker as SliderMarker,

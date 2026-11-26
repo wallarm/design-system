@@ -231,6 +231,14 @@ export {
   radioGroup,
 } from './primitives/radioGroup/radioGroupPrimitive';
 export {
+  type SelectApi,
+  type SelectHighlightReason,
+  type SelectOptions,
+  type SelectReason,
+  type SelectState,
+  select,
+} from './primitives/select/selectPrimitive';
+export {
   type SliderOptions,
   type SliderReason,
   type SliderState,
