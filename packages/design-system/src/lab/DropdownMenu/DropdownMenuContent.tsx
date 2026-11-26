@@ -68,7 +68,14 @@ export const DropdownMenuContent: FC<DropdownMenuContentProps> = ({
           {...props}
         >
           {childArray.filter(isInputChild)}
-          <DropdownMenuScrollArea>
+          <DropdownMenuScrollArea
+            // components/DropdownMenu/DropdownMenuContent.tsx (Ark's `position: static` is the default)
+            className='flex flex-col min-h-0'
+            // dropdownMenuClassNames' `[&_[data-part=viewport]]:overscroll-none`, on the viewport.
+            viewportClassName='overscroll-none'
+            // !min-w-0 overrides the fit-content min-width of the DS ScrollArea content
+            contentClassName='flex flex-col gap-1 !min-w-0'
+          >
             {childArray.filter(child => !isInputChild(child) && !isFooterChild(child))}
           </DropdownMenuScrollArea>
           {childArray.filter(isFooterChild)}
