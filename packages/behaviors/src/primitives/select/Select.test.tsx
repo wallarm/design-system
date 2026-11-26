@@ -212,9 +212,9 @@ describe('select primitive, flat', () => {
     expect(lastValue(onValueChange)).toEqual([['vue']]);
     await press(['Home']);
     expect(lastValue(onValueChange)).toEqual([['react']]);
-    // Stops at the ends, no loop.
+    // Stops at the ends, no loop; Home on the first option is no change (Zag `isEqual`).
     const calls = onValueChange.mock.calls.length;
-    await press(['ArrowLeft']);
+    await press(['ArrowLeft', 'Home']);
     expect(onValueChange).toHaveBeenCalledTimes(calls);
     await press(['End', 'ArrowRight']);
     expect(lastValue(onValueChange)).toEqual([['mongodb']]);
@@ -249,6 +249,20 @@ describe('select primitive, flat', () => {
     await press(['ArrowRight', 'ArrowLeft', 'Home', 'End', 'j']);
     expect(onMultiple).not.toHaveBeenCalled();
     expect(listbox()).toBe(null);
+  });
+
+  it('closed side arrows swap right to left', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <div dir='rtl'>
+        <Fixture defaultValue={[['vue']]} onValueChange={onValueChange} />
+      </div>,
+    );
+    act(() => trigger().focus());
+    await press(['ArrowLeft']);
+    expect(lastValue(onValueChange)).toEqual([['nodejs']]);
+    await press(['ArrowRight', 'ArrowRight']);
+    expect(lastValue(onValueChange)).toEqual([['react']]);
   });
 
   it('content holds focus (or the search field) and aria-activedescendant names the option', async () => {
