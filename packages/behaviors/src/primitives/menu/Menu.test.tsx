@@ -1316,8 +1316,48 @@ describe('menu submenus', () => {
     }
   });
 
+  it('right to left: the portal reads rtl, ArrowLeft opens left-start, ArrowRight closes (Zag)', async () => {
+    stubViewport();
+    try {
+      render(
+        <div dir='rtl'>
+          <Nested />
+        </div>,
+      );
+      await openByKey();
+      // The portal leaves the rtl subtree; the positioner brings the direction along.
+      expect(level('menu')!.parentElement).toHaveAttribute('dir', 'rtl');
+      stubRect(item('Share'), 200, 30, 400, 60);
+      await keys(document, ['ArrowDown', 'ArrowRight']);
+      expect(level('share')).toBe(null);
+      await keys(document, ['ArrowLeft']);
+      await act(settle);
+      expect(highlightedIn('share')).toBe('Email');
+      const positioner = level('share')!.parentElement!;
+      expect(positioner).toHaveAttribute('dir', 'rtl');
+      expect(positioner).toHaveAttribute('data-side', 'left');
+      await keys(document, ['ArrowLeft']);
+      expect(level('share')).not.toBe(null);
+      await keys(document, ['ArrowRight']);
+      expect(level('share')).toBe(null);
+      expect(highlightedIn('menu')).toBe('Share');
+    } finally {
+      unstubViewport();
+    }
+  });
+
   it("checkPattern(root, 'menu') with a submenu gives 0 problems", async () => {
     const { container } = render(<Nested />);
+    await openByKey();
+    expect(await patternProblems(container, 'menu')).toEqual([]);
+  });
+
+  it("checkPattern(root, 'menu') right to left gives 0 problems", async () => {
+    const { container } = render(
+      <div dir='rtl'>
+        <Nested />
+      </div>,
+    );
     await openByKey();
     expect(await patternProblems(container, 'menu')).toEqual([]);
   });

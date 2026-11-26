@@ -296,6 +296,19 @@ export const menu = definePrimitive({
     const safeArea = createSafeArea();
     const children = new Set<MenuInternals>();
     const parentMenu = () => options().parent;
+    // The reading direction of what it opens from, computed as the kernel reads it elsewhere. The
+    // positioner carries it into the portal as `dir`, so the content and its submenus read it too.
+    // With no trigger (`anchorPoint` alone) it reads where the positioner sits.
+    const direction = (positioner: HTMLElement): 'ltr' | 'rtl' => {
+      const from =
+        triggerItem ??
+        (store.get().contextPoint ? contextTrigger : trigger) ??
+        trigger ??
+        contextTrigger ??
+        positioner.parentElement ??
+        document.documentElement;
+      return getComputedStyle(from).direction === 'rtl' ? 'rtl' : 'ltr';
+    };
     const openChild = (except?: string) =>
       [...children].find(child => child.key !== except && child.isOpen());
 
@@ -388,6 +401,7 @@ export const menu = definePrimitive({
       if (isField(target) && FIELD_KEYS.has(event.key)) return;
       // Zag stops the keys it maps at the content; Escape and Tab bubble on.
       if (MENU_KEYS.has(event.key)) event.stopPropagation();
+      const rtl = getComputedStyle(el).direction === 'rtl';
       const list = enabled();
       const index = list.findIndex(([key]) => key === store.get().highlighted);
       const move = (next: number) => {
@@ -410,16 +424,15 @@ export const menu = definePrimitive({
         case 'Enter':
           event.preventDefault();
           return activate(event);
-        case 'ArrowRight': {
+        // Right to left swaps the two, as Zag `getEventKey` does.
+        case rtl ? 'ArrowLeft' : 'ArrowRight': {
           const submenu = items.get(store.get().highlighted ?? '')?.props().submenu;
           if (!submenu) return;
           event.preventDefault();
           return submenu.openOn('first', event);
         }
-        // ArrowLeft closes a submenu only: one level, back to its trigger item.
-        // ponytail: left to right only; when a menu takes `dir`, swap the arrows here and open a
-        // submenu `left-start` instead of `right-start` in RTL (`bindPositioner`).
-        case 'ArrowLeft':
+        // The other arrow closes a submenu only: one level, back to its trigger item.
+        case rtl ? 'ArrowRight' : 'ArrowLeft':
           if (!parentMenu()) return;
           event.preventDefault();
           setOpen(false, 'arrow-left', event);
@@ -620,10 +633,14 @@ export const menu = definePrimitive({
                 contextElement: contextTrigger ?? trigger ?? undefined,
               }
             : (trigger ?? triggerItem);
-          // A submenu always opens right-start with no gutter: Zag overrides both
-          // (`setSubmenuPlacement`), so the DS gutter 4 never reaches Ark's submenu.
+          // A `dir` given on the positioner wins.
+          if (!el.hasAttribute('dir')) el.dir = direction(el);
+          const dir = el.dir === 'rtl' ? 'rtl' : 'ltr';
+          // A submenu always opens right-start (left-start right to left) with no gutter: Zag
+          // overrides both (`setSubmenuPlacement`), so the DS gutter 4 never reaches Ark's submenu.
+          const placement = dir === 'rtl' ? ('left-start' as const) : ('right-start' as const);
           const given = parentMenu()
-            ? { ...options().positioning, placement: 'right-start' as const, gutter: 0 }
+            ? { ...options().positioning, placement, gutter: 0 }
             : options().positioning;
           return reference ? autoPosition(reference, el, given) : () => undefined;
         }),

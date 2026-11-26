@@ -107,6 +107,9 @@ the lab builds no modality (spec step 4 non-goal, with Dialog in step 5).
 - In `DropdownMenuInput`, Space, ArrowLeft/Right, Home and End type and move the caret. Ark
   swallows them (no space can be typed). ArrowUp/Down move the highlight, Enter selects, and
   typeahead never runs from the field, as in Ark.
+- Right to left (a `dir="rtl"` ancestor of the trigger) swaps ArrowLeft and ArrowRight and opens
+  submenus `left-start`, as Ark with `dir: 'rtl'`. The DS never gives Ark a `dir` (no
+  `LocaleProvider`), so today's menu stays left to right on an RTL page.
 
 ## Look
 

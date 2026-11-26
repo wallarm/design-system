@@ -202,6 +202,9 @@ Per widget:
     focus left on the body after a pointer select (the lab returns it to the trigger), a
     search field that can't type a space or move its caret, and typeahead that never reaches a
     checkbox item given no `value` (Ark matches its generated id; the lab matches its text).
+  - Right to left comes from the trigger's computed direction, as the other lab composites:
+    ArrowLeft opens a submenu, `left-start`. Today's menu has no `dir` from the DS, so it stays
+    left to right.
   - `onOpenChange(open, details)`, `onHighlightChange(value, details)`, radio
     `onValueChange(value, details)`; `positioning` is `PositionOptions`. Gone: `ids`, `onRequestDismiss`
     (no layer event yet), and `id` on the trigger, context trigger, trigger item and content (the
