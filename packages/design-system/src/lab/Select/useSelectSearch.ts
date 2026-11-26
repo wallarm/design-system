@@ -64,7 +64,7 @@ export const useSelectSearch = <T extends SelectDataItem>(
   const [searchValue, setSearchValue] = useState('');
   const filterFn = options?.filterFn;
 
-  const nested = collection.tree.some(node => node.children);
+  const nested = collection.tree.some(node => node.children?.length);
 
   const filteredCollection = !searchValue
     ? collection
