@@ -136,6 +136,36 @@ describe('Attribute pass-through (compound seams)', () => {
     expect(clear).toHaveAttribute('data-analytics-id', 'FRAMEWORK_CLEAR');
   });
 
+  it('forwards data-*, aria-*, handlers and ref on SelectContent to the list root, as the DS', async () => {
+    const collection = createListCollection({ items });
+    const ref = { current: null as HTMLDivElement | null };
+    const onPointerMove = rs.fn();
+    render(
+      <Select collection={collection} data-testid='select'>
+        <SelectButton data-testid='trigger' />
+        <SelectPositioner>
+          <SelectContent
+            ref={ref}
+            data-analytics-id='FRAMEWORK_LIST'
+            aria-label='Frameworks'
+            onPointerMove={onPointerMove}
+          >
+            <SelectOption item={items[0] as SelectDataItem}>
+              <SelectOptionText>React</SelectOptionText>
+            </SelectOption>
+          </SelectContent>
+        </SelectPositioner>
+      </Select>,
+    );
+    await userEvent.click(screen.getByTestId('trigger'));
+    const list = await screen.findByTestId('select--content');
+    expect(list).toHaveAttribute('data-analytics-id', 'FRAMEWORK_LIST');
+    expect(list).toHaveAttribute('aria-label', 'Frameworks');
+    expect(ref.current).toBe(list);
+    fireEvent.pointerMove(list);
+    expect(onPointerMove).toHaveBeenCalledTimes(1);
+  });
+
   it('forwards data-analytics-id to the SelectSearchInput input', async () => {
     renderSelect();
     await userEvent.click(screen.getByTestId('trigger'));
@@ -1126,8 +1156,16 @@ describe('Field props (plain, no Ark Field)', () => {
 
   it('disabled disables the trigger and the clear button', () => {
     const collection = createListCollection({ items });
+    const onValueChange = rs.fn();
     render(
-      <Select collection={collection} multiple disabled defaultValue={['vue']}>
+      <Select
+        collection={collection}
+        multiple
+        disabled
+        defaultValue={['vue']}
+        onValueChange={onValueChange}
+        data-testid='select'
+      >
         <SelectInput data-testid='trigger' />
       </Select>,
     );
@@ -1135,6 +1173,12 @@ describe('Field props (plain, no Ark Field)', () => {
     expect(screen.getByTestId('trigger')).toHaveAttribute('tabindex', '-1');
     fireEvent.click(screen.getByTestId('trigger'));
     expect(screen.getByTestId('trigger')).toHaveAttribute('aria-expanded', 'false');
+    // The DS clear icon has no test id (Ark ClearTrigger as is): found by its aria-label.
+    const clear = screen.getByLabelText('Clear value');
+    expect(clear).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(clear);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(screen.getByTestId('trigger')).toHaveTextContent('Vue');
   });
 });
 
@@ -1376,9 +1420,21 @@ describe('Look parity with components/Select (Basic, Multiple, WithSelectInput)'
     ['WithSelectInput, disabled', { input: true, disabled: true }, DISABLED_PARITY],
     ['WithSelectInput, open', { input: true, open: true, defaultValue: 'java' }, SELECT_PARITY],
   ];
+  // The open Ark oracle unmounts in the tick it renders; Zag's dismissable then sets up on removed
+  // nodes a frame later and warns. Only that known warning is dropped; any other one fails.
+  const ZAG_UNMOUNTED = '[@zag-js/dismissable] node is `null` or `undefined`';
   for (const [name, props, parity] of cases) {
-    it(`${name}: root, trigger, chips, content, scroll area and every option look the same`, () => {
-      expect(lookParity(story(Lab, props), story(Ark, props), parity)).toBe('');
+    it(`${name}: root, trigger, chips, content, scroll area and every option look the same`, async () => {
+      const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        expect(lookParity(story(Lab, props), story(Ark, props), parity)).toBe('');
+        await frame();
+        await act(() => new Promise(resolve => setTimeout(resolve)));
+        const others = warn.mock.calls.filter(([message]) => message !== ZAG_UNMOUNTED);
+        expect(others).toEqual([]);
+      } finally {
+        warn.mockRestore();
+      }
     });
   }
 });
@@ -1803,6 +1859,32 @@ describe('Nested levels and Apply', () => {
     expect(treeitem('United States:branch:indeterminate')).toBeInTheDocument();
     expect(treeitem('Virginia:leaf:true')).toBeInTheDocument();
     expect(treeitem('Singapore:leaf:false')).toBeInTheDocument();
+  });
+
+  it("SelectLevels' ids: FilterCascade's from the root, scoped under its own data-testid", async () => {
+    const { unmount } = render(<Nested />);
+    await openRegion();
+    expect(screen.getByTestId('region--levels')).toBeInTheDocument();
+    expect(screen.getAllByTestId('region--level')).toHaveLength(2);
+    expect(screen.getAllByTestId('region--item')[0]).toBe(treeitem('Europe'));
+    unmount();
+    const collection = createListCollection({ items: REGIONS });
+    for (const root of ['geo', undefined]) {
+      const { unmount: unmountScoped } = render(
+        <Select collection={collection} data-testid={root}>
+          <SelectButton aria-label='Region' />
+          <SelectPositioner>
+            <SelectLevels data-testid='geo-levels' />
+          </SelectPositioner>
+        </Select>,
+      );
+      await openRegion();
+      expect(screen.getByTestId('geo-levels')).toBeInTheDocument();
+      expect(screen.getAllByTestId('geo-levels--level')).toHaveLength(2);
+      expect(screen.getAllByTestId('geo-levels--item')[0]).toBe(treeitem('Europe'));
+      expect(screen.queryByTestId('geo--level')).toBe(null);
+      unmountScoped();
+    }
   });
 
   it('checkPattern', async () => {
