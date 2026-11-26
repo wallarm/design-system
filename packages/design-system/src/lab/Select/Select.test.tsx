@@ -859,6 +859,24 @@ describe('useSelectSearch', () => {
 
     expect(result.current.filteredCollection.items.map(item => item.value)).toEqual(['ts']);
   });
+
+  it('filters flat when every item has an empty children list', () => {
+    const collection = createListCollection({
+      items: searchItems.map(item => ({ ...item, children: [] })),
+      groupBy: () => 'all',
+    });
+    const { result } = renderHook(() => useSelectSearch(collection));
+
+    act(() => {
+      result.current.onSearchChange('script');
+    });
+
+    // Flat filtering keeps `groupBy` and has no tree matches.
+    expect(result.current.filteredCollection.matches).toBeUndefined();
+    expect(result.current.filteredCollection.group()).toEqual([
+      ['all', [expect.objectContaining({ value: 'js' }), expect.objectContaining({ value: 'ts' })]],
+    ]);
+  });
 });
 
 describe('Props', () => {
@@ -1546,6 +1564,17 @@ describe('Nested levels and Apply', () => {
     expect(region()).toHaveTextContent('Oregon');
   });
 
+  it('ArrowDown in the search field hands the levels the focus, as FilterCascadeSearch', async () => {
+    const user = userEvent.setup();
+    render(<Nested search />);
+    await user.click(region());
+    const input = within(await screen.findByTestId('region--search-input')).getByRole('textbox');
+    await waitFor(() => expect(input).toHaveFocus());
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('listbox')).toHaveFocus();
+    expect(activeText()).toBe('Europe');
+  });
+
   it('search shows full paths and selects one', async () => {
     const onValueChange = rs.fn();
     const user = userEvent.setup();
@@ -1568,12 +1597,17 @@ describe('Nested levels and Apply', () => {
     // The search list is the top panel, with the field still in it and still focused.
     expect(screen.getAllByTestId('region--level')).toHaveLength(1);
     expect(input).toHaveFocus();
-    // A branch result takes the highlight only, without allowParentSelection.
+    // R10: a result selects its full path; a branch result too, as FilterCascade's (its search
+    // list holds leaves), without allowParentSelection.
     await user.click(rows[1] as HTMLElement);
-    expect(onValueChange).not.toHaveBeenCalled();
-    expect(screen.getByRole('listbox')).toBeInTheDocument();
-    // R10: a result selects its full path.
-    await user.click(rows[0] as HTMLElement);
+    expect(onValueChange).toHaveBeenLastCalledWith(['us'], expect.objectContaining({}));
+    expect(screen.queryByRole('listbox')).toBe(null);
+    await user.click(region());
+    await user.type(
+      within(await screen.findByTestId('region--search-input')).getByRole('textbox'),
+      '{Backspace}{Backspace}st',
+    );
+    await user.click(screen.getAllByRole('option')[0] as HTMLElement);
     expect(onValueChange).toHaveBeenLastCalledWith(
       ['europe', 'amsterdam'],
       expect.objectContaining({ reason: 'item-select' }),

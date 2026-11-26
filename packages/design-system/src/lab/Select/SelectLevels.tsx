@@ -1,4 +1,4 @@
-import { type FC, type ReactNode, useLayoutEffect, useRef } from 'react';
+import { type FC, type KeyboardEvent, type ReactNode, useLayoutEffect, useRef } from 'react';
 import { PATH_SEPARATOR, type PathNode } from '@wallarm-org/behaviors';
 import {
   SelectItem,
@@ -164,6 +164,13 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
     });
   });
 
+  // FilterCascadeSearch: ArrowDown in the field hands the list over, focus included; the kernel
+  // then highlights the first row as the key goes on to the content.
+  const handleHeaderKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowDown' || !(event.target instanceof HTMLInputElement)) return;
+    event.currentTarget.closest<HTMLElement>('[role=listbox]')?.focus({ preventScroll: true });
+  };
+
   // The search list is the top panel alone; its children keep their places, so the field stays.
   const panels = matches ? levels.slice(0, 1) : levels;
 
@@ -176,7 +183,12 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
           data-testid={panelTestId}
           className={LEVEL_PANEL}
         >
-          {depth === 0 && header}
+          {depth === 0 && header && (
+            // A wrapper for the key only (no box): `contents`.
+            <div className='contents' onKeyDown={handleHeaderKeyDown}>
+              {header}
+            </div>
+          )}
           {matches ? (
             <div className='flex flex-col gap-1'>
               {matches.length === 0 && (
