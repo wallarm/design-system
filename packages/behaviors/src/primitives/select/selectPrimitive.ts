@@ -9,6 +9,16 @@ import type { PathNode } from '../../text/pathSearch';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
 import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
 import { restoresFocus, tabbables } from '../popover/popoverPrimitive';
+import {
+  type CheckState,
+  createChecks,
+  indexTree,
+  isSelected,
+  keepPath,
+  openLevels,
+  pathIn,
+  type TreeIndex,
+} from './selectLevels';
 
 export type SelectReason =
   | 'trigger-press'
@@ -18,6 +28,7 @@ export type SelectReason =
   | 'outside-press'
   | 'focus-outside'
   | 'tab'
+  | 'arrow-left'
   | 'apply'
   | 'cancel'
   | 'clear'
@@ -29,8 +40,13 @@ export type SelectReason =
 export type SelectHighlightReason = 'pointer' | 'keyboard' | 'typeahead' | 'filter' | 'imperative';
 
 export interface SelectOptions {
-  /** The items as data, in order: what the closed trigger's keys and typeahead walk. Flat: no children. */
+  /**
+   * The items as data, in order: what the closed trigger's keys and typeahead walk, and the tree
+   * the levels open on (values unique across it). Flat: no children.
+   */
   items: () => PathNode[];
+  /** Nested: a branch can be picked, not only opened. Default false, as in Zag. */
+  allowParentSelection?: boolean;
   multiple?: boolean;
   /** Selected paths, root first; a flat item's path is `[value]`. */
   value?: string[][];
@@ -121,6 +137,15 @@ export interface SelectInternals extends SelectApi {
   bindTrigger(el: HTMLElement): () => void;
   bindPositioner(el: HTMLElement): () => void;
   bindContent(el: HTMLElement, parent: () => Layer | null): () => void;
+  /** A Level part is mounted: the open list is a cascade until every one unregisters. */
+  registerLevel(): () => void;
+  /** The open levels: the top one, then one per highlighted branch. */
+  levels(highlighted: string[]): { levels: { parent: string | null; items: PathNode[] }[] };
+  isBranch(value: string): boolean;
+  /** A level's `aria-level`: 1 for the top one. */
+  depth(parent: string | null): number;
+  /** An item's checkbox: a multiple select's branch is mixed while only some of its leaves are. */
+  checked(value: string[][], multiple: boolean, key: string): CheckState;
   registerItem(key: string, el: HTMLElement, props: () => ItemProps): () => void;
 }
 
@@ -129,6 +154,8 @@ type ItemProps = {
   disabled?: boolean;
   /** What typeahead matches; the item's label in `items`, else its text. */
   valueText?: string;
+  /** @internal The enclosing Level's parent (`null` at the top); absent outside levels. */
+  level?: string | null;
 };
 type ContentProps = { parentLayer?: () => Layer | null };
 type ValueTextProps = {
@@ -153,16 +180,9 @@ const VISUALLY_HIDDEN = {
 };
 
 const present = (flag: unknown) => (flag ? '' : undefined);
-const isSelected = (value: string[][], key: string) => value.some(path => path.at(-1) === key);
 const isOff = (state: SelectState) => state.disabled || state.fieldsetDisabled;
 // What the options show: the draft in apply mode, else the value.
 const shown = (state: SelectState) => state.draft ?? state.value;
-
-const toPath = (value: string | null): string[] => (value === null ? [] : [value]);
-// The stored path while it still ends at `value`, so a controlled `highlightedValue` hands back the
-// same array on every render and the store does not change each time.
-const keepPath = (stored: string[], value: string | null) =>
-  (stored.at(-1) ?? null) === value ? stored : toPath(value);
 
 function changeDetails<R extends string>(reason: R, event?: Event): ChangeDetails<R> {
   let canceled = false;
@@ -210,8 +230,13 @@ function scrollToItem(item: HTMLElement, content: HTMLElement) {
 
 type ItemPartProps = { item: string; disabled?: boolean };
 // An option's own parts (text, indicator) carry its state, as Zag's; `off` is its disabled.
-const itemPartAttrs = (state: SelectState, props: ItemPartProps, off: boolean) => ({
-  'data-state': isSelected(shown(state), props.item) ? 'checked' : 'unchecked',
+const itemPartAttrs = (
+  state: SelectState,
+  props: ItemPartProps,
+  off: boolean,
+  check: CheckState,
+) => ({
+  'data-state': check,
   'data-highlighted': present(state.highlighted.at(-1) === props.item),
   'data-disabled': present(props.disabled || off),
 });
@@ -233,7 +258,10 @@ export const select = definePrimitive({
       open,
       mounted: open,
       value: options.value ?? options.defaultValue ?? [],
-      highlighted: toPath(options.highlightedValue ?? options.defaultHighlightedValue ?? null),
+      highlighted: pathIn(
+        indexTree(options.items()),
+        options.highlightedValue ?? options.defaultHighlightedValue ?? null,
+      ),
       multiple: options.multiple ?? false,
       disabled: options.disabled ?? false,
       fieldsetDisabled: false,
@@ -256,11 +284,12 @@ export const select = definePrimitive({
     invalid: options.invalid ?? false,
     ...(options.highlightedValue === undefined
       ? {}
-      : { highlighted: keepPath(stored.highlighted, options.highlightedValue) }),
+      : { highlighted: keepPath(stored.highlighted, options.highlightedValue, options.items()) }),
   }),
   controlled: ['open', 'value'],
   options: [
     'items',
+    'allowParentSelection',
     'multiple',
     'highlightedValue',
     'defaultHighlightedValue',
@@ -289,18 +318,21 @@ export const select = definePrimitive({
     // Mounted apply parts; apply mode is on while there is one.
     let applies = 0;
 
-    // The top-level items by value, rebuilt when `items()` returns another array.
-    let byValue: { list: PathNode[]; map: Map<string, PathNode> } | undefined;
+    // Every item by value, rebuilt when `items()` returns another array.
+    let byValue: { list: PathNode[]; map: TreeIndex } | undefined;
     const nodes = () => {
       const list = options().items();
-      if (byValue?.list !== list) {
-        byValue = { list, map: new Map(list.map(item => [item.value, item])) };
-      }
+      if (byValue?.list !== list) byValue = { list, map: indexTree(list) };
       return byValue.map;
     };
-    const node = (value: string) => nodes().get(value);
+    const node = (value: string) => nodes().get(value)?.node;
+    const pathOf = (value: string | null) => pathIn(nodes(), value);
+    const isBranch = (value: string) => Boolean(node(value)?.children);
     const isDisabled = (value: string, map = nodes()) =>
-      Boolean(items.get(value)?.props().disabled || map.get(value)?.disabled);
+      Boolean(items.get(value)?.props().disabled || map.get(value)?.node.disabled);
+    // Mounted Level parts: while there is one, the open list is a cascade.
+    let levelCount = 0;
+    const checked = createChecks();
     // Enabled options in the page, in document order, as the menu orders them.
     const enabled = () => {
       const map = nodes();
@@ -324,7 +356,7 @@ export const select = definePrimitive({
       const details = changeDetails(reason);
       options().onHighlightChange?.(value, details);
       if (details.canceled || options().highlightedValue !== undefined) return;
-      store.set({ highlighted: toPath(value) });
+      store.set({ highlighted: pathOf(value) });
       // Zag scrolls on every highlight change but a pointer's.
       if (reason !== 'pointer' && store.get().open) scrollToHighlight();
     };
@@ -349,21 +381,28 @@ export const select = definePrimitive({
 
     const select = (value: string, event?: Event) => {
       if (isDisabled(value) || (!items.has(value) && !node(value))) return;
+      const branch = isBranch(value);
+      // A branch only opens, unless it can be picked (Zag `canSelectItem`).
+      if (branch && !options().allowParentSelection) return highlight(value);
       const details = changeDetails<SelectReason>('item-select', event);
       options().onSelect?.(value, details);
       if (details.canceled) return;
       const { draft, multiple } = store.get();
       const now = shown(store.get());
       const has = isSelected(now, value);
+      // The full path from the tree, also for a search result (Zag's one-element value: a bug).
+      const path = pathOf(value);
       const next = multiple
         ? has
-          ? now.filter(path => path.at(-1) !== value)
-          : [...now, [value]]
+          ? now.filter(item => item.at(-1) !== value)
+          : [...now, path]
         : has
           ? options().deselectable
             ? []
             : null
-          : [[value]];
+          : [path];
+      // A picked branch stays highlighted and never closes (Zag `shouldCloseOnSelect`).
+      if (branch) highlight(value);
       // Apply mode: the pick edits the draft, and the popup stays open whatever `closeOnSelect`.
       if (draft !== null) {
         if (next) store.set({ draft: next });
@@ -371,7 +410,7 @@ export const select = definePrimitive({
       }
       // A refused value keeps the popup open, so another item can be picked.
       if (next && !setValue(next, 'item-select', event)) return;
-      if (closesOnSelect()) setOpen(false, 'item-select', event);
+      if (!branch && closesOnSelect()) setOpen(false, 'item-select', event);
     };
     const closesOnSelect = () => {
       const { draft, multiple } = store.get();
@@ -391,10 +430,21 @@ export const select = definePrimitive({
     // Enter or Space clicks the highlighted option a microtask later, so its `onClick` and document
     // click capture run and the click selects (Zag `clickHighlightedItem`). With none, it closes
     // without picking, as Zag's `ITEM.CLICK` (measured).
+    // A branch's level: its first enabled item takes the highlight (Zag `highlightFirstChild`).
+    const enterLevel = (key: string) => {
+      const first = node(key)?.children?.find(child => !isDisabled(child.value));
+      if (first) highlight(first.value, 'keyboard');
+    };
+    const rtl = () => (trigger ? getComputedStyle(trigger).direction === 'rtl' : false);
+
     const activate = (event: KeyboardEvent) => {
       const key = current();
       const item = key === null ? undefined : items.get(key);
       if (key !== null && isDisabled(key)) return;
+      // In a level, a branch that cannot be picked opens as ArrowRight does.
+      if (key !== null && levelCount && isBranch(key) && !options().allowParentSelection) {
+        return enterLevel(key);
+      }
       if (item?.el.isConnected) {
         queueMicrotask(() => item.el.click());
         return;
@@ -442,7 +492,10 @@ export const select = definePrimitive({
       if ((event.key === 'Enter' || event.key === ' ') && isPressable(target, el)) return;
       // Zag stops the keys it maps at the content; Escape and Tab bubble on.
       if (LIST_KEYS.has(event.key)) event.stopPropagation();
-      const list = enabled();
+      // The arrows walk the current level: the items that share the highlighted one's Level.
+      const own = current();
+      const level = own === null ? null : (items.get(own)?.props().level ?? null);
+      const list = enabled().filter(([, item]) => (item.props().level ?? null) === level);
       const index = list.findIndex(([key]) => key === current());
       const move = (next: number) => {
         event.preventDefault();
@@ -467,7 +520,17 @@ export const select = definePrimitive({
         default:
           break;
       }
+      if (levelCount && side(event, level)) return;
       if (isField(target) || !isTypeaheadKey(event)) return;
+      // A cascade has no typeahead (measured), and Space does what Enter does (R9: Zag's cascade
+      // maps `" "`, which `getEventKey` never gives, so Space does nothing: a bug, not copied).
+      if (levelCount) {
+        if (event.key === ' ') {
+          event.preventDefault();
+          activate(event);
+        }
+        return;
+      }
       // Space continues a search under way; otherwise it selects, as Enter. Zag reads whether a
       // search is under way at render time, so a stale one swallows Space: a bug, not copied.
       if (event.key === ' ' && !typeahead.active()) {
@@ -477,10 +540,25 @@ export const select = definePrimitive({
       event.preventDefault();
       const map = nodes();
       const labels = list.map(
-        ([key, item]) => item.props().valueText ?? map.get(key)?.label ?? labelOf(item.el),
+        ([key, item]) => item.props().valueText ?? map.get(key)?.node.label ?? labelOf(item.el),
       );
       const found = typeahead(event.key, labels, index);
       if (found !== -1) highlight(list[found]?.[0] ?? null, 'typeahead');
+    };
+
+    // In a cascade, the arrow toward a level (ArrowRight; ArrowLeft right to left) opens the
+    // highlighted branch's, and the arrow back goes to the parent, or closes at the top (Zag).
+    const side = (event: KeyboardEvent, level: string | null) => {
+      const [toward, back] = rtl() ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
+      if (event.key !== toward && event.key !== back) return false;
+      event.preventDefault();
+      event.stopPropagation();
+      const own = current();
+      if (event.key === toward) {
+        if (own !== null && isBranch(own)) enterLevel(own);
+      } else if (level !== null) highlight(level, 'keyboard');
+      else setOpen(false, 'arrow-left', event);
+      return true;
     };
 
     const openOn = (at: OpenOn, reason: SelectReason, event?: Event) => {
@@ -490,22 +568,21 @@ export const select = definePrimitive({
 
     // Closed and single: the trigger's keys change the value directly, as Zag (M:270-298).
     const closedKey = (event: KeyboardEvent) => {
-      const list = options()
-        .items()
-        .filter(item => !item.disabled && !item.children);
+      // The leaves at every depth, in tree order: nested, the trigger keys are flat's (R8).
+      const list = [...nodes().values()].filter(({ node }) => !node.disabled && !node.children);
       const [first] = store.get().value;
-      const index = first ? list.findIndex(item => item.value === first.at(-1)) : -1;
-      const rtl = trigger ? getComputedStyle(trigger).direction === 'rtl' : false;
+      const index = first ? list.findIndex(({ node }) => node.value === first.at(-1)) : -1;
       const pick = (at: number, reason: SelectReason) => {
         event.preventDefault();
         const item = list[at];
-        if (item) setValue([[item.value]], reason, event);
+        if (item) setValue([item.path], reason, event);
       };
+      const reversed = rtl();
       switch (event.key) {
         // Right to left swaps the two, as Zag `getEventKey` does. No loop, as Zag's.
-        case rtl ? 'ArrowLeft' : 'ArrowRight':
+        case reversed ? 'ArrowLeft' : 'ArrowRight':
           return pick(index === -1 ? 0 : index + 1, 'trigger-key');
-        case rtl ? 'ArrowRight' : 'ArrowLeft':
+        case reversed ? 'ArrowRight' : 'ArrowLeft':
           return pick(index === -1 ? list.length - 1 : index - 1, 'trigger-key');
         case 'Home':
           return pick(0, 'trigger-key');
@@ -518,7 +595,7 @@ export const select = definePrimitive({
       event.preventDefault();
       const found = typeahead(
         event.key,
-        list.map(item => item.label),
+        list.map(({ node }) => node.label),
         index,
       );
       if (found !== -1) pick(found, 'typeahead');
@@ -588,15 +665,22 @@ export const select = definePrimitive({
           if (!store.get().open) return;
           if (content && !content.contains(document.activeElement)) focusIn(content);
           const list = enabled();
-          const chosen = list.find(([key]) => isSelected(store.get().value, key));
+          // The first item on a selected path takes that whole path, so its levels open.
+          const { value } = store.get();
+          const chosen = list.find(([key]) => value.some(path => path.includes(key)));
+          const selected = chosen && value.find(path => path.includes(chosen[0]))?.at(-1);
           const at =
             pending === null
               ? undefined
-              : (chosen ??
-                (pending === 'first' ? list[0] : pending === 'last' ? list.at(-1) : undefined));
+              : (selected ??
+                (pending === 'first'
+                  ? list[0]?.[0]
+                  : pending === 'last'
+                    ? list.at(-1)?.[0]
+                    : undefined));
           const keyboard = pending === 'first' || pending === 'last';
           pending = null;
-          if (at) highlight(at[0], keyboard ? 'keyboard' : 'imperative');
+          if (at) highlight(at, keyboard ? 'keyboard' : 'imperative');
           scrollToHighlight();
         });
       });
@@ -615,12 +699,19 @@ export const select = definePrimitive({
       layer: () => layer,
       leaves: value =>
         value.map(path => {
-          let found = node(path[0] ?? '');
-          for (const key of path.slice(1))
-            found = found?.children?.find(item => item.value === key);
           const key = path.at(-1) ?? '';
-          return found ?? { value: key, label: key };
+          return node(key) ?? { value: key, label: key };
         }),
+      registerLevel: () => {
+        levelCount += 1;
+        return () => {
+          levelCount -= 1;
+        };
+      },
+      levels: highlighted => openLevels(options().items(), nodes(), highlighted),
+      isBranch,
+      depth: parent => pathOf(parent).length + 1,
+      checked: (value, multiple, key) => checked(nodes(), value, multiple, key),
       isDisabled: value => isDisabled(value),
       pressTrigger: event => {
         const state = store.get();
@@ -772,28 +863,43 @@ export const select = definePrimitive({
       bind: (el, ctx) => ctx.api.bindContent(el, () => ctx.props.parentLayer?.() ?? null),
       update: contentUpdate,
     },
+    // An option; in a Level, a treeitem, and a branch says which level it opens (Zag cascade).
     item: {
-      role: 'option',
       focus: 'active-descendant',
-      props: slotProps<ItemProps>({ value: true, disabled: true, valueText: true }),
+      props: slotProps<ItemProps>({ value: true, disabled: true, valueText: true, level: true }),
       attrs: (state, { id, props, api }) => {
-        const selected = isSelected(shown(state), props.value);
+        const check = api.checked(shown(state), state.multiple, props.value);
         // Disabled by its prop or by its node in `items()`.
         const disabled = props.disabled || api.isDisabled(props.value);
+        const inLevel = props.level !== undefined;
+        // In a level, every item on the open path is highlighted, as Zag's.
+        const onPath = inLevel
+          ? state.highlighted.includes(props.value)
+          : state.highlighted.at(-1) === props.value;
+        // A leaf gets no `aria-expanded`: Zag's `false` says it could expand, a bug not copied.
+        const branch = inLevel && api.isBranch(props.value);
         return {
+          role: inLevel ? 'treeitem' : 'option',
           id: id('item', props.value),
-          'aria-selected': selected,
+          'aria-selected': check === 'checked',
           'aria-disabled': disabled ? 'true' : undefined,
-          'data-state': selected ? 'checked' : 'unchecked',
+          'aria-haspopup': branch ? 'menu' : undefined,
+          'aria-expanded': branch ? onPath : undefined,
+          'aria-controls': branch ? id('level', props.value) : undefined,
+          'data-state': check,
           'data-disabled': present(disabled),
-          'data-highlighted': present(state.highlighted.at(-1) === props.value),
+          'data-highlighted': present(onPath),
           'data-value': props.value,
         };
       },
       on: {
-        // Mouse only, as Zag; leaving keeps the highlight (DS `persistFocus`, measured).
+        // Mouse only, as Zag; leaving keeps the highlight (DS `persistFocus`, measured). In a
+        // level a leaf keeps its parent highlighted (measured), and only a branch opens one.
         pointermove: (event, ctx) => {
-          if (event.pointerType === 'mouse') ctx.api.highlight(ctx.props.value, 'pointer');
+          const { value, level } = ctx.props;
+          if (event.pointerType !== 'mouse' || ctx.api.isDisabled(value)) return;
+          const keep = level === undefined || ctx.api.isBranch(value);
+          ctx.api.highlight(keep ? value : level, 'pointer');
         },
         click: (event, ctx) => ctx.api.select(ctx.props.value, event),
       },
@@ -855,15 +961,35 @@ export const select = definePrimitive({
     },
     'item-text': {
       props: itemPartProps,
-      attrs: (state, { props, api }) => itemPartAttrs(state, props, api.isDisabled(props.item)),
+      attrs: (state, { props, api }) =>
+        itemPartAttrs(
+          state,
+          props,
+          api.isDisabled(props.item),
+          api.checked(shown(state), state.multiple, props.item),
+        ),
     },
-    // Ark's: `hidden` while its option is not selected.
+    // Ark's: `hidden` while its option is not selected (or, a branch, partly).
     'item-indicator': {
       props: itemPartProps,
-      attrs: (state, { props, api }) => ({
-        ...itemPartAttrs(state, props, api.isDisabled(props.item)),
-        hidden: !isSelected(shown(state), props.item),
+      attrs: (state, { props, api }) => {
+        const check = api.checked(shown(state), state.multiple, props.item);
+        return {
+          ...itemPartAttrs(state, props, api.isDisabled(props.item), check),
+          hidden: check === 'unchecked',
+        };
+      },
+    },
+    // One level of a cascade: the top one (`parent` null) or a highlighted branch's. Zag counts
+    // `aria-level` from 0; ARIA's starts at 1, so the lab's does (a bug, not copied).
+    level: {
+      role: 'group',
+      props: slotProps<{ parent: string | null }>({ parent: true }),
+      attrs: (_state, { id, props, api }) => ({
+        id: id('level', props.parent ?? ''),
+        'aria-level': api.depth(props.parent),
       }),
+      bind: (_el, ctx) => ctx.api.registerLevel(),
     },
     'item-group': {
       role: 'group',

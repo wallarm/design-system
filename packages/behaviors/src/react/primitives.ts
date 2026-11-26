@@ -93,9 +93,11 @@ export {
   ItemGroupLabel as SelectItemGroupLabel,
   ItemIndicator as SelectItemIndicator,
   ItemText as SelectItemText,
+  Level as SelectLevel,
   Positioner as SelectPositioner,
   Root as SelectRoot,
   Trigger as SelectTrigger,
+  useSelectLevels,
   useSelectState,
   ValueText as SelectValueText,
 } from '../primitives/select/Select';

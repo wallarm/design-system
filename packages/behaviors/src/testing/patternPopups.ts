@@ -409,6 +409,9 @@ async function combobox(context: PatternContext) {
   }
   if (kind === 'listbox') {
     await checkActiveOption(context, box, popup);
+    if (withRole(popup, ['treeitem']).length) {
+      await checkCascade(context, popup);
+    }
   }
   await context.press('Escape');
   if (expanded()) {
@@ -465,6 +468,85 @@ async function checkActiveOption(context: PatternContext, box: Element, popup: E
   }
   await expectStep(context, composite, 'ArrowUp', false, undefined);
   stays('ArrowUp');
+}
+
+// A listbox of levels (a cascade select, as Zag's): each level is a group with aria-level, and a
+// treeitem that opens one has aria-expanded and aria-controls. The arrow toward a level (Right,
+// or Left right to left) opens the branch's with one of its treeitems active; the arrow back
+// makes the branch active again.
+async function checkCascade(context: PatternContext, popup: Element) {
+  const groups = withRole(popup, ['group']);
+  for (const group of groups) {
+    if (!/^[1-9]\d*$/.test(group.getAttribute('aria-level') ?? '')) {
+      context.problem(
+        group,
+        'has no aria-level; each level of a cascade says its depth, counting from 1 (ARIA).',
+      );
+    }
+  }
+  const all: Composite = {
+    container: popup,
+    items: () => withRole(popup, ['treeitem']).filter(item => !isUnreachable(item)),
+    noun: 'treeitem',
+    source: 'combobox',
+  };
+  for (const item of all.items().filter(el => el.hasAttribute('aria-haspopup'))) {
+    if (
+      !['true', 'false'].includes(item.getAttribute('aria-expanded') ?? '') ||
+      !ids(item, 'aria-controls').length
+    ) {
+      context.problem(
+        item,
+        'opens a level, so it has aria-expanded and aria-controls naming the level (ARIA).',
+      );
+    }
+  }
+  const [top] = groups;
+  if (!top) {
+    return;
+  }
+  const root: Composite = {
+    ...all,
+    items: () => all.items().filter(item => item.closest('[role="group"]') === top),
+  };
+  const branch = root
+    .items()
+    .find(item => item.hasAttribute('aria-haspopup') && !isDisabledElement(item));
+  if (!branch) {
+    return;
+  }
+  const arrows = { next: 'ArrowDown', previous: 'ArrowUp' };
+  if (!currentItem(context, root)) {
+    await context.press('ArrowDown');
+  }
+  await returnTo(context, root, branch, arrows);
+  if (currentItem(context, root) !== branch) {
+    return;
+  }
+  const [open, close] = isRtl(popup) ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
+  await context.press(open);
+  const level = popupOf(branch, ['group']);
+  const now = currentItem(context, all);
+  if (
+    !level ||
+    !isShown(level) ||
+    branch.getAttribute('aria-expanded') !== 'true' ||
+    !now ||
+    !level.contains(now)
+  ) {
+    context.problem(
+      branch,
+      `${open} should open its level, with aria-expanded="true" and one of its treeitems active (APG combobox).`,
+    );
+    return;
+  }
+  await context.press(close);
+  if (currentItem(context, all) !== branch) {
+    context.problem(
+      branch,
+      `${close} should make this branch active again, but ${describe(currentItem(context, all))} is (APG combobox).`,
+    );
+  }
 }
 
 // The open tooltip a trigger in the root names with aria-describedby, else
