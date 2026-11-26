@@ -17,9 +17,11 @@ import {
   ItemGroupLabel,
   ItemIndicator,
   ItemText,
+  Level,
   Positioner,
   Root,
   Trigger,
+  useSelectLevels,
   useSelectState,
   ValueText,
 } from './Select';
@@ -1200,5 +1202,274 @@ describe('select primitive, apply commit', () => {
       expect.objectContaining({ reason: 'item-select' }),
     );
     expect(listbox()).toBe(null);
+  });
+});
+
+// FilterCascade's Region tree, as measured.
+const TREE: PathNode[] = [
+  {
+    value: 'europe',
+    label: 'Europe',
+    children: [
+      { value: 'amsterdam', label: 'Amsterdam' },
+      { value: 'frankfurt', label: 'Frankfurt' },
+    ],
+  },
+  {
+    value: 'us',
+    label: 'United States',
+    children: [
+      { value: 'virginia', label: 'Virginia' },
+      { value: 'oregon', label: 'Oregon' },
+    ],
+  },
+  { value: 'singapore', label: 'Singapore' },
+];
+const tree = () => TREE;
+
+function Levels() {
+  const { levels } = useSelectLevels();
+  return levels.map(level => (
+    <Level key={level.parent ?? ''} parent={level.parent}>
+      {level.items.map(node => (
+        <Item key={node.value} value={node.value} disabled={node.disabled}>
+          <ItemText>{node.label}</ItemText>
+        </Item>
+      ))}
+    </Level>
+  ));
+}
+
+type NestedProps = Partial<ComponentProps<typeof Root>> & {
+  /** Search results, rendered flat in place of the levels. */
+  results?: PathNode[];
+};
+
+function NestedFixture({ results, ...props }: NestedProps) {
+  return (
+    <Root items={tree} {...props}>
+      <Trigger aria-label='Region'>Region</Trigger>
+      <Portal>
+        <Positioner>
+          <Content>
+            {results ? (
+              results.map(node => (
+                <Item key={node.value} value={node.value}>
+                  <ItemText>{node.label}</ItemText>
+                </Item>
+              ))
+            ) : (
+              <Levels />
+            )}
+          </Content>
+        </Positioner>
+      </Portal>
+    </Root>
+  );
+}
+
+const region = () => screen.getByRole('combobox', { name: 'Region' });
+const treeitem = (name: string) => screen.getByRole('treeitem', { name });
+const active = () => {
+  const id = listbox()?.getAttribute('aria-activedescendant');
+  return id ? document.getElementById(id)?.textContent : null;
+};
+async function openRegion(key = 'ArrowDown') {
+  act(() => region().focus());
+  await press([key]);
+}
+
+describe('select primitive, nested levels', () => {
+  it('ArrowRight on a branch opens its level and highlights its first item; ArrowLeft returns', async () => {
+    render(<NestedFixture />);
+    await openRegion();
+    expect(active()).toBe('Europe');
+    const europe = treeitem('Europe');
+    const groups = screen.getAllByRole('group');
+    expect(groups.map(group => group.getAttribute('aria-level'))).toEqual(['1', '2']);
+    expect(europe).toHaveAttribute('aria-haspopup', 'menu');
+    expect(europe).toHaveAttribute('aria-expanded', 'true');
+    expect(europe).toHaveAttribute('aria-controls', groups[1]?.id);
+    expect(treeitem('United States')).toHaveAttribute('aria-expanded', 'false');
+    expect(treeitem('Singapore')).not.toHaveAttribute('aria-haspopup');
+    expect(treeitem('Singapore')).not.toHaveAttribute('aria-expanded');
+    await press(['ArrowRight']);
+    expect(active()).toBe('Amsterdam');
+    expect(europe).toHaveAttribute('data-highlighted');
+    await press(['ArrowDown', 'ArrowDown', 'End']);
+    expect(active()).toBe('Frankfurt');
+    await press(['Home']);
+    expect(active()).toBe('Amsterdam');
+    await press(['ArrowLeft']);
+    expect(active()).toBe('Europe');
+    await press(['ArrowDown']);
+    expect(active()).toBe('United States');
+    expect(screen.queryByRole('treeitem', { name: 'Amsterdam' })).toBe(null);
+    expect(treeitem('Oregon')).toBeInTheDocument();
+    // Measured: no typeahead in a level.
+    await press(['s']);
+    expect(active()).toBe('United States');
+    await press(['ArrowLeft']);
+    expect(region()).toHaveAttribute('aria-expanded', 'false');
+    expect(region()).toHaveFocus();
+  });
+
+  it('hover opens a level as measured', async () => {
+    render(<NestedFixture />);
+    await openRegion('Alt+ArrowDown');
+    expect(active()).toBe(null);
+    fireEvent.pointerMove(treeitem('Europe'), mouse);
+    expect(active()).toBe('Europe');
+    // A leaf keeps its parent highlighted: it only gets a CSS hover.
+    fireEvent.pointerMove(treeitem('Frankfurt'), mouse);
+    expect(active()).toBe('Europe');
+    expect(treeitem('Frankfurt')).not.toHaveAttribute('data-highlighted');
+    fireEvent.pointerMove(treeitem('United States'), mouse);
+    expect(active()).toBe('United States');
+    expect(screen.queryByRole('treeitem', { name: 'Frankfurt' })).toBe(null);
+    // A leaf at the root clears the highlight and closes the open level.
+    fireEvent.pointerMove(treeitem('Singapore'), mouse);
+    expect(active()).toBe(null);
+    expect(screen.getAllByRole('group')).toHaveLength(1);
+  });
+
+  it('leaf select stores the root-first path', async () => {
+    const onValueChange = rs.fn();
+    const { unmount } = render(<NestedFixture onValueChange={onValueChange} />);
+    await openRegion();
+    await press(['ArrowRight', 'ArrowDown', 'Enter']);
+    await act(settle);
+    expect(lastValue(onValueChange)).toEqual([['europe', 'frankfurt']]);
+    expect(region()).toHaveAttribute('aria-expanded', 'false');
+    expect(region()).toHaveFocus();
+    // Space does what Enter does (R9: the cascade's Space no-op is a Zag bug).
+    await openRegion();
+    expect(active()).toBe('Frankfurt');
+    await press(['ArrowLeft', 'ArrowDown', 'ArrowRight', 'Space']);
+    await act(settle);
+    expect(lastValue(onValueChange)).toEqual([['us', 'virginia']]);
+    unmount();
+    const onClick = rs.fn();
+    render(<NestedFixture onValueChange={onClick} />);
+    await click(region());
+    fireEvent.pointerMove(treeitem('Europe'), mouse);
+    await click(treeitem('Amsterdam'));
+    expect(lastValue(onClick)).toEqual([['europe', 'amsterdam']]);
+  });
+
+  it('branch is not selectable unless allowParentSelection', async () => {
+    const onValueChange = rs.fn();
+    const { unmount } = render(<NestedFixture onValueChange={onValueChange} />);
+    await openRegion();
+    await press(['Enter']);
+    await act(settle);
+    expect(active()).toBe('Amsterdam');
+    await press(['ArrowLeft', 'Space']);
+    await act(settle);
+    expect(active()).toBe('Amsterdam');
+    await click(treeitem('United States'));
+    expect(active()).toBe('United States');
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(listbox()).toHaveAttribute('data-state', 'open');
+    unmount();
+    const onParent = rs.fn();
+    render(<NestedFixture allowParentSelection onValueChange={onParent} />);
+    await openRegion();
+    await press(['Enter']);
+    await act(settle);
+    expect(lastValue(onParent)).toEqual([['europe']]);
+    // Measured: a picked branch never closes.
+    expect(listbox()).toHaveAttribute('data-state', 'open');
+    expect(active()).toBe('Europe');
+    expect(treeitem('Europe')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('multiple: a branch is indeterminate with some leaves, checked with all', async () => {
+    render(<NestedFixture multiple defaultValue={[['us', 'virginia']]} />);
+    await openRegion();
+    expect(listbox()).toHaveAttribute('aria-multiselectable', 'true');
+    expect(active()).toBe('Virginia');
+    expect(treeitem('United States')).toHaveAttribute('data-state', 'indeterminate');
+    expect(treeitem('Europe')).toHaveAttribute('data-state', 'unchecked');
+    await click(treeitem('Oregon'));
+    expect(treeitem('United States')).toHaveAttribute('data-state', 'checked');
+    expect(treeitem('Oregon')).toHaveAttribute('aria-selected', 'true');
+    expect(listbox()).toHaveAttribute('data-state', 'open');
+    await click(treeitem('Virginia'));
+    expect(treeitem('United States')).toHaveAttribute('data-state', 'indeterminate');
+    expect(treeitem('Virginia')).toHaveAttribute('data-state', 'unchecked');
+  });
+
+  it('controlled value change re-opens on the new path', async () => {
+    const { rerender } = render(<NestedFixture value={[['europe', 'frankfurt']]} />);
+    await openRegion();
+    expect(active()).toBe('Frankfurt');
+    await press(['Escape']);
+    rerender(<NestedFixture value={[['us', 'oregon']]} />);
+    await openRegion();
+    expect(active()).toBe('Oregon');
+    expect(treeitem('United States')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.queryByRole('treeitem', { name: 'Frankfurt' })).toBe(null);
+  });
+
+  it('open with a value highlights along its path', async () => {
+    render(<NestedFixture defaultValue={[['europe', 'frankfurt']]} />);
+    await click(region());
+    expect(active()).toBe('Frankfurt');
+    expect(treeitem('Europe')).toHaveAttribute('data-highlighted');
+    expect(treeitem('Frankfurt')).toHaveAttribute('data-highlighted');
+    expect(treeitem('Frankfurt')).toHaveAttribute('aria-selected', 'true');
+    expect(treeitem('Amsterdam')).not.toHaveAttribute('data-highlighted');
+    expect(treeitem('United States')).not.toHaveAttribute('data-highlighted');
+  });
+
+  it('search results select their full path', async () => {
+    const results = [
+      { value: 'frankfurt', label: 'Frankfurt' },
+      { value: 'us', label: 'United States' },
+    ];
+    const onValueChange = rs.fn();
+    const { unmount } = render(<NestedFixture results={results} onValueChange={onValueChange} />);
+    await openRegion();
+    expect(active()).toBe('Frankfurt');
+    // Flat results are options, as in flat mode.
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+    await press(['Enter']);
+    await act(settle);
+    // R10: the full path, not Zag's one-element value.
+    expect(lastValue(onValueChange)).toEqual([['europe', 'frankfurt']]);
+    // A branch result only takes the highlight, without allowParentSelection.
+    await openRegion();
+    await click(screen.getByRole('option', { name: 'United States' }));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(active()).toBe('United States');
+    unmount();
+    const onParent = rs.fn();
+    render(<NestedFixture allowParentSelection results={results} onValueChange={onParent} />);
+    await openRegion();
+    await click(screen.getByRole('option', { name: 'United States' }));
+    expect(lastValue(onParent)).toEqual([['us']]);
+  });
+
+  it('right to left swaps the arrows', async () => {
+    render(
+      <div dir='rtl'>
+        <NestedFixture />
+      </div>,
+    );
+    await openRegion();
+    await press(['ArrowLeft']);
+    expect(active()).toBe('Amsterdam');
+    await press(['ArrowRight']);
+    expect(active()).toBe('Europe');
+    // The arrow back closes at the top.
+    await press(['ArrowRight']);
+    expect(region()).toHaveAttribute('aria-expanded', 'false');
+    expect(region()).toHaveFocus();
+  });
+
+  it('checkPattern combobox with levels gives 0 problems', async () => {
+    const { container } = render(<NestedFixture />);
+    expect(await patternProblems(container, 'combobox', { act })).toEqual([]);
   });
 });

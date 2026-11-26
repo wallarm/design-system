@@ -22,6 +22,7 @@ const parts = createParts(select, {
   'hidden-select': 'select',
   'apply-trigger': 'button',
   'cancel-trigger': 'button',
+  level: 'div',
 });
 const ItemPart = parts.Item;
 const ItemGroupPart = parts.ItemGroup;
@@ -57,12 +58,14 @@ Content.displayName = 'SelectContent';
 
 // The enclosing option, for its ItemText and ItemIndicator.
 const ItemContext = createContext({ item: '', disabled: false });
+// The enclosing Level's parent; `undefined` outside levels (flat options, search results).
+const LevelContext = createContext<string | null | undefined>(undefined);
 
-/** A `role="option"`; a click or Enter picks it. */
-export function Item(props: ComponentProps<typeof ItemPart>) {
+/** A `role="option"` (a `treeitem` in a Level); a click or Enter picks it. */
+export function Item(props: Omit<ComponentProps<typeof ItemPart>, 'level'>) {
   return (
     <ItemContext value={{ item: props.value, disabled: Boolean(props.disabled) }}>
-      <ItemPart {...props} />
+      <ItemPart {...props} level={useContext(LevelContext)} />
     </ItemContext>
   );
 }
@@ -81,6 +84,20 @@ export function ItemIndicator(props: ItemPartProps<ComponentProps<typeof parts.I
   return <parts.ItemIndicator {...props} {...useContext(ItemContext)} />;
 }
 ItemIndicator.displayName = 'SelectItemIndicator';
+
+/** One level of a cascade, `role="group"`: the top one (`parent` null) or a branch's items. */
+export function Level(props: ComponentProps<typeof parts.Level>) {
+  return (
+    <LevelContext value={props.parent}>
+      <parts.Level {...props} />
+    </LevelContext>
+  );
+}
+Level.displayName = 'SelectLevel';
+
+const openLevels = (state: SelectState, api: SelectInternals) => api.levels(state.highlighted);
+/** The levels to render: the top one, then one per branch on the highlighted path. */
+export const useSelectLevels = () => parts.useRoot(openLevels) ?? { levels: [] };
 
 // The enclosing ItemGroup's key, which its ItemGroupLabel's id is built from.
 const GroupKey = createContext<string | undefined>(undefined);
