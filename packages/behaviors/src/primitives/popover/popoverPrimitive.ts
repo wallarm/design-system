@@ -3,7 +3,9 @@ import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
+import type { MenuReason } from '../menu/menuPrimitive';
 import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
+import type { SelectReason } from '../select/selectPrimitive';
 
 export type PopoverReason =
   | 'trigger-press'
@@ -92,7 +94,7 @@ export const isContextPress = (event: Event) =>
 // Ark gives focus back to the trigger on close, unless the press that closed it was a right
 // press or landed on something focusable, or focus itself moved out. The menu shares it.
 
-export function restoresFocus(reason: string, event?: Event) {
+export function restoresFocus(reason: PopoverReason | MenuReason | SelectReason, event?: Event) {
   if (reason === 'focus-outside' || reason === 'trigger-press') return false;
   if (reason !== 'outside-press' || !(event instanceof MouseEvent)) return true;
   if (isContextPress(event)) return false;

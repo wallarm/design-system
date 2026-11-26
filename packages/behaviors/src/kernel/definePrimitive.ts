@@ -5,7 +5,8 @@ import type { PrimitiveContext, SlotDefinition, SlotProps, Store } from './types
 export interface PrimitiveConfig<O, S, A, Slots> {
   name: string;
   state(options: O): S;
-  sync?(options: O): Partial<S>;
+  /** What options impose on state at render; `stored` lets it hand back an equal stored value. */
+  sync?(options: O, stored: S): Partial<S>;
   controlled?: (keyof S & string)[];
   /** Option props that are neither state keys nor `default<Key>`/`on<Key>Change`; adapters keep them off the DOM. */
   options?: readonly (keyof O & string)[];
@@ -137,7 +138,7 @@ function optionState<O, S>(
   options: O,
 ): Partial<S> {
   const given = options as Record<string, unknown>;
-  const patch: Record<string, unknown> = { ...primitive.config.sync?.(options) };
+  const patch: Record<string, unknown> = { ...primitive.config.sync?.(options, stored) };
   for (const key of controlledKeys(primitive.config.controlled, stored)) {
     if (given[key] !== undefined) patch[key] = given[key];
   }

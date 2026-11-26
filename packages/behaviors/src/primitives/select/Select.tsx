@@ -5,7 +5,7 @@ import {
   LayerParentContext,
   useLayerParent,
 } from '../../react/LayerParentContext';
-import { select } from './selectPrimitive';
+import { type SelectInternals, type SelectState, select } from './selectPrimitive';
 
 const parts = createParts(select, {
   root: null,
@@ -17,6 +17,9 @@ const parts = createParts(select, {
   'item-indicator': 'div',
   'item-group': 'div',
   'item-group-label': 'div',
+  'value-text': 'span',
+  'clear-trigger': 'button',
+  'hidden-select': 'select',
 });
 const ItemPart = parts.Item;
 const ItemGroupPart = parts.ItemGroup;
@@ -26,7 +29,7 @@ const ItemGroupLabelPart = parts.ItemGroupLabel;
  * Unstyled Select parts on the behaviors kernel; published from `./react` as `Select<Part>` (see
  * `react/primitives.ts`). `Root` renders no element; put `Positioner` in a `Portal`.
  */
-export const { Root, Trigger, Positioner } = parts;
+export const { Root, Trigger, Positioner, ClearTrigger } = parts;
 /** `select(state, api)` of the enclosing select Root (e.g. its `value` or `open`). */
 export const useSelectState = parts.useRoot;
 
@@ -94,3 +97,36 @@ export function ItemGroupLabel(props: ComponentProps<typeof ItemGroupLabelPart>)
   return <ItemGroupLabelPart {...props} value={props.value ?? key} />;
 }
 ItemGroupLabel.displayName = 'SelectItemGroupLabel';
+
+const selectedLeaves = (state: SelectState, api: SelectInternals) => api.leaves(state.value);
+// UI SDK `formatLabels` without `maxLabels`, which is DS Select's (Zag `stringifyItems`) text.
+const formatLabels = (labels: string[]) => labels.join(', ');
+
+/** The selected items' labels (`formatValue`), else `placeholder`; children replace both, as Ark's. */
+export function ValueText({ children, ...props }: ComponentProps<typeof parts.ValueText>) {
+  const leaves = parts.useRoot(selectedLeaves) ?? [];
+  const format = props.formatValue ?? formatLabels;
+  const text = leaves.length ? format(leaves.map(leaf => leaf.label)) : props.placeholder;
+  return <parts.ValueText {...props}>{children ?? text}</parts.ValueText>;
+}
+ValueText.displayName = 'SelectValueText';
+
+// Selected by default, so a form reset keeps it selected: every option here is a selected value.
+const markSelected = (el: HTMLOptionElement | null) => {
+  if (el) el.defaultSelected = true;
+};
+
+/** The form value: a hidden `<select>` with one selected option per selected value. */
+export function HiddenSelect(props: Omit<ComponentProps<typeof parts.HiddenSelect>, 'children'>) {
+  const leaves = parts.useRoot(selectedLeaves) ?? [];
+  return (
+    <parts.HiddenSelect {...props}>
+      {leaves.map(leaf => (
+        <option key={leaf.value} value={leaf.value} ref={markSelected}>
+          {leaf.label}
+        </option>
+      ))}
+    </parts.HiddenSelect>
+  );
+}
+HiddenSelect.displayName = 'SelectHiddenSelect';

@@ -7,7 +7,9 @@ import { patternProblems } from '../../testing';
 import { keys, settle } from '../../testing/input';
 import type { PathNode } from '../../text/pathSearch';
 import {
+  ClearTrigger,
   Content,
+  HiddenSelect,
   Item,
   ItemGroup,
   ItemGroupLabel,
@@ -16,6 +18,8 @@ import {
   Positioner,
   Root,
   Trigger,
+  useSelectState,
+  ValueText,
 } from './Select';
 
 // The DS Select `Basic` story's items, as measured: Angular is disabled.
@@ -38,14 +42,26 @@ type FixtureProps = Partial<ComponentProps<typeof Root>> & {
   list?: PathNode[];
   header?: ReactNode;
   footer?: ReactNode;
+  /** The trigger's content. */
+  label?: ReactNode;
+  /** Parts next to the trigger: a hidden select, a clear trigger. */
+  field?: ReactNode;
 };
 
-function Fixture({ list = ITEMS, header, footer, ...props }: FixtureProps) {
+function Fixture({
+  list = ITEMS,
+  header,
+  footer,
+  label = 'Choose',
+  field,
+  ...props
+}: FixtureProps) {
   return (
     <>
       <button type='button'>before</button>
       <Root data-testid='select' items={items} {...props}>
-        <Trigger aria-label='Framework'>Choose</Trigger>
+        <Trigger aria-label='Framework'>{label}</Trigger>
+        {field}
         <Portal>
           <Positioner>
             <Content>
@@ -647,5 +663,293 @@ describe('select primitive, flat', () => {
     render(<Fixture multiple />);
     await openByKey();
     expect(await patternProblems(listbox()!, 'listbox', { act })).toEqual([]);
+  });
+});
+
+describe('select primitive, carried fixes', () => {
+  it('an option disabled only in items() is aria-disabled', async () => {
+    render(<Fixture list={ITEMS.map(({ disabled: _disabled, ...node }) => node)} />);
+    await click(trigger());
+    expect(option('Angular')).toHaveAttribute('aria-disabled', 'true');
+    expect(option('Angular')).toHaveAttribute('data-disabled');
+    expect(option('Angular').querySelector('[data-disabled]')).not.toBe(null);
+    expect(option('React')).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('unmounted options report one filter highlight, none after the Root unmounts', async () => {
+    const onHighlightChange = rs.fn();
+    const { rerender, unmount } = render(
+      <Fixture highlightedValue='python' onHighlightChange={onHighlightChange} />,
+    );
+    await click(trigger());
+    onHighlightChange.mockClear();
+    // Controlled, so every unmounted option would ask again: once per tick.
+    rerender(<Fixture highlightedValue='python' onHighlightChange={onHighlightChange} list={[]} />);
+    await act(settle);
+    expect(onHighlightChange).toHaveBeenCalledTimes(1);
+    expect(onHighlightChange).toHaveBeenLastCalledWith(
+      null,
+      expect.objectContaining({ reason: 'filter' }),
+    );
+    rerender(<Fixture highlightedValue='python' onHighlightChange={onHighlightChange} />);
+    await act(settle);
+    onHighlightChange.mockClear();
+    unmount();
+    await act(settle);
+    expect(onHighlightChange).not.toHaveBeenCalled();
+  });
+
+  it('a controlled highlightedValue keeps one path array across renders', () => {
+    const seen = rs.fn();
+    function Probe() {
+      useSelectState(state => seen(state.highlighted));
+      return null;
+    }
+    const { rerender } = render(<Fixture highlightedValue='vue' field={<Probe />} />);
+    // A new inline callback each render, so the Root's options change each time.
+    rerender(
+      <Fixture highlightedValue='vue' onHighlightChange={() => undefined} field={<Probe />} />,
+    );
+    rerender(
+      <Fixture highlightedValue='vue' onHighlightChange={() => undefined} field={<Probe />} />,
+    );
+    const [first, ...rest] = seen.mock.calls.map(([path]) => path);
+    expect(first).toEqual(['vue']);
+    for (const path of rest) expect(path).toBe(first);
+  });
+
+  it('onSelect details.cancel() drops the pick', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <Fixture onValueChange={onValueChange} onSelect={(_value, details) => details.cancel()} />,
+    );
+    await click(trigger());
+    await click(option('Vue'));
+    await openByKey();
+    await press(['Enter']);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(option('Vue')).toHaveAttribute('aria-selected', 'false');
+    expect(listbox()).not.toBe(null);
+  });
+
+  it('Space selects after the 350 ms typeahead window', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture onValueChange={onValueChange} />);
+    await openByKey();
+    fakeTimers();
+    pressOn(listbox()!, 'j');
+    expect(highlighted()).toBe('Java');
+    pressOn(listbox()!, ' ');
+    expect(onValueChange).not.toHaveBeenCalled();
+    wait(350);
+    pressOn(listbox()!, ' ');
+    await act(async () => undefined);
+    expect(lastValue(onValueChange)).toEqual([['java']]);
+  });
+
+  it('typeahead while open moves the highlight only', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture onValueChange={onValueChange} />);
+    await openByKey();
+    fakeTimers();
+    pressOn(listbox()!, 'j');
+    expect(highlighted()).toBe('Java');
+    pressOn(listbox()!, 'j');
+    expect(highlighted()).toBe('JavaScript');
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(listbox()).not.toBe(null);
+  });
+
+  it('a programmatic focus move outside closes and keeps focus where it went', async () => {
+    const onOpenChange = rs.fn();
+    render(<Fixture onOpenChange={onOpenChange} />);
+    await openByKey();
+    const after = screen.getByRole('button', { name: 'after' });
+    act(() => after.focus());
+    await act(settle);
+    expect(listbox()).toBe(null);
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'focus-outside' }),
+    );
+    expect(document.activeElement).toBe(after);
+  });
+});
+
+const hiddenSelect = () => document.querySelector('select')!;
+const formValue = (form: HTMLFormElement) => new FormData(form).getAll('framework');
+const inForm = (props: FixtureProps) => (
+  <form aria-label='Form'>
+    <Fixture name='framework' field={<HiddenSelect />} {...props} />
+  </form>
+);
+const theForm = () => screen.getByRole<HTMLFormElement>('form');
+
+describe('select primitive, forms, clear and value text', () => {
+  it('form submit carries the value', async () => {
+    const { unmount } = render(inForm({ defaultValue: [['vue']], required: true, invalid: true }));
+    const el = hiddenSelect();
+    expect(el).toHaveAttribute('hidden');
+    expect(el).toHaveAttribute('aria-hidden', 'true');
+    expect(el).toHaveAttribute('tabindex', '-1');
+    expect(el).toBeRequired();
+    expect(trigger()).toHaveAttribute('aria-required', 'true');
+    expect(trigger()).toHaveAttribute('aria-invalid', 'true');
+    expect(trigger()).toHaveAttribute('data-invalid');
+    expect(formValue(theForm())).toEqual(['vue']);
+    act(() => trigger().focus());
+    await press(['ArrowRight']);
+    expect(formValue(theForm())).toEqual(['nodejs']);
+    unmount();
+    // Multiple, and `form` naming a form elsewhere.
+    render(
+      <>
+        <form id='elsewhere' aria-label='Form' />
+        <Fixture
+          name='framework'
+          form='elsewhere'
+          autoComplete='off'
+          multiple
+          defaultValue={[['react'], ['sql']]}
+          field={<HiddenSelect />}
+        />
+      </>,
+    );
+    expect(hiddenSelect()).toHaveAttribute('multiple');
+    expect(hiddenSelect()).toHaveAttribute('autocomplete', 'off');
+    expect(formValue(theForm())).toEqual(['react', 'sql']);
+    await click(trigger());
+    await click(option('Vue'));
+    expect(formValue(theForm())).toEqual(['react', 'sql', 'vue']);
+  });
+
+  it('form reset restores defaultValue', async () => {
+    const onValueChange = rs.fn();
+    const { unmount } = render(
+      inForm({ defaultValue: [['vue']], onValueChange, label: <ValueText /> }),
+    );
+    // Unchanged: the reset keeps the value.
+    act(() => theForm().reset());
+    await act(settle);
+    expect(formValue(theForm())).toEqual(['vue']);
+    act(() => trigger().focus());
+    await press(['ArrowRight']);
+    expect(formValue(theForm())).toEqual(['nodejs']);
+    act(() => theForm().reset());
+    await act(settle);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      [['vue']],
+      expect.objectContaining({ reason: 'reset' }),
+    );
+    expect(trigger()).toHaveTextContent('Vue');
+    expect(formValue(theForm())).toEqual(['vue']);
+    unmount();
+    render(inForm({ multiple: true, defaultValue: [['react']] }));
+    await click(trigger());
+    await click(option('SQL'));
+    expect(formValue(theForm())).toEqual(['react', 'sql']);
+    act(() => theForm().reset());
+    await act(settle);
+    expect(formValue(theForm())).toEqual(['react']);
+  });
+
+  it('fieldset disabled disables the trigger', async () => {
+    render(
+      <fieldset>
+        <Fixture field={<HiddenSelect />} />
+      </fieldset>,
+    );
+    const fieldset = document.querySelector('fieldset')!;
+    act(() => {
+      fieldset.disabled = true;
+    });
+    await act(settle);
+    expect(trigger()).toBeDisabled();
+    expect(trigger()).toHaveAttribute('data-disabled');
+    await click(trigger());
+    pressOn(trigger(), 'Enter');
+    pressOn(trigger(), 'ArrowRight');
+    await act(settle);
+    expect(listbox()).toBe(null);
+    expect(trigger()).toHaveAttribute('data-placeholder-shown');
+    act(() => {
+      fieldset.disabled = false;
+    });
+    await act(settle);
+    expect(trigger()).not.toHaveAttribute('data-disabled');
+    await click(trigger());
+    expect(listbox()).not.toBe(null);
+  });
+
+  it('hidden select keeps a selected value the search hides', async () => {
+    const filter = (query: string) =>
+      ITEMS.filter(node => node.label.toLowerCase().includes(query));
+    const { rerender } = render(inForm({ defaultValue: [['python']] }));
+    // The content is not mounted yet: the value comes from items().
+    expect(listbox()).toBe(null);
+    expect(formValue(theForm())).toEqual(['python']);
+    await click(trigger());
+    rerender(inForm({ defaultValue: [['python']], list: filter('ja') }));
+    await act(settle);
+    expect(screen.queryByRole('option', { name: /^Python/ })).toBe(null);
+    expect(formValue(theForm())).toEqual(['python']);
+    expect(hiddenSelect().options[0]).toHaveTextContent('Python');
+  });
+
+  it('clear trigger clears and focuses the trigger', async () => {
+    const onValueChange = rs.fn();
+    const { unmount } = render(
+      <Fixture
+        defaultValue={[['vue']]}
+        onValueChange={onValueChange}
+        field={<ClearTrigger>×</ClearTrigger>}
+      />,
+    );
+    const clear = screen.getByRole('button', { name: 'Clear value' });
+    expect(clear).toHaveAttribute('type', 'button');
+    expect(clear).not.toHaveAttribute('hidden');
+    await click(clear);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      [],
+      expect.objectContaining({ reason: 'clear' }),
+    );
+    expect(document.activeElement).toBe(trigger());
+    expect(clear).toHaveAttribute('hidden');
+    expect(trigger()).toHaveAttribute('data-placeholder-shown');
+    unmount();
+    // Open: a press on it clears and leaves the popup open (Zag keeps it out of outside presses).
+    render(<Fixture multiple defaultValue={[['vue']]} field={<ClearTrigger>×</ClearTrigger>} />);
+    await click(trigger());
+    await pressOutside(screen.getByRole('button', { name: 'Clear value' }));
+    expect(listbox()).not.toBe(null);
+    expect(option('Vue')).toHaveAttribute('aria-selected', 'false');
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it('value text shows labels and the placeholder', async () => {
+    const { unmount } = render(<Fixture label={<ValueText placeholder='Pick one' />} />);
+    expect(trigger()).toHaveTextContent('Pick one');
+    act(() => trigger().focus());
+    await press(['ArrowRight']);
+    expect(trigger()).toHaveTextContent(/^React$/);
+    unmount();
+    // Multiple: the labels from items(), joined as DS Select (Zag `stringifyItems`) joins them.
+    const { unmount: unmountMultiple } = render(
+      <Fixture
+        multiple
+        defaultValue={[['react'], ['sql']]}
+        label={<ValueText placeholder='Pick' />}
+      />,
+    );
+    expect(trigger()).toHaveTextContent(/^React, SQL$/);
+    unmountMultiple();
+    render(
+      <Fixture
+        multiple
+        defaultValue={[['react'], ['sql']]}
+        label={<ValueText formatValue={labels => `${labels.length} selected`} />}
+      />,
+    );
+    expect(trigger()).toHaveTextContent(/^2 selected$/);
   });
 });
