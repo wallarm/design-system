@@ -672,6 +672,44 @@ describe('select primitive, flat', () => {
 });
 
 describe('select primitive, carried fixes', () => {
+  it('a scroller that refuses focus (Safari) is skipped, so Tab still reaches the footer', async () => {
+    // No tabIndex, and focus() does nothing: what Safari does with a scroller.
+    const scrolls = (el: HTMLDivElement | null) => {
+      if (!el) return;
+      Object.defineProperty(el, 'scrollHeight', { configurable: true, value: 400 });
+      Object.defineProperty(el, 'clientHeight', { configurable: true, value: 200 });
+      el.focus = () => undefined;
+    };
+    render(
+      <Root items={items}>
+        <Trigger aria-label='Framework'>Choose</Trigger>
+        <Portal>
+          <Positioner>
+            <Content>
+              <div ref={scrolls} data-testid='viewport' style={{ overflowY: 'auto' }}>
+                {ITEMS.map(node => (
+                  <Item key={node.value} value={node.value} disabled={node.disabled}>
+                    <ItemText>{node.label}</ItemText>
+                  </Item>
+                ))}
+              </div>
+              <button type='button'>See all</button>
+              <button type='button'>Apply</button>
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>,
+    );
+    await openByKey();
+    expect(document.activeElement).toBe(listbox());
+    await press(['Tab']);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'See all' }));
+    await press(['Tab']);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Apply' }));
+    await press(['Shift+Tab', 'Shift+Tab']);
+    expect(document.activeElement).toBe(listbox());
+  });
+
   it("a list that scrolls is a Tab stop after the list, as the browser makes Ark's viewport", async () => {
     // Chromium makes a scroller with no tab stop inside keyboard-focusable (DS WithFooter: List,
     // viewport, See all). jsdom has no layout: the viewport's heights are set by hand.
