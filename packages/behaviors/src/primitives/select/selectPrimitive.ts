@@ -183,6 +183,11 @@ const FIELD_KEYS = new Set([' ', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
 const LIST_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter', ' ']);
 const isField = (el: EventTarget | null) =>
   el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement;
+// A native activator inside the content, which Enter and Space click.
+const isPressable = (target: HTMLElement, content: HTMLElement) => {
+  const pressable = target.closest('button, a[href], [role=button]');
+  return pressable !== null && pressable !== content && content.contains(pressable);
+};
 
 /**
  * Zag `scrollIntoView(item, { block: 'nearest', rootEl: content })`: scrolls the nearest scroller
@@ -432,8 +437,9 @@ export const select = definePrimitive({
       const target = event.target as HTMLElement;
       if (event.key === 'Tab') return tab(event, el);
       if (isField(target) && FIELD_KEYS.has(event.key)) return;
-      // Enter and Space on a button in the content (Apply, Cancel) press it, not the option.
-      if (target !== el && !isField(target) && (event.key === 'Enter' || event.key === ' ')) return;
+      // Enter and Space on a button in the content (Apply, Cancel) press it, not the option. Any
+      // other focusable (a scroll viewport) keeps Zag's keymap, which picks the option.
+      if ((event.key === 'Enter' || event.key === ' ') && isPressable(target, el)) return;
       // Zag stops the keys it maps at the content; Escape and Tab bubble on.
       if (LIST_KEYS.has(event.key)) event.stopPropagation();
       const list = enabled();
