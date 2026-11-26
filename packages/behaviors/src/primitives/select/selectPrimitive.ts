@@ -127,6 +127,20 @@ type ValueTextProps = {
   formatValue?: (labels: string[]) => string;
 };
 
+// Zag's `visuallyHiddenStyle`.
+const VISUALLY_HIDDEN = {
+  border: '0',
+  clip: 'rect(0 0 0 0)',
+  height: '1px',
+  margin: '-1px',
+  overflow: 'hidden',
+  padding: '0',
+  position: 'absolute',
+  width: '1px',
+  whiteSpace: 'nowrap',
+  wordWrap: 'normal',
+};
+
 const present = (flag: unknown) => (flag ? '' : undefined);
 const isSelected = (value: string[][], key: string) => value.some(path => path.at(-1) === key);
 const isOff = (state: SelectState) => state.disabled || state.fieldsetDisabled;
@@ -580,6 +594,11 @@ export const select = definePrimitive({
       // Zag `trackFormControl`: a form reset goes back to the first value, and a disabled
       // fieldset disables the select.
       bindHiddenSelect: el => {
+        // Visually hidden, not `hidden`: the browser focuses an invalid required control to show
+        // its message, and the focus goes on to the trigger (Zag `visuallyHiddenStyle`, `onFocus`).
+        Object.assign(el.style, VISUALLY_HIDDEN);
+        const onFocus = () => trigger?.focus({ preventScroll: true });
+        el.addEventListener('focus', onFocus);
         const { form } = el;
         const onReset = (event: Event) => {
           if (!event.defaultPrevented) setValue(initial, 'reset', event);
@@ -594,6 +613,7 @@ export const select = definePrimitive({
           observer.observe(fieldset, { attributes: true, attributeFilter: ['disabled'] });
         }
         return () => {
+          el.removeEventListener('focus', onFocus);
           form?.removeEventListener('reset', onReset);
           observer.disconnect();
           store.set({ fieldsetDisabled: false });
@@ -738,12 +758,12 @@ export const select = definePrimitive({
       on: { click: (event, ctx) => ctx.api.pressClear(event) },
       bind: (el, ctx) => ctx.api.bindClearTrigger(el),
     },
-    // The form value: one selected `<option>` per selected value (the React part renders them from
+    // The form value: one selected `<option>` per selected value, or an empty one while there is
+    // none, as Ark's, so a single select sends `name=` (the React part renders them from
     // `leaves`, never from the options in the page, so a value the search hides is still sent).
     // Zag renders `collection.items`, the filtered ones: a bug, not copied.
     'hidden-select': {
       attrs: state => ({
-        hidden: true,
         'aria-hidden': true,
         tabIndex: -1,
         name: state.name,
