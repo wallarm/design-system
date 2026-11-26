@@ -34,15 +34,15 @@ A select-only combobox, as Zag's `select`:
 | `SelectInput` | a focusable `div` | `combobox` | `select-trigger` | consumer's |
 | `SelectClearTrigger` | `button` (`hidden` while there is no value) | — | `select-clear-trigger` | `{id}--clear-trigger` |
 | `SelectPositioner` | the content `div` (via `contentProps.ref`), in a portaled positioner | `listbox` | `select-content` (positioner `select-positioner`) | consumer's (`contentProps`) |
-| `SelectContent` | the scroll area `div` | `presentation` | `select-list` | `{id}--content` (`--viewport`, `--content`, `--scrollbar`) |
+| `SelectContent` | the scroll area `div` (every other prop and `ref`, as the DS spreads Ark's on `Select.List`) | `presentation` | `select-list` | `{id}--content` (`--viewport`, `--content`, `--scrollbar`) |
 | `SelectGroup` | `div` | `group` | `select-item-group` | `{id}--content--group` |
 | `SelectGroupLabel` | `div` | `presentation` | `select-item-group-label` | `{id}--content--group-label` |
 | `SelectOption` | `div` | `option` | `select-item` | `{id}--content--option` |
 | `SelectOptionText`, `SelectOptionDescription` | `span` | — | `select-item-text` | `…--option-text`, `…--option-description` |
 | `SelectOptionIndicator` | `div` > indicator `div` | — | `select-item-indicator` | `…--option-indicator` |
 | `SelectSearchInput` | the `<input>` (in the `search-input` group) | — | `input` | `{id}--search-input` (on the group) |
-| `SelectLevels` | the row of panels `div` (no `ref`) | — | `select-levels`; panels `select-level-panel`, the level inside `select-level` | `{id}--levels`; panels `{id}--level`, rows `{id}--option` |
-| `SelectLevels` rows | `div` | `treeitem`; a search match is an `option` outside any level (FilterCascade: a `treeitem` in one level, R34) | `select-item`; `select-level-checkbox`, `select-level-chevron`, `select-level-path`, `select-level-description` inside | `{id}--option` |
+| `SelectLevels` | the row of panels `div` (no `ref`) | — | `select-levels`; panels `select-level-panel`, the level inside `select-level` | `{id}--levels`; panels `{id}--level`, rows `{id}--item` (FilterCascade's); its own `data-testid` scopes them: `{levels}--level`, `{levels}--item` |
+| `SelectLevels` rows | `div` | `treeitem`; a search match is an `option` outside any level (FilterCascade: a `treeitem` in one level, R34) | `select-item`; `select-level-checkbox`, `select-level-chevron`, `select-level-path`, `select-level-description` inside | `{id}--item` |
 | `SelectApply`, `SelectCancel` | the DS `Button` (`button`) on the kernel's apply / cancel trigger | — | `button` (the Button's) | `{id}--apply`, `{id}--cancel` |
 | `SelectHeader`, `SelectFooter`, `SelectSeparator`, `SelectOptionHint`, `SelectEmptyState`, `selectFooterVariants` | the DS parts themselves (no Ark in them) | — | as the DS | as the DS |
 | `createListCollection`, `useSelectSearch` | the lab collection (`collection.ts`) and the DS hook on it | — | — | — |
@@ -188,8 +188,8 @@ it off.
   changed) and closes; a canceled `onValueChange` keeps the popup open with the draft.
 - `SelectCancel`, Escape, an outside press and every other close drop the draft; reopening starts
   from the committed value.
-- Keys on the closed trigger still commit at once. The clear trigger commits `[]` at once and
-  empties the draft too.
+- Keys on the closed trigger still commit at once. The clear trigger commits the empty value at
+  once (`null`, or `[]` with `multiple` / `valueMode: 'path'`) and empties the draft too.
 - **A controlled `value` that changes while a draft is open does not re-seed the draft**: Apply
   overwrites the new value with the draft. No oracle; left as is.
 - Both are DS `Button`s (Ark-free) with the WithFooter story's looks: `SelectApply` primary brand
@@ -269,18 +269,18 @@ Also not the same, by the lab rules:
   puts a bare `disabled` on a `div`, which does nothing.
 - `onValueChange(value, details)`, `onOpenChange(open, details)`, `onHighlightChange(value,
   details)` replace Ark's object arguments.
-
-- **Tab stops:** a list that scrolls with no stop inside is a Tab stop after the list, as
-  Chromium makes Ark's ScrollArea viewport keyboard-focusable (measured in Chromium only; Firefox
-  and Safari not checked). A stop that refuses focus is skipped, so Tab never traps.
-
-Kept as measured: a tag's close button removes its value and the click still bubbles to the
-`SelectInput`, which opens; the clear icon clears without opening; Tab stays in the popup.
-
+- The value text has no `data-focus` (Zag's valueText sets one while the trigger is focused):
+  style on the trigger's `:focus-visible`.
 - **`SelectLevels` rows are closed targets** (FilterCascade precedent: its default items): they
   take no consumer attributes. Analytics read the row's `data-value` and the picked value from
   `onValueChange`; `renderItem` content can carry its own attributes. Export a row part when a
   consumer needs one.
+
+Kept as measured: a tag's close button removes its value and the click still bubbles to the
+`SelectInput`, which opens; the clear icon clears without opening. Tab stops as Ark's: a list
+that scrolls with no stop inside is a Tab stop after the list, as Chromium makes Ark's ScrollArea
+viewport keyboard-focusable (measured in Chromium only; Firefox and Safari not checked); a stop
+that refuses focus is skipped, so Tab never traps.
 
 ## Look
 
@@ -315,12 +315,11 @@ const collection = createListCollection({ items });
 | `import { createListCollection } from '@ark-ui/react/collection'` (or `components/Select`) | `createListCollection` from the lab Select (same `items`, `itemToString`, `groupBy`, `isItemDisabled`; `items`, `size`, `firstValue`, `group()`, `filter()`) |
 | `value={['react']}`, `defaultValue={['react']}` (single) | `value='react'`, `defaultValue='react'`; `null` for none |
 | `multiple value={['a', 'b']}` | unchanged (`string[]`) |
-| `onValueChange={({ value, items }) => …}` | `onValueChange={(value, details) => …}`; `details.cancel()` keeps the old value |
+| `onValueChange={({ value, items }) => …}` | `onValueChange={(value, details) => …}`; `details.cancel()` keeps the old value; there is no `items`: use `collection.find(value)` (any depth) |
 | `onOpenChange={({ open }) => …}` | `onOpenChange={(open, details) => …}`; `details.cancel()` vetoes |
 | `onHighlightChange={({ highlightedValue }) => …}` | `onHighlightChange={(value, details) => …}` |
 | `defaultHighlightedValue` | gone: `highlightedValue` + `onHighlightChange` |
 | `positioning` (Ark `PositioningOptions`) | `positioning` (`PositionOptions`; same names for what DS passes: `placement`, `sameWidth`, `offset`, `gutter`) |
-| `onValueChange={({ value, items }) => …}` reading `items` | `details` has no `items`: use `collection.find(value)` (any depth) |
 | `FilterCascade` (nested) | `Select` with `children` in the items and `SelectLevels`; `valueMode: 'path'` for FilterCascade's `string[]` value |
 | `invalid` / `disabled` / `required` from `<Field>` | pass them to `Select`; `id` + `<label htmlFor>` for the name |
 | `ids`, `readOnly`, `onSelect`, `loopFocus`, `onInteractOutside`… | gone (see Dropped) |
