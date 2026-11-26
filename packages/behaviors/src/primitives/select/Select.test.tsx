@@ -1374,12 +1374,15 @@ function Levels() {
 type NestedProps = Partial<ComponentProps<typeof Root>> & {
   /** Search results, rendered flat in place of the levels. */
   results?: PathNode[];
+  /** Parts next to the trigger: a hidden select. */
+  field?: ReactNode;
 };
 
-function NestedFixture({ results, ...props }: NestedProps) {
+function NestedFixture({ results, field, ...props }: NestedProps) {
   return (
     <Root items={tree} {...props}>
       <Trigger aria-label='Region'>Region</Trigger>
+      {field}
       <Portal>
         <Positioner>
           <Content>
@@ -1682,5 +1685,176 @@ describe('select primitive, nested fix round', () => {
       </div>,
     );
     expect(await patternProblems(container, 'combobox', { act })).toEqual([]);
+  });
+});
+
+// Three levels deep, for a value that changes while levels 2 and 3 are open.
+const DEEP: PathNode[] = [
+  {
+    value: 'a',
+    label: 'A',
+    children: [
+      {
+        value: 'a1',
+        label: 'A1',
+        children: [
+          { value: 'a1x', label: 'A1x' },
+          { value: 'a1y', label: 'A1y' },
+        ],
+      },
+    ],
+  },
+  {
+    value: 'b',
+    label: 'B',
+    children: [
+      {
+        value: 'b1',
+        label: 'B1',
+        children: [
+          { value: 'b1x', label: 'B1x' },
+          { value: 'b1y', label: 'B1y' },
+        ],
+      },
+    ],
+  },
+];
+const deep = () => DEEP;
+
+function GroupedFixture({ showFirst }: { showFirst: boolean }) {
+  const group = (label: ReactNode, nodes: PathNode[]) => (
+    <ItemGroup>
+      <ItemGroupLabel>{label}</ItemGroupLabel>
+      {nodes.map(node => (
+        <Item key={node.value} value={node.value}>
+          <ItemText>{node.label}</ItemText>
+        </Item>
+      ))}
+    </ItemGroup>
+  );
+  return (
+    <Root items={items}>
+      <Trigger aria-label='Framework'>Choose</Trigger>
+      <Portal>
+        <Positioner>
+          <Content>
+            {group(
+              <>
+                Frontend <button type='button'>Clear all</button>
+              </>,
+              showFirst ? ITEMS.slice(0, 2) : [],
+            )}
+            {group('Backend', ITEMS.slice(3, 5))}
+          </Content>
+        </Positioner>
+      </Portal>
+    </Root>
+  );
+}
+
+describe('select primitive, final review', () => {
+  it('Tab stops start at the first option in document order after a search shows it again', async () => {
+    const { rerender } = render(<GroupedFixture showFirst />);
+    await openByKey();
+    // The Frontend options unmount, then register again after the Backend ones.
+    rerender(<GroupedFixture showFirst={false} />);
+    await act(settle);
+    rerender(<GroupedFixture showFirst />);
+    await act(settle);
+    act(() => listbox()?.focus());
+    await press(['Tab']);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Clear all' }));
+    await press(['Shift+Tab']);
+    expect(document.activeElement).toBe(listbox());
+  });
+
+  it("the portalled positioner carries the trigger's direction, so levels open where the arrow points", async () => {
+    const { unmount } = render(
+      <div dir='rtl'>
+        <NestedFixture />
+      </div>,
+    );
+    await openRegion();
+    expect(listbox()?.closest('[dir]')).toHaveAttribute('dir', 'rtl');
+    unmount();
+    render(<NestedFixture />);
+    await openRegion();
+    expect(listbox()?.closest('[dir]')).toHaveAttribute('dir', 'ltr');
+  });
+
+  it('a controlled value change with three levels open re-opens on the new path (Focus 4)', async () => {
+    const value = (path: string[]) => [path];
+    const { rerender } = render(<NestedFixture items={deep} value={value(['a', 'a1', 'a1y'])} />);
+    await openRegion();
+    expect(active()).toBe('A1y');
+    const levels = () => screen.getAllByRole('group').map(g => g.getAttribute('aria-level'));
+    expect(levels()).toEqual(['1', '2', '3']);
+    rerender(<NestedFixture items={deep} value={value(['b', 'b1', 'b1x'])} />);
+    await act(settle);
+    await press(['Escape']);
+    await openRegion();
+    expect(active()).toBe('B1x');
+    expect(levels()).toEqual(['1', '2', '3']);
+    expect(screen.queryByRole('treeitem', { name: 'A1y' })).toBe(null);
+    await press(['ArrowLeft']);
+    expect(active()).toBe('B1');
+    await press(['ArrowLeft']);
+    expect(active()).toBe('B');
+  });
+
+  it('R31: closed nested trigger side arrows, Home and End walk the leaves in tree order', async () => {
+    const onValueChange = rs.fn();
+    render(<NestedFixture onValueChange={onValueChange} />);
+    act(() => region().focus());
+    const walked: unknown[] = [];
+    for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'End', 'ArrowLeft', 'Home']) {
+      await press([key]);
+      walked.push(lastValue(onValueChange));
+    }
+    expect(walked).toEqual([
+      [['europe', 'amsterdam']],
+      [['europe', 'frankfurt']],
+      [['us', 'virginia']],
+      [['singapore']],
+      [['us', 'oregon']],
+      [['europe', 'amsterdam']],
+    ]);
+    expect(listbox()).toBe(null);
+  });
+
+  it('R37: Tab and Shift+Tab stay in the open levels', async () => {
+    render(<NestedFixture />);
+    await openRegion();
+    await press(['ArrowRight', 'Tab']);
+    expect(document.activeElement).toBe(listbox());
+    await press(['Shift+Tab']);
+    expect(document.activeElement).toBe(listbox());
+    expect(listbox()).toHaveAttribute('data-state', 'open');
+    expect(active()).toBe('Amsterdam');
+  });
+
+  it('form reset restores defaultValue in nested mode (Focus 5)', async () => {
+    const nestedForm = (props: NestedProps) => (
+      <form aria-label='Form'>
+        <NestedFixture name='region' field={<HiddenSelect />} {...props} />
+      </form>
+    );
+    const regionValue = () => new FormData(theForm()).getAll('region');
+    const { unmount } = render(nestedForm({ defaultValue: [['europe', 'frankfurt']] }));
+    expect(regionValue()).toEqual(['frankfurt']);
+    act(() => region().focus());
+    await press(['ArrowRight']);
+    expect(regionValue()).toEqual(['virginia']);
+    act(() => theForm().reset());
+    await act(settle);
+    expect(regionValue()).toEqual(['frankfurt']);
+    unmount();
+    render(nestedForm({ multiple: true, defaultValue: [['us', 'virginia']] }));
+    await openRegion();
+    await click(treeitem('Oregon'));
+    expect(regionValue()).toEqual(['virginia', 'oregon']);
+    act(() => theForm().reset());
+    await act(settle);
+    expect(regionValue()).toEqual(['virginia']);
   });
 });
