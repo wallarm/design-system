@@ -476,7 +476,8 @@ export const select = definePrimitive({
     // the rest (a footer).
     const stops = (el: HTMLElement) => {
       const all = tabbables(el);
-      const first = [...items.values()].find(item => item.el.isConnected)?.el;
+      // The first in document order: options a search hid and showed again register last.
+      const first = el.querySelector<HTMLElement>('[role=option],[role=treeitem]');
       // The list starts at the first option's group, if any: Ark's List wraps the group labels,
       // so a button in one (a clear trigger) comes after it.
       const group = first?.parentElement?.closest('[role=group]');
@@ -819,9 +820,12 @@ export const select = definePrimitive({
         };
       },
       bindPositioner: el =>
-        whileOpen(store, () =>
-          trigger ? autoPosition(trigger, el, options().positioning) : () => undefined,
-        ),
+        whileOpen(store, () => {
+          // The keys read the trigger's direction: the positioner carries it into the portal, so
+          // the levels open on the side the arrow points to (as the menu). A given `dir` wins.
+          if (!el.hasAttribute('dir')) el.dir = rtl() ? 'rtl' : 'ltr';
+          return trigger ? autoPosition(trigger, el, options().positioning) : () => undefined;
+        }),
       bindContent: (el, parent) => {
         content = el;
         const stop = whileOpen(store, () => {
