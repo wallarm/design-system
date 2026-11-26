@@ -1,0 +1,637 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// The content keymap comes from the menu primitive's port of UI SDK `onKeyDown` (menu-api.ts).
+import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
+import { autoPosition, type PositionOptions } from '../../behaviors/position';
+import { createChange } from '../../kernel/createChange';
+import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import type { ChangeDetails } from '../../kernel/types';
+import type { PathNode } from '../../text/pathSearch';
+import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
+import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
+import { restoresFocus, tabbables } from '../popover/popoverPrimitive';
+
+export type SelectReason =
+  | 'trigger-press'
+  | 'trigger-key'
+  | 'item-select'
+  | 'escape'
+  | 'outside-press'
+  | 'focus-outside'
+  | 'tab'
+  | 'apply'
+  | 'cancel'
+  | 'clear'
+  | 'typeahead'
+  | 'imperative';
+
+/** `filter`: the search unmounted the highlighted option, so the first visible one took it. */
+export type SelectHighlightReason = 'pointer' | 'keyboard' | 'typeahead' | 'filter' | 'imperative';
+
+export interface SelectOptions {
+  /** The items as data, in order: what the closed trigger's keys and typeahead walk. Flat: no children. */
+  items: () => PathNode[];
+  multiple?: boolean;
+  /** Selected paths, root first; a flat item's path is `[value]`. */
+  value?: string[][];
+  defaultValue?: string[][];
+  /** Called before the change; `details.cancel()` keeps the current value. */
+  onValueChange?: (value: string[][], details: ChangeDetails<SelectReason>) => void;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean, details: ChangeDetails<SelectReason>) => void;
+  highlightedValue?: string | null;
+  defaultHighlightedValue?: string | null;
+  onHighlightChange?: (value: string | null, details: ChangeDetails<SelectHighlightReason>) => void;
+  /** Default `!multiple`, as in Zag. */
+  closeOnSelect?: boolean;
+  /** Single only: selecting the selected item again clears the value. Default false. */
+  deselectable?: boolean;
+  disabled?: boolean;
+  /** Whether the open list's arrows wrap past either end. Default false, as in Zag. */
+  loop?: boolean;
+  /** Where the content sits; `autoPosition`'s defaults when not given. */
+  positioning?: PositionOptions;
+  /** An item was picked, before the value changes; `details.cancel()` drops the pick. */
+  onSelect?: (value: string, details: ChangeDetails<SelectReason>) => void;
+}
+
+export interface SelectState extends OverlayState {
+  value: string[][];
+  /** The open path: one entry per open level, the last one the active descendant. */
+  highlighted: string[];
+  multiple: boolean;
+  disabled: boolean;
+  /** @internal Keys of the groups whose label is mounted. */
+  labelled: string[];
+}
+
+export interface SelectApi {
+  /** Opens or closes it through `onOpenChange`; false when canceled. */
+  setOpen(open: boolean, reason?: SelectReason, event?: Event): boolean;
+  /** Sets the value through `onValueChange`; false when canceled. */
+  setValue(value: string[][], reason?: SelectReason, event?: Event): boolean;
+  /** Picks item `value` as a click does: toggles it, and closes when `closeOnSelect`. */
+  select(value: string, event?: Event): void;
+  clear(event?: Event): void;
+  highlight(value: string | null, reason?: SelectHighlightReason): void;
+  /** The open select's layer: the logical parent of a popup opened from inside it. */
+  layer(): Layer | null;
+}
+
+/** Which option a keyboard or click open highlights once the options are in the page. */
+type OpenOn = 'first' | 'last' | 'selected' | null;
+
+/** What the parts reach besides `SelectApi`; not published from the root. */
+export interface SelectInternals extends SelectApi {
+  pressTrigger(event?: Event): void;
+  triggerKeydown(event: KeyboardEvent): void;
+  keydown(event: KeyboardEvent, content: HTMLElement): void;
+  bindTrigger(el: HTMLElement): () => void;
+  bindPositioner(el: HTMLElement): () => void;
+  bindContent(el: HTMLElement, parent: () => Layer | null): () => void;
+  registerItem(key: string, el: HTMLElement, props: () => ItemProps): () => void;
+}
+
+type ItemProps = {
+  value: string;
+  disabled?: boolean;
+  /** What typeahead matches; the item's label in `items`, else its text. */
+  valueText?: string;
+};
+type ContentProps = { parentLayer?: () => Layer | null };
+
+const present = (flag: unknown) => (flag ? '' : undefined);
+const isSelected = (value: string[][], key: string) => value.some(path => path.at(-1) === key);
+
+// The same path array for the same value, so a controlled `highlightedValue` does not change state
+// on every render. ponytail: grows with the distinct values ever highlighted; fine for item values.
+const paths = new Map<string, string[]>();
+const pathOf = (value: string | null): string[] => {
+  if (value === null) return [];
+  let path = paths.get(value);
+  if (!path) paths.set(value, (path = [value]));
+  return path;
+};
+
+function changeDetails<R extends string>(reason: R, event?: Event): ChangeDetails<R> {
+  let canceled = false;
+  return {
+    reason,
+    event,
+    cancel() {
+      canceled = true;
+    },
+    get canceled() {
+      return canceled;
+    },
+  };
+}
+
+// Keys an editable field in the content keeps for typing and its caret; ArrowUp/Down still move.
+const FIELD_KEYS = new Set([' ', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
+const LIST_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter', ' ']);
+const isField = (el: EventTarget | null) =>
+  el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement;
+
+/**
+ * Zag `scrollIntoView(item, { block: 'nearest', rootEl: content })`: scrolls the nearest scroller
+ * between the item and the content, never the page. DS Select never scrolls (its content is not
+ * the scroller): an oracle bug, not copied.
+ */
+function scrollToItem(item: HTMLElement, content: HTMLElement) {
+  for (let box = item.parentElement; box; box = box.parentElement) {
+    const scrolls = /auto|scroll|overlay/.test(getComputedStyle(box).overflowY);
+    if (scrolls && box.scrollHeight > box.clientHeight) {
+      const outer = box.getBoundingClientRect();
+      const own = item.getBoundingClientRect();
+      if (own.top < outer.top) box.scrollTop -= outer.top - own.top;
+      else if (own.bottom > outer.bottom) box.scrollTop += own.bottom - outer.bottom;
+      return;
+    }
+    if (box === content) return;
+  }
+}
+
+type ItemPartProps = { item: string; disabled?: boolean };
+// An option's own parts (text, indicator) carry its state, as Zag's.
+const itemPartAttrs = (state: SelectState, { props }: { props: ItemPartProps }) => ({
+  'data-state': isSelected(state.value, props.item) ? 'checked' : 'unchecked',
+  'data-highlighted': present(state.highlighted.at(-1) === props.item),
+  'data-disabled': present(props.disabled),
+});
+const itemPartProps = slotProps<ItemPartProps>({
+  item: true,
+  disabled: true,
+});
+
+/**
+ * Select: a select-only combobox, as Ark's (Zag's) `select`. The trigger opens a listbox; DOM focus
+ * moves into it (or onto a field in it) and `aria-activedescendant` names the highlighted option.
+ * The value is a list of paths, flat items being the zero-depth case.
+ */
+export const select = definePrimitive({
+  name: 'select',
+  state: (options: SelectOptions): SelectState => {
+    const open = options.open ?? options.defaultOpen ?? false;
+    return {
+      open,
+      mounted: open,
+      value: options.value ?? options.defaultValue ?? [],
+      highlighted: pathOf(options.highlightedValue ?? options.defaultHighlightedValue ?? null),
+      multiple: options.multiple ?? false,
+      disabled: options.disabled ?? false,
+      labelled: [],
+    };
+  },
+  sync: options => ({
+    multiple: options.multiple ?? false,
+    disabled: options.disabled ?? false,
+    ...(options.highlightedValue === undefined
+      ? {}
+      : { highlighted: pathOf(options.highlightedValue) }),
+  }),
+  controlled: ['open', 'value'],
+  options: [
+    'items',
+    'multiple',
+    'highlightedValue',
+    'defaultHighlightedValue',
+    'onHighlightChange',
+    'closeOnSelect',
+    'deselectable',
+    'disabled',
+    'loop',
+    'positioning',
+    'onSelect',
+  ],
+  api: (ctx): SelectInternals => {
+    const change = createChange(ctx);
+    const { store, options } = ctx;
+    let trigger: HTMLElement | null = null;
+    let content: HTMLElement | null = null;
+    let layer: Layer | null = null;
+    const items = new Map<string, { el: HTMLElement; props: () => ItemProps }>();
+    const typeahead = createTypeahead(350);
+    // Whether the close under way gives focus back to the trigger.
+    let restore = true;
+    let pending: OpenOn = null;
+
+    const node = (value: string) =>
+      options()
+        .items()
+        .find(item => item.value === value);
+    const isDisabled = (value: string) =>
+      Boolean(items.get(value)?.props().disabled || node(value)?.disabled);
+    // Enabled options in the page, in document order, as the menu orders them.
+    const enabled = () =>
+      [...items]
+        .filter(([key, item]) => item.el.isConnected && !isDisabled(key))
+        .sort(([, { el: a }], [, { el: b }]) =>
+          a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+        );
+    const current = () => store.get().highlighted.at(-1) ?? null;
+
+    const scrollToHighlight = () => {
+      const el = items.get(current() ?? '')?.el;
+      if (el && content) scrollToItem(el, content);
+    };
+
+    const highlight = (value: string | null, reason: SelectHighlightReason = 'imperative') => {
+      if (current() === value || (reason === 'pointer' && value !== null && isDisabled(value))) {
+        return;
+      }
+      const details = changeDetails(reason);
+      options().onHighlightChange?.(value, details);
+      if (details.canceled || options().highlightedValue !== undefined) return;
+      store.set({ highlighted: pathOf(value) });
+      // Zag scrolls on every highlight change but a pointer's.
+      if (reason !== 'pointer' && store.get().open) scrollToHighlight();
+    };
+
+    const setOpen = (open: boolean, reason: SelectReason = 'imperative', event?: Event) => {
+      pending = null;
+      // A trigger click that closes focuses the trigger, as Zag `focusTriggerEl`.
+      restore = open || reason === 'trigger-press' || restoresFocus(reason, event);
+      const done = change('open', open, { reason, event });
+      if (!done) restore = true;
+      return done;
+    };
+
+    const setValue = (value: string[][], reason: SelectReason = 'imperative', event?: Event) =>
+      change('value', value, { reason, event });
+
+    const select = (value: string, event?: Event) => {
+      if (isDisabled(value) || (!items.has(value) && !node(value))) return;
+      const details = changeDetails<SelectReason>('item-select', event);
+      options().onSelect?.(value, details);
+      if (details.canceled) return;
+      const { value: now, multiple } = store.get();
+      const has = isSelected(now, value);
+      const next = multiple
+        ? has
+          ? now.filter(path => path.at(-1) !== value)
+          : [...now, [value]]
+        : has
+          ? options().deselectable
+            ? []
+            : null
+          : [[value]];
+      // A refused value keeps the popup open, so another item can be picked.
+      if (next && !setValue(next, 'item-select', event)) return;
+      if (options().closeOnSelect ?? !multiple) setOpen(false, 'item-select', event);
+    };
+
+    // Enter or Space clicks the highlighted option a microtask later, so its `onClick` and document
+    // click capture run and the click selects (Zag `clickHighlightedItem`). With none, it closes
+    // without picking, as Zag's `ITEM.CLICK` (measured).
+    const activate = (event: KeyboardEvent) => {
+      const key = current();
+      const item = key === null ? undefined : items.get(key);
+      if (key !== null && isDisabled(key)) return;
+      if (item?.el.isConnected) {
+        queueMicrotask(() => item.el.click());
+        return;
+      }
+      if (options().closeOnSelect ?? !store.get().multiple) setOpen(false, 'item-select', event);
+    };
+
+    // Tab stops in the popup in the DS order: the fields above the options, the list itself, then
+    // the rest (a footer).
+    const stops = (el: HTMLElement) => {
+      const all = tabbables(el);
+      const first = [...items.values()].find(item => item.el.isConnected)?.el;
+      const split = first
+        ? all.findIndex(
+            stop => first.compareDocumentPosition(stop) & Node.DOCUMENT_POSITION_FOLLOWING,
+          )
+        : -1;
+      const at = split === -1 ? all.length : split;
+      return [...all.slice(0, at), el, ...all.slice(at)];
+    };
+    // Tab moves along them and stops at either end (measured: it never closes the popup).
+    const tab = (event: KeyboardEvent, el: HTMLElement) => {
+      event.preventDefault();
+      const list = stops(el);
+      const index = list.indexOf(el.ownerDocument.activeElement as HTMLElement);
+      const step = event.shiftKey ? -1 : 1;
+      list[Math.max(0, Math.min(list.length - 1, index + step))]?.focus({ preventScroll: true });
+    };
+    // Zag `setInitialFocus`: an `[autofocus]` element, else the first stop (a search field above
+    // the options, else the list).
+    const focusIn = (el: HTMLElement) => {
+      const target =
+        el.querySelector<HTMLElement>('[data-autofocus],[autofocus]') ??
+        stops(el).find(stop => !stop.hasAttribute('data-no-autofocus')) ??
+        el;
+      target.focus({ preventScroll: true });
+    };
+
+    const keydown = (event: KeyboardEvent, el: HTMLElement) => {
+      const target = event.target as HTMLElement;
+      if (event.key === 'Tab') return tab(event, el);
+      if (isField(target) && FIELD_KEYS.has(event.key)) return;
+      // Zag stops the keys it maps at the content; Escape and Tab bubble on.
+      if (LIST_KEYS.has(event.key)) event.stopPropagation();
+      const list = enabled();
+      const index = list.findIndex(([key]) => key === current());
+      const move = (next: number) => {
+        event.preventDefault();
+        if (!list.length) return;
+        const at = options().loop
+          ? (next + list.length) % list.length
+          : Math.max(0, Math.min(list.length - 1, next));
+        highlight(list[at]?.[0] ?? null, 'keyboard');
+      };
+      switch (event.key) {
+        case 'ArrowDown':
+          return move(index === -1 ? 0 : index + 1);
+        case 'ArrowUp':
+          return move(index === -1 ? list.length - 1 : index - 1);
+        case 'Home':
+          return move(0);
+        case 'End':
+          return move(list.length - 1);
+        case 'Enter':
+          event.preventDefault();
+          return activate(event);
+        default:
+          break;
+      }
+      if (isField(target) || !isTypeaheadKey(event)) return;
+      // Space continues a search under way; otherwise it selects, as Enter. Zag reads whether a
+      // search is under way at render time, so a stale one swallows Space: a bug, not copied.
+      if (event.key === ' ' && !typeahead.active()) {
+        event.preventDefault();
+        return activate(event);
+      }
+      event.preventDefault();
+      const labels = list.map(
+        ([key, item]) => item.props().valueText ?? node(key)?.label ?? labelOf(item.el),
+      );
+      const found = typeahead(event.key, labels, index);
+      if (found !== -1) highlight(list[found]?.[0] ?? null, 'typeahead');
+    };
+
+    const openOn = (at: OpenOn, reason: SelectReason, event?: Event) => {
+      // Set after: the open subscriber reads it a frame later, and `setOpen` clears it.
+      if (setOpen(true, reason, event)) pending = at;
+    };
+
+    // Closed and single: the trigger's keys change the value directly, as Zag (M:270-298).
+    const closedKey = (event: KeyboardEvent) => {
+      const list = options()
+        .items()
+        .filter(item => !item.disabled && !item.children);
+      const [first] = store.get().value;
+      const index = first ? list.findIndex(item => item.value === first.at(-1)) : -1;
+      const rtl = getComputedStyle(event.currentTarget as Element).direction === 'rtl';
+      const pick = (at: number, reason: SelectReason) => {
+        event.preventDefault();
+        const item = list[at];
+        if (item) setValue([[item.value]], reason, event);
+      };
+      switch (event.key) {
+        // Right to left swaps the two, as Zag `getEventKey` does. No loop, as Zag's.
+        case rtl ? 'ArrowLeft' : 'ArrowRight':
+          return pick(index === -1 ? 0 : index + 1, 'trigger-key');
+        case rtl ? 'ArrowRight' : 'ArrowLeft':
+          return pick(index === -1 ? list.length - 1 : index - 1, 'trigger-key');
+        case 'Home':
+          return pick(0, 'trigger-key');
+        case 'End':
+          return pick(list.length - 1, 'trigger-key');
+        default:
+          break;
+      }
+      if (!isTypeaheadKey(event)) return;
+      event.preventDefault();
+      const found = typeahead(
+        event.key,
+        list.map(item => item.label),
+        index,
+      );
+      if (found !== -1) pick(found, 'typeahead');
+    };
+
+    const triggerKeydown = (event: KeyboardEvent) => {
+      const { open, disabled, multiple } = store.get();
+      if (open || disabled) return;
+      // Space during a typeahead is one more character (measured).
+      const typing = event.key === ' ' && typeahead.active();
+      if (event.key === 'ArrowDown' && event.altKey) {
+        event.preventDefault();
+        return openOn(null, 'trigger-key', event);
+      }
+      if (['Enter', 'ArrowDown', 'ArrowUp'].includes(event.key) || (event.key === ' ' && !typing)) {
+        event.preventDefault();
+        return openOn(event.key === 'ArrowUp' ? 'last' : 'first', 'trigger-key', event);
+      }
+      if (!multiple) closedKey(event);
+    };
+
+    // When the search unmounts the highlighted option, the first visible one takes the highlight,
+    // so Enter and the arrows act on what is shown. Zag keeps the hidden one and goes dead: a bug.
+    const recover = () => {
+      const key = current();
+      if (!store.get().open || key === null || items.get(key)?.el.isConnected) return;
+      highlight(enabled()[0]?.[0] ?? null, 'filter');
+    };
+
+    ctx.onConnect(() => {
+      let { open } = store.get();
+      return store.subscribe(() => {
+        const state = store.get();
+        if (state.open === open) return;
+        open = state.open;
+        if (open && !state.mounted) store.set({ mounted: true });
+        const back = restore;
+        restore = true;
+        if (!open) {
+          pending = null;
+          typeahead.reset();
+          highlight(null);
+          // In a microtask, as Zag `focusTriggerEl`.
+          if (back) {
+            queueMicrotask(() => {
+              if (!store.get().open) trigger?.focus({ preventScroll: true });
+            });
+          }
+          return;
+        }
+        // A frame later, once the content and its options are in the page, as in Ark.
+        requestAnimationFrame(() => {
+          if (!store.get().open) return;
+          if (content && !content.contains(document.activeElement)) focusIn(content);
+          const list = enabled();
+          const chosen = list.find(([key]) => isSelected(store.get().value, key));
+          const at =
+            pending === null
+              ? undefined
+              : (chosen ??
+                (pending === 'first' ? list[0] : pending === 'last' ? list.at(-1) : undefined));
+          const keyboard = pending === 'first' || pending === 'last';
+          pending = null;
+          if (at) highlight(at[0], keyboard ? 'keyboard' : 'imperative');
+          scrollToHighlight();
+        });
+      });
+    });
+
+    return {
+      setOpen,
+      setValue,
+      select,
+      clear: event => {
+        setValue([], 'clear', event);
+      },
+      highlight,
+      layer: () => layer,
+      pressTrigger: event => {
+        const { open, disabled } = store.get();
+        if (disabled) return;
+        if (open) setOpen(false, 'trigger-press', event);
+        else openOn('selected', 'trigger-press', event);
+      },
+      triggerKeydown,
+      keydown,
+      bindTrigger: el => {
+        trigger = el;
+        return () => {
+          if (trigger === el) trigger = null;
+        };
+      },
+      bindPositioner: el =>
+        whileOpen(store, () =>
+          trigger ? autoPosition(trigger, el, options().positioning) : () => undefined,
+        ),
+      bindContent: (el, parent) => {
+        content = el;
+        const stop = whileOpen(store, () => {
+          const own = pushLayer({
+            preset: 'popover',
+            element: el,
+            parent: parent(),
+            inside: () => (trigger ? [trigger] : []),
+            onDismiss: (reason: DismissReason, event) => setOpen(false, reason, event),
+          });
+          layer = own;
+          return () => {
+            own.remove();
+            if (layer === own) layer = null;
+          };
+        });
+        return () => {
+          stop();
+          stopExit(el);
+          if (content === el) content = null;
+        };
+      },
+      registerItem: (key, el, props) => {
+        const entry = { el, props };
+        items.set(key, entry);
+        return () => {
+          if (items.get(key) === entry) items.delete(key);
+          // After the commit, once the options that replace it (if any) are registered.
+          queueMicrotask(recover);
+        };
+      },
+    };
+  },
+  slots: {
+    root: {},
+    trigger: {
+      role: 'combobox',
+      focus: 'tab-stop',
+      attrs: (state, view) => ({
+        type: 'button',
+        id: view.id('trigger'),
+        disabled: state.disabled || undefined,
+        'aria-haspopup': 'listbox',
+        'aria-expanded': state.open,
+        // Only while the content is in the page.
+        'aria-controls': state.open || state.mounted ? view.id('content') : undefined,
+        'data-state': state.open ? 'open' : 'closed',
+        'data-disabled': present(state.disabled),
+        'data-placeholder-shown': present(!state.value.length),
+      }),
+      press: (ctx, event) => ctx.api.pressTrigger(event),
+      on: { keydown: (event, ctx) => ctx.api.triggerKeydown(event) },
+      bind: (el, ctx) => ctx.api.bindTrigger(el),
+    },
+    positioner: {
+      present: state => state.open || state.mounted,
+      bind: (el, ctx) => ctx.api.bindPositioner(el),
+    },
+    content: {
+      role: 'listbox',
+      props: slotProps<ContentProps>({ parentLayer: true }),
+      present: state => state.open || state.mounted,
+      attrs: (state, view) => {
+        const key = state.highlighted.at(-1);
+        return {
+          id: view.id('content'),
+          tabIndex: 0,
+          'aria-labelledby': view.id('trigger'),
+          'aria-activedescendant': key === undefined ? undefined : view.id('item', key),
+          'aria-multiselectable': state.multiple ? 'true' : undefined,
+          'data-state': state.open ? 'open' : 'closed',
+        };
+      },
+      on: { keydown: (event, ctx) => ctx.api.keydown(event, ctx.el) },
+      bind: (el, ctx) => ctx.api.bindContent(el, () => ctx.props.parentLayer?.() ?? null),
+      update: contentUpdate,
+    },
+    item: {
+      role: 'option',
+      focus: 'active-descendant',
+      props: slotProps<ItemProps>({ value: true, disabled: true, valueText: true }),
+      attrs: (state, { id, props }) => {
+        const selected = isSelected(state.value, props.value);
+        return {
+          id: id('item', props.value),
+          'aria-selected': selected,
+          'aria-disabled': props.disabled ? 'true' : undefined,
+          'data-state': selected ? 'checked' : 'unchecked',
+          'data-disabled': present(props.disabled),
+          'data-highlighted': present(state.highlighted.at(-1) === props.value),
+          'data-value': props.value,
+        };
+      },
+      on: {
+        // Mouse only, as Zag; leaving keeps the highlight (DS `persistFocus`, measured).
+        pointermove: (event, ctx) => {
+          if (event.pointerType === 'mouse') ctx.api.highlight(ctx.props.value, 'pointer');
+        },
+        click: (event, ctx) => ctx.api.select(ctx.props.value, event),
+      },
+      bind: (el, ctx) => ctx.api.registerItem(ctx.props.value, el, () => ctx.props),
+    },
+    'item-text': { props: itemPartProps, attrs: itemPartAttrs },
+    // Ark's: `hidden` while its option is not selected.
+    'item-indicator': {
+      props: itemPartProps,
+      attrs: (state, view) => ({
+        ...itemPartAttrs(state, view),
+        hidden: !isSelected(state.value, view.props.item),
+      }),
+    },
+    'item-group': {
+      role: 'group',
+      attrs: (state, view) => ({
+        'aria-labelledby': state.labelled.includes(String(view.key))
+          ? view.id('item-group-label', view.key)
+          : undefined,
+      }),
+    },
+    'item-group-label': {
+      role: 'presentation',
+      attrs: (_state, view) => ({ id: view.id('item-group-label', view.key) }),
+      bind: (_el, ctx) => {
+        const key = String(ctx.key);
+        const { store } = ctx;
+        store.set({ labelled: [...store.get().labelled, key] });
+        return () => store.set({ labelled: store.get().labelled.filter(item => item !== key) });
+      },
+    },
+  },
+});

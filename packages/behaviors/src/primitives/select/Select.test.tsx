@@ -1,0 +1,637 @@
+import type { ComponentProps, ReactNode } from 'react';
+import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { topLayer } from '../../behaviors/layers';
+import { Portal } from '../../react/Portal';
+import { patternProblems } from '../../testing';
+import { keys, settle } from '../../testing/input';
+import type { PathNode } from '../../text/pathSearch';
+import {
+  Content,
+  Item,
+  ItemGroup,
+  ItemGroupLabel,
+  ItemIndicator,
+  ItemText,
+  Positioner,
+  Root,
+  Trigger,
+} from './Select';
+
+// The DS Select `Basic` story's items, as measured: Angular is disabled.
+const ITEMS: PathNode[] = [
+  { value: 'react', label: 'React' },
+  { value: 'vue', label: 'Vue' },
+  { value: 'angular', label: 'Angular', disabled: true },
+  { value: 'nodejs', label: 'Node.js' },
+  { value: 'python', label: 'Python' },
+  { value: 'java', label: 'Java' },
+  { value: 'typescript', label: 'TypeScript' },
+  { value: 'javascript', label: 'JavaScript' },
+  { value: 'sql', label: 'SQL' },
+  { value: 'mongodb', label: 'MongoDB' },
+];
+const items = () => ITEMS;
+
+type FixtureProps = Partial<ComponentProps<typeof Root>> & {
+  /** The options shown, as a search filters them; all items when not given. */
+  list?: PathNode[];
+  header?: ReactNode;
+  footer?: ReactNode;
+};
+
+function Fixture({ list = ITEMS, header, footer, ...props }: FixtureProps) {
+  return (
+    <>
+      <button type='button'>before</button>
+      <Root data-testid='select' items={items} {...props}>
+        <Trigger aria-label='Framework'>Choose</Trigger>
+        <Portal>
+          <Positioner>
+            <Content>
+              {header}
+              {list.map(node => (
+                <Item key={node.value} value={node.value} disabled={node.disabled}>
+                  <ItemText>{node.label}</ItemText>
+                  <ItemIndicator>✓</ItemIndicator>
+                </Item>
+              ))}
+              {footer}
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>
+      <button type='button'>after</button>
+    </>
+  );
+}
+
+const trigger = () => screen.getByRole('combobox', { name: 'Framework' });
+const listbox = () => screen.queryByRole('listbox');
+const option = (name: string) => screen.getByRole('option', { name: new RegExp(`^${name}`) });
+const highlighted = () => {
+  const id = listbox()?.getAttribute('aria-activedescendant');
+  return id ? document.getElementById(id)?.textContent?.replace('✓', '') : null;
+};
+const mouse = { pointerType: 'mouse' };
+
+// Keys inside act, so React flushes what each one causes.
+const press = (names: string[]) => act(() => keys(document, names));
+async function click(target: Element) {
+  fireEvent.click(target);
+  await act(settle);
+}
+async function openByKey(key = 'Enter') {
+  act(() => trigger().focus());
+  await press([key]);
+}
+// A mouse press outside: the press focuses what it lands on, as a browser does.
+async function pressOutside(target: HTMLElement) {
+  const init = { bubbles: true, composed: true, ...mouse };
+  target.dispatchEvent(new PointerEvent('pointerdown', init));
+  if (target.tabIndex >= 0) act(() => target.focus());
+  target.dispatchEvent(new PointerEvent('pointerup', init));
+  fireEvent.click(target);
+  await act(settle);
+}
+// For fake timers: `keys` waits on a real timer, so these press at once.
+const pressOn = (el: Element, key: string) => fireEvent.keyDown(el, { key });
+const wait = (ms: number) => act(() => rs.advanceTimersByTime(ms));
+const fakeTimers = () => rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+const lastValue = (fn: ReturnType<typeof rs.fn>) => fn.mock.lastCall?.[0];
+
+afterEach(() => {
+  rs.useRealTimers();
+  document.head.querySelector('style[data-test]')?.remove();
+});
+
+describe('select primitive, flat', () => {
+  it('trigger is a combobox wired to the listbox', async () => {
+    const { unmount } = render(
+      <Fixture
+        header={
+          <ItemGroup>
+            <ItemGroupLabel>Frontend</ItemGroupLabel>
+          </ItemGroup>
+        }
+      />,
+    );
+    expect(trigger()).toHaveAttribute('type', 'button');
+    expect(trigger()).toHaveAttribute('aria-haspopup', 'listbox');
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger()).toHaveAttribute('data-placeholder-shown');
+    expect(trigger()).not.toHaveAttribute('aria-controls');
+    expect(listbox()).toBe(null);
+    await click(trigger());
+    const content = listbox()!;
+    expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+    expect(trigger()).toHaveAttribute('aria-controls', content.id);
+    expect(trigger()).toHaveAttribute('data-state', 'open');
+    expect(content).toHaveAttribute('tabindex', '0');
+    expect(content).toHaveAttribute('data-state', 'open');
+    expect(content).toHaveAttribute('data-testid', 'select--content');
+    expect(content).toHaveAccessibleName('Framework');
+    expect(content).not.toHaveAttribute('aria-multiselectable');
+    expect(option('React')).toHaveAttribute('aria-selected', 'false');
+    expect(option('React')).toHaveAttribute('data-state', 'unchecked');
+    expect(option('Angular')).toHaveAttribute('aria-disabled', 'true');
+    expect(option('Angular')).toHaveAttribute('data-disabled');
+    expect(screen.getByRole('group')).toHaveAccessibleName('Frontend');
+    unmount();
+    render(<Fixture multiple defaultValue={[['vue']]} />);
+    expect(trigger()).not.toHaveAttribute('data-placeholder-shown');
+    await click(trigger());
+    expect(listbox()).toHaveAttribute('aria-multiselectable', 'true');
+    expect(option('Vue')).toHaveAttribute('aria-selected', 'true');
+    expect(option('Vue')).toHaveAttribute('data-state', 'checked');
+  });
+
+  for (const key of ['Enter', 'Space', 'ArrowDown']) {
+    it(`Enter/Space/ArrowDown open on the selected option, else the first (${key})`, async () => {
+      const onOpenChange = rs.fn();
+      const { unmount } = render(<Fixture onOpenChange={onOpenChange} />);
+      await openByKey(key);
+      expect(onOpenChange).toHaveBeenCalledWith(
+        true,
+        expect.objectContaining({ reason: 'trigger-key' }),
+      );
+      expect(highlighted()).toBe('React');
+      expect(option('React')).toHaveAttribute('data-highlighted');
+      unmount();
+      render(<Fixture defaultValue={[['mongodb']]} />);
+      await openByKey(key);
+      expect(highlighted()).toBe('MongoDB');
+    });
+  }
+
+  it('ArrowUp opens on the selected, else the last', async () => {
+    const { unmount } = render(<Fixture />);
+    await openByKey('ArrowUp');
+    expect(highlighted()).toBe('MongoDB');
+    unmount();
+    render(<Fixture defaultValue={[['python']]} />);
+    await openByKey('ArrowUp');
+    expect(highlighted()).toBe('Python');
+  });
+
+  it('Alt+ArrowDown opens with no highlight', async () => {
+    render(<Fixture defaultValue={[['python']]} />);
+    await openByKey('Alt+ArrowDown');
+    expect(listbox()).not.toBe(null);
+    expect(listbox()).not.toHaveAttribute('aria-activedescendant');
+  });
+
+  it('click opens with the selected option highlighted only', async () => {
+    const { unmount } = render(<Fixture />);
+    await click(trigger());
+    expect(listbox()).not.toBe(null);
+    expect(listbox()).not.toHaveAttribute('aria-activedescendant');
+    // A second click closes; focus stays on the trigger (measured).
+    await click(trigger());
+    expect(listbox()).toBe(null);
+    expect(document.activeElement).toBe(trigger());
+    unmount();
+    render(<Fixture defaultValue={[['mongodb']]} />);
+    await click(trigger());
+    expect(highlighted()).toBe('MongoDB');
+  });
+
+  it('closed single select: ArrowLeft/Right, Home/End and typeahead change the value', async () => {
+    const onValueChange = rs.fn();
+    const { unmount } = render(<Fixture onValueChange={onValueChange} />);
+    act(() => trigger().focus());
+    await press(['ArrowRight']);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      [['react']],
+      expect.objectContaining({ reason: 'trigger-key' }),
+    );
+    // Skips the disabled Angular (measured: Vue → Node.js).
+    await press(['ArrowRight', 'ArrowRight']);
+    expect(lastValue(onValueChange)).toEqual([['nodejs']]);
+    await press(['ArrowLeft']);
+    expect(lastValue(onValueChange)).toEqual([['vue']]);
+    await press(['Home']);
+    expect(lastValue(onValueChange)).toEqual([['react']]);
+    // Stops at the ends, no loop.
+    const calls = onValueChange.mock.calls.length;
+    await press(['ArrowLeft']);
+    expect(onValueChange).toHaveBeenCalledTimes(calls);
+    await press(['End', 'ArrowRight']);
+    expect(lastValue(onValueChange)).toEqual([['mongodb']]);
+    expect(onValueChange).toHaveBeenCalledTimes(calls + 1);
+    fakeTimers();
+    // A repeated letter cycles: j → Java, j → JavaScript, j → Java (measured).
+    pressOn(trigger(), 'j');
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      [['java']],
+      expect.objectContaining({ reason: 'typeahead' }),
+    );
+    pressOn(trigger(), 'j');
+    expect(lastValue(onValueChange)).toEqual([['javascript']]);
+    pressOn(trigger(), 'j');
+    expect(lastValue(onValueChange)).toEqual([['java']]);
+    wait(350);
+    pressOn(trigger(), 't');
+    // Space during a typeahead is a character and does not open (measured).
+    pressOn(trigger(), ' ');
+    expect(listbox()).toBe(null);
+    wait(350);
+    pressOn(trigger(), 't');
+    pressOn(trigger(), 'y');
+    expect(lastValue(onValueChange)).toEqual([['typescript']]);
+    expect(listbox()).toBe(null);
+    unmount();
+    rs.useRealTimers();
+    // Multiple: none of these keys do anything (measured).
+    const onMultiple = rs.fn();
+    render(<Fixture multiple onValueChange={onMultiple} />);
+    act(() => trigger().focus());
+    await press(['ArrowRight', 'ArrowLeft', 'Home', 'End', 'j']);
+    expect(onMultiple).not.toHaveBeenCalled();
+    expect(listbox()).toBe(null);
+  });
+
+  it('content holds focus (or the search field) and aria-activedescendant names the option', async () => {
+    const { unmount } = render(<Fixture />);
+    await openByKey();
+    expect(document.activeElement).toBe(listbox());
+    expect(listbox()).toHaveAttribute('aria-activedescendant', option('React').id);
+    await press(['ArrowDown']);
+    expect(document.activeElement).toBe(listbox());
+    expect(listbox()).toHaveAttribute('aria-activedescendant', option('Vue').id);
+    expect(option('Vue')).toHaveAttribute('data-highlighted');
+    expect(option('React')).not.toHaveAttribute('data-highlighted');
+    unmount();
+    // WithSearch: the field takes focus on open and keeps Space, Home, End and the side arrows.
+    render(<Fixture header={<input aria-label='Search' />} />);
+    await openByKey();
+    const input = screen.getByRole<HTMLInputElement>('textbox');
+    expect(document.activeElement).toBe(input);
+    expect(highlighted()).toBe('React');
+    await press(['j', 'Space', 'a']);
+    expect(input.value).toBe('j a');
+    expect(highlighted()).toBe('React');
+    for (const key of ['ArrowLeft', 'ArrowRight', 'Home', 'End']) {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      input.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    }
+    expect(highlighted()).toBe('React');
+    await press(['ArrowDown']);
+    expect(highlighted()).toBe('Vue');
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('arrows do not loop (measured); loop wraps', async () => {
+    const { unmount } = render(<Fixture />);
+    await openByKey();
+    await press(['ArrowUp']);
+    expect(highlighted()).toBe('React');
+    // Skips the disabled Angular.
+    await press(['ArrowDown', 'ArrowDown']);
+    expect(highlighted()).toBe('Node.js');
+    await press(['End', 'ArrowDown']);
+    expect(highlighted()).toBe('MongoDB');
+    await press(['Home']);
+    expect(highlighted()).toBe('React');
+    // PageUp/PageDown and the side arrows do nothing (measured).
+    await press(['PageDown', 'ArrowRight', 'ArrowLeft']);
+    expect(highlighted()).toBe('React');
+    expect(listbox()).not.toBe(null);
+    unmount();
+    render(<Fixture loop />);
+    await openByKey();
+    await press(['ArrowUp']);
+    expect(highlighted()).toBe('MongoDB');
+    await press(['ArrowDown']);
+    expect(highlighted()).toBe('React');
+  });
+
+  it('Enter and Space select; single closes, multiple stays', async () => {
+    const onValueChange = rs.fn();
+    const onSelect = rs.fn();
+    const { unmount } = render(<Fixture onValueChange={onValueChange} onSelect={onSelect} />);
+    await openByKey();
+    await press(['ArrowDown', 'Enter']);
+    expect(onSelect).toHaveBeenCalledWith('vue', expect.anything());
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      [['vue']],
+      expect.objectContaining({ reason: 'item-select' }),
+    );
+    expect(listbox()).toBe(null);
+    expect(document.activeElement).toBe(trigger());
+    await openByKey();
+    expect(highlighted()).toBe('Vue');
+    expect(option('Vue').querySelector('[hidden]')).toBe(null);
+    expect(option('React').querySelector('[hidden]')).not.toBe(null);
+    await press(['ArrowDown', 'Space']);
+    expect(lastValue(onValueChange)).toEqual([['nodejs']]);
+    expect(listbox()).toBe(null);
+    // A click picks and closes too; focus goes to the trigger.
+    await click(trigger());
+    await click(option('SQL'));
+    expect(lastValue(onValueChange)).toEqual([['sql']]);
+    expect(listbox()).toBe(null);
+    expect(document.activeElement).toBe(trigger());
+    // Enter with no highlight closes without picking (measured).
+    const calls = onValueChange.mock.calls.length;
+    await openByKey('Alt+ArrowDown');
+    await press(['Enter']);
+    expect(listbox()).toBe(null);
+    expect(onValueChange).toHaveBeenCalledTimes(calls);
+    expect(document.activeElement).toBe(trigger());
+    unmount();
+    const onMultiple = rs.fn();
+    render(<Fixture multiple onValueChange={onMultiple} />);
+    await openByKey();
+    await press(['Enter']);
+    expect(lastValue(onMultiple)).toEqual([['react']]);
+    expect(listbox()).not.toBe(null);
+    await press(['ArrowDown', 'Space']);
+    expect(lastValue(onMultiple)).toEqual([['react'], ['vue']]);
+    await press(['ArrowUp', 'Enter']);
+    expect(lastValue(onMultiple)).toEqual([['vue']]);
+    await click(option('SQL'));
+    expect(lastValue(onMultiple)).toEqual([['vue'], ['sql']]);
+    expect(listbox()).not.toBe(null);
+  });
+
+  it('deselectable clears on a second select (single only)', async () => {
+    const onValueChange = rs.fn();
+    const { unmount } = render(
+      <Fixture defaultValue={[['python']]} onValueChange={onValueChange} />,
+    );
+    // Off by default: picking the selected Python again keeps it (measured).
+    await click(trigger());
+    await click(option('Python'));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(listbox()).toBe(null);
+    unmount();
+    render(<Fixture defaultValue={[['python']]} deselectable onValueChange={onValueChange} />);
+    await click(trigger());
+    await click(option('Python'));
+    expect(lastValue(onValueChange)).toEqual([]);
+    expect(listbox()).toBe(null);
+    expect(trigger()).toHaveAttribute('data-placeholder-shown');
+  });
+
+  it('Tab as measured', async () => {
+    // Basic, no tabbables: trapped on the content, which stays open.
+    const { unmount } = render(<Fixture />);
+    await openByKey();
+    await press(['Tab']);
+    expect(document.activeElement).toBe(listbox());
+    await press(['Shift+Tab']);
+    expect(document.activeElement).toBe(listbox());
+    expect(listbox()).not.toBe(null);
+    unmount();
+    // WithFooter: the list, then the footer's buttons, trapped at the last; Shift+Tab goes back.
+    const { unmount: unmountFooter } = render(
+      <Fixture
+        footer={
+          <div>
+            <button type='button'>See all</button>
+            <button type='button'>Cancel</button>
+            <button type='button'>Apply</button>
+          </div>
+        }
+      />,
+    );
+    await openByKey();
+    const button = (name: string) => screen.getByRole('button', { name });
+    await press(['Tab']);
+    expect(document.activeElement).toBe(button('See all'));
+    await press(['Tab', 'Tab', 'Tab']);
+    expect(document.activeElement).toBe(button('Apply'));
+    await press(['Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']);
+    expect(document.activeElement).toBe(listbox());
+    expect(listbox()).not.toBe(null);
+    unmountFooter();
+    // WithSearch: the field, then the list; Shift+Tab from the field is trapped.
+    render(<Fixture header={<input aria-label='Search' />} />);
+    await openByKey();
+    const input = screen.getByRole('textbox');
+    await press(['Shift+Tab']);
+    expect(document.activeElement).toBe(input);
+    await press(['Tab']);
+    expect(document.activeElement).toBe(listbox());
+    await press(['Tab']);
+    expect(document.activeElement).toBe(listbox());
+    await press(['Shift+Tab']);
+    expect(document.activeElement).toBe(input);
+    expect(listbox()).not.toBe(null);
+  });
+
+  it('Escape closes and focuses the trigger', async () => {
+    const onOpenChange = rs.fn();
+    render(<Fixture onOpenChange={onOpenChange} />);
+    await click(trigger());
+    await press(['Escape']);
+    expect(listbox()).toBe(null);
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'escape' }),
+    );
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it('outside press closes, focus stays on the pressed focusable', async () => {
+    const onOpenChange = rs.fn();
+    render(<Fixture onOpenChange={onOpenChange} />);
+    await click(trigger());
+    const after = screen.getByRole('button', { name: 'after' });
+    await pressOutside(after);
+    expect(listbox()).toBe(null);
+    expect(document.activeElement).toBe(after);
+    // On the non-focusable body, focus goes to the trigger (measured).
+    await click(trigger());
+    await pressOutside(document.body);
+    expect(listbox()).toBe(null);
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'outside-press' }),
+    );
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it('pointer move highlights and the highlight persists after leave', async () => {
+    const onHighlightChange = rs.fn();
+    render(<Fixture onHighlightChange={onHighlightChange} />);
+    await click(trigger());
+    fireEvent.pointerMove(option('Vue'), mouse);
+    expect(highlighted()).toBe('Vue');
+    expect(onHighlightChange).toHaveBeenLastCalledWith(
+      'vue',
+      expect.objectContaining({ reason: 'pointer' }),
+    );
+    fireEvent.pointerLeave(option('Vue'), mouse);
+    fireEvent.pointerLeave(listbox()!, mouse);
+    expect(highlighted()).toBe('Vue');
+    // A disabled option takes no highlight; touch does not highlight.
+    fireEvent.pointerMove(option('Angular'), mouse);
+    fireEvent.pointerMove(option('SQL'), { pointerType: 'touch' });
+    expect(highlighted()).toBe('Vue');
+    await press(['ArrowDown']);
+    expect(highlighted()).toBe('Node.js');
+  });
+
+  it('disabled option: skipped, not selectable', async () => {
+    const onValueChange = rs.fn();
+    const { rerender, unmount } = render(<Fixture onValueChange={onValueChange} />);
+    await click(trigger());
+    await click(option('Angular'));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(listbox()).not.toBe(null);
+    // Highlighted from outside, Enter still does not select it.
+    rerender(<Fixture onValueChange={onValueChange} highlightedValue='angular' />);
+    await press(['Enter']);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(listbox()).not.toBe(null);
+    unmount();
+    // A disabled select does not open.
+    render(<Fixture disabled />);
+    expect(trigger()).toBeDisabled();
+    expect(trigger()).toHaveAttribute('data-disabled');
+    await click(trigger());
+    await openByKey();
+    expect(listbox()).toBe(null);
+  });
+
+  it('open scrolls the highlight into view; only keyboard moves scroll', async () => {
+    // A 100 px high list of 30 px rows, scrolled by its own scrollTop.
+    const proto = HTMLElement.prototype;
+    const saved = {
+      scrollHeight: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight'),
+      clientHeight: Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight'),
+      scrollTop: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop'),
+      rect: proto.getBoundingClientRect,
+    };
+    const tops = new WeakMap<Element, number>();
+    const isList = (el: Element) => el.getAttribute('role') === 'listbox';
+    const rect = (top: number, height: number) => new DOMRect(0, top, 200, height);
+    Object.defineProperties(proto, {
+      scrollHeight: { configurable: true, get: () => 300 },
+      clientHeight: { configurable: true, get: () => 100 },
+      scrollTop: {
+        configurable: true,
+        get(this: Element) {
+          return tops.get(this) ?? 0;
+        },
+        set(this: Element, top: number) {
+          tops.set(this, top);
+        },
+      },
+    });
+    proto.getBoundingClientRect = function (this: HTMLElement) {
+      if (isList(this)) return rect(0, 100);
+      const list = this.closest('[role=listbox]');
+      if (this.getAttribute('role') !== 'option' || !list) return rect(0, 0);
+      const index = [...list.querySelectorAll('[role=option]')].indexOf(this);
+      return rect(index * 30 - (tops.get(list) ?? 0), 30);
+    };
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.dataset.test = '';
+    sheet.textContent = '[role=listbox] { overflow-y: auto; }';
+    try {
+      render(<Fixture defaultValue={[['mongodb']]} />);
+      await click(trigger());
+      expect(highlighted()).toBe('MongoDB');
+      expect(listbox()!.scrollTop).toBe(200);
+      await press(['Home']);
+      expect(listbox()!.scrollTop).toBe(0);
+      // A pointer highlight never scrolls (measured).
+      fireEvent.pointerMove(option('MongoDB'), mouse);
+      expect(highlighted()).toBe('MongoDB');
+      expect(listbox()!.scrollTop).toBe(0);
+      await press(['Home', 'ArrowDown']);
+      expect(listbox()!.scrollTop).toBe(0);
+      await press(['End']);
+      expect(listbox()!.scrollTop).toBe(200);
+    } finally {
+      for (const key of ['scrollHeight', 'clientHeight', 'scrollTop'] as const) {
+        delete (proto as unknown as Record<string, unknown>)[key];
+        const descriptor = saved[key];
+        if (descriptor) Object.defineProperty(Element.prototype, key, descriptor);
+      }
+      proto.getBoundingClientRect = saved.rect;
+    }
+  });
+
+  it('filtering out the highlighted option moves the highlight to the first match', async () => {
+    const onValueChange = rs.fn();
+    const filter = (query: string) =>
+      ITEMS.filter(node => node.label.toLowerCase().includes(query));
+    const { rerender } = render(<Fixture onValueChange={onValueChange} />);
+    await openByKey();
+    await press(['ArrowDown', 'ArrowDown', 'ArrowDown']);
+    expect(highlighted()).toBe('Python');
+    // "a" hides Python; React is the first enabled match (Angular is disabled).
+    rerender(<Fixture onValueChange={onValueChange} list={filter('a')} />);
+    await act(settle);
+    expect(highlighted()).toBe('React');
+    // The arrows go on from there (Zag: they go dead).
+    await press(['ArrowDown']);
+    expect(highlighted()).toBe('Java');
+    rerender(<Fixture onValueChange={onValueChange} list={filter('ja')} />);
+    await act(settle);
+    expect(highlighted()).toBe('Java');
+    await press(['Enter']);
+    expect(lastValue(onValueChange)).toEqual([['java']]);
+    // With nothing visible, Enter closes without picking, as Zag.
+    await openByKey();
+    rerender(<Fixture onValueChange={onValueChange} list={filter('zzz')} />);
+    await act(settle);
+    expect(listbox()).not.toHaveAttribute('aria-activedescendant');
+    await press(['Enter']);
+    expect(listbox()).toBe(null);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('details.cancel() in onValueChange and onOpenChange', async () => {
+    const { unmount } = render(<Fixture onOpenChange={(_open, details) => details.cancel()} />);
+    await click(trigger());
+    expect(listbox()).toBe(null);
+    await openByKey();
+    expect(listbox()).toBe(null);
+    unmount();
+    render(<Fixture onValueChange={(_value, details) => details.cancel()} />);
+    act(() => trigger().focus());
+    await press(['ArrowRight']);
+    expect(trigger()).toHaveAttribute('data-placeholder-shown');
+    // A refused pick keeps the old value and the popup open.
+    await click(trigger());
+    await click(option('Vue'));
+    expect(option('Vue')).toHaveAttribute('aria-selected', 'false');
+    expect(listbox()).not.toBe(null);
+  });
+
+  it('content absent before first open and unmounts after the exit animation', async () => {
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.dataset.test = '';
+    sheet.textContent = '[role=listbox][data-state="closed"] { animation-name: fade-out; }';
+    render(<Fixture />);
+    expect(listbox()).toBe(null);
+    await click(trigger());
+    await press(['Escape']);
+    const content = listbox()!;
+    expect(content).toHaveAttribute('data-state', 'closed');
+    expect(trigger()).toHaveAttribute('aria-controls', content.id);
+    expect(topLayer()).toBe(undefined);
+    fireEvent.animationEnd(content);
+    expect(listbox()).toBe(null);
+    expect(trigger()).not.toHaveAttribute('aria-controls');
+  });
+
+  it("checkPattern(root, 'combobox') and 'listbox' give 0 problems", async () => {
+    const { container, unmount } = render(<Fixture list={ITEMS.slice(0, 4)} />);
+    // Measured: Zag moves DOM focus into the popup (the List), where the APG keeps it on the
+    // combobox; the rest of the combobox pattern holds.
+    expect(
+      await patternProblems(container, 'combobox', { act, exempt: ['moved DOM focus'] }),
+    ).toEqual([]);
+    unmount();
+    render(<Fixture multiple />);
+    await openByKey();
+    expect(await patternProblems(listbox()!, 'listbox', { act })).toEqual([]);
+  });
+});
