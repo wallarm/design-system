@@ -152,6 +152,16 @@ describe('field primitive', () => {
     expect(screen.getByRole('textbox', { name: 'Email' })).toBe(input());
   });
 
+  it("a label's own htmlFor wins over the control id (Ark mergeProps)", () => {
+    render(
+      <Root ids={ARK}>
+        <Label htmlFor='other'>Email</Label>
+        <Control />
+      </Root>,
+    );
+    expect(screen.getByText('Email')).toHaveAttribute('for', 'other');
+  });
+
   it('with a control part, the root writes nothing to the DOM', async () => {
     render(
       <Root ids={ARK}>
