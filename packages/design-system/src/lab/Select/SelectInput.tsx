@@ -2,7 +2,8 @@ import type { FC, HTMLAttributes } from 'react';
 import { SelectTrigger, useSelectState } from '@wallarm-org/behaviors/react';
 import { selectInputVariants } from '../../components/Select/classes';
 import { cn } from '../../utils/cn';
-import { useSelectedItems } from './SelectContext';
+import { definedProps } from '../Field/FieldContext';
+import { useSelectContext, useSelectedItems } from './SelectContext';
 import { SelectInputClear, SelectInputTags } from './SelectInputTags';
 import {
   SelectArrow,
@@ -34,6 +35,7 @@ export const SelectInput: FC<SelectInputProps> = ({
   ...rest
 }) => {
   const { disabled, multiple } = useSelectState(view) ?? { disabled: false, multiple: false };
+  const { trigger } = useSelectContext();
   const selectedItems = useSelectedItems();
   const isEmpty = selectedItems.length <= 0;
 
@@ -41,7 +43,8 @@ export const SelectInput: FC<SelectInputProps> = ({
     <SelectControl className='w-full max-w-full'>
       <SelectTrigger asChild>
         <div
-          {...rest}
+          {...trigger}
+          {...definedProps(rest)}
           className={cn(
             selectInputVariants({ empty: isEmpty, multiple, size }),
             'w-full max-w-full gap-8',

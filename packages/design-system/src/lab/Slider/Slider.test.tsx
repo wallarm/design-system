@@ -3,7 +3,7 @@
 // mocked control box): the marker click jumps, and the WithTooltip bubble opens on a drag. The
 // Ark-only `aria-labelledby=""` override (for a Zag fallback id that dangles) becomes "no
 // aria-labelledby without a label". The rest pins the lab API, look parity with all 14
-// components/Slider stories, no Field wiring, the input and value readouts, and the pattern check.
+// components/Slider stories, the lab Field wiring, the input and value readouts, and the pattern check.
 import { type ComponentProps, createRef, type FC, type ReactElement, type Ref } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -11,6 +11,12 @@ import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { Field, FieldDescription, FieldError, FieldLabel } from '../../components/Field';
 import * as ArkStories from '../../components/Slider/Slider.stories';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
+import {
+  Field as LabField,
+  FieldDescription as LabFieldDescription,
+  FieldError as LabFieldError,
+  FieldLabel as LabFieldLabel,
+} from '../Field';
 import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
 import {
@@ -133,7 +139,90 @@ describe('Slider — states', () => {
   });
 });
 
-describe('Slider — no Field wiring', () => {
+describe('Slider — in the lab Field', () => {
+  it('reads the lab Field: label, description, invalid, disabled', () => {
+    const { container } = render(
+      <LabField id='sl' invalid disabled>
+        <LabFieldLabel>Risk</LabFieldLabel>
+        <Slider data-testid='s'>
+          <SliderInput />
+          <SliderControl>
+            <SliderThumb />
+          </SliderControl>
+        </Slider>
+        <LabFieldDescription>Approximate.</LabFieldDescription>
+        <LabFieldError>Too high.</LabFieldError>
+      </LabField>,
+    );
+    const root = screen.getByTestId('s');
+    expect(root).toHaveAttribute('data-invalid');
+    expect(root).toHaveAttribute('data-disabled');
+    const thumb = getThumbs()[0];
+    expect(thumb).toHaveAccessibleName('Risk');
+    expect(thumb).toHaveAttribute('aria-labelledby', 'field::sl::label');
+    expect(thumb).not.toHaveAttribute('aria-label');
+    expect(thumb).toHaveAttribute('aria-describedby', 'field::sl::helper-text');
+    expect(thumb).toHaveAttribute('aria-disabled', 'true');
+    // W5: the box keeps its own id and takes the Field's references and state.
+    const box = screen.getByRole('textbox', { name: 'Value' });
+    expect(box).not.toHaveAttribute('id', 'sl');
+    expect(box).toHaveAttribute('aria-invalid', 'true');
+    expect(box).toHaveAttribute('data-invalid');
+    expect(box).toHaveAttribute('aria-describedby', 'field::sl::helper-text');
+    expect(box).toHaveAttribute('aria-errormessage', 'field::sl::error-text');
+    expect(box).toBeDisabled();
+    // The Field writes nothing onto the thumb (the Slider is the control part); `for` resolves.
+    expect(thumb).not.toHaveAttribute('aria-invalid');
+    expect(container.querySelector('label')?.getAttribute('for')).toBe('sl');
+    expect(document.querySelectorAll('[id="sl"]')).toHaveLength(1);
+  });
+
+  it('own error, disabled, readOnly and aria-describedby win over the Field', () => {
+    render(
+      <LabField readOnly>
+        <LabFieldLabel>Risk</LabFieldLabel>
+        <Slider data-testid='s' error disabled={false} readOnly={false}>
+          <SliderControl>
+            <SliderThumb aria-describedby='mine' />
+          </SliderControl>
+        </Slider>
+        <LabFieldDescription>Approximate.</LabFieldDescription>
+      </LabField>,
+    );
+    const root = screen.getByTestId('s');
+    expect(root).toHaveAttribute('data-invalid');
+    expect(root).not.toHaveAttribute('data-disabled');
+    expect(root).not.toHaveAttribute('data-readonly');
+    expect(getThumbs()[0]).toHaveAttribute('aria-describedby', 'mine');
+  });
+
+  it("a range slider's thumbs are not labelled by the Field label", () => {
+    render(
+      <LabField>
+        <LabFieldLabel>Risk range</LabFieldLabel>
+        <Range />
+      </LabField>,
+    );
+    const [low, high] = getThumbs();
+    expect(low).toHaveAccessibleName('Minimum');
+    expect(high).toHaveAccessibleName('Maximum');
+    expect(low).not.toHaveAttribute('aria-labelledby');
+  });
+
+  it('no label mounted: the thumb is "Value" and names no label id', () => {
+    render(
+      <LabField>
+        <Slider>
+          <SliderControl>
+            <SliderThumb />
+          </SliderControl>
+        </Slider>
+      </LabField>,
+    );
+    expect(getThumbs()[0]).toHaveAccessibleName('Value');
+    expect(getThumbs()[0]).not.toHaveAttribute('aria-labelledby');
+  });
+
   it('ignores a wrapping DS Field (Ark): no inherited state, label or description', () => {
     render(
       <Field invalid disabled>
@@ -146,13 +235,8 @@ describe('Slider — no Field wiring', () => {
         <FieldDescription>Approximate.</FieldDescription>
       </Field>,
     );
-    const root = screen.getByTestId('s');
-    expect(root).not.toHaveAttribute('data-invalid');
-    expect(root).not.toHaveAttribute('data-disabled');
-    const thumb = getThumbs()[0];
-    expect(thumb).toHaveAttribute('aria-label', 'Value');
-    expect(thumb).not.toHaveAttribute('aria-labelledby');
-    expect(thumb).not.toHaveAttribute('aria-describedby');
+    expect(screen.getByTestId('s')).not.toHaveAttribute('data-invalid');
+    expect(getThumbs()[0]).toHaveAttribute('aria-label', 'Value');
   });
 });
 

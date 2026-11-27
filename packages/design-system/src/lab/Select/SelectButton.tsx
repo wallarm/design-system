@@ -2,6 +2,7 @@ import type { FC } from 'react';
 import { SelectTrigger, useSelectState } from '@wallarm-org/behaviors/react';
 import { Button, type ButtonProps } from '../../components/Button';
 import { useTestId } from '../../utils/testId';
+import { definedProps } from '../Field/FieldContext';
 import { useSelectContext } from './SelectContext';
 import {
   SelectArrow,
@@ -47,14 +48,15 @@ export const SelectButton: FC<SelectButtonProps> = ({
   ...props
 }) => {
   const testId = useTestId('button', testIdProp);
-  const { loading } = useSelectContext();
+  const { loading, trigger } = useSelectContext();
   const disabled = useSelectState(isOff) ?? false;
 
   return (
     <SelectControl>
       <SelectTrigger asChild>
         <Button
-          {...props}
+          {...trigger}
+          {...definedProps(props)}
           data-testid={testId}
           variant={variant}
           color={color}

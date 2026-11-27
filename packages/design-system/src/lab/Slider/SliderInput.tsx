@@ -8,10 +8,11 @@ import type {
 } from 'react';
 import { useId, useState } from 'react';
 import { useSliderState } from '@wallarm-org/behaviors/react';
-import { inputVariants } from '../../components/Input/classes';
 import { sliderInputBoxClassNames } from '../../components/Slider/classes';
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
+import { FieldControlScope, useFieldControl } from '../Field/FieldContext';
+import { Input } from '../Input';
 import { useSliderContext } from './SliderContext';
 
 export interface SliderInputProps
@@ -23,8 +24,10 @@ export interface SliderInputProps
 }
 
 /**
- * A numbers-only `<input>` drawn like the DS `Input` (no Ark Field), two-way bound to the thumb at `index`. While focused it shows what was
- * typed; blur or Enter commits it (clamped and snapped by the slider), as the DS SliderInput.
+ * A numbers-only lab `Input`, two-way bound to the thumb at `index`. While focused it shows what
+ * was typed; blur or Enter commits it (clamped and snapped by the slider), as the DS SliderInput.
+ * In a lab Field it takes the Field's attrs but keeps its own `useId` id (R64), so two range boxes
+ * never share the Field's id; the Slider root stays the control part.
  */
 export const SliderInput: FC<SliderInputProps> = ({
   index = 0,
@@ -42,6 +45,8 @@ export const SliderInput: FC<SliderInputProps> = ({
   const api = useSliderState((_state, sliderApi) => sliderApi);
   const autoId = useId();
   const testId = useTestId(isRange ? `input-${index}` : 'input');
+  // The Field's control attrs without its id, as Ark's field input under the DS `id={useId()}`.
+  const { id: _fieldId, ...fieldAttrs } = useFieldControl()?.attrs ?? {};
   const [draft, setDraft] = useState<string | null>(null);
 
   const commit = (event: Event) => {
@@ -67,26 +72,27 @@ export const SliderInput: FC<SliderInputProps> = ({
   };
 
   return (
-    <input
-      {...rest}
-      ref={ref}
-      inputMode='numeric'
-      id={idProp ?? autoId}
-      value={draft ?? sliderText}
-      disabled={disabled}
-      readOnly={readOnly}
-      aria-invalid={invalid}
-      aria-disabled={disabled}
-      data-slot='input'
-      aria-label={
-        ariaLabel ?? (isRange ? (index === 0 ? 'Minimum value' : 'Maximum value') : 'Value')
-      }
-      data-testid={testId}
-      className={cn(inputVariants({ error: invalid }), sliderInputBoxClassNames, className)}
-      onChange={handleChange}
-      onBlur={handleBlur}
-      onKeyDown={handleKeyDown}
-    />
+    <FieldControlScope value={null}>
+      <Input
+        {...fieldAttrs}
+        {...rest}
+        ref={ref}
+        inputMode='numeric'
+        id={idProp ?? autoId}
+        value={draft ?? sliderText}
+        disabled={disabled}
+        readOnly={readOnly}
+        error={invalid}
+        aria-label={
+          ariaLabel ?? (isRange ? (index === 0 ? 'Minimum value' : 'Maximum value') : 'Value')
+        }
+        data-testid={testId}
+        className={cn(sliderInputBoxClassNames, className)}
+        onChange={handleChange}
+        onBlur={handleBlur}
+        onKeyDown={handleKeyDown}
+      />
+    </FieldControlScope>
   );
 };
 
