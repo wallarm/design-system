@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import type {
   ChangeDetails,
   PathNode,
@@ -78,6 +78,14 @@ export type SelectProps<
     positioning?: PositionOptions;
     /** Nested levels: a branch can be picked, not only opened. Default false. */
     allowParentSelection?: boolean;
+    /**
+     * The children of an item the collection marks with `hasChildren`, loaded when it is first
+     * highlighted or on a picked path (FilterCascade's, plus `signal`, aborted on unmount). Loaded
+     * once; a failed level reloads only through its Retry.
+     */
+    loadChildren?: (item: T, path: string[], details: { signal: AbortSignal }) => Promise<T[]>;
+    /** Every level of a branch starts with an option that picks the branch, labelled this. */
+    parentLabel?: string | ((item: T) => string);
   };
 
 type Value = string | string[] | string[][] | null | undefined;
@@ -109,12 +117,12 @@ const sameList = (a: string[], b: string[]) =>
 // Zag `updateSelectedItemMap`: each current value's item, found now or remembered; others dropped.
 const remember = (
   known: ReadonlyMap<string, SelectDataItem>,
-  collection: ListCollection<SelectDataItem>,
+  find: (value: string) => SelectDataItem | undefined,
   values: string[],
 ): ReadonlyMap<string, SelectDataItem> =>
   new Map(
     values.flatMap(item => {
-      const found = collection.find(item) ?? known.get(item);
+      const found = find(item) ?? known.get(item);
       return found ? [[item, found] as const] : [];
     }),
   );
@@ -146,9 +154,16 @@ export const Select = <
     invalid = false,
     id,
     positioning,
+    loadChildren,
+    parentLabel,
     'data-testid': testId,
     ...options
   } = props;
+  // The items `loadChildren` gave, by value: state for render (B10: `itemOf` finds them), and a
+  // ref the loader reads, since a picked path's next load starts before React renders again.
+  const [loaded, setLoaded] = useState<ReadonlyMap<string, T>>(() => new Map());
+  const known = useRef(new Map<string, T>());
+  const find = (item: string) => collection.find(item) ?? loaded.get(item);
   // Zag's `selectedItemMap`: the selected values' items, from the collection or as last seen, so a
   // value the search hides keeps its label. Seeded from the first value, refreshed (and pruned to
   // the current values) whenever the value or the collection changes.
@@ -157,13 +172,17 @@ export const Select = <
   const defaultPaths = toPaths(defaultValue, isPath, collection.tree);
   const [selection, setSelection] = useState(() => {
     const values = (paths ?? defaultPaths ?? []).map(leaf);
-    return { values, collection, picked: remember(new Map(), collection, values) };
+    return { values, collection, loaded, picked: remember(new Map(), find, values) };
   });
   const values = paths === undefined ? selection.values : paths.map(leaf);
-  if (selection.collection !== collection || !sameList(selection.values, values)) {
-    setSelection({ values, collection, picked: remember(selection.picked, collection, values) });
+  if (
+    selection.collection !== collection ||
+    selection.loaded !== loaded ||
+    !sameList(selection.values, values)
+  ) {
+    setSelection({ values, collection, loaded, picked: remember(selection.picked, find, values) });
   }
-  const itemOf = (item: string) => collection.find(item) ?? selection.picked.get(item);
+  const itemOf = (item: string) => find(item) ?? selection.picked.get(item);
 
   const handleValueChange = (picked: string[][], details: SelectChangeDetails) => {
     const next = picked.map(leaf);
@@ -179,14 +198,33 @@ export const Select = <
     // Uncontrolled: the kernel holds the value, so record it here (a controlled one comes back
     // through `value`).
     if (value === undefined && !details.canceled) {
-      setSelection(known => ({
+      setSelection(current => ({
         values: next,
         collection,
-        picked: remember(known.picked, collection, next),
+        loaded,
+        picked: remember(current.picked, find, next),
       }));
     }
   };
   const items = () => collection.tree;
+  const loadNodes =
+    loadChildren &&
+    (async (item: string, path: string[], details: { signal: AbortSignal }) => {
+      const parent = collection.find(item) ?? known.current.get(item);
+      if (!parent) throw new Error(`No item ${item}`);
+      const list = await loadChildren(parent, path, details);
+      for (const child of list) known.current.set(child.value, child);
+      setLoaded(new Map(known.current));
+      return collection.toNodes(list);
+    });
+  const labelOfParent =
+    parentLabel === undefined
+      ? undefined
+      : (branch: PathNode) => {
+          if (typeof parentLabel === 'string') return parentLabel;
+          const item = find(branch.value);
+          return item ? parentLabel(item) : branch.label;
+        };
 
   return (
     <TestIdProvider value={testId}>
@@ -194,6 +232,8 @@ export const Select = <
         <SelectRoot
           {...options}
           items={items}
+          loadChildren={loadNodes}
+          parentLabel={labelOfParent}
           multiple={multiple}
           value={paths}
           defaultValue={defaultPaths}

@@ -1,18 +1,28 @@
-import { type FC, type KeyboardEvent, type ReactNode, useLayoutEffect, useRef } from 'react';
+import {
+  type FC,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import { PATH_SEPARATOR, type PathNode } from '@wallarm-org/behaviors';
 import {
   SelectItem,
   SelectItemIndicator,
   SelectItemText,
   SelectLevel,
+  SelectRetryTrigger,
   useSelectLevels,
   useSelectState,
 } from '@wallarm-org/behaviors/react';
+import { Button } from '../../components/Button';
 import { Checkmark } from '../../components/Checkmark';
 import {
   dropdownMenuItemIndicatorClassName,
   dropdownMenuItemVariants,
 } from '../../components/DropdownMenu/classes';
+import { Skeleton } from '../../components/Skeleton';
 import { Check, ChevronRight } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
@@ -58,21 +68,23 @@ interface LevelRowProps {
   node: PathNode;
   /** A search result's ancestors, joined. */
   path?: string;
+  /** The row's item when the collection has none for `node` (a parent row). */
+  item?: SelectDataItem;
   renderItem: SelectLevelsProps['renderItem'];
 }
 
 /** One row (FilterCascadeItem, `--item`): a `treeitem` in a level, an `option` in the search list. */
-const LevelRow: FC<LevelRowProps> = ({ node, path, renderItem }) => {
+const LevelRow: FC<LevelRowProps> = ({ node, path, item: own, renderItem }) => {
   const testId = useTestId('item');
   const { itemOf } = useSelectContext();
-  const item = itemOf(node.value) ?? { value: node.value, label: node.label };
+  const item = own ?? itemOf(node.value) ?? { value: node.value, label: node.label };
   const multiple = useSelectState(isMultiple) ?? false;
   // R23: the draft while Apply is mounted.
   const check = useSelectState((state, api) =>
     api.checked(state.draft ?? state.value, state.multiple, node.value),
   );
   const checked = check === 'indeterminate' ? check : check === 'checked';
-  const branch = path === undefined && Boolean(node.children);
+  const branch = path === undefined && Boolean(node.children || node.lazy);
   const Icon = item.icon;
   const description = path || item.description;
 
@@ -125,10 +137,22 @@ const LevelRow: FC<LevelRowProps> = ({ node, path, renderItem }) => {
   );
 };
 
+// FilterCascadeLevel's LevelLoading: three option outlines (Task 1 L2), without its inner aria-busy
+// (the level group has it, R45).
+const SKELETON_WIDTHS = [64, 48, 56];
+
+// The Retry button unmounts as the level loads again: keep the focus in the list (FilterCascade
+// drops it to the body, E2).
+const keepFocus = (event: MouseEvent<HTMLButtonElement>) => {
+  event.currentTarget.closest<HTMLElement>('[role=listbox]')?.focus({ preventScroll: true });
+};
+
 /**
  * The nested levels, as FilterCascade draws them: one 320px panel per open level side by side,
  * each next one lined up with the option that opened it. While a nested `useSelectSearch` has a
- * query, the top panel lists the matches flat, each with where it sits (`Europe › …`).
+ * query, the top panel lists the matches flat, each with where it sits (`Europe › …`). A level
+ * still loading shows three outlines, a failed one `Couldn’t load` and a Retry, each under the
+ * level's parent row (R44: FilterCascade hides that row, which stays highlighted).
  */
 export const SelectLevels: FC<SelectLevelsProps> = ({
   renderItem,
@@ -142,7 +166,7 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
   // footer stay under the Select root's (`{select}--search-input`, `{select}--apply`).
   const scope = useTestId(undefined, testIdProp);
   const panelTestId = scope && `${scope}--level`;
-  const { matches } = useSelectContext();
+  const { matches, itemOf } = useSelectContext();
   const { levels } = useSelectLevels();
   const rowRef = useRef<HTMLDivElement>(null);
 
@@ -212,6 +236,52 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
               </div>
             ) : (
               <SelectLevel parent={level.parent} className='flex flex-col gap-1'>
+                {level.parentItem && (
+                  // P5: the branch's own item (its icon), with no description.
+                  <LevelRow
+                    node={level.parentItem}
+                    item={{
+                      ...itemOf(level.parent ?? ''),
+                      value: level.parentItem.value,
+                      label: level.parentItem.label,
+                      description: undefined,
+                    }}
+                    renderItem={renderItem}
+                  />
+                )}
+                {level.status === 'loading' && (
+                  <div
+                    data-slot='select-level-loading'
+                    data-testid={scope && `${scope}--level-loading`}
+                    className='flex flex-col gap-1'
+                  >
+                    {SKELETON_WIDTHS.map(width => (
+                      <div key={width} className='flex items-center gap-8 px-8 py-8'>
+                        <Skeleton width='16px' height='16px' rounded='full' />
+                        <Skeleton width={`${width}%`} height='12px' rounded={4} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {level.status === 'error' && level.parent !== null && (
+                  <div
+                    data-slot='select-level-error'
+                    className='flex items-center justify-between gap-8 py-2 pl-8 text-sm text-text-secondary'
+                  >
+                    Couldn’t load
+                    <SelectRetryTrigger parent={level.parent} asChild>
+                      <Button
+                        variant='ghost'
+                        color='neutral'
+                        size='small'
+                        data-testid={scope && `${scope}--retry`}
+                        onClick={keepFocus}
+                      >
+                        Retry
+                      </Button>
+                    </SelectRetryTrigger>
+                  </div>
+                )}
                 {level.items.map(node => (
                   <LevelRow key={node.value} node={node} renderItem={renderItem} />
                 ))}

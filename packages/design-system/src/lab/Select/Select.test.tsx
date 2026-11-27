@@ -1926,3 +1926,187 @@ describe('Nested levels and Apply', () => {
     }
   });
 });
+
+// FilterCascade.test.tsx's Scope fixture: deployments load their applications. Its application
+// values repeat under every deployment (`api`); here they carry the deployment, as R27 needs.
+interface Scope extends SelectDataItem {
+  kind: 'deployment' | 'application';
+}
+
+const deployments: Scope[] = [
+  'Alpha',
+  'Bravo',
+  'Charlie',
+  'Delta',
+  'Echo',
+  'Foxtrot',
+  'Golf',
+  'Hotel',
+].map(name => ({
+  kind: 'deployment',
+  value: name.toLowerCase(),
+  label: name,
+  description: 'No policies',
+}));
+
+const scopes = createListCollection<Scope>({
+  items: deployments,
+  hasChildren: scope => scope.kind === 'deployment',
+});
+
+const appsOf = (deployment: Scope): Scope[] => [
+  { kind: 'application', value: `${deployment.value}-api`, label: `${deployment.label} api` },
+  {
+    kind: 'application',
+    value: `${deployment.value}-checkout`,
+    label: `${deployment.label} checkout`,
+  },
+];
+
+const loadApps = async (deployment: Scope) => appsOf(deployment);
+
+const renderScope = (props: Partial<SelectProps<Scope, false, 'path'>> = {}) =>
+  render(
+    <div>
+      <Select
+        collection={scopes}
+        valueMode='path'
+        loadChildren={loadApps}
+        parentLabel='Deployment level'
+        data-testid='scope'
+        {...props}
+      >
+        <SelectButton aria-label='Scope' />
+        <SelectPositioner>
+          <SelectLevels />
+        </SelectPositioner>
+      </Select>
+    </div>,
+  );
+
+const scope = () => screen.getByRole('combobox', { name: 'Scope' });
+const openScope = async () => {
+  await userEvent.click(scope());
+  await frame();
+};
+const never = () => new Promise<Scope[]>(() => undefined);
+
+describe('FilterCascade parity: lazy levels and the parent row', () => {
+  it('loads a level when its item is first highlighted, then lists it', async () => {
+    let resolve: () => void = () => undefined;
+    const loadChildren = rs.fn(
+      (item: Scope) =>
+        new Promise<Scope[]>(done => {
+          resolve = () => done(appsOf(item));
+        }),
+    );
+    renderScope({ loadChildren });
+    await openScope();
+    await userEvent.hover(await screen.findByText('Bravo'));
+
+    expect(loadChildren).toHaveBeenCalledWith(
+      expect.objectContaining({ value: 'bravo' }),
+      ['bravo'],
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+    // FilterCascadeLevel's skeleton, under the parent row (R44); aria-busy is on the group (R45).
+    const loading = screen.getByTestId('scope--level-loading');
+    expect(loading).toHaveAttribute('data-slot', 'select-level-loading');
+    expect(loading).toHaveClass('flex', 'flex-col', 'gap-1');
+    expect(loading).not.toHaveAttribute('aria-busy');
+    expect(loading.children).toHaveLength(3);
+    expect(loading.closest('[role=group]')).toHaveAttribute('aria-busy', 'true');
+    expect(loading.previousElementSibling).toBe(treeitem('Deployment level'));
+    await act(async () => resolve());
+    expect(await screen.findByText('Bravo checkout')).toBeInTheDocument();
+    expect(screen.queryByTestId('scope--level-loading')).toBe(null);
+    expect(loadChildren).toHaveBeenCalledTimes(1);
+  });
+
+  it('picks the deployment through its parent option, and an application as a path', async () => {
+    const onValueChange = rs.fn();
+    renderScope({ onValueChange });
+    await openScope();
+    await userEvent.hover(await screen.findByText('Bravo'));
+    // P5: the parent row has no description.
+    const parent = await screen.findByRole('treeitem', { name: 'Deployment level' });
+    expect(parent.querySelector('[data-slot=select-level-description]')).toBe(null);
+    await userEvent.click(parent);
+    expect(onValueChange).toHaveBeenLastCalledWith(['bravo'], expect.anything());
+
+    await openScope();
+    await userEvent.hover(await screen.findByText('Charlie'));
+    await userEvent.click(await screen.findByText('Charlie api'));
+    expect(onValueChange).toHaveBeenLastCalledWith(['charlie', 'charlie-api'], expect.anything());
+  });
+
+  it('loads the levels of a picked path to name it', async () => {
+    // R53: no pill trigger, so the value text names the loaded leaf (B10: a loaded item's label).
+    renderScope({ defaultValue: ['delta', 'delta-checkout'] });
+    await waitFor(() => expect(scope()).toHaveTextContent('Delta checkout'));
+  });
+
+  it('offers a retry when a level fails to load', async () => {
+    const loadChildren = rs
+      .fn<(item: Scope) => Promise<Scope[]>>()
+      .mockRejectedValueOnce(new Error('down'))
+      .mockImplementation(loadApps);
+    renderScope({ loadChildren });
+    await openScope();
+    await userEvent.hover(await screen.findByText('Echo'));
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    // FilterCascadeLevel's error row, under the parent row (R44); a plain button, not FC's submit.
+    const row = retry.closest('[data-slot=select-level-error]');
+    expect(row).toHaveTextContent('Couldn’t load');
+    expect(row?.previousElementSibling).toBe(treeitem('Deployment level'));
+    expect(retry).toHaveAttribute('data-testid', 'scope--retry');
+    expect(retry).toHaveAttribute('type', 'button');
+    await userEvent.click(retry);
+    expect(await screen.findByText('Echo api')).toBeInTheDocument();
+  });
+
+  it('ArrowRight on a loading branch highlights its mounted parent row', async () => {
+    renderScope({ loadChildren: never });
+    act(() => scope().focus());
+    await userEvent.keyboard('{ArrowDown}');
+    await frame();
+    await userEvent.keyboard('{ArrowRight}');
+    const id = screen.getByRole('listbox').getAttribute('aria-activedescendant') ?? '';
+    const active = document.getElementById(id);
+    expect(active?.isConnected).toBe(true);
+    expect(active).toHaveAttribute('data-parent');
+    expect(active).toHaveTextContent('Deployment level');
+    expect(screen.getByTestId('scope--level-loading')).toBeInTheDocument();
+  });
+
+  it("the error row's Retry is a Tab stop and Enter reloads", async () => {
+    const loadChildren = rs
+      .fn<(item: Scope) => Promise<Scope[]>>()
+      .mockRejectedValueOnce(new Error('down'))
+      .mockImplementation(loadApps);
+    renderScope({ loadChildren });
+    act(() => scope().focus());
+    // Opening highlights Alpha, which loads and fails.
+    await userEvent.keyboard('{ArrowDown}');
+    await frame();
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    expect(screen.getByRole('listbox')).toHaveFocus();
+    await userEvent.keyboard('{Tab}');
+    expect(retry).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(loadChildren).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText('Alpha api')).toBeInTheDocument();
+    // E2: FilterCascade drops the focus to the body as Retry unmounts; the lab keeps it in the list.
+    expect(screen.getByRole('listbox')).toHaveFocus();
+  });
+
+  it('checkPattern with a loading level', async () => {
+    const loadChildren = rs.fn(never);
+    const { container } = renderScope({ loadChildren });
+    await checkPattern(container.firstElementChild as Element, 'combobox', {
+      act,
+      exempt: ['moved DOM focus'],
+    });
+    expect(loadChildren).toHaveBeenCalled();
+  });
+});
