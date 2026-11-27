@@ -1,4 +1,4 @@
-import { createContext, type RefCallback, useContext } from 'react';
+import { createContext, type RefCallback, useContext, useLayoutEffect } from 'react';
 import { type Attrs, fieldControlAttrs } from '@wallarm-org/behaviors';
 import { useFieldSetState, useFieldState } from '@wallarm-org/behaviors/react';
 
@@ -68,13 +68,39 @@ export interface FieldSetContextValue {
 
 /** Set by a fieldset-mode Field (one holding a CheckboxGroup); the legend flag comes from the kernel. */
 export const FieldSetContext = createContext<
-  Omit<FieldSetContextValue, 'ariaLabelledby'> | undefined
+  (Omit<FieldSetContextValue, 'ariaLabelledby'> & { setPartId: SetPartId }) | undefined
 >(undefined);
+
+export type FieldPartSlot = 'label' | 'description' | 'error' | 'legend';
+/** Sets (or, with `undefined`, clears) the id a Field gives one of its parts. */
+export type SetPartId = (slot: FieldPartSlot, id: string | undefined) => void;
+
+/** Set by a div-mode Field. */
+export const FieldPartIds = createContext<SetPartId | undefined>(undefined);
+
+/**
+ * A consumer `id` on a part becomes the Field's id for that slot, so every reference to the part
+ * (`for`, `aria-labelledby`, `aria-describedby`, `aria-errormessage`) names it. The kernel part
+ * never takes the id itself (it throws in DEV: the references would dangle). Before paint, from
+ * the second render on: the first render has the generated id.
+ */
+export const useConsumerPartId = (
+  set: SetPartId | undefined,
+  slot: FieldPartSlot,
+  id: string | undefined,
+) => {
+  useLayoutEffect(() => {
+    if (!set || id === undefined) return;
+    set(slot, id);
+    return () => set(slot, undefined);
+  }, [set, slot, id]);
+};
 
 /** The enclosing fieldset-mode Field; `undefined` outside one. */
 export const useFieldSet = (): FieldSetContextValue | undefined => {
   const set = useContext(FieldSetContext);
   const legended = useFieldSetState(state => state.legended) ?? false;
   if (!set) return undefined;
-  return { ...set, ariaLabelledby: legended ? set.ids.legend : undefined };
+  const { setPartId: _, ...value } = set;
+  return { ...value, ariaLabelledby: legended ? set.ids.legend : undefined };
 };

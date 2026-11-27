@@ -3,7 +3,7 @@
 // R61 fixes and look parity. The DS description and error scenarios run with the lab Input (Task 4).
 import type { FC, ReactElement } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import * as Ds from '../../components/Field';
 import { CheckboxGroup, type CheckboxGroupProps } from '../Checkbox';
@@ -202,6 +202,47 @@ describe('lab Field', () => {
     expect(screen.getByTestId('outer').tagName).toBe('FIELDSET');
     expect(screen.getByTestId('inner')).toHaveAttribute('data-disabled', '');
     expect(screen.getByTestId('own')).not.toHaveAttribute('data-disabled');
+  });
+
+  it("a consumer id on a part becomes the Field's id for it, so no reference dangles", async () => {
+    const { rerender } = render(
+      <Field id='own' invalid>
+        <FieldLabel id='my-label'>Name</FieldLabel>
+        <div role='textbox' tabIndex={0} />
+        <FieldDescription id='my-hint'>Hint</FieldDescription>
+        <FieldError id='my-error'>Oops</FieldError>
+      </Field>,
+    );
+    // A non-labelable found control is named through aria-labelledby.
+    const control = await screen.findByRole('textbox', { name: 'Name' });
+    expect(screen.getByText('Name')).toHaveAttribute('id', 'my-label');
+    expect(control).toHaveAttribute('aria-labelledby', 'my-label');
+    expect(control).toHaveAttribute('aria-describedby', 'my-hint');
+    expect(control).toHaveAttribute('aria-errormessage', 'my-error');
+    expect(screen.getByRole('alert')).toHaveAttribute('id', 'my-error');
+    // Dropping the consumer id restores the generated one.
+    rerender(
+      <Field id='own' invalid>
+        <FieldLabel>Name</FieldLabel>
+        <div role='textbox' tabIndex={0} />
+      </Field>,
+    );
+    expect(screen.getByText('Name')).toHaveAttribute('id', 'field::own::label');
+    await waitFor(() =>
+      expect(screen.getByRole('textbox')).toHaveAttribute('aria-labelledby', 'field::own::label'),
+    );
+
+    rerender(
+      <Field data-testid='fs'>
+        <FieldLegend id='my-legend'>Regions</FieldLegend>
+        <CheckboxGroup />
+        <FieldDescription id='my-pick'>Pick one</FieldDescription>
+      </Field>,
+    );
+    const root = screen.getByTestId('fs');
+    expect(root).toHaveAttribute('aria-labelledby', 'my-legend');
+    expect(root).toHaveAttribute('aria-describedby', 'my-pick');
+    expect(screen.getByRole('group', { name: 'Regions' })).toBe(root);
   });
 
   it('FieldDescription and FieldError outside a Field have no id', () => {
