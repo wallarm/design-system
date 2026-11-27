@@ -10,6 +10,7 @@ import { Tag } from '../../components/Tag';
 import { LayoutGrid, LayoutTemplate, Pen, Search, SquareArrowOutUpRight } from '../../icons';
 import { cn } from '../../utils/cn';
 import { Field, FieldContent, FieldLabel, FieldSet } from '../Field';
+import { Input } from '../Input';
 import {
   createListCollection,
   Select,
@@ -19,6 +20,7 @@ import {
   SelectCheckboxItem,
   SelectClearTrigger,
   SelectContent,
+  SelectContentLevel,
   type SelectDataItem,
   SelectEmptyState,
   SelectFooter,
@@ -47,7 +49,8 @@ const DESCRIPTION = [
   'Look and behavior are meant to be the same: the closed trigger’s arrows, Home, End and typeahead change a single value; open, arrows, Home, End and typeahead move the highlight with no wrap, Enter or a click picks, Escape and an outside press close, Tab stays in the popup, the exit animation plays in full. Nested levels open beside each other as FilterCascade’s: hover on a branch opens its level at once, ArrowRight and ArrowLeft go in and out, each next panel lines up with the option that opened it.',
   'Ark bugs not copied: the highlight scrolls into view on open and on every keyboard move (DS never scrolls: Zag scrolls the content, not the scroll area inside it); a search that hides the highlighted option moves the highlight to the first match (Zag keeps the hidden one, and Enter and the arrows go dead); Space after a finished typeahead selects (Zag still reads it as typeahead); a selected value the search hides stays in the hidden `<select>`; Enter and Space on a footer button press that button (Zag picks the highlighted option instead); the open a chip’s remove button causes highlights the first selected option (Ark highlights the value it just removed); a press on "+N" opens only the overflow popover (Ark opens the select under it as well). In a Field (`WithFormField`, the lab `Field`): the trigger is described by the mounted `FieldDescription` and `FieldError` (Ark’s trigger never is, R65), a Select with no `disabled` prop takes the Field’s (Ark’s `undefined` erases it, R56), the search input never takes the Field’s control id (Ark’s duplicates the hidden select’s, R64), and a read-only Select cannot be cleared (Zag clears it); the trigger leaves `aria-invalid` / `aria-required` out when false (Ark renders `"false"`).',
   'FilterCascade bugs not copied: the closed trigger takes the flat trigger’s keys (FilterCascade drops them, R8); Space acts as Enter in levels (Zag’s cascade never sees Space, R9); Enter on a search result picks its full path, as a click does (FilterCascade stores one un-split key, R10); `aria-level` counts from 1 and leaves get no `aria-expanded` (R26); the exit animation plays (FilterCascade stays mounted and Zag hides it at once, so its `animate-out` never runs); Tab stays in the popup (FilterCascade’s Tab leaves its open popup for the page, and skips the list from the search to a section row); «Deployment level» stays above a loading or failed level’s skeleton and Retry (FilterCascade replaces it, while `aria-activedescendant` still names it, R44); `aria-busy` is on the level’s `role=group` (FilterCascade’s is on an inner div, R45); a click onto a fresh branch loads it once (FilterCascade loads twice); Retry keeps the focus in the popup and is `type=button` (FilterCascade’s drops the focus to the page and is a submit button); after ArrowRight on a failed branch, Enter picks the branch from its parent row on screen (FilterCascade’s Enter picks its unmounted parent row, E4). A lazy level’s values must be unique across the tree (R27; FilterCascade allows `api` under every deployment).',
-  'Gaps: a nested search lists its matches as plain options outside a level (FilterCascade keeps them as treeitems in one); no content levels, virtualization, nor the FilterCascade pill trigger and its clear button (R53: the nested stories use `SelectButton`, whose value text names the picked item, not its path). `NestedMultiple` and the Apply stories have no oracle: FilterCascade has no `multiple` and the DS footer buttons do nothing.',
+  'Gaps: a nested search lists its matches as plain options outside a level (FilterCascade keeps them as treeitems in one); no virtualization, nor the FilterCascade pill trigger and its clear button (R53: the nested stories use `SelectButton`, whose value text names the picked item, not its path). `NestedMultiple` and the Apply stories have no oracle: FilterCascade has no `multiple` and the DS footer buttons do nothing.',
+  'Content level (`CustomRange`, no oracle: FilterCascade has none; kernel spec §6.5, R76-R81): a node with `isContent` opens a `role=dialog` form level instead of options. ArrowRight, Enter or Space on its row, or hover, opens it and moves the focus to its first field; inside, every key but Escape stays with the content (ArrowLeft and Home move the caret); Escape closes only the level, with its row highlighted, and a second Escape closes the select; Tab is native inside it. Submit (Enter in a field or a submit button) commits `toValue(formData)` as the custom value: `valueMode="path"` gives `[...keys, contentKey, custom]`, leaf mode the custom value itself; `formatCustom` names it on the trigger. The hidden select submits the content key only. A dialog inside a listbox is a named `checkPattern combobox` exemption (R80). Single select only (R77).',
   "API differences: `value: string | null` for single, `onValueChange(value, details)` with `details.cancel()`, `onOpenChange(open, details)`, `onHighlightChange(value, details)`, `valueMode: 'path'` for FilterCascade’s `string[]`, `positioning` is a DS type, `SelectApply` turns on a draft, and the value text has no `data-focus` (style on the trigger’s `:focus-visible`). A lab Select does not nest with Ark overlays.",
 ].join(' ');
 
@@ -60,6 +63,7 @@ const meta = {
     SelectCancel,
     SelectClearTrigger,
     SelectContent,
+    SelectContentLevel,
     SelectFooter,
     SelectGroup,
     SelectGroupLabel,
@@ -1642,6 +1646,52 @@ export const NestedDisabled: Story = () => {
     </VStack>
   );
 };
+
+// The CustomRange data: a period with a content node that opens a range form (R76-R79).
+const periods = createListCollection({
+  items: [
+    { value: 'week', label: 'Week' },
+    { value: 'month', label: 'Month' },
+    { value: 'custom', label: 'Custom range' },
+  ],
+  isContent: item => item.value === 'custom',
+});
+type Range = { from: string; to: string };
+const toRange = (data: FormData): Range => ({
+  from: String(data.get('from') ?? ''),
+  to: String(data.get('to') ?? ''),
+});
+const formatRange = (custom: unknown) => {
+  const range = custom as Range;
+  return `${range.from} – ${range.to}`;
+};
+const renderPeriodContent = () => (
+  <SelectContentLevel toValue={toRange}>
+    <Input name='from' aria-label='From' placeholder='From' />
+    <Input name='to' aria-label='To' placeholder='To' />
+    <Button type='submit'>Apply</Button>
+  </SelectContentLevel>
+);
+
+/**
+ * A content level (no oracle): «Custom range» opens a form of two lab Inputs. ArrowRight, Enter,
+ * Space or hover opens it and focuses «From»; Enter in a field or Apply commits the range, which
+ * the trigger shows through `formatCustom`; Escape closes only the level. `valueMode='path'`
+ * gives `['custom', { from, to }]`.
+ */
+export const CustomRange: Story = () => (
+  <div data-testid='lab'>
+    <p className={label}>Lab</p>
+    <div className='w-300'>
+      <Select collection={periods} valueMode='path' formatCustom={formatRange} data-testid='period'>
+        <SelectButton placeholder='Period' />
+        <SelectPositioner>
+          <SelectLevels renderContent={renderPeriodContent} />
+        </SelectPositioner>
+      </Select>
+    </div>
+  </div>
+);
 
 /**
  * `SelectApply` and `SelectCancel` in the footer: picks edit a draft the options show, Apply

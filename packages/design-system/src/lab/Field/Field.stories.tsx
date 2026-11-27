@@ -1,10 +1,12 @@
 import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import { Button } from '../../components/Button';
 import * as DsFieldStories from '../../components/Field/Field.stories';
-import { VStack } from '../../components/Stack';
+import { HStack, VStack } from '../../components/Stack';
 import { Info } from '../../icons';
 import { Checkbox, CheckboxDescription, CheckboxIndicator, CheckboxLabel } from '../Checkbox';
 import { Input } from '../Input';
+import { NumberInput } from '../NumberInput';
 import { RadioGroup, RadioGroupIndicator, RadioGroupItem, RadioGroupLabel } from '../RadioGroup';
 import {
   createListCollection,
@@ -27,11 +29,12 @@ import {
   FieldIndicator,
   FieldLabel,
   FieldLegend,
+  FieldSeparator,
   FieldSet,
 } from './index';
 
 const DESCRIPTION = [
-  'The lab Field (behaviors `field` / `fieldSet` primitives) with lab controls above, the DS `Field` story (Ark) below, in the same state. `Basic` and `NumberInputs` hold a `NumberInput` and come with it.',
+  'The lab Field (behaviors `field` / `fieldSet` primitives) with lab controls above, the DS `Field` story (Ark) below, in the same state. `Basic` and `NumberInputs` hold the lab NumberInput, whose input is the Field’s control part (R70); in an invalid Field it also names the `FieldError` (Ark’s has no `aria-errormessage`, N14). In `Basic` the Card Number’s own id is prefixed `lab-`, so the two halves hold no duplicate id.',
   'Same DOM as Ark (R55): ids `field::<id>`, `::label`, `::helper-text`, `::error-text` and the control id `<id>`; the control’s `aria-describedby` is the description while it is mounted, `aria-errormessage` the error while it is mounted and the field is invalid; native `required` / `disabled` / `readOnly` and `data-invalid` / `data-required` / `data-readonly`. Ark’s `data-scope` / `data-part` are not rendered (no DS selector reads them).',
   'Every lab control reads the Field (Ark’s DS reads it only from Input, Textarea, Slider, Select, Checkbox and Switch): a lab control is the Field’s control part and its own defined props win, key by key (R56); any other element inside, a native `<input>` too, is found and wired, and keeps its own attributes (R54).',
   'Ark bugs not copied: `disabled={undefined}` erases the Field’s value (DS Select in a disabled Field stays enabled, R56); a control with its own `id` leaves `FieldLabel htmlFor` dangling (the lab label follows the id, R57); a fieldset-mode Field’s `aria-labelledby` names a legend id no element has, and `required` / `readOnly` leak onto the `<fieldset>` (R59); the Checkbox and Switch label parts take `field::<id>::label`, so with a `FieldLabel` the id exists twice (R66); the Select trigger has no description, so `FieldDescription` and `FieldError` are never heard on it (the lab trigger takes both, R65); the Select search input takes the Field’s control id, the hidden select’s too (the lab fences it, R64); `FieldIndicator` throws outside a Field (the lab renders `(Optional)`) and `FieldAction` has no `type`, so it submits its form (the lab sets `type="button"`, R61).',
@@ -103,6 +106,17 @@ const timezones = createListCollection({
     { value: 'utc+8', label: 'China Standard Time (UTC+8)' },
     { value: 'utc+9', label: 'Japan Standard Time (UTC+9)' },
   ],
+});
+
+// The DS Basic story's month and year lists, as lab collection items.
+const months = createListCollection({
+  items: ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map(month => ({
+    value: month,
+    label: month,
+  })),
+});
+const years = createListCollection({
+  items: ['2025', '2026', '2027', '2028', '2029'].map(year => ({ value: year, label: year })),
 });
 
 const SELECTS = [
@@ -177,6 +191,166 @@ const RADIOS = [
   { value: 'overnight', title: 'Overnight Shipping (1 day)' },
   { value: 'pickup', title: 'In-store Pickup' },
 ];
+
+/** The DS Basic form with lab controls: every lab control reads its Field. */
+export const Basic: Story = () => (
+  <VStack gap={32}>
+    <div data-testid='lab' className='min-w-320'>
+      <p className={label}>Lab</p>
+      <form>
+        <FieldGroup>
+          <FieldSet>
+            <FieldLegend>Payment Method</FieldLegend>
+
+            <FieldDescription>All transactions are secure and encrypted</FieldDescription>
+
+            <FieldGroup>
+              <Field>
+                <FieldLabel>Name on Card</FieldLabel>
+                <Input placeholder='Evil Rabbit' />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor='lab-checkout-7j9-card-number-uw1'>Card Number</FieldLabel>
+                <Input
+                  id='lab-checkout-7j9-card-number-uw1'
+                  placeholder='1234 5678 9012 3456'
+                  required
+                />
+                <FieldDescription>Enter your 16-digit card number</FieldDescription>
+              </Field>
+
+              <HStack>
+                <Field>
+                  <FieldLabel>Month</FieldLabel>
+                  <Select collection={months}>
+                    <SelectButton placeholder='Month' />
+                    <SelectPositioner>
+                      <SelectContent>
+                        {months.items.map(month => (
+                          <SelectOption key={month.value} item={month}>
+                            <SelectOptionText>{month.label}</SelectOptionText>
+                          </SelectOption>
+                        ))}
+                      </SelectContent>
+                    </SelectPositioner>
+                  </Select>
+                </Field>
+
+                <Field>
+                  <FieldLabel>Year</FieldLabel>
+
+                  <Select collection={years}>
+                    <SelectButton placeholder='Year' />
+
+                    <SelectPositioner>
+                      <SelectContent>
+                        {years.items.map(year => (
+                          <SelectOption key={year.value} item={year}>
+                            <SelectOptionText>{year.label}</SelectOptionText>
+                          </SelectOption>
+                        ))}
+                      </SelectContent>
+                    </SelectPositioner>
+                  </Select>
+                </Field>
+
+                <Field>
+                  <FieldLabel>CVV</FieldLabel>
+                  <Input placeholder='123' required />
+                </Field>
+              </HStack>
+
+              <Field>
+                <FieldLabel>Amount</FieldLabel>
+                <NumberInput defaultValue='1000' />
+              </Field>
+            </FieldGroup>
+          </FieldSet>
+
+          <FieldSeparator />
+
+          <FieldSet>
+            <FieldLegend>Billing Address</FieldLegend>
+
+            <FieldDescription>
+              The billing address associated with your payment method
+            </FieldDescription>
+
+            <FieldGroup>
+              <Field orientation='horizontal'>
+                <Checkbox defaultChecked>
+                  <CheckboxIndicator />
+                  <CheckboxLabel>Same as shipping address</CheckboxLabel>
+                </Checkbox>
+              </Field>
+            </FieldGroup>
+          </FieldSet>
+
+          <FieldSeparator />
+
+          <FieldSet>
+            <FieldLegend>Subscription Plan</FieldLegend>
+
+            <FieldDescription>
+              Yearly and lifetime plans offer significant savings.
+            </FieldDescription>
+
+            <Field>
+              <RadioGroup defaultValue='monthly'>
+                <RadioGroupItem value='monthly'>
+                  <RadioGroupIndicator />
+                  <RadioGroupLabel>Monthly ($9.99/month)</RadioGroupLabel>
+                </RadioGroupItem>
+                <RadioGroupItem value='yearly'>
+                  <RadioGroupIndicator />
+                  <RadioGroupLabel>Yearly ($99.99/year)</RadioGroupLabel>
+                </RadioGroupItem>
+                <RadioGroupItem value='lifetime'>
+                  <RadioGroupIndicator />
+                  <RadioGroupLabel>Lifetime ($299.99)</RadioGroupLabel>
+                </RadioGroupItem>
+              </RadioGroup>
+            </Field>
+          </FieldSet>
+
+          <FieldSeparator />
+
+          <FieldSet>
+            <FieldGroup>
+              <Field orientation='horizontal'>
+                <Switch>
+                  <SwitchIndicator />
+                  <SwitchLabel>Notice when delivered</SwitchLabel>
+                </Switch>
+              </Field>
+            </FieldGroup>
+          </FieldSet>
+
+          <FieldSet>
+            <FieldGroup>
+              <Field>
+                <FieldLabel>Comments</FieldLabel>
+                <Textarea placeholder='Add any additional comments' />
+              </Field>
+            </FieldGroup>
+          </FieldSet>
+
+          <Field orientation='horizontal'>
+            <Button type='submit'>Submit</Button>
+
+            <Button variant='outline' color='neutral' type='button'>
+              Cancel
+            </Button>
+          </Field>
+        </FieldGroup>
+      </form>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DsStories.Basic />
+    </div>
+  </VStack>
+);
 
 export const Inputs: Story = () => (
   <VStack gap={32}>
@@ -396,6 +570,49 @@ export const Selects: Story = () => (
     <div data-testid='ds'>
       <p className={label}>DS</p>
       <DsStories.Selects />
+    </div>
+  </VStack>
+);
+
+/**
+ * Each NumberInput input is its Field's control part: the label's `for`, the description and the
+ * steppers' `aria-controls` name it (Ark's does too). The percent field's `max={100}` means
+ * 10,000%, while its description says 100%: a DS story quirk, kept so the halves compare.
+ */
+export const NumberInputs: Story = () => (
+  <VStack gap={32}>
+    <div data-testid='lab' className='min-w-320'>
+      <p className={label}>Lab</p>
+      <FieldSet>
+        <FieldLegend>Product Details</FieldLegend>
+        <FieldDescription>Configure your product quantity and pricing.</FieldDescription>
+
+        <FieldGroup>
+          <Field>
+            <FieldLabel>Quantity</FieldLabel>
+            <NumberInput defaultValue='1' min={1} max={100} />
+            <FieldDescription>Choose between 1 and 100 items.</FieldDescription>
+          </Field>
+          <Field>
+            <FieldLabel>Price per unit</FieldLabel>
+            <NumberInput
+              defaultValue='99.99'
+              step={0.01}
+              formatOptions={{ style: 'currency', currency: 'USD' }}
+            />
+            <FieldDescription>Set the price for each unit.</FieldDescription>
+          </Field>
+          <Field>
+            <FieldLabel>Discount percentage</FieldLabel>
+            <NumberInput defaultValue='10' min={0} max={100} formatOptions={{ style: 'percent' }} />
+            <FieldDescription>Apply a discount from 0% to 100%.</FieldDescription>
+          </Field>
+        </FieldGroup>
+      </FieldSet>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DsStories.NumberInputs />
     </div>
   </VStack>
 );
