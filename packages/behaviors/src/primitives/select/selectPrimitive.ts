@@ -91,6 +91,8 @@ export interface SelectOptions {
   required?: boolean;
   autoComplete?: string;
   invalid?: boolean;
+  /** Focusable, but nothing opens it or changes the value (Zag `isInteractive`). */
+  readOnly?: boolean;
   /**
    * The children of a `lazy` node, loaded when it is first highlighted or on a selected path:
    * `path` is root first and ends at `value`. Loaded once and cached; a failed one reloads only on
@@ -118,6 +120,7 @@ export interface SelectState extends OverlayState {
   required: boolean;
   autoComplete: string | undefined;
   invalid: boolean;
+  readOnly: boolean;
   /**
    * The open popup's uncommitted value while an apply part is mounted (apply mode): picks edit it,
    * Apply commits it, a dismissal drops it. `null` otherwise.
@@ -219,6 +222,8 @@ const VISUALLY_HIDDEN = {
 
 const present = (flag: unknown) => (flag ? '' : undefined);
 const isOff = (state: SelectState) => state.disabled || state.fieldsetDisabled;
+// Zag `isInteractive`: a read-only select is enabled and focusable but never opens or changes.
+const isInert = (state: SelectState) => isOff(state) || state.readOnly;
 // What the options show: the draft in apply mode, else the value.
 const shown = (state: SelectState) => state.draft ?? state.value;
 
@@ -317,6 +322,7 @@ export const select = definePrimitive({
       required: options.required ?? false,
       autoComplete: options.autoComplete,
       invalid: options.invalid ?? false,
+      readOnly: options.readOnly ?? false,
       draft: null,
       labelled: [],
       loads: {},
@@ -332,6 +338,7 @@ export const select = definePrimitive({
     required: options.required ?? false,
     autoComplete: options.autoComplete,
     invalid: options.invalid ?? false,
+    readOnly: options.readOnly ?? false,
     ...(options.highlightedValue === undefined
       ? {}
       : {
@@ -755,7 +762,7 @@ export const select = definePrimitive({
 
     const triggerKeydown = (event: KeyboardEvent) => {
       const state = store.get();
-      if (state.open || isOff(state)) return;
+      if (state.open || isInert(state)) return;
       // Space during a typeahead is one more character (measured).
       const typing = event.key === ' ' && typeahead.active();
       if (event.key === 'ArrowDown' && event.altKey) {
@@ -932,13 +939,14 @@ export const select = definePrimitive({
       isDisabled: value => isDisabled(value),
       pressTrigger: event => {
         const state = store.get();
-        if (isOff(state)) return;
+        if (isInert(state)) return;
         if (state.open) setOpen(false, 'trigger-press', event);
         else openOn('selected', 'trigger-press', event);
       },
       // Zag `CLEAR.CLICK`: clears, then focuses the trigger.
       pressClear: event => {
-        if (event.defaultPrevented || isOff(store.get())) return;
+        // Zag clears a read-only select; that changes a value it must keep, so it is not copied.
+        if (event.defaultPrevented || isInert(store.get())) return;
         clear(event);
         trigger?.focus({ preventScroll: true });
       },
@@ -1054,6 +1062,7 @@ export const select = definePrimitive({
         'aria-invalid': state.invalid || undefined,
         'aria-required': state.required || undefined,
         'data-invalid': present(state.invalid),
+        'data-readonly': present(state.readOnly),
       }),
       press: (ctx, event) => ctx.api.pressTrigger(event),
       on: { keydown: (event, ctx) => ctx.api.triggerKeydown(event) },
