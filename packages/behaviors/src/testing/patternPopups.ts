@@ -531,6 +531,15 @@ async function checkCascade(context: PatternContext, popup: Element, rtl: boolea
   await context.press(open);
   const level = popupOf(branch, ['group']);
   const now = currentItem(context, all);
+  // A level still loading (`aria-busy`, ARIA) has no treeitem to take yet: the branch keeps it.
+  if (
+    level?.getAttribute('aria-busy') === 'true' &&
+    isShown(level) &&
+    branch.getAttribute('aria-expanded') === 'true' &&
+    now === branch
+  ) {
+    return;
+  }
   if (
     !level ||
     !isShown(level) ||
