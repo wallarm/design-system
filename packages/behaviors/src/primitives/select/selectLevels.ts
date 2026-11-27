@@ -77,6 +77,8 @@ export function graft(
 export type LevelStatus = 'ready' | 'loading' | 'error';
 export type OpenLevel = {
   parent: string | null;
+  /** `content`: a content node's level, which renders the consumer's content, not `items`. */
+  kind: 'items' | 'content';
   items: PathNode[];
   status: LevelStatus;
   /** A branch level's parent option row, shown before `items` whatever the status (R44). */
@@ -86,7 +88,8 @@ export type OpenLevel = {
 /**
  * The open levels: the top one, then one per highlighted branch. An unloaded branch's level has no
  * items yet and its load's status (`loading` until it fails). With `parentLabel` every branch level
- * carries its parent row.
+ * carries its parent row. A highlighted content node opens a `content` level, unless it is
+ * `closed` (Escape closed it while its row stays highlighted).
  */
 export function openLevels(
   items: PathNode[],
@@ -94,14 +97,24 @@ export function openLevels(
   highlighted: string[],
   status: (value: string) => LoadStatus | undefined,
   parentLabel?: (branch: PathNode) => string,
+  closed: string | null = null,
 ): { levels: OpenLevel[] } {
-  const levels: OpenLevel[] = [{ parent: null, items, status: 'ready' }];
+  const levels: OpenLevel[] = [{ parent: null, kind: 'items', items, status: 'ready' }];
   for (const key of highlighted) {
     const node = index.get(key)?.node;
+    if (node?.content && !node.children) {
+      if (key !== closed) levels.push({ parent: key, kind: 'content', items: [], status: 'ready' });
+      continue;
+    }
     if (!node || !(node.children || isUnloaded(node))) continue;
     const level: OpenLevel = node.children
-      ? { parent: key, items: node.children, status: 'ready' }
-      : { parent: key, items: [], status: status(key) === 'error' ? 'error' : 'loading' };
+      ? { parent: key, kind: 'items', items: node.children, status: 'ready' }
+      : {
+          parent: key,
+          kind: 'items',
+          items: [],
+          status: status(key) === 'error' ? 'error' : 'loading',
+        };
     if (parentLabel) level.parentItem = { value: parentKey(key), label: parentLabel(node) };
     levels.push(level);
   }

@@ -15,6 +15,11 @@ interface PathNode {
   children?: PathNode[];
   /** A branch whose children are unknown until a load gives them; known `children` win. */
   lazy?: true;
+  /**
+   * A select's content node: no children, it opens a level of arbitrary content (a custom range)
+   * whose value the content commits. Search never matches it: it has no value to pick.
+   */
+  content?: true;
 }
 
 /**
@@ -55,7 +60,7 @@ function pathSearch(
     const here = [...path, node.value];
     const hereLabels = [...labels, node.label];
     const isBranch = node.children !== undefined;
-    if (!isBranch || branches) {
+    if ((!isBranch || branches) && !node.content) {
       const ranges = matchRanges(node.label, query, mode);
       if (match ? match(node.label, node) : ranges.length > 0) {
         found.push({

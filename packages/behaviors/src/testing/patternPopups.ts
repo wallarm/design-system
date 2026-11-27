@@ -474,7 +474,7 @@ async function checkActiveOption(context: PatternContext, box: Element, popup: E
 // A listbox of levels (a cascade select, as Zag's): each level is a group with aria-level, and a
 // treeitem that opens one has aria-expanded and aria-controls. The arrow toward a level (Right,
 // or Left right to left) opens the branch's with one of its treeitems active; the arrow back
-// makes the branch active again.
+// makes the branch active again. A content level is a dialog: see `checkContentLevel`.
 async function checkCascade(context: PatternContext, popup: Element, rtl: boolean) {
   // A level is a group that owns a treeitem itself: a flat group, or one around levels, is not.
   const groups = withRole(popup, ['group']).filter(group =>
@@ -513,21 +513,47 @@ async function checkCascade(context: PatternContext, popup: Element, rtl: boolea
     ...all,
     items: () => all.items().filter(item => item.closest('[role="group"]') === top),
   };
-  const branch = root
+  const [open, close] = rtl ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
+  await checkBranch(context, root, all, open, close);
+  await checkContentLevel(context, root, all, open);
+}
+
+const CASCADE_ARROWS = { next: 'ArrowDown', previous: 'ArrowUp' };
+
+// The first enabled top treeitem that opens a level, made the active one.
+async function goToOpener(context: PatternContext, root: Composite, dialog: boolean) {
+  const item = root
     .items()
-    .find(item => item.hasAttribute('aria-haspopup') && !isDisabledElement(item));
-  if (!branch) {
-    return;
+    .find(
+      el =>
+        el.hasAttribute('aria-haspopup') &&
+        (el.getAttribute('aria-haspopup') === 'dialog') === dialog &&
+        !isDisabledElement(el),
+    );
+  if (!item) {
+    return undefined;
   }
-  const arrows = { next: 'ArrowDown', previous: 'ArrowUp' };
   if (!currentItem(context, root)) {
     await context.press('ArrowDown');
   }
-  await returnTo(context, root, branch, arrows);
-  if (currentItem(context, root) !== branch) {
+  await returnTo(context, root, item, CASCADE_ARROWS);
+  return currentItem(context, root) === item ? item : undefined;
+}
+
+async function checkBranch(
+  context: PatternContext,
+  root: Composite,
+  all: Composite,
+  open: string,
+  close: string,
+) {
+  const branch = await goToOpener(context, root, false);
+  if (!branch) {
     return;
   }
-  const [open, close] = rtl ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
+  if (!currentItem(context, root)) {
+    await context.press('ArrowDown');
+  }
   await context.press(open);
   const level = popupOf(branch, ['group']);
   const now = currentItem(context, all);
@@ -558,6 +584,53 @@ async function checkCascade(context: PatternContext, popup: Element, rtl: boolea
     context.problem(
       branch,
       `${close} should make this branch active again, but ${describe(currentItem(context, all))} is (APG combobox).`,
+    );
+  }
+}
+
+// A content level (a treeitem with aria-haspopup="dialog"): the dialog checks, as a non-modal
+// popup. The arrow toward it opens it named, with the focus inside; Escape closes the level only,
+// with its treeitem active again.
+async function checkContentLevel(
+  context: PatternContext,
+  root: Composite,
+  all: Composite,
+  open: string,
+) {
+  const opener = await goToOpener(context, root, true);
+  if (!opener) {
+    return;
+  }
+  await context.press(open);
+  const level = popupOf(opener, ['dialog']);
+  if (!level || !isShown(level) || opener.getAttribute('aria-expanded') !== 'true') {
+    context.problem(
+      opener,
+      `${open} should open its content level, with aria-expanded="true" (APG combobox).`,
+    );
+    return;
+  }
+  context.watch(level);
+  context.problem(
+    level,
+    'is a content level: a dialog inside a listbox, which ARIA lets a listbox own only options and groups; exempt "content level" where a select level holds arbitrary content.',
+  );
+  requireName(context, level, 'dialog');
+  if (!level.contains(context.doc.activeElement)) {
+    context.problem(
+      level,
+      `opened with ${open}, but focus stayed on ${describe(context.doc.activeElement)}; opening a dialog moves focus into it (APG dialog).`,
+    );
+    return;
+  }
+  await context.press('Escape');
+  const now = (level.id && context.doc.getElementById(level.id)) || level;
+  if (isShown(now)) {
+    context.problem(level, 'Escape should close the content level (APG dialog).');
+  } else if (currentItem(context, all) !== opener) {
+    context.problem(
+      opener,
+      `focus should return here when Escape closes its content level, but ${describe(currentItem(context, all) ?? context.doc.activeElement)} is current (APG dialog).`,
     );
   }
 }

@@ -23,6 +23,7 @@ const parts = createParts(select, {
   'apply-trigger': 'button',
   'cancel-trigger': 'button',
   level: 'div',
+  'content-level': 'div',
   'retry-trigger': 'button',
 });
 const ItemPart = parts.Item;
@@ -38,6 +39,11 @@ export const { Root, Trigger, Positioner, ClearTrigger } = parts;
 export const ApplyTrigger = parts.ApplyTrigger;
 /** Drops the draft and closes. */
 export const CancelTrigger = parts.CancelTrigger;
+/**
+ * A content node's level, `role="dialog"`: arbitrary content (fields, a calendar) that owns its keys
+ * but Escape, and commits through `commitContent` (R76-R79).
+ */
+export const ContentLevel = parts.ContentLevel;
 /** Loads the failed level of branch `parent` again. */
 export const RetryTrigger = parts.RetryTrigger;
 /** `select(state, api)` of the enclosing select Root (e.g. its `value` or `open`). */
@@ -102,8 +108,12 @@ export function Level(props: ComponentProps<typeof parts.Level>) {
 }
 Level.displayName = 'SelectLevel';
 
-const openLevels = (state: SelectState, api: SelectInternals) => api.levels(state.highlighted);
-/** The levels to render: the top one, then one per branch on the highlighted path. */
+const openLevels = (state: SelectState, api: SelectInternals) =>
+  api.levels(state.highlighted, state.levelClosed);
+/**
+ * The levels to render: the top one, then one per branch on the highlighted path; a `content` one
+ * for a highlighted content node, rendered as a ContentLevel.
+ */
 export const useSelectLevels = () => parts.useRoot(openLevels) ?? { levels: [] };
 
 // The enclosing ItemGroup's key, which its ItemGroupLabel's id is built from.

@@ -963,6 +963,7 @@ describe('Props', () => {
         | 'clear'
         | 'reset'
         | 'typeahead'
+        | 'content-commit'
         | 'imperative'
       >,
       Equals<SelectProps['open'], boolean | undefined>,

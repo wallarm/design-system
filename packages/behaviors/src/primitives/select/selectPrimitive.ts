@@ -7,11 +7,12 @@ import { createLazyChildren, type LoadStatus } from '../../behaviors/lazyChildre
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { DEV } from '../../kernel/dev';
 import type { ChangeDetails } from '../../kernel/types';
 import type { PathNode } from '../../text/pathSearch';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
 import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
-import { restoresFocus, tabbables } from '../popover/popoverPrimitive';
+import { initialFocus, restoresFocus, tabbables } from '../popover/popoverPrimitive';
 import {
   type CheckState,
   createChecks,
@@ -43,6 +44,7 @@ export type SelectReason =
   | 'clear'
   | 'reset'
   | 'typeahead'
+  | 'content-commit'
   | 'imperative';
 
 /** `filter`: the search unmounted the highlighted option, so the first visible one took it. */
@@ -66,8 +68,20 @@ export interface SelectOptions {
   /** Selected paths, root first; a flat item's path is `[value]`. */
   value?: string[][];
   defaultValue?: string[][];
-  /** Called before the change; `details.cancel()` keeps the current value. */
-  onValueChange?: (value: string[][], details: ChangeDetails<SelectReason>) => void;
+  /**
+   * Called before the change; `details.cancel()` keeps the current value. `details.custom` is the
+   * custom value that comes with it: what a content level committed, else undefined.
+   */
+  onValueChange?: (
+    value: string[][],
+    details: ChangeDetails<SelectReason> & { custom?: unknown },
+  ) => void;
+  /**
+   * Single only: the opaque value a content level committed (R77), kept beside `value`, whose path
+   * ends at that content node. Changes with the value, reported as `onValueChange`'s `details.custom`.
+   */
+  custom?: unknown;
+  defaultCustom?: unknown;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean, details: ChangeDetails<SelectReason>) => void;
@@ -133,6 +147,12 @@ export interface SelectState extends OverlayState {
   loads: Record<string, 'loading' | 'error'>;
   /** Bumps on every load that resolves. */
   loaded: number;
+  /** The committed content level's value (R77); undefined for any other value. */
+  custom: unknown;
+  /** @internal The draft's custom value in apply mode. */
+  draftCustom: unknown;
+  /** @internal The content node whose level Escape closed while its row stays highlighted. */
+  levelClosed: string | null;
   /** @internal The resolved loads' children by value, grafted onto `items()`. */
   loadedChildren: Record<string, PathNode[]>;
 }
@@ -176,7 +196,7 @@ export interface SelectInternals extends SelectApi {
   /** A Level part is mounted: the open list is a cascade until every one unregisters. */
   registerLevel(): () => void;
   /** The open levels: the top one, then one per highlighted branch, with its load's status. */
-  levels(highlighted: string[]): { levels: OpenLevel[] };
+  levels(highlighted: string[], closed?: string | null): { levels: OpenLevel[] };
   /** `items()` with the loaded levels in place. */
   tree(): PathNode[];
   /** A lazy node's load: running, failed or done; undefined when not asked. */
@@ -184,6 +204,15 @@ export interface SelectInternals extends SelectApi {
   /** Loads a failed lazy node again. */
   retry(value: string): void;
   isBranch(value: string): boolean;
+  /** A content node: no children, it opens a content level (R76). */
+  isContent(value: string): boolean;
+  /**
+   * The content of content node `key`'s level commits `custom` (R78): the value becomes the path to
+   * `key` with `custom` beside it (reason `'content-commit'`), and the select closes with the focus
+   * on the trigger. In apply mode it writes the draft and stays open.
+   */
+  commitContent(key: string, custom: unknown, event?: Event): void;
+  bindContentLevel(el: HTMLElement, key: string): () => void;
   /** A level's `aria-level`: 1 for the top one. */
   depth(parent: string | null): number;
   /** An item's checkbox: a multiple select's branch is mixed while only some of its leaves are. */
@@ -315,6 +344,9 @@ export const select = definePrimitive({
       loads: {},
       loaded: 0,
       loadedChildren: {},
+      custom: options.custom ?? options.defaultCustom,
+      draftCustom: undefined,
+      levelClosed: null,
     };
   },
   sync: (options: SelectOptions, stored: SelectState) => ({
@@ -334,7 +366,7 @@ export const select = definePrimitive({
           ),
         }),
   }),
-  controlled: ['open', 'value'],
+  controlled: ['open', 'value', 'custom'],
   options: [
     'items',
     'allowParentSelection',
@@ -359,6 +391,7 @@ export const select = definePrimitive({
     let clearTrigger: HTMLElement | null = null;
     // What a form reset goes back to: the first render's value (controlled or default), as Zag.
     const initial = store.get().value;
+    const initialCustom = store.get().custom;
     let content: HTMLElement | null = null;
     let layer: Layer | null = null;
     const items = new Map<string, { el: HTMLElement; props: () => ItemProps }>();
@@ -372,11 +405,29 @@ export const select = definePrimitive({
     let seed: string[][] = [];
     const startDraft = (value: string[][]) => {
       seed = value;
-      store.set({ draft: value });
+      store.set({ draft: value, draftCustom: store.get().custom });
     };
+    // Mounted content levels by their content node, and the one a pointer is pressed in.
+    const contentLevels = new Map<string, HTMLElement>();
+    let pressedIn: string | null = null;
+    // A keyboard open whose level is not in the page yet: its bind moves the focus in.
+    let focusPending: string | null = null;
+    const levelHolding = (target: EventTarget | null) => {
+      for (const [key, el] of contentLevels) {
+        if (target instanceof Node && el.contains(target)) return key;
+      }
+      return undefined;
+    };
+    // R79: a level holding the focus or a pointer press stays open on hover-out.
+    const holds = () =>
+      pressedIn !== null ||
+      levelHolding(trigger?.ownerDocument.activeElement ?? null) !== undefined;
 
     // The merged tree (`items()` with the loaded levels) and every node in it by value, rebuilt
     // when `items()` returns another array or a load resolves.
+    let warnedMultiple = false;
+    const hasContent = (list: PathNode[]): boolean =>
+      list.some(item => item.content || (item.children && hasContent(item.children)));
     let merged:
       | {
           list: PathNode[];
@@ -393,6 +444,14 @@ export const select = definePrimitive({
       const keepEmpty = Boolean(options().parentLabel);
       if (merged?.list !== list || merged.children !== children || merged.keepEmpty !== keepEmpty) {
         const tree = graft(list, key => children[key], keepEmpty);
+        // ponytail: checked when the tree changes, not when `multiple` flips on an unchanged one.
+        if (DEV && options().multiple && !warnedMultiple && hasContent(tree)) {
+          warnedMultiple = true;
+          // biome-ignore lint/suspicious/noConsole: dev-only misuse warning
+          console.warn(
+            '[behaviors] select: a content node needs a single select; with `multiple` it renders disabled (R77).',
+          );
+        }
         merged = {
           list,
           children,
@@ -412,6 +471,10 @@ export const select = definePrimitive({
       return Boolean(found?.children) || isUnloaded(found);
     };
     const labelFor = (value: string) => node(value)?.label ?? value;
+    const isContent = (value: string) => {
+      const found = node(value);
+      return Boolean(found?.content && !found.children);
+    };
     const lazy = createLazyChildren<PathNode>({
       load: (value, details) => options().loadChildren?.(value, pathOf(value), details) ?? [],
       onChange: (value, status) => {
@@ -430,9 +493,13 @@ export const select = definePrimitive({
         announce(text ?? (status === 'loading' ? 'Loading' : `Couldn’t load ${labelFor(value)}.`));
       },
     });
-    // A parent row is disabled with its branch.
-    const isDisabled = (value: string, map = nodes()) =>
-      Boolean(items.get(value)?.props().disabled || map.get(ownerOf(value))?.node.disabled);
+    // A parent row is disabled with its branch; a content node in a multiple select (R77).
+    const isDisabled = (value: string, map = nodes()) => {
+      const own = map.get(ownerOf(value))?.node;
+      return Boolean(
+        items.get(value)?.props().disabled || own?.disabled || (own?.content && options().multiple),
+      );
+    };
     // A branch row picks its branch, unless a parent row does that (R48).
     const picksBranch = () => Boolean(options().allowParentSelection && !options().parentLabel);
     // Mounted Level parts: while there is one, the open list is a cascade.
@@ -455,13 +522,18 @@ export const select = definePrimitive({
     };
 
     const highlight = (value: string | null, reason: SelectHighlightReason = 'imperative') => {
-      if (current() === value || (reason === 'pointer' && value !== null && isDisabled(value))) {
+      if (current() === value) {
+        // Hovering a content row whose level Escape closed opens it again, as hovering a branch.
+        if (reason === 'pointer' && value !== null && store.get().levelClosed === value) {
+          store.set({ levelClosed: null });
+        }
         return;
       }
+      if (reason === 'pointer' && ((value !== null && isDisabled(value)) || holds())) return;
       const details = changeDetails(reason);
       options().onHighlightChange?.(value, details);
       if (details.canceled || options().highlightedValue !== undefined) return;
-      store.set({ highlighted: pathOf(value) });
+      store.set({ highlighted: pathOf(value), levelClosed: null });
       // Zag scrolls on every highlight change but a pointer's.
       if (reason !== 'pointer' && store.get().open) scrollToHighlight();
     };
@@ -482,11 +554,26 @@ export const select = definePrimitive({
       a.every(
         (path, i) => path.length === b[i]?.length && path.every((key, j) => key === b[i]?.[j]),
       );
-    const setValue = (value: string[][], reason: SelectReason = 'imperative', event?: Event) =>
-      samePaths(store.get().value, value) || change('value', value, { reason, event });
+    // Every value change carries its custom value (R77): undefined but for a content commit.
+    const setValue = (
+      value: string[][],
+      reason: SelectReason = 'imperative',
+      event?: Event,
+      custom?: unknown,
+    ) => {
+      const state = store.get();
+      if (samePaths(state.value, value) && Object.is(state.custom, custom)) return true;
+      // A variable, not a literal: `change` hands every field to `onValueChange` as its details.
+      const details = { reason, event, custom };
+      if (!change('value', value, details)) return false;
+      change('custom', custom, details);
+      return true;
+    };
 
     const select = (value: string, event?: Event) => {
       if (isDisabled(value) || (!items.has(value) && !node(ownerOf(value)))) return;
+      // A content row only opens its level; its content commits the value (R78).
+      if (isContent(value)) return highlight(value);
       // A search result (an option outside the levels) is a leaf, as FilterCascade's search list.
       const item = items.get(value);
       const branch = isBranch(value) && !(item?.el.isConnected && item.props().level === undefined);
@@ -525,7 +612,7 @@ export const select = definePrimitive({
       if (branch) highlight(value);
       // Apply mode: the pick edits the draft, and the popup stays open whatever `closeOnSelect`.
       if (draft !== null) {
-        if (next) store.set({ draft: next });
+        if (next) store.set({ draft: next, draftCustom: undefined });
         return;
       }
       // A refused value keeps the popup open, so another item can be picked.
@@ -538,8 +625,8 @@ export const select = definePrimitive({
     };
 
     const apply = (event?: Event) => {
-      const { draft } = store.get();
-      if (draft !== null && !setValue(draft, 'apply', event)) return;
+      const { draft, draftCustom } = store.get();
+      if (draft !== null && !setValue(draft, 'apply', event, draftCustom)) return;
       setOpen(false, 'apply', event);
     };
     // Clearing commits at once; an open draft empties with it.
@@ -553,6 +640,15 @@ export const select = definePrimitive({
     // A branch's level: its first enabled item takes the highlight (Zag `highlightFirstChild`).
     // With parent rows, the branch's parent row, in the page even while the level loads (R43, R44).
     const enterLevel = (key: string) => {
+      // A content level takes the DOM focus (R79), now or once its bind runs.
+      if (isContent(key)) {
+        highlight(key, 'keyboard');
+        if (store.get().levelClosed === key) store.set({ levelClosed: null });
+        const el = contentLevels.get(key);
+        if (el) initialFocus(el).focus({ preventScroll: true });
+        else focusPending = key;
+        return;
+      }
       if (options().parentLabel) return highlight(parentKey(key), 'keyboard');
       const first = node(key)?.children?.find(child => !isDisabled(child.value));
       if (first) highlight(first.value, 'keyboard');
@@ -563,6 +659,7 @@ export const select = definePrimitive({
       const key = current();
       const item = key === null ? undefined : items.get(key);
       if (key !== null && isDisabled(key)) return;
+      if (key !== null && isContent(key)) return enterLevel(key);
       // In a level, a branch that cannot be picked opens as ArrowRight does. With parent rows it
       // stays highlighted, as FilterCascade: its parent row is the pick.
       if (key !== null && levelCount && isBranch(key) && !picksBranch()) {
@@ -603,12 +700,19 @@ export const select = definePrimitive({
     };
     // Tab moves along them and stops at either end (measured: it never closes the popup).
     const tab = (event: KeyboardEvent, el: HTMLElement) => {
-      event.preventDefault();
-      const list = stops(el);
-      const index = list.indexOf(el.ownerDocument.activeElement as HTMLElement);
-      const step = event.shiftKey ? -1 : 1;
       const doc = el.ownerDocument;
       const from = doc.activeElement;
+      const step = event.shiftKey ? -1 : 1;
+      // Inside a content level Tab is native (R79), until it would leave the level.
+      const held = contentLevels.get(levelHolding(from) ?? '');
+      if (held) {
+        const own = tabbables(held);
+        const at = own.indexOf(from as HTMLElement) + step;
+        if (own.includes(from as HTMLElement) && at >= 0 && at < own.length) return;
+      }
+      event.preventDefault();
+      const list = stops(el);
+      const index = list.indexOf(from as HTMLElement);
       // A stop can refuse focus (the scroller stop in Safari, which keeps a scroller with no
       // tabIndex unfocusable): skip it and go on in the same direction, never trapping the focus.
       // From outside the stops (index -1) either key goes to the first one, as before.
@@ -630,6 +734,8 @@ export const select = definePrimitive({
     const keydown = (event: KeyboardEvent, el: HTMLElement) => {
       const target = event.target as HTMLElement;
       if (event.key === 'Tab') return tab(event, el);
+      // The content level's keys are its content's (R79); its own listener takes Escape.
+      if (levelHolding(target) !== undefined) return;
       if (isField(target) && FIELD_KEYS.has(event.key)) return;
       // Enter and Space on a button in the content (Apply, Cancel) press it, not the option. Any
       // other focusable (a scroll viewport) keeps Zag's keymap, which picks the option.
@@ -699,7 +805,7 @@ export const select = definePrimitive({
       event.stopPropagation();
       const own = current();
       if (event.key === toward) {
-        if (own !== null && isBranch(own)) enterLevel(own);
+        if (own !== null && (isBranch(own) || isContent(own))) enterLevel(own);
       } else if (level !== null) highlight(level, 'keyboard');
       else setOpen(false, 'arrow-left', event);
       return true;
@@ -714,7 +820,7 @@ export const select = definePrimitive({
     const closedKey = (event: KeyboardEvent) => {
       // The leaves at every depth, in tree order: nested, the trigger keys are flat's (R8).
       const list = [...nodes().values()].filter(
-        ({ node }) => !node.disabled && !node.children && !isUnloaded(node),
+        ({ node }) => !node.disabled && !node.children && !isUnloaded(node) && !node.content,
       );
       const [first] = store.get().value;
       const index = first ? list.findIndex(({ node }) => node.value === first.at(-1)) : -1;
@@ -845,7 +951,9 @@ export const select = definePrimitive({
         if (!open) {
           pending = null;
           // Whatever closed it, an uncommitted draft is dropped; the next open starts from value.
-          if (state.draft !== null) store.set({ draft: null });
+          if (state.draft !== null) store.set({ draft: null, draftCustom: undefined });
+          if (state.levelClosed !== null) store.set({ levelClosed: null });
+          focusPending = null;
           typeahead.reset();
           highlight(null);
           // A frame later, as Zag `focusTriggerEl` (`raf`): a double-click's second press, on the
@@ -908,14 +1016,60 @@ export const select = definePrimitive({
           levelCount -= 1;
         };
       },
-      levels: highlighted =>
-        openLevels(merge().tree, nodes(), highlighted, lazy.status, options().parentLabel),
+      levels: (highlighted, closed) =>
+        openLevels(merge().tree, nodes(), highlighted, lazy.status, options().parentLabel, closed),
       tree: () => merge().tree,
       status: lazy.status,
       retry: value => {
         lazy.retry(value);
       },
       isBranch,
+      isContent,
+      commitContent: (key, custom, event) => {
+        const path = [pathOf(key)];
+        if (store.get().draft !== null) {
+          store.set({ draft: path, draftCustom: custom });
+          return;
+        }
+        if (setValue(path, 'content-commit', event, custom))
+          setOpen(false, 'content-commit', event);
+      },
+      bindContentLevel: (el, key) => {
+        contentLevels.set(key, el);
+        if (focusPending === key) {
+          focusPending = null;
+          initialFocus(el).focus({ preventScroll: true });
+        }
+        const doc = el.ownerDocument;
+        const onDown = () => {
+          pressedIn = key;
+        };
+        const onUp = () => {
+          if (pressedIn === key) pressedIn = null;
+        };
+        // Escape closes the level only (R79): the focus goes back to the list, the row still
+        // highlighted. On the level itself, as the layer refused the key and so prevented it,
+        // which skips the content's handler; a popup inside it is a layer of its own and takes it.
+        const onKey = (event: KeyboardEvent) => {
+          if (event.key !== 'Escape' || event.isComposing) return;
+          event.preventDefault();
+          event.stopPropagation();
+          content?.focus({ preventScroll: true });
+          store.set({ levelClosed: key });
+        };
+        el.addEventListener('keydown', onKey);
+        el.addEventListener('pointerdown', onDown);
+        doc.addEventListener('pointerup', onUp, true);
+        doc.addEventListener('pointercancel', onUp, true);
+        return () => {
+          if (contentLevels.get(key) === el) contentLevels.delete(key);
+          onUp();
+          el.removeEventListener('keydown', onKey);
+          el.removeEventListener('pointerdown', onDown);
+          doc.removeEventListener('pointerup', onUp, true);
+          doc.removeEventListener('pointercancel', onUp, true);
+        };
+      },
       depth: parent => pathOf(parent).length + 1,
       // A parent row shows its branch's state; with parent rows a single select's branch row is
       // never checked (P3: the picked branch's parent row is).
@@ -961,7 +1115,7 @@ export const select = definePrimitive({
         el.addEventListener('focus', onFocus);
         const { form } = el;
         // No `defaultPrevented` check, as Zag: the listeners' order decides it, so it says nothing.
-        const onReset = (event: Event) => setValue(initial, 'reset', event);
+        const onReset = (event: Event) => setValue(initial, 'reset', event, initialCustom);
         form?.addEventListener('reset', onReset);
         const fieldset = el.closest('fieldset');
         const observer = new MutationObserver(() =>
@@ -1005,6 +1159,8 @@ export const select = definePrimitive({
             parent: parent(),
             // The clear trigger too, as Zag: pressing it clears without closing.
             inside: () => [trigger, clearTrigger].filter(item => item !== null),
+            // Escape in a content level closes only the level: `keydown` takes it (R79).
+            dismissOnEscape: () => levelHolding(el.ownerDocument.activeElement) === undefined,
             onDismiss: (reason: DismissReason, event) => setOpen(false, reason, event),
           });
           layer = own;
@@ -1090,21 +1246,24 @@ export const select = definePrimitive({
         const highlighted = onPath(state, props.value, props.level);
         // A leaf gets no `aria-expanded`: Zag's `false` says it could expand, a bug not copied.
         const branch = inLevel && api.isBranch(props.value);
+        // A content row opens a dialog level (R76, R80), closed by Escape while still highlighted.
+        const content = inLevel && api.isContent(props.value);
+        const opens = branch || content;
         const load = api.status(props.value);
         return {
           role: inLevel ? 'treeitem' : 'option',
           id: id('item', props.value),
           'aria-selected': check === 'checked',
           'aria-disabled': disabled ? 'true' : undefined,
-          'aria-haspopup': branch ? 'menu' : undefined,
-          'aria-expanded': branch ? highlighted : undefined,
-          'aria-controls': branch ? id('level', props.value) : undefined,
+          'aria-haspopup': branch ? 'menu' : content ? 'dialog' : undefined,
+          'aria-expanded': opens ? highlighted && state.levelClosed !== props.value : undefined,
+          'aria-controls': opens ? id('level', props.value) : undefined,
           'data-state': check,
           'data-disabled': present(disabled),
           'data-highlighted': present(highlighted),
           'data-value': props.value,
           // Zag cascade's `branch` / `leaf`, in a level only (Zag select sets none); the parent row is a leaf (P5).
-          'data-type': inLevel ? (branch ? 'branch' : 'leaf') : undefined,
+          'data-type': inLevel ? (branch ? 'branch' : content ? 'content' : 'leaf') : undefined,
           // `"true"`, as FilterCascadeItem (P5).
           'data-parent': isParentKey(props.value) ? 'true' : undefined,
           'data-loading': present(load === 'loading'),
@@ -1113,11 +1272,12 @@ export const select = definePrimitive({
       },
       on: {
         // Mouse only, as Zag; leaving keeps the highlight (DS `persistFocus`, measured). In a
-        // level a leaf keeps its parent highlighted (measured), and only a branch opens one.
+        // level a leaf keeps its parent highlighted (measured), and only a branch or a content row
+        // opens one.
         pointermove: (event, ctx) => {
           const { value, level } = ctx.props;
           if (event.pointerType !== 'mouse' || ctx.api.isDisabled(value)) return;
-          const keep = level === undefined || ctx.api.isBranch(value);
+          const keep = level === undefined || ctx.api.isBranch(value) || ctx.api.isContent(value);
           ctx.api.highlight(keep ? value : level, 'pointer');
         },
         click: (event, ctx) => ctx.api.select(ctx.props.value, event),
@@ -1227,6 +1387,18 @@ export const select = definePrimitive({
         };
       },
       bind: (_el, ctx) => ctx.api.registerLevel(),
+    },
+    // A content node's level (R76, R80): a non-modal dialog named by its row, whose content owns
+    // its keys but Escape (R79).
+    'content-level': {
+      role: 'dialog',
+      props: slotProps<{ parent: string }>({ parent: true }),
+      attrs: (_state, { id, props }) => ({
+        id: id('level', props.parent),
+        'aria-labelledby': id('item', props.parent),
+        tabIndex: -1,
+      }),
+      bind: (el, ctx) => ctx.api.bindContentLevel(el, ctx.props.parent),
     },
     // Loads a failed level again.
     'retry-trigger': {

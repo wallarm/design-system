@@ -113,6 +113,7 @@ export {
   CancelTrigger as SelectCancelTrigger,
   ClearTrigger as SelectClearTrigger,
   Content as SelectContent,
+  ContentLevel as SelectContentLevel,
   type ContentProps as SelectContentProps,
   HiddenSelect as SelectHiddenSelect,
   Item as SelectItem,
