@@ -161,7 +161,8 @@ const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(coll
 - Keys (the kernel's, FilterCascade's): ArrowDown/Up, Home/End within the level, no loop;
   ArrowRight opens a branch's level on its first item, ArrowLeft goes back and closes at the top
   (swapped right to left); Enter or Space picks a leaf and closes (`closeOnSelect`), and enters or
-  picks a branch, which never closes. No typeahead in levels (R25, measured). Hover on a branch
+  picks a branch, which never closes. With `parentLabel` they leave a branch highlighted, as
+  FilterCascade: its parent row is the pick. A highlighted search result loads nothing. No typeahead in levels (R25, measured). Hover on a branch
   opens its level at once; hover on a leaf keeps its parent highlighted. A double-click closes.
 - **Search.** `useSelectSearch(collection, { filterFn, searchIn, searchThreshold })` keeps its
   flat API. Nested means an item with `children` or a lazy one (`hasChildren`).

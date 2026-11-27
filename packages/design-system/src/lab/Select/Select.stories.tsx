@@ -1,5 +1,6 @@
 import { type FC, Fragment, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import type { PathNode } from '@wallarm-org/behaviors';
 import { AgentGlyph } from '../../components/AgentGlyph';
 import { Button } from '../../components/Button';
 import { Field, FieldContent, FieldLabel, FieldSet } from '../../components/Field';
@@ -15,6 +16,7 @@ import {
   SelectApply,
   SelectButton,
   SelectCancel,
+  SelectCheckboxItem,
   SelectClearTrigger,
   SelectContent,
   type SelectDataItem,
@@ -24,6 +26,10 @@ import {
   SelectGroupLabel,
   SelectHeader,
   SelectInput,
+  type SelectLevelData,
+  SelectLevelGroupLabel,
+  SelectLevelItems,
+  SelectLevelParentItem,
   SelectLevels,
   SelectOption,
   SelectOptionDescription,
@@ -31,16 +37,17 @@ import {
   SelectOptionText,
   SelectPositioner,
   SelectSearchInput,
+  SelectSection,
   SelectSeparator,
   useSelectSearch,
 } from './index';
 
 const DESCRIPTION = [
-  'The lab Select (behaviors `select` primitive) above, today’s Ark `Select` story below, with the same content. The nested stories (`Nested…`, `ApplyNested`) sit above the closest `FilterCascade` story, and `ApplyFlat` above `WithFooter`.',
+  'The lab Select (behaviors `select` primitive) above, today’s Ark `Select` story below, with the same content. The nested stories (`Nested…`, `ScopeFilter`, `Picked`, `ParentPicked`, `LoadError`, `ApplyNested`) sit above the closest `FilterCascade` story, and `ApplyFlat` above `WithFooter`.',
   'Look and behavior are meant to be the same: the closed trigger’s arrows, Home, End and typeahead change a single value; open, arrows, Home, End and typeahead move the highlight with no wrap, Enter or a click picks, Escape and an outside press close, Tab stays in the popup, the exit animation plays in full. Nested levels open beside each other as FilterCascade’s: hover on a branch opens its level at once, ArrowRight and ArrowLeft go in and out, each next panel lines up with the option that opened it.',
   'Ark bugs not copied: the highlight scrolls into view on open and on every keyboard move (DS never scrolls: Zag scrolls the content, not the scroll area inside it); a search that hides the highlighted option moves the highlight to the first match (Zag keeps the hidden one, and Enter and the arrows go dead); Space after a finished typeahead selects (Zag still reads it as typeahead); a selected value the search hides stays in the hidden `<select>`; Enter and Space on a footer button press that button (Zag picks the highlighted option instead); the open a chip’s remove button causes highlights the first selected option (Ark highlights the value it just removed); a press on "+N" opens only the overflow popover (Ark opens the select under it as well).',
-  'FilterCascade bugs not copied: the closed trigger takes the flat trigger’s keys (FilterCascade drops them, R8); Space acts as Enter in levels (Zag’s cascade never sees Space, R9); Enter on a search result picks its full path, as a click does (FilterCascade stores one un-split key, R10); `aria-level` counts from 1 and leaves get no `aria-expanded` (R26); the exit animation plays (FilterCascade stays mounted and Zag hides it at once, so its `animate-out` never runs); Tab stays in the popup (FilterCascade’s Tab leaves its open popup for the page).',
-  "Gaps: a nested search lists its matches as plain options outside a level (FilterCascade keeps them as treeitems in one); there is no lab `Field`, so `id`, `invalid` and `required` are wired by hand (see `WithFormField`); no lazy levels (`loadChildren`), content levels, `search: 'top'`, parent option row («Deployment level»), sections or group labels inside levels, virtualization, nor the FilterCascade pill trigger (the nested stories use `SelectButton`); the `SelectLevels` rows take no consumer attributes. `NestedMultiple` and the Apply stories have no oracle: FilterCascade has no `multiple` and the DS footer buttons do nothing.",
+  'FilterCascade bugs not copied: the closed trigger takes the flat trigger’s keys (FilterCascade drops them, R8); Space acts as Enter in levels (Zag’s cascade never sees Space, R9); Enter on a search result picks its full path, as a click does (FilterCascade stores one un-split key, R10); `aria-level` counts from 1 and leaves get no `aria-expanded` (R26); the exit animation plays (FilterCascade stays mounted and Zag hides it at once, so its `animate-out` never runs); Tab stays in the popup (FilterCascade’s Tab leaves its open popup for the page, and skips the list from the search to a section row); «Deployment level» stays above a loading or failed level’s skeleton and Retry (FilterCascade replaces it, while `aria-activedescendant` still names it, R44); `aria-busy` is on the level’s `role=group` (FilterCascade’s is on an inner div, R45); a click onto a fresh branch loads it once (FilterCascade loads twice); Retry keeps the focus in the popup and is `type=button` (FilterCascade’s drops the focus to the page and is a submit button); Enter on a failed branch does not pick its hidden parent row. A lazy level’s values must be unique across the tree (R27; FilterCascade allows `api` under every deployment).',
+  'Gaps: a nested search lists its matches as plain options outside a level (FilterCascade keeps them as treeitems in one); there is no lab `Field`, so `id`, `invalid` and `required` are wired by hand (see `WithFormField`); no content levels, virtualization, nor the FilterCascade pill trigger and its clear button (R53: the nested stories use `SelectButton`, whose value text names the picked item, not its path). `NestedMultiple` and the Apply stories have no oracle: FilterCascade has no `multiple` and the DS footer buttons do nothing.',
   "API differences: `value: string | null` for single, `onValueChange(value, details)` with `details.cancel()`, `onOpenChange(open, details)`, `onHighlightChange(value, details)`, `valueMode: 'path'` for FilterCascade’s `string[]`, `positioning` is a DS type, `SelectApply` turns on a draft, and the value text has no `data-focus` (style on the trigger’s `:focus-visible`). A lab Select does not nest with Ark overlays.",
 ].join(' ');
 
@@ -1285,34 +1292,83 @@ const dot = (color: string) => (
 const policies = (count: number) =>
   count === 0 ? 'No policies' : `${count} ${count === 1 ? 'policy' : 'policies'}`;
 
-// FilterCascade's ScopeFilter tree, with every level loaded (the lab has no lazy levels).
-const scopes: SelectDataItem[] = [
-  { value: 'org', label: 'Organization only', leading: dot('bg-badge-violet-strong') },
-  ...[
-    'Production US',
-    'Production EU',
-    'Staging US',
-    'Staging EU',
-    'Sandbox',
-    'QA',
-    'Load test',
-    'Canary',
-  ].map((name, index): SelectDataItem => {
-    const uid = name.toLowerCase().replace(/ /g, '-');
-    return {
-      value: uid,
-      label: name,
-      leading: dot('bg-badge-sky-strong'),
-      description: policies(index % 3 === 0 ? index + 2 : 0),
-      children: ['api', 'checkout', 'mobile-gateway'].map((app, appIndex) => ({
-        value: `${uid}-${app}`,
-        label: app,
-        leading: dot('bg-badge-teal-strong'),
-        description: policies(appIndex === 0 ? 2 : 0),
-      })),
-    };
-  }),
+// FilterCascade's ScopeFilter fixtures, as lab items: the Flow management Scope marker dots,
+// violet · sky · teal by level.
+type ScopeKind = 'organization' | 'deployment' | 'application';
+interface Scope extends SelectDataItem {
+  kind: ScopeKind;
+}
+const SCOPE_DOT: Record<ScopeKind, string> = {
+  organization: 'bg-badge-violet-strong',
+  deployment: 'bg-badge-sky-strong',
+  application: 'bg-badge-teal-strong',
+};
+const scopeItem = (kind: ScopeKind, value: string, label: string, count?: number): Scope => ({
+  kind,
+  value,
+  label,
+  leading: dot(SCOPE_DOT[kind]),
+  ...(count === undefined ? {} : { description: policies(count) }),
+});
+
+const organizationOnly = scopeItem('organization', 'org', 'Organization only');
+const deployments: Scope[] = [
+  'Production US',
+  'Production EU',
+  'Staging US',
+  'Staging EU',
+  'Sandbox',
+  'QA',
+  'Load test',
+  'Canary',
+].map((name, index) =>
+  scopeItem(
+    'deployment',
+    name.toLowerCase().replace(/ /g, '-'),
+    name,
+    index % 3 === 0 ? index + 2 : 0,
+  ),
+);
+const applicationsOf = (deployment: Scope): Scope[] =>
+  ['api', 'checkout', 'mobile-gateway'].map((name, index) =>
+    scopeItem('application', `${deployment.value}-${name}`, name, index === 0 ? 2 : 0),
+  );
+const isDeployment = (scope: Scope) => scope.kind === 'deployment';
+
+// The ScopeFilter tree with every level loaded, for the search over all depths.
+const scopes: Scope[] = [
+  organizationOnly,
+  ...deployments.map(deployment => ({ ...deployment, children: applicationsOf(deployment) })),
 ];
+
+// The same tree as FilterCascade has it: the applications arrive a moment after a deployment is
+// first highlighted.
+const lazyScopes = createListCollection<Scope>({
+  items: [organizationOnly, ...deployments],
+  hasChildren: isDeployment,
+});
+const loadApplications = (deployment: Scope) =>
+  new Promise<Scope[]>(resolve => setTimeout(() => resolve(applicationsOf(deployment)), 400));
+const failApplications = () => Promise.reject<Scope[]>(new Error('Unavailable'));
+
+// FilterCascade's ScopeMenu levels: «Organization only» set apart, then «Deployments»; each next
+// level its parent row, then «Applications».
+const isOrganization = (node: PathNode) => node.value === organizationOnly.value;
+const isNotOrganization = (node: PathNode) => !isOrganization(node);
+const renderScopeLevel = (level: SelectLevelData) =>
+  level.depth === 0 ? (
+    <>
+      <SelectLevelItems filter={isOrganization} />
+      <SelectLevelGroupLabel>Deployments</SelectLevelGroupLabel>
+      <SelectLevelItems filter={isNotOrganization} />
+    </>
+  ) : (
+    <>
+      <SelectLevelParentItem />
+      <SelectLevelGroupLabel>Applications</SelectLevelGroupLabel>
+      <SelectLevelItems />
+    </>
+  );
 
 /**
  * `useSelectSearch` on nested items: with a query the top panel lists the matches at every depth,
@@ -1394,6 +1450,223 @@ export const NestedParentSelection: Story = () => {
       <div data-testid='ark'>
         <p className={label}>Ark (FilterCascade)</p>
         <Cascade.Default />
+      </div>
+    </VStack>
+  );
+};
+
+/**
+ * FilterCascade's ScopeFilter on the engine: `loadChildren` loads a deployment's applications when
+ * it is first highlighted (a skeleton meanwhile), `parentLabel` starts each next level with
+ * «Deployment level», the search finds items at every loaded depth, the level render function adds
+ * the group labels, and a `SelectSection` under the levels holds a toggle that never picks.
+ */
+export const ScopeFilter: Story = () => {
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(lazyScopes);
+  const [value, setValue] = useState<string[]>([]);
+  const [showOrganization, setShowOrganization] = useState(true);
+
+  const handleValueChange = (next: string[]) => setValue(next);
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <div className='flex flex-col gap-12'>
+          <Select
+            collection={filteredCollection}
+            loadChildren={loadApplications}
+            parentLabel='Deployment level'
+            valueMode='path'
+            value={value}
+            onValueChange={handleValueChange}
+            data-testid='scope'
+          >
+            <SelectButton placeholder='Scope' />
+            <SelectPositioner>
+              <SelectLevels
+                header={
+                  <SelectHeader>
+                    <SelectSearchInput
+                      aria-label='Search Scope'
+                      value={searchValue}
+                      onChange={onSearchChange}
+                    />
+                  </SelectHeader>
+                }
+                footer={
+                  <SelectSection>
+                    <SelectCheckboxItem
+                      icon={dot(SCOPE_DOT.organization)}
+                      checked={showOrganization}
+                      onCheckedChange={setShowOrganization}
+                    >
+                      Show organization policies
+                    </SelectCheckboxItem>
+                  </SelectSection>
+                }
+              >
+                {renderScopeLevel}
+              </SelectLevels>
+            </SelectPositioner>
+          </Select>
+          <code className='text-xs text-text-secondary'>value: {JSON.stringify(value)}</code>
+        </div>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark (FilterCascade)</p>
+        <Cascade.ScopeFilter />
+      </div>
+    </VStack>
+  );
+};
+
+const longScopes = createListCollection<Scope>({
+  items: [scopeItem('deployment', 'eu1', 'production-eu-central-1-cluster')],
+  hasChildren: isDeployment,
+});
+const loadPickedApplication = async (): Promise<Scope[]> => [
+  scopeItem('application', 'checkout', 'checkout-api'),
+];
+
+/**
+ * A picked application under a lazy deployment: the engine loads the picked path on mount, so the
+ * value text names it. `valueMode='path'`: a deep lazy value needs its path to load.
+ */
+export const Picked: Story = () => (
+  <VStack gap={32}>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <Select
+        collection={longScopes}
+        loadChildren={loadPickedApplication}
+        valueMode='path'
+        defaultValue={['eu1', 'checkout']}
+        data-testid='scope-picked'
+      >
+        <SelectButton placeholder='Scope' />
+        <SelectPositioner>
+          <SelectLevels />
+        </SelectPositioner>
+      </Select>
+    </div>
+    <div data-testid='ark'>
+      <p className={label}>Ark (FilterCascade)</p>
+      <Cascade.Picked />
+    </div>
+  </VStack>
+);
+
+/** The deployment itself, picked through «Deployment level»: reopening highlights that row. */
+export const ParentPicked: Story = () => {
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(lazyScopes);
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <Select
+          collection={filteredCollection}
+          loadChildren={loadApplications}
+          parentLabel='Deployment level'
+          valueMode='path'
+          defaultValue={['staging-us']}
+          data-testid='scope-parent'
+        >
+          <SelectButton placeholder='Scope' />
+          <SelectPositioner>
+            <SelectLevels
+              header={
+                <SelectHeader>
+                  <SelectSearchInput
+                    aria-label='Search Scope'
+                    value={searchValue}
+                    onChange={onSearchChange}
+                  />
+                </SelectHeader>
+              }
+            >
+              {renderScopeLevel}
+            </SelectLevels>
+          </SelectPositioner>
+        </Select>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark (FilterCascade)</p>
+        <Cascade.ParentPicked />
+      </div>
+    </VStack>
+  );
+};
+
+/**
+ * A level that fails to load offers a Retry; «Deployment level» stays above it (R44), and Retry
+ * keeps the focus in the popup.
+ */
+export const LoadError: Story = () => {
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(lazyScopes);
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <Select
+          collection={filteredCollection}
+          loadChildren={failApplications}
+          parentLabel='Deployment level'
+          valueMode='path'
+          data-testid='scope-error'
+        >
+          <SelectButton placeholder='Scope' />
+          <SelectPositioner>
+            <SelectLevels
+              header={
+                <SelectHeader>
+                  <SelectSearchInput
+                    aria-label='Search Scope'
+                    value={searchValue}
+                    onChange={onSearchChange}
+                  />
+                </SelectHeader>
+              }
+            >
+              {renderScopeLevel}
+            </SelectLevels>
+          </SelectPositioner>
+        </Select>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark (FilterCascade)</p>
+        <Cascade.LoadError />
+      </div>
+    </VStack>
+  );
+};
+
+/** A disabled nested Select with a picked path: the trigger names it and nothing opens. */
+export const NestedDisabled: Story = () => {
+  const collection = createListCollection({ items: regions });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <Select
+          collection={collection}
+          valueMode='path'
+          defaultValue={['eu', 'fra']}
+          disabled
+          data-testid='region-disabled'
+        >
+          <SelectButton placeholder='Region' />
+          <SelectPositioner>
+            <SelectLevels />
+          </SelectPositioner>
+        </Select>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark (FilterCascade)</p>
+        <Cascade.Disabled />
       </div>
     </VStack>
   );
