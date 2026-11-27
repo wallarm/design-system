@@ -326,6 +326,12 @@ export const select = definePrimitive({
     let pending: OpenOn = null;
     // Mounted apply parts; apply mode is on while there is one.
     let applies = 0;
+    // The value the draft started from: while the draft still equals it, a value change re-seeds it.
+    let seed: string[][] = [];
+    const startDraft = (value: string[][]) => {
+      seed = value;
+      store.set({ draft: value });
+    };
 
     // Every item by value, rebuilt when `items()` returns another array.
     let byValue: { list: PathNode[]; map: TreeIndex } | undefined;
@@ -444,7 +450,7 @@ export const select = definePrimitive({
     };
     // Clearing commits at once; an open draft empties with it.
     const clear = (event?: Event) => {
-      if (setValue([], 'clear', event) && store.get().draft !== null) store.set({ draft: [] });
+      if (setValue([], 'clear', event) && store.get().draft !== null) startDraft([]);
     };
 
     // Enter or Space clicks the highlighted option a microtask later, so its `onClick` and document
@@ -677,13 +683,18 @@ export const select = definePrimitive({
     };
 
     ctx.onConnect(() => {
-      let { open } = store.get();
+      let { open, value } = store.get();
       return store.subscribe(() => {
         const state = store.get();
+        // A controlled value change carries into an untouched draft (R52).
+        if (state.value !== value) {
+          value = state.value;
+          if (state.draft !== null && samePaths(state.draft, seed)) startDraft(value);
+        }
         if (state.open === open) return;
         open = state.open;
         if (open && !state.mounted) store.set({ mounted: true });
-        if (open && applies) store.set({ draft: state.value });
+        if (open && applies) startDraft(state.value);
         const back = restore;
         restore = true;
         if (!open) {
@@ -771,10 +782,10 @@ export const select = definePrimitive({
       registerApply: () => {
         applies += 1;
         const { open, draft, value } = store.get();
-        if (open && draft === null) store.set({ draft: value });
+        if (open && draft === null) startDraft(value);
         return () => {
           applies -= 1;
-          if (!applies) store.set({ draft: null });
+          if (!applies && store.get().draft !== null) store.set({ draft: null });
         };
       },
       bindClearTrigger: el => {
@@ -786,15 +797,11 @@ export const select = definePrimitive({
       // Zag `trackFormControl`: a form reset goes back to the first value, and a disabled
       // fieldset disables the select.
       bindHiddenSelect: el => {
-        // Visually hidden, not `hidden`: the browser focuses an invalid required control to show
-        // its message, and the focus goes on to the trigger (Zag `visuallyHiddenStyle`, `onFocus`).
-        Object.assign(el.style, VISUALLY_HIDDEN);
         const onFocus = () => trigger?.focus({ preventScroll: true });
         el.addEventListener('focus', onFocus);
         const { form } = el;
-        const onReset = (event: Event) => {
-          if (!event.defaultPrevented) setValue(initial, 'reset', event);
-        };
+        // No `defaultPrevented` check, as Zag: the listeners' order decides it, so it says nothing.
+        const onReset = (event: Event) => setValue(initial, 'reset', event);
         form?.addEventListener('reset', onReset);
         const fieldset = el.closest('fieldset');
         const observer = new MutationObserver(() =>
@@ -819,13 +826,16 @@ export const select = definePrimitive({
           if (trigger === el) trigger = null;
         };
       },
-      bindPositioner: el =>
-        whileOpen(store, () => {
-          // The keys read the trigger's direction: the positioner carries it into the portal, so
-          // the levels open on the side the arrow points to (as the menu). A given `dir` wins.
-          if (!el.hasAttribute('dir')) el.dir = rtl() ? 'rtl' : 'ltr';
+      bindPositioner: el => {
+        // The keys read the trigger's direction: the positioner carries it into the portal, so
+        // the levels open on the side the arrow points to (as the menu), read again on every open
+        // (the positioner outlives a close while it animates out). A given `dir` wins.
+        const given = el.getAttribute('dir');
+        return whileOpen(store, () => {
+          el.dir = given ?? (rtl() ? 'rtl' : 'ltr');
           return trigger ? autoPosition(trigger, el, options().positioning) : () => undefined;
-        }),
+        });
+      },
       bindContent: (el, parent) => {
         content = el;
         const stop = whileOpen(store, () => {
@@ -977,7 +987,11 @@ export const select = definePrimitive({
     // `leaves`, never from the options in the page, so a value the search hides is still sent).
     // Zag renders `collection.items`, the filtered ones: a bug, not copied.
     'hidden-select': {
+      // Visually hidden, not `hidden`: the browser focuses an invalid required control to show its
+      // message, and the focus goes on to the trigger (Zag `visuallyHiddenStyle`, `onFocus`). In
+      // the markup, so it is hidden before hydration too.
       attrs: state => ({
+        style: VISUALLY_HIDDEN,
         'aria-hidden': true,
         tabIndex: -1,
         name: state.name,

@@ -623,8 +623,10 @@ export const menu = definePrimitive({
           if (trigger === el) trigger = null;
         };
       },
-      bindPositioner: el =>
-        whileOpen(store, () => {
+      bindPositioner: el => {
+        // Read once: the dir set below must not count as given on the next open.
+        const given = el.getAttribute('dir');
+        return whileOpen(store, () => {
           const point = options().anchorPoint ?? store.get().contextPoint;
           const reference = point
             ? {
@@ -635,17 +637,19 @@ export const menu = definePrimitive({
                 contextElement: contextTrigger ?? trigger ?? undefined,
               }
             : (trigger ?? triggerItem);
-          // A `dir` given on the positioner wins.
-          if (!el.hasAttribute('dir')) el.dir = direction(el);
+          // A `dir` given on the positioner wins; else it is read again on every open (the
+          // positioner outlives a close while it animates out).
+          el.dir = given ?? direction(el);
           const dir = el.dir === 'rtl' ? 'rtl' : 'ltr';
           // A submenu always opens right-start (left-start right to left) with no gutter: Zag
           // overrides both (`setSubmenuPlacement`), so the DS gutter 4 never reaches Ark's submenu.
           const placement = dir === 'rtl' ? ('left-start' as const) : ('right-start' as const);
-          const given = parentMenu()
+          const place = parentMenu()
             ? { ...options().positioning, placement, gutter: 0 }
             : options().positioning;
-          return reference ? autoPosition(reference, el, given) : () => undefined;
-        }),
+          return reference ? autoPosition(reference, el, place) : () => undefined;
+        });
+      },
       bindContent: (el, parent) => {
         content = el;
         const stop = whileOpen(store, () => {

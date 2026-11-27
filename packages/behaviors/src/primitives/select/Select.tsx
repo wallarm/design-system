@@ -138,9 +138,14 @@ export function ValueText({ children, ...props }: ComponentProps<typeof parts.Va
 }
 ValueText.displayName = 'SelectValueText';
 
+const isMultiple = (state: SelectState) => state.multiple;
+
 // Selected by default, so a form reset keeps it selected: every option here is a selected value.
+// Selected now too: React resets the options' selectedness when `multiple` flips, before refs.
 const markSelected = (el: HTMLOptionElement | null) => {
-  if (el) el.defaultSelected = true;
+  if (!el) return;
+  el.defaultSelected = true;
+  el.selected = true;
 };
 
 /**
@@ -149,11 +154,14 @@ const markSelected = (el: HTMLOptionElement | null) => {
  */
 export function HiddenSelect(props: Omit<ComponentProps<typeof parts.HiddenSelect>, 'children'>) {
   const leaves = parts.useRoot(selectedLeaves) ?? [];
+  const multiple = parts.useRoot(isMultiple);
   return (
     <parts.HiddenSelect {...props}>
       {leaves.length ? null : <option value='' />}
       {leaves.map(leaf => (
-        <option key={leaf.value} value={leaf.value} ref={markSelected}>
+        // Keyed by `multiple` too: toggling it renders new options, which `markSelected` marks
+        // again (a single select keeps one selected option only).
+        <option key={`${multiple}:${leaf.value}`} value={leaf.value} ref={markSelected}>
           {leaf.label}
         </option>
       ))}
