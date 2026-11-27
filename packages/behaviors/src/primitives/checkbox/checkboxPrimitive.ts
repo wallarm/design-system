@@ -14,6 +14,10 @@ export interface CheckboxOptions {
   onCheckedChange?: (checked: CheckedState, details: ChangeDetails<CheckboxReason>) => void;
   disabled?: boolean;
   required?: boolean;
+  /** `aria-invalid` on the input, `data-invalid` on the parts. */
+  invalid?: boolean;
+  /** Blocks a press and keeps focus; `data-readonly` on the parts, nothing on the input (Zag). */
+  readOnly?: boolean;
   name?: string;
   /** Sent as `name=value` while checked. Defaults to "on". Inside a group, the item's key. */
   value?: string;
@@ -23,6 +27,8 @@ export interface CheckboxState {
   checked: CheckedState;
   disabled: boolean;
   required: boolean;
+  invalid: boolean;
+  readOnly: boolean;
   name: string | undefined;
   formValue: string;
   /** Pointer over the label / pressed on it / keyboard focus on the input: the control's look. */
@@ -40,6 +46,9 @@ const stateOf = (checked: CheckedState) =>
 const look = (state: CheckboxState) => ({
   'data-state': stateOf(state.checked),
   'data-disabled': present(state.disabled),
+  'data-invalid': present(state.invalid),
+  'data-readonly': present(state.readOnly),
+  'data-required': present(state.required),
 });
 // A mounted part the input references: set while it's in the DOM.
 const mounted = (store: Store<CheckboxState>, key: 'labelled' | 'described') => {
@@ -83,6 +92,8 @@ export const checkbox = definePrimitive({
     checked: options.checked ?? options.defaultChecked ?? false,
     disabled: false,
     required: false,
+    invalid: false,
+    readOnly: false,
     name: undefined,
     formValue: 'on',
     hover: false,
@@ -94,6 +105,8 @@ export const checkbox = definePrimitive({
   sync: options => ({
     disabled: options.disabled ?? false,
     required: options.required ?? false,
+    invalid: options.invalid ?? false,
+    readOnly: options.readOnly ?? false,
     name: options.name,
     formValue: options.value ?? 'on',
   }),
@@ -105,8 +118,9 @@ export const checkbox = definePrimitive({
     const initial = ctx.store.get().checked;
     return {
       toggle(event?: Event) {
-        const { checked, disabled } = ctx.store.get();
-        if (!disabled) change('checked', nextChecked(checked), { reason: 'press', event });
+        const { checked, disabled, readOnly } = ctx.store.get();
+        if (!disabled && !readOnly)
+          change('checked', nextChecked(checked), { reason: 'press', event });
       },
       reset: () => change('checked', initial, { reason: 'reset' }),
     };
@@ -151,11 +165,12 @@ export const checkbox = definePrimitive({
         value: state.formValue,
         'aria-labelledby': state.labelled ? view.id('label') : undefined,
         'aria-describedby': state.described ? view.id('description') : undefined,
+        'aria-invalid': state.invalid ? 'true' : undefined,
       }),
       on: {
         change: (event, ctx) => {
           ctx.api.toggle(event);
-          // A canceled or ignored change: the click already flipped the DOM.
+          // A canceled or ignored change (read-only too): the click already flipped the DOM.
           const { checked } = ctx.store.get();
           (ctx.el as HTMLInputElement).indeterminate = checked === 'indeterminate';
         },
@@ -174,6 +189,8 @@ export interface CheckboxGroupOptions {
   onValueChange?: (value: string[], details: ChangeDetails<CheckboxGroupReason>) => void;
   /** Disables every item. */
   disabled?: boolean;
+  /** Marks every item invalid. */
+  invalid?: boolean;
   /** Every item's input name. */
   name?: string;
 }
@@ -181,6 +198,7 @@ export interface CheckboxGroupOptions {
 export interface CheckboxGroupState {
   value: string[];
   disabled: boolean;
+  invalid: boolean;
   name: string | undefined;
 }
 
@@ -193,9 +211,14 @@ export const checkboxGroup = definePrimitive({
   state: (options: CheckboxGroupOptions): CheckboxGroupState => ({
     value: options.value ?? options.defaultValue ?? [],
     disabled: false,
+    invalid: false,
     name: undefined,
   }),
-  sync: options => ({ disabled: options.disabled ?? false, name: options.name }),
+  sync: options => ({
+    disabled: options.disabled ?? false,
+    invalid: options.invalid ?? false,
+    name: options.name,
+  }),
   api: ctx => {
     const selection = createSelection(ctx, { key: 'value', mode: () => 'multiple' });
     const change = createChange(ctx);

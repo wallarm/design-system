@@ -35,6 +35,9 @@ const base = checkbox.config as unknown as PrimitiveConfig<
 const look = (state: SwitchState) => ({
   'data-state': state.checked ? 'checked' : 'unchecked',
   'data-disabled': state.disabled ? '' : undefined,
+  'data-invalid': state.invalid ? '' : undefined,
+  'data-readonly': state.readOnly ? '' : undefined,
+  'data-required': state.required ? '' : undefined,
 });
 
 /**

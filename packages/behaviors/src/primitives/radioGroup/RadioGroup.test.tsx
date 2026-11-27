@@ -323,6 +323,16 @@ describe('RadioGroup primitive', () => {
     expect(checked()).toEqual(['c']);
   });
 
+  it('invalid marks the root, the items and the inputs (Zag)', () => {
+    const { rerender } = render(<Fixture />);
+    expect(screen.getByTestId('group')).not.toHaveAttribute('data-invalid');
+    expect(radio('a')).not.toHaveAttribute('aria-invalid');
+    rerender(<Fixture invalid />);
+    expect(screen.getByTestId('group')).toHaveAttribute('data-invalid', '');
+    expect(screen.getByText('Radio a')).toHaveAttribute('data-invalid', '');
+    for (const key of KEYS) expect(radio(key)).toHaveAttribute('aria-invalid', 'true');
+  });
+
   it('the checked radio disabled: the first enabled radio takes the stop', () => {
     render(<Fixture value='a' off={['a']} />);
     expect(stops()).toEqual([radio('b')]);
@@ -529,9 +539,9 @@ describe('RadioGroup primitive', () => {
   });
 
   it('keeps options off the DOM; data-slot names', () => {
-    render(<Fixture name='n' defaultValue='a' required disabled={false} />);
+    render(<Fixture name='n' defaultValue='a' required disabled={false} invalid={false} />);
     const root = screen.getByTestId('group');
-    for (const attr of ['name', 'value', 'defaultvalue', 'required', 'disabled'])
+    for (const attr of ['name', 'value', 'defaultvalue', 'required', 'disabled', 'invalid'])
       expect(root).not.toHaveAttribute(attr);
     expect(root).toHaveAttribute('data-slot', 'radio-group');
     expect(screen.getAllByTestId('group--item')[0]).toHaveAttribute(

@@ -172,6 +172,22 @@ describe('Switch primitive', () => {
     expect(control()).not.toBeChecked();
   });
 
+  it('readOnly blocks press and Space and keeps focus; invalid marks the input and the parts', async () => {
+    const onCheckedChange = rs.fn();
+    render(<Toggle readOnly invalid onCheckedChange={onCheckedChange} />);
+    for (const id of ['switch', 'switch--control', 'switch--thumb', 'switch--label']) {
+      expect(screen.getByTestId(id)).toHaveAttribute('data-readonly', '');
+      expect(screen.getByTestId(id)).toHaveAttribute('data-invalid', '');
+    }
+    expect(control()).toHaveAttribute('aria-invalid', 'true');
+    expect(control()).not.toHaveAttribute('readonly');
+    await userEvent.click(screen.getByText('Wi-Fi'));
+    expect(control()).toHaveFocus();
+    await userEvent.keyboard(' ');
+    expect(onCheckedChange).not.toHaveBeenCalled();
+    expect(control()).not.toBeChecked();
+  });
+
   it('the control shows hover, press and keyboard focus (data-hover, data-active, data-focus-visible)', async () => {
     render(<Toggle />);
     const track = screen.getByTestId('switch--control');
