@@ -16,11 +16,14 @@ import {
   createChecks,
   graft,
   indexTree,
+  isParentKey,
   isSelected,
   isUnloaded,
   keepPath,
   type OpenLevel,
   openLevels,
+  ownerOf,
+  parentKey,
   pathIn,
   type TreeIndex,
 } from './selectLevels';
@@ -52,6 +55,12 @@ export interface SelectOptions {
   items: () => PathNode[];
   /** Nested: a branch can be picked, not only opened. Default false, as in Zag. */
   allowParentSelection?: boolean;
+  /**
+   * Nested: every branch level starts with a parent option row (key `parentKey(branch)`) labelled
+   * this, which picks the branch. While set, a branch row only opens (`allowParentSelection` is
+   * ignored), as FilterCascade's.
+   */
+  parentLabel?: (branch: PathNode) => string;
   multiple?: boolean;
   /** Selected paths, root first; a flat item's path is `[value]`. */
   value?: string[][];
@@ -327,7 +336,7 @@ export const select = definePrimitive({
       ? {}
       : {
           highlighted: keepPath(stored.highlighted, options.highlightedValue, () =>
-            graft(options.items(), key => stored.loadedChildren[key]),
+            graft(options.items(), key => stored.loadedChildren[key], Boolean(options.parentLabel)),
           ),
         }),
   }),
@@ -335,6 +344,7 @@ export const select = definePrimitive({
   options: [
     'items',
     'allowParentSelection',
+    'parentLabel',
     'multiple',
     'highlightedValue',
     'defaultHighlightedValue',
@@ -377,6 +387,7 @@ export const select = definePrimitive({
       | {
           list: PathNode[];
           children: SelectState['loadedChildren'];
+          keepEmpty: boolean;
           tree: PathNode[];
           map: TreeIndex;
         }
@@ -384,11 +395,14 @@ export const select = definePrimitive({
     const merge = () => {
       const list = options().items();
       const { loadedChildren: children } = store.get();
-      if (merged?.list !== list || merged.children !== children) {
-        const tree = graft(list, key => children[key]);
+      // A parent row keeps a branch loaded empty a branch: its level holds only that row (L7).
+      const keepEmpty = Boolean(options().parentLabel);
+      if (merged?.list !== list || merged.children !== children || merged.keepEmpty !== keepEmpty) {
+        const tree = graft(list, key => children[key], keepEmpty);
         merged = {
           list,
           children,
+          keepEmpty,
           tree,
           map: tree === merged?.tree ? merged.map : indexTree(tree),
         };
@@ -422,8 +436,11 @@ export const select = definePrimitive({
         announce(text ?? (status === 'loading' ? 'Loading' : `Couldn’t load ${labelFor(value)}.`));
       },
     });
+    // A parent row is disabled with its branch.
     const isDisabled = (value: string, map = nodes()) =>
-      Boolean(items.get(value)?.props().disabled || map.get(value)?.node.disabled);
+      Boolean(items.get(value)?.props().disabled || map.get(ownerOf(value))?.node.disabled);
+    // A branch row picks its branch, unless a parent row does that (R48).
+    const picksBranch = () => Boolean(options().allowParentSelection && !options().parentLabel);
     // Mounted Level parts: while there is one, the open list is a cascade.
     let levelCount = 0;
     const checked = createChecks();
@@ -475,32 +492,36 @@ export const select = definePrimitive({
       samePaths(store.get().value, value) || change('value', value, { reason, event });
 
     const select = (value: string, event?: Event) => {
-      if (isDisabled(value) || (!items.has(value) && !node(value))) return;
+      if (isDisabled(value) || (!items.has(value) && !node(ownerOf(value)))) return;
       // A search result (an option outside the levels) is a leaf, as FilterCascade's search list.
       const item = items.get(value);
       const branch = isBranch(value) && !(item?.el.isConnected && item.props().level === undefined);
       // A branch only opens, unless it can be picked (Zag `canSelectItem`).
-      if (branch && !options().allowParentSelection) return highlight(value);
+      if (branch && !picksBranch()) return highlight(value);
       const details = changeDetails<SelectReason>('item-select', event);
       options().onSelect?.(value, details);
       if (details.canceled) return;
       const { draft, multiple } = store.get();
       const now = shown(store.get());
-      const has = isSelected(now, value);
+      // A parent row stands for its branch: it picks the branch's path (R48).
+      const key = ownerOf(value);
+      const has = isSelected(now, key);
       // The full path from the tree, also for a search result (Zag's one-element value: a bug).
-      const path = pathOf(value);
+      const path = pathOf(key);
       // Zag `selectItem` (cascade-select.machine.mjs:654-690): with `allowParentSelection`, a
       // multiple pick replaces every selected path above or below it (itself included).
       const related = (other: string[]) =>
         (other.length < path.length ? other : path).every(
           (key, i) => key === (other.length < path.length ? path : other)[i],
         );
+      // Otherwise a multiple pick toggles its path, and adding one drops the related ones (a parent
+      // row's branch above or below a picked path; leaves alone never relate).
       const next = multiple
-        ? options().allowParentSelection
+        ? picksBranch()
           ? [...now.filter(other => !related(other)), path]
           : has
-            ? now.filter(item => item.at(-1) !== value)
-            : [...now, path]
+            ? now.filter(item => item.at(-1) !== key)
+            : [...now.filter(other => !related(other)), path]
         : has
           ? options().deselectable
             ? []
@@ -536,7 +557,9 @@ export const select = definePrimitive({
     // click capture run and the click selects (Zag `clickHighlightedItem`). With none, it closes
     // without picking, as Zag's `ITEM.CLICK` (measured).
     // A branch's level: its first enabled item takes the highlight (Zag `highlightFirstChild`).
+    // With parent rows, the branch's parent row, in the page even while the level loads (R43, R44).
     const enterLevel = (key: string) => {
+      if (options().parentLabel) return highlight(parentKey(key), 'keyboard');
       const first = node(key)?.children?.find(child => !isDisabled(child.value));
       if (first) highlight(first.value, 'keyboard');
     };
@@ -547,7 +570,7 @@ export const select = definePrimitive({
       const item = key === null ? undefined : items.get(key);
       if (key !== null && isDisabled(key)) return;
       // In a level, a branch that cannot be picked opens as ArrowRight does.
-      if (key !== null && levelCount && isBranch(key) && !options().allowParentSelection) {
+      if (key !== null && levelCount && isBranch(key) && !picksBranch()) {
         return enterLevel(key);
       }
       if (item?.el.isConnected) {
@@ -824,7 +847,10 @@ export const select = definePrimitive({
           // The first item on a selected path takes that whole path, so its levels open.
           const { value } = store.get();
           const chosen = list.find(([key]) => value.some(path => path.includes(key)));
-          const selected = chosen && value.find(path => path.includes(chosen[0]))?.at(-1);
+          const end = chosen && value.find(path => path.includes(chosen[0]))?.at(-1);
+          // A picked branch reopens on its parent row (P2).
+          const selected =
+            end !== undefined && options().parentLabel && isBranch(end) ? parentKey(end) : end;
           const at =
             pending === null
               ? undefined
@@ -864,7 +890,8 @@ export const select = definePrimitive({
           levelCount -= 1;
         };
       },
-      levels: highlighted => openLevels(merge().tree, nodes(), highlighted, lazy.status),
+      levels: highlighted =>
+        openLevels(merge().tree, nodes(), highlighted, lazy.status, options().parentLabel),
       tree: () => merge().tree,
       status: lazy.status,
       retry: value => {
@@ -872,7 +899,12 @@ export const select = definePrimitive({
       },
       isBranch,
       depth: parent => pathOf(parent).length + 1,
-      checked: (value, multiple, key) => checked(nodes(), value, multiple, key),
+      // A parent row shows its branch's state; with parent rows a single select's branch row is
+      // never checked (P3: the picked branch's parent row is).
+      checked: (value, multiple, key) =>
+        !multiple && options().parentLabel && isBranch(key)
+          ? 'unchecked'
+          : checked(nodes(), value, multiple, ownerOf(key)),
       isDisabled: value => isDisabled(value),
       pressTrigger: event => {
         const state = store.get();
@@ -1051,6 +1083,7 @@ export const select = definePrimitive({
           'data-disabled': present(disabled),
           'data-highlighted': present(highlighted),
           'data-value': props.value,
+          'data-parent': present(isParentKey(props.value)),
           'data-loading': present(load === 'loading'),
           'data-failed': present(load === 'error'),
         };

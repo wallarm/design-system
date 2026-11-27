@@ -21,9 +21,22 @@ export function indexTree(nodes: PathNode[]): TreeIndex {
   return index;
 }
 
-/** The root-first path to `value`: `[value]` when the tree does not hold it, `[]` for none. */
-export const pathIn = (index: TreeIndex, value: string | null): string[] =>
-  value === null ? [] : (index.get(value)?.path ?? [value]);
+const PARENT = '__parent__:';
+/** The key of branch `branch`'s parent option row (R48): never in the tree or its index. */
+export const parentKey = (branch: string) => `${PARENT}${branch}`;
+export const isParentKey = (key: string) => key.startsWith(PARENT);
+/** The branch a parent row stands for; `key` itself for any other key. */
+export const ownerOf = (key: string) => (isParentKey(key) ? key.slice(PARENT.length) : key);
+
+/**
+ * The root-first path to `value`: `[value]` when the tree does not hold it, `[]` for none. A parent
+ * row's ends at it, below its branch.
+ */
+export const pathIn = (index: TreeIndex, value: string | null): string[] => {
+  if (value === null) return [];
+  if (isParentKey(value)) return [...pathIn(index, ownerOf(value)), value];
+  return index.get(value)?.path ?? [value];
+};
 
 // The stored path while it still ends at `value`, so a controlled `highlightedValue` hands back the
 // same array on every render and the store does not change each time.
@@ -39,20 +52,22 @@ export const isUnloaded = (node: PathNode | undefined) =>
 
 /**
  * `items` with every loaded lazy node's children in place, the same arrays where nothing changed.
- * Known `children` win over a load; a node loaded empty turns into a leaf (R42).
+ * Known `children` win over a load; a node loaded empty turns into a leaf (R42), unless `keepEmpty`
+ * (a parent row: its level holds only that row, as FilterCascade's).
  */
 export function graft(
   items: PathNode[],
   loaded: (value: string) => PathNode[] | undefined,
+  keepEmpty = false,
 ): PathNode[] {
   let changed = false;
   const out = items.map(node => {
     const own = node.children ?? (node.lazy ? loaded(node.value) : undefined);
     if (!own) return node;
-    const children = graft(own, loaded);
+    const children = graft(own, loaded, keepEmpty);
     if (children === node.children) return node;
     changed = true;
-    return children.length || node.children
+    return children.length || node.children || keepEmpty
       ? { ...node, children }
       : { ...node, lazy: undefined, children: undefined };
   });
@@ -60,29 +75,35 @@ export function graft(
 }
 
 export type LevelStatus = 'ready' | 'loading' | 'error';
-export type OpenLevel = { parent: string | null; items: PathNode[]; status: LevelStatus };
+export type OpenLevel = {
+  parent: string | null;
+  items: PathNode[];
+  status: LevelStatus;
+  /** A branch level's parent option row, shown before `items` whatever the status (R44). */
+  parentItem?: PathNode;
+};
 
 /**
  * The open levels: the top one, then one per highlighted branch. An unloaded branch's level has no
- * items yet and its load's status (`loading` until it fails).
+ * items yet and its load's status (`loading` until it fails). With `parentLabel` every branch level
+ * carries its parent row.
  */
 export function openLevels(
   items: PathNode[],
   index: TreeIndex,
   highlighted: string[],
   status: (value: string) => LoadStatus | undefined,
+  parentLabel?: (branch: PathNode) => string,
 ): { levels: OpenLevel[] } {
   const levels: OpenLevel[] = [{ parent: null, items, status: 'ready' }];
   for (const key of highlighted) {
     const node = index.get(key)?.node;
-    if (node?.children) levels.push({ parent: key, items: node.children, status: 'ready' });
-    else if (isUnloaded(node)) {
-      levels.push({
-        parent: key,
-        items: [],
-        status: status(key) === 'error' ? 'error' : 'loading',
-      });
-    }
+    if (!node || !(node.children || isUnloaded(node))) continue;
+    const level: OpenLevel = node.children
+      ? { parent: key, items: node.children, status: 'ready' }
+      : { parent: key, items: [], status: status(key) === 'error' ? 'error' : 'loading' };
+    if (parentLabel) level.parentItem = { value: parentKey(key), label: parentLabel(node) };
+    levels.push(level);
   }
   return { levels };
 }
