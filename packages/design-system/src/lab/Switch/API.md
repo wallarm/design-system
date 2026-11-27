@@ -68,6 +68,11 @@ control id (a `FieldLabel` click toggles it), `aria-describedby` and `aria-error
 parts only), and `disabled`, `required`, `invalid` and `readOnly` as `own ?? field`. The Ark switch
 label part taking `field::<id>::label` (a duplicate id next to a `FieldLabel`) is not copied.
 
+A mounted `SwitchLabel` / `SwitchDescription` wins `aria-labelledby` / `aria-describedby` over the
+Field's, so a `FieldDescription` beside a mounted `SwitchDescription` no longer describes the input
+(Ark's input always names the field's helper text). A valid input leaves `aria-invalid` out; Ark
+renders `aria-invalid="false"` (same meaning to assistive tech).
+
 ## Migration (today → lab)
 
 | Today | Lab |
@@ -87,5 +92,7 @@ label part taking `field::<id>::label` (a duplicate id next to a `FieldLabel`) i
 | `SwitchLabel` (`ArkUiSwitch.LabelProps`) | same name, `span` props; `asChild` stays; the input is labelled by it (`aria-labelledby`) |
 | `SwitchDescription` (no `className`) | same; `className`, `asChild` new; the input is described by it (`aria-describedby`, new) |
 | the input is a plain checkbox to assistive tech (no `role="switch"`) | `role="switch"` on the input (APG switch) |
+| in a DS `Field` (Ark): control id, describedby, `disabled`/`required`/`invalid`/`readOnly` from the Field | the same from the lab `Field` (`Lab/Field`), `own ?? field`; plus `aria-errormessage`; inside a DS Field it takes nothing |
+| the Ark label part takes `field::<id>::label` (a duplicate id next to a `FieldLabel`) | not copied |
 | test ids `{id}`, `--control`, `--label`, `--description` | same; `--input` new |
 | `data-scope`/`data-part`, Zag ids | gone; style on `data-slot` and state attributes |

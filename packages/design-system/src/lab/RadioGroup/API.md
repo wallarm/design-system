@@ -115,6 +115,8 @@ const [value, setValue] = useState<string | null>('svelte');
 | `RadioIndicator` (no props) | `RadioGroupIndicator`; takes `div` props, `asChild` and a test id |
 | `RadioLabel` | `RadioGroupLabel`; `asChild` new; the input is labelled by it (`aria-labelledby`) |
 | `RadioDescription` | `RadioGroupDescription`; `asChild` new; the input is described by it (`aria-describedby`, new) |
+| in a DS fieldset-mode `Field`: `disabled` / `invalid` from it, `aria-labelledby` the legend id (dangles) | the same from a lab fieldset-mode `Field` (`Lab/Field`); `aria-labelledby` only while a `FieldLegend` is mounted |
+| in a DS `div` `Field`: nothing; named by a label part that isn't rendered | still nothing from the Field, but the group takes the control id and is named by the `FieldLabel` |
 | test ids `{id}`, `--group`, `--indicator`, `--label`, `--description` | same; `--input` new |
 | the browser's native radio keyboard (Zag adds none) | the same keys from the primitive, also without a `name`: one tab stop (the checked radio, else the first enabled), arrows on both axes check and wrap, Home/End do nothing |
 | `data-scope`/`data-part`, Zag ids, `aria-labelledby` to a label part that isn't rendered | gone; style on `data-slot` and state attributes; name the group with `aria-label`/`aria-labelledby` |

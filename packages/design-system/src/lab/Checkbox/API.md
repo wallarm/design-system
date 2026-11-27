@@ -95,7 +95,11 @@ The "select all" parent is a plain `Checkbox` outside the group; inside one it w
   `FieldLabel`'s `for`, so a label click toggles it), `aria-describedby` (the `FieldDescription`,
   while mounted) and `aria-errormessage` (the `FieldError`, while mounted and invalid). `disabled`,
   `required`, `invalid` and `readOnly` are `own ?? field`, key by key (R56). The checkbox's own
-  `CheckboxLabel`/`CheckboxDescription` win `aria-labelledby`/`aria-describedby` when mounted.
+  `CheckboxLabel`/`CheckboxDescription` win `aria-labelledby`/`aria-describedby` when mounted,
+  so a `FieldDescription` beside a mounted `CheckboxDescription` no longer describes the input
+  (Ark's input always names the field's helper text).
+- A valid input leaves `aria-invalid` out; Ark renders `aria-invalid="false"` (same meaning to
+  assistive tech).
 - **Not copied from Ark:** the checkbox label part taking the field's label id (`field::<id>::label`),
   which puts that id on two elements next to a `FieldLabel` (Task 1 W2). Ark's hidden input has no
   `aria-errormessage`; the lab's references the mounted error only.
@@ -128,6 +132,9 @@ The "select all" parent is a plain `Checkbox` outside the group; inside one it w
 | `CheckboxGroup` `invalid` | same: every item is invalid |
 | `CheckboxGroup` `readOnly`, `maxSelectedValues` | gone (`maxSelectedValues`: cancel the change in `onValueChange`) |
 | — | `className`, `ref`, `asChild` on `CheckboxGroup` (new) |
-| `fieldSlot: 'checkbox-group'` (Field renders a fieldset) | same |
+| `fieldSlot: 'checkbox-group'` (Field renders a fieldset) | same, for the lab `Field` |
+| in a DS `Field` (Ark): control id, describedby, `disabled`/`required`/`invalid`/`readOnly` from the Field | the same from the lab `Field` (`Lab/Field`), `own ?? field`; plus `aria-errormessage`; inside a DS Field it takes nothing |
+| the Ark label part takes `field::<id>::label` (a duplicate id next to a `FieldLabel`) | not copied |
+| `CheckboxGroup` in a DS fieldset-mode Field: `disabled` / `invalid` from it | the same from a lab fieldset-mode Field |
 | test ids `{id}`, `--indicator`, `--label`, `--description`, `--group` | same; `--input` new |
 | `data-scope`/`data-part`, Zag ids | gone; style on `data-slot` and state attributes |

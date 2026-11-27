@@ -87,5 +87,8 @@ interface SliderInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
 | `ref` on `Slider` is the Ark root | the same row `div`; the interactive node's `ref` is on `SliderThumb`, as today |
 | `SliderThumb` takes Ark `Thumb` props | DOM `div` props |
 | a single thumb with no label gets `aria-labelledby=""` (to hide Zag's dangling id) | no `aria-labelledby` unless there is a label |
+| in a DS `Field` (Ark): `invalid = error \|\| field.invalid`, `disabled`, `readOnly`, the thumb's label and description | the same from the lab `Field` (`Lab/Field`); inside a DS Field it takes nothing |
+| `FieldLabel`'s `for` names no element | it names the `Slider` root (a click does nothing, as today) |
+| `SliderInput` is the DS `Input` (reads the Field: describedby, errormessage, invalid, required; own `useId` id) | the lab `Input`, the same attrs from the lab Field (R64) |
 | `data-scope` / `data-part`, Zag ids, Ark's inline position styles | gone; positions are the primitive's CSS variables, placed with classes |
 | on a quick click, the `tooltip` bubble fades out at the page's top-left corner (Ark bug) | not copied: it fades out above the thumb |
