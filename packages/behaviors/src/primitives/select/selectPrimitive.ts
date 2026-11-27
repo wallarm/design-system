@@ -79,6 +79,8 @@ export interface SelectOptions {
   /**
    * Single only: the opaque value a content level committed (R77), kept beside `value`, whose path
    * ends at that content node. Changes with the value, reported as `onValueChange`'s `details.custom`.
+   * Controlled together with `value`: while `value` is controlled, this is the custom value on every
+   * render (undefined included), so pass both or neither.
    */
   custom?: unknown;
   defaultCustom?: unknown;
@@ -365,8 +367,11 @@ export const select = definePrimitive({
             graft(options.items(), key => stored.loadedChildren[key], Boolean(options.parentLabel)),
           ),
         }),
+    // Not a controlled key: it is undefined for every non-content value (R77), which the kernel
+    // would read as uncontrolled and keep a stale range. A controlled value owns it instead.
+    ...(options.value === undefined ? {} : { custom: options.custom }),
   }),
-  controlled: ['open', 'value', 'custom'],
+  controlled: ['open', 'value'],
   options: [
     'items',
     'allowParentSelection',

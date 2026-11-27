@@ -2731,6 +2731,29 @@ describe('select primitive, content level', () => {
     }
   });
 
+  it('a controlled custom value goes to undefined with a non-content value: the level reopens empty, no warning', async () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const { rerender } = render(
+        <PeriodFixture value={[['custom']]} custom={{ from: '3', to: '9' }} />,
+      );
+      rerender(<PeriodFixture value={[['week']]} custom={undefined} />);
+      await toCustom();
+      await press(['ArrowRight']);
+      expect(field('From')).toHaveValue('');
+      // Only the value controlled: a non-content value still drops the custom value.
+      await press(['Escape', 'Escape']);
+      rerender(<PeriodFixture value={[['custom']]} custom={{ from: '1', to: '2' }} />);
+      rerender(<PeriodFixture value={[['week']]} />);
+      await toCustom();
+      await press(['ArrowRight']);
+      expect(field('From')).toHaveValue('');
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('a popover inside the content level does not close the select on a press inside it', async () => {
     const extra = (
       <PopoverRoot>
