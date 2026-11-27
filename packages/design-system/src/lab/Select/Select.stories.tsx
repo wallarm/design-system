@@ -46,7 +46,7 @@ const DESCRIPTION = [
   'The lab Select (behaviors `select` primitive) above, today’s Ark `Select` story below, with the same content. The nested stories (`Nested…`, `ScopeFilter`, `Picked`, `ParentPicked`, `LoadError`, `ApplyNested`) sit above the closest `FilterCascade` story, and `ApplyFlat` above `WithFooter`.',
   'Look and behavior are meant to be the same: the closed trigger’s arrows, Home, End and typeahead change a single value; open, arrows, Home, End and typeahead move the highlight with no wrap, Enter or a click picks, Escape and an outside press close, Tab stays in the popup, the exit animation plays in full. Nested levels open beside each other as FilterCascade’s: hover on a branch opens its level at once, ArrowRight and ArrowLeft go in and out, each next panel lines up with the option that opened it.',
   'Ark bugs not copied: the highlight scrolls into view on open and on every keyboard move (DS never scrolls: Zag scrolls the content, not the scroll area inside it); a search that hides the highlighted option moves the highlight to the first match (Zag keeps the hidden one, and Enter and the arrows go dead); Space after a finished typeahead selects (Zag still reads it as typeahead); a selected value the search hides stays in the hidden `<select>`; Enter and Space on a footer button press that button (Zag picks the highlighted option instead); the open a chip’s remove button causes highlights the first selected option (Ark highlights the value it just removed); a press on "+N" opens only the overflow popover (Ark opens the select under it as well).',
-  'FilterCascade bugs not copied: the closed trigger takes the flat trigger’s keys (FilterCascade drops them, R8); Space acts as Enter in levels (Zag’s cascade never sees Space, R9); Enter on a search result picks its full path, as a click does (FilterCascade stores one un-split key, R10); `aria-level` counts from 1 and leaves get no `aria-expanded` (R26); the exit animation plays (FilterCascade stays mounted and Zag hides it at once, so its `animate-out` never runs); Tab stays in the popup (FilterCascade’s Tab leaves its open popup for the page, and skips the list from the search to a section row); «Deployment level» stays above a loading or failed level’s skeleton and Retry (FilterCascade replaces it, while `aria-activedescendant` still names it, R44); `aria-busy` is on the level’s `role=group` (FilterCascade’s is on an inner div, R45); a click onto a fresh branch loads it once (FilterCascade loads twice); Retry keeps the focus in the popup and is `type=button` (FilterCascade’s drops the focus to the page and is a submit button); Enter on a failed branch does not pick its hidden parent row. A lazy level’s values must be unique across the tree (R27; FilterCascade allows `api` under every deployment).',
+  'FilterCascade bugs not copied: the closed trigger takes the flat trigger’s keys (FilterCascade drops them, R8); Space acts as Enter in levels (Zag’s cascade never sees Space, R9); Enter on a search result picks its full path, as a click does (FilterCascade stores one un-split key, R10); `aria-level` counts from 1 and leaves get no `aria-expanded` (R26); the exit animation plays (FilterCascade stays mounted and Zag hides it at once, so its `animate-out` never runs); Tab stays in the popup (FilterCascade’s Tab leaves its open popup for the page, and skips the list from the search to a section row); «Deployment level» stays above a loading or failed level’s skeleton and Retry (FilterCascade replaces it, while `aria-activedescendant` still names it, R44); `aria-busy` is on the level’s `role=group` (FilterCascade’s is on an inner div, R45); a click onto a fresh branch loads it once (FilterCascade loads twice); Retry keeps the focus in the popup and is `type=button` (FilterCascade’s drops the focus to the page and is a submit button); after ArrowRight on a failed branch, Enter picks the branch from its parent row on screen (FilterCascade’s Enter picks its unmounted parent row, E4). A lazy level’s values must be unique across the tree (R27; FilterCascade allows `api` under every deployment).',
   'Gaps: a nested search lists its matches as plain options outside a level (FilterCascade keeps them as treeitems in one); there is no lab `Field`, so `id`, `invalid` and `required` are wired by hand (see `WithFormField`); no content levels, virtualization, nor the FilterCascade pill trigger and its clear button (R53: the nested stories use `SelectButton`, whose value text names the picked item, not its path). `NestedMultiple` and the Apply stories have no oracle: FilterCascade has no `multiple` and the DS footer buttons do nothing.',
   "API differences: `value: string | null` for single, `onValueChange(value, details)` with `details.cancel()`, `onOpenChange(open, details)`, `onHighlightChange(value, details)`, `valueMode: 'path'` for FilterCascade’s `string[]`, `positioning` is a DS type, `SelectApply` turns on a draft, and the value text has no `data-focus` (style on the trigger’s `:focus-visible`). A lab Select does not nest with Ark overlays.",
 ].join(' ');
@@ -1397,11 +1397,7 @@ export const NestedSearch: Story = () => {
             <SelectButton placeholder='Scope' />
             <SelectPositioner>
               <SelectLevels
-                header={
-                  <SelectHeader>
-                    <SelectSearchInput value={searchValue} onChange={onSearchChange} />
-                  </SelectHeader>
-                }
+                header={<SelectSearchInput value={searchValue} onChange={onSearchChange} />}
               />
             </SelectPositioner>
           </Select>
@@ -1486,13 +1482,11 @@ export const ScopeFilter: Story = () => {
             <SelectPositioner>
               <SelectLevels
                 header={
-                  <SelectHeader>
-                    <SelectSearchInput
-                      aria-label='Search Scope'
-                      value={searchValue}
-                      onChange={onSearchChange}
-                    />
-                  </SelectHeader>
+                  <SelectSearchInput
+                    aria-label='Search Scope'
+                    value={searchValue}
+                    onChange={onSearchChange}
+                  />
                 }
                 footer={
                   <SelectSection>
@@ -1577,13 +1571,11 @@ export const ParentPicked: Story = () => {
           <SelectPositioner>
             <SelectLevels
               header={
-                <SelectHeader>
-                  <SelectSearchInput
-                    aria-label='Search Scope'
-                    value={searchValue}
-                    onChange={onSearchChange}
-                  />
-                </SelectHeader>
+                <SelectSearchInput
+                  aria-label='Search Scope'
+                  value={searchValue}
+                  onChange={onSearchChange}
+                />
               }
             >
               {renderScopeLevel}
@@ -1621,13 +1613,11 @@ export const LoadError: Story = () => {
           <SelectPositioner>
             <SelectLevels
               header={
-                <SelectHeader>
-                  <SelectSearchInput
-                    aria-label='Search Scope'
-                    value={searchValue}
-                    onChange={onSearchChange}
-                  />
-                </SelectHeader>
+                <SelectSearchInput
+                  aria-label='Search Scope'
+                  value={searchValue}
+                  onChange={onSearchChange}
+                />
               }
             >
               {renderScopeLevel}
