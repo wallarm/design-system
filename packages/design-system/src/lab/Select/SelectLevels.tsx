@@ -138,7 +138,8 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
 }) => {
   const testId = useTestId('levels', testIdProp);
   // FilterCascade's ids, `{select}--level` and `{select}--item`, cascade from the Select root; a
-  // consumer's own data-testid here scopes the panels and rows under it instead.
+  // consumer's own data-testid here scopes the panels and rows under it instead. The header and
+  // footer stay under the Select root's (`{select}--search-input`, `{select}--apply`).
   const scope = useTestId(undefined, testIdProp);
   const panelTestId = scope && `${scope}--level`;
   const { matches } = useSelectContext();
@@ -179,20 +180,20 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
 
   return (
     <div ref={rowRef} data-slot='select-levels' data-testid={testId} className='flex items-start'>
-      <TestIdProvider value={scope}>
-        {panels.map((level, depth) => (
-          <div
-            key={level.parent ?? ''}
-            data-slot='select-level-panel'
-            data-testid={panelTestId}
-            className={LEVEL_PANEL}
-          >
-            {depth === 0 && header && (
-              // A wrapper for the key only (no box): `contents`.
-              <div className='contents' onKeyDown={handleHeaderKeyDown}>
-                {header}
-              </div>
-            )}
+      {panels.map((level, depth) => (
+        <div
+          key={level.parent ?? ''}
+          data-slot='select-level-panel'
+          data-testid={panelTestId}
+          className={LEVEL_PANEL}
+        >
+          {depth === 0 && header && (
+            // A wrapper for the key only (no box): `contents`.
+            <div className='contents' onKeyDown={handleHeaderKeyDown}>
+              {header}
+            </div>
+          )}
+          <TestIdProvider value={scope}>
             {matches ? (
               <div className='flex flex-col gap-1'>
                 {matches.length === 0 && (
@@ -216,10 +217,10 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
                 ))}
               </SelectLevel>
             )}
-            {depth === 0 && footer}
-          </div>
-        ))}
-      </TestIdProvider>
+          </TestIdProvider>
+          {depth === 0 && footer}
+        </div>
+      ))}
     </div>
   );
 };

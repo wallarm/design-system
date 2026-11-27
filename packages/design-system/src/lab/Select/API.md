@@ -41,7 +41,7 @@ A select-only combobox, as Zag's `select`:
 | `SelectOptionText`, `SelectOptionDescription` | `span` | — | `select-item-text` | `…--option-text`, `…--option-description` |
 | `SelectOptionIndicator` | `div` > indicator `div` | — | `select-item-indicator` | `…--option-indicator` |
 | `SelectSearchInput` | the `<input>` (in the `search-input` group) | — | `input` | `{id}--search-input` (on the group) |
-| `SelectLevels` | the row of panels `div` (no `ref`) | — | `select-levels`; panels `select-level-panel`, the level inside `select-level` | `{id}--levels`; panels `{id}--level`, rows `{id}--item` (FilterCascade's); its own `data-testid` scopes them: `{levels}--level`, `{levels}--item` |
+| `SelectLevels` | the row of panels `div` (no `ref`) | — | `select-levels`; panels `select-level-panel`, the level inside `select-level` | `{id}--levels`; panels `{id}--level`, rows `{id}--item` (FilterCascade's); its own `data-testid` scopes them: `{levels}--level`, `{levels}--item`; `header` and `footer` keep `{id}` |
 | `SelectLevels` rows | `div` | `treeitem`; a search match is an `option` outside any level (FilterCascade: a `treeitem` in one level, R34) | `select-item`; `select-level-checkbox`, `select-level-chevron`, `select-level-path`, `select-level-description` inside | `{id}--item` |
 | `SelectApply`, `SelectCancel` | the DS `Button` (`button`) on the kernel's apply / cancel trigger | — | `button` (the Button's) | `{id}--apply`, `{id}--cancel` |
 | `SelectHeader`, `SelectFooter`, `SelectSeparator`, `SelectOptionHint`, `SelectEmptyState`, `selectFooterVariants` | the DS parts themselves (no Ark in them) | — | as the DS | as the DS |

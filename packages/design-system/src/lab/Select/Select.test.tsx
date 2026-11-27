@@ -1887,6 +1887,31 @@ describe('Nested levels and Apply', () => {
     }
   });
 
+  it('a SelectLevels data-testid leaves header and footer under the Select test id', async () => {
+    const collection = createListCollection({ items: REGIONS });
+    render(
+      <Select collection={collection} data-testid='geo'>
+        <SelectButton aria-label='Region' />
+        <SelectPositioner>
+          <SelectLevels
+            data-testid='geo-levels'
+            header={<SelectSearchInput value='' onChange={() => undefined} />}
+            footer={
+              <SelectFooter>
+                <SelectApply />
+              </SelectFooter>
+            }
+          />
+        </SelectPositioner>
+      </Select>,
+    );
+    await openRegion();
+    expect(screen.getByTestId('geo--search-input')).toBeInTheDocument();
+    expect(screen.getByTestId('geo--apply')).toBeInTheDocument();
+    expect(screen.queryByTestId('geo-levels--search-input')).toBe(null);
+    expect(screen.getAllByTestId('geo-levels--item')[0]).toBe(treeitem('Europe'));
+  });
+
   it('checkPattern', async () => {
     // The combobox rules plus the cascade ones (a listbox of treeitems is not the listbox
     // pattern, so that one runs on flat only); R16 exempts the moved DOM focus, as flat.
