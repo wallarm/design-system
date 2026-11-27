@@ -30,7 +30,7 @@ interface RadioGroupProps
   value?: string | null;          // the checked item; null = none
   defaultValue?: string | null;
   onValueChange?: (value: string | null, details: RadioGroupChangeDetails) => void; // null only on a reset to none
-  name?: string;                  // every radio's input name
+  name?: string;                  // every radio's input name; default a generated one (Zag)
   disabled?: boolean;             // disables every item
   invalid?: boolean;              // data-invalid on the parts, aria-invalid on every <input>
   required?: boolean;             // every radio is required (native)
