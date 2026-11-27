@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { pathSearch } from '@wallarm-org/behaviors';
-import type { ListCollection, SelectDataItem } from './collection';
+import type { ListCollection, SelectDataItem, SelectSearch } from './collection';
 
 export interface UseSelectSearchOptions<T extends SelectDataItem> {
   /**
@@ -8,6 +7,17 @@ export interface UseSelectSearchOptions<T extends SelectDataItem> {
    * `itemToString`), with the raw item for matching other fields (e.g. `description`).
    */
   filterFn?: (itemString: string, item: T, query: string) => boolean;
+  /**
+   * Nested items: `'all'` (default) matches at every loaded depth, branches too, and
+   * `SelectLevels` lists the matches flat with their paths; `'top'` narrows the top level only,
+   * and its levels still open beside the kept items (FilterCascade's `searchIn`).
+   */
+  searchIn?: 'all' | 'top';
+  /**
+   * `SelectSearchInput` renders only while the unfiltered top level has at least this many items.
+   * Default 8 with nested items (FilterCascade's), 0 flat (DS Select has none).
+   */
+  searchThreshold?: number;
 }
 
 export interface UseSelectSearchResult<T extends SelectDataItem> {
@@ -16,42 +26,11 @@ export interface UseSelectSearchResult<T extends SelectDataItem> {
   /**
    * Pass this to `Select` as `collection` and render it, so keyboard navigation skips hidden
    * items. Selected values the search hides stay selected, in the trigger and the form value.
-   * With nested items and a query, it holds the matches at every depth (branches too) as a flat
-   * list, and `SelectLevels` shows them with their paths.
+   * With nested items, `searchIn: 'all'` and a query, it is the whole collection, and
+   * `SelectLevels` shows the matches at every loaded depth with their paths.
    */
   filteredCollection: ListCollection<T>;
 }
-
-// Nested: the matches at any depth as one flat list (`items`, without their children), keeping the
-// whole tree so a pick still resolves its full path.
-const searchTree = <T extends SelectDataItem>(
-  collection: ListCollection<T>,
-  query: string,
-  filterFn?: (itemString: string, item: T, query: string) => boolean,
-): ListCollection<T> => {
-  const matches = pathSearch(collection.tree, query, {
-    branches: true,
-    match: filterFn
-      ? (label, node) => {
-          const item = collection.find(node.value);
-          return item ? filterFn(label, item, query) : false;
-        }
-      : undefined,
-  });
-  const found = matches.flatMap(match => {
-    const item = collection.find(match.value);
-    return item ? [{ ...item, children: undefined }] : [];
-  });
-  return {
-    ...collection,
-    items: found,
-    size: found.length,
-    firstValue: found.find(item => !collection.isItemDisabled(item))?.value ?? null,
-    // The search list is one plain level, as FilterCascade's: no groups.
-    group: () => [['', found]],
-    matches,
-  };
-};
 
 const defaultFilterFn = (itemString: string, query: string) =>
   itemString.toLowerCase().includes(query.toLowerCase());
@@ -64,17 +43,33 @@ export const useSelectSearch = <T extends SelectDataItem>(
   const [searchValue, setSearchValue] = useState('');
   const filterFn = options?.filterFn;
 
-  const nested = collection.tree.some(node => node.children?.length);
+  // A lazy item opens a level too.
+  const nested = collection.tree.some(node => node.children?.length || node.lazy);
+  // R49: FilterCascade counts the unfiltered top level.
+  const searchable = collection.size >= (options?.searchThreshold ?? (nested ? 8 : 0));
+  // A flat search filters the top level.
+  const search: SelectSearch<T> = {
+    query: searchValue,
+    in: nested ? (options?.searchIn ?? 'all') : 'top',
+    searchable,
+    filterFn,
+  };
 
-  const filteredCollection = !searchValue
-    ? collection
-    : nested
-      ? searchTree(collection, searchValue, filterFn)
-      : collection.filter((itemString, _index, item) =>
-          filterFn
-            ? filterFn(itemString, item, searchValue)
-            : defaultFilterFn(itemString, searchValue),
-        );
+  // R50: a nested 'all' search runs in `SelectLevels`, over the levels loaded so far.
+  const filteredCollection: ListCollection<T> = !searchValue
+    ? searchable
+      ? collection
+      : { ...collection, search }
+    : search.in === 'all'
+      ? { ...collection, search }
+      : {
+          ...collection.filter((itemString, _index, item) =>
+            filterFn
+              ? filterFn(itemString, item, searchValue)
+              : defaultFilterFn(itemString, searchValue),
+          ),
+          search,
+        };
 
   return { searchValue, onSearchChange: setSearchValue, filteredCollection };
 };

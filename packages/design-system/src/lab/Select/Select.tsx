@@ -228,7 +228,7 @@ export const Select = <
 
   return (
     <TestIdProvider value={testId}>
-      <SelectContext value={{ loading, itemOf, matches: collection.matches }}>
+      <SelectContext value={{ loading, itemOf, search: collection.search }}>
         <SelectRoot
           {...options}
           items={items}

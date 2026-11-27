@@ -163,18 +163,23 @@ const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(coll
   (swapped right to left); Enter or Space picks a leaf and closes (`closeOnSelect`), and enters or
   picks a branch, which never closes. No typeahead in levels (R25, measured). Hover on a branch
   opens its level at once; hover on a leaf keeps its parent highlighted. A double-click closes.
-- **Search.** With nested items and a query, `useSelectSearch` keeps its flat API, and its
-  `filteredCollection` holds the matches at every depth, branches too (R14: `pathSearch(tree, q, {
-  branches: true })`), as one flat list in tree order (`matches` carries their paths). The whole
-  tree stays in it, so picking a result selects its full path (R10). `SelectLevels` then shows the
-  top panel alone with the matches, each the label, then where it sits on a second line (the
-  ancestors joined with `PATH_SEPARATOR` ' › '), with no `<mark>`, as FilterCascade's rows; "No
-  results" when none match. The matches are `option`s outside any level, where FilterCascade has
-  `treeitem`s in one level (R34, below). A result is a leaf of the search list, as FilterCascade's:
-  picking one (a branch too, without `allowParentSelection`) selects its path and closes.
-  ArrowDown in the field moves the focus to the list and highlights its first row
-  (FilterCascadeSearch). `filterFn` replaces the label match, given the item at any depth. Without
-  children, `useSelectSearch` filters as before.
+- **Search.** `useSelectSearch(collection, { filterFn, searchIn, searchThreshold })` keeps its
+  flat API. Nested means an item with `children` or a lazy one (`hasChildren`).
+  `searchThreshold` (R49): `SelectSearchInput` renders nothing while the unfiltered top level has
+  fewer items; default 8 nested (FilterCascade's), 0 flat (DS Select has none).
+  `searchIn: 'all'` (default, R50): with a query, `filteredCollection` is the whole collection, and
+  `SelectLevels` runs `pathSearch(api.tree(), q, { branches: true })` over the merged tree, so it
+  finds the levels loaded so far (a picked path's included) and grows as one loads, as
+  FilterCascade's. It shows the top panel alone with the matches, branches too (R14), each the
+  label, then where it sits on a second line (the ancestors joined with `PATH_SEPARATOR` ' › '),
+  with no `<mark>` and no parent rows; "No results" when none match. The matches are `option`s
+  outside any level, where FilterCascade has `treeitem`s in one level (R34, below). A result is a
+  leaf of the search list, as FilterCascade's: picking one (a branch, loaded or not, too, without
+  `allowParentSelection`) selects its full path (R10) and closes.
+  `searchIn: 'top'`: the top level is filtered and its levels still open beside the kept items;
+  "No results" when none is kept. ArrowDown in the field moves the focus to the list and
+  highlights its first row (FilterCascadeSearch). `filterFn` replaces the label match, given the
+  item at any depth. Without children, `useSelectSearch` filters as before.
 
 ## Apply
 

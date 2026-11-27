@@ -5,6 +5,7 @@ import { InputGroupAddon } from '../../components/InputGroup/InputGroupAddon';
 import { Search, X } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
+import { useSelectContext } from './SelectContext';
 
 export interface SelectSearchInputProps
   extends Omit<
@@ -26,7 +27,7 @@ const INPUT_OWNED_KEYS = new Set([' ', 'Home', 'End']);
 /**
  * The search field, drawn as the DS `SearchInput` with a plain `<input>` (the DS `Input` reads
  * Ark's Field). `ref`, analytics and other input props land on the `<input>`; `data-testid` on the
- * group.
+ * group. Renders nothing while the collection is below its `searchThreshold` (R49).
  */
 export const SelectSearchInput: FC<SelectSearchInputProps> = ({
   value,
@@ -41,6 +42,7 @@ export const SelectSearchInput: FC<SelectSearchInputProps> = ({
   ...rest
 }) => {
   const testId = useTestId('search-input', testIdProp);
+  const { search } = useSelectContext();
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(event);
@@ -53,6 +55,8 @@ export const SelectSearchInput: FC<SelectSearchInputProps> = ({
   };
 
   const showClear = value.length > 0 && !disabled;
+
+  if (search?.searchable === false) return null;
 
   return (
     <InputGroup className={className} data-slot='search-input' data-testid={testId}>
