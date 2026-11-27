@@ -901,8 +901,8 @@ describe('useSelectSearch', () => {
       result.current.onSearchChange('script');
     });
 
-    // Flat filtering keeps `groupBy` and has no tree matches.
-    expect(result.current.filteredCollection.matches).toBeUndefined();
+    // Flat filtering keeps `groupBy`, as a top-level search.
+    expect(result.current.filteredCollection.search?.in).toBe('top');
     expect(result.current.filteredCollection.group()).toEqual([
       ['all', [expect.objectContaining({ value: 'js' }), expect.objectContaining({ value: 'ts' })]],
     ]);
@@ -1503,16 +1503,20 @@ type NestedRootProps = Omit<SelectProps, 'collection'>;
 
 function Nested({
   search = false,
+  searchThreshold,
   apply = false,
   renderItem,
   ...props
 }: NestedRootProps & {
   search?: boolean;
+  searchThreshold?: number;
   apply?: boolean;
   renderItem?: ComponentProps<typeof SelectLevels>['renderItem'];
 }) {
   const collection = createListCollection({ items: REGIONS });
-  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(collection);
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(collection, {
+    searchThreshold,
+  });
   return (
     <Select {...props} collection={filteredCollection} data-testid='region'>
       <SelectButton aria-label='Region' />
@@ -1619,7 +1623,8 @@ describe('Nested levels and Apply', () => {
 
   it('ArrowDown in the search field hands the levels the focus, as FilterCascadeSearch', async () => {
     const user = userEvent.setup();
-    render(<Nested search />);
+    // Three top regions: below the nested default of 8 (R49).
+    render(<Nested search searchThreshold={0} />);
     await user.click(region());
     const input = within(await screen.findByTestId('region--search-input')).getByRole('textbox');
     await waitFor(() => expect(input).toHaveFocus());
@@ -1631,7 +1636,7 @@ describe('Nested levels and Apply', () => {
   it('search shows full paths and selects one', async () => {
     const onValueChange = rs.fn();
     const user = userEvent.setup();
-    render(<Nested search valueMode='path' onValueChange={onValueChange} />);
+    render(<Nested search searchThreshold={0} valueMode='path' onValueChange={onValueChange} />);
     await user.click(region());
     const input = within(await screen.findByTestId('region--search-input')).getByRole('textbox');
     await waitFor(() => expect(input).toHaveFocus());
@@ -2108,5 +2113,155 @@ describe('FilterCascade parity: lazy levels and the parent row', () => {
       exempt: ['moved DOM focus'],
     });
     expect(loadChildren).toHaveBeenCalled();
+  });
+});
+
+type ScopeSearchProps = Partial<Omit<SelectProps<Scope, false, 'path'>, 'collection'>> & {
+  searchIn?: 'all' | 'top';
+  searchThreshold?: number;
+};
+
+// FilterCascade.test.tsx's ScopeHarness with its search, on useSelectSearch.
+function ScopeSearch({ searchIn, searchThreshold, ...props }: ScopeSearchProps) {
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(scopes, {
+    searchIn,
+    searchThreshold,
+  });
+  return (
+    <Select
+      collection={filteredCollection}
+      valueMode='path'
+      loadChildren={loadApps}
+      parentLabel='Deployment level'
+      data-testid='scope'
+      {...props}
+    >
+      <SelectButton aria-label='Scope' />
+      <SelectPositioner>
+        <SelectLevels
+          header={
+            <SelectHeader>
+              <SelectSearchInput
+                aria-label='Search Scope'
+                value={searchValue}
+                onChange={onSearchChange}
+              />
+            </SelectHeader>
+          }
+        />
+      </SelectPositioner>
+    </Select>
+  );
+}
+
+const searchScope = () => screen.findByRole('textbox', { name: 'Search Scope' });
+
+describe('FilterCascade parity: search', () => {
+  it('finds items at every depth and lists them with their path', async () => {
+    const onValueChange = rs.fn();
+    render(<ScopeSearch defaultValue={['golf', 'golf-api']} onValueChange={onValueChange} />);
+    // The picked path's levels load first (R47), so the search finds Golf's applications.
+    await waitFor(() => expect(scope()).toHaveTextContent('Golf api'));
+    await openScope();
+    await userEvent.type(await searchScope(), 'golf');
+
+    const match = screen.getByText('Golf checkout').closest('[data-testid=scope--item]');
+    // The second line is where the match sits; the search list has no groups and no parent rows.
+    expect(match).toHaveTextContent('Golf checkoutGolf');
+    expect(screen.queryByText('Deployments')).not.toBeInTheDocument();
+    expect(screen.queryByText('Deployment level')).toBe(null);
+    expect(screen.getByRole('listbox').querySelector('[aria-level]')).toBe(null);
+    await userEvent.click(screen.getByText('Golf checkout'));
+    expect(onValueChange).toHaveBeenLastCalledWith(['golf', 'golf-checkout'], expect.anything());
+  });
+
+  it('narrows the top level only when asked, and says when nothing matches', async () => {
+    render(<ScopeSearch searchIn='top' />);
+    await openScope();
+    const search = await searchScope();
+    await userEvent.type(search, 'cha');
+    expect(screen.getByText('Charlie')).toBeInTheDocument();
+    expect(screen.queryByText('Bravo')).not.toBeInTheDocument();
+    // FC also keeps its «Deployments» group label here; group labels in levels are Task 8's. The
+    // levels still open beside the kept item.
+    await userEvent.hover(screen.getByText('Charlie'));
+    expect(await screen.findByText('Charlie api')).toBeInTheDocument();
+    expect(screen.getByText('Charlie').closest('[role=treeitem]')).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+
+    await userEvent.clear(search);
+    await userEvent.type(search, 'zzz');
+    expect(screen.getByText('No results')).toBeInTheDocument();
+  });
+
+  it('hands the keyboard from the search to the list', async () => {
+    render(<ScopeSearch searchIn='top' />);
+    await openScope();
+    await userEvent.type(await searchScope(), 'cha');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByText('Charlie').closest('[data-testid=scope--item]')).toHaveAttribute(
+      'data-highlighted',
+    );
+  });
+
+  it('all-levels search covers loaded levels only, and grows as one loads', async () => {
+    const pending = new Map<string, () => void>();
+    const loadChildren = (item: Scope) =>
+      item.value === 'bravo'
+        ? loadApps(item)
+        : new Promise<Scope[]>(done => {
+            pending.set(item.value, () => done(appsOf(item)));
+          });
+    render(<ScopeSearch loadChildren={loadChildren} />);
+    await openScope();
+    await userEvent.hover(await screen.findByText('Bravo'));
+    expect(await screen.findByText('Bravo api')).toBeInTheDocument();
+    await userEvent.hover(screen.getByText('Charlie'));
+    await userEvent.type(await searchScope(), 'api');
+    const labels = () =>
+      screen
+        .getAllByRole('option')
+        .map(row => row.querySelector('[data-slot=select-item-text]')?.textContent);
+    // Charlie is still loading; the other deployments were never opened.
+    expect(labels()).toEqual(['Bravo api']);
+    await act(async () => pending.get('charlie')?.());
+    await waitFor(() => expect(labels()).toEqual(['Bravo api', 'Charlie api']));
+    await userEvent.clear(await searchScope());
+    await userEvent.type(await searchScope(), 'zzz');
+    expect(screen.getByText('No results')).toBeInTheDocument();
+  });
+
+  it('the search field is absent below the threshold: 8 nested, none flat', async () => {
+    const { unmount } = render(<ScopeSearch />);
+    await openScope();
+    // Eight deployments: FilterCascade's default threshold.
+    expect(await searchScope()).toBeInTheDocument();
+    unmount();
+
+    const seven = render(<ScopeSearch searchThreshold={9} />);
+    await openScope();
+    expect(screen.queryByRole('textbox', { name: 'Search Scope' })).toBe(null);
+    expect(screen.getByTestId('scope--levels')).toBeInTheDocument();
+    seven.unmount();
+
+    // Three nested regions: below 8, no field.
+    render(<Nested search />);
+    await userEvent.click(region());
+    await frame();
+    expect(screen.getByTestId('region--levels')).toBeInTheDocument();
+    expect(screen.queryByTestId('region--search-input')).toBe(null);
+  });
+
+  it('a flat search has no threshold unless one is given', () => {
+    const flat = createListCollection({ items });
+    const { result, rerender } = renderHook(
+      (threshold?: number) => useSelectSearch(flat, { searchThreshold: threshold }),
+      { initialProps: undefined as number | undefined },
+    );
+    expect(result.current.filteredCollection).toBe(flat);
+    rerender(4);
+    expect(result.current.filteredCollection.search?.searchable).toBe(false);
   });
 });

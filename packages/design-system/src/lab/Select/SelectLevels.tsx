@@ -6,7 +6,7 @@ import {
   useLayoutEffect,
   useRef,
 } from 'react';
-import { PATH_SEPARATOR, type PathNode } from '@wallarm-org/behaviors';
+import { PATH_SEPARATOR, type PathNode, pathSearch } from '@wallarm-org/behaviors';
 import {
   SelectItem,
   SelectItemIndicator,
@@ -61,6 +61,10 @@ const LEVEL_ITEM = cn(
 );
 /** The panels' first row padding plus border: a next panel's top sits this far above its opener. */
 const PANEL_INSET = 9;
+
+const NO_RESULTS = (
+  <div className='px-8 py-10 text-center text-sm text-text-secondary'>No results</div>
+);
 
 const isMultiple = (state: { multiple: boolean }) => state.multiple;
 
@@ -149,8 +153,10 @@ const keepFocus = (event: MouseEvent<HTMLButtonElement>) => {
 
 /**
  * The nested levels, as FilterCascade draws them: one 320px panel per open level side by side,
- * each next one lined up with the option that opened it. While a nested `useSelectSearch` has a
- * query, the top panel lists the matches flat, each with where it sits (`Europe › …`). A level
+ * each next one lined up with the option that opened it. While a nested `useSelectSearch`
+ * (`searchIn: 'all'`) has a query, the top panel lists the matches in the levels loaded so far
+ * flat, each with where it sits (`Europe › …`); `'top'` narrows the top level and keeps the
+ * levels. A level
  * still loading shows three outlines, a failed one `Couldn’t load` and a Retry, each under the
  * level's parent row (R44: FilterCascade hides that row, which stays highlighted).
  */
@@ -166,7 +172,19 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
   // footer stay under the Select root's (`{select}--search-input`, `{select}--apply`).
   const scope = useTestId(undefined, testIdProp);
   const panelTestId = scope && `${scope}--level`;
-  const { matches, itemOf } = useSelectContext();
+  const { search, itemOf } = useSelectContext();
+  // R50: over the merged tree, so the search covers the loaded levels and grows as one loads.
+  const query = search?.in === 'all' ? search.query : '';
+  const filterFn = search?.filterFn;
+  const byFilter =
+    filterFn &&
+    ((label: string, node: PathNode) => {
+      const item = itemOf(node.value);
+      return item ? filterFn(label, item, query) : false;
+    });
+  const matches = useSelectState((_state, api) =>
+    query ? pathSearch(api.tree(), query, { branches: true, match: byFilter }) : undefined,
+  );
   const { levels } = useSelectLevels();
   const rowRef = useRef<HTMLDivElement>(null);
 
@@ -220,11 +238,7 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
           <TestIdProvider value={scope}>
             {matches ? (
               <div className='flex flex-col gap-1'>
-                {matches.length === 0 && (
-                  <div className='px-8 py-10 text-center text-sm text-text-secondary'>
-                    No results
-                  </div>
-                )}
+                {matches.length === 0 && NO_RESULTS}
                 {matches.map(match => (
                   <LevelRow
                     key={match.value}
@@ -285,6 +299,8 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
                 {level.items.map(node => (
                   <LevelRow key={node.value} node={node} renderItem={renderItem} />
                 ))}
+                {/* A `searchIn: 'top'` query that left the top level empty. */}
+                {level.parent === null && search?.query && level.items.length === 0 && NO_RESULTS}
               </SelectLevel>
             )}
           </TestIdProvider>

@@ -2,7 +2,7 @@
 // stories use: `items`, `size`, `firstValue`, first-seen `group()`, `filter()` that keeps
 // the options, `find`, `stringify` and `isItemDisabled`. Plus `tree`, the items as
 // `PathNode`s for nested levels and `pathSearch`.
-import type { PathMatch, PathNode } from '@wallarm-org/behaviors';
+import type { PathNode } from '@wallarm-org/behaviors';
 import type { SelectDataItem as DsSelectDataItem } from '../../components/Select/types';
 
 /** The DS `SelectDataItem`, plus `children` for nested levels. */
@@ -25,10 +25,21 @@ export interface ListCollection<T extends SelectDataItem> {
   isItemDisabled(item: T): boolean;
   /** The tree, for nested levels and pathSearch. */
   tree: PathNode[];
-  /** A nested `useSelectSearch` result: the matches `items` holds, with their paths. */
-  matches?: PathMatch[];
+  /** @internal A `useSelectSearch` result's search, which the lab parts read. */
+  search?: SelectSearch<T>;
   /** Loaded items as `PathNode`s, with the same accessors (a `loadChildren` result). */
   toNodes(items: T[]): PathNode[];
+}
+
+/** @internal What `useSelectSearch` hands the lab parts through the collection. */
+export interface SelectSearch<T extends SelectDataItem> {
+  query: string;
+  /** `'all'`: `SelectLevels` lists the matches at every loaded depth; `'top'`: `items` is filtered. */
+  in: 'all' | 'top';
+  /** Whether `SelectSearchInput` renders: the top level reached `searchThreshold`. */
+  searchable: boolean;
+  // A method, so a `SelectSearch<T>` is a `SelectSearch<SelectDataItem>` (the context's).
+  filterFn?(itemString: string, item: T, query: string): boolean;
 }
 
 interface ListCollectionOptions<T extends SelectDataItem> {
