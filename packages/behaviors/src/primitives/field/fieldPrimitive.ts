@@ -279,7 +279,8 @@ export interface FieldSetState {
  * inside it. `required` and `readOnly` are not options: Ark leaks them onto the `<fieldset>` (R59).
  */
 export const fieldSet = definePrimitive({
-  name: 'field-set',
+  // Named `field`, so its data-slots are DS Field's in fieldset mode (`field`, `field-legend`, …).
+  name: 'field',
   state: (_options: FieldSetOptions): FieldSetState => ({
     disabled: false,
     invalid: false,
