@@ -49,7 +49,7 @@ A select-only combobox, as Zag's `select`:
 | `SelectOptionText`, `SelectOptionDescription` | `span` | — | `select-item-text` | `…--option-text`, `…--option-description` |
 | `SelectOptionIndicator` | `div` > indicator `div` | — | `select-item-indicator` | `…--option-indicator` |
 | `SelectSearchInput` | the `<input>` (in the `search-input` group) | — | `input` | `{id}--search-input` (on the group) |
-| `SelectLevels` | the row of panels `div` (no `ref`) | — | `select-levels`; panels `select-level-panel`, the level inside `select-level` | `{id}--levels`; panels `{id}--level`, rows `{id}--item` (FilterCascade's); its own `data-testid` scopes them: `{levels}--level`, `{levels}--item`; `header` and `footer` keep `{id}` |
+| `SelectLevels` | the row of panels `div` (no `ref`) | — | `select-levels`; panels `select-level-panel`, the level inside `select-level`, the `header` box `select-levels-header` | `{id}--levels`; panels `{id}--level`, rows `{id}--item` (FilterCascade's); its own `data-testid` scopes them: `{levels}--level`, `{levels}--item`; `header` and `footer` keep `{id}` |
 | `SelectLevelItem` (a row; `LevelRow` inside `SelectLevels`) | `div`, with every consumer attribute | `treeitem`; a search match is an `option` outside any level (FilterCascade: a `treeitem` in one level, R34) | `select-item`; `select-level-checkbox`, `select-level-chevron`, `select-level-path`, `select-level-description` inside | `{id}--item` |
 | `SelectLevelParentItem` | a `SelectLevelItem` (`data-parent="true"`, as FilterCascade), the branch's icon, no description | `treeitem` | `select-item` | `{id}--item` |
 | `SelectLevelItems` | the level's rows (no element of its own) | — | — | — |
@@ -156,7 +156,7 @@ const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(coll
   <SelectButton />
   <SelectPositioner>
     <SelectLevels
-      header={<SelectHeader><SelectSearchInput value={searchValue} onChange={onSearchChange} /></SelectHeader>}
+      header={<SelectSearchInput value={searchValue} onChange={onSearchChange} />}
       footer={<SelectFooter><SelectCancel /><SelectApply /></SelectFooter>}
     />
   </SelectPositioner>
@@ -174,7 +174,10 @@ const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(coll
   4 px over the previous and moved down so its first row lines up with the option that opened it
   (FilterCascade's `PANEL_INSET` 9, measured after every render). `header` and `footer` go in the
   top panel, as FilterCascade's search and sections (`SelectSection` with `SelectCheckboxItem`
-  rows: they toggle, never pick and never close).
+  rows: they toggle, never pick and never close). `header` takes a bare `SelectSearchInput`: it
+  sits in FilterCascadeSearch's box (`pb-4`, `select-levels-header`), so the field is flush with
+  the panel padding and the rows start 4 px below it, as measured on `ScopeFilter` (a
+  `SelectHeader` around it would inset it 8 px and push the rows 4 px down).
 - `children(level)` lays a ready level out, as `FilterCascadeLevels`: `level` is
   `SelectLevelData` (`parent`, `depth`, `items`, `parentItem?`, `status`), and the parts are
   `SelectLevelParentItem`, `SelectLevelItems({ filter?, children? })`, `SelectLevelItem({ node })`
@@ -182,7 +185,8 @@ const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(coll
   or fails, only its parent row stays above the skeleton or error row (R44). The search list
   ignores `children`. `empty` replaces `SelectLevelEmpty` ("No results").
 - `SelectLevelItem` is an open target: `ref`, `className`, `data-testid` and every attribute
-  (`data-analytics-id`, `aria-describedby`…) land on the row's `div`.
+  (`data-analytics-id`, `aria-describedby`…) land on the row's `div`. Retry and the search list's
+  rows are closed targets: see [ANALYTICS_GAPS.md](./ANALYTICS_GAPS.md).
 - `renderItem(item, { branch, checked })` replaces a row's content (icon, label, description) before
   its end slot (› on a branch, ✓ on a selected leaf). `checked` is `true`, `false` or
   `'indeterminate'`. With `multiple`, every row starts with a checkbox: a branch is indeterminate
@@ -350,8 +354,10 @@ Nested, against FilterCascade (Zag `cascade-select`):
   closure, so the hover and the click call `loadChildren` twice.
 - **Retry is `type="button"` and keeps the focus in the list** (E1, E2). FilterCascade's is a
   submit button, and its focus drops to the body once the row unmounts, so the arrows go dead (E3).
-- **Enter on a failed branch picks nothing** (E4), as in FilterCascade; ArrowRight then highlights
-  the mounted parent row (R44), where FilterCascade's names an unmounted one.
+- **E4: after ArrowRight on a failed branch, Enter picks it from a row on screen.** Enter on the
+  failed branch itself picks nothing, in both. ArrowRight then highlights the parent row, which the
+  lab keeps above the error row (R44), so Enter picks the branch from it. FilterCascade's ArrowRight
+  highlights its unmounted parent row, and Enter picks the branch unseen (an oracle bug).
 - **R45: `aria-busy` is on the level** (`role=group`); FilterCascade's is on an inner `div`.
 - **R53: no pill trigger.** The lab stories use `SelectButton`: the value text names the picked
   item (`Delta checkout`), not FilterCascade's path pill, and `FilterCascadeClear` (Backspace clear)
