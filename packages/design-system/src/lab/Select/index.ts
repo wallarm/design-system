@@ -43,6 +43,12 @@ export { SelectOptionIndicator } from './SelectOptionIndicator';
 export { SelectOptionText } from './SelectOptionText';
 export { SelectPositioner, type SelectPositionerProps } from './SelectPositioner';
 export { SelectSearchInput, type SelectSearchInputProps } from './SelectSearchInput';
+export {
+  SelectCheckboxItem,
+  type SelectCheckboxItemProps,
+  SelectSection,
+  type SelectSectionProps,
+} from './SelectSection';
 export { SelectSeparator, type SelectSeparatorProps } from './SelectSeparator';
 export {
   type UseSelectSearchOptions,
