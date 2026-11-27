@@ -78,6 +78,7 @@ export {
   SelectItemText,
   SelectLevel,
   SelectPositioner,
+  SelectRetryTrigger,
   SelectRoot,
   SelectTrigger,
   SelectValueText,
