@@ -62,6 +62,7 @@ describe('tooltip primitive', () => {
   it('opens after openDelay on hover', () => {
     const onOpenChange = rs.fn();
     render(<Fixture onOpenChange={onOpenChange} />);
+    expect(trigger()).not.toHaveAttribute('data-expanded');
     hover(trigger());
     wait(399);
     expect(tooltip()).toBe(null);
@@ -75,6 +76,8 @@ describe('tooltip primitive', () => {
     expect(tip).not.toHaveAttribute('tabindex');
     expect(trigger()).toHaveAttribute('aria-describedby', tip.id);
     expect(trigger()).toHaveAttribute('data-state', 'open');
+    // Zag's trigger marks open with data-expanded too.
+    expect(trigger()).toHaveAttribute('data-expanded', '');
     // Portaled: positioner, then the body.
     expect(tip.parentElement?.parentElement).toBe(document.body);
     // Not interactive: the pointer goes through it, as in Ark.
