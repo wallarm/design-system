@@ -284,6 +284,25 @@ describe('Behavior, DS defaults', () => {
 });
 
 describe('Behavior', () => {
+  it('an asChild child keeps its own data-slot, as with Ark (no tooltip-trigger over it)', () => {
+    const onClick = rs.fn();
+    render(
+      <Tooltip openDelay={0}>
+        <TooltipTrigger asChild data-testid='t'>
+          <button type='button' data-slot='file-upload-item-delete-trigger' onClick={onClick}>
+            Delete
+          </button>
+        </TooltipTrigger>
+        <TooltipContent>Delete</TooltipContent>
+      </Tooltip>,
+    );
+    const trigger = screen.getByTestId('t');
+    expect(trigger).toHaveAttribute('data-slot', 'file-upload-item-delete-trigger');
+    expect(trigger).toHaveAttribute('data-state', 'closed');
+    fireEvent.click(trigger);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
   it('passes checkPattern tooltip', async () => {
     const { container } = render(
       <div>

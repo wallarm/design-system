@@ -8,7 +8,7 @@ stack), styled 1:1 like `components/Tooltip`. No Ark/Zag type or import; flat na
 | Part | Element (`ref` lands on) | Role | `data-slot` | Test id |
 | --- | --- | --- | --- | --- |
 | `Tooltip` | none (as Ark's root) | — | — | `{id}` (base only) |
-| `TooltipTrigger` | `button` (or the `asChild` child), `aria-describedby` the content while open | — | `tooltip-trigger` | `{id}--trigger` |
+| `TooltipTrigger` | `button` (or the `asChild` child), `aria-describedby` the content while open | — | `tooltip-trigger`; an `asChild` child with its own `data-slot` keeps it (Ark sets none) | `{id}--trigger` |
 | `TooltipContent` | `div`, in a portaled positioner `div` | `tooltip` | `tooltip-content` (positioner `tooltip-positioner`) | `{id}--content` (positioner `{id}--positioner`, new) |
 
 ## Props
