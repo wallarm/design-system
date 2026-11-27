@@ -537,6 +537,28 @@ describe('select primitive, flat', () => {
     expect(listbox()).toBe(null);
   });
 
+  it('readOnly (Zag isInteractive): focusable, but no press, key or clear changes anything', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <Fixture
+        readOnly
+        defaultValue={[['vue']]}
+        onValueChange={onValueChange}
+        field={<ClearTrigger>×</ClearTrigger>}
+      />,
+    );
+    expect(trigger()).toBeEnabled();
+    expect(trigger()).toHaveAttribute('data-readonly');
+    await click(trigger());
+    await openByKey();
+    await openByKey('ArrowDown');
+    await openByKey(' ');
+    expect(listbox()).toBe(null);
+    expect(trigger()).toHaveFocus();
+    await click(screen.getByRole('button', { name: 'Clear value' }));
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
   it('open scrolls the highlight into view; only keyboard moves scroll', async () => {
     // A 100 px high list of 30 px rows, scrolled by its own scrollTop.
     const proto = HTMLElement.prototype;
