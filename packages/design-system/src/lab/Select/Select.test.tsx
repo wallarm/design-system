@@ -1420,18 +1420,15 @@ describe('Look parity with components/Select (Basic, Multiple, WithSelectInput)'
     ['WithSelectInput, disabled', { input: true, disabled: true }, DISABLED_PARITY],
     ['WithSelectInput, open', { input: true, open: true, defaultValue: 'java' }, SELECT_PARITY],
   ];
-  // The open Ark oracle unmounts in the tick it renders; Zag's dismissable then sets up on removed
-  // nodes a frame later and warns. Only that known warning is dropped; any other one fails.
-  const ZAG_UNMOUNTED = '[@zag-js/dismissable] node is `null` or `undefined`';
+  // lookParity lets Zag's dismissable set up before it unmounts, so no warning is expected at all.
   for (const [name, props, parity] of cases) {
     it(`${name}: root, trigger, chips, content, scroll area and every option look the same`, async () => {
       const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
       try {
-        expect(lookParity(story(Lab, props), story(Ark, props), parity)).toBe('');
+        expect(await lookParity(story(Lab, props), story(Ark, props), parity)).toBe('');
         await frame();
         await act(() => new Promise(resolve => setTimeout(resolve)));
-        const others = warn.mock.calls.filter(([message]) => message !== ZAG_UNMOUNTED);
-        expect(others).toEqual([]);
+        expect(warn.mock.calls).toEqual([]);
       } finally {
         warn.mockRestore();
       }

@@ -339,8 +339,8 @@ describe('Look parity with components/Radio', () => {
   });
 
   for (const [name, ArkStory] of arkStories) {
-    it(`${name}: every slot has the classes and state attributes of the Ark story`, () => {
-      expect(lookParity(labStories[name] as ReactElement, <ArkStory />, PARITY)).toBe('');
+    it(`${name}: every slot has the classes and state attributes of the Ark story`, async () => {
+      expect(await lookParity(labStories[name] as ReactElement, <ArkStory />, PARITY)).toBe('');
     });
     it(`${name}: unslotted elements inside each item have the Ark classes`, () => {
       const lab = inner(labStories[name] as ReactElement);
@@ -349,7 +349,7 @@ describe('Look parity with components/Radio', () => {
     });
   }
 
-  it('a disabled group, default and card, horizontal: every slot matches Ark', () => {
+  it('a disabled group, default and card, horizontal: every slot matches Ark', async () => {
     for (const variant of ['default', 'card'] as const) {
       const lab = (
         <RadioGroup variant={variant} disabled orientation='horizontal' defaultValue='a'>
@@ -371,7 +371,7 @@ describe('Look parity with components/Radio', () => {
           ))}
         </ArkRadioGroup>
       );
-      expect(lookParity(lab, ark, PARITY)).toBe('');
+      expect(await lookParity(lab, ark, PARITY)).toBe('');
       expect(inner(lab)).toEqual(inner(ark));
     }
   });

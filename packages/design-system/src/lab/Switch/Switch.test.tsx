@@ -262,8 +262,8 @@ describe('Look parity with components/Switch', () => {
   });
 
   for (const [name, ArkStory] of arkStories) {
-    it(`${name}: every slot has the classes and state attributes of the Ark story`, () => {
-      expect(lookParity(labStories[name] as ReactElement, <ArkStory />, IGNORE)).toBe('');
+    it(`${name}: every slot has the classes and state attributes of the Ark story`, async () => {
+      expect(await lookParity(labStories[name] as ReactElement, <ArkStory />, IGNORE)).toBe('');
     });
     it(`${name}: every element inside each track has the Ark classes`, () => {
       const lab = inner(labStories[name] as ReactElement);

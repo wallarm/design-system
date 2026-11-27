@@ -328,8 +328,8 @@ describe('Look parity with components/Checkbox', () => {
   });
 
   for (const [name, ArkStory] of arkStories) {
-    it(`${name}: every slot has the classes and state attributes of the Ark story`, () => {
-      expect(lookParity(labStories[name] as ReactElement, <ArkStory />, IGNORE)).toBe('');
+    it(`${name}: every slot has the classes and state attributes of the Ark story`, async () => {
+      expect(await lookParity(labStories[name] as ReactElement, <ArkStory />, IGNORE)).toBe('');
     });
     it(`${name}: unslotted elements inside each checkbox have the Ark classes`, () => {
       const lab = inner(labStories[name] as ReactElement);
@@ -338,7 +338,7 @@ describe('Look parity with components/Checkbox', () => {
     });
   }
 
-  it('a disabled group, default and card: every slot matches Ark', () => {
+  it('a disabled group, default and card: every slot matches Ark', async () => {
     for (const variant of ['default', 'card'] as const) {
       const lab = (
         <CheckboxGroup variant={variant} disabled defaultValue={['a']}>
@@ -356,7 +356,7 @@ describe('Look parity with components/Checkbox', () => {
           </ArkCheckbox>
         </ArkCheckboxGroup>
       );
-      expect(lookParity(lab, ark, IGNORE)).toBe('');
+      expect(await lookParity(lab, ark, IGNORE)).toBe('');
     }
   });
 

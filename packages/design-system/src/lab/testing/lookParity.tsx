@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { cn } from '../../utils/cn';
 
 /** Attributes DS CSS selects on; everything else (ids, data-part, data-scope) is Ark/Zag markup and ignored. */
@@ -102,14 +102,14 @@ interface Look {
 // Keyed by slot; a repeated slot by its position among that slot's elements, labelled with its
 // data-testid (plus the position when the test id repeats too). A hidden element draws nothing,
 // so it and what it contains are skipped.
-const collect = (
+const collect = async (
   tree: ReactElement,
   ignore: string[],
   aliases: Record<string, string>,
   classAliases: Record<string, string> = {},
   labOnly: { attrs: Record<string, string[]>; require: boolean } = { attrs: {}, require: false },
   labClasses: Record<string, string> = {},
-): Map<string, Look> => {
+): Promise<Map<string, Look>> => {
   // The body, not the container: an open overlay portals its content there.
   const { baseElement: container, unmount } = render(tree);
   resolvePartClasses(container);
@@ -155,6 +155,9 @@ const collect = (
       ),
     });
   }
+  // Read first, then a frame before unmounting: an open Ark overlay sets up its dismissable layer
+  // a frame after it renders (Zag `whenNode`), and warns when its node is already gone.
+  await act(() => new Promise(resolve => requestAnimationFrame(resolve)));
   unmount();
   return looks;
 };
@@ -171,9 +174,9 @@ const collect = (
  * compared. `labOnlyClasses` names, per slot, the lab classes that draw what Ark sets as an inline
  * style (position from a CSS variable): they must be on every such lab element and are not compared.
  * Portaled elements (an open overlay's content) count too.
- * Returns '' when they match, else one line per difference.
+ * Resolves to '' when they match, else one line per difference.
  */
-export const lookParity = (
+export const lookParity = async (
   lab: ReactElement,
   ark: ReactElement,
   opts: {
@@ -183,12 +186,22 @@ export const lookParity = (
     labOnlyAttrs?: Record<string, string[]>;
     labOnlyClasses?: Record<string, string>;
   } = {},
-): string => {
+): Promise<string> => {
   const ignore = opts.ignoreSlots ?? [];
   const aliases = opts.aliases ?? {};
   const attrs = opts.labOnlyAttrs ?? {};
-  const labLooks = collect(lab, ignore, aliases, {}, { attrs, require: true }, opts.labOnlyClasses);
-  const arkLooks = collect(ark, ignore, aliases, opts.classAliases, { attrs, require: false });
+  const labLooks = await collect(
+    lab,
+    ignore,
+    aliases,
+    {},
+    { attrs, require: true },
+    opts.labOnlyClasses,
+  );
+  const arkLooks = await collect(ark, ignore, aliases, opts.classAliases, {
+    attrs,
+    require: false,
+  });
   const lines: string[] = [];
   for (const [key, { label, look }] of labLooks) {
     const ark = arkLooks.get(key);

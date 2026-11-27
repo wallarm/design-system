@@ -343,8 +343,8 @@ describe('Look parity with components/Button and components/Separator', () => {
   });
 
   for (const [name, items] of Object.entries(LOOKS)) {
-    it(`${name}: every item has the Button classes, the separator the Separator look`, () => {
-      expect(lookParity(labTree(items), buttonTree(items), IGNORE)).toBe('');
+    it(`${name}: every item has the Button classes, the separator the Separator look`, async () => {
+      expect(await lookParity(labTree(items), buttonTree(items), IGNORE)).toBe('');
     });
     it(`${name}: every element inside each item has the Button classes`, () => {
       const lab = inner(labTree(items));
@@ -353,18 +353,24 @@ describe('Look parity with components/Button and components/Separator', () => {
     });
   }
 
-  it('a vertical toolbar: items and a horizontal separator match', () => {
+  it('a vertical toolbar: items and a horizontal separator match', async () => {
     const items = LOOKS.Basic as LookItem[];
-    expect(lookParity(labTree(items, 'vertical'), buttonTree(items, 'vertical'), IGNORE)).toBe('');
+    expect(
+      await lookParity(labTree(items, 'vertical'), buttonTree(items, 'vertical'), IGNORE),
+    ).toBe('');
   });
 
-  it('a different variant draws differently (the comparison sees the item look)', () => {
+  it('a different variant draws differently (the comparison sees the item look)', async () => {
     expect(
-      lookParity(labTree([{ label: 'X' }]), buttonTree([{ label: 'X', variant: 'ghost' }]), IGNORE),
+      await lookParity(
+        labTree([{ label: 'X' }]),
+        buttonTree([{ label: 'X', variant: 'ghost' }]),
+        IGNORE,
+      ),
     ).toMatch(/class=/);
   });
 
-  it('a toggle group inside the toolbar draws its items exactly as outside one', () => {
+  it('a toggle group inside the toolbar draws its items exactly as outside one', async () => {
     const group = (
       <ToggleGroup aria-label='Style' multiple defaultValue={['b']} data-testid='style'>
         <ToggleGroupItem value='a'>A</ToggleGroupItem>
@@ -372,7 +378,7 @@ describe('Look parity with components/Button and components/Separator', () => {
       </ToggleGroup>
     );
     expect(
-      lookParity(<Toolbar aria-label='Editor'>{group}</Toolbar>, <div>{group}</div>, IGNORE),
+      await lookParity(<Toolbar aria-label='Editor'>{group}</Toolbar>, <div>{group}</div>, IGNORE),
     ).toBe('');
   });
 });

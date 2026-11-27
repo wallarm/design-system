@@ -354,8 +354,8 @@ describe('Look parity with components/ToggleButton', () => {
   });
 
   for (const [name, groups] of [...Object.entries(LOOKS), ['Pressed', PRESSED] as const]) {
-    it(`${name}: every item has the classes and state attributes of the ToggleButton`, () => {
-      expect(lookParity(labTree(groups), toggleButtonTree(groups), IGNORE)).toBe('');
+    it(`${name}: every item has the classes and state attributes of the ToggleButton`, async () => {
+      expect(await lookParity(labTree(groups), toggleButtonTree(groups), IGNORE)).toBe('');
     });
     it(`${name}: every element inside each item has the ToggleButton classes`, () => {
       const lab = inner(labTree(groups));
@@ -364,10 +364,10 @@ describe('Look parity with components/ToggleButton', () => {
     });
   }
 
-  it('a pressed item draws differently from an unpressed one (the comparison sees state)', () => {
+  it('a pressed item draws differently from an unpressed one (the comparison sees state)', async () => {
     const off = [{ items: [{ label: 'X' }] }];
     const on = [{ items: [{ label: 'X', pressed: true }] }];
-    expect(lookParity(labTree(off), toggleButtonTree(on), IGNORE)).toMatch(/class=/);
+    expect(await lookParity(labTree(off), toggleButtonTree(on), IGNORE)).toMatch(/class=/);
   });
 });
 

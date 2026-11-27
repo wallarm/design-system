@@ -435,8 +435,8 @@ describe('Look parity with components/SegmentedControl', () => {
   });
 
   for (const [name, ArkStory] of arkStories) {
-    it(`${name}: every slot has the classes and state attributes of the Ark story`, () => {
-      expect(lookParity(labStories[name] as ReactElement, <ArkStory />, PARITY)).toBe('');
+    it(`${name}: every slot has the classes and state attributes of the Ark story`, async () => {
+      expect(await lookParity(labStories[name] as ReactElement, <ArkStory />, PARITY)).toBe('');
     });
     it(`${name}: unslotted elements inside the group have the Ark classes`, () => {
       const lab = inner(labStories[name] as ReactElement);
@@ -445,7 +445,7 @@ describe('Look parity with components/SegmentedControl', () => {
     });
   }
 
-  it('a disabled group matches Ark slot by slot', () => {
+  it('a disabled group matches Ark slot by slot', async () => {
     const lab = (
       <SegmentedControl disabled defaultValue='a'>
         <SegmentedControlItem value='a'>a</SegmentedControlItem>
@@ -459,7 +459,7 @@ describe('Look parity with components/SegmentedControl', () => {
         <ArkSegmentedControlItem value='b'>b</ArkSegmentedControlItem>
       </ArkSegmentedControl>
     );
-    expect(lookParity(lab, ark, PARITY)).toBe('');
+    expect(await lookParity(lab, ark, PARITY)).toBe('');
   });
 
   it('the pill (hidden until measured, so skipped above) has the Ark indicator classes', () => {

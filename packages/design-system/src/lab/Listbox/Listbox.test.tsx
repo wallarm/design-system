@@ -639,8 +639,8 @@ describe('Look parity with components/Select options', () => {
 
   for (const [name, cases] of Object.entries({ ...LOOKS, ...EXTRA })) {
     cases.forEach((look, index) => {
-      it(`${name} #${index}: every option part has the Select classes and state attributes`, () => {
-        expect(lookParity(labTree(look), selectTree(look), PARITY)).toBe('');
+      it(`${name} #${index}: every option part has the Select classes and state attributes`, async () => {
+        expect(await lookParity(labTree(look), selectTree(look), PARITY)).toBe('');
       });
       it(`${name} #${index}: every element inside each option has the Select classes`, () => {
         const lab = inner(labTree(look));
@@ -650,15 +650,15 @@ describe('Look parity with components/Select options', () => {
     });
   }
 
-  it('a selected option draws differently from an unselected one (the comparison sees state)', () => {
-    expect(lookParity(labTree({}), selectTree({ value: ['react'] }), PARITY)).toMatch(
+  it('a selected option draws differently from an unselected one (the comparison sees state)', async () => {
+    expect(await lookParity(labTree({}), selectTree({ value: ['react'] }), PARITY)).toMatch(
       /listbox-item\[list--option#0\]:/,
     );
   });
 
-  it('a missing description is reported (the comparison sees every part)', () => {
+  it('a missing description is reported (the comparison sees every part)', async () => {
     expect(
-      lookParity(
+      await lookParity(
         labTree({ grouped: true }),
         selectTree({ grouped: true, descriptions: true }),
         PARITY,

@@ -425,9 +425,9 @@ describe('Look parity with components/SegmentedTabs', () => {
   });
 
   for (const [name, ArkStory] of arkStories) {
-    it(`${name}: every slot has the classes and state attributes of the Ark story`, () => {
+    it(`${name}: every slot has the classes and state attributes of the Ark story`, async () => {
       const lab = labStories[name] as ReactElement;
-      expect(lookParity(lab, <ArkStory />)).toBe('');
+      expect(await lookParity(lab, <ArkStory />)).toBe('');
     });
   }
 
