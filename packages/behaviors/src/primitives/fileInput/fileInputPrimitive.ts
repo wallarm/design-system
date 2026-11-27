@@ -76,17 +76,23 @@ const carriesFiles = (event: DragEvent) =>
     type => type === 'Files' || type === 'application/x-moz-file',
   );
 
-/** Puts `files` in a file input, so its form submits exactly those (UI SDK `setInputFiles`). */
+/**
+ * Puts `files` in a file input, so its form submits exactly those (UI SDK `setInputFiles`).
+ * True when the input's files changed.
+ */
 function setInputFiles(input: HTMLInputElement, files: File[]) {
   const current = Array.from(input.files ?? []);
-  if (current.length === files.length && current.every((file, i) => file === files[i])) return;
-  if (typeof DataTransfer !== 'function') return;
+  if (current.length === files.length && current.every((file, i) => file === files[i]))
+    return false;
+  if (typeof DataTransfer !== 'function') return false;
   try {
     const transfer = new DataTransfer();
     for (const file of files) transfer.items.add(file);
     input.files = transfer.files;
+    return true;
   } catch {
     // An old browser refuses to construct DataTransfer: the input keeps what it had.
+    return false;
   }
 }
 
@@ -124,9 +130,15 @@ export const fileInput = definePrimitive({
     // What a form reset goes back to: the first render's files (controlled or default).
     const initial = store.get().value;
     let input: HTMLInputElement | null = null;
-    const write = () => {
-      if (input) setInputFiles(input, store.get().value);
+    // Zag `syncInputElement`: a write that changed the files fires a bubbling `change`, so a form's
+    // change listener sees drops, removes, resets and controlled updates (the primitive listens to
+    // `input`, so this does not loop). Not at mount, nor when a canceled picker puts files back:
+    // nothing changed for the form there.
+    const write = (notify = true) => {
+      if (input && setInputFiles(input, store.get().value) && notify)
+        input.dispatchEvent(new Event('change', { bubbles: true }));
     };
+    const restore = () => write(false);
     const inert = () => isInert(store.get());
 
     const api = {
@@ -168,7 +180,7 @@ export const fileInput = definePrimitive({
       },
       bindInput(el: HTMLInputElement) {
         input = el;
-        write();
+        write(false);
         let written = store.get().value;
         const unsubscribe = store.subscribe(() => {
           const { value } = store.get();
@@ -177,18 +189,18 @@ export const fileInput = definePrimitive({
           write();
         });
         // A canceled picker: the click emptied the input, so put the files back.
-        el.addEventListener('cancel', write);
+        el.addEventListener('cancel', restore);
         const { form } = el;
         // The reset event comes before the form empties its controls: write after it.
         const onReset = () => {
           change('value', initial, { reason: 'reset' });
-          setTimeout(write);
+          setTimeout(() => write());
         };
         form?.addEventListener('reset', onReset);
         return () => {
           input = null;
           unsubscribe();
-          el.removeEventListener('cancel', write);
+          el.removeEventListener('cancel', restore);
           form?.removeEventListener('reset', onReset);
         };
       },

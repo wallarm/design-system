@@ -259,6 +259,21 @@ describe('FileInput primitive', () => {
     ]);
   });
 
+  it('a write fires a bubbling change for the form, but not at mount (Zag syncInputElement)', async () => {
+    const onChange = rs.fn();
+    render(
+      <form onChange={onChange}>
+        <Upload maxFiles={3} defaultValue={[makeFile('held.txt')]} />
+      </form>,
+    );
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.drop(dropzone(), { dataTransfer: transfer(makeFile('a.txt')) });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove a.txt' }));
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange.mock.calls[1]?.[0].target).toBe(input());
+  });
+
   it('a click on the hidden input does not reach the dropzone', () => {
     render(
       <Root data-testid='fi'>
