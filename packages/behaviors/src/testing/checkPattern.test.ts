@@ -218,6 +218,43 @@ it('a hand-made combobox with a grid popup passes with aria-haspopup naming it',
   await checkPattern(gridCombobox(`aria-haspopup="grid"`), 'combobox');
 });
 
+// A combobox whose listbox holds one cascade level (`levelAttrs` on its group) next to `extra`.
+function cascadeCombobox(levelAttrs: string, extra = '') {
+  const root = render(`
+    <div>
+      <input role="combobox" aria-label="Region" aria-expanded="false" aria-controls="regions">
+      <div role="listbox" id="regions" aria-label="Regions" hidden>
+        ${extra}
+        <div role="group" ${levelAttrs}><div role="treeitem" aria-selected="false">Europe</div></div>
+      </div>
+    </div>`);
+  const input = root.querySelector('input')!;
+  const list = root.querySelector<HTMLElement>('[role=listbox]')!;
+  input.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowDown' && event.key !== 'Escape') {
+      return;
+    }
+    list.hidden = event.key === 'Escape';
+    input.setAttribute('aria-expanded', String(!list.hidden));
+  });
+  return root;
+}
+
+it('checkCascade ignores a group that owns no treeitem', async () => {
+  // A flat group, and a wrapper group whose treeitems sit in a level of their own.
+  const extra = `
+    <div role="group" aria-label="Pinned"><div role="presentation">None</div></div>
+    <div role="group" aria-label="Wrapper"><div role="group" aria-level="1"><div role="treeitem" aria-selected="false">Asia</div></div></div>`;
+  await checkPattern(cascadeCombobox('aria-level="1"', extra), 'combobox');
+});
+
+it('checkCascade still flags a level group without aria-level', async () => {
+  const problems = await patternProblems(cascadeCombobox(''), 'combobox');
+  expect(problems).toEqual([
+    'div[role=group]: has no aria-level; each level of a cascade says its depth, counting from 1 (ARIA).',
+  ]);
+});
+
 it('id references inside a shadow root resolve in that shadow root', () => {
   const host = render(`<div></div>`);
   const shadow = host.attachShadow({ mode: 'open' });
