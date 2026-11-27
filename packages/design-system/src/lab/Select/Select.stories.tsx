@@ -1359,9 +1359,9 @@ const renderScopeLevel = (level: SelectLevelData) =>
 export const NestedSearch: Story = () => {
   const collection = createListCollection({ items: scopes });
   const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(collection);
-  const [value, setValue] = useState<string[]>([]);
+  const [value, setValue] = useState<Array<string | object>>([]);
 
-  const handleValueChange = (next: string[]) => setValue(next);
+  const handleValueChange = (next: Array<string | object>) => setValue(next);
 
   return (
     <VStack gap={32}>
@@ -1399,9 +1399,9 @@ export const NestedSearch: Story = () => {
  */
 export const NestedParentSelection: Story = () => {
   const collection = createListCollection({ items: regions });
-  const [value, setValue] = useState<string[]>([]);
+  const [value, setValue] = useState<Array<string | object>>([]);
 
-  const handleValueChange = (next: string[]) => setValue(next);
+  const handleValueChange = (next: Array<string | object>) => setValue(next);
 
   return (
     <VStack gap={32}>
@@ -1440,10 +1440,10 @@ export const NestedParentSelection: Story = () => {
  */
 export const ScopeFilter: Story = () => {
   const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(lazyScopes);
-  const [value, setValue] = useState<string[]>([]);
+  const [value, setValue] = useState<Array<string | object>>([]);
   const [showOrganization, setShowOrganization] = useState(true);
 
-  const handleValueChange = (next: string[]) => setValue(next);
+  const handleValueChange = (next: Array<string | object>) => setValue(next);
 
   return (
     <VStack gap={32}>

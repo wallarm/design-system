@@ -30,7 +30,7 @@ import { useSelectContext } from './SelectContext';
 // reach Ark through `components/DropdownMenu/index.ts`.
 
 export interface SelectLevelItemState {
-  /** The row opens a level (a search result never does, as FilterCascade's). */
+  /** The row opens a level, a content one too (a search result never does, as FilterCascade's). */
   branch: boolean;
   /** Selected; with `multiple`, a branch is `'indeterminate'` while only some of its leaves are. */
   checked: boolean | 'indeterminate';
@@ -61,6 +61,16 @@ const useLevel = (part: string): LevelContextValue => {
   if (!level) throw new Error(`${part} must be rendered inside <SelectLevels>`);
   return level;
 };
+
+/** @internal A copy of FilterCascadeLevel's panel recipe: a level's and a content level's box. */
+export const LEVEL_PANEL = cn(
+  // Figma `select-menu`: the `DropdownMenu` panel, 320px wide.
+  'flex w-320 shrink-0 flex-col gap-1 overflow-y-auto overscroll-none',
+  'max-h-[min(400px,var(--available-height))]',
+  'rounded-12 border border-border-primary-light bg-bg-surface-2 p-8 shadow-md',
+  // Each next level overlaps the previous panel's edge, as nested menus do.
+  'not-first:-ml-4',
+);
 
 const LEVEL_ITEM = cn(
   dropdownMenuItemVariants({ variant: 'default' }),
@@ -104,7 +114,7 @@ const LevelRow: FC<LevelRowProps> = ({
     api.checked(state.draft ?? state.value, state.multiple, node.value),
   );
   const checked = check === 'indeterminate' ? check : check === 'checked';
-  const branch = path === undefined && Boolean(node.children || node.lazy);
+  const branch = path === undefined && Boolean(node.children || node.lazy || node.content);
   const Icon = item.icon;
   const description = path || item.description;
 

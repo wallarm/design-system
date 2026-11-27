@@ -15,11 +15,11 @@ import {
 } from '@wallarm-org/behaviors/react';
 import { Button } from '../../components/Button';
 import { Skeleton } from '../../components/Skeleton';
-import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 import type { SelectDataItem } from './collection';
 import { useSelectContext } from './SelectContext';
 import {
+  LEVEL_PANEL,
   LevelContext,
   LevelRow,
   type SelectLevelData,
@@ -47,17 +47,13 @@ export interface SelectLevelsProps extends TestableProps {
   children?: (level: SelectLevelData) => ReactNode;
   /** What the top panel shows when the search matches nothing; a `SelectLevelEmpty` by default. */
   empty?: ReactNode;
+  /**
+   * The level of a content node (the collection's `isContent`, R76): a `SelectContentLevel` with
+   * the fields that commit its custom value. Module-level in stories.
+   */
+  renderContent?: (node: PathNode) => ReactNode;
 }
 
-// A copy of FilterCascadeLevel's panel recipe.
-const LEVEL_PANEL = cn(
-  // Figma `select-menu`: the `DropdownMenu` panel, 320px wide.
-  'flex w-320 shrink-0 flex-col gap-1 overflow-y-auto overscroll-none',
-  'max-h-[min(400px,var(--available-height))]',
-  'rounded-12 border border-border-primary-light bg-bg-surface-2 p-8 shadow-md',
-  // Each next level overlaps the previous panel's edge, as nested menus do.
-  'not-first:-ml-4',
-);
 /** The panels' first row padding plus border: a next panel's top sits this far above its opener. */
 const PANEL_INSET = 9;
 
@@ -86,6 +82,7 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
   footer,
   children,
   empty,
+  renderContent,
   'data-testid': testIdProp,
 }) => {
   const testId = useTestId('levels', testIdProp);
@@ -116,7 +113,7 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
   // with its opener (the expanded branch in the previous panel), as that panel is scrolled now.
   useLayoutEffect(() => {
     const panels = rowRef.current?.querySelectorAll<HTMLElement>(
-      ':scope > [data-slot=select-level-panel]',
+      ':scope > :is([data-slot=select-level-panel], [data-slot=select-content-level])',
     );
     if (!panels) return;
     let offset = 0;
@@ -146,87 +143,102 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
 
   return (
     <div ref={rowRef} data-slot='select-levels' data-testid={testId} className='flex items-start'>
-      {panels.map((level, depth) => (
-        <div
-          key={level.parent ?? ''}
-          data-slot='select-level-panel'
-          data-testid={panelTestId}
-          className={LEVEL_PANEL}
-        >
-          {depth === 0 && header && (
-            // FilterCascadeSearch's box: the field is the panel's first row, 4px above the rows.
-            <div data-slot='select-levels-header' className='pb-4' onKeyDown={handleHeaderKeyDown}>
-              {header}
-            </div>
-          )}
-          <TestIdProvider value={scope}>
-            <LevelContext.Provider value={{ level: { ...level, depth }, renderItem }}>
-              {matches ? (
-                <div className='flex flex-col gap-1'>
-                  {matches.length === 0 && noResults}
-                  {matches.map(match => (
-                    <LevelRow
-                      key={match.value}
-                      node={{ value: match.value, label: match.labels.at(-1) ?? match.value }}
-                      path={match.labels.slice(0, -1).join(PATH_SEPARATOR)}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <SelectLevel parent={level.parent} className='flex flex-col gap-1'>
-                  {/* A `searchIn: 'top'` query that left the top level empty: its row alone. */}
-                  {emptyTop ? (
-                    noResults
-                  ) : level.status === 'ready' ? (
-                    (children?.({ ...level, depth }) ?? (
-                      <>
-                        <SelectLevelParentItem />
-                        <SelectLevelItems />
-                      </>
-                    ))
-                  ) : (
-                    <SelectLevelParentItem />
-                  )}
-                  {level.status === 'loading' && (
-                    <div
-                      data-slot='select-level-loading'
-                      data-testid={scope && `${scope}--level-loading`}
-                      className='flex flex-col gap-1'
-                    >
-                      {SKELETON_WIDTHS.map(width => (
-                        <div key={width} className='flex items-center gap-8 px-8 py-8'>
-                          <Skeleton width='16px' height='16px' rounded='full' />
-                          <Skeleton width={`${width}%`} height='12px' rounded={4} />
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {level.status === 'error' && level.parent !== null && (
-                    <div
-                      data-slot='select-level-error'
-                      className='flex items-center justify-between gap-8 py-2 pl-8 text-sm text-text-secondary'
-                    >
-                      Couldn’t load
-                      <SelectRetryTrigger parent={level.parent} asChild>
-                        <Button
-                          variant='ghost'
-                          color='neutral'
-                          size='small'
-                          data-testid={scope && `${scope}--retry`}
-                          onClick={keepFocus}
-                        >
-                          Retry
-                        </Button>
-                      </SelectRetryTrigger>
-                    </div>
-                  )}
-                </SelectLevel>
-              )}
-            </LevelContext.Provider>
-          </TestIdProvider>
-          {depth === 0 && footer}
-        </div>
-      ))}
+      {panels.map((level, depth) => {
+        if (level.kind === 'content') {
+          // The content node is a row of the level before (never a parent row).
+          const node = levels[depth - 1]?.items.find(item => item.value === level.parent);
+          return (
+            <TestIdProvider key={level.parent} value={scope}>
+              {node && renderContent?.(node)}
+            </TestIdProvider>
+          );
+        }
+        return (
+          <div
+            key={level.parent ?? ''}
+            data-slot='select-level-panel'
+            data-testid={panelTestId}
+            className={LEVEL_PANEL}
+          >
+            {depth === 0 && header && (
+              // FilterCascadeSearch's box: the field is the panel's first row, 4px above the rows.
+              <div
+                data-slot='select-levels-header'
+                className='pb-4'
+                onKeyDown={handleHeaderKeyDown}
+              >
+                {header}
+              </div>
+            )}
+            <TestIdProvider value={scope}>
+              <LevelContext.Provider value={{ level: { ...level, depth }, renderItem }}>
+                {matches ? (
+                  <div className='flex flex-col gap-1'>
+                    {matches.length === 0 && noResults}
+                    {matches.map(match => (
+                      <LevelRow
+                        key={match.value}
+                        node={{ value: match.value, label: match.labels.at(-1) ?? match.value }}
+                        path={match.labels.slice(0, -1).join(PATH_SEPARATOR)}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <SelectLevel parent={level.parent} className='flex flex-col gap-1'>
+                    {/* A `searchIn: 'top'` query that left the top level empty: its row alone. */}
+                    {emptyTop ? (
+                      noResults
+                    ) : level.status === 'ready' ? (
+                      (children?.({ ...level, depth }) ?? (
+                        <>
+                          <SelectLevelParentItem />
+                          <SelectLevelItems />
+                        </>
+                      ))
+                    ) : (
+                      <SelectLevelParentItem />
+                    )}
+                    {level.status === 'loading' && (
+                      <div
+                        data-slot='select-level-loading'
+                        data-testid={scope && `${scope}--level-loading`}
+                        className='flex flex-col gap-1'
+                      >
+                        {SKELETON_WIDTHS.map(width => (
+                          <div key={width} className='flex items-center gap-8 px-8 py-8'>
+                            <Skeleton width='16px' height='16px' rounded='full' />
+                            <Skeleton width={`${width}%`} height='12px' rounded={4} />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {level.status === 'error' && level.parent !== null && (
+                      <div
+                        data-slot='select-level-error'
+                        className='flex items-center justify-between gap-8 py-2 pl-8 text-sm text-text-secondary'
+                      >
+                        Couldn’t load
+                        <SelectRetryTrigger parent={level.parent} asChild>
+                          <Button
+                            variant='ghost'
+                            color='neutral'
+                            size='small'
+                            data-testid={scope && `${scope}--retry`}
+                            onClick={keepFocus}
+                          >
+                            Retry
+                          </Button>
+                        </SelectRetryTrigger>
+                      </div>
+                    )}
+                  </SelectLevel>
+                )}
+              </LevelContext.Provider>
+            </TestIdProvider>
+            {depth === 0 && footer}
+          </div>
+        );
+      })}
     </div>
   );
 };

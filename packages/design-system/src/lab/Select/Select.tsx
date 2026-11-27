@@ -21,15 +21,16 @@ export type SelectValueMode = 'leaf' | 'path';
  * The value's type, from `multiple` and `valueMode`: `'leaf'` (default) is the picked item's own
  * value, `string | null` (`string[]` with `multiple`); `'path'` is its root-first path, `string[]`
  * (`[]` for none; `string[][]` with `multiple`). A `multiple` that is a plain `boolean` gives the
- * union of both.
+ * union of both. Single only, a content level's committed custom value (any non-string) is the
+ * leaf value itself, or the path's last element after the content node's key (R77).
  */
 export type SelectValue<M extends boolean, V extends SelectValueMode> = V extends 'path'
   ? M extends true
     ? string[][]
-    : string[]
+    : Array<string | object>
   : M extends true
     ? string[]
-    : string | null;
+    : string | object | null;
 
 interface SelectValueProps<M extends boolean, V extends SelectValueMode> {
   multiple?: M;
@@ -94,9 +95,11 @@ export type SelectProps<
     loadChildren?: (item: T, path: string[], details: { signal: AbortSignal }) => Promise<T[]>;
     /** Every level of a branch starts with an option that picks the branch, labelled this. */
     parentLabel?: string | ((item: T) => string);
+    /** The value text of a content level's custom value; the content node's label by default. */
+    formatCustom?: (custom: unknown) => string;
   };
 
-type Value = string | string[] | string[][] | null | undefined;
+type Value = string | object | null | undefined;
 
 // The root-first path to `key` in the tree, if it is there.
 const findPath = (nodes: PathNode[], key: string): string[] | undefined => {
@@ -109,15 +112,37 @@ const findPath = (nodes: PathNode[], key: string): string[] | undefined => {
 };
 // `[key]` when the tree lacks it (a flat value always has that path).
 const pathTo = (nodes: PathNode[], key: string) => findPath(nodes, key) ?? [key];
-// The lab value as kernel paths: a leaf key gets its path from the tree (R27: keys are unique).
-const toPaths = (value: Value, path: boolean, tree: PathNode[]): string[][] | undefined => {
-  if (value === undefined) return undefined;
-  if (value === null) return [];
-  if (path) {
-    if (value.length === 0) return [];
-    return Array.isArray(value[0]) ? (value as string[][]) : [value as string[]];
+// The root-first path to the tree's first content node: where a leaf-mode custom value sits.
+const contentPath = (nodes: PathNode[]): string[] | undefined => {
+  for (const node of nodes) {
+    if (node.content) return [node.value];
+    const inner = node.children && contentPath(node.children);
+    if (inner) return [node.value, ...inner];
   }
-  return (Array.isArray(value) ? (value as string[]) : [value]).map(key => pathTo(tree, key));
+  return undefined;
+};
+// The lab value as kernel paths and custom value: a leaf key gets its path from the tree (R27:
+// keys are unique); a non-string is a content level's custom value (R77), the last element of a
+// single path or a leaf value of its own, which sits at the first content node.
+const toKernel = (
+  value: Value,
+  path: boolean,
+  tree: PathNode[],
+): { paths?: string[][]; custom?: unknown } => {
+  if (value === undefined) return {};
+  if (value === null) return { paths: [] };
+  if (Array.isArray(value)) {
+    if (!path) return { paths: (value as string[]).map(key => pathTo(tree, key)) };
+    if (value.length === 0) return { paths: [] };
+    if (Array.isArray(value[0])) return { paths: value as string[][] };
+    const last: unknown = value.at(-1);
+    return typeof last === 'string'
+      ? { paths: [value as string[]] }
+      : { paths: [value.slice(0, -1) as string[]], custom: last };
+  }
+  if (typeof value === 'string') return { paths: [pathTo(tree, value)] };
+  const at = contentPath(tree);
+  return at ? { paths: [at], custom: value } : { paths: [] };
 };
 const leaf = (path: string[]) => path.at(-1) ?? '';
 const sameList = (a: string[], b: string[]) =>
@@ -166,6 +191,7 @@ export const Select = <
     positioning,
     loadChildren,
     parentLabel,
+    formatCustom,
     'data-testid': testId,
     ...options
   } = props;
@@ -178,8 +204,10 @@ export const Select = <
   // value the search hides keeps its label. Seeded from the first value, refreshed (and pruned to
   // the current values) whenever the value or the collection changes.
   const isPath = valueMode === 'path';
-  const paths = toPaths(value, isPath, collection.tree);
-  const defaultPaths = toPaths(defaultValue, isPath, collection.tree);
+  const own = toKernel(value, isPath, collection.tree);
+  const initial = toKernel(defaultValue, isPath, collection.tree);
+  const paths = own.paths;
+  const defaultPaths = initial.paths;
   const [selection, setSelection] = useState(() => {
     const values = (paths ?? defaultPaths ?? []).map(leaf);
     return { values, collection, loaded, picked: remember(new Map(), find, values) };
@@ -212,15 +240,21 @@ export const Select = <
       : undefined,
   };
 
-  const handleValueChange = (picked: string[][], details: SelectChangeDetails) => {
+  const handleValueChange = (
+    picked: string[][],
+    details: SelectChangeDetails & { custom?: unknown },
+  ) => {
     const next = picked.map(leaf);
-    const out = isPath
-      ? multiple
-        ? picked
-        : (picked[0] ?? [])
-      : multiple
-        ? next
-        : (next[0] ?? null);
+    // R77: a content commit's custom value follows its path, or is the leaf value.
+    const { custom } = details;
+    const single = isPath
+      ? custom === undefined
+        ? (picked[0] ?? [])
+        : [...(picked[0] ?? []), custom]
+      : custom === undefined
+        ? (next[0] ?? null)
+        : custom;
+    const out = multiple ? (isPath ? picked : next) : single;
     // `out` is the shape `SelectValue<M, V>` names for this `multiple` and `valueMode`.
     props.onValueChange?.(out as SelectValue<M, V>, details);
     // Uncontrolled: the kernel holds the value, so record it here (a controlled one comes back
@@ -256,7 +290,7 @@ export const Select = <
 
   return (
     <TestIdProvider value={testId}>
-      <SelectContext value={{ loading, itemOf, search: collection.search, trigger }}>
+      <SelectContext value={{ loading, itemOf, search: collection.search, trigger, formatCustom }}>
         <SelectRoot
           {...options}
           items={items}
@@ -265,6 +299,8 @@ export const Select = <
           multiple={multiple}
           value={paths}
           defaultValue={defaultPaths}
+          custom={own.custom}
+          defaultCustom={initial.custom}
           onValueChange={handleValueChange}
           highlightedValue={highlightedValue ?? undefined}
           disabled={isDisabled}

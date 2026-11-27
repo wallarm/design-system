@@ -49,6 +49,8 @@ interface ListCollectionOptions<T extends SelectDataItem> {
   isItemDisabled?: (item: T) => boolean;
   /** An item without `children` that opens a level `loadChildren` loads (FilterCascade's). */
   hasChildren?: (item: T) => boolean;
+  /** An item without children that opens a content level (`SelectLevels` `renderContent`, R76). */
+  isContent?: (item: T) => boolean;
 }
 
 export function createListCollection<T extends SelectDataItem>(
@@ -86,6 +88,7 @@ export function createListCollection<T extends SelectDataItem>(
     if (isItemDisabled(item)) node.disabled = true;
     if (item.children) node.children = (item.children as T[]).map(toNode);
     else if (opts.hasChildren?.(item)) node.lazy = true;
+    else if (opts.isContent?.(item)) node.content = true;
     return node;
   };
 
