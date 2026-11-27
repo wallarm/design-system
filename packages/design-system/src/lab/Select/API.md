@@ -190,8 +190,9 @@ it off.
   from the committed value.
 - Keys on the closed trigger still commit at once. The clear trigger commits the empty value at
   once (`null`, or `[]` with `multiple` / `valueMode: 'path'`) and empties the draft too.
-- **A controlled `value` that changes while a draft is open does not re-seed the draft**: Apply
-  overwrites the new value with the draft. No oracle; left as is.
+- **A controlled `value` that changes while a draft is open re-seeds an untouched draft** (R52):
+  the draft takes the new value while it still equals the value it started from. An edited draft
+  is kept, and Apply commits it over the new value. No oracle.
 - Both are DS `Button`s (Ark-free) with the WithFooter story's looks: `SelectApply` primary brand
   small "Apply", `SelectCancel` ghost neutral small "Cancel". Every Button prop, `children` and
   analytics attributes land on the `<button>`.

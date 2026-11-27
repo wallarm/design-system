@@ -63,7 +63,11 @@ export type SlotInputs<D> = D extends { props?: infer L }
   : unknown;
 type PropsOf<P> = unknown extends P ? Record<string, unknown> : P;
 
-export type Attrs = Record<string, string | number | boolean | undefined>;
+/** A slot's attributes; `style` takes an object of CSS properties (camel case), as React's. */
+export type Attrs = Record<
+  string,
+  string | number | boolean | undefined | Readonly<Record<string, string>>
+>;
 
 /**
  * A focusable role must come with `focus` (how the slot takes focus); other roles may omit it.

@@ -1362,6 +1362,30 @@ describe('menu submenus', () => {
     }
   });
 
+  it('submenu positioner dir follows the trigger on every open', async () => {
+    // An exit animation keeps the positioners in the page between opens.
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.dataset.test = '';
+    sheet.textContent = '[role=menu][data-state="closed"] { animation-name: fade-out; }';
+    const { container } = render(
+      <div dir='rtl'>
+        <Nested />
+      </div>,
+    );
+    await openByKey();
+    await keys(document, ['ArrowDown', 'ArrowLeft']);
+    await act(settle);
+    expect(level('share')!.parentElement).toHaveAttribute('dir', 'rtl');
+    await pressOutside(screen.getByRole('button', { name: 'outside' }));
+    (container.firstChild as HTMLElement).dir = 'ltr';
+    await openByKey();
+    expect(level('menu')!.parentElement).toHaveAttribute('dir', 'ltr');
+    await keys(document, ['ArrowDown', 'ArrowRight']);
+    await act(settle);
+    expect(level('share')).toHaveAttribute('data-state', 'open');
+    expect(level('share')!.parentElement).toHaveAttribute('dir', 'ltr');
+  });
+
   it("checkPattern(root, 'menu') with a submenu gives 0 problems", async () => {
     const { container } = render(<Nested />);
     await openByKey();

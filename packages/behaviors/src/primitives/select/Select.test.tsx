@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { topLayer } from '../../behaviors/layers';
 import { Portal } from '../../react/Portal';
 import { patternProblems } from '../../testing';
@@ -1856,5 +1857,113 @@ describe('select primitive, final review', () => {
     act(() => theForm().reset());
     await act(settle);
     expect(regionValue()).toEqual(['virginia']);
+  });
+});
+
+describe('select primitive, parked step 5 gaps', () => {
+  it('controlled value change re-seeds an untouched draft', async () => {
+    const { rerender } = render(inApply({ value: [['vue']] }));
+    await click(trigger());
+    rerender(inApply({ value: [['react']] }));
+    expect(option('React')).toHaveAttribute('aria-selected', 'true');
+    expect(option('Vue')).toHaveAttribute('aria-selected', 'false');
+    // Re-seeded: the next controlled change carries on into the draft too.
+    rerender(inApply({ value: [['sql']] }));
+    expect(option('SQL')).toHaveAttribute('aria-selected', 'true');
+    expect(option('React')).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('an edited draft survives a controlled value change', async () => {
+    const { rerender } = render(inApply({ value: [['vue']] }));
+    await click(trigger());
+    await click(option('Python'));
+    rerender(inApply({ value: [['react']] }));
+    expect(option('Python')).toHaveAttribute('aria-selected', 'true');
+    expect(option('React')).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('positioner dir follows the trigger on every open, and a given dir wins', async () => {
+    // An exit animation keeps the positioner in the page between opens.
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.dataset.test = '';
+    sheet.textContent = '[role=listbox][data-state="closed"] { animation-name: fade-out; }';
+    const { container, unmount } = render(
+      <div dir='rtl'>
+        <Fixture />
+      </div>,
+    );
+    const positioner = () => listbox()?.parentElement;
+    await click(trigger());
+    expect(positioner()).toHaveAttribute('dir', 'rtl');
+    await press(['Escape']);
+    (container.firstChild as HTMLElement).dir = 'ltr';
+    await click(trigger());
+    expect(positioner()).toHaveAttribute('dir', 'ltr');
+    unmount();
+    render(
+      <Root items={items}>
+        <Trigger aria-label='Framework'>Choose</Trigger>
+        <Portal>
+          <Positioner dir='rtl'>
+            <Content>
+              <Item value='react'>React</Item>
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>,
+    );
+    await click(trigger());
+    await press(['Escape']);
+    await click(trigger());
+    expect(positioner()).toHaveAttribute('dir', 'rtl');
+  });
+
+  it('hidden select is visually hidden in server markup', () => {
+    const html = renderToString(
+      <Root items={items} name='framework' defaultValue={[['vue']]}>
+        <HiddenSelect />
+      </Root>,
+    );
+    expect(html).toMatch(/<select[^>]*style="[^"]*position:absolute/);
+  });
+
+  it('form reset restores the first value as Zag, whatever other listeners do', async () => {
+    const onValueChange = rs.fn();
+    render(inForm({ defaultValue: [['vue']], onValueChange }));
+    act(() => trigger().focus());
+    await press(['ArrowRight']);
+    theForm().addEventListener('reset', event => event.preventDefault(), { capture: true });
+    act(() => theForm().reset());
+    await act(settle);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      [['vue']],
+      expect.objectContaining({ reason: 'reset' }),
+    );
+  });
+
+  it('unmounting the apply part while closed writes nothing', async () => {
+    let renders = 0;
+    const Count = () => {
+      useSelectState(state => state);
+      renders += 1;
+      return null;
+    };
+    const { rerender } = render(inApply({ defaultValue: [['vue']], field: <Count /> }));
+    await click(trigger());
+    await press(['Escape']);
+    await act(settle);
+    const before = renders;
+    rerender(inApply({ defaultValue: [['vue']], field: <Count />, footer: null }));
+    // The rerender itself renders Count once; no store change renders it again.
+    expect(renders - before).toBe(1);
+  });
+
+  it('toggling multiple keeps every selected option selected in the hidden select', async () => {
+    const value = [['react'], ['sql']];
+    const { rerender } = render(inForm({ multiple: true, value }));
+    expect(formValue(theForm())).toEqual(['react', 'sql']);
+    rerender(inForm({ multiple: false, value }));
+    rerender(inForm({ multiple: true, value }));
+    expect(formValue(theForm())).toEqual(['react', 'sql']);
   });
 });
