@@ -2,7 +2,7 @@
 // precedence, the label click (Task 1 row I4), the Inputs story's references and look parity.
 import type { ReactElement } from 'react';
 import { describe, expect, it } from '@rstest/core';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import * as DsField from '../../components/Field';
 import { Input as DsInput } from '../../components/Input';
@@ -112,6 +112,18 @@ describe('Field state', () => {
     expect(input).toHaveAttribute('id', 'f');
     expect(input).toHaveAttribute('readonly');
     expect(input).toBeRequired();
+  });
+
+  it("is the Field's control part: its own aria-describedby replaces the Field's, as Ark", async () => {
+    render(
+      <Field>
+        <Input aria-describedby='own' />
+        <FieldDescription>Hint</FieldDescription>
+      </Field>,
+    );
+    // After the found-control microtask, which would append the description to a found control.
+    await act(async () => undefined);
+    expect(screen.getByRole('textbox')).toHaveAttribute('aria-describedby', 'own');
   });
 
   it("takes Ark's control attributes (Task 1 row F3)", async () => {
