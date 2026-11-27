@@ -3,7 +3,7 @@
 // or `string[]`, `onValueChange(value, details)`) and the lab collection. The rest pins the lab API,
 // look parity with the DS Basic, Multiple and WithSelectInput stories, the DS defaults, the plain
 // field props, the oracle bugs the lab fixes and checkPattern.
-import type { ComponentProps, Ref } from 'react';
+import type { ComponentProps, FC, Ref } from 'react';
 import { createRef, useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import {
@@ -72,6 +72,7 @@ import {
   SelectSeparator,
   useSelectSearch,
 } from './index';
+import * as LabStories from './Select.stories';
 
 const frame = () => act(() => new Promise(resolve => requestAnimationFrame(resolve)));
 
@@ -2678,5 +2679,27 @@ describe('FilterCascade parity: sections', () => {
       act,
       exempt: ['moved DOM focus'],
     });
+  });
+});
+
+describe('FilterCascade parity stories', () => {
+  const stories = LabStories as unknown as Record<string, FC>;
+
+  it('start closed, lab and FilterCascade alike', () => {
+    for (const name of ['ScopeFilter', 'Picked', 'ParentPicked', 'LoadError', 'NestedDisabled']) {
+      const Story = stories[name] as FC;
+      const { unmount } = render(<Story />);
+      const comboboxes = screen.getAllByRole('combobox');
+      expect(comboboxes).toHaveLength(2);
+      for (const combobox of comboboxes) expect(combobox).toHaveAttribute('aria-expanded', 'false');
+      unmount();
+    }
+  });
+
+  it('Picked loads the picked path on mount, so the value text names it', async () => {
+    const Story = stories.Picked as FC;
+    render(<Story />);
+    const trigger = within(screen.getByTestId('lab')).getByRole('combobox');
+    await waitFor(() => expect(trigger).toHaveTextContent('checkout-api'));
   });
 });
