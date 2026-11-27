@@ -28,6 +28,7 @@ Ported files (keep this list current):
 - `src/collections/treeChecked.ts` and `treeChecked.test.ts`, from `foundation/lists/tree-checked.ts` and `test/tree-checked.test.ts`
 - `src/collections/treeCollection.ts` and `treeCollection.test.ts`, from `foundation/lists/tree-collection.ts` and `test/tree-collection.test.ts`
 - `src/text/locale.ts` and `locale.test.ts`, from `foundation/text/locale.ts` and `test/locale.test.ts`
+- `src/text/number.ts` and `number.test.ts`, from `foundation/number/format.ts`, `foundation/number/parse.ts` and `test/number.test.ts` (the format and parse cases)
 - `src/text/match.ts` and `match.test.ts`, from `foundation/text/match.ts` and `test/match.test.ts`
 - `src/text/typeahead.ts` and `typeahead.test.ts`, from `foundation/text/typeahead.ts` and `test/typeahead.test.ts`
 - `src/behaviors/safeArea.ts`, from `foundation/popups/safe-area.ts`
