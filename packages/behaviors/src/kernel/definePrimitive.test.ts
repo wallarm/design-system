@@ -173,3 +173,25 @@ describe('onConnect', () => {
     expect(log).toEqual(['setup', 'cleanup', 'setup']);
   });
 });
+
+describe('onOptions', () => {
+  it('calls a listener after each setOptions until it unsubscribes', () => {
+    const seen: string[] = [];
+    let stop: (() => void) | undefined;
+    const watched = definePrimitive({
+      name: 'watched',
+      state: (_options: { label: string }) => ({}),
+      api: ctx => {
+        stop = ctx.onOptions(() => seen.push(ctx.options().label));
+        return null;
+      },
+      slots: {},
+    });
+    const instance = watched.create({ label: 'a' }, 'w');
+    instance.setOptions({ label: 'b' });
+    instance.setOptions({ label: 'b' });
+    stop?.();
+    instance.setOptions({ label: 'c' });
+    expect(seen).toEqual(['b', 'b']);
+  });
+});

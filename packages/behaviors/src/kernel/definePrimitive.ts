@@ -60,6 +60,7 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
       const setups: (() => void | (() => void))[] = [];
       let cleanups: (() => void)[] | null = null;
       const warned = new Set<string>();
+      const optionListeners = new Set<() => void>();
       const store = createStore<S>(readState(primitive, config.state(options), options));
       const api = config.api({
         id,
@@ -72,6 +73,12 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
           const cleanup = cleanups ? setup() : undefined;
           if (cleanup) cleanups?.push(cleanup);
         },
+        onOptions: listener => {
+          optionListeners.add(listener);
+          return () => {
+            optionListeners.delete(listener);
+          };
+        },
       });
       return {
         id,
@@ -81,6 +88,7 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
           if (DEV) warnUncontrolled(primitive, store.get(), options, next, warned);
           options = next;
           store.set(optionState(primitive, store.get(), next));
+          for (const listener of [...optionListeners]) listener();
         },
         connect() {
           if (cleanups) return;

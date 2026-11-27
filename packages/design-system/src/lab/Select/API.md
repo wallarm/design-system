@@ -51,7 +51,7 @@ A select-only combobox, as Zag's `select`:
 | `SelectSearchInput` | the `<input>` (in the `search-input` group) | — | `input` | `{id}--search-input` (on the group) |
 | `SelectLevels` | the row of panels `div` (no `ref`) | — | `select-levels`; panels `select-level-panel`, the level inside `select-level` | `{id}--levels`; panels `{id}--level`, rows `{id}--item` (FilterCascade's); its own `data-testid` scopes them: `{levels}--level`, `{levels}--item`; `header` and `footer` keep `{id}` |
 | `SelectLevelItem` (a row; `LevelRow` inside `SelectLevels`) | `div`, with every consumer attribute | `treeitem`; a search match is an `option` outside any level (FilterCascade: a `treeitem` in one level, R34) | `select-item`; `select-level-checkbox`, `select-level-chevron`, `select-level-path`, `select-level-description` inside | `{id}--item` |
-| `SelectLevelParentItem` | a `SelectLevelItem` (`data-parent`), the branch's icon, no description | `treeitem` | `select-item` | `{id}--item` |
+| `SelectLevelParentItem` | a `SelectLevelItem` (`data-parent="true"`, as FilterCascade), the branch's icon, no description | `treeitem` | `select-item` | `{id}--item` |
 | `SelectLevelItems` | the level's rows (no element of its own) | — | — | — |
 | `SelectLevelGroupLabel` | `div` | — | `select-level-group-label` | `{id}--group-label` |
 | `SelectLevelEmpty` | `div` ("No results") | — | `select-level-empty` | `{id}--empty` |
