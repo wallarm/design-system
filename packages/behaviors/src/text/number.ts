@@ -5,8 +5,6 @@
 // rounded to the decimals its format shows plus two; a minus after the digits is not a number
 // (no ICU locale writes one there); and while typing, a plus sign and a decimal separator in a
 // format with no decimals are refused.
-import { decimalsOf, roundTo } from '../primitives/slider/sliderValues';
-
 const formatters = new Map<string, Intl.NumberFormat>();
 
 /** The `Intl.NumberFormat` for a locale and options, built once and reused, since formatters are slow to build. */
@@ -39,9 +37,8 @@ interface Symbols {
   strip: string[];
   // The locale's own digits, mapped to 0-9.
   digits: Map<string, string>;
-  // Percents format 0.5 as 50%, so they're read divided by 100 and rounded to `percentDecimals`.
-  percent: boolean;
-  percentDecimals: number;
+  // Percents format 0.5 as 50%, so they're read divided by 100 and rounded by this format.
+  percent: Intl.NumberFormat | null;
   // Whether the format shows any decimals.
   noDecimals: boolean;
 }
@@ -63,7 +60,8 @@ function symbolsOf(locale: string, options: Intl.NumberFormatOptions) {
   const find = (type: string) => parts.find(part => part.type === type)?.value;
   // Formats that show no decimals or no grouping, like percents, yen or `useGrouping: false`,
   // still read the locale's own separators.
-  const { numberingSystem, maximumFractionDigits = 0 } = formatter.resolvedOptions();
+  const resolved = formatter.resolvedOptions();
+  const { numberingSystem, minimumFractionDigits = 0, maximumFractionDigits = 0 } = resolved;
   const separators = numberFormatter(locale, {
     numberingSystem,
     minimumFractionDigits: 1,
@@ -85,8 +83,18 @@ function symbolsOf(locale: string, options: Intl.NumberFormatOptions) {
     // Longest first, so "US$" goes before "$".
     strip: [...new Set(strip)].sort((a, b) => b.length - a.length),
     digits,
-    percent: options.style === 'percent',
-    percentDecimals: Math.min(maximumFractionDigits + 2, 20),
+    // Zag rounds a percent by formatting it as a decimal with two more fraction digits.
+    percent:
+      options.style === 'percent'
+        ? new Intl.NumberFormat('en-US', {
+            ...resolved,
+            style: 'decimal',
+            numberingSystem: 'latn',
+            useGrouping: false,
+            minimumFractionDigits: Math.min(minimumFractionDigits + 2, 20),
+            maximumFractionDigits: Math.min(maximumFractionDigits + 2, 20),
+          })
+        : null,
     noDecimals: maximumFractionDigits === 0,
   };
   symbolCache.set(key, symbols);
@@ -134,9 +142,12 @@ export function parseNumber(text: string, locale: string, options?: Intl.NumberF
   const symbols = symbolsOf(locale, options ?? {});
   const normalized = normalize(text, symbols).replace(/^\+/, '');
   if (!complete.test(normalized)) return Number.NaN;
-  const value = Number(normalized);
-  if (!symbols.percent) return value;
-  return roundTo(value / 100, Math.min(decimalsOf(value) + 2, symbols.percentDecimals));
+  if (!symbols.percent) return Number(normalized);
+  // Divided by 100 on the digits, as Zag does, since a float division adds binary error.
+  const [, sign, whole = '', fraction = ''] = /^(-?)(\d*)\.?(\d*)$/.exec(normalized) ?? [];
+  const padded = whole.padStart(3, '0');
+  const value = Number(`${sign}${padded.slice(0, -2)}.${padded.slice(-2)}${fraction}`);
+  return Number(symbols.percent.format(value));
 }
 
 /** Text that can still become a number while typing (`-`, `1.`, `$1,0`). */

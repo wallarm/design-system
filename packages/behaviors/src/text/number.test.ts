@@ -56,6 +56,24 @@ describe('parsing', () => {
     expect(parseNumber('12.5', 'en-US', { ...percent, maximumFractionDigits: 1 })).toBe(0.125);
   });
 
+  it('divides a percent by 100 on the digits, so a trailing 5 rounds up as in Zag', () => {
+    const cases: [string, Intl.NumberFormatOptions, number][] = [
+      ['2.25', { ...percent, maximumFractionDigits: 1 }, 0.023],
+      ['0.35', { ...percent, maximumFractionDigits: 1 }, 0.004],
+      ['1.5%', percent, 0.02],
+      ['4.5', percent, 0.05],
+      ['1.005', { ...percent, minimumFractionDigits: 2, maximumFractionDigits: 2 }, 0.0101],
+      ['2.675', { ...percent, minimumFractionDigits: 2, maximumFractionDigits: 2 }, 0.0268],
+      ['12.5', percent, 0.13],
+      ['-2.25', { ...percent, maximumFractionDigits: 1 }, -0.023],
+      // Zag reads a leading decimal point as 0 here (it drops the digits): an oracle bug, not kept.
+      ['.5', { ...percent, maximumFractionDigits: 1 }, 0.005],
+    ];
+    for (const [text, options, value] of cases) {
+      expect([text, options, parseNumber(text, 'en-US', options)]).toEqual([text, options, value]);
+    }
+  });
+
   it('reads accounting negatives in parentheses', () => {
     const accounting = { ...usd, currencySign: 'accounting' } as const;
     expect(parseNumber('($1,234.56)', 'en-US', accounting)).toBe(-1234.56);
