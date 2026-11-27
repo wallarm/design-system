@@ -2295,6 +2295,9 @@ describe('select primitive, parent option row', () => {
     expect(parentRow('Europe')).toHaveAttribute('data-parent', 'true');
     expect(parentRow('Europe')).not.toHaveAttribute('aria-haspopup');
     expect(treeitem('Amsterdam')).not.toHaveAttribute('data-parent');
+    expect(parentRow('Europe')).toHaveAttribute('data-type', 'leaf');
+    expect(treeitem('Amsterdam')).toHaveAttribute('data-type', 'leaf');
+    expect(treeitem('Europe')).toHaveAttribute('data-type', 'branch');
     await press(['ArrowDown']);
     expect(active()).toBe('Amsterdam');
     await press(['ArrowLeft']);

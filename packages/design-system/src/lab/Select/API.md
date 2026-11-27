@@ -310,6 +310,9 @@ first open and unmounts after its exit animation (`lazyMount` + `unmountOnExit`)
 
 ## Behavior that differs from Ark (oracle bugs, not copied)
 
+- **A parent row's `data-value` is the lab's own per-branch parent key** (R27), not FilterCascade's
+  (`production-us,__filter-cascade-parent__`). `data-type` matches (`leaf` on the parent row).
+
 - **The highlight scrolls into view**, on open and on every keyboard move (not under the pointer),
   as Zag intends. DS never scrolls: Zag scrolls the content, and in the DS only the ScrollArea
   viewport inside it scrolls.
