@@ -1151,14 +1151,14 @@ describe('Look parity with components/TreeView', () => {
   });
 
   for (const [name, DsStory] of dsStories) {
-    it(`${name}: every slot has the classes and state attributes of the story`, () => {
+    it(`${name}: every slot has the classes and state attributes of the story`, async () => {
       expect(
-        lookParity(labStories[name] as ReactElement, <DsStory {...args} />, parityFor(name)),
+        await lookParity(labStories[name] as ReactElement, <DsStory {...args} />, parityFor(name)),
       ).toBe('');
     });
   }
 
-  it('a checked and an indeterminate check look like the Ark Checkbox in the same states', () => {
+  it('a checked and an indeterminate check look like the Ark Checkbox in the same states', async () => {
     const lab = (
       <Tree defaultChecked={['a']} defaultExpanded={['all']}>
         <TreeItem value='all'>
@@ -1195,7 +1195,7 @@ describe('Look parity with components/TreeView', () => {
         </DsTreeViewItem>
       </DsTreeView>
     );
-    expect(lookParity(lab, ark, CHECKS)).toBe('');
+    expect(await lookParity(lab, ark, CHECKS)).toBe('');
   });
 });
 

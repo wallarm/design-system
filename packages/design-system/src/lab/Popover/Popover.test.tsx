@@ -355,9 +355,9 @@ describe('Look parity with components/Popover', () => {
     MinMaxHeight: sized(['Min Height', 'Max Height']),
   };
   for (const [name, lab] of Object.entries(labStories)) {
-    it(`${name}: the closed story looks the same`, () => {
+    it(`${name}: the closed story looks the same`, async () => {
       const ArkStory = Ark[name] as FC;
-      expect(lookParity(lab, <ArkStory />)).toBe('');
+      expect(await lookParity(lab, <ArkStory />)).toBe('');
     });
   }
 
@@ -375,9 +375,9 @@ describe('Look parity with components/Popover', () => {
     </Root>
   );
 
-  it('open, default sizes: trigger, positioner and content look the same', () => {
+  it('open, default sizes: trigger, positioner and content look the same', async () => {
     expect(
-      lookParity(
+      await lookParity(
         open(Popover, PopoverTrigger, PopoverContent),
         open(ArkPopover, ArkPopoverTrigger, ArkPopoverContent),
       ),

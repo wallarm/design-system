@@ -212,16 +212,16 @@ const story = (
 
 describe('Look parity with components/Tooltip', () => {
   for (const [name, content] of Object.entries(contents)) {
-    it(`${name}: the closed story looks the same`, () => {
+    it(`${name}: the closed story looks the same`, async () => {
       const ArkStory = Ark[name] as FC;
       expect(
-        lookParity(story(Tooltip, TooltipTrigger, TooltipContent, content), <ArkStory />),
+        await lookParity(story(Tooltip, TooltipTrigger, TooltipContent, content), <ArkStory />),
       ).toBe('');
     });
 
-    it(`${name}: open, trigger, positioner and content look the same`, () => {
+    it(`${name}: open, trigger, positioner and content look the same`, async () => {
       expect(
-        lookParity(
+        await lookParity(
           story(Tooltip, TooltipTrigger, TooltipContent, content, true),
           story(ArkTooltip, ArkTooltipTrigger, ArkTooltipContent, content, true),
         ),

@@ -894,10 +894,10 @@ describe('Look parity with components/Slider', () => {
   });
 
   for (const [name, lab] of Object.entries(labStories)) {
-    it(`${name} looks the same`, () => {
+    it(`${name} looks the same`, async () => {
       const ArkStory = Ark[name] as FC;
       expect(
-        lookParity(lab, <ArkStory />, {
+        await lookParity(lab, <ArkStory />, {
           // The lab's hidden form inputs; Ark's carry no slot and are `hidden`.
           ignoreSlots: ['slider-hidden-input'],
           // What Ark sets as inline style (position from its CSS variables), the lab as classes.

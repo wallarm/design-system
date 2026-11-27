@@ -349,9 +349,9 @@ describe('Look parity with components/Accordion', () => {
   });
 
   for (const [name, ArkStory] of arkStories) {
-    it(`${name}: every slot has the classes and state attributes of the Ark story`, () => {
+    it(`${name}: every slot has the classes and state attributes of the Ark story`, async () => {
       const lab = labStories[name] as ReactElement;
-      expect(lookParity(lab, <ArkStory />, { ignoreSlots: LAB_ONLY })).toBe('');
+      expect(await lookParity(lab, <ArkStory />, { ignoreSlots: LAB_ONLY })).toBe('');
     });
   }
 
@@ -379,7 +379,7 @@ describe('Look parity with components/Accordion', () => {
     });
   }
 
-  it('root disabled: every slot matches Ark', () => {
+  it('root disabled: every slot matches Ark', async () => {
     const tree = (Root: typeof Accordion | typeof ArkAccordion) => {
       const Item = Root === Accordion ? AccordionItem : ArkAccordionItem;
       const Trigger = Root === Accordion ? AccordionTrigger : ArkAccordionTrigger;
@@ -393,7 +393,9 @@ describe('Look parity with components/Accordion', () => {
         </Root>
       );
     };
-    expect(lookParity(tree(Accordion), tree(ArkAccordion), { ignoreSlots: LAB_ONLY })).toBe('');
+    expect(await lookParity(tree(Accordion), tree(ArkAccordion), { ignoreSlots: LAB_ONLY })).toBe(
+      '',
+    );
   });
 
   it('after opening by click, item, trigger, indicator and panel carry the Ark state attributes', async () => {

@@ -748,8 +748,8 @@ describe('Look parity with components/DropdownMenu (each story, open)', () => {
   });
 
   for (const [name, story] of Object.entries(stories)) {
-    it(`${name}: trigger, content, scroll area and every item look the same`, () => {
-      expect(lookParity(story(Lab), story(Ark), MENU_PARITY)).toBe('');
+    it(`${name}: trigger, content, scroll area and every item look the same`, async () => {
+      expect(await lookParity(story(Lab), story(Ark), MENU_PARITY)).toBe('');
     });
   }
 });
