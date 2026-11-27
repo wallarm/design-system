@@ -348,9 +348,10 @@ export interface PartsRoot<S, A> {
   /**
    * `select(state, api)` of the nearest `Root` above (state is this render's options over the
    * store), re-rendering when the store changes; `undefined` outside one. For what a styled part
-   * draws from state (an icon) and for composing primitives (a group feeding its items).
+   * draws from state (an icon) and for composing primitives (a group feeding its items). `id` is
+   * `view.id` of this render's options: an id the api builds reads the committed ones, a render behind.
    */
-  useRoot<T>(select: (state: S, api: A) => T): T | undefined;
+  useRoot<T>(select: (state: S, api: A, id: SlotView<A>['id']) => T): T | undefined;
 }
 
 // What `useRoot` subscribes to outside a Root.
@@ -420,12 +421,14 @@ export function createParts<
     Component.displayName = displayName;
     parts[pascal(slot)] = Component;
   }
-  function useRoot<T>(select: (state: S, api: A) => T): T | undefined {
+  function useRoot<T>(select: (state: S, api: A, id: SlotView<A>['id']) => T): T | undefined {
     const handle = useContext(HandleContext);
     const options = useContext(OptionsContext) as O;
     const store = handle?.instance.store ?? NO_STORE;
     const stored = useSyncExternalStore(store.subscribe, store.get, store.get);
-    return handle ? select(readState(kernel, stored as S, options), handle.api) : undefined;
+    if (!handle) return undefined;
+    const id = (slot: string, key?: string) => slotId(handle.instance.id, options, slot, key);
+    return select(readState(kernel, stored as S, options), handle.api, id);
   }
   return Object.assign(parts, { useRoot }) as unknown as Parts<O, E, Slots> & PartsRoot<S, A>;
 }

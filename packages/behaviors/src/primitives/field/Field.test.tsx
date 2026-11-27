@@ -24,8 +24,8 @@ const ARK = {
 
 // A control part: renders the field's control attrs under its own props and registers itself.
 function Control(props: ComponentProps<'input'>) {
-  const field = useFieldState((state, api) => ({
-    attrs: fieldControlAttrs(state, api.id),
+  const field = useFieldState((state, api, id) => ({
+    attrs: fieldControlAttrs(state, id),
     adopt: api.adopt,
   }));
   return (
@@ -254,6 +254,86 @@ describe('field primitive', () => {
     await waitFor(() => expect(input().id).toBe('inner'));
     expect(screen.getByRole('textbox', { name: 'Inner' })).toBe(input());
     expect(screen.getByText('Outer')).toHaveAttribute('for', 'x');
+  });
+
+  it('an ids-only change re-syncs a control part and a found control, so nothing dangles', async () => {
+    const ids = (key: string) => ({
+      label: () => `${key}-label`,
+      description: () => `${key}-hint`,
+      control: () => key,
+    });
+    function Fixture({ found }: { found: boolean }) {
+      const [key, setKey] = useState('x');
+      return (
+        <Root ids={ids(key)}>
+          <Label>Email</Label>
+          {found ? <input /> : <Control />}
+          <Description>Hint</Description>
+          <button type='button' onClick={() => setKey('y')}>
+            rename
+          </button>
+        </Root>
+      );
+    }
+    for (const found of [false, true]) {
+      const { unmount } = render(<Fixture found={found} />);
+      await waitFor(() => expect(input()).toHaveAttribute('aria-describedby', 'x-hint'));
+      act(() => screen.getByRole('button').click());
+      await act(async () => undefined);
+      expect(screen.getByText('Hint').id).toBe('y-hint');
+      expect(input().id).toBe('y');
+      expect(input()).toHaveAttribute('aria-describedby', 'y-hint');
+      expect(screen.getByText('Email')).toHaveAttribute('for', 'y');
+      expect(danglingRefs()).toEqual([]);
+      unmount();
+    }
+  });
+
+  it('finds a control that mounts after the field, with no store change', async () => {
+    function Fixture() {
+      const [shown, setShown] = useState(false);
+      return (
+        <>
+          <Root ids={ARK} required>
+            <Label>Email</Label>
+            {shown && <input />}
+            <Description>Hint</Description>
+          </Root>
+          <button type='button' onClick={() => setShown(true)}>
+            show
+          </button>
+        </>
+      );
+    }
+    render(<Fixture />);
+    await act(async () => undefined);
+    act(() => screen.getByRole('button').click());
+    await waitFor(() => expect(input().id).toBe('x'));
+    expect(input()).toHaveAttribute('aria-describedby', 'field::x::helper-text');
+    expect(input()).toBeRequired();
+    expect(screen.getByRole('textbox', { name: 'Email' })).toBe(input());
+  });
+
+  it("the label follows a found control's id that changes after it is found", async () => {
+    function Fixture() {
+      const [own, setOwn] = useState('a');
+      return (
+        <>
+          <Root ids={ARK}>
+            <Label>Email</Label>
+            <input id={own} />
+          </Root>
+          <button type='button' onClick={() => setOwn('b')}>
+            rename
+          </button>
+        </>
+      );
+    }
+    render(<Fixture />);
+    await waitFor(() => expect(screen.getByText('Email')).toHaveAttribute('for', 'a'));
+    act(() => screen.getByRole('button').click());
+    await waitFor(() => expect(screen.getByText('Email')).toHaveAttribute('for', 'b'));
+    expect(danglingRefs()).toEqual([]);
   });
 
   it('ids option gives Ark scheme', () => {

@@ -18,20 +18,20 @@ export interface FieldContextValue {
 /** The enclosing Field's state and ids; `undefined` outside a Field (and in a fieldset-mode one). */
 export const useField = (): FieldContextValue | undefined =>
   useFieldState(
-    (state, api): FieldContextValue => ({
+    (state, _api, id): FieldContextValue => ({
       disabled: state.disabled,
       invalid: state.invalid,
       readOnly: state.readOnly,
       required: state.required,
       ids: {
-        root: api.id('root'),
-        control: api.id('control'),
-        label: api.id('label'),
-        helperText: api.id('description'),
-        errorText: api.id('error'),
+        root: id('root'),
+        control: id('control'),
+        label: id('label'),
+        helperText: id('description'),
+        errorText: id('error'),
       },
-      ariaDescribedby: state.described ? api.id('description') : undefined,
-      ariaLabelledby: state.labelled ? api.id('label') : undefined,
+      ariaDescribedby: state.described ? id('description') : undefined,
+      ariaLabelledby: state.labelled ? id('label') : undefined,
     }),
   );
 
@@ -49,8 +49,9 @@ export interface FieldControl {
 export const useFieldControl = (): FieldControl | undefined => {
   const fenced = useContext(FieldControlScope) === null;
   const control = useFieldState(
-    (state, api): FieldControl => ({
-      attrs: fieldControlAttrs(state, api.id),
+    (state, api, id): FieldControl => ({
+      // This render's ids: `api.id` reads the committed ones, a render behind a consumer part id.
+      attrs: fieldControlAttrs(state, id),
       // The api's own function: stable, so React never re-runs it (a new one would re-adopt).
       ref: api.adopt,
     }),

@@ -9,6 +9,7 @@ import { userEvent } from '@testing-library/user-event';
 import * as Ds from '../../components/Field';
 import { Checkbox, CheckboxGroup, type CheckboxGroupProps, CheckboxLabel } from '../Checkbox';
 import { Input } from '../Input';
+import { RadioGroup, RadioGroupItem } from '../RadioGroup';
 import { lookParity } from '../testing/lookParity';
 import * as Lab from '.';
 
@@ -252,6 +253,54 @@ describe('lab Field', () => {
     expect(root).toHaveAttribute('aria-labelledby', 'my-legend');
     expect(root).toHaveAttribute('aria-describedby', 'my-pick');
     expect(screen.getByRole('group', { name: 'Regions' })).toBe(root);
+  });
+
+  it('a consumer part id reaches the control part references too (no dangling ref)', async () => {
+    render(
+      <Field id='x' invalid>
+        <FieldLabel>Name</FieldLabel>
+        <Input data-testid='in' />
+        <FieldDescription id='hint'>Hint</FieldDescription>
+        <FieldError id='err'>Oops</FieldError>
+      </Field>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('in')).toHaveAttribute('aria-describedby', 'hint'),
+    );
+    expect(screen.getByTestId('in')).toHaveAttribute('aria-errormessage', 'err');
+    render(
+      <Field id='r'>
+        <FieldLabel id='lbl'>Plan</FieldLabel>
+        <RadioGroup>
+          <RadioGroupItem value='a'>A</RadioGroupItem>
+        </RadioGroup>
+      </Field>,
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-labelledby', 'lbl'),
+    );
+    expect(screen.getByRole('radiogroup', { name: 'Plan' })).toBeInTheDocument();
+  });
+
+  it('a Field id change moves the control, its label and its references', async () => {
+    const view = (id: string, found: boolean) => (
+      <Field id={id}>
+        <FieldLabel>Name</FieldLabel>
+        {found ? <input /> : <Input />}
+        <FieldDescription>Hint</FieldDescription>
+      </Field>
+    );
+    for (const found of [false, true]) {
+      const { rerender, unmount } = render(view('x', found));
+      await waitFor(() => expect(screen.getByRole('textbox').id).toBe('x'));
+      rerender(view('y', found));
+      await waitFor(() => expect(screen.getByText('Name')).toHaveAttribute('for', 'y'));
+      const box = screen.getByRole('textbox', { name: 'Name' });
+      expect(box.id).toBe('y');
+      expect(box).toHaveAttribute('aria-describedby', 'field::y::helper-text');
+      expect(screen.getByText('Hint').id).toBe('field::y::helper-text');
+      unmount();
+    }
   });
 
   it('FieldDescription and FieldError outside a Field have no id', () => {

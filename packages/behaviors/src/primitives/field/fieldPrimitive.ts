@@ -30,7 +30,7 @@ export interface FieldState {
 }
 
 export interface FieldApi {
-  /** The id of a part, through the root's `ids`. */
+  /** The id of a part, through the committed `ids`; render reads `useFieldState`'s `id` instead. */
   id(slot: string): string;
   /** Registers a control part (a ref callback): the root then writes nothing to the DOM. */
   adopt(el: HTMLElement): () => void;
@@ -61,8 +61,8 @@ export function fieldControlAttrs(state: FieldState, id: (slot: string) => strin
   };
 }
 
-// Bound field roots, so a control inside a nested field is that field's.
-const fieldRoots = new WeakSet<Element>();
+// Bound field roots, so a control inside a nested field is that field's; each with its re-sync.
+const fieldRoots = new WeakMap<Element, () => void>();
 const ownControl = (root: HTMLElement) => (el: HTMLElement) => {
   for (let node = el.parentElement; node; node = node.parentElement) {
     if (fieldRoots.has(node)) return node === root;
@@ -96,7 +96,8 @@ function bindFoundControl(root: HTMLElement, api: FieldApi, store: Store<FieldSt
   let written = new Map<string, string>();
   // The ids the field appended to the control's description, after the control's own.
   let added: string[] = [];
-  let gaveId = false;
+  // The id the field gave the control (it had none), so an ids change can move it.
+  let given: string | undefined;
 
   const write = (next: Map<string, string>, refs: string[]) => {
     const el = current;
@@ -128,8 +129,8 @@ function bindFoundControl(root: HTMLElement, api: FieldApi, store: Store<FieldSt
   };
   const release = () => {
     write(new Map(), []);
-    if (current && gaveId && current.id === api.id('control')) current.removeAttribute('id');
-    gaveId = false;
+    if (current && given !== undefined && current.id === given) current.removeAttribute('id');
+    given = undefined;
     current = undefined;
   };
   // The control's own component rewriting its description or id: the field follows.
@@ -149,7 +150,7 @@ function bindFoundControl(root: HTMLElement, api: FieldApi, store: Store<FieldSt
     current = next;
     if (!next.id) {
       next.id = api.id('control');
-      gaveId = true;
+      given = next.id;
     }
     observed.disconnect();
     observed.observe(next, { attributeFilter: ['aria-describedby', 'id'] });
@@ -165,13 +166,26 @@ function bindFoundControl(root: HTMLElement, api: FieldApi, store: Store<FieldSt
   });
   const tree = new MutationObserver(find);
   tree.observe(root, { childList: true, subtree: true });
-  return () => {
-    active = false;
-    unsubscribe();
-    tree.disconnect();
-    observed.disconnect();
-    release();
-    if (!api.hasPart()) store.set({ controlId: null });
+  // An options-only change (`ids`) changes no state: the root's `update` calls this after it.
+  const refresh = () => {
+    const id = api.id('control');
+    if (current && given !== undefined && current.id === given && id !== given) {
+      current.id = id;
+      given = id;
+      store.set({ controlId: id });
+    }
+    sync();
+  };
+  return {
+    refresh,
+    unbind: () => {
+      active = false;
+      unsubscribe();
+      tree.disconnect();
+      observed.disconnect();
+      release();
+      if (!api.hasPart()) store.set({ controlId: null });
+    },
   };
 }
 
@@ -225,13 +239,15 @@ export const field = definePrimitive({
         'data-readonly': present(state.readOnly),
       }),
       bind: (el, ctx) => {
-        fieldRoots.add(el);
-        const unbind = bindFoundControl(el, ctx.api, ctx.store);
+        const { refresh, unbind } = bindFoundControl(el, ctx.api, ctx.store);
+        fieldRoots.set(el, refresh);
         return () => {
           fieldRoots.delete(el);
           unbind();
         };
       },
+      // After `setOptions` (same commit): a new `ids` re-syncs the found control.
+      update: el => fieldRoots.get(el)?.(),
     },
     label: {
       attrs: (state, view) => ({
