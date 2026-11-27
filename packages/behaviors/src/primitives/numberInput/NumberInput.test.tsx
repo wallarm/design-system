@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import { type ComponentProps, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -18,6 +18,19 @@ function Field(props: RootProps) {
     </Root>
   );
 }
+
+/** A controlled field whose parent can set the value from outside, as a reset button does. */
+function Controlled({ initial, ...props }: RootProps & { initial: string }) {
+  const [value, setValue] = useState(initial);
+  return (
+    <>
+      <Field {...props} value={value} onValueChange={next => setValue(next)} />
+      <input data-testid='outside' onChange={event => setValue(event.target.value)} />
+    </>
+  );
+}
+const setFromOutside = (value: string) =>
+  fireEvent.change(screen.getByTestId('outside'), { target: { value } });
 
 const input = () => screen.getByRole('spinbutton') as HTMLInputElement;
 const increment = () => screen.getByRole('button', { name: 'increment value' });
@@ -176,6 +189,23 @@ describe('NumberInput primitive', () => {
     fireEvent.pointerUp(document);
     expect(down.defaultPrevented).toBe(true);
     expect(input().value).toBe('2');
+  });
+
+  it('a touch press neither focuses the input nor prevents the press (no soft keyboard)', () => {
+    render(<Field defaultValue='0' />);
+    const down = new PointerEvent('pointerdown', {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      pointerType: 'touch',
+    });
+    act(() => {
+      increment().dispatchEvent(down);
+    });
+    fireEvent.pointerUp(document);
+    expect(down.defaultPrevented).toBe(false);
+    expect(document.body).toHaveFocus();
+    expect(input().value).toBe('1');
   });
 
   it('focusInputOnChange={false} steps without moving focus', () => {
@@ -431,6 +461,28 @@ describe('NumberInput primitive', () => {
     expect(input().value).toBe('9991');
     await user.tab();
     expect(input().value).toBe('999');
+  });
+
+  it('unparsable text reverts to a controlled value set from outside, not an older one', async () => {
+    const user = userEvent.setup();
+    render(<Controlled initial='42' />);
+    setFromOutside('7');
+    expect(input().value).toBe('7');
+    act(() => input().focus());
+    input().select();
+    await user.keyboard('-');
+    await user.tab();
+    expect(input().value).toBe('7');
+  });
+
+  it('after a commit that keeps the text, a controlled value shows formatted (Zag)', async () => {
+    const user = userEvent.setup();
+    render(<Controlled initial='' />);
+    await user.type(input(), '12');
+    await user.tab();
+    expect(input().value).toBe('12');
+    setFromOutside('3.10');
+    expect(input().value).toBe('3.1');
   });
 
   it('an empty value drops aria-valuenow (N13)', async () => {

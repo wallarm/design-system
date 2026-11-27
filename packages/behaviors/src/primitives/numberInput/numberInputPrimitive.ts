@@ -348,6 +348,8 @@ export const numberInput = definePrimitive({
       const { clampValueOnBlur = !state.allowOverflow } = options();
       const clamps = blur && clampValueOnBlur && !Number.isNaN(number) && outOfRange(number, state);
       const value = format(clamps ? clamp(orZero(number), state.min, state.max) : number);
+      // A commit ends typing even when the text stays, so later values show formatted (Zag).
+      raw = false;
       if (value !== state.value) set(value, 'input-commit', event);
       show(selection);
       if (blur) options().onFocusChange?.(false);
@@ -386,6 +388,8 @@ export const numberInput = definePrimitive({
             state.locale !== shown.locale ||
             JSON.stringify(state.formatOptions) !== JSON.stringify(shown.formatOptions);
           shown = state;
+          // A value from outside (controlled) is what unparsable text goes back to, as a typed one.
+          if (state.value === '' || !Number.isNaN(asNumber(state.value))) settled = state.value;
           if (changed) show();
         });
         const onBeforeInput = (event: InputEvent) => {
