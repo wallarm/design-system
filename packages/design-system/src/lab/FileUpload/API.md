@@ -35,7 +35,8 @@ No APG pattern, so no `checkPattern` (a `role=button` dropzone, a native file in
 buttons):
 
 - The Dropzone is `role="button"` with `tabindex=0`, Ark's `aria-label="dropzone"` and the
-  `aria-labelledby` below; blocked or read-only, it is `aria-disabled="true"` with no tabindex.
+  `aria-labelledby` below; blocked (disabled, a loading row, or at `maxFiles`), it is
+  `aria-disabled="true"` with no tabindex. Read-only renders no Dropzone at all, as in the DS.
 - The hidden input is `aria-hidden="true"` and `tabindex=-1`; the label `for` and the Field
   description reach it.
 - The pickers (Dropzone, Trigger) are `aria-describedby` their own `aria-describedby` and, while
