@@ -47,16 +47,18 @@ export const useSelectSearch = <T extends SelectDataItem>(
   const nested = collection.tree.some(node => node.children?.length || node.lazy);
   // R49: FilterCascade counts the unfiltered top level.
   const searchable = collection.size >= (options?.searchThreshold ?? (nested ? 8 : 0));
+  // FilterCascade trims the nested query; DS Select does not trim a flat one.
+  const query = nested ? searchValue.trim() : searchValue;
   // A flat search filters the top level.
   const search: SelectSearch<T> = {
-    query: searchValue,
+    query,
     in: nested ? (options?.searchIn ?? 'all') : 'top',
     searchable,
     filterFn,
   };
 
   // R50: a nested 'all' search runs in `SelectLevels`, over the levels loaded so far.
-  const filteredCollection: ListCollection<T> = !searchValue
+  const filteredCollection: ListCollection<T> = !query
     ? searchable
       ? collection
       : { ...collection, search }
@@ -64,9 +66,7 @@ export const useSelectSearch = <T extends SelectDataItem>(
       ? { ...collection, search }
       : {
           ...collection.filter((itemString, _index, item) =>
-            filterFn
-              ? filterFn(itemString, item, searchValue)
-              : defaultFilterFn(itemString, searchValue),
+            filterFn ? filterFn(itemString, item, query) : defaultFilterFn(itemString, query),
           ),
           search,
         };
