@@ -1,10 +1,11 @@
 import type { ChangeEvent, FC, InputHTMLAttributes, KeyboardEvent, Ref } from 'react';
-import { inputVariants } from '../../components/Input/classes';
 import { InputGroup } from '../../components/InputGroup/InputGroup';
 import { InputGroupAddon } from '../../components/InputGroup/InputGroupAddon';
 import { Search, X } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
+import { FieldControlScope } from '../Field/FieldContext';
+import { Input } from '../Input';
 import { useSelectContext } from './SelectContext';
 
 export interface SelectSearchInputProps
@@ -25,9 +26,11 @@ export interface SelectSearchInputProps
 const INPUT_OWNED_KEYS = new Set([' ', 'Home', 'End']);
 
 /**
- * The search field, drawn as the DS `SearchInput` with a plain `<input>` (the DS `Input` reads
- * Ark's Field). `ref`, analytics and other input props land on the `<input>`; `data-testid` on the
- * group. Renders nothing while the collection is below its `searchThreshold` (R49).
+ * The search field, drawn as the DS `SearchInput` on the lab `Input`, fenced from an enclosing
+ * Field (R64): it never takes the Field's id, description, invalid or disabled (the DS one takes
+ * the id, so it exists twice). `ref`, analytics and other input props land on the `<input>`;
+ * `data-testid` on the group. Renders nothing while the collection is below its `searchThreshold`
+ * (R49).
  */
 export const SelectSearchInput: FC<SelectSearchInputProps> = ({
   value,
@@ -63,20 +66,19 @@ export const SelectSearchInput: FC<SelectSearchInputProps> = ({
       <InputGroupAddon>
         <Search />
       </InputGroupAddon>
-      <input
-        {...rest}
-        type='text'
-        value={value}
-        onChange={handleChange}
-        onKeyDown={handleKeyDown}
-        placeholder={placeholder}
-        className={cn(inputVariants({ error: false, size: 'default' }))}
-        disabled={disabled}
-        aria-invalid={false}
-        aria-disabled={disabled}
-        ref={ref}
-        data-slot='input'
-      />
+      <FieldControlScope value={null}>
+        <Input
+          {...rest}
+          type='text'
+          value={value}
+          onChange={handleChange}
+          onKeyDown={handleKeyDown}
+          placeholder={placeholder}
+          error={false}
+          disabled={disabled}
+          ref={ref}
+        />
+      </FieldControlScope>
       <InputGroupAddon align='inline-end'>
         <button
           type='button'

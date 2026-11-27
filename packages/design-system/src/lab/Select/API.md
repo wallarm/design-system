@@ -65,8 +65,10 @@ A select-only combobox, as Zag's `select`:
 Drawn here, not reused, because the DS part reaches Ark:
 
 - `SelectContent` uses the lab DropdownMenu scroll area (the DS `ScrollArea` is Ark's).
-- `SelectSearchInput` is a plain `<input>` drawn with the `SearchInput` recipes (the DS `Input`
-  reads Ark's Field).
+- `SelectSearchInput` is the lab `Input` with the `SearchInput` recipes, fenced from an enclosing
+  lab Field (`FieldControlScope value={null}`, R64): it takes none of the Field's id,
+  description, invalid or disabled. The DS one takes the Field's id, so the id is on the search
+  input and the hidden select at once (W6): a DS bug, not copied.
 - `SelectInput`'s chips are `components/OverflowList` redrawn on `useOverflowItems`, with its "+N"
   popover on the lab `Popover` (`OverflowListMore` is on Ark's).
 - `SelectLevels` copies the panel, row and "No results" recipes of `FilterCascadeLevel`,
@@ -290,15 +292,35 @@ consumer's merged over it (`bottom-start` is Zag's default; the kernel's is `bot
 stays off (measured: 240 px content under a 120, 300 or 600 px trigger). Content mounts on the
 first open and unmounts after its exit animation (`lazyMount` + `unmountOnExit`).
 
-`id`, `invalid`, `disabled` and `required` are plain props: the lab Select does not read Ark's
-`Field` context. Inside a DS `Field`, pass them yourself (the label's `htmlFor` = `id`).
+### In a lab `Field` (R65)
+
+`disabled`, `invalid`, `required` and `readOnly` default to the enclosing lab `Field`'s, key by
+key: an own prop wins, and `undefined` never erases the Field's value (R56). The DS Select passes
+`disabled={false}` to Ark, so a DS Field's `disabled` never reaches it (W1): a DS bug, not copied.
+
+- The hidden select is the Field's control part: it takes the Field's id (the `FieldLabel`'s
+  `for` names it), `aria-labelledby` (the label, while mounted) and `aria-describedby` (the
+  description, while mounted), as Ark's. A click on the label focuses it, and the focus goes on to
+  the trigger without opening (W1).
+- The trigger takes `aria-labelledby`, `aria-invalid` and `aria-required`, as Ark's, plus
+  `aria-describedby` and `aria-errormessage` (the error, while mounted and invalid). Ark gives the
+  visible trigger no description, so a screen reader never hears `FieldDescription`: a DS bug, not
+  copied. A trigger's own `aria-*` props win over the Field's.
+- `id` stays the trigger's id, in a Field too; the hidden select keeps the Field's.
+- `readOnly`, as Zag's `isInteractive`: the trigger stays enabled and focusable and gets
+  `data-readonly` (the root too), but no press or key opens it and the clear button does nothing.
+  Zag's clear button still clears a read-only select: a bug, not copied.
+- Ark renders `aria-invalid="false"` / `aria-required="false"` on a valid, optional trigger; the
+  kernel leaves them out.
+
+Outside a lab Field they are plain props; inside a DS `Field` (Ark) pass them yourself (the
+label's `htmlFor` = `id`).
 
 ### Dropped
 
 | Ark prop | Why |
 | --- | --- |
 | `ids` | The kernel owns the part ids; `id` names the trigger. |
-| `readOnly` | No lab component takes it (spec §5.6); use `disabled`. |
 | `onSelect` | No consumer uses it; `onValueChange` with `details.cancel()` vetoes a pick. |
 | `loopFocus` | No consumer sets it; the list does not wrap, as Zag's default. |
 | `defaultHighlightedValue` | Not in the lab API; `highlightedValue` with `onHighlightChange` covers InlineEditSelect. |
@@ -433,8 +455,8 @@ const collection = createListCollection({ items });
 | `FilterCascadeGroupLabel`, `FilterCascadeEmpty` | `SelectLevelGroupLabel`, `SelectLevelEmpty` (or `SelectLevels empty`) |
 | `FilterCascadeSection`, `FilterCascadeCheckboxItem` | `SelectSection`, `SelectCheckboxItem`, through `SelectLevels footer` |
 | `FilterCascadeTrigger`, `FilterCascadeClear` | none yet (R53): `SelectButton` and `SelectClearTrigger` |
-| `invalid` / `disabled` / `required` from `<Field>` | pass them to `Select`; `id` + `<label htmlFor>` for the name |
-| `ids`, `readOnly`, `onSelect`, `loopFocus`, `onInteractOutside`… | gone (see Dropped) |
+| `invalid` / `disabled` / `required` / `readOnly` from `<Field>` | the same from the lab `Field` (`Lab/Field`); a Field's `disabled` now applies |
+| `ids`, `onSelect`, `loopFocus`, `onInteractOutside`… | gone (see Dropped) |
 | `SelectPositioner contentProps={{ id }}` | gone: the kernel sets it; locate by `data-testid` |
 | `data-scope` / `data-part`, Zag ids | gone; style on `data-slot` (`select-trigger`, `select-item`, `select-list`…) and state attributes |
 | nests with Ark overlays (one Zag layer stack) | does not, until every DS overlay moves (spec step 3 §4) |

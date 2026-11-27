@@ -33,6 +33,7 @@ import {
 import * as Ark from '../../components/Select';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { TestIdProvider } from '../../utils/testId';
+import { Field, FieldDescription, FieldError, FieldLabel } from '../Field';
 import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
 import * as Lab from './index';
@@ -1201,6 +1202,151 @@ describe('Field props (plain, no Ark Field)', () => {
     fireEvent.click(clear);
     expect(onValueChange).not.toHaveBeenCalled();
     expect(screen.getByTestId('trigger')).toHaveTextContent('Vue');
+  });
+});
+
+// A Select in a lab Field, with a search input and a description (R64, R65).
+const InField = (props: {
+  field?: Partial<ComponentProps<typeof Field>>;
+  select?: Partial<SelectProps>;
+  input?: boolean;
+  error?: boolean;
+}) => {
+  const collection = createListCollection({ items });
+  return (
+    <Field id='fw' {...props.field}>
+      <FieldLabel>Framework</FieldLabel>
+      <Select collection={collection} data-testid='select' {...props.select}>
+        {props.input ? (
+          <SelectInput data-testid='trigger' />
+        ) : (
+          <SelectButton data-testid='trigger' />
+        )}
+        <SelectPositioner>
+          <SelectContent>
+            <SelectSearchInput value='' onChange={() => undefined} data-testid='search' />
+            {items.map(item => (
+              <SelectOption key={item.value} item={item}>
+                <SelectOptionText>{item.label}</SelectOptionText>
+              </SelectOption>
+            ))}
+          </SelectContent>
+        </SelectPositioner>
+      </Select>
+      <FieldDescription>Pick one.</FieldDescription>
+      {props.error && <FieldError>Required</FieldError>}
+    </Field>
+  );
+};
+
+describe('In the lab Field', () => {
+  it('a Select in a Field is labelled by FieldLabel and described by FieldDescription', () => {
+    for (const input of [false, true]) {
+      const { container, unmount } = render(<InField input={input} />);
+      const trigger = screen.getByRole('combobox', { name: 'Framework' });
+      expect(trigger).toBe(screen.getByTestId('trigger'));
+      expect(trigger).toHaveAttribute('aria-labelledby', 'field::fw::label');
+      // Ark gives the trigger no description; the lab does (R65).
+      expect(trigger).toHaveAttribute('aria-describedby', 'field::fw::helper-text');
+      expect(trigger).toHaveAccessibleDescription('Pick one.');
+      expect(trigger).not.toHaveAttribute('aria-errormessage');
+      // The hidden select takes the control id, as Ark's (W1): the label names it.
+      const hidden = container.querySelector('select');
+      expect(hidden).toHaveAttribute('id', 'fw');
+      expect(hidden).toHaveAttribute('aria-labelledby', 'field::fw::label');
+      expect(hidden).toHaveAttribute('aria-describedby', 'field::fw::helper-text');
+      expect(screen.getByText('Framework')).toHaveAttribute('for', 'fw');
+      unmount();
+    }
+  });
+
+  it('an invalid, required Field: the trigger is invalid, required and names the error', () => {
+    const { container } = render(<InField field={{ invalid: true, required: true }} error />);
+    const trigger = screen.getByTestId('trigger');
+    expect(trigger).toHaveAttribute('aria-invalid', 'true');
+    expect(trigger).toHaveAttribute('aria-required', 'true');
+    expect(trigger).toHaveAttribute('aria-errormessage', 'field::fw::error-text');
+    expect(screen.getByTestId('select')).toHaveAttribute('data-invalid');
+    expect(container.querySelector('select')).toBeRequired();
+  });
+
+  it('own invalid, required and id win over the Field (R56); id stays the trigger id', () => {
+    const { container } = render(
+      <InField
+        field={{ invalid: true, required: true }}
+        select={{ invalid: false, required: false, id: 'mine' }}
+      />,
+    );
+    const trigger = screen.getByTestId('trigger');
+    expect(trigger).not.toHaveAttribute('aria-invalid');
+    expect(trigger).not.toHaveAttribute('aria-required');
+    expect(trigger).toHaveAttribute('id', 'mine');
+    expect(container.querySelector('select')).toHaveAttribute('id', 'fw');
+    expect(container.querySelector('select')).not.toBeRequired();
+  });
+
+  it("a Select with no disabled prop inherits the Field's", async () => {
+    const { unmount } = render(<InField field={{ disabled: true }} />);
+    expect(screen.getByTestId('trigger')).toBeDisabled();
+    await userEvent.click(screen.getByTestId('trigger'));
+    expect(screen.queryByRole('listbox')).toBe(null);
+    unmount();
+    render(<InField field={{ disabled: true }} select={{ disabled: false }} />);
+    expect(screen.getByTestId('trigger')).toBeEnabled();
+  });
+
+  it("a readOnly Field: the trigger keeps focus but does not open, as Zag's isInteractive", async () => {
+    const user = userEvent.setup();
+    render(
+      <InField
+        field={{ readOnly: true }}
+        select={{ multiple: true, defaultValue: ['vue'] }}
+        input
+      />,
+    );
+    const trigger = screen.getByTestId('trigger');
+    expect(trigger).toHaveAttribute('data-readonly');
+    expect(screen.getByTestId('select')).toHaveAttribute('data-readonly');
+    await user.click(trigger);
+    expect(trigger).toHaveFocus();
+    await user.keyboard('{Enter}{ArrowDown} ');
+    expect(screen.queryByRole('listbox')).toBe(null);
+    // Nor does the clear button change the value.
+    fireEvent.click(screen.getByLabelText('Clear value'));
+    expect(trigger).toHaveTextContent('Vue');
+  });
+
+  it('clicking the FieldLabel focuses the trigger', async () => {
+    const user = userEvent.setup();
+    render(<InField />);
+    await user.click(screen.getByText('Framework'));
+    expect(screen.getByTestId('trigger')).toHaveFocus();
+    expect(screen.queryByRole('listbox')).toBe(null);
+  });
+
+  it("the search input never takes the field's id", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<InField field={{ invalid: true, disabled: false }} error />);
+    await user.click(screen.getByTestId('trigger'));
+    const search = within(screen.getByTestId('search')).getByRole('textbox');
+    expect(search).not.toHaveAttribute('id');
+    expect(search).not.toHaveAttribute('aria-describedby');
+    expect(search).not.toHaveAttribute('aria-errormessage');
+    expect(search).toHaveAttribute('aria-invalid', 'false');
+    expect(document.querySelectorAll('[id="fw"]')).toHaveLength(1);
+    expect(container.querySelector('select')).toHaveAttribute('id', 'fw');
+  });
+
+  it('checkPattern combobox in a Field gives 0 problems', async () => {
+    const { container } = render(
+      <div>
+        <InField />
+      </div>,
+    );
+    await checkPattern(container.firstElementChild as Element, 'combobox', {
+      act,
+      exempt: ['moved DOM focus'],
+    });
   });
 });
 

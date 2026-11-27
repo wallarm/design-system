@@ -1,6 +1,8 @@
 import type { FC, PropsWithChildren } from 'react';
 import { SelectTrigger, useSelectState } from '@wallarm-org/behaviors/react';
 import { Tag, type TagProps } from '../../components/Tag';
+import { definedProps } from '../Field/FieldContext';
+import { useSelectContext } from './SelectContext';
 import { SelectArrow, SelectControl } from './SelectTriggerParts';
 
 export type SelectButtonTagProps = Omit<TagProps, 'disabled'>;
@@ -14,11 +16,12 @@ export const SelectButtonTag: FC<PropsWithChildren<SelectButtonTagProps>> = ({
   ...props
 }) => {
   const disabled = useSelectState(isOff) ?? false;
+  const { trigger } = useSelectContext();
 
   return (
     <SelectControl>
       <SelectTrigger asChild>
-        <Tag {...props} disabled={disabled}>
+        <Tag {...trigger} {...definedProps(props)} disabled={disabled}>
           {children}
 
           <SelectArrow />

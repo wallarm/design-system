@@ -2,8 +2,20 @@
 
 Slider on the behaviors `slider` primitive (APG `slider`), styled 1:1 like `components/Slider` with
 its recipes (`components/Slider/classes.ts`). No Ark/Zag type or import; flat named exports only.
-Not wired to the DS `Field` (Ark): a wrapping `Field` does not label, describe, disable or
-invalidate it; pass `error`, `disabled` and the thumb's `aria-label` directly.
+Wired to the lab `Field` as the DS Slider to its Field (`components/Slider/Slider.tsx:86-89`,
+`SliderThumb.tsx:39-72`), not to the DS `Field` (Ark):
+
+- `invalid = error || field.invalid` (DS's own split from Input's `??`, R56), `disabled` and
+  `readOnly` are `own ?? field`.
+- A single thumb is named by the `FieldLabel` (`aria-labelledby`, only while it is mounted: the DS
+  names the label id even with no label, so it can dangle) and described by `FieldDescription`
+  (`aria-describedby`, an own one wins). A range's thumbs keep `Minimum` / `Maximum`. As the DS
+  (W5), the thumb takes no `aria-invalid` or `aria-errormessage`.
+- `SliderInput` keeps its own `useId` id (R64) and takes the rest of the Field's control attrs:
+  `aria-describedby`, `aria-errormessage`, `aria-invalid`, `data-invalid`, `required` (W5).
+- The `Slider` root is the Field's control part and takes the Field's id, so the Field writes
+  nothing onto a thumb and `FieldLabel`'s `for` names an element (the DS's names none). A click on
+  the label does nothing, as the DS.
 
 ## Parts
 
@@ -14,7 +26,7 @@ invalidate it; pass `error`, `disabled` and the thumb's `aria-label` directly.
 | `SliderThumb` | `div`, the interactive node | `slider` | `slider-thumb` | `{id}--thumb`, range `{id}--thumb-{index}` |
 | `SliderMarks` | `div` (`aria-hidden`), one `span` per mark | `presentation` | `slider-marker-group`, `slider-marker` | `{id}--marker-group` |
 | `SliderValue` | `span` | — | `slider-value` | `{id}--value` |
-| `SliderInput` | the DS `Input`'s `input` | `textbox` | — | `{id}--input`, range `{id}--input-{index}` |
+| `SliderInput` | the lab `Input`'s `input` | `textbox` | — | `{id}--input`, range `{id}--input-{index}` |
 
 ## Props
 

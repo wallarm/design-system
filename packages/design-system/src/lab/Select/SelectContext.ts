@@ -8,6 +8,12 @@ interface SelectContextValue {
   itemOf(value: string): SelectDataItem | undefined;
   /** The collection's `useSelectSearch` state, if it is a search result. */
   search?: SelectSearch<SelectDataItem>;
+  /** What the trigger takes from an enclosing lab Field (R65), under its own props. */
+  trigger?: {
+    'aria-labelledby'?: string;
+    'aria-describedby'?: string;
+    'aria-errormessage'?: string;
+  };
 }
 
 /** What the lab parts read besides the kernel state. */

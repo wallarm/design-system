@@ -8,6 +8,7 @@ import type {
 } from '@wallarm-org/behaviors';
 import { SelectHiddenSelect, SelectRoot } from '@wallarm-org/behaviors/react';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
+import { useField, useFieldControl } from '../Field/FieldContext';
 import type { ListCollection, SelectDataItem } from './collection';
 import { SelectContext } from './SelectContext';
 
@@ -64,15 +65,22 @@ export type SelectProps<
     deselectable?: boolean;
     /** Shows a spinner in the `SelectButton`. */
     loading?: boolean;
+    /** Default: the enclosing lab Field's (R56). */
     disabled?: boolean;
-    /** `aria-invalid` on the trigger and the invalid look of `SelectInput`. */
+    /** `aria-invalid` on the trigger and the invalid look of `SelectInput`. Default: the Field's. */
     invalid?: boolean;
+    /** Default: the Field's. */
     required?: boolean;
+    /** Focusable, but nothing opens it or changes the value (Zag). Default: the Field's. */
+    readOnly?: boolean;
     /** The hidden select's `name`: what a form submits the value as. */
     name?: string;
     /** The id of the form the hidden select belongs to, when it sits outside it. */
     form?: string;
-    /** The trigger's id, for a `<label htmlFor>`. */
+    /**
+     * The trigger's id, for a `<label htmlFor>`. In a lab Field the hidden select takes the
+     * Field's id instead, so `FieldLabel` names it and a click on the label focuses the trigger.
+     */
     id?: string;
     /** Merged over the DS defaults (`bottom-start`, 4 px away, 4 px from the viewport edge). */
     positioning?: PositionOptions;
@@ -150,8 +158,10 @@ export const Select = <
     onValueChange: _onValueChange,
     highlightedValue,
     loading = false,
-    disabled = false,
-    invalid = false,
+    disabled,
+    invalid,
+    required,
+    readOnly,
     id,
     positioning,
     loadChildren,
@@ -183,6 +193,21 @@ export const Select = <
     setSelection({ values, collection, loaded, picked: remember(selection.picked, find, values) });
   }
   const itemOf = (item: string) => find(item) ?? selection.picked.get(item);
+
+  // In a lab Field (R65): own props win key by key (R56); the hidden select is the control part.
+  const field = useField();
+  const control = useFieldControl();
+  const isDisabled = disabled ?? field?.disabled ?? false;
+  const isInvalid = invalid ?? field?.invalid ?? false;
+  const isRequired = required ?? field?.required ?? false;
+  const isReadOnly = readOnly ?? field?.readOnly ?? false;
+  const labelledBy = control && field?.ariaLabelledby;
+  // Ark gives the trigger no description, so FieldDescription is never heard: the lab adds it.
+  const trigger = control && {
+    'aria-labelledby': labelledBy,
+    'aria-describedby': control.attrs['aria-describedby'] as string | undefined,
+    'aria-errormessage': control.attrs['aria-errormessage'] as string | undefined,
+  };
 
   const handleValueChange = (picked: string[][], details: SelectChangeDetails) => {
     const next = picked.map(leaf);
@@ -228,7 +253,7 @@ export const Select = <
 
   return (
     <TestIdProvider value={testId}>
-      <SelectContext value={{ loading, itemOf, search: collection.search }}>
+      <SelectContext value={{ loading, itemOf, search: collection.search, trigger }}>
         <SelectRoot
           {...options}
           items={items}
@@ -239,8 +264,10 @@ export const Select = <
           defaultValue={defaultPaths}
           onValueChange={handleValueChange}
           highlightedValue={highlightedValue ?? undefined}
-          disabled={disabled}
-          invalid={invalid}
+          disabled={isDisabled}
+          invalid={isInvalid}
+          required={isRequired}
+          readOnly={isReadOnly}
           ids={id === undefined ? undefined : { trigger: () => id }}
           positioning={{
             placement: 'bottom-start',
@@ -250,8 +277,18 @@ export const Select = <
             ...positioning,
           }}
         >
-          <div data-slot='select' data-testid={testId} data-invalid={invalid ? '' : undefined}>
-            <SelectHiddenSelect />
+          <div
+            data-slot='select'
+            data-testid={testId}
+            data-invalid={isInvalid ? '' : undefined}
+            data-readonly={isReadOnly ? '' : undefined}
+          >
+            <SelectHiddenSelect
+              ref={control?.ref}
+              id={control?.attrs.id as string | undefined}
+              aria-labelledby={labelledBy}
+              aria-describedby={trigger?.['aria-describedby']}
+            />
             {children}
           </div>
         </SelectRoot>
