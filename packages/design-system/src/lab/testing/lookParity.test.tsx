@@ -7,7 +7,7 @@ import { lookParity } from './lookParity';
 import type { Equals } from './typeEquals';
 
 describe('lookParity', () => {
-  it('look parity leaves no Zag dismissable warning', async () => {
+  it('look parity leaves no Zag dismissable warning and no act() warning', async () => {
     // The lab DropdownMenu Basic parity, open: Zag sets up its dismissable layer a frame later.
     const basic = (K: typeof Lab | typeof Ark) => (
       <K.DropdownMenu open>
@@ -18,13 +18,16 @@ describe('lookParity', () => {
       </K.DropdownMenu>
     );
     const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const error = rs.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
       await lookParity(basic(Lab), basic(Ark));
       await act(() => new Promise(resolve => setTimeout(resolve, 50)));
       const zag = warn.mock.calls.filter(([message]) => String(message).includes('@zag-js'));
       expect(zag).toEqual([]);
+      expect(error.mock.calls.filter(([message]) => String(message).includes('act('))).toEqual([]);
     } finally {
       warn.mockRestore();
+      error.mockRestore();
     }
   });
 

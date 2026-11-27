@@ -119,7 +119,8 @@ const collect = async (
 ): Promise<Map<string, Look>> => {
   // The body, not the container: an open overlay portals its content there.
   const { baseElement: container, unmount } = render(tree);
-  await prepare?.();
+  // A bare await would let an open overlay update outside act; prepare runs its own (userEvent).
+  if (prepare) await prepare();
   resolvePartClasses(container);
   translatePartSelectors(container);
   const named = (el: Element) => {
