@@ -2196,6 +2196,21 @@ describe('FilterCascade parity: search', () => {
     expect(screen.getByText('No results')).toBeInTheDocument();
   });
 
+  it('trims the query, as FilterCascade does', async () => {
+    render(<ScopeSearch searchIn='top' />);
+    await openScope();
+    const search = await searchScope();
+    await userEvent.type(search, 'cha ');
+    expect(screen.getByText('Charlie')).toBeInTheDocument();
+    expect(screen.queryByText('Bravo')).not.toBeInTheDocument();
+
+    await userEvent.clear(search);
+    await userEvent.type(search, '  ');
+    expect(screen.getByText('Bravo')).toBeInTheDocument();
+    expect(screen.getByText('Charlie')).toBeInTheDocument();
+    expect(screen.queryByText('No results')).not.toBeInTheDocument();
+  });
+
   it('hands the keyboard from the search to the list', async () => {
     render(<ScopeSearch searchIn='top' />);
     await openScope();
