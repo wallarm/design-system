@@ -476,7 +476,10 @@ async function checkActiveOption(context: PatternContext, box: Element, popup: E
 // or Left right to left) opens the branch's with one of its treeitems active; the arrow back
 // makes the branch active again.
 async function checkCascade(context: PatternContext, popup: Element, rtl: boolean) {
-  const groups = withRole(popup, ['group']);
+  // A level is a group that owns a treeitem itself: a flat group, or one around levels, is not.
+  const groups = withRole(popup, ['group']).filter(group =>
+    withRole(group, ['treeitem']).some(item => item.closest('[role="group"]') === group),
+  );
   for (const group of groups) {
     if (!/^[1-9]\d*$/.test(group.getAttribute('aria-level') ?? '')) {
       context.problem(
