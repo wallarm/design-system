@@ -41,6 +41,8 @@ interface Symbols {
   percent: Intl.NumberFormat | null;
   // Whether the format shows any decimals.
   noDecimals: boolean;
+  // The digits the numbers are written in, like "latn" (0-9) or "arab".
+  numberingSystem: string;
 }
 
 const symbolCache = new Map<string, Symbols>();
@@ -96,6 +98,7 @@ function symbolsOf(locale: string, options: Intl.NumberFormatOptions) {
           })
         : null,
     noDecimals: maximumFractionDigits === 0,
+    numberingSystem,
   };
   symbolCache.set(key, symbols);
   return symbols;
@@ -104,11 +107,19 @@ function symbolsOf(locale: string, options: Intl.NumberFormatOptions) {
 // Accounting formats wrap negatives in parentheses, like ($1,234.56).
 const parenthesized = /^\s*\(.*\)\s*$/;
 
-// Text reduced to ASCII digits, one "-", and "." as the decimal separator.
-function normalize(text: string, symbols: Symbols) {
+// Text reduced to ASCII digits, one "-", and "." as the decimal separator. While typing, as
+// Zag's partial check, only the system's own digits and separators count.
+function normalize(text: string, symbols: Symbols, typing = false) {
   let result = text.replace(formatCharacters, '').replace(minusSigns, '-').replace(plusSigns, '+');
-  const negative = parenthesized.test(result);
+  // Only a format that writes negatives in parentheses (accounting, in some locales) reads them.
+  const negative = symbols.strip.includes('(') && parenthesized.test(result);
+  // 0-9 typed in an Arabic-digit locale is read as Latin, with Latin separators.
+  if (typing && symbols.numberingSystem !== 'latn') result = result.replace(/[0-9]/g, 'x');
   result = Array.from(result, char => symbols.digits.get(char) ?? char).join('');
+  // Zag reads "," and "،" as the Arabic decimal separator and "." as its group separator.
+  if (symbols.numberingSystem === 'arab') {
+    result = result.replace(/[,،]/g, symbols.decimal).replace(/\./g, symbols.group);
+  }
   for (const symbol of symbols.strip) {
     result = result.split(symbol).join('');
   }
@@ -121,9 +132,9 @@ function normalize(text: string, symbols: Symbols) {
     result = result.replace(apostrophes, '');
   }
   if (symbols.decimal !== '.') {
-    // "." can only be a decimal point when the locale doesn't use it to group.
-    if (symbols.group === '.') {
-      result = result.split('.').join('');
+    // "." can only be a decimal point when the locale doesn't use it to group, and can't be typed.
+    if (symbols.group === '.' || typing) {
+      result = result.split('.').join(symbols.group === '.' ? '' : 'x');
     }
     result = result.split(symbols.decimal).join('.');
   }
@@ -132,6 +143,25 @@ function normalize(text: string, symbols: Symbols) {
 
 const complete = /^-?(\d+\.?\d*|\.\d+)$/;
 const partial = /^-?\d*\.?\d*$/;
+// The numbering systems Zag also reads in any locale that does not name its own.
+const numberingSystems = ['latn', 'arab', 'hanidec', 'deva', 'beng', 'fullwide'];
+
+const partialIn = (text: string, symbols: Symbols) => {
+  const normalized = normalize(text, symbols, true);
+  return partial.test(normalized) && !(symbols.noDecimals && normalized.includes('.'));
+};
+
+// The locale's symbols, or those of the first other numbering system the text is written in (Zag).
+function symbolsFor(text: string, locale: string, options: Intl.NumberFormatOptions = {}) {
+  const own = symbolsOf(locale, options);
+  if (locale.includes('-nu-') || partialIn(text, own)) return own;
+  const extension = locale.includes('-u-') ? '-nu-' : '-u-nu-';
+  for (const system of numberingSystems) {
+    const symbols = symbolsOf(`${locale}${extension}${system}`, options);
+    if (partialIn(text, symbols)) return symbols;
+  }
+  return own;
+}
 
 /**
  * Reads a number typed in a locale's format: its digits, group and decimal separators, minus
@@ -139,7 +169,7 @@ const partial = /^-?\d*\.?\d*$/;
  * NaN when the text is not a number in this locale and format.
  */
 export function parseNumber(text: string, locale: string, options?: Intl.NumberFormatOptions) {
-  const symbols = symbolsOf(locale, options ?? {});
+  const symbols = symbolsFor(text, locale, options);
   const normalized = normalize(text, symbols).replace(/^\+/, '');
   if (!complete.test(normalized)) return Number.NaN;
   if (!symbols.percent) return Number(normalized);
@@ -157,9 +187,7 @@ export function isPartialNumber(
   options?: Intl.NumberFormatOptions,
   allowNegative = true,
 ) {
-  const symbols = symbolsOf(locale, options ?? {});
-  const normalized = normalize(text, symbols);
-  if (!partial.test(normalized)) return false;
-  if (symbols.noDecimals && normalized.includes('.')) return false;
-  return allowNegative || !normalized.startsWith('-');
+  const symbols = symbolsFor(text, locale, options);
+  if (!partialIn(text, symbols)) return false;
+  return allowNegative || !normalize(text, symbols).startsWith('-');
 }

@@ -80,8 +80,31 @@ describe('parsing', () => {
     expect(isPartialNumber('($1', 'en-US', accounting)).toBe(true);
   });
 
-  it("reads a point as the decimal where it doesn't group", () => {
+  it("reads a point as the decimal where it doesn't group, but refuses typing it (Zag)", () => {
     expect(parseNumber('12.5', 'fr-FR')).toBe(12.5);
+    expect(isPartialNumber('1.5', 'fr-FR')).toBe(false);
+    expect(isPartialNumber('1.', 'ru-RU', { style: 'currency', currency: 'RUB' })).toBe(false);
+    expect(isPartialNumber('1,5', 'ru-RU')).toBe(true);
+  });
+
+  it('reads parentheses as a minus only where the format writes them (Zag)', () => {
+    expect(parseNumber('(5)', 'en-US')).toBeNaN();
+    expect(parseNumber('($5.00)', 'en-US', usd)).toBeNaN();
+    expect(isPartialNumber('(5)', 'en-US')).toBe(false);
+    const accounting = { ...usd, currencySign: 'accounting' } as const;
+    // de-DE accounting writes "-5,00 $", so its parentheses are no number either.
+    expect(parseNumber('(5)', 'de-DE', accounting)).toBeNaN();
+  });
+
+  it('reads the digits and separators of another numbering system, as Zag does', () => {
+    expect(isPartialNumber('٣٤', 'en-US')).toBe(true);
+    expect(parseNumber('٣٤٥', 'en-US')).toBe(345);
+    // ar-EG writes Arabic digits; Latin ones take Latin separators, Arabic ones take "," too.
+    expect(parseNumber('1,5', 'ar-EG')).toBe(15);
+    expect(parseNumber('1,000', 'ar-EG')).toBe(1000);
+    expect(parseNumber('1.5', 'ar-EG')).toBe(1.5);
+    expect(parseNumber('١,٥', 'ar-EG')).toBe(1.5);
+    expect(isPartialNumber('1,', 'ar-EG')).toBe(true);
   });
 
   it("reads the locale's digits and minus signs (Zag reads U+2212 as NaN)", () => {
