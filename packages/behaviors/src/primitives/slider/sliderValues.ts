@@ -18,8 +18,8 @@ export interface SliderRange extends StepRange {
 export const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max);
 
-// How many decimals a number has, counting exponents like 1e-7.
-function decimalsOf(value: number) {
+/** How many decimals a number has, counting exponents like 1e-7. */
+export function decimalsOf(value: number) {
   if (!Number.isFinite(value) || Number.isInteger(value)) return 0;
   const [mantissa = '', exponent] = String(value).toLowerCase().split('e');
   return Math.max(0, (mantissa.split('.')[1] ?? '').length - Number(exponent ?? 0));
@@ -27,7 +27,9 @@ function decimalsOf(value: number) {
 
 // Rounding to the step's decimals also drops floating point noise like 0.1 + 0.2.
 const precisionOf = (range: StepRange) => Math.max(decimalsOf(range.step), decimalsOf(range.min));
-const roundTo = (value: number, decimals: number) => Number(value.toFixed(Math.min(decimals, 100)));
+/** Rounds to a number of decimals, which also drops floating point noise like 0.1 + 0.2. */
+export const roundTo = (value: number, decimals: number) =>
+  Number(value.toFixed(Math.min(decimals, 100)));
 // A count of steps without floating point noise.
 const stepCount = (distance: number, step: number) => Number((distance / step).toPrecision(15));
 

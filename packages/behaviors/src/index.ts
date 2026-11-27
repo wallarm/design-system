@@ -304,6 +304,7 @@ export {
   matchSegments,
   setMatchLocale,
 } from './text/match';
+export { formatNumber, isPartialNumber, numberFormatter, parseNumber } from './text/number';
 export {
   PATH_SEPARATOR,
   type PathMatch,
