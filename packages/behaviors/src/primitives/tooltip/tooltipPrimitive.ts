@@ -327,6 +327,7 @@ export const tooltip = definePrimitive({
       attrs: (state, view) => ({
         type: 'button',
         'aria-describedby': state.open ? view.id('content') : undefined,
+        'data-expanded': state.open ? '' : undefined,
         'data-state': state.open ? 'open' : 'closed',
       }),
       on: {
