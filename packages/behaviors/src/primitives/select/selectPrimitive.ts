@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // The content keymap comes from the menu primitive's port of UI SDK `onKeyDown` (menu-api.ts).
 import { announce } from '../../behaviors/announce';
+import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
 import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
 import { createLazyChildren, type LoadStatus } from '../../behaviors/lazyChildren';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
@@ -204,20 +205,6 @@ type ValueTextProps = {
   placeholder?: string;
   /** The selected items' labels as one text. Default: joined with commas, as DS Select. */
   formatValue?: (labels: string[]) => string;
-};
-
-// Zag's `visuallyHiddenStyle`.
-const VISUALLY_HIDDEN = {
-  border: '0',
-  clip: 'rect(0 0 0 0)',
-  height: '1px',
-  margin: '-1px',
-  overflow: 'hidden',
-  padding: '0',
-  position: 'absolute',
-  width: '1px',
-  whiteSpace: 'nowrap',
-  wordWrap: 'normal',
 };
 
 const present = (flag: unknown) => (flag ? '' : undefined);

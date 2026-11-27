@@ -24,3 +24,17 @@ export function findControl(
   }
   return undefined;
 }
+
+/** A hidden form input's style (Zag `visuallyHiddenStyle`): out of sight and layout, still in the form. */
+export const VISUALLY_HIDDEN = {
+  border: '0',
+  clip: 'rect(0 0 0 0)',
+  height: '1px',
+  margin: '-1px',
+  overflow: 'hidden',
+  padding: '0',
+  position: 'absolute',
+  width: '1px',
+  whiteSpace: 'nowrap',
+  wordWrap: 'normal',
+};

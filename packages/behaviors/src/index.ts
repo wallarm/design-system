@@ -35,6 +35,14 @@ export {
   isDrag,
   type PointerSample,
 } from './behaviors/drag';
+export {
+  acceptsFile,
+  type FileRejection,
+  type FileRejectionReason,
+  type FileRules,
+  parseAccept,
+  validateFiles,
+} from './behaviors/files';
 export { createLasso, type Lasso, type LassoDraft, type LassoOptions } from './behaviors/lasso';
 export {
   type DismissReason,
@@ -219,6 +227,12 @@ export {
   fieldControlAttrs,
   fieldSet,
 } from './primitives/field/fieldPrimitive';
+export {
+  type FileInputOptions,
+  type FileInputReason,
+  type FileInputState,
+  fileInput,
+} from './primitives/fileInput/fileInputPrimitive';
 export {
   type ListboxOptions,
   type ListboxReason,

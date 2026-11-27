@@ -45,6 +45,13 @@ export {
   useFieldState,
 } from '../primitives/field/Field';
 export {
+  Dropzone as FileInputDropzone,
+  Input as FileInputInput,
+  Root as FileInputRoot,
+  Trigger as FileInputTrigger,
+  useFileInputState,
+} from '../primitives/fileInput/FileInput';
+export {
   Group as ListboxGroup,
   GroupLabel as ListboxGroupLabel,
   Item as ListboxItem,
