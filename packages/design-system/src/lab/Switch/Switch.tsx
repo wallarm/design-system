@@ -1,9 +1,10 @@
 import type { ComponentPropsWithRef, FC, ReactNode } from 'react';
 import { cva } from 'class-variance-authority';
 import type { ChangeDetails, SwitchReason } from '@wallarm-org/behaviors';
-import { SwitchInput, SwitchRoot } from '@wallarm-org/behaviors/react';
+import { SwitchInput, SwitchRoot, useMergedRef } from '@wallarm-org/behaviors/react';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
+import { definedProps, fieldInputAttrs, useField, useFieldControl } from '../Field/FieldContext';
 
 export type SwitchChangeDetails = ChangeDetails<SwitchReason>;
 
@@ -19,6 +20,8 @@ export interface SwitchProps
   onCheckedChange?: (checked: boolean, details: SwitchChangeDetails) => void;
   /** Sent as `name=value` while on (default "on"). */
   value?: string;
+  /** `aria-invalid` on the input, `data-invalid` on the parts. Default: the enclosing Field's. */
+  invalid?: boolean;
   children?: ReactNode;
 }
 
@@ -41,7 +44,7 @@ const switchVariants = cva([
 /**
  * A switch: a `<label>` (layout: `className`, `style`, `data-testid`) holding the children and a
  * visually hidden native `<input type="checkbox" role="switch">`, which takes `ref` and every other
- * prop.
+ * prop. In a Field the input is the Field's control, as Ark's (R66).
  */
 export const Switch: FC<SwitchProps> = ({
   checked,
@@ -51,29 +54,46 @@ export const Switch: FC<SwitchProps> = ({
   name,
   disabled,
   required,
+  invalid,
+  readOnly,
   className,
   style,
   children,
   'data-testid': testId,
+  ref,
   ...props
-}) => (
-  <TestIdProvider value={testId}>
-    <SwitchRoot
-      checked={checked}
-      defaultChecked={defaultChecked}
-      onCheckedChange={onCheckedChange}
-      value={value}
-      name={name}
-      disabled={disabled}
-      required={required}
-      style={style}
-      data-testid={testId}
-      className={cn(switchVariants(), className)}
-    >
-      {children}
-      <SwitchInput {...props} data-testid={testId && `${testId}--input`} className='sr-only' />
-    </SwitchRoot>
-  </TestIdProvider>
-);
+}) => {
+  const field = useField();
+  const control = useFieldControl();
+  const mergedRef = useMergedRef<HTMLInputElement>(control?.ref, ref);
+
+  return (
+    <TestIdProvider value={testId}>
+      <SwitchRoot
+        checked={checked}
+        defaultChecked={defaultChecked}
+        onCheckedChange={onCheckedChange}
+        value={value}
+        name={name}
+        disabled={disabled ?? field?.disabled}
+        required={required ?? field?.required}
+        invalid={invalid ?? field?.invalid}
+        readOnly={readOnly ?? field?.readOnly}
+        style={style}
+        data-testid={testId}
+        className={cn(switchVariants(), className)}
+      >
+        {children}
+        <SwitchInput
+          {...fieldInputAttrs(control)}
+          {...definedProps(props)}
+          ref={mergedRef}
+          data-testid={testId && `${testId}--input`}
+          className='sr-only'
+        />
+      </SwitchRoot>
+    </TestIdProvider>
+  );
+};
 
 Switch.displayName = 'Switch';

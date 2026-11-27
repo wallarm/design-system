@@ -1,6 +1,6 @@
-import { createContext, type RefCallback, useContext, useLayoutEffect } from 'react';
+import { createContext, type Ref, type RefCallback, useContext, useLayoutEffect } from 'react';
 import { type Attrs, fieldControlAttrs } from '@wallarm-org/behaviors';
-import { useFieldSetState, useFieldState } from '@wallarm-org/behaviors/react';
+import { useFieldSetState, useFieldState, useMergedRef } from '@wallarm-org/behaviors/react';
 
 /** Ark's `useFieldContext()` shape, so a ported DS reader maps 1:1. */
 export interface FieldContextValue {
@@ -103,6 +103,47 @@ export const useFieldSet = (): FieldSetContextValue | undefined => {
   if (!set) return undefined;
   const { setPartId: _, ...value } = set;
   return { ...value, ariaLabelledby: legended ? set.ids.legend : undefined };
+};
+
+/**
+ * What a checkbox or switch hidden input takes from `useFieldControl()`: the control id and the
+ * references (Ark: id and describedby). Its state goes to the primitive, which draws the parts.
+ */
+export const fieldInputAttrs = (control: FieldControl | undefined) => ({
+  id: control?.attrs.id as string | undefined,
+  'aria-describedby': control?.attrs['aria-describedby'] as string | undefined,
+  'aria-errormessage': control?.attrs['aria-errormessage'] as string | undefined,
+});
+
+export interface FieldGroupProps {
+  id?: string;
+  'aria-labelledby'?: string;
+  disabled?: boolean;
+  invalid?: boolean;
+  ref?: Ref<HTMLDivElement>;
+}
+
+/**
+ * A CheckboxGroup's or RadioGroup's own props over its Field's, key by key (R56). A fieldset-mode
+ * Field gives `disabled` and `invalid` (R58). In a `div` Field the group takes nothing but stands
+ * as the control part, so the Field writes nothing to it or its first input: it gets the control
+ * id (the label's `for`) and is named by the `FieldLabel` while one is mounted.
+ */
+export const useFieldGroup = (own: FieldGroupProps) => {
+  const fieldset = useFieldSet();
+  const field = useField();
+  const control = useFieldControl();
+  const ref = useMergedRef<HTMLDivElement>(control?.ref, own.ref);
+  return {
+    fieldset,
+    props: {
+      id: own.id ?? (control?.attrs.id as string | undefined),
+      'aria-labelledby': own['aria-labelledby'] ?? (control && field?.ariaLabelledby),
+      disabled: own.disabled ?? fieldset?.disabled,
+      invalid: own.invalid ?? fieldset?.invalid,
+      ref,
+    },
+  };
 };
 
 /**

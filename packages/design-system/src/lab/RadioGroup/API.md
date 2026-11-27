@@ -32,6 +32,7 @@ interface RadioGroupProps
   onValueChange?: (value: string | null, details: RadioGroupChangeDetails) => void; // null only on a reset to none
   name?: string;                  // every radio's input name
   disabled?: boolean;             // disables every item
+  invalid?: boolean;              // data-invalid on the parts, aria-invalid on every <input>
   required?: boolean;             // every radio is required (native)
   orientation?: 'horizontal' | 'vertical'; // aria-/data-orientation, default 'vertical'; arrows work on both axes
   variant?: 'default' | 'card';
@@ -81,6 +82,17 @@ const [value, setValue] = useState<string | null>('svelte');
 </RadioGroup>
 ```
 
+## In a lab Field (R58, W4)
+
+- **In a fieldset-mode Field** (one holding a `CheckboxGroup`): `disabled ?? fieldset.disabled`,
+  `invalid ?? fieldset.invalid`, and `aria-labelledby` is the `FieldLegend` id while one is
+  mounted (Ark always names it, and it dangles when there is no legend part).
+- **In a `div` Field** it takes nothing (Ark's radio group reads only the Fieldset): no `disabled`,
+  `invalid` or `required`. It stands as the control part, so the Field writes nothing to it: it
+  gets the control id (the `FieldLabel`'s `for`) and is named by the `FieldLabel` while one is
+  mounted. Ark names it by its own label part, which DS never renders, so its name dangles.
+- An own `aria-labelledby`, `id`, `disabled` or `invalid` wins.
+
 ## Migration (today → lab)
 
 | Today | Lab |
@@ -92,7 +104,8 @@ const [value, setValue] = useState<string | null>('svelte');
 | `required` | same (native `required` on every radio) |
 | `readOnly` | gone: control `value` and ignore the change |
 | `form` | `form` on each `RadioGroupItem` (lands on its `<input>`), or put the group in the form |
-| `ids`, `invalid` | gone: `aria-invalid` on an item's `<input>`; the DS draws no invalid look |
+| `ids` | gone |
+| `invalid` | same: `data-invalid` on the group and items, `aria-invalid` on every `<input>` (the DS draws no invalid look) |
 | — | `className`, `ref`, `asChild` on `RadioGroup` (new) |
 | `Radio` (`ArkUiRadioGroup.ItemProps`) | `RadioGroupItem` |
 | `Radio` `value`, `disabled` | same |

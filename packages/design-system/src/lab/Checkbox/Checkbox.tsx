@@ -1,9 +1,10 @@
 import type { ComponentPropsWithRef, FC, ReactNode } from 'react';
 import { cva } from 'class-variance-authority';
 import type { ChangeDetails, CheckboxReason, CheckedState } from '@wallarm-org/behaviors';
-import { CheckboxInput, CheckboxRoot } from '@wallarm-org/behaviors/react';
+import { CheckboxInput, CheckboxRoot, useMergedRef } from '@wallarm-org/behaviors/react';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
+import { definedProps, fieldInputAttrs, useField, useFieldControl } from '../Field/FieldContext';
 import { useCheckboxGroupVariant } from './CheckboxContext';
 
 export type CheckboxCheckedState = CheckedState;
@@ -21,6 +22,8 @@ export interface CheckboxProps
   onCheckedChange?: (checked: CheckboxCheckedState, details: CheckboxChangeDetails) => void;
   /** Sent as `name=value` while checked (default "on"); inside a CheckboxGroup, its key. */
   value?: string;
+  /** `aria-invalid` on the input, `data-invalid` on the parts. Default: the enclosing Field's. */
+  invalid?: boolean;
   children?: ReactNode;
 }
 
@@ -54,7 +57,8 @@ export const checkboxVariants = cva(
 
 /**
  * A checkbox: a `<label>` (layout: `className`, `style`, `data-testid`) holding the children and a
- * visually hidden native `<input type="checkbox">`, which takes `ref` and every other prop.
+ * visually hidden native `<input type="checkbox">`, which takes `ref` and every other prop. In a
+ * Field (not in a CheckboxGroup) the input is the Field's control, as Ark's (R66).
  */
 export const Checkbox: FC<CheckboxProps> = ({
   checked,
@@ -64,13 +68,23 @@ export const Checkbox: FC<CheckboxProps> = ({
   name,
   disabled,
   required,
+  invalid,
+  readOnly,
   className,
   style,
   children,
   'data-testid': testId,
+  ref,
   ...props
 }) => {
   const variant = useCheckboxGroupVariant();
+  // In a group every checkbox keeps its own ids and takes nothing from the Field (DS `ids: {}`).
+  const inGroup = variant !== undefined;
+  const ownField = useField();
+  const ownControl = useFieldControl();
+  const field = inGroup ? undefined : ownField;
+  const control = inGroup ? undefined : ownControl;
+  const mergedRef = useMergedRef<HTMLInputElement>(control?.ref, ref);
 
   return (
     <TestIdProvider value={testId}>
@@ -80,14 +94,22 @@ export const Checkbox: FC<CheckboxProps> = ({
         onCheckedChange={onCheckedChange}
         value={value}
         name={name}
-        disabled={disabled}
-        required={required}
+        disabled={disabled ?? field?.disabled}
+        required={required ?? field?.required}
+        invalid={invalid ?? field?.invalid}
+        readOnly={readOnly ?? field?.readOnly}
         style={style}
         data-testid={testId}
         className={cn(checkboxVariants({ card: variant === 'card' }), className)}
       >
         {children}
-        <CheckboxInput {...props} data-testid={testId && `${testId}--input`} className='sr-only' />
+        <CheckboxInput
+          {...fieldInputAttrs(control)}
+          {...definedProps(props)}
+          ref={mergedRef}
+          data-testid={testId && `${testId}--input`}
+          className='sr-only'
+        />
       </CheckboxRoot>
     </TestIdProvider>
   );

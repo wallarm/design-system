@@ -26,6 +26,7 @@ interface SwitchProps
   defaultChecked?: boolean;
   onCheckedChange?: (checked: boolean, details: SwitchChangeDetails) => void;
   value?: string;            // form value (default "on")
+  invalid?: boolean;         // aria-invalid on the <input>; readOnly blocks a press (both: Field default)
   // name, disabled, required, form, aria-*, data-*, id, ref, handlers → the <input>
   // className, style, data-testid → the <label>
   children?: ReactNode;      // inside the label, before the input
@@ -60,6 +61,13 @@ const [on, setOn] = useState(false);
 </Switch>
 ```
 
+## In a lab Field (R66)
+
+The `Switch` is the Field's control part, as a single lab `Checkbox`: its `<input>` takes the
+control id (a `FieldLabel` click toggles it), `aria-describedby` and `aria-errormessage` (mounted
+parts only), and `disabled`, `required`, `invalid` and `readOnly` as `own ?? field`. The Ark switch
+label part taking `field::<id>::label` (a duplicate id next to a `FieldLabel`) is not copied.
+
 ## Migration (today → lab)
 
 | Today | Lab |
@@ -68,8 +76,8 @@ const [on, setOn] = useState(false);
 | `checked`, `defaultChecked` | same (`boolean`) |
 | `onCheckedChange({ checked })` (Ark details) | `onCheckedChange(checked, details)` — `details.cancel()` vetoes |
 | `value`, `name`, `disabled`, `required`, `form`, `id` | same (now attributes of the `<input>`; `id` is the input's) |
-| `invalid` | `aria-invalid` (lands on the `<input>`; the DS draws no invalid look) |
-| `readOnly` | gone: control `checked` and ignore the change |
+| `invalid` | same: `aria-invalid` on the `<input>`, `data-invalid` on the parts (the DS draws no invalid look) |
+| `readOnly` | same: a press and Space do nothing, focus stays; `data-readonly` on the parts, nothing on the input (Zag) |
 | `ids`, `label`, `dir`, `getRootNode` | gone: pass `id`; name it with `SwitchLabel` or `aria-label`; `dir` from the page |
 | `a11yMode` (on `Switch`, through `SwitchContext`) | `SwitchIndicator variant='icons'`; `SwitchContext` gone |
 | `ref` → `HTMLLabelElement` | `ref` → `HTMLInputElement` |

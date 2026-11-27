@@ -4,6 +4,7 @@ import type { ChangeDetails, RadioGroupReason } from '@wallarm-org/behaviors';
 import { RadioGroupRoot } from '@wallarm-org/behaviors/react';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
+import { useFieldGroup } from '../Field/FieldContext';
 import { RadioGroupContext, type RadioGroupVariant } from './RadioGroupContext';
 
 export type RadioGroupChangeDetails = ChangeDetails<RadioGroupReason>;
@@ -18,8 +19,10 @@ export interface RadioGroupProps
   onValueChange?: (value: string | null, details: RadioGroupChangeDetails) => void;
   /** Every radio's input name. */
   name?: string;
-  /** Disables every item. */
+  /** Disables every item. Default: a fieldset-mode Field's (R58). */
   disabled?: boolean;
+  /** `aria-invalid` on every input, `data-invalid` on the parts. Default: a fieldset-mode Field's (R58). */
+  invalid?: boolean;
   /** Every radio is required (native). */
   required?: boolean;
   /** `aria-orientation` / `data-orientation`, default vertical; arrows work on both axes. */
@@ -59,14 +62,24 @@ export const RadioGroup: FC<RadioGroupProps> = ({
   variant = 'default',
   className,
   'data-testid': ownTestId,
+  id,
+  'aria-labelledby': labelledBy,
+  disabled,
+  invalid,
+  ref,
   ...props
 }) => {
   const testId = useTestId('group', ownTestId);
+  const group = useFieldGroup({ id, 'aria-labelledby': labelledBy, disabled, invalid, ref });
+  // Ark: the radio group is labelled by a fieldset's legend (while mounted: Ark's dangles, W4).
+  const legend = labelledBy === undefined ? group.fieldset?.ariaLabelledby : undefined;
 
   return (
     <RadioGroupContext value={variant}>
       <RadioGroupRoot
         {...props}
+        {...group.props}
+        aria-labelledby={legend ?? group.props['aria-labelledby']}
         data-testid={testId}
         className={cn(radioGroupVariants({ variant }), className)}
       />
