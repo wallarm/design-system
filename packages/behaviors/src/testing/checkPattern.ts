@@ -4,7 +4,14 @@
 // is collected and thrown in one error. The invariants a key fuzzer would
 // hold widgets to, pressed one key at a time.
 import { type Act, createContext, type PatternContext, stopped } from './patternContext';
-import { accordion, checkbox, disclosure, slider, switchPattern } from './patternControls';
+import {
+  accordion,
+  checkbox,
+  disclosure,
+  slider,
+  spinbutton,
+  switchPattern,
+} from './patternControls';
 import { listbox, menubar, radioGroup, tabs, toolbar, tree } from './patternLists';
 import { alertdialog, combobox, dialog, menu, tooltip } from './patternPopups';
 import { toggleGroup } from './patternToggleGroup';
@@ -24,6 +31,7 @@ export type Pattern =
   | 'accordion'
   | 'combobox'
   | 'slider'
+  | 'spinbutton'
   | 'switch'
   | 'checkbox'
   | 'tooltip'
@@ -44,6 +52,7 @@ const checks: Partial<Record<Pattern, (context: PatternContext) => Promise<void>
   accordion,
   combobox,
   slider,
+  spinbutton,
   switch: switchPattern,
   checkbox,
   tooltip,

@@ -1,5 +1,5 @@
 // The patterns built from single controls: disclosure, accordion, switch,
-// checkbox and slider. Each checks every control in the root, then presses
+// checkbox, slider and spinbutton. Each checks every control in the root, then presses
 // its keys and presses them again to put the state back.
 import {
   accessibleName,
@@ -306,6 +306,113 @@ async function checkSliderKeys(context: PatternContext, thumb: Element) {
   await pressToward(context, value, start, value() < start ? increase : decrease);
 }
 
+/**
+ * Spinbutton: a name, aria-valuenow while it shows a value and within its bounds unless invalid,
+ * ArrowUp and ArrowDown that raise and lower it, Home and End to the bounds it has, and steppers
+ * that aren't Tab stops (every button in the root is taken for a stepper). A native `input type=number` is checked for its name only: the browser
+ * steps it, and keys sent by a script don't.
+ */
+async function spinbutton(context: PatternContext) {
+  const fields = controls(context, ['spinbutton']);
+  if (!fields.length) {
+    context.problem(
+      context.root,
+      "has no element with role spinbutton, so it isn't a spinbutton (APG spinbutton).",
+    );
+    return;
+  }
+  for (const button of withRole(context.root, ['button'])) {
+    if ((button as HTMLElement).tabIndex >= 0 && !isDisabledElement(button)) {
+      context.problem(
+        button,
+        'is a stepper in the Tab order; the spinbutton is the one Tab stop, so its buttons take tabindex="-1" (APG spinbutton).',
+      );
+    }
+  }
+  const scripted = fields.filter(el => !(el instanceof HTMLInputElement && el.type === 'number'));
+  for (const field of fields) {
+    requireName(context, field, 'spinbutton');
+  }
+  for (const field of scripted) {
+    const text = (field instanceof HTMLInputElement ? field.value : field.textContent)?.trim();
+    const number = (name: string) => Number(field.getAttribute(name) ?? Number.NaN);
+    const [now, min, max] = ['aria-valuenow', 'aria-valuemin', 'aria-valuemax'].map(number);
+    if (text && !field.hasAttribute('aria-valuenow')) {
+      context.problem(
+        field,
+        `has the value "${text}" but no aria-valuenow, the value a screen reader reads (APG spinbutton).`,
+      );
+    }
+    if (min! > max!) {
+      context.problem(
+        field,
+        `has aria-valuemin ${min} above aria-valuemax ${max} (APG spinbutton).`,
+      );
+    }
+    if ((now! < min! || now! > max!) && field.getAttribute('aria-invalid') !== 'true') {
+      context.problem(
+        field,
+        `has aria-valuenow ${now}, which is outside aria-valuemin ${min} and aria-valuemax ${max}; out of range is aria-invalid="true" (APG spinbutton).`,
+      );
+    }
+  }
+  const readOnly = (el: Element) =>
+    el.getAttribute('aria-readonly') === 'true' || (el instanceof HTMLInputElement && el.readOnly);
+  for (const field of scripted.filter(el => !isDisabledElement(el) && !readOnly(el))) {
+    await checkSpinKeys(context, field);
+  }
+}
+
+async function checkSpinKeys(context: PatternContext, field: Element) {
+  const value = () => Number(field.getAttribute('aria-valuenow') ?? Number.NaN);
+  const bound = (name: string) =>
+    field.hasAttribute(name) ? Number(field.getAttribute(name)) : undefined;
+  const expectChange = async (key: string, up: boolean) => {
+    const before = value();
+    await context.press(key);
+    const after = value();
+    // From empty, a step gives the field a value.
+    if (Number.isNaN(before) ? Number.isFinite(after) : up ? after > before : after < before) {
+      return;
+    }
+    context.problem(
+      field,
+      `${key} should ${up ? 'raise' : 'lower'} the value from ${before}, but it's ${after} (APG spinbutton).`,
+    );
+  };
+  await context.focus(field);
+  const input = field instanceof HTMLInputElement ? field : undefined;
+  const startText = input?.value;
+  const start = value();
+  const atMax = value() >= (bound('aria-valuemax') ?? Number.POSITIVE_INFINITY);
+  await expectChange(atMax ? 'ArrowDown' : 'ArrowUp', !atMax);
+  await expectChange(atMax ? 'ArrowUp' : 'ArrowDown', atMax);
+  for (const [key, name, side] of [
+    ['End', 'aria-valuemax', 'maximum'],
+    ['Home', 'aria-valuemin', 'minimum'],
+  ] as const) {
+    const target = bound(name);
+    if (target === undefined) continue;
+    await context.press(key);
+    if (value() !== target) {
+      context.problem(
+        field,
+        `${key} should set the value to its ${side}, ${target}, but it's ${value()} (APG spinbutton).`,
+      );
+    }
+  }
+  // Back to where it started: an input by typing its text again, then Enter; else a step at a time.
+  if (input && startText) {
+    input.select();
+    for (const char of startText) {
+      await context.press(char === ' ' ? 'Space' : char);
+    }
+    await context.press('Enter');
+  } else if (Number.isFinite(start)) {
+    await pressToward(context, value, start, value() < start ? 'ArrowUp' : 'ArrowDown', 1000);
+  }
+}
+
 // Presses `key` while it moves the value toward `target`, as many times as
 // the first press's move fits in the distance.
 async function pressToward(
@@ -313,6 +420,7 @@ async function pressToward(
   value: () => number,
   target: number,
   key: string,
+  limit = Number.POSITIVE_INFINITY,
 ) {
   const below = value() < target;
   const distance = Math.abs(target - value());
@@ -326,9 +434,9 @@ async function pressToward(
     }
     // Fractional steps can divide to just under a whole number, like 0.3 / 0.1.
     if (!press) {
-      presses = Math.floor(distance / moved + 1e-9);
+      presses = Math.min(limit, Math.floor(distance / moved + 1e-9));
     }
   }
 }
 
-export { accordion, checkbox, checkToggles, disclosure, slider, switchPattern };
+export { accordion, checkbox, checkToggles, disclosure, slider, spinbutton, switchPattern };

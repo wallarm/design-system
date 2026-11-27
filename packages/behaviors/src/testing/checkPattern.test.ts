@@ -929,3 +929,92 @@ it('Escape is checked after what it schedules, like a close and focus return a f
   expect(problems.filter(problem => /Escape|fell to the body/.test(problem))).toEqual([]);
   expect(box.hidden).toBe(true);
 });
+
+// A hand-made number field: an input with role spinbutton that ArrowUp/Down, Home and End step
+// and Enter reads, and two steppers out of the Tab order.
+function spinbuttonFixture({ valueNow = true, stepperTabIndex = '-1' } = {}) {
+  const root = render(`<div>
+    <label for="qty">Quantity</label>
+    <input id="qty" role="spinbutton" type="text" value="5" aria-valuemin="0" aria-valuemax="10" aria-valuenow="5">
+    <button type="button" tabindex="${stepperTabIndex}" aria-label="increment value" aria-controls="qty">+</button>
+    <button type="button" tabindex="${stepperTabIndex}" aria-label="decrease value" aria-controls="qty">-</button>
+  </div>`);
+  const input = root.querySelector<HTMLInputElement>('#qty')!;
+  const show = (value: number) => {
+    input.value = String(value);
+    if (valueNow) {
+      input.setAttribute('aria-valuenow', String(value));
+    }
+  };
+  if (!valueNow) {
+    input.removeAttribute('aria-valuenow');
+  }
+  const moves: Record<string, (value: number) => number> = {
+    ArrowUp: value => value + 1,
+    ArrowDown: value => value - 1,
+    Home: () => 0,
+    End: () => 10,
+    Enter: value => value,
+  };
+  input.addEventListener('keydown', event => {
+    const move = moves[event.key];
+    if (!move) {
+      return;
+    }
+    event.preventDefault();
+    show(Math.min(10, Math.max(0, move(Number(input.value)))));
+  });
+  return { root, input };
+}
+
+it('a hand-made spinbutton passes and gets its value back', async () => {
+  const { root, input } = spinbuttonFixture();
+  expect(await patternProblems(root, 'spinbutton')).toEqual([]);
+  expect([input.value, input.getAttribute('aria-valuenow')]).toEqual(['5', '5']);
+});
+
+it('checkPattern spinbutton flags a missing aria-valuenow, and steppers in the Tab order', async () => {
+  const { root } = spinbuttonFixture({ valueNow: false, stepperTabIndex: '0' });
+  const problems = await patternProblems(root, 'spinbutton');
+  expect(
+    problems.filter(problem => problem.includes('has the value "5" but no aria-valuenow')),
+  ).toHaveLength(1);
+  expect(
+    problems.filter(problem => problem.includes('is a stepper in the Tab order')),
+  ).toHaveLength(2);
+});
+
+it('checkPattern spinbutton flags aria-valuenow out of its bounds, unless the field is invalid', async () => {
+  const { root, input } = spinbuttonFixture();
+  input.setAttribute('aria-valuenow', '15');
+  input.value = '15';
+  const outside = (problems: string[]) =>
+    problems.filter(problem => problem.includes('is outside aria-valuemin'));
+  expect(outside(await patternProblems(root, 'spinbutton'))).toHaveLength(1);
+  input.value = '15';
+  input.setAttribute('aria-valuenow', '15');
+  input.setAttribute('aria-invalid', 'true');
+  expect(outside(await patternProblems(root, 'spinbutton'))).toEqual([]);
+});
+
+it('an empty spinbutton needs no aria-valuenow', async () => {
+  const { root, input } = spinbuttonFixture();
+  input.value = '';
+  input.removeAttribute('aria-valuenow');
+  input.readOnly = true;
+  expect(await patternProblems(root, 'spinbutton')).toEqual([]);
+});
+
+it('a native input type=number passes spinbutton', async () => {
+  const root = render(`<div>
+    <label>Quantity <input type="number" min="0" max="10" value="5"></label>
+  </div>`);
+  expect(await patternProblems(root, 'spinbutton')).toEqual([]);
+});
+
+it('checkPattern spinbutton flags a root with no spinbutton', async () => {
+  const root = render('<div><input type="text" aria-label="Name"></div>');
+  expect(await patternProblems(root, 'spinbutton')).toEqual([
+    expect.stringContaining("has no element with role spinbutton, so it isn't a spinbutton"),
+  ]);
+});
