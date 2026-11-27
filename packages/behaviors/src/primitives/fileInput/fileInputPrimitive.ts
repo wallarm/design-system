@@ -1,0 +1,286 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+
+import {
+  type FileRejection,
+  type FileRules,
+  parseAccept,
+  validateFiles,
+} from '../../behaviors/files';
+// A file input: the files a user picked or dropped, as its value. UI SDK's mechanics (a hidden
+// `input type=file` that opens the picker and holds what a form submits, written through
+// `DataTransfer`) with Zag's results (R73): the slots' attributes, single mode replacing, the
+// dropzone as a button. Not ported (not in the oracle): item roving and Backspace remove, paste,
+// folder reading, drag-accept / drag-reject status, change announcements and a document drop guard.
+import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
+import { createChange } from '../../kernel/createChange';
+import { definePrimitive } from '../../kernel/definePrimitive';
+import type { ChangeDetails } from '../../kernel/types';
+
+export type FileInputReason = 'picker' | 'drop' | 'remove' | 'reset' | 'imperative';
+
+export interface FileInputOptions extends FileRules {
+  value?: File[];
+  defaultValue?: File[];
+  /** Called before the change; `details.cancel()` keeps the current files. */
+  onValueChange?(files: File[], details: ChangeDetails<FileInputReason>): void;
+  /** A pick or drop rejected some files, each with every reason; after `onValueChange`. */
+  onReject?(rejections: FileRejection[]): void;
+  disabled?: boolean;
+  /** Keeps the files, but nothing picks, drops or removes. */
+  readOnly?: boolean;
+  required?: boolean;
+  /** `data-invalid` on the dropzone and the trigger. */
+  invalid?: boolean;
+  /** The hidden input's name, for form submission. */
+  name?: string;
+  /** Default true. False leaves drops on the dropzone to the browser. */
+  allowDrop?: boolean;
+}
+
+export interface FileInputState {
+  value: File[];
+  /** The last pick's or drop's rejections, until the next one or `clearRejected()`. */
+  rejected: FileRejection[];
+  dragging: boolean;
+  disabled: boolean;
+  readOnly: boolean;
+  required: boolean;
+  invalid: boolean;
+  name: string | undefined;
+  /** The hidden input's `accept`. */
+  accept: string | undefined;
+  maxFiles: number;
+  allowDrop: boolean;
+}
+
+const present = (flag: unknown) => (flag ? '' : undefined);
+const isInert = (state: FileInputState) => state.disabled || state.readOnly;
+const look = (state: FileInputState) => ({
+  'data-disabled': present(state.disabled),
+  'data-readonly': present(state.readOnly),
+  'data-dragging': present(state.dragging),
+});
+
+// Zag `isInteractiveTarget`: a press on a control inside the dropzone is that control's.
+const INTERACTIVE =
+  "button, a[href], input:not([type='file']), select, textarea, [tabindex], [contenteditable]";
+function fromInside(event: Event, zone: HTMLElement) {
+  const target = event.target instanceof Element ? event.target : null;
+  if (!target || target.getAttribute('type') === 'file') return false;
+  const control = target.closest(INTERACTIVE);
+  return control !== null && control !== zone && zone.contains(control);
+}
+
+const carriesFiles = (event: DragEvent) =>
+  Array.from(event.dataTransfer?.types ?? []).some(
+    type => type === 'Files' || type === 'application/x-moz-file',
+  );
+
+/** Puts `files` in a file input, so its form submits exactly those (UI SDK `setInputFiles`). */
+function setInputFiles(input: HTMLInputElement, files: File[]) {
+  const current = Array.from(input.files ?? []);
+  if (current.length === files.length && current.every((file, i) => file === files[i])) return;
+  if (typeof DataTransfer !== 'function') return;
+  try {
+    const transfer = new DataTransfer();
+    for (const file of files) transfer.items.add(file);
+    input.files = transfer.files;
+  } catch {
+    // An old browser refuses to construct DataTransfer: the input keeps what it had.
+  }
+}
+
+/** File input: pick through a hidden native input, drop on a dropzone, validated by `FileRules`. */
+export const fileInput = definePrimitive({
+  name: 'file-input',
+  state: (options: FileInputOptions): FileInputState => ({
+    value: options.value ?? options.defaultValue ?? [],
+    rejected: [],
+    dragging: false,
+    disabled: false,
+    readOnly: false,
+    required: false,
+    invalid: false,
+    name: undefined,
+    accept: undefined,
+    maxFiles: 1,
+    allowDrop: true,
+  }),
+  sync: options => ({
+    disabled: options.disabled ?? false,
+    readOnly: options.readOnly ?? false,
+    required: options.required ?? false,
+    invalid: options.invalid ?? false,
+    name: options.name,
+    accept: parseAccept(options.accept).join(',') || undefined,
+    maxFiles: options.maxFiles ?? 1,
+    allowDrop: options.allowDrop ?? true,
+  }),
+  controlled: ['value'],
+  options: ['onReject', 'maxSize', 'minSize', 'validate'],
+  api: ctx => {
+    const { store, options } = ctx;
+    const change = createChange(ctx);
+    // What a form reset goes back to: the first render's files (controlled or default).
+    const initial = store.get().value;
+    let input: HTMLInputElement | null = null;
+    const write = () => {
+      if (input) setInputFiles(input, store.get().value);
+    };
+    const inert = () => isInert(store.get());
+
+    const api = {
+      /** Opens the picker (synchronously, so the user activation holds). */
+      open() {
+        if (!inert()) input?.click();
+      },
+      /**
+       * Runs `files` through the rules: in single mode (`maxFiles` 1) an accepted file replaces the
+       * held one, else they join it; a batch with nothing accepted keeps the files held.
+       */
+      addFiles(files: File[], reason: FileInputReason = 'imperative', event?: Event) {
+        if (inert()) return;
+        const { value, maxFiles } = store.get();
+        const { accepted, rejected } = validateFiles(files, value, { ...options(), maxFiles });
+        if (accepted.length || rejected.length) store.set({ rejected });
+        if (accepted.length) {
+          change('value', maxFiles <= 1 ? accepted : [...value, ...accepted], { reason, event });
+        }
+        if (rejected.length) options().onReject?.(rejected);
+        // The browser put the whole pick in the input, rejected files included (U4, an oracle bug).
+        write();
+      },
+      remove(file: File, event?: Event) {
+        const { value } = store.get();
+        if (inert() || !value.includes(file)) return;
+        change(
+          'value',
+          value.filter(item => item !== file),
+          { reason: 'remove', event },
+        );
+      },
+      /** Sets the files as given, without the rules (UI SDK `setValue`). */
+      setFiles(files: File[], reason: FileInputReason = 'imperative', event?: Event) {
+        change('value', files, { reason, event });
+      },
+      clearRejected() {
+        store.set({ rejected: [] });
+      },
+      bindInput(el: HTMLInputElement) {
+        input = el;
+        write();
+        let written = store.get().value;
+        const unsubscribe = store.subscribe(() => {
+          const { value } = store.get();
+          if (value === written) return;
+          written = value;
+          write();
+        });
+        // A canceled picker: the click emptied the input, so put the files back.
+        el.addEventListener('cancel', write);
+        const { form } = el;
+        // The reset event comes before the form empties its controls: write after it.
+        const onReset = () => {
+          change('value', initial, { reason: 'reset' });
+          setTimeout(write);
+        };
+        form?.addEventListener('reset', onReset);
+        return () => {
+          input = null;
+          unsubscribe();
+          el.removeEventListener('cancel', write);
+          form?.removeEventListener('reset', onReset);
+        };
+      },
+    };
+    return api;
+  },
+  slots: {
+    root: { attrs: look },
+    input: {
+      attrs: (state, view) => ({
+        id: view.id('input'),
+        type: 'file',
+        tabIndex: -1,
+        'aria-hidden': 'true',
+        // Zag: read-only disables the input too, so nothing can be picked.
+        disabled: isInert(state) || undefined,
+        required: state.required || undefined,
+        name: state.name,
+        accept: state.accept,
+        multiple: state.maxFiles > 1 || undefined,
+        style: VISUALLY_HIDDEN,
+      }),
+      on: {
+        // Emptied on each open, so picking the same file again reports it; kept off the dropzone,
+        // which would open the picker again.
+        click: (event, ctx) => {
+          event.stopPropagation();
+          (ctx.el as HTMLInputElement).value = '';
+        },
+        // Zag listens to `input`, as the DS tests do.
+        input: (event, ctx) =>
+          ctx.api.addFiles(Array.from((ctx.el as HTMLInputElement).files ?? []), 'picker', event),
+      },
+      bind: (el, ctx) => ctx.api.bindInput(el as HTMLInputElement),
+    },
+    trigger: {
+      attrs: (state, view) => ({
+        id: view.id('trigger'),
+        type: 'button',
+        disabled: isInert(state) || undefined,
+        'data-disabled': present(state.disabled),
+        'data-readonly': present(state.readOnly),
+        'data-invalid': present(state.invalid),
+      }),
+      press: ctx => ctx.api.open(),
+    },
+    dropzone: {
+      role: 'button',
+      focus: 'tab-stop',
+      attrs: (state, view) => ({
+        id: view.id('dropzone'),
+        tabIndex: isInert(state) ? undefined : 0,
+        'aria-disabled': isInert(state) ? 'true' : undefined,
+        ...look(state),
+        'data-invalid': present(state.invalid),
+      }),
+      on: {
+        click: (event, ctx) => {
+          if (!fromInside(event, ctx.el)) ctx.api.open();
+        },
+        keydown: (event, ctx) => {
+          if ((event.key !== 'Enter' && event.key !== ' ') || fromInside(event, ctx.el)) return;
+          event.preventDefault();
+          ctx.api.open();
+        },
+        dragover: (event, ctx) => {
+          const state = ctx.store.get();
+          if (isInert(state) || !state.allowDrop) return;
+          event.preventDefault();
+          event.stopPropagation();
+          try {
+            if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+          } catch {
+            // A read-only dataTransfer (a synthetic event).
+          }
+          if (carriesFiles(event) && !state.dragging) ctx.store.set({ dragging: true });
+        },
+        dragleave: (event, ctx) => {
+          if (event.relatedTarget instanceof Node && ctx.el.contains(event.relatedTarget)) return;
+          ctx.store.set({ dragging: false });
+        },
+        drop: (event, ctx) => {
+          const state = ctx.store.get();
+          if (isInert(state) || !state.allowDrop) return;
+          event.preventDefault();
+          event.stopPropagation();
+          ctx.store.set({ dragging: false });
+          // The files themselves, not `webkitGetAsEntry()` (no folders), so a synthetic drop works.
+          if (carriesFiles(event))
+            ctx.api.addFiles(Array.from(event.dataTransfer?.files ?? []), 'drop', event);
+        },
+      },
+    },
+  },
+});
