@@ -1,12 +1,14 @@
 // The lab Field family against DS Field on Ark: Ark's DOM (Task 1 rows F1-F8), the DS test-id
 // slots, fieldset mode (components/Field/Field.test.tsx lines 30 and 41), the R58 inheritance, the
-// R61 fixes and look parity. The DS description and error scenarios run with the lab Input (Task 4).
+// R61 fixes and look parity. The DS description and error scenarios (lines 90, 104, 119) run with
+// the lab Input; line 150 (outside a Field) is 'FieldDescription and FieldError outside a Field'.
 import type { FC, ReactElement } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import * as Ds from '../../components/Field';
 import { CheckboxGroup, type CheckboxGroupProps } from '../Checkbox';
+import { Input } from '../Input';
 import { lookParity } from '../testing/lookParity';
 import * as Lab from '.';
 
@@ -281,6 +283,71 @@ describe('lab Field', () => {
     // With a part adopted, found-control mode writes nothing to the fenced input.
     const fenced = screen.getAllByRole('textbox')[1];
     expect(fenced && attrsOf(fenced)).toEqual({ name: 'fenced' });
+  });
+
+  describe('description and error wiring, with the lab Input', () => {
+    it('points the control aria-describedby at FieldDescription', async () => {
+      render(
+        <Field data-testid='name'>
+          <FieldLabel>Name</FieldLabel>
+          <Input />
+          <FieldDescription>Shown on your profile</FieldDescription>
+        </Field>,
+      );
+
+      const description = screen.getByTestId('name--description');
+      expect(description.id).not.toBe('');
+      await waitFor(() =>
+        expect(screen.getByRole('textbox')).toHaveAttribute('aria-describedby', description.id),
+      );
+    });
+
+    it('points the control aria-errormessage at FieldError when the Field is invalid', async () => {
+      render(
+        <Field data-testid='name' invalid>
+          <FieldLabel>Name</FieldLabel>
+          <Input />
+          <FieldError>Required</FieldError>
+        </Field>,
+      );
+
+      const error = screen.getByRole('alert');
+      expect(error).toBe(screen.getByTestId('name--error'));
+      expect(error.id).not.toBe('');
+      await waitFor(() =>
+        expect(screen.getByRole('textbox')).toHaveAttribute('aria-errormessage', error.id),
+      );
+    });
+
+    it('still renders FieldError in a valid Field, without wiring it', () => {
+      render(
+        <Field>
+          <Input />
+          <FieldError>Required</FieldError>
+        </Field>,
+      );
+
+      expect(screen.getByRole('alert')).toHaveTextContent('Required');
+      expect(screen.getByRole('textbox')).not.toHaveAttribute('aria-errormessage');
+    });
+
+    it('follows a FieldDescription that mounts and unmounts after the Input', async () => {
+      const tree = (described: boolean) => (
+        <Field id='late'>
+          <Input />
+          {described && <FieldDescription>Hint</FieldDescription>}
+        </Field>
+      );
+      const { rerender } = render(tree(false));
+      const input = screen.getByRole('textbox');
+      expect(input).not.toHaveAttribute('aria-describedby');
+      rerender(tree(true));
+      await waitFor(() =>
+        expect(input).toHaveAttribute('aria-describedby', 'field::late::helper-text'),
+      );
+      rerender(tree(false));
+      await waitFor(() => expect(input).not.toHaveAttribute('aria-describedby'));
+    });
   });
 
   describe('look parity with DS Field', () => {
