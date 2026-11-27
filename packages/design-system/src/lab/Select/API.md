@@ -303,7 +303,8 @@ key: an own prop wins, and `undefined` never erases the Field's value (R56). The
   description, while mounted), as Ark's. A click on the label focuses it, and the focus goes on to
   the trigger without opening (W1).
 - The trigger takes `aria-labelledby`, `aria-invalid` and `aria-required`, as Ark's, plus
-  `aria-describedby` and `aria-errormessage` (the error, while mounted and invalid). Ark gives the
+  `aria-describedby` and `aria-errormessage` (the error, while mounted and the Select is invalid:
+  its own `invalid={false}` names none). Ark gives the
   visible trigger no description, so a screen reader never hears `FieldDescription`: a DS bug, not
   copied. A trigger's own `aria-*` props win over the Field's.
 - `id` stays the trigger's id, in a Field too; the hidden select keeps the Field's.

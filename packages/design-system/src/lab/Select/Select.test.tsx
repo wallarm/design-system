@@ -1275,10 +1275,13 @@ describe('In the lab Field', () => {
       <InField
         field={{ invalid: true, required: true }}
         select={{ invalid: false, required: false, id: 'mine' }}
+        error
       />,
     );
     const trigger = screen.getByTestId('trigger');
     expect(trigger).not.toHaveAttribute('aria-invalid');
+    // A valid Select names no error, though the Field's FieldError is mounted.
+    expect(trigger).not.toHaveAttribute('aria-errormessage');
     expect(trigger).not.toHaveAttribute('aria-required');
     expect(trigger).toHaveAttribute('id', 'mine');
     expect(container.querySelector('select')).toHaveAttribute('id', 'fw');

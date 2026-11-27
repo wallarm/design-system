@@ -11,7 +11,7 @@ import { useSliderState } from '@wallarm-org/behaviors/react';
 import { sliderInputBoxClassNames } from '../../components/Slider/classes';
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
-import { FieldControlScope, useFieldControl } from '../Field/FieldContext';
+import { definedProps, FieldControlScope, useFieldControl } from '../Field/FieldContext';
 import { Input } from '../Input';
 import { useSliderContext } from './SliderContext';
 
@@ -46,7 +46,10 @@ export const SliderInput: FC<SliderInputProps> = ({
   const autoId = useId();
   const testId = useTestId(isRange ? `input-${index}` : 'input');
   // The Field's control attrs without its id, as Ark's field input under the DS `id={useId()}`.
-  const { id: _fieldId, ...fieldAttrs } = useFieldControl()?.attrs ?? {};
+  const { id: _fieldId, ...field } = useFieldControl()?.attrs ?? {};
+  // The slider's own readOnly (own ?? field) over the Field's mark, as the box's readonly.
+  const fieldAttrs =
+    'data-readonly' in field ? { ...field, 'data-readonly': readOnly ? '' : undefined } : field;
   const [draft, setDraft] = useState<string | null>(null);
 
   const commit = (event: Event) => {
@@ -75,7 +78,7 @@ export const SliderInput: FC<SliderInputProps> = ({
     <FieldControlScope value={null}>
       <Input
         {...fieldAttrs}
-        {...rest}
+        {...definedProps(rest)}
         ref={ref}
         inputMode='numeric'
         id={idProp ?? autoId}

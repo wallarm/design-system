@@ -142,8 +142,8 @@ Per widget:
     the first enabled one; arrows on both axes check the radio they reach and wrap; Home and End do
     nothing. The primitive does it, so it works without a `name`.
   - Without `name` nothing is submitted. Ark falls back to its generated id.
-  - Gone: group `form` (put `form` on each item) and `data-focus` / `data-readonly` / `data-invalid`
-    / `data-required`.
+  - Gone: group `form` (put `form` on each item) and `data-focus` / `data-readonly` /
+    `data-required`.
   - Known limit, same as Ark: a named group whose checked radio is disabled has no tab stop in the
     browser.
 - **Switch**
