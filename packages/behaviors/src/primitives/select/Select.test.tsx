@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { Activity, type ComponentProps, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
@@ -2153,6 +2153,19 @@ describe('select primitive, lazy levels', () => {
     expect(active()).toBe('FRA1');
   });
 
+  it('loads a picked path whose items arrive after mount (R47)', async () => {
+    const loadChildren = rs.fn(loadNow);
+    const value = [['europe', 'frankfurt', 'fra1']];
+    const none = () => [];
+    const { rerender } = render(
+      <NestedFixture items={none} loadChildren={loadChildren} defaultValue={value} />,
+    );
+    expect(loadChildren).not.toHaveBeenCalled();
+    rerender(<NestedFixture items={lazyTree} loadChildren={loadChildren} defaultValue={value} />);
+    await act(settle);
+    expect(loadChildren.mock.calls.map(([key]) => key)).toEqual(['europe', 'frankfurt']);
+  });
+
   it('a load finished while closed is shown on reopen without a second call', async () => {
     const { loadChildren, settleLoad } = manualLoads();
     render(<NestedFixture items={lazyTree} loadChildren={loadChildren} />);
@@ -2189,6 +2202,30 @@ describe('select primitive, lazy levels', () => {
       errors.mockRestore();
       warnings.mockRestore();
     }
+  });
+
+  it('a disconnect drops the aborted loads from state.loads', async () => {
+    const { loadChildren } = manualLoads();
+    const Loads = () => (
+      <output data-testid='loads'>
+        {Object.keys(useSelectState(state => state.loads) ?? {}).join(' ')}
+      </output>
+    );
+    const fixture = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <NestedFixture items={lazyTree} loadChildren={loadChildren} field={<Loads />} />
+      </Activity>
+    );
+    const { rerender } = render(fixture('visible'));
+    await openRegion();
+    await press(['ArrowDown']);
+    expect(screen.getByTestId('loads')).toHaveTextContent('europe us');
+    rerender(fixture('hidden'));
+    await act(settle);
+    rerender(fixture('visible'));
+    await act(settle);
+    // Only the highlighted United States loads again; Europe's aborted load is gone.
+    expect(screen.getByTestId('loads').textContent).toBe('us');
   });
 
   it('announces loading and the failure politely', async () => {
@@ -2255,7 +2292,7 @@ describe('select primitive, parent option row', () => {
     const level = levelOf('Europe');
     const rows = () => [...(level?.querySelectorAll('[role=treeitem]') ?? [])];
     expect(rows()[0]).toBe(parentRow('Europe'));
-    expect(parentRow('Europe')).toHaveAttribute('data-parent', '');
+    expect(parentRow('Europe')).toHaveAttribute('data-parent', 'true');
     expect(parentRow('Europe')).not.toHaveAttribute('aria-haspopup');
     expect(treeitem('Amsterdam')).not.toHaveAttribute('data-parent');
     await press(['ArrowDown']);
@@ -2266,7 +2303,7 @@ describe('select primitive, parent option row', () => {
     await press(['End', 'ArrowRight']);
     const lazy = document.getElementById(listbox()?.getAttribute('aria-activedescendant') ?? '');
     expect(lazy?.isConnected).toBe(true);
-    expect(lazy).toHaveAttribute('data-parent', '');
+    expect(lazy).toHaveAttribute('data-parent', 'true');
     expect(lazy?.closest('[role=group]')).toHaveAttribute('aria-busy', 'true');
     await settleLoad('eu', false);
     expect(lazy?.isConnected).toBe(true);

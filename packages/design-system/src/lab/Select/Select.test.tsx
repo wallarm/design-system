@@ -2103,7 +2103,7 @@ describe('FilterCascade parity: lazy levels and the parent row', () => {
     const id = screen.getByRole('listbox').getAttribute('aria-activedescendant') ?? '';
     const active = document.getElementById(id);
     expect(active?.isConnected).toBe(true);
-    expect(active).toHaveAttribute('data-parent');
+    expect(active).toHaveAttribute('data-parent', 'true');
     expect(active).toHaveTextContent('Deployment level');
     expect(screen.getByTestId('scope--level-loading')).toBeInTheDocument();
   });

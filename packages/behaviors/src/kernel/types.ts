@@ -25,6 +25,11 @@ export interface PrimitiveContext<O, S> {
    * it); the cleanup it returns runs on disconnect. Subscribe to the store here.
    */
   onConnect(setup: () => void | (() => void)): void;
+  /**
+   * Calls `listener` after each `setOptions` (every commit), for work an option change needs that
+   * no state change triggers. Returns the unsubscribe; subscribe in `onConnect`.
+   */
+  onOptions(listener: () => void): () => void;
 }
 
 export type Focus = 'roving' | 'tab-stop' | 'active-descendant' | 'native' | { none: string };

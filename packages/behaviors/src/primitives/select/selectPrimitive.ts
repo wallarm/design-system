@@ -802,9 +802,11 @@ export const select = definePrimitive({
     ctx.onConnect(() => {
       let seen: unknown[] = [];
       const loadPaths = (force = false) => {
-        const { highlighted, value, loaded } = store.get();
-        if (!force && seen[0] === highlighted && seen[1] === value && seen[2] === loaded) return;
-        seen = [highlighted, value, loaded];
+        const { highlighted, value } = store.get();
+        // The merged tree changes with `items()` and with every resolved load.
+        const { tree } = merge();
+        if (!force && seen[0] === highlighted && seen[1] === value && seen[2] === tree) return;
+        seen = [highlighted, value, tree];
         const unloaded = (key: string) => isUnloaded(node(key));
         for (const key of highlighted) if (unloaded(key) && !isResult(key)) lazy.load(key);
         for (const path of value) {
@@ -815,10 +817,19 @@ export const select = definePrimitive({
       loadPaths();
       reloadPaths = () => loadPaths(true);
       const stop = store.subscribe(() => loadPaths());
+      // A tree that arrives after mount may put an unloaded node on a selected path.
+      const stopOptions = ctx.onOptions(() => loadPaths());
       return () => {
         reloadPaths = () => undefined;
         stop();
+        stopOptions();
         lazy.abort();
+        // The aborted loads are forgotten, so `loads` keeps only the failed ones.
+        const { loads } = store.get();
+        const failed = Object.fromEntries(
+          Object.entries(loads).filter(([, status]) => status === 'error'),
+        );
+        if (Object.keys(failed).length < Object.keys(loads).length) store.set({ loads: failed });
       };
     });
 
@@ -1096,7 +1107,8 @@ export const select = definePrimitive({
           'data-disabled': present(disabled),
           'data-highlighted': present(highlighted),
           'data-value': props.value,
-          'data-parent': present(isParentKey(props.value)),
+          // `"true"`, as FilterCascadeItem (P5).
+          'data-parent': isParentKey(props.value) ? 'true' : undefined,
           'data-loading': present(load === 'loading'),
           'data-failed': present(load === 'error'),
         };
