@@ -7,7 +7,7 @@ import { topLayer } from '../../behaviors/layers';
 import { Portal } from '../../react/Portal';
 import { patternProblems } from '../../testing';
 import { keys, settle } from '../../testing/input';
-import type { PathNode } from '../../text/pathSearch';
+import { type PathNode, pathSearch } from '../../text/pathSearch';
 import {
   ApplyTrigger,
   CancelTrigger,
@@ -28,6 +28,8 @@ import {
   useSelectState,
   ValueText,
 } from './Select';
+import { isParentKey, parentKey } from './selectLevels';
+import type { SelectInternals, SelectState } from './selectPrimitive';
 
 // The DS Select `Basic` story's items, as measured: Angular is disabled.
 const ITEMS: PathNode[] = [
@@ -1367,7 +1369,7 @@ function Levels() {
       {level.status === 'error' ? (
         <RetryTrigger parent={level.parent ?? ''}>Retry</RetryTrigger>
       ) : null}
-      {level.items.map(node => (
+      {[...(level.parentItem ? [level.parentItem] : []), ...level.items].map(node => (
         <Item key={node.value} value={node.value} disabled={node.disabled}>
           <ItemText>{node.label}</ItemText>
           <ItemIndicator />
@@ -2219,5 +2221,190 @@ describe('select primitive, lazy levels', () => {
     const { container } = render(<NestedFixture items={lazyTree} loadChildren={loadChildren} />);
     expect(await patternProblems(container, 'combobox', { act })).toEqual([]);
     expect(loadChildren).toHaveBeenCalled();
+  });
+});
+
+const allOf = (branch: PathNode) => `All of ${branch.label}`;
+const parentRow = (branch: string) => treeitem(`All of ${branch}`);
+
+describe('select primitive, parent option row', () => {
+  it('with parentLabel every branch level starts with its parent row', async () => {
+    const { loadChildren, settleLoad } = manualLoads();
+    const withLazy = () => [...TREE, { value: 'eu', label: 'EU lazy', lazy: true as const }];
+    render(<NestedFixture items={withLazy} parentLabel={allOf} loadChildren={loadChildren} />);
+    await openRegion();
+    await press(['ArrowRight']);
+    expect(active()).toBe('All of Europe');
+    const level = levelOf('Europe');
+    const rows = () => [...(level?.querySelectorAll('[role=treeitem]') ?? [])];
+    expect(rows()[0]).toBe(parentRow('Europe'));
+    expect(parentRow('Europe')).toHaveAttribute('data-parent', '');
+    expect(parentRow('Europe')).not.toHaveAttribute('aria-haspopup');
+    expect(treeitem('Amsterdam')).not.toHaveAttribute('data-parent');
+    await press(['ArrowDown']);
+    expect(active()).toBe('Amsterdam');
+    await press(['ArrowLeft']);
+    expect(active()).toBe('Europe');
+    // A loading level keeps its parent row in the page (R44), and ArrowRight goes to it.
+    await press(['End', 'ArrowRight']);
+    const lazy = document.getElementById(listbox()?.getAttribute('aria-activedescendant') ?? '');
+    expect(lazy?.isConnected).toBe(true);
+    expect(lazy).toHaveAttribute('data-parent', '');
+    expect(lazy?.closest('[role=group]')).toHaveAttribute('aria-busy', 'true');
+    await settleLoad('eu', false);
+    expect(lazy?.isConnected).toBe(true);
+    expect(lazy?.closest('[role=group]')).toHaveAttribute('data-failed');
+  });
+
+  it('Enter on the parent row picks the branch path, closes, focuses the trigger', async () => {
+    const onValueChange = rs.fn();
+    render(<NestedFixture parentLabel={allOf} onValueChange={onValueChange} />);
+    await openRegion();
+    await press(['ArrowDown', 'ArrowRight', 'Enter']);
+    await act(settle);
+    expect(lastValue(onValueChange)).toEqual([['us']]);
+    expect(listbox()).toBe(null);
+    expect(region()).toHaveFocus();
+  });
+
+  it('a branch row only opens while parentLabel is set, allowParentSelection or not', async () => {
+    for (const allowParentSelection of [false, true]) {
+      const onValueChange = rs.fn();
+      const { unmount } = render(
+        <NestedFixture
+          parentLabel={allOf}
+          allowParentSelection={allowParentSelection}
+          onValueChange={onValueChange}
+        />,
+      );
+      await click(region());
+      await click(treeitem('Europe'));
+      expect(active()).toBe('Europe');
+      await press(['Enter']);
+      expect(active()).toBe('All of Europe');
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(listbox()).not.toBe(null);
+      unmount();
+    }
+  });
+
+  it('reopening on a picked branch highlights its parent row', async () => {
+    render(<NestedFixture parentLabel={allOf} defaultValue={[['us']]} />);
+    await click(region());
+    expect(active()).toBe('All of United States');
+    expect(treeitem('United States')).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('parent row and branch row check states as measured', async () => {
+    render(<NestedFixture parentLabel={allOf} defaultValue={[['us']]} />);
+    await click(region());
+    // P3: the parent row is checked and the branch row is not; both are on the highlighted path.
+    expect(parentRow('United States')).toHaveAttribute('data-state', 'checked');
+    expect(parentRow('United States')).toHaveAttribute('aria-selected', 'true');
+    expect(parentRow('United States')).toHaveAttribute('data-highlighted');
+    expect(treeitem('United States')).toHaveAttribute('data-state', 'unchecked');
+    expect(treeitem('United States')).toHaveAttribute('aria-selected', 'false');
+    expect(treeitem('United States')).toHaveAttribute('data-highlighted');
+  });
+
+  it('the parent row is outside search, closed keys and check states', async () => {
+    let api: SelectInternals | undefined;
+    const keep = (_state: SelectState, own: SelectInternals) => {
+      api = own;
+      return null;
+    };
+    const Grab = () => {
+      useSelectState(keep);
+      return null;
+    };
+    const onValueChange = rs.fn();
+    const { unmount } = render(
+      <NestedFixture parentLabel={allOf} onValueChange={onValueChange} field={<Grab />} />,
+    );
+    const values = (list: PathNode[]): string[] =>
+      list.flatMap(node => [node.value, ...values(node.children ?? [])]);
+    expect(values(api?.tree() ?? []).some(isParentKey)).toBe(false);
+    expect(pathSearch(api?.tree() ?? [], 'All of', { branches: true })).toEqual([]);
+    act(() => region().focus());
+    await press(['ArrowRight']);
+    expect(lastValue(onValueChange)).toEqual([['europe', 'amsterdam']]);
+    await press(['End']);
+    expect(lastValue(onValueChange)).toEqual([['singapore']]);
+    expect(api?.leaves([['europe']]).map(leaf => leaf.value)).toEqual(['europe']);
+    unmount();
+    // Multiple: the parent row shows its branch's state, and the index never holds it.
+    render(
+      <NestedFixture
+        parentLabel={allOf}
+        multiple
+        defaultValue={[['europe', 'amsterdam']]}
+        field={<Grab />}
+      />,
+    );
+    await click(region());
+    expect(parentRow('Europe')).toHaveAttribute('data-state', 'indeterminate');
+    expect(api?.checked([['europe']], true, parentKey('europe'))).toBe('checked');
+    expect(api?.checked([['europe']], true, 'amsterdam')).toBe('checked');
+    expect(api?.isBranch(parentKey('europe'))).toBe(false);
+  });
+
+  it('ids stay unique with parent rows', async () => {
+    const { container } = render(<NestedFixture parentLabel={allOf} />);
+    expect(await patternProblems(container, 'combobox', { act })).toEqual([]);
+    await openRegion();
+    await press(['ArrowRight']);
+    const ids = [...document.querySelectorAll('[id]')].map(el => el.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(parentRow('Europe').id).not.toBe(treeitem('Europe').id);
+  });
+
+  it('multiple: the parent row toggles the branch path, dropping related ones', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <NestedFixture
+        parentLabel={allOf}
+        multiple
+        defaultValue={[['europe', 'amsterdam'], ['singapore']]}
+        onValueChange={onValueChange}
+      />,
+    );
+    await click(region());
+    expect(active()).toBe('Amsterdam');
+    await press(['ArrowLeft', 'ArrowRight']);
+    expect(active()).toBe('All of Europe');
+    await press(['Enter']);
+    await act(settle);
+    expect(lastValue(onValueChange)).toEqual([['singapore'], ['europe']]);
+    expect(listbox()).not.toBe(null);
+    await press(['Enter']);
+    await act(settle);
+    expect(lastValue(onValueChange)).toEqual([['singapore']]);
+  });
+
+  it('with parentLabel a branch loaded empty keeps a level holding only its parent row', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <NestedFixture
+        items={lazyTree}
+        loadChildren={loadNow}
+        parentLabel={allOf}
+        onValueChange={onValueChange}
+      />,
+    );
+    await click(region());
+    fireEvent.pointerMove(treeitem('United States'), mouse);
+    await act(settle);
+    expect(treeitem('United States')).toHaveAttribute('aria-haspopup', 'menu');
+    const rows = levelOf('United States')?.querySelectorAll('[role=treeitem]');
+    expect([...(rows ?? [])]).toEqual([parentRow('United States')]);
+    await click(parentRow('United States'));
+    expect(lastValue(onValueChange)).toEqual([['us']]);
+  });
+
+  it('a controlled highlightedValue on a parent key opens its level', async () => {
+    render(<NestedFixture parentLabel={allOf} open highlightedValue={parentKey('us')} />);
+    await act(settle);
+    expect(active()).toBe('All of United States');
+    expect(treeitem('United States')).toHaveAttribute('aria-expanded', 'true');
   });
 });

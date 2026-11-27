@@ -236,6 +236,7 @@ export {
   type RadioGroupState,
   radioGroup,
 } from './primitives/radioGroup/radioGroupPrimitive';
+export { isParentKey, parentKey } from './primitives/select/selectLevels';
 export {
   type SelectApi,
   type SelectHighlightReason,
