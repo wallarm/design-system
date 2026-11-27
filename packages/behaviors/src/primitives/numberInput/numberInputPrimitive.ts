@@ -1,0 +1,569 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// A number input, from UI SDK `components/number-input/{number-input-api,number-input}.ts` with
+// Zag's results (R68, measured in step 6c rows N1-N14): the value is the text as a string, typing
+// keeps the raw text, Enter and blur format it (blur also clamps), steps add without snapping and
+// clamp unless `allowOverflow`, Alt steps by `smallStep` and Shift by `largeStep`, a hold repeats
+// after 300 ms every 50 ms, and the caret keeps its place across a reformat. Not ported: the scrub
+// area and cursor, the controller, `restore` (bfcache) and the per-platform `inputMode`.
+import { holdToRepeat } from '../../behaviors/repeat';
+import { createChange } from '../../kernel/createChange';
+import { definePrimitive } from '../../kernel/definePrimitive';
+import type { ChangeDetails, Store } from '../../kernel/types';
+import { formatNumber, isPartialNumber, parseNumber } from '../../text/number';
+import { clamp, decimalsOf, roundTo } from '../slider/sliderValues';
+
+export type NumberInputReason =
+  | 'input-change'
+  | 'input-commit'
+  | 'step-key'
+  | 'increment-press'
+  | 'decrement-press'
+  | 'wheel'
+  | 'reset'
+  | 'imperative';
+
+export type NumberInputChangeDetails = ChangeDetails<NumberInputReason> & { valueAsNumber: number };
+
+export interface NumberInputOptions {
+  /** The text, as Zag's: formatted after a step or commit, raw while typing. */
+  value?: string;
+  /** Defaults to empty. */
+  defaultValue?: string;
+  /** Called before each change; `details.cancel()` keeps the current value. */
+  onValueChange?(value: string, details: NumberInputChangeDetails): void;
+  /** On Enter and on blur, with the value they leave (formatted, and clamped on blur). */
+  onValueCommit?(
+    value: string,
+    details: { valueAsNumber: number; reason: NumberInputReason },
+  ): void;
+  /** When a change other than typing (or a blur that doesn't clamp) leaves the value out of range. */
+  onValueInvalid?(details: {
+    reason: 'rangeOverflow' | 'rangeUnderflow';
+    value: string;
+    valueAsNumber: number;
+  }): void;
+  /** When the input gains or loses DOM focus. */
+  onFocusChange?(focused: boolean): void;
+  /** Defaults to `Number.MIN_SAFE_INTEGER`. */
+  min?: number;
+  /** Defaults to `Number.MAX_SAFE_INTEGER`. */
+  max?: number;
+  /** Defaults to 1, or 0.01 for a percent format. */
+  step?: number;
+  /** Shift+Arrow. Defaults to 10 steps. */
+  largeStep?: number;
+  /** Alt+Arrow. Defaults to a tenth of a step. */
+  smallStep?: number;
+  /** The wheel steps while the input has focus. */
+  allowMouseWheel?: boolean;
+  /** Steps and blur may leave the range; the steppers stay enabled. */
+  allowOverflow?: boolean;
+  /** Defaults to `!allowOverflow`. */
+  clampValueOnBlur?: boolean;
+  /** A stepper press focuses the input. Defaults to true. */
+  focusInputOnChange?: boolean;
+  /** Holding a stepper repeats. Defaults to true. */
+  spinOnPress?: boolean;
+  formatOptions?: Intl.NumberFormatOptions;
+  /** Defaults to `en-US`. */
+  locale?: string;
+  /** The steppers' names. Default `increment value` / `decrease value` (Zag's). */
+  translations?: { increment?: string; decrement?: string };
+  /** Defaults to `decimal`. */
+  inputMode?: 'decimal' | 'numeric' | 'text';
+  /** Defaults to Zag's `-?[0-9]*(.[0-9]+)?`; dropped with `formatOptions`. */
+  pattern?: string;
+  name?: string;
+  form?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  required?: boolean;
+  /** Undefined lets the range decide (out of range is invalid), as Zag. */
+  invalid?: boolean;
+}
+
+export interface NumberInputState {
+  value: string;
+  focused: boolean;
+  disabled: boolean;
+  /** Inside a disabled `<fieldset>`. */
+  fieldsetDisabled: boolean;
+  readOnly: boolean;
+  required: boolean;
+  /** The option: undefined means out of range is invalid (see `isNumberInputInvalid`). */
+  invalid: boolean | undefined;
+  min: number;
+  max: number;
+  allowOverflow: boolean;
+  formatOptions: Intl.NumberFormatOptions | undefined;
+  locale: string;
+  inputMode: string;
+  pattern: string;
+  name: string | undefined;
+  form: string | undefined;
+  translations: { increment?: string; decrement?: string } | undefined;
+}
+
+type Settings = Pick<NumberInputState, 'formatOptions' | 'locale'>;
+
+const present = (flag: unknown) => (flag ? '' : undefined);
+
+/** The number a text reads as: `parseFloat` without a format (Zag), NaN when empty. */
+export const numberOf = (value: string, { formatOptions, locale }: Settings) =>
+  formatOptions
+    ? value === ''
+      ? Number.NaN
+      : parseNumber(value, locale, formatOptions)
+    : Number.parseFloat(value);
+
+const textOf = (value: number, { formatOptions, locale }: Settings) =>
+  Number.isNaN(value)
+    ? ''
+    : formatOptions
+      ? formatNumber(value, locale, formatOptions)
+      : String(value);
+
+// Zag reads an empty or unparsable value as 0 for its bounds.
+const orZero = (value: number) => (Number.isNaN(value) ? 0 : value);
+const outOfRange = (value: number, { min, max }: NumberInputState) =>
+  orZero(value) < min || orZero(value) > max;
+const isOff = (state: NumberInputState) => state.disabled || state.fieldsetDisabled;
+const canStep = (state: NumberInputState, direction: number) => {
+  if (isOff(state) || state.readOnly) return false;
+  if (state.allowOverflow) return true;
+  const value = orZero(numberOf(state.value, state));
+  return direction > 0 ? value < state.max : value > state.min;
+};
+
+/** Out of range is invalid unless the `invalid` option says otherwise (Zag). */
+export const isNumberInputInvalid = (state: NumberInputState) =>
+  state.invalid ?? outOfRange(numberOf(state.value, state), state);
+
+// Adds without float noise, as Zag's `decimalOp`.
+const add = (a: number, b: number) => roundTo(a + b, Math.max(decimalsOf(a), decimalsOf(b)));
+
+interface Selection {
+  start: number;
+  end: number;
+  text: string;
+}
+
+/**
+ * Where a caret at `position` in `before` lands in `after`, a reformat of it: past the text it
+ * shares with the start, else before the text it shares with the end (Zag `getNextCursorPosition`,
+ * measured in N7).
+ */
+function caretAfter(before: string, after: string, position: number) {
+  const head = before.slice(0, position);
+  const tail = before.slice(position);
+  let prefix = 0;
+  while (prefix < Math.min(head.length, after.length) && head[prefix] === after[prefix]) prefix++;
+  let suffix = 0;
+  while (
+    suffix < Math.min(tail.length, after.length - prefix) &&
+    tail[tail.length - 1 - suffix] === after[after.length - 1 - suffix]
+  )
+    suffix++;
+  if (head.length > 0 && prefix >= head.length) return prefix;
+  if (suffix >= tail.length) return after.length - suffix;
+  if (prefix > 0) return prefix;
+  if (suffix > 0) return after.length - suffix;
+  if (position === 0 || before.length === 0) return after.length;
+  return Math.round((position / before.length) * after.length);
+}
+
+/** Writes `text` into the input, keeping the caret (and a selection) where it was in the text. */
+function writeText(el: HTMLInputElement, text: string, selection?: Selection) {
+  const focused = el.ownerDocument.activeElement === el;
+  const kept =
+    selection ??
+    (focused
+      ? { start: el.selectionStart ?? 0, end: el.selectionEnd ?? 0, text: el.value }
+      : undefined);
+  if (el.value === text) return;
+  el.value = text;
+  if (!focused) return;
+  if (!kept) {
+    el.setSelectionRange(text.length, text.length);
+    return;
+  }
+  const start = Math.min(caretAfter(kept.text, text, kept.start), text.length);
+  const end = kept.start === kept.end ? start : caretAfter(kept.text, text, kept.end);
+  el.setSelectionRange(start, Math.max(start, Math.min(end, text.length)));
+}
+
+const selectionOf = (el: HTMLInputElement): Selection => ({
+  start: el.selectionStart ?? el.value.length,
+  end: el.selectionEnd ?? el.value.length,
+  text: el.value,
+});
+
+/** Tracks a `<fieldset disabled>` around `el` (Zag `trackFormControl`). */
+function trackFieldset(el: HTMLElement, store: Store<NumberInputState>) {
+  const fieldset = el.closest('fieldset');
+  if (!fieldset) return undefined;
+  const observer = new MutationObserver(() => store.set({ fieldsetDisabled: fieldset.disabled }));
+  store.set({ fieldsetDisabled: fieldset.disabled });
+  observer.observe(fieldset, { attributes: true, attributeFilter: ['disabled'] });
+  return () => {
+    observer.disconnect();
+    store.set({ fieldsetDisabled: false });
+  };
+}
+
+function triggerAttrs(state: NumberInputState, id: (slot: string) => string, direction: 1 | -1) {
+  const name = direction > 0 ? 'increment' : 'decrement';
+  const off = !canStep(state, direction);
+  return {
+    type: 'button',
+    id: id(`${name}-trigger`),
+    tabIndex: -1,
+    'aria-label':
+      state.translations?.[name] ?? (direction > 0 ? 'increment value' : 'decrease value'),
+    'aria-controls': id('input'),
+    disabled: off || undefined,
+    'data-disabled': present(off),
+  };
+}
+
+/**
+ * Number input (APG spinbutton): a text `input role=spinbutton` with two steppers that aren't Tab
+ * stops. Arrows step, Home/End go to the bounds, Enter formats, blur formats and clamps.
+ */
+export const numberInput = definePrimitive({
+  name: 'number-input',
+  state: (options: NumberInputOptions): NumberInputState => ({
+    value: options.value ?? options.defaultValue ?? '',
+    focused: false,
+    disabled: false,
+    fieldsetDisabled: false,
+    readOnly: false,
+    required: false,
+    invalid: undefined,
+    min: Number.MIN_SAFE_INTEGER,
+    max: Number.MAX_SAFE_INTEGER,
+    allowOverflow: false,
+    formatOptions: undefined,
+    locale: 'en-US',
+    inputMode: 'decimal',
+    pattern: '-?[0-9]*(.[0-9]+)?',
+    name: undefined,
+    form: undefined,
+    translations: undefined,
+  }),
+  sync: options => ({
+    disabled: options.disabled ?? false,
+    readOnly: options.readOnly ?? false,
+    required: options.required ?? false,
+    invalid: options.invalid,
+    min: options.min ?? Number.MIN_SAFE_INTEGER,
+    max: options.max ?? Number.MAX_SAFE_INTEGER,
+    allowOverflow: options.allowOverflow ?? false,
+    formatOptions: options.formatOptions,
+    locale: options.locale ?? 'en-US',
+    inputMode: options.inputMode ?? 'decimal',
+    pattern: options.pattern ?? '-?[0-9]*(.[0-9]+)?',
+    name: options.name,
+    form: options.form,
+    translations: options.translations,
+  }),
+  controlled: ['value'],
+  options: [
+    'onValueCommit',
+    'onValueInvalid',
+    'onFocusChange',
+    'step',
+    'largeStep',
+    'smallStep',
+    'allowMouseWheel',
+    'clampValueOnBlur',
+    'focusInputOnChange',
+    'spinOnPress',
+  ],
+  api: ctx => {
+    const { store, options } = ctx;
+    const change = createChange(ctx);
+    // What a form reset goes back to: the first render's value (controlled or default), as Zag.
+    const initial = store.get().value;
+    // The last value that read as a number (or was empty): what unparsable text reverts to.
+    let settled = initial;
+    let input: HTMLInputElement | null = null;
+    // The last change was typing: the input shows the value as typed, not formatted (Zag).
+    let raw = false;
+
+    const steps = () => {
+      const { step, largeStep, smallStep, formatOptions } = options();
+      const base = step ?? (formatOptions?.style === 'percent' ? 0.01 : 1);
+      return { step: base, largeStep: largeStep ?? base * 10, smallStep: smallStep ?? base / 10 };
+    };
+    const asNumber = (value: string) => numberOf(value, store.get());
+    const format = (value: number) => textOf(value, store.get());
+
+    const invalidCheck = (value: string) => {
+      const state = store.get();
+      const number = asNumber(value);
+      if (!outOfRange(number, state)) return;
+      options().onValueInvalid?.({
+        reason: orZero(number) > state.max ? 'rangeOverflow' : 'rangeUnderflow',
+        value,
+        valueAsNumber: number,
+      });
+    };
+    /** Changes the value; a change other than typing that leaves the range reports it invalid. */
+    const set = (value: string, reason: NumberInputReason, event?: Event) => {
+      const before = store.get();
+      const wasOut = outOfRange(asNumber(before.value), before);
+      const valueAsNumber = asNumber(value);
+      const details = { reason, event, valueAsNumber };
+      raw = reason === 'input-change';
+      const done = change('value', value, details);
+      if (!done) return false;
+      if (value === '' || !Number.isNaN(valueAsNumber)) settled = value;
+      if (reason !== 'input-change' && !wasOut) invalidCheck(value);
+      return true;
+    };
+    /** Shows the value: as typed after typing, else formatted. */
+    const show = (selection?: Selection) => {
+      if (!input) return;
+      const { value } = store.get();
+      writeText(input, raw ? value : format(asNumber(value)), selection);
+    };
+
+    // A key or the wheel steps and clamps even at a bound (Zag); only the steppers go off there.
+    const stepBy = (direction: number, by: number, reason: NumberInputReason, event?: Event) => {
+      const state = store.get();
+      if (isOff(state) || state.readOnly) return false;
+      const from = orZero(asNumber(state.value));
+      let next = add(from, direction * by);
+      if (!state.allowOverflow) next = clamp(next, state.min, state.max);
+      set(format(next), reason, event);
+      show();
+      return true;
+    };
+    const commit = (event: Event | undefined, blur: boolean, selection?: Selection) => {
+      const state = store.get();
+      let number = asNumber(state.value);
+      // Text that isn't a number goes back to the last value that was (UI SDK; Zag empties it).
+      if (state.value.trim() !== '' && Number.isNaN(number)) number = asNumber(settled);
+      const { clampValueOnBlur = !state.allowOverflow } = options();
+      const clamps = blur && clampValueOnBlur && !Number.isNaN(number) && outOfRange(number, state);
+      const value = format(clamps ? clamp(orZero(number), state.min, state.max) : number);
+      if (value !== state.value) set(value, 'input-commit', event);
+      show(selection);
+      if (blur) options().onFocusChange?.(false);
+      const valueAsNumber = asNumber(value);
+      if (blur && !clamps && outOfRange(valueAsNumber, state)) invalidCheck(value);
+      options().onValueCommit?.(value, { valueAsNumber, reason: 'input-commit' });
+    };
+
+    return {
+      /** Steps by `step`, as a stepper press does (no hold). */
+      increment: (event?: Event) => stepBy(1, steps().step, 'imperative', event),
+      decrement: (event?: Event) => stepBy(-1, steps().step, 'imperative', event),
+      /** Sets the value from a number or text, clamped unless `allowOverflow`, and formatted. */
+      setValue(value: number | string, event?: Event) {
+        const state = store.get();
+        let number = typeof value === 'number' ? value : asNumber(value);
+        if (!state.allowOverflow && !Number.isNaN(number))
+          number = clamp(number, state.min, state.max);
+        set(format(number), 'imperative', event);
+        show();
+      },
+      focus: () => input?.focus(),
+
+      bindInput(el: HTMLInputElement) {
+        input = el;
+        // The first text is the attribute a form reset goes back to, as Ark's `defaultValue`.
+        el.defaultValue = format(asNumber(initial));
+        el.value = format(asNumber(store.get().value));
+        let shown = store.get();
+        const unsubscribe = store.subscribe(() => {
+          const state = store.get();
+          const changed =
+            state.value !== shown.value ||
+            state.locale !== shown.locale ||
+            JSON.stringify(state.formatOptions) !== JSON.stringify(shown.formatOptions);
+          shown = state;
+          if (changed) show();
+        });
+        const onBeforeInput = (event: InputEvent) => {
+          if (event.isComposing || !event.inputType.startsWith('insert')) return;
+          const data = event.data ?? event.dataTransfer?.getData('text/plain') ?? null;
+          if (data === null) return;
+          const start = el.selectionStart ?? el.value.length;
+          const end = el.selectionEnd ?? start;
+          const next = el.value.slice(0, start) + data + el.value.slice(end);
+          const { locale, formatOptions } = store.get();
+          if (!isPartialNumber(next, locale, formatOptions)) event.preventDefault();
+        };
+        const onWheel = (event: WheelEvent) => {
+          const state = store.get();
+          if (!options().allowMouseWheel || el.ownerDocument.activeElement !== el) return;
+          if (state.readOnly || event.deltaY === 0) return;
+          event.preventDefault();
+          const direction = event.deltaY < 0 ? 1 : -1;
+          stepBy(direction, steps().step, 'wheel', event);
+        };
+        const onReset = (event: Event) => {
+          set(initial, 'reset', event);
+          show();
+        };
+        const { form } = el;
+        el.addEventListener('beforeinput', onBeforeInput);
+        el.addEventListener('wheel', onWheel, { passive: false });
+        form?.addEventListener('reset', onReset);
+        const untrack = trackFieldset(el, store);
+        return () => {
+          unsubscribe();
+          untrack?.();
+          el.removeEventListener('beforeinput', onBeforeInput);
+          el.removeEventListener('wheel', onWheel);
+          form?.removeEventListener('reset', onReset);
+          if (input === el) input = null;
+        };
+      },
+      typed: (el: HTMLInputElement, event: Event) => set(el.value, 'input-change', event),
+      keydown(event: KeyboardEvent, el: HTMLInputElement) {
+        const state = store.get();
+        if (event.defaultPrevented || state.readOnly || event.isComposing) return;
+        const modified = event.ctrlKey || event.metaKey || event.altKey;
+        const { step, largeStep, smallStep } = steps();
+        switch (event.key) {
+          case 'ArrowUp':
+          case 'ArrowDown': {
+            event.preventDefault();
+            const by = event.altKey ? smallStep : event.shiftKey ? largeStep : step;
+            stepBy(event.key === 'ArrowUp' ? 1 : -1, by, 'step-key', event);
+            return;
+          }
+          case 'Home':
+          case 'End':
+            if (modified) return;
+            event.preventDefault();
+            set(format(event.key === 'Home' ? state.min : state.max), 'step-key', event);
+            show();
+            return;
+          case 'Enter':
+            commit(event, false, selectionOf(el));
+            return;
+          default:
+          // Page Up/Down and the rest are left to the input (N1).
+        }
+      },
+      focusChange(focused: boolean, event: Event) {
+        store.set({ focused });
+        if (focused) options().onFocusChange?.(true);
+        else commit(event, true);
+      },
+      spin,
+      /**
+       * A stepper: a mouse press keeps focus where it is and focuses the input first (Zag), then
+       * steps and repeats while held.
+       */
+      bindTrigger(el: HTMLElement, direction: number) {
+        const onDown = (event: PointerEvent) => {
+          if (event.button !== 0 || !canStep(store.get(), direction)) return;
+          if (event.pointerType === 'mouse') event.preventDefault();
+          const focus = options().focusInputOnChange ?? true;
+          if (
+            focus &&
+            event.pointerType !== 'touch' &&
+            input?.ownerDocument.activeElement !== input
+          )
+            input?.focus({ preventScroll: true });
+        };
+        // Registered first, so the input has focus before the first step.
+        el.addEventListener('pointerdown', onDown);
+        const unhold = holdToRepeat(el, event => spin(direction, event), {
+          delay: 300,
+          interval: 50,
+        });
+        return () => {
+          el.removeEventListener('pointerdown', onDown);
+          unhold();
+        };
+      },
+    };
+
+    /** One stepper step; false once a hold should stop (at a bound, or without `spinOnPress`). */
+    function spin(direction: number, event: Event) {
+      const reason = direction > 0 ? 'increment-press' : 'decrement-press';
+      if (!canStep(store.get(), direction) || !stepBy(direction, steps().step, reason, event))
+        return false;
+      return (options().spinOnPress ?? true) && canStep(store.get(), direction);
+    }
+  },
+  slots: {
+    root: {
+      attrs: state => ({
+        'data-disabled': present(isOff(state)),
+        'data-focus': present(state.focused),
+        'data-invalid': present(isNumberInputInvalid(state)),
+      }),
+    },
+    control: {
+      role: 'group',
+      attrs: state => ({
+        'aria-disabled': isOff(state),
+        'data-disabled': present(isOff(state)),
+        'data-focus': present(state.focused),
+        'data-invalid': present(isNumberInputInvalid(state)),
+      }),
+    },
+    input: {
+      role: 'spinbutton',
+      focus: 'native',
+      attrs: (state, view) => {
+        const now = numberOf(state.value, state);
+        const invalid = isNumberInputInvalid(state);
+        return {
+          id: view.id('input'),
+          type: 'text',
+          inputMode: state.inputMode,
+          pattern: state.formatOptions ? undefined : state.pattern,
+          'aria-roledescription': 'numberfield',
+          'aria-valuemin': state.min,
+          'aria-valuemax': state.max,
+          'aria-valuenow': Number.isNaN(now) ? undefined : now,
+          autoComplete: 'off',
+          autoCorrect: 'off',
+          spellCheck: 'false',
+          name: state.name,
+          form: state.form,
+          disabled: isOff(state) || undefined,
+          readOnly: state.readOnly || undefined,
+          required: state.required || undefined,
+          'aria-invalid': invalid ? 'true' : undefined,
+          'data-invalid': present(invalid),
+          'data-disabled': present(isOff(state)),
+        };
+      },
+      on: {
+        input: (event, ctx) => ctx.api.typed(ctx.el as HTMLInputElement, event),
+        keydown: (event, ctx) => ctx.api.keydown(event, ctx.el as HTMLInputElement),
+        focus: (event, ctx) => ctx.api.focusChange(true, event),
+        blur: (event, ctx) => ctx.api.focusChange(false, event),
+      },
+      bind: (el, ctx) => ctx.api.bindInput(el as HTMLInputElement),
+    },
+    'increment-trigger': {
+      attrs: (state, view) => triggerAttrs(state, view.id, 1),
+      on: {
+        // A click with no pointer press behind it (a key, a screen reader) steps once.
+        click: (event, ctx) => {
+          if (event.detail === 0) ctx.api.spin(1, event);
+        },
+      },
+      bind: (el, ctx) => ctx.api.bindTrigger(el, 1),
+    },
+    'decrement-trigger': {
+      attrs: (state, view) => triggerAttrs(state, view.id, -1),
+      on: {
+        click: (event, ctx) => {
+          if (event.detail === 0) ctx.api.spin(-1, event);
+        },
+      },
+      bind: (el, ctx) => ctx.api.bindTrigger(el, -1),
+    },
+  },
+});
