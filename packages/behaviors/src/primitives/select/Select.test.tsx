@@ -1,4 +1,4 @@
-import { Activity, type ComponentProps, type ReactNode } from 'react';
+import { Activity, type ComponentProps, type FormEvent, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
@@ -9,10 +9,17 @@ import { patternProblems } from '../../testing';
 import { keys, settle } from '../../testing/input';
 import { type PathNode, pathSearch } from '../../text/pathSearch';
 import {
+  Content as PopoverContent,
+  Positioner as PopoverPositioner,
+  Root as PopoverRoot,
+  Trigger as PopoverTrigger,
+} from '../popover/Popover';
+import {
   ApplyTrigger,
   CancelTrigger,
   ClearTrigger,
   Content,
+  ContentLevel,
   HiddenSelect,
   Item,
   ItemGroup,
@@ -2489,5 +2496,290 @@ describe('select primitive, parent option row', () => {
     await act(settle);
     expect(active()).toBe('All of United States');
     expect(treeitem('United States')).toHaveAttribute('aria-expanded', 'true');
+  });
+});
+
+// A period select with a custom range (kernel spec §6.5): a content node opens a level of fields.
+const PERIODS: PathNode[] = [
+  { value: 'week', label: 'Week' },
+  {
+    value: 'quarter',
+    label: 'Quarter',
+    children: [
+      { value: 'q1', label: 'Q1' },
+      { value: 'q2', label: 'Q2' },
+    ],
+  },
+  { value: 'custom', label: 'Custom range', content: true },
+];
+const periods = () => PERIODS;
+type Range = { from: string; to: string };
+
+const rangeOf = (state: SelectState, api: SelectInternals) => ({
+  api,
+  custom: state.custom as Range | undefined,
+});
+// The custom range level: a form whose submit commits the range (R78).
+function RangeLevel({ parent, extra }: { parent: string; extra?: ReactNode }) {
+  const own = useSelectState(rangeOf);
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    own?.api.commitContent(parent, { from: data.get('from'), to: data.get('to') });
+  };
+  return (
+    <ContentLevel parent={parent} asChild>
+      <form onSubmit={onSubmit}>
+        <input name='from' aria-label='From' defaultValue={own?.custom?.from} />
+        <input name='to' aria-label='To' defaultValue={own?.custom?.to} />
+        {extra}
+        <button type='submit'>Set</button>
+      </form>
+    </ContentLevel>
+  );
+}
+
+function PeriodLevels({ extra }: { extra?: ReactNode }) {
+  const { levels } = useSelectLevels();
+  return levels.map(level =>
+    level.kind === 'content' && level.parent !== null ? (
+      <RangeLevel key={level.parent} parent={level.parent} extra={extra} />
+    ) : (
+      <Level key={level.parent ?? ''} parent={level.parent}>
+        {level.items.map(node => (
+          <Item key={node.value} value={node.value} disabled={node.disabled}>
+            <ItemText>{node.label}</ItemText>
+          </Item>
+        ))}
+      </Level>
+    ),
+  );
+}
+
+type PeriodProps = Partial<ComponentProps<typeof Root>> & { footer?: ReactNode; extra?: ReactNode };
+function PeriodFixture({ footer, extra, ...props }: PeriodProps) {
+  return (
+    <Root items={periods} {...props}>
+      <Trigger aria-label='Period'>
+        <ValueText placeholder='Period' />
+      </Trigger>
+      <Portal>
+        <Positioner>
+          <Content>
+            <PeriodLevels extra={extra} />
+            {footer}
+          </Content>
+        </Positioner>
+      </Portal>
+    </Root>
+  );
+}
+
+const period = () => screen.getByRole('combobox', { name: 'Period' });
+const rangeLevel = () => screen.queryByRole('dialog', { name: 'Custom range' });
+const field = (name: string) => screen.getByRole<HTMLInputElement>('textbox', { name });
+// Opens the select and highlights the Custom range row (the last top row).
+async function toCustom() {
+  act(() => period().focus());
+  await press(['ArrowDown', 'End']);
+  expect(active()).toBe('Custom range');
+}
+async function fillRange(from: string, to: string) {
+  fireEvent.change(field('From'), { target: { value: from } });
+  fireEvent.change(field('To'), { target: { value: to } });
+}
+
+describe('select primitive, content level', () => {
+  it('ArrowRight, Enter and Space on a content row open its level and focus its first field', async () => {
+    render(<PeriodFixture />);
+    await toCustom();
+    const row = treeitem('Custom range');
+    expect(row).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(row).toHaveAttribute('aria-controls', rangeLevel()?.id);
+    for (const key of ['ArrowRight', 'Enter', 'Space']) {
+      await press([key]);
+      const level = rangeLevel();
+      expect(level).toHaveAttribute('tabindex', '-1');
+      expect(level).toHaveAttribute('aria-labelledby', row.id);
+      expect(row).toHaveAttribute('aria-expanded', 'true');
+      expect(field('From')).toHaveFocus();
+      await press(['Escape']);
+      expect(rangeLevel()).toBe(null);
+    }
+  });
+
+  it('keys inside the content level stay with the content', async () => {
+    render(<PeriodFixture />);
+    await toCustom();
+    await press(['ArrowRight', '1', '2']);
+    expect(field('From')).toHaveValue('12');
+    for (const key of ['ArrowLeft', 'Home', 'End', 'ArrowDown', 'ArrowUp', 'ArrowRight']) {
+      let proceeds = false;
+      act(() => {
+        proceeds = fireEvent.keyDown(field('From'), { key });
+      });
+      expect(proceeds).toBe(true);
+      expect(field('From')).toHaveFocus();
+      expect(rangeLevel()).not.toBe(null);
+      expect(active()).toBe('Custom range');
+    }
+    // Letters type, with no typeahead; Tab moves through the fields natively.
+    await press(['w', 'Tab']);
+    expect(field('From')).toHaveValue('12w');
+    expect(field('To')).toHaveFocus();
+    await press(['Shift+Tab']);
+    expect(field('From')).toHaveFocus();
+    expect(active()).toBe('Custom range');
+    expect(rangeLevel()).not.toBe(null);
+  });
+
+  it('Escape closes the level and highlights its row; a second Escape closes', async () => {
+    render(<PeriodFixture />);
+    await toCustom();
+    await press(['ArrowRight', 'Escape']);
+    expect(rangeLevel()).toBe(null);
+    expect(listbox()).toHaveFocus();
+    expect(active()).toBe('Custom range');
+    expect(treeitem('Custom range')).toHaveAttribute('aria-expanded', 'false');
+    // ArrowRight opens it again.
+    await press(['ArrowRight']);
+    expect(field('From')).toHaveFocus();
+    await press(['Escape', 'Escape']);
+    expect(period()).toHaveAttribute('aria-expanded', 'false');
+    expect(period()).toHaveFocus();
+  });
+
+  it('hover-out keeps the level while it holds focus', async () => {
+    render(<PeriodFixture />);
+    await click(period());
+    // Hover opens it as a branch's, without taking the focus.
+    fireEvent.pointerMove(treeitem('Custom range'), mouse);
+    await act(settle);
+    expect(rangeLevel()).not.toBe(null);
+    expect(listbox()).toHaveFocus();
+    act(() => field('From').focus());
+    fireEvent.pointerMove(treeitem('Quarter'), mouse);
+    await act(settle);
+    expect(rangeLevel()).not.toBe(null);
+    expect(active()).toBe('Custom range');
+    // A press inside keeps it too, until the pointer goes up.
+    act(() => listbox()?.focus());
+    rangeLevel()?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, ...mouse }));
+    fireEvent.pointerMove(treeitem('Quarter'), mouse);
+    await act(settle);
+    expect(rangeLevel()).not.toBe(null);
+    document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, ...mouse }));
+    fireEvent.pointerMove(treeitem('Quarter'), mouse);
+    await act(settle);
+    expect(rangeLevel()).toBe(null);
+    expect(active()).toBe('Quarter');
+  });
+
+  it('commitContent sets the path and the custom value, reports content-commit, closes and focuses the trigger', async () => {
+    const onValueChange = rs.fn();
+    render(<PeriodFixture onValueChange={onValueChange} />);
+    await toCustom();
+    await press(['ArrowRight']);
+    await fillRange('1', '7');
+    await click(button('Set'));
+    expect(lastValue(onValueChange)).toEqual([['custom']]);
+    const details = onValueChange.mock.lastCall?.[1];
+    expect(details.reason).toBe('content-commit');
+    expect(details.custom).toEqual({ from: '1', to: '7' });
+    expect(listbox()).toBe(null);
+    expect(period()).toHaveFocus();
+    expect(period()).toHaveTextContent('Custom range');
+    // The custom value stays: the level shows it on the next open.
+    await press(['Enter', 'ArrowRight']);
+    expect(field('From')).toHaveValue('1');
+    // Picking an item drops it.
+    await press(['Escape', 'Home', 'Enter']);
+    expect(lastValue(onValueChange)).toEqual([['week']]);
+    expect(onValueChange.mock.lastCall?.[1].custom).toBe(undefined);
+  });
+
+  it('with Apply, commitContent writes the draft and stays open', async () => {
+    const onValueChange = rs.fn();
+    const footer = <ApplyTrigger>Apply</ApplyTrigger>;
+    render(<PeriodFixture onValueChange={onValueChange} footer={footer} />);
+    await toCustom();
+    await press(['ArrowRight']);
+    await fillRange('2', '5');
+    await click(button('Set'));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(listbox()).not.toBe(null);
+    expect(treeitem('Custom range')).toHaveAttribute('aria-selected', 'true');
+    await click(button('Apply'));
+    expect(lastValue(onValueChange)).toEqual([['custom']]);
+    expect(onValueChange.mock.lastCall?.[1].reason).toBe('apply');
+    expect(onValueChange.mock.lastCall?.[1].custom).toEqual({ from: '2', to: '5' });
+    expect(listbox()).toBe(null);
+  });
+
+  it('a controlled custom value shows on reopen', async () => {
+    const custom = { from: '3', to: '9' };
+    render(<PeriodFixture value={[['custom']]} custom={custom} />);
+    for (let round = 0; round < 2; round++) {
+      act(() => period().focus());
+      await press(['Enter']);
+      expect(active()).toBe('Custom range');
+      await press(['ArrowRight']);
+      expect(field('From')).toHaveValue('3');
+      expect(field('To')).toHaveValue('9');
+      await press(['Escape', 'Escape']);
+      expect(listbox()).toBe(null);
+    }
+  });
+
+  it('a popover inside the content level does not close the select on a press inside it', async () => {
+    const extra = (
+      <PopoverRoot>
+        <PopoverTrigger>Pick</PopoverTrigger>
+        <Portal>
+          <PopoverPositioner>
+            <PopoverContent aria-label='Calendar'>
+              <button type='button'>Day 1</button>
+            </PopoverContent>
+          </PopoverPositioner>
+        </Portal>
+      </PopoverRoot>
+    );
+    render(<PeriodFixture extra={extra} />);
+    await toCustom();
+    await press(['ArrowRight']);
+    await click(button('Pick'));
+    expect(screen.getByRole('dialog', { name: 'Calendar' })).toBeInTheDocument();
+    await pressOutside(button('Day 1'));
+    expect(listbox()).not.toBe(null);
+    expect(rangeLevel()).not.toBe(null);
+  });
+
+  it('pathSearch and the closed trigger keys skip a content node', async () => {
+    expect(pathSearch(PERIODS, 'custom')).toEqual([]);
+    const onValueChange = rs.fn();
+    render(<PeriodFixture defaultValue={[['week']]} onValueChange={onValueChange} />);
+    act(() => period().focus());
+    // The last leaf is Q2: the content node has no value to step onto.
+    await press(['End', 'ArrowRight']);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(lastValue(onValueChange)).toEqual([['quarter', 'q2']]);
+  });
+
+  it('multiple warns and disables the content row', async () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    render(<PeriodFixture multiple />);
+    await click(period());
+    expect(treeitem('Custom range')).toHaveAttribute('aria-disabled', 'true');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('content'));
+    warn.mockRestore();
+  });
+
+  it('checkPattern combobox with an open content level gives 0 problems beyond the content-level exemption', async () => {
+    const { container } = render(<PeriodFixture />);
+    const problems = await patternProblems(container, 'combobox', { act });
+    expect(problems).toEqual([expect.stringContaining('is a content level')]);
+    expect(
+      await patternProblems(container, 'combobox', { act, exempt: ['content level'] }),
+    ).toEqual([]);
   });
 });

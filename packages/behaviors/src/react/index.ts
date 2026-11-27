@@ -86,6 +86,7 @@ export {
   SelectCancelTrigger,
   SelectClearTrigger,
   SelectContent,
+  SelectContentLevel,
   type SelectContentProps,
   SelectHiddenSelect,
   SelectItem,

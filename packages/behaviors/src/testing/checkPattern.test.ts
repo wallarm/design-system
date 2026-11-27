@@ -255,6 +255,61 @@ it('checkCascade still flags a level group without aria-level', async () => {
   ]);
 });
 
+// A combobox whose cascade has a content row (`aria-haspopup="dialog"`) opening a dialog level with
+// `dialogAttrs`. ArrowRight opens it (moving focus in when `focusIn`), and Escape in it closes it.
+function contentCombobox(dialogAttrs: string, focusIn: boolean) {
+  const root = render(`
+    <div>
+      <input role="combobox" aria-label="Period" aria-expanded="false" aria-controls="periods">
+      <div role="listbox" id="periods" aria-label="Periods" hidden>
+        <div role="group" aria-level="1">
+          <div role="treeitem" id="custom" aria-selected="false" aria-haspopup="dialog" aria-expanded="false" aria-controls="custom-level">Custom</div>
+        </div>
+        <div role="dialog" id="custom-level" ${dialogAttrs} hidden><input aria-label="From"></div>
+      </div>
+    </div>`);
+  const input = root.querySelector<HTMLInputElement>('input[role=combobox]')!;
+  const list = root.querySelector<HTMLElement>('[role=listbox]')!;
+  const row = root.querySelector<HTMLElement>('[role=treeitem]')!;
+  const level = root.querySelector<HTMLElement>('[role=dialog]')!;
+  const showLevel = (shown: boolean) => {
+    level.hidden = !shown;
+    row.setAttribute('aria-expanded', String(shown));
+  };
+  root.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && level.contains(event.target as Node)) {
+      showLevel(false);
+      input.focus();
+    } else if (event.key === 'ArrowDown' || event.key === 'Escape') {
+      list.hidden = event.key === 'Escape';
+      input.setAttribute('aria-expanded', String(!list.hidden));
+      input.setAttribute('aria-activedescendant', list.hidden ? '' : 'custom');
+    } else if (event.key === 'ArrowRight') {
+      showLevel(true);
+      if (focusIn) level.querySelector('input')?.focus();
+    }
+  });
+  return root;
+}
+
+it('checkCascade runs the dialog checks on the content level', async () => {
+  // Named, focus in on open, and Escape back to its row: only the named ownership problem.
+  expect(
+    await patternProblems(contentCombobox('aria-labelledby="custom"', true), 'combobox'),
+  ).toEqual([
+    'div#custom-level[role=dialog]: is a content level: a dialog inside a listbox, which ARIA lets a listbox own only options and groups; exempt "content level" where a select level holds arbitrary content.',
+  ]);
+  document.body.replaceChildren();
+  // No name, and the focus stays on the combobox.
+  const problems = await patternProblems(contentCombobox('', false), 'combobox', {
+    exempt: ['content level'],
+  });
+  expect(problems).toEqual([
+    'div#custom-level[role=dialog]: has no accessible name; give it aria-label or aria-labelledby (APG dialog).',
+    'div#custom-level[role=dialog]: opened with ArrowRight, but focus stayed on input[role=combobox]; opening a dialog moves focus into it (APG dialog).',
+  ]);
+});
+
 it('id references inside a shadow root resolve in that shadow root', () => {
   const host = render(`<div></div>`);
   const shadow = host.attachShadow({ mode: 'open' });
