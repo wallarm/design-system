@@ -3,7 +3,9 @@
 Measured in headless Chromium (Playwright 1.63, macOS, viewport 1400×900) against Storybook :6007.
 Ark `@ark-ui/react` 5.39.2, Zag 1.43.3, as in step 5.
 
-Stories: `inputs-field--{inputs,…}`, `inputs-input--{basic,sizes,focused,disabled,with-value,with-error}`,
+Stories: `inputs-field--inputs` (the probes load no other Field story; a later check over the
+real Field stories `basic`, `textareas`, `fieldset`, `switches`, `radios`, `checkboxes`,
+`number-inputs` and `selects` found no duplicate id, and one dangling reference, W4), `inputs-input--{basic,sizes,focused,disabled,with-value,with-error}`,
 `inputs-textarea--{basic,disabled,with-error,auto-resize}`,
 `inputs-passwordinput--{basic,with-field,with-error,with-requirements,disabled,sizes}`. The DS stories
 cover few Field states, so most F and W rows come from a scratch story (`Zz Probe 6b`, deleted after the
@@ -48,6 +50,7 @@ No measured value overrides a planning default.
 | F1 root `disabled` | as plain plus `"data-disabled":""` | probe |
 | F1 root `readOnly` | as plain plus `"data-readonly":""` | probe |
 | F1 root `required` | as plain: **no** `data-required` on the root | probe; UF getRootProps |
+| F1 root class | `data-[invalid=true]:text-text-danger` (DS Field.tsx:10) never matches: Ark renders `data-invalid=""`. A dead selector, copied (R61) | DS Field/Field.tsx |
 | F2 label plain | `{"tag":"label","data-scope":"field","data-part":"label","id":"field::plain::label","for":"plain","data-testid":"plain--label","data-slot":"field-label"}` | probe; UF getLabelProps |
 | F2 label `required` / `disabled` / `invalid` | adds `"data-required":""` / `"data-disabled":""` / `"data-invalid":""` | probe |
 | F3 control, description | `{"tag":"input","aria-invalid":"false","id":"plain","data-scope":"field","data-part":"input","aria-disabled":"false","data-slot":"input","aria-describedby":"field::plain::helper-text"}` | probe |
@@ -92,7 +95,7 @@ No measured value overrides a planning default.
 | I3 click on the toggle | type becomes `text`, `aria-label` and tooltip text become `Hide password`; focus moves to the toggle button (Chromium focuses a clicked `tabindex=-1` button), with or without the input focused first | probe |
 | I3 group | `data-slot="password-input" data-size="default" role="group"`, InputGroup classes, `h-36` | probe |
 | I3 WithError story | `error` on the input, the Field is not `invalid`: `aria-invalid="true"` but no `aria-errormessage`, so `FieldError` is not wired. DS story quirk | probe |
-| I3 page error | Every PasswordInput story logs `Cannot assign to read only property 'focus' of object '#<HTMLElement>'` on load. Not traced; not seen on the Field or Input stories | probe |
+| I3 page error | Every PasswordInput story logs `Cannot assign to read only property 'focus' of object '#<HTMLElement>'` on load. Traced in step 6b Task 8: it appears only after navigating from a page that loaded Ark (Zag's `beforeunload` teardown); a fresh load of any story logs nothing. A Zag/Storybook artifact, not reproduced | probe |
 | I4 label click | Focuses the input (`id="plain"`). With an own `id`, focus stays on `body` (R57) | probe |
 
 ## Wired controls in a DS Field (W)
@@ -108,9 +111,10 @@ No measured value overrides a planning default.
 | W2 checkbox root | `<label id="checkbox:_r_7_" for="cb" data-invalid="" data-required="" data-state="unchecked">` | probe |
 | W2 checkbox label part | `<span data-part="label" id="field::cb::label" data-invalid="" data-required="">`: the field's label id. With a `FieldLabel` in the same Field the id would exist twice | probe |
 | W2 control part | `id="checkbox:_r_7_:control" aria-hidden="true"`, `data-invalid`, `data-required` | probe |
-| W3 checkbox `readOnly` | Root `data-readonly=""`; the hidden input has **no** `readonly` and no `aria-readonly`. A click leaves it unchecked and focuses the input; Space too | probe; CC:109-112 |
-| W3 switch `readOnly` | Same as the checkbox: `data-readonly` on the root, nothing on the input, click and Space blocked, focus kept | probe |
-| W4 RadioGroup in a `div` Field (`disabled invalid`) | Nothing from the Field: own `aria-labelledby="radio-group:_r_7_:label"`, no `aria-disabled`, items enabled, inputs not disabled | probe |
+| W2 switch label part | Takes the field's label id too (Ark `use-switch.js` passes `ids.label: field.ids.label`; Zag `switch.connect` puts `dom.getLabelId` on the label part and the input's `aria-labelledby`), so next to a `FieldLabel` the id exists twice, as the checkbox | Ark/Zag source |
+| W3 checkbox `readOnly` | `data-readonly=""` on the root, label, control and indicator (Zag `dataAttrs`; the probe read the root only); the hidden input has **no** `readonly` and no `aria-readonly`. A click leaves it unchecked and focuses the input; Space too | probe; CC:109-112 |
+| W3 switch `readOnly` | Same as the checkbox: `data-readonly` on the parts, nothing on the input, click and Space blocked, focus kept | probe |
+| W4 RadioGroup in a `div` Field (`disabled invalid`) | Nothing from the Field: own `aria-labelledby="radio-group:_r_7_:label"`, no `aria-disabled`, items enabled, inputs not disabled. The DS renders no radio-group label part, so that id names no element (dangles; also in the real `inputs-field--radios` and `--basic` stories): an oracle quirk | probe |
 | W4 RadioGroup in a disabled fieldset-mode Field | `aria-labelledby="fieldset::fsd::legend"` (dangles), `aria-disabled="true"`, `data-disabled`; items `data-disabled`, inputs `disabled` | probe |
 | W5 Slider thumb | `role=slider`, `aria-labelledby="field::sl::label"`, `aria-describedby="field::sl::helper-text"`; no `aria-invalid`, no `aria-errormessage` | probe |
 | W5 invalid look | Slider root `data-invalid=""`; the thumb's `[[data-invalid]_&]:border-border-strong-danger` gives border `rgb(231, 0, 11)` | probe |

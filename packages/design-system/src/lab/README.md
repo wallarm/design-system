@@ -67,6 +67,10 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Select | `select` | `combobox` (select-only; `'moved DOM focus'` exempted), `listbox` | `components/Select` (Ark) flat, `components/FilterCascade` (Ark) nested |
 | Tooltip | `tooltip` | `tooltip` | `components/Tooltip` (Ark) |
 | Slider | `slider` | `slider`, minus ArrowUp/ArrowDown on a horizontal slider (Ark ignores them) | `components/Slider` (Ark) |
+| Field (Field, FieldLabel, FieldDescription, FieldError, FieldLegend, FieldIndicator, FieldAction) | `field`, `fieldSet` (ported from UI SDK `components/field/*`) | none (no APG pattern; `group`, or a `<fieldset>` around a CheckboxGroup) | `components/Field` (Ark) |
+| Input | none: native `<input>` + the Field's control attrs (R62) | none (native `textbox`) | `components/Input` (reads Ark's Field) |
+| Textarea | none: native `<textarea>` + DS `useAutoResize` (R62) | none (native `textbox`) | `components/Textarea` (reads Ark's Field) |
+| PasswordInput | none: the lab Input and Tooltip (R63) | none | `components/PasswordInput` (Ark Tooltip) |
 | Canvas | `canvas` | none (no APG pattern; tests pin UI SDK's behavior) | none; UI SDK `canvas.tsx` is the oracle, look from DS tokens |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
@@ -81,9 +85,11 @@ These apply to every widget:
   `className`, `style` and `data-testid` stay on the visual wrapper, as the metrics contract asks.
 - Callbacks have the form `(value, details)`. `details.cancel()` vetoes a change. Single-select takes
   `value: string | null`; `multiple` takes `string[]`.
-- Ark/Zag types are gone from the Props. Where Ark had them, so are `ids`, `readOnly` and
-  `invalid` (use `aria-invalid`), along with
+- Ark/Zag types are gone from the Props. Where Ark had them, so is `ids` (and `readOnly` /
+  `invalid` where a widget's API.md lists them as gone), along with
   `data-scope`/`data-part`, Zag ids and inline visually-hidden styles (the lab uses `sr-only`).
+- Every lab form control reads the lab `Field`, not the DS (Ark) one: inside a DS `Field` it takes
+  nothing. Own props win key by key, and `undefined` never erases the Field's value (R56).
 - `aria-labelledby` and `aria-describedby` point only at a Label or Description that is mounted.
   Ark always points at its part id, so its references can dangle.
 - Keyboard, clicks, focus and animations match the DS counterpart (measured with Playwright against
@@ -126,7 +132,9 @@ Per widget:
 - **Checkbox / CheckboxGroup**
   - The input is described by `CheckboxDescription` (new).
   - Gone: group `maxSelectedValues` and Ark `asChild` on the root.
-  - Not wired to Ark's `Field` context: inside `Field`, `FieldLabel` does not label a lab checkbox.
+  - In a lab `Field` a single checkbox is the control part (the `FieldLabel` toggles it); in a
+    group it takes nothing, and the group takes `disabled` / `invalid` from a fieldset-mode Field
+    (Checkbox/API.md → In a lab Field).
   - Kept as in Ark: no `data-disabled` on the group, so the default variant's disabled CSS stays
     dead. That is a DS bug.
 - **RadioGroup**
@@ -259,12 +267,13 @@ Per widget:
     list, as Chromium makes Ark's ScrollArea viewport keyboard-focusable. Firefox and Safari were
     not checked; a stop that refuses focus is skipped, so Tab never traps.
   - `value: string | null` single, `onValueChange(value, details)`, `onOpenChange(open, details)`,
-    `onHighlightChange(value, details)`, `positioning` is `PositionOptions`. `id`, `invalid` and
-    `required` are plain props: there is no lab `Field`, so inside a DS `Field` they are passed by
-    hand (`WithFormField`). Gone: `ids`, `readOnly`, `onSelect`, `loopFocus` and the rest listed in
-    Select/API.md → Dropped.
-  - Deferred: the pill trigger (R53); content levels (6b); a lab `Field` (6b); virtualization;
-    moving `FilterCascade` onto the engine.
+    `onHighlightChange(value, details)`, `positioning` is `PositionOptions`. `disabled`,
+    `invalid`, `required` and `readOnly` default to the lab `Field`'s (R65): the hidden select
+    takes the control id, the trigger the label, description and error (Ark's trigger has no
+    description). Gone: `ids`, `onSelect`, `loopFocus` and the rest listed in Select/API.md →
+    Dropped.
+  - Deferred: the pill trigger (R53); content levels (6c); virtualization; moving `FilterCascade`
+    onto the engine.
   - It does not nest with Ark overlays, as Popover.
 - **Tooltip**
   - Not copied from Ark: a disabled tooltip that never opens on hover again once enabled, and one
@@ -285,9 +294,36 @@ Per widget:
   - Gone: `thumbCollisionBehavior` (thumbs stop at each other, the DS default).
   - Not copied from Ark: on a quick click the `WithTooltip` bubble fades out at the page's top-left
     corner (Ark closes it before placing it).
-  - Not wired to Ark's `Field` context, like the lab Checkbox: inside `Field`, `FieldLabel` does not
-    label the thumb and `Field invalid` does not repaint it (`FieldWithError` passes `error`).
-    `SliderInput` is a plain `<input>` drawn with the DS `Input` recipe, not the DS `Input`.
+  - In a lab `Field` the thumb is named by the `FieldLabel` and described by the
+    `FieldDescription`, and `Field invalid` repaints it (`error || field.invalid`, as the DS).
+    `SliderInput` is the lab `Input` (Slider/API.md).
+- **Field, Input, Textarea, PasswordInput** (checked side by side by a Playwright probe on 34
+  paired stories, the 7 Field stories and every Input, Textarea and PasswordInput story with the
+  wired Select, Slider, Checkbox and RadioGroup ones, plus the 2 primitive Field stories: DOM,
+  look and behavior rows identical, or different only where it is named below. One ✗, a
+  lab Tooltip crash under Storybook's accessor `focus`, was found and fixed in the kernel. Not
+  probed: the Select search input in a Field (W6, pinned by a unit test), touch, Firefox and
+  Safari)
+  - Ark's DOM (R55): the ids `field::<id>`, `::label`, `::helper-text`, `::error-text`, the
+    control `<id>`; `aria-describedby` and `aria-errormessage` only while the part is mounted (and
+    the Field invalid, for the error).
+  - Two control modes (R54): a lab control is the Field's control part; any other control inside,
+    a native `<input>` too, is found and wired, keeping its own attributes. Ark wires only its own
+    controls.
+  - `own ?? field`, key by key (R56); an own `id` keeps the label's `for` on it (R57);
+    `disabled` inherits from a fieldset-mode Field (R58); a direct `CheckboxGroup` child makes the
+    Field a `<fieldset>` named by its legend (R59).
+  - Not copied from Ark: `undefined` erasing the Field's value (the DS Select in a disabled Field
+    stays enabled), the dangling `htmlFor` and legend `aria-labelledby`, `required` / `readOnly`
+    on the `<fieldset>`, the duplicate `field::<id>::label` on the Checkbox and Switch label part,
+    the Select trigger without a description, the Select search input taking the control id,
+    `FieldIndicator` throwing outside a Field and `FieldAction` submitting its form.
+  - Kept from DS: the dead `data-[invalid=true]` classes, `aria-invalid` / `aria-disabled` as
+    `"true"` / `"false"` on Input and Textarea, the Textarea rows rule (a consumer `rows` is
+    dropped without auto-resize), the PasswordInput toggle out of the Tab order (the DS story
+    claims keyboard reach; it has none).
+  - Deferred to 6c: `NumberInput`, `FileUpload`, the content level, and the Field stories `Basic`
+    and `NumberInputs` (both hold a `NumberInput`).
 - **Canvas** (no DS counterpart; UI SDK `canvas.tsx` at 220c1a0 is the oracle, checked step by step
   by a Playwright probe: 53/54 steps match, nothing skipped, the other is the message named below)
   - The control row is three plain buttons drawn like a ghost `Button`, each a tab stop, as in UI SDK.
@@ -325,7 +361,9 @@ one a candidate for a behavior:
 | The section (divider `before:`) and checkbox-item recipes, copied from `FilterCascadeSection` | lab SelectSection, SelectCheckboxItem | the same `classes.ts` |
 | The panel aligner (`PANEL_INSET` 9, a layout effect after every render) copied from `FilterCascadeContent` | lab SelectLevels | a "line up with the opener" layout helper, shared with FilterCascade once it moves onto the engine |
 | The positioner's levels overrides (`overflow-visible rounded-none border-0 bg-transparent shadow-none`, plus `min-w-0 max-w-none`) copied from `FilterCascadeContent` | lab SelectPositioner | the same `classes.ts` |
-| `SearchInput` drawn as a plain `<input>` with its recipes (the DS `Input` reads Ark's Field) | lab SelectSearchInput | a lab `Field` / Input |
+| `SearchInput`'s markup (the `InputGroup`, search icon and clear button) redrawn around the lab `Input` (the DS `SearchInput` renders the DS `Input`, which reads Ark's Field) | lab SelectSearchInput | an Ark-free `SearchInput` on the lab Input |
+| `fieldVariants` copied from `components/Field/Field.tsx` (with its dead `data-[invalid=true]`) | lab Field | an Ark-free `Field/classes.ts` |
+| The FieldLabel, FieldDescription, FieldError (icon + `Text`), FieldIndicator, FieldLegend and FieldAction markup and classes, redrawn because the DS parts read Ark's Field (FieldLegend for the legend slot, FieldAction for `type`) | lab Field parts | the same `Field/classes.ts`, with the parts on a Field context the DS can share |
 | `OverflowList` redrawn on `useOverflowItems`, its "+N" popover on the lab `Popover` (`OverflowListMore` is on Ark's) | lab SelectInput chips | an overflow-list behavior |
 | The scroll area, shared with DropdownMenu through `DropdownMenuScrollArea` props | lab SelectContent | a lab `ScrollArea` (the scroll-area behavior above) |
 | Detecting the empty state and branches by `displayName` | lab Tree | kept from today's component |

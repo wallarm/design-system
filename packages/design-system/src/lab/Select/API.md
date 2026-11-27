@@ -313,8 +313,8 @@ key: an own prop wins, and `undefined` never erases the Field's value (R56). The
 - Ark renders `aria-invalid="false"` / `aria-required="false"` on a valid, optional trigger; the
   kernel leaves them out.
 
-Outside a lab Field they are plain props; inside a DS `Field` (Ark) pass them yourself (the
-label's `htmlFor` = `id`).
+Outside a lab Field they are plain props. The lab Select reads only the lab Field: inside a DS
+`Field` (Ark) it takes nothing.
 
 ### Dropped
 
