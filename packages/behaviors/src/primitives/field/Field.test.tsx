@@ -1,0 +1,316 @@
+import { type ComponentProps, type Ref, useState } from 'react';
+import { describe, expect, it } from '@rstest/core';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  Description,
+  ErrorText,
+  Label,
+  Root,
+  SetDescription,
+  SetError,
+  SetLegend,
+  SetRoot,
+  useFieldState,
+} from './Field';
+import { fieldControlAttrs } from './fieldPrimitive';
+
+const ARK = {
+  root: () => 'field::x',
+  label: () => 'field::x::label',
+  description: () => 'field::x::helper-text',
+  error: () => 'field::x::error-text',
+  control: () => 'x',
+};
+
+// A control part: renders the field's control attrs under its own props and registers itself.
+function Control(props: ComponentProps<'input'>) {
+  const field = useFieldState((state, api) => ({
+    attrs: fieldControlAttrs(state, api.id),
+    adopt: api.adopt,
+  }));
+  return (
+    <input
+      {...(field?.attrs as ComponentProps<'input'>)}
+      {...props}
+      ref={field?.adopt as Ref<HTMLInputElement>}
+    />
+  );
+}
+
+const input = () => screen.getByRole('textbox') as HTMLInputElement;
+// Every idref on the page names an element.
+function danglingRefs() {
+  const refs = ['aria-describedby', 'aria-errormessage', 'aria-labelledby', 'for'];
+  return [...document.querySelectorAll('*')].flatMap(el =>
+    refs.flatMap(name =>
+      (el.getAttribute(name) ?? '')
+        .split(/\s+/)
+        .filter(id => id && !document.getElementById(id))
+        .map(id => `${name}=${id}`),
+    ),
+  );
+}
+
+describe('field primitive', () => {
+  it('a label names the control part and a description describes it', () => {
+    render(
+      <Root ids={ARK}>
+        <Label>Email</Label>
+        <Control />
+        <Description>We never share it</Description>
+      </Root>,
+    );
+    const control = screen.getByRole('textbox', { name: 'Email' });
+    expect(control).toHaveAccessibleDescription('We never share it');
+    expect(control.id).toBe('x');
+  });
+
+  it('references only mounted parts, and follows mount and unmount', () => {
+    function Fixture() {
+      const [hint, setHint] = useState(false);
+      return (
+        <Root ids={ARK}>
+          <Control />
+          {hint && <Description>Hint</Description>}
+          <button type='button' onClick={() => setHint(!hint)}>
+            toggle
+          </button>
+        </Root>
+      );
+    }
+    render(<Fixture />);
+    expect(input()).not.toHaveAttribute('aria-describedby');
+    expect(danglingRefs()).toEqual([]);
+    act(() => screen.getByRole('button').click());
+    expect(input()).toHaveAttribute('aria-describedby', 'field::x::helper-text');
+    act(() => screen.getByRole('button').click());
+    expect(input()).not.toHaveAttribute('aria-describedby');
+    expect(danglingRefs()).toEqual([]);
+  });
+
+  it('aria-errormessage only while invalid and an error is mounted', () => {
+    const { rerender } = render(
+      <Root ids={ARK}>
+        <Control />
+        <ErrorText>Required</ErrorText>
+      </Root>,
+    );
+    expect(input()).not.toHaveAttribute('aria-errormessage');
+    expect(input()).not.toHaveAttribute('aria-invalid');
+    rerender(
+      <Root ids={ARK} invalid>
+        <Control />
+        <ErrorText>Required</ErrorText>
+      </Root>,
+    );
+    expect(input()).toHaveAttribute('aria-errormessage', 'field::x::error-text');
+    expect(input()).toHaveAttribute('aria-invalid', 'true');
+    expect(input()).toHaveAttribute('data-invalid', '');
+    // The error is not a description (Ark: helper text only).
+    expect(input()).not.toHaveAttribute('aria-describedby');
+    rerender(
+      <Root ids={ARK} invalid>
+        <Control />
+      </Root>,
+    );
+    expect(input()).not.toHaveAttribute('aria-errormessage');
+    expect(input()).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('pushes disabled, required and readOnly to the control and marks the parts', () => {
+    render(
+      <Root ids={ARK} disabled required readOnly data-testid='root'>
+        <Label>Name</Label>
+        <Control />
+        <Description>Hint</Description>
+      </Root>,
+    );
+    expect(input()).toBeDisabled();
+    expect(input()).toBeRequired();
+    expect(input()).toHaveAttribute('readonly');
+    expect(input()).toHaveAttribute('data-required', '');
+    expect(input()).toHaveAttribute('data-readonly', '');
+    const root = screen.getByTestId('root');
+    expect(root).toHaveAttribute('role', 'group');
+    expect(root).toHaveAttribute('data-disabled', '');
+    expect(root).toHaveAttribute('data-readonly', '');
+    // Ark: no data-required on the root (F1), only on the label and control.
+    expect(root).not.toHaveAttribute('data-required');
+    expect(screen.getByText('Name')).toHaveAttribute('data-required', '');
+    expect(screen.getByText('Hint')).toHaveAttribute('data-disabled', '');
+  });
+
+  it('a control part with its own id keeps it, and the label htmlFor follows it', () => {
+    render(
+      <Root ids={ARK}>
+        <Label>Email</Label>
+        <Control id='mine' />
+      </Root>,
+    );
+    expect(input().id).toBe('mine');
+    expect(screen.getByText('Email')).toHaveAttribute('for', 'mine');
+    expect(screen.getByRole('textbox', { name: 'Email' })).toBe(input());
+  });
+
+  it('with a control part, the root writes nothing to the DOM', async () => {
+    render(
+      <Root ids={ARK}>
+        <Control aria-describedby='mine' />
+        <Description>Hint</Description>
+      </Root>,
+    );
+    await act(async () => undefined);
+    // Only React's render, where the part's own prop wins: no found-control write appends to it.
+    expect(input()).toHaveAttribute('aria-describedby', 'mine');
+  });
+
+  it('a found native input gets the control attrs', async () => {
+    render(
+      <Root ids={ARK} invalid required>
+        <Label>Email</Label>
+        <input />
+        <Description>Hint</Description>
+        <ErrorText>Bad</ErrorText>
+      </Root>,
+    );
+    await waitFor(() =>
+      expect(input()).toHaveAttribute('aria-describedby', 'field::x::helper-text'),
+    );
+    expect(input().id).toBe('x');
+    expect(input()).toHaveAttribute('aria-errormessage', 'field::x::error-text');
+    expect(input()).toHaveAttribute('aria-invalid', 'true');
+    expect(input()).toBeRequired();
+    expect(input()).toHaveAttribute('data-invalid', '');
+    expect(screen.getByRole('textbox', { name: 'Email' })).toBe(input());
+  });
+
+  it('a found control keeps its own attributes and loses only the field ones', async () => {
+    function Fixture() {
+      const [hint, setHint] = useState(true);
+      return (
+        <Root ids={ARK} invalid>
+          <Label>Email</Label>
+          <input id='own' aria-describedby='hint' aria-invalid='false' data-own='yes' />
+          <span id='hint'>own hint</span>
+          {hint && <Description>Field hint</Description>}
+          <button type='button' onClick={() => setHint(false)}>
+            hide
+          </button>
+        </Root>
+      );
+    }
+    render(<Fixture />);
+    await waitFor(() =>
+      expect(input()).toHaveAttribute('aria-describedby', 'hint field::x::helper-text'),
+    );
+    expect(input().id).toBe('own');
+    expect(screen.getByText('Email')).toHaveAttribute('for', 'own');
+    // The author's own value is never overwritten; what the control lacks is written.
+    expect(input()).toHaveAttribute('aria-invalid', 'false');
+    expect(input()).toHaveAttribute('data-invalid', '');
+    act(() => screen.getByRole('button').click());
+    await waitFor(() => expect(input()).toHaveAttribute('aria-describedby', 'hint'));
+    expect(input()).toHaveAttribute('data-own', 'yes');
+  });
+
+  it('removing the field removes only what it wrote from a found control', async () => {
+    const control = document.createElement('input');
+    control.setAttribute('aria-describedby', 'hint');
+    function Fixture({ wired }: { wired: boolean }) {
+      const host = (el: HTMLElement | null) => {
+        if (el && !el.contains(control)) el.append(control);
+      };
+      return wired ? (
+        <Root ids={ARK} invalid>
+          <div ref={host} />
+          <Description>Hint</Description>
+        </Root>
+      ) : null;
+    }
+    const { rerender } = render(<Fixture wired />);
+    await waitFor(() =>
+      expect(control).toHaveAttribute('aria-describedby', 'hint field::x::helper-text'),
+    );
+    expect(control).toHaveAttribute('aria-invalid', 'true');
+    // The author takes an attribute over: it is the control's own from now on.
+    control.setAttribute('aria-invalid', 'false');
+    rerender(<Fixture wired={false} />);
+    expect(control).toHaveAttribute('aria-describedby', 'hint');
+    expect(control).toHaveAttribute('aria-invalid', 'false');
+    expect(control).not.toHaveAttribute('data-invalid');
+    expect(control.id).toBe('');
+  });
+
+  it("a nested field's control is not the outer field's", async () => {
+    render(
+      <Root ids={ARK}>
+        <Label>Outer</Label>
+        <Root ids={{ control: () => 'inner', label: () => 'inner-label' }}>
+          <Label>Inner</Label>
+          <input />
+        </Root>
+      </Root>,
+    );
+    await waitFor(() => expect(input().id).toBe('inner'));
+    expect(screen.getByRole('textbox', { name: 'Inner' })).toBe(input());
+    expect(screen.getByText('Outer')).toHaveAttribute('for', 'x');
+  });
+
+  it('ids option gives Ark scheme', () => {
+    render(
+      <Root ids={ARK} data-testid='root'>
+        <Label>Email</Label>
+        <Control />
+        <Description>Hint</Description>
+        <ErrorText>Bad</ErrorText>
+      </Root>,
+    );
+    expect(screen.getByTestId('root').id).toBe('field::x');
+    expect(screen.getByText('Email').id).toBe('field::x::label');
+    expect(screen.getByText('Email')).toHaveAttribute('for', 'x');
+    expect(screen.getByText('Hint').id).toBe('field::x::helper-text');
+    expect(screen.getByText('Bad').id).toBe('field::x::error-text');
+    expect(input().id).toBe('x');
+  });
+});
+
+describe('fieldSet primitive', () => {
+  const IDS = {
+    legend: () => 'fieldset::fs::legend',
+    description: () => 'fieldset::fs::helper-text',
+    error: () => 'fieldset::fs::error-text',
+  };
+
+  it('legend names it while mounted, describedby is error then helper, native disabled', () => {
+    function Fixture({ parts = true, invalid }: { parts?: boolean; invalid?: boolean }) {
+      return (
+        <SetRoot ids={IDS} data-testid='fs' disabled invalid={invalid}>
+          {parts && <SetLegend>Frameworks</SetLegend>}
+          <input type='checkbox' aria-label='react' />
+          {parts && <SetDescription>Pick some</SetDescription>}
+          <SetError>Pick one</SetError>
+        </SetRoot>
+      );
+    }
+    const { rerender } = render(<Fixture invalid />);
+    const set = screen.getByTestId('fs');
+    expect(set.tagName).toBe('FIELDSET');
+    expect(set).toBeDisabled();
+    expect(set).toHaveAttribute('data-disabled', '');
+    expect(set).toHaveAttribute('data-invalid', '');
+    expect(screen.getByRole('checkbox')).toBeDisabled();
+    expect(set).toHaveAttribute('aria-labelledby', 'fieldset::fs::legend');
+    expect(set).toHaveAttribute(
+      'aria-describedby',
+      'fieldset::fs::error-text fieldset::fs::helper-text',
+    );
+    expect(set).not.toHaveAttribute('required');
+    expect(set).not.toHaveAttribute('readonly');
+    rerender(<Fixture parts={false} invalid />);
+    expect(set).not.toHaveAttribute('aria-labelledby');
+    expect(set).toHaveAttribute('aria-describedby', 'fieldset::fs::error-text');
+    rerender(<Fixture parts={false} />);
+    expect(set).not.toHaveAttribute('aria-describedby');
+    expect(danglingRefs()).toEqual([]);
+  });
+});

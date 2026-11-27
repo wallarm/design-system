@@ -209,6 +209,16 @@ export {
   checkboxGroup,
 } from './primitives/checkbox/checkboxPrimitive';
 export {
+  type FieldApi,
+  type FieldOptions,
+  type FieldSetOptions,
+  type FieldSetState,
+  type FieldState,
+  field,
+  fieldControlAttrs,
+  fieldSet,
+} from './primitives/field/fieldPrimitive';
+export {
   type ListboxOptions,
   type ListboxReason,
   type ListboxState,
