@@ -27,6 +27,8 @@ export interface ListCollection<T extends SelectDataItem> {
   tree: PathNode[];
   /** A nested `useSelectSearch` result: the matches `items` holds, with their paths. */
   matches?: PathMatch[];
+  /** Loaded items as `PathNode`s, with the same accessors (a `loadChildren` result). */
+  toNodes(items: T[]): PathNode[];
 }
 
 interface ListCollectionOptions<T extends SelectDataItem> {
@@ -34,6 +36,8 @@ interface ListCollectionOptions<T extends SelectDataItem> {
   itemToString?: (item: T) => string;
   groupBy?: (item: T) => string;
   isItemDisabled?: (item: T) => boolean;
+  /** An item without `children` that opens a level `loadChildren` loads (FilterCascade's). */
+  hasChildren?: (item: T) => boolean;
 }
 
 export function createListCollection<T extends SelectDataItem>(
@@ -70,6 +74,7 @@ export function createListCollection<T extends SelectDataItem>(
     const node: PathNode = { value: item.value, label: stringifyItem(item) };
     if (isItemDisabled(item)) node.disabled = true;
     if (item.children) node.children = (item.children as T[]).map(toNode);
+    else if (opts.hasChildren?.(item)) node.lazy = true;
     return node;
   };
 
@@ -93,5 +98,6 @@ export function createListCollection<T extends SelectDataItem>(
     },
     isItemDisabled,
     tree: items.map(toNode),
+    toNodes: list => list.map(toNode),
   };
 }

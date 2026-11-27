@@ -76,4 +76,29 @@ describe('createListCollection', () => {
       { value: 'sg', label: 'Singapore!' },
     ]);
   });
+
+  it('marks hasChildren items without children lazy, and converts loaded items alike', () => {
+    const collection = createListCollection<SelectDataItem>({
+      items: [
+        { value: 'bravo', label: 'Bravo' },
+        { value: 'eu', label: 'Europe', children: [{ value: 'ams', label: 'Amsterdam' }] },
+      ],
+      itemToString: item => item.label.toUpperCase(),
+      hasChildren: item => item.value !== 'ams' && item.value !== 'api',
+    });
+    // Known children win over the marker.
+    expect(collection.tree).toEqual([
+      { value: 'bravo', label: 'BRAVO', lazy: true },
+      { value: 'eu', label: 'EUROPE', children: [{ value: 'ams', label: 'AMSTERDAM' }] },
+    ]);
+    expect(
+      collection.toNodes([
+        { value: 'api', label: 'Api', disabled: true },
+        { value: 'deep', label: 'Deep' },
+      ]),
+    ).toEqual([
+      { value: 'api', label: 'API', disabled: true },
+      { value: 'deep', label: 'DEEP', lazy: true },
+    ]);
+  });
 });
