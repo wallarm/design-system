@@ -2,10 +2,10 @@ import { type FC, type FormEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { groupChecked, toggleAll } from '@wallarm-org/behaviors';
 import * as ArkStories from '../../components/Checkbox/Checkbox.stories';
-import { Field, FieldDescription, FieldLabel } from '../../components/Field';
 import { HStack, VStack } from '../../components/Stack';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/Tooltip';
 import { Info } from '../../icons';
+import { Field, FieldDescription, FieldLabel } from '../Field';
 import {
   Checkbox,
   type CheckboxChangeDetails,
@@ -19,6 +19,7 @@ import {
 const DESCRIPTION = [
   'The lab Checkbox and CheckboxGroup (behaviors `checkbox` / `checkboxGroup` primitives) above, today’s Ark `Checkbox` story below, in the same state.',
   'Look is the same recipe; differences: `ref` and every prop but `className`/`style`/`data-testid` land on the native `<input>` (the interactive node), the input is described by `CheckboxDescription`, and `onCheckedChange(checked, details)` / `onValueChange(value, details)` can veto with `details.cancel()`.',
+  '`FormField` uses the lab `Field`: with a direct CheckboxGroup child it is a `<fieldset>`, as Ark’s, and each checkbox keeps its own input id. A lone Checkbox in a Field takes the control id, describedby, `invalid`, `required` and `readOnly` (R66), but its label part keeps its own id (Ark gives it `field::<id>::label`, a duplicate next to a `FieldLabel`), and the input also takes `aria-errormessage`.',
 ].join(' ');
 
 const meta = {

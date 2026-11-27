@@ -3,13 +3,13 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type { PathNode } from '@wallarm-org/behaviors';
 import { AgentGlyph } from '../../components/AgentGlyph';
 import { Button } from '../../components/Button';
-import { Field, FieldContent, FieldLabel, FieldSet } from '../../components/Field';
 import * as FilterCascadeStories from '../../components/FilterCascade/FilterCascade.stories';
 import * as ArkStories from '../../components/Select/Select.stories';
 import { HStack, VStack } from '../../components/Stack';
 import { Tag } from '../../components/Tag';
 import { LayoutGrid, LayoutTemplate, Pen, Search, SquareArrowOutUpRight } from '../../icons';
 import { cn } from '../../utils/cn';
+import { Field, FieldContent, FieldLabel, FieldSet } from '../Field';
 import {
   createListCollection,
   Select,
@@ -45,9 +45,9 @@ import {
 const DESCRIPTION = [
   'The lab Select (behaviors `select` primitive) above, today’s Ark `Select` story below, with the same content. The nested stories (`Nested…`, `ScopeFilter`, `Picked`, `ParentPicked`, `LoadError`, `ApplyNested`) sit above the closest `FilterCascade` story, and `ApplyFlat` above `WithFooter`.',
   'Look and behavior are meant to be the same: the closed trigger’s arrows, Home, End and typeahead change a single value; open, arrows, Home, End and typeahead move the highlight with no wrap, Enter or a click picks, Escape and an outside press close, Tab stays in the popup, the exit animation plays in full. Nested levels open beside each other as FilterCascade’s: hover on a branch opens its level at once, ArrowRight and ArrowLeft go in and out, each next panel lines up with the option that opened it.',
-  'Ark bugs not copied: the highlight scrolls into view on open and on every keyboard move (DS never scrolls: Zag scrolls the content, not the scroll area inside it); a search that hides the highlighted option moves the highlight to the first match (Zag keeps the hidden one, and Enter and the arrows go dead); Space after a finished typeahead selects (Zag still reads it as typeahead); a selected value the search hides stays in the hidden `<select>`; Enter and Space on a footer button press that button (Zag picks the highlighted option instead); the open a chip’s remove button causes highlights the first selected option (Ark highlights the value it just removed); a press on "+N" opens only the overflow popover (Ark opens the select under it as well).',
+  'Ark bugs not copied: the highlight scrolls into view on open and on every keyboard move (DS never scrolls: Zag scrolls the content, not the scroll area inside it); a search that hides the highlighted option moves the highlight to the first match (Zag keeps the hidden one, and Enter and the arrows go dead); Space after a finished typeahead selects (Zag still reads it as typeahead); a selected value the search hides stays in the hidden `<select>`; Enter and Space on a footer button press that button (Zag picks the highlighted option instead); the open a chip’s remove button causes highlights the first selected option (Ark highlights the value it just removed); a press on "+N" opens only the overflow popover (Ark opens the select under it as well). In a Field (`WithFormField`, the lab `Field`): the trigger is described by the mounted `FieldDescription` and `FieldError` (Ark’s trigger never is, R65), a Select with no `disabled` prop takes the Field’s (Ark’s `undefined` erases it, R56), the search input never takes the Field’s control id (Ark’s duplicates the hidden select’s, R64), and a read-only Select cannot be cleared (Zag clears it); the trigger leaves `aria-invalid` / `aria-required` out when false (Ark renders `"false"`).',
   'FilterCascade bugs not copied: the closed trigger takes the flat trigger’s keys (FilterCascade drops them, R8); Space acts as Enter in levels (Zag’s cascade never sees Space, R9); Enter on a search result picks its full path, as a click does (FilterCascade stores one un-split key, R10); `aria-level` counts from 1 and leaves get no `aria-expanded` (R26); the exit animation plays (FilterCascade stays mounted and Zag hides it at once, so its `animate-out` never runs); Tab stays in the popup (FilterCascade’s Tab leaves its open popup for the page, and skips the list from the search to a section row); «Deployment level» stays above a loading or failed level’s skeleton and Retry (FilterCascade replaces it, while `aria-activedescendant` still names it, R44); `aria-busy` is on the level’s `role=group` (FilterCascade’s is on an inner div, R45); a click onto a fresh branch loads it once (FilterCascade loads twice); Retry keeps the focus in the popup and is `type=button` (FilterCascade’s drops the focus to the page and is a submit button); after ArrowRight on a failed branch, Enter picks the branch from its parent row on screen (FilterCascade’s Enter picks its unmounted parent row, E4). A lazy level’s values must be unique across the tree (R27; FilterCascade allows `api` under every deployment).',
-  'Gaps: a nested search lists its matches as plain options outside a level (FilterCascade keeps them as treeitems in one); there is no lab `Field`, so `id`, `invalid` and `required` are wired by hand (see `WithFormField`); no content levels, virtualization, nor the FilterCascade pill trigger and its clear button (R53: the nested stories use `SelectButton`, whose value text names the picked item, not its path). `NestedMultiple` and the Apply stories have no oracle: FilterCascade has no `multiple` and the DS footer buttons do nothing.',
+  'Gaps: a nested search lists its matches as plain options outside a level (FilterCascade keeps them as treeitems in one); no content levels, virtualization, nor the FilterCascade pill trigger and its clear button (R53: the nested stories use `SelectButton`, whose value text names the picked item, not its path). `NestedMultiple` and the Apply stories have no oracle: FilterCascade has no `multiple` and the DS footer buttons do nothing.',
   "API differences: `value: string | null` for single, `onValueChange(value, details)` with `details.cancel()`, `onOpenChange(open, details)`, `onHighlightChange(value, details)`, `valueMode: 'path'` for FilterCascade’s `string[]`, `positioning` is a DS type, `SelectApply` turns on a draft, and the value text has no `data-focus` (style on the trigger’s `:focus-visible`). A lab Select does not nest with Ark overlays.",
 ].join(' ');
 
@@ -1060,13 +1060,11 @@ export const WithSearch: Story = () => {
   );
 };
 
-// There is no lab Field yet: its state does not reach a lab Select, so pass it to both by hand.
-const fieldState = { invalid: false, required: false };
-
 /**
- * Inside the DS `Field`. There is no lab `Field` yet, so the lab Select reads nothing from it:
- * `id` names the trigger for `FieldLabel htmlFor` (a `SelectInput` div takes `aria-labelledby`
- * instead), and `invalid` and `required` go to the Select as well as the Field.
+ * Inside the lab `Field`, as the DS story in the DS `Field`. The trigger is labelled by the
+ * `FieldLabel` and the hidden select takes the control id, so a label click focuses the trigger
+ * and leaves it closed (R65). The trigger is also described by a mounted `FieldDescription` /
+ * `FieldError`, which Ark's is not, and leaves `aria-invalid` / `aria-required` out when false.
  */
 export const WithFormField: Story = () => {
   const collection = createListCollection({ items: skillsWithoutIcons });
@@ -1077,11 +1075,11 @@ export const WithFormField: Story = () => {
         <p className={label}>Lab</p>
         <div className='w-300'>
           <FieldSet>
-            <Field {...fieldState}>
-              <FieldLabel id='lab-single-input-label'>Single with SelectInput</FieldLabel>
+            <Field data-testid='single-input'>
+              <FieldLabel>Single with SelectInput</FieldLabel>
               <FieldContent>
-                <Select collection={collection} id='lab-single-input' {...fieldState}>
-                  <SelectInput aria-labelledby='lab-single-input-label' />
+                <Select collection={collection}>
+                  <SelectInput />
                   <SelectPositioner>
                     <SelectContent>
                       {collection.items.map(skill => (
@@ -1096,15 +1094,10 @@ export const WithFormField: Story = () => {
               </FieldContent>
             </Field>
 
-            <Field {...fieldState}>
-              <FieldLabel htmlFor='lab-single-button'>Single with SelectButton</FieldLabel>
+            <Field data-testid='single-button'>
+              <FieldLabel>Single with SelectButton</FieldLabel>
               <FieldContent>
-                <Select
-                  collection={collection}
-                  id='lab-single-button'
-                  defaultValue='react'
-                  {...fieldState}
-                >
+                <Select collection={collection} defaultValue='react'>
                   <SelectButton />
                   <SelectPositioner>
                     <SelectContent>
@@ -1120,17 +1113,11 @@ export const WithFormField: Story = () => {
               </FieldContent>
             </Field>
 
-            <Field {...fieldState}>
-              <FieldLabel id='lab-multiple-input-label'>Multiple with SelectInput</FieldLabel>
+            <Field data-testid='multiple-input'>
+              <FieldLabel>Multiple with SelectInput</FieldLabel>
               <FieldContent>
-                <Select
-                  collection={collection}
-                  id='lab-multiple-input'
-                  multiple
-                  defaultValue={['react', 'vue']}
-                  {...fieldState}
-                >
-                  <SelectInput aria-labelledby='lab-multiple-input-label' />
+                <Select collection={collection} multiple defaultValue={['react', 'vue']}>
+                  <SelectInput />
                   <SelectPositioner>
                     <SelectContent>
                       {collection.items.map(skill => (
@@ -1145,16 +1132,10 @@ export const WithFormField: Story = () => {
               </FieldContent>
             </Field>
 
-            <Field {...fieldState}>
-              <FieldLabel htmlFor='lab-multiple-button'>Multiple with SelectButton</FieldLabel>
+            <Field data-testid='multiple-button'>
+              <FieldLabel>Multiple with SelectButton</FieldLabel>
               <FieldContent>
-                <Select
-                  collection={collection}
-                  id='lab-multiple-button'
-                  multiple
-                  defaultValue={['react', 'vue', 'angular']}
-                  {...fieldState}
-                >
+                <Select collection={collection} multiple defaultValue={['react', 'vue', 'angular']}>
                   <SelectButton />
                   <SelectPositioner>
                     <SelectContent>
