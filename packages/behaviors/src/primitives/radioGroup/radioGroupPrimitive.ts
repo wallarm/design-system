@@ -17,6 +17,8 @@ export interface RadioGroupOptions {
   disabled?: boolean;
   /** Every radio is `required` (native). */
   required?: boolean;
+  /** `data-invalid` on the root and items, `aria-invalid` on the inputs (Zag). */
+  invalid?: boolean;
   /** Every radio's input name. */
   name?: string;
   /** `aria-orientation` and `data-orientation`; arrows on both axes move either way. Defaults to vertical. */
@@ -34,6 +36,7 @@ export interface RadioGroupState {
   stop: string | null;
   disabled: boolean;
   required: boolean;
+  invalid: boolean;
   name: string | undefined;
   orientation: 'horizontal' | 'vertical';
   itemTabStops: boolean;
@@ -57,6 +60,7 @@ const keyOf = (view: { key?: string }) => String(view.key);
 const look = (state: RadioGroupState, key: string, props: ItemProps) => ({
   'data-state': state.value === key ? 'checked' : 'unchecked',
   'data-disabled': present(isOff(state, props)),
+  'data-invalid': present(state.invalid),
   'data-orientation': state.orientation,
 });
 // A mounted part the input references: its key is listed while it's in the DOM.
@@ -84,6 +88,7 @@ export const radioGroup = definePrimitive({
       stop: value,
       disabled: false,
       required: false,
+      invalid: false,
       name: undefined,
       orientation: 'vertical',
       itemTabStops: false,
@@ -97,6 +102,7 @@ export const radioGroup = definePrimitive({
   sync: options => ({
     disabled: options.disabled ?? false,
     required: options.required ?? false,
+    invalid: options.invalid ?? false,
     name: options.name,
     orientation: options.orientation ?? 'vertical',
     itemTabStops: options.itemTabStops ?? false,
@@ -131,6 +137,7 @@ export const radioGroup = definePrimitive({
         'aria-required': state.required || undefined,
         'data-orientation': state.orientation,
         'data-disabled': present(state.disabled),
+        'data-invalid': present(state.invalid),
       }),
       bind: (el, ctx) => {
         const form = el.closest('form');
@@ -205,6 +212,7 @@ export const radioGroup = definePrimitive({
           checked: state.value === key,
           disabled: off || undefined,
           required: state.required || undefined,
+          'aria-invalid': state.invalid ? 'true' : undefined,
           tabIndex: state.itemTabStops ? -1 : view.api.roving.tabIndex(state.stop, key, off),
           'aria-labelledby': state.labelled.includes(key) ? view.id('item-text', key) : undefined,
           'aria-describedby': state.described.includes(key)

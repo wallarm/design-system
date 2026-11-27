@@ -184,6 +184,33 @@ describe('Checkbox primitive', () => {
     expect(box()).not.toBeChecked();
   });
 
+  it('readOnly blocks press and Space, and keeps focus', async () => {
+    const onCheckedChange = rs.fn();
+    render(<Box readOnly onCheckedChange={onCheckedChange} />);
+    for (const id of ['box', 'box--control', 'box--label'])
+      expect(screen.getByTestId(id)).toHaveAttribute('data-readonly', '');
+    // Zag (W3): nothing on the input, which stays focusable.
+    expect(box()).not.toHaveAttribute('readonly');
+    expect(box()).not.toHaveAttribute('aria-readonly');
+    expect(box()).not.toBeDisabled();
+    await userEvent.click(screen.getByText('Accept'));
+    expect(box()).toHaveFocus();
+    await userEvent.keyboard(' ');
+    expect(onCheckedChange).not.toHaveBeenCalled();
+    expect(box()).not.toBeChecked();
+    expect(screen.getByTestId('box')).toHaveAttribute('data-state', 'unchecked');
+  });
+
+  it('invalid marks the input and the parts', () => {
+    const { rerender } = render(<Box />);
+    expect(box()).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByTestId('box')).not.toHaveAttribute('data-invalid');
+    rerender(<Box invalid />);
+    expect(box()).toHaveAttribute('aria-invalid', 'true');
+    for (const id of ['box', 'box--control', 'box--label'])
+      expect(screen.getByTestId(id)).toHaveAttribute('data-invalid', '');
+  });
+
   it('the control shows hover, press and keyboard focus (data-hover, data-active, data-focus-visible)', async () => {
     render(<Box />);
     const control = screen.getByTestId('box--control');
@@ -324,7 +351,16 @@ describe('Checkbox primitive', () => {
 
   it('keeps options off the DOM; data-slot names', () => {
     render(
-      <Root data-testid='box' name='n' value='v' required disabled={false} defaultChecked>
+      <Root
+        data-testid='box'
+        name='n'
+        value='v'
+        required
+        disabled={false}
+        invalid={false}
+        readOnly={false}
+        defaultChecked
+      >
         <Control />
         <Label>Accept</Label>
         <Description>Terms</Description>
@@ -332,7 +368,16 @@ describe('Checkbox primitive', () => {
       </Root>,
     );
     const root = screen.getByTestId('box');
-    for (const attr of ['name', 'value', 'required', 'disabled', 'defaultchecked', 'checked'])
+    for (const attr of [
+      'name',
+      'value',
+      'required',
+      'disabled',
+      'invalid',
+      'readonly',
+      'defaultchecked',
+      'checked',
+    ])
       expect(root).not.toHaveAttribute(attr);
     expect(root).toHaveAttribute('data-slot', 'checkbox');
     expect(screen.getByTestId('box--control')).toHaveAttribute('data-slot', 'checkbox-control');
@@ -428,6 +473,12 @@ describe('CheckboxGroup primitive', () => {
     rerender(<Group key='u' onValueChange={(_value, details) => details.cancel()} />);
     await userEvent.click(box('solid'));
     expect(checkedItems()).toEqual([]);
+  });
+
+  it('invalid on the group marks every item (Ark getItemProps)', () => {
+    render(<Group invalid />);
+    for (const item of ITEMS) expect(box(item)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByTestId('group')).not.toHaveAttribute('invalid');
   });
 
   it('a value naming no item checks nothing and does not crash; it is not rewritten', async () => {

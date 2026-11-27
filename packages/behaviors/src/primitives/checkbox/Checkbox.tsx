@@ -23,7 +23,7 @@ export const GroupRoot = group.Root;
 export const useCheckboxState = single.useRoot;
 
 /**
- * The checkbox label, owning its state. Inside a GroupRoot its `checked`, `name` and `disabled`
+ * The checkbox label, owning its state. Inside a GroupRoot its `checked`, `name`, `disabled` and `invalid`
  * come from the group, keyed by `value`; its own `onCheckedChange` runs first and may cancel.
  */
 export function Root(props: ComponentProps<typeof single.Root>) {
@@ -31,6 +31,7 @@ export function Root(props: ComponentProps<typeof single.Root>) {
   const item = group.useRoot((state, api) => ({
     checked: state.value.includes(key),
     disabled: state.disabled,
+    invalid: state.invalid,
     name: state.name,
     press: api.press,
   }));
@@ -47,6 +48,7 @@ export function Root(props: ComponentProps<typeof single.Root>) {
       checked={item.checked}
       name={item.name}
       disabled={item.disabled || props.disabled}
+      invalid={item.invalid || props.invalid}
       onCheckedChange={handleCheckedChange}
     />
   );
