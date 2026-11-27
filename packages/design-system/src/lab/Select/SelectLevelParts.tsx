@@ -1,0 +1,258 @@
+import {
+  createContext,
+  type FC,
+  Fragment,
+  type HTMLAttributes,
+  type ReactNode,
+  type Ref,
+  useContext,
+} from 'react';
+import type { PathNode } from '@wallarm-org/behaviors';
+import {
+  SelectItem,
+  SelectItemIndicator,
+  SelectItemText,
+  useSelectState,
+} from '@wallarm-org/behaviors/react';
+import { Checkmark } from '../../components/Checkmark';
+import {
+  dropdownMenuItemIndicatorClassName,
+  dropdownMenuItemVariants,
+  dropdownMenuLabelVariants,
+} from '../../components/DropdownMenu/classes';
+import { Check, ChevronRight } from '../../icons';
+import { cn } from '../../utils/cn';
+import { type TestableProps, useTestId } from '../../utils/testId';
+import type { SelectDataItem } from './collection';
+import { useSelectContext } from './SelectContext';
+
+// Copies of FilterCascadeItem / FilterCascadeGroupLabel / FilterCascadeEmpty recipes: those files
+// reach Ark through `components/DropdownMenu/index.ts`.
+
+export interface SelectLevelItemState {
+  /** The row opens a level (a search result never does, as FilterCascade's). */
+  branch: boolean;
+  /** Selected; with `multiple`, a branch is `'indeterminate'` while only some of its leaves are. */
+  checked: boolean | 'indeterminate';
+}
+
+/** One open level, as `SelectLevels` hands it to its render function (FilterCascade's). */
+export interface SelectLevelData {
+  /** The branch that opened the level; `null` for the top one. */
+  parent: string | null;
+  depth: number;
+  /** The level's rows, without its parent row. */
+  items: PathNode[];
+  /** The branch's parent row («Deployment level»), with the root's `parentLabel`. */
+  parentItem?: PathNode;
+  status: 'ready' | 'loading' | 'error';
+}
+
+interface LevelContextValue {
+  level: SelectLevelData;
+  renderItem?: (item: SelectDataItem, state: SelectLevelItemState) => ReactNode;
+}
+
+/** @internal What `SelectLevels` gives the parts of the level it renders. */
+export const LevelContext = createContext<LevelContextValue | null>(null);
+
+const useLevel = (part: string): LevelContextValue => {
+  const level = useContext(LevelContext);
+  if (!level) throw new Error(`${part} must be rendered inside <SelectLevels>`);
+  return level;
+};
+
+const LEVEL_ITEM = cn(
+  dropdownMenuItemVariants({ variant: 'default' }),
+  'items-start gap-4 data-[state=checked]:bg-states-primary-active',
+);
+
+const isMultiple = (state: { multiple: boolean }) => state.multiple;
+
+export interface SelectLevelItemProps extends HTMLAttributes<HTMLDivElement>, TestableProps {
+  ref?: Ref<HTMLDivElement>;
+  /** A row of the level: an entry of `items`, or its `parentItem`. */
+  node: PathNode;
+}
+
+interface LevelRowProps extends SelectLevelItemProps {
+  /** A search result's ancestors, joined. */
+  path?: string;
+  /** The row's item when the collection has none for `node` (a parent row). */
+  item?: SelectDataItem;
+}
+
+/**
+ * One row (FilterCascadeItem, `--item`): a `treeitem` in a level, an `option` in the search list.
+ * The consumer's attributes and `ref` land on that element.
+ */
+const LevelRow: FC<LevelRowProps> = ({
+  node,
+  path,
+  item: own,
+  className,
+  'data-testid': testIdProp,
+  ...props
+}) => {
+  const testId = useTestId('item', testIdProp);
+  const renderItem = useContext(LevelContext)?.renderItem;
+  const { itemOf } = useSelectContext();
+  const item = own ?? itemOf(node.value) ?? { value: node.value, label: node.label };
+  const multiple = useSelectState(isMultiple) ?? false;
+  // R23: the draft while Apply is mounted.
+  const check = useSelectState((state, api) =>
+    api.checked(state.draft ?? state.value, state.multiple, node.value),
+  );
+  const checked = check === 'indeterminate' ? check : check === 'checked';
+  const branch = path === undefined && Boolean(node.children || node.lazy);
+  const Icon = item.icon;
+  const description = path || item.description;
+
+  return (
+    <SelectItem
+      {...props}
+      value={node.value}
+      disabled={node.disabled}
+      data-testid={testId}
+      className={cn(LEVEL_ITEM, className)}
+    >
+      <span className='flex min-w-0 flex-1 items-start gap-8'>
+        {multiple && (
+          <span aria-hidden data-slot='select-level-checkbox' className='flex shrink-0'>
+            <Checkmark checkedState={checked} />
+          </span>
+        )}
+        {renderItem ? (
+          renderItem(item, { branch, checked })
+        ) : (
+          <>
+            {(item.leading ?? Icon) && (
+              <span className='flex h-20 w-16 shrink-0 items-center justify-center'>
+                {item.leading ?? (Icon && <Icon />)}
+              </span>
+            )}
+            <span className='flex min-w-0 flex-1 flex-col'>
+              <SelectItemText className='truncate'>{item.label}</SelectItemText>
+              {description && (
+                <span
+                  data-slot={path ? 'select-level-path' : 'select-level-description'}
+                  className='truncate text-xs text-text-secondary'
+                >
+                  {description}
+                </span>
+              )}
+            </span>
+          </>
+        )}
+      </span>
+      <span className={cn(dropdownMenuItemIndicatorClassName, 'h-20')}>
+        {branch ? (
+          <ChevronRight data-slot='select-level-chevron' />
+        ) : multiple ? null : (
+          <SelectItemIndicator aria-hidden className='flex'>
+            <Check />
+          </SelectItemIndicator>
+        )}
+      </span>
+    </SelectItem>
+  );
+};
+
+LevelRow.displayName = 'SelectLevelItem';
+
+/** @internal The row with the search list's and the parent row's extras. */
+export { LevelRow };
+
+/** One row of a level (FilterCascadeItem), for a `SelectLevels` render function. */
+export const SelectLevelItem: FC<SelectLevelItemProps> = LevelRow;
+
+export interface SelectLevelItemsProps {
+  /** Which of the level's rows to render; all of them by default. */
+  filter?: (node: PathNode) => boolean;
+  /** Renders one row; a default `SelectLevelItem` otherwise. */
+  children?: (node: PathNode) => ReactNode;
+}
+
+/** The current level's rows (without its parent row), in order (FilterCascadeItems). */
+export const SelectLevelItems: FC<SelectLevelItemsProps> = ({ filter, children }) => {
+  const { level } = useLevel('SelectLevelItems');
+  const nodes = filter ? level.items.filter(filter) : level.items;
+  return nodes.map(node =>
+    children ? (
+      <Fragment key={node.value}>{children(node)}</Fragment>
+    ) : (
+      <LevelRow key={node.value} node={node} />
+    ),
+  );
+};
+
+SelectLevelItems.displayName = 'SelectLevelItems';
+
+export type SelectLevelParentItemProps = Omit<SelectLevelItemProps, 'node'>;
+
+/** The current level's parent row («Deployment level») when the root has `parentLabel`. */
+export const SelectLevelParentItem: FC<SelectLevelParentItemProps> = props => {
+  const { level } = useLevel('SelectLevelParentItem');
+  const { itemOf } = useSelectContext();
+  const node = level.parentItem;
+  if (!node) return null;
+  // P5: the branch's own item (its icon), with no description.
+  const item = {
+    ...itemOf(level.parent ?? ''),
+    value: node.value,
+    label: node.label,
+    description: undefined,
+  };
+  return <LevelRow {...props} node={node} item={item} />;
+};
+
+SelectLevelParentItem.displayName = 'SelectLevelParentItem';
+
+export interface SelectLevelGroupLabelProps extends HTMLAttributes<HTMLDivElement>, TestableProps {
+  ref?: Ref<HTMLDivElement>;
+}
+
+/** A caption over the rows that follow it — «Deployments», «Applications». No role (Task 1 G1). */
+export const SelectLevelGroupLabel: FC<SelectLevelGroupLabelProps> = ({
+  className,
+  'data-testid': testIdProp,
+  ...props
+}) => {
+  const testId = useTestId('group-label', testIdProp);
+  return (
+    <div
+      {...props}
+      data-slot='select-level-group-label'
+      data-testid={testId}
+      className={cn(dropdownMenuLabelVariants({ inset: false }), className)}
+    />
+  );
+};
+
+SelectLevelGroupLabel.displayName = 'SelectLevelGroupLabel';
+
+export interface SelectLevelEmptyProps extends HTMLAttributes<HTMLDivElement>, TestableProps {
+  ref?: Ref<HTMLDivElement>;
+}
+
+/** The row the top panel shows when the search matches nothing. Defaults to «No results». */
+export const SelectLevelEmpty: FC<SelectLevelEmptyProps> = ({
+  className,
+  children,
+  'data-testid': testIdProp,
+  ...props
+}) => {
+  const testId = useTestId('empty', testIdProp);
+  return (
+    <div
+      {...props}
+      data-slot='select-level-empty'
+      data-testid={testId}
+      className={cn('px-8 py-10 text-center text-sm text-text-secondary', className)}
+    >
+      {children ?? 'No results'}
+    </div>
+  );
+};
+
+SelectLevelEmpty.displayName = 'SelectLevelEmpty';

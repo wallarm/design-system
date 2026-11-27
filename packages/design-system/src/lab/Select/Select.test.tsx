@@ -4,7 +4,7 @@
 // look parity with the DS Basic, Multiple and WithSelectInput stories, the DS defaults, the plain
 // field props, the oracle bugs the lab fixes and checkPattern.
 import type { ComponentProps, Ref } from 'react';
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import {
   act,
@@ -16,8 +16,19 @@ import {
   within,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { PositionOptions } from '@wallarm-org/behaviors';
+import type { PathNode, PositionOptions } from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
+import {
+  createFilterCascadeCollection,
+  FilterCascade,
+  FilterCascadeContent,
+  FilterCascadeGroupLabel,
+  FilterCascadeItems,
+  type FilterCascadeLevelData,
+  FilterCascadeLevels,
+  FilterCascadeParentItem,
+  FilterCascadeTrigger,
+} from '../../components/FilterCascade';
 import * as Ark from '../../components/Select';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { TestIdProvider } from '../../utils/testId';
@@ -41,7 +52,14 @@ import {
   SelectHeader,
   type SelectHighlightDetails,
   SelectInput,
+  type SelectLevelData,
+  SelectLevelEmpty,
+  SelectLevelGroupLabel,
+  SelectLevelItem,
+  SelectLevelItems,
+  SelectLevelParentItem,
   SelectLevels,
+  type SelectLevelsProps,
   SelectOption,
   SelectOptionHint,
   SelectOptionIndicator,
@@ -1970,7 +1988,10 @@ const appsOf = (deployment: Scope): Scope[] => [
 
 const loadApps = async (deployment: Scope) => appsOf(deployment);
 
-const renderScope = (props: Partial<SelectProps<Scope, false, 'path'>> = {}) =>
+const renderScope = (
+  props: Partial<SelectProps<Scope, false, 'path'>> = {},
+  levels: SelectLevelsProps = {},
+) =>
   render(
     <div>
       <Select
@@ -1983,7 +2004,7 @@ const renderScope = (props: Partial<SelectProps<Scope, false, 'path'>> = {}) =>
       >
         <SelectButton aria-label='Scope' />
         <SelectPositioner>
-          <SelectLevels />
+          <SelectLevels {...levels} />
         </SelectPositioner>
       </Select>
     </div>,
@@ -2116,13 +2137,67 @@ describe('FilterCascade parity: lazy levels and the parent row', () => {
   });
 });
 
+// FilterCascade's ScopeFilter layout: one row set apart on top, then «Deployments»; each next level
+// its parent row, then «Applications».
+const setApart = (node: PathNode) => node.value === 'alpha';
+const notSetApart = (node: PathNode) => !setApart(node);
+const scopeLevel = (level: SelectLevelData) =>
+  level.depth === 0 ? (
+    <>
+      <SelectLevelItems filter={setApart} />
+      <SelectLevelGroupLabel>Deployments</SelectLevelGroupLabel>
+      <SelectLevelItems filter={notSetApart} />
+    </>
+  ) : (
+    <>
+      <SelectLevelParentItem />
+      <SelectLevelGroupLabel>Applications</SelectLevelGroupLabel>
+      <SelectLevelItems />
+    </>
+  );
+
+const fcSetApart = (item: { node: { value: string } }) => item.node.value === 'alpha';
+const fcNotSetApart = (item: { node: { value: string } }) => !fcSetApart(item);
+const fcScopeLevel = (level: FilterCascadeLevelData) =>
+  level.depth === 0 ? (
+    <>
+      <FilterCascadeItems filter={fcSetApart} />
+      <FilterCascadeGroupLabel>Deployments</FilterCascadeGroupLabel>
+      <FilterCascadeItems filter={fcNotSetApart} />
+    </>
+  ) : (
+    <>
+      <FilterCascadeParentItem />
+      <FilterCascadeGroupLabel>Applications</FilterCascadeGroupLabel>
+      <FilterCascadeItems />
+    </>
+  );
+
+const hoverBravo = async () => {
+  await userEvent.click(screen.getByTestId('scope--trigger'));
+  await frame();
+  await userEvent.hover(await screen.findByText('Bravo'));
+  await screen.findByText('Bravo checkout');
+  // ignoreAttrs leaves aria-expanded out of the comparison: the opener's is checked here.
+  expect(screen.getByText('Bravo').closest('[aria-expanded]')).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+};
+
+const panelTexts = (panel: Element) =>
+  [
+    ...panel.querySelectorAll('[data-slot=select-level-group-label], [data-slot=select-item-text]'),
+  ].map(el => el.textContent);
+
 type ScopeSearchProps = Partial<Omit<SelectProps<Scope, false, 'path'>, 'collection'>> & {
   searchIn?: 'all' | 'top';
   searchThreshold?: number;
+  levels?: SelectLevelsProps;
 };
 
 // FilterCascade.test.tsx's ScopeHarness with its search, on useSelectSearch.
-function ScopeSearch({ searchIn, searchThreshold, ...props }: ScopeSearchProps) {
+function ScopeSearch({ searchIn, searchThreshold, levels, ...props }: ScopeSearchProps) {
   const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(scopes, {
     searchIn,
     searchThreshold,
@@ -2139,6 +2214,7 @@ function ScopeSearch({ searchIn, searchThreshold, ...props }: ScopeSearchProps) 
       <SelectButton aria-label='Scope' />
       <SelectPositioner>
         <SelectLevels
+          {...levels}
           header={
             <SelectHeader>
               <SelectSearchInput
@@ -2176,14 +2252,14 @@ describe('FilterCascade parity: search', () => {
   });
 
   it('narrows the top level only when asked, and says when nothing matches', async () => {
-    render(<ScopeSearch searchIn='top' />);
+    render(<ScopeSearch searchIn='top' levels={{ children: scopeLevel }} />);
     await openScope();
     const search = await searchScope();
     await userEvent.type(search, 'cha');
     expect(screen.getByText('Charlie')).toBeInTheDocument();
     expect(screen.queryByText('Bravo')).not.toBeInTheDocument();
-    // FC also keeps its «Deployments» group label here; group labels in levels are Task 8's. The
-    // levels still open beside the kept item.
+    expect(screen.getByText('Deployments')).toBeInTheDocument();
+    // The levels still open beside the kept item.
     await userEvent.hover(screen.getByText('Charlie'));
     expect(await screen.findByText('Charlie api')).toBeInTheDocument();
     expect(screen.getByText('Charlie').closest('[role=treeitem]')).toHaveAttribute(
@@ -2193,7 +2269,9 @@ describe('FilterCascade parity: search', () => {
 
     await userEvent.clear(search);
     await userEvent.type(search, 'zzz');
+    // FilterCascadeLevels: an empty search shows the empty row in place of the layout.
     expect(screen.getByText('No results')).toBeInTheDocument();
+    expect(screen.queryByText('Deployments')).toBe(null);
   });
 
   it('trims the query, as FilterCascade does', async () => {
@@ -2278,5 +2356,146 @@ describe('FilterCascade parity: search', () => {
     expect(result.current.filteredCollection).toBe(flat);
     rerender(4);
     expect(result.current.filteredCollection.search?.searchable).toBe(false);
+  });
+});
+
+describe('FilterCascade parity: composed levels', () => {
+  it('a level render function lays out group labels and filtered items', async () => {
+    renderScope({}, { children: scopeLevel });
+    await openScope();
+    await userEvent.hover(screen.getByText('Bravo'));
+    expect(await screen.findByText('Bravo api')).toBeInTheDocument();
+    const [top, next] = screen.getAllByTestId('scope--level');
+    expect(panelTexts(top as Element)).toEqual([
+      'Alpha',
+      'Deployments',
+      'Bravo',
+      'Charlie',
+      'Delta',
+      'Echo',
+      'Foxtrot',
+      'Golf',
+      'Hotel',
+    ]);
+    expect(panelTexts(next as Element)).toEqual([
+      'Deployment level',
+      'Applications',
+      'Bravo api',
+      'Bravo checkout',
+    ]);
+    const label = screen.getAllByTestId('scope--group-label')[0];
+    expect(label).toHaveAttribute('data-slot', 'select-level-group-label');
+    expect(label).not.toHaveAttribute('role');
+  });
+
+  it('SelectLevelItem puts consumer attributes on the row', async () => {
+    const ref = createRef<HTMLDivElement>();
+    const row = (node: PathNode) => (
+      <SelectLevelItem
+        node={node}
+        ref={node.value === 'alpha' ? ref : undefined}
+        data-analytics-id={`SCOPE_${node.value}`}
+        aria-describedby='scope-hint'
+        className='custom-row'
+      />
+    );
+    const level = () => <SelectLevelItems>{row}</SelectLevelItems>;
+    renderScope({}, { children: level });
+    await openScope();
+    const alpha = screen.getByText('Alpha').closest('[role=treeitem]');
+    expect(alpha).toHaveAttribute('data-analytics-id', 'SCOPE_alpha');
+    expect(alpha).toHaveAttribute('aria-describedby', 'scope-hint');
+    expect(alpha).toHaveAttribute('data-testid', 'scope--item');
+    expect(alpha).toHaveClass('custom-row');
+    expect(ref.current).toBe(alpha);
+  });
+
+  it('a custom empty replaces No results', async () => {
+    render(<ScopeSearch levels={{ empty: <SelectLevelEmpty>Nothing here</SelectLevelEmpty> }} />);
+    await openScope();
+    await userEvent.type(await searchScope(), 'zzz');
+    expect(screen.getByTestId('scope--empty')).toHaveTextContent('Nothing here');
+    expect(screen.queryByText('No results')).toBe(null);
+  });
+
+  it('the search list ignores the render function', async () => {
+    render(<ScopeSearch levels={{ children: scopeLevel }} />);
+    await openScope();
+    expect(screen.getAllByText('Deployments')).toHaveLength(1);
+    await userEvent.type(await searchScope(), 'cha');
+    expect(screen.queryByText('Deployments')).toBe(null);
+    expect(screen.getAllByRole('option').map(row => row.textContent)).toEqual([
+      'CharlieNo policies',
+    ]);
+  });
+
+  it('checkPattern with group labels gives 0 problems', async () => {
+    const { container } = renderScope({}, { children: scopeLevel });
+    await checkPattern(container.firstElementChild as Element, 'combobox', {
+      act,
+      exempt: ['moved DOM focus'],
+    });
+  });
+
+  it('a ScopeFilter-shaped open level looks as FilterCascade: group label, parent row, rows', async () => {
+    const three = deployments.slice(0, 3);
+    const labScopes = createListCollection({
+      items: three.map(item => ({ ...item, children: appsOf(item) })),
+    });
+    const fcScopes = createFilterCascadeCollection(three, {
+      getValue: item => item.value,
+      getLabel: item => item.label,
+      getChildren: item => (item.kind === 'deployment' ? appsOf(item) : undefined),
+      getDescription: item => item.description,
+    });
+    const lab = (
+      <Select
+        collection={labScopes}
+        valueMode='path'
+        parentLabel='Deployment level'
+        data-testid='scope'
+      >
+        <SelectButton aria-label='Scope' data-testid='scope--trigger' />
+        <SelectPositioner>
+          <SelectLevels>{scopeLevel}</SelectLevels>
+        </SelectPositioner>
+      </Select>
+    );
+    const fc = (
+      <FilterCascade
+        label='Scope'
+        collection={fcScopes}
+        parentLabel='Deployment level'
+        data-testid='scope'
+      >
+        <FilterCascadeTrigger />
+        <FilterCascadeContent>
+          <FilterCascadeLevels>{fcScopeLevel}</FilterCascadeLevels>
+        </FilterCascadeContent>
+      </FilterCascade>
+    );
+    expect(
+      await lookParity(lab, fc, {
+        prepare: hoverBravo,
+        aliases: {
+          'filter-cascade-level': 'select-level-panel',
+          'filter-cascade-group-label': 'select-level-group-label',
+          'filter-cascade-item': 'select-item',
+          'filter-cascade-item-text': 'select-item-text',
+          'filter-cascade-item-description': 'select-level-description',
+        },
+        // The triggers differ (R53) and the lab's level group sits inside its panel.
+        ignoreSlots: [
+          ...['select', 'select-hidden-select', 'select-control', 'select-trigger'],
+          ...['select-value-text', 'select-indicator', 'select-positioner', 'select-content'],
+          ...['select-levels', 'select-level', 'select-level-chevron'],
+          ...['filter-cascade', 'filter-cascade-control', 'filter-dropdown-trigger'],
+          ...['cascade-select-positioner', 'filter-cascade-content'],
+        ],
+        // The lab's treeitems carry aria-selected; Zag's leaves an aria-expanded no leaf has.
+        labOnlyAttrs: { 'select-item': ['aria-selected'] },
+        ignoreAttrs: { 'select-item': ['aria-expanded'] },
+      }),
+    ).toBe('');
   });
 });
