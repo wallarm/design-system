@@ -1,10 +1,16 @@
-import type { ComponentPropsWithRef, FC } from 'react';
+import { type ComponentPropsWithRef, type FC, useContext } from 'react';
 import { FieldError as ErrorPart, FieldSetError } from '@wallarm-org/behaviors/react';
 import { Text } from '../../components/Text';
 import { OctagonAlert } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
-import { useField, useFieldSet } from './FieldContext';
+import {
+  FieldPartIds,
+  FieldSetContext,
+  useConsumerPartId,
+  useField,
+  useFieldSet,
+} from './FieldContext';
 
 export type FieldErrorProps = ComponentPropsWithRef<'div'> & TestableProps;
 
@@ -14,12 +20,16 @@ export type FieldErrorProps = ComponentPropsWithRef<'div'> & TestableProps;
  */
 export const FieldError: FC<FieldErrorProps> = ({
   children,
+  id,
   'data-testid': _consumer,
   ...props
 }) => {
   const testId = useTestId('error');
   const field = useField();
   const fieldSet = useFieldSet();
+  const setFieldId = useContext(FieldPartIds);
+  const setFieldSetId = useContext(FieldSetContext)?.setPartId;
+  useConsumerPartId(field ? setFieldId : fieldSet && setFieldSetId, 'error', id);
   const own = {
     ...props,
     'data-testid': testId,
@@ -39,7 +49,7 @@ export const FieldError: FC<FieldErrorProps> = ({
 
   if (field) return <ErrorPart {...own} />;
   if (fieldSet) return <FieldSetError {...own} />;
-  return <div {...own} />;
+  return <div {...own} id={id} />;
 };
 
 FieldError.displayName = 'FieldError';

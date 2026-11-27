@@ -1,10 +1,16 @@
-import { type FC, type HTMLAttributes, type Ref, useId } from 'react';
+import { type FC, type HTMLAttributes, type Ref, useId, useState } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { FieldRoot, FieldSetRoot } from '@wallarm-org/behaviors/react';
 import { checkContainCheckboxGroup } from '../../components/Field/utils';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
-import { FieldSetContext, useFieldSet } from './FieldContext';
+import {
+  FieldPartIds,
+  type FieldPartSlot,
+  FieldSetContext,
+  type SetPartId,
+  useFieldSet,
+} from './FieldContext';
 
 // components/Field/Field.tsx:9-31, verbatim (its dead `data-[invalid=true]` included, R61).
 const fieldVariants = cva(
@@ -65,6 +71,10 @@ export const Field: FC<FieldProps> = ({
   const id = ownId ?? generated;
   const enclosing = useFieldSet();
   const disabled = ownDisabled ?? enclosing?.disabled ?? false;
+  // Consumer ids of the parts (`<FieldLabel id>`), which the ids below defer to.
+  const [partIds, setPartIds] = useState<Partial<Record<FieldPartSlot, string>>>({});
+  const setPartId: SetPartId = (slot, partId) =>
+    setPartIds(prev => (prev[slot] === partId ? prev : { ...prev, [slot]: partId }));
   const common = {
     ...props,
     ref,
@@ -78,13 +88,13 @@ export const Field: FC<FieldProps> = ({
   if (checkContainCheckboxGroup(children)) {
     // Ark's Fieldset reads only id, disabled and invalid; required and readOnly are not leaked (R59).
     const ids = {
-      legend: `fieldset::${id}::legend`,
-      helperText: `fieldset::${id}::helper-text`,
-      errorText: `fieldset::${id}::error-text`,
+      legend: partIds.legend ?? `fieldset::${id}::legend`,
+      helperText: partIds.description ?? `fieldset::${id}::helper-text`,
+      errorText: partIds.error ?? `fieldset::${id}::error-text`,
     };
     return (
       <TestIdProvider value={testId}>
-        <FieldSetContext value={{ disabled, invalid, ids }}>
+        <FieldSetContext value={{ disabled, invalid, ids, setPartId }}>
           <FieldSetRoot
             {...(common as HTMLAttributes<HTMLFieldSetElement>)}
             disabled={disabled}
@@ -104,22 +114,24 @@ export const Field: FC<FieldProps> = ({
 
   return (
     <TestIdProvider value={testId}>
-      <FieldRoot
-        {...(common as HTMLAttributes<HTMLDivElement>)}
-        disabled={disabled}
-        invalid={invalid}
-        readOnly={readOnly}
-        required={required}
-        ids={{
-          root: () => `field::${id}`,
-          label: () => `field::${id}::label`,
-          description: () => `field::${id}::helper-text`,
-          error: () => `field::${id}::error-text`,
-          control: () => id,
-        }}
-      >
-        {children}
-      </FieldRoot>
+      <FieldPartIds value={setPartId}>
+        <FieldRoot
+          {...(common as HTMLAttributes<HTMLDivElement>)}
+          disabled={disabled}
+          invalid={invalid}
+          readOnly={readOnly}
+          required={required}
+          ids={{
+            root: () => `field::${id}`,
+            label: () => partIds.label ?? `field::${id}::label`,
+            description: () => partIds.description ?? `field::${id}::helper-text`,
+            error: () => partIds.error ?? `field::${id}::error-text`,
+            control: () => id,
+          }}
+        >
+          {children}
+        </FieldRoot>
+      </FieldPartIds>
     </TestIdProvider>
   );
 };
