@@ -303,6 +303,44 @@ describe('lab Field', () => {
     }
   });
 
+  it('a consumer htmlFor on FieldLabel wins, as DS (Ark mergeProps)', () => {
+    for (const K of [Lab, Ds] as const) {
+      const { unmount } = render(
+        <K.Field id='a'>
+          <K.FieldLabel htmlFor='other'>L</K.FieldLabel>
+          <input />
+        </K.Field>,
+      );
+      expect(screen.getByText('L')).toHaveAttribute('for', 'other');
+      unmount();
+    }
+  });
+
+  it('FieldLabel asChild renders the child outside a Field and in fieldset mode, as DS', () => {
+    for (const K of [Lab, Ds] as const) {
+      const { unmount } = render(
+        <>
+          <K.FieldLabel asChild>
+            <span data-testid='outside'>x</span>
+          </K.FieldLabel>
+          <K.Field>
+            <CheckboxGroup />
+            <K.FieldLabel asChild>
+              <span data-testid='fieldset'>y</span>
+            </K.FieldLabel>
+          </K.Field>
+        </>,
+      );
+      for (const testId of ['outside', 'fieldset']) {
+        const el = screen.getByTestId(testId);
+        expect(el.tagName).toBe('SPAN');
+        expect(el).toHaveAttribute('data-slot', 'field-label');
+        expect(el.parentElement?.tagName).not.toBe('LABEL');
+      }
+      unmount();
+    }
+  });
+
   it('FieldDescription and FieldError outside a Field have no id', () => {
     render(
       <>

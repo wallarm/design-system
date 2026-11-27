@@ -252,7 +252,9 @@ export const field = definePrimitive({
     label: {
       attrs: (state, view) => ({
         id: view.id('label'),
-        htmlFor: state.controlId ?? view.id('control'),
+        // The label's own target wins, as Ark's `mergeProps(getLabelProps(), props)`.
+        htmlFor:
+          (view.props.htmlFor as string | undefined) ?? state.controlId ?? view.id('control'),
         'data-disabled': present(state.disabled),
         'data-invalid': present(state.invalid),
         'data-readonly': present(state.readOnly),
