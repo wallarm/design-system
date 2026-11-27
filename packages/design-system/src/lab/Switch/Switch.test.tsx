@@ -21,6 +21,7 @@ import * as ArkStories from '../../components/Switch/Switch.stories';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/Tooltip';
 import { Info } from '../../icons';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
+import * as Lab from '../Field';
 import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
 import {
@@ -112,6 +113,8 @@ describe('Props', () => {
       Equals<SwitchProps['value'], string | undefined>,
       Equals<SwitchProps['name'], string | undefined>,
       Equals<SwitchProps['disabled'], boolean | undefined>,
+      Equals<SwitchProps['readOnly'], boolean | undefined>,
+      Equals<SwitchProps['invalid'], boolean | undefined>,
       Equals<SwitchProps['required'], boolean | undefined>,
       Equals<SwitchProps['ref'], Ref<HTMLInputElement> | undefined>,
       Equals<SwitchProps['className'], string | undefined>,
@@ -132,6 +135,8 @@ describe('Props', () => {
       Equals<SwitchDescriptionProps['className'], string | undefined>,
     ];
     const pins: Pins = [
+      true,
+      true,
       true,
       true,
       true,
@@ -528,5 +533,50 @@ describe('Test ids, refs and props', () => {
       expect(container.querySelectorAll('[data-scope="switch"]')).toHaveLength(0);
       unmount();
     }
+  });
+});
+
+describe('in a lab Field (R66)', () => {
+  it('clicking the FieldLabel toggles the Switch', async () => {
+    render(
+      <Lab.Field id='wifi'>
+        <Lab.FieldLabel>Wi-Fi</Lab.FieldLabel>
+        <Switch>
+          <SwitchIndicator />
+        </Switch>
+      </Lab.Field>,
+    );
+    const input = await screen.findByRole('switch', { name: 'Wi-Fi' });
+    expect(input).toHaveAttribute('id', 'wifi');
+    await userEvent.click(screen.getByText('Wi-Fi'));
+    expect(input).toBeChecked();
+  });
+
+  it('Switch in a Field is described by FieldDescription and takes its state, own props first', async () => {
+    const { rerender } = render(
+      <Lab.Field id='wifi' invalid required readOnly>
+        <Lab.FieldLabel>Wi-Fi</Lab.FieldLabel>
+        <Switch data-testid='sw' />
+        <Lab.FieldDescription>Uses data</Lab.FieldDescription>
+      </Lab.Field>,
+    );
+    const input = await screen.findByRole('switch', { name: 'Wi-Fi' });
+    expect(input).toHaveAttribute('aria-describedby', 'field::wifi::helper-text');
+    expect(input).toHaveAccessibleDescription('Uses data');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toBeRequired();
+    expect(screen.getByTestId('sw')).toHaveAttribute('data-readonly', '');
+    await userEvent.click(screen.getByText('Wi-Fi'));
+    expect(input).not.toBeChecked();
+    rerender(
+      <Lab.Field id='wifi' invalid required readOnly>
+        <Lab.FieldLabel>Wi-Fi</Lab.FieldLabel>
+        <Switch data-testid='sw' readOnly={false} required={false} />
+      </Lab.Field>,
+    );
+    expect(input).not.toHaveAttribute('aria-describedby');
+    expect(input).not.toBeRequired();
+    await userEvent.click(screen.getByText('Wi-Fi'));
+    expect(input).toBeChecked();
   });
 });

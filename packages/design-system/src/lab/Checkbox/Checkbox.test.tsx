@@ -25,6 +25,7 @@ import { HStack, VStack } from '../../components/Stack';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/Tooltip';
 import { Info } from '../../icons';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
+import * as Lab from '../Field';
 import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
 import {
@@ -140,6 +141,8 @@ describe('Props', () => {
       Equals<CheckboxProps['value'], string | undefined>,
       Equals<CheckboxProps['name'], string | undefined>,
       Equals<CheckboxProps['disabled'], boolean | undefined>,
+      Equals<CheckboxProps['readOnly'], boolean | undefined>,
+      Equals<CheckboxProps['invalid'], boolean | undefined>,
       Equals<CheckboxProps['required'], boolean | undefined>,
       Equals<CheckboxProps['ref'], Ref<HTMLInputElement> | undefined>,
       Equals<CheckboxProps['className'], string | undefined>,
@@ -163,11 +166,15 @@ describe('Props', () => {
       Equals<CheckboxGroupProps['variant'], 'default' | 'card' | undefined>,
       Equals<CheckboxGroupProps['name'], string | undefined>,
       Equals<CheckboxGroupProps['disabled'], boolean | undefined>,
+      Equals<CheckboxGroupProps['invalid'], boolean | undefined>,
       Equals<CheckboxGroupProps['asChild'], boolean | undefined>,
       Equals<CheckboxGroupProps['ref'], Ref<HTMLDivElement> | undefined>,
       Equals<'onChange' extends keyof CheckboxGroupProps ? true : false, false>,
     ];
     const pins: Pins = [
+      true,
+      true,
+      true,
       true,
       true,
       true,
@@ -679,5 +686,84 @@ describe('Test ids, refs and props', () => {
       expect(ark).toHaveLength(0);
       unmount();
     }
+  });
+});
+
+describe('in a lab Field (R66)', () => {
+  it('clicking the FieldLabel toggles the Checkbox; the input is the Field control', async () => {
+    render(
+      <Lab.Field id='tos' invalid required>
+        <Lab.FieldLabel>Accept terms</Lab.FieldLabel>
+        <Checkbox data-testid='cb'>
+          <CheckboxIndicator />
+        </Checkbox>
+        <Lab.FieldDescription>Read them first</Lab.FieldDescription>
+        <Lab.FieldError>Required</Lab.FieldError>
+      </Lab.Field>,
+    );
+    const input = await screen.findByRole('checkbox', { name: 'Accept terms' });
+    expect(input).toHaveAttribute('id', 'tos');
+    expect(input).toHaveAttribute('aria-describedby', 'field::tos::helper-text');
+    expect(input).toHaveAttribute('aria-errormessage', 'field::tos::error-text');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toBeRequired();
+    expect(screen.getByTestId('cb')).toHaveAttribute('data-invalid', '');
+    expect(screen.getByTestId('cb')).toHaveAttribute('data-required', '');
+    await userEvent.click(screen.getByText('Accept terms'));
+    expect(input).toBeChecked();
+  });
+
+  it("own props win over the Field's, key by key; readOnly from the Field blocks a press", async () => {
+    const { rerender } = render(
+      <Lab.Field readOnly disabled invalid>
+        <Lab.FieldLabel>Accept terms</Lab.FieldLabel>
+        <Checkbox data-testid='cb' />
+      </Lab.Field>,
+    );
+    const input = await screen.findByRole('checkbox', { name: 'Accept terms' });
+    expect(input).toBeDisabled();
+    expect(screen.getByTestId('cb')).toHaveAttribute('data-readonly', '');
+    rerender(
+      <Lab.Field readOnly disabled invalid>
+        <Lab.FieldLabel>Accept terms</Lab.FieldLabel>
+        <Checkbox data-testid='cb' disabled={false} invalid={false} />
+      </Lab.Field>,
+    );
+    expect(input).toBeEnabled();
+    expect(input).not.toHaveAttribute('aria-invalid');
+    await userEvent.click(screen.getByText('Accept terms'));
+    expect(input).not.toBeChecked();
+    expect(input).toHaveFocus();
+    rerender(
+      <Lab.Field readOnly>
+        <Lab.FieldLabel>Accept terms</Lab.FieldLabel>
+        <Checkbox data-testid='cb' readOnly={false} />
+      </Lab.Field>,
+    );
+    await userEvent.click(screen.getByText('Accept terms'));
+    expect(input).toBeChecked();
+  });
+
+  it('a checkbox in a CheckboxGroup takes nothing from a div Field; the group is named by the label', async () => {
+    render(
+      <Lab.Field id='fw' invalid disabled required>
+        <Lab.FieldLabel>Frameworks</Lab.FieldLabel>
+        <div>
+          <CheckboxGroup data-testid='group'>
+            <Checkbox value='react' data-testid='react'>
+              <CheckboxLabel>React</CheckboxLabel>
+            </Checkbox>
+          </CheckboxGroup>
+        </div>
+      </Lab.Field>,
+    );
+    const group = await screen.findByRole('group', { name: 'Frameworks' });
+    expect(group).toBe(screen.getByTestId('group'));
+    expect(group).toHaveAttribute('id', 'fw');
+    const input = box('React');
+    expect(input).toBeEnabled();
+    for (const attr of ['id', 'aria-invalid', 'required', 'aria-describedby'])
+      expect(input).not.toHaveAttribute(attr);
+    expect(screen.getByTestId('react')).not.toHaveAttribute('data-invalid');
   });
 });

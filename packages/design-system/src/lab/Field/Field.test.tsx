@@ -2,12 +2,12 @@
 // slots, fieldset mode (components/Field/Field.test.tsx lines 30 and 41), the R58 inheritance, the
 // R61 fixes and look parity. The DS description and error scenarios (lines 90, 104, 119) run with
 // the lab Input; line 150 (outside a Field) is 'FieldDescription and FieldError outside a Field'.
-import type { FC, ReactElement } from 'react';
+import type { FC, ReactElement, ReactNode } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import * as Ds from '../../components/Field';
-import { CheckboxGroup, type CheckboxGroupProps } from '../Checkbox';
+import { Checkbox, CheckboxGroup, type CheckboxGroupProps, CheckboxLabel } from '../Checkbox';
 import { Input } from '../Input';
 import { lookParity } from '../testing/lookParity';
 import * as Lab from '.';
@@ -27,6 +27,13 @@ const {
 // Stands in for CheckboxGroup loaded from another bundle: same tag, different function identity.
 const ForeignCheckboxGroup: FC<CheckboxGroupProps> = props => <CheckboxGroup {...props} />;
 Object.assign(ForeignCheckboxGroup, { fieldSlot: 'checkbox-group' as const });
+
+const options = ['us1', 'eu1'].map(value => (
+  <Checkbox key={value} value={value}>
+    <CheckboxLabel>{value}</CheckboxLabel>
+  </Checkbox>
+));
+const Wrapper: FC<{ children: ReactNode }> = ({ children }) => <div>{children}</div>;
 
 // An element's attributes, `class` left out (F1 rows drop it too).
 const attrsOf = (el: Element) =>
@@ -283,6 +290,63 @@ describe('lab Field', () => {
     // With a part adopted, found-control mode writes nothing to the fenced input.
     const fenced = screen.getAllByRole('textbox')[1];
     expect(fenced && attrsOf(fenced)).toEqual({ name: 'fenced' });
+  });
+
+  // components/Field/Field.test.tsx lines 52-75, with the lab Checkbox.
+  it.each([
+    ['a direct group', (children: ReactNode) => <CheckboxGroup>{children}</CheckboxGroup>],
+    [
+      'a wrapped group',
+      (children: ReactNode) => (
+        <Wrapper>
+          <CheckboxGroup>{children}</CheckboxGroup>
+        </Wrapper>
+      ),
+    ],
+  ])('gives each checkbox its own hidden input in %s', async (_, group) => {
+    const user = userEvent.setup();
+    render(<Field required>{group(options)}</Field>);
+    await waitFor(() => expect(screen.getAllByRole('checkbox')).toHaveLength(2));
+    const inputs = screen.getAllByRole('checkbox') as HTMLInputElement[];
+    // DS asserts unique ids (Ark gives each input its own). The kernel input has none, so no id is
+    // shared. R66: a checkbox in a group takes nothing from the Field, found-control mode included.
+    for (const input of inputs) {
+      expect(input).not.toHaveAttribute('id');
+      expect(input).not.toBeRequired();
+    }
+    await user.click(screen.getByText('eu1'));
+    const [us1, eu1] = inputs;
+    expect(us1?.checked).toBe(false);
+    expect(eu1?.checked).toBe(true);
+  });
+
+  it('still wires a single Checkbox to the Field label', async () => {
+    render(
+      <Field>
+        <FieldLabel>Accept terms</FieldLabel>
+        <Checkbox value='accept' />
+      </Field>,
+    );
+    expect(await screen.findByLabelText('Accept terms')).toBe(screen.getByRole('checkbox'));
+  });
+
+  // components/Field/Field.test.tsx line 131: the error first, then the description (Ark's order).
+  it('describes a checkbox-group Field (fieldset) by its FieldError and FieldDescription', () => {
+    render(
+      <Field data-testid='regions' invalid>
+        <FieldLegend>Regions</FieldLegend>
+        <CheckboxGroup>{options}</CheckboxGroup>
+        <FieldDescription>Pick at least one</FieldDescription>
+        <FieldError>Required</FieldError>
+      </Field>,
+    );
+    expect(screen.getByTestId('regions').getAttribute('aria-describedby')?.split(' ')).toEqual([
+      screen.getByTestId('regions--error').id,
+      screen.getByTestId('regions--description').id,
+    ]);
+    // R58: the fieldset's invalid reaches every checkbox through the group.
+    for (const input of screen.getAllByRole('checkbox'))
+      expect(input).toHaveAttribute('aria-invalid', 'true');
   });
 
   describe('description and error wiring, with the lab Input', () => {

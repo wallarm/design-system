@@ -4,6 +4,7 @@ import type { ChangeDetails, CheckboxGroupReason } from '@wallarm-org/behaviors'
 import { CheckboxGroupRoot } from '@wallarm-org/behaviors/react';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
+import { useFieldGroup } from '../Field/FieldContext';
 import { CheckboxGroupContext, type CheckboxGroupVariant } from './CheckboxContext';
 
 export type CheckboxGroupChangeDetails = ChangeDetails<CheckboxGroupReason>;
@@ -18,8 +19,10 @@ export interface CheckboxGroupProps
   onValueChange?: (value: string[], details: CheckboxGroupChangeDetails) => void;
   /** Every checkbox's input name. */
   name?: string;
-  /** Disables every checkbox. */
+  /** Disables every checkbox. Default: a fieldset-mode Field's (R58). */
   disabled?: boolean;
+  /** Marks every checkbox invalid. Default: a fieldset-mode Field's (R58). */
+  invalid?: boolean;
   variant?: CheckboxGroupVariant;
   asChild?: boolean;
 }
@@ -60,14 +63,21 @@ export const CheckboxGroup: FC<CheckboxGroupProps> = ({
   variant = 'default',
   className,
   'data-testid': ownTestId,
+  id,
+  'aria-labelledby': labelledBy,
+  disabled,
+  invalid,
+  ref,
   ...props
 }) => {
   const testId = useTestId('group', ownTestId);
+  const group = useFieldGroup({ id, 'aria-labelledby': labelledBy, disabled, invalid, ref });
 
   return (
     <CheckboxGroupContext value={variant}>
       <CheckboxGroupRoot
         {...props}
+        {...group.props}
         data-testid={testId}
         className={cn(checkboxGroupVariants({ variant }), className)}
       />

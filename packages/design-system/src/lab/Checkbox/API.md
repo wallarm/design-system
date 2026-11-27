@@ -15,7 +15,7 @@ inside a `<label>`, tri-state through the `checked` behavior) and CheckboxGroup 
 | `CheckboxDescription` | `p` | `checkbox-description` | `{id}--description` |
 | `CheckboxGroup` | `div` `role="group"` | `checkbox-group` | `{id}` or `{parent}--group` |
 
-Inside a `CheckboxGroup`, a `Checkbox` takes its checked state, `name` and `disabled` from the
+Inside a `CheckboxGroup`, a `Checkbox` takes its checked state, `name`, `disabled` and `invalid` from the
 group; its `value` is its key in the group's value and its form value.
 
 ## Props
@@ -33,6 +33,7 @@ interface CheckboxProps
   defaultChecked?: CheckboxCheckedState;
   onCheckedChange?: (checked: CheckboxCheckedState, details: CheckboxChangeDetails) => void;
   value?: string;            // form value (default "on"); the key inside a CheckboxGroup
+  invalid?: boolean;         // aria-invalid on the <input>; readOnly blocks a press (both: Field default)
   // name, disabled, required, form, aria-*, data-*, id, ref, handlers → the <input>
   // className, style, data-testid → the <label>
   children?: ReactNode;      // inside the label, before the input
@@ -49,6 +50,7 @@ interface CheckboxGroupProps
   onValueChange?: (value: string[], details: CheckboxGroupChangeDetails) => void;
   name?: string;             // every checkbox's name
   disabled?: boolean;        // disables every checkbox
+  invalid?: boolean;         // marks every checkbox invalid
   variant?: 'default' | 'card';
   asChild?: boolean;
 }
@@ -87,6 +89,24 @@ const handleAllChange = () => setValue(toggleAll(ALL, value)); // from @wallarm-
 
 The "select all" parent is a plain `Checkbox` outside the group; inside one it would be an item.
 
+## In a lab Field (R66, R58)
+
+- **A single `Checkbox`** is the Field's control part: its `<input>` takes the control id (the
+  `FieldLabel`'s `for`, so a label click toggles it), `aria-describedby` (the `FieldDescription`,
+  while mounted) and `aria-errormessage` (the `FieldError`, while mounted and invalid). `disabled`,
+  `required`, `invalid` and `readOnly` are `own ?? field`, key by key (R56). The checkbox's own
+  `CheckboxLabel`/`CheckboxDescription` win `aria-labelledby`/`aria-describedby` when mounted.
+- **Not copied from Ark:** the checkbox label part taking the field's label id (`field::<id>::label`),
+  which puts that id on two elements next to a `FieldLabel` (Task 1 W2). Ark's hidden input has no
+  `aria-errormessage`; the lab's references the mounted error only.
+- **Inside a `CheckboxGroup`** a checkbox takes nothing from the Field and keeps its own ids (DS
+  passes `ids: {}`).
+- **`CheckboxGroup`**: `disabled ?? fieldset.disabled`, `invalid ?? fieldset.invalid` from a
+  fieldset-mode Field (Ark `useCheckboxGroup`); `invalid` reaches every item, as Ark's
+  `getItemProps`. In a `div` Field (a wrapped group) it takes nothing, but stands as the control
+  part, so the Field writes nothing to its first input; it gets the control id and is named by the
+  `FieldLabel` while one is mounted (Ark: nothing names it).
+
 ## Migration (today → lab)
 
 | Today | Lab |
@@ -95,8 +115,8 @@ The "select all" parent is a plain `Checkbox` outside the group; inside one it w
 | `checked`, `defaultChecked` (`CheckboxCheckedState`) | same values (`boolean \| 'indeterminate'`) |
 | `onCheckedChange({ checked })` (Ark details) | `onCheckedChange(checked, details)` — `details.cancel()` vetoes |
 | `value`, `name`, `disabled`, `required`, `form` | same (now attributes of the `<input>`) |
-| `invalid` | `aria-invalid` (lands on the `<input>`; the DS draws no invalid look) |
-| `readOnly` | gone: control `checked` and ignore the change |
+| `invalid` | same: `aria-invalid` on the `<input>`, `data-invalid` on the parts (the DS draws no invalid look) |
+| `readOnly` | same: a press and Space do nothing, focus stays; `data-readonly` on the parts, nothing on the input (Zag) |
 | `ids` | gone: pass `id` (the input's) |
 | `ref` → `HTMLLabelElement` | `ref` → `HTMLInputElement` |
 | `data-*`/`aria-*`/handlers on the `<label>` | on the `<input>` (metrics contract: the interactive node); `className`, `style`, `data-testid` stay on the label |
@@ -105,7 +125,8 @@ The "select all" parent is a plain `Checkbox` outside the group; inside one it w
 | `CheckboxLabel`, `CheckboxDescription` | same; `asChild` new; the input is labelled by the label (`aria-labelledby`) and described by the description (`aria-describedby`, new) |
 | `CheckboxGroup` `value`, `defaultValue`, `name`, `disabled`, `variant`, `data-testid` | same |
 | `CheckboxGroup` `onValueChange(value)` | `onValueChange(value, details)` with `cancel()` |
-| `CheckboxGroup` `invalid`, `readOnly`, `maxSelectedValues` | gone (`maxSelectedValues`: cancel the change in `onValueChange`) |
+| `CheckboxGroup` `invalid` | same: every item is invalid |
+| `CheckboxGroup` `readOnly`, `maxSelectedValues` | gone (`maxSelectedValues`: cancel the change in `onValueChange`) |
 | — | `className`, `ref`, `asChild` on `CheckboxGroup` (new) |
 | `fieldSlot: 'checkbox-group'` (Field renders a fieldset) | same |
 | test ids `{id}`, `--indicator`, `--label`, `--description`, `--group` | same; `--input` new |

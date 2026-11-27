@@ -24,6 +24,8 @@ import { HStack } from '../../components/Stack';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/Tooltip';
 import { Info } from '../../icons';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
+import { CheckboxGroup } from '../Checkbox';
+import * as Lab from '../Field';
 import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
 import {
@@ -136,6 +138,7 @@ describe('Props', () => {
       Equals<RadioGroupChangeDetails['reason'], 'item-press' | 'list-navigation' | 'reset'>,
       Equals<RadioGroupProps['name'], string | undefined>,
       Equals<RadioGroupProps['disabled'], boolean | undefined>,
+      Equals<RadioGroupProps['invalid'], boolean | undefined>,
       Equals<RadioGroupProps['required'], boolean | undefined>,
       Equals<RadioGroupProps['orientation'], 'horizontal' | 'vertical' | undefined>,
       Equals<RadioGroupProps['variant'], 'default' | 'card' | undefined>,
@@ -166,6 +169,7 @@ describe('Props', () => {
       Equals<RadioGroupDescriptionProps['asChild'], boolean | undefined>,
     ];
     const pins: Pins = [
+      true,
       true,
       true,
       true,
@@ -769,5 +773,65 @@ describe('Test ids, refs and props', () => {
       );
       unmount();
     }
+  });
+});
+
+describe('in a lab Field (R58, W4)', () => {
+  const items = ['standard', 'express'].map(value => (
+    <RadioGroupItem key={value} value={value}>
+      <RadioGroupIndicator />
+      <RadioGroupLabel>{value}</RadioGroupLabel>
+    </RadioGroupItem>
+  ));
+
+  it('a RadioGroup in a div Field takes nothing; in a fieldset-mode Field it takes disabled and invalid', async () => {
+    const { unmount } = render(
+      <Lab.Field id='plan' disabled invalid required>
+        <Lab.FieldLabel>Plan</Lab.FieldLabel>
+        <RadioGroup data-testid='rg'>{items}</RadioGroup>
+      </Lab.Field>,
+    );
+    // Named by the FieldLabel (Ark's own label id dangles), with the control id the label's `for` names.
+    const group = await screen.findByRole('radiogroup', { name: 'Plan' });
+    expect(group).toHaveAttribute('id', 'plan');
+    for (const attr of ['aria-disabled', 'data-disabled', 'data-invalid', 'required', 'disabled'])
+      expect(group).not.toHaveAttribute(attr);
+    for (const input of screen.getAllByRole('radio')) {
+      expect(input).toBeEnabled();
+      expect(input).not.toHaveAttribute('aria-invalid');
+    }
+    unmount();
+
+    render(
+      <Lab.Field id='fs' disabled invalid>
+        <Lab.FieldLegend>Delivery</Lab.FieldLegend>
+        <CheckboxGroup />
+        <RadioGroup data-testid='rg'>{items}</RadioGroup>
+      </Lab.Field>,
+    );
+    const inFieldset = screen.getByTestId('rg');
+    expect(inFieldset).toHaveAttribute('aria-labelledby', 'fieldset::fs::legend');
+    expect(inFieldset).toHaveAttribute('aria-disabled', 'true');
+    expect(inFieldset).toHaveAttribute('data-disabled', '');
+    expect(inFieldset).toHaveAttribute('data-invalid', '');
+    for (const input of screen.getAllByRole('radio')) {
+      expect(input).toBeDisabled();
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+    }
+  });
+
+  it("own disabled, invalid and aria-labelledby win over the fieldset's", () => {
+    render(
+      <Lab.Field id='fs' invalid>
+        <Lab.FieldLegend>Delivery</Lab.FieldLegend>
+        <CheckboxGroup />
+        <span id='own'>Own</span>
+        <RadioGroup data-testid='rg' invalid={false} aria-labelledby='own'>
+          {items}
+        </RadioGroup>
+      </Lab.Field>,
+    );
+    expect(screen.getByTestId('rg')).toHaveAttribute('aria-labelledby', 'own');
+    expect(screen.getByTestId('rg')).not.toHaveAttribute('data-invalid');
   });
 });
