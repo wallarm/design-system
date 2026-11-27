@@ -1,0 +1,39 @@
+import type { ButtonHTMLAttributes, FC, Ref } from 'react';
+import { Slot } from '@radix-ui/react-slot';
+import type { VariantProps } from 'class-variance-authority';
+import { linkVariants } from '../../components/Link/classes';
+import { cn } from '../../utils/cn';
+import { useTestId } from '../../utils/testId';
+
+type FieldActionNativeProps = Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  'className' | 'color' | 'disabled' | 'type'
+>;
+
+export type FieldActionType = NonNullable<VariantProps<typeof linkVariants>['type']>;
+
+export interface FieldActionProps extends FieldActionNativeProps {
+  asChild?: boolean;
+  /** The link color (DS `linkVariants` type), not the button type. */
+  type?: FieldActionType;
+  ref?: Ref<HTMLButtonElement>;
+}
+
+/** A link-styled button beside the label. `type="button"`: DS has none, so it submits its form (R61). */
+export const FieldAction: FC<FieldActionProps> = ({
+  asChild = false,
+  type = 'default',
+  ...props
+}) => {
+  const testId = useTestId('action');
+  const className = cn(
+    linkVariants({ type, weight: 'medium', size: 'sm' }),
+    'ml-auto hover:decoration-transparent active:decoration-transparent',
+  );
+
+  // asChild: the child's element and its own `type`, if any.
+  if (asChild) return <Slot {...props} data-testid={testId} className={className} />;
+  return <button {...props} type='button' data-testid={testId} className={className} />;
+};
+
+FieldAction.displayName = 'FieldAction';
