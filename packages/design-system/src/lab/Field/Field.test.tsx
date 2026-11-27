@@ -1,0 +1,277 @@
+// The lab Field family against DS Field on Ark: Ark's DOM (Task 1 rows F1-F8), the DS test-id
+// slots, fieldset mode (components/Field/Field.test.tsx lines 30 and 41), the R58 inheritance, the
+// R61 fixes and look parity. The DS description and error scenarios run with the lab Input (Task 4).
+import type { FC, ReactElement } from 'react';
+import { describe, expect, it, rs } from '@rstest/core';
+import { render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import * as Ds from '../../components/Field';
+import { CheckboxGroup, type CheckboxGroupProps } from '../Checkbox';
+import { lookParity } from '../testing/lookParity';
+import * as Lab from '.';
+
+const {
+  Field,
+  FieldAction,
+  FieldDescription,
+  FieldError,
+  FieldIndicator,
+  FieldLabel,
+  FieldLegend,
+  FieldControlScope,
+  useFieldControl,
+} = Lab;
+
+// Stands in for CheckboxGroup loaded from another bundle: same tag, different function identity.
+const ForeignCheckboxGroup: FC<CheckboxGroupProps> = props => <CheckboxGroup {...props} />;
+Object.assign(ForeignCheckboxGroup, { fieldSlot: 'checkbox-group' as const });
+
+// An element's attributes, `class` left out (F1 rows drop it too).
+const attrsOf = (el: Element) =>
+  Object.fromEntries(
+    [...el.attributes].filter(a => a.name !== 'class').map(a => [a.name, a.value] as const),
+  );
+
+describe('lab Field', () => {
+  it("Field root renders Ark's attributes", () => {
+    const plain = {
+      id: 'field::plain',
+      role: 'group',
+      'data-testid': 'plain',
+      'data-slot': 'field',
+      'data-orientation': 'vertical',
+    };
+    const { rerender } = render(<Field id='plain' data-testid='plain' />);
+    expect(attrsOf(screen.getByTestId('plain'))).toEqual(plain);
+    for (const [prop, attr] of [
+      ['invalid', 'data-invalid'],
+      ['disabled', 'data-disabled'],
+      ['readOnly', 'data-readonly'],
+    ] as const) {
+      rerender(<Field id='plain' data-testid='plain' {...{ [prop]: true }} />);
+      expect(attrsOf(screen.getByTestId('plain'))).toEqual({ ...plain, [attr]: '' });
+    }
+    // F1: required puts no data-required on the root.
+    rerender(<Field id='plain' data-testid='plain' required />);
+    expect(attrsOf(screen.getByTestId('plain'))).toEqual(plain);
+  });
+
+  it("parts take Ark's ids and wire a found control (F2-F4)", async () => {
+    render(
+      <Field id='inv' data-testid='inv' invalid required>
+        <FieldLabel>Name</FieldLabel>
+        <input />
+        <FieldDescription>Hint</FieldDescription>
+        <FieldError>Required</FieldError>
+      </Field>,
+    );
+    expect(attrsOf(screen.getByTestId('inv--label'))).toEqual({
+      id: 'field::inv::label',
+      for: 'inv',
+      'data-testid': 'inv--label',
+      'data-slot': 'field-label',
+      'data-invalid': '',
+      'data-required': '',
+    });
+    expect(screen.getByTestId('inv--description')).toHaveAttribute('id', 'field::inv::helper-text');
+    expect(attrsOf(screen.getByTestId('inv--error'))).toEqual({
+      id: 'field::inv::error-text',
+      'data-testid': 'inv--error',
+      role: 'alert',
+      'data-slot': 'field-error',
+    });
+    // Found-control mode writes in a microtask.
+    const input = await screen.findByRole('textbox', { name: 'Name' });
+    expect(input).toHaveAttribute('aria-errormessage', 'field::inv::error-text');
+    expect(input).toHaveAttribute('id', 'inv');
+    expect(input).toHaveAttribute('aria-describedby', 'field::inv::helper-text');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toBeRequired();
+  });
+
+  it('parts take the DS test-id slots', () => {
+    render(
+      <Field data-testid='x'>
+        <FieldLabel data-testid='own'>Name</FieldLabel>
+        <FieldAction>Edit</FieldAction>
+        <FieldIndicator />
+        <FieldDescription>Hint</FieldDescription>
+        <FieldError>Oops</FieldError>
+        <Lab.FieldContent>
+          <Lab.FieldTitle>Title</Lab.FieldTitle>
+        </Lab.FieldContent>
+        <Lab.FieldGroup />
+        <Lab.FieldSeparator />
+        <Lab.FieldSet />
+        <FieldLegend>Legend</FieldLegend>
+      </Field>,
+    );
+    for (const slot of [
+      'label',
+      'action',
+      'indicator',
+      'description',
+      'error',
+      'content',
+      'title',
+      'group',
+      'separator',
+      'set',
+      'legend',
+    ])
+      expect(screen.getByTestId(`x--${slot}`)).toBeInTheDocument();
+    // R61: a consumer test id on a sub-part is dropped, the slot id wins.
+    expect(screen.queryByTestId('own')).toBeNull();
+  });
+
+  it('a direct CheckboxGroup child makes it a fieldset; a foreign one is found by its slot tag', () => {
+    for (const Group of [CheckboxGroup, ForeignCheckboxGroup]) {
+      const { unmount } = render(
+        <Field id='fs' data-testid='fs' invalid required readOnly>
+          <FieldLegend>Regions</FieldLegend>
+          <Group />
+          <FieldDescription>Pick one</FieldDescription>
+          <FieldError>Required</FieldError>
+        </Field>,
+      );
+      const root = screen.getByTestId('fs');
+      expect(root.tagName).toBe('FIELDSET');
+      // F6 without its leaks (R59): no id, no required/readonly, a legend id that resolves.
+      expect(attrsOf(root)).toEqual({
+        role: 'group',
+        'data-testid': 'fs',
+        'data-slot': 'field',
+        'data-orientation': 'vertical',
+        'data-invalid': '',
+        'aria-labelledby': 'fieldset::fs::legend',
+        'aria-describedby': 'fieldset::fs::error-text fieldset::fs::helper-text',
+      });
+      expect(screen.getByTestId('fs--legend')).toHaveAttribute('id', 'fieldset::fs::legend');
+      expect(screen.getByRole('group', { name: 'Regions' })).toBe(root);
+      unmount();
+    }
+  });
+
+  it('a fieldset-mode Field without a legend names nothing (R59)', () => {
+    render(
+      <Field data-testid='fs'>
+        <CheckboxGroup />
+      </Field>,
+    );
+    expect(screen.getByTestId('fs')).not.toHaveAttribute('aria-labelledby');
+  });
+
+  it('FieldIndicator outside a Field renders (Optional)', () => {
+    render(<FieldIndicator />);
+    expect(screen.getByText('(Optional)')).toBeInTheDocument();
+  });
+
+  it('FieldIndicator shows * in a required Field', () => {
+    render(
+      <Field required>
+        <FieldIndicator />
+      </Field>,
+    );
+    expect(screen.getByText('*')).toBeInTheDocument();
+  });
+
+  it('FieldAction does not submit a form', async () => {
+    const onSubmit = rs.fn((event: SubmitEvent) => event.preventDefault());
+    render(
+      <form onSubmit={e => onSubmit(e.nativeEvent as SubmitEvent)}>
+        <Field>
+          <FieldAction>Reset</FieldAction>
+        </Field>
+      </form>,
+    );
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Reset' }));
+    expect(screen.getByRole('button')).toHaveAttribute('type', 'button');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('a Field inherits disabled from a fieldset-mode Field', () => {
+    render(
+      <Field data-testid='outer' disabled>
+        <CheckboxGroup />
+        <Field data-testid='inner'>
+          <input />
+        </Field>
+        <Field data-testid='own' disabled={false} />
+      </Field>,
+    );
+    expect(screen.getByTestId('outer').tagName).toBe('FIELDSET');
+    expect(screen.getByTestId('inner')).toHaveAttribute('data-disabled', '');
+    expect(screen.getByTestId('own')).not.toHaveAttribute('data-disabled');
+  });
+
+  it('FieldDescription and FieldError outside a Field have no id', () => {
+    render(
+      <>
+        <FieldDescription>Help</FieldDescription>
+        <FieldError>Oops</FieldError>
+        <FieldLabel>Plain</FieldLabel>
+      </>,
+    );
+    expect(screen.getByText('Help')).not.toHaveAttribute('id');
+    expect(screen.getByRole('alert')).not.toHaveAttribute('id');
+    expect(screen.getByRole('alert')).not.toHaveAttribute('aria-live');
+    expect(screen.getByText('Plain')).not.toHaveAttribute('for');
+  });
+
+  it('useFieldControl gives a control part the attrs; FieldControlScope null fences it', async () => {
+    function Control({ name }: { name: string }) {
+      const control = useFieldControl();
+      return <input {...(control?.attrs as object)} ref={control?.ref} name={name} />;
+    }
+    render(
+      <Field id='c' invalid>
+        <FieldLabel>Name</FieldLabel>
+        <Control name='part' />
+        <FieldControlScope value={null}>
+          <Control name='fenced' />
+        </FieldControlScope>
+        <FieldDescription>Hint</FieldDescription>
+      </Field>,
+    );
+    const part = await screen.findByRole('textbox', { name: 'Name' });
+    expect(part).toHaveAttribute('name', 'part');
+    expect(part).toHaveAttribute('aria-describedby', 'field::c::helper-text');
+    expect(part).toHaveAttribute('aria-invalid', 'true');
+    // With a part adopted, found-control mode writes nothing to the fenced input.
+    const fenced = screen.getAllByRole('textbox')[1];
+    expect(fenced && attrsOf(fenced)).toEqual({ name: 'fenced' });
+  });
+
+  describe('look parity with DS Field', () => {
+    const tree = (
+      K: typeof Lab | typeof Ds,
+      props: Partial<Record<'invalid' | 'disabled' | 'required', boolean>>,
+    ): ReactElement => (
+      <K.Field id='p' data-testid='p' {...props}>
+        <K.FieldLabel>
+          Name <K.FieldIndicator />
+        </K.FieldLabel>
+        <input />
+        <K.FieldDescription>Hint</K.FieldDescription>
+        <K.FieldError>Required</K.FieldError>
+      </K.Field>
+    );
+    for (const state of [{}, { invalid: true }, { disabled: true }, { required: true }]) {
+      it(`matches in ${JSON.stringify(state)}`, async () => {
+        expect(await lookParity(tree(Lab, state), tree(Ds, state))).toBe('');
+      });
+    }
+
+    it('matches in fieldset mode', async () => {
+      const set = (K: typeof Lab | typeof Ds) => (
+        <K.Field data-testid='fs' invalid>
+          <K.FieldLegend>Regions</K.FieldLegend>
+          <CheckboxGroup />
+          <K.FieldDescription>Pick one</K.FieldDescription>
+          <K.FieldError>Required</K.FieldError>
+        </K.Field>
+      );
+      expect(await lookParity(set(Lab), set(Ds), { ignoreSlots: ['checkbox-group'] })).toBe('');
+    });
+  });
+});

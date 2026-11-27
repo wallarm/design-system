@@ -1,0 +1,45 @@
+import type { ComponentPropsWithRef, FC } from 'react';
+import { FieldError as ErrorPart, FieldSetError } from '@wallarm-org/behaviors/react';
+import { Text } from '../../components/Text';
+import { OctagonAlert } from '../../icons';
+import { cn } from '../../utils/cn';
+import { type TestableProps, useTestId } from '../../utils/testId';
+import { useField, useFieldSet } from './FieldContext';
+
+export type FieldErrorProps = ComponentPropsWithRef<'div'> & TestableProps;
+
+/**
+ * The Field's error message, `role="alert"`, always rendered; the control names it
+ * (`aria-errormessage`) only while the Field is invalid. Outside a Field it has no id.
+ */
+export const FieldError: FC<FieldErrorProps> = ({
+  children,
+  'data-testid': _consumer,
+  ...props
+}) => {
+  const testId = useTestId('error');
+  const field = useField();
+  const fieldSet = useFieldSet();
+  const own = {
+    ...props,
+    'data-testid': testId,
+    role: 'alert',
+    'data-slot': 'field-error',
+    className: cn('flex gap-4 text-text-danger'),
+    children: (
+      <>
+        <OctagonAlert size='md' className='self-start my-2' />
+
+        <Text size='sm' color='danger'>
+          {children}
+        </Text>
+      </>
+    ),
+  };
+
+  if (field) return <ErrorPart {...own} />;
+  if (fieldSet) return <FieldSetError {...own} />;
+  return <div {...own} />;
+};
+
+FieldError.displayName = 'FieldError';
