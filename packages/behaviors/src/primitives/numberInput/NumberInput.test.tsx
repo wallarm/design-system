@@ -284,6 +284,32 @@ describe('NumberInput primitive', () => {
     expect(log).toEqual(['change:10:input-commit', 'focus:false', 'commit:10']);
   });
 
+  it('onValueInvalid fires only on leaving the range, not on coming back (N11 oracle bug)', async () => {
+    const user = userEvent.setup();
+    const log: string[] = [];
+    const onValueInvalid = (details: { reason: string; value: string }) =>
+      log.push(`invalid:${details.reason}:${details.value}`);
+    const first = render(
+      <Field defaultValue='5' min={0} max={10} onValueInvalid={onValueInvalid} />,
+    );
+    await user.click(input());
+    await user.type(input(), '7');
+    // 57 + ArrowUp clamps back to 10. Zag reports `invalid:rangeUnderflow:10` here.
+    key('ArrowUp');
+    expect(input().value).toBe('10');
+    expect(log).toEqual([]);
+    first.unmount();
+
+    // Same log as the Zag probe (10 → 11 → 12 → 13 → 12 → Home), minus Zag's
+    // `invalid:rangeUnderflow:0` on the way back in: a step that stays out reports nothing.
+    render(
+      <Field defaultValue='10' min={0} max={10} allowOverflow onValueInvalid={onValueInvalid} />,
+    );
+    for (const k of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowDown', 'Home']) key(k);
+    expect(input().value).toBe('0');
+    expect(log).toEqual(['invalid:rangeOverflow:11']);
+  });
+
   it('the wheel steps only while focused and allowed (N3)', () => {
     const { unmount } = render(<Field defaultValue='0' />);
     act(() => input().focus());
