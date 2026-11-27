@@ -31,6 +31,7 @@ Ported files (keep this list current):
 - `src/text/match.ts` and `match.test.ts`, from `foundation/text/match.ts` and `test/match.test.ts`
 - `src/text/typeahead.ts` and `typeahead.test.ts`, from `foundation/text/typeahead.ts` and `test/typeahead.test.ts`
 - `src/behaviors/safeArea.ts`, from `foundation/popups/safe-area.ts`
+- `src/behaviors/lazyChildren.ts`, from `components/tree/tree-api.ts` (`loadChildren`, lines 566-640)
 - `src/primitives/menu/menuPrimitive.ts`, from `components/menu/menu-api.ts`
 - `src/primitives/select/selectPrimitive.ts`, from `components/menu/menu-api.ts` (the content keymap; UI SDK has no select API at `220c1a0`)
 - The Behaviors Lab canvas examples (`packages/design-system/src/lab/Canvas/examples/`), from `examples/behaviors/react/`, and the lab `Canvas` (`packages/design-system/src/lab/Canvas/`), from `examples/experiments/react/canvas.tsx`

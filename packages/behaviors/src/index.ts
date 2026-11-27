@@ -46,6 +46,12 @@ export {
   topLayer,
 } from './behaviors/layers';
 export {
+  createLazyChildren,
+  type LazyChildren,
+  type LazyChildrenOptions,
+  type LoadStatus,
+} from './behaviors/lazyChildren';
+export {
   createMove,
   type MoveDraft,
   type MoveMessage,
