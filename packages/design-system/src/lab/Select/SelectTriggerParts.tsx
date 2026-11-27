@@ -4,7 +4,7 @@ import type { FC, HTMLAttributes } from 'react';
 import { useSelectState, SelectValueText as ValueTextPart } from '@wallarm-org/behaviors/react';
 import { ChevronDown } from '../../icons';
 import { cn } from '../../utils/cn';
-import { useSelectedItems } from './SelectContext';
+import { useSelectContext, useSelectedItems } from './SelectContext';
 
 const present = (flag: boolean) => (flag ? '' : undefined);
 const stateAttrs = (state: {
@@ -49,12 +49,23 @@ export interface SelectValueTextProps {
   placeholder?: string;
 }
 
-/** The selected labels joined with commas (Ark's `valueAsString`), else the placeholder. */
+const customOf = (state: { custom: unknown }) => state.custom;
+
+/**
+ * The selected labels joined with commas (Ark's `valueAsString`), else the placeholder. A content
+ * level's custom value shows as the Select's `formatCustom` text, else its node's label (R77).
+ */
 export const SelectValueText: FC<SelectValueTextProps> = ({ placeholder }) => {
   const labels = useSelectedItems().map(item => item.label);
+  const { formatCustom } = useSelectContext();
+  const custom = useSelectState(customOf);
   return (
     <ValueTextPart className={cn('truncate')}>
-      {labels.length ? labels.join(', ') : placeholder}
+      {custom !== undefined && formatCustom
+        ? formatCustom(custom)
+        : labels.length
+          ? labels.join(', ')
+          : placeholder}
     </ValueTextPart>
   );
 };

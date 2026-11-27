@@ -15,6 +15,7 @@ export { SelectButtonTagValue } from './SelectButtonTagValue';
 export { SelectCancel, type SelectCancelProps } from './SelectCancel';
 export { SelectClearTrigger, type SelectClearTriggerProps } from './SelectClearTrigger';
 export { SelectContent } from './SelectContent';
+export { SelectContentLevel, type SelectContentLevelProps } from './SelectContentLevel';
 export { SelectEmptyState, type SelectEmptyStateProps } from './SelectEmptyState';
 export { SelectFooter, type SelectFooterProps } from './SelectFooter';
 export { SelectGroup } from './SelectGroup';

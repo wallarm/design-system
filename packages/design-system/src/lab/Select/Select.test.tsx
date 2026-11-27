@@ -17,7 +17,7 @@ import {
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { PathNode, PositionOptions } from '@wallarm-org/behaviors';
-import { checkPattern } from '@wallarm-org/behaviors/testing';
+import { checkPattern, patternProblems } from '@wallarm-org/behaviors/testing';
 import {
   createFilterCascadeCollection,
   FilterCascade,
@@ -34,6 +34,7 @@ import * as Ark from '../../components/Select';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { TestIdProvider } from '../../utils/testId';
 import { Field, FieldDescription, FieldError, FieldLabel } from '../Field';
+import { Input } from '../Input';
 import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
 import * as Lab from './index';
@@ -47,6 +48,7 @@ import {
   SelectCheckboxItem,
   SelectClearTrigger,
   SelectContent,
+  SelectContentLevel,
   type SelectDataItem,
   SelectEmptyState,
   SelectFooter,
@@ -370,7 +372,7 @@ describe('SelectSearchInput keyboard', () => {
     onValueChange,
   }: {
     onKeyDown?: () => void;
-    onValueChange?: (value: string | null, details: SelectChangeDetails) => void;
+    onValueChange?: (value: string | object | null, details: SelectChangeDetails) => void;
   }) => {
     const [query, setQuery] = useState('');
     const collection = createListCollection({ items });
@@ -937,11 +939,12 @@ describe('Props', () => {
     type Single = SelectProps<SelectDataItem, false, 'leaf'>;
     type Multiple = SelectProps<SelectDataItem, true, 'leaf'>;
     type Pins = [
-      Equals<Single['value'], string | null | undefined>,
-      Equals<Single['defaultValue'], string | null | undefined>,
+      // R77: a content level's custom value is any non-string.
+      Equals<Single['value'], string | object | null | undefined>,
+      Equals<Single['defaultValue'], string | object | null | undefined>,
       Equals<
         Single['onValueChange'],
-        ((value: string | null, details: SelectChangeDetails) => void) | undefined
+        ((value: string | object | null, details: SelectChangeDetails) => void) | undefined
       >,
       Equals<Multiple['value'], string[] | undefined>,
       Equals<
@@ -1125,7 +1128,7 @@ describe('Props', () => {
 
   it('details.cancel() in onValueChange keeps the old value', async () => {
     const collection = createListCollection({ items });
-    const onValueChange = (_value: string | null, details: SelectChangeDetails) => details.cancel();
+    const onValueChange = (_value: unknown, details: SelectChangeDetails) => details.cancel();
     render(
       <Select collection={collection} defaultValue='react' onValueChange={onValueChange}>
         <SelectButton data-testid='trigger' />
@@ -1850,10 +1853,11 @@ describe('Nested levels and Apply', () => {
     type PathMultiple = SelectProps<SelectDataItem, true, 'path'>;
     type LeafMultiple = SelectProps<SelectDataItem, true, 'leaf'>;
     type Pins = [
-      Equals<PathSingle['value'], string[] | undefined>,
+      // R77: `[...keys, contentKey, custom]` for a content level's custom value.
+      Equals<PathSingle['value'], Array<string | object> | undefined>,
       Equals<
         PathSingle['onValueChange'],
-        ((value: string[], details: SelectChangeDetails) => void) | undefined
+        ((value: Array<string | object>, details: SelectChangeDetails) => void) | undefined
       >,
       Equals<PathMultiple['value'], string[][] | undefined>,
       Equals<
@@ -1865,7 +1869,7 @@ describe('Nested levels and Apply', () => {
       // A plain boolean `multiple` (InlineEditSelect passes one) gives the union.
       Equals<
         SelectProps<SelectDataItem, boolean, 'leaf'>['value'],
-        string | string[] | null | undefined
+        string | object | string[] | null | undefined
       >,
     ];
     const pins: Pins = [true, true, true, true, true, true, true];
@@ -2932,5 +2936,170 @@ describe('FilterCascade parity stories', () => {
     render(<Story />);
     const trigger = within(screen.getByTestId('lab')).getByRole('combobox');
     await waitFor(() => expect(trigger).toHaveTextContent('checkout-api'));
+  });
+});
+
+// A period select with a custom range (kernel spec §6.5, R76-R80): `Custom range` opens a level of
+// two lab Inputs, committed by submit.
+const WHEN = [
+  {
+    value: 'period',
+    label: 'Period',
+    children: [
+      { value: 'week', label: 'Week' },
+      { value: 'custom', label: 'Custom range' },
+    ],
+  },
+  { value: 'any', label: 'Any time' },
+];
+type Range = { from: string; to: string };
+const toRange = (data: FormData): Range => ({
+  from: String(data.get('from')),
+  to: String(data.get('to')),
+});
+const formatRange = (custom: unknown) => {
+  const range = custom as Range;
+  return `${range.from}–${range.to}`;
+};
+const renderRange = () => (
+  <SelectContentLevel toValue={toRange}>
+    <Input name='from' aria-label='From' />
+    <Input name='to' aria-label='To' />
+    <button type='submit'>Apply</button>
+  </SelectContentLevel>
+);
+
+function When({
+  items = WHEN,
+  ...props
+}: Omit<SelectProps, 'collection'> & { items?: SelectDataItem[] }) {
+  const collection = createListCollection({
+    items,
+    isContent: item => item.value === 'custom',
+  });
+  return (
+    <Select {...props} collection={collection} data-testid='when'>
+      <SelectButton aria-label='When' />
+      <SelectPositioner>
+        <SelectLevels renderContent={renderRange} />
+      </SelectPositioner>
+    </Select>
+  );
+}
+
+const when = () => screen.getByRole('combobox', { name: 'When' });
+const rangeField = (name: string) => screen.getByRole<HTMLInputElement>('textbox', { name });
+// Opens the select and the Custom range level, and fills it.
+const openRange = async () => {
+  act(() => when().focus());
+  for (const key of ['{ArrowDown}', '{ArrowRight}', '{ArrowDown}']) {
+    await userEvent.keyboard(key);
+    await frame();
+  }
+  expect(activeText()).toBe('Custom range');
+  await userEvent.keyboard('{ArrowRight}');
+  await frame();
+  expect(rangeField('From')).toHaveFocus();
+};
+const fillRange = async () => {
+  await userEvent.type(rangeField('From'), '1');
+  await userEvent.type(rangeField('To'), '7');
+};
+
+describe('Content level', () => {
+  it('a custom range commits from two Inputs by Enter and by Apply', async () => {
+    for (const valueMode of ['path', 'leaf'] as const) {
+      for (const commit of ['{Enter}', 'Apply']) {
+        const onValueChange = rs.fn();
+        const { unmount } = render(<When valueMode={valueMode} onValueChange={onValueChange} />);
+        await openRange();
+        const level = screen.getByRole('dialog', { name: 'Custom range' });
+        expect(level).toBe(screen.getByTestId('when--content-level'));
+        expect(level.tagName).toBe('FORM');
+        expect(level).toHaveAttribute('data-slot', 'select-content-level');
+        expect(level).toHaveClass('w-320', 'p-8', 'gap-8');
+        // The content row opens a level: it shows ›, as a branch.
+        expect(treeitem('Custom range').querySelector('[data-slot=select-level-chevron]')).not.toBe(
+          null,
+        );
+        await fillRange();
+        if (commit === 'Apply')
+          await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+        else await userEvent.keyboard(commit);
+        await frame();
+        const range = { from: '1', to: '7' };
+        expect(onValueChange).toHaveBeenLastCalledWith(
+          valueMode === 'path' ? ['period', 'custom', range] : range,
+          expect.objectContaining({ reason: 'content-commit' }),
+        );
+        expect(when()).toHaveAttribute('aria-expanded', 'false');
+        expect(when()).toHaveFocus();
+        // No formatCustom: the content node's label.
+        expect(when()).toHaveTextContent('Custom range');
+        unmount();
+      }
+    }
+  });
+
+  it("the trigger shows formatCustom's text", async () => {
+    const first = render(<When formatCustom={formatRange} />);
+    await openRange();
+    await fillRange();
+    await userEvent.keyboard('{Enter}');
+    expect(when()).toHaveTextContent('1–7');
+    first.unmount();
+    // Controlled, in both modes: the custom element is the value's last one (path) or the value.
+    const path = render(
+      <When
+        valueMode='path'
+        value={['period', 'custom', { from: '3', to: '9' }]}
+        formatCustom={formatRange}
+      />,
+    );
+    expect(when()).toHaveTextContent('3–9');
+    path.unmount();
+    render(<When value={{ from: '4', to: '5' }} formatCustom={formatRange} />);
+    expect(when()).toHaveTextContent('4–5');
+  });
+
+  it('the hidden select submits the content key', async () => {
+    const { container } = render(
+      <form aria-label='page'>
+        <When name='when' />
+      </form>,
+    );
+    await openRange();
+    await fillRange();
+    await userEvent.keyboard('{Enter}');
+    const form = container.querySelector('form') as HTMLFormElement;
+    // The range form sits in the portalled popup, so the page form holds the content key only.
+    expect([...new FormData(form).entries()]).toEqual([['when', 'custom']]);
+  });
+
+  it("the content level's Inputs are not wired to an enclosing Field", async () => {
+    const { container } = render(
+      <Field id='when-field'>
+        <FieldLabel>When</FieldLabel>
+        <When />
+        <FieldDescription>Pick a period.</FieldDescription>
+      </Field>,
+    );
+    await openRange();
+    for (const name of ['From', 'To']) {
+      expect(rangeField(name)).not.toHaveAttribute('id', 'when-field');
+      expect(rangeField(name)).not.toHaveAttribute('aria-describedby');
+    }
+    expect(container.querySelector('select')).toHaveAttribute('id', 'when-field');
+  });
+
+  it('checkPattern combobox gives 0 problems beyond the content-level exemption', async () => {
+    // checkCascade opens the first content row of the top level, so the range sits there.
+    const { container } = render(<When items={[{ value: 'custom', label: 'Custom range' }]} />);
+    const root = container.firstElementChild as Element;
+    // R80: the dialog inside the listbox is the one problem, and it has a named exemption.
+    expect(await patternProblems(root, 'combobox', { act })).toEqual([
+      expect.stringContaining('is a content level'),
+    ]);
+    await checkPattern(root, 'combobox', { act, exempt: ['content level'] });
   });
 });
