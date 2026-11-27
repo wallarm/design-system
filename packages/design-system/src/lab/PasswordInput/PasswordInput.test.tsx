@@ -1,0 +1,155 @@
+// The lab PasswordInput against DS PasswordInput on Ark: every
+// components/PasswordInput/PasswordInput.test.tsx scenario, the toggle (Task 1 row I3), the
+// tooltip text and look parity.
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { PasswordInput as DsPasswordInput } from '../../components/PasswordInput';
+import { Field } from '../Field';
+import { lookParity } from '../testing/lookParity';
+import { PasswordInput } from '.';
+
+const inputOf = (testId: string) =>
+  screen.getByTestId(testId).querySelector('input') as HTMLInputElement;
+
+describe('PasswordInput', () => {
+  it('renders as password type by default', () => {
+    render(<PasswordInput data-testid='pw' />);
+    expect(inputOf('pw').type).toBe('password');
+  });
+
+  it('toggles to text on eye click', async () => {
+    const user = userEvent.setup();
+    render(<PasswordInput data-testid='pw' />);
+
+    await user.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(inputOf('pw').type).toBe('text');
+  });
+
+  it('toggles back to password on second click', async () => {
+    const user = userEvent.setup();
+    render(<PasswordInput data-testid='pw' />);
+
+    await user.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(inputOf('pw').type).toBe('text');
+    await user.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(inputOf('pw').type).toBe('password');
+  });
+
+  it('forwards error prop', () => {
+    render(<PasswordInput data-testid='pw' error />);
+    expect(inputOf('pw')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('forwards disabled prop', () => {
+    render(<PasswordInput data-testid='pw' disabled />);
+    expect(inputOf('pw')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Show password' })).toBeDisabled();
+  });
+
+  it('forwards placeholder', () => {
+    render(<PasswordInput data-testid='pw' placeholder='Enter password' />);
+    expect(inputOf('pw')).toHaveAttribute('placeholder', 'Enter password');
+  });
+
+  it('forwards data-testid to root element', () => {
+    render(<PasswordInput data-testid='my-password' />);
+    expect(screen.getByTestId('my-password')).toHaveAttribute('data-slot', 'password-input');
+  });
+
+  it('forwards data-analytics-id and the ref to the <input>', () => {
+    let el: HTMLInputElement | null = null;
+    const setRef = (node: HTMLInputElement | null) => {
+      el = node;
+    };
+    render(<PasswordInput data-testid='pw' data-analytics-id='PW' ref={setRef} />);
+    expect(inputOf('pw')).toHaveAttribute('data-analytics-id', 'PW');
+    expect(el).toBe(inputOf('pw'));
+  });
+
+  it("the toggle is not a Tab stop and a click keeps the input's value", async () => {
+    const user = userEvent.setup();
+    render(<PasswordInput data-testid='pw' />);
+    const input = inputOf('pw');
+
+    await user.click(input);
+    await user.keyboard('secret');
+    const toggle = screen.getByRole('button', { name: 'Show password' });
+    expect(toggle).toHaveAttribute('tabindex', '-1');
+    await user.tab();
+    expect(toggle).not.toHaveFocus();
+    expect(document.body).toHaveFocus();
+
+    await user.click(toggle);
+    expect(input.type).toBe('text');
+    expect(input.value).toBe('secret');
+  });
+});
+
+describe('PasswordInput tooltip', () => {
+  beforeEach(() => {
+    rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+  afterEach(() => {
+    rs.useRealTimers();
+  });
+
+  it('the tooltip names the action', () => {
+    render(<PasswordInput />);
+    const toggle = screen.getByRole('button', { name: 'Show password' });
+
+    fireEvent.pointerMove(toggle, { pointerType: 'mouse' });
+    act(() => rs.advanceTimersByTime(400));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Show password');
+
+    fireEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Hide password' })).toBe(toggle);
+    // Leave and hover again: the reopened tooltip names the new action.
+    fireEvent.pointerLeave(toggle, { pointerType: 'mouse' });
+    act(() => rs.advanceTimersByTime(1000));
+    fireEvent.pointerMove(toggle, { pointerType: 'mouse' });
+    act(() => rs.advanceTimersByTime(400));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Hide password');
+  });
+});
+
+describe('PasswordInput in a Field', () => {
+  it('inherits invalid and disabled from the Field', () => {
+    render(
+      <Field invalid disabled>
+        <PasswordInput data-testid='pw' />
+      </Field>,
+    );
+
+    expect(inputOf('pw')).toHaveAttribute('aria-invalid', 'true');
+    expect(inputOf('pw')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Show password' })).toBeDisabled();
+  });
+
+  it('an explicit disabled={false} enables the toggle in a disabled Field (R56)', () => {
+    render(
+      <Field disabled>
+        <PasswordInput data-testid='pw' disabled={false} />
+      </Field>,
+    );
+
+    expect(inputOf('pw')).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Show password' })).toBeEnabled();
+  });
+});
+
+describe('look parity with DS PasswordInput', () => {
+  for (const [name, props] of [
+    ['Basic', {}],
+    ['Disabled', { disabled: true }],
+  ] as const) {
+    it(`matches in ${name}`, async () => {
+      expect(
+        await lookParity(
+          <PasswordInput placeholder='Enter' {...props} />,
+          <DsPasswordInput placeholder='Enter' {...props} />,
+        ),
+      ).toBe('');
+    });
+  }
+});
