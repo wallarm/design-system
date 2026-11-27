@@ -1270,7 +1270,7 @@ describe('In the lab Field', () => {
     expect(container.querySelector('select')).toBeRequired();
   });
 
-  it('own invalid, required and id win over the Field (R56); id stays the trigger id', () => {
+  it('own invalid, required and id win over the Field (R56); id stays the trigger id', async () => {
     const { container } = render(
       <InField
         field={{ invalid: true, required: true }}
@@ -1282,7 +1282,11 @@ describe('In the lab Field', () => {
     expect(trigger).not.toHaveAttribute('aria-required');
     expect(trigger).toHaveAttribute('id', 'mine');
     expect(container.querySelector('select')).toHaveAttribute('id', 'fw');
+    // After the found-control microtask: the hidden select is the control part, so the Field
+    // writes nothing onto it over its own required and invalid.
+    await act(async () => undefined);
     expect(container.querySelector('select')).not.toBeRequired();
+    expect(container.querySelector('select')).not.toHaveAttribute('aria-invalid');
   });
 
   it("a Select with no disabled prop inherits the Field's", async () => {

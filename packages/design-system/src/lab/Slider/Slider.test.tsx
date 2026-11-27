@@ -140,7 +140,7 @@ describe('Slider — states', () => {
 });
 
 describe('Slider — in the lab Field', () => {
-  it('reads the lab Field: label, description, invalid, disabled', () => {
+  it('reads the lab Field: label, description, invalid, disabled', async () => {
     const { container } = render(
       <LabField id='sl' invalid disabled>
         <LabFieldLabel>Risk</LabFieldLabel>
@@ -172,12 +172,15 @@ describe('Slider — in the lab Field', () => {
     expect(box).toHaveAttribute('aria-errormessage', 'field::sl::error-text');
     expect(box).toBeDisabled();
     // The Field writes nothing onto the thumb (the Slider is the control part); `for` resolves.
+    // After its found-control microtask, which would write onto [role=slider] otherwise.
+    await act(async () => undefined);
     expect(thumb).not.toHaveAttribute('aria-invalid');
+    expect(thumb).toHaveAttribute('aria-describedby', 'field::sl::helper-text');
     expect(container.querySelector('label')?.getAttribute('for')).toBe('sl');
     expect(document.querySelectorAll('[id="sl"]')).toHaveLength(1);
   });
 
-  it('own error, disabled, readOnly and aria-describedby win over the Field', () => {
+  it('own error, disabled, readOnly and aria-describedby win over the Field', async () => {
     render(
       <LabField readOnly>
         <LabFieldLabel>Risk</LabFieldLabel>
@@ -193,7 +196,10 @@ describe('Slider — in the lab Field', () => {
     expect(root).toHaveAttribute('data-invalid');
     expect(root).not.toHaveAttribute('data-disabled');
     expect(root).not.toHaveAttribute('data-readonly');
+    // After the found-control microtask: the Field appends nothing to the thumb's own describedby.
+    await act(async () => undefined);
     expect(getThumbs()[0]).toHaveAttribute('aria-describedby', 'mine');
+    expect(getThumbs()[0]).not.toHaveAttribute('readonly');
   });
 
   it("a range slider's thumbs are not labelled by the Field label", () => {
@@ -235,8 +241,13 @@ describe('Slider — in the lab Field', () => {
         <FieldDescription>Approximate.</FieldDescription>
       </Field>,
     );
-    expect(screen.getByTestId('s')).not.toHaveAttribute('data-invalid');
-    expect(getThumbs()[0]).toHaveAttribute('aria-label', 'Value');
+    const root = screen.getByTestId('s');
+    expect(root).not.toHaveAttribute('data-invalid');
+    expect(root).not.toHaveAttribute('data-disabled');
+    const thumb = getThumbs()[0];
+    expect(thumb).toHaveAttribute('aria-label', 'Value');
+    expect(thumb).not.toHaveAttribute('aria-labelledby');
+    expect(thumb).not.toHaveAttribute('aria-describedby');
   });
 });
 

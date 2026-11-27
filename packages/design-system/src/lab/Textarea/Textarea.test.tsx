@@ -3,7 +3,7 @@
 // the lab Textarea (Task 1 row I2), the Field wiring and look parity.
 import { createRef } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Textarea as DsTextarea } from '../../components/Textarea';
 import { Field, FieldDescription, FieldLabel } from '../Field';
@@ -199,6 +199,18 @@ describe('Field state', () => {
     const textarea = screen.getByRole('textbox');
     expect(textarea).toHaveAttribute('aria-invalid', 'false');
     expect(textarea).toBeEnabled();
+  });
+
+  it("is the Field's control part: its own aria-describedby replaces the Field's, as Ark", async () => {
+    render(
+      <Field>
+        <Textarea aria-describedby='own' />
+        <FieldDescription>Hint</FieldDescription>
+      </Field>,
+    );
+    // After the found-control microtask, which would append the description to a found control.
+    await act(async () => undefined);
+    expect(screen.getByRole('textbox')).toHaveAttribute('aria-describedby', 'own');
   });
 
   it('takes the control id and description, and its label focuses it', async () => {
