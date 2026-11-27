@@ -71,11 +71,14 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Input | none: native `<input>` + the Field's control attrs (R62) | none (native `textbox`) | `components/Input` (reads Ark's Field) |
 | Textarea | none: native `<textarea>` + DS `useAutoResize` (R62) | none (native `textbox`) | `components/Textarea` (reads Ark's Field) |
 | PasswordInput | none: the lab Input and Tooltip (R63) | none | `components/PasswordInput` (Ark Tooltip) |
+| NumberInput | `numberInput` | `spinbutton` | `components/NumberInput` (Ark) |
+| FileUpload | `fileInput` | none (a `role=button` dropzone over a native file input) | `components/FileUpload` (Ark) |
+| OverflowTooltip | `tooltip` (through the lab Tooltip) | `tooltip` | `components/OverflowTooltip` (Ark Tooltip) |
 | Canvas | `canvas` | none (no APG pattern; tests pin UI SDK's behavior) | none; UI SDK `canvas.tsx` is the oracle, look from DS tokens |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; Tree with today's TreeView keys exempted;
-Popover runs the `dialog` pattern non-modal; Slider without the Up/Down keys Ark ignores; Select runs `combobox` with the `'moved DOM focus'` exemption, because Ark moves DOM focus into the list and the lab follows it, ruling R16, and `listbox` with none). Each `API.md` carries its migration table.
+Popover runs the `dialog` pattern non-modal; Slider without the Up/Down keys Ark ignores; Select runs `combobox` with the `'moved DOM focus'` exemption, because Ark moves DOM focus into the list and the lab follows it, ruling R16, plus `'content level'` with a content level open, R80, and `listbox` with none; NumberInput runs `spinbutton`, R72; FileUpload has no pattern). Each `API.md` carries its migration table.
 
 ## Differs from Ark (or from the counterpart)
 
@@ -272,8 +275,12 @@ Per widget:
     takes the control id, the trigger the label, description and error (Ark's trigger has no
     description). Gone: `ids`, `onSelect`, `loopFocus` and the rest listed in Select/API.md →
     Dropped.
-  - Deferred: the pill trigger (R53); content levels (6c); virtualization; moving `FilterCascade`
-    onto the engine.
+  - Content levels (6c, R76–R81; no oracle, FilterCascade has none): an `isContent` node opens a
+    `role=dialog` form level (`SelectLevels renderContent`, `SelectContentLevel toValue`) whose
+    submit commits a custom value (`[...keys, contentKey, custom]` in path mode, single only). The
+    `CustomRange` probe matched R79 on every step (keys, hover, Escape, Tab, commit). The fields
+    reopen empty: `renderContent` gets no custom value yet.
+  - Deferred: the pill trigger (R53); virtualization; moving `FilterCascade` onto the engine.
   - It does not nest with Ark overlays, as Popover.
 - **Tooltip**
   - Not copied from Ark: a disabled tooltip that never opens on hover again once enabled, and one
@@ -322,8 +329,27 @@ Per widget:
     `"true"` / `"false"` on Input and Textarea, the Textarea rows rule (a consumer `rows` is
     dropped without auto-resize), the PasswordInput toggle out of the Tab order (the DS story
     claims keyboard reach; it has none).
-  - Deferred to 6c: `NumberInput`, `FileUpload`, the content level, and the Field stories `Basic`
-    and `NumberInputs` (both hold a `NumberInput`).
+  - The Field stories `Basic` and `NumberInputs` (6c) hold the lab NumberInput; the probe matched
+    both apart from the 6b-named differences, after one fix (an unnamed RadioGroup now gets a
+    generated `name`, as Zag's).
+- **NumberInput, FileUpload, OverflowTooltip** (6c; checked side by side by a Playwright probe on
+  the 5 NumberInput, 13 FileUpload and 2 Field stories: 47 rows, 33 match, 10 differ only where a
+  ruling or an oracle bug below names it, 3 were ✗ and fixed in the kernel (the number input
+  group's `aria-invalid`, the caret at the end on mount, the unnamed radio group's `name`), and 1,
+  N14 (an invalid Field with a `FieldError`), is in no story and pinned by unit tests. The 4
+  primitive story checks match. Not probed: touch, paste, a real folder drop, Firefox and Safari)
+  - NumberInput: Zag's keys (Alt steps by `smallStep`, no Page keys), hold timing (300 ms, then
+    50 ms), string value and caret (R68); the formats parse to Zag's values without
+    `@internationalized/number` (R69). Callbacks take `(value, details)` (R67). Not copied: no
+    `aria-errormessage` in an invalid Field (N14), the pre-clamp value in `onValueCommit` after a
+    clamping blur, `onValueInvalid` on the way back into range, `data-focus` with no focus, and a
+    `button.click()` that does nothing (NumberInput/API.md).
+  - FileUpload: UI SDK's mechanics with Zag's rules and results (R73), the DS props and
+    `data-slot`s unchanged. Not copied: a partly rejected pick submitted whole by a form (U4).
+    A drop reads `dataTransfer.files` (no folders).
+  - OverflowTooltip: the DS API on the lab Tooltip (R75). Not copied: the first hover ignored (U7);
+    it also finds a truncated element inside its trigger.
+  - Analytics and test ids stay at the DS's wrapper level (R71, NumberInput/ANALYTICS_GAPS.md).
 - **Canvas** (no DS counterpart; UI SDK `canvas.tsx` at 220c1a0 is the oracle, checked step by step
   by a Playwright probe: 53/54 steps match, nothing skipped, the other is the message named below)
   - The control row is three plain buttons drawn like a ghost `Button`, each a tab stop, as in UI SDK.
@@ -368,3 +394,11 @@ one a candidate for a behavior:
 | The scroll area, shared with DropdownMenu through `DropdownMenuScrollArea` props | lab SelectContent | a lab `ScrollArea` (the scroll-area behavior above) |
 | Detecting the empty state and branches by `displayName` | lab Tree | kept from today's component |
 | Marks published to the root (layout effect) for the value text; the dev thumb-count guard | lab Slider | kept from today's component |
+| The upload lock (a loading row blocks the pickers) | lab FileUpload (from `components/FileUpload/FileUpload.tsx`) | a `fileInput` option (`blocked`) |
+| The single-mode edited-file replace (a re-pick Zag's rules call `file-exists`, but with a newer `lastModified`, replaces the held file) | lab FileUpload | a `fileInput` option (compare by `lastModified` in single mode) |
+| The page drop guard (a drop outside the dropzone does not open the file) | lab FileUpload | a `fileInput` option (`preventDocumentDrop`, Zag's) |
+| Swallowing a drag over the component outside the dropzone | lab FileUpload | a `fileInput` option (the root as a drop target) |
+| Multi-mode Replace (a row's own hidden input, checked with `checkFile` first, keeping the original on failure) | lab FileUploadItemReplaceTrigger | a `fileInput` option (`replaceFile(index, file)` with the rules) |
+| Focus after Delete (the next row's Delete, else the previous, else the picker) | lab FileUploadItemDeleteTrigger | a `fileInput` option (focus on remove) |
+| `checkFile`, a copy of `components/FileUpload/lib/checkFile.ts` on the kernel `acceptsFile` (R74) | lab FileUpload `lib/checkFile.ts` | a kernel `checkFile(file, rules)` export next to `acceptsFile` |
+| The DS NumberInput classes, imported from `components/NumberInput/classes` (Ark-free) | lab NumberInput | none: shared as is |
