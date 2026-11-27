@@ -48,6 +48,26 @@ Dropped Ark props: `ids`, `asChild`, `dir`, `className` (DS omits it too), and t
 shapes (`onValueChange({ value, valueAsNumber })` and the rest take the lab shapes above).
 `translations` has no `valueText` (DS sets none, and the oracle renders no `aria-valuetext`).
 
+## ARIA (the kernel's, Zag's)
+
+- The input is `role="spinbutton"` with `aria-roledescription="numberfield"`, `aria-valuemin` /
+  `aria-valuemax` from `min` / `max` and `aria-valuenow` while the text reads as a number (none
+  when empty, N13). `aria-invalid="true"` while invalid; `autocomplete`, `autocorrect` and
+  `spellcheck` off; `inputmode="decimal"` unless `inputMode` is given.
+- The control `div` is `role="group"`, with `aria-disabled` and `aria-invalid="true"` while the
+  input is invalid (Zag's `getControlProps`).
+- The steppers are `tabindex=-1` buttons named by `translations` (`increment value` /
+  `decrease value`), with `aria-controls` = the input; a stepper at its bound is `disabled`.
+- `checkPattern spinbutton` (R72, `testing/patternControls.ts`) passes with 0 problems: the role and
+  the value attributes agree, ArrowUp/Down change `aria-valuenow`, Home/End reach the bounds and
+  the steppers are not Tab stops.
+
+## Analytics and test ids (R71)
+
+As DS: the root `div` takes the rest props, `data-testid` and `ref`; the input and the steppers take
+none, and there are no `--input` / `--increment-trigger` test ids. See
+[ANALYTICS_GAPS.md](./ANALYTICS_GAPS.md).
+
 ## Behavior (R68, measured in step 6c rows N1–N14)
 
 - ArrowUp/Down step by `step`, Shift by `largeStep`, Alt by `smallStep`; Ctrl/Meta step by `step`.
@@ -57,7 +77,14 @@ shapes (`onValueChange({ value, valueAsNumber })` and the rest take the lab shap
   bound, where the stepper goes `disabled`.
 - Typing keeps the raw text; a character that can't make a number (`a`, `e`, `+`, a second `.`)
   is refused. An empty field has no `aria-valuenow` and `valueAsNumber` NaN.
-- The caret keeps its place across a reformat (Zag `getNextCursorPosition`).
+- The caret keeps its place across a reformat (Zag `getNextCursorPosition`); on mount it sits at
+  the end of the text, so a `FieldLabel` click focuses there (N14).
+- The wheel steps only with `allowMouseWheel`, while the input has focus.
+- Formats (R69): `formatOptions` and `locale` go through the kernel `text/number.ts` (UI SDK's
+  parser, Zag's results; no `@internationalized/number`). A commit shows the format's decimals
+  (`12.345` in a USD field → `$12.35`); percent text parses to a fraction (`12.5%` → `0.13`, Zag's
+  rounding).
+- Not built: a scrub area and its cursor (DS renders no `Scrubber`).
 
 ## In a lab Field (R70)
 
@@ -87,3 +114,18 @@ shapes (`onValueChange({ value, valueAsNumber })` and the rest take the lab shap
 - A pasted or multi-character insert is checked as a whole: `12abc` is refused (Zag's
   `execCommand` path lets it in, N5).
 - The wheel does nothing while read-only.
+- A lone `.` in an empty percent field is refused (DS shows `0%`, N8).
+
+## Migration (today → lab)
+
+| Today | Lab |
+| --- | --- |
+| `import { NumberInput } from '@wallarm-org/design-system'` | `NumberInput` from the lab; the same props, minus the dropped ones |
+| `onValueChange={({ value, valueAsNumber }) => …}` | `onValueChange={(value, details) => …}`; `details.valueAsNumber`, `details.reason`, `details.cancel()` keeps the old text |
+| `onValueCommit={({ value, valueAsNumber }) => …}` | `onValueCommit={(value, { valueAsNumber, reason }) => …}`; after a clamping blur it gets the clamped value |
+| `onValueInvalid={({ reason, value, valueAsNumber }) => …}` | the same object; fires only on leaving the range |
+| `onFocusChange={({ focused }) => …}` | `onFocusChange={focused => …}`; follows DOM focus |
+| `ids`, `asChild`, `dir`, `className` | gone (the kernel owns the ids; style through the root props) |
+| `translations.valueText` | gone (DS sets none) |
+| DS `Field` around it (Ark's) | the lab `Field`: the input takes the control id, the description and, while invalid, the error (R70) |
+| `data-scope` / `data-part`, Zag ids | gone; style on `data-slot` (`number-input`, `number-input-input`…) and state attributes |

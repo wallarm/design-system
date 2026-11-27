@@ -67,9 +67,9 @@ interface FieldActionProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>,
 ## Two control modes (R54, UI SDK's)
 
 - **Control part.** A lab control (Input, Textarea, PasswordInput, Select, Checkbox, Switch,
-  Slider, and in a `div` Field a RadioGroup or wrapped CheckboxGroup) calls `useFieldControl()`,
-  renders the attrs under its own props and registers its element (UI SDK `adopt`). React renders
-  every attribute; the Field writes nothing to the DOM. A control part with its own `id` keeps it,
+  Slider, NumberInput, FileUpload, and in a `div` Field a RadioGroup or wrapped CheckboxGroup)
+  calls `useFieldControl()`, renders the attrs under its own props and registers its element (UI
+  SDK `adopt`). React renders every attribute; the Field writes nothing to the DOM. A control part with its own `id` keeps it,
   and `FieldLabel`'s `for` follows it (R57).
 - **Found control.** With no control part registered, the root finds the first control in its
   subtree (UI SDK `controlSelector` / `findControl`: a native `<input>`, `<select>`, `<textarea>`,
@@ -114,7 +114,14 @@ disabled={false}>` in an invalid, disabled Field is valid and enabled; `<Select>
 `disabled` prop in a disabled Field is disabled. Ark spreads `{...field, ...props}`, so
 `disabled={undefined}` erases the Field's value (that is how the DS Select loses a Field's
 `disabled`): an oracle bug, not copied. `definedProps(props)` is the helper lab controls use.
-Slider keeps DS's `error || field.invalid` (`components/Slider/Slider.tsx:86`), DS's own split.
+Slider keeps DS's `error || field.invalid` (`components/Slider/Slider.tsx:86`), DS's own split, and
+so does FileUpload (`components/FileUpload/FileUpload.tsx`); NumberInput takes `error ?? field.invalid`
+(R70).
+
+| Control | Control part | Takes from the Field |
+| --- | --- | --- |
+| NumberInput (R70) | the `input` (`role=spinbutton`); the steppers' `aria-controls` follow its id | the control id, `aria-describedby`, `aria-errormessage` (while the NumberInput is invalid), `required`, `disabled`, `readOnly`; `invalid = error ?? field.invalid` |
+| FileUpload | the hidden `input type=file` (`aria-hidden`), so a label click opens the picker (canceled while it is blocked) | the control id and `aria-describedby` on the hidden input; the `FieldLabel` names the Dropzone (`aria-labelledby`, while mounted); `disabled`, `readOnly`, `required` own `??` Field; `invalid = error \|\| field.invalid` |
 
 ## Inheritance (R58, Ark's, through React context)
 
@@ -153,6 +160,7 @@ Slider keeps DS's `error || field.invalid` (`components/Slider/Slider.tsx:86`), 
 | the Select trigger has no description, so `FieldDescription` / `FieldError` are never heard on it (R65) | the trigger takes both |
 | the Select search input takes the Field's control id, the hidden select's too (R64, W6) | fenced (`FieldControlScope value={null}`) |
 | a plain `<input>` in a DS Field gets nothing (R54) | found and wired |
+| the NumberInput in an invalid Field with a mounted `FieldError` has no `aria-errormessage` (R70, N14) | it names the error |
 
 DS quirks kept, for look or harmless (R61): the dead `data-[invalid=true]` (root) and
 `group-data-[disabled=true]` (label) selectors (Ark renders `data-invalid=""`, so they never

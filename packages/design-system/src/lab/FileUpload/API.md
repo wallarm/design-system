@@ -29,6 +29,40 @@ The kernel primitive is named `file-upload` (Zag's scope) and its input slot `hi
 part), so the kernel's `data-slot`s are the DS ones. The Dropzone keeps Ark's `aria-label="dropzone"`;
 its `aria-labelledby` (below) names it.
 
+## ARIA
+
+No APG pattern, so no `checkPattern` (a `role=button` dropzone, a native file input and native
+buttons):
+
+- The Dropzone is `role="button"` with `tabindex=0`, Ark's `aria-label="dropzone"` and the
+  `aria-labelledby` below; blocked or read-only, it is `aria-disabled="true"` with no tabindex.
+- The hidden input is `aria-hidden="true"` and `tabindex=-1`; the label `for` and the Field
+  description reach it.
+- The pickers (Dropzone, Trigger) are `aria-describedby` their own `aria-describedby` and, while
+  rejections show, `FileUploadError` (`role="alert"`).
+- A loading row is `aria-busy="true"`. The row buttons are named `Replace <name>`, `Delete <name>`
+  (`Cancel upload` while loading) or the consumer's `aria-label`.
+
+## Behavior (R73: UI SDK mechanics, Zag results)
+
+- Click, Enter and Space on the Dropzone open the picker, but not from an interactive element
+  inside it; Enter and Space act on keydown, which is prevented, so Space does not scroll.
+- The hidden input is cleared on click, so the same file can be picked again, and after every
+  pick it holds the accepted files only (through `DataTransfer`).
+- Rules run in Zag's order: type (`acceptsFile`: a case-insensitive extension, an exact or
+  wildcard MIME, a MIME guessed from the extension for a typeless file, `application/x-moz-file`;
+  `*/*` matches nothing), size, duplicate (`name + size + type`), then `validate`. `maxFiles`
+  defaults to 1: a new pick replaces the held file, and a batch past `maxFiles` is rejected whole
+  (`TOO_MANY_FILES`).
+- A drop reads `dataTransfer.files` (no folders). `dragover` and `drop` are prevented with
+  `dropEffect="copy"` while drops are on; the root shows `data-dragging`.
+- `onFileReject` fires after `onValueChange`. A single-mode duplicate (`FILE_EXISTS`) is not
+  reported, as DS.
+- Multi-mode Replace checks the new file with the lab `lib/checkFile.ts` (R74) first and keeps the
+  original when it fails.
+- Not ported (not in the oracle): UI SDK's row roving and Backspace remove, paste, folder reading,
+  drag accept / reject status and change announcements.
+
 ## Props
 
 `FileUploadProps` is the DS's: `value`, `defaultValue`, `onValueChange(files)`,
@@ -56,7 +90,7 @@ Trigger. The Dropzone passes the kernel `disableClick` part prop (Zag's `getDrop
 disableClick })`): no Tab stop, no picker on click / Enter / Space; it keeps `role=button` with
 `aria-disabled` and `data-disabled`. Drops are off through the root `allowDrop`.
 
-## Differences from DS (none visible in the ported tests)
+## DS / Ark / Zag bugs not copied, and other differences (none visible in the ported tests)
 
 | DS / Ark / Zag | Lab |
 | --- | --- |
@@ -65,5 +99,16 @@ disableClick })`): no Tab stop, no picker on click / Enter / Space; it keeps `ro
 | Zag writes the hidden input only on a change; the DS writes `defaultValue` in a mount effect | The kernel writes it when the input binds |
 | Zag opens the picker in a later frame | It opens in the same task (the user activation holds) |
 | OverflowTooltip measures on pointerenter, after its tooltip has ignored that enter: the first hover shows nothing (U7) | It measures as the tooltip opens; the first hover counts |
+| OverflowTooltip measures only its trigger | It measures the trigger and every element inside it, as the DS story `NestedElements` promises (a scroll box inside the trigger then also opens it) |
 | A dropped folder is read through `webkitGetAsEntry` | Not read (R73): a drop takes `dataTransfer.files` |
 | The row name and row action tooltip triggers have no `type`, so a row button in a form is a submit button | The lab Tooltip trigger sets `type="button"` (inert on the name `span`) |
+
+## Migration (today → lab)
+
+| Today | Lab |
+| --- | --- |
+| `import { FileUpload, FileUploadDropzone, … } from '@wallarm-org/design-system'` | the same names from the lab FileUpload; props, callbacks and rejection codes unchanged |
+| `fileUpload*Variants`, `useFilePreviewUrl`, the `FileUpload*` types | the same exports (the DS ones, re-exported) |
+| DS `Field` around it (Ark's) | the lab `Field`: the hidden input takes the control id and description, the Dropzone the label |
+| a partly rejected pick submitted whole by a form | only the accepted files are submitted |
+| `data-scope` / `data-part`, Zag ids | gone; the `data-slot`s are the DS ones |

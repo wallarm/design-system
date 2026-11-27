@@ -22,6 +22,11 @@ A select-only combobox, as Zag's `select`:
   it on an inner `div`), and it and its branch row carry `data-loading` or `data-failed`. A parent
   row is a `treeitem` with `data-parent`. A load announces `'Loading'`, and a failure
   `` `Couldn’t load ${label}.` ``, politely (R46; FilterCascade is silent).
+- Content levels (R76, R80): a content row is a `treeitem` with `aria-haspopup="dialog"` and
+  `data-type="content"`; its open level is a `role="dialog"` (`tabindex=-1`) named by the row
+  (`aria-labelledby`). ARIA lets a listbox own only options and groups, so `checkPattern combobox`
+  runs with the named exemption `'content level'`; `checkCascade` runs the dialog checks on it (it
+  is named, focus moves in on open, Escape returns focus to the row).
 - Group labels in levels (`SelectLevelGroupLabel`) have no role, as FilterCascade's.
 - Sections keep FilterCascade's ARIA (R51): `SelectSection` is `role="group"`, and
   `SelectCheckboxItem` is a `button role="menuitemcheckbox" aria-checked` inside the listbox popup.
@@ -91,14 +96,16 @@ Every part keeps the DS props. `Select` changes these:
 type SelectChangeDetails = ChangeDetails<
   | 'trigger-press' | 'trigger-key' | 'item-select' | 'escape' | 'outside-press' | 'focus-outside'
   | 'tab' | 'arrow-left' | 'apply' | 'cancel' | 'clear' | 'reset' | 'typeahead' | 'imperative'
->;                                    // reason, event, cancel()
+  | 'content-commit'
+>;                                    // reason, event, cancel(); custom? on a content commit
 type SelectHighlightDetails = ChangeDetails<
   'pointer' | 'keyboard' | 'typeahead' | 'filter' | 'imperative'
 >;
 
 type SelectValue<M extends boolean, V extends 'leaf' | 'path'> =
-  V extends 'path' ? (M extends true ? string[][] : string[])
-                   : (M extends true ? string[] : string | null);
+  V extends 'path' ? (M extends true ? string[][] : Array<string | object>)
+                   : (M extends true ? string[] : string | object | null);
+                                      // an object: a content level's custom value (R77)
 
 type SelectProps<T extends SelectDataItem, M extends boolean, V extends 'leaf' | 'path'> =
   TestableProps & {
@@ -128,9 +135,11 @@ type SelectProps<T extends SelectDataItem, M extends boolean, V extends 'leaf' |
   loadChildren?: (item: T, path: string[], details: { signal: AbortSignal }) => Promise<T[]>;
                                       // a `hasChildren` item's level (FilterCascade's, + signal)
   parentLabel?: string | ((item: T) => string); // every branch level starts with a parent row
+  formatCustom?: (custom: unknown) => string;   // the value text of a custom value (R77)
 };
 
-createListCollection({ items, hasChildren?: (item) => boolean, … }); // lazy: no `children` yet
+createListCollection({ items, hasChildren?: (item) => boolean,     // lazy: no `children` yet
+  isContent?: (item) => boolean, … });                              // opens a content level (R76)
 
 useSelectSearch(collection, {
   filterFn?, searchIn?: 'all' | 'top',   // default 'all'
@@ -225,6 +234,60 @@ const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(coll
   "No results" when none is kept. ArrowDown in the field moves the focus to the list and
   highlights its first row (FilterCascadeSearch). `filterFn` replaces the label match, given the
   item at any depth. Without children, `useSelectSearch` filters as before.
+
+## Content levels
+
+A node marked by the collection's `isContent` (a `PathNode` with `content: true`, no children)
+opens a content level: a form instead of options, drawn by `SelectLevels renderContent`. No oracle
+(FilterCascade has none); kernel spec §6.5 and R76–R81 are the source.
+
+```tsx
+const periods = createListCollection({ items, isContent: item => item.value === 'custom' });
+const toRange = (data: FormData) => ({ from: data.get('from'), to: data.get('to') });
+const renderPeriodContent = () => (
+  <SelectContentLevel toValue={toRange}>
+    <Input name='from' aria-label='From' />
+    <Input name='to' aria-label='To' />
+    <Button type='submit'>Apply</Button>
+  </SelectContentLevel>
+);
+
+<Select collection={periods} valueMode='path' formatCustom={formatRange}>
+  <SelectButton placeholder='Period' />
+  <SelectPositioner>
+    <SelectLevels renderContent={renderPeriodContent} />
+  </SelectPositioner>
+</Select>
+```
+
+- `SelectContentLevel` (`Omit<FormHTMLAttributes, 'onSubmit'> & TestableProps & { toValue }`)
+  renders the kernel `content-level` slot as a `<form>` in a level panel (`LEVEL_PANEL` plus
+  `p-8 gap-8`, `data-slot="select-content-level"`, test id `--content-level`). It is inside the
+  portalled popup, so it never nests in a page form. Its fields are fenced from an enclosing lab
+  Field (`FieldControlScope value={null}`): the Field's control is the Select.
+- **Value (R77, single select only).** A submit (Enter in a field, or a submit button) calls
+  `preventDefault` and commits `toValue(new FormData(form))` as the custom value, with reason
+  `'content-commit'` and `details.custom`; the select closes and the trigger takes the focus.
+  `valueMode="path"` gives `[...keys, contentKey, custom]`; leaf mode gives `custom` itself. A
+  custom value is any non-string. Picking an option replaces it. `formatCustom(custom)` is the
+  value text, else the content node's label. The hidden select submits the content key only.
+- **With `SelectApply` (R78).** The submit writes the draft and the popup stays open; Apply commits
+  it, every other close drops it.
+- **Keys, hover and Tab (R79).** ArrowRight, Enter or Space on the content row, or a hover, opens the
+  level; the keyboard ones move DOM focus to its first focusable (`[autofocus]` first). A click on
+  the row only highlights it. Inside, the select keymap ignores every key but Escape, so ArrowLeft
+  and Home move the caret. Escape closes the level and focuses the listbox with the row
+  highlighted; a second Escape closes the select. Hover-out keeps it open while the focus or a
+  pointer press is inside. Tab is native inside it; at its edge the select's Tab model takes over
+  (R37).
+- **Popups inside (R81).** A lab popover opened from the content is a child of the select's layer,
+  so a press in it does not close the select.
+- Known limits:
+  - `renderContent(node)` gets no custom value, so the fields reopen empty (no pre-fill hook yet).
+  - In leaf mode a controlled or default custom value sits at the tree's first content node; with
+    two content nodes use `valueMode="path"`.
+  - `multiple` with a content node gives a dev warning and renders the row disabled (it still
+    shows its ›).
 
 ## Lazy levels
 
@@ -450,6 +513,7 @@ const collection = createListCollection({ items });
 | `FilterCascade` (nested) | `Select` with `children` in the items and `SelectLevels`; `valueMode: 'path'` for FilterCascade's `string[]` value |
 | `createFilterCascadeCollection({ hasChildren })` + `loadChildren={(item, path) => …}` | `createListCollection({ hasChildren })` + `loadChildren={(item, path, { signal }) => …}` on `Select` (`valueMode: 'path'` for deep values, R47) |
 | `parentLabel` | unchanged, on `Select` |
+| a custom value next to the options (FilterCascade has none) | `isContent` on the collection, `SelectLevels renderContent` and `SelectContentLevel toValue` (Content levels) |
 | `searchIn`, `searchThreshold` on `FilterCascade` | `useSelectSearch(collection, { searchIn, searchThreshold })` (threshold default 8 nested, as FilterCascade's) |
 | `FilterCascadeLevels` (render function of a level) | `SelectLevels children={level => …}` |
 | `FilterCascadeItems`, `FilterCascadeItem item={…}`, `FilterCascadeParentItem` | `SelectLevelItems` (its `filter` / `children` get the row's `PathNode`, not FilterCascade's entry), `SelectLevelItem node={…}`, `SelectLevelParentItem` |
