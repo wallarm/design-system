@@ -13,7 +13,7 @@ import {
 // folder reading, drag-accept / drag-reject status, change announcements and a document drop guard.
 import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
 import { createChange } from '../../kernel/createChange';
-import { definePrimitive } from '../../kernel/definePrimitive';
+import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 
 export type FileInputReason = 'picker' | 'drop' | 'remove' | 'reset' | 'imperative';
@@ -98,7 +98,8 @@ function setInputFiles(input: HTMLInputElement, files: File[]) {
 
 /** File input: pick through a hidden native input, drop on a dropzone, validated by `FileRules`. */
 export const fileInput = definePrimitive({
-  name: 'file-input',
+  // Zag's scope name, so the parts' `data-slot`s are the DS FileUpload's (`file-upload-dropzone`).
+  name: 'file-upload',
   state: (options: FileInputOptions): FileInputState => ({
     value: options.value ?? options.defaultValue ?? [],
     rejected: [],
@@ -209,9 +210,10 @@ export const fileInput = definePrimitive({
   },
   slots: {
     root: { attrs: look },
-    input: {
+    // Zag's `hidden-input` part: `data-slot` `file-upload-hidden-input`, as the DS.
+    'hidden-input': {
       attrs: (state, view) => ({
-        id: view.id('input'),
+        id: view.id('hidden-input'),
         type: 'file',
         tabIndex: -1,
         'aria-hidden': 'true',
@@ -250,18 +252,22 @@ export const fileInput = definePrimitive({
     dropzone: {
       role: 'button',
       focus: 'tab-stop',
+      // Zag `getDropzoneProps({ disableClick })`: no Tab stop, and a press does not open the picker
+      // (drops are the root's `allowDrop`). The role stays button, as the DS sets it back.
+      props: slotProps<{ disableClick?: boolean }>({ disableClick: true }),
       attrs: (state, view) => ({
         id: view.id('dropzone'),
-        tabIndex: isInert(state) ? undefined : 0,
+        tabIndex: isInert(state) || view.props.disableClick ? undefined : 0,
         'aria-disabled': isInert(state) ? 'true' : undefined,
         ...look(state),
         'data-invalid': present(state.invalid),
       }),
       on: {
         click: (event, ctx) => {
-          if (!fromInside(event, ctx.el)) ctx.api.open();
+          if (!ctx.props.disableClick && !fromInside(event, ctx.el)) ctx.api.open();
         },
         keydown: (event, ctx) => {
+          if (ctx.props.disableClick) return;
           if ((event.key !== 'Enter' && event.key !== ' ') || fromInside(event, ctx.el)) return;
           event.preventDefault();
           ctx.api.open();

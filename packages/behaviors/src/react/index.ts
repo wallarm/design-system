@@ -37,7 +37,7 @@ export {
   FieldSetLegend,
   FieldSetRoot,
   FileInputDropzone,
-  FileInputInput,
+  FileInputHiddenInput,
   FileInputRoot,
   FileInputTrigger,
   ListboxGroup,
