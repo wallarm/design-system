@@ -10,6 +10,7 @@ const implicitRoles: [selector: string, role: string][] = [
   ['input[type=checkbox]', 'checkbox'],
   ['input[type=radio]', 'radio'],
   ['input[type=range]', 'slider'],
+  ['input[type=number]', 'spinbutton'],
   ['dialog', 'dialog'],
   ['h1, h2, h3, h4, h5, h6', 'heading'],
 ];
