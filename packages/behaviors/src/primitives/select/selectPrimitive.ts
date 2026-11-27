@@ -569,9 +569,11 @@ export const select = definePrimitive({
       const key = current();
       const item = key === null ? undefined : items.get(key);
       if (key !== null && isDisabled(key)) return;
-      // In a level, a branch that cannot be picked opens as ArrowRight does.
+      // In a level, a branch that cannot be picked opens as ArrowRight does. With parent rows it
+      // stays highlighted, as FilterCascade: its parent row is the pick.
       if (key !== null && levelCount && isBranch(key) && !picksBranch()) {
-        return enterLevel(key);
+        if (!options().parentLabel) enterLevel(key);
+        return;
       }
       if (item?.el.isConnected) {
         queueMicrotask(() => item.el.click());
@@ -782,28 +784,39 @@ export const select = definePrimitive({
       recovering = true;
       queueMicrotask(() => {
         recovering = false;
-        if (content) recover();
+        if (!content) return;
+        recover();
+        // A search result that unmounts may leave its key highlighted in a level now.
+        reloadPaths();
       });
     };
 
+    // A search result (an option outside the levels) opens no level, as FilterCascade's list.
+    const isResult = (key: string) => {
+      const item = items.get(key);
+      return Boolean(item?.el.isConnected && item.props().level === undefined);
+    };
+    let reloadPaths = (): void => undefined;
     // Loads every unloaded lazy node on the open path, and the first one on each selected path,
     // so a picked deep path loads level by level (R47). Unmounting aborts the running loads (R41).
     ctx.onConnect(() => {
       let seen: unknown[] = [];
-      const loadPaths = () => {
+      const loadPaths = (force = false) => {
         const { highlighted, value, loaded } = store.get();
-        if (seen[0] === highlighted && seen[1] === value && seen[2] === loaded) return;
+        if (!force && seen[0] === highlighted && seen[1] === value && seen[2] === loaded) return;
         seen = [highlighted, value, loaded];
         const unloaded = (key: string) => isUnloaded(node(key));
-        for (const key of highlighted) if (unloaded(key)) lazy.load(key);
+        for (const key of highlighted) if (unloaded(key) && !isResult(key)) lazy.load(key);
         for (const path of value) {
           const key = path.find(unloaded);
           if (key !== undefined) lazy.load(key);
         }
       };
       loadPaths();
-      const stop = store.subscribe(loadPaths);
+      reloadPaths = () => loadPaths(true);
+      const stop = store.subscribe(() => loadPaths());
       return () => {
+        reloadPaths = () => undefined;
         stop();
         lazy.abort();
       };

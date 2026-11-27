@@ -2030,6 +2030,23 @@ describe('select primitive, lazy levels', () => {
     expect(loadChildren).toHaveBeenCalledTimes(2);
   });
 
+  it('a highlighted search result loads nothing; once the search is gone its level loads', async () => {
+    // FilterCascade's search list is not a level: highlighting a lazy branch there loads nothing.
+    const loadChildren = rs.fn(loadNow);
+    const results = [{ value: 'europe', label: 'Europe' }];
+    const { rerender } = render(
+      <NestedFixture items={lazyTree} loadChildren={loadChildren} results={results} />,
+    );
+    await openRegion();
+    expect(active()).toBe('Europe');
+    expect(loadChildren).not.toHaveBeenCalled();
+    rerender(<NestedFixture items={lazyTree} loadChildren={loadChildren} />);
+    await act(settle);
+    expect(active()).toBe('Europe');
+    expect(loadChildren).toHaveBeenCalledTimes(1);
+    expect(treeitem('Amsterdam')).toBeInTheDocument();
+  });
+
   it('its level renders with status loading and aria-busy, then its items', async () => {
     const { loadChildren, settleLoad } = manualLoads();
     render(<NestedFixture items={lazyTree} loadChildren={loadChildren} />);
@@ -2280,8 +2297,12 @@ describe('select primitive, parent option row', () => {
       await click(region());
       await click(treeitem('Europe'));
       expect(active()).toBe('Europe');
-      await press(['Enter']);
-      expect(active()).toBe('All of Europe');
+      // Enter and Space leave the highlight on the branch, as FilterCascade (probed in step 6a
+      // Task 10); ArrowRight goes in.
+      await press(['Enter', ' ']);
+      expect(active()).toBe('Europe');
+      await press(['ArrowRight', 'ArrowLeft', 'Enter']);
+      expect(active()).toBe('Europe');
       expect(onValueChange).not.toHaveBeenCalled();
       expect(listbox()).not.toBe(null);
       unmount();
