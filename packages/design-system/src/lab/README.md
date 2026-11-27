@@ -218,9 +218,14 @@ Per widget:
   107/130 rows match; the other 23 are 22 runs into the Ark and FilterCascade bugs named below and
   R34, the search ARIA difference. The probe also checked SelectInput's "+N" folding against the
   DS, the nested panels' alignment against FilterCascade (with a scrolled previous panel, and after
-  the highlight moves in the deepest level) and Tab in the levels. Not probed: touch, forms, lazy
-  levels, the parent row, Firefox and Safari, and `ApplyFlat` / `ApplyNested`, which have no
-  oracle and were checked alone)
+  the highlight moves in the deepest level) and Tab in the levels. A second probe ran the 5 lazy,
+  parent row and section stories (`ScopeFilter`, `Picked`, `ParentPicked`, `LoadError`,
+  `NestedDisabled`) against FilterCascade's: 11/24 rows match, two of them after the kernel fixes
+  it found; the other 13 are 7 runs into the FilterCascade bugs named below (L1c, E1, E2, E3, E4,
+  R44 twice, one with R45), 3 × R53 (no pill trigger), the R37 list stop, and lab-only ARIA
+  (`aria-selected` on the rows, no empty `aria-activedescendant`). Not probed: touch, forms,
+  Firefox and Safari, and `ApplyFlat` / `ApplyNested`, which have no oracle and were checked
+  alone)
   - A select-only combobox, as Ark's: DOM focus moves into the popup (the search field, else the
     listbox), and the highlighted option is `aria-activedescendant` + `data-highlighted`. Keys,
     typeahead (350 ms), Tab trap, outside press, focus return (a frame later) and the exit animation
@@ -233,14 +238,21 @@ Per widget:
     value the search hides dropped from the hidden `<select>`, Enter on a footer button picking
     the highlighted option, the open after a chip's remove button highlighting the removed value,
     and a press on "+N" opening the select under its overflow popover.
+  - Lazy levels (`hasChildren` + `loadChildren`) are the engine's: load on first highlight and on
+    the picked path, dedupe, cache, Retry, abort on unmount, `aria-busy` and announcements. Also
+    FilterCascade's parent row (`parentLabel`), `searchIn` / `searchThreshold`, a level render
+    function with group labels and open-target rows, and sections with checkbox items.
   - Not copied from FilterCascade: the closed trigger without keys (R8), Space doing nothing in a
     level (R9), Enter on a search result storing one un-split key (R10), `aria-level` from 0 and
-    `aria-expanded` on leaves (R26), and an exit animation that never plays (always mounted, hidden
-    at once).
+    `aria-expanded` on leaves (R26), an exit animation that never plays (always mounted, hidden
+    at once), a loading or failed level that unmounts its highlighted parent row (R44), a click
+    that loads a fresh branch twice (L1c), and a Retry that submits forms (E1) and drops the focus
+    to the body (E2). `aria-busy` sits on the level, not an inner `div` (R45).
   - Not the same, documented: a nested search lists its matches as plain options outside any
     level; FilterCascade keeps them as treeitems in one level (R34; ARIA only: keys, pointer and
     picks match). Tab past the last stop stays in the popup, as in Ark's Select; FilterCascade's
-    Tab leaves its open popup for the page (not copied).
+    Tab leaves its open popup for the page (not copied), and skips the list between the search and
+    a section row, where the lab keeps the list as a stop (R37: one Tab model in both modes).
   - Tab stops follow Ark's in Chromium: a list that scrolls with no stop inside is a stop after the
     list, as Chromium makes Ark's ScrollArea viewport keyboard-focusable. Firefox and Safari were
     not checked; a stop that refuses focus is skipped, so Tab never traps.
@@ -249,9 +261,8 @@ Per widget:
     `required` are plain props: there is no lab `Field`, so inside a DS `Field` they are passed by
     hand (`WithFormField`). Gone: `ids`, `readOnly`, `onSelect`, `loopFocus` and the rest listed in
     Select/API.md → Dropped.
-  - Deferred: a lab `Field`; lazy levels (`loadChildren`); content levels; `search: 'top'`; the
-    parent option row («Deployment level») and sections; virtualization; moving `FilterCascade`
-    onto the engine; consumer attributes on the `SelectLevels` rows (they are closed targets).
+  - Deferred: the pill trigger (R53); content levels (6b); a lab `Field` (6b); virtualization;
+    moving `FilterCascade` onto the engine.
   - It does not nest with Ark overlays, as Popover.
 - **Tooltip**
   - Not copied from Ark: a disabled tooltip that never opens on hover again once enabled, and one
@@ -307,6 +318,9 @@ one a candidate for a behavior:
 | A scroll area (native scroller, hover thumb sized from the scroll metrics) copied from `components/ScrollArea` | lab DropdownMenuContent | a scroll-area behavior (also Tabs) |
 | Loader markup copied from `ButtonBase` | lab ToggleGroupItem | a shared `ButtonBase` content helper |
 | The FilterCascade panel (`LEVEL_PANEL`), row (`LEVEL_ITEM`: content span, icon slot, text column, description line, `h-20` end slot) and "No results" recipes, copied from `FilterCascadeLevel`, `FilterCascadeItem` and `FilterCascadeEmpty` (they reach Ark through `components/DropdownMenu/index.ts`) | lab SelectLevels | export the recipes from an Ark-free `FilterCascade/classes.ts` |
+| The level skeleton (three rows of a 16 px round and a 64/48/56 % bar) and the error row (`Couldn’t load` + a ghost Retry), copied from `FilterCascadeLevel` | lab SelectLevels | the same Ark-free `FilterCascade/classes.ts` |
+| The group-label recipe (`dropdownMenuLabelVariants`), copied from `FilterCascadeGroupLabel` | lab SelectLevelGroupLabel | the same `classes.ts` |
+| The section (divider `before:`) and checkbox-item recipes, copied from `FilterCascadeSection` | lab SelectSection, SelectCheckboxItem | the same `classes.ts` |
 | The panel aligner (`PANEL_INSET` 9, a layout effect after every render) copied from `FilterCascadeContent` | lab SelectLevels | a "line up with the opener" layout helper, shared with FilterCascade once it moves onto the engine |
 | The positioner's levels overrides (`overflow-visible rounded-none border-0 bg-transparent shadow-none`, plus `min-w-0 max-w-none`) copied from `FilterCascadeContent` | lab SelectPositioner | the same `classes.ts` |
 | `SearchInput` drawn as a plain `<input>` with its recipes (the DS `Input` reads Ark's Field) | lab SelectSearchInput | a lab `Field` / Input |

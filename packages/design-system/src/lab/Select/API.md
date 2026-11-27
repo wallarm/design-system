@@ -18,6 +18,14 @@ A select-only combobox, as Zag's `select`:
   one), its options `role="treeitem"`; a branch has `aria-haspopup="menu"`, `aria-expanded` (open
   while it is on the highlighted path) and `aria-controls` (its level). A nested search lists its
   matches as plain `option`s, as flat.
+- Lazy levels: a level that loads is `aria-busy="true"` on its `role=group` (R45; FilterCascade puts
+  it on an inner `div`), and it and its branch row carry `data-loading` or `data-failed`. A parent
+  row is a `treeitem` with `data-parent`. A load announces `'Loading'`, and a failure
+  `` `Couldn’t load ${label}.` ``, politely (R46; FilterCascade is silent).
+- Group labels in levels (`SelectLevelGroupLabel`) have no role, as FilterCascade's.
+- Sections keep FilterCascade's ARIA (R51): `SelectSection` is `role="group"`, and
+  `SelectCheckboxItem` is a `button role="menuitemcheckbox" aria-checked` inside the listbox popup.
+  `checkPattern combobox` accepts it with no exemption.
 - DOM focus moves into the popup on open: to the search field when there is one, else to the
   listbox (Ark moves it to its List). The APG keeps focus on the combobox, so `checkPattern
   combobox` runs with the `'moved DOM focus'` exemption (ruling R16); `checkPattern listbox` runs
@@ -42,7 +50,14 @@ A select-only combobox, as Zag's `select`:
 | `SelectOptionIndicator` | `div` > indicator `div` | — | `select-item-indicator` | `…--option-indicator` |
 | `SelectSearchInput` | the `<input>` (in the `search-input` group) | — | `input` | `{id}--search-input` (on the group) |
 | `SelectLevels` | the row of panels `div` (no `ref`) | — | `select-levels`; panels `select-level-panel`, the level inside `select-level` | `{id}--levels`; panels `{id}--level`, rows `{id}--item` (FilterCascade's); its own `data-testid` scopes them: `{levels}--level`, `{levels}--item`; `header` and `footer` keep `{id}` |
-| `SelectLevels` rows | `div` | `treeitem`; a search match is an `option` outside any level (FilterCascade: a `treeitem` in one level, R34) | `select-item`; `select-level-checkbox`, `select-level-chevron`, `select-level-path`, `select-level-description` inside | `{id}--item` |
+| `SelectLevelItem` (a row; `LevelRow` inside `SelectLevels`) | `div`, with every consumer attribute | `treeitem`; a search match is an `option` outside any level (FilterCascade: a `treeitem` in one level, R34) | `select-item`; `select-level-checkbox`, `select-level-chevron`, `select-level-path`, `select-level-description` inside | `{id}--item` |
+| `SelectLevelParentItem` | a `SelectLevelItem` (`data-parent`), the branch's icon, no description | `treeitem` | `select-item` | `{id}--item` |
+| `SelectLevelItems` | the level's rows (no element of its own) | — | — | — |
+| `SelectLevelGroupLabel` | `div` | — | `select-level-group-label` | `{id}--group-label` |
+| `SelectLevelEmpty` | `div` ("No results") | — | `select-level-empty` | `{id}--empty` |
+| loading / error rows (drawn by `SelectLevels`) | `div`; the error row's Retry is a DS `Button` (`type=button`) on the kernel's `SelectRetryTrigger` | — | `select-level-loading`, `select-level-error` | `{id}--level-loading`, `{id}--retry` |
+| `SelectSection` | `div` | `group` | `select-section` | `{id}--section` |
+| `SelectCheckboxItem` | `button type=button` | `menuitemcheckbox` | `select-checkbox-item` | `{id}--checkbox-item` |
 | `SelectApply`, `SelectCancel` | the DS `Button` (`button`) on the kernel's apply / cancel trigger | — | `button` (the Button's) | `{id}--apply`, `{id}--cancel` |
 | `SelectHeader`, `SelectFooter`, `SelectSeparator`, `SelectOptionHint`, `SelectEmptyState`, `selectFooterVariants` | the DS parts themselves (no Ark in them) | — | as the DS | as the DS |
 | `createListCollection`, `useSelectSearch` | the lab collection (`collection.ts`) and the DS hook on it | — | — | — |
@@ -58,7 +73,9 @@ Drawn here, not reused, because the DS part reaches Ark:
   `FilterCascadeItem` and `FilterCascadeEmpty`, and `FilterCascadeContent`'s panel alignment
   (`PANEL_INSET` 9): those files reach Ark through `components/DropdownMenu/index.ts`. The row
   recipe is built from `dropdownMenuItemVariants` and `dropdownMenuItemIndicatorClassName`
-  (`DropdownMenu/classes`, Ark-free). `SelectPositioner` drops its surface around `SelectLevels`
+  (`DropdownMenu/classes`, Ark-free). The loading skeleton and error row (`FilterCascadeLevel`),
+  `SelectLevelGroupLabel` (`FilterCascadeGroupLabel`), `SelectSection` and `SelectCheckboxItem`
+  (`FilterCascadeSection`) are copies too. `SelectPositioner` drops its surface around `SelectLevels`
   with `FilterCascadeContent`'s overrides (`overflow-visible rounded-none border-0 bg-transparent
   shadow-none`) plus `min-w-0 max-w-none`, so the panels carry it.
 - `selectInputVariants` and `TAG_SIZE_BY_SELECT_SIZE` moved to `components/Select/classes.ts`, so
@@ -106,7 +123,17 @@ type SelectProps<T extends SelectDataItem, M extends boolean, V extends 'leaf' |
   id?: string;                        // the trigger's id, for <label htmlFor>
   positioning?: PositionOptions;      // behaviors type, merged over the defaults
   allowParentSelection?: boolean;     // nested: a branch can be picked, not only opened
+  loadChildren?: (item: T, path: string[], details: { signal: AbortSignal }) => Promise<T[]>;
+                                      // a `hasChildren` item's level (FilterCascade's, + signal)
+  parentLabel?: string | ((item: T) => string); // every branch level starts with a parent row
 };
+
+createListCollection({ items, hasChildren?: (item) => boolean, … }); // lazy: no `children` yet
+
+useSelectSearch(collection, {
+  filterFn?, searchIn?: 'all' | 'top',   // default 'all'
+  searchThreshold?: number,              // default 8 nested, 0 flat (R49)
+});
 ```
 
 `details.cancel()` in `onValueChange` keeps the old value, and the popup stays open.
@@ -142,11 +169,20 @@ const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(coll
 - **Item values are unique across the whole tree (R27).** The kernel and `valueMode: 'leaf'` find a
   value's path from its key, so the same key under two branches is not supported (Zag keys by
   path).
-- `SelectLevels({ renderItem?, header?, footer?, 'data-testid'? })`. One 320 px panel per open
-  level (the top one, then one per highlighted branch), side by side, each next one 4 px over the
-  previous and moved down so its first row lines up with the option that opened it (FilterCascade's
-  `PANEL_INSET` 9, measured after every render). `header` and `footer` go in the top panel, as
-  FilterCascade's search and sections.
+- `SelectLevels({ renderItem?, header?, footer?, children?, empty?, 'data-testid'? })`. One 320 px
+  panel per open level (the top one, then one per highlighted branch), side by side, each next one
+  4 px over the previous and moved down so its first row lines up with the option that opened it
+  (FilterCascade's `PANEL_INSET` 9, measured after every render). `header` and `footer` go in the
+  top panel, as FilterCascade's search and sections (`SelectSection` with `SelectCheckboxItem`
+  rows: they toggle, never pick and never close).
+- `children(level)` lays a ready level out, as `FilterCascadeLevels`: `level` is
+  `SelectLevelData` (`parent`, `depth`, `items`, `parentItem?`, `status`), and the parts are
+  `SelectLevelParentItem`, `SelectLevelItems({ filter?, children? })`, `SelectLevelItem({ node })`
+  and `SelectLevelGroupLabel`. The default is the parent row, then the rows. While a level loads
+  or fails, only its parent row stays above the skeleton or error row (R44). The search list
+  ignores `children`. `empty` replaces `SelectLevelEmpty` ("No results").
+- `SelectLevelItem` is an open target: `ref`, `className`, `data-testid` and every attribute
+  (`data-analytics-id`, `aria-describedby`…) land on the row's `div`.
 - `renderItem(item, { branch, checked })` replaces a row's content (icon, label, description) before
   its end slot (› on a branch, ✓ on a selected leaf). `checked` is `true`, `false` or
   `'indeterminate'`. With `multiple`, every row starts with a checkbox: a branch is indeterminate
@@ -159,11 +195,13 @@ const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(coll
   Enter, Space) only opens its level. With `multiple`, picking a branch replaces its selected
   descendants and a leaf replaces its selected ancestor (Zag `selectItem`).
 - Keys (the kernel's, FilterCascade's): ArrowDown/Up, Home/End within the level, no loop;
-  ArrowRight opens a branch's level on its first item, ArrowLeft goes back and closes at the top
-  (swapped right to left); Enter or Space picks a leaf and closes (`closeOnSelect`), and enters or
-  picks a branch, which never closes. With `parentLabel` they leave a branch highlighted, as
-  FilterCascade: its parent row is the pick. A highlighted search result loads nothing. No typeahead in levels (R25, measured). Hover on a branch
-  opens its level at once; hover on a leaf keeps its parent highlighted. A double-click closes.
+  ArrowRight opens a branch's level on its first item (its parent row under `parentLabel`),
+  ArrowLeft goes back and closes at the top (swapped right to left). Enter or Space picks a leaf
+  and closes (`closeOnSelect`). On a branch they never close: without `parentLabel` they enter
+  its level, or pick it with `allowParentSelection`; with `parentLabel` they do nothing and the
+  branch stays highlighted, as FilterCascade (its parent row is the pick). No typeahead in levels
+  (R25, measured). Hover on a branch opens its level at once; hover on a leaf keeps its parent
+  highlighted. A double-click closes.
 - **Search.** `useSelectSearch(collection, { filterFn, searchIn, searchThreshold })` keeps its
   flat API. Nested means an item with `children` or a lazy one (`hasChildren`).
   `searchThreshold` (R49): `SelectSearchInput` renders nothing while the unfiltered top level has
@@ -181,6 +219,45 @@ const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(coll
   "No results" when none is kept. ArrowDown in the field moves the focus to the list and
   highlights its first row (FilterCascadeSearch). `filterFn` replaces the label match, given the
   item at any depth. Without children, `useSelectSearch` filters as before.
+
+## Lazy levels
+
+Mark lazy items with `hasChildren` on the collection and pass `loadChildren`; the engine owns the
+rest (the kernel's `createLazyChildren`, ported from UI SDK's tree `loadChildren`):
+
+```tsx
+const collection = createListCollection({ items: deployments, hasChildren: isDeployment });
+
+<Select collection={collection} valueMode='path' loadChildren={loadApplications}
+  parentLabel='Deployment level'>
+```
+
+- **Contract (R39):** `loadChildren(item, path, { signal })` returns the children, as
+  FilterCascade's (plus `signal`). A synchronous throw or a rejection fails the level. Known
+  `children` win over a load (R42).
+- **When it loads:** on the branch's first highlight (hover, arrows, ArrowRight), and for each
+  selected path, the first unloaded lazy node on it, level by level, at mount too, so the trigger
+  can name the value (R47). A highlighted search result loads nothing. Announcements (R46) follow
+  every load, the mount-time ones too, while the select is closed.
+- **Dedupe and retry (R40):** a load runs once per branch; a highlight while it runs neither
+  calls again nor cancels. A loaded level is cached with no invalidation. A failed level reloads
+  only through its Retry, which keeps the focus in the list.
+- **Abort (R41):** closing does not abort; a load that finishes while closed is shown on reopen
+  with no second call. Unmounting aborts every running load (`signal`) and ignores its result.
+- **Loading branch (R43):** ArrowRight leaves the highlight on the branch (on its parent row under
+  `parentLabel`), and it does not move into the level when the children arrive.
+- **Loaded empty (R42):** without `parentLabel` the branch becomes a leaf (no ›, a click picks it);
+  with it, the level holds only its parent row (L7).
+- **Deep lazy values need `valueMode: 'path'` (R47).** A `'leaf'` value inside an unloaded subtree
+  has no path to load, so the trigger names it by its key.
+- **Values stay unique (R27) across loads too.** A loader that returns a value already in the tree
+  (FilterCascade's fixture repeats `api` under every deployment) makes a pick resolve to the wrong
+  path, with no warning. Give each loaded item a key of its own (`${deployment}-api`).
+- **Parent row (R48):** with `parentLabel`, every branch level starts with a row that picks the
+  branch path and closes, as a leaf does. Its key is the kernel's `parentKey(branch)`
+  (`__parent__:…`), never a value, a search match or a check state. A branch row then only opens
+  (`allowParentSelection` is ignored). Reopening on a picked branch highlights its parent row; single: the parent row is
+  checked and the branch row is not (P3); `multiple`: both show the tree state.
 
 ## Apply
 
@@ -265,6 +342,20 @@ Nested, against FilterCascade (Zag `cascade-select`):
 - **Tab stays in the popup**, as in Ark's Select (R37: one Tab model in both modes). FilterCascade's
   Tab from its last stop leaves the open popup for the page, and the popup stays open. Its Tab
   also skips the list (search → section row); the lab keeps the list as a stop in between.
+- **R44: a loading or failed level keeps its parent row.** FilterCascade replaces the whole level
+  body with the skeleton or error row, parent row included, while Zag has already highlighted that
+  row, so `aria-activedescendant` names a node that is not in the page (ArrowRight on a loading
+  branch, or on a failed one). The lab draws the parent row above the skeleton and error rows.
+- **A click on a fresh branch loads once** (L1c). FilterCascade's dedupe reads a stale `loaded`
+  closure, so the hover and the click call `loadChildren` twice.
+- **Retry is `type="button"` and keeps the focus in the list** (E1, E2). FilterCascade's is a
+  submit button, and its focus drops to the body once the row unmounts, so the arrows go dead (E3).
+- **Enter on a failed branch picks nothing** (E4), as in FilterCascade; ArrowRight then highlights
+  the mounted parent row (R44), where FilterCascade's names an unmounted one.
+- **R45: `aria-busy` is on the level** (`role=group`); FilterCascade's is on an inner `div`.
+- **R53: no pill trigger.** The lab stories use `SelectButton`: the value text names the picked
+  item (`Delta checkout`), not FilterCascade's path pill, and `FilterCascadeClear` (Backspace clear)
+  has no lab part. A disabled trigger is `SelectButton`'s (opacity, `aria-disabled`).
 - **R26: `aria-level` counts from 1** (Zag's from 0; ARIA requires ≥ 1), and **leaves get no
   `aria-expanded`** (Zag's `false` says a leaf could expand). Branches keep Zag's
   `aria-haspopup="menu"`; `aria-owns` is not copied (it would reparent the level).
@@ -279,10 +370,6 @@ Also not the same, by the lab rules:
   details)` replace Ark's object arguments.
 - The value text has no `data-focus` (Zag's valueText sets one while the trigger is focused):
   style on the trigger's `:focus-visible`.
-- **`SelectLevels` rows are closed targets** (FilterCascade precedent: its default items): they
-  take no consumer attributes. Analytics read the row's `data-value` and the picked value from
-  `onValueChange`; `renderItem` content can carry its own attributes. Export a row part when a
-  consumer needs one.
 
 Kept as measured: a tag's close button removes its value and the click still bubbles to the
 `SelectInput`, which opens; the clear icon clears without opening. Tab stops as Ark's: a list
@@ -329,6 +416,14 @@ const collection = createListCollection({ items });
 | `defaultHighlightedValue` | gone: `highlightedValue` + `onHighlightChange` |
 | `positioning` (Ark `PositioningOptions`) | `positioning` (`PositionOptions`; same names for what DS passes: `placement`, `sameWidth`, `offset`, `gutter`) |
 | `FilterCascade` (nested) | `Select` with `children` in the items and `SelectLevels`; `valueMode: 'path'` for FilterCascade's `string[]` value |
+| `createFilterCascadeCollection({ hasChildren })` + `loadChildren={(item, path) => …}` | `createListCollection({ hasChildren })` + `loadChildren={(item, path, { signal }) => …}` on `Select` (`valueMode: 'path'` for deep values, R47) |
+| `parentLabel` | unchanged, on `Select` |
+| `searchIn`, `searchThreshold` on `FilterCascade` | `useSelectSearch(collection, { searchIn, searchThreshold })` (threshold default 8 nested, as FilterCascade's) |
+| `FilterCascadeLevels` (render function of a level) | `SelectLevels children={level => …}` |
+| `FilterCascadeItems`, `FilterCascadeItem item={…}`, `FilterCascadeParentItem` | `SelectLevelItems` (its `filter` / `children` get the row's `PathNode`, not FilterCascade's entry), `SelectLevelItem node={…}`, `SelectLevelParentItem` |
+| `FilterCascadeGroupLabel`, `FilterCascadeEmpty` | `SelectLevelGroupLabel`, `SelectLevelEmpty` (or `SelectLevels empty`) |
+| `FilterCascadeSection`, `FilterCascadeCheckboxItem` | `SelectSection`, `SelectCheckboxItem`, through `SelectLevels footer` |
+| `FilterCascadeTrigger`, `FilterCascadeClear` | none yet (R53): `SelectButton` and `SelectClearTrigger` |
 | `invalid` / `disabled` / `required` from `<Field>` | pass them to `Select`; `id` + `<label htmlFor>` for the name |
 | `ids`, `readOnly`, `onSelect`, `loopFocus`, `onInteractOutside`… | gone (see Dropped) |
 | `SelectPositioner contentProps={{ id }}` | gone: the kernel sets it; locate by `data-testid` |
