@@ -1107,6 +1107,8 @@ export const select = definePrimitive({
           'data-disabled': present(disabled),
           'data-highlighted': present(highlighted),
           'data-value': props.value,
+          // Zag cascade's `branch` / `leaf`, in a level only (Zag select sets none); the parent row is a leaf (P5).
+          'data-type': inLevel ? (branch ? 'branch' : 'leaf') : undefined,
           // `"true"`, as FilterCascadeItem (P5).
           'data-parent': isParentKey(props.value) ? 'true' : undefined,
           'data-loading': present(load === 'loading'),
