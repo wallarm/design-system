@@ -32,6 +32,13 @@ describe('behaviors', () => {
     }
   });
 
+  it('exports the lazy children loader from the root', async () => {
+    const root: Record<string, unknown> = await import('./index');
+    expect(root.createLazyChildren).toBe(
+      (await import('./behaviors/lazyChildren')).createLazyChildren,
+    );
+  });
+
   it('exports the viewport, visual viewport and announce behaviors from the root', async () => {
     const root: Record<string, unknown> = await import('./index');
     expect(root.createViewport).toBe((await import('./behaviors/viewport')).createViewport);
