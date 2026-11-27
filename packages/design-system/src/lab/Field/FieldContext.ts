@@ -104,3 +104,10 @@ export const useFieldSet = (): FieldSetContextValue | undefined => {
   const { setPartId: _, ...value } = set;
   return { ...value, ariaLabelledby: legended ? set.ids.legend : undefined };
 };
+
+/**
+ * A control's own props without the `undefined` ones, to spread over the field's attrs: Ark spreads
+ * `{...field, ...props}`, so `id={undefined}` erases the field's id; here it never does (R56).
+ */
+export const definedProps = <P extends object>(props: P): P =>
+  Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)) as P;

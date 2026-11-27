@@ -6,6 +6,7 @@ export { FieldTitle } from '../../components/Field/FieldTitle';
 export { Field, type FieldProps } from './Field';
 export { FieldAction, type FieldActionProps, type FieldActionType } from './FieldAction';
 export {
+  definedProps,
   type FieldContextValue,
   type FieldControl,
   FieldControlScope,

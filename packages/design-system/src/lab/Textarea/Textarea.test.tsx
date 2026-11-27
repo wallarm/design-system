@@ -1,0 +1,259 @@
+// The lab Textarea against DS Textarea on Ark: every components/Textarea/Textarea.test.tsx scenario
+// (its duplicated Rendering, Disabled, Error and Auto-resize describes once), useAutoResize through
+// the lab Textarea (Task 1 row I2), the Field wiring and look parity.
+import { createRef } from 'react';
+import { describe, expect, it, rs } from '@rstest/core';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { Textarea as DsTextarea } from '../../components/Textarea';
+import { Field, FieldDescription, FieldLabel } from '../Field';
+import { lookParity } from '../testing/lookParity';
+import { Textarea } from '.';
+
+describe('Attribute pass-through', () => {
+  it('forwards data-analytics-id to the <textarea>', () => {
+    render(<Textarea data-testid='textarea' data-analytics-id='COMMENT_FIELD' />);
+
+    const textarea = screen.getByTestId('textarea');
+    expect(textarea.tagName).toBe('TEXTAREA');
+    expect(textarea).toHaveAttribute('data-analytics-id', 'COMMENT_FIELD');
+  });
+
+  it('forwards data-analytics-props JSON payload verbatim', () => {
+    const payload = JSON.stringify({ feature: 'rule', field: 'description' });
+
+    render(
+      <Textarea
+        data-testid='textarea'
+        data-analytics-id='COMMENT_FIELD'
+        data-analytics-props={payload}
+      />,
+    );
+
+    const textarea = screen.getByTestId('textarea');
+    expect(textarea).toHaveAttribute('data-analytics-id', 'COMMENT_FIELD');
+    expect(textarea).toHaveAttribute('data-analytics-props', payload);
+  });
+
+  it('consumer attrs land on <textarea>, not the wrapper <div>', () => {
+    const { container } = render(
+      <Textarea data-testid='textarea' data-analytics-id='COMMENT_FIELD' />,
+    );
+
+    const wrapper = container.firstChild as HTMLElement;
+    expect(wrapper.tagName).toBe('DIV');
+    expect(wrapper).not.toHaveAttribute('data-analytics-id');
+
+    const textarea = screen.getByTestId('textarea');
+    expect(textarea).toHaveAttribute('data-analytics-id', 'COMMENT_FIELD');
+  });
+});
+
+describe('Rendering', () => {
+  it('renders data-slot="textarea" on the root element', () => {
+    const { container } = render(<Textarea />);
+    expect(container.querySelector('[data-slot="textarea"]')).toBeInTheDocument();
+  });
+
+  it('renders a native <textarea> element', () => {
+    render(<Textarea data-testid='textarea' />);
+    expect(screen.getByTestId('textarea').tagName).toBe('TEXTAREA');
+  });
+
+  it('applies placeholder text', () => {
+    render(<Textarea placeholder='Enter text...' />);
+    expect(screen.getByPlaceholderText('Enter text...')).toBeInTheDocument();
+  });
+
+  it('renders standalone without children prop', () => {
+    const { container } = render(<Textarea />);
+
+    expect(container.querySelector('[data-slot="textarea"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-slot="textarea-footer"]')).not.toBeInTheDocument();
+  });
+
+  it('draws the resize glyph only without auto-resize', () => {
+    const { container, rerender } = render(<Textarea />);
+    expect(container.querySelector('svg')).toHaveAttribute('viewBox', '0 0 12 12');
+    rerender(<Textarea maxRows={5} />);
+    expect(container.querySelector('svg')).toBeNull();
+  });
+});
+
+describe('Disabled state', () => {
+  it('sets disabled attribute on <textarea>', () => {
+    render(<Textarea data-testid='textarea' disabled />);
+    expect(screen.getByTestId('textarea')).toBeDisabled();
+  });
+
+  it('sets aria-disabled when disabled', () => {
+    render(<Textarea data-testid='textarea' disabled />);
+    expect(screen.getByTestId('textarea')).toHaveAttribute('aria-disabled', 'true');
+  });
+});
+
+describe('Error state', () => {
+  it('sets aria-invalid when error is true', () => {
+    render(<Textarea data-testid='textarea' error />);
+    expect(screen.getByTestId('textarea')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('does not set aria-invalid when error is false', () => {
+    render(<Textarea data-testid='textarea' />);
+    expect(screen.getByTestId('textarea')).toHaveAttribute('aria-invalid', 'false');
+  });
+});
+
+describe('Auto-resize mode', () => {
+  it('sets resize-none class when maxRows is provided', () => {
+    render(<Textarea data-testid='textarea' minRows={1} maxRows={5} />);
+    const textarea = screen.getByTestId('textarea');
+    expect(textarea.className).toContain('resize-none');
+  });
+
+  it('sets rows attribute from minRows', () => {
+    render(<Textarea data-testid='textarea' minRows={3} maxRows={5} />);
+    expect(screen.getByTestId('textarea')).toHaveAttribute('rows', '3');
+  });
+
+  it('defaults minRows to 1 when only maxRows is set', () => {
+    render(<Textarea data-testid='textarea' maxRows={5} />);
+    expect(screen.getByTestId('textarea')).toHaveAttribute('rows', '1');
+  });
+
+  it('sizes itself between minRows and maxRows on input, and calls onInput', () => {
+    // jsdom never lays out, so the content height is stubbed (as useAutoResize.test.ts).
+    rs.spyOn(window, 'getComputedStyle').mockReturnValue({
+      lineHeight: '20px',
+      paddingTop: '8px',
+      paddingBottom: '8px',
+      borderTopWidth: '1px',
+      borderBottomWidth: '1px',
+    } as CSSStyleDeclaration);
+    const onInput = rs.fn();
+    const ref = createRef<HTMLTextAreaElement>();
+    render(<Textarea ref={ref} minRows={1} maxRows={5} onInput={onInput} />);
+    const textarea = ref.current as HTMLTextAreaElement;
+    // The layout effect sized it to one row: 20 + 16 padding + 2 border.
+    expect(textarea.style.height).toBe('38px');
+
+    let scrollHeight = 76;
+    Object.defineProperty(textarea, 'scrollHeight', { get: () => scrollHeight });
+    fireEvent.input(textarea, { target: { value: 'a\nb\nc' } });
+    expect(textarea.style.height).toBe('78px');
+    expect(textarea.style.overflowY).toBe('hidden');
+    expect(onInput).toHaveBeenCalledTimes(1);
+
+    scrollHeight = 500;
+    fireEvent.input(textarea, { target: { value: 'many lines' } });
+    expect(textarea.style.height).toBe('118px');
+    expect(textarea.style.overflowY).toBe('auto');
+    rs.restoreAllMocks();
+  });
+});
+
+describe('Size variants', () => {
+  it('renders the small size at 64px min-height (matches Figma spec)', () => {
+    render(<Textarea data-testid='textarea' size='small' />);
+    expect(screen.getByTestId('textarea').className).toContain('min-h-[64px]');
+  });
+
+  it('renders the medium size at 72px min-height', () => {
+    render(<Textarea data-testid='textarea' size='medium' />);
+    expect(screen.getByTestId('textarea').className).toContain('min-h-[72px]');
+  });
+
+  it('renders the default size at 76px min-height with no size prop', () => {
+    render(<Textarea data-testid='textarea' />);
+    expect(screen.getByTestId('textarea').className).toContain('min-h-[76px]');
+  });
+
+  it('renders the inline-edit size at 4px padding, 64px min-height', () => {
+    render(<Textarea data-testid='textarea' size='inline-edit' />);
+    expect(screen.getByTestId('textarea').className).toContain('py-4');
+    expect(screen.getByTestId('textarea').className).toContain('min-h-[64px]');
+  });
+});
+
+describe('Field state', () => {
+  it('inherits invalid and disabled from the Field', () => {
+    render(
+      <Field invalid disabled>
+        <Textarea />
+      </Field>,
+    );
+
+    const textarea = screen.getByRole('textbox');
+    expect(textarea).toHaveAttribute('aria-invalid', 'true');
+    expect(textarea).toBeDisabled();
+    expect(textarea).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('lets explicit control props win over the Field', () => {
+    render(
+      <Field invalid disabled>
+        <Textarea error={false} disabled={false} />
+      </Field>,
+    );
+
+    const textarea = screen.getByRole('textbox');
+    expect(textarea).toHaveAttribute('aria-invalid', 'false');
+    expect(textarea).toBeEnabled();
+  });
+
+  it('takes the control id and description, and its label focuses it', async () => {
+    const ref = createRef<HTMLTextAreaElement>();
+    render(
+      <Field id='fb'>
+        <FieldLabel>Feedback</FieldLabel>
+        <Textarea ref={ref} rows={4} />
+        <FieldDescription>Share your thoughts.</FieldDescription>
+      </Field>,
+    );
+
+    const textarea = screen.getByRole('textbox', { name: 'Feedback' });
+    expect(ref.current).toBe(textarea);
+    expect(textarea).toHaveAttribute('id', 'fb');
+    // DS quirk, copied: `rows={effectiveMinRows}` comes after the props, so a consumer `rows`
+    // without auto-resize is dropped (the DS Field Textareas story's `rows={4}` renders no rows).
+    expect(textarea).not.toHaveAttribute('rows');
+    await waitFor(() =>
+      expect(textarea).toHaveAttribute('aria-describedby', 'field::fb::helper-text'),
+    );
+    await userEvent.setup().click(screen.getByText('Feedback'));
+    expect(textarea).toHaveFocus();
+  });
+});
+
+describe('look parity with DS Textarea', () => {
+  const states: [string, Record<string, unknown>][] = [
+    ['Basic', {}],
+    ['Size medium', { size: 'medium' }],
+    ['Size small', { size: 'small' }],
+    ['Disabled', { disabled: true }],
+    ['WithValue', { value: 'Some value...', readOnly: true }],
+    ['WithError', { error: true }],
+    ['AutoResize', { minRows: 1, maxRows: 5 }],
+  ];
+  for (const [name, props] of states) {
+    it(`matches in ${name}`, async () => {
+      const lab = <Textarea placeholder='Placeholder' {...props} />;
+      const ark = <DsTextarea placeholder='Placeholder' {...props} />;
+      expect(await lookParity(lab, ark)).toBe('');
+      // lookParity reads slotted elements; the inner <textarea> and the glyph carry no data-slot.
+      const look = (container: HTMLElement) =>
+        [...container.querySelectorAll('textarea, svg, path')].map(el =>
+          [...el.attributes]
+            .filter(a => !['id', 'style'].includes(a.name))
+            .map(
+              a =>
+                `${a.name}=${a.name === 'class' ? a.value.split(' ').sort().join(' ') : a.value}`,
+            )
+            .sort(),
+        );
+      const labLook = look(render(lab).container);
+      const arkLook = look(render(ark).container);
+      expect(labLook).toEqual(arkLook);
+    });
+  }
+});
