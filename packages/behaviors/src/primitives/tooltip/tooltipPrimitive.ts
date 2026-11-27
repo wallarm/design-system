@@ -101,14 +101,16 @@ function trackModality(doc: Document) {
   };
   const proto = win.HTMLElement.prototype;
   const focus = proto.focus;
-  // Keeps the original descriptor (writable, enumerable, configurable); only the value changes.
-  Object.defineProperty(proto, 'focus', {
-    ...Object.getOwnPropertyDescriptor(proto, 'focus'),
-    value(this: HTMLElement, ...args: Parameters<HTMLElement['focus']>) {
-      inputBeforeFocus = true;
-      focus.apply(this, args);
-    },
-  });
+  function patched(this: HTMLElement, ...args: Parameters<HTMLElement['focus']>) {
+    inputBeforeFocus = true;
+    focus.apply(this, args);
+  }
+  const descriptor = Object.getOwnPropertyDescriptor(proto, 'focus');
+  // An accessor (a devtools or test hook, as Storybook's) takes the patch through its setter;
+  // a data property keeps its descriptor (enumerable, configurable) and only the value changes.
+  if (descriptor?.set) proto.focus = patched;
+  else if (!descriptor?.get)
+    Object.defineProperty(proto, 'focus', { ...descriptor, value: patched });
   for (const type of ['keydown', 'keyup'] as const) doc.addEventListener(type, onKey, true);
   for (const type of ['pointerdown', 'pointermove', 'pointerup'] as const)
     doc.addEventListener(type, onPointer, true);
