@@ -23,6 +23,7 @@ const parts = createParts(select, {
   'apply-trigger': 'button',
   'cancel-trigger': 'button',
   level: 'div',
+  'retry-trigger': 'button',
 });
 const ItemPart = parts.Item;
 const ItemGroupPart = parts.ItemGroup;
@@ -37,6 +38,8 @@ export const { Root, Trigger, Positioner, ClearTrigger } = parts;
 export const ApplyTrigger = parts.ApplyTrigger;
 /** Drops the draft and closes. */
 export const CancelTrigger = parts.CancelTrigger;
+/** Loads the failed level of branch `parent` again. */
+export const RetryTrigger = parts.RetryTrigger;
 /** `select(state, api)` of the enclosing select Root (e.g. its `value` or `open`). */
 export const useSelectState = parts.useRoot;
 

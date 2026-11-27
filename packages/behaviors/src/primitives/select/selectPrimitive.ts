@@ -1,6 +1,8 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // The content keymap comes from the menu primitive's port of UI SDK `onKeyDown` (menu-api.ts).
+import { announce } from '../../behaviors/announce';
 import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
+import { createLazyChildren, type LoadStatus } from '../../behaviors/lazyChildren';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
@@ -12,9 +14,12 @@ import { restoresFocus, tabbables } from '../popover/popoverPrimitive';
 import {
   type CheckState,
   createChecks,
+  graft,
   indexTree,
   isSelected,
+  isUnloaded,
   keepPath,
+  type OpenLevel,
   openLevels,
   pathIn,
   type TreeIndex,
@@ -77,6 +82,18 @@ export interface SelectOptions {
   required?: boolean;
   autoComplete?: string;
   invalid?: boolean;
+  /**
+   * The children of a `lazy` node, loaded when it is first highlighted or on a selected path:
+   * `path` is root first and ends at `value`. Loaded once and cached; a failed one reloads only on
+   * a retry. Unmounting aborts `signal` and ignores the result.
+   */
+  loadChildren?: (
+    value: string,
+    path: string[],
+    details: { signal: AbortSignal },
+  ) => PathNode[] | Promise<PathNode[]>;
+  /** What a load announces, politely. Default `'Loading'` and `` `Couldn’t load ${label}.` ``. */
+  loadAnnouncement?: (status: 'loading' | 'error', label: string) => string;
 }
 
 export interface SelectState extends OverlayState {
@@ -99,6 +116,12 @@ export interface SelectState extends OverlayState {
   draft: string[][] | null;
   /** @internal Keys of the groups whose label is mounted. */
   labelled: string[];
+  /** Lazy nodes whose load is running or failed. */
+  loads: Record<string, 'loading' | 'error'>;
+  /** Bumps on every load that resolves. */
+  loaded: number;
+  /** @internal The resolved loads' children by value, grafted onto `items()`. */
+  loadedChildren: Record<string, PathNode[]>;
 }
 
 export interface SelectApi {
@@ -139,8 +162,14 @@ export interface SelectInternals extends SelectApi {
   bindContent(el: HTMLElement, parent: () => Layer | null): () => void;
   /** A Level part is mounted: the open list is a cascade until every one unregisters. */
   registerLevel(): () => void;
-  /** The open levels: the top one, then one per highlighted branch. */
-  levels(highlighted: string[]): { levels: { parent: string | null; items: PathNode[] }[] };
+  /** The open levels: the top one, then one per highlighted branch, with its load's status. */
+  levels(highlighted: string[]): { levels: OpenLevel[] };
+  /** `items()` with the loaded levels in place. */
+  tree(): PathNode[];
+  /** A lazy node's load: running, failed or done; undefined when not asked. */
+  status(value: string): LoadStatus | undefined;
+  /** Loads a failed lazy node again. */
+  retry(value: string): void;
   isBranch(value: string): boolean;
   /** A level's `aria-level`: 1 for the top one. */
   depth(parent: string | null): number;
@@ -281,6 +310,9 @@ export const select = definePrimitive({
       invalid: options.invalid ?? false,
       draft: null,
       labelled: [],
+      loads: {},
+      loaded: 0,
+      loadedChildren: {},
     };
   },
   sync: (options: SelectOptions, stored: SelectState) => ({
@@ -293,7 +325,11 @@ export const select = definePrimitive({
     invalid: options.invalid ?? false,
     ...(options.highlightedValue === undefined
       ? {}
-      : { highlighted: keepPath(stored.highlighted, options.highlightedValue, options.items()) }),
+      : {
+          highlighted: keepPath(stored.highlighted, options.highlightedValue, () =>
+            graft(options.items(), key => stored.loadedChildren[key]),
+          ),
+        }),
   }),
   controlled: ['open', 'value'],
   options: [
@@ -309,6 +345,8 @@ export const select = definePrimitive({
     'loop',
     'positioning',
     'onSelect',
+    'loadChildren',
+    'loadAnnouncement',
   ],
   api: (ctx): SelectInternals => {
     const change = createChange(ctx);
@@ -333,16 +371,57 @@ export const select = definePrimitive({
       store.set({ draft: value });
     };
 
-    // Every item by value, rebuilt when `items()` returns another array.
-    let byValue: { list: PathNode[]; map: TreeIndex } | undefined;
-    const nodes = () => {
+    // The merged tree (`items()` with the loaded levels) and every node in it by value, rebuilt
+    // when `items()` returns another array or a load resolves.
+    let merged:
+      | {
+          list: PathNode[];
+          children: SelectState['loadedChildren'];
+          tree: PathNode[];
+          map: TreeIndex;
+        }
+      | undefined;
+    const merge = () => {
       const list = options().items();
-      if (byValue?.list !== list) byValue = { list, map: indexTree(list) };
-      return byValue.map;
+      const { loadedChildren: children } = store.get();
+      if (merged?.list !== list || merged.children !== children) {
+        const tree = graft(list, key => children[key]);
+        merged = {
+          list,
+          children,
+          tree,
+          map: tree === merged?.tree ? merged.map : indexTree(tree),
+        };
+      }
+      return merged;
     };
+    const nodes = () => merge().map;
     const node = (value: string) => nodes().get(value)?.node;
     const pathOf = (value: string | null) => pathIn(nodes(), value);
-    const isBranch = (value: string) => Boolean(node(value)?.children);
+    // An unloaded lazy node is a branch: it opens a level that loads.
+    const isBranch = (value: string) => {
+      const found = node(value);
+      return Boolean(found?.children) || isUnloaded(found);
+    };
+    const labelFor = (value: string) => node(value)?.label ?? value;
+    const lazy = createLazyChildren<PathNode>({
+      load: (value, details) => options().loadChildren?.(value, pathOf(value), details) ?? [],
+      onChange: (value, status) => {
+        const { loads, loadedChildren, loaded } = store.get();
+        const { [value]: _done, ...rest } = loads;
+        if (status === 'ready') {
+          store.set({
+            loads: rest,
+            loaded: loaded + 1,
+            loadedChildren: { ...loadedChildren, [value]: lazy.children(value) ?? [] },
+          });
+          return;
+        }
+        store.set({ loads: { ...rest, [value]: status } });
+        const text = options().loadAnnouncement?.(status, labelFor(value));
+        announce(text ?? (status === 'loading' ? 'Loading' : `Couldn’t load ${labelFor(value)}.`));
+      },
+    });
     const isDisabled = (value: string, map = nodes()) =>
       Boolean(items.get(value)?.props().disabled || map.get(value)?.node.disabled);
     // Mounted Level parts: while there is one, the open list is a cascade.
@@ -615,7 +694,9 @@ export const select = definePrimitive({
     // Closed and single: the trigger's keys change the value directly, as Zag (M:270-298).
     const closedKey = (event: KeyboardEvent) => {
       // The leaves at every depth, in tree order: nested, the trigger keys are flat's (R8).
-      const list = [...nodes().values()].filter(({ node }) => !node.disabled && !node.children);
+      const list = [...nodes().values()].filter(
+        ({ node }) => !node.disabled && !node.children && !isUnloaded(node),
+      );
       const [first] = store.get().value;
       const index = first ? list.findIndex(({ node }) => node.value === first.at(-1)) : -1;
       const pick = (at: number, reason: SelectReason) => {
@@ -681,6 +762,29 @@ export const select = definePrimitive({
         if (content) recover();
       });
     };
+
+    // Loads every unloaded lazy node on the open path, and the first one on each selected path,
+    // so a picked deep path loads level by level (R47). Unmounting aborts the running loads (R41).
+    ctx.onConnect(() => {
+      let seen: unknown[] = [];
+      const loadPaths = () => {
+        const { highlighted, value, loaded } = store.get();
+        if (seen[0] === highlighted && seen[1] === value && seen[2] === loaded) return;
+        seen = [highlighted, value, loaded];
+        const unloaded = (key: string) => isUnloaded(node(key));
+        for (const key of highlighted) if (unloaded(key)) lazy.load(key);
+        for (const path of value) {
+          const key = path.find(unloaded);
+          if (key !== undefined) lazy.load(key);
+        }
+      };
+      loadPaths();
+      const stop = store.subscribe(loadPaths);
+      return () => {
+        stop();
+        lazy.abort();
+      };
+    });
 
     ctx.onConnect(() => {
       let { open, value } = store.get();
@@ -760,7 +864,12 @@ export const select = definePrimitive({
           levelCount -= 1;
         };
       },
-      levels: highlighted => openLevels(options().items(), nodes(), highlighted),
+      levels: highlighted => openLevels(merge().tree, nodes(), highlighted, lazy.status),
+      tree: () => merge().tree,
+      status: lazy.status,
+      retry: value => {
+        lazy.retry(value);
+      },
       isBranch,
       depth: parent => pathOf(parent).length + 1,
       checked: (value, multiple, key) => checked(nodes(), value, multiple, key),
@@ -929,6 +1038,7 @@ export const select = definePrimitive({
         const highlighted = onPath(state, props.value, props.level);
         // A leaf gets no `aria-expanded`: Zag's `false` says it could expand, a bug not copied.
         const branch = inLevel && api.isBranch(props.value);
+        const load = api.status(props.value);
         return {
           role: inLevel ? 'treeitem' : 'option',
           id: id('item', props.value),
@@ -941,6 +1051,8 @@ export const select = definePrimitive({
           'data-disabled': present(disabled),
           'data-highlighted': present(highlighted),
           'data-value': props.value,
+          'data-loading': present(load === 'loading'),
+          'data-failed': present(load === 'error'),
         };
       },
       on: {
@@ -1047,11 +1159,28 @@ export const select = definePrimitive({
     level: {
       role: 'group',
       props: slotProps<{ parent: string | null }>({ parent: true }),
-      attrs: (_state, { id, props, api }) => ({
-        id: id('level', props.parent ?? ''),
-        'aria-level': api.depth(props.parent),
-      }),
+      attrs: (_state, { id, props, api }) => {
+        const load = props.parent === null ? undefined : api.status(props.parent);
+        return {
+          id: id('level', props.parent ?? ''),
+          'aria-level': api.depth(props.parent),
+          // On the group, not an inner element as FilterCascade's (R45).
+          'aria-busy': load === 'loading' ? 'true' : undefined,
+          'data-loading': present(load === 'loading'),
+          'data-failed': present(load === 'error'),
+        };
+      },
       bind: (_el, ctx) => ctx.api.registerLevel(),
+    },
+    // Loads a failed level again.
+    'retry-trigger': {
+      props: slotProps<{ parent: string }>({ parent: true }),
+      attrs: () => ({ type: 'button' }),
+      on: {
+        click: (event, ctx) => {
+          if (!event.defaultPrevented) ctx.api.retry(ctx.props.parent);
+        },
+      },
     },
     'item-group': {
       role: 'group',

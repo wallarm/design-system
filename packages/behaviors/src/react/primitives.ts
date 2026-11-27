@@ -95,6 +95,7 @@ export {
   ItemText as SelectItemText,
   Level as SelectLevel,
   Positioner as SelectPositioner,
+  RetryTrigger as SelectRetryTrigger,
   Root as SelectRoot,
   Trigger as SelectTrigger,
   useSelectLevels,

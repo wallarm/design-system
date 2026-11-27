@@ -13,6 +13,8 @@ interface PathNode {
   label: string;
   disabled?: boolean;
   children?: PathNode[];
+  /** A branch whose children are unknown until a load gives them; known `children` win. */
+  lazy?: true;
 }
 
 /**

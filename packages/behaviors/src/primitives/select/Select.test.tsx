@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
+import { setAnnouncer } from '../../behaviors/announce';
 import { topLayer } from '../../behaviors/layers';
 import { Portal } from '../../react/Portal';
 import { patternProblems } from '../../testing';
@@ -20,6 +21,7 @@ import {
   ItemText,
   Level,
   Positioner,
+  RetryTrigger,
   Root,
   Trigger,
   useSelectLevels,
@@ -1361,7 +1363,10 @@ const tree = () => TREE;
 function Levels() {
   const { levels } = useSelectLevels();
   return levels.map(level => (
-    <Level key={level.parent ?? ''} parent={level.parent}>
+    <Level key={level.parent ?? ''} parent={level.parent} data-status={level.status}>
+      {level.status === 'error' ? (
+        <RetryTrigger parent={level.parent ?? ''}>Retry</RetryTrigger>
+      ) : null}
       {level.items.map(node => (
         <Item key={node.value} value={node.value} disabled={node.disabled}>
           <ItemText>{node.label}</ItemText>
@@ -1965,5 +1970,254 @@ describe('select primitive, parked step 5 gaps', () => {
     rerender(inForm({ multiple: false, value }));
     rerender(inForm({ multiple: true, value }));
     expect(formValue(theForm())).toEqual(['react', 'sql']);
+  });
+});
+
+// FilterCascade's lazy Region tree: Europe and the US load their levels, Frankfurt loads one more,
+// and the US loads none (so it turns into a leaf).
+const LAZY: PathNode[] = [
+  { value: 'europe', label: 'Europe', lazy: true },
+  { value: 'us', label: 'United States', lazy: true },
+  { value: 'singapore', label: 'Singapore' },
+];
+const lazyTree = () => LAZY;
+const LOADS: Record<string, PathNode[]> = {
+  europe: [
+    { value: 'amsterdam', label: 'Amsterdam' },
+    { value: 'frankfurt', label: 'Frankfurt', lazy: true },
+  ],
+  frankfurt: [{ value: 'fra1', label: 'FRA1' }],
+  us: [],
+};
+const loadNow = (value: string) => LOADS[value] ?? [];
+
+// A load each test settles by hand, by key.
+function manualLoads() {
+  const pending = new Map<string, { resolve: () => void; reject: () => void }>();
+  const loadChildren = rs.fn(
+    (value: string, _path: string[], _details: { signal: AbortSignal }) =>
+      new Promise<PathNode[]>((resolve, reject) => {
+        pending.set(value, { resolve: () => resolve(loadNow(value)), reject: () => reject() });
+      }),
+  );
+  const settleLoad = async (value: string, ok = true) => {
+    await act(async () => {
+      const load = pending.get(value);
+      if (ok) load?.resolve();
+      else load?.reject();
+    });
+    await act(settle);
+  };
+  return { loadChildren, settleLoad };
+}
+const levelOf = (parent: string) =>
+  document.getElementById(treeitem(parent).getAttribute('aria-controls') ?? '');
+
+describe('select primitive, lazy levels', () => {
+  it('highlighting a lazy branch loads it once with its root-first path', async () => {
+    const loadChildren = rs.fn(loadNow);
+    render(<NestedFixture items={lazyTree} loadChildren={loadChildren} />);
+    await openRegion();
+    expect(active()).toBe('Europe');
+    expect(loadChildren).toHaveBeenCalledTimes(1);
+    expect(loadChildren.mock.calls[0]?.slice(0, 2)).toEqual(['europe', ['europe']]);
+    await press(['ArrowRight', 'ArrowDown']);
+    expect(active()).toBe('Frankfurt');
+    expect(loadChildren.mock.lastCall?.slice(0, 2)).toEqual(['frankfurt', ['europe', 'frankfurt']]);
+    await press(['ArrowUp', 'ArrowDown', 'ArrowLeft']);
+    expect(loadChildren).toHaveBeenCalledTimes(2);
+  });
+
+  it('its level renders with status loading and aria-busy, then its items', async () => {
+    const { loadChildren, settleLoad } = manualLoads();
+    render(<NestedFixture items={lazyTree} loadChildren={loadChildren} />);
+    await openRegion();
+    const level = levelOf('Europe');
+    expect(level).toHaveAttribute('role', 'group');
+    expect(level).toHaveAttribute('data-status', 'loading');
+    expect(level).toHaveAttribute('aria-busy', 'true');
+    expect(level).toHaveAttribute('data-loading');
+    expect(treeitem('Europe')).toHaveAttribute('data-loading');
+    expect(treeitem('Europe')).toHaveAttribute('aria-haspopup', 'menu');
+    await settleLoad('europe');
+    expect(level).toHaveAttribute('data-status', 'ready');
+    expect(level).not.toHaveAttribute('aria-busy');
+    expect(level).not.toHaveAttribute('data-loading');
+    expect(treeitem('Europe')).not.toHaveAttribute('data-loading');
+    expect(treeitem('Amsterdam')).toBeInTheDocument();
+  });
+
+  it('ArrowRight on a loading branch keeps the highlight on it, and it stays after the load', async () => {
+    const { loadChildren, settleLoad } = manualLoads();
+    render(<NestedFixture items={lazyTree} loadChildren={loadChildren} />);
+    await openRegion();
+    await press(['ArrowRight']);
+    expect(active()).toBe('Europe');
+    await press(['Enter']);
+    await act(settle);
+    expect(active()).toBe('Europe');
+    await settleLoad('europe');
+    expect(active()).toBe('Europe');
+    await press(['ArrowRight']);
+    expect(active()).toBe('Amsterdam');
+  });
+
+  it('a failed level has status error; highlighting again does not reload; retry does', async () => {
+    const { loadChildren, settleLoad } = manualLoads();
+    render(<NestedFixture items={lazyTree} loadChildren={loadChildren} />);
+    await openRegion();
+    await settleLoad('europe', false);
+    const level = levelOf('Europe');
+    expect(level).toHaveAttribute('data-status', 'error');
+    expect(level).toHaveAttribute('data-failed');
+    expect(level).not.toHaveAttribute('aria-busy');
+    expect(treeitem('Europe')).toHaveAttribute('data-failed');
+    await press(['ArrowDown', 'ArrowUp']);
+    expect(active()).toBe('Europe');
+    expect(loadChildren.mock.calls.map(([value]) => value)).toEqual(['europe', 'us']);
+    const retry = screen.getByRole('button', { name: 'Retry' });
+    expect(retry).toHaveAttribute('type', 'button');
+    await click(retry);
+    expect(loadChildren.mock.calls.map(([value]) => value)).toEqual(['europe', 'us', 'europe']);
+    expect(levelOf('Europe')).toHaveAttribute('aria-busy', 'true');
+    await settleLoad('europe');
+    expect(treeitem('Amsterdam')).toBeInTheDocument();
+    expect(treeitem('Europe')).not.toHaveAttribute('data-failed');
+  });
+
+  it('a retry press the consumer prevents does not reload', async () => {
+    const { loadChildren, settleLoad } = manualLoads();
+    const prevent = (event: { preventDefault(): void }) => event.preventDefault();
+    render(<NestedFixture items={lazyTree} loadChildren={loadChildren} />);
+    await openRegion();
+    await settleLoad('europe', false);
+    const retry = screen.getByRole('button', { name: 'Retry' });
+    retry.addEventListener('click', prevent, { capture: true });
+    await click(retry);
+    expect(loadChildren).toHaveBeenCalledTimes(1);
+  });
+
+  it('a branch loaded empty becomes a leaf that a click picks', async () => {
+    const onValueChange = rs.fn();
+    render(<NestedFixture items={lazyTree} loadChildren={loadNow} onValueChange={onValueChange} />);
+    await click(region());
+    fireEvent.pointerMove(treeitem('United States'), mouse);
+    expect(treeitem('United States')).not.toHaveAttribute('aria-haspopup');
+    expect(screen.getAllByRole('group')).toHaveLength(1);
+    await click(treeitem('United States'));
+    expect(lastValue(onValueChange)).toEqual([['us']]);
+    expect(listbox()).toBe(null);
+  });
+
+  it('loads the levels of a picked path one by one, and leaves() names its leaf', async () => {
+    const { loadChildren, settleLoad } = manualLoads();
+    render(
+      <NestedFixture
+        items={lazyTree}
+        loadChildren={loadChildren}
+        defaultValue={[['europe', 'frankfurt', 'fra1']]}
+        field={<ValueText data-testid='value' />}
+      />,
+    );
+    const value = () => screen.getByTestId('value');
+    expect(loadChildren.mock.calls.map(call => call.slice(0, 2))).toEqual([['europe', ['europe']]]);
+    expect(value()).toHaveTextContent('fra1');
+    await settleLoad('europe');
+    expect(loadChildren.mock.calls.map(call => call.slice(0, 2))).toEqual([
+      ['europe', ['europe']],
+      ['frankfurt', ['europe', 'frankfurt']],
+    ]);
+    await settleLoad('frankfurt');
+    expect(value()).toHaveTextContent('FRA1');
+    expect(loadChildren).toHaveBeenCalledTimes(2);
+    await click(region());
+    expect(active()).toBe('FRA1');
+  });
+
+  it('a load finished while closed is shown on reopen without a second call', async () => {
+    const { loadChildren, settleLoad } = manualLoads();
+    render(<NestedFixture items={lazyTree} loadChildren={loadChildren} />);
+    await openRegion();
+    await press(['Escape']);
+    expect(listbox()).toBe(null);
+    await settleLoad('europe');
+    await openRegion();
+    expect(active()).toBe('Europe');
+    expect(treeitem('Amsterdam')).toBeInTheDocument();
+    expect(loadChildren).toHaveBeenCalledTimes(1);
+  });
+
+  it('unmount aborts a running load and ignores its result', async () => {
+    const { loadChildren, settleLoad } = manualLoads();
+    const announced = rs.fn();
+    const errors = rs.spyOn(console, 'error').mockImplementation(() => undefined);
+    const warnings = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    setAnnouncer(announced);
+    try {
+      const { unmount } = render(<NestedFixture items={lazyTree} loadChildren={loadChildren} />);
+      await openRegion();
+      const signal = loadChildren.mock.calls[0]?.[2].signal;
+      expect(signal?.aborted).toBe(false);
+      announced.mockClear();
+      unmount();
+      expect(signal?.aborted).toBe(true);
+      await settleLoad('europe', false);
+      expect(announced).not.toHaveBeenCalled();
+      expect(errors).not.toHaveBeenCalled();
+      expect(warnings).not.toHaveBeenCalled();
+    } finally {
+      setAnnouncer(undefined);
+      errors.mockRestore();
+      warnings.mockRestore();
+    }
+  });
+
+  it('announces loading and the failure politely', async () => {
+    const announced = rs.fn();
+    setAnnouncer(announced);
+    try {
+      const first = manualLoads();
+      const { unmount } = render(
+        <NestedFixture items={lazyTree} loadChildren={first.loadChildren} />,
+      );
+      await openRegion();
+      expect(announced.mock.calls).toEqual([['Loading', 'polite']]);
+      await first.settleLoad('europe', false);
+      expect(announced.mock.lastCall).toEqual(['Couldn’t load Europe.', 'polite']);
+      unmount();
+      announced.mockClear();
+      const second = manualLoads();
+      const loadAnnouncement = (status: string, label: string) => `${status}: ${label}`;
+      render(
+        <NestedFixture
+          items={lazyTree}
+          loadChildren={second.loadChildren}
+          loadAnnouncement={loadAnnouncement}
+        />,
+      );
+      await openRegion();
+      await second.settleLoad('europe', false);
+      expect(announced.mock.calls).toEqual([
+        ['loading: Europe', 'polite'],
+        ['error: Europe', 'polite'],
+      ]);
+    } finally {
+      setAnnouncer(undefined);
+    }
+  });
+
+  it('closed trigger arrows skip an unloaded branch', async () => {
+    const onValueChange = rs.fn();
+    render(<NestedFixture items={lazyTree} loadChildren={loadNow} onValueChange={onValueChange} />);
+    act(() => region().focus());
+    await press(['ArrowRight']);
+    expect(lastValue(onValueChange)).toEqual([['singapore']]);
+  });
+
+  it('checkPattern combobox with a loading level gives 0 problems', async () => {
+    const { loadChildren } = manualLoads();
+    const { container } = render(<NestedFixture items={lazyTree} loadChildren={loadChildren} />);
+    expect(await patternProblems(container, 'combobox', { act })).toEqual([]);
+    expect(loadChildren).toHaveBeenCalled();
   });
 });
