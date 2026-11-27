@@ -1,4 +1,12 @@
-import type { ButtonHTMLAttributes, FC, HTMLAttributes, MouseEvent, ReactNode, Ref } from 'react';
+import type {
+  ButtonHTMLAttributes,
+  FC,
+  HTMLAttributes,
+  KeyboardEvent,
+  MouseEvent,
+  ReactNode,
+  Ref,
+} from 'react';
 import {
   dropdownMenuItemIndicatorClassName,
   dropdownMenuItemVariants,
@@ -38,6 +46,10 @@ export const SelectSection: FC<SelectSectionProps> = ({
 
 SelectSection.displayName = 'SelectSection';
 
+// The keys the list keymap moves the highlight or the level with. FilterCascade's row ignores
+// them (X2); the kernel skips a prevented keydown, so preventing them keeps the list as it was.
+const LIST_MOVE_KEYS = new Set(['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
+
 export interface SelectCheckboxItemProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange'>,
     TestableProps {
@@ -50,13 +62,14 @@ export interface SelectCheckboxItemProps
 
 /**
  * A toggle row in a `SelectSection`: it never picks and never closes; ✓ at the end when on.
- * Enter and Space reach the button natively — the kernel leaves keys on a button in the content
- * alone — so it needs no FilterCascade-style stopPropagation.
+ * Enter and Space reach the button natively — the kernel leaves them on a button in the content
+ * alone — so it needs no FilterCascade-style stopPropagation. The arrows, Home and End do nothing.
  */
 export const SelectCheckboxItem: FC<SelectCheckboxItemProps> = ({
   checked,
   onCheckedChange,
   onClick,
+  onKeyDown,
   icon,
   className,
   children,
@@ -70,6 +83,11 @@ export const SelectCheckboxItem: FC<SelectCheckboxItemProps> = ({
     if (!event.defaultPrevented) onCheckedChange?.(!checked);
   };
 
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    onKeyDown?.(event);
+    if (LIST_MOVE_KEYS.has(event.key)) event.preventDefault();
+  };
+
   return (
     <button
       type='button'
@@ -80,6 +98,7 @@ export const SelectCheckboxItem: FC<SelectCheckboxItemProps> = ({
       data-testid={testId}
       data-state={checked ? 'checked' : 'unchecked'}
       onClick={handleClick}
+      onKeyDown={handleKeyDown}
       className={cn(
         dropdownMenuItemVariants({ variant: 'default' }),
         'w-full text-left focus-visible:bg-states-primary-hover',

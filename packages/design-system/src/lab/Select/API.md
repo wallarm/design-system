@@ -261,8 +261,9 @@ Nested, against FilterCascade (Zag `cascade-select`):
 - **R34: a nested search lists its matches as `option`s outside any level.** FilterCascade keeps
   them as `treeitem`s in one level (`role=group aria-level`). ARIA only: keys, focus, pointer and
   picks match (probe); a screen reader announces a list, not a tree level.
-- **Tab stays in the popup**, as in Ark's Select. FilterCascade's Tab from its last stop leaves
-  the open popup for the page, and the popup stays open.
+- **Tab stays in the popup**, as in Ark's Select (R37: one Tab model in both modes). FilterCascade's
+  Tab from its last stop leaves the open popup for the page, and the popup stays open. Its Tab
+  also skips the list (search → section row); the lab keeps the list as a stop in between.
 - **R26: `aria-level` counts from 1** (Zag's from 0; ARIA requires ≥ 1), and **leaves get no
   `aria-expanded`** (Zag's `false` says a leaf could expand). Branches keep Zag's
   `aria-haspopup="menu"`; `aria-owns` is not copied (it would reparent the level).

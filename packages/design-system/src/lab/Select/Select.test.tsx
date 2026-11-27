@@ -2579,12 +2579,50 @@ describe('FilterCascade parity: sections', () => {
     render(<ScopeSection />);
     await openScope();
     await userEvent.click(await searchScope());
-    // The lab keeps its Tab stops (search, list, footer); FilterCascade goes search → row (X2).
+    // R37: one Tab model in both modes, Ark Select's stops (search, list, footer). FilterCascade
+    // goes search → row (X2), skipping the list.
     await userEvent.tab();
     expect(screen.getByRole('listbox')).toHaveFocus();
     await userEvent.tab();
     expect(await policies()).toHaveFocus();
     expect(scope()).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('Tab from the checkbox item stays in the popup (R37)', async () => {
+    render(<ScopeSection />);
+    await openScope();
+    await userEvent.click(await searchScope());
+    await userEvent.tab();
+    await userEvent.tab();
+    const row = await policies();
+    expect(row).toHaveFocus();
+    // FilterCascade leaves the open popup for the body (X2): R37's oracle bug, not copied.
+    await userEvent.tab();
+    expect(row).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole('listbox')).toHaveFocus();
+    expect(scope()).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('the arrows, Home and End on the checkbox item do nothing, as FilterCascade (X2)', async () => {
+    render(<ScopeSection />);
+    await openScope();
+    await userEvent.click(await searchScope());
+    await userEvent.keyboard('{ArrowDown}');
+    const highlighted = () => screen.getByRole('listbox').querySelector('[data-highlighted]');
+    await waitFor(() => expect(highlighted()).not.toBe(null));
+    const before = highlighted();
+    const levels = screen.getAllByTestId('scope--level').length;
+    await userEvent.tab();
+    const row = await policies();
+    expect(row).toHaveFocus();
+    for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End', 'ArrowRight', 'ArrowLeft']) {
+      await userEvent.keyboard(`{${key}}`);
+      expect(highlighted()).toBe(before);
+      expect(row).toHaveFocus();
+      expect(scope()).toHaveAttribute('aria-expanded', 'true');
+    }
+    expect(screen.getAllByTestId('scope--level')).toHaveLength(levels);
   });
 
   it('Enter and Space toggle it and keep the highlight', async () => {
