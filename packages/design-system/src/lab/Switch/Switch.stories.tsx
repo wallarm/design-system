@@ -2,8 +2,8 @@ import { type FC, type FormEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { HStack, VStack } from '../../components/Stack';
 import * as ArkStories from '../../components/Switch/Switch.stories';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/Tooltip';
 import { Info } from '../../icons';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import {
   Switch,
   type SwitchChangeDetails,

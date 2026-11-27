@@ -2,9 +2,9 @@ import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import * as ArkStories from '../../components/Radio/Radio.stories';
 import { HStack, VStack } from '../../components/Stack';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/Tooltip';
 import { Info } from '../../icons';
 import { Field, FieldDescription, FieldLabel } from '../Field';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import {
   RadioGroup,
   RadioGroupDescription,

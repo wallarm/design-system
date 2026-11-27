@@ -3,9 +3,9 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { groupChecked, toggleAll } from '@wallarm-org/behaviors';
 import * as ArkStories from '../../components/Checkbox/Checkbox.stories';
 import { HStack, VStack } from '../../components/Stack';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/Tooltip';
 import { Info } from '../../icons';
 import { Field, FieldDescription, FieldLabel } from '../Field';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import {
   Checkbox,
   type CheckboxChangeDetails,
