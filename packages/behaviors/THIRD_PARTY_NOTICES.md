@@ -34,6 +34,8 @@ Ported files (keep this list current):
 - `src/behaviors/lazyChildren.ts`, from `components/tree/tree-api.ts` (`loadChildren`, lines 566-640)
 - `src/primitives/menu/menuPrimitive.ts`, from `components/menu/menu-api.ts`
 - `src/primitives/select/selectPrimitive.ts`, from `components/menu/menu-api.ts` (the content keymap; UI SDK has no select API at `220c1a0`)
+- `src/primitives/field/fieldPrimitive.ts`, from `components/field/field.ts`, `components/field/field-attrs.ts` (`bindFoundControl`) and `components/field/field-set.ts`, with Ark's ids and attributes
+- `src/behaviors/formControl.ts`, from `foundation/forms/control.ts` (`controlSelector`, narrowed, and `findControl`)
 - The Behaviors Lab canvas examples (`packages/design-system/src/lab/Canvas/examples/`), from `examples/behaviors/react/`, and the lab `Canvas` (`packages/design-system/src/lab/Canvas/`), from `examples/experiments/react/canvas.tsx`
 
 ---

@@ -33,6 +33,18 @@ export {
   useCheckboxState,
 } from '../primitives/checkbox/Checkbox';
 export {
+  Description as FieldDescription,
+  ErrorText as FieldError,
+  Label as FieldLabel,
+  Root as FieldRoot,
+  SetDescription as FieldSetDescription,
+  SetError as FieldSetError,
+  SetLegend as FieldSetLegend,
+  SetRoot as FieldSetRoot,
+  useFieldSetState,
+  useFieldState,
+} from '../primitives/field/Field';
+export {
   Group as ListboxGroup,
   GroupLabel as ListboxGroupLabel,
   Item as ListboxItem,

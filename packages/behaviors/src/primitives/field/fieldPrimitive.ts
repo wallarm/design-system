@@ -1,0 +1,322 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+import { findControl } from '../../behaviors/formControl';
+import { definePrimitive } from '../../kernel/definePrimitive';
+import { type Ids, slotId } from '../../kernel/ids';
+import type { Attrs, Store } from '../../kernel/types';
+
+// A field ties a control to its label, description and error, with Ark's DOM (ids, attributes,
+// mounted-only references). UI SDK's validity reading, reveal on submit and announcements are
+// not ported: the oracle (DS Field on Ark) has none of them.
+
+export interface FieldOptions {
+  disabled?: boolean;
+  invalid?: boolean;
+  readOnly?: boolean;
+  required?: boolean;
+  ids?: Ids<'root' | 'label' | 'description' | 'error' | 'control'>;
+}
+
+export interface FieldState {
+  disabled: boolean;
+  invalid: boolean;
+  readOnly: boolean;
+  required: boolean;
+  /** Mounted parts (bind), so references never dangle. */
+  labelled: boolean;
+  described: boolean;
+  errored: boolean;
+  /** The control's own id (R57), which the label names; else null: the control id is `id('control')`. */
+  controlId: string | null;
+}
+
+export interface FieldApi {
+  /** The id of a part, through the root's `ids`. */
+  id(slot: string): string;
+  /** Registers a control part (a ref callback): the root then writes nothing to the DOM. */
+  adopt(el: HTMLElement): () => void;
+  /** Whether a control part is registered. */
+  hasPart(): boolean;
+}
+
+const present = (flag: boolean) => (flag ? '' : undefined);
+// A mounted part the control references: set while it's in the DOM.
+function mounted<S>(store: Store<S>, key: keyof S & string) {
+  store.set({ [key]: true } as Partial<S>);
+  return () => store.set({ [key]: false } as Partial<S>);
+}
+
+/** Ark `getControlProps`: what a control part renders (R55), its own props over it. */
+export function fieldControlAttrs(state: FieldState, id: (slot: string) => string): Attrs {
+  return {
+    id: id('control'),
+    'aria-describedby': state.described ? id('description') : undefined,
+    'aria-errormessage': state.errored && state.invalid ? id('error') : undefined,
+    'aria-invalid': state.invalid ? 'true' : undefined,
+    'data-invalid': present(state.invalid),
+    'data-required': present(state.required),
+    'data-readonly': present(state.readOnly),
+    required: state.required || undefined,
+    disabled: state.disabled || undefined,
+    readOnly: state.readOnly || undefined,
+  };
+}
+
+// Bound field roots, so a control inside a nested field is that field's.
+const fieldRoots = new WeakSet<Element>();
+const ownControl = (root: HTMLElement) => (el: HTMLElement) => {
+  for (let node = el.parentElement; node; node = node.parentElement) {
+    if (fieldRoots.has(node)) return node === root;
+  }
+  return false;
+};
+// Elements a `<label for>` names; others get `aria-labelledby` from a found-control field.
+const LABELABLE = 'input,select,textarea,button,meter,output,progress';
+const tokens = (value: string | null) => (value ?? '').split(/\s+/).filter(Boolean);
+
+/** `fieldControlAttrs` as DOM attributes for a found control, without `id` and describedby. */
+function foundAttrs(state: FieldState, id: (slot: string) => string, el: HTMLElement) {
+  const { id: _id, 'aria-describedby': _described, ...attrs } = fieldControlAttrs(state, id);
+  const dom = new Map<string, string>();
+  for (const [name, value] of Object.entries(attrs)) {
+    if (value === undefined || value === false) continue;
+    dom.set(name === 'readOnly' ? 'readonly' : name, value === true ? '' : String(value));
+  }
+  if (state.labelled && !el.matches(LABELABLE)) dom.set('aria-labelledby', id('label'));
+  return dom;
+}
+
+/**
+ * Without a control part (a plain input, a DS control), the root finds its control and writes the
+ * control attrs itself (UI SDK `bindFoundControl`): a microtask find, again on each subtree change.
+ * It writes only what the control does not set itself, and removes only what it wrote.
+ */
+function bindFoundControl(root: HTMLElement, api: FieldApi, store: Store<FieldState>) {
+  let current: HTMLElement | undefined;
+  // Attributes the field wrote, with their values; the rest are the control's own.
+  let written = new Map<string, string>();
+  // The ids the field appended to the control's description, after the control's own.
+  let added: string[] = [];
+  let gaveId = false;
+
+  const write = (next: Map<string, string>, refs: string[]) => {
+    const el = current;
+    if (!el) return;
+    const kept = new Map<string, string>();
+    for (const name of new Set([...written.keys(), ...next.keys()])) {
+      const value = next.get(name);
+      const now = el.getAttribute(name);
+      const ours = now !== null && now === written.get(name);
+      if (value === undefined) {
+        if (ours) el.removeAttribute(name);
+      } else if (now === null || ours) {
+        if (now !== value) el.setAttribute(name, value);
+        kept.set(name, value);
+      }
+    }
+    written = kept;
+    const own = tokens(el.getAttribute('aria-describedby')).filter(ref => !added.includes(ref));
+    const describedBy = [...own, ...refs].join(' ');
+    if (!describedBy) el.removeAttribute('aria-describedby');
+    else if (el.getAttribute('aria-describedby') !== describedBy)
+      el.setAttribute('aria-describedby', describedBy);
+    added = refs;
+  };
+  const sync = () => {
+    if (!current || !root.contains(current) || api.hasPart()) return;
+    const state = store.get();
+    write(foundAttrs(state, api.id, current), state.described ? [api.id('description')] : []);
+  };
+  const release = () => {
+    write(new Map(), []);
+    if (current && gaveId && current.id === api.id('control')) current.removeAttribute('id');
+    gaveId = false;
+    current = undefined;
+  };
+  // The control's own component rewriting its description or id: the field follows.
+  const observed = new MutationObserver(() => {
+    if (current && !api.hasPart()) store.set({ controlId: current.id || null });
+    sync();
+  });
+  const find = () => {
+    if (api.hasPart()) {
+      release();
+      return;
+    }
+    const next = findControl(root, ownControl(root));
+    if (next === current) return;
+    release();
+    if (!next) return;
+    current = next;
+    if (!next.id) {
+      next.id = api.id('control');
+      gaveId = true;
+    }
+    observed.disconnect();
+    observed.observe(next, { attributeFilter: ['aria-describedby', 'id'] });
+    store.set({ controlId: next.id });
+    sync();
+  };
+  // A bind undone before its microtask (StrictMode, a quick unmount) finds nothing.
+  let active = true;
+  queueMicrotask(() => active && find());
+  const unsubscribe = store.subscribe(() => {
+    find();
+    sync();
+  });
+  const tree = new MutationObserver(find);
+  tree.observe(root, { childList: true, subtree: true });
+  return () => {
+    active = false;
+    unsubscribe();
+    tree.disconnect();
+    observed.disconnect();
+    release();
+    if (!api.hasPart()) store.set({ controlId: null });
+  };
+}
+
+/** Field (Ark `Field`): a `role=group` root tying a control to its label, description and error. */
+export const field = definePrimitive({
+  name: 'field',
+  state: (_options: FieldOptions): FieldState => ({
+    disabled: false,
+    invalid: false,
+    readOnly: false,
+    required: false,
+    labelled: false,
+    described: false,
+    errored: false,
+    controlId: null,
+  }),
+  sync: options => ({
+    disabled: options.disabled ?? false,
+    invalid: options.invalid ?? false,
+    readOnly: options.readOnly ?? false,
+    required: options.required ?? false,
+  }),
+  api: (ctx): FieldApi => {
+    let parts = 0;
+    const api: FieldApi = {
+      id: slot => slotId(ctx.id, ctx.options(), slot),
+      adopt(el) {
+        parts += 1;
+        const follow = () => ctx.store.set({ controlId: el.id || null });
+        follow();
+        // The control's id can change after it registers; the label follows it.
+        const observer = new MutationObserver(follow);
+        observer.observe(el, { attributeFilter: ['id'] });
+        return () => {
+          parts -= 1;
+          observer.disconnect();
+          ctx.store.set({ controlId: null });
+        };
+      },
+      hasPart: () => parts > 0,
+    };
+    return api;
+  },
+  slots: {
+    root: {
+      role: 'group',
+      attrs: (state, view) => ({
+        id: view.id('root'),
+        'data-disabled': present(state.disabled),
+        'data-invalid': present(state.invalid),
+        'data-readonly': present(state.readOnly),
+      }),
+      bind: (el, ctx) => {
+        fieldRoots.add(el);
+        const unbind = bindFoundControl(el, ctx.api, ctx.store);
+        return () => {
+          fieldRoots.delete(el);
+          unbind();
+        };
+      },
+    },
+    label: {
+      attrs: (state, view) => ({
+        id: view.id('label'),
+        htmlFor: state.controlId ?? view.id('control'),
+        'data-disabled': present(state.disabled),
+        'data-invalid': present(state.invalid),
+        'data-readonly': present(state.readOnly),
+        'data-required': present(state.required),
+      }),
+      bind: (_el, ctx) => mounted(ctx.store, 'labelled'),
+    },
+    description: {
+      attrs: (state, view) => ({
+        id: view.id('description'),
+        'data-disabled': present(state.disabled),
+      }),
+      bind: (_el, ctx) => mounted(ctx.store, 'described'),
+    },
+    // No aria-live: the DS error part drops Ark's and renders `role=alert`.
+    error: {
+      attrs: (_state, view) => ({ id: view.id('error') }),
+      bind: (_el, ctx) => mounted(ctx.store, 'errored'),
+    },
+  },
+});
+
+export interface FieldSetOptions {
+  disabled?: boolean;
+  invalid?: boolean;
+  ids?: Ids<'legend' | 'description' | 'error'>;
+}
+
+export interface FieldSetState {
+  disabled: boolean;
+  invalid: boolean;
+  /** Mounted parts (bind), so references never dangle. */
+  legended: boolean;
+  described: boolean;
+  errored: boolean;
+}
+
+/**
+ * Field set (Ark `Fieldset`): a native `<fieldset>`, so `disabled` disables every native control
+ * inside it. `required` and `readOnly` are not options: Ark leaks them onto the `<fieldset>` (R59).
+ */
+export const fieldSet = definePrimitive({
+  name: 'field-set',
+  state: (_options: FieldSetOptions): FieldSetState => ({
+    disabled: false,
+    invalid: false,
+    legended: false,
+    described: false,
+    errored: false,
+  }),
+  sync: options => ({ disabled: options.disabled ?? false, invalid: options.invalid ?? false }),
+  api: () => ({}),
+  slots: {
+    root: {
+      attrs: (state, view) => ({
+        disabled: state.disabled || undefined,
+        'data-disabled': present(state.disabled),
+        'data-invalid': present(state.invalid),
+        'aria-labelledby': state.legended ? view.id('legend') : undefined,
+        // Ark's order: the error first, then the description.
+        'aria-describedby':
+          [
+            state.errored && state.invalid ? view.id('error') : '',
+            state.described ? view.id('description') : '',
+          ]
+            .filter(Boolean)
+            .join(' ') || undefined,
+      }),
+    },
+    legend: {
+      attrs: (_state, view) => ({ id: view.id('legend') }),
+      bind: (_el, ctx) => mounted(ctx.store, 'legended'),
+    },
+    description: {
+      attrs: (_state, view) => ({ id: view.id('description') }),
+      bind: (_el, ctx) => mounted(ctx.store, 'described'),
+    },
+    error: {
+      attrs: (_state, view) => ({ id: view.id('error') }),
+      bind: (_el, ctx) => mounted(ctx.store, 'errored'),
+    },
+  },
+});
