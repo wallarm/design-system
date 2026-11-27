@@ -66,3 +66,4 @@ disableClick })`): no Tab stop, no picker on click / Enter / Space; it keeps `ro
 | Zag opens the picker in a later frame | It opens in the same task (the user activation holds) |
 | OverflowTooltip measures on pointerenter, after its tooltip has ignored that enter: the first hover shows nothing (U7) | It measures as the tooltip opens; the first hover counts |
 | A dropped folder is read through `webkitGetAsEntry` | Not read (R73): a drop takes `dataTransfer.files` |
+| The row name and row action tooltip triggers have no `type`, so a row button in a form is a submit button | The lab Tooltip trigger sets `type="button"` (inert on the name `span`) |
