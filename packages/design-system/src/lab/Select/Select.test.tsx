@@ -42,6 +42,7 @@ import {
   SelectButton,
   SelectCancel,
   type SelectChangeDetails,
+  SelectCheckboxItem,
   SelectClearTrigger,
   SelectContent,
   type SelectDataItem,
@@ -67,6 +68,7 @@ import {
   SelectPositioner,
   type SelectProps,
   SelectSearchInput,
+  SelectSection,
   SelectSeparator,
   useSelectSearch,
 } from './index';
@@ -2497,5 +2499,146 @@ describe('FilterCascade parity: composed levels', () => {
         ignoreAttrs: { 'select-item': ['aria-expanded'] },
       }),
     ).toBe('');
+  });
+});
+
+// FilterCascade.test.tsx's ScopeHarness section: «Show organization policies» under the levels.
+function ScopeSection({
+  onToggle,
+  ...props
+}: ScopeSearchProps & { onToggle?: (on: boolean) => void }) {
+  const [on, setOn] = useState(false);
+  const handleCheckedChange = (next: boolean) => {
+    setOn(next);
+    onToggle?.(next);
+  };
+  return (
+    <ScopeSearch
+      {...props}
+      levels={{
+        footer: (
+          <SelectSection>
+            <SelectCheckboxItem
+              checked={on}
+              onCheckedChange={handleCheckedChange}
+              data-analytics-id='SCOPE_ORG_POLICIES'
+              data-analytics-props='{"scope":"org"}'
+              className='custom-row'
+            >
+              Show organization policies
+            </SelectCheckboxItem>
+          </SelectSection>
+        ),
+      }}
+    />
+  );
+}
+
+const policies = () =>
+  screen.findByRole('menuitemcheckbox', { name: 'Show organization policies' });
+
+describe('FilterCascade parity: sections', () => {
+  it('toggles a row without picking or closing', async () => {
+    const onToggle = rs.fn();
+    const onValueChange = rs.fn();
+    render(
+      <ScopeSection defaultValue={['alpha']} onToggle={onToggle} onValueChange={onValueChange} />,
+    );
+    await openScope();
+    const row = await policies();
+    await userEvent.click(row);
+    expect(onToggle).toHaveBeenLastCalledWith(true);
+    expect(row).toHaveAttribute('aria-checked', 'true');
+    expect(row).toHaveAttribute('data-state', 'checked');
+    expect(scope()).toHaveAttribute('aria-expanded', 'true');
+    expect(scope()).toHaveTextContent('Alpha');
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('renders the section and row with FilterCascade’s slots, test ids and look', async () => {
+    render(<ScopeSection />);
+    await openScope();
+    const section = screen.getByTestId('scope--section');
+    expect(section).toHaveAttribute('role', 'group');
+    expect(section).toHaveAttribute('data-slot', 'select-section');
+    expect(section).toHaveClass('before:h-px', 'before:bg-border-primary');
+    // The section sits in the top panel, after its rows.
+    expect(section.closest('[data-testid=scope--level]')).toBe(
+      screen.getAllByTestId('scope--level')[0],
+    );
+    const row = await policies();
+    expect(row).toHaveAttribute('type', 'button');
+    expect(row).toHaveAttribute('data-slot', 'select-checkbox-item');
+    expect(row).toHaveAttribute('data-testid', 'scope--checkbox-item');
+    expect(row).toHaveAttribute('aria-checked', 'false');
+    expect(row).toHaveAttribute('data-state', 'unchecked');
+    expect(row).toHaveClass('w-full', 'data-[state=checked]:bg-states-primary-active');
+  });
+
+  it('Tab from the search reaches the checkbox item', async () => {
+    render(<ScopeSection />);
+    await openScope();
+    await userEvent.click(await searchScope());
+    // The lab keeps its Tab stops (search, list, footer); FilterCascade goes search → row (X2).
+    await userEvent.tab();
+    expect(screen.getByRole('listbox')).toHaveFocus();
+    await userEvent.tab();
+    expect(await policies()).toHaveFocus();
+    expect(scope()).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('Enter and Space toggle it and keep the highlight', async () => {
+    const onValueChange = rs.fn();
+    render(<ScopeSection onValueChange={onValueChange} />);
+    await openScope();
+    await userEvent.click(await searchScope());
+    await userEvent.keyboard('{ArrowDown}');
+    const highlighted = () => screen.getByRole('listbox').querySelector('[data-highlighted]');
+    await waitFor(() => expect(highlighted()).not.toBe(null));
+    const before = highlighted();
+    await userEvent.tab();
+    const row = await policies();
+    expect(row).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(row).toHaveAttribute('aria-checked', 'true');
+    await userEvent.keyboard(' ');
+    expect(row).toHaveAttribute('aria-checked', 'false');
+    expect(row).toHaveFocus();
+    expect(highlighted()).toBe(before);
+    expect(scope()).toHaveAttribute('aria-expanded', 'true');
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('a prevented click does not toggle', async () => {
+    const onToggle = rs.fn();
+    render(<ScopeSection onToggle={onToggle} />);
+    await openScope();
+    const row = await policies();
+    row.addEventListener('click', event => event.preventDefault());
+    await userEvent.click(row);
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(row).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('consumer attributes land on the checkbox button', async () => {
+    render(<ScopeSection />);
+    await openScope();
+    const row = await policies();
+    expect(row.tagName).toBe('BUTTON');
+    expect(row).toHaveAttribute('data-analytics-id', 'SCOPE_ORG_POLICIES');
+    expect(row).toHaveAttribute('data-analytics-props', '{"scope":"org"}');
+    expect(row).toHaveClass('custom-row');
+  });
+
+  it('checkPattern on the open popup', async () => {
+    const { container } = render(
+      <div>
+        <ScopeSection />
+      </div>,
+    );
+    await checkPattern(container.firstElementChild as Element, 'combobox', {
+      act,
+      exempt: ['moved DOM focus'],
+    });
   });
 });
