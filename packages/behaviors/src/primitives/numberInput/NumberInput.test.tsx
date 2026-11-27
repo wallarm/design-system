@@ -1,0 +1,520 @@
+import type { ComponentProps } from 'react';
+import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { checkPattern } from '../../testing';
+import { Control, DecrementTrigger, IncrementTrigger, Input, Root } from './NumberInput';
+
+type RootProps = ComponentProps<typeof Root>;
+
+function Field(props: RootProps) {
+  return (
+    <Root data-testid='number-input' {...props}>
+      <Input aria-label='Quantity' />
+      <Control>
+        <IncrementTrigger />
+        <DecrementTrigger />
+      </Control>
+    </Root>
+  );
+}
+
+const input = () => screen.getByRole('spinbutton') as HTMLInputElement;
+const increment = () => screen.getByRole('button', { name: 'increment value' });
+const decrement = () => screen.getByRole('button', { name: 'decrease value' });
+const key = (name: string, init: KeyboardEventInit = {}) =>
+  fireEvent.keyDown(input(), { key: name, ...init });
+const usd = { style: 'currency', currency: 'USD' } as const;
+/** Puts the caret at `start` (to `end`), as a click there would. */
+const caret = (start: number, end = start) => input().setSelectionRange(start, end);
+const at = () => [input().selectionStart, input().selectionEnd];
+
+afterEach(() => {
+  rs.useRealTimers();
+});
+
+describe('NumberInput primitive', () => {
+  it('every N1 key, with its value (from 5, no bounds)', () => {
+    const cases: [string, KeyboardEventInit, string][] = [
+      ['ArrowUp', {}, '6'],
+      ['ArrowDown', {}, '4'],
+      ['ArrowUp', { shiftKey: true }, '15'],
+      ['ArrowDown', { shiftKey: true }, '-5'],
+      ['ArrowUp', { ctrlKey: true }, '6'],
+      ['ArrowDown', { ctrlKey: true }, '4'],
+      ['ArrowUp', { metaKey: true }, '6'],
+      ['ArrowDown', { metaKey: true }, '4'],
+      ['ArrowUp', { altKey: true }, '5.1'],
+      ['ArrowDown', { altKey: true }, '4.9'],
+      ['PageUp', {}, '5'],
+      ['PageDown', {}, '5'],
+      ['Home', {}, '-9007199254740991'],
+      ['End', {}, '9007199254740991'],
+      ['Home', { shiftKey: true }, '-9007199254740991'],
+      ['Home', { ctrlKey: true }, '5'],
+      ['End', { metaKey: true }, '5'],
+      ['End', { altKey: true }, '5'],
+    ];
+    for (const [name, init, expected] of cases) {
+      const { unmount } = render(<Field defaultValue='5' />);
+      act(() => input().focus());
+      key(name, init);
+      expect([name, init, input().value]).toEqual([name, init, expected]);
+      unmount();
+    }
+  });
+
+  it('N1 bounds, float steps and read-only', async () => {
+    const { unmount } = render(<Field defaultValue='9' min={0} max={10} />);
+    act(() => input().focus());
+    key('ArrowUp', { shiftKey: true });
+    expect(input().value).toBe('10');
+    key('Home');
+    expect(input().value).toBe('0');
+    key('End');
+    expect(input().value).toBe('10');
+    unmount();
+
+    for (const [name, expected] of [
+      ['ArrowUp', '1'],
+      ['ArrowDown', '0'],
+    ]) {
+      const empty = render(<Field defaultValue='' min={0} max={10} />);
+      key(name!);
+      expect(input().value).toBe(expected);
+      empty.unmount();
+    }
+
+    const float = render(<Field defaultValue='0.2' step={0.1} />);
+    key('ArrowUp');
+    expect(input().value).toBe('0.3');
+    float.unmount();
+
+    render(<Field defaultValue='5' readOnly />);
+    key('ArrowUp');
+    expect(input().value).toBe('5');
+    expect(increment()).toBeDisabled();
+    expect(increment()).toHaveAttribute('data-disabled', '');
+    expect(decrement()).toBeDisabled();
+  });
+
+  it('hold repeats after 300 ms every 50 ms and stops at the bound', () => {
+    rs.useFakeTimers();
+    const onValueChange = rs.fn();
+    render(<Field defaultValue='0' max={3} onValueChange={onValueChange} />);
+    fireEvent.pointerDown(increment(), { button: 0, pointerType: 'mouse' });
+    expect(input().value).toBe('1');
+    expect(input()).toHaveFocus();
+    act(() => rs.advanceTimersByTime(349));
+    expect(input().value).toBe('1');
+    act(() => rs.advanceTimersByTime(1));
+    expect(input().value).toBe('2');
+    act(() => rs.advanceTimersByTime(50));
+    expect(input().value).toBe('3');
+    expect(increment()).toBeDisabled();
+    expect(decrement()).toBeEnabled();
+    act(() => rs.advanceTimersByTime(500));
+    expect(onValueChange.mock.calls.map(call => [call[0], call[1].reason])).toEqual([
+      ['1', 'increment-press'],
+      ['2', 'increment-press'],
+      ['3', 'increment-press'],
+    ]);
+  });
+
+  it('a hold stops on release and on leaving the trigger; a press without spinOnPress steps once', () => {
+    rs.useFakeTimers();
+    const { unmount } = render(<Field defaultValue='0' />);
+    fireEvent.pointerDown(increment(), { button: 0, pointerType: 'mouse' });
+    act(() => rs.advanceTimersByTime(400));
+    fireEvent.pointerUp(document);
+    act(() => rs.advanceTimersByTime(500));
+    expect(input().value).toBe('3');
+    fireEvent.pointerDown(decrement(), { button: 0, pointerType: 'mouse' });
+    act(() => rs.advanceTimersByTime(400));
+    fireEvent.pointerLeave(decrement());
+    act(() => rs.advanceTimersByTime(500));
+    expect(input().value).toBe('0');
+    unmount();
+
+    render(<Field defaultValue='0' spinOnPress={false} />);
+    fireEvent.pointerDown(increment(), { button: 0, pointerType: 'mouse' });
+    act(() => rs.advanceTimersByTime(1000));
+    expect(input().value).toBe('1');
+  });
+
+  it('unmount clears the hold timer', () => {
+    rs.useFakeTimers();
+    const onValueChange = rs.fn();
+    const { unmount } = render(<Field defaultValue='0' onValueChange={onValueChange} />);
+    const before = rs.getTimerCount();
+    fireEvent.pointerDown(increment(), { button: 0, pointerType: 'mouse' });
+    act(() => rs.advanceTimersByTime(360));
+    expect(onValueChange).toHaveBeenCalledTimes(2);
+    unmount();
+    expect(rs.getTimerCount()).toBe(before);
+    act(() => rs.advanceTimersByTime(1000));
+    expect(onValueChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('a click with no pointer press (a key or a screen reader) steps once; a mouse press keeps focus', () => {
+    render(<Field defaultValue='0' />);
+    fireEvent.click(increment(), { detail: 0 });
+    expect(input().value).toBe('1');
+    fireEvent.click(increment(), { detail: 1 });
+    expect(input().value).toBe('1');
+    const down = new PointerEvent('pointerdown', {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      pointerType: 'mouse',
+    });
+    act(() => {
+      increment().dispatchEvent(down);
+    });
+    fireEvent.pointerUp(document);
+    expect(down.defaultPrevented).toBe(true);
+    expect(input().value).toBe('2');
+  });
+
+  it('focusInputOnChange={false} steps without moving focus', () => {
+    render(<Field defaultValue='0' focusInputOnChange={false} />);
+    fireEvent.pointerDown(increment(), { button: 0, pointerType: 'mouse' });
+    fireEvent.pointerUp(document);
+    expect(input().value).toBe('1');
+    expect(document.body).toHaveFocus();
+    expect(screen.getByTestId('number-input')).not.toHaveAttribute('data-focus');
+  });
+
+  it('beforeinput refuses what cannot become a number (N5)', async () => {
+    const user = userEvent.setup();
+    render(<Field defaultValue='' />);
+    await user.type(input(), 'a');
+    expect(input().value).toBe('');
+    await user.type(input(), 'e');
+    expect(input().value).toBe('');
+    await user.type(input(), '-.');
+    expect(input().value).toBe('-.');
+    await user.clear(input());
+    await user.type(input(), '1.5.');
+    expect(input().value).toBe('1.5');
+    await user.type(input(), '-+');
+    expect(input().value).toBe('1.5');
+    await user.type(input(), ', ');
+    expect(input().value).toBe('1.5, ');
+    // A paste is checked as a whole: '12abc' could never become a number.
+    await user.clear(input());
+    await user.paste('12abc');
+    expect(input().value).toBe('');
+    await user.paste('12');
+    expect(input().value).toBe('12');
+  });
+
+  it('blur clamps unless allowOverflow (N4), and onValueInvalid reports the overflow', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<Field defaultValue='' min={0} max={10} />);
+    for (const [typed, shown] of [
+      ['15', '10'],
+      ['-3', '0'],
+      ['7.', '7'],
+    ]) {
+      await user.clear(input());
+      await user.type(input(), typed!);
+      await user.tab();
+      expect(input().value).toBe(shown);
+    }
+    await user.clear(input());
+    await user.tab();
+    expect(input().value).toBe('');
+    unmount();
+
+    const onValueInvalid = rs.fn();
+    const overflow = render(
+      <Field defaultValue='' min={0} max={10} allowOverflow onValueInvalid={onValueInvalid} />,
+    );
+    await user.type(input(), '15');
+    expect(screen.getByTestId('number-input')).toHaveAttribute('data-invalid', '');
+    expect(input()).toHaveAttribute('aria-invalid', 'true');
+    expect(onValueInvalid).not.toHaveBeenCalled();
+    await user.tab();
+    expect(input().value).toBe('15');
+    expect(onValueInvalid).toHaveBeenCalledWith({
+      reason: 'rangeOverflow',
+      value: '15',
+      valueAsNumber: 15,
+    });
+    // A step out of the range reports it too; the trigger stays enabled.
+    onValueInvalid.mockClear();
+    overflow.unmount();
+    render(
+      <Field defaultValue='10' min={0} max={10} allowOverflow onValueInvalid={onValueInvalid} />,
+    );
+    key('ArrowUp');
+    expect(input().value).toBe('11');
+    expect(increment()).toBeEnabled();
+    expect(onValueInvalid).toHaveBeenCalledTimes(1);
+  });
+
+  it('clampValueOnBlur={false} keeps an out-of-range value', async () => {
+    const user = userEvent.setup();
+    render(<Field defaultValue='' min={0} max={10} clampValueOnBlur={false} />);
+    await user.type(input(), '15');
+    await user.tab();
+    expect(input().value).toBe('15');
+  });
+
+  it('a blur that clamps reports the clamped value, in order', async () => {
+    const user = userEvent.setup();
+    const log: string[] = [];
+    render(
+      <Field
+        defaultValue='5'
+        min={0}
+        max={10}
+        onFocusChange={focused => log.push(`focus:${focused}`)}
+        onValueChange={(value, details) => log.push(`change:${value}:${details.reason}`)}
+        onValueCommit={value => log.push(`commit:${value}`)}
+        onValueInvalid={details => log.push(`invalid:${details.reason}`)}
+      />,
+    );
+    await user.click(input());
+    await user.clear(input());
+    await user.type(input(), '42');
+    log.length = 0;
+    await user.tab();
+    expect(log).toEqual(['change:10:input-commit', 'focus:false', 'commit:10']);
+  });
+
+  it('the wheel steps only while focused and allowed (N3)', () => {
+    const { unmount } = render(<Field defaultValue='0' />);
+    act(() => input().focus());
+    expect(fireEvent.wheel(input(), { deltaY: -100 })).toBe(true);
+    expect(input().value).toBe('0');
+    unmount();
+
+    render(<Field defaultValue='0' allowMouseWheel />);
+    expect(fireEvent.wheel(input(), { deltaY: -100 })).toBe(true);
+    expect(input().value).toBe('0');
+    act(() => input().focus());
+    expect(fireEvent.wheel(input(), { deltaY: -100 })).toBe(false);
+    expect(input().value).toBe('1');
+    fireEvent.wheel(input(), { deltaY: 100 });
+    fireEvent.wheel(input(), { deltaY: 100 });
+    expect(input().value).toBe('-1');
+    // Shift takes no large step on the wheel.
+    fireEvent.wheel(input(), { deltaY: -100, shiftKey: true });
+    expect(input().value).toBe('0');
+  });
+
+  it('the caret stays put across a reformat (N7)', async () => {
+    const user = userEvent.setup();
+    render(<Field defaultValue='1000' formatOptions={usd} step={0.01} />);
+    expect(input().value).toBe('$1,000.00');
+    act(() => input().focus());
+    const typeAt = async (position: number, text: string) => {
+      caret(position);
+      await user.keyboard(text);
+    };
+    const reset = async () => {
+      input().select();
+      await user.keyboard('1000{Enter}');
+      expect(input().value).toBe('$1,000.00');
+    };
+
+    await typeAt(2, '5');
+    expect([input().value, ...at()]).toEqual(['$15,000.00', 3, 3]);
+    await user.keyboard('{Enter}');
+    expect([input().value, ...at()]).toEqual(['$15,000.00', 3, 3]);
+    await reset();
+
+    await typeAt(3, '5');
+    expect([input().value, ...at()]).toEqual(['$1,5000.00', 4, 4]);
+    await user.keyboard('{Enter}');
+    expect([input().value, ...at()]).toEqual(['$15,000.00', 4, 4]);
+    await reset();
+
+    await typeAt(1, '9');
+    expect([input().value, ...at()]).toEqual(['$91,000.00', 2, 2]);
+    await reset();
+
+    await typeAt(9, '1');
+    expect([input().value, ...at()]).toEqual(['$1,000.001', 10, 10]);
+    await user.keyboard('{Enter}');
+    expect([input().value, ...at()]).toEqual(['$1,000.00', 9, 9]);
+
+    await typeAt(5, '7');
+    expect([input().value, ...at()]).toEqual(['$1,0070.00', 6, 6]);
+    await user.keyboard('{Enter}');
+    expect([input().value, ...at()]).toEqual(['$10,070.00', 6, 6]);
+    await reset();
+
+    caret(3);
+    await user.keyboard('{Backspace}');
+    expect([input().value, ...at()]).toEqual(['$1000.00', 2, 2]);
+    await user.keyboard('{Enter}');
+    expect([input().value, ...at()]).toEqual(['$1,000.00', 2, 2]);
+
+    caret(2);
+    key('ArrowUp');
+    expect([input().value, ...at()]).toEqual(['$1,000.01', 2, 2]);
+    caret(0, 3);
+    key('ArrowUp');
+    expect([input().value, ...at()]).toEqual(['$1,000.02', 9, 9]);
+  });
+
+  it('Enter commits the formatted text; unparsable text reverts', async () => {
+    const user = userEvent.setup();
+    const onValueCommit = rs.fn();
+    const { unmount } = render(<Field defaultValue='' onValueCommit={onValueCommit} />);
+    await user.type(input(), '05.50{Enter}');
+    expect(input().value).toBe('5.5');
+    expect(onValueCommit).toHaveBeenLastCalledWith('5.5', {
+      valueAsNumber: 5.5,
+      reason: 'input-commit',
+    });
+    unmount();
+
+    render(<Field defaultValue='5' formatOptions={usd} min={0} max={10} />);
+    act(() => input().focus());
+    input().select();
+    await user.keyboard('-');
+    expect(input().value).toBe('-');
+    expect(input()).not.toHaveAttribute('aria-valuenow');
+    await user.keyboard('{Enter}');
+    expect(input().value).toBe('$5.00');
+    expect(input()).toHaveAttribute('aria-valuenow', '5');
+    // Enter formats without clamping (Zag).
+    input().select();
+    await user.keyboard('15{Enter}');
+    expect(input().value).toBe('$15.00');
+  });
+
+  it('a controlled value with no handler stays; typed text goes back on blur (N11)', async () => {
+    const user = userEvent.setup();
+    render(<Field value='999' />);
+    key('ArrowUp');
+    expect(input().value).toBe('999');
+    await user.type(input(), '1');
+    expect(input().value).toBe('9991');
+    await user.tab();
+    expect(input().value).toBe('999');
+  });
+
+  it('an empty value drops aria-valuenow (N13)', async () => {
+    const user = userEvent.setup();
+    render(<Field defaultValue='' />);
+    expect(input()).not.toHaveAttribute('aria-valuenow');
+    expect(increment()).toBeEnabled();
+    fireEvent.click(increment(), { detail: 0 });
+    expect(input()).toHaveAttribute('aria-valuenow', '1');
+    await user.clear(input());
+    await user.tab();
+    expect(input().value).toBe('');
+    expect(input()).not.toHaveAttribute('aria-valuenow');
+  });
+
+  it('form reset restores the first value', async () => {
+    const user = userEvent.setup();
+    const onValueChange = rs.fn();
+    render(
+      <form data-testid='form'>
+        <Field defaultValue='5' name='qty' onValueChange={onValueChange} />
+      </form>,
+    );
+    const form = screen.getByTestId('form') as HTMLFormElement;
+    act(() => input().focus());
+    input().select();
+    await user.keyboard('3');
+    await user.tab();
+    expect(input().value).toBe('3');
+    onValueChange.mockClear();
+    act(() => form.reset());
+    expect(input().value).toBe('5');
+    expect(onValueChange).toHaveBeenCalledWith('5', expect.objectContaining({ reason: 'reset' }));
+    expect(new FormData(form).get('qty')).toBe('5');
+  });
+
+  it('a disabled fieldset disables it', async () => {
+    render(
+      <fieldset data-testid='fieldset'>
+        <Field defaultValue='5' />
+      </fieldset>,
+    );
+    const fieldset = screen.getByTestId('fieldset') as HTMLFieldSetElement;
+    // The MutationObserver reports after a microtask.
+    await act(async () => {
+      fieldset.disabled = true;
+    });
+    expect(input()).toBeDisabled();
+    expect(increment()).toBeDisabled();
+    expect(screen.getByTestId('number-input')).toHaveAttribute('data-disabled', '');
+  });
+
+  it('renders Zag’s attributes (N6)', () => {
+    render(<Field defaultValue='0' name='qty' required min={0} max={10} />);
+    const el = input();
+    for (const [name, value] of [
+      ['type', 'text'],
+      ['inputmode', 'decimal'],
+      ['pattern', '-?[0-9]*(.[0-9]+)?'],
+      ['aria-roledescription', 'numberfield'],
+      ['aria-valuemin', '0'],
+      ['aria-valuemax', '10'],
+      ['aria-valuenow', '0'],
+      ['autocomplete', 'off'],
+      ['autocorrect', 'off'],
+      ['spellcheck', 'false'],
+      ['name', 'qty'],
+      ['value', '0'],
+    ])
+      expect([name, el.getAttribute(name!)]).toEqual([name, value]);
+    expect(el).toBeRequired();
+    expect(el).not.toHaveAttribute('aria-invalid');
+    expect(increment()).toHaveAttribute('tabindex', '-1');
+    expect(increment()).toHaveAttribute('type', 'button');
+    expect(increment()).toHaveAttribute('aria-controls', el.id);
+    // At min the decrement stepper is off.
+    expect(decrement()).toBeDisabled();
+    expect(screen.getByRole('group')).toHaveAttribute('aria-disabled', 'false');
+  });
+
+  it('a format drops the pattern; translations rename the steppers', () => {
+    render(
+      <Field
+        defaultValue='10%'
+        formatOptions={{ style: 'percent' }}
+        translations={{ increment: 'more', decrement: 'less' }}
+      />,
+    );
+    expect(input()).not.toHaveAttribute('pattern');
+    expect(input().value).toBe('10%');
+    fireEvent.keyDown(input(), { key: 'ArrowUp' });
+    expect(input().value).toBe('11%');
+    expect(screen.getByRole('button', { name: 'more' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'less' })).toBeInTheDocument();
+  });
+
+  it('root data-focus follows DOM focus; out of range is data-invalid unless invalid is set (N12)', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<Field defaultValue='' min={0} max={10} />);
+    const root = screen.getByTestId('number-input');
+    await user.click(input());
+    expect(root).toHaveAttribute('data-focus', '');
+    await user.type(input(), '20');
+    expect(root).toHaveAttribute('data-invalid', '');
+    await user.tab();
+    expect(root).not.toHaveAttribute('data-focus');
+    expect(root).not.toHaveAttribute('data-invalid');
+    unmount();
+
+    render(<Field defaultValue='50' min={0} max={10} invalid={false} />);
+    expect(screen.getByTestId('number-input')).not.toHaveAttribute('data-invalid');
+  });
+
+  it('checkPattern spinbutton gives 0 problems', async () => {
+    for (const props of [{ defaultValue: '5' }, { defaultValue: '3', min: 0, max: 10 }]) {
+      const { unmount } = render(<Field {...props} />);
+      await checkPattern(screen.getByTestId('number-input'), 'spinbutton', { act });
+      unmount();
+    }
+  });
+});

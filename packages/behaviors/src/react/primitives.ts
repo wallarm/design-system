@@ -76,6 +76,14 @@ export {
   useMenuState,
 } from '../primitives/menu/Menu';
 export {
+  Control as NumberInputControl,
+  DecrementTrigger as NumberInputDecrementTrigger,
+  IncrementTrigger as NumberInputIncrementTrigger,
+  Input as NumberInputInput,
+  Root as NumberInputRoot,
+  useNumberInputState,
+} from '../primitives/numberInput/NumberInput';
+export {
   Close as PopoverClose,
   Content as PopoverContent,
   type ContentProps as PopoverContentProps,

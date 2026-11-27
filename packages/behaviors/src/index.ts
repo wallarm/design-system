@@ -69,6 +69,7 @@ export {
   type VirtualReference,
 } from './behaviors/position';
 export { animates, whenExitEnds } from './behaviors/presence';
+export { holdToRepeat } from './behaviors/repeat';
 export {
   createResize,
   type Resize,
@@ -233,6 +234,15 @@ export {
   type MenuState,
   menu,
 } from './primitives/menu/menuPrimitive';
+export {
+  isNumberInputInvalid,
+  type NumberInputChangeDetails,
+  type NumberInputOptions,
+  type NumberInputReason,
+  type NumberInputState,
+  numberInput,
+  numberOf,
+} from './primitives/numberInput/numberInputPrimitive';
 export {
   type PopoverApi,
   type PopoverOptions,
