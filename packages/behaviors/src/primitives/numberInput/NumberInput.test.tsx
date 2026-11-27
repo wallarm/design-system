@@ -146,6 +146,8 @@ describe('NumberInput primitive', () => {
     rs.useFakeTimers();
     const onValueChange = rs.fn();
     const { unmount } = render(<Field defaultValue='0' onValueChange={onValueChange} />);
+    // jsdom queues a `select` event for the mount caret (setSelectionRange): let it fire first.
+    act(() => rs.runOnlyPendingTimers());
     const before = rs.getTimerCount();
     fireEvent.pointerDown(increment(), { button: 0, pointerType: 'mouse' });
     act(() => rs.advanceTimersByTime(360));
@@ -329,6 +331,12 @@ describe('NumberInput primitive', () => {
     // Shift takes no large step on the wheel.
     fireEvent.wheel(input(), { deltaY: -100, shiftKey: true });
     expect(input().value).toBe('0');
+  });
+
+  it('the caret starts at the end, so a label click focuses there (N14)', () => {
+    render(<Field defaultValue='99.99' formatOptions={usd} />);
+    expect(input().value).toBe('$99.99');
+    expect([input().selectionStart, input().selectionEnd]).toEqual([6, 6]);
   });
 
   it('the caret stays put across a reformat (N7)', async () => {
@@ -532,8 +540,15 @@ describe('NumberInput primitive', () => {
     expect(root).not.toHaveAttribute('data-invalid');
     unmount();
 
-    render(<Field defaultValue='50' min={0} max={10} invalid={false} />);
+    const valid = render(<Field defaultValue='50' min={0} max={10} invalid={false} />);
     expect(screen.getByTestId('number-input')).not.toHaveAttribute('data-invalid');
+    expect(screen.getByRole('group')).not.toHaveAttribute('aria-invalid');
+    valid.unmount();
+
+    // Zag's control group takes aria-invalid too (DS WithError).
+    render(<Field defaultValue='5' invalid />);
+    expect(screen.getByRole('group')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('group')).toHaveAttribute('data-invalid', '');
   });
 
   it('checkPattern spinbutton gives 0 problems', async () => {

@@ -207,7 +207,8 @@ export const radioGroup = definePrimitive({
         const off = isOff(state, view.props);
         return {
           type: 'radio',
-          name: state.name,
+          // Zag's: an unnamed group gets its own name, so the radios are one native group and submit.
+          name: state.name ?? view.id('name'),
           value: key,
           checked: state.value === key,
           disabled: off || undefined,

@@ -338,6 +338,28 @@ describe('RadioGroup primitive', () => {
     expect(stops()).toEqual([radio('b')]);
   });
 
+  it('without a name the radios share a generated one, so a form submits the value (Zag, F10)', () => {
+    const { container, unmount } = render(
+      <form>
+        <Fixture defaultValue='b' />
+      </form>,
+    );
+    const names = new Set(radios().map(el => el.name));
+    expect(names.size).toBe(1);
+    expect([...names][0]).not.toBe('');
+    const form = container.querySelector('form') as HTMLFormElement;
+    expect([...new FormData(form).values()]).toEqual(['b']);
+    unmount();
+    // Two unnamed groups do not share one.
+    render(
+      <>
+        <Fixture aria-label='One' />
+        <Fixture aria-label='Two' />
+      </>,
+    );
+    expect(new Set(radios().map(el => el.name)).size).toBe(2);
+  });
+
   it('controlled: an ignored change keeps the value, by click and by arrow', async () => {
     const onValueChange = rs.fn();
     render(<Fixture name='size' value='a' onValueChange={onValueChange} />);

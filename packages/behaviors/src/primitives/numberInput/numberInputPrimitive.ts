@@ -376,6 +376,8 @@ export const numberInput = definePrimitive({
         // The first text is the attribute a form reset goes back to, as Ark's `defaultValue`.
         el.defaultValue = format(asNumber(initial));
         el.value = format(asNumber(store.get().value));
+        // Zag's later `value` write leaves the caret at the end, where a label click then focuses (N14).
+        el.setSelectionRange(el.value.length, el.value.length);
         let shown = store.get();
         const unsubscribe = store.subscribe(() => {
           const state = store.get();
@@ -508,6 +510,8 @@ export const numberInput = definePrimitive({
         'data-disabled': present(isOff(state)),
         'data-focus': present(state.focused),
         'data-invalid': present(isNumberInputInvalid(state)),
+        // Zag's group takes it too (DS WithError).
+        'aria-invalid': isNumberInputInvalid(state) ? 'true' : undefined,
       }),
     },
     input: {
