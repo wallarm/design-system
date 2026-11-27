@@ -27,6 +27,7 @@ import {
   type FilterCascadeLevelData,
   FilterCascadeLevels,
   FilterCascadeParentItem,
+  FilterCascadeSearch,
   FilterCascadeTrigger,
 } from '../../components/FilterCascade';
 import * as Ark from '../../components/Select';
@@ -1545,11 +1546,7 @@ function Nested({
         <SelectLevels
           renderItem={renderItem}
           header={
-            search ? (
-              <SelectHeader>
-                <SelectSearchInput value={searchValue} onChange={onSearchChange} />
-              </SelectHeader>
-            ) : undefined
+            search ? <SelectSearchInput value={searchValue} onChange={onSearchChange} /> : undefined
           }
           footer={
             apply ? (
@@ -2108,6 +2105,24 @@ describe('FilterCascade parity: lazy levels and the parent row', () => {
     expect(screen.getByTestId('scope--level-loading')).toBeInTheDocument();
   });
 
+  it('E4: Enter on a failed branch picks nothing; ArrowRight, Enter picks it from its parent row', async () => {
+    const onValueChange = rs.fn();
+    const fail = () => Promise.reject(new Error('down'));
+    renderScope({ loadChildren: fail, onValueChange });
+    act(() => scope().focus());
+    await userEvent.keyboard('{ArrowDown}');
+    await frame();
+    expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    await userEvent.keyboard('{Enter}');
+    expect(onValueChange).not.toHaveBeenCalled();
+    await userEvent.keyboard('{ArrowRight}');
+    const id = screen.getByRole('listbox').getAttribute('aria-activedescendant') ?? '';
+    // FilterCascade names its unmounted parent row here and Enter picks it unseen (R44).
+    expect(document.getElementById(id)).toHaveTextContent('Deployment level');
+    await userEvent.keyboard('{Enter}');
+    expect(onValueChange).toHaveBeenLastCalledWith(['alpha'], expect.anything());
+  });
+
   it("the error row's Retry is a Tab stop and Enter reloads", async () => {
     const loadChildren = rs
       .fn<(item: Scope) => Promise<Scope[]>>()
@@ -2219,13 +2234,11 @@ function ScopeSearch({ searchIn, searchThreshold, levels, ...props }: ScopeSearc
         <SelectLevels
           {...levels}
           header={
-            <SelectHeader>
-              <SelectSearchInput
-                aria-label='Search Scope'
-                value={searchValue}
-                onChange={onSearchChange}
-              />
-            </SelectHeader>
+            <SelectSearchInput
+              aria-label='Search Scope'
+              value={searchValue}
+              onChange={onSearchChange}
+            />
           }
         />
       </SelectPositioner>
@@ -2301,6 +2314,33 @@ describe('FilterCascade parity: search', () => {
       'data-highlighted',
     );
   });
+
+  it.each([
+    ['with', 'Deployment level'],
+    ['without', undefined],
+  ])(
+    'picks an unloaded lazy branch from the search list %s parentLabel',
+    async (_, parentLabel) => {
+      const onValueChange = rs.fn();
+      const { unmount } = render(
+        <ScopeSearch parentLabel={parentLabel} onValueChange={onValueChange} />,
+      );
+      await openScope();
+      await userEvent.type(await searchScope(), 'cha');
+      await userEvent.keyboard('{ArrowDown}{Enter}');
+      expect(onValueChange).toHaveBeenLastCalledWith(['charlie'], expect.anything());
+      await waitFor(() => expect(screen.queryByRole('listbox')).toBe(null));
+      unmount();
+
+      const clicked = rs.fn();
+      render(<ScopeSearch parentLabel={parentLabel} onValueChange={clicked} />);
+      await openScope();
+      await userEvent.type(await searchScope(), 'cha');
+      await userEvent.click(screen.getByText('Charlie'));
+      expect(clicked).toHaveBeenLastCalledWith(['charlie'], expect.anything());
+      await waitFor(() => expect(screen.queryByRole('listbox')).toBe(null));
+    },
+  );
 
   it('all-levels search covers loaded levels only, and grows as one loads', async () => {
     const pending = new Map<string, () => void>();
@@ -2500,6 +2540,43 @@ describe('FilterCascade parity: composed levels', () => {
         ignoreAttrs: { 'select-item': ['aria-expanded'] },
       }),
     ).toBe('');
+  });
+  it('the search field sits as FilterCascadeSearch: its box, the panel padding, then the rows', async () => {
+    // Below FilterCascade's threshold of 8 it shows no field; the lab shows one whenever given.
+    const fcScopes = createFilterCascadeCollection(deployments, {
+      getValue: item => item.value,
+      getLabel: item => item.label,
+      getDescription: item => item.description,
+    });
+    const lab = (
+      <Select collection={scopes} valueMode='path' data-testid='scope' defaultOpen>
+        <SelectButton aria-label='Scope' />
+        <SelectPositioner>
+          <SelectLevels header={<SelectSearchInput value='' onChange={() => undefined} />} />
+        </SelectPositioner>
+      </Select>
+    );
+    const fc = (
+      <FilterCascade label='Scope' collection={fcScopes} data-testid='scope' defaultOpen>
+        <FilterCascadeTrigger />
+        <FilterCascadeContent>
+          <FilterCascadeSearch />
+          <FilterCascadeLevels />
+        </FilterCascadeContent>
+      </FilterCascade>
+    );
+    const report = await lookParity(lab, fc, {
+      aliases: {
+        'filter-cascade-level': 'select-level-panel',
+        'filter-cascade-search': 'select-levels-header',
+      },
+    });
+    // Only the field and the slots around it: the rows are compared above.
+    const around = ['select-level-panel', 'select-levels-header', 'search-input', 'input'];
+    const lines = report
+      .split('\n')
+      .filter(line => around.some(slot => line.startsWith(`${slot}`)));
+    expect(lines).toEqual([]);
   });
 });
 

@@ -32,7 +32,10 @@ import {
 export interface SelectLevelsProps extends TestableProps {
   /** The row's content before its › or ✓; the item's icon, label and description by default. */
   renderItem?: (item: SelectDataItem, state: SelectLevelItemState) => ReactNode;
-  /** On top of the top-level panel (FilterCascade's search slot), e.g. a `SelectSearchInput`. */
+  /**
+   * On top of the top-level panel (FilterCascade's search slot): a bare `SelectSearchInput`. It sits
+   * in FilterCascadeSearch's box (`pb-4`), so no `SelectHeader` around it.
+   */
   header?: ReactNode;
   /** At the bottom of the top-level panel, e.g. a `SelectFooter` with `SelectApply`. */
   footer?: ReactNode;
@@ -151,8 +154,8 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
           className={LEVEL_PANEL}
         >
           {depth === 0 && header && (
-            // A wrapper for the key only (no box): `contents`.
-            <div className='contents' onKeyDown={handleHeaderKeyDown}>
+            // FilterCascadeSearch's box: the field is the panel's first row, 4px above the rows.
+            <div data-slot='select-levels-header' className='pb-4' onKeyDown={handleHeaderKeyDown}>
               {header}
             </div>
           )}

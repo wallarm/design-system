@@ -85,6 +85,7 @@ No measured value overrides a planning default.
 | Row | Value | Source |
 |---|---|---|
 | S1 threshold | ScopeFilter has 9 top items: the search renders. Picked has 1: no search field. The count is the unfiltered top level against `searchThreshold`, default 8 | probe; FC/FilterCascade.tsx:75, 231; FC/FilterCascadeSearch.tsx:38 |
+| S1b field geometry | `FilterCascadeSearch` wraps the field in `pb-4` inside the panel's `p-8`. ScopeFilter at 1400×900, offsets from the top panel: the `search-input` group at 9,9, 302×36 (inner `<input>` 46,9, 228×36); rows at y=50, 110, 159. The lab's `SelectLevels` header box matched after the fix wave (before it, a DS `SelectHeader` around the field put it at 17,17, 286×36 and the rows at 54, 114, 163) | probe; FC/FilterCascadeSearch.tsx:54 |
 | S2 `'top'` | source. Filters the top level by label substring (case-insensitive); nodes kept whole, so their levels still open; group labels and the custom layout still render. "cha" leaves Charlie only and the «Deployments» label stays; "zzz" shows "No results". ArrowDown in the field highlights the first match. No story sets it | FC/FilterCascade.tsx:124-129; FC/FilterCascade.test.tsx:273-295 |
 
 ## Group labels
