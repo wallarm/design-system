@@ -26,6 +26,7 @@ const describeLook = (
   labOnly: string[] = [],
   require = false,
   labClasses: string[] = [],
+  skip: string[] = [],
 ): string[] => [
   ...labClasses.flatMap(token => (el.classList.contains(token) ? [] : [`no class ${token}`])),
   `class="${[...el.classList]
@@ -38,6 +39,7 @@ const describeLook = (
     .sort()
     .join(' ')}"`,
   ...LOOK_ATTRS.flatMap(name => {
+    if (skip.includes(name)) return [];
     if (labOnly.includes(name)) return require && !el.hasAttribute(name) ? [`no ${name}`] : [];
     return el.hasAttribute(name) ? [`${name}="${el.getAttribute(name)}"`] : [];
   }),
@@ -107,11 +109,17 @@ const collect = async (
   ignore: string[],
   aliases: Record<string, string>,
   classAliases: Record<string, string> = {},
-  labOnly: { attrs: Record<string, string[]>; require: boolean } = { attrs: {}, require: false },
+  labOnly: {
+    attrs: Record<string, string[]>;
+    require: boolean;
+    skip?: Record<string, string[]>;
+  } = { attrs: {}, require: false },
   labClasses: Record<string, string> = {},
+  prepare?: () => Promise<void>,
 ): Promise<Map<string, Look>> => {
   // The body, not the container: an open overlay portals its content there.
   const { baseElement: container, unmount } = render(tree);
+  await prepare?.();
   resolvePartClasses(container);
   translatePartSelectors(container);
   const named = (el: Element) => {
@@ -152,6 +160,7 @@ const collect = async (
         labOnly.attrs[slot],
         labOnly.require,
         labClasses[slot]?.split(' ').filter(Boolean),
+        labOnly.skip?.[slot],
       ),
     });
   }
@@ -185,23 +194,34 @@ export const lookParity = async (
     classAliases?: Record<string, string>;
     labOnlyAttrs?: Record<string, string[]>;
     labOnlyClasses?: Record<string, string>;
+    /** Per slot, attributes compared on neither side: Zag markup no look reads (`aria-expanded` on a leaf). */
+    ignoreAttrs?: Record<string, string[]>;
+    /** Runs on each tree after it renders and before it is read: a hover that opens a level. */
+    prepare?: () => Promise<void>;
   } = {},
 ): Promise<string> => {
   const ignore = opts.ignoreSlots ?? [];
   const aliases = opts.aliases ?? {};
   const attrs = opts.labOnlyAttrs ?? {};
+  const skip = opts.ignoreAttrs;
   const labLooks = await collect(
     lab,
     ignore,
     aliases,
     {},
-    { attrs, require: true },
+    { attrs, require: true, skip },
     opts.labOnlyClasses,
+    opts.prepare,
   );
-  const arkLooks = await collect(ark, ignore, aliases, opts.classAliases, {
-    attrs,
-    require: false,
-  });
+  const arkLooks = await collect(
+    ark,
+    ignore,
+    aliases,
+    opts.classAliases,
+    { attrs, require: false, skip },
+    {},
+    opts.prepare,
+  );
   const lines: string[] = [];
   for (const [key, { label, look }] of labLooks) {
     const ark = arkLooks.get(key);
