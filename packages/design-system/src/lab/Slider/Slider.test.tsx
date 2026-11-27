@@ -202,6 +202,25 @@ describe('Slider — in the lab Field', () => {
     expect(getThumbs()[0]).not.toHaveAttribute('readonly');
   });
 
+  it("SliderInput: an own undefined keeps the Field's value; the slider's readOnly wins (R56)", () => {
+    render(
+      <LabField readOnly>
+        <LabFieldLabel>Risk</LabFieldLabel>
+        <Slider readOnly={false}>
+          <SliderInput aria-describedby={undefined} />
+          <SliderControl>
+            <SliderThumb />
+          </SliderControl>
+        </Slider>
+        <LabFieldDescription>Approximate.</LabFieldDescription>
+      </LabField>,
+    );
+    const box = screen.getByRole('textbox', { name: 'Value' });
+    expect(box).toHaveAttribute('aria-describedby', expect.stringMatching(/::helper-text$/));
+    expect(box).not.toHaveAttribute('readonly');
+    expect(box).not.toHaveAttribute('data-readonly');
+  });
+
   it("a range slider's thumbs are not labelled by the Field label", () => {
     render(
       <LabField>

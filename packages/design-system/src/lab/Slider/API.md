@@ -12,7 +12,9 @@ Wired to the lab `Field` as the DS Slider to its Field (`components/Slider/Slide
   (`aria-describedby`, an own one wins). A range's thumbs keep `Minimum` / `Maximum`. As the DS
   (W5), the thumb takes no `aria-invalid` or `aria-errormessage`.
 - `SliderInput` keeps its own `useId` id (R64) and takes the rest of the Field's control attrs:
-  `aria-describedby`, `aria-errormessage`, `aria-invalid`, `data-invalid`, `required` (W5).
+  `aria-describedby`, `aria-errormessage`, `aria-invalid`, `data-invalid`, `required` (W5). Its
+  own props win key by key, an `undefined` one never erasing the Field's (R56); `readonly` and
+  `data-readonly` follow the Slider's own `readOnly`.
 - The `Slider` root is the Field's control part and takes the Field's id, so the Field writes
   nothing onto a thumb and `FieldLabel`'s `for` names an element (the DS's names none). A click on
   the label does nothing, as the DS.

@@ -206,7 +206,10 @@ export const Select = <
   const trigger = control && {
     'aria-labelledby': labelledBy,
     'aria-describedby': control.attrs['aria-describedby'] as string | undefined,
-    'aria-errormessage': control.attrs['aria-errormessage'] as string | undefined,
+    // The Field's error, only while the Select itself is invalid (own `invalid` wins, R56).
+    'aria-errormessage': isInvalid
+      ? (control.attrs['aria-errormessage'] as string | undefined)
+      : undefined,
   };
 
   const handleValueChange = (picked: string[][], details: SelectChangeDetails) => {
