@@ -46,7 +46,7 @@ export {
 } from '../primitives/field/Field';
 export {
   Dropzone as FileInputDropzone,
-  Input as FileInputInput,
+  HiddenInput as FileInputHiddenInput,
   Root as FileInputRoot,
   Trigger as FileInputTrigger,
   useFileInputState,

@@ -4,12 +4,12 @@ import { fileInput } from './fileInputPrimitive';
 
 const parts = createParts(fileInput, {
   root: 'div',
-  input: 'input',
+  'hidden-input': 'input',
   trigger: 'button',
   dropzone: 'div',
 });
 
 /** Unstyled FileInput parts on the behaviors kernel; published from `./react` as `FileInput<Part>`. */
-export const { Root, Input, Trigger, Dropzone } = parts;
+export const { Root, HiddenInput, Trigger, Dropzone } = parts;
 /** `select(state, api)` of the enclosing FileInput Root (e.g. its `value`, `rejected`). */
 export const useFileInputState = parts.useRoot;

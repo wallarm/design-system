@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Dropzone, Input, Root, Trigger, useFileInputState } from './FileInput';
+import { Dropzone, HiddenInput, Root, Trigger, useFileInputState } from './FileInput';
 
 type RootProps = ComponentProps<typeof Root>;
 
@@ -30,14 +30,14 @@ function Upload(props: RootProps) {
         <button type='button'>Inner</button>
       </Dropzone>
       <Trigger>Pick</Trigger>
-      <Input />
+      <HiddenInput />
       <Files />
     </Root>
   );
 }
 
 const byId = (id: string) => screen.getByTestId(id);
-const input = () => byId('fi--input') as HTMLInputElement;
+const input = () => byId('fi--hidden-input') as HTMLInputElement;
 const dropzone = () => byId('fi--dropzone');
 const makeFile = (name: string, size = 3, type = 'text/plain') =>
   new File(['x'.repeat(size)], name, { type });
@@ -85,7 +85,7 @@ describe('FileInput primitive', () => {
 
   it('renders the slots with Zag attributes', () => {
     render(<Upload accept={['.TXT', 'image/*']} name='artifact' required />);
-    expect(byId('fi')).toHaveAttribute('data-slot', 'file-input');
+    expect(byId('fi')).toHaveAttribute('data-slot', 'file-upload');
     expect(dropzone()).toHaveAttribute('role', 'button');
     expect(dropzone()).toHaveAttribute('tabindex', '0');
     expect(screen.getByRole('button', { name: 'Pick' })).toHaveAttribute('type', 'button');
@@ -167,7 +167,7 @@ describe('FileInput primitive', () => {
     }
     render(
       <Root data-testid='fi' accept='.txt' maxSize={4}>
-        <Input />
+        <HiddenInput />
         <Rejected />
       </Root>,
     );
@@ -278,7 +278,7 @@ describe('FileInput primitive', () => {
     render(
       <Root data-testid='fi'>
         <Dropzone>
-          <Input />
+          <HiddenInput />
         </Dropzone>
       </Root>,
     );
@@ -348,6 +348,25 @@ describe('FileInput primitive', () => {
       expect(onValueChange).not.toHaveBeenCalled();
       unmount();
     }
+  });
+
+  it('disableClick on the dropzone: no Tab stop and no picker, but drops still land', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <Root data-testid='fi' maxFiles={3} onValueChange={onValueChange}>
+        <Dropzone disableClick>Drop files here</Dropzone>
+        <HiddenInput />
+      </Root>,
+    );
+    expect(dropzone()).toHaveAttribute('role', 'button');
+    expect(dropzone()).not.toHaveAttribute('tabindex');
+    const open = rs.spyOn(input(), 'click');
+    await userEvent.click(dropzone());
+    fireEvent.keyDown(dropzone(), { key: 'Enter' });
+    fireEvent.keyDown(dropzone(), { key: ' ' });
+    expect(open).not.toHaveBeenCalled();
+    fireEvent.drop(dropzone(), { dataTransfer: transfer(makeFile('a.txt')) });
+    expect(onValueChange).toHaveBeenCalledTimes(1);
   });
 
   it('invalid marks the dropzone and the trigger', () => {
