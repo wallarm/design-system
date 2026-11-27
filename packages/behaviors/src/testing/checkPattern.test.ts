@@ -987,7 +987,11 @@ it('Escape is checked after what it schedules, like a close and focus return a f
 
 // A hand-made number field: an input with role spinbutton that ArrowUp/Down, Home and End step
 // and Enter reads, and two steppers out of the Tab order.
-function spinbuttonFixture({ valueNow = true, stepperTabIndex = '-1' } = {}) {
+function spinbuttonFixture({
+  valueNow = true,
+  stepperTabIndex = '-1',
+  dead = [] as string[],
+} = {}) {
   const root = render(`<div>
     <label for="qty">Quantity</label>
     <input id="qty" role="spinbutton" type="text" value="5" aria-valuemin="0" aria-valuemax="10" aria-valuenow="5">
@@ -1013,7 +1017,7 @@ function spinbuttonFixture({ valueNow = true, stepperTabIndex = '-1' } = {}) {
   };
   input.addEventListener('keydown', event => {
     const move = moves[event.key];
-    if (!move) {
+    if (!move || dead.includes(event.key)) {
       return;
     }
     event.preventDefault();
@@ -1026,6 +1030,23 @@ it('a hand-made spinbutton passes and gets its value back', async () => {
   const { root, input } = spinbuttonFixture();
   expect(await patternProblems(root, 'spinbutton')).toEqual([]);
   expect([input.value, input.getAttribute('aria-valuenow')]).toEqual(['5', '5']);
+});
+
+it('checkPattern spinbutton flags a key that does not step, and Home/End that miss the bounds', async () => {
+  const keyProblems = async (dead: string[]) =>
+    (await patternProblems(spinbuttonFixture({ dead }).root, 'spinbutton')).filter(problem =>
+      problem.includes('should'),
+    );
+  expect(await keyProblems(['ArrowUp'])).toEqual([
+    expect.stringContaining('ArrowUp should raise the value from 5'),
+  ]);
+  expect(await keyProblems(['ArrowDown'])).toEqual([
+    expect.stringContaining('ArrowDown should lower the value from 6'),
+  ]);
+  expect(await keyProblems(['Home', 'End'])).toEqual([
+    expect.stringContaining('End should set the value to its maximum, 10'),
+    expect.stringContaining('Home should set the value to its minimum, 0'),
+  ]);
 });
 
 it('checkPattern spinbutton flags a missing aria-valuenow, and steppers in the Tab order', async () => {
