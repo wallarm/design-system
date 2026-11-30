@@ -668,6 +668,25 @@ describe('Listbox primitive', () => {
       expect(document.activeElement).toBe(row('item-999'));
     });
 
+    it('typeahead reaches an unmounted option with no label by its value', async () => {
+      const values = Array.from({ length: 100 }, (_, i) => ({
+        value: i === 80 ? 'zebra' : `v${i}`,
+      }));
+      const onHighlight = rs.fn();
+      render(
+        <Root aria-label='Items' items={values} onHighlight={onHighlight}>
+          {values.slice(0, 10).map((item, index) => (
+            <Item key={item.value} value={item.value} index={index} data-testid={item.value}>
+              {item.value}
+            </Item>
+          ))}
+        </Root>,
+      );
+      act(() => row('v0').focus());
+      await userEvent.keyboard('z');
+      expect(onHighlight).toHaveBeenLastCalledWith('zebra', expect.objectContaining({ index: 80 }));
+    });
+
     it('PageDown and PageUp step by 10', async () => {
       render(<Window to={30} />);
       act(() => row('item-2').focus());
