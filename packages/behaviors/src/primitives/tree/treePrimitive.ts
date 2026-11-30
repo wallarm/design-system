@@ -1,4 +1,6 @@
 import { createDisclosure, type DisclosureReason } from '../../behaviors/disclosure';
+import { createListPaging, type ListPagingOptions } from '../../behaviors/listPaging';
+import type { ListStatus } from '../../behaviors/loadMore';
 import { createRovingFocus, type RovingDatum } from '../../behaviors/rovingFocus';
 import { createSelection } from '../../behaviors/selection';
 import { createTreeNavigation } from '../../behaviors/treeNavigation';
@@ -18,13 +20,15 @@ import {
 } from '../../collections/treeCollection';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { DEV } from '../../kernel/dev';
 import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 
 export type TreeSelectReason = 'item-press';
 export type TreeCheckReason = 'item-press';
 export type TreeExpandReason = DisclosureReason;
 
-interface TreeCommon {
+/** `onLoadMore` pages the root rows in flat mode (`items`) only; nested mode ignores it. */
+interface TreeCommon extends ListPagingOptions {
   /** Rows select on press; otherwise a branch row's press opens or closes it. */
   selectable?: boolean;
   /** Disables every item. */
@@ -85,6 +89,8 @@ export interface TreeState {
   stop: string | null;
   /** @internal This render's `items` option, so attrs read the data of the render they're in. */
   items: readonly TreeItemData[] | undefined;
+  /** @internal The `status` option, so the root's `aria-busy` renders again when it changes. */
+  listStatus: ListStatus | undefined;
 }
 
 type ItemProps = {
@@ -172,6 +178,7 @@ export const tree = definePrimitive({
       shape: 0,
       stop: null,
       items: undefined,
+      listStatus: options.status,
     };
   },
   sync: options => ({
@@ -180,9 +187,18 @@ export const tree = definePrimitive({
     multiple: options.multiple ?? false,
     strategy: options.checkStrategy ?? 'leaf',
     items: options.items,
+    listStatus: options.status,
   }),
   controlled: ['value', 'expanded', 'checked'],
-  options: ['multiple', 'selectable', 'checkStrategy', 'items', 'onHighlight'],
+  options: [
+    'multiple',
+    'selectable',
+    'checkStrategy',
+    'items',
+    'onHighlight',
+    'onLoadMore',
+    'status',
+  ],
   api: ctx => {
     const { store } = ctx;
     // The mounted rows, for checks (the tree's shape, nested mode) and presses.
@@ -263,7 +279,27 @@ export const tree = definePrimitive({
       preferred: state => keysOf(state.value)[0] ?? null,
       typeahead: () => true,
       items: rovingData,
-      reveal: (key, details) => ctx.options().onHighlight?.(key, details),
+      reveal: (key, details) => {
+        ctx.options().onHighlight?.(key, details);
+        paging.reach(key);
+      },
+    });
+    // R100: flat mode pages the root rows; focus on the last row that shows asks for more.
+    let warned = false;
+    const paging = createListPaging(ctx, {
+      count: () => store.get().items?.length ?? 0,
+      last: () => visible().rows.at(-1)?.item.value,
+      pages: () => {
+        const flat = store.get().items !== undefined;
+        if (DEV && !flat && !warned && ctx.options().onLoadMore) {
+          warned = true;
+          // biome-ignore lint/suspicious/noConsole: dev-only misuse warning
+          console.warn(
+            '[behaviors] tree: `onLoadMore` pages flat mode (`items`) only; it is ignored.',
+          );
+        }
+        return flat;
+      },
     });
     const navigation = createTreeNavigation({ roving, rows: () => visible().rows, expanded });
     // A focused row that leaves the rows that show hands focus to its parent.
@@ -337,6 +373,7 @@ export const tree = definePrimitive({
       selection,
       checkedOf,
       roving,
+      paging,
       flags,
       /** The data's collection (flat mode, else the mounted rows'), for `level` or `position`. */
       collection,
@@ -375,7 +412,8 @@ export const tree = definePrimitive({
           activate(key, event);
           return;
         }
-        navigation.keydown(event);
+        // R104: ArrowDown pressed against the last row asks again (End re-focuses it, so it reveals).
+        if (navigation.keydown(event) === undefined && event.key === 'ArrowDown') paging.reach(key);
       },
       activate,
       /** Whether a part's row is disabled, by the Root, its props or (flat mode) the data. */
@@ -399,7 +437,10 @@ export const tree = definePrimitive({
         'aria-multiselectable': (state.selectable && state.multiple) || undefined,
         'aria-disabled': state.disabled || undefined,
         'data-disabled': present(state.disabled),
+        'aria-busy': state.listStatus === 'loading' ? 'true' : undefined,
       }),
+      bind: (el, ctx) => ctx.api.paging.bind(el),
+      update: (_el, ctx) => ctx.api.paging.update(),
     },
     item: {
       role: 'treeitem',

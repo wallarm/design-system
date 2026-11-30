@@ -1,6 +1,6 @@
 import { type ComponentProps, type ReactElement, StrictMode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type TreeItemData, type TreeRow, visibleTreeRows } from '../../collections/treeCollection';
 import { checkPattern, patternProblems } from '../../testing';
@@ -78,6 +78,10 @@ async function keys(start: string, sequence: string) {
   return document.activeElement;
 }
 const click = (key: string) => userEvent.click(screen.getByText(key, { selector: 'div' }));
+
+// Whether the spied add/removeEventListener ran for 'scroll' on `el`.
+const scrollOn = (spy: { mock: { calls: unknown[][]; contexts: unknown[] } }, el: Element) =>
+  spy.mock.calls.some((call, i) => call[0] === 'scroll' && spy.mock.contexts[i] === el);
 
 const listeners: ((event: Event) => void)[] = [];
 afterEach(() => {
@@ -793,6 +797,74 @@ describe('Tree primitive', () => {
       expect(onCheckedChange).not.toHaveBeenCalled();
     });
 
+    describe('paging (onLoadMore, status)', () => {
+      const scrollTo = (el: Element, top: number) => {
+        Object.defineProperties(el, {
+          clientHeight: { configurable: true, get: () => 200 },
+          scrollHeight: { configurable: true, get: () => 400 },
+        });
+        (el as HTMLElement).scrollTop = top;
+        fireEvent.scroll(el);
+      };
+
+      it('End onto the last visible row asks once; the same count asks no more', async () => {
+        const onLoadMore = rs.fn();
+        const view = render(<Flat onLoadMore={onLoadMore} />);
+        act(() => item('folder-1').focus());
+        await userEvent.keyboard('{End}');
+        expect(onLoadMore).toHaveBeenCalledTimes(1);
+        view.rerender(<Flat onLoadMore={onLoadMore} from={90} to={100} />);
+        await flush();
+        await userEvent.keyboard('{End}{ArrowDown}');
+        expect(onLoadMore).toHaveBeenCalledTimes(1);
+      });
+
+      it('after an error, ArrowDown and End at the last row each retry once', async () => {
+        const onLoadMore = rs.fn();
+        const view = render(<Flat onLoadMore={onLoadMore} from={90} to={100} />);
+        act(() => item('folder-100').focus());
+        await userEvent.keyboard('{ArrowDown}');
+        expect(onLoadMore).toHaveBeenCalledTimes(1);
+        view.rerender(<Flat onLoadMore={onLoadMore} status='error' from={90} to={100} />);
+        await userEvent.keyboard('{ArrowDown}');
+        expect(onLoadMore).toHaveBeenCalledTimes(2);
+        view.rerender(<Flat onLoadMore={onLoadMore} status='loading' from={90} to={100} />);
+        await userEvent.keyboard('{End}');
+        expect(onLoadMore).toHaveBeenCalledTimes(2);
+        view.rerender(<Flat onLoadMore={onLoadMore} status='error' from={90} to={100} />);
+        await userEvent.keyboard('{End}');
+        expect(onLoadMore).toHaveBeenCalledTimes(3);
+      });
+
+      it('a scroll of the root within 40px of its end asks once', () => {
+        const onLoadMore = rs.fn();
+        render(<Flat onLoadMore={onLoadMore} />);
+        scrollTo(item('tree'), 159);
+        expect(onLoadMore).not.toHaveBeenCalled();
+        scrollTo(item('tree'), 160);
+        expect(onLoadMore).toHaveBeenCalledTimes(1);
+      });
+
+      it('aria-busy is on the tree only while loading', () => {
+        const { rerender } = render(<Flat onLoadMore={rs.fn()} status='loading' />);
+        expect(item('tree')).toHaveAttribute('aria-busy', 'true');
+        rerender(<Flat onLoadMore={rs.fn()} status='idle' />);
+        expect(item('tree')).not.toHaveAttribute('aria-busy');
+        rerender(<Flat />);
+        expect(item('tree')).not.toHaveAttribute('aria-busy');
+      });
+
+      it('without the props: no scroll listener', () => {
+        const add = rs.spyOn(HTMLElement.prototype, 'addEventListener');
+        try {
+          render(<Flat />);
+          expect(scrollOn(add, item('tree'))).toBe(false);
+        } finally {
+          add.mockRestore();
+        }
+      });
+    });
+
     it('is checked as an APG tree when every row renders', async () => {
       const small: TreeItemData[] = DATA.map(n => ({
         value: n.value,
@@ -814,5 +886,25 @@ describe('Tree primitive', () => {
       );
       await checkPattern(item('tree'), 'tree', { act });
     });
+  });
+  it('nested mode ignores onLoadMore, with one dev warning per mount', async () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const add = rs.spyOn(HTMLElement.prototype, 'addEventListener');
+    try {
+      const onLoadMore = rs.fn();
+      const { rerender, unmount } = render(<Fixture onLoadMore={onLoadMore} />);
+      rerender(<Fixture onLoadMore={onLoadMore} status='error' />);
+      await keys('docs', '{End}{ArrowDown}');
+      expect(onLoadMore).not.toHaveBeenCalled();
+      expect(scrollOn(add, item('tree'))).toBe(false);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0]?.[0])).toContain('onLoadMore');
+      unmount();
+      render(<Fixture onLoadMore={onLoadMore} />);
+      expect(warn).toHaveBeenCalledTimes(2);
+    } finally {
+      warn.mockRestore();
+      add.mockRestore();
+    }
   });
 });

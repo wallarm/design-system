@@ -1,8 +1,9 @@
 import { type ComponentProps, type MouseEvent, StrictMode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
+import { setAnnouncer } from '../../behaviors/announce';
 import { checkPattern, patternProblems } from '../../testing';
 import {
   Group,
@@ -50,6 +51,10 @@ async function keys(start: string, sequence: string) {
   await userEvent.keyboard(sequence);
   return document.activeElement;
 }
+
+// Whether the spied add/removeEventListener ran for 'scroll' on `el`.
+const scrollOn = (spy: { mock: { calls: unknown[][]; contexts: unknown[] } }, el: Element) =>
+  spy.mock.calls.some((call, i) => call[0] === 'scroll' && spy.mock.contexts[i] === el);
 
 const listeners: ((event: Event) => void)[] = [];
 function captureAnalyticsClicks() {
@@ -724,6 +729,146 @@ describe('Listbox primitive', () => {
       await userEvent.click(row('item-3'));
       expect(document.activeElement).toBe(row('item-3'));
       expect(onHighlight).not.toHaveBeenCalled();
+    });
+  });
+  describe('paging (onLoadMore, status)', () => {
+    // A scroller with a fixed size, as jsdom has no layout, scrolled to `top`.
+    const scrollTo = (el: Element, top: number) => {
+      Object.defineProperties(el, {
+        clientHeight: { configurable: true, get: () => 200 },
+        scrollHeight: { configurable: true, get: () => 400 },
+      });
+      (el as HTMLElement).scrollTop = top;
+      fireEvent.scroll(el);
+    };
+    const list = () => screen.getByTestId('list');
+
+    it('End onto the last option asks once; the same count asks no more', async () => {
+      const onLoadMore = rs.fn();
+      render(<Fixture onLoadMore={onLoadMore} />);
+      await keys('apple', '{End}');
+      expect(onLoadMore).toHaveBeenCalledTimes(1);
+      await keys('apple', '{End}{ArrowDown}{End}');
+      expect(onLoadMore).toHaveBeenCalledTimes(1);
+    });
+
+    it('with a disabled last option, the last enabled one asks', async () => {
+      const onLoadMore = rs.fn();
+      render(<Fixture onLoadMore={onLoadMore} off={['date']} />);
+      expect(await keys('apple', '{End}')).toBe(option('cherry'));
+      expect(onLoadMore).toHaveBeenCalledTimes(1);
+    });
+
+    it('a scroll of the root within 40px of its end asks once', () => {
+      const onLoadMore = rs.fn();
+      render(<Fixture onLoadMore={onLoadMore} />);
+      scrollTo(list(), 159);
+      expect(onLoadMore).not.toHaveBeenCalled();
+      scrollTo(list(), 160);
+      scrollTo(list(), 200);
+      expect(onLoadMore).toHaveBeenCalledTimes(1);
+    });
+
+    it('while loading nothing asks; after an error End and ArrowDown at the end each retry once', async () => {
+      const onLoadMore = rs.fn();
+      const { rerender } = render(<Fixture onLoadMore={onLoadMore} status='loading' />);
+      await keys('apple', '{End}');
+      expect(onLoadMore).not.toHaveBeenCalled();
+      rerender(<Fixture onLoadMore={onLoadMore} status='idle' />);
+      await userEvent.keyboard('{ArrowDown}');
+      expect(onLoadMore).toHaveBeenCalledTimes(1);
+      rerender(<Fixture onLoadMore={onLoadMore} status='error' />);
+      await userEvent.keyboard('{ArrowDown}');
+      expect(onLoadMore).toHaveBeenCalledTimes(2);
+      rerender(<Fixture onLoadMore={onLoadMore} status='loading' />);
+      rerender(<Fixture onLoadMore={onLoadMore} status='error' />);
+      await userEvent.keyboard('{End}');
+      expect(onLoadMore).toHaveBeenCalledTimes(3);
+    });
+
+    it('a page appended keeps focus on the old last option and asks again only at the new end', async () => {
+      const onLoadMore = rs.fn();
+      const { rerender } = render(<Fixture onLoadMore={onLoadMore} />);
+      await keys('apple', '{End}');
+      rerender(<Fixture onLoadMore={onLoadMore} keys={[...KEYS, 'elder', 'fig']} />);
+      expect(document.activeElement).toBe(option('date'));
+      expect(onLoadMore).toHaveBeenCalledTimes(1);
+      await userEvent.keyboard('{End}');
+      expect(document.activeElement).toBe(option('fig'));
+      expect(onLoadMore).toHaveBeenCalledTimes(2);
+    });
+
+    it('data mode: End onto item-999, mounted or not, asks once', async () => {
+      const onLoadMore = rs.fn();
+      const ITEMS = Array.from({ length: 1000 }, (_, i) => ({ value: `item-${i}` }));
+      render(
+        <Root aria-label='Items' items={ITEMS} onLoadMore={onLoadMore}>
+          {ITEMS.slice(0, 10).map((item, index) => (
+            <Item key={item.value} value={item.value} index={index} data-testid={item.value}>
+              {item.value}
+            </Item>
+          ))}
+        </Root>,
+      );
+      act(() => screen.getByTestId('item-0').focus());
+      await userEvent.keyboard('{End}');
+      expect(onLoadMore).toHaveBeenCalledTimes(1);
+    });
+
+    it('aria-busy is on the listbox only while loading', () => {
+      const { rerender } = render(<Fixture onLoadMore={rs.fn()} status='loading' />);
+      expect(list()).toHaveAttribute('aria-busy', 'true');
+      rerender(<Fixture onLoadMore={rs.fn()} status='idle' />);
+      expect(list()).not.toHaveAttribute('aria-busy');
+      rerender(<Fixture onLoadMore={rs.fn()} status='error' />);
+      expect(list()).not.toHaveAttribute('aria-busy');
+    });
+
+    it('without the props: no aria-busy, no scroll listener, the same DOM', () => {
+      const add = rs.spyOn(HTMLElement.prototype, 'addEventListener');
+      try {
+        const { container, rerender } = render(<Fixture />);
+        const before = container.innerHTML;
+        expect(scrollOn(add, list())).toBe(false);
+        expect(list()).not.toHaveAttribute('aria-busy');
+        rerender(<Fixture onLoadMore={rs.fn()} />);
+        expect(scrollOn(add, list())).toBe(true);
+        expect(container.innerHTML).toBe(before);
+      } finally {
+        add.mockRestore();
+      }
+    });
+
+    it('a listener added with onLoadMore goes when it does', () => {
+      const remove = rs.spyOn(HTMLElement.prototype, 'removeEventListener');
+      try {
+        const onLoadMore = rs.fn();
+        const { rerender } = render(<Fixture onLoadMore={onLoadMore} />);
+        rerender(<Fixture />);
+        expect(scrollOn(remove, list())).toBe(true);
+        scrollTo(list(), 200);
+        expect(onLoadMore).not.toHaveBeenCalled();
+      } finally {
+        remove.mockRestore();
+      }
+    });
+
+    it('announces a page loading and failing politely', () => {
+      const announced = rs.fn();
+      setAnnouncer(announced);
+      try {
+        const { rerender } = render(<Fixture onLoadMore={rs.fn()} status='loading' />);
+        expect(announced).not.toHaveBeenCalled();
+        rerender(<Fixture onLoadMore={rs.fn()} status='idle' />);
+        rerender(<Fixture onLoadMore={rs.fn()} status='loading' />);
+        rerender(<Fixture onLoadMore={rs.fn()} status='error' />);
+        expect(announced.mock.calls).toEqual([
+          ['Loading', 'polite'],
+          ['Couldn’t load more.', 'polite'],
+        ]);
+      } finally {
+        setAnnouncer(undefined);
+      }
     });
   });
 });

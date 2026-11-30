@@ -1,3 +1,9 @@
+import {
+  createListPaging,
+  type ListPaging,
+  type ListPagingOptions,
+} from '../../behaviors/listPaging';
+import type { ListStatus } from '../../behaviors/loadMore';
 import { createRovingFocus, type RovingDatum } from '../../behaviors/rovingFocus';
 import { createSelection, type SelectionReason } from '../../behaviors/selection';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
@@ -11,7 +17,7 @@ export type ListboxReason = Exclude<SelectionReason, 'list-navigation'>;
  */
 export type ListboxItemData = { value: string; label?: string; disabled?: boolean };
 
-interface ListboxCommon {
+interface ListboxCommon extends ListPagingOptions {
   /** Disables every option. */
   disabled?: boolean;
   /** Which arrows move focus, `aria-orientation` and `data-orientation`. Defaults to vertical. */
@@ -60,6 +66,8 @@ export interface ListboxState {
   multiple: boolean;
   /** Groups whose GroupLabel is mounted, so the group may reference it. */
   labelled: string[];
+  /** @internal The `status` option, so the root's `aria-busy` renders again when it changes. */
+  listStatus: ListStatus | undefined;
 }
 
 type ItemProps = {
@@ -98,14 +106,25 @@ export const listbox = definePrimitive({
       orientation: 'vertical',
       multiple: false,
       labelled: [],
+      listStatus: options.status,
     };
   },
   sync: options => ({
     disabled: options.disabled ?? false,
     orientation: options.orientation ?? 'vertical',
     multiple: options.multiple ?? false,
+    listStatus: options.status,
   }),
-  options: ['multiple', 'deselectable', 'loop', 'orientation', 'items', 'onHighlight'],
+  options: [
+    'multiple',
+    'deselectable',
+    'loop',
+    'orientation',
+    'items',
+    'onHighlight',
+    'onLoadMore',
+    'status',
+  ],
   api: ctx => {
     // `items` as the roving data, rebuilt only when they or the Root's `disabled` change.
     let data: { from: readonly ListboxItemData[]; off: boolean; to: RovingDatum[] } | undefined;
@@ -137,7 +156,17 @@ export const listbox = definePrimitive({
       items,
       // UI SDK `listbox-keyboard.ts` PAGE (R85).
       page: 10,
-      reveal: (key, details) => ctx.options().onHighlight?.(key, details),
+      reveal: (key, details) => {
+        ctx.options().onHighlight?.(key, details);
+        paging.reach(key);
+      },
+      clamped: key => paging.reach(key),
+    });
+    // R100: the options in order (`items`, else the mounted ones) page; a disabled last row passes
+    // it to the last enabled one, as on Select.
+    const paging: ListPaging = createListPaging(ctx, {
+      count: () => roving.keys().length,
+      last: () => roving.keys().at(-1),
     });
     const selection = createSelection(ctx, {
       key: 'value',
@@ -146,7 +175,7 @@ export const listbox = definePrimitive({
       // Ranges and select-all run over the options the keyboard reaches, so disabled ones are out.
       order: () => roving.keys(),
     });
-    return { roving, selection, size: () => ctx.options().items?.length };
+    return { roving, selection, paging, size: () => ctx.options().items?.length };
   },
   slots: {
     root: {
@@ -157,7 +186,10 @@ export const listbox = definePrimitive({
         'aria-disabled': state.disabled || undefined,
         'data-orientation': state.orientation,
         'data-disabled': present(state.disabled),
+        'aria-busy': state.listStatus === 'loading' ? 'true' : undefined,
       }),
+      bind: (el, ctx) => ctx.api.paging.bind(el),
+      update: (_el, ctx) => ctx.api.paging.update(),
     },
     item: {
       role: 'option',

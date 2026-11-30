@@ -49,6 +49,11 @@ export interface RovingFocusOptions<S> {
   page?: number;
   /** A non-pointer move, mounted or not: the consumer scrolls its window to `details.index`. */
   reveal?: (key: string, details: ListHighlightDetails) => void;
+  /**
+   * An arrow, Home or End that can't move on from `key` (a clamped end, no `loop`). The press is
+   * left alone, not prevented; a paged list asks for its next page here (R104).
+   */
+  clamped?: (key: string) => void;
 }
 
 /** An item of the data order (`items`). */
@@ -448,6 +453,7 @@ export function createRovingFocus<O, S>(
           return;
       }
       const next = list[moveIndex(from, step, list.length, loop)];
+      if (next === current) options.clamped?.(current.key);
       if (!next || next === current) return;
       event.preventDefault();
       moveTo(next.key, next.el, event);
