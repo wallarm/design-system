@@ -229,6 +229,23 @@ describe('related guidelines', () => {
     expect(related.map(g => g.slug)).toEqual(['foundations/spacing', 'patterns/alert-titles']);
   });
 
+  it('get_component of the owner carries them on the overview and keeps section and page', () => {
+    const options = { guidelines: withPattern('AlertTitle') };
+    const line =
+      'Related guidelines (read with `get_guideline`): foundations/spacing (Spacing), patterns/alert-titles (Alert titles)';
+    expect(getComponentText(metadata, 'Alert', options)).toContain(line);
+    expect(getComponentText(metadata, 'Alert', { ...options, section: 'AlertIcon' })).toContain(
+      line,
+    );
+    expect(getComponentText(metadata, 'Alert', { ...options, section: 'props' })).toMatch(
+      /^# Alert — props/,
+    );
+    expect(getComponentText(metadata, 'Alert', { ...options, page: 2 })).toContain(
+      'Page 1/1 (last)',
+    );
+    expect(getComponentText(metadata, 'Nope', options)).toBeUndefined();
+  });
+
   it('get_component with a sub-component name prints the related guidelines of its owner', () => {
     const text = getComponentText(metadata, 'alerttitle', {
       guidelines: withPattern('AlertTitle'),
