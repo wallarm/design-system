@@ -2,6 +2,7 @@
 import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createSafeArea } from '../../behaviors/safeArea';
+import { scrollToItem } from '../../behaviors/scrollToItem';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { slotId } from '../../kernel/ids';
@@ -328,6 +329,11 @@ export const menu = definePrimitive({
       options().onHighlightChange?.(value, details);
       if (!details.canceled && options().highlightedValue === undefined) {
         store.set({ highlighted: value });
+        // R98: a key move reveals the item; a pointer is already on it.
+        const el = items.get(value ?? '')?.el;
+        if (reason !== 'pointer' && store.get().open && el?.isConnected && content) {
+          scrollToItem(el, content);
+        }
       }
     };
 

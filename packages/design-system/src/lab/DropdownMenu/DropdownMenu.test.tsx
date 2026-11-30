@@ -1016,3 +1016,81 @@ describe('DropdownMenuScrollArea', () => {
     expect(cleanup).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('Keyboard reveal (R98, a DS difference: Zag does not scroll)', () => {
+  it('keyboard reveal in a long menu', async () => {
+    // A 100 px high scroller of 30 px items; only it scrolls (the viewport's `overflow-auto`).
+    const proto = HTMLElement.prototype;
+    const saved = {
+      scrollHeight: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight'),
+      clientHeight: Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight'),
+      scrollTop: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop'),
+      rect: proto.getBoundingClientRect,
+    };
+    const tops = new WeakMap<Element, number>();
+    const rect = (top: number, height: number) => new DOMRect(0, top, 200, height);
+    const scroller = (el: Element) => el.closest('.overflow-auto');
+    Object.defineProperties(proto, {
+      scrollHeight: { configurable: true, get: () => 600 },
+      clientHeight: { configurable: true, get: () => 100 },
+      scrollTop: {
+        configurable: true,
+        get(this: Element) {
+          return tops.get(this) ?? 0;
+        },
+        set(this: Element, top: number) {
+          tops.set(this, top);
+        },
+      },
+    });
+    proto.getBoundingClientRect = function (this: HTMLElement) {
+      if (this.classList.contains('overflow-auto')) return rect(0, 100);
+      const box = scroller(this);
+      if (this.getAttribute('role') !== 'menuitem' || !box) return rect(0, 0);
+      const index = [...box.querySelectorAll('[role=menuitem]')].indexOf(this);
+      return rect(index * 30 - (tops.get(box) ?? 0), 30);
+    };
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.textContent = '.overflow-auto { overflow-y: auto; }';
+    try {
+      const user = userEvent.setup();
+      const values = Array.from({ length: 20 }, (_, i) => `item-${i}`);
+      render(
+        <DropdownMenu data-testid='menu'>
+          <DropdownMenuTrigger asChild>
+            <Button>Open</Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            {values.map(value => (
+              <DropdownMenuItem key={value} value={value} data-testid={value}>
+                {value}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>,
+      );
+      screen.getByTestId('menu--trigger').focus();
+      await user.keyboard('{ArrowDown}');
+      await waitFor(() => expect(screen.getByTestId('item-0')).toHaveAttribute('data-highlighted'));
+      const box = scroller(screen.getByTestId('item-0'))!;
+      expect(box.scrollTop).toBe(0);
+      await user.keyboard('{End}');
+      expect(screen.getByTestId('item-19')).toHaveAttribute('data-highlighted');
+      expect(box.scrollTop).toBe(500);
+      await user.keyboard('{Home}');
+      expect(box.scrollTop).toBe(0);
+      // A pointer highlight does not scroll.
+      fireEvent.pointerMove(screen.getByTestId('item-19'), { pointerType: 'mouse' });
+      expect(screen.getByTestId('item-19')).toHaveAttribute('data-highlighted');
+      expect(box.scrollTop).toBe(0);
+    } finally {
+      for (const key of ['scrollHeight', 'clientHeight', 'scrollTop'] as const) {
+        delete (proto as unknown as Record<string, unknown>)[key];
+        const descriptor = saved[key];
+        if (descriptor) Object.defineProperty(Element.prototype, key, descriptor);
+      }
+      proto.getBoundingClientRect = saved.rect;
+      sheet.remove();
+    }
+  });
+});

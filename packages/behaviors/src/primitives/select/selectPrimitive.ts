@@ -5,6 +5,7 @@ import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
 import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
 import { createLazyChildren, type LoadStatus } from '../../behaviors/lazyChildren';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
+import { scrollToItem } from '../../behaviors/scrollToItem';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { DEV } from '../../kernel/dev';
@@ -315,25 +316,6 @@ const isPressable = (target: HTMLElement, content: HTMLElement) => {
   const pressable = target.closest('button, a[href], [role=button]');
   return pressable !== null && pressable !== content && content.contains(pressable);
 };
-
-/**
- * Zag `scrollIntoView(item, { block: 'nearest', rootEl: content })`: scrolls the nearest scroller
- * between the item and the content, never the page. DS Select never scrolls (its content is not
- * the scroller): an oracle bug, not copied.
- */
-function scrollToItem(item: HTMLElement, content: HTMLElement) {
-  for (let box = item.parentElement; box; box = box.parentElement) {
-    const scrolls = /auto|scroll|overlay/.test(getComputedStyle(box).overflowY);
-    if (scrolls && box.scrollHeight > box.clientHeight) {
-      const outer = box.getBoundingClientRect();
-      const own = item.getBoundingClientRect();
-      if (own.top < outer.top) box.scrollTop -= outer.top - own.top;
-      else if (own.bottom > outer.bottom) box.scrollTop += own.bottom - outer.bottom;
-      return;
-    }
-    if (box === content) return;
-  }
-}
 
 const isScroller = (el: HTMLElement) =>
   el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY);
