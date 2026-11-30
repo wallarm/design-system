@@ -740,11 +740,14 @@ describe('createRovingFocus', () => {
 
     it('register and unregister do not resort in data mode', async () => {
       const spy = rs.spyOn(Node.prototype, 'compareDocumentPosition');
-      const view = render(<Window to={50} />);
-      view.rerender(<Window from={50} to={100} />);
-      view.unmount();
-      expect(spy).toHaveBeenCalledTimes(0);
-      spy.mockRestore();
+      try {
+        const view = render(<Window to={50} />);
+        view.rerender(<Window from={50} to={100} />);
+        view.unmount();
+        expect(spy).toHaveBeenCalledTimes(0);
+      } finally {
+        spy.mockRestore();
+      }
     });
 
     it('new data moves the stop off a key it dropped, with no key press', () => {
@@ -776,6 +779,20 @@ describe('createRovingFocus', () => {
       act(() => button('row-5').focus());
       const left = ROWS.filter(row => row.key !== 'row-5');
       view.rerender(<Window items={left} />);
+      await flush();
+      expect(document.activeElement).toBe(button('row-0'));
+    });
+
+    it('a focused row removed from the data reveals an unmounted new stop and focuses it once it mounts', async () => {
+      const onReveal = rs.fn();
+      const view = render(<Window onReveal={onReveal} from={40} to={60} />);
+      expect(await press('row-49', '{ArrowDown}')).toBe(button('row-50'));
+      const left = ROWS.filter(row => row.key !== 'row-50');
+      // The stop goes back to row-0, whose row is scrolled out.
+      view.rerender(<Window items={left} onReveal={onReveal} from={40} to={59} />);
+      await flush();
+      expect(onReveal).toHaveBeenLastCalledWith('row-0', 0);
+      view.rerender(<Window items={left} onReveal={onReveal} from={0} to={10} />);
       await flush();
       expect(document.activeElement).toBe(button('row-0'));
     });
