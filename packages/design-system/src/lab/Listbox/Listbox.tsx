@@ -79,7 +79,8 @@ export type ListboxProps = Omit<
      * Renders only the default rows in view (`items` without children): the Listbox becomes the
      * scroller, so give it a max height. `estimate` is a row's height before it is measured
      * (default 33, a row and its gap), `overscan` the rows past each edge (default 4). Groups and
-     * separators aren't windowed. Without `items`, or with children, a dev warning and every row.
+     * separators aren't windowed. Without `items`, with children, or with
+     * `orientation='horizontal'` (the window stacks rows vertically), a dev warning and every row.
      */
     virtual?: boolean | VirtualOptions;
   };
@@ -153,11 +154,13 @@ export const Listbox: FC<ListboxProps> = ({
   const rootRef = useMergedRef(ref, setScroller);
   const { windows, onHighlight: reveal } = useVirtualWindows(onHighlight);
   const options = resolveVirtual(virtual, 33);
+  const windowable = Boolean(items) && children === undefined && orientation === 'vertical';
   useDevWarning(
-    Boolean(options) && (!items || children !== undefined),
-    '[Listbox] `virtual` windows the default rows of `items` only: give `items` and no children. Rendering every row.',
+    Boolean(options) && !windowable,
+    '[Listbox] `virtual` windows the default rows of `items` in a vertical list only: give `items`, no children and no horizontal orientation. Rendering every row.',
   );
-  const windowed = options && items && children === undefined ? options : undefined;
+  // ponytail: no horizontal window; VirtualRows would need left/width geometry, add when asked.
+  const windowed = options && windowable ? options : undefined;
   const content = windowed ? (
     <ListboxWindow items={items ?? []} scroller={scroller} options={windowed} />
   ) : typeof children === 'function' ? (

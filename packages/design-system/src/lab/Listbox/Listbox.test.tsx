@@ -1083,12 +1083,37 @@ describe('The virtual prop (turnkey window)', () => {
         ))}
       </Listbox>
     );
-    const { rerender } = render(view('Many'));
-    rerender(view('Many again'));
-    expect(screen.getAllByRole('option')).toHaveLength(50);
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('virtual'));
-    warn.mockRestore();
+    try {
+      const { rerender } = render(view('Many'));
+      rerender(view('Many again'));
+      expect(screen.getAllByRole('option')).toHaveLength(50);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('virtual'));
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('virtual with a horizontal orientation warns and renders every row in a row', () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      render(
+        <Listbox
+          aria-label='Many'
+          data-testid='list'
+          orientation='horizontal'
+          items={THOUSAND.slice(0, 50)}
+          virtual
+        />,
+      );
+      expect(screen.getAllByRole('option')).toHaveLength(50);
+      expect(screen.getByTestId('list')).toHaveClass('flex-row');
+      expect(screen.getByTestId('list')).not.toHaveClass('overflow-y-auto');
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('horizontal'));
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('the non-virtual components render the same DOM as before', () => {
