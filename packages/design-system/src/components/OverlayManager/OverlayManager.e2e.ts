@@ -125,7 +125,7 @@ test.describe('Component: OverlayManager', () => {
 
       await page.getByTestId('open-lazy-confirm').hover();
       await expect(codeStatus).toHaveText('Dialog code: loading');
-      await expect(codeStatus).toHaveText('Dialog code: loaded');
+      await expect(codeStatus).toHaveText('Dialog code: done');
 
       await page.getByTestId('open-lazy-confirm').click();
       await expect(getConfirmContent(page)).toBeVisible();
@@ -143,7 +143,7 @@ test.describe('Component: OverlayManager', () => {
       await expect(page.getByTestId('code-status')).toHaveText('Dialog code: loading');
       await expect(getConfirmContent(page)).toBeHidden();
       await expect(getConfirmContent(page)).toBeVisible();
-      await expect(page.getByTestId('code-status')).toHaveText('Dialog code: loaded');
+      await expect(page.getByTestId('code-status')).toHaveText('Dialog code: done');
     });
 
     test('Should keep focus and the footer in place when the form arrives', async ({ page }) => {
@@ -212,6 +212,21 @@ test.describe('Component: OverlayManager', () => {
       await expect(getGuardContent(page)).toBeVisible();
 
       await page.getByTestId('unsaved-changes-leave').click();
+      await expect(getEditUserContent(page)).toBeHidden();
+      await expect(getResult(page)).toHaveText('Result: closed');
+    });
+
+    test('Should save the name when Save changes is clicked in the guard', async ({ page }) => {
+      await overlayStory.goto(page, 'Unsaved Changes Guard');
+      await openEditUser(page);
+      await page.getByTestId('edit-user-name').fill('Jane Cooper-Smith');
+      await page.keyboard.press('Escape');
+      await expect(getGuardContent(page)).toBeVisible();
+
+      await page.getByTestId('unsaved-changes-save').click();
+
+      await expect(getResult(page)).toHaveText('Result: saved Jane Cooper-Smith');
+      await expect(getGuardContent(page)).toBeHidden();
       await expect(getEditUserContent(page)).toBeHidden();
     });
   });

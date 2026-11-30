@@ -60,7 +60,15 @@ Define the dialog once and open it from any row, menu or drawer. It renders one 
 import { Outlet, useMatches } from '@tanstack/react-router';
 import { AppShell } from '@wallarm-org/design-system/AppShell';
 import { Button } from '@wallarm-org/design-system/Button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@wallarm-org/design-system/Dialog';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@wallarm-org/design-system/Dialog';
 import {
   defineOverlay,
   OverlayProvider,
@@ -75,7 +83,7 @@ interface DeleteUserDialogProps extends OverlayProps<boolean> {
 }
 
 export const DeleteUserDialog = ({ userId, userName, controller }: DeleteUserDialogProps) => {
-  const deleteUser = useDeleteUser();
+  const deleteUser = useDeleteUser(); // the app's mutation hook
   const toast = useToast();
   // Ignore close requests while the request runs.
   const handleOpenChange = (open: boolean) => {
@@ -86,20 +94,33 @@ export const DeleteUserDialog = ({ userId, userName, controller }: DeleteUserDia
   const handleConfirm = async () => {
     try {
       await deleteUser.mutateAsync(userId);
-      toast.create({ type: 'default', title: 'User deleted' });
-      controller.close(true);
-    } catch {
-      toast.create({ type: 'error', title: "Couldn't delete the user" });
+    } catch (error) {
+      const description = error instanceof Error ? error.message : undefined;
+      toast.create({ type: 'error', title: 'Delete failed', description });
+      return;
     }
+    controller.close(true);
+    toast.create({ type: 'default', title: 'User deleted' });
   };
   return (
     <Dialog {...controller.rootProps} onOpenChange={handleOpenChange} width={400}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Delete user?</DialogTitle>
+          <DialogDescription>
+            This permanently deletes {userName} and all their access. You can't undo this.
+          </DialogDescription>
         </DialogHeader>
-        {/* DialogBody with the description; DialogFooter with Cancel in DialogClose and the
-            confirm button with loading={deleteUser.isPending} calling handleConfirm */}
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant='ghost' color='neutral'>
+              Cancel
+            </Button>
+          </DialogClose>
+          <Button color='destructive' loading={deleteUser.isPending} onClick={handleConfirm}>
+            Delete user
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
@@ -111,7 +132,8 @@ export const DeleteUserOverlay = defineOverlay(() =>
 );
 
 // routes/__root.tsx: one OverlayProvider per app and one per remote, around everything the root
-// route renders. Key it on the leaf match's pathname: a match id also changes with loaderDeps.
+// route renders; the host wraps each embedded remote in <OverlayScope>. The key is a string or
+// number: the leaf match's pathname, since a match id also changes with loaderDeps.
 // A drawer that can close from outside (?user=) mounts its own
 // <OverlayProvider closeOnChange={userId}> inside DrawerContent; call useOverlay below it.
 export const RootRoute = () => {
@@ -125,6 +147,7 @@ export const RootRoute = () => {
   );
 };
 
+// clearSelection is the page's. Hover and focus load the dialog's code before the click.
 export const DeleteUserButton = ({ userId, userName }: { userId: string; userName: string }) => {
   const deleteUserOverlay = useOverlay(DeleteUserOverlay);
   const handlePreload = () => DeleteUserOverlay.preload();

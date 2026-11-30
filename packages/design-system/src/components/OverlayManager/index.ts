@@ -5,6 +5,7 @@ export {
   lazyOverlayBody,
 } from './lazyOverlayBody';
 export { OverlayProvider } from './OverlayProvider';
+export { OverlayScope, type OverlayScopeProps } from './OverlayScope';
 export type {
   OverlayCloseKey,
   OverlayController,

@@ -16,14 +16,23 @@ export interface OverlayStore {
   /** Same array reference until something changes (useSyncExternalStore). */
   getSnapshot: () => readonly OverlayInstance[];
   open: (definition: InternalOverlayDefinition, payload?: object) => Promise<unknown>;
-  /** Settles with `result` (the first settle wins), sets `open: false` and starts the removal fallback. */
+  /**
+   * Settles with `result` (the first settle wins; a thenable is followed, and its rejection
+   * settles `undefined` and goes to onError), sets `open: false` and starts the removal fallback.
+   */
   close: (id: number, result?: unknown) => void;
   /** Drops the instance after its exit and clears its fallback timer. */
   remove: (id: number) => void;
-  /** Render error: settles `undefined` if still pending, drops the instance, calls onError. */
+  /**
+   * Render error: settles `undefined` if still pending, drops the instance, calls onError. An
+   * unknown id (never inserted, or already removed, failed or detached) is ignored: no onError.
+   */
   fail: (id: number, error: unknown) => void;
-  /** The first call records the key; a different key sweeps every instance created before it. */
-  setCloseKey: (key: OverlayCloseKey) => void;
+  /**
+   * The first call records the key (`undefined` and `null` too); a different key (by `Object.is`)
+   * sweeps every instance created before it.
+   */
+  setCloseKey: (key: OverlayCloseKey | null | undefined) => void;
   setOnError: (onError: (error: unknown) => void) => void;
   /** Reports through this store's current onError: a nested provider without its own reports here. */
   reportError: (error: unknown) => void;
@@ -69,6 +78,30 @@ export const reportOverlayError = (error: unknown) => {
   console.error(error);
 };
 
+/**
+ * The class of a payload that is not a plain object, or undefined. Never throws: a payload whose
+ * prototype cannot be read opens as it did before this check.
+ */
+const classOf = (payload: object): string | undefined => {
+  try {
+    const prototype: { constructor?: { name?: string } } | null = Object.getPrototypeOf(payload);
+    if (prototype === null || prototype === Object.prototype) return undefined;
+    return prototype.constructor?.name || 'class';
+  } catch {
+    return undefined;
+  }
+};
+
+/** Whether resolving with `value` follows it: an object or function with a `then` method. */
+const isThenable = (value: unknown): boolean => {
+  if (typeof value !== 'function' && (typeof value !== 'object' || value === null)) return false;
+  try {
+    return typeof (value as { then?: unknown }).then === 'function';
+  } catch {
+    return true; // a `then` getter that throws: resolving reads it again and rejects with it
+  }
+};
+
 export const createOverlayStore = (): OverlayStore => {
   let lastId = 0;
   let instances: readonly OverlayInstance[] = [];
@@ -76,13 +109,39 @@ export const createOverlayStore = (): OverlayStore => {
   const live = new Map<number, Live>();
   const listeners = new Set<() => void>();
   let onError = reportOverlayError;
-  let recordedKey: { value: OverlayCloseKey } | undefined;
+  let recordedKey: { value: OverlayCloseKey | null | undefined } | undefined;
   let detached = false;
   /** Bumped by every attach, so a release can tell whether one ran after it. */
   let attachCount = 0;
+  /** Components and definitions this store has warned about: each warns once. */
+  const warned = new WeakSet<object>();
 
   const emit = () => {
     for (const listener of [...listeners]) listener();
+  };
+
+  /**
+   * A dev-only warning. Callers check NODE_ENV themselves, so that a production build drops the
+   * message and the check that leads to it, not only this call.
+   */
+  const warnOnce = (subject: object, message: string) => {
+    if (warned.has(subject)) return;
+    warned.add(subject);
+    // biome-ignore lint/suspicious/noConsole: dev-only misuse warning
+    console.warn(`[OverlayManager] ${message}`);
+  };
+
+  /**
+   * Hands a load, payload or close() error to onError. Its throw goes to reportError: here it
+   * would escape open() or go unhandled. A render error calls onError directly (fail), so that
+   * a throw reaches the error boundary above the provider.
+   */
+  const report = (error: unknown) => {
+    try {
+      onError(error);
+    } catch (thrown) {
+      reportOverlayError(thrown);
+    }
   };
 
   /** Forgets an instance without notifying. */
@@ -108,12 +167,34 @@ export const createOverlayStore = (): OverlayStore => {
    */
   const startClosing = (id: number) => {
     const entry = live.get(id);
-    if (!entry || !instances.some(instance => instance.id === id && instance.open)) return;
-    entry.fallbackTimer = setTimeout(() => remove(id), REMOVE_FALLBACK_MS);
+    const closing = instances.find(instance => instance.id === id && instance.open);
+    if (!entry || !closing) return;
+    // Cleared when the root reports its exit (remove), on a render error (fail) and by detach.
+    entry.fallbackTimer = setTimeout(() => {
+      if (process.env.NODE_ENV !== 'production') {
+        const { Component } = closing;
+        warnOnce(
+          Component,
+          `${Component.displayName || Component.name || 'An overlay'} was removed by the 1 s fallback, not by its root's exit. Spread controller.rootProps onto its one Dialog or Drawer root, and keep that root from the first render to the last, with nothing that suspends above it; your own onExitComplete must call controller.rootProps.onExitComplete() too. A stalled exit animation also ends here.`,
+        );
+      }
+      remove(id);
+    }, REMOVE_FALLBACK_MS);
     instances = instances.map(instance =>
       instance.id === id ? { ...instance, open: false } : instance,
     );
     return entry.settle;
+  };
+
+  /**
+   * What close() settles with. A thenable is followed, and its rejection, or a `then` getter that
+   * throws, resolves `undefined` and goes to onError, so open() never rejects. The close still
+   * settles first: a later remove() or detach() does not replace its value. Any other value is
+   * returned as is and settles with no extra microtask.
+   */
+  const closeValue = (result: unknown) => {
+    if (!isThenable(result)) return result;
+    return new Promise(resolve => resolve(result)).catch(report);
   };
 
   const settlePending = () => {
@@ -135,7 +216,7 @@ export const createOverlayStore = (): OverlayStore => {
     if (!entry) return; // nobody waits for it any more
     pending.delete(id);
     entry.settle(undefined);
-    onError(error);
+    report(error);
   };
 
   const detach = () => {
@@ -167,8 +248,17 @@ export const createOverlayStore = (): OverlayStore => {
       try {
         copy = { ...payload };
       } catch (error) {
-        onError(error);
+        report(error);
         return Promise.resolve(undefined);
+      }
+      if (process.env.NODE_ENV !== 'production') {
+        const payloadClass = payload && classOf(payload);
+        if (payloadClass) {
+          warnOnce(
+            definition,
+            `open() got a ${payloadClass} instance as its payload. The payload is spread into props, so pass a plain object: a class instance loses its prototype getters and methods.`,
+          );
+        }
       }
       return new Promise(resolve => {
         // An earlier open() of this definition that is not inserted yet gives way: a double click
@@ -193,7 +283,7 @@ export const createOverlayStore = (): OverlayStore => {
       const settle = startClosing(id);
       if (!settle) return;
       emit();
-      settle(result);
+      settle(closeValue(result));
     },
     remove,
     fail: (id, error) => {

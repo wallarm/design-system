@@ -1,9 +1,9 @@
 import type { ComponentType } from 'react';
 import type {
   ErasedOverlayComponent,
+  OverlayComponentCheck,
   OverlayDefinition,
   OverlayPayload,
-  OverlayPropsCheck,
   OverlayResult,
 } from './types';
 
@@ -15,12 +15,12 @@ export interface InternalOverlayDefinition<Payload = unknown, Result = unknown>
 
 /**
  * Describes an overlay once. `load` returns the component itself, never `React.lazy`;
- * importing the definition does not load the overlay's code.
+ * importing the definition does not load the overlay's code. The component takes
+ * `OverlayProps<Result>` and no `key` prop; a wrong one fails with that rule.
  */
 export const defineOverlay = <Props>(
-  load: () => Promise<ComponentType<Props> & { readonly _result?: never }>,
-  // Checked after inference: a constraint on Props would accept a component without props.
-  ..._propsCheck: OverlayPropsCheck<Props>
+  // The check is not a constraint on Props: that would accept a component without props.
+  load: () => Promise<ComponentType<Props> & OverlayComponentCheck<Props>>,
 ): OverlayDefinition<OverlayPayload<Props>, OverlayResult<Props>> => {
   let cached: Promise<ErasedOverlayComponent> | undefined;
   // `new Promise` calls the loader synchronously and turns a synchronous throw into a rejection.
@@ -39,6 +39,7 @@ export const defineOverlay = <Props>(
         () => undefined,
         () => undefined,
       ),
+    '~types': undefined,
   };
   return definition;
 };

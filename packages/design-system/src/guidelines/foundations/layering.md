@@ -27,7 +27,6 @@ What does not exist:
 - No z-index token scale and no `z-overlay`, `z-modal`, `z-popover` or `z-toast` utility.
 - No `zIndex` prop on any overlay.
 - No `portal={false}` or container prop on `Drawer`, `Dialog`, `DropdownMenu`, `Select`, `Popover` or `Tooltip`.
-- No `Overlay` export. The backdrop comes from `Drawer` and `Dialog` when `overlay` is `true`.
 - No `Dialog` in the package root. Import it from `@wallarm-org/design-system/Dialog`.
 
 ## Rules
@@ -43,6 +42,7 @@ What does not exist:
 - If chrome you can't change (a framework or docs-site header) sits at z-index 40 or higher, raise `--drawer-overlay-z-index` and `--drawer-positioner-z-index` together on `:root` above it, positioner 10 higher. Keep both under 900.
 - **Never** override `--tooltip-z-index` or `--toast-z-index`, and never change only one of the two drawer variables.
 - **Never** wrap an overlay trigger in `transform`, `filter` or `isolation: isolate` to fix stacking. Overlay content is portaled to `document.body`.
+- **Never** render `Overlay` from `@wallarm-org/design-system/Overlay` yourself. It is the backdrop that `Drawer` and `Dialog` render when `overlay` is `true`.
 - **Never** open `SearchModal` from inside a `Drawer` or `Dialog`. The backdrops cover the search box.
 - **Never** start a `Tour` while a `Drawer` or `Dialog` is open. The drawer ties with or covers the tour.
 - **Never** show `TableActionBar` for a table inside a `Drawer` or `Dialog`. The drawer ties with or covers the bar.

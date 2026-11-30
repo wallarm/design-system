@@ -10,7 +10,7 @@ import {
   useLayoutEffect,
 } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Button } from '../Button';
 import {
@@ -22,9 +22,12 @@ import {
   DialogTitle,
 } from '../Dialog';
 import { Drawer, DrawerBody, DrawerContent } from '../Drawer';
+import { createDeferred } from './__tests__/createDeferred';
 import { defineOverlay } from './defineOverlay';
 import { OverlayProvider } from './OverlayProvider';
+import { OverlayScope } from './OverlayScope';
 import { REMOVE_FALLBACK_MS } from './overlayStore';
+import { EditUserOverlay } from './stories/overlays';
 import type { OverlayProps } from './types';
 import { useOverlay } from './useOverlay';
 
@@ -299,7 +302,57 @@ describe('OverlayProvider and useOverlay', () => {
     await waitFor(() => expect(unmountSpy).toHaveBeenCalled());
   });
 
+  it('does not warn when the root reports its exit', async () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const user = userEvent.setup();
+    render(
+      <OverlayProvider>
+        <Opener definition={TrackedOverlay} onResult={rs.fn()} />
+      </OverlayProvider>,
+    );
+    await openConfirm(user);
+    await flushLayers();
+
+    rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    fireEvent.click(screen.getByTestId('confirm-ok'));
+    // zag ends the exit on animation frames, which stay real; the fallback waits on the fake clock.
+    for (let frame = 0; frame < 5 && !unmountSpy.mock.calls.length; frame++) {
+      await act(() => new Promise(resolve => requestAnimationFrame(resolve)));
+    }
+    expect(unmountSpy).toHaveBeenCalled();
+    act(() => rs.advanceTimersByTime(REMOVE_FALLBACK_MS));
+
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('warns once per component when the fallback removes a closed instance', async () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const user = userEvent.setup();
+    render(
+      <OverlayProvider>
+        <Opener definition={NoExitOverlay} onResult={rs.fn()} />
+      </OverlayProvider>,
+    );
+    const confirmAndWaitOutTheFallback = async () => {
+      await openConfirm(user);
+      await flushLayers();
+      rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      fireEvent.click(screen.getByTestId('confirm-ok'));
+      act(() => rs.advanceTimersByTime(REMOVE_FALLBACK_MS));
+      rs.useRealTimers();
+    };
+
+    await confirmAndWaitOutTheFallback();
+    await confirmAndWaitOutTheFallback();
+
+    expect(unmountSpy).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      "[OverlayManager] NoExitConfirm was removed by the 1 s fallback, not by its root's exit. Spread controller.rootProps onto its one Dialog or Drawer root, and keep that root from the first render to the last, with nothing that suspends above it; your own onExitComplete must call controller.rootProps.onExitComplete() too. A stalled exit animation also ends here.",
+    );
+  });
+
   it('keeps an overlay without a root pending until closeOnChange changes, then drops it', async () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
     const user = userEvent.setup();
     const onResult = rs.fn();
     const Page = ({ pageKey }: { pageKey: string }) => (
@@ -321,9 +374,13 @@ describe('OverlayProvider and useOverlay', () => {
     act(() => rs.advanceTimersByTime(REMOVE_FALLBACK_MS));
 
     expect(unmountSpy).toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('NoRootConfirm was removed by the 1 s fallback'),
+    );
   });
 
   it('drops the instance after the fallback when the root does not forward onExitComplete', async () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
     const user = userEvent.setup();
     render(
       <OverlayProvider>
@@ -339,16 +396,16 @@ describe('OverlayProvider and useOverlay', () => {
     act(() => rs.advanceTimersByTime(REMOVE_FALLBACK_MS));
 
     expect(unmountSpy).toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('NoExitConfirm was removed by the 1 s fallback'),
+    );
   });
 
   it('an overlay that suspends above its root delays only itself', async () => {
     const user = userEvent.setup();
-    let resolveGate: (module: { default: typeof ConfirmDialog }) => void = () => undefined;
-    const gate = new Promise<{ default: typeof ConfirmDialog }>(resolve => {
-      resolveGate = resolve;
-    });
+    const gate = createDeferred<{ default: typeof ConfirmDialog }>();
     const LazyOverlay = defineOverlay(
-      async () => lazy(() => gate) as unknown as typeof ConfirmDialog,
+      async () => lazy(() => gate.promise) as unknown as typeof ConfirmDialog,
     );
     render(
       <Suspense fallback={<span data-testid='outer-fallback' />}>
@@ -365,7 +422,7 @@ describe('OverlayProvider and useOverlay', () => {
     expect(screen.getByTestId('page')).toBeVisible();
     expect(screen.queryByTestId('confirm--content')).toBeNull();
 
-    await act(async () => resolveGate({ default: ConfirmDialog }));
+    await act(async () => gate.resolve({ default: ConfirmDialog }));
 
     expect(await screen.findByTestId('confirm--content')).toBeInTheDocument();
     expect(screen.queryByTestId('outer-fallback')).toBeNull();
@@ -375,11 +432,8 @@ describe('OverlayProvider and useOverlay', () => {
   it('keeps open overlays when a Suspense boundary above the provider re-suspends', async () => {
     const user = userEvent.setup();
     const onResult = rs.fn();
-    let resolveSection: (module: { default: () => ReactNode }) => void = () => undefined;
-    const section = new Promise<{ default: () => ReactNode }>(resolve => {
-      resolveSection = resolve;
-    });
-    const LazySection = lazy(() => section);
+    const section = createDeferred<{ default: () => ReactNode }>();
+    const LazySection = lazy(() => section.promise);
     const Page = ({ show }: { show: boolean }) => (
       <Suspense fallback={<span data-testid='outer-fallback' />}>
         <OverlayProvider>
@@ -397,7 +451,7 @@ describe('OverlayProvider and useOverlay', () => {
     await flushLayers();
     expect(onResult).not.toHaveBeenCalled();
 
-    await act(async () => resolveSection({ default: () => <span data-testid='section' /> }));
+    await act(async () => section.resolve({ default: () => <span data-testid='section' /> }));
     expect(await screen.findByTestId('section')).toBeInTheDocument();
     expect(screen.getByTestId('confirm--content')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('confirm-ok'));
@@ -410,11 +464,8 @@ describe('OverlayProvider and useOverlay', () => {
   it('keeps open overlays when a Suspense boundary above the provider re-suspends under StrictMode', async () => {
     const user = userEvent.setup();
     const onResult = rs.fn();
-    let resolveSection: (module: { default: () => ReactNode }) => void = () => undefined;
-    const section = new Promise<{ default: () => ReactNode }>(resolve => {
-      resolveSection = resolve;
-    });
-    const LazySection = lazy(() => section);
+    const section = createDeferred<{ default: () => ReactNode }>();
+    const LazySection = lazy(() => section.promise);
     const Page = ({ show }: { show: boolean }) => (
       <StrictMode>
         <Suspense fallback={<span data-testid='outer-fallback' />}>
@@ -434,7 +485,7 @@ describe('OverlayProvider and useOverlay', () => {
     expect(await screen.findByTestId('outer-fallback')).toBeInTheDocument();
     await flushLayers();
 
-    await act(async () => resolveSection({ default: () => <span data-testid='section' /> }));
+    await act(async () => section.resolve({ default: () => <span data-testid='section' /> }));
     expect(await screen.findByTestId('section')).toBeInTheDocument();
     await flushLayers();
     expect(screen.getByTestId('panel--content')).toBeInTheDocument();
@@ -622,6 +673,19 @@ describe('OverlayProvider and useOverlay', () => {
     );
   });
 
+  // React Compiler's memo, pinned: an effect that depends on the result does not re-run.
+  it('returns the same object across re-renders', () => {
+    const { result, rerender } = renderHook(() => useOverlay(ConfirmOverlay), {
+      wrapper: OverlayProvider,
+    });
+    const first = result.current;
+
+    rerender();
+
+    expect(result.current).toBe(first);
+    expect(result.current.open).toBe(first.open);
+  });
+
   it('keeps an overlay that a child opens from its mount effect under StrictMode', async () => {
     const OpenOnMount = () => {
       const confirm = useOverlay(ConfirmOverlay);
@@ -714,6 +778,66 @@ describe('OverlayProvider and useOverlay', () => {
     expect(screen.queryByTestId('confirm--content')).toBeNull();
     expect(document.body).not.toHaveAttribute('data-scroll-lock');
     expect(document.body.style.overflow).toBe('');
+  });
+
+  it('preloads the definition of a useOverlay inside a managed overlay when it mounts', async () => {
+    const user = userEvent.setup();
+    // Never resolves: only the start of the load is observed.
+    const loadInner = rs.fn(() => new Promise<typeof InfoDialog>(() => undefined));
+    const InnerOverlay = defineOverlay(loadInner);
+    const OuterConfirm = (props: ConfirmProps) => {
+      useOverlay(InnerOverlay);
+      return <ConfirmDialog {...props} />;
+    };
+    const OuterOverlay = defineOverlay(async () => OuterConfirm);
+    render(
+      <OverlayProvider>
+        <Opener definition={OuterOverlay} onResult={rs.fn()} />
+      </OverlayProvider>,
+    );
+
+    await openConfirm(user);
+
+    expect(loadInner).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not preload outside a managed overlay', async () => {
+    const load = rs.fn(async () => ConfirmDialog);
+    const LazyConfirm = defineOverlay(load);
+    render(
+      <OverlayProvider>
+        <Opener definition={LazyConfirm} onResult={rs.fn()} />
+      </OverlayProvider>,
+    );
+
+    await flushLayers();
+
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('shares one load between preload() and open(), and shows the overlay once it resolves', async () => {
+    const user = userEvent.setup();
+    const code = createDeferred<typeof ConfirmDialog>();
+    const load = rs.fn(() => code.promise);
+    const SlowOverlay = defineOverlay(load);
+    const onPreloaded = rs.fn();
+    render(
+      <OverlayProvider>
+        <Opener definition={SlowOverlay} onResult={rs.fn()} />
+      </OverlayProvider>,
+    );
+
+    SlowOverlay.preload().then(onPreloaded);
+    await user.click(screen.getByTestId('open'));
+    await flushLayers();
+    expect(screen.queryByTestId('confirm--content')).toBeNull();
+    expect(onPreloaded).not.toHaveBeenCalled();
+
+    await act(async () => code.resolve(ConfirmDialog));
+
+    expect(await screen.findByTestId('confirm--content')).toBeInTheDocument();
+    expect(onPreloaded).toHaveBeenCalledExactlyOnceWith(undefined);
+    expect(load).toHaveBeenCalledOnce();
   });
 
   it('returns focus to the opener when a confirm closes the drawer that opened it', async () => {
@@ -825,8 +949,14 @@ describe('closeOnChange', () => {
     await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(undefined));
   });
 
-  it('keeps an overlay that the new page opens from a mount effect in the same commit', async () => {
-    const PageA = () => <span data-testid='page-a' />;
+  it("closes the old page's overlay and keeps the one the new page opens from its mount effect", async () => {
+    const user = userEvent.setup();
+    const onResult = rs.fn();
+    const PageA = () => (
+      <div data-testid='page-a'>
+        <Opener onResult={onResult} />
+      </div>
+    );
     const PageB = () => {
       const info = useOverlay(InfoOverlay);
       useEffect(() => {
@@ -838,11 +968,18 @@ describe('closeOnChange', () => {
       <OverlayProvider closeOnChange={page}>{page === 'b' ? <PageB /> : <PageA />}</OverlayProvider>
     );
     const { rerender } = render(<App page='a' />);
+    expect(screen.getByTestId('page-a')).toBeInTheDocument();
+    await openConfirm(user);
+    await flushLayers();
 
     rerender(<App page='b' />);
     await flushLayers();
 
-    expect(screen.getByTestId('info--content')).toBeInTheDocument();
+    expect(screen.queryByTestId('page-a')).toBeNull();
+    expect(screen.getByTestId('page-b')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId('confirm--content')).toBeNull());
+    expect(onResult).toHaveBeenCalledExactlyOnceWith(undefined);
+    expect(screen.getByTestId('info--content')).toHaveAttribute('data-state', 'open');
   });
 
   // Smoke test: StrictMode replays the provider's effects at mount, before anything is open, so
@@ -869,11 +1006,8 @@ describe('closeOnChange', () => {
   it('drops an overlay still loading when closeOnChange changes', async () => {
     const user = userEvent.setup();
     const onResult = rs.fn();
-    let resolveCode: (component: typeof ConfirmDialog) => void = () => undefined;
-    const code = new Promise<typeof ConfirmDialog>(resolve => {
-      resolveCode = resolve;
-    });
-    const SlowOverlay = defineOverlay(() => code);
+    const code = createDeferred<typeof ConfirmDialog>();
+    const SlowOverlay = defineOverlay(() => code.promise);
     const { rerender } = render(
       <OverlayProvider closeOnChange='/users'>
         <Opener definition={SlowOverlay} onResult={onResult} />
@@ -886,10 +1020,193 @@ describe('closeOnChange', () => {
         <Opener definition={SlowOverlay} onResult={onResult} />
       </OverlayProvider>,
     );
-    await act(async () => resolveCode(ConfirmDialog));
+    await act(async () => code.resolve(ConfirmDialog));
     await flushLayers();
 
     expect(screen.queryByTestId('confirm--content')).toBeNull();
     await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(undefined));
+  });
+});
+
+describe('OverlayScope', () => {
+  afterEach(() => {
+    rs.unstubAllGlobals();
+    rs.restoreAllMocks();
+  });
+
+  it('useOverlay below an OverlayScope throws inside an OverlayProvider', () => {
+    rs.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    expect(() =>
+      render(
+        <OverlayProvider>
+          <OverlayScope>
+            <Opener onResult={rs.fn()} />
+          </OverlayScope>
+        </OverlayProvider>,
+      ),
+    ).toThrow(/^useOverlay must be used inside an <OverlayProvider>$/);
+  });
+
+  it('an OverlayProvider inside an OverlayScope opens its overlays', async () => {
+    const user = userEvent.setup();
+    const onResult = rs.fn();
+    render(
+      <OverlayProvider>
+        <OverlayScope>
+          <Marker.Provider value='remote'>
+            <OverlayProvider>
+              <Opener onResult={onResult} />
+            </OverlayProvider>
+          </Marker.Provider>
+        </OverlayScope>
+      </OverlayProvider>,
+    );
+
+    await openConfirm(user);
+    expect(screen.getByTestId('confirm--title')).toHaveTextContent('Delete Jane? (remote)');
+    await user.click(screen.getByTestId('confirm-ok'));
+
+    await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(true));
+  });
+
+  it("a provider inside an OverlayScope does not report to the host provider's onError", async () => {
+    const user = userEvent.setup();
+    const hostOnError = rs.fn();
+    const reportError = rs.fn();
+    rs.stubGlobal('reportError', reportError);
+    const onResult = rs.fn();
+    render(
+      <OverlayProvider onError={hostOnError}>
+        <OverlayScope>
+          <OverlayProvider>
+            <Opener definition={FailingOverlay} onResult={onResult} />
+          </OverlayProvider>
+        </OverlayScope>
+      </OverlayProvider>,
+    );
+
+    await user.click(screen.getByTestId('open'));
+
+    await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(undefined));
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(chunkError);
+    expect(hostOnError).not.toHaveBeenCalled();
+  });
+
+  it('a useOverlay inside an OverlayScope inside a managed overlay does not preload', async () => {
+    const user = userEvent.setup();
+    const loadInner = rs.fn(() => new Promise<typeof InfoDialog>(() => undefined));
+    const InnerOverlay = defineOverlay(loadInner);
+    const RemoteWidget = () => {
+      useOverlay(InnerOverlay);
+      return null;
+    };
+    // An embedded remote inside a managed dialog, with its own provider.
+    const HostDialog = ({ controller }: ConfirmProps) => (
+      <Dialog {...controller.rootProps} data-testid='confirm'>
+        <DialogContent>
+          <OverlayScope>
+            <OverlayProvider>
+              <RemoteWidget />
+            </OverlayProvider>
+          </OverlayScope>
+        </DialogContent>
+      </Dialog>
+    );
+    const HostOverlay = defineOverlay(async () => HostDialog);
+    render(
+      <OverlayProvider>
+        <Opener definition={HostOverlay} onResult={rs.fn()} />
+      </OverlayProvider>,
+    );
+
+    await openConfirm(user);
+    await flushLayers();
+
+    expect(loadInner).not.toHaveBeenCalled();
+  });
+});
+
+/** Opens the stories' edit drawer, whose unsaved-changes guard follows `docs/usage.md`. */
+const EditUserOpener = ({ onResult }: { onResult: (savedName?: string) => void }) => {
+  const editUser = useOverlay(EditUserOverlay);
+  const handleClick = async () => onResult(await editUser.open({ userName: 'Jane Cooper' }));
+  return (
+    <Button data-testid='open-edit-user' onClick={handleClick}>
+      Edit Jane Cooper
+    </Button>
+  );
+};
+
+describe("the stories' unsaved-changes guard", () => {
+  // The story drawer's save request takes 800 ms.
+  const saveTimeout = { timeout: 3000 };
+
+  /** Opens the drawer and edits the name; returns the spy that gets what `open()` resolves. */
+  const openAndEdit = async (user: ReturnType<typeof userEvent.setup>) => {
+    const onResult = rs.fn();
+    render(
+      <OverlayProvider>
+        <EditUserOpener onResult={onResult} />
+      </OverlayProvider>,
+    );
+    await user.click(screen.getByTestId('open-edit-user'));
+    await screen.findByTestId('edit-user--content');
+    await flushLayers();
+    await user.type(screen.getByTestId('edit-user-name'), '-Smith');
+    return onResult;
+  };
+
+  /** Presses Escape over the dirty drawer, which opens the guard. */
+  const openGuard = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.keyboard('{Escape}');
+    await screen.findByTestId('unsaved-changes--content');
+    await flushLayers();
+  };
+
+  it.each([
+    ['Leave without saving', undefined, 'unsaved-changes-leave'],
+    ['Save changes', 'Jane Cooper-Smith', 'unsaved-changes-save'],
+  ])('%s in the guard closes the drawer with %s', async (_, savedName, button) => {
+    const user = userEvent.setup();
+    const onResult = await openAndEdit(user);
+    await openGuard(user);
+
+    await user.click(screen.getByTestId(button));
+
+    await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(savedName), saveTimeout);
+    await waitFor(() => expect(screen.queryByTestId('edit-user--content')).toBeNull());
+  });
+
+  it("ignores close requests while the guard's Save changes runs the save", async () => {
+    const user = userEvent.setup();
+    const onResult = await openAndEdit(user);
+    await openGuard(user);
+    await user.click(screen.getByTestId('unsaved-changes-save'));
+    await waitFor(() => expect(screen.queryByTestId('unsaved-changes--content')).toBeNull());
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(
+      () => expect(onResult).toHaveBeenCalledExactlyOnceWith('Jane Cooper-Smith'),
+      saveTimeout,
+    );
+    await waitFor(() => expect(screen.queryByTestId('edit-user--content')).toBeNull());
+    expect(screen.queryByTestId('unsaved-changes--content')).toBeNull();
+  });
+
+  it("ignores close requests while the drawer's own Save changes runs", async () => {
+    const user = userEvent.setup();
+    const onResult = await openAndEdit(user);
+    await user.click(screen.getByTestId('edit-user-save'));
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(
+      () => expect(onResult).toHaveBeenCalledExactlyOnceWith('Jane Cooper-Smith'),
+      saveTimeout,
+    );
+    await waitFor(() => expect(screen.queryByTestId('edit-user--content')).toBeNull());
+    expect(screen.queryByTestId('unsaved-changes--content')).toBeNull();
   });
 });

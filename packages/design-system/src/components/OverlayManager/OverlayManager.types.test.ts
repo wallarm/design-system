@@ -1,16 +1,20 @@
 // Typechecked by tsconfig.typetest.json (part of `pnpm typecheck`). Rstest runs it as a file with no tests.
 // Every @ts-expect-error must be used by a real error, or tsc reports an unused directive.
 // It imports from the public entry, so every type it names is pinned as exported.
-import { createElement, lazy } from 'react';
+import { type ComponentProps, createElement, lazy } from 'react';
 import {
   defineOverlay,
   type LazyOverlayBody,
   lazyOverlayBody,
+  type OverlayController,
   type OverlayDefinition,
   type OverlayOpenArgs,
   type OverlayPayload,
   type OverlayProps,
+  type OverlayProvider,
   type OverlayResult,
+  type OverlayScope,
+  type OverlayScopeProps,
   useOverlay,
 } from './index';
 
@@ -58,6 +62,16 @@ export const DeleteDialog = ({ controller }: DeleteProps) => {
   controller.close('yes');
   return null;
 };
+// A guard hook shared by overlays with different results, as core-frontend's
+// useUnsavedChangesGuard is, takes any overlay's controller.
+const leaveWithoutSaving = (controller: OverlayController<unknown>) => controller.close();
+export const SharedGuardCases = (
+  deleting: OverlayController<boolean>,
+  editing: OverlayController,
+) => {
+  leaveWithoutSaving(deleting);
+  leaveWithoutSaving(editing);
+};
 export const DeleteOverlay = defineOverlay(async () => DeleteDialog);
 export const PolicyOverlay = defineOverlay(async () => (_: PolicyProps) => null);
 
@@ -68,6 +82,9 @@ export type DefinitionCases = [
   // The helpers also take a definition, as a column builder that imports it would write them.
   Expect<Equal<OverlayPayload<typeof DeleteOverlay>, { userId: string; userName: string }>>,
   Expect<Equal<OverlayResult<typeof DeleteOverlay>, boolean>>,
+  // The loader is the only argument: the component check sits on its return type, so a wrong
+  // component fails with the rule, not with an argument count.
+  Expect<Equal<Parameters<typeof defineOverlay>['length'], 1>>,
 ];
 
 const NotAnOverlay = ({ userId }: { userId: string }) => userId;
@@ -130,5 +147,40 @@ export const CallSites = () => {
   };
   // @ts-expect-error a component is not a definition
   useOverlay(DeleteDialog);
+  // @ts-expect-error an object that merely has preload(), such as a mock, is not one either
+  useOverlay({ preload: async () => undefined });
   return handle;
 };
+
+/** Takes any definition, as a list preloaded once the browser is idle would. */
+const preloadAll = (...definitions: OverlayDefinition<unknown, unknown>[]) =>
+  Promise.all(definitions.map(definition => definition.preload()));
+export const AnyDefinitionCases = () => preloadAll(DeleteOverlay, PolicyOverlay, NoPayloadOverlay);
+
+// Erased to unknown, a definition still preloads, but its payload type is gone, so it does not open.
+const erased: OverlayDefinition<unknown, unknown> = DeleteOverlay;
+export const ErasedCases = () => {
+  const overlay = useOverlay(erased);
+  // @ts-expect-error an erased definition does not open without a cast
+  return overlay.open();
+};
+// JSON.parse returns `any`: an untyped definition still takes an optional payload of any type.
+type Untyped = ReturnType<typeof JSON.parse>;
+export type UntypedCases = [Expect<Equal<OverlayOpenArgs<Untyped>, [payload?: Untyped]>>];
+
+// What JSX checks `<OverlayProvider closeOnChange={…}>` against.
+type ProviderAttributes = Omit<ComponentProps<typeof OverlayProvider>, 'children'>;
+
+export const ProviderCases = (
+  pageKey: string | undefined,
+  // An app that clears its drawer's id to null, as core-frontend's detail drawers do.
+  userId: string | null,
+): ProviderAttributes[] => [
+  { closeOnChange: pageKey },
+  { closeOnChange: userId },
+  { closeOnChange: 2 },
+  // @ts-expect-error `<OverlayProvider closeOnChange>` passes true: a key is a string or a number
+  { closeOnChange: true },
+];
+
+export type ScopeCases = [Expect<Equal<ComponentProps<typeof OverlayScope>, OverlayScopeProps>>];

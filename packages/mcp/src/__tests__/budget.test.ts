@@ -128,7 +128,7 @@ describe.skipIf(!hasRealMetadata)('response budget (real metadata)', () => {
     expect(searchComponents(metadata, 'notification center')[0]?.name).toBe('NotificationCenter');
   });
 
-  it.each(['useOverlay', 'defineOverlay', 'OverlayProvider', 'dialog manager'])(
+  it.each(['useOverlay', 'defineOverlay', 'OverlayProvider', 'dialog manager', 'drawer manager'])(
     '"%s" finds OverlayManager first',
     query => expect(searchComponents(metadata, query)[0]?.name).toBe('OverlayManager'),
   );

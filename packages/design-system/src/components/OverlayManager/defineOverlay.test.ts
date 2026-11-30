@@ -32,15 +32,18 @@ describe('defineOverlay', () => {
   });
 
   it('turns a loader that throws synchronously into a rejection', async () => {
+    const throwSync = () => {
+      throw new Error('sync');
+    };
     const load = rs
       .fn(() => Promise.resolve(Overlay))
-      .mockImplementationOnce(() => {
-        throw new Error('sync');
-      });
+      .mockImplementationOnce(throwSync)
+      .mockImplementationOnce(throwSync);
     const definition = internal(defineOverlay(load));
+    await expect(definition.load()).rejects.toThrow('sync');
     await expect(definition.preload()).resolves.toBeUndefined();
     await expect(definition.load()).resolves.toBe(Overlay);
-    expect(load).toHaveBeenCalledTimes(2);
+    expect(load).toHaveBeenCalledTimes(3);
   });
 
   it('preload resolves undefined and never rejects', async () => {
