@@ -9,7 +9,7 @@ import type {
 import { SelectHiddenSelect, SelectRoot } from '@wallarm-org/behaviors/react';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { useField, useFieldControl } from '../Field/FieldContext';
-import type { ListCollection, SelectDataItem } from './collection';
+import type { ListCollection, SelectDataItem, SelectSearch } from './collection';
 import { SelectContext } from './SelectContext';
 
 export type SelectChangeDetails = ChangeDetails<SelectReason>;
@@ -269,6 +269,21 @@ export const Select = <
     }
   };
   const items = () => collection.tree;
+  // R86: a nested `useSelectSearch` (`searchIn: 'all'`) runs in the kernel, its `filterFn` read
+  // through the items; `'top'` has already filtered `items`.
+  // The context's widening (`SelectSearch<T>` is a `SelectSearch<SelectDataItem>`), as `itemOf`'s.
+  const search: SelectSearch<SelectDataItem> | undefined = collection.search;
+  const nestedSearch = () => {
+    if (search?.in !== 'all' || !search.query) return undefined;
+    const { query, filterFn } = search;
+    const match =
+      filterFn &&
+      ((label: string, node: PathNode) => {
+        const item = itemOf(node.value);
+        return item ? filterFn(label, item, query) : false;
+      });
+    return { query, match };
+  };
   const loadNodes =
     loadChildren &&
     (async (item: string, path: string[], details: { signal: AbortSignal }) => {
@@ -294,6 +309,7 @@ export const Select = <
         <SelectRoot
           {...options}
           items={items}
+          search={nestedSearch}
           loadChildren={loadNodes}
           parentLabel={labelOfParent}
           multiple={multiple}

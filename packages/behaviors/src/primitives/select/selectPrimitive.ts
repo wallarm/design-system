@@ -9,7 +9,7 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { DEV } from '../../kernel/dev';
 import type { ChangeDetails } from '../../kernel/types';
-import type { PathNode } from '../../text/pathSearch';
+import { type PathMatch, type PathNode, pathSearch } from '../../text/pathSearch';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
 import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
 import { initialFocus, restoresFocus, tabbables } from '../popover/popoverPrimitive';
@@ -122,6 +122,12 @@ export interface SelectOptions {
   ) => PathNode[] | Promise<PathNode[]>;
   /** What a load announces, politely. Default `'Loading'` and `` `Couldn’t load ${label}.` ``. */
   loadAnnouncement?: (status: 'loading' | 'error', label: string) => string;
+  /**
+   * A nested search under way (R86): the kernel runs `pathSearch(tree(), query, { branches: true,
+   * match })`, whose matches (`results()`) are the open list's data order. Undefined, or an empty
+   * query, while none runs.
+   */
+  search?: () => { query: string; match?: (label: string, node: PathNode) => boolean } | undefined;
 }
 
 export interface SelectState extends OverlayState {
@@ -157,6 +163,11 @@ export interface SelectState extends OverlayState {
   levelClosed: string | null;
   /** @internal The resolved loads' children by value, grafted onto `items()`. */
   loadedChildren: Record<string, PathNode[]>;
+  /**
+   * @internal The last `results()`: a new `search` query lands here once the options commit, so
+   * the parts that read `results()` render again.
+   */
+  searched: PathMatch[] | undefined;
 }
 
 export interface SelectApi {
@@ -220,6 +231,14 @@ export interface SelectInternals extends SelectApi {
   /** An item's checkbox: a multiple select's branch is mixed while only some of its leaves are. */
   checked(value: string[][], multiple: boolean, key: string): CheckState;
   registerItem(key: string, el: HTMLElement, props: () => ItemProps): () => void;
+  /** The nested search's matches in tree order, cached per tree and query; undefined with none. */
+  results(): PathMatch[] | undefined;
+  /**
+   * A list's rows in visible order, disabled ones included: `undefined` the list outside the levels
+   * (the flat items, or the search results while a search runs), `null` the top level, a key that
+   * branch's level (its parent row first with `parentLabel`).
+   */
+  rows(level: string | null | undefined): readonly PathNode[];
 }
 
 type ItemProps = {
@@ -229,6 +248,11 @@ type ItemProps = {
   valueText?: string;
   /** @internal The enclosing Level's parent (`null` at the top); absent outside levels. */
   level?: string | null;
+  /**
+   * The item's place in its list's `rows()` (a window's row): sets `aria-posinset` and
+   * `aria-setsize`, and while any mounted item has one the open list walks its data, not the page.
+   */
+  index?: number;
 };
 type ContentProps = { parentLayer?: () => Layer | null };
 type ValueTextProps = {
@@ -261,7 +285,16 @@ function changeDetails<R extends string>(reason: R, event?: Event): ChangeDetail
 
 // Keys an editable field in the content keeps for typing and its caret; ArrowUp/Down still move.
 const FIELD_KEYS = new Set([' ', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
-const LIST_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter', ' ']);
+const LIST_KEYS = new Set([
+  'ArrowDown',
+  'ArrowUp',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+  'Enter',
+  ' ',
+]);
 const isField = (el: EventTarget | null) =>
   el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement;
 // A native activator inside the content, which Enter and Space click.
@@ -346,6 +379,7 @@ export const select = definePrimitive({
       loads: {},
       loaded: 0,
       loadedChildren: {},
+      searched: undefined,
       custom: options.custom ?? options.defaultCustom,
       draftCustom: undefined,
       levelClosed: null,
@@ -388,6 +422,7 @@ export const select = definePrimitive({
     'onSelect',
     'loadChildren',
     'loadAnnouncement',
+    'search',
   ],
   api: (ctx): SelectInternals => {
     const change = createChange(ctx);
@@ -520,6 +555,59 @@ export const select = definePrimitive({
         );
     };
     const current = () => store.get().highlighted.at(-1) ?? null;
+
+    // R86: the nested search, run once per tree and query.
+    let found: { tree: PathNode[]; query: string; list: PathMatch[]; rows: PathNode[] } | undefined;
+    const search = () => {
+      const own = options().search?.();
+      if (!own?.query) return undefined;
+      const { tree, map } = merge();
+      if (found?.tree !== tree || found.query !== own.query) {
+        const list = pathSearch(tree, own.query, { branches: true, match: own.match });
+        const rows = list.map(
+          match => map.get(match.value)?.node ?? { value: match.value, label: match.value },
+        );
+        found = { tree, query: own.query, list, rows };
+      }
+      return found;
+    };
+    // A branch's level with its parent row first, kept per children array.
+    const withParent = new WeakMap<PathNode[], PathNode[]>();
+    const rows = (level: string | null | undefined): readonly PathNode[] => {
+      if (level === undefined) return search()?.rows ?? merge().tree;
+      if (level === null) return merge().tree;
+      const branch = node(level);
+      const children = branch?.children ?? [];
+      const label = options().parentLabel;
+      if (!label || !branch) return children;
+      let list = withParent.get(children);
+      if (!list) {
+        list = [{ value: parentKey(level), label: label(branch) }, ...children];
+        withParent.set(children, list);
+      }
+      return list;
+    };
+    // R82: data order while any mounted item carries an index; the page's order otherwise.
+    const dataMode = () => [...items.values()].some(item => item.props().index !== undefined);
+    // The list a key sits in: a mounted item's own Level, else where its path puts it.
+    const levelOf = (key: string | null): string | null | undefined => {
+      const item = key === null ? undefined : items.get(key);
+      if (item) return item.props().level;
+      if (!levelCount || search()) return undefined;
+      return key === null ? null : (pathOf(key).at(-2) ?? null);
+    };
+    // The enabled keys of a list, in data order or in the page's.
+    const order = (level: string | null | undefined): string[] => {
+      if (dataMode()) {
+        const map = nodes();
+        return rows(level)
+          .map(row => row.value)
+          .filter(key => !isDisabled(key, map));
+      }
+      return enabled()
+        .filter(([, item]) => (item.props().level ?? null) === (level ?? null))
+        .map(([key]) => key);
+    };
 
     const scrollToHighlight = () => {
       const el = items.get(current() ?? '')?.el;
@@ -749,25 +837,28 @@ export const select = definePrimitive({
       if (LIST_KEYS.has(event.key)) event.stopPropagation();
       // The arrows walk the current level: the items that share the highlighted one's Level.
       const own = current();
-      const level = own === null ? null : (items.get(own)?.props().level ?? null);
-      const list = enabled().filter(([, item]) => (item.props().level ?? null) === level);
-      const index = list.findIndex(([key]) => key === current());
+      const level = levelOf(own);
+      const list = order(level);
+      const index = own === null ? -1 : list.indexOf(own);
       const move = (next: number) => {
         event.preventDefault();
         if (!list.length) return;
         const at = options().loop
           ? (next + list.length) % list.length
           : Math.max(0, Math.min(list.length - 1, next));
-        highlight(list[at]?.[0] ?? null, 'keyboard');
+        highlight(list[at] ?? null, 'keyboard');
       };
       switch (event.key) {
         case 'ArrowDown':
           return move(index === -1 ? 0 : index + 1);
         case 'ArrowUp':
           return move(index === -1 ? list.length - 1 : index - 1);
+        // R85: the page keys go to the ends of the list, also from a search field (UI SDK).
         case 'Home':
+        case 'PageUp':
           return move(0);
         case 'End':
+        case 'PageDown':
           return move(list.length - 1);
         case 'Enter':
           event.preventDefault();
@@ -775,7 +866,7 @@ export const select = definePrimitive({
         default:
           break;
       }
-      if (levelCount && side(event, level)) return;
+      if (levelCount && side(event, level ?? null)) return;
       if (isField(target) || !isTypeaheadKey(event)) return;
       // A cascade has no typeahead (measured), and Space does what Enter does (R9: Zag's cascade
       // maps `" "`, which `getEventKey` never gives, so Space does nothing: a bug, not copied).
@@ -794,11 +885,14 @@ export const select = definePrimitive({
       }
       event.preventDefault();
       const map = nodes();
-      const labels = list.map(
-        ([key, item]) => item.props().valueText ?? map.get(key)?.node.label ?? labelOf(item.el),
-      );
-      const found = typeahead(event.key, labels, index);
-      if (found !== -1) highlight(list[found]?.[0] ?? null, 'typeahead');
+      const labels = list.map(key => {
+        const item = items.get(key);
+        return (
+          item?.props().valueText ?? map.get(key)?.node.label ?? (item ? labelOf(item.el) : key)
+        );
+      });
+      const hit = typeahead(event.key, labels, index);
+      if (hit !== -1) highlight(list[hit] ?? null, 'typeahead');
     };
 
     // In a cascade, the arrow toward a level (ArrowRight; ArrowLeft right to left) opens the
@@ -938,6 +1032,16 @@ export const select = definePrimitive({
       };
     });
 
+    // R86: the options commit after the render that read `results()`.
+    ctx.onConnect(() => {
+      const sync = () => {
+        const list = search()?.list;
+        if (store.get().searched !== list) store.set({ searched: list });
+      };
+      sync();
+      return ctx.onOptions(sync);
+    });
+
     ctx.onConnect(() => {
       let { open, value } = store.get();
       return store.subscribe(() => {
@@ -974,11 +1078,12 @@ export const select = definePrimitive({
         requestAnimationFrame(() => {
           if (!store.get().open) return;
           if (content && !content.contains(document.activeElement)) focusIn(content);
-          const list = enabled();
+          // The first list's keys: the top level, the flat items or the search results.
+          const list = dataMode() ? order(levelOf(null)) : enabled().map(([key]) => key);
           // The first item on a selected path takes that whole path, so its levels open.
           const { value } = store.get();
-          const chosen = list.find(([key]) => value.some(path => path.includes(key)));
-          const end = chosen && value.find(path => path.includes(chosen[0]))?.at(-1);
+          const chosen = list.find(key => value.some(path => path.includes(key)));
+          const end = chosen && value.find(path => path.includes(chosen))?.at(-1);
           // A picked branch reopens on its parent row (P2).
           const selected =
             end !== undefined && options().parentLabel && isBranch(end) ? parentKey(end) : end;
@@ -986,11 +1091,7 @@ export const select = definePrimitive({
             pending === null
               ? undefined
               : (selected ??
-                (pending === 'first'
-                  ? list[0]?.[0]
-                  : pending === 'last'
-                    ? list.at(-1)?.[0]
-                    : undefined));
+                (pending === 'first' ? list[0] : pending === 'last' ? list.at(-1) : undefined));
           const keyboard = pending === 'first' || pending === 'last';
           pending = null;
           if (at) highlight(at, keyboard ? 'keyboard' : 'imperative');
@@ -1024,6 +1125,8 @@ export const select = definePrimitive({
       levels: (highlighted, closed) =>
         openLevels(merge().tree, nodes(), highlighted, lazy.status, options().parentLabel, closed),
       tree: () => merge().tree,
+      results: () => search()?.list,
+      rows,
       status: lazy.status,
       retry: value => {
         lazy.retry(value);
@@ -1242,7 +1345,13 @@ export const select = definePrimitive({
     // An option; in a Level, a treeitem, and a branch says which level it opens (Zag cascade).
     item: {
       focus: 'active-descendant',
-      props: slotProps<ItemProps>({ value: true, disabled: true, valueText: true, level: true }),
+      props: slotProps<ItemProps>({
+        value: true,
+        disabled: true,
+        valueText: true,
+        level: true,
+        index: true,
+      }),
       attrs: (state, { id, props, api }) => {
         const check = api.checked(shown(state), state.multiple, props.value);
         // Disabled by its prop or by its node in `items()`.
@@ -1263,6 +1372,9 @@ export const select = definePrimitive({
           'aria-haspopup': branch ? 'menu' : content ? 'dialog' : undefined,
           'aria-expanded': opens ? highlighted && state.levelClosed !== props.value : undefined,
           'aria-controls': opens ? id('level', props.value) : undefined,
+          // UI SDK `positionAttrs`: only for an item given its place in `rows()`.
+          'aria-posinset': props.index === undefined ? undefined : props.index + 1,
+          'aria-setsize': props.index === undefined ? undefined : api.rows(props.level).length,
           'data-state': check,
           'data-disabled': present(disabled),
           'data-highlighted': present(highlighted),

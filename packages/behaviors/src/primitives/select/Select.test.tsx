@@ -341,8 +341,12 @@ describe('select primitive, flat', () => {
     expect(highlighted()).toBe('MongoDB');
     await press(['Home']);
     expect(highlighted()).toBe('React');
-    // PageUp/PageDown and the side arrows do nothing (measured).
-    await press(['PageDown', 'ArrowRight', 'ArrowLeft']);
+    // The side arrows do nothing (measured); PageDown/PageUp go to the ends (R85, UI SDK).
+    await press(['ArrowRight', 'ArrowLeft']);
+    expect(highlighted()).toBe('React');
+    await press(['PageDown']);
+    expect(highlighted()).toBe('MongoDB');
+    await press(['PageUp']);
     expect(highlighted()).toBe('React');
     expect(listbox()).not.toBe(null);
     unmount();
@@ -2804,5 +2808,219 @@ describe('select primitive, content level', () => {
     expect(
       await patternProblems(container, 'combobox', { act, exempt: ['content level'] }),
     ).toEqual([]);
+  });
+});
+
+// A window over 1000 flat items: only `mounted` rows are in the page, each with its `index`.
+const MANY: PathNode[] = Array.from({ length: 1000 }, (_, i) => ({
+  value: `item-${i}`,
+  label: `Item ${i}`,
+}));
+const many = () => MANY;
+const FIRST_TEN = MANY.slice(0, 10);
+
+function WindowFixture({
+  rows = FIRST_TEN,
+  indexed = true,
+  ...props
+}: Partial<ComponentProps<typeof Root>> & { rows?: PathNode[]; indexed?: boolean }) {
+  return (
+    <Root items={many} {...props}>
+      <Trigger aria-label='Framework'>Choose</Trigger>
+      <Portal>
+        <Positioner>
+          <Content>
+            {rows.map(node => (
+              <Item
+                key={node.value}
+                value={node.value}
+                index={indexed ? MANY.indexOf(node) : undefined}
+              >
+                <ItemText>{node.label}</ItemText>
+              </Item>
+            ))}
+          </Content>
+        </Positioner>
+      </Portal>
+    </Root>
+  );
+}
+
+// The highlighted key from the content's idref (`{id}-item-{key}`), mounted or not.
+const activeKey = () => listbox()?.getAttribute('aria-activedescendant')?.split('-item-').at(-1);
+
+describe('select primitive, data order (items carry an index)', () => {
+  it('End highlights item-999 though only 0..9 are mounted', async () => {
+    render(<WindowFixture />);
+    await openByKey();
+    expect(activeKey()).toBe('item-0');
+    await press(['End']);
+    expect(activeKey()).toBe('item-999');
+    await press(['ArrowUp']);
+    expect(activeKey()).toBe('item-998');
+  });
+
+  it('Home and PageUp go to the first row, PageDown to the last', async () => {
+    render(<WindowFixture />);
+    await openByKey();
+    await press(['PageDown']);
+    expect(activeKey()).toBe('item-999');
+    await press(['Home']);
+    expect(activeKey()).toBe('item-0');
+    await press(['End', 'PageUp']);
+    expect(activeKey()).toBe('item-0');
+  });
+
+  it('typeahead reaches an unmounted row by its data label', async () => {
+    render(<WindowFixture />);
+    await openByKey();
+    // `Item 70` is not in the page: only its data label can match.
+    await press(['I', 't', 'e', 'm', ' ', '7', '0']);
+    expect(activeKey()).toBe('item-70');
+  });
+
+  it('an open on the last row (ArrowUp on the trigger) highlights item-999', async () => {
+    render(<WindowFixture />);
+    await openByKey('ArrowUp');
+    expect(activeKey()).toBe('item-999');
+  });
+
+  it('items carry aria-posinset and aria-setsize only with index', async () => {
+    const { unmount } = render(<WindowFixture />);
+    await openByKey();
+    expect(option('Item 3')).toHaveAttribute('aria-posinset', '4');
+    expect(option('Item 3')).toHaveAttribute('aria-setsize', '1000');
+    unmount();
+    render(<WindowFixture indexed={false} />);
+    await openByKey();
+    expect(option('Item 3')).not.toHaveAttribute('aria-posinset');
+    expect(option('Item 3')).not.toHaveAttribute('aria-setsize');
+  });
+
+  it('setsize is the filtered count', async () => {
+    const one = [MANY[5] as PathNode];
+    render(<WindowFixture items={() => one} rows={one} />);
+    await openByKey();
+    expect(option('Item 5')).toHaveAttribute('aria-setsize', '1');
+    expect(option('Item 5')).toHaveAttribute('aria-posinset', '6');
+  });
+
+  it('a nested level walks its children in data order', async () => {
+    const children = MANY.slice(0, 500);
+    const branchTree: PathNode[] = [
+      { value: 'big', label: 'Big', children },
+      { value: 'small', label: 'Small' },
+    ];
+    function LevelWindow() {
+      const { levels } = useSelectLevels();
+      return levels.map(level => (
+        <Level key={level.parent ?? ''} parent={level.parent}>
+          {(level.parent === null ? level.items : level.items.slice(0, 10)).map((node, index) => (
+            <Item key={node.value} value={node.value} index={index}>
+              <ItemText>{node.label}</ItemText>
+            </Item>
+          ))}
+        </Level>
+      ));
+    }
+    render(
+      <Root items={() => branchTree}>
+        <Trigger aria-label='Region'>Region</Trigger>
+        <Portal>
+          <Positioner>
+            <Content>
+              <LevelWindow />
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>,
+    );
+    await openRegion();
+    expect(activeKey()).toBe('big');
+    await press(['ArrowRight']);
+    expect(activeKey()).toBe('item-0');
+    expect(treeitem('Item 3')).toHaveAttribute('aria-setsize', '500');
+    await press(['End']);
+    expect(activeKey()).toBe('item-499');
+    await press(['ArrowLeft', 'End']);
+    expect(activeKey()).toBe('small');
+  });
+
+  it('the search results are the data order while a nested search runs', async () => {
+    const results: { current?: ReturnType<SelectInternals['results']> } = {};
+    const countries: PathNode[] = [
+      {
+        value: 'europe',
+        label: 'Europe',
+        children: [
+          { value: 'russia', label: 'Russia' },
+          { value: 'prussia', label: 'Prussia' },
+        ],
+      },
+      { value: 'asia', label: 'Asia', children: [{ value: 'rusk', label: 'Rusk' }] },
+      { value: 'brussels', label: 'Brussels' },
+    ];
+    function SearchList() {
+      const found = useSelectState((_state, api) => api.results());
+      results.current = found;
+      // Only the first match is in the page.
+      return (found ?? []).slice(0, 1).map((match, index) => (
+        <Item key={match.value} value={match.value} index={index}>
+          <ItemText>{match.labels.at(-1)}</ItemText>
+        </Item>
+      ));
+    }
+    render(
+      <Root items={() => countries} search={() => ({ query: 'rus' })}>
+        <Trigger aria-label='Region'>Region</Trigger>
+        <Portal>
+          <Positioner>
+            <Content>
+              <Level parent={null} />
+              <SearchList />
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>,
+    );
+    await openRegion();
+    expect(results.current?.map(match => match.value)).toEqual([
+      'russia',
+      'prussia',
+      'rusk',
+      'brussels',
+    ]);
+    expect(activeKey()).toBe('russia');
+    expect(option('Russia')).toHaveAttribute('aria-setsize', '4');
+    await press(['End']);
+    expect(activeKey()).toBe('brussels');
+    await press(['ArrowUp']);
+    expect(activeKey()).toBe('rusk');
+  });
+
+  it('without index the open list keeps DOM order', async () => {
+    // The DOM puts Node.js and Python (items 3, 4) before React and Vue (items 0, 1).
+    render(
+      <Root items={items}>
+        <Trigger aria-label='Framework'>Choose</Trigger>
+        <Portal>
+          <Positioner>
+            <Content>
+              {[ITEMS[3], ITEMS[4], ITEMS[0], ITEMS[1]].map(node => (
+                <ItemGroup key={node?.value}>
+                  <Item value={node?.value ?? ''}>
+                    <ItemText>{node?.label}</ItemText>
+                  </Item>
+                </ItemGroup>
+              ))}
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>,
+    );
+    await openByKey();
+    expect(highlighted()).toBe('Node.js');
+    await press(['End']);
+    expect(highlighted()).toBe('Vue');
   });
 });
