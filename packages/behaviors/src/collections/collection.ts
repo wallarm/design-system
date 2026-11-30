@@ -39,6 +39,20 @@ function stepFor(
   }
 }
 
+// How far PageUp and PageDown move focus in a list that pages (UI SDK's
+// `listStep`): `page` items, or undefined for any other key or no paging.
+function pageStep(key: string, page: number | undefined): number | undefined {
+  if (!page) {
+    return undefined;
+  }
+  if (key === 'PageDown') {
+    return page;
+  }
+  if (key === 'PageUp') {
+    return -page;
+  }
+}
+
 // The item a radio key moves to: Down and Right go forward, Up and Left back,
 // with Left and Right swapped right to left. Like native radios, both axes work.
 function radioStep(key: string, rtl: boolean): 1 | -1 | undefined {
@@ -105,4 +119,13 @@ function inOrder(values: readonly string[], order: readonly string[]): string[] 
   return [...values].sort((a, b) => at(a) - at(b));
 }
 
-export { inOrder, moveIndex, orientationOf, type RovingCandidate, radioStep, rovingStop, stepFor };
+export {
+  inOrder,
+  moveIndex,
+  orientationOf,
+  pageStep,
+  type RovingCandidate,
+  radioStep,
+  rovingStop,
+  stepFor,
+};

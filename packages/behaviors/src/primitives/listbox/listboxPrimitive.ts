@@ -1,9 +1,12 @@
-import { createRovingFocus } from '../../behaviors/rovingFocus';
+import { createRovingFocus, type RovingDatum } from '../../behaviors/rovingFocus';
 import { createSelection, type SelectionReason } from '../../behaviors/selection';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
-import type { ChangeDetails } from '../../kernel/types';
+import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 
 export type ListboxReason = Exclude<SelectionReason, 'list-navigation'>;
+
+/** An option as data, for a list whose options mount late (a virtualized window). */
+export type ListboxItemData = { value: string; label?: string; disabled?: boolean };
 
 interface ListboxCommon {
   /** Disables every option. */
@@ -12,6 +15,15 @@ interface ListboxCommon {
   orientation?: 'horizontal' | 'vertical';
   /** Whether the arrows wrap at the ends. Defaults to `false` (APG listbox). */
   loop?: boolean;
+  /**
+   * Every option in order, for a list that renders only some (a virtualized window). While it is
+   * given, the keys, typeahead, Shift ranges and Ctrl+A run over it, not over the mounted options,
+   * and a move to an option that isn't mounted focuses it once it mounts. Pass the same array
+   * while the options are the same.
+   */
+  items?: readonly ListboxItemData[];
+  /** A move by keyboard (or to the stop), mounted or not: scroll the window to `details.index`. */
+  onHighlight?: (value: string, details: ListHighlightDetails) => void;
 }
 
 /** `multiple` absent: one selected option or none; `multiple`: any set, with Shift ranges and Ctrl+A. */
@@ -47,8 +59,13 @@ export interface ListboxState {
   labelled: string[];
 }
 
-type ItemProps = { value: string; disabled?: boolean };
-const itemProps = slotProps<ItemProps>({ value: true, disabled: true });
+type ItemProps = {
+  value: string;
+  disabled?: boolean;
+  /** The option's place in `items`: sets `aria-posinset` and `aria-setsize`. */
+  index?: number;
+};
+const itemProps = slotProps<ItemProps>({ value: true, disabled: true, index: true });
 
 const present = (flag: unknown) => (flag ? '' : undefined);
 const keysOf = (value: ListboxState['value']) =>
@@ -85,8 +102,26 @@ export const listbox = definePrimitive({
     orientation: options.orientation ?? 'vertical',
     multiple: options.multiple ?? false,
   }),
-  options: ['multiple', 'deselectable', 'loop', 'orientation'],
+  options: ['multiple', 'deselectable', 'loop', 'orientation', 'items', 'onHighlight'],
   api: ctx => {
+    // `items` as the roving data, rebuilt only when they or the Root's `disabled` change.
+    let data: { from: readonly ListboxItemData[]; off: boolean; to: RovingDatum[] } | undefined;
+    const items = () => {
+      const from = ctx.options().items;
+      if (!from) return undefined;
+      const off = ctx.store.get().disabled;
+      if (data?.from !== from || data.off !== off)
+        data = {
+          from,
+          off,
+          to: from.map(item => ({
+            key: item.value,
+            label: item.label,
+            disabled: off || Boolean(item.disabled),
+          })),
+        };
+      return data.to;
+    };
     const roving = createRovingFocus(ctx, {
       key: 'stop',
       orientation: () => ctx.store.get().orientation,
@@ -96,6 +131,10 @@ export const listbox = definePrimitive({
       // APG listbox: focus comes back to the selected option, not to the one focused last.
       remember: false,
       typeahead: () => true,
+      items,
+      // UI SDK `listbox-keyboard.ts` PAGE (R85).
+      page: 10,
+      reveal: (key, details) => ctx.options().onHighlight?.(key, details),
     });
     const selection = createSelection(ctx, {
       key: 'value',
@@ -104,7 +143,7 @@ export const listbox = definePrimitive({
       // Ranges and select-all run over the options the keyboard reaches, so disabled ones are out.
       order: () => roving.keys(),
     });
-    return { roving, selection };
+    return { roving, selection, size: () => ctx.options().items?.length };
   },
   slots: {
     root: {
@@ -127,6 +166,8 @@ export const listbox = definePrimitive({
         return {
           ...look(state, key, view.props),
           'aria-selected': isOn(state, key),
+          'aria-posinset': view.props.index === undefined ? undefined : view.props.index + 1,
+          'aria-setsize': view.props.index === undefined ? undefined : view.api.size(),
           tabIndex: view.api.roving.tabIndex(state.stop, key, off),
           // A div takes no `disabled`: the adapter turns it into `aria-disabled`.
           disabled: off || undefined,

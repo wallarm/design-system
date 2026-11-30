@@ -20,6 +20,7 @@ Ported files (keep this list current):
 - `src/behaviors/lasso.ts` and `src/behaviors/lasso.test.tsx`, from `packages/core/src/foundation/selection/lasso.ts` (the tests pin the lasso examples' oracle measurements)
 - `src/behaviors/connect.ts` and `src/behaviors/connect.test.tsx`, from `packages/core/src/foundation/canvas/connect.ts` (the tests pin the connect examples' oracle measurements)
 - `src/behaviors/spatial.ts`, and the `move` option of `src/behaviors/rovingFocus.ts`, from `packages/core/src/foundation/focus/spatial.ts` and `packages/core/src/foundation/focus/roving-focus.ts`
+- The data mode of `src/behaviors/rovingFocus.ts` (late focus and "unmount is not removal"), from `packages/core/src/foundation/lists/listbox-engine.ts` (`focusWhenMounted`, `left`)
 - `src/primitives/canvas/canvasPrimitive.ts`, `Canvas.tsx` and `Canvas.test.tsx`, from `examples/experiments/react/canvas.tsx` (the tests pin its oracle measurements)
 - `src/primitives/canvas/edgePath.ts` and `edgePath.test.ts`, from `examples/experiments/edge-path.ts`
 - `src/collections/collection.ts`, from `packages/core/src/foundation/focus/collection.ts`

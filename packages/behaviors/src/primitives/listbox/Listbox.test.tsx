@@ -614,4 +614,97 @@ describe('Listbox primitive', () => {
     );
     expect(screen.getAllByRole('listbox')).toHaveLength(4);
   });
+
+  describe('data mode (items)', () => {
+    const ITEMS = Array.from({ length: 1000 }, (_, i) => ({
+      value: `item-${i}`,
+      label: `Item ${i}`,
+    }));
+    type WindowProps = ComponentProps<typeof Root> & { from?: number; to?: number };
+    const row = (value: string) => screen.getByTestId(value);
+    const flush = () => act(() => Promise.resolve());
+
+    function Window({ from = 0, to = 10, ...props }: WindowProps) {
+      return (
+        <Root aria-label='Items' items={ITEMS} {...props}>
+          {ITEMS.slice(from, to).map((item, index) => (
+            <Item key={item.value} value={item.value} index={from + index} data-testid={item.value}>
+              {item.label}
+            </Item>
+          ))}
+        </Root>
+      );
+    }
+
+    it('Ctrl+A selects all 1000 keys with 10 mounted', async () => {
+      const onValueChange = rs.fn();
+      render(<Window multiple onValueChange={onValueChange} />);
+      act(() => row('item-0').focus());
+      await userEvent.keyboard('{Control>}a{/Control}');
+      expect(onValueChange.mock.lastCall?.[0]).toHaveLength(1000);
+    });
+
+    it('Shift+End selects the range to item-999', async () => {
+      const onValueChange = rs.fn();
+      render(<Window multiple onValueChange={onValueChange} />);
+      act(() => row('item-0').focus());
+      await userEvent.keyboard('{Shift>}{End}{/Shift}');
+      const value = onValueChange.mock.lastCall?.[0] as string[];
+      expect(value).toHaveLength(1000);
+      expect(value.at(-1)).toBe('item-999');
+    });
+
+    it('onHighlight reports index 999 on End', async () => {
+      const onHighlight = rs.fn();
+      const view = render(<Window onHighlight={onHighlight} />);
+      act(() => row('item-0').focus());
+      await userEvent.keyboard('{End}');
+      expect(onHighlight).toHaveBeenLastCalledWith(
+        'item-999',
+        expect.objectContaining({ index: 999 }),
+      );
+      view.rerender(<Window onHighlight={onHighlight} from={990} to={1000} />);
+      await flush();
+      expect(document.activeElement).toBe(row('item-999'));
+    });
+
+    it('PageDown and PageUp step by 10', async () => {
+      render(<Window to={30} />);
+      act(() => row('item-2').focus());
+      await userEvent.keyboard('{PageDown}');
+      expect(document.activeElement).toBe(row('item-12'));
+      await userEvent.keyboard('{PageUp}');
+      expect(document.activeElement).toBe(row('item-2'));
+    });
+
+    it('index sets aria-posinset and aria-setsize from items', () => {
+      render(<Window from={500} to={510} />);
+      expect(row('item-500')).toHaveAttribute('aria-posinset', '501');
+      expect(row('item-500')).toHaveAttribute('aria-setsize', '1000');
+    });
+
+    it('a selected value outside the window gets focus once its row mounts', async () => {
+      const onHighlight = rs.fn();
+      const view = render(<Window defaultValue='item-500' onHighlight={onHighlight} />);
+      act(() => row('item-0').focus());
+      expect(onHighlight).toHaveBeenLastCalledWith(
+        'item-500',
+        expect.objectContaining({ index: 500 }),
+      );
+      view.rerender(
+        <Window defaultValue='item-500' onHighlight={onHighlight} from={495} to={505} />,
+      );
+      await flush();
+      expect(document.activeElement).toBe(row('item-500'));
+      expect(row('item-500')).toHaveAttribute('tabindex', '0');
+    });
+
+    it('a click on a row keeps focus there, even with the selected value outside the window', async () => {
+      const onHighlight = rs.fn();
+      render(<Window defaultValue='item-500' onHighlight={onHighlight} />);
+      await userEvent.click(row('item-3'));
+      expect(document.activeElement).toBe(row('item-3'));
+      expect(onHighlight).not.toHaveBeenCalled();
+    });
+  });
 });
