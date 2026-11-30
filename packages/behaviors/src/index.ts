@@ -6,6 +6,15 @@ export {
   setAnnouncer,
 } from './behaviors/announce';
 export {
+  type AsyncOptions,
+  type AsyncOptionsContext,
+  type AsyncOptionsLoad,
+  type AsyncOptionsOptions,
+  type AsyncOptionsState,
+  type AsyncOptionsStatus,
+  createAsyncOptions,
+} from './behaviors/asyncOptions';
+export {
   type CheckedState,
   groupChecked,
   nextChecked,
