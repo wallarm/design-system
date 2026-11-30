@@ -29,6 +29,7 @@ How the lab is wired:
 | Tests | `pnpm exec rstest run src/lab src/patternBaseline.test.tsx` |
 | Dependency | `@wallarm-org/behaviors` is a DS devDependency, used only here |
 | Virtualization | kernel `createVirtualizer` (ported from UI SDK) through `useVirtualizer` (`@wallarm-org/behaviors/react`); the lab's turnkey window is `virtual.tsx` (`VirtualRows`, the only caller); `@tanstack/react-virtual` is barred from the lab (`noArk.test.ts`) |
+| Paging, server search, find in page (step 8) | kernel `createLoadMore`, `createAsyncOptions` / `useAsyncOptions` and the virtualizer's `findable` (all ported from UI SDK); the status rows are `listStatus.tsx`; probes in `docs/superpowers/specs/2026-11-30-behaviors-lab-step8-measurements.md` |
 
 ## Layout
 
@@ -189,6 +190,10 @@ Per widget:
   - Virtualization (step 7, no oracle): `items` runs the keys over data, mounted or not; `virtual`
     windows the default rows, the Listbox being the scroller; the tab stop's row stays rendered
     (R89); PageUp / PageDown move ±10, virtual or not (R85).
+  - Paging and find (step 8, no oracle; UI SDK has neither on its Listbox, R100): `onLoadMore` and
+    `status` page the rows through the kernel gate. Focus on the last row (keys, not a click) or a
+    scroll within 40 px of the end asks once, and the FilterCascade loading and error rows follow the
+    last row. `virtual={{ findable: true }}` lets Ctrl/Cmd+F reach rows out of view (Chromium).
 - **Tree** (compared with today's hand-written `TreeView`)
   - Keys, tab stops, clicks and focus as today. Kept from today on purpose: Space on a checkbox
     checks it (today the row takes Space from its checkbox, so a keyboard can't check a branch).
@@ -204,6 +209,9 @@ Per widget:
   - Flat mode (step 7, `items`; no oracle): UI SDK's keymap, not today's (R87): one tab stop,
     Up / Down / Home / End, Right / Left, `*` and typeahead over the visible rows, no page keys;
     `virtual` windows it, the Tree being the scroller.
+  - Paging and find (step 8, flat mode only; no oracle): `onLoadMore` and `status` page the root
+    rows, as on Listbox; a nested-mode Tree ignores `onLoadMore` with a dev warning.
+    `virtual={{ findable: true }}` finds the open rows; collapsed children are not rows.
 
 - **Popover**
   - `onOpenChange(open, details)` and `defaultOpen`; `positioning` is the behaviors
@@ -294,6 +302,14 @@ Per widget:
     a window written by hand with `useVirtualizer`, `SelectContent viewportRef` and
     `SelectOption index` (UI SDK's composition API). PageUp / PageDown go to the first / last row,
     virtual or not (R85; DS Select ignores them). See Select/API.md → Virtualization.
+  - Paging and server search (step 8; UI SDK's Select is the oracle, `list.rows.spec.ts` "loading
+    more", ported as the K, W and L probes; A1 probes the server search): `onLoadMore` and `status` page the flat list,
+    the top panel and the search list (`data-load-more`), never a deeper panel (R103). The loading
+    and error rows are FilterCascade's. `useSelectSearch(collection, { filter: false })` with
+    `useAsyncOptions` keeps the server's results as they are (R106). `virtual.findable` works on
+    the flat default rows only; in a popup Ctrl+F reaches only open content (R114).
+  - Known (step 8 measurements, row J): a list scrolled to its very end jumps back by the status
+    rows' height (99 px) as each page lands, because the window's sizer grows one render late.
   - Deferred: the pill trigger (R53); moving `FilterCascade` onto the engine.
   - It does not nest with Ark overlays, as Popover.
 - **Tooltip**
