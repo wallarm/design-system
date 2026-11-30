@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const FORBIDDEN = /@zag-js|@ark-ui|@radix-ui|react-aria|@react-stately\//;
+const FORBIDDEN = /@zag-js|@ark-ui|@radix-ui|react-aria|@react-stately\/|@tanstack/;
 
 const files = globSync('dist/**/*.d.ts', { cwd: ROOT });
 if (files.length === 0) {

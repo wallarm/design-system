@@ -1,0 +1,35 @@
+import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import {
+  createVirtualizer,
+  type VirtualItem,
+  type Virtualizer,
+  type VirtualizerOptions,
+} from '../behaviors/virtualizer';
+import { box } from './usePrimitive';
+
+/**
+ * One virtualizer for the component's lifetime; its option getters read the latest committed
+ * options. Returns values, not getters, so React Compiler re-renders on change (R90). Connect the
+ * scroller with `ref={virtualizer.connect}`; call `virtualizer.refresh()` in a layout effect when
+ * the rows change without a scroll.
+ */
+export function useVirtualizer(options: VirtualizerOptions): {
+  items: readonly VirtualItem[];
+  size: number;
+  virtualizer: Virtualizer;
+} {
+  const [{ virtualizer, latest }] = useState(() => {
+    const latest = box(options);
+    // Every option read goes to the latest options, so a new `count` or `keep` needs no new instance.
+    const read = new Proxy({} as VirtualizerOptions, {
+      get: (_, name) => latest.get()[name as keyof VirtualizerOptions],
+    });
+    return { latest, virtualizer: createVirtualizer(read) };
+  });
+  useLayoutEffect(() => {
+    latest.set(options);
+  });
+  const items = useSyncExternalStore(virtualizer.subscribe, virtualizer.items, virtualizer.items);
+  const size = useSyncExternalStore(virtualizer.subscribe, virtualizer.size, virtualizer.size);
+  return { items, size, virtualizer };
+}
