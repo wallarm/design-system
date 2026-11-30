@@ -23,6 +23,11 @@ Describe a `Dialog` or `Drawer` once, open it from anywhere with one `await`, an
 | `closeOnChange` from `location` | The committed leaf match's `pathname` |
 | `<OverlayProvider closeOnChange>` (a boolean) | A string or number key |
 | A remote without its own `OverlayProvider` | One per remote, and `OverlayScope` around each embedded one |
+| `lazyOverlayBody` in a component or hook | `lazyOverlayBody` at module scope, in its shell's module |
+| The title or description in the heavy part | Both in the shell's header |
+| `data-autofocus` in the heavy part | None: every open starts on the close button |
+| The dirty flag reported from an effect | Report it from the change handler |
+| A `fallback` prop on the part | `lazyOverlayBody(load, { fallback })` |
 
 ## When to use
 
@@ -64,7 +69,7 @@ export const RootRoute = () => {
 ```
 
 - `closeOnChange` closes every overlay opened before its value changed: open ones play their exit, loading ones never appear, later ones stay. Pass a string or number that changes when the new page commits, from the first render (`undefined` turning into a key counts as a change). On TanStack Router use the leaf match's `pathname`, not `location`, which changes while the old page is still on screen, and not the match `id`, which carries `loaderDeps` (`?page=2` would count). Add the org id to close on a tenant switch. Without the prop, overlays stay open across navigation.
-- `onError` gets loader and render errors, a payload that throws when read, and a rejected promise passed to `close()`; that `open()` resolves `undefined`. The default is `reportError`, and a nested provider without `onError` reports through the enclosing one's. React also passes render errors to the root's `onCaughtError`: report them in one place.
+- `onError` gets loader and render errors, a payload that throws when read, and a rejected promise passed to `close()`; that `open()` resolves `undefined`. The default is `reportError`, and a nested provider without `onError` reports through the enclosing one's. React also passes render errors to the root's `onCaughtError`, and so does a split overlay's failed heavy-part load, which surfaces during render: report them in one place.
 - An error thrown while an overlay unmounts (an effect cleanup, a ref callback) reaches the nearest error boundary above `OverlayProvider`: keep one there, such as the root route's `errorComponent`. If `onError` itself throws, the throw reaches that boundary for a render error and goes to `reportError` for any other, so `open()` still resolves.
 
 ## Define an overlay
@@ -149,7 +154,7 @@ export const DeleteUserDialog = ({ userId, userName, controller }: DeleteUserDia
 
 - `controller` carries `rootProps` (`open`, `onOpenChange`, `onExitComplete`) and `close(result)`. Spread `rootProps` onto the root and override only `onOpenChange`, to guard. `close(result)` resolves `open()` with `result`; a dismissal resolves it with `undefined`.
 - Keep the one root from the first render to the last: no wrapper whose key or type changes, nothing that suspends above it. An overlay that decides not to show calls `controller.close()` from an effect or a handler.
-- Render the title from the first frame, with placeholder text while data loads. Code that suspends (`useSuspenseQuery`, `use()`, a `React.lazy` tab) needs its own `<Suspense>` inside `DialogBody` or `DrawerBody`, below the title; without one, the overlay's own boundary hides the whole overlay until it resolves. No Suspense boundary may sit between the root and its content.
+- Render the title from the first frame, with placeholder text while data loads. Code that suspends (`useSuspenseQuery`, `use()`, a `React.lazy` tab) needs its own `<Suspense>` below the title, such as inside `DialogBody` or `DrawerBody` (`lazyOverlayBody` brings one for the part it loads); without one, the overlay's own boundary hides the whole overlay until it resolves. No Suspense boundary may sit between the root and its content.
 - A promise passed to `close()` is followed, and `open()` resolves with its value. But the overlay closes at once, and a rejection reaches only `onError`.
 - A `closeOnChange` change or a provider unmount resolves `open()` with `undefined` even when the request then succeeds, so do what must follow a success inside the overlay, and close before you navigate.
 - An overlay reads the React context above `OverlayProvider`, not its opener's: put the providers it needs up there. A hook that needs a page-level provider (filters, selection, a form) throws, which reaches `onError`, or reads that context's default.
@@ -170,7 +175,7 @@ export const DeleteUserOverlay = defineOverlay(() =>
 ```
 
 - A failed load clears, so the next `open()` retries; `React.lazy` would keep the failure forever. An eager definition is `defineOverlay(async () => Component)`. A component without `controller`, with a `key` prop, or a `React.lazy` result fails to compile with the rule in the message.
-- The code cache and the double-click rule belong to the definition object. Importing the module loads no overlay code.
+- The code cache and the double-click rule belong to the definition object. Importing the module loads no overlay code; a split overlay's definition sits next to its light shell and loads that shell (see Show a skeleton while it loads).
 
 ### Guard dismissal
 
@@ -268,8 +273,113 @@ export const DeleteUserButton = ({ user, onDeleted }: DeleteUserButtonProps) => 
 - The overlay keeps its payload and outlives an opener that unmounts first, such as a menu item; the original `await` still resolves.
 - A second `open()` of one definition in the same provider replaces the first until the store has inserted it (a double click while the code loads, StrictMode's doubled effect), and the first resolves `undefined`. Later calls stack, so guard a double Escape or click with a pending flag.
 - To open on arrival, call `open()` from a `useEffect`, once per mount: `const welcome = useOverlay(WelcomeOverlay); const opened = useRef(false); useEffect(() => { if (opened.current) return; opened.current = true; welcome.open(); }, [welcome]);`. From a layout effect, a ref callback or `componentDidMount`, an `open()` in the commit that changes `closeOnChange` is closed with the old page's overlays.
-- `useOverlay` inside a managed overlay loads its definition's code when it mounts. Elsewhere, call `definition.preload()` yourself: on the opener's hover and focus (above); for the next step of a chained flow opened from the page, `NextOverlay.preload()` before `await confirm.open()`; from an effect in the drawer's content, for overlays opened through the nested provider of a controlled drawer (a router-owned drawer is not a managed overlay); or once the browser is idle. It never rejects: it resolves once the code is in or once the load fails (the next `open()` or `preload()` retries), so a progress hint built on it says done, not loaded, as the `Lazy Loading` story shows.
+- `useOverlay` inside a managed overlay loads its definition's code when it mounts. Elsewhere, call `definition.preload()` yourself: on the opener's hover and focus (above); for the next step of a chained flow opened from the page, `NextOverlay.preload()` before `await confirm.open()`; from an effect in the drawer's content, for overlays opened through the nested provider of a controlled drawer (a router-owned drawer is not a managed overlay); or once the browser is idle. It never rejects: it resolves once the code is in (for a split overlay, its shell) or once the load fails (the next `open()` or `preload()` retries), so a progress hint built on it says done, not loaded, as the `Lazy Loading` story shows.
 - A menu item never takes focus (the menu keeps it and only highlights the item), so its `onFocus` never runs. Preload when the menu opens: `<DropdownMenu onOpenChange={handleMenuOpenChange}>` with `const handleMenuOpenChange = (open: boolean) => { if (open) DeleteUserOverlay.preload(); };`.
+
+## Show a skeleton while it loads
+
+Nothing is on screen while an overlay's code loads. A heavy overlay, such as a form drawer, can split below its header with `lazyOverlayBody`: its light shell (the root, the content and the header) opens at once, and the heavy part below the header loads behind a skeleton. Keep confirms and other small overlays whole; `preload()` covers them.
+
+```tsx
+// features/users/EditUserDrawer.tsx, split: the light shell, which ships with the opener
+import { useState } from 'react';
+import {
+  Drawer,
+  DrawerBody,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from '@wallarm-org/design-system/Drawer';
+import {
+  defineOverlay,
+  lazyOverlayBody,
+  type OverlayProps,
+  useOverlay,
+} from '@wallarm-org/design-system/OverlayManager';
+import { Skeleton } from '@wallarm-org/design-system/Skeleton';
+import { UnsavedChangesOverlay } from './overlays';
+
+// Shaped like the heavy part, footer included. Declared first: the option below creates its
+// element when this module loads.
+const EditUserFormSkeleton = () => (
+  <>
+    <DrawerBody>
+      <Skeleton width='100%' height='36px' rounded={8} />
+    </DrawerBody>
+    <DrawerFooter>
+      <Skeleton width='122px' height='36px' rounded={8} />
+    </DrawerFooter>
+  </>
+);
+
+// The heavy part, private to this module: DrawerBody with the fields, and DrawerFooter with
+// Save changes (form.handleSave, loading={form.isSaving}).
+const EditUserForm = lazyOverlayBody(() => import('./EditUserForm').then(m => m.EditUserForm), {
+  fallback: <EditUserFormSkeleton />,
+});
+
+interface EditUserDrawerProps extends OverlayProps {
+  userName: string;
+}
+
+export const EditUserDrawer = ({ userName, controller }: EditUserDrawerProps) => {
+  const unsavedChanges = useOverlay(UnsavedChangesOverlay);
+  const form = useEditUserForm(controller); // the app's form, kept in the shell
+  const { isDirty, isSaving, handleSave } = form;
+  const [guarding, setGuarding] = useState(false);
+
+  // The guard from "Guard dismissal": it runs the same save as the form's Save changes.
+  const handleOpenChange = async (open: boolean) => {
+    if (isSaving) return;
+    if (open || !isDirty) {
+      controller.rootProps.onOpenChange(open);
+      return;
+    }
+    if (guarding) return;
+    setGuarding(true);
+    try {
+      const choice = await unsavedChanges.open();
+      if (choice === 'save') await handleSave();
+      if (choice === 'leave') controller.close();
+    } finally {
+      setGuarding(false);
+    }
+  };
+
+  return (
+    <Drawer {...controller.rootProps} onOpenChange={handleOpenChange} data-testid='edit-user'>
+      <DrawerContent>
+        <DrawerHeader>
+          <DrawerTitle>Edit user</DrawerTitle>
+          <DrawerDescription>{userName}</DrawerDescription>
+        </DrawerHeader>
+        <EditUserForm form={form} />
+      </DrawerContent>
+    </Drawer>
+  );
+};
+
+// Next to its shell, which it imports eagerly. Its first open() or preload() also starts the
+// form's load.
+export const EditUserOverlay = defineOverlay(async () => {
+  EditUserForm.preload();
+  return EditUserDrawer;
+});
+```
+
+- Cut inside `DialogContent` or `DrawerContent`, after the header. The shell keeps the root with its props (width, the `onOpenChange` guard), the content, and the header with the title and description. zag links the title and description once, a frame after open: on a cold open, ones in the heavy part arrive too late to be linked, while a warm open links them, so keep them in the shell.
+- `lazyOverlayBody(load, { fallback })` takes a loader that returns the component itself, as `defineOverlay` does, and the skeleton to show while the code loads. Call it at module scope, below the skeleton: the option's element is created when the module loads, and a `const` read before its declaration throws. The part takes exactly the heavy part's props, a `fallback` prop of its own included.
+- Keep the part private to the shell's module. The definition's loader starts its load on the first `open()` or `preload()` and does not wait for it, so `definition.preload()` resolves when the shell is in: preload the definition on hover, as for any overlay. After a failed load of the heavy part, the next open mounts it afresh and loads it again behind the skeleton, so an opener has no reason to import the part.
+- Shape the fallback like what it replaces: a body placeholder, plus a footer placeholder of the same height when the footer is in the heavy part, so nothing moves when it arrives. A centred `Dialog` re-centres when the heights differ, so match the body's height or keep the dialog whole. `lazyOverlayBody` announces the load itself: a hidden polite status (test id `{id}--loading`) says `Loading` a moment after the skeleton appears, after the dialog's own announcement. The skeleton bars stay `aria-hidden`.
+- Keep the shell light (design-system components, `Skeleton`, the helper): it ships in the opener's chunk, because its definition imports it.
+- Guard state lives in the shell next to `onOpenChange`: the dirty flag and the save the guard runs, which the form's Save changes runs too. With a form library, keep the form instance in the shell and pass it down; the heavy part renders the fields and reports dirty from its change handlers, never from an effect.
+- On a cold open, focus goes to the header's close button and stays there when the heavy part arrives. A warm or preloaded open renders the heavy part in its first commit, where a `data-autofocus` would take focus instead, so keep `data-autofocus` out of the heavy part and every open starts on the close button. React's `autoFocus` there would move focus at least 300 ms after a cold open, under a user who may already be typing.
+- Without a preload the skeleton shows for at least 300 ms; once the code is in, an open renders the heavy part at once, with no skeleton.
+- Escape, an outside click and the close button work while the heavy part loads, through the shell's `onOpenChange`. The shell opens within a microtask or two, so the second click of a double click lands on its backdrop and dismisses it, as with any overlay whose code is cached.
+- A heavy part that fails to load or render closes the overlay with its exit animation over the skeleton and reports to `onError`, also when it fails while a dismissed overlay animates out; a failure after the overlay is gone is not reported. `open()` resolves `undefined`. After a failed load the next open loads it again; after a render error it renders the same code again.
+- Split only a managed overlay's own root. A plain `Dialog` split this way inside a managed overlay closes that managed overlay when its heavy part fails.
 
 ## Nesting
 
@@ -365,6 +475,7 @@ it('closes with true once the user is deleted', async () => {
 - Only `defineOverlay` makes a definition. A hand-written `{ preload }` object does not type-check, because it lacks the `'~types'` brand; cast through, it still does not open, because it has no loader. To stub an overlay in an opener test, define a fake with `defineOverlay(async () => FakeDialog)`, or mock the module its loader imports.
 - Test one overlay alone with a controller literal, and assert that `close` got the result; `rootProps.onOpenChange` records the dismissals a guard lets through. An overlay that calls `useOverlay` itself still needs a provider.
 - In jsdom a real `Dialog` or `Drawer` reports its exit a frame after it closes. A fixture that skips the contract prints the `[OverlayManager] … was removed by the 1 s fallback` warning.
+- A split overlay's shell and skeleton come first, and the skeleton can carry the heavy part's `{id}--body` and `{id}--footer` ids: wait for an element of the heavy part, such as a field, before you act in it.
 - A closing instance stays mounted during its exit, so a reopen in that window, or two stacked instances of one definition, share test ids such as `{id}--content`. Wait for the closing content to detach, or target the open instance.
 
 ## Limits
@@ -376,8 +487,9 @@ it('closes with true once the user is deleted', async () => {
 ## How it works
 
 - Each instance renders after the provider's children, inside its own error and Suspense boundaries: an overlay that throws or suspends affects only itself.
-- On open, zag looks for the content for about a frame and links the title once, a frame after open. A Suspense boundary between the root and its content leaves the overlay without a focus trap, Escape or outside click while the scroll lock applies, and a title that renders late is never linked.
+- On open, zag looks for the content for about a frame and links the title and description once, a frame after open. A Suspense boundary between the root and its content leaves the overlay without a focus trap, Escape or outside click while the scroll lock applies, and a title or description that renders late, such as one in a split overlay's heavy part on a cold open, is never linked.
+- React keeps a Suspense fallback it has shown for at least 300 ms, so a split overlay's skeleton stays at least that long on a cold open; `lazyOverlayBody` renders a heavy part whose code is in without suspending, so a warm open shows no skeleton.
 - A closed instance is removed when its root reports `onExitComplete`, or 1 s after it closed, even mid-exit, with a warning in development. Keep custom exit animations well under 1 s (the defaults are 150 ms for the content, 200 ms for the backdrop). A Suspense boundary above that re-suspends during an exit, such as a navigation outside a transition to a route still loading, can stall the exit until then.
 - React runs an effect again without a remount: under StrictMode in development, after a Suspense boundary above hides and reveals it (layout effects, in production too), and when an `<Activity>` shows it again. A run after the first overlay is in opens another copy, hence the ref in an open-on-arrival effect.
 - An `<Activity mode="hidden">` above the provider drops its open overlays without an exit, and their `open()` resolves `undefined`.
-- Each managed overlay renders inside a context that `useOverlay` reads to preload on mount: while an inner overlay's code loads nothing is on screen, so an Escape would close the outer one and leave the inner one alone. `OverlayScope` clears that context too.
+- Each managed overlay renders inside a context that `useOverlay` reads to preload on mount: while an inner overlay's code loads nothing is on screen, so an Escape would close the outer one and leave the inner one alone. A split inner overlay shows its shell at once. `OverlayScope` clears that context too.
