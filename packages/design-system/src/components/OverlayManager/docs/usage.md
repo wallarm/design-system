@@ -12,7 +12,7 @@ Describe a `Dialog` or `Drawer` once, open it from anywhere with one `await`, an
 | `onOpenChange={guard}` before `{...controller.rootProps}`, which drops it | `{...controller.rootProps}` first, then `onOpenChange={guard}` |
 | An own `onExitComplete` that skips the controller's | Call `controller.rootProps.onExitComplete()` from it |
 | A nested confirm beside the root | Inside the root's content, or `useOverlay` from inside |
-| A guard path that never closes | End every path with `controller.rootProps.onOpenChange(false)` or `controller.close()` |
+| A guard branch that lets the dismissal through but does not close | End it with `controller.rootProps.onOpenChange(false)` or `controller.close()`; Keep editing and a pending request stay open |
 | `await open()` inside `startTransition` or a form action | Await it in an event handler; start the transition after |
 | `controller.close(promise)` | Await the work, then `controller.close(value)` |
 | A class instance or a fetched query result as the payload | A plain object with ids; fetch inside the overlay |
@@ -65,7 +65,7 @@ export const RootRoute = () => {
 
 - `closeOnChange` closes every overlay opened before its value changed: open ones play their exit, loading ones never appear, later ones stay. Pass a string or number that changes when the new page commits, from the first render (`undefined` turning into a key counts as a change). On TanStack Router use the leaf match's `pathname`, not `location`, which changes while the old page is still on screen, and not the match `id`, which carries `loaderDeps` (`?page=2` would count). Add the org id to close on a tenant switch. Without the prop, overlays stay open across navigation.
 - `onError` gets loader and render errors, a payload that throws when read, and a rejected promise passed to `close()`; that `open()` resolves `undefined`. The default is `reportError`, and a nested provider without `onError` reports through the enclosing one's. React also passes render errors to the root's `onCaughtError`: report them in one place.
-- An error thrown while an overlay unmounts (an effect cleanup, a ref callback) and an `onError` that throws reach the nearest error boundary above `OverlayProvider`: keep one there, such as the root route's `errorComponent`.
+- An error thrown while an overlay unmounts (an effect cleanup, a ref callback) reaches the nearest error boundary above `OverlayProvider`: keep one there, such as the root route's `errorComponent`. If `onError` itself throws, the throw reaches that boundary for a render error and goes to `reportError` for any other, so `open()` still resolves.
 
 ## Define an overlay
 
@@ -174,7 +174,7 @@ export const DeleteUserOverlay = defineOverlay(() =>
 
 ### Guard dismissal
 
-Escape, an outside click and the close X all go through `onOpenChange`. A guard that never closes leaves the overlay on screen and its `open()` pending. The unsaved-changes guard is a managed `Dialog` titled "Unsaved changes", with "Keep editing" in `DialogClose`, "Leave without saving" (both ghost neutral) and "Save changes" (brand):
+Escape, an outside click and the close X all go through `onOpenChange`, and a guard decides which of them close. A branch that lets one through must close, or the overlay stays on screen with its `open()` pending; a branch that keeps it open on purpose, such as Keep editing or a pending request, closes nothing. The unsaved-changes guard is a managed `Dialog` titled "Unsaved changes", with "Keep editing" in `DialogClose`, "Leave without saving" (both ghost neutral) and "Save changes" (brand):
 
 ```tsx
 // features/users/EditUserDrawer.tsx
@@ -199,7 +199,7 @@ export const EditUserDrawer = ({ controller }: OverlayProps) => {
       controller.rootProps.onOpenChange(open);
       return;
     }
-    if (guarding) return; // a second Escape while the guard is open
+    if (guarding) return; // a fast second Escape, before the guard is on screen
     setGuarding(true);
     const choice = await unsavedChanges.open();
     setGuarding(false);
@@ -219,6 +219,8 @@ export const EditUserDrawer = ({ controller }: OverlayProps) => {
   );
 };
 ```
+
+A guard hook shared by overlays with different results takes `controller: OverlayController<unknown>`, which accepts any overlay's controller, and leaves with `controller.close()`.
 
 ## Open it
 
@@ -261,8 +263,9 @@ export const DeleteUserButton = ({ user, onDeleted }: DeleteUserButtonProps) => 
 - The `useOverlay` result is stable across renders and safe in effect dependencies.
 - The overlay keeps its payload and outlives an opener that unmounts first, such as a menu item; the original `await` still resolves.
 - A second `open()` of one definition in the same provider replaces the first until the store has inserted it (a double click while the code loads, StrictMode's doubled effect), and the first resolves `undefined`. Later calls stack, so guard a double Escape or click with a pending flag.
-- To open on arrival, call `open()` from a `useEffect`, once per mount: `const opened = useRef(false); useEffect(() => { if (opened.current) return; opened.current = true; welcome.open(); }, [welcome]);`. From a layout effect, a ref callback or `componentDidMount`, an `open()` in the commit that changes `closeOnChange` is closed with the old page's overlays.
-- `useOverlay` inside a managed overlay loads its definition's code when it mounts. Elsewhere, call `definition.preload()`: on hover and focus (above), for the next step of a chained flow opened from the page, for overlays opened through the nested provider of a controlled drawer (a router-owned drawer is not a managed overlay), or once the browser is idle. It never rejects and resolves when the code is in, so it can drive a progress hint, as the `Lazy Loading` story shows.
+- To open on arrival, call `open()` from a `useEffect`, once per mount: `const welcome = useOverlay(WelcomeOverlay); const opened = useRef(false); useEffect(() => { if (opened.current) return; opened.current = true; welcome.open(); }, [welcome]);`. From a layout effect, a ref callback or `componentDidMount`, an `open()` in the commit that changes `closeOnChange` is closed with the old page's overlays.
+- `useOverlay` inside a managed overlay loads its definition's code when it mounts. Elsewhere, call `definition.preload()` yourself: on the opener's hover and focus (above); before `await first.open()`, for the next step of a chained flow opened from the page; from an effect in the drawer's content, for overlays opened through the nested provider of a controlled drawer (a router-owned drawer is not a managed overlay); or once the browser is idle. It never rejects and resolves when the code is in, so it can drive a progress hint, as the `Lazy Loading` story shows.
+- A menu item never takes focus (the menu keeps it and only highlights the item), so its `onFocus` never runs. Preload when the menu opens: `<DropdownMenu onOpenChange={handleMenuOpenChange}>` with `const handleMenuOpenChange = (open: boolean) => { if (open) DeleteUserOverlay.preload(); };`.
 
 ## Nesting
 
@@ -285,13 +288,13 @@ import { OverlayProvider } from '@wallarm-org/design-system/OverlayManager';
 </Drawer>;
 ```
 
-Overlays opened through it are descendants of the drawer's content: they close with it, cascade-dismiss and push-back work, and their errors go to the app provider's `onError`. Key it on the value that drives `open` (the raw id, `undefined` after Back), never a latched copy: only the key change drops an overlay whose code is still loading. Call `useOverlay` in a component inside it; above `<Drawer>` it resolves to the app's provider.
+Overlays opened through it are descendants of the drawer's content: they close with it, cascade-dismiss and push-back work, and their errors go to the app provider's `onError`. Key it on the value that drives `open` (the raw id, `null` or `undefined` after Back), never a latched copy: only the key change drops an overlay whose code is still loading. Call `useOverlay` in a component inside it; above `<Drawer>` it resolves to the app's provider.
 
 These overlays also read the drawer's context, which the same definition opened from the list does not: keep page data in the payload. An overlay that must outlive the drawer, such as the Create drawer that Duplicate opens before closing the detail drawer, opens through the app's provider: call that `useOverlay` above `<Drawer>` and pass `open` down.
 
 ## Embedded remotes
 
-A remote that shares the host's design-system module (`sharedDesignSystem`, same version) finds the host's provider above it, so its overlays would render with the host's contexts. The embedder, the host or a remote that embeds another, wraps each embedded remote in `OverlayScope` from its own design-system import:
+A remote that shares the host's design-system module (`sharedDesignSystem`, same version) finds the host's provider above it, so its overlays would render with the host's contexts. The embedder (the host, or a remote that embeds another) wraps each embedded remote in `OverlayScope` from its own design-system import:
 
 ```tsx
 import { SdkRemoteApp } from '@wallarm/sdk'; // the embedder's remote loader
@@ -304,7 +307,7 @@ export const AclSection = ({ basePath }: { basePath: string }) => (
 );
 ```
 
-Below it, `useOverlay` throws until the remote mounts its own `OverlayProvider`. That provider reports to `reportError`, not to the host's `onError`, so give it an `onError` of its own. A `useOverlay` below the scope preloads nothing, even inside a host's managed overlay.
+Below it, `useOverlay` throws until the remote mounts its own `OverlayProvider`. That provider reports to `reportError`, not to the host's `onError`, so give it an `onError` of its own. Directly below the scope, `useOverlay` does not count as inside the host's managed overlay, so it does not preload; inside the remote's own managed overlays it preloads as usual.
 
 ## Testing
 
@@ -354,6 +357,8 @@ it('closes with true once the user is deleted', async () => {
 ```
 
 - Test an opener inside a real `OverlayProvider`: click, `findBy…` the overlay, act in it, and assert on what the `await` led to.
+- A test that renders a router mounts `OverlayProvider` where the app does, inside the root route: `createRootRoute({ component: () => <OverlayProvider><Users /></OverlayProvider> })`. Around `<RouterProvider>` or in a shared render wrapper, it renders overlays outside the router: a `strict: false` hook throws at render (`onError` gets it and nothing opens), and `navigate()` throws on click.
+- Only `defineOverlay` makes a definition: a hand-written `{ preload }` object neither type-checks nor opens, since it has no loader. To stub an overlay in an opener test, define a fake with `defineOverlay(async () => FakeDialog)`, or mock the module its loader imports.
 - Test one overlay alone with a controller literal, and assert that `close` got the result; `rootProps.onOpenChange` records the dismissals a guard lets through. An overlay that calls `useOverlay` itself still needs a provider.
 - In jsdom a real `Dialog` or `Drawer` reports its exit a frame after it closes. A fixture that skips the contract prints the `[OverlayManager] … was removed by the 1 s fallback` warning.
 - A closing instance stays mounted during its exit, so a reopen in that window, or two stacked instances of one definition, share test ids such as `{id}--content`. Wait for the closing content to detach, or target the open instance.
