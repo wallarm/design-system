@@ -1,15 +1,24 @@
 import { createDisclosure, type DisclosureReason } from '../../behaviors/disclosure';
+import { createRovingFocus, type RovingDatum } from '../../behaviors/rovingFocus';
 import { createSelection } from '../../behaviors/selection';
+import { createTreeNavigation } from '../../behaviors/treeNavigation';
 import {
   type TreeCheckedState,
   type TreeCheckStrategy,
   toggleTreeChecked,
   treeCheckedStates,
 } from '../../collections/treeChecked';
-import { createTreeCollection } from '../../collections/treeCollection';
+import {
+  createTreeCollection,
+  type TreeCollection,
+  type TreeItemData,
+  type TreeRow,
+  treeDataNodes,
+  visibleTreeRows,
+} from '../../collections/treeCollection';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
-import type { ChangeDetails } from '../../kernel/types';
+import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 
 export type TreeSelectReason = 'item-press';
 export type TreeCheckReason = 'item-press';
@@ -30,6 +39,17 @@ interface TreeCommon {
   onCheckedChange?: (value: string[], details: ChangeDetails<TreeCheckReason>) => void;
   /** How checks cascade and what `checked` lists. Defaults to `'leaf'`. */
   checkStrategy?: TreeCheckStrategy;
+  /**
+   * The whole tree as data: flat mode, for a list that renders only some rows (a virtualized
+   * window). Render the rows of `visibleTreeRows(items, expanded)` as sibling `TreeItem`s (no
+   * `TreeGroup`); level, place, branch and `disabled` come from the data. One tab stop, with
+   * UI SDK's keys over every row that shows, mounted or not: Up/Down/Home/End, Right/Left, `*`,
+   * typeahead, Enter and Space. The check cascade runs over the data. Pass the same array while
+   * the tree is the same.
+   */
+  items?: readonly TreeItemData[];
+  /** Flat mode: a move by keyboard (or to the stop), mounted or not: scroll to `details.index`. */
+  onHighlight?: (value: string, details: ListHighlightDetails) => void;
 }
 
 /** `multiple` absent: one selected item or none; `multiple`: any set, each press toggling its row. */
@@ -61,6 +81,10 @@ export interface TreeState {
   strategy: TreeCheckStrategy;
   /** Bumped when rows mount or unmount, so checked states (which read the tree's shape) recompute. */
   shape: number;
+  /** Flat mode: the row holding the tab stop. */
+  stop: string | null;
+  /** @internal This render's `items` option, so attrs read the data of the render they're in. */
+  items: readonly TreeItemData[] | undefined;
 }
 
 type ItemProps = {
@@ -115,6 +139,17 @@ const dataChecked = (checked: TreeCheckedState) =>
 const before = (a: HTMLElement, b: HTMLElement) =>
   a === b ? 0 : a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
 
+// What a row registers with (`bind`) and updates to.
+const rowData = (ctx: {
+  store: { get(): TreeState };
+  props: ItemProps;
+}): Omit<TreeRowData, 'el'> => ({
+  parent: ctx.props.parent ?? null,
+  branch: Boolean(ctx.props.branch),
+  disabled: isOff(ctx.store.get(), ctx.props),
+  selectable: ctx.props.selectable !== false,
+});
+
 /**
  * Tree view, keyed like components/TreeView: nested `role="treeitem"`s in a named `role="tree"`, each
  * branch's children in a `role="group"` inside it (kept mounted, `inert` while closed). Every
@@ -135,6 +170,8 @@ export const tree = definePrimitive({
       multiple: false,
       strategy: 'leaf',
       shape: 0,
+      stop: null,
+      items: undefined,
     };
   },
   sync: options => ({
@@ -142,21 +179,100 @@ export const tree = definePrimitive({
     selectable: options.selectable ?? false,
     multiple: options.multiple ?? false,
     strategy: options.checkStrategy ?? 'leaf',
+    items: options.items,
   }),
   controlled: ['value', 'expanded', 'checked'],
-  options: ['multiple', 'selectable', 'checkStrategy'],
+  options: ['multiple', 'selectable', 'checkStrategy', 'items', 'onHighlight'],
   api: ctx => {
     const { store } = ctx;
-    // The mounted rows, for checks (the tree's shape) and presses.
+    // The mounted rows, for checks (the tree's shape, nested mode) and presses.
     const rows = new Map<string, TreeRowData>();
     const ordered = () => [...rows].sort(([, a], [, b]) => before(a.el, b.el));
+    // Flat mode's data: its collection and items by value, rebuilt when `items` changes.
+    let data:
+      | { items: readonly TreeItemData[]; tree: TreeCollection; nodes: Map<string, TreeItemData> }
+      | undefined;
+    const dataOf = (items: readonly TreeItemData[]) => {
+      if (data?.items !== items) {
+        const nodes = treeDataNodes(items);
+        data = {
+          items,
+          tree: createTreeCollection(nodes),
+          nodes: new Map(nodes.map(node => [node.key, node.item])),
+        };
+      }
+      return data;
+    };
+    // The rows that show, from the committed data and expanded keys.
+    let shown:
+      | {
+          items: readonly TreeItemData[];
+          expanded: string[];
+          rows: TreeRow[];
+          at: Map<string, TreeRow>;
+        }
+      | undefined;
+    const visible = () => {
+      const { items = [], expanded } = store.get();
+      if (shown?.items !== items || shown.expanded !== expanded) {
+        const list = visibleTreeRows(items, expanded);
+        shown = {
+          items,
+          expanded,
+          rows: list,
+          at: new Map(list.map(row => [row.item.value, row])),
+        };
+      }
+      return shown;
+    };
+    // The rows that show as roving data, rebuilt when they or the Root's `disabled` change.
+    let datums: { rows: TreeRow[]; off: boolean; to: RovingDatum[] } | undefined;
+    const rovingData = () => {
+      if (!store.get().items) return undefined;
+      const list = visible().rows;
+      const off = store.get().disabled;
+      if (datums?.rows !== list || datums.off !== off)
+        datums = {
+          rows: list,
+          off,
+          to: list.map(row => ({
+            key: row.item.value,
+            label: row.item.label,
+            disabled: off || Boolean(row.item.disabled),
+          })),
+        };
+      return datums.to;
+    };
     const expanded = createDisclosure(ctx, {
       key: 'expanded',
       multiple: () => true,
       collapsible: () => true,
     });
     const reshape = () => store.set({ shape: store.get().shape + 1 });
-    const offKey = (key: string) => store.get().disabled || (rows.get(key)?.disabled ?? false);
+    const offKey = (key: string) => {
+      const { disabled, items } = store.get();
+      if (disabled) return true;
+      return items
+        ? Boolean(dataOf(items).nodes.get(key)?.disabled)
+        : (rows.get(key)?.disabled ?? false);
+    };
+    // UI SDK's keymap, used in flat mode only: no row registers with it in the nested mode.
+    const roving = createRovingFocus(ctx, {
+      key: 'stop',
+      // UI SDK `focusableWhenDisabled` defaults to true, as `TreeItemData.disabled` says.
+      skipDisabled: false,
+      preferred: state => keysOf(state.value)[0] ?? null,
+      typeahead: () => true,
+      items: rovingData,
+      reveal: (key, details) => ctx.options().onHighlight?.(key, details),
+    });
+    const navigation = createTreeNavigation({ roving, rows: () => visible().rows, expanded });
+    // A focused row that leaves the rows that show hands focus to its parent.
+    const rovingItem = (
+      items: readonly TreeItemData[],
+      key: string,
+      row: Omit<TreeRowData, 'el'>,
+    ) => ({ disabled: row.disabled, fallback: dataOf(items).tree.parent(key) ?? undefined });
     const selection = createSelection(ctx, {
       key: 'value',
       mode: () => (ctx.options().multiple ? 'multiple' : 'single'),
@@ -165,10 +281,40 @@ export const tree = definePrimitive({
     });
     const change = createChange(ctx);
 
-    const collection = () =>
-      createTreeCollection(
-        ordered().map(([key, row]) => ({ key, parent: row.parent, branch: row.branch })),
-      );
+    const collection = (items = store.get().items) =>
+      items
+        ? dataOf(items).tree
+        : createTreeCollection(
+            ordered().map(([key, row]) => ({ key, parent: row.parent, branch: row.branch })),
+          );
+    /** A part's flags: in flat mode `branch` and `disabled` come from the data too. */
+    const flags = <P extends { branch?: boolean; disabled?: boolean }>(
+      state: TreeState,
+      key: string,
+      props: P,
+    ): P => {
+      if (!state.items) return props;
+      const { tree: shape, nodes } = dataOf(state.items);
+      return {
+        ...props,
+        branch: shape.isBranch(key),
+        disabled: Boolean(props.disabled || nodes.get(key)?.disabled),
+      };
+    };
+    /**
+     * A row pressed: selects it when selectable, else opens or closes a branch. In a selectable
+     * tree an unselectable row does nothing (its toggle still opens it), as components/TreeView.
+     */
+    function activate(key: string, event?: Event) {
+      if (offKey(key)) return;
+      const row = rows.get(key);
+      const { selectable, items } = store.get();
+      if (selectable) {
+        // No Shift ranges: in components/TreeView a press toggles one row whatever the modifiers.
+        if (row?.selectable !== false) selection.press(key, event);
+      } else if (items ? dataOf(items).tree.isBranch(key) : row?.branch)
+        expanded.toggle(key, event);
+    }
     // One pass over the tree per state, shared by every row's attrs.
     let cached: { state: TreeState; read: (key: string) => TreeCheckedState } | undefined;
     const checkedOf = (state: TreeState, key: string) => {
@@ -177,9 +323,13 @@ export const tree = definePrimitive({
         !cached ||
         last?.checked !== state.checked ||
         last.shape !== state.shape ||
-        last.strategy !== state.strategy
+        last.strategy !== state.strategy ||
+        last.items !== state.items
       )
-        cached = { state, read: treeCheckedStates(collection(), state.checked, state.strategy) };
+        cached = {
+          state,
+          read: treeCheckedStates(collection(state.items), state.checked, state.strategy),
+        };
       return cached.read(key);
     };
 
@@ -187,14 +337,25 @@ export const tree = definePrimitive({
       expanded,
       selection,
       checkedOf,
+      roving,
+      flags,
+      /** The data's collection (flat mode, else the mounted rows'), for `level` or `position`. */
+      collection,
+      /** Flat mode: the rows that show, kept while `items` and `expanded` stay the same. */
+      rows: (): readonly TreeRow[] => visible().rows,
+      /** Flat mode: the row of `key` that shows, if it does. */
+      row: (key: string): TreeRow | undefined => visible().at.get(key),
       register(key: string, el: HTMLElement, data: Omit<TreeRowData, 'el'>) {
         const row = { el, ...data };
         rows.set(key, row);
-        reshape();
+        const flat = store.get().items;
+        // Flat mode: the shape is the data's, so a mount changes nothing but late focus.
+        const unroving = flat ? roving.register(key, el, rovingItem(flat, key, data)) : reshape();
         return () => {
+          unroving?.();
           if (rows.get(key) !== row) return;
           rows.delete(key);
-          reshape();
+          if (!flat) reshape();
         };
       },
       update(key: string, data: Omit<TreeRowData, 'el'>) {
@@ -202,20 +363,25 @@ export const tree = definePrimitive({
         if (!row) return;
         const moved = row.parent !== data.parent || row.branch !== data.branch;
         Object.assign(row, data);
-        if (moved) reshape();
+        const flat = store.get().items;
+        if (flat) roving.update(key, rovingItem(flat, key, data));
+        else if (moved) reshape();
       },
-      /**
-       * A row pressed: selects it when selectable, else opens or closes a branch. In a selectable
-       * tree an unselectable row does nothing (its toggle still opens it), as components/TreeView.
-       */
-      activate(key: string, event?: Event) {
-        if (offKey(key)) return;
-        const row = rows.get(key);
-        if (store.get().selectable) {
-          // No Shift ranges: in components/TreeView a press toggles one row whatever the modifiers.
-          if (row?.selectable !== false) selection.press(key, event);
-        } else if (row?.branch) expanded.toggle(key, event);
+      /** Flat mode: a key pressed in a row. Enter and Space press it; the rest are UI SDK's tree keys. */
+      keydownFlat(key: string, event: KeyboardEvent) {
+        if (event.defaultPrevented) return;
+        // UI SDK: Space while typing continues the typeahead query.
+        if (event.key === 'Enter' || (event.key === ' ' && !roving.typing())) {
+          event.preventDefault();
+          activate(key, event);
+          return;
+        }
+        navigation.keydown(event);
       },
+      activate,
+      /** Whether a part's row is disabled, by the Root, its props or (flat mode) the data. */
+      offKey: (key: string, props: { disabled?: boolean }) =>
+        isOff(store.get(), flags(store.get(), key, props)),
       toggleChecked(key: string, event?: Event) {
         if (offKey(key)) return;
         const { checked, strategy } = store.get();
@@ -248,12 +414,24 @@ export const tree = definePrimitive({
       }),
       attrs: (state, view) => {
         const key = String(view.key);
-        return {
-          tabIndex: isActive(state, view.props) ? 0 : -1,
-          'aria-expanded': view.props.branch ? state.expanded.includes(key) : undefined,
-          'aria-selected': canSelect(state, view.props) ? isOn(state, key) : undefined,
+        const props = view.api.flags(state, key, view.props);
+        const own = {
+          tabIndex: isActive(state, props) ? 0 : -1,
+          'aria-expanded': props.branch ? state.expanded.includes(key) : undefined,
+          'aria-selected': canSelect(state, props) ? isOn(state, key) : undefined,
           // A div takes no `disabled`: the adapter turns it into `aria-disabled`.
-          disabled: isOff(state, view.props) || undefined,
+          disabled: isOff(state, props) || undefined,
+        };
+        if (!state.items) return own;
+        // Flat mode: one tab stop, and the place in the tree from the data (no nested groups).
+        const shape = view.api.collection(state.items);
+        const { index, size } = shape.position(key);
+        return {
+          ...own,
+          tabIndex: view.api.roving.tabIndex(state.stop, key, isOff(state, props)),
+          'aria-level': shape.level(key),
+          'aria-posinset': index,
+          'aria-setsize': size,
         };
       },
       on: {
@@ -261,9 +439,15 @@ export const tree = definePrimitive({
           // Clicks in the subtree bubble here; only one on this item's own row presses it.
           const row = (event.target as Element | null)?.closest?.('[data-slot$="-row"]');
           if (row?.closest('[role="treeitem"]') !== ctx.el) return;
-          if (isActive(ctx.store.get(), ctx.props)) ctx.api.activate(String(ctx.key), event);
+          const state = ctx.store.get();
+          if (isActive(state, ctx.api.flags(state, String(ctx.key), ctx.props)))
+            ctx.api.activate(String(ctx.key), event);
         },
         keydown: (event, ctx) => {
+          if (ctx.store.get().items) {
+            ctx.api.keydownFlat(String(ctx.key), event);
+            return;
+          }
           // As components/TreeView: a row that doesn't take the key (a leaf, a disabled row, Right on
           // an open branch) lets it bubble to the rows around it, which take it for themselves. A
           // taken key is prevented, so the rows further out skip it. Focus stays where it is.
@@ -283,30 +467,19 @@ export const tree = definePrimitive({
           }
         },
       },
-      bind: (el, ctx) =>
-        ctx.api.register(String(ctx.key), el, {
-          parent: ctx.props.parent ?? null,
-          branch: Boolean(ctx.props.branch),
-          disabled: isOff(ctx.store.get(), ctx.props),
-          selectable: ctx.props.selectable !== false,
-        }),
-      update: (_el, ctx) =>
-        ctx.api.update(String(ctx.key), {
-          parent: ctx.props.parent ?? null,
-          branch: Boolean(ctx.props.branch),
-          disabled: isOff(ctx.store.get(), ctx.props),
-          selectable: ctx.props.selectable !== false,
-        }),
+      bind: (el, ctx) => ctx.api.register(String(ctx.key), el, rowData(ctx)),
+      update: (_el, ctx) => ctx.api.update(String(ctx.key), rowData(ctx)),
     },
     row: {
       props: partProps,
       attrs: (state, view) => {
         const key = String(view.key);
+        const props = view.api.flags(state, key, view.props);
         return {
-          'data-state': view.props.branch ? openState(state, key) : undefined,
+          'data-state': props.branch ? openState(state, key) : undefined,
           // `"true"` when set, as components/TreeView's row renders them.
-          'data-selected': (canSelect(state, view.props) && isOn(state, key)) || undefined,
-          'data-disabled': isOff(state, view.props) || undefined,
+          'data-selected': (canSelect(state, props) && isOn(state, key)) || undefined,
+          'data-disabled': isOff(state, props) || undefined,
         };
       },
     },
@@ -317,12 +490,12 @@ export const tree = definePrimitive({
         // Out of the Tab order, but a click focuses it (as components/TreeView's); keys pressed
         // there bubble to its row.
         tabIndex: -1,
-        disabled: isOff(state, view.props) || undefined,
+        disabled: isOff(state, view.api.flags(state, String(view.key), view.props)) || undefined,
       }),
       press: (ctx, event) => {
         // Handled here: the row around it must not press too.
         event?.preventDefault();
-        if (isOff(ctx.store.get(), ctx.props)) return;
+        if (ctx.api.offKey(String(ctx.key), ctx.props)) return;
         ctx.api.expanded.toggle(String(ctx.key), event);
       },
     },
@@ -341,7 +514,7 @@ export const tree = definePrimitive({
       props: partProps,
       attrs: (state, view) => {
         const checked = view.api.checkedOf(state, String(view.key));
-        const off = isOff(state, view.props);
+        const off = isOff(state, view.api.flags(state, String(view.key), view.props));
         return {
           tabIndex: off ? -1 : 0,
           'aria-checked': ariaChecked(checked),

@@ -1,7 +1,8 @@
-import { type ComponentProps, StrictMode } from 'react';
+import { type ComponentProps, type ReactElement, StrictMode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type TreeItemData, type TreeRow, visibleTreeRows } from '../../collections/treeCollection';
 import { checkPattern, patternProblems } from '../../testing';
 import { Checkbox, Group, Item, Root, Row, Toggle, useTreeItem, useTreeState } from './Tree';
 
@@ -548,5 +549,236 @@ describe('Tree primitive', () => {
       </>,
     );
     expect(screen.getAllByRole('tree')).toHaveLength(4);
+  });
+
+  describe('flat mode (items)', () => {
+    // The UI SDK example: 100 folders of 100 files each.
+    const FOLDERS: TreeItemData[] = Array.from({ length: 100 }, (_, f) => ({
+      value: `folder-${f + 1}`,
+      label: `folder-${f + 1}`,
+      children: Array.from({ length: 100 }, (_, i) => ({
+        value: `folder-${f + 1}/file-${i + 1}`,
+        label: `file-${i + 1}`,
+      })),
+    }));
+    const renders = new Map<string, number>();
+    const flush = () => act(() => Promise.resolve());
+
+    // Counts its renders: it reads the Root's state, so any store change re-renders it.
+    function Counter({ value }: { value: string }) {
+      useTreeState(state => state.expanded);
+      renders.set(value, (renders.get(value) ?? 0) + 1);
+      return null;
+    }
+
+    type FlatProps = ComponentProps<typeof Root> & {
+      from?: number;
+      to?: number;
+      checks?: boolean;
+    };
+
+    // A window of the visible rows, as a virtualized list renders them: flat sibling Items. Each
+    // row's element is kept, so React re-renders a mounted row only for a store change.
+    const elements = new Map<string, ReactElement>();
+    const rowElement = (row: TreeRow, checks: boolean) => {
+      const at = `${row.item.value}:${checks}`;
+      let element = elements.get(at);
+      if (!element) {
+        element = (
+          <Item key={row.item.value} value={row.item.value} data-testid={row.item.value}>
+            <Row>
+              {checks && <Checkbox data-testid={`${row.item.value}-check`} />}
+              {row.item.label}
+              <Counter value={row.item.value} />
+            </Row>
+          </Item>
+        );
+        elements.set(at, element);
+      }
+      return element;
+    };
+    function Rows({ from, to, checks }: { from: number; to: number; checks: boolean }) {
+      const expanded = useTreeState(state => state.expanded) ?? [];
+      return visibleTreeRows(FOLDERS, expanded)
+        .slice(from, to)
+        .map(row => rowElement(row, checks));
+    }
+
+    function Flat({ from = 0, to = 10, checks = false, children, ...props }: FlatProps) {
+      return (
+        <Root data-testid='tree' aria-label='Files' items={FOLDERS} {...props}>
+          {children}
+          <Rows from={from} to={to} checks={checks} />
+        </Root>
+      );
+    }
+
+    afterEach(() => {
+      renders.clear();
+      elements.clear();
+    });
+
+    it('End reports the last visible row and focuses it once it renders', async () => {
+      const onHighlight = rs.fn();
+      const view = render(<Flat defaultExpanded={['folder-1']} onHighlight={onHighlight} />);
+      act(() => item('folder-1').focus());
+      await userEvent.keyboard('{End}');
+      expect(onHighlight).toHaveBeenLastCalledWith(
+        'folder-100',
+        expect.objectContaining({ index: 199 }),
+      );
+      view.rerender(
+        <Flat defaultExpanded={['folder-1']} onHighlight={onHighlight} from={190} to={200} />,
+      );
+      await flush();
+      expect(document.activeElement).toBe(item('folder-100'));
+      expect(item('folder-100')).toHaveAttribute('tabindex', '0');
+    });
+
+    it('aria-level, aria-posinset and aria-setsize come from the data', () => {
+      let api: { rows(): unknown; row(key: string): unknown } | undefined;
+      function Probe() {
+        api = useTreeState((_state, a) => a);
+        return null;
+      }
+      render(
+        <Flat defaultExpanded={['folder-1']}>
+          <Probe />
+        </Flat>,
+      );
+      expect(item('folder-1')).toHaveAttribute('aria-level', '1');
+      expect(item('folder-1')).toHaveAttribute('aria-posinset', '1');
+      expect(item('folder-1')).toHaveAttribute('aria-setsize', '100');
+      expect(item('folder-1')).toHaveAttribute('aria-expanded', 'true');
+      expect(item('folder-1/file-3')).toHaveAttribute('aria-level', '2');
+      expect(item('folder-1/file-3')).toHaveAttribute('aria-posinset', '3');
+      expect(item('folder-1/file-3')).toHaveAttribute('aria-setsize', '100');
+      expect(item('folder-1/file-3')).not.toHaveAttribute('aria-expanded');
+      expect(api?.rows()).toHaveLength(200);
+      expect(api?.rows()).toBe(api?.rows());
+      expect(api?.row('folder-2')).toMatchObject({ level: 1, index: 101, parent: null });
+    });
+
+    it('Right on a closed folder opens it; Left on a file goes to its folder', async () => {
+      const onExpandedChange = rs.fn();
+      render(<Flat defaultExpanded={['folder-1']} onExpandedChange={onExpandedChange} />);
+      expect(await keys('folder-1/file-2', '{ArrowLeft}')).toBe(item('folder-1'));
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(onExpandedChange).toHaveBeenLastCalledWith([], expect.anything());
+      expect(item('folder-2')).toHaveAttribute('aria-expanded', 'false');
+      await userEvent.keyboard('{ArrowDown}');
+      expect(document.activeElement).toBe(item('folder-2'));
+      await userEvent.keyboard('{ArrowRight}');
+      expect(onExpandedChange).toHaveBeenLastCalledWith(['folder-2'], expect.anything());
+      expect(item('folder-2')).toHaveAttribute('aria-expanded', 'true');
+      await userEvent.keyboard('{ArrowRight}');
+      expect(document.activeElement).toBe(item('folder-2/file-1'));
+    });
+
+    it('the cascade over unmounted children gives the folder mixed', async () => {
+      const onCheckedChange = rs.fn();
+      render(
+        <Flat checks defaultChecked={['folder-2/file-1']} onCheckedChange={onCheckedChange} />,
+      );
+      expect(checkedOf('folder-2')).toBe('mixed');
+      expect(checkedOf('folder-3')).toBe('false');
+      await userEvent.click(item('folder-2-check'));
+      expect(onCheckedChange.mock.lastCall?.[0]).toHaveLength(100);
+      expect(checkedOf('folder-2')).toBe('true');
+    });
+
+    it('typeahead reaches an unmounted row', async () => {
+      const onHighlight = rs.fn();
+      render(<Flat onHighlight={onHighlight} />);
+      await keys('folder-1', 'folder-50');
+      expect(onHighlight).toHaveBeenLastCalledWith(
+        'folder-50',
+        expect.objectContaining({ index: 49 }),
+      );
+    });
+
+    it('Space continues a typeahead query instead of pressing the row', async () => {
+      const onValueChange = rs.fn();
+      const data = [
+        { value: 'a', label: 'new file' },
+        { value: 'b', label: 'new folder' },
+      ];
+      render(
+        <Root aria-label='Files' items={data} selectable onValueChange={onValueChange}>
+          {data.map(d => (
+            <Item key={d.value} value={d.value} data-testid={d.value}>
+              <Row>{d.label}</Row>
+            </Item>
+          ))}
+        </Root>,
+      );
+      expect(await keys('a', 'new fo')).toBe(item('b'));
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    it('mounting rows does not re-render every row in flat mode', () => {
+      const view = render(<Flat />);
+      const first = renders.get('folder-1');
+      view.rerender(<Flat to={20} />);
+      expect(renders.get('folder-1')).toBe(first);
+      expect(renders.get('folder-15')).toBe(1);
+    });
+
+    it('one tab stop in flat mode', async () => {
+      render(<Flat defaultExpanded={['folder-1']} />);
+      expect(stops().map(el => el.dataset.testid)).toEqual(['folder-1']);
+      await keys('folder-1', '{ArrowDown}{ArrowDown}');
+      expect(stops().map(el => el.dataset.testid)).toEqual(['folder-1/file-2']);
+      expect(item('folder-1/file-2').getAttribute('aria-selected')).toBeNull();
+    });
+
+    it('Enter and Space activate: a selectable flat tree selects the row', async () => {
+      const onValueChange = rs.fn();
+      render(<Flat selectable onValueChange={onValueChange} />);
+      await keys('folder-1', '{ArrowDown}{Enter}');
+      expect(onValueChange).toHaveBeenLastCalledWith('folder-2', expect.anything());
+      await userEvent.keyboard('{ArrowDown} ');
+      expect(onValueChange).toHaveBeenLastCalledWith('folder-3', expect.anything());
+    });
+
+    it('an item disabled in the data is disabled, and still takes focus', async () => {
+      const data = FOLDERS.map((f, i) => (i === 1 ? { ...f, disabled: true } : f));
+      const onValueChange = rs.fn();
+      render(
+        <Root aria-label='Files' items={data} selectable onValueChange={onValueChange}>
+          {data.slice(0, 3).map(f => (
+            <Item key={f.value} value={f.value} data-testid={f.value}>
+              <Row>{f.label}</Row>
+            </Item>
+          ))}
+        </Root>,
+      );
+      expect(item('folder-2')).toHaveAttribute('aria-disabled', 'true');
+      await keys('folder-1', '{ArrowDown}{Enter}');
+      expect(document.activeElement).toBe(item('folder-2'));
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    it('is checked as an APG tree when every row renders', async () => {
+      const small: TreeItemData[] = DATA.map(n => ({
+        value: n.value,
+        label: n.value,
+        children: n.children?.map(c => ({ value: c.value, label: c.value })),
+      }));
+      function All() {
+        const expanded = useTreeState(state => state.expanded) ?? [];
+        return visibleTreeRows(small, expanded).map(row => (
+          <Item key={row.item.value} value={row.item.value}>
+            <Row>{row.item.label}</Row>
+          </Item>
+        ));
+      }
+      render(
+        <Root data-testid='tree' aria-label='Files' items={small} defaultExpanded={['docs']}>
+          <All />
+        </Root>,
+      );
+      await checkPattern(item('tree'), 'tree', { act });
+    });
   });
 });

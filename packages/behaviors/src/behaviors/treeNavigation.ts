@@ -3,7 +3,7 @@ import type { Disclosure } from './disclosure';
 import type { RovingFocus } from './rovingFocus';
 
 export interface TreeNavigationOptions {
-  /** The tree's roving focus; its items are the rendered rows, keyed by `item.value`. */
+  /** The tree's roving focus, keyed by `item.value`: the rendered rows, or its `items` data. */
   roving: RovingFocus;
   /** The rows that show now, in order (`visibleTreeRows(items, expanded)`). */
   rows: () => TreeRow[];
@@ -28,10 +28,13 @@ const isBranch = (row: TreeRow) => row.item.children !== undefined;
  * `rows()`, so a row that is mounted but hidden under a closed branch is never stepped into, and
  * rows added after a branch opens are reachable as soon as they render.
  *
- * Render the rows flat from `visibleTreeRows` and unmount collapsed children: typeahead (any other
- * key, via `roving.keydown`) searches every registered row, not `rows()`, so a row kept mounted
- * under a closed branch would match. Register each row with `fallback: row.parent` so a focused row
- * that is removed hands focus to its parent.
+ * The Tree primitive's flat mode (`items`) runs on it: rows render flat from `visibleTreeRows`,
+ * collapsed children unmount, and roving's `items` are the visible rows. Every move goes through
+ * `roving.focus`, so in that data mode a row that isn't mounted (a virtualized window) is revealed
+ * and takes focus once it renders. Without roving data, typeahead (any other key, via
+ * `roving.keydown`) searches every registered row, not `rows()`, so a row kept mounted under a
+ * closed branch would match. Register each row with `fallback: row.parent` so a focused row that
+ * is removed hands focus to its parent.
  */
 export function createTreeNavigation(options: TreeNavigationOptions): TreeNavigation {
   const { roving, expanded } = options;
