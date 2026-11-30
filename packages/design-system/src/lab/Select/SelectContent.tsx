@@ -15,6 +15,7 @@ import { useDevWarning, type VirtualOptions, VirtualRows } from '../virtual';
 import type { SelectDataItem } from './collection';
 import { useSelectContext } from './SelectContext';
 import { SelectEmptyState } from './SelectEmptyState';
+import { LevelError, LevelLoading } from './SelectLevelParts';
 import { SelectOption } from './SelectOption';
 import { SelectOptionDescription } from './SelectOptionDescription';
 import { SelectOptionIndicator } from './SelectOptionIndicator';
@@ -86,7 +87,9 @@ export const SelectContent: FC<SelectContentProps> = ({
   ...props
 }) => {
   const testId = useTestId('content', testIdProp);
-  const { itemOf, virtual, tree } = useSelectContext();
+  const { itemOf, virtual, tree, status, paged } = useSelectContext();
+  // The Select root's id: the status rows are `{select}--loading-more`, as on its levels.
+  const rootTestId = useTestId();
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const scrollerRef = useMergedRef(viewportRef, setScroller);
   // The visible list: the kernel's search results while a nested search runs (R86), else this
@@ -125,6 +128,7 @@ export const SelectContent: FC<SelectContentProps> = ({
       // The positioner's `[&_[data-part=viewport]]:overscroll-none`, on the viewport itself.
       viewportClassName='overscroll-none'
       viewportRef={windowed ? scrollerRef : viewportRef}
+      loadMore={paged}
       // R94: the content grows with the sizer, so the thumb's ResizeObserver sees it.
       contentClassName={cn(
         'flex flex-col gap-1',
@@ -132,7 +136,24 @@ export const SelectContent: FC<SelectContentProps> = ({
         contentClassName,
       )}
     >
-      <TestIdProvider value={testId}>{isEmpty ? <SelectEmptyState /> : content}</TestIdProvider>
+      <TestIdProvider value={testId}>
+        {/* While a page loads, its outlines stand in for the empty state (UI SDK's `empty && !loading`). */}
+        {isEmpty && status !== 'loading' ? <SelectEmptyState /> : content}
+      </TestIdProvider>
+      {/* After the last row (after the window's sizer): FilterCascadeLevel's loading and error rows. */}
+      {status === 'loading' && (
+        <LevelLoading
+          slot='select-loading-more'
+          data-testid={rootTestId && `${rootTestId}--loading-more`}
+        />
+      )}
+      {status === 'error' && (
+        <LevelError
+          slot='select-load-error'
+          data-testid={rootTestId && `${rootTestId}--load-error`}
+          retryTestId={rootTestId && `${rootTestId}--retry`}
+        />
+      )}
     </DropdownMenuScrollArea>
   );
 };

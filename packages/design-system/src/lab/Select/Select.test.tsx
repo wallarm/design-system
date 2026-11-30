@@ -3540,3 +3540,229 @@ describe('The virtualized stories', () => {
     expect(screen.getByRole('treeitem', { name: 'Item 1' })).toBeInTheDocument();
   });
 });
+
+// Paged loading (step 8, R103/R108): status rows after the last row, in FilterCascadeLevel's look.
+const PAGE = Array.from({ length: 4 }, (_, i) => ({ value: `p-${i}`, label: `Page item ${i}` }));
+const pageOptions = ({ items: shown }: { items: SelectDataItem[] }) =>
+  shown.map((item, index) => (
+    <SelectOption key={item.value} item={item} index={index}>
+      <SelectOptionText>{item.label}</SelectOptionText>
+    </SelectOption>
+  ));
+
+function PagedSelect({
+  list = PAGE,
+  virtual,
+  ...props
+}: Partial<SelectProps> & { list?: SelectDataItem[] }) {
+  return (
+    <Select
+      collection={createListCollection({ items: list })}
+      virtual={virtual}
+      data-testid='paged'
+      {...props}
+    >
+      <SelectButton data-testid='trigger' />
+      <SelectPositioner>
+        {virtual ? <SelectContent /> : <SelectContent>{pageOptions}</SelectContent>}
+      </SelectPositioner>
+    </Select>
+  );
+}
+
+function PagedLevels(props: Partial<SelectProps<Scope, false, 'path'>>) {
+  return (
+    <Select
+      collection={scopes}
+      valueMode='path'
+      loadChildren={loadApps}
+      parentLabel='Deployment level'
+      data-testid='scope'
+      {...props}
+    >
+      <SelectButton aria-label='Scope' />
+      <SelectPositioner>
+        <SelectLevels />
+      </SelectPositioner>
+    </Select>
+  );
+}
+
+// The classes of an element and its descendants, each sorted: what draws it.
+const looks = (el: Element): string[] =>
+  [el, ...el.querySelectorAll('*')].map(node => [...node.classList].sort().join(' '));
+
+describe('Paging (onLoadMore, status)', () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = stubScrollers();
+  });
+  afterEach(() => restore());
+
+  it('loading: three outline rows after the last option, none of them an option', async () => {
+    render(<PagedSelect status='loading' onLoadMore={rs.fn()} />);
+    await userEvent.click(screen.getByTestId('trigger'));
+    const loading = await screen.findByTestId('paged--loading-more');
+    expect(loading).toHaveAttribute('data-slot', 'select-loading-more');
+    expect(loading.children).toHaveLength(3);
+    expect(within(loading).queryAllByRole('option')).toEqual([]);
+    const options = screen.getAllByRole('option');
+    expect(options).toHaveLength(4);
+    expect(options[0]).toHaveAttribute('aria-setsize', '4');
+    expect(loading.previousElementSibling).toBe(options.at(-1));
+    expect(screen.getByRole('listbox')).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('error: Couldn’t load and a Retry that asks for the page again', async () => {
+    const onLoadMore = rs.fn();
+    render(<PagedSelect status='error' onLoadMore={onLoadMore} />);
+    await userEvent.click(screen.getByTestId('trigger'));
+    const row = await screen.findByTestId('paged--load-error');
+    expect(row).toHaveAttribute('data-slot', 'select-load-error');
+    expect(row).toHaveTextContent('Couldn’t load');
+    const retry = within(row).getByRole('button', { name: 'Retry' });
+    expect(retry).toHaveAttribute('data-testid', 'paged--retry');
+    expect(retry).toHaveAttribute('type', 'button');
+    await userEvent.click(retry);
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides the empty state while loading', async () => {
+    const { rerender } = render(<PagedSelect list={[]} status='loading' />);
+    await userEvent.click(screen.getByTestId('trigger'));
+    expect(await screen.findByTestId('paged--loading-more')).toBeInTheDocument();
+    expect(screen.queryByText('No results')).toBe(null);
+    rerender(<PagedSelect list={[]} status='idle' />);
+    expect(await screen.findByText('No results')).toBeInTheDocument();
+    expect(screen.queryByTestId('paged--loading-more')).toBe(null);
+  });
+
+  it('with virtual, the rows come after the sizer', async () => {
+    render(<PagedSelect list={MANY} virtual status='loading' onLoadMore={rs.fn()} />);
+    await userEvent.click(screen.getByTestId('trigger'));
+    const loading = await screen.findByTestId('paged--loading-more');
+    expect(loading.previousElementSibling).toHaveAttribute('data-slot', 'virtual-sizer');
+  });
+
+  it('marks the flat viewport, and its scroll to the end asks once (R103)', async () => {
+    const onLoadMore = rs.fn();
+    render(<PagedSelect onLoadMore={onLoadMore} />);
+    await userEvent.click(screen.getByTestId('trigger'));
+    const viewport = await screen.findByTestId('paged--content--viewport');
+    expect(viewport).toHaveAttribute('data-load-more');
+    rs.spyOn(viewport, 'scrollHeight', 'get').mockReturnValue(400);
+    act(() => scrollTo(viewport, 270));
+    act(() => scrollTo(viewport, 280));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('nested: the top panel pages and shows the rows; a deeper panel does not', async () => {
+    const onLoadMore = rs.fn();
+    render(<PagedLevels status='loading' onLoadMore={onLoadMore} />);
+    await openScope();
+    await userEvent.hover(await screen.findByText('Bravo'));
+    expect(await screen.findByText('Bravo checkout')).toBeInTheDocument();
+    const panels = document.querySelectorAll<HTMLElement>('[data-slot=select-level-panel]');
+    expect(panels).toHaveLength(2);
+    const [top, deep] = panels as unknown as [HTMLElement, HTMLElement];
+    expect(top).toHaveAttribute('data-load-more');
+    expect(deep).not.toHaveAttribute('data-load-more');
+    const loading = screen.getByTestId('scope--loading-more');
+    expect(top).toContainElement(loading);
+    const last = within(top).getAllByRole('treeitem').at(-1);
+    expect(last).toHaveTextContent('Hotel');
+    expect(loading.previousElementSibling).toBe(last);
+    onLoadMore.mockClear();
+    rs.spyOn(deep, 'scrollHeight', 'get').mockReturnValue(400);
+    act(() => scrollTo(deep, 300));
+    expect(onLoadMore).not.toHaveBeenCalled();
+  });
+
+  it('nested: a failed page shows the error row with Retry in the top panel', async () => {
+    const onLoadMore = rs.fn();
+    render(<PagedLevels status='error' onLoadMore={onLoadMore} />);
+    await openScope();
+    const row = await screen.findByTestId('scope--load-error');
+    expect(row.closest('[data-slot=select-level-panel]')).toHaveAttribute('data-load-more');
+    onLoadMore.mockClear();
+    await userEvent.click(within(row).getByRole('button', { name: 'Retry' }));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('the rows look as FilterCascadeLevel’s loading and error rows', async () => {
+    const fcScopes = createFilterCascadeCollection(deployments, {
+      getValue: item => item.value,
+      getLabel: item => item.label,
+      hasChildren: () => true,
+    });
+    const fc = (loadChildren: () => Promise<Scope[]>) => (
+      <FilterCascade label='Scope' collection={fcScopes} loadChildren={loadChildren}>
+        <FilterCascadeTrigger />
+        <FilterCascadeContent>
+          <FilterCascadeLevels />
+        </FilterCascadeContent>
+      </FilterCascade>
+    );
+    const fcRows = async (loadChildren: () => Promise<Scope[]>) => {
+      const view = render(fc(loadChildren));
+      await userEvent.click(screen.getByRole('combobox', { name: 'Scope' }));
+      await userEvent.hover(await screen.findByText('Bravo'));
+      return view;
+    };
+    let view = await fcRows(never);
+    const fcLoading = looks(
+      document.querySelector('[data-slot=filter-cascade-level-loading]') as Element,
+    );
+    view.unmount();
+    view = await fcRows(() => Promise.reject(new Error('down')));
+    const fcError = looks(
+      (await screen.findByRole('button', { name: 'Retry' })).parentElement as Element,
+    );
+    view.unmount();
+
+    view = render(<PagedSelect status='loading' />);
+    await userEvent.click(screen.getByTestId('trigger'));
+    expect(looks(await screen.findByTestId('paged--loading-more'))).toEqual(fcLoading);
+    view.unmount();
+    render(<PagedSelect status='error' />);
+    await userEvent.click(screen.getByTestId('trigger'));
+    expect(looks(await screen.findByTestId('paged--load-error'))).toEqual(fcError);
+  });
+
+  it('without the props: no marker, no rows, no aria-busy', async () => {
+    render(<PagedSelect />);
+    await userEvent.click(screen.getByTestId('trigger'));
+    await screen.findAllByRole('option');
+    expect(document.querySelector('[data-load-more]')).toBe(null);
+    expect(screen.queryByTestId('paged--loading-more')).toBe(null);
+    expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-busy');
+  });
+});
+
+describe('The InfiniteScroll story', () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = stubScrollers();
+  });
+  afterEach(() => restore());
+
+  it('starts closed, loads 50 a page, and End asks for the next', async () => {
+    const Story = (LabStories as unknown as Record<string, FC>).InfiniteScroll as FC;
+    render(<Story />);
+    const trigger = screen.getByRole('combobox');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(trigger);
+    expect(screen.getByTestId('select--loading-more')).toBeInTheDocument();
+    const first = await screen.findByRole('option', { name: 'Item 1' }, { timeout: 2000 });
+    expect(first).toHaveAttribute('aria-setsize', '50');
+    expect(screen.queryByTestId('select--loading-more')).toBe(null);
+    await userEvent.keyboard('{End}');
+    expect(await screen.findByTestId('select--loading-more')).toBeInTheDocument();
+    await waitFor(
+      () => expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-setsize', '100'),
+      { timeout: 2000 },
+    );
+    // The page lands with the highlight still on the old last row.
+    expect(screen.getByRole('option', { name: 'Item 50' })).toHaveAttribute('data-highlighted');
+  });
+});

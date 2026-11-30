@@ -2,6 +2,7 @@ import { type ReactNode, useRef, useState } from 'react';
 import type {
   ChangeDetails,
   ListHighlightDetails,
+  ListStatus,
   PathNode,
   PositionOptions,
   SelectHighlightReason,
@@ -113,6 +114,17 @@ export type SelectProps<
      * children or a render function, a dev warning and every row.
      */
     virtual?: boolean | VirtualOptions;
+    /**
+     * Loads the next page of the top list (or the search list), UI SDK's: once per page when the
+     * highlight reaches its last row, End or ArrowDown presses against it, or its scroller nears
+     * its end (40px); again at the same count only after an `error`.
+     */
+    onLoadMore?: () => void;
+    /**
+     * The paged list's status: `loading` shows three outline rows after the last row (and hides
+     * the empty state), `error` a `Couldn’t load` row with a Retry. Default `idle`.
+     */
+    status?: ListStatus;
   };
 
 type Value = string | object | null | undefined;
@@ -210,6 +222,8 @@ export const Select = <
     formatCustom,
     virtual,
     onHighlight,
+    onLoadMore,
+    status,
     'data-testid': testId,
     ...options
   } = props;
@@ -334,6 +348,8 @@ export const Select = <
           trigger,
           formatCustom,
           virtual: windowed,
+          status,
+          paged: onLoadMore !== undefined,
         }}
       >
         <VirtualWindows value={windows}>
@@ -343,6 +359,8 @@ export const Select = <
             items={items}
             search={nestedSearch}
             loadChildren={loadNodes}
+            onLoadMore={onLoadMore}
+            status={status}
             parentLabel={labelOfParent}
             multiple={multiple}
             value={paths}

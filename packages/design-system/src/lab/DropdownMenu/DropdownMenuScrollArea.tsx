@@ -30,6 +30,8 @@ interface DropdownMenuScrollAreaProps
    * runs when the viewport detaches.
    */
   viewportRef?: Ref<HTMLDivElement>;
+  /** Marks the viewport `data-load-more`: the lab Select's paged list scrolls there (R103). */
+  loadMore?: boolean;
 }
 
 const partTestId = (testId: string | undefined, part: string) => testId && `${testId}--${part}`;
@@ -48,6 +50,7 @@ export const DropdownMenuScrollArea: FC<DropdownMenuScrollAreaProps> = ({
   viewportClassName,
   contentClassName,
   viewportRef: viewportRefProp,
+  loadMore,
   'data-testid': testId,
   ref,
   ...props
@@ -125,6 +128,7 @@ export const DropdownMenuScrollArea: FC<DropdownMenuScrollAreaProps> = ({
         ref={viewportRefs}
         data-slot='scroll-area-viewport'
         data-testid={partTestId(testId, 'viewport')}
+        data-load-more={loadMore ? '' : undefined}
         role='presentation'
         className={cn(
           'h-full outline-none',

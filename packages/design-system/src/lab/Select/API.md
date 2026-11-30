@@ -139,6 +139,8 @@ type SelectProps<T extends SelectDataItem, M extends boolean, V extends 'leaf' |
   onHighlight?: (value: string | null, details: ListHighlightDetails) => void;
                                       // a non-pointer highlight landed (see Virtualization)
   virtual?: boolean | VirtualOptions; // the turnkey window (see Virtualization)
+  onLoadMore?: () => void;            // the next page (see Infinite scroll)
+  status?: 'idle' | 'loading' | 'error'; // the paged list's; default 'idle'
 };
 
 createListCollection({ items, hasChildren?: (item) => boolean,     // lazy: no `children` yet
@@ -490,6 +492,38 @@ Unlike a non-virtual Select:
 - The window never reaches past the browser window (a popup's scroller has no height until it is
   positioned), and rows are measured by their layout box, not their rect (the open's zoom-in
   scales it).
+
+## Infinite scroll
+
+Paged loading as UI SDK's (`onLoadMore` and `status`; lab-only, no DS oracle). The kernel's
+`createLoadMore` gate pages the top list, or the search list while a search runs. Story:
+`InfiniteScroll` (10 000 items, 50 a page, `virtual`).
+
+```tsx
+const pages = useAsyncOptions(fetchPage, { immediate: true }); // @wallarm-org/behaviors/react
+const collection = createListCollection({ items: pages.items });
+
+<Select collection={collection} virtual status={pages.status} onLoadMore={pages.loadMore}>
+  <SelectButton />
+  <SelectPositioner>
+    <SelectContent />
+  </SelectPositioner>
+</Select>
+```
+
+- `onLoadMore` runs once per page: when the highlight lands on the last enabled row (the keys, the
+  pointer, a controlled highlight), when End or ArrowDown presses against it, or when the list's
+  scroller comes within 40 px of its end. It never runs while `status` is `loading`, and runs
+  again at the same row count only after an `error`. A count that drops (a new query) re-arms it.
+- The scroller that pages is marked `data-load-more`: the flat `SelectContent` viewport, or the
+  top `SelectLevels` panel (its search list too). Scrolling a deeper panel never pages (R103).
+- `status: 'loading'` sets `aria-busy` on the listbox (and the top level's group), shows three
+  outline rows after the last row (after the window's sizer with `virtual`), `{select}--loading-more`,
+  and hides `SelectEmptyState` / `SelectLevelEmpty`. `status: 'error'` shows `Couldn’t load` and
+  a ghost Retry, `{select}--load-error` and `{select}--retry`; Retry asks for the page again.
+  Both rows are FilterCascadeLevel's lazy-level rows, and neither is an option.
+- The kernel announces `Loading` and `Couldn’t load more.` politely while the list is open (R108).
+- `aria-setsize` is the number of loaded rows, as in UI SDK (R113).
 
 ## Behavior that differs from Ark (oracle bugs, not copied)
 
