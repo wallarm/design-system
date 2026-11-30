@@ -14,7 +14,8 @@ import {
 import { getExampleText } from '../tools/get-example';
 import { formatTokenCategory } from '../tools/get-token-category';
 import { getGuidelineText } from '../tools/guidelines';
-import { ALIASES, searchComponents } from '../tools/search-component';
+import { ALIASES, searchComponents, searchExamples } from '../tools/search-component';
+import { ICON_ALIASES, searchIcons } from '../tools/search-icon';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REAL_METADATA = path.resolve(
@@ -134,5 +135,58 @@ describe.skipIf(!hasRealMetadata)('response budget (real metadata)', () => {
       .flat()
       .filter(n => !names.has(n));
     expect(missing).toEqual([]);
+  });
+
+  it('every icon alias points at a real icon', () => {
+    const names = new Set((metadata.icons ?? []).map(i => i.name));
+    expect(names.size).toBeGreaterThan(0);
+    const missing = Object.values(ICON_ALIASES)
+      .flat()
+      .filter(n => !names.has(n));
+    expect(missing).toEqual([]);
+  });
+
+  it('drops weak matches and finds patterns as examples', () => {
+    expect(searchComponents(metadata, 'dark mode')).toEqual([]);
+    expect(searchComponents(metadata, 'button').map(c => c.name)).toEqual([
+      'Button',
+      'SplitButton',
+      'ToggleButton',
+    ]);
+    expect(searchExamples(metadata, 'row selection')[0]).toMatchObject({
+      component: 'Table',
+      key: 'RowSelection',
+    });
+    expect(searchExamples(metadata, 'modal')[0]?.component).toBe('Dialog');
+    expect(searchExamples(metadata, 'table with bulk actions')[0]).toMatchObject({
+      component: 'Selection',
+      key: 'BulkActions',
+    });
+  });
+
+  it('finds icons by action and by glyph', () => {
+    const first = (q: string) => searchIcons(metadata, q)[0]?.name;
+    expect(first('delete')).toBe('Trash');
+    expect(first('arrow up right')).toBe('ArrowUpRight');
+    expect(first('add user')).toBe('UserPlus');
+    expect(first('sign out')).toBe('LogOut');
+    expect(first('trash-2')).toBe('Trash2');
+    expect(searchIcons(metadata, 'close').map(i => i.name)).not.toContain('ListX');
+  });
+
+  it('a sub-component name finds its owner; plurals and named components rank right', () => {
+    expect(searchComponents(metadata, 'TableEmptyState')[0]?.name).toBe('Table');
+    expect(searchComponents(metadata, 'Metric')[0]?.name).toBe('SimpleCharts');
+    expect(searchComponents(metadata, 'statusLabels')[0]?.name).toBe('Stepper');
+    expect(searchComponents(metadata, 'isLoadingPrevious')[0]?.name).toBe('Table');
+    expect(searchComponents(metadata, 'fieldGroups').map(c => c.name)).toContain('FilterInput');
+    expect(searchComponents(metadata, 'checkboxes')[0]?.name).toBe('Checkbox');
+    expect(searchComponents(metadata, 'switches')[0]?.name).toBe('Switch');
+    expect(searchExamples(metadata, 'dialog')[0]?.component).toBe('Dialog');
+    expect(
+      searchExamples(metadata, 'button')
+        .slice(0, 5)
+        .every(e => e.component === 'Button'),
+    ).toBe(true);
   });
 });

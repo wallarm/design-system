@@ -7,8 +7,8 @@ import type {
 import { paginate } from './format';
 
 export const ROUTING = [
-  "Tools: `search_component` / `get_component` for components — `get_component` returns an overview, pass `section` for full props, sub-components or examples, and `get_example` for one example's code;",
-  '`search_token` / `get_token_category` for design tokens;',
+  "Tools: `search_component` / `get_component` for components — search before writing a component yourself; it also lists matching examples. `get_component` returns an overview, pass `section` for full props, sub-components or examples, and `get_example` for one example's code;",
+  '`search_token` / `get_token_category` for design tokens; `search_icon` for icons — never inline an SVG or add an icon library;',
   '`list_guidelines` / `get_guideline` for foundations (spacing, color, typography, …), patterns (screens and flows) and templates (complete example screens to start from).',
   'Read the matching pattern with `get_guideline` before composing a screen; for a whole page, start from the closest template.',
 ].join(' ');

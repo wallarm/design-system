@@ -53,13 +53,16 @@ For local development or custom setups:
 
 | Tool | Input | Description |
 |---|---|---|
-| `search_component` | `{ query: string }` | Word-based search over names, descriptions, prop names, variants and an alias map (`modal` → `Dialog`). Prop types are not searched. Top 10 by relevance |
+| `search_component` | `{ query: string }` | Word-based search over names, descriptions, prop names, variants and an alias map (`modal` → `Dialog`). Prop types are not searched. Top 10 by relevance (a sub-component's name finds its owner); weak matches are dropped (a partial hit outside the name, or under half the best score), so a miss returns nothing rather than noise. Then up to 5 matching examples across all components (story name, component name or alias, description), as `get_example` arguments |
 | `get_component` | `{ name: string, section?: string, page?: number }` | Overview by default (import, compact props, variants, sub-component and example names, usage docs, related guidelines). `section`: `props` (with variants), `subcomponents`, `examples`, `docs/<Name>` or a sub-component name for full detail. A sub-component as `name` (`PageHeader`) returns its section of the parent |
 | `get_example` | `{ component: string, example: string, page?: number }` | One example's code. Keys are story names, `<Story file>/<name>` when a name repeats; fuzzy match (4+ characters, flagged as "Closest match"), lists names on a miss |
 | `search_token` | `{ query: string }` | Search design tokens by name, Tailwind class, value, or category; results include the utility classes. Top 20 by relevance |
+| `search_icon` | `{ query: string }` | Icons from `@wallarm-org/design-system/icons` by glyph name words (`arrow up right`, `trash-2`), action alias (`delete` → `Trash`, `add user` → `UserPlus`) or gallery category (`security`). A name or category match needs every query word; an alias target scores by the share of the query it explains; weak matches are dropped. Top 20 with the import and `size` / `title` usage. Design-system versions without an icon list say so |
 | `get_token_category` | `{ name: string, page?: number }` | All tokens in a category (case-insensitive) with Tailwind classes, e.g. `spacing`, `colors-primary` |
 | `list_guidelines` | `{ kind?: 'foundation' \| 'pattern' \| 'template' }` | Guidelines with slug, title, description and the components they use |
 | `get_guideline` | `{ slug: string, section?: string, page?: number }` | A guideline as markdown, or one section (`rules`, `example`, …). A pattern's examples carry its stories' code, and the overview ends with their names; `section: 'stories'` returns all story code. Long pages and sections are paginated. Also accepts a guideline's own relative links (`../foundations/spacing.md#rules`, the anchor picks the section). Unknown slugs get the nearest slugs |
+
+Every tool is annotated `readOnlyHint: true` and `openWorldHint: false`: it only reads the bundled metadata, so clients may run it without a confirmation.
 
 `get_component` also lists the guidelines that use the component or any of its sub-components; a sub-component's section (by `section` or as `name`) lists its parent's.
 

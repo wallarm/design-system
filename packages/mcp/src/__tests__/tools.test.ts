@@ -12,7 +12,14 @@ import {
 } from '../tools/get-component';
 import { getExampleText } from '../tools/get-example';
 import { formatTokenCategory, getTokenCategory } from '../tools/get-token-category';
-import { searchComponents } from '../tools/search-component';
+import {
+  ALIASES,
+  formatSearchResults,
+  searchComponents,
+  searchExamples,
+  words,
+} from '../tools/search-component';
+import { formatIconResults, ICON_ALIASES, searchIcons } from '../tools/search-icon';
 import { searchTokens, tokenUtilities } from '../tools/search-token';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -73,6 +80,123 @@ describe('searchComponents', () => {
     };
     expect(searchComponents(fixture, 'modal').at(0)?.name).toBe('Dialog');
     expect(searchComponents(fixture, 'confirmation modal').at(0)?.name).toBe('Dialog');
+  });
+});
+
+describe('weak matches', () => {
+  it('drops a description hit that covers only part of the query', () => {
+    // "messages" is in Alert's description; "dark" is nowhere.
+    expect(searchComponents(metadata, 'messages')).not.toEqual([]);
+    expect(searchComponents(metadata, 'dark messages')).toEqual([]);
+  });
+
+  it('keeps only results within half of the best score', () => {
+    const results = searchComponents(metadata, 'button');
+    const best = results[0]?.score ?? 0;
+    expect(results.every(r => r.score >= best / 2)).toBe(true);
+    expect(results.map(r => r.name)).not.toContain('Alert');
+  });
+
+  it('scores an alias by the share of the query it explains', () => {
+    const fixture = {
+      ...metadata,
+      components: [...metadata.components, { ...metadata.components[0]!, name: 'Dialog' }],
+    };
+    expect(searchComponents(fixture, 'modal')[0]?.score).toBe(90);
+    expect(searchComponents(fixture, 'modal tabs')[0]).toMatchObject({ name: 'Dialog', score: 45 });
+  });
+});
+
+describe('searchExamples', () => {
+  it('finds a story by its name across components', () => {
+    expect(searchExamples(metadata, 'full width')).toEqual([
+      { component: 'Button', key: 'FullWidth' },
+    ]);
+  });
+
+  it('needs a word in the component or story name', () => {
+    // "close button" is in Alert's story name; "messages" only in its component description.
+    expect(searchExamples(metadata, 'close button')[0]).toMatchObject({
+      component: 'Alert',
+      key: 'WithCloseButton',
+    });
+    expect(searchExamples(metadata, 'messages')).toEqual([]);
+  });
+
+  it('lists matching examples as get_example arguments', () => {
+    const text = formatSearchResults(metadata, 'full width');
+    expect(text).toContain('**Button**');
+    expect(text).toContain(
+      "## Matching examples\n\n- `{ component: 'Button', example: 'FullWidth' }`",
+    );
+  });
+
+  it('points elsewhere when nothing matches', () => {
+    const text = formatSearchResults(metadata, 'zzz_nonexistent_zzz');
+    expect(text).toContain('No components found');
+    expect(text).toContain('`list_guidelines`');
+    expect(text).not.toContain('Matching examples');
+  });
+});
+
+describe('searchIcons', () => {
+  const withIcons: DesignSystemMetadata = {
+    ...metadata,
+    icons: [
+      { name: 'Trash', category: 'General' },
+      { name: 'Trash2', category: 'General' },
+      { name: 'ArrowUpRight', category: 'Arrows & Navigation' },
+      { name: 'CircleArrowOutUpRight', category: 'Arrows & Navigation' },
+      { name: 'Shield', category: 'Shield & Security' },
+      { name: 'X', category: 'General' },
+    ],
+  };
+  const names = (q: string) => searchIcons(withIcons, q).map(i => i.name);
+
+  it('matches the exact name, ignoring a trailing "icon"', () => {
+    expect(names('trash icon')[0]).toBe('Trash');
+    expect(names('x')).toEqual(['X']);
+  });
+
+  it('resolves actions through aliases', () => {
+    expect(names('delete')).toEqual(['Trash', 'Trash2']);
+    expect(names('close')).toEqual(['X']);
+  });
+
+  it('needs every query word in the name, shortest name first', () => {
+    expect(names('arrow up right')).toEqual(['ArrowUpRight', 'CircleArrowOutUpRight']);
+  });
+
+  it('lets an alias complete a direct hit, never stand alone', () => {
+    const icons = [
+      { name: 'Plus', category: 'General' },
+      { name: 'UserPlus', category: 'Users' },
+      { name: 'X', category: 'General' },
+      { name: 'ListX', category: 'Lists' },
+    ];
+    const m = { ...metadata, icons };
+    expect(searchIcons(m, 'add user').map(i => i.name)).toEqual(['UserPlus', 'Plus']);
+    expect(searchIcons(m, 'close').map(i => i.name)).toEqual(['X']);
+  });
+
+  it('every alias key survives normalization (no stop words)', () => {
+    for (const key of [...Object.keys(ICON_ALIASES), ...Object.keys(ALIASES)])
+      expect(words(key), key).toHaveLength(key.split(' ').length);
+  });
+
+  it('falls back to the category', () => {
+    expect(names('security')).toEqual(['Shield']);
+  });
+
+  it('formats the import and a miss', () => {
+    expect(formatIconResults(withIcons, 'delete')).toContain(
+      "import { Trash } from '@wallarm-org/design-system/icons'",
+    );
+    expect(formatIconResults(withIcons, 'zzz')).toContain('No icons found');
+  });
+
+  it('says so when the design system ships no icon list', () => {
+    expect(formatIconResults(metadata, 'trash')).toContain('Icons are not available');
   });
 });
 

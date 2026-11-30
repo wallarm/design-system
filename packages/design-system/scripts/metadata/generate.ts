@@ -4,6 +4,7 @@ import { Project } from 'ts-morph';
 import { fileURLToPath } from 'url';
 import type { ComponentMetadata, DesignSystemMetadata } from '@wallarm-org/mcp-core';
 import { designSystemMetadataSchema } from '@wallarm-org/mcp-core';
+import { iconToCategory } from '../../src/icons/module/const.js';
 import { collectPublicApi, INTERNAL_COMPONENTS } from './internal.js';
 import { parseComponentDescription } from './parse-description.js';
 import { parseComponentDocs } from './parse-docs.js';
@@ -70,6 +71,15 @@ const main = () => {
   const themeDir = path.join(ROOT, 'src/theme');
   const tokens = parseTokens({ themeDir });
 
+  // Icons: every named export of src/icons/index.ts (one per file), with its gallery category
+  const iconIndex = fs.readFileSync(path.join(ROOT, 'src/icons/index.ts'), 'utf-8');
+  const icons = [...iconIndex.matchAll(/^export \{ (\w+)\b[^}]*\} from '\.\/\1';$/gm)].map(
+    ([, name]) => {
+      const category = iconToCategory.get(name ?? '');
+      return { name: name ?? '', ...(category && { category }) };
+    },
+  );
+
   // Read version from package.json
   const packageJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf-8'));
   const version = packageJson.version;
@@ -79,6 +89,7 @@ const main = () => {
     generatedAt: new Date().toISOString(),
     components,
     tokens,
+    icons,
   };
 
   // Validate with Zod
@@ -98,6 +109,7 @@ const main = () => {
   console.log(`Metadata written to ${outPath}`);
   console.log(`  Components: ${components.length}`);
   console.log(`  Token categories: ${tokens.length}`);
+  console.log(`  Icons: ${icons.length}`);
   console.log(`  Total tokens: ${tokens.reduce((sum, cat) => sum + cat.tokens.length, 0)}`);
 
   // Guidelines: validate, emit guidelines.json, and ship the raw markdown

@@ -16,7 +16,8 @@ import {
   getGuidelineText,
   listGuidelines,
 } from './tools/guidelines';
-import { searchComponents } from './tools/search-component';
+import { formatSearchResults, searchComponents } from './tools/search-component';
+import { formatIconResults } from './tools/search-icon';
 import { searchTokens } from './tools/search-token';
 
 async function main() {
@@ -51,6 +52,9 @@ async function main() {
 
   // ── Tools ──
 
+  // Every tool only reads bundled metadata: clients may call them without asking.
+  const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
+
   const notFound = (name: string) => {
     const suggestion = searchComponents(metadata, name).slice(0, 3);
     const hint =
@@ -62,29 +66,19 @@ async function main() {
     'search_component',
     {
       description:
-        'Use when you need a UI element and do not know which DS component provides it (e.g. "modal", "date picker", "empty state", "sidebar"). Word-based search over names, descriptions, prop names, variants and common aliases; returns up to 10 components by relevance.',
+        'Call it before writing a component or a pattern yourself. Use when you need a UI element and do not know which DS component provides it (e.g. "modal", "date picker", "empty state", "sidebar") or want an example of a pattern ("table with row selection", "controlled dialog"). Word-based search over names, descriptions, prop names, variants and common aliases; returns up to 10 components, weak matches dropped, then up to 5 matching examples to open with `get_example`.',
       inputSchema: {
         query: z
           .string()
           .describe(
-            'What you need — a component name, a UI concept ("toast", "dropdown") or a prop name',
+            'What you need — a component name, a UI concept ("toast", "dropdown"), a pattern ("infinite scroll") or a prop name',
           ),
       },
+      annotations: READ_ONLY,
     },
-    async ({ query }) => {
-      const results = searchComponents(metadata, query);
-      if (results.length === 0) {
-        return { content: [{ type: 'text', text: `No components found for "${query}"` }] };
-      }
-      const text = results
-        .slice(0, 10)
-        .map(r => {
-          const desc = r.description ? ` — ${r.description}` : '';
-          return `- **${r.name}**${desc}\n  Import: \`${r.importPath}\``;
-        })
-        .join('\n');
-      return { content: [{ type: 'text', text }] };
-    },
+    async ({ query }) => ({
+      content: [{ type: 'text', text: formatSearchResults(metadata, query) }],
+    }),
   );
 
   server.registerTool(
@@ -104,6 +98,7 @@ async function main() {
           ),
         page: z.number().int().min(1).optional().describe('Page of a paginated response, from 1'),
       },
+      annotations: READ_ONLY,
     },
     async ({ name, section, page }) => {
       const text = getComponentText(metadata, name, {
@@ -131,6 +126,7 @@ async function main() {
           ),
         page: z.number().int().min(1).optional().describe('Page of a paginated response, from 1'),
       },
+      annotations: READ_ONLY,
     },
     async ({ component: name, example, page }) => {
       const component =
@@ -152,6 +148,7 @@ async function main() {
             'Search query — token name (e.g. "spacing-8"), value (e.g. "#ff6633"), or category (e.g. "colors-primary")',
           ),
       },
+      annotations: READ_ONLY,
     },
     async ({ query }) => {
       const results = searchTokens(metadata, query);
@@ -181,6 +178,7 @@ async function main() {
           .describe('Category name (case-insensitive), e.g. "spacing", "colors-primary", "shadow"'),
         page: z.number().int().min(1).optional().describe('Page of a paginated response, from 1'),
       },
+      annotations: READ_ONLY,
     },
     async ({ name, page = 1 }) => {
       const category = getTokenCategory(metadata, name);
@@ -205,6 +203,23 @@ async function main() {
   );
 
   server.registerTool(
+    'search_icon',
+    {
+      description:
+        'Use when a button, menu item or status needs an icon — find the DS icon instead of inlining an SVG or adding an icon library. Search by what the glyph draws ("trash", "arrow up right", "shield"), by the action ("delete", "close", "edit") or by category ("security"); returns up to 20 icons with the import.',
+      inputSchema: {
+        query: z
+          .string()
+          .describe('What the icon shows or does, e.g. "delete", "chevron down", "user"'),
+      },
+      annotations: READ_ONLY,
+    },
+    async ({ query }) => ({
+      content: [{ type: 'text', text: formatIconResults(metadata, query) }],
+    }),
+  );
+
+  server.registerTool(
     'list_guidelines',
     {
       description:
@@ -215,6 +230,7 @@ async function main() {
           .optional()
           .describe('Only list one kind; omit for all'),
       },
+      annotations: READ_ONLY,
     },
     async ({ kind }) => ({
       content: [
@@ -245,6 +261,7 @@ async function main() {
           .describe('Section id or heading, e.g. "rules", "examples", "states", "stories"'),
         page: z.number().int().min(1).optional().describe('Page of a paginated response, from 1'),
       },
+      annotations: READ_ONLY,
     },
     async ({ slug, section, page }) => ({
       content: [
