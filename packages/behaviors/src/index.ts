@@ -141,6 +141,7 @@ export {
   type VirtualAlign,
   type VirtualItem,
   type Virtualizer,
+  type VirtualizerConnectOptions,
   type VirtualizerOptions,
 } from './behaviors/virtualizer';
 export { bindAvoidKeyboard, bindViewport, type ViewportState } from './behaviors/visualViewport';

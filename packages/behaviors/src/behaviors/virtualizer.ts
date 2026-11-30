@@ -1,10 +1,21 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // Renders only the rows a scroller shows, measuring each as it renders and estimating the rest.
-// Framework-free: an adapter renders `items()`. UI SDK's `findable` (find in page for rows that
-// aren't rendered) is left out.
+// Framework-free: an adapter renders `items()`. With `findable`, rows it doesn't render stay
+// findable through hidden stand-ins.
+import type { FindableHost, FindableRows, FindableSlot } from './findableRows';
 
-/** One row to render: where it starts along the scroller, in pixels, and its size. */
-export type VirtualItem = { index: number; key: string; start: number; size: number };
+let loading: Promise<typeof import('./findableRows')> | undefined;
+const load = () => {
+  loading ??= import('./findableRows');
+  return loading;
+};
+
+/**
+ * One row to render: where it starts along the scroller, in pixels, and its size. `found` marks the
+ * row find in page matched last, until the next match, until it scrolls away, or until someone
+ * presses or types in the list.
+ */
+export type VirtualItem = { index: number; key: string; start: number; size: number; found?: true };
 
 /** Where `scrollToIndex` puts a row. `auto` scrolls only as far as it takes to show it. */
 export type VirtualAlign = 'auto' | 'start' | 'center' | 'end';
@@ -29,6 +40,24 @@ export interface VirtualizerOptions {
   onEnd?: () => void;
   /** How close to the end `onEnd` runs, in rows. @defaultValue 10 */
   endThreshold?: number;
+  /**
+   * The text the browser's find in page should find in a row, like its title, so it finds rows that
+   * aren't rendered too. Keep it what the row shows. Return a list of pieces to give each its own
+   * `findableText`.
+   */
+  findable?: (index: number) => string | readonly string[];
+}
+
+/** How `connect` reads the scroller. */
+export interface VirtualizerConnectOptions {
+  /** Keeps rows that aren't rendered findable, through layers around the rows. Needs the `findable` option. */
+  findable?: boolean;
+  /**
+   * Where the layers go, at its start and end: an element that holds only the rows' box, so a
+   * framework that renders more children into the scroller never puts them after the last layer.
+   * @defaultValue the scroller
+   */
+  layers?: HTMLElement;
 }
 
 export interface Virtualizer {
@@ -40,9 +69,10 @@ export interface Virtualizer {
   subscribe(listener: () => void): () => void;
   /**
    * Reads the scroller on every scroll and resize, until the returned function runs. Takes `null`
-   * (and does nothing) so `ref={virtualizer.connect}` type-checks as a React 19 ref.
+   * (and does nothing) so `ref={virtualizer.connect}` type-checks as a React 19 ref. With
+   * `findable`, also adds the layers that keep rows that aren't rendered findable.
    */
-  connect(scroller: HTMLElement | null): () => void;
+  connect(scroller: HTMLElement | null, options?: VirtualizerConnectOptions): () => void;
   /** Measures a rendered row, now and whenever it resizes, until the returned function runs. Fixed-size rows can skip it. */
   measure(index: number, el: HTMLElement | null): () => void;
   /**
@@ -50,8 +80,14 @@ export interface Virtualizer {
    * until a scroll that isn't its own.
    */
   scrollToIndex(index: number, options?: { align?: VirtualAlign; behavior?: ScrollBehavior }): void;
-  /** Reads the list again, like after its rows change without a scroll. */
+  /** Reads the list again, like after its rows change without a scroll. Find in page sees the new text. */
   refresh(): void;
+  /**
+   * Renders a piece of a row's `findable` text into `el`, from the row's ref, until the returned
+   * function runs. Render `el` empty: it holds the very text find in page searches, so the browser
+   * highlights the match in the row itself. `part` picks the piece when `findable` returns several.
+   */
+  findableText(index: number, el: HTMLElement | null, part?: number): () => void;
   /** Forgets every measured size, like after a change that resizes every row. */
   reset(): void;
 }
@@ -82,6 +118,14 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
   // left: a scroll to anywhere else is someone else's, which ends it.
   let target: { index: number; key: string; align: VirtualAlign; at: number } | undefined;
   let retry = 0;
+  const elements = new Map<number, HTMLElement>();
+  const slots = new Map<number, (FindableSlot | undefined)[]>();
+  let tokens = 0;
+  let foundIndex = -1;
+  let find: FindableRows | undefined;
+  // The contiguous rows in view and the overscan, apart from `keep`.
+  let windowFrom = -1;
+  let windowTo = -1;
 
   const margin = () => options.scrollMargin ?? 0;
   const sizeOf = (index: number) => sizes.get(keyOf(index)) ?? options.estimate(index);
@@ -123,9 +167,9 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
       let to = from;
       const end = offset - margin() + viewport;
       while (to < count - 1 && startOf(to) + sizeOf(to) < end) to++;
-      for (let i = Math.max(0, from - overscan); i <= Math.min(count - 1, to + overscan); i++) {
-        indexes.add(i);
-      }
+      windowFrom = Math.max(0, from - overscan);
+      windowTo = Math.min(count - 1, to + overscan);
+      for (let i = windowFrom; i <= windowTo; i++) indexes.add(i);
       for (const index of options.keep?.() ?? []) {
         if (index >= 0 && index < count) indexes.add(index);
       }
@@ -136,7 +180,13 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
     }
     const next = [...indexes]
       .sort((a, b) => a - b)
-      .map(index => ({ index, key: keyOf(index), start: startOf(index), size: sizeOf(index) }));
+      .map(index => ({
+        index,
+        key: keyOf(index),
+        start: startOf(index),
+        size: sizeOf(index),
+        ...(index === foundIndex && { found: true as const }),
+      }));
     const same =
       next.length === snapshot.length &&
       next.every((item, i) => {
@@ -146,7 +196,8 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
           item.key === was.key &&
           item.start === was.start &&
           item.size === was.size &&
-          item.index === was.index
+          item.index === was.index &&
+          item.found === was.found
         );
       });
     if (same) return false;
@@ -158,8 +209,72 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
     // A new count can leave the window as it was yet change the total size, which `size()` readers need.
     if (!compute() && total === notifiedTotal) return;
     notifiedTotal = total;
+    if (foundIndex !== -1 && !snapshot.some(item => item.index === foundIndex)) foundIndex = -1;
+    releaseSlots();
+    find?.sync();
     for (const listener of [...listeners]) listener();
   }
+
+  function setFound(index: number) {
+    if (foundIndex === index) return;
+    foundIndex = index;
+    if (compute()) for (const listener of [...listeners]) listener();
+  }
+
+  const piecesOf = (index: number) => {
+    const text = options.findable?.(index) ?? '';
+    return typeof text === 'string' ? [text] : [...text];
+  };
+
+  // Slots hold the stand-ins' own text once they load, and plain text until then.
+  function adopt(index: number) {
+    if (find) return find.adopt(index);
+    const own = slots.get(index);
+    if (!own || index >= options.count()) return;
+    const plain = piecesOf(index);
+    own.forEach((slot, part) => {
+      if (slot && slot.el.textContent !== plain[part]) slot.el.textContent = plain[part] ?? '';
+    });
+  }
+
+  // Rows that left `items()` give their text back, also where a framework calls a ref with null
+  // instead of running its cleanup.
+  function releaseSlots() {
+    if (!slots.size) return;
+    const shown = new Set(snapshot.map(item => item.index));
+    for (const [index, own] of slots) {
+      if (shown.has(index)) continue;
+      slots.delete(index);
+      own.forEach((slot, part) => {
+        if (slot) find?.restore(index, part, slot.el);
+      });
+    }
+  }
+
+  const host: FindableHost = {
+    count: () => options.count(),
+    pieces: piecesOf,
+    horizontal: () => !!options.horizontal,
+    scroller: () => scroller,
+    items: () => snapshot,
+    range: () => [windowFrom, windowTo],
+    elements,
+    slots,
+    place(index) {
+      layout();
+      return { start: startOf(index) + margin() - offset, size: sizeOf(index) };
+    },
+    reveal(index) {
+      foundIndex = index;
+      // Our scroll keeps the row in place as the rows up to it measure (a far match lands on estimates).
+      scrollTo(index, 'center', 'instant');
+      // Already there, so the scroll didn't render it as found.
+      if (!snapshot.some(item => item.found)) {
+        foundIndex = -1;
+        setFound(index);
+      }
+    },
+  };
 
   function record(el: HTMLElement) {
     const index = measured.get(el);
@@ -255,9 +370,25 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
         listeners.delete(listener);
       };
     },
-    connect(el) {
+    connect(el, connectOptions = {}) {
       if (!el) return () => undefined;
       scroller = el;
+      let connected = true;
+      if (connectOptions.findable && options.findable) {
+        load().then(({ attachFindable }) => {
+          if (!connected || find) return;
+          find = attachFindable(host, connectOptions.layers ?? el);
+          for (const index of slots.keys()) adopt(index);
+        });
+      }
+      // Pressing or typing in the list ends the found row.
+      const done = () => {
+        if (foundIndex === -1) return;
+        find?.release();
+        setFound(-1);
+      };
+      el.addEventListener('pointerdown', done);
+      el.addEventListener('keydown', done);
       const onScroll = () => {
         read();
         if (target && Math.abs(offset - target.at) > 1) target = undefined;
@@ -270,7 +401,12 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
       onScroll();
       return () => {
         el.removeEventListener('scroll', onScroll);
+        el.removeEventListener('pointerdown', done);
+        el.removeEventListener('keydown', done);
         box?.disconnect();
+        connected = false;
+        find?.detach();
+        find = undefined;
         if (scroller !== el) return;
         if (retry) view?.cancelAnimationFrame(retry);
         retry = 0;
@@ -281,7 +417,13 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
     measure(index, el) {
       if (!el) return () => undefined;
       const first = !measured.has(el);
+      // A reused element that shows another row now.
+      const before = measured.get(el);
+      if (before !== undefined && before !== index && elements.get(before) === el) {
+        elements.delete(before);
+      }
       measured.set(el, index);
+      elements.set(index, el);
       if (first) {
         const view = el.ownerDocument.defaultView;
         if (!resizes && view?.ResizeObserver) {
@@ -293,7 +435,9 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
       }
       record(el);
       return () => {
+        const shown = measured.get(el);
         measured.delete(el);
+        if (shown !== undefined && elements.get(shown) === el) elements.delete(shown);
         resizes?.unobserve(el);
       };
     },
@@ -304,6 +448,26 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
       dirty = true;
       read();
       update();
+      if (find) find.refresh();
+      else for (const index of slots.keys()) adopt(index);
+    },
+    findableText(index, el, part = 0) {
+      if (!el) return () => undefined;
+      const own = slots.get(index) ?? [];
+      const token = ++tokens;
+      own[part] = { el, token };
+      slots.set(index, own);
+      adopt(index);
+      return () => {
+        // A ref that runs again with the same element in the same render keeps its text.
+        queueMicrotask(() => {
+          const list = slots.get(index);
+          if (list?.[part]?.token !== token) return;
+          list[part] = undefined;
+          if (!list.some(Boolean)) slots.delete(index);
+          find?.restore(index, part, el);
+        });
+      };
     },
     reset() {
       sizes.clear();
