@@ -661,6 +661,41 @@ describe('overlayStore', () => {
     await flush();
     expect(listener).toHaveBeenCalledTimes(3);
   });
+
+  it('notifies subscribers on fail, and once for a closeOnChange sweep', async () => {
+    const store = createStore();
+    store.setOnError(rs.fn());
+    store.setCloseKey('a');
+    const failing = await openLoaded(store);
+    await openLoaded(store);
+    await openLoaded(store);
+    const listener = rs.fn();
+    store.subscribe(listener);
+
+    store.fail(failing.id, new Error('render'));
+    expect(listener).toHaveBeenCalledTimes(1);
+    store.setCloseKey('b');
+
+    expect(listener).toHaveBeenCalledTimes(2);
+    expect(store.getSnapshot()).toMatchObject([{ open: false }, { open: false }]);
+  });
+
+  // By design: detach keeps the snapshot for an <Activity> reveal, so a subscriber has nothing new
+  // to read. The re-attach that drops the settled instances is what notifies.
+  it('does not notify on detach, only when the re-attach drops its instances', async () => {
+    const store = createStore();
+    await openLoaded(store);
+    const listener = rs.fn();
+    store.subscribe(listener);
+
+    store.detach();
+    expect(listener).not.toHaveBeenCalled();
+    store.attach();
+    await Promise.resolve();
+
+    expect(listener).toHaveBeenCalledOnce();
+    expect(store.getSnapshot()).toEqual([]);
+  });
 });
 
 describe('reportOverlayError', () => {
