@@ -215,4 +215,25 @@ describe('createVirtualizer', () => {
     expect(scrollTo).not.toHaveBeenCalled();
     expect(el.scrollTop).toBe(0);
   });
+
+  // A popup's scroller is unbounded until it is positioned (its max-height reads a CSS variable set
+  // after the first layout): its clientHeight is every row, and the window would render them all.
+  test('the window never reaches past the browser window, so an unbounded scroller stays small', () => {
+    const rows = createVirtualizer({ count: () => 10000, estimate: () => 33, overscan: 0 });
+    const el = scroller(330000, () => rows.size());
+    cleanups.push(rows.connect(el));
+    expect(rows.items().length).toBe(Math.ceil(window.innerHeight / 33));
+  });
+
+  // The Select opens with a zoom-in from 95 %: its rows' rects are scaled, their layout boxes aren't.
+  test('a row is measured by its layout box, not its scaled rect', () => {
+    const rows = createVirtualizer({ count: () => 10, estimate: () => 20 });
+    const el = scroller(100, () => rows.size());
+    cleanups.push(rows.connect(el));
+    const row = document.createElement('div');
+    Object.defineProperty(row, 'offsetHeight', { value: 33 });
+    row.getBoundingClientRect = () => ({ height: 31.35, width: 285 }) as DOMRect;
+    cleanups.push(rows.measure(0, row));
+    expect(rows.items()[1]).toMatchObject({ start: 33 });
+  });
 });
