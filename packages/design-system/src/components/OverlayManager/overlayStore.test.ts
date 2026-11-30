@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { createDeferred } from './__tests__/createDeferred';
 import { defineOverlay, type InternalOverlayDefinition } from './defineOverlay';
 import {
   createOverlayStore,
@@ -8,15 +9,6 @@ import {
 } from './overlayStore';
 import type { ErasedOverlayComponent, OverlayProps } from './types';
 
-const deferred = <T>() => {
-  let resolve!: (value: T) => void;
-  let reject!: (error: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-};
 const Overlay = (() => null) as unknown as ErasedOverlayComponent;
 const definitionOf = (load: () => Promise<ErasedOverlayComponent>): InternalOverlayDefinition => ({
   load,
@@ -142,7 +134,7 @@ describe('overlayStore', () => {
   it('follows a promise passed to close()', async () => {
     const store = createStore();
     const { result, id } = await openLoaded(store);
-    const saved = deferred<string>();
+    const saved = createDeferred<string>();
 
     store.close(id, saved.promise);
     // The exit ends before the promise does: the close settled first, so its value still wins.
@@ -226,7 +218,7 @@ describe('overlayStore', () => {
 
   it('replaces an open of the same definition that is still loading', async () => {
     const store = createStore();
-    const gate = deferred<ErasedOverlayComponent>();
+    const gate = createDeferred<ErasedOverlayComponent>();
     const definition = definitionOf(() => gate.promise);
 
     const first = store.open(definition, { a: 1 });
@@ -242,7 +234,7 @@ describe('overlayStore', () => {
 
   it('leaves a still-loading open of another definition alone', async () => {
     const store = createStore();
-    const gate = deferred<ErasedOverlayComponent>();
+    const gate = createDeferred<ErasedOverlayComponent>();
 
     const first = store.open(
       definitionOf(() => gate.promise),
@@ -262,7 +254,7 @@ describe('overlayStore', () => {
     const store = createStore();
     const onError = rs.fn();
     store.setOnError(onError);
-    const gate = deferred<ErasedOverlayComponent>();
+    const gate = createDeferred<ErasedOverlayComponent>();
     const definition = definitionOf(() => gate.promise);
     const revoked = new Error('revoked');
     const unreadable = Object.defineProperty({}, 'a', {
@@ -498,7 +490,7 @@ describe('overlayStore', () => {
   it('setCloseKey closes open instances and drops loading ones created before the change', async () => {
     const store = createStore();
     const { result: a, id: aId } = await openLoaded(store);
-    const gate = deferred<ErasedOverlayComponent>();
+    const gate = createDeferred<ErasedOverlayComponent>();
     const b = store.open(definitionOf(() => gate.promise));
 
     store.setCloseKey('a');
@@ -540,7 +532,7 @@ describe('overlayStore', () => {
   it('detach settles everything and blocks late inserts; a re-attach drops the instances', async () => {
     const store = createStore();
     const { result: a } = await openLoaded(store);
-    const gate = deferred<ErasedOverlayComponent>();
+    const gate = createDeferred<ErasedOverlayComponent>();
     const b = store.open(definitionOf(() => gate.promise));
 
     store.detach();
@@ -594,7 +586,7 @@ describe('overlayStore', () => {
   it('release without attach detaches after a microtask and settles its opens undefined', async () => {
     const store = createStore();
     const { result: a } = await openLoaded(store);
-    const gate = deferred<ErasedOverlayComponent>();
+    const gate = createDeferred<ErasedOverlayComponent>();
     const b = store.open(definitionOf(() => gate.promise));
 
     store.release();

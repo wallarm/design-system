@@ -22,6 +22,7 @@ import {
   DialogTitle,
 } from '../Dialog';
 import { Drawer, DrawerBody, DrawerContent } from '../Drawer';
+import { createDeferred } from './__tests__/createDeferred';
 import { defineOverlay } from './defineOverlay';
 import { OverlayProvider } from './OverlayProvider';
 import { OverlayScope } from './OverlayScope';
@@ -401,12 +402,9 @@ describe('OverlayProvider and useOverlay', () => {
 
   it('an overlay that suspends above its root delays only itself', async () => {
     const user = userEvent.setup();
-    let resolveGate: (module: { default: typeof ConfirmDialog }) => void = () => undefined;
-    const gate = new Promise<{ default: typeof ConfirmDialog }>(resolve => {
-      resolveGate = resolve;
-    });
+    const gate = createDeferred<{ default: typeof ConfirmDialog }>();
     const LazyOverlay = defineOverlay(
-      async () => lazy(() => gate) as unknown as typeof ConfirmDialog,
+      async () => lazy(() => gate.promise) as unknown as typeof ConfirmDialog,
     );
     render(
       <Suspense fallback={<span data-testid='outer-fallback' />}>
@@ -423,7 +421,7 @@ describe('OverlayProvider and useOverlay', () => {
     expect(screen.getByTestId('page')).toBeVisible();
     expect(screen.queryByTestId('confirm--content')).toBeNull();
 
-    await act(async () => resolveGate({ default: ConfirmDialog }));
+    await act(async () => gate.resolve({ default: ConfirmDialog }));
 
     expect(await screen.findByTestId('confirm--content')).toBeInTheDocument();
     expect(screen.queryByTestId('outer-fallback')).toBeNull();
@@ -433,11 +431,8 @@ describe('OverlayProvider and useOverlay', () => {
   it('keeps open overlays when a Suspense boundary above the provider re-suspends', async () => {
     const user = userEvent.setup();
     const onResult = rs.fn();
-    let resolveSection: (module: { default: () => ReactNode }) => void = () => undefined;
-    const section = new Promise<{ default: () => ReactNode }>(resolve => {
-      resolveSection = resolve;
-    });
-    const LazySection = lazy(() => section);
+    const section = createDeferred<{ default: () => ReactNode }>();
+    const LazySection = lazy(() => section.promise);
     const Page = ({ show }: { show: boolean }) => (
       <Suspense fallback={<span data-testid='outer-fallback' />}>
         <OverlayProvider>
@@ -455,7 +450,7 @@ describe('OverlayProvider and useOverlay', () => {
     await flushLayers();
     expect(onResult).not.toHaveBeenCalled();
 
-    await act(async () => resolveSection({ default: () => <span data-testid='section' /> }));
+    await act(async () => section.resolve({ default: () => <span data-testid='section' /> }));
     expect(await screen.findByTestId('section')).toBeInTheDocument();
     expect(screen.getByTestId('confirm--content')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('confirm-ok'));
@@ -468,11 +463,8 @@ describe('OverlayProvider and useOverlay', () => {
   it('keeps open overlays when a Suspense boundary above the provider re-suspends under StrictMode', async () => {
     const user = userEvent.setup();
     const onResult = rs.fn();
-    let resolveSection: (module: { default: () => ReactNode }) => void = () => undefined;
-    const section = new Promise<{ default: () => ReactNode }>(resolve => {
-      resolveSection = resolve;
-    });
-    const LazySection = lazy(() => section);
+    const section = createDeferred<{ default: () => ReactNode }>();
+    const LazySection = lazy(() => section.promise);
     const Page = ({ show }: { show: boolean }) => (
       <StrictMode>
         <Suspense fallback={<span data-testid='outer-fallback' />}>
@@ -492,7 +484,7 @@ describe('OverlayProvider and useOverlay', () => {
     expect(await screen.findByTestId('outer-fallback')).toBeInTheDocument();
     await flushLayers();
 
-    await act(async () => resolveSection({ default: () => <span data-testid='section' /> }));
+    await act(async () => section.resolve({ default: () => <span data-testid='section' /> }));
     expect(await screen.findByTestId('section')).toBeInTheDocument();
     await flushLayers();
     expect(screen.getByTestId('panel--content')).toBeInTheDocument();
@@ -975,11 +967,8 @@ describe('closeOnChange', () => {
   it('drops an overlay still loading when closeOnChange changes', async () => {
     const user = userEvent.setup();
     const onResult = rs.fn();
-    let resolveCode: (component: typeof ConfirmDialog) => void = () => undefined;
-    const code = new Promise<typeof ConfirmDialog>(resolve => {
-      resolveCode = resolve;
-    });
-    const SlowOverlay = defineOverlay(() => code);
+    const code = createDeferred<typeof ConfirmDialog>();
+    const SlowOverlay = defineOverlay(() => code.promise);
     const { rerender } = render(
       <OverlayProvider closeOnChange='/users'>
         <Opener definition={SlowOverlay} onResult={onResult} />
@@ -992,7 +981,7 @@ describe('closeOnChange', () => {
         <Opener definition={SlowOverlay} onResult={onResult} />
       </OverlayProvider>,
     );
-    await act(async () => resolveCode(ConfirmDialog));
+    await act(async () => code.resolve(ConfirmDialog));
     await flushLayers();
 
     expect(screen.queryByTestId('confirm--content')).toBeNull();
