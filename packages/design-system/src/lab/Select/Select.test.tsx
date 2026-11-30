@@ -36,6 +36,7 @@ import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { TestIdProvider } from '../../utils/testId';
 import { Field, FieldDescription, FieldError, FieldLabel } from '../Field';
 import { Input } from '../Input';
+import { stubFindInPage, textNodes } from '../testing/findInPage';
 import { lookParity } from '../testing/lookParity';
 import { scrollTo, stubScrollers } from '../testing/stubScrollers';
 import type { Equals } from '../testing/typeEquals';
@@ -3862,5 +3863,38 @@ describe('The AsyncSearch story', () => {
       () => expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-setsize', '100'),
       { timeout: 2000 },
     );
+  });
+});
+
+// Find in page (step 8, R114): the flat window's labels go through the slots; Ctrl+F only sees an
+// open list.
+describe('Find in page (virtual.findable)', () => {
+  let restore: () => void;
+  let unstub: () => void;
+  beforeEach(() => {
+    restore = stubScrollers();
+    unstub = stubFindInPage();
+  });
+  afterEach(() => {
+    unstub();
+    restore();
+  });
+
+  it('each label is one Text node, and the rows read their label', async () => {
+    render(
+      <Select collection={many} virtual={{ findable: true }} data-testid='big'>
+        <SelectButton data-testid='trigger' />
+        <SelectPositioner>
+          <SelectContent />
+        </SelectPositioner>
+      </Select>,
+    );
+    await userEvent.click(screen.getByTestId('trigger'));
+    const list = await screen.findByRole('listbox');
+    await waitFor(() => expect(list.querySelectorAll('[data-findable-layer]')).toHaveLength(2));
+    expect(screen.getByRole('option', { name: 'Item 3' })).toHaveTextContent(/^Item 3$/);
+    for (const text of ['Item 1', 'Item 3', 'Item 5000', 'Item 10000']) {
+      expect(textNodes(list, text), text).toHaveLength(1);
+    }
   });
 });

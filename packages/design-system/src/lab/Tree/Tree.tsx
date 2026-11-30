@@ -86,7 +86,8 @@ export type TreeProps = Omit<
      * Flat mode: renders only the rows in view, each its item's label (`items` without children).
      * The Tree becomes the scroller, so give it a max height. `estimate` is a row's height before it
      * is measured (default 28), `overscan` the rows past each edge (default 4). Without `items`, or
-     * with children, a dev warning and every row.
+     * with children, a dev warning and every row. `findable: true` lets find in page (Ctrl/Cmd+F,
+     * Chromium) match the rows out of view.
      */
     virtual?: boolean | VirtualOptions;
     /**
@@ -119,18 +120,27 @@ const TreeWindow: FC<{
   const rows = visibleTreeRows(items, expanded);
   const keyAt = (index: number) => rows[index]?.item.value ?? String(index);
   const keep = () => [rows.findIndex(row => row.item.value === stop)];
-  const renderRow = (at: { index: number }) => {
+  const renderRow = (at: { index: number }, text?: (el: HTMLElement | null) => () => void) => {
     const row = rows[at.index];
     return (
       row && (
         <TreeItem key={row.item.value} value={row.item.value}>
-          {row.item.label}
+          {/* With find in page, an empty slot the window fills (TreeItem's bare-text label, R111). */}
+          {text ? <span ref={text} className='min-w-0 flex-1 truncate' /> : row.item.label}
         </TreeItem>
       )
     );
   };
+  const findableAt = (index: number) => rows[index]?.item.label ?? '';
   return (
-    <VirtualRows {...options} count={rows.length} keyAt={keyAt} keep={keep} scroller={scroller}>
+    <VirtualRows
+      {...options}
+      count={rows.length}
+      keyAt={keyAt}
+      keep={keep}
+      scroller={scroller}
+      findableAt={findableAt}
+    >
       {renderRow}
     </VirtualRows>
   );

@@ -83,6 +83,7 @@ export type ListboxProps = Omit<
      * (default 33, a row and its gap), `overscan` the rows past each edge (default 4). Groups and
      * separators aren't windowed. Without `items`, with children, or with
      * `orientation='horizontal'` (the window stacks rows vertically), a dev warning and every row.
+     * `findable: true` lets find in page (Ctrl/Cmd+F, Chromium) match the rows out of view.
      */
     virtual?: boolean | VirtualOptions;
     /**
@@ -99,15 +100,22 @@ export type ListboxProps = Omit<
     status?: ListStatus;
   };
 
-// The default row for an item given as data.
-const defaultRow = (item: ListboxItemData, index: number) => (
+const labelOf = (item: ListboxItemData) => item.label ?? item.value;
+
+// The default row for an item given as data; with `text`, its label is a find-in-page slot (R111).
+const defaultRow = (
+  item: ListboxItemData,
+  index: number,
+  text?: (el: HTMLElement | null) => () => void,
+) => (
   <ListboxItem key={item.value} value={item.value} disabled={item.disabled} index={index}>
-    <ListboxLabel>{item.label ?? item.value}</ListboxLabel>
+    {text ? <ListboxLabel ref={text} /> : <ListboxLabel>{labelOf(item)}</ListboxLabel>}
     {item.description && <ListboxDescription>{item.description}</ListboxDescription>}
     <ListboxIndicator />
   </ListboxItem>
 );
-const defaultRows = ({ items }: { items: ListboxItemData[] }) => items.map(defaultRow);
+const defaultRows = ({ items }: { items: ListboxItemData[] }) =>
+  items.map((item, index) => defaultRow(item, index));
 
 const stopOf = (state: { stop: string | null }) => state.stop;
 
@@ -120,9 +128,13 @@ const ListboxWindow: FC<{
   const stop = useListboxState(stopOf) ?? null;
   const keyAt = (index: number) => items[index]?.value ?? String(index);
   const keep = () => [items.findIndex(item => item.value === stop)];
-  const renderRow = (row: { index: number }) => {
+  const renderRow = (row: { index: number }, text?: (el: HTMLElement | null) => () => void) => {
     const item = items[row.index];
-    return item && defaultRow(item, row.index);
+    return item && defaultRow(item, row.index, text);
+  };
+  const findableAt = (index: number) => {
+    const item = items[index];
+    return item ? labelOf(item) : '';
   };
   return (
     <VirtualRows
@@ -131,6 +143,7 @@ const ListboxWindow: FC<{
       keyAt={keyAt}
       keep={keep}
       scroller={scroller}
+      findableAt={findableAt}
       rowClassName='pb-1'
     >
       {renderRow}

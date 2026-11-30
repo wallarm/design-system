@@ -11,15 +11,23 @@ import type { ListHighlightDetails, VirtualItem } from '@wallarm-org/behaviors';
 import { useVirtualizer } from '@wallarm-org/behaviors/react';
 import { cn } from '../utils/cn';
 
-/** The turnkey window's options: a row's size before it is measured, and rows past each edge. */
-export type VirtualOptions = { estimate?: number; overscan?: number };
+/**
+ * The turnkey window's options: a row's size before it is measured, rows past each edge, and
+ * whether find in page (Ctrl+F) reaches the rows out of view (Chromium; R111).
+ */
+export type VirtualOptions = { estimate?: number; overscan?: number; findable?: boolean };
 
-/** `virtual` as the window's options (R91): `estimate` defaults to the list's row pitch, overscan to 4. */
+/**
+ * `virtual` as the window's options (R91): `estimate` defaults to the list's row pitch, overscan
+ * to 4, `findable` to false.
+ */
 export const resolveVirtual = (
   virtual: boolean | VirtualOptions | undefined,
   estimate: number,
 ): Required<VirtualOptions> | undefined =>
-  virtual ? { estimate, overscan: 4, ...(virtual === true ? {} : virtual) } : undefined;
+  virtual
+    ? { estimate, overscan: 4, findable: false, ...(virtual === true ? {} : virtual) }
+    : undefined;
 
 type Reveal = (value: string, index: number) => void;
 
@@ -58,7 +66,13 @@ interface VirtualRowsProps extends Required<VirtualOptions> {
   scroller: HTMLElement | null;
   /** Each row's box beyond its place; `pb-1` makes a list's `gap-1` part of the pitch (R93). */
   rowClassName?: string;
-  children: (row: VirtualItem) => ReactNode;
+  /** With `findable`, row `index`'s label: what find in page matches while the row is out of view. */
+  findableAt?(index: number): string;
+  /**
+   * A row. With `findable` (and `findableAt`), `text` is the ref of the row's label element, which
+   * renders empty: the virtualizer fills it, so a match highlights the row's own text (R111).
+   */
+  children: (row: VirtualItem, text?: (el: HTMLElement | null) => () => void) => ReactNode;
 }
 
 /**
@@ -72,12 +86,18 @@ export function VirtualRows({
   scroller,
   estimate,
   overscan,
+  findable,
+  findableAt,
   rowClassName,
   children,
 }: VirtualRowsProps) {
+  const find = findable ? findableAt : undefined;
   // Where the sizer starts in the scroller (its padding, a header), read after layout.
   const [margin, setMargin] = useState(0);
   const sizerRef = useRef<HTMLDivElement>(null);
+  // R109: the find layers' parent holds the sizer alone, so a status row after it never lands
+  // between the sizer and the last layer.
+  const [layers, setLayers] = useState<HTMLDivElement | null>(null);
   const { items, size, virtualizer } = useVirtualizer({
     count: () => count,
     estimate: () => estimate,
@@ -85,10 +105,22 @@ export function VirtualRows({
     key: keyAt,
     keep,
     scrollMargin: margin,
+    findable: find,
   });
   const windows = useContext(VirtualWindows);
 
-  useLayoutEffect(() => virtualizer.connect(scroller), [virtualizer, scroller]);
+  // On the flag, not `find`: the virtualizer reads the latest getter, and a reconnect rebuilds
+  // every stand-in.
+  const findOn = Boolean(find);
+  useLayoutEffect(
+    () =>
+      findOn
+        ? layers
+          ? virtualizer.connect(scroller, { findable: true, layers })
+          : undefined
+        : virtualizer.connect(scroller),
+    [virtualizer, scroller, findOn, layers],
+  );
   // Once per scroller: what sits above the rows (padding, a header) keeps its height.
   useLayoutEffect(() => {
     const sizer = sizerRef.current;
@@ -114,7 +146,7 @@ export function VirtualRows({
     };
   }, [windows, virtualizer, count, keyAt]);
 
-  return (
+  const sizer = (
     <div
       ref={sizerRef}
       data-slot='virtual-sizer'
@@ -125,12 +157,20 @@ export function VirtualRows({
         <div
           key={row.key}
           ref={el => virtualizer.measure(row.index, el)}
+          data-found={row.found ? '' : undefined}
           className={cn('absolute inset-x-0', rowClassName)}
           style={{ top: row.start }}
         >
-          {children(row)}
+          {children(row, find ? el => virtualizer.findableText(row.index, el) : undefined)}
         </div>
       ))}
     </div>
+  );
+  return find ? (
+    <div ref={setLayers} data-slot='virtual-find' className='relative shrink-0'>
+      {sizer}
+    </div>
+  ) : (
+    sizer
   );
 }

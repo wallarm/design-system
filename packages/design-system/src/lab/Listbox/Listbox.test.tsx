@@ -38,6 +38,7 @@ import * as SelectStories from '../../components/Select/Select.stories';
 import { LayoutGrid, LayoutTemplate, Pen, Search } from '../../icons';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { TestIdProvider } from '../../utils/testId';
+import { stubFindInPage, textNodes } from '../testing/findInPage';
 import { lookParity } from '../testing/lookParity';
 import { scrollTo, stubScrollers } from '../testing/stubScrollers';
 import type { Equals } from '../testing/typeEquals';
@@ -1304,5 +1305,129 @@ describe('The InfiniteScroll story', () => {
       { timeout: 2000 },
     );
     expect(option('Item 50')).toHaveFocus();
+  });
+});
+
+// Find in page (step 8, R109/R111): stand-ins for the rows out of view; jsdom stands in for Chromium.
+const standInOf = (root: Element, text: string) =>
+  [...root.querySelectorAll<HTMLElement>('[data-findable-layer] > div > div')].find(
+    el => el.textContent === text,
+  );
+
+describe('Find in page (virtual.findable)', () => {
+  let restore: () => void;
+  let unstub: () => void;
+  beforeEach(() => {
+    restore = stubScrollers();
+    unstub = stubFindInPage();
+  });
+  afterEach(() => {
+    unstub();
+    restore();
+  });
+
+  it('without findable, the virtual DOM is the same as before', () => {
+    render(<Listbox aria-label='Many' data-testid='list' items={THOUSAND} virtual />);
+    const root = screen.getByRole('listbox');
+    expect(root.querySelector('[data-findable-layer]')).toBe(null);
+    expect(root.outerHTML.replace(/_r_[\da-z]+_/g, 'ID')).toMatchSnapshot();
+  });
+
+  it('each label is one Text node, in its row or in a stand-in, and the rows read their label', async () => {
+    render(
+      <Listbox
+        aria-label='Many'
+        data-testid='list'
+        items={THOUSAND}
+        virtual={{ findable: true }}
+      />,
+    );
+    const root = screen.getByRole('listbox');
+    await waitFor(() => expect(root.querySelectorAll('[data-findable-layer]')).toHaveLength(2));
+    const label = within(option('Item 3')).getByTestId('list--option-text');
+    expect(label).toHaveTextContent(/^Item 3$/);
+    for (const text of ['Item 0', 'Item 3', 'Item 500', 'Item 999']) {
+      expect(textNodes(root, text), text).toHaveLength(1);
+    }
+    expect(textNodes(root, 'Item 3')[0]?.parentElement).toBe(label);
+    expect(
+      textNodes(root, 'Item 500')[0]?.parentElement?.closest('[data-findable-layer]'),
+    ).not.toBe(null);
+  });
+
+  it('without find in page, the label slots just hold their text', () => {
+    unstub();
+    render(<Listbox aria-label='Many' items={THOUSAND} virtual={{ findable: true }} />);
+    const root = screen.getByRole('listbox');
+    expect(option('Item 3')).toHaveTextContent('Item 3');
+    expect(textNodes(root, 'Item 3')).toHaveLength(1);
+    expect(textNodes(root, 'Item 500')).toEqual([]);
+  });
+
+  it('the layers sit in a wrapper around the sizer alone, and the status rows come after it', async () => {
+    render(
+      <Listbox
+        aria-label='Many'
+        data-testid='list'
+        items={THOUSAND}
+        virtual={{ findable: true }}
+        status='loading'
+        onLoadMore={rs.fn()}
+      />,
+    );
+    const root = screen.getByRole('listbox');
+    await waitFor(() => expect(root.querySelectorAll('[data-findable-layer]')).toHaveLength(2));
+    const sizer = root.querySelector('[data-slot=virtual-sizer]') as HTMLElement;
+    const wrapper = sizer.parentElement as HTMLElement;
+    expect(wrapper).not.toBe(root);
+    expect(wrapper.children).toHaveLength(3);
+    expect(wrapper.firstElementChild).toHaveAttribute('data-findable-layer');
+    expect(wrapper.children[1]).toBe(sizer);
+    expect(wrapper.lastElementChild).toHaveAttribute('data-findable-layer');
+    expect(screen.getByTestId('list--loading-more').previousElementSibling).toBe(wrapper);
+  });
+
+  it('new items keep the layers, and the stand-ins follow them', async () => {
+    const { rerender } = render(
+      <Listbox aria-label='Many' items={THOUSAND} virtual={{ findable: true }} />,
+    );
+    const root = screen.getByRole('listbox');
+    await waitFor(() => expect(standInOf(root, 'Item 500')).toBeDefined());
+    const layer = root.querySelector('[data-findable-layer]');
+    rerender(
+      <Listbox
+        aria-label='Many'
+        items={[...THOUSAND, { value: 'item-new', label: 'Item new' }]}
+        virtual={{ findable: true }}
+      />,
+    );
+    expect(root.querySelector('[data-findable-layer]')).toBe(layer);
+    await waitFor(() => expect(standInOf(root, 'Item new')).toBeDefined());
+  });
+
+  it('the FindInPage story windows 10000 options, each findable', async () => {
+    const Story = (ListboxStories as unknown as Record<string, FC>).FindInPage as FC;
+    render(<Story />);
+    const root = screen.getByRole('listbox');
+    expect(screen.getAllByRole('option').length).toBeLessThan(30);
+    await waitFor(() => expect(standInOf(root, 'Item 7500')).toBeDefined());
+  });
+
+  it('a match renders its row with data-found, until a press in the list', async () => {
+    render(<Listbox aria-label='Many' items={THOUSAND} virtual={{ findable: true }} />);
+    const root = screen.getByRole('listbox');
+    await waitFor(() => expect(standInOf(root, 'Item 500')).toBeDefined());
+    act(() => {
+      standInOf(root, 'Item 500')?.dispatchEvent(new Event('beforematch', { bubbles: true }));
+    });
+    const row = await waitFor(() => option('Item 500'));
+    expect(row.parentElement).toHaveAttribute('data-found');
+    expect(
+      screen.getAllByRole('option').filter(el => el.parentElement?.hasAttribute('data-found')),
+    ).toHaveLength(1);
+    act(() => {
+      root.dispatchEvent(new Event('pointerdown'));
+    });
+    expect(row.parentElement).not.toHaveAttribute('data-found');
   });
 });

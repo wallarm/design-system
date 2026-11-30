@@ -29,6 +29,7 @@ import {
   PanelRightClose,
   Search,
 } from '../../icons';
+import { stubFindInPage, textNodes } from '../testing/findInPage';
 import { lookParity } from '../testing/lookParity';
 import { scrollTo, stubScrollers } from '../testing/stubScrollers';
 import type { Equals } from '../testing/typeEquals';
@@ -1571,5 +1572,61 @@ describe('The InfiniteScroll story', () => {
       timeout: 2000,
     });
     expect(treeitem('Folder 50')).toHaveFocus();
+  });
+});
+
+// Find in page (step 8, R109/R111) on the flat window; jsdom stands in for Chromium.
+describe('Find in page (virtual.findable)', () => {
+  let restore: () => void;
+  let unstub: () => void;
+  beforeEach(() => {
+    restore = stubScrollers();
+    unstub = stubFindInPage();
+  });
+  afterEach(() => {
+    unstub();
+    restore();
+  });
+
+  it('each label is one Text node, the rows read it, and the status rows follow the layers’ wrapper', async () => {
+    render(
+      <Tree
+        aria-label='Files'
+        data-testid='files'
+        items={FOLDERS}
+        defaultExpanded={['folder-1']}
+        virtual={{ findable: true }}
+        status='loading'
+        onLoadMore={rs.fn()}
+      />,
+    );
+    const root = screen.getByRole('tree');
+    await waitFor(() => expect(root.querySelectorAll('[data-findable-layer]')).toHaveLength(2));
+    expect(treeitem('File 1.2')).toHaveTextContent(/^File 1\.2$/);
+    for (const text of ['Folder 1', 'File 1.2', 'File 1.100', 'Folder 100']) {
+      expect(textNodes(root, text), text).toHaveLength(1);
+    }
+    const sizer = root.querySelector('[data-slot=virtual-sizer]') as HTMLElement;
+    const wrapper = sizer.parentElement as HTMLElement;
+    expect(wrapper.firstElementChild).toHaveAttribute('data-findable-layer');
+    expect(wrapper.children[1]).toBe(sizer);
+    expect(wrapper.lastElementChild).toHaveAttribute('data-findable-layer');
+    expect(screen.getByTestId('files--loading-more').previousElementSibling).toBe(wrapper);
+  });
+
+  it('the FindInPage story windows 10100 rows, each findable', async () => {
+    const Story = (LabStories as unknown as Record<string, ComponentType>)
+      .FindInPage as ComponentType;
+    render(<Story />);
+    const root = screen.getByRole('tree');
+    expect(screen.getAllByRole('treeitem').length).toBeLessThan(30);
+    await waitFor(() => expect(textNodes(root, 'File 75.5')).toHaveLength(1));
+  });
+
+  it('without findable, no layers and no wrapper', () => {
+    render(<Tree aria-label='Files' items={FOLDERS} virtual />);
+    const root = screen.getByRole('tree');
+    expect(root.querySelector('[data-findable-layer]')).toBe(null);
+    expect(root.firstElementChild).toHaveAttribute('data-slot', 'virtual-sizer');
   });
 });

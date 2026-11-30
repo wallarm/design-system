@@ -119,6 +119,14 @@ item's label:
 - `estimate` defaults to 28 px (a row; the tree has no gap, row L1), `overscan` to 4.
 - The tab stop's row stays rendered wherever the tree scrolls, so Tab always enters on it (R89).
 - Without `items`, or with children, `virtual` gives a dev warning and renders every row.
+- **`findable: true`** (UI SDK's `findable`, story `FindInPage`): the browser's find (Ctrl/Cmd+F)
+  also matches the rows out of view (the visible rows: collapsed children
+  are not rows), through `hidden="until-found"` stand-ins in a wrapper around
+  the window's sizer (`data-slot='virtual-find'`, R109). Each default row's label renders empty
+  and the window fills it, so a match highlights the row's own text (R111). A match scrolls its
+  row to the middle and gives its row box `data-found` until the next press or key in the list;
+  there is no found style (R112). Chromium only (`onbeforematch`); elsewhere the labels just hold
+  their text. The module loads lazily on the first findable connect.
 
 **The composition API** (UI SDK's): render the rows of `visibleTreeRows(items, expanded)` yourself
 as sibling `TreeItem`s inside your own window (`useVirtualizer` from `@wallarm-org/behaviors/react`

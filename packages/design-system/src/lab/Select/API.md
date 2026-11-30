@@ -410,7 +410,7 @@ through `useVirtualizer` from `@wallarm-org/behaviors/react`). Stories: `Virtual
 **The `virtual` prop** renders only the rows in view:
 
 ```ts
-type VirtualOptions = { estimate?: number; overscan?: number };
+type VirtualOptions = { estimate?: number; overscan?: number; findable?: boolean };
 
 <Select collection={collection} virtual>          // or virtual={{ estimate: 40 }}
   <SelectButton />
@@ -430,6 +430,16 @@ type VirtualOptions = { estimate?: number; overscan?: number };
   opener, so the next panel stays aligned and ArrowLeft finds it (R89).
 - With `SelectContent` children, or a `SelectLevels` `children` function, `virtual` gives a dev
   warning and renders every row.
+- **`findable: true`** (UI SDK's `findable`): the browser's find (Ctrl/Cmd+F)
+  also matches the rows out of view, through `hidden="until-found"` stand-ins in a wrapper around
+  the window's sizer (`data-slot='virtual-find'`, R109). Each default row's label renders empty
+  and the window fills it, so a match highlights the row's own text (R111). A match scrolls its
+  row to the middle and gives its row box `data-found` until the next press or key in the list;
+  there is no found style (R112). Chromium only (`onbeforematch`); elsewhere the labels just hold
+  their text. The module loads lazily on the first findable connect.
+  On Select it exists for symmetry with Listbox and Tree (R114): find in page only searches open
+  content, so it reaches the rows of an open list, never a closed one. A flat `SelectContent`'s
+  default rows only; the label is the collection's (`itemToString`), and `SelectLevels` ignores it.
 
 **The composition API** (UI SDK's names) is for a window written by hand, flat lists only:
 
