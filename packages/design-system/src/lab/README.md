@@ -308,8 +308,6 @@ Per widget:
     and error rows are FilterCascade's. `useSelectSearch(collection, { filter: false })` with
     `useAsyncOptions` keeps the server's results as they are (R106). `virtual.findable` works on
     the flat default rows only; in a popup Ctrl+F reaches only open content (R114).
-  - Known (step 8 measurements, row J): a list scrolled to its very end jumps back by the status
-    rows' height (99 px) as each page lands, because the window's sizer grows one render late.
   - Deferred: the pill trigger (R53); moving `FilterCascade` onto the engine.
   - It does not nest with Ark overlays, as Popover.
 - **Tooltip**
