@@ -2,10 +2,12 @@ import type {
   ComponentMetadata,
   DesignSystemMetadata,
   ExampleMetadata,
+  GuidelinesMetadata,
   PropMetadata,
   SubComponentMetadata,
 } from '@wallarm-org/mcp-core';
 import { formatPropsTable, oneLine, paginate } from './format';
+import { formatRelatedGuidelines, relatedGuidelines } from './guidelines';
 
 export function getComponent(
   metadata: DesignSystemMetadata,
@@ -212,7 +214,7 @@ export function componentSections(c: ComponentMetadata): string[] {
 export interface FormatComponentOptions {
   section?: string;
   page?: number;
-  /** Appended to the overview, e.g. related guidelines. */
+  /** Appended to the overview and to a sub-component's section, e.g. related guidelines. */
   related?: string;
   /** Last line of every response: where the metadata came from. */
   source?: string;
@@ -239,7 +241,7 @@ export function formatComponent(
     if (doc) body = doc.markdown;
   } else {
     const sub = c.subComponents.find(x => x.name.toLowerCase() === s);
-    if (sub) body = formatSubComponent(c, sub);
+    if (sub) body = formatSubComponent(c, sub) + related;
   }
 
   if (body === undefined) {
@@ -256,4 +258,27 @@ export function formatComponent(
         .map(x => `\`'${x}'\``)
         .join(', ')}${c.subComponents.length > 0 ? ' or a sub-component name' : ''}.`;
   return `${text}${footer}${source ? `\n\n_${source}_` : ''}`;
+}
+
+/**
+ * `get_component` text for a component, or for a sub-component name (`PageHeader`,
+ * `TableActionBar`) as its section of the owner; both carry the owner's related guidelines.
+ * `undefined` when neither matches.
+ */
+export function getComponentText(
+  metadata: DesignSystemMetadata,
+  name: string,
+  options: Omit<FormatComponentOptions, 'related'> & { guidelines?: GuidelinesMetadata } = {},
+): string | undefined {
+  const { guidelines, ...format } = options;
+  const component = getComponent(metadata, name);
+  const owner = component ? undefined : findSubComponentOwner(metadata, name);
+  const target = component ?? owner?.component;
+  if (!target) return undefined;
+  const related = guidelines ? formatRelatedGuidelines(relatedGuidelines(guidelines, target)) : '';
+  return formatComponent(target, {
+    ...format,
+    section: owner?.sub.name ?? format.section,
+    related,
+  });
 }

@@ -61,7 +61,7 @@ For local development or custom setups:
 | `list_guidelines` | `{ kind?: 'foundation' \| 'pattern' \| 'template' }` | Guidelines with slug, title, description and the components they use |
 | `get_guideline` | `{ slug: string, section?: string, page?: number }` | A guideline as markdown, or one section (`rules`, `example`, …). A pattern's examples carry its stories' code, and the overview ends with their names; `section: 'stories'` returns all story code. Long pages and sections are paginated. Also accepts a guideline's own relative links (`../foundations/spacing.md#rules`, the anchor picks the section). Unknown slugs get the nearest slugs |
 
-`get_component` also lists the guidelines that use the component.
+`get_component` also lists the guidelines that use the component or any of its sub-components; a sub-component's section (by `section` or as `name`) lists its parent's.
 
 Responses stay under 40,000 characters (`RESPONSE_LIMIT`, below Claude Code's 25k-token MCP output limit). Props tables drop `undefined` from types, collapse long unions to `…(+K)`, omit empty columns, and list props shared by most sub-components (forwarded HTML attributes) once. Anything longer is paginated at headings with a `Page i/N` footer naming the next call.
 
@@ -106,6 +106,9 @@ pnpm test:run
 
 # Type-check
 pnpm typecheck
+
+# Lint (Biome; lint:fix applies safe fixes)
+pnpm lint
 ```
 
 ## 📄 License

@@ -12,7 +12,7 @@ src/
 ├── tools/
 │   ├── format.ts             # Compact props tables, union collapsing, RESPONSE_LIMIT pagination
 │   ├── search-component.ts   # search_component tool: word-based search with scoring + ALIASES map
-│   ├── get-component.ts      # get_component tool: overview and sections (props, subcomponents, examples, docs/<Name>, a sub-component)
+│   ├── get-component.ts      # get_component tool (getComponentText, also ds://components/{name}): overview and sections (props, subcomponents, examples, docs/<Name>, a sub-component); a sub-component name resolves to its owner
 │   ├── get-example.ts        # get_example tool: one example's code, fuzzy name match
 │   ├── search-token.ts       # search_token tool: token search by name, utility, value, or category; tokenUtilities()
 │   ├── get-token-category.ts # get_token_category tool: full category details as markdown

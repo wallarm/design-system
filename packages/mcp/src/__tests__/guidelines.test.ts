@@ -3,8 +3,9 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { guidelinesMetadataSchema } from '@wallarm-org/mcp-core';
+import { designSystemMetadataSchema, guidelinesMetadataSchema } from '@wallarm-org/mcp-core';
 import { loadGuidelines, loadMetadata } from '../metadata';
+import { getComponent, getComponentText } from '../tools/get-component';
 import {
   buildInstructions,
   formatGuidelineList,
@@ -19,6 +20,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const COMPONENTS_PATH = path.join(__dirname, 'fixtures/components.json');
 const guidelines = guidelinesMetadataSchema.parse(
   JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/guidelines.json'), 'utf-8')),
+);
+const metadata = designSystemMetadataSchema.parse(
+  JSON.parse(fs.readFileSync(COMPONENTS_PATH, 'utf-8')),
 );
 
 describe('loading', () => {
@@ -185,13 +189,72 @@ describe('get_guideline', () => {
 });
 
 describe('related guidelines', () => {
+  const component = (name: string) => getComponent(metadata, name)!;
+
   it('finds guidelines that reference a component', () => {
-    expect(relatedGuidelines(guidelines, 'button').map(g => g.slug)).toEqual([
+    expect(relatedGuidelines(guidelines, component('button')).map(g => g.slug)).toEqual([
       'patterns/empty-states',
     ]);
-    expect(formatRelatedGuidelines(relatedGuidelines(guidelines, 'Alert'))).toContain(
+    expect(formatRelatedGuidelines(relatedGuidelines(guidelines, component('Alert')))).toContain(
       'Related guidelines (read with `get_guideline`): foundations/spacing (Spacing)',
     );
-    expect(formatRelatedGuidelines(relatedGuidelines(guidelines, 'Badge'))).toBe('');
+    expect(formatRelatedGuidelines(relatedGuidelines(guidelines, component('Badge')))).toBe('');
+  });
+
+  /** The fixture guidelines plus a pattern that lists `components`. */
+  const withPattern = (...components: string[]) => ({
+    ...guidelines,
+    guidelines: [
+      ...guidelines.guidelines,
+      {
+        ...guidelines.guidelines[1]!,
+        slug: 'patterns/alert-titles',
+        title: 'Alert titles',
+        components,
+      },
+    ],
+  });
+
+  it('relates a guideline that lists only a sub-component (any case) to its owner', () => {
+    expect(
+      relatedGuidelines(withPattern('alerttitle'), component('Alert')).map(g => g.slug),
+    ).toEqual(['foundations/spacing', 'patterns/alert-titles']);
+  });
+
+  it('lists a guideline that names the owner and its sub-components once', () => {
+    const related = relatedGuidelines(
+      withPattern('Alert', 'AlertIcon', 'AlertTitle'),
+      component('Alert'),
+    );
+    expect(related.map(g => g.slug)).toEqual(['foundations/spacing', 'patterns/alert-titles']);
+  });
+
+  it('get_component of the owner carries them on the overview and keeps section and page', () => {
+    const options = { guidelines: withPattern('AlertTitle') };
+    const line =
+      'Related guidelines (read with `get_guideline`): foundations/spacing (Spacing), patterns/alert-titles (Alert titles)';
+    expect(getComponentText(metadata, 'Alert', options)).toContain(line);
+    expect(getComponentText(metadata, 'Alert', { ...options, section: 'AlertIcon' })).toContain(
+      line,
+    );
+    expect(getComponentText(metadata, 'Alert', { ...options, section: 'props' })).toMatch(
+      /^# Alert — props/,
+    );
+    expect(getComponentText(metadata, 'Alert', { ...options, page: 2 })).toContain(
+      'Page 1/1 (last)',
+    );
+    expect(getComponentText(metadata, 'Nope', options)).toBeUndefined();
+  });
+
+  it('get_component with a sub-component name prints the related guidelines of its owner', () => {
+    const text = getComponentText(metadata, 'alerttitle', {
+      guidelines: withPattern('AlertTitle'),
+      source: 'Source: test',
+    });
+    expect(text).toContain('# Alert › AlertTitle');
+    expect(text).toContain(
+      'Related guidelines (read with `get_guideline`): foundations/spacing (Spacing), patterns/alert-titles (Alert titles)',
+    );
+    expect(text?.endsWith('_Source: test_')).toBe(true);
   });
 });

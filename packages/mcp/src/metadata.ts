@@ -158,6 +158,7 @@ export async function loadMetadata(
  */
 export function loadGuidelines(
   metadataPath: string,
+  // biome-ignore lint/suspicious/noConsole: stderr is the server's log channel; stdout is the protocol
   warn: (message: string) => void = message => console.error('[wallarm-ds-mcp]', message),
 ): GuidelinesMetadata | undefined {
   const guidelinesPath = path.join(path.dirname(metadataPath), 'guidelines.json');
