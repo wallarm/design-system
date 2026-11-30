@@ -283,19 +283,23 @@ export function createRovingFocus<O, S>(
   }
 
   // The focused item unmounted: once the commit is done, put focus on the new stop, unless
-  // something else took focus meanwhile.
+  // something else took focus meanwhile. Data mode: a target whose row isn't mounted is revealed
+  // and focused once it registers (`moveTo`), so focus doesn't stay on <body>.
   function recoverFocus(fallback?: string) {
     const active = document.activeElement;
     if (active && active !== document.body && active.isConnected) return;
+    const list = data();
+    // A mounted target, or in data mode an unmounted one still in the data.
+    const reachable = (key: string) => {
+      const entry = entries.get(key);
+      if (entry?.el.isConnected) return focusable(entry);
+      const datum = list?.[indexOf(list, key)];
+      return datum !== undefined && focusable(datum);
+    };
     // ponytail: one level only; a removed fallback falls through to the stop, not to its own fallback.
-    const back = fallback === undefined ? undefined : entries.get(fallback);
-    if (back?.el.isConnected && focusable(back)) {
-      moveTo(fallback as string, back.el);
-      return;
-    }
     const stop = store.get()[options.key] as string | null;
-    const entry = stop === null ? undefined : entries.get(stop);
-    if (entry?.el.isConnected) moveTo(stop as string, entry.el);
+    const target = fallback !== undefined && reachable(fallback) ? fallback : stop;
+    if (target !== null && reachable(target)) moveTo(target, entries.get(target)?.el);
   }
 
   // Focus came into the group from outside, not by a pointer, onto a row other than the stop, while
