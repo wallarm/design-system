@@ -36,7 +36,7 @@ export interface Virtualizer {
   items(): readonly VirtualItem[];
   /** The height, or width when horizontal, of every row together, for the box the rows sit in. */
   size(): number;
-  /** Calls `listener` whenever `items()` changes, until the returned function runs. */
+  /** Calls `listener` whenever `items()` or `size()` changes, until the returned function runs. */
   subscribe(listener: () => void): () => void;
   /**
    * Reads the scroller on every scroll and resize, until the returned function runs. Takes `null`
@@ -70,6 +70,7 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
   let dirty = true;
   let snapshot: VirtualItem[] = [];
   let total = 0;
+  let notifiedTotal = 0;
   let endedAt = -1;
   // Each measured element and the row it shows now, which changes when the list sorts.
   const measured = new Map<Element, number>();
@@ -147,7 +148,9 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
   }
 
   function update() {
-    if (!compute()) return;
+    // A new count can leave the window as it was yet change the total size, which `size()` readers need.
+    if (!compute() && total === notifiedTotal) return;
+    notifiedTotal = total;
     for (const listener of [...listeners]) listener();
   }
 

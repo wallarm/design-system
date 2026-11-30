@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { describe, expect, rs, test } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import type { Virtualizer } from '../behaviors/virtualizer';
@@ -52,6 +52,39 @@ describe('useVirtualizer', () => {
     });
     expect(indexes()[0]).toBe(48);
     expect(indexes().at(-1)).toBe(56);
+  });
+
+  test('size follows a count that grows while the window stays the same', () => {
+    function Growing({ count }: { count: number }) {
+      const { items, size, virtualizer } = useVirtualizer({
+        count: () => count,
+        estimate: () => 20,
+        overscan: 2,
+      });
+      // The owner pattern: refresh after each commit, so after the new count lands (R90).
+      useLayoutEffect(() => {
+        virtualizer.refresh();
+      });
+      const connect = (el: HTMLDivElement) => {
+        stub(el);
+        return virtualizer.connect(el);
+      };
+      return (
+        <div data-testid='scroller' ref={connect}>
+          <div data-testid='sizer' data-size={size}>
+            {items.map(item => (
+              <div data-testid='row' data-index={item.index} key={item.key} />
+            ))}
+          </div>
+        </div>
+      );
+    }
+    const { rerender } = render(<Growing count={1000} />);
+    expect(screen.getByTestId('sizer').dataset.size).toBe('20000');
+    const before = indexes();
+    rerender(<Growing count={1030} />);
+    expect(indexes()).toEqual(before);
+    expect(screen.getByTestId('sizer').dataset.size).toBe('20600');
   });
 
   test('ref={virtualizer.connect} disconnects on unmount', () => {
