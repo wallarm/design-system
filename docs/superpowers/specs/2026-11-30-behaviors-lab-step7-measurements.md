@@ -116,3 +116,10 @@ spec assertion the lab ✓ has to match. Final run: **14 / 14 ✓**.
   it focuses so the stop is the scrolled-away row; no code change.
 - **N1** first moved the pointer over the panel to wheel it, and the hover moved the opener to Group 5.
   It now sets `scrollTop`.
+- **Final review, far jump** (`select--virtualized-nested` at 1200×800, open, search `Item 99`, focus
+  the listbox, End): `Item 9999` was highlighted 238 px below the 374 px panel (`scrollTop` 3580 of a
+  4200 px list), since `scrollToIndex` scrolled once by the 33 px estimate and the 49 px search rows
+  then measured. The virtualizer now scrolls to its last `scrollToIndex` target again as rows up to it
+  measure, and the next frame after a scroll the not-yet-grown box clamped, until a scroll that isn't
+  its own. After it: `scrollTop` 3820, `Item 9999` inside the panel (bottom 794 of 796) at 100, 500 and
+  1500 ms; a wheel afterwards scrolls freely (3820 → 2400).
