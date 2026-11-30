@@ -1,7 +1,7 @@
 import { type FC, Fragment, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import type { ListHighlightDetails, PathNode } from '@wallarm-org/behaviors';
-import { useVirtualizer } from '@wallarm-org/behaviors/react';
+import type { AsyncOptionsLoad, ListHighlightDetails, PathNode } from '@wallarm-org/behaviors';
+import { useAsyncOptions, useVirtualizer } from '@wallarm-org/behaviors/react';
 import { AgentGlyph } from '../../components/AgentGlyph';
 import { Button } from '../../components/Button';
 import * as FilterCascadeStories from '../../components/FilterCascade/FilterCascade.stories';
@@ -53,6 +53,7 @@ const DESCRIPTION = [
   'Gaps: a nested search lists its matches as plain options outside a level (FilterCascade keeps them as treeitems in one); no FilterCascade pill trigger or its clear button (R53: the nested stories use `SelectButton`, whose value text names the picked item, not its path). `NestedMultiple` and the Apply stories have no oracle: FilterCascade has no `multiple` and the DS footer buttons do nothing.',
   'Content level (`CustomRange`, no oracle: FilterCascade has none; kernel spec §6.5, R76-R81): a node with `isContent` opens a `role=dialog` form level instead of options. ArrowRight, Enter or Space on its row, or hover, opens it and moves the focus to its first field; inside, every key but Escape stays with the content (ArrowLeft and Home move the caret); Escape closes only the level, with its row highlighted, and a second Escape closes the select; Tab is native inside it. Submit (Enter in a field or a submit button) commits `toValue(formData)` as the custom value: `valueMode="path"` gives `[...keys, contentKey, custom]`, leaf mode the custom value itself; `formatCustom` names it on the trigger. The hidden select submits the content key only. A dialog inside a listbox is a named `checkPattern combobox` exemption (R80). Single select only (R77).',
   'Virtualized (`Virtualized`, `VirtualizedSearch`, `VirtualizedNested`, `VirtualizedComposition`; lab-only, no oracle: neither DS Select nor FilterCascade windows its list): `virtual` renders only the rows in view (each measured; estimate 33 px, a row and its gap, overscan 4), while the keys, typeahead and search run over all 10 000 items. Unlike a non-virtual Select: groups and separators are not windowed, the rows are flat (R91); nested levels are windowed by the `virtual` prop only (R92); `aria-activedescendant` names the highlighted row once it is mounted (R84). PageUp / PageDown go to the first / last row of the list, virtual or not (R85; DS Select ignores them).',
+  'Infinite scroll (`InfiniteScroll`; lab-only, UI SDK’s `onLoadMore` and `status`, no DS oracle): pages of 50 load as the highlight reaches the last row or the list scrolls within 40 px of its end, once per page (again only after an error). While a page loads, three outline rows follow the last row and the empty state hides; a failed page shows `Couldn’t load` and a Retry, both in FilterCascade’s lazy-level look.',
   "API differences: `value: string | null` for single, `onValueChange(value, details)` with `details.cancel()`, `onOpenChange(open, details)`, `onHighlightChange(value, details)`, `valueMode: 'path'` for FilterCascade’s `string[]`, `positioning` is a DS type, `SelectApply` turns on a draft, and the value text has no `data-focus` (style on the trigger’s `:focus-visible`). A lab Select does not nest with Ark overlays.",
 ].join(' ');
 
@@ -1890,6 +1891,47 @@ export const VirtualizedComposition: Story = () => {
           <SelectContent viewportRef={virtualizer.connect} contentClassName='h-auto min-h-full'>
             {renderWindow}
           </SelectContent>
+        </SelectPositioner>
+      </Select>
+    </div>
+  );
+};
+
+const PAGE_SIZE = 50;
+// A fake server: the 10 000 items, 50 a page, 400 ms each; an aborted request never answers.
+const fetchPage: AsyncOptionsLoad<SelectDataItem> = (_query, { signal, page }) =>
+  new Promise(resolve => {
+    const timer = setTimeout(() => {
+      const start = page * PAGE_SIZE;
+      resolve({
+        items: tenThousand.slice(start, start + PAGE_SIZE),
+        hasMore: start + PAGE_SIZE < tenThousand.length,
+      });
+    }, 400);
+    signal.addEventListener('abort', () => clearTimeout(timer));
+  });
+
+/**
+ * Paged loading (UI SDK's `onLoadMore` and `status`, with `useAsyncOptions`): the 10 000 items
+ * arrive 50 at a time. Reaching the last row (the keys, the pointer) or scrolling within 40 px of
+ * the end asks for the next page once; while it loads, three outline rows follow the last row.
+ */
+export const InfiniteScroll: Story = () => {
+  const pages = useAsyncOptions(fetchPage, { immediate: true });
+  const collection = createListCollection({ items: pages.items });
+
+  return (
+    <div className='w-300'>
+      <Select
+        collection={collection}
+        virtual
+        status={pages.status}
+        onLoadMore={pages.loadMore}
+        data-testid='select'
+      >
+        <SelectButton placeholder='Item' />
+        <SelectPositioner>
+          <SelectContent />
         </SelectPositioner>
       </Select>
     </div>

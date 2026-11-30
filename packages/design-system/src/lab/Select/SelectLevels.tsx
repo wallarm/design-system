@@ -1,21 +1,13 @@
 import {
   type FC,
   type KeyboardEvent,
-  type MouseEvent,
   type ReactNode,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 import { PATH_SEPARATOR, type PathMatch, type PathNode } from '@wallarm-org/behaviors';
-import {
-  SelectLevel,
-  SelectRetryTrigger,
-  useSelectLevels,
-  useSelectState,
-} from '@wallarm-org/behaviors/react';
-import { Button } from '../../components/Button';
-import { Skeleton } from '../../components/Skeleton';
+import { SelectLevel, useSelectLevels, useSelectState } from '@wallarm-org/behaviors/react';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 import { useDevWarning, type VirtualOptions, VirtualRows } from '../virtual';
 import type { SelectDataItem } from './collection';
@@ -23,6 +15,8 @@ import { useSelectContext } from './SelectContext';
 import {
   LEVEL_PANEL,
   LevelContext,
+  LevelError,
+  LevelLoading,
   LevelRow,
   type SelectLevelData,
   SelectLevelEmpty,
@@ -99,10 +93,6 @@ const LevelWindow: FC<LevelWindowProps> = ({ parent, depth, scroller, options, r
 /** The panels' first row padding plus border: a next panel's top sits this far above its opener. */
 const PANEL_INSET = 9;
 
-// FilterCascadeLevel's LevelLoading: three option outlines (Task 1 L2), without its inner aria-busy
-// (the level group has it, R45).
-const SKELETON_WIDTHS = [64, 48, 56];
-
 // A search result as a row: its own label, where it sits as the path.
 const searchNode = (match: PathMatch): PathNode => ({
   value: match.value,
@@ -119,12 +109,6 @@ const renderMatch = (matches: PathMatch[]) => (_node: PathNode, index: number) =
       />
     )
   );
-};
-
-// The Retry button unmounts as the level loads again: keep the focus in the list (FilterCascade
-// drops it to the body, E2).
-const keepFocus = (event: MouseEvent<HTMLButtonElement>) => {
-  event.currentTarget.closest<HTMLElement>('[role=listbox]')?.focus({ preventScroll: true });
 };
 
 /**
@@ -151,7 +135,7 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
   // footer stay under the Select root's (`{select}--search-input`, `{select}--apply`).
   const scope = useTestId(undefined, testIdProp);
   const panelTestId = scope && `${scope}--level`;
-  const { search, virtual } = useSelectContext();
+  const { search, virtual, status, paged } = useSelectContext();
   // R50, R86: the kernel's search over the merged tree, so it covers the loaded levels and grows
   // as one loads. `Select` hands it the query.
   const matches = useSelectState((_state, api) => api.results());
@@ -166,8 +150,20 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
   const panelRef = (key: string) => (el: HTMLDivElement | null) => {
     if (el) setScrollers(map => (map.get(key) === el ? map : new Map(map).set(key, el)));
   };
-  const noResults = empty ?? <SelectLevelEmpty />;
+  const loadingPage = status === 'loading';
+  // While a page loads, its outlines stand in for «No results» (UI SDK's `empty && !loading`).
+  const noResults = loadingPage ? null : (empty ?? <SelectLevelEmpty />);
   const emptyTop = Boolean(search?.query) && levels[0]?.items.length === 0;
+  // The top list's page (or the search list's), after its last row: FilterCascadeLevel's rows.
+  const pageRows = loadingPage ? (
+    <LevelLoading slot='select-loading-more' data-testid={scope && `${scope}--loading-more`} />
+  ) : status === 'error' ? (
+    <LevelError
+      slot='select-load-error'
+      data-testid={scope && `${scope}--load-error`}
+      retryTestId={scope && `${scope}--retry`}
+    />
+  ) : null;
   const rowRef = useRef<HTMLDivElement>(null);
 
   // FilterCascadeContent: after every render, move each next panel down so its first row lines up
@@ -228,6 +224,8 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
             ref={windowed ? panelRef(key) : undefined}
             data-slot='select-level-panel'
             data-testid={panelTestId}
+            // R103: the top panel (the search list too) is the scroller that pages.
+            data-load-more={depth === 0 && paged ? '' : undefined}
             className={LEVEL_PANEL}
           >
             {depth === 0 && header && (
@@ -262,6 +260,7 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
                         />
                       ))
                     )}
+                    {pageRows}
                   </div>
                 ) : (
                   <SelectLevel parent={level.parent} className='flex flex-col gap-1'>
@@ -287,38 +286,19 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
                       <SelectLevelParentItem />
                     )}
                     {level.status === 'loading' && (
-                      <div
-                        data-slot='select-level-loading'
+                      <LevelLoading
+                        slot='select-level-loading'
                         data-testid={scope && `${scope}--level-loading`}
-                        className='flex flex-col gap-1'
-                      >
-                        {SKELETON_WIDTHS.map(width => (
-                          <div key={width} className='flex items-center gap-8 px-8 py-8'>
-                            <Skeleton width='16px' height='16px' rounded='full' />
-                            <Skeleton width={`${width}%`} height='12px' rounded={4} />
-                          </div>
-                        ))}
-                      </div>
+                      />
                     )}
                     {level.status === 'error' && level.parent !== null && (
-                      <div
-                        data-slot='select-level-error'
-                        className='flex items-center justify-between gap-8 py-2 pl-8 text-sm text-text-secondary'
-                      >
-                        Couldn’t load
-                        <SelectRetryTrigger parent={level.parent} asChild>
-                          <Button
-                            variant='ghost'
-                            color='neutral'
-                            size='small'
-                            data-testid={scope && `${scope}--retry`}
-                            onClick={keepFocus}
-                          >
-                            Retry
-                          </Button>
-                        </SelectRetryTrigger>
-                      </div>
+                      <LevelError
+                        slot='select-level-error'
+                        parent={level.parent}
+                        retryTestId={scope && `${scope}--retry`}
+                      />
                     )}
+                    {level.parent === null && pageRows}
                   </SelectLevel>
                 )}
               </LevelContext.Provider>

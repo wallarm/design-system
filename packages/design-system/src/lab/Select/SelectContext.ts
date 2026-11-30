@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { PathNode } from '@wallarm-org/behaviors';
+import type { ListStatus, PathNode } from '@wallarm-org/behaviors';
 import { useSelectState } from '@wallarm-org/behaviors/react';
 import type { VirtualOptions } from '../virtual';
 import type { SelectDataItem, SelectSearch } from './collection';
@@ -14,6 +14,10 @@ interface SelectContextValue {
   search?: SelectSearch<SelectDataItem>;
   /** The Select's resolved `virtual`: SelectContent and SelectLevels window their rows. */
   virtual?: Required<VirtualOptions>;
+  /** The Select's `status`: the top list's page loading or failed, shown after its last row. */
+  status?: ListStatus;
+  /** The Select has `onLoadMore`: the top list's scroller is marked `data-load-more` (R103). */
+  paged?: boolean;
   /** The Select's `formatCustom`: the value text of a content level's custom value. */
   formatCustom?: (custom: unknown) => string;
   /** What the trigger takes from an enclosing lab Field (R65), under its own props. */
