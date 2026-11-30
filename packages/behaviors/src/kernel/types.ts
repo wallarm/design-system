@@ -13,6 +13,14 @@ export interface ChangeDetails<R extends string = string> {
   readonly canceled: boolean;
 }
 
+/** What `onHighlight` receives besides the value: where the item is (UI SDK's). */
+export type ListHighlightDetails = {
+  /** The item's place in its list's visible order, for a virtualizer to scroll to; -1 for none. */
+  index: number;
+  /** The event behind it, if any. */
+  event?: Event;
+};
+
 export interface PrimitiveContext<O, S> {
   id: string;
   store: Store<S>;

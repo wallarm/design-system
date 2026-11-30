@@ -2816,16 +2816,32 @@ const MANY: PathNode[] = Array.from({ length: 1000 }, (_, i) => ({
   value: `item-${i}`,
   label: `Item ${i}`,
 }));
-const many = () => MANY;
 const FIRST_TEN = MANY.slice(0, 10);
+
+// The highlighted key from the store: the content's idref names it only while it is mounted (R84).
+const seen: { key?: string } = {};
+function HighlightProbe() {
+  seen.key = useSelectState(state => state.highlighted.at(-1));
+  return null;
+}
+const activeKey = () => seen.key;
+// The key the content's idref (`{id}-item-{key}`) names.
+const idrefKey = () => listbox()?.getAttribute('aria-activedescendant')?.split('-item-').at(-1);
 
 function WindowFixture({
   rows = FIRST_TEN,
   indexed = true,
+  all = MANY,
   ...props
-}: Partial<ComponentProps<typeof Root>> & { rows?: PathNode[]; indexed?: boolean }) {
+}: Partial<ComponentProps<typeof Root>> & {
+  rows?: PathNode[];
+  indexed?: boolean;
+  /** The data the rows index into. */
+  all?: PathNode[];
+}) {
   return (
-    <Root items={many} {...props}>
+    <Root items={() => all} {...props}>
+      <HighlightProbe />
       <Trigger aria-label='Framework'>Choose</Trigger>
       <Portal>
         <Positioner>
@@ -2834,7 +2850,7 @@ function WindowFixture({
               <Item
                 key={node.value}
                 value={node.value}
-                index={indexed ? MANY.indexOf(node) : undefined}
+                index={indexed ? all.indexOf(node) : undefined}
               >
                 <ItemText>{node.label}</ItemText>
               </Item>
@@ -2845,9 +2861,6 @@ function WindowFixture({
     </Root>
   );
 }
-
-// The highlighted key from the content's idref (`{id}-item-{key}`), mounted or not.
-const activeKey = () => listbox()?.getAttribute('aria-activedescendant')?.split('-item-').at(-1);
 
 describe('select primitive, data order (items carry an index)', () => {
   it('End highlights item-999 though only 0..9 are mounted', async () => {
@@ -2925,6 +2938,7 @@ describe('select primitive, data order (items carry an index)', () => {
     }
     render(
       <Root items={() => branchTree}>
+        <HighlightProbe />
         <Trigger aria-label='Region'>Region</Trigger>
         <Portal>
           <Positioner>
@@ -2972,6 +2986,7 @@ describe('select primitive, data order (items carry an index)', () => {
     }
     render(
       <Root items={() => countries} search={() => ({ query: 'rus' })}>
+        <HighlightProbe />
         <Trigger aria-label='Region'>Region</Trigger>
         <Portal>
           <Positioner>
@@ -3022,5 +3037,178 @@ describe('select primitive, data order (items carry an index)', () => {
     expect(highlighted()).toBe('Node.js');
     await press(['End']);
     expect(highlighted()).toBe('Vue');
+  });
+});
+
+// 10 000 rows numbered from 1, so `item-5000` sits at index 4999.
+const BIG: PathNode[] = Array.from({ length: 10_000 }, (_, i) => ({
+  value: `item-${i + 1}`,
+  label: `Item ${i + 1}`,
+}));
+// Renders of a whole-state reader while a 20-option list opens by key and takes its first
+// highlight, measured on the base commit (5780e6ed) before the mounts field (R84).
+const BASE_OPEN_RENDERS = 2;
+
+describe('select primitive, highlights by index (onHighlight, R83, R84)', () => {
+  it('End reports onHighlight with index 999 before the row mounts', async () => {
+    const onHighlight = rs.fn();
+    render(<WindowFixture onHighlight={onHighlight} />);
+    await openByKey();
+    await press(['End']);
+    expect(onHighlight).toHaveBeenLastCalledWith('item-999', { index: 999 });
+    expect(screen.queryByRole('option', { name: 'Item 999' })).toBe(null);
+  });
+
+  it('aria-activedescendant is absent until the row mounts, then names it', async () => {
+    const { rerender } = render(<WindowFixture />);
+    await openByKey();
+    expect(idrefKey()).toBe('item-0');
+    await press(['End']);
+    expect(activeKey()).toBe('item-999');
+    expect(listbox()).not.toHaveAttribute('aria-activedescendant');
+    rerender(<WindowFixture rows={MANY.slice(990)} />);
+    await act(settle);
+    expect(idrefKey()).toBe('item-999');
+  });
+
+  it('Enter on an unmounted highlighted row picks it', async () => {
+    const onValueChange = rs.fn();
+    render(<WindowFixture onValueChange={onValueChange} />);
+    await openByKey();
+    await press(['End', 'Enter']);
+    expect(lastValue(onValueChange)).toEqual([['item-999']]);
+    expect(listbox()).toBe(null);
+  });
+
+  it('unmounting the highlighted row keeps it while its key is in the data; a search that drops it recovers', async () => {
+    const onHighlightChange = rs.fn();
+    const scrolled = MANY.slice(500, 510);
+    const { rerender } = render(<WindowFixture onHighlightChange={onHighlightChange} />);
+    await openByKey();
+    await press(['ArrowDown']);
+    expect(activeKey()).toBe('item-1');
+    onHighlightChange.mockClear();
+    // Scrolled out: the row unmounts, its key stays in the data.
+    rerender(<WindowFixture onHighlightChange={onHighlightChange} rows={scrolled} />);
+    await act(settle);
+    expect(activeKey()).toBe('item-1');
+    expect(onHighlightChange).not.toHaveBeenCalled();
+    // Filtered out with the same rows in the page: the first row of the new data takes it.
+    const fives = MANY.filter(node => node.label.startsWith('Item 5'));
+    rerender(
+      <WindowFixture onHighlightChange={onHighlightChange} rows={scrolled} items={() => fives} />,
+    );
+    await act(settle);
+    expect(activeKey()).toBe('item-5');
+    expect(onHighlightChange).toHaveBeenLastCalledWith(
+      'item-5',
+      expect.objectContaining({ reason: 'filter' }),
+    );
+  });
+
+  it('an open on a selected row outside the window reports its index, then names it once mounted', async () => {
+    const onHighlight = rs.fn();
+    const { rerender } = render(
+      <WindowFixture
+        all={BIG}
+        rows={BIG.slice(0, 10)}
+        defaultValue={[['item-5000']]}
+        onHighlight={onHighlight}
+      />,
+    );
+    await click(trigger());
+    expect(activeKey()).toBe('item-5000');
+    expect(onHighlight).toHaveBeenCalledTimes(1);
+    expect(onHighlight).toHaveBeenLastCalledWith('item-5000', { index: 4999 });
+    expect(listbox()).not.toHaveAttribute('aria-activedescendant');
+    rerender(
+      <WindowFixture
+        all={BIG}
+        rows={BIG.slice(4995, 5005)}
+        defaultValue={[['item-5000']]}
+        onHighlight={onHighlight}
+      />,
+    );
+    await act(settle);
+    expect(idrefKey()).toBe('item-5000');
+  });
+
+  it('a canceled highlight reports nothing; a controlled one reports its index', async () => {
+    const onHighlight = rs.fn();
+    const refuse = (value: string | null, details: { cancel(): void }) => {
+      if (value === 'item-1') details.cancel();
+    };
+    const { unmount } = render(
+      <WindowFixture onHighlight={onHighlight} onHighlightChange={refuse} />,
+    );
+    await openByKey();
+    onHighlight.mockClear();
+    await press(['ArrowDown']);
+    expect(activeKey()).toBe('item-0');
+    expect(onHighlight).not.toHaveBeenCalled();
+    unmount();
+    onHighlight.mockClear();
+    const { rerender } = render(
+      <WindowFixture onHighlight={onHighlight} highlightedValue='item-0' />,
+    );
+    await openByKey();
+    rerender(<WindowFixture onHighlight={onHighlight} highlightedValue='item-700' />);
+    await act(settle);
+    expect(onHighlight).toHaveBeenLastCalledWith('item-700', { index: 700 });
+  });
+
+  it('a pointer move fires no onHighlight', async () => {
+    const onHighlight = rs.fn();
+    render(<WindowFixture onHighlight={onHighlight} />);
+    await openByKey();
+    onHighlight.mockClear();
+    fireEvent.pointerMove(option('Item 3'), mouse);
+    await act(settle);
+    expect(activeKey()).toBe('item-3');
+    expect(onHighlight).not.toHaveBeenCalled();
+  });
+
+  it('a controlled highlight a pointer asked for fires no onHighlight', async () => {
+    const onHighlight = rs.fn();
+    const { rerender } = render(
+      <WindowFixture onHighlight={onHighlight} highlightedValue='item-0' />,
+    );
+    await openByKey();
+    onHighlight.mockClear();
+    fireEvent.pointerMove(option('Item 3'), mouse);
+    rerender(<WindowFixture onHighlight={onHighlight} highlightedValue='item-3' />);
+    await act(settle);
+    expect(activeKey()).toBe('item-3');
+    expect(onHighlight).not.toHaveBeenCalled();
+  });
+
+  it('a non-virtual list re-renders no more on mount than before', async () => {
+    const twenty = MANY.slice(0, 20);
+    let renders = 0;
+    function Count() {
+      useSelectState(state => state);
+      renders += 1;
+      return null;
+    }
+    render(
+      <Root items={() => twenty}>
+        <Trigger aria-label='Framework'>Choose</Trigger>
+        <Portal>
+          <Positioner>
+            <Content>
+              <Count />
+              {twenty.map(node => (
+                <Item key={node.value} value={node.value}>
+                  <ItemText>{node.label}</ItemText>
+                </Item>
+              ))}
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>,
+    );
+    await openByKey();
+    expect(highlighted()).toBe('Item 0');
+    expect(renders).toBe(BASE_OPEN_RENDERS);
   });
 });
