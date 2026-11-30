@@ -75,3 +75,44 @@ Plan: `docs/superpowers/plans/2026-11-30-behaviors-lab-step7-virtualization.md`,
 - L5: neither DS nor the lab moves on PageUp/PageDown in an open Select; UI SDK goes to the ends
   (U5.2) and lists move ±10 (U5.1). Any Page-key change is a decision for the tasks that touch keys,
   not a parity requirement against DS.
+
+## Probes
+
+Plan Task 11, run 2026-11-30 against `:6007` (lab stories, ids under `behaviors-lab-components-`).
+Script: `$SP/virt-parity-7.cjs` (not committed, R97; `node virt-parity-7.cjs [S1 …]`). Chromium
+1000×800 (D1: 1000×300). The UI SDK half is not run (R95, as Task 1 found): its oracle column cites the
+spec assertion the lab ✓ has to match. Final run: **14 / 14 ✓**.
+
+| Row | Story | Scenario | Lab result | UI SDK oracle | |
+|---|---|---|---|---|---|
+| S1 | `select--virtualized-search` | Focus the trigger, ArrowDown opens | 14 options; the first has `aria-setsize="10000"` | test: `combobox.virtual.spec.ts:20-21` (setsize 10000, fewer than 30) | ✓ |
+| S2 | same | ArrowDown opens on Item 1, then 49 ArrowDown | `Item 50` has `data-highlighted`, `aria-posinset="50"`; the content's `aria-activedescendant` = its id (`…-item-item-50`) | test: `combobox.virtual.spec.ts:33-38` (the idref sits on the input there; on the content `listbox` in the lab, as the brief states) | ✓ |
+| S3 | same | Open, `fill('9999')` in the search field | `Item 9999` visible, the only option, `aria-setsize="1"` | test: `combobox.virtual.spec.ts:43-49` | ✓ |
+| S4 | same | Open, `fill('Item 9999')` | The first option is `Item 9999` and has `data-highlighted` (lab order is the collection's, R86) | test: `command.virtual.spec.ts:43-46` | ✓ |
+| T1 | `tree--virtualized` | Tab in (Folder 1), End | `document.activeElement` is `Folder 100`, the last row | lab-only (flat Tree: R87) | ✓ |
+| T2 | same | Every mounted row at the top and after End | `aria-level` / `aria-posinset` / `aria-setsize` = 1 / N / 100 for folders, 2 / N / 100 for files (16 rows each time) | lab-only | ✓ |
+| B1 | `listbox--virtualized` | Tab in, Ctrl/Cmd+A | `selected-count` reads `10000 selected` | lab-only | ✓ |
+| B2 | same (a button injected before and after) | Tab in, ArrowDown ×2, Space (selects Item 3, so it is the stop: APG, Task 8), wheel 5 000 px, Tab out, wheel 5 000 px, Shift+Tab | Focus stays on `Item 3` through the wheel (`scrollTop` 5000); Tab leaves to the next button; Shift+Tab lands on `Item 3` (`tabIndex` 0), still rendered (Review Focus 2, R89) | lab-only | ✓ |
+| N1 | `select--virtualized-nested` | ArrowDown ×3, ArrowRight (Group 4's level), set the first panel's `scrollTop` to 20, then 20 000; ArrowLeft | The second panel stays at its opening place (140 px = opener 149 − inset 9) through both scrolls; `Group 4` stays rendered with `aria-expanded`; ArrowLeft names `Group 4` by the idref (Review Focus 4). SelectLevels aligns after a render, not on scroll, as DS `FilterCascadeContent.tsx:62` does | lab-only | ✓ |
+| R1 | `select--virtualized` | Open, typeahead `Item 5000`, Enter; ArrowDown reopens | `Item 5000` is highlighted, fully inside the viewport, and the content's `aria-activedescendant` names it (Review Focus 1) | lab-only | ✓ |
+| H1 | `select--virtualized` | Open | Thumb has `data-overflow-y`; `--thumb-height` 20px (< 50, R94) | lab-only | ✓ |
+| P1 | `select--virtualized` | Open; 20 wheels of 2 000 px over the viewport, 120 ms apart; per wheel: `wheel` (capture) → its scroll event → rAF → a task after that frame | Before the fix (4 runs): median 30.8–32.7 ms, max 37.8–**53.0** ms. After: median 16.4–23.5 ms, max 25.8–39.8 ms (5 runs) | — (L6 open baseline: 18.8 ms median) | ✓ |
+| P2 | `listbox--virtualized` | The same over the Listbox | Before the fix (4 runs): median 27.8–31.8 ms, max 40.8–**56.7** ms. After: median 14.7–22.6 ms, max 28.1–42.8 ms (5 runs). A plain 330 000 px scroller on the same page: max under 2 ms | — | ✓ |
+| D1 | `dropdownmenu--basic` at 1000×300 (the L4 scenario) | Open, ArrowDown past the last item; Home, End | `scrollTop` 280 (max, was 0 in L4.2); `Log out` highlighted and fully in view both times (R98) | source: `core/src/components/menu/menu-api.ts:618-643` (U10.2) | ✓ |
+
+### What the probes changed
+
+- **P1 / P2 were ✗** (max over 50 ms). A CPU profile of 20 wheels in `listbox--virtualized` put
+  234 ms of 2.8 s in `virtualizer.measure → record → update → compute → layout`: every row that mounted
+  at its estimate stored its size and rebuilt the O(count) `starts` array (UI SDK's `record` does the
+  same, comparing `sizes` only). The rovingFocus resort (R88) did not show in the profile. Fix:
+  `record` returns when the measured size equals `sizeOf(index)` (measured or estimated), commit
+  `refactor(behaviors): skip the layout rebuild for a row measured at its estimated size`. After it, the
+  profile is React dev-mode rendering (`jsxDEV`, ~50–70 ms per 20 wheels); `layout` is gone from it.
+  Rows of mixed heights (`listbox--virtualized-measured`) still rebuild once per new size (the
+  Fenwick `ponytail:`).
+- **B2** first read `Item 1` on Shift+Tab: with nothing selected, the lab Listbox stop is the first
+  row (APG, `remember: false`; Task 8 ruling), not the last focused one. The probe now selects the row
+  it focuses so the stop is the scrolled-away row; no code change.
+- **N1** first moved the pointer over the panel to wheel it, and the hover moved the opener to Group 5.
+  It now sets `scrollTop`.
