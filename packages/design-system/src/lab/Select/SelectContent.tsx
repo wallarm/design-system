@@ -1,11 +1,24 @@
-import { Children, type ComponentPropsWithRef, type FC, type ReactNode, type Ref } from 'react';
-import { useSelectState } from '@wallarm-org/behaviors/react';
+import {
+  Children,
+  type ComponentPropsWithRef,
+  type FC,
+  type ReactNode,
+  type Ref,
+  useState,
+} from 'react';
+import type { PathNode } from '@wallarm-org/behaviors';
+import { useMergedRef, useSelectState } from '@wallarm-org/behaviors/react';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 import { DropdownMenuScrollArea } from '../DropdownMenu/DropdownMenuScrollArea';
+import { useDevWarning, type VirtualOptions, VirtualRows } from '../virtual';
 import type { SelectDataItem } from './collection';
 import { useSelectContext } from './SelectContext';
 import { SelectEmptyState } from './SelectEmptyState';
+import { SelectOption } from './SelectOption';
+import { SelectOptionDescription } from './SelectOptionDescription';
+import { SelectOptionIndicator } from './SelectOptionIndicator';
+import { SelectOptionText } from './SelectOptionText';
 
 type SelectContentProps = Omit<ComponentPropsWithRef<'div'>, 'className' | 'children'> &
   TestableProps & {
@@ -20,7 +33,45 @@ type SelectContentProps = Omit<ComponentPropsWithRef<'div'>, 'className' | 'chil
     contentClassName?: string;
   };
 
-const NO_ROWS: readonly { value: string }[] = [];
+const NO_ROWS: readonly PathNode[] = [];
+
+const activeKey = (state: { highlighted: string[] }) => state.highlighted.at(-1);
+
+// The visible items in view, as the WithSearch row; the highlighted row stays rendered (R89).
+const SelectWindow: FC<{
+  rows: readonly PathNode[];
+  scroller: HTMLElement | null;
+  options: Required<VirtualOptions>;
+}> = ({ rows, scroller, options }) => {
+  const { itemOf } = useSelectContext();
+  const active = useSelectState(activeKey);
+  const keyAt = (index: number) => rows[index]?.value ?? String(index);
+  const keep = () => [rows.findIndex(row => row.value === active)];
+  const renderRow = ({ index }: { index: number }) => {
+    const row = rows[index];
+    if (!row) return null;
+    const item = itemOf(row.value) ?? { value: row.value, label: row.label };
+    return (
+      <SelectOption item={item} index={index}>
+        <SelectOptionText>{item.label}</SelectOptionText>
+        {item.description && <SelectOptionDescription>{item.description}</SelectOptionDescription>}
+        <SelectOptionIndicator />
+      </SelectOption>
+    );
+  };
+  return (
+    <VirtualRows
+      {...options}
+      count={rows.length}
+      keyAt={keyAt}
+      keep={keep}
+      scroller={scroller}
+      rowClassName='pb-1'
+    >
+      {renderRow}
+    </VirtualRows>
+  );
+};
 
 /**
  * The scrolling list of options (Ark's `Select.List` on the DS `ScrollArea`), drawn with the lab
@@ -35,12 +86,24 @@ export const SelectContent: FC<SelectContentProps> = ({
   ...props
 }) => {
   const testId = useTestId('content', testIdProp);
-  const { itemOf } = useSelectContext();
-  // The kernel's visible list (R86: the search results while one runs), as the lab's items.
-  const rows = useSelectState((_state, api) => api.rows(undefined)) ?? NO_ROWS;
+  const { itemOf, virtual, tree } = useSelectContext();
+  const [scroller, setScroller] = useState<HTMLElement | null>(null);
+  const scrollerRef = useMergedRef(viewportRef, setScroller);
+  // The visible list: the kernel's search results while a nested search runs (R86), else this
+  // render's collection (the kernel's options commit after this render, so its rows lag one).
+  const results = useSelectState((_state, api) => api.results() && api.rows(undefined));
+  const rows = results ?? tree ?? NO_ROWS;
+  useDevWarning(
+    Boolean(virtual) && children !== undefined,
+    '[Select] `virtual` windows a SelectContent with no children: rendering its children, every row.',
+  );
+  const windowed = children === undefined ? virtual : undefined;
   let content: ReactNode;
   let isEmpty: boolean;
-  if (typeof children === 'function') {
+  if (windowed) {
+    content = <SelectWindow rows={rows} scroller={scroller} options={windowed} />;
+    isEmpty = rows.length === 0;
+  } else if (typeof children === 'function') {
     const items = rows.flatMap(row => {
       const item = itemOf(row.value);
       return item ? [item] : [];
@@ -61,8 +124,13 @@ export const SelectContent: FC<SelectContentProps> = ({
       className='flex flex-col p-8 overflow-hidden outline-none'
       // The positioner's `[&_[data-part=viewport]]:overscroll-none`, on the viewport itself.
       viewportClassName='overscroll-none'
-      viewportRef={viewportRef}
-      contentClassName={cn('flex flex-col gap-1', contentClassName)}
+      viewportRef={windowed ? scrollerRef : viewportRef}
+      // R94: the content grows with the sizer, so the thumb's ResizeObserver sees it.
+      contentClassName={cn(
+        'flex flex-col gap-1',
+        windowed && 'h-auto min-h-full',
+        contentClassName,
+      )}
     >
       <TestIdProvider value={testId}>{isEmpty ? <SelectEmptyState /> : content}</TestIdProvider>
     </DropdownMenuScrollArea>

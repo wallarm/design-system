@@ -15,10 +15,10 @@
 // (Ark draws the panel on SelectPositioner/SelectContent), so both are ignored; Ark parts pair by
 // alias (`select-item` → `listbox-item`, …), and Ark's description, an `item-text` like the label,
 // is tagged with the lab's description slot on the reference side.
-import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
+import type { CSSProperties, FC, ReactElement, ReactNode, Ref } from 'react';
 import { Fragment, useState } from 'react';
-import { describe, expect, it, rs } from '@rstest/core';
-import { act, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { AgentGlyph } from '../../components/AgentGlyph';
@@ -39,6 +39,7 @@ import { LayoutGrid, LayoutTemplate, Pen, Search } from '../../icons';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { TestIdProvider } from '../../utils/testId';
 import { lookParity } from '../testing/lookParity';
+import { scrollTo, stubScrollers } from '../testing/stubScrollers';
 import type { Equals } from '../testing/typeEquals';
 import {
   Listbox,
@@ -62,6 +63,7 @@ import {
   ListboxSeparator,
   type ListboxSeparatorProps,
 } from './index';
+import * as ListboxStories from './Listbox.stories';
 
 const frameworks = [
   { value: 'react', label: 'React' },
@@ -1022,5 +1024,75 @@ describe('The virtual list API (UI SDK composition)', () => {
     act(() => option('Item 0').focus());
     await userEvent.keyboard('{End}');
     expect(onHighlight).toHaveBeenLastCalledWith('item-99', expect.objectContaining({ index: 99 }));
+  });
+});
+
+const THOUSAND: ListboxItemData[] = Array.from({ length: 1000 }, (_, i) => ({
+  value: `item-${i}`,
+  label: `Item ${i}`,
+}));
+
+describe('The virtual prop (turnkey window)', () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = stubScrollers();
+  });
+  afterEach(() => restore());
+
+  it('Listbox virtual: End focuses the last item once it renders', async () => {
+    render(<Listbox aria-label='Many' data-testid='list' items={THOUSAND} virtual />);
+    expect(screen.getAllByRole('option').length).toBeLessThan(30);
+    expect(option('Item 0')).toHaveAttribute('data-testid', 'list--option');
+    act(() => option('Item 0').focus());
+    await userEvent.keyboard('{End}');
+    await waitFor(() => expect(option('Item 999')).toHaveFocus());
+    expect(option('Item 999')).toHaveAttribute('aria-posinset', '1000');
+    expect(screen.getAllByRole('option').length).toBeLessThan(30);
+  });
+
+  // APG listbox: the stop is the selected option (the first with none), not the last focused.
+  it('the stop row stays rendered while scrolled away, so Tab enters on it', async () => {
+    render(
+      <>
+        <Listbox aria-label='Many' items={THOUSAND} defaultValue='item-2' virtual />
+        <button type='button'>After</button>
+      </>,
+    );
+    act(() => option('Item 2').focus());
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    expect(option('Item 4')).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    act(() => scrollTo(screen.getByRole('listbox'), 20000));
+    expect(screen.queryByRole('option', { name: 'Item 4' })).toBe(null);
+    expect(option('Item 2')).toHaveAttribute('tabindex', '0');
+    await userEvent.tab({ shift: true });
+    expect(option('Item 2')).toHaveFocus();
+  });
+
+  it('virtual without items warns once and renders every row', () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const view = (label: string) => (
+      <Listbox aria-label={label} virtual>
+        {THOUSAND.slice(0, 50).map(item => (
+          <ListboxItem key={item.value} value={item.value}>
+            <ListboxLabel>{item.label}</ListboxLabel>
+          </ListboxItem>
+        ))}
+      </Listbox>
+    );
+    const { rerender } = render(view('Many'));
+    rerender(view('Many again'));
+    expect(screen.getAllByRole('option')).toHaveLength(50);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('virtual'));
+    warn.mockRestore();
+  });
+
+  it('the non-virtual components render the same DOM as before', () => {
+    const Basic = (ListboxStories as unknown as Record<string, FC>).Basic as FC;
+    render(<Basic />);
+    // useId's counter runs across the file, so ids are normalized.
+    expect(screen.getByRole('listbox').outerHTML.replace(/_r_[\da-z]+_/g, 'ID')).toMatchSnapshot();
   });
 });

@@ -5,7 +5,7 @@
 // field props, the oracle bugs the lab fixes and checkPattern.
 import type { ComponentProps, FC, Ref } from 'react';
 import { createRef, useState } from 'react';
-import { describe, expect, it, rs } from '@rstest/core';
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import {
   act,
   fireEvent,
@@ -37,6 +37,7 @@ import { TestIdProvider } from '../../utils/testId';
 import { Field, FieldDescription, FieldError, FieldLabel } from '../Field';
 import { Input } from '../Input';
 import { lookParity } from '../testing/lookParity';
+import { scrollTo, stubScrollers } from '../testing/stubScrollers';
 import type { Equals } from '../testing/typeEquals';
 import * as Lab from './index';
 import {
@@ -3326,5 +3327,177 @@ describe('The virtual list API (UI SDK composition)', () => {
     await waitFor(() => expect(list).toHaveFocus());
     await userEvent.keyboard('{End}');
     expect(onHighlight).toHaveBeenLastCalledWith('angular', { index: 2 });
+  });
+});
+
+// The turnkey window: `virtual` renders the visible rows only, as default rows.
+const MANY = Array.from({ length: 10000 }, (_, i) => ({
+  value: `item-${i + 1}`,
+  label: `Item ${i + 1}`,
+}));
+const many = createListCollection({ items: MANY });
+
+function VirtualSelect({ search = false }: { search?: boolean }) {
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(many);
+  return (
+    <Select collection={filteredCollection} virtual data-testid='big'>
+      <SelectButton data-testid='trigger' />
+      <SelectPositioner>
+        {search && (
+          <SelectHeader>
+            <SelectSearchInput data-testid='search' value={searchValue} onChange={onSearchChange} />
+          </SelectHeader>
+        )}
+        <SelectContent />
+      </SelectPositioner>
+    </Select>
+  );
+}
+
+// 1000 groups; the first opens a level of 1000 rows.
+const GROUPS: SelectDataItem[] = Array.from({ length: 1000 }, (_, i) => ({
+  value: `group-${i}`,
+  label: `Group ${i}`,
+  children:
+    i === 0
+      ? Array.from({ length: 1000 }, (_, j) => ({ value: `row-${j}`, label: `Row ${j}` }))
+      : undefined,
+}));
+const groups = createListCollection({ items: GROUPS });
+
+function VirtualNested() {
+  return (
+    <Select collection={groups} virtual>
+      <SelectButton aria-label='Group' />
+      <SelectPositioner>
+        <SelectLevels />
+      </SelectPositioner>
+    </Select>
+  );
+}
+
+const activeOption = () => {
+  const id = screen.getByRole('listbox').getAttribute('aria-activedescendant');
+  return id ? document.getElementById(id) : null;
+};
+
+describe('The virtual prop (turnkey window)', () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = stubScrollers();
+  });
+  afterEach(() => restore());
+
+  it('Select virtual renders fewer than 30 of 10000 options, with aria-setsize 10000', async () => {
+    render(<VirtualSelect />);
+    await userEvent.click(screen.getByTestId('trigger'));
+    const options = await screen.findAllByRole('option');
+    expect(options.length).toBeLessThan(30);
+    expect(options[0]).toHaveAttribute('aria-setsize', '10000');
+    expect(options[0]).toHaveAttribute('aria-posinset', '1');
+  });
+
+  it('Select virtual: 50 ArrowDowns highlight Item 50 with posinset 50, and the idref names it', async () => {
+    render(<VirtualSelect />);
+    await userEvent.click(screen.getByTestId('trigger'));
+    const list = await screen.findByRole('listbox');
+    await waitFor(() => expect(list).toHaveFocus());
+    await userEvent.keyboard('{ArrowDown>50/}');
+    const item = await screen.findByRole('option', { name: 'Item 50' });
+    expect(item).toHaveAttribute('data-highlighted');
+    expect(item).toHaveAttribute('aria-posinset', '50');
+    await waitFor(() => expect(list).toHaveAttribute('aria-activedescendant', item.id));
+    expect(screen.queryByRole('option', { name: 'Item 1' })).toBe(null);
+    expect(screen.getAllByRole('option').length).toBeLessThan(30);
+  });
+
+  it('Select virtual with search: filtering to 9999 gives setsize 1', async () => {
+    render(<VirtualSelect search />);
+    await userEvent.click(screen.getByTestId('trigger'));
+    const input = within(await screen.findByTestId('search')).getByRole('textbox');
+    await userEvent.type(input, '9999');
+    await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1));
+    const only = screen.getByRole('option', { name: 'Item 9999' });
+    expect(only).toHaveAttribute('aria-setsize', '1');
+    expect(only).toHaveAttribute('aria-posinset', '1');
+  });
+
+  it('Select virtual nested: each panel windows its level, and End in a 1000-row level reaches the last row', async () => {
+    render(<VirtualNested />);
+    act(() => screen.getByRole('combobox', { name: 'Group' }).focus());
+    await userEvent.keyboard('{ArrowDown}');
+    await frame();
+    expect(screen.getAllByRole('treeitem').length).toBeLessThan(30);
+    await userEvent.keyboard('{ArrowRight}');
+    await frame();
+    const rows = () =>
+      screen.getAllByRole('treeitem').filter(row => row.textContent?.startsWith('Row'));
+    expect(rows().length).toBeGreaterThan(0);
+    expect(rows().length).toBeLessThan(30);
+    await userEvent.keyboard('{End}');
+    const last = await screen.findByRole('treeitem', { name: 'Row 999' });
+    expect(last).toHaveAttribute('aria-posinset', '1000');
+    await waitFor(() => expect(activeOption()).toBe(last));
+  });
+
+  it('a nested level keeps its opener rendered while its panel scrolls', async () => {
+    render(<VirtualNested />);
+    act(() => screen.getByRole('combobox', { name: 'Group' }).focus());
+    await userEvent.keyboard('{ArrowDown}');
+    await frame();
+    await userEvent.keyboard('{ArrowRight}');
+    await frame();
+    const panel = screen
+      .getByRole('treeitem', { name: 'Group 0' })
+      .closest('[data-slot=select-level-panel]') as HTMLElement;
+    act(() => scrollTo(panel, 20000));
+    expect(screen.queryByRole('treeitem', { name: 'Group 1' })).toBe(null);
+    const opener = screen.getByRole('treeitem', { name: 'Group 0' });
+    expect(opener).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() =>
+      expect(activeOption()).toBe(screen.getByRole('treeitem', { name: 'Group 0' })),
+    );
+  });
+
+  it('Select virtual with SelectContent children warns and renders them', async () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const collection = createListCollection({ items });
+    render(
+      <Select collection={collection} virtual>
+        <SelectButton />
+        <SelectPositioner>
+          <SelectContent>
+            {items.map(item => (
+              <SelectOption key={item.value} item={item}>
+                <SelectOptionText>{item.label}</SelectOptionText>
+              </SelectOption>
+            ))}
+          </SelectContent>
+        </SelectPositioner>
+      </Select>,
+    );
+    await userEvent.click(screen.getByRole('combobox'));
+    expect(await screen.findAllByRole('option')).toHaveLength(items.length);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('virtual'));
+    warn.mockRestore();
+  });
+
+  it('turnkey rows carry the consumer data-testid cascade', async () => {
+    render(<VirtualSelect />);
+    await userEvent.click(screen.getByTestId('trigger'));
+    const first = await screen.findByRole('option', { name: 'Item 1' });
+    expect(first).toHaveAttribute('data-testid', 'big--content--option');
+    expect(within(first).getByTestId('big--content--option-indicator')).toBeInTheDocument();
+  });
+
+  it('the non-virtual components render the same DOM as before', async () => {
+    const stories = LabStories as unknown as Record<string, FC>;
+    const Basic = stories.Basic as FC;
+    render(<Basic />);
+    await userEvent.click(within(screen.getByTestId('lab')).getByRole('combobox'));
+    const list = await screen.findByRole('listbox');
+    // useId's counter runs across the file, so ids are normalized.
+    expect(list.outerHTML.replace(/_r_[\da-z]+_/g, 'ID')).toMatchSnapshot();
   });
 });
