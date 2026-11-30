@@ -13,6 +13,7 @@ const DESCRIPTION = [
   'A content-shaped placeholder for a region whose layout you know but whose data has not landed — it shortens the perceived wait and stops the page jumping when the content arrives.',
   'Reach for it on the first or full load of a page, list, card or table; a single inline wait is a `Loader`, a measurable one is `Progress`, and a wait under a second wants nothing at all. Never put a skeleton and a spinner in the same region.',
   'The root is `aria-hidden`, so the loading announcement has to come from a live region of your own.',
+  'The shimmer stops when the user prefers reduced motion; the placeholder stays visible, just still.',
 ].join(' ');
 
 const meta = {
@@ -48,7 +49,9 @@ const meta = {
 export default meta;
 
 /** One sized box. `width` and `height` take any CSS length, and `rounded` should match the shape of whatever is coming. */
-export const Basic: StoryFn<typeof meta> = () => <Skeleton width='200px' height='20px' />;
+export const Basic: StoryFn<typeof meta> = () => (
+  <Skeleton data-testid='skeleton' width='200px' height='20px' />
+);
 
 /** Standalone boxes built to match the real components beside them. The point of the comparison is the measurements: a placeholder that is not the content’s size is what makes the page jump on swap-in. */
 export const Shapes: StoryFn<SkeletonProps> = () => (
@@ -291,11 +294,11 @@ export const Transparent: StoryFn<SkeletonProps> = () => (
   <div className='flex flex-col gap-8 p-8 rounded-8 bg-orange-100'>
     <div className='flex items-center justify-end gap-24'>
       <span className='sb-annotation'>transparent</span>
-      <Skeleton width='200px' height='20px' />
+      <Skeleton data-testid='skeleton' width='200px' height='20px' />
     </div>
     <div className='flex items-center justify-end gap-24'>
       <span className='sb-annotation'>filled</span>
-      <Skeleton width='200px' height='20px' transparent={false} />
+      <Skeleton data-testid='skeleton' width='200px' height='20px' transparent={false} />
     </div>
   </div>
 );

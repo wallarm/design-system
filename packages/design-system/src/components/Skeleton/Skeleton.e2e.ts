@@ -1,29 +1,41 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { createStoryHelper } from '@wallarm-org/playwright-config/storybook';
 
 const skeletonStory = createStoryHelper('loading-skeleton', [
   'Basic',
   'Shapes',
   'Transparent',
-  'Animated',
 ] as const);
 
-test.describe('Skeleton Component', () => {
-  test.describe('View', () => {
-    test('Shapes', async ({ page }) => {
+const getSkeletons = (page: Page) => page.getByTestId('skeleton');
+
+test.describe('Component: Skeleton', () => {
+  test.describe('Visual', () => {
+    test('Should render shapes correctly', async ({ page }) => {
       await skeletonStory.goto(page, 'Shapes');
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await expect(page).toHaveScreenshot();
     });
 
-    test('Transparent / non-transparent', async ({ page }) => {
+    test('Should render transparent and filled skeletons correctly', async ({ page }) => {
       await skeletonStory.goto(page, 'Transparent');
-
-      const pulseElements = page.locator('.animate-skeleton');
-      await expect(pulseElements).toHaveCount(2);
+      await expect(getSkeletons(page)).toHaveCount(2);
 
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await expect(page).toHaveScreenshot();
+    });
+  });
+
+  test.describe('Accessibility', () => {
+    test('Should be animated via the default motion preference', async ({ page }) => {
+      await skeletonStory.goto(page, 'Basic');
+      await expect(getSkeletons(page)).toHaveCSS('animation-name', 'skeleton');
+    });
+
+    test('Should be static via the reduced-motion preference', async ({ page }) => {
+      await skeletonStory.goto(page, 'Basic');
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await expect(getSkeletons(page)).toHaveCSS('animation-name', 'none');
     });
   });
 });
