@@ -759,6 +759,40 @@ describe('Tree primitive', () => {
       expect(onValueChange).not.toHaveBeenCalled();
     });
 
+    it("an item's own disabled prop blocks Enter, Space and its checkbox in flat mode", async () => {
+      const onValueChange = rs.fn();
+      const onCheckedChange = rs.fn();
+      render(
+        <Root
+          aria-label='Files'
+          items={FOLDERS}
+          selectable
+          onValueChange={onValueChange}
+          onCheckedChange={onCheckedChange}
+        >
+          {FOLDERS.slice(0, 3).map(f => (
+            <Item
+              key={f.value}
+              value={f.value}
+              disabled={f.value === 'folder-2'}
+              data-testid={f.value}
+            >
+              <Row>
+                <Checkbox data-testid={`${f.value}-check`} />
+                {f.label}
+              </Row>
+            </Item>
+          ))}
+        </Root>,
+      );
+      expect(item('folder-2')).toHaveAttribute('aria-disabled', 'true');
+      await keys('folder-1', '{ArrowDown}{Enter} ');
+      expect(document.activeElement).toBe(item('folder-2'));
+      await userEvent.click(item('folder-2-check'));
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(onCheckedChange).not.toHaveBeenCalled();
+    });
+
     it('is checked as an APG tree when every row renders', async () => {
       const small: TreeItemData[] = DATA.map(n => ({
         value: n.value,

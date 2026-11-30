@@ -251,10 +251,9 @@ export const tree = definePrimitive({
     const reshape = () => store.set({ shape: store.get().shape + 1 });
     const offKey = (key: string) => {
       const { disabled, items } = store.get();
-      if (disabled) return true;
-      return items
-        ? Boolean(dataOf(items).nodes.get(key)?.disabled)
-        : (rows.get(key)?.disabled ?? false);
+      if (disabled || rows.get(key)?.disabled) return true;
+      // UI SDK `isDisabled` (tree-api.ts) ORs the row's own prop with the data.
+      return Boolean(items && dataOf(items).nodes.get(key)?.disabled);
     };
     // UI SDK's keymap, used in flat mode only: no row registers with it in the nested mode.
     const roving = createRovingFocus(ctx, {
