@@ -24,7 +24,7 @@ const NO_ROWS: readonly { value: string }[] = [];
 
 /**
  * The scrolling list of options (Ark's `Select.List` on the DS `ScrollArea`), drawn with the lab
- * scroll area. With no children it shows `SelectEmptyState`. Other props land on the list root, as
+ * scroll area. With no children (or, for a render function, no items) it shows `SelectEmptyState`. Other props land on the list root, as
  * the DS forwards Ark's `ContentProps` to `Select.List`.
  */
 export const SelectContent: FC<SelectContentProps> = ({
@@ -38,16 +38,20 @@ export const SelectContent: FC<SelectContentProps> = ({
   const { itemOf } = useSelectContext();
   // The kernel's visible list (R86: the search results while one runs), as the lab's items.
   const rows = useSelectState((_state, api) => api.rows(undefined)) ?? NO_ROWS;
-  const content =
-    typeof children === 'function'
-      ? children({
-          items: rows.flatMap(row => {
-            const item = itemOf(row.value);
-            return item ? [item] : [];
-          }),
-        })
-      : children;
-  const isEmpty = Children.count(content) === 0;
+  let content: ReactNode;
+  let isEmpty: boolean;
+  if (typeof children === 'function') {
+    const items = rows.flatMap(row => {
+      const item = itemOf(row.value);
+      return item ? [item] : [];
+    });
+    content = children({ items });
+    // A window always returns its sizer, so emptiness is the list's, not the returned nodes'.
+    isEmpty = items.length === 0;
+  } else {
+    content = children;
+    isEmpty = Children.count(content) === 0;
+  }
 
   return (
     <DropdownMenuScrollArea

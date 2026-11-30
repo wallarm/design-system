@@ -3189,7 +3189,42 @@ function RenderFnSelect({ onItems }: { onItems: (items: SelectDataItem[]) => voi
   );
 }
 
+/** A render function that always returns a window's sizer, as a hand-written window does. */
+function SizerSelect() {
+  const collection = createListCollection({ items: searchSkills });
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(collection);
+  const renderWindow = ({ items: rows }: { items: SelectDataItem[] }) => (
+    <div className='relative' style={{ height: rows.length * 20 }}>
+      {rows.map((skill, index) => (
+        <SelectOption key={skill.value} item={skill} index={index}>
+          <SelectOptionText>{skill.label}</SelectOptionText>
+        </SelectOption>
+      ))}
+    </div>
+  );
+  return (
+    <Select collection={filteredCollection} data-testid='fn'>
+      <SelectButton data-testid='trigger' />
+      <SelectPositioner>
+        <SelectHeader>
+          <SelectSearchInput data-testid='search' value={searchValue} onChange={onSearchChange} />
+        </SelectHeader>
+        <SelectContent>{renderWindow}</SelectContent>
+      </SelectPositioner>
+    </Select>
+  );
+}
+
 describe('The virtual list API (UI SDK composition)', () => {
+  it('a window whose render function returns its sizer shows No results on an empty search', async () => {
+    render(<SizerSelect />);
+    const input = await openSearch();
+    expect(screen.queryByText('No results')).toBe(null);
+    await userEvent.type(input, 'zzzz');
+    expect(await screen.findByText('No results')).toBeInTheDocument();
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+  });
+
   it('lab Select: a hand-written window over 1000 items reaches item-999 by End', async () => {
     render(<WindowedSelect />);
     await userEvent.click(screen.getByRole('combobox'));
