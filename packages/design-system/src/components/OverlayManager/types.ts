@@ -42,11 +42,19 @@ export type OverlayResult<T> =
       ? Result
       : never;
 
-export type OverlayOpenArgs<Payload> = [AllKeys<Payload>] extends [never]
-  ? []
-  : {} extends Payload
+/**
+ * The arguments of `open()`. A payload erased to `unknown` (`OverlayDefinition<unknown, unknown>`)
+ * has no keys left, so it takes a `never` payload instead of none; `any` keeps an optional one.
+ */
+export type OverlayOpenArgs<Payload> = unknown extends Payload
+  ? 0 extends 1 & Payload
     ? [payload?: Payload]
-    : [payload: Payload];
+    : [payload: never]
+  : [AllKeys<Payload>] extends [never]
+    ? []
+    : {} extends Payload
+      ? [payload?: Payload]
+      : [payload: Payload];
 
 /**
  * Internal: what defineOverlay requires of the loaded component besides ComponentType<Props>.
@@ -58,7 +66,10 @@ export type OverlayComponentCheck<Props> = [Props] extends [OverlayProps<never> 
       readonly '~error': 'an overlay component takes OverlayProps<Result> (the controller prop) and no key prop';
     };
 
-/** What `defineOverlay` returns: pass it to `useOverlay`. */
+/**
+ * What `defineOverlay` returns: pass it to `useOverlay`. `OverlayDefinition<unknown, unknown>`
+ * takes any definition but opens none: keep it for helpers that only preload.
+ */
 export interface OverlayDefinition<Payload, Result> {
   /** Loads the overlay's code ahead of time; resolves when it is in and never rejects. */
   preload: () => Promise<void>;

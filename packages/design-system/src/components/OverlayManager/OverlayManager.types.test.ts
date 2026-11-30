@@ -121,6 +121,17 @@ const preloadAll = (...definitions: OverlayDefinition<unknown, unknown>[]) =>
   Promise.all(definitions.map(definition => definition.preload()));
 export const AnyDefinitionCases = () => preloadAll(DeleteOverlay, PolicyOverlay, NoPayloadOverlay);
 
+// Erased to unknown, a definition still preloads, but its payload type is gone, so it does not open.
+const erased: OverlayDefinition<unknown, unknown> = DeleteOverlay;
+export const ErasedCases = () => {
+  const overlay = useOverlay(erased);
+  // @ts-expect-error an erased definition does not open without a cast
+  return overlay.open();
+};
+// JSON.parse returns `any`: an untyped definition still takes an optional payload of any type.
+type Untyped = ReturnType<typeof JSON.parse>;
+export type UntypedCases = [Expect<Equal<OverlayOpenArgs<Untyped>, [payload?: Untyped]>>];
+
 // What JSX checks `<OverlayProvider closeOnChange={…}>` against.
 type ProviderAttributes = Omit<ComponentProps<typeof OverlayProvider>, 'children'>;
 
