@@ -27,7 +27,7 @@ Describe a `Dialog` or `Drawer` once, open it from anywhere with one `await`, an
 | The title or description in the heavy part | Both in the shell's header |
 | `data-autofocus` in the heavy part | None: every open starts on the close button |
 | The dirty flag reported from an effect | Report it from the change handler |
-| A `fallback` prop on the part | `lazyOverlayBody(load, { fallback })` |
+| The skeleton as a `fallback` prop on the part | `lazyOverlayBody(load, { fallback })` |
 
 ## When to use
 
@@ -171,7 +171,8 @@ import { defineOverlay } from '@wallarm-org/design-system/OverlayManager';
 export const DeleteUserOverlay = defineOverlay(() =>
   import('./DeleteUserDialog').then(m => m.DeleteUserDialog),
 );
-// EditUserOverlay and UnsavedChangesOverlay follow the same shape.
+// EditUserOverlay and UnsavedChangesOverlay follow the same shape; a split overlay's definition
+// moves next to its shell.
 ```
 
 - A failed load clears, so the next `open()` retries; `React.lazy` would keep the failure forever. An eager definition is `defineOverlay(async () => Component)`. A component without `controller`, with a `key` prop, or a `React.lazy` result fails to compile with the rule in the message.
@@ -321,12 +322,14 @@ const EditUserForm = lazyOverlayBody(() => import('./EditUserForm').then(m => m.
 });
 
 interface EditUserDrawerProps extends OverlayProps {
+  userId: string;
   userName: string;
 }
 
-export const EditUserDrawer = ({ userName, controller }: EditUserDrawerProps) => {
+export const EditUserDrawer = ({ userId, userName, controller }: EditUserDrawerProps) => {
   const unsavedChanges = useOverlay(UnsavedChangesOverlay);
-  const form = useEditUserForm(controller); // the app's form, kept in the shell
+  const { data: user } = useUserQuery(userId); // the app's query, which does not suspend
+  const form = useEditUserForm(controller, user); // the app's form, kept in the shell
   const { isDirty, isSaving, handleSave } = form;
   const [guarding, setGuarding] = useState(false);
 
@@ -355,7 +358,7 @@ export const EditUserDrawer = ({ userName, controller }: EditUserDrawerProps) =>
           <DrawerTitle>Edit user</DrawerTitle>
           <DrawerDescription>{userName}</DrawerDescription>
         </DrawerHeader>
-        <EditUserForm form={form} />
+        {user ? <EditUserForm form={form} /> : <EditUserFormSkeleton />}
       </DrawerContent>
     </Drawer>
   );
@@ -369,14 +372,15 @@ export const EditUserOverlay = defineOverlay(async () => {
 });
 ```
 
-- Cut inside `DialogContent` or `DrawerContent`, after the header. The shell keeps the root with its props (width, the `onOpenChange` guard), the content, and the header with the title and description. zag links the title and description once, a frame after open: on a cold open, ones in the heavy part arrive too late to be linked, while a warm open links them, so keep them in the shell.
+- Cut inside `DialogContent` or `DrawerContent`, after the header. The shell keeps the root with its props (width, the `onOpenChange` guard), the content, and the header with the title and description: in the heavy part, a cold open leaves them unlinked (see How it works).
 - `lazyOverlayBody(load, { fallback })` takes a loader that returns the component itself, as `defineOverlay` does, and the skeleton to show while the code loads. Call it at module scope, below the skeleton: the option's element is created when the module loads, and a `const` read before its declaration throws. The part takes exactly the heavy part's props, a `fallback` prop of its own included.
-- Keep the part private to the shell's module. The definition's loader starts its load on the first `open()` or `preload()` and does not wait for it, so `definition.preload()` resolves when the shell is in: preload the definition on hover, as for any overlay. After a failed load of the heavy part, the next open mounts it afresh and loads it again behind the skeleton, so an opener has no reason to import the part.
+- Keep the part private to the shell's module, and export the definition from there, not from `overlays.ts`: a definition that imports the shell lazily loads the shell first and starts the heavy part only once the shell renders. The definition's loader starts the part's load on the first `open()` or `preload()` and does not wait for it, so `definition.preload()` resolves when the shell is in: preload the definition on hover, as for any overlay. After a failed load of the heavy part, the next open mounts it afresh and loads it again behind the skeleton, so an opener has no reason to import the part.
 - Shape the fallback like what it replaces: a body placeholder, plus a footer placeholder of the same height when the footer is in the heavy part, so nothing moves when it arrives. A centred `Dialog` re-centres when the heights differ, so match the body's height or keep the dialog whole. `lazyOverlayBody` announces the load itself: a hidden polite status (test id `{id}--loading`) says `Loading` a moment after the skeleton appears, after the dialog's own announcement. The skeleton bars stay `aria-hidden`.
-- Keep the shell light (design-system components, `Skeleton`, the helper): it ships in the opener's chunk, because its definition imports it.
-- Guard state lives in the shell next to `onOpenChange`: the dirty flag and the save the guard runs, which the form's Save changes runs too. With a form library, keep the form instance in the shell and pass it down; the heavy part renders the fields and reports dirty from its change handlers, never from an effect.
+- The skeleton is one element, shared by every open of the part. When the heavy part's shape follows its props, let the skeleton read a context that the shell sets around the part, make one part per shape from the same loader and preload each from the definition's loader, or keep the overlay whole.
+- The shell ships in the opener's chunk, because its definition imports it, and so does everything the shell imports: the form state with its library, schema and save request, which adds little when the app loads that library anyway. The split pays off when the heavy part's own code (fields, editors, option lists and their data hooks) is what weighs; otherwise keep the overlay whole and preload it on hover.
+- Keep ids in the payload, as for any overlay. The shell fetches without suspending (a read that suspends there hides the whole overlay), seeds the form once the data arrives, and renders the same skeleton until then: `{user ? <EditUserForm form={form} /> : <EditUserFormSkeleton />}`.
+- Guard state lives in the shell next to `onOpenChange`: the dirty flag and the save the guard runs, which the form's Save changes runs too. With a form library, keep the instance in the shell, where the guard reads its dirty flag, and pass it down. A heavy part that owns its field state instead reports the dirty flag, and the values the save needs, from its change handlers, never from an effect. A Cancel in the heavy part's footer goes in `DrawerClose asChild` (`DialogClose asChild`), which runs the shell's guard; `controller.close()` there would skip it.
 - On a cold open, focus goes to the header's close button and stays there when the heavy part arrives. A warm or preloaded open renders the heavy part in its first commit, where a `data-autofocus` would take focus instead, so keep `data-autofocus` out of the heavy part and every open starts on the close button. React's `autoFocus` there would move focus at least 300 ms after a cold open, under a user who may already be typing.
-- Without a preload the skeleton shows for at least 300 ms; once the code is in, an open renders the heavy part at once, with no skeleton.
 - Escape, an outside click and the close button work while the heavy part loads, through the shell's `onOpenChange`. The shell opens within a microtask or two, so the second click of a double click lands on its backdrop and dismisses it, as with any overlay whose code is cached.
 - A heavy part that fails to load or render closes the overlay with its exit animation over the skeleton and reports to `onError`, also when it fails while a dismissed overlay animates out; a failure after the overlay is gone is not reported. `open()` resolves `undefined`. After a failed load the next open loads it again; after a render error it renders the same code again.
 - Split only a managed overlay's own root. A plain `Dialog` split this way inside a managed overlay closes that managed overlay when its heavy part fails.
