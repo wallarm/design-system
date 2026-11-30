@@ -11,16 +11,22 @@ import {
 } from '../../Dialog';
 import type { OverlayProps } from '../types';
 
-/** Story-only overlay: `close(true)` means leave; Keep editing, Escape and an outside click dismiss. */
-export const UnsavedChangesDialog: FC<OverlayProps<boolean>> = ({ controller }) => {
-  const handleLeave = () => controller.close(true);
+/**
+ * Story-only overlay: closes with `'leave'` or `'save'`; Keep editing, Escape and an outside click
+ * dismiss.
+ */
+export const UnsavedChangesDialog: FC<OverlayProps<'leave' | 'save'>> = ({ controller }) => {
+  const handleLeave = () => controller.close('leave');
+  const handleSave = () => controller.close('save');
 
   return (
     <Dialog {...controller.rootProps} data-testid='unsaved-changes'>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Unsaved changes</DialogTitle>
-          <DialogDescription>Your changes to this user will be lost.</DialogDescription>
+          <DialogDescription>
+            You have unsaved changes. Leaving will lose them unless you save.
+          </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <DialogClose asChild>
@@ -35,6 +41,9 @@ export const UnsavedChangesDialog: FC<OverlayProps<boolean>> = ({ controller }) 
             data-testid='unsaved-changes-leave'
           >
             Leave without saving
+          </Button>
+          <Button onClick={handleSave} data-testid='unsaved-changes-save'>
+            Save changes
           </Button>
         </DialogFooter>
       </DialogContent>

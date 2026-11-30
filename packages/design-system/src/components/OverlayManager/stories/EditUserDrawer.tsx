@@ -35,8 +35,10 @@ export const EditUserDrawer: FC<EditUserDrawerProps> = ({ userName, controller }
     setName(event.target.value);
   };
 
+  const handleSave = () => controller.close();
+
   // One handler covers Escape, an outside click and the close X. `guarding` keeps a fast second
-  // Escape from opening the guard twice.
+  // Escape from opening the guard twice. Keep editing dismisses the guard: the drawer stays open.
   const handleOpenChange = async (open: boolean) => {
     if (open || !isDirty) {
       controller.rootProps.onOpenChange(open);
@@ -44,16 +46,15 @@ export const EditUserDrawer: FC<EditUserDrawerProps> = ({ userName, controller }
     }
     if (guarding) return;
     setGuarding(true);
-    const leave = await unsavedChanges.open();
+    const choice = await unsavedChanges.open();
     setGuarding(false);
-    if (leave) controller.close();
+    if (choice === 'save') handleSave();
+    if (choice === 'leave') controller.close();
   };
 
   const handleDelete = async () => {
     if (await confirmDelete.open({ userName })) controller.close();
   };
-
-  const handleSave = () => controller.close();
 
   return (
     <Drawer {...controller.rootProps} onOpenChange={handleOpenChange} data-testid='edit-user'>
