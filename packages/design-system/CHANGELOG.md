@@ -1,3 +1,9 @@
+## [4.29.0](https://github.com/wallarm/design-system/compare/v4.28.1...v4.29.0) (2026-11-30)
+
+### Features
+
+* **mcp:** search_icon, example search and weak-match cut ([#545](https://github.com/wallarm/design-system/issues/545)) ([9e2a306](https://github.com/wallarm/design-system/commit/9e2a306b3e166f181229e34f511cde89ee8670cd))
+
 ## [4.28.1](https://github.com/wallarm/design-system/compare/v4.28.0...v4.28.1) (2026-11-30)
 
 ### Bug Fixes
