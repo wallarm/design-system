@@ -49,13 +49,14 @@ export type OverlayOpenArgs<Payload> = [AllKeys<Payload>] extends [never]
     : [payload: Payload];
 
 /**
- * Internal: `defineOverlay`'s extra argument, empty for a valid component. Props without
- * `controller` (none at all, or only optional ones) or with a `key` make it required, which fails
- * the call with this message.
+ * Internal: what defineOverlay requires of the loaded component besides ComponentType<Props>.
+ * On the loader's return type, after Props is inferred, so tsc prints the rule itself.
  */
-export type OverlayPropsCheck<Props> = [Props] extends [OverlayProps<never> & { key?: never }]
-  ? []
-  : [error: 'an overlay takes OverlayProps<Result>, with controller and without key'];
+export type OverlayComponentCheck<Props> = [Props] extends [OverlayProps<never> & { key?: never }]
+  ? { readonly _result?: 'return the component itself, never React.lazy' }
+  : {
+      readonly '~error': 'an overlay component takes OverlayProps<Result> (the controller prop) and no key prop';
+    };
 
 /** What `defineOverlay` returns: pass it to `useOverlay`. */
 export interface OverlayDefinition<Payload, Result> {

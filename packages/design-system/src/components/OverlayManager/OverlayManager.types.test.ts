@@ -67,6 +67,9 @@ export type DefinitionCases = [
   // The helpers also take a definition, as a column builder that imports it would write them.
   Expect<Equal<OverlayPayload<typeof DeleteOverlay>, { userId: string; userName: string }>>,
   Expect<Equal<OverlayResult<typeof DeleteOverlay>, boolean>>,
+  // The loader is the only argument: the component check sits on its return type, so a wrong
+  // component fails with the rule, not with an argument count.
+  Expect<Equal<Parameters<typeof defineOverlay>['length'], 1>>,
 ];
 
 const NotAnOverlay = ({ userId }: { userId: string }) => userId;
