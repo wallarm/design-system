@@ -277,8 +277,10 @@ Per widget:
     at once), a loading or failed level that unmounts its highlighted parent row (R44), a click
     that loads a fresh branch twice (L1c), a Retry that submits forms (E1) and drops the focus
     to the body (E2) so the arrows go dead (E3), and Enter after ArrowRight on a failed branch
-    picking its unmounted parent row (E4; the lab's is on screen). `aria-busy` sits on the level,
-    not an inner `div` (R45).
+    picking its unmounted parent row (E4; the lab's is on screen), and a next panel lined up with
+    an opener near the window's bottom pushed off screen, left behind when the previous panel
+    scrolls (the lab clamps it to the window and re-aligns on panel scroll). `aria-busy` sits on
+    the level, not an inner `div` (R45).
   - Not the same, documented: a nested search lists its matches as plain options outside any
     level; FilterCascade keeps them as treeitems in one level (R34; ARIA only: keys, pointer and
     picks match). Tab past the last stop stays in the popup, as in Ark's Select; FilterCascade's

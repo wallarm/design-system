@@ -22,7 +22,7 @@ export interface UseSelectSearchOptions<T extends SelectDataItem> {
    * `false`: the items are already the answer to the query (a server search, UI SDK's
    * `filter={false}`, e.g. `useAsyncOptions` fed from `onSearchChange`). The collection comes back
    * unfiltered, the search runs on the top list even with nested items (R106: the kernel never
-   * filters the server's results again), and the field renders whatever `searchThreshold` says.
+   * filters the server's results again), and the field always renders: `searchThreshold` is ignored.
    */
   filter?: false;
 }

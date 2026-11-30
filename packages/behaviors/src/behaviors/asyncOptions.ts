@@ -3,7 +3,8 @@
 // pauses, cancels a request the next one replaces, so only the latest answer lands, and keeps the
 // last items while the next load runs. Framework-free: pass `items`, `status` and `setQuery` to a
 // list with `filter: false`. One change from UI SDK: a failed page is requested again by the next
-// `loadMore`, not skipped, and a failed page 0 of new text replaces the old text's items (R105).
+// `loadMore`, not skipped, and a failed page 0 of new text replaces the old text's items (R105);
+// `loadMore` retries a failed page 0 even when `hasMore` is false.
 import type { ListStatus } from './loadMore';
 
 /** Whether options are loading, loaded or failed. */

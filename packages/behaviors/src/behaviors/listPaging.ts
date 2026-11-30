@@ -7,7 +7,7 @@ export interface ListPagingOptions {
   /**
    * Loads the next page: called once per page when a key or `focus()` moves onto the last enabled
    * row, End or ArrowDown presses against it, or the root's scroller (or one inside it) nears its
-   * end. Again at the same count only after an `error`.
+   * end. Again at the same count and last row only after an `error`.
    */
   onLoadMore?: () => void;
   /** The paged list's status: `loading` sets `aria-busy` on the root. Default `idle`. */
