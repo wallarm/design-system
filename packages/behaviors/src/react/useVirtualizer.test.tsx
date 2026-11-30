@@ -121,25 +121,28 @@ describe('useVirtualizer', () => {
         if (args[0] === 'scroll') held.set(this, (held.get(this) ?? 0) - 1);
         remove.apply(this, args);
       });
-    let captured: Virtualizer | undefined;
-    const onVirtualizer = (virtualizer: Virtualizer) => {
-      captured = virtualizer;
-    };
-    const { unmount } = render(<Plain onVirtualizer={onVirtualizer} />);
-    const el = screen.getByTestId('scroller');
-    stub(el);
-    const listener = rs.fn();
-    captured?.subscribe(listener);
-    act(() => {
-      el.scrollTop = 400;
-      el.dispatchEvent(new Event('scroll'));
-    });
-    expect(listener).toHaveBeenCalledTimes(1);
-    expect(held.get(el)).toBe(1);
+    try {
+      let captured: Virtualizer | undefined;
+      const onVirtualizer = (virtualizer: Virtualizer) => {
+        captured = virtualizer;
+      };
+      const { unmount } = render(<Plain onVirtualizer={onVirtualizer} />);
+      const el = screen.getByTestId('scroller');
+      stub(el);
+      const listener = rs.fn();
+      captured?.subscribe(listener);
+      act(() => {
+        el.scrollTop = 400;
+        el.dispatchEvent(new Event('scroll'));
+      });
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(held.get(el)).toBe(1);
 
-    unmount();
-    expect(held.get(el)).toBe(0);
-    adds.mockRestore();
-    removes.mockRestore();
+      unmount();
+      expect(held.get(el)).toBe(0);
+    } finally {
+      adds.mockRestore();
+      removes.mockRestore();
+    }
   });
 });
