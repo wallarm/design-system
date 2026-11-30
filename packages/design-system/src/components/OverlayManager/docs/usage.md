@@ -202,13 +202,11 @@ export const EditUserDrawer = ({ controller }: OverlayProps) => {
     }
     if (guarding) return; // a second Escape before the guard is on screen or while its save runs
     setGuarding(true);
-    try {
-      const choice = await unsavedChanges.open();
-      if (choice === 'save') await handleSave(); // closes the drawer on success
-      if (choice === 'leave') controller.close();
-    } finally {
-      setGuarding(false);
-    }
+    const choice = await unsavedChanges.open();
+    // handleSave catches its own failure, like handleConfirm above: a toast, and the drawer stays open
+    if (choice === 'save') await handleSave(); // closes the drawer on success
+    if (choice === 'leave') controller.close();
+    setGuarding(false);
   };
 
   return (

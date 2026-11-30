@@ -55,13 +55,10 @@ export const EditUserDrawer: FC<EditUserDrawerProps> = ({ userName, controller }
     }
     if (guarding) return;
     setGuarding(true);
-    try {
-      const choice = await unsavedChanges.open();
-      if (choice === 'save') await handleSave();
-      if (choice === 'leave') controller.close();
-    } finally {
-      setGuarding(false);
-    }
+    const choice = await unsavedChanges.open();
+    if (choice === 'save') await handleSave();
+    if (choice === 'leave') controller.close();
+    setGuarding(false);
   };
 
   const handleDelete = async () => {
