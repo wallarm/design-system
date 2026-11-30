@@ -16,7 +16,8 @@ import {
   within,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { PathNode, PositionOptions } from '@wallarm-org/behaviors';
+import type { ListHighlightDetails, PathNode, PositionOptions } from '@wallarm-org/behaviors';
+import { useVirtualizer } from '@wallarm-org/behaviors/react';
 import { checkPattern, patternProblems } from '@wallarm-org/behaviors/testing';
 import {
   createFilterCascadeCollection,
@@ -3101,5 +3102,194 @@ describe('Content level', () => {
       expect.stringContaining('is a content level'),
     ]);
     await checkPattern(root, 'combobox', { act, exempt: ['content level'] });
+  });
+});
+
+// A window over 1000 items, written by hand on the kernel virtualizer (the composition API).
+const THOUSAND = Array.from({ length: 1000 }, (_, i) => ({
+  value: `item-${i}`,
+  label: `Item ${i}`,
+}));
+const thousand = createListCollection({ items: THOUSAND });
+/** A fixed 100px viewport with a settable scroll position, as jsdom has no layout. */
+const stubScroller = (el: HTMLElement) => {
+  let top = 0;
+  Object.defineProperties(el, {
+    clientHeight: { configurable: true, get: () => 100 },
+    clientWidth: { configurable: true, get: () => 300 },
+    scrollTop: { configurable: true, get: () => top, set: (value: number) => (top = value) },
+    scrollTo: {
+      configurable: true,
+      value: (to: ScrollToOptions) => {
+        top = to.top ?? top;
+      },
+    },
+  });
+};
+
+function WindowedSelect() {
+  const { items, size, virtualizer } = useVirtualizer({
+    count: () => THOUSAND.length,
+    estimate: () => 20,
+    overscan: 2,
+  });
+  const connect = (el: HTMLDivElement | null) => {
+    if (el) stubScroller(el);
+    return virtualizer.connect(el);
+  };
+  const handleHighlight = (_value: string | null, details: ListHighlightDetails) =>
+    virtualizer.scrollToIndex(details.index);
+  return (
+    <Select collection={thousand} onHighlight={handleHighlight} data-testid='many'>
+      <SelectButton />
+      <SelectPositioner>
+        <SelectContent viewportRef={connect} contentClassName='h-auto min-h-full'>
+          <div className='relative' style={{ height: size }}>
+            {items.map(row => {
+              const item = THOUSAND[row.index] as SelectDataItem;
+              return (
+                <SelectOption
+                  key={row.key}
+                  item={item}
+                  index={row.index}
+                  style={{ position: 'absolute', top: row.start }}
+                >
+                  <SelectOptionText>{item.label}</SelectOptionText>
+                </SelectOption>
+              );
+            })}
+          </div>
+        </SelectContent>
+      </SelectPositioner>
+    </Select>
+  );
+}
+
+function RenderFnSelect({ onItems }: { onItems: (items: SelectDataItem[]) => void }) {
+  const collection = createListCollection({ items: searchSkills });
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(collection);
+  const renderRows = ({ items: rows }: { items: SelectDataItem[] }) => {
+    onItems(rows);
+    return rows.map(skill => (
+      <SelectOption key={skill.value} item={skill}>
+        <SelectOptionText>{skill.label}</SelectOptionText>
+      </SelectOption>
+    ));
+  };
+  return (
+    <Select collection={filteredCollection} data-testid='fn'>
+      <SelectButton data-testid='trigger' />
+      <SelectPositioner>
+        <SelectHeader>
+          <SelectSearchInput data-testid='search' value={searchValue} onChange={onSearchChange} />
+        </SelectHeader>
+        <SelectContent>{renderRows}</SelectContent>
+      </SelectPositioner>
+    </Select>
+  );
+}
+
+describe('The virtual list API (UI SDK composition)', () => {
+  it('lab Select: a hand-written window over 1000 items reaches item-999 by End', async () => {
+    render(<WindowedSelect />);
+    await userEvent.click(screen.getByRole('combobox'));
+    const list = await screen.findByRole('listbox');
+    await waitFor(() => expect(list).toHaveFocus());
+    expect(screen.getAllByRole('option').length).toBeLessThan(20);
+    await userEvent.keyboard('{End}');
+    const last = await screen.findByRole('option', { name: 'Item 999' });
+    expect(list).toHaveAttribute('aria-activedescendant', last.id);
+    expect(last).toHaveAttribute('aria-posinset', '1000');
+    expect(last).toHaveAttribute('aria-setsize', '1000');
+    expect(screen.queryByRole('option', { name: 'Item 0' })).toBe(null);
+  });
+
+  it("SelectContent's render function gets the filtered items", async () => {
+    const onItems = rs.fn();
+    render(<RenderFnSelect onItems={onItems} />);
+    const input = await openSearch();
+    expect(onItems).toHaveBeenLastCalledWith(searchSkills);
+    await userEvent.type(input, 'ja');
+    const names = ['Java', 'JavaScript'];
+    expect(onItems.mock.lastCall?.[0].map((item: SelectDataItem) => item.label)).toEqual(names);
+    expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(names);
+  });
+
+  it('the render function and aria-setsize follow a new collection', async () => {
+    const renderRows = ({ items: rows }: { items: SelectDataItem[] }) =>
+      rows.map((item, index) => (
+        <SelectOption key={item.value} item={item} index={index}>
+          <SelectOptionText>{item.label}</SelectOptionText>
+        </SelectOption>
+      ));
+    const all = createListCollection({ items });
+    const view = (collection: typeof all) => (
+      <Select collection={collection} defaultOpen>
+        <SelectButton />
+        <SelectPositioner>
+          <SelectContent>{renderRows}</SelectContent>
+        </SelectPositioner>
+      </Select>
+    );
+    const { rerender } = render(view(all));
+    expect(await screen.findAllByRole('option')).toHaveLength(3);
+    rerender(view(all.filter(text => text !== 'Angular')));
+    const rows = screen.getAllByRole('option');
+    expect(rows.map(row => row.textContent)).toEqual(['React', 'Vue']);
+    expect(rows[0]).toHaveAttribute('aria-setsize', '2');
+  });
+
+  it('SelectOption index sets posinset and setsize', async () => {
+    const collection = createListCollection({ items });
+    render(
+      <Select collection={collection}>
+        <SelectButton />
+        <SelectPositioner>
+          <SelectContent>
+            {items.map((item, index) => (
+              <SelectOption key={item.value} item={item} index={index}>
+                <SelectOptionText>{item.label}</SelectOptionText>
+              </SelectOption>
+            ))}
+          </SelectContent>
+        </SelectPositioner>
+      </Select>,
+    );
+    await userEvent.click(screen.getByRole('combobox'));
+    const vue = await screen.findByRole('option', { name: 'Vue' });
+    expect(vue).toHaveAttribute('aria-posinset', '2');
+    expect(vue).toHaveAttribute('aria-setsize', '3');
+  });
+
+  // The lab Select's cascade runs through SelectContent, as for any other option (`--content--`).
+  it('hand-written rows get the {id}--content--option test id', async () => {
+    render(<WindowedSelect />);
+    await userEvent.click(screen.getByRole('combobox'));
+    const first = await screen.findByRole('option', { name: 'Item 0' });
+    expect(first).toHaveAttribute('data-testid', 'many--content--option');
+  });
+
+  it('onHighlight reports keyboard moves with their index', async () => {
+    const onHighlight = rs.fn();
+    const collection = createListCollection({ items });
+    render(
+      <Select collection={collection} onHighlight={onHighlight}>
+        <SelectButton />
+        <SelectPositioner>
+          <SelectContent>
+            {items.map((item, index) => (
+              <SelectOption key={item.value} item={item} index={index}>
+                <SelectOptionText>{item.label}</SelectOptionText>
+              </SelectOption>
+            ))}
+          </SelectContent>
+        </SelectPositioner>
+      </Select>,
+    );
+    await userEvent.click(screen.getByRole('combobox'));
+    const list = await screen.findByRole('listbox');
+    await waitFor(() => expect(list).toHaveFocus());
+    await userEvent.keyboard('{End}');
+    expect(onHighlight).toHaveBeenLastCalledWith('angular', { index: 2 });
   });
 });

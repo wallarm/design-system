@@ -40,7 +40,8 @@ const keysOf = (value: string | null | string[]) =>
 
 /**
  * A `role="treeitem"`, which takes `ref` and every prop but `className` (the drawn row's, as today).
- * Nested `TreeItem` children are its subtree and make it a branch.
+ * Nested `TreeItem` children are its subtree and make it a branch. In a flat-mode Tree (`items`)
+ * it is one row: its level and branch come from the data, and it renders no subtree.
  */
 export const TreeItem: FC<TreeItemProps> = ({
   value,
@@ -52,18 +53,24 @@ export const TreeItem: FC<TreeItemProps> = ({
   'data-testid': ownTestId,
   ...props
 }) => {
-  const depth = useTreeDepth();
+  const nestedDepth = useTreeDepth();
   const testId = useTestId('item', ownTestId);
   const toggleTestId = useTestId('toggle');
   const spacerTestId = useTestId('toggle-spacer');
   const groupTestId = useTestId('group');
-  const tree = useTreeState(state => ({
-    open: state.expanded.includes(value),
-    selected: state.selectable && ownSelectable && keysOf(state.value).includes(value),
-    selectable: state.selectable,
-    off: state.disabled || disabled,
-  }));
-  const { open = false, selected = false, selectable = false, off = disabled } = tree ?? {};
+  const tree = useTreeState((state, api) => {
+    // Flat mode (R87): level, branch and `disabled` come from this render's data.
+    const shape = state.items && api.collection(state.items);
+    return {
+      open: state.expanded.includes(value),
+      selected: state.selectable && ownSelectable && keysOf(state.value).includes(value),
+      selectable: state.selectable,
+      off: state.disabled || Boolean(api.flags(state, value, { disabled }).disabled),
+      flat: shape ? { level: shape.level(value), branch: shape.isBranch(value) } : undefined,
+    };
+  });
+  const { open = false, selected = false, selectable = false, off = disabled, flat } = tree ?? {};
+  const depth = flat ? Math.max(0, flat.level - 1) : nestedDepth;
 
   // Split children: nested items form the subtree, the rest is row content.
   const nestedItems: ReactNode[] = [];
@@ -85,7 +92,15 @@ export const TreeItem: FC<TreeItemProps> = ({
     }
   }
 
-  const branch = Boolean(expandable) || nestedItems.length > 0;
+  if (process.env.NODE_ENV !== 'production' && flat && nestedItems.length > 0) {
+    // biome-ignore lint/suspicious/noConsole: dev-only authoring guard
+    console.warn(
+      `[Tree] TreeItem "${value}" has nested TreeItems, but the Tree has \`items\` (flat mode): ` +
+        'render the rows of visibleTreeRows(items, expanded) as siblings instead.',
+    );
+  }
+
+  const branch = flat ? flat.branch : Boolean(expandable) || nestedItems.length > 0;
   // In a selectable tree a row presses to select (an unselectable one not at all), else a branch toggles.
   const interactive = !off && (selectable ? ownSelectable : branch);
   const paddingLeft = depth * TREE_VIEW_INDENT_STEP;
@@ -141,7 +156,8 @@ export const TreeItem: FC<TreeItemProps> = ({
         </div>
       </RowPart>
 
-      {branch && (
+      {/* Flat mode has no group: the subtree's rows are siblings. */}
+      {branch && !flat && (
         <GroupPart asChild data-testid={groupTestId}>
           <Collapse open={open}>
             <TreeDepthProvider

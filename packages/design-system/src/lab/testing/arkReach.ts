@@ -39,7 +39,8 @@ const resolveRelative = (from: string, spec: string): string | undefined => {
 /** Each entry file whose static, non-type imports reach a forbidden package, with the chain that got there. */
 export function arkReach(
   entries: string[],
-  forbidden: RegExp = /^@(ark-ui|zag-js)\//,
+  // R99: `@tanstack/react-virtual` too; the lab windows lists with the kernel virtualizer.
+  forbidden: RegExp = /^(@(ark-ui|zag-js)\/|@tanstack\/react-virtual(\/|$))/,
 ): { entry: string; chain: string[] }[] {
   const memo = new Map<string, string[] | null>();
 

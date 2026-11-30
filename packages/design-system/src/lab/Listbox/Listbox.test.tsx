@@ -54,6 +54,7 @@ import {
   ListboxIndicator,
   type ListboxIndicatorProps,
   ListboxItem,
+  type ListboxItemData,
   type ListboxItemProps,
   ListboxLabel,
   type ListboxLabelProps,
@@ -337,8 +338,19 @@ describe('Props', () => {
       Equals<ListboxSeparatorProps['ref'], Ref<HTMLHRElement> | undefined>,
       Equals<ListboxSeparatorProps['asChild'], boolean | undefined>,
       Equals<ListboxSeparatorProps['data-testid'], string | undefined>,
+      Equals<ListboxProps['items'], ListboxItemData[] | undefined>,
+      Equals<
+        ListboxProps['onHighlight'],
+        ((value: string, details: { index: number; event?: Event }) => void) | undefined
+      >,
+      Equals<ListboxItemProps['index'], number | undefined>,
+      Equals<ListboxItemData['description'], string | undefined>,
     ];
     const pins: Pins = [
+      true,
+      true,
+      true,
+      true,
       true,
       true,
       true,
@@ -941,5 +953,74 @@ describe('Test ids, refs and props', () => {
   it('renders no data-part or data-scope', () => {
     const { container } = render(labTree({ grouped: true, descriptions: true, multiple: true }));
     expect(container.querySelectorAll('[data-part], [data-scope]')).toHaveLength(0);
+  });
+});
+
+// 100 options as data; only the first ten render, as in a window.
+const HUNDRED: ListboxItemData[] = Array.from({ length: 100 }, (_, i) => ({
+  value: `item-${i}`,
+  label: `Item ${i}`,
+}));
+const firstTen = ({ items }: { items: ListboxItemData[] }) =>
+  items.slice(0, 10).map((item, index) => (
+    <ListboxItem key={item.value} value={item.value} index={index}>
+      <ListboxLabel>{item.label}</ListboxLabel>
+    </ListboxItem>
+  ));
+
+describe('The virtual list API (UI SDK composition)', () => {
+  it('lab Listbox with items: Ctrl+A selects every item', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <Listbox aria-label='Many' multiple items={HUNDRED} onValueChange={onValueChange}>
+        {firstTen}
+      </Listbox>,
+    );
+    act(() => option('Item 0').focus());
+    await userEvent.keyboard('{Control>}a{/Control}');
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      HUNDRED.map(item => item.value),
+      expect.objectContaining({ reason: 'select-all' }),
+    );
+  });
+
+  it('the render function gets the items', () => {
+    const renderRows = rs.fn(firstTen);
+    render(
+      <Listbox aria-label='Many' items={HUNDRED}>
+        {renderRows}
+      </Listbox>,
+    );
+    expect(renderRows).toHaveBeenLastCalledWith({ items: HUNDRED });
+    expect(screen.getAllByRole('option')).toHaveLength(10);
+    expect(option('Item 3')).toHaveAttribute('aria-posinset', '4');
+    expect(option('Item 3')).toHaveAttribute('aria-setsize', '100');
+  });
+
+  it('items without children render the default rows, with the test id cascade', () => {
+    const data: ListboxItemData[] = [
+      { value: 'react', label: 'React', description: 'A UI library' },
+      { value: 'vue', label: 'Vue', disabled: true },
+      { value: 'svelte' },
+    ];
+    render(<Listbox aria-label='Framework' data-testid='list' items={data} defaultValue='react' />);
+    const rows = screen.getAllByTestId('list--option');
+    expect(rows.map(row => row.getAttribute('aria-posinset'))).toEqual(['1', '2', '3']);
+    expect(rows[0]).toHaveTextContent('ReactA UI library');
+    expect(rows[1]).toHaveAttribute('aria-disabled', 'true');
+    expect(rows[2]).toHaveTextContent('svelte');
+    expect(screen.getAllByTestId('list--option-indicator')).toHaveLength(3);
+  });
+
+  it('onHighlight reports a keyboard move with its index', async () => {
+    const onHighlight = rs.fn();
+    render(
+      <Listbox aria-label='Many' items={HUNDRED} onHighlight={onHighlight}>
+        {firstTen}
+      </Listbox>,
+    );
+    act(() => option('Item 0').focus());
+    await userEvent.keyboard('{End}');
+    expect(onHighlight).toHaveBeenLastCalledWith('item-99', expect.objectContaining({ index: 99 }));
   });
 });

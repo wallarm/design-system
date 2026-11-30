@@ -1,3 +1,4 @@
+export { type TreeItemData, visibleTreeRows } from '@wallarm-org/behaviors';
 export {
   Tree,
   type TreeCheckDetails,

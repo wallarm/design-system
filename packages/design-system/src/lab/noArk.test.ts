@@ -1,4 +1,5 @@
-// Gate: lab and behaviors code must never reach Ark or Zag, directly or through a DS module.
+// Gate: lab and behaviors code must never reach Ark, Zag or @tanstack/react-virtual (R99),
+// directly or through a DS module.
 
 import { describe, expect, it } from '@rstest/core';
 import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
@@ -53,6 +54,16 @@ describe('arkReach', () => {
     });
   }
 
+  it('noArk flags a lab file that imports @tanstack/react-virtual', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ark-reach-'));
+    const a = join(dir, 'a.tsx');
+    writeFileSync(
+      a,
+      "import { useVirtualizer } from '@tanstack/react-virtual';\nexport const a = 1;\n",
+    );
+    expect(arkReach([a])).toEqual([{ entry: a, chain: [a, '@tanstack/react-virtual'] }]);
+  });
+
   it('skips type-only imports', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ark-reach-'));
     mkdirSync(dir, { recursive: true });
@@ -63,7 +74,7 @@ describe('arkReach', () => {
 });
 
 describe('no-Ark gate', () => {
-  it('no lab or behaviors module reaches Ark', () => {
+  it('no lab or behaviors module reaches Ark, Zag or @tanstack/react-virtual', () => {
     const hits = arkReach([...sources(join(SRC, 'lab')), ...sources(BEHAVIORS)]);
     expect(hits.map(h => h.chain.join('\n  -> '))).toEqual([]);
   });
