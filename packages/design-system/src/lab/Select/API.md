@@ -60,7 +60,7 @@ A select-only combobox, as Zag's `select`:
 | `SelectLevelItems` | the level's rows (no element of its own) | — | — | — |
 | `SelectLevelGroupLabel` | `div` | — | `select-level-group-label` | `{id}--group-label` |
 | `SelectLevelEmpty` | `div` ("No results") | — | `select-level-empty` | `{id}--empty` |
-| loading / error rows (drawn by `SelectLevels`) | `div`; the error row's Retry is a DS `Button` (`type=button`) on the kernel's `SelectRetryTrigger` | — | `select-level-loading`, `select-level-error` | `{id}--level-loading`, `{id}--retry` |
+| loading / error rows (drawn by `SelectLevels`) | `div`; the error row's Retry is a DS `Button` (`type=button`) on the kernel's `SelectRetryTrigger` | — | `select-level-loading`, `select-level-error` | `{id}--level-loading`, `{id}--retry` (a page's error row: `{id}--load-error`, `{id}--load-more-retry`) |
 | `SelectSection` | `div` | `group` | `select-section` | `{id}--section` |
 | `SelectCheckboxItem` | `button type=button` | `menuitemcheckbox` | `select-checkbox-item` | `{id}--checkbox-item` |
 | `SelectApply`, `SelectCancel` | the DS `Button` (`button`) on the kernel's apply / cancel trigger | — | `button` (the Button's) | `{id}--apply`, `{id}--cancel` |
@@ -525,13 +525,15 @@ const collection = createListCollection({ items: pages.items });
 - `onLoadMore` runs once per page: when the highlight lands on the last enabled row (the keys, the
   pointer, a controlled highlight), when End or ArrowDown presses against it, or when the list's
   scroller comes within 40 px of its end. It never runs while `status` is `loading`, and runs
-  again at the same row count only after an `error`. A count that drops (a new query) re-arms it.
+  again at the same row count and last row only after an `error`. A count that drops, or a list
+  that lands on the asked count with another last row (a new query's page 0), re-arms it.
 - The scroller that pages is marked `data-load-more`: the flat `SelectContent` viewport, or the
   top `SelectLevels` panel (its search list too). Scrolling a deeper panel never pages (R103).
 - `status: 'loading'` sets `aria-busy` on the listbox (and the top level's group), shows three
   outline rows after the last row (after the window's sizer with `virtual`), `{select}--loading-more`,
   and hides `SelectEmptyState` / `SelectLevelEmpty`. `status: 'error'` shows `Couldn’t load` and
-  a ghost Retry, `{select}--load-error` and `{select}--retry`; Retry asks for the page again.
+  a ghost Retry, `{select}--load-error` and `{select}--load-more-retry` (its own id, so it never
+  collides with a lazy level's `{select}--retry`); Retry asks for the page again.
   Both rows are FilterCascadeLevel's lazy-level rows, and neither is an option.
 - The kernel announces `Loading` and `Couldn’t load more.` politely while the list is open (R108).
 - `aria-setsize` is the number of loaded rows, as in UI SDK (R113).

@@ -1199,7 +1199,7 @@ describe('Paging (onLoadMore, status)', () => {
     expect(row).toHaveAttribute('data-slot', 'listbox-load-error');
     expect(row).toHaveTextContent('Couldn’t load');
     const retry = within(row).getByRole('button', { name: 'Retry' });
-    expect(retry).toHaveAttribute('data-testid', 'list--retry');
+    expect(retry).toHaveAttribute('data-testid', 'list--load-more-retry');
     expect(retry).toHaveAttribute('type', 'button');
     await userEvent.click(retry);
     expect(onLoadMore).toHaveBeenCalledTimes(1);
