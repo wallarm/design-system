@@ -1245,6 +1245,35 @@ describe('Paging (onLoadMore, status)', () => {
     expect(onLoadMore).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['items', undefined],
+    [
+      'ListboxItem children',
+      PAGE.map(item => (
+        <ListboxItem key={item.value} value={item.value}>
+          {item.label}
+        </ListboxItem>
+      )),
+    ],
+  ])(
+    'without virtual (%s), a status change keeps the focused option’s node and focus',
+    (_, children) => {
+      const paged = (status?: 'loading' | 'error') => (
+        <Listbox aria-label='Paged' items={PAGE} status={status} onLoadMore={rs.fn()}>
+          {children}
+        </Listbox>
+      );
+      const { rerender } = render(paged());
+      const last = option('Item 3');
+      act(() => last.focus());
+      for (const status of ['loading', undefined, 'error', undefined] as const) {
+        rerender(paged(status));
+        expect(option('Item 3')).toBe(last);
+        expect(last).toHaveFocus();
+      }
+    },
+  );
+
   it('without the props: no rows, no aria-busy', () => {
     render(<Listbox aria-label='Paged' data-testid='list' items={PAGE} />);
     expect(screen.queryByTestId('list--loading-more')).toBe(null);
