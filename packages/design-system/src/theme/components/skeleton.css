@@ -17,3 +17,9 @@
     background-size: 200% 100%;
     animation: skeleton 1.5s linear infinite;
 }
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-skeleton {
+        animation: none;
+    }
+}
