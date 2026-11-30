@@ -8,7 +8,7 @@ import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { DEV } from '../../kernel/dev';
-import type { ChangeDetails } from '../../kernel/types';
+import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 import { type PathMatch, type PathNode, pathSearch } from '../../text/pathSearch';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
 import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
@@ -90,6 +90,12 @@ export interface SelectOptions {
   highlightedValue?: string | null;
   defaultHighlightedValue?: string | null;
   onHighlightChange?: (value: string | null, details: ChangeDetails<SelectHighlightReason>) => void;
+  /**
+   * A highlight landed (R83): after every one but a pointer's or a canceled one, and after a
+   * controlled `highlightedValue` changes. `index` is the key's place in its list's `rows()`, so a
+   * virtualizer can scroll an unmounted row into the window.
+   */
+  onHighlight?: (value: string | null, details: ListHighlightDetails) => void;
   /** Default `!multiple`, as in Zag. */
   closeOnSelect?: boolean;
   /** Single only: selecting the selected item again clears the value. Default false. */
@@ -168,6 +174,11 @@ export interface SelectState extends OverlayState {
    * the parts that read `results()` render again.
    */
   searched: PathMatch[] | undefined;
+  /**
+   * @internal Bumps once per tick when the highlighted key's item mounts or unmounts, so the
+   * content's idref, set only while that item is in the page (R84), renders again.
+   */
+  mounts: number;
 }
 
 export interface SelectApi {
@@ -231,6 +242,8 @@ export interface SelectInternals extends SelectApi {
   /** An item's checkbox: a multiple select's branch is mixed while only some of its leaves are. */
   checked(value: string[][], multiple: boolean, key: string): CheckState;
   registerItem(key: string, el: HTMLElement, props: () => ItemProps): () => void;
+  /** Whether item `key` is in the page. */
+  isMounted(key: string): boolean;
   /** The nested search's matches in tree order, cached per tree and query; undefined with none. */
   results(): PathMatch[] | undefined;
   /**
@@ -380,6 +393,7 @@ export const select = definePrimitive({
       loaded: 0,
       loadedChildren: {},
       searched: undefined,
+      mounts: 0,
       custom: options.custom ?? options.defaultCustom,
       draftCustom: undefined,
       levelClosed: null,
@@ -414,6 +428,7 @@ export const select = definePrimitive({
     'highlightedValue',
     'defaultHighlightedValue',
     'onHighlightChange',
+    'onHighlight',
     'closeOnSelect',
     'deselectable',
     'disabled',
@@ -609,10 +624,19 @@ export const select = definePrimitive({
         .map(([key]) => key);
     };
 
+    // The key's place in its list's rows; -1 when not there (R83).
+    const indexOf = (key: string | null) =>
+      key === null ? -1 : rows(levelOf(key)).findIndex(row => row.value === key);
+    // Reports the highlight first, so a virtualizer can mount an unmounted row, then scrolls a
+    // mounted one into view.
     const scrollToHighlight = () => {
-      const el = items.get(current() ?? '')?.el;
-      if (el && content) scrollToItem(el, content);
+      const key = current();
+      options().onHighlight?.(key, { index: indexOf(key) });
+      const el = items.get(key ?? '')?.el;
+      if (el?.isConnected && content) scrollToItem(el, content);
     };
+    // A controlled highlight a pointer asked for: its store change reports nothing (R83).
+    let pointed: string | null | undefined;
 
     const highlight = (value: string | null, reason: SelectHighlightReason = 'imperative') => {
       if (current() === value) {
@@ -625,7 +649,11 @@ export const select = definePrimitive({
       if (reason === 'pointer' && ((value !== null && isDisabled(value)) || holds())) return;
       const details = changeDetails(reason);
       options().onHighlightChange?.(value, details);
-      if (details.canceled || options().highlightedValue !== undefined) return;
+      if (details.canceled) return;
+      if (options().highlightedValue !== undefined) {
+        pointed = reason === 'pointer' ? value : undefined;
+        return;
+      }
       store.set({ highlighted: pathOf(value), levelClosed: null });
       // Zag scrolls on every highlight change but a pointer's.
       if (reason !== 'pointer' && store.get().open) scrollToHighlight();
@@ -763,6 +791,8 @@ export const select = definePrimitive({
         queueMicrotask(() => item.el.click());
         return;
       }
+      // A row a window unmounted is still in the data: pick it there.
+      if (key !== null && dataMode() && node(ownerOf(key))) return select(key, event);
       if (closesOnSelect()) setOpen(false, 'item-select', event);
     };
 
@@ -968,16 +998,31 @@ export const select = definePrimitive({
       if (!state.multiple) closedKey(event);
     };
 
-    // When the search unmounts the highlighted option, the first visible one takes the highlight,
+    // When the search drops the highlighted option, the first visible one takes the highlight,
     // so Enter and the arrows act on what is shown. Zag keeps the hidden one and goes dead: a bug.
+    // In data mode unmounting is not removal (R88): a row a window scrolled out keeps it while its
+    // key is in its list's rows. Without an index the page is the list (R82), as before.
     const recover = () => {
       const key = current();
       if (!store.get().open || key === null || items.get(key)?.el.isConnected) return;
-      highlight(enabled()[0]?.[0] ?? null, 'filter');
+      const data = dataMode();
+      if (data && indexOf(key) !== -1) return;
+      const first = data ? order(levelOf(null))[0] : enabled()[0]?.[0];
+      highlight(first ?? null, 'filter');
     };
     // Once per tick however many options unmount, and not once the content is gone (the Root
     // unmounting while open), so an unmounted consumer hears nothing.
     let recovering = false;
+    // Once per tick however many highlighted items mount or unmount (R84).
+    let bumping = false;
+    const bumpMounts = () => {
+      if (bumping) return;
+      bumping = true;
+      queueMicrotask(() => {
+        bumping = false;
+        store.set({ mounts: store.get().mounts + 1 });
+      });
+    };
     const scheduleRecover = () => {
       if (recovering) return;
       recovering = true;
@@ -1042,6 +1087,29 @@ export const select = definePrimitive({
       return ctx.onOptions(sync);
     });
 
+    // A controlled highlight reports itself once its store change lands (R83), and data that drops
+    // the highlighted key recovers, though no item unmounts (R88).
+    ctx.onConnect(() => {
+      let last = current();
+      const stop = store.subscribe(() => {
+        const key = current();
+        if (key === last) return;
+        last = key;
+        const asked = pointed;
+        pointed = undefined;
+        if (options().highlightedValue === undefined || !store.get().open || asked === key) return;
+        scrollToHighlight();
+      });
+      const stopOptions = ctx.onOptions(() => {
+        const key = current();
+        if (key !== null && !items.get(key)?.el.isConnected) scheduleRecover();
+      });
+      return () => {
+        stop();
+        stopOptions();
+      };
+    });
+
     ctx.onConnect(() => {
       let { open, value } = store.get();
       return store.subscribe(() => {
@@ -1094,8 +1162,10 @@ export const select = definePrimitive({
                 (pending === 'first' ? list[0] : pending === 'last' ? list.at(-1) : undefined));
           const keyboard = pending === 'first' || pending === 'last';
           pending = null;
+          const before = current();
           if (at) highlight(at, keyboard ? 'keyboard' : 'imperative');
-          scrollToHighlight();
+          // A highlight that landed reported itself; else the one already there (controlled).
+          if (current() === before && before !== null) scrollToHighlight();
         });
       });
     });
@@ -1286,12 +1356,15 @@ export const select = definePrimitive({
       registerItem: (key, el, props) => {
         const entry = { el, props };
         items.set(key, entry);
+        if (key === current()) bumpMounts();
         return () => {
           if (items.get(key) === entry) items.delete(key);
+          if (key === current()) bumpMounts();
           // After the commit, once the options that replace it (if any) are registered.
           scheduleRecover();
         };
       },
+      isMounted: key => Boolean(items.get(key)?.el.isConnected),
     };
   },
   slots: {
@@ -1333,7 +1406,9 @@ export const select = definePrimitive({
           id: view.id('content'),
           tabIndex: 0,
           'aria-labelledby': view.id('trigger'),
-          'aria-activedescendant': key === undefined ? undefined : view.id('item', key),
+          // Only while that item is in the page (R84, UI SDK); a `mounts` bump renders this again.
+          'aria-activedescendant':
+            key === undefined || !view.api.isMounted(key) ? undefined : view.id('item', key),
           'aria-multiselectable': state.multiple ? 'true' : undefined,
           'data-state': state.open ? 'open' : 'closed',
         };

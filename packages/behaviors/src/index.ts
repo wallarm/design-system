@@ -181,6 +181,7 @@ export type {
   Attrs,
   ChangeDetails,
   Focus,
+  ListHighlightDetails,
   PrimitiveContext,
   RoleFocus,
   SlotBehavior,
