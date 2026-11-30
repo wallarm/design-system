@@ -148,7 +148,7 @@ function scoreComponent(
   // So does a camelCase prop name typed as is (`statusLabels` → Stepper); one-word props
   // (`disabled`, `text`) stay in the prop tier, or half the catalog would tie.
   const id = query.trim();
-  if (/^[a-z]+[A-Z]/.test(id) && component.props.some(p => p.name === id)) return 85;
+  if (/^[a-z]+[A-Z]/.test(id) && component.props.some(p => p.name === id)) return 95;
   // An alias scores by the share of the query it explains, together with the component's own
   // name: "confirmation modal" → Dialog 90, "dialog with form" → Field 45 (form), Dialog 30.
   const alias = aliasHits.get(component.name);
