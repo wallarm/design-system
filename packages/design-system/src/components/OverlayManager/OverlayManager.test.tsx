@@ -345,7 +345,7 @@ describe('OverlayProvider and useOverlay', () => {
 
     expect(unmountSpy).toHaveBeenCalledTimes(2);
     expect(warn).toHaveBeenCalledExactlyOnceWith(
-      "[OverlayManager] NoExitConfirm was removed by the 1 s fallback, not by its root's exit. Spread controller.rootProps onto its one Dialog or Drawer root; your own onExitComplete must call controller.rootProps.onExitComplete() too. A stalled exit animation also ends here.",
+      "[OverlayManager] NoExitConfirm was removed by the 1 s fallback, not by its root's exit. Spread controller.rootProps onto its one Dialog or Drawer root, and keep that root from the first render to the last, with nothing that suspends above it; your own onExitComplete must call controller.rootProps.onExitComplete() too. A stalled exit animation also ends here.",
     );
   });
 
