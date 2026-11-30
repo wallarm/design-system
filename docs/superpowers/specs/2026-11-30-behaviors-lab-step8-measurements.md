@@ -51,24 +51,23 @@ and Listbox).
   the page landed about 130 ms later. The measure now pairs a wheel only with a forward scroll, and
   it counts the wheels at the end apart. The CPU profile over 20 wheels holds about 430 ms of work in
   3.2 s, mostly React dev rendering (`jsxDEV`) and the rows' `measure`.
-- **J (open, ✗, not fixed): the list jumps back as a page lands.** On every page landing, all three
-  lists scroll back by the status rows' height: 99 px on Select and Listbox, 98 px on Tree (`clampsPx`
-  in the P rows; trace: `scrollTop` 1447 of 1447 → 1348 of 2998). The rows on screen move down three
-  rows at once.
-  - Cause: the sizer's height comes from the virtualizer's `size()`. It catches up with the new
+- **J (fixed in Task 10 fix round 1): the list jumped back as a page landed.** On every page landing,
+  all three lists scrolled back by the status rows' height: 99 px on Select and Listbox, 98 px on
+  Tree (`clampsPx`; trace: `scrollTop` 1447 of 1447 → 1348 of 2998). The rows on screen moved down
+  three rows at once.
+  - Cause: the sizer's height came from the virtualizer's `size()`, which catches up with the new
     `count` one render later, after `VirtualRows`' `virtualizer.refresh()` layout effect notifies.
-  - In the commit that lands the page, the status rows unmount but the sizer is still at its old
-    height. The rows' `measure` refs (`record` reads `offsetHeight`) and `refresh()`'s `read()`
-    (`scrollTop`) then force a layout. The scroller is now 99 px shorter, so it clamps.
-  - The step-7 `retryWhenGrown` covers only `scrollToIndex` targets, not the user's own scroll.
-  - The fix belongs to the step-7 window: lab `virtual.tsx`, kernel `virtualizer.ts` `refresh` and
-    `measure`. Options:
-    - put the new count into the sizer's height in the same render;
-    - skip the forced reads until the store re-render;
-    - keep the pre-commit offset and restore it once the content has grown.
-  - None is a one-liner. Each changes the measured step-7 path, so this task records it and leaves
-    the fix to a follow-up.
-  - It is not a plan scenario: W passes, because the loading rows show and then more rows land.
+    In the commit that lands the page, the status rows unmount while the sizer keeps its old height;
+    the rows' `measure` and `refresh()`'s `read()` force a layout, and the scroller clamps.
+  - Fix (lab `virtual.tsx`): `VirtualRows` keeps the count `size` holds (`sized`, set in the refresh
+    layout effect) and draws the sizer at `size + max(0, count - sized) * estimate`, so the new rows
+    count at their estimate in the landing commit itself. The kernel is unchanged.
+  - Test: `src/lab/virtual.test.tsx` reads the sizer in the landing commit (4000 px for 200 rows of
+    20 px; 2000 px before the fix).
+  - Re-probe: `clampsPx` is `[]` on P-select, P-listbox and P-tree in every run. P-select: medians
+    13.7–14.6 ms, maxima 33.7–46.0 ms, and one run at 55.8 ms (over the 50 ms bar; the two reruns
+    passed). P-listbox max 21.9–38.9 ms, P-tree 20.0–40.4 ms. K, W, L, A1 and F still pass
+    (`$SP/paging-probe-8-fix1.out`; the L rows ran apart).
 - K and W first counted 2 loads on Listbox and Tree. The extra one was the `immediate` page 0, which
   draws the status rows in a list that has no closed state. The counter now starts after page 0;
   no code change.
@@ -81,7 +80,5 @@ and Listbox).
 
 ## What follows
 
-- J: a follow-up in the step-7 window (above). Until then, a list scrolled to its very end shifts
-  by the status rows' height on each page landing.
 - E2E and screenshot baselines for these rows stay out of the repo (R97). `synthesis.md` §6 item 10
   lists them for CI.

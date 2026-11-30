@@ -132,9 +132,14 @@ export function VirtualRows({
         scroller.scrollTop,
     );
   }, [scroller]);
+  // The count `size` holds: the virtualizer reads a new `count` only in the refresh below.
+  const [sized, setSized] = useState(count);
   // R90: the rows changed without a scroll (a search, an open branch, a new highlight to keep).
   // biome-ignore lint/correctness/useExhaustiveDependencies: the inputs are what re-reads the list
-  useLayoutEffect(() => virtualizer.refresh(), [virtualizer, count, keyAt, keep, margin]);
+  useLayoutEffect(() => {
+    virtualizer.refresh();
+    setSized(count);
+  }, [virtualizer, count, keyAt, keep, margin]);
   useEffect(() => {
     if (!windows) return;
     const reveal: Reveal = (value, index) => {
@@ -146,13 +151,11 @@ export function VirtualRows({
     };
   }, [windows, virtualizer, count, keyAt]);
 
+  // Until the refresh, the new rows count at their estimate: a page that lands as the status rows
+  // unmount would otherwise leave the sizer short for a commit, and the scroller clamps (step 8, J).
+  const height = size + Math.max(0, count - sized) * estimate;
   const sizer = (
-    <div
-      ref={sizerRef}
-      data-slot='virtual-sizer'
-      className='relative shrink-0'
-      style={{ height: size }}
-    >
+    <div ref={sizerRef} data-slot='virtual-sizer' className='relative shrink-0' style={{ height }}>
       {items.map(row => (
         <div
           key={row.key}
