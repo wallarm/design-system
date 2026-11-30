@@ -3462,25 +3462,28 @@ describe('The virtual prop (turnkey window)', () => {
 
   it('Select virtual with SelectContent children warns and renders them', async () => {
     const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const collection = createListCollection({ items });
-    render(
-      <Select collection={collection} virtual>
-        <SelectButton />
-        <SelectPositioner>
-          <SelectContent>
-            {items.map(item => (
-              <SelectOption key={item.value} item={item}>
-                <SelectOptionText>{item.label}</SelectOptionText>
-              </SelectOption>
-            ))}
-          </SelectContent>
-        </SelectPositioner>
-      </Select>,
-    );
-    await userEvent.click(screen.getByRole('combobox'));
-    expect(await screen.findAllByRole('option')).toHaveLength(items.length);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('virtual'));
-    warn.mockRestore();
+    try {
+      const collection = createListCollection({ items });
+      render(
+        <Select collection={collection} virtual>
+          <SelectButton />
+          <SelectPositioner>
+            <SelectContent>
+              {items.map(item => (
+                <SelectOption key={item.value} item={item}>
+                  <SelectOptionText>{item.label}</SelectOptionText>
+                </SelectOption>
+              ))}
+            </SelectContent>
+          </SelectPositioner>
+        </Select>,
+      );
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(await screen.findAllByRole('option')).toHaveLength(items.length);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('virtual'));
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('turnkey rows carry the consumer data-testid cascade', async () => {
