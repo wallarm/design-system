@@ -9,6 +9,7 @@ import {
 import { PATH_SEPARATOR, type PathMatch, type PathNode } from '@wallarm-org/behaviors';
 import { SelectLevel, useSelectLevels, useSelectState } from '@wallarm-org/behaviors/react';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
+import { LevelLoading } from '../listStatus';
 import { useDevWarning, type VirtualOptions, VirtualRows } from '../virtual';
 import type { SelectDataItem } from './collection';
 import { useSelectContext } from './SelectContext';
@@ -16,7 +17,6 @@ import {
   LEVEL_PANEL,
   LevelContext,
   LevelError,
-  LevelLoading,
   LevelRow,
   type SelectLevelData,
   SelectLevelEmpty,

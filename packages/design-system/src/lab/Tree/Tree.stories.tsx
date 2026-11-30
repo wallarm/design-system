@@ -1,5 +1,7 @@
 import { type ChangeEvent, type FC, type ReactNode, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import type { AsyncOptionsLoad } from '@wallarm-org/behaviors';
+import { useAsyncOptions } from '@wallarm-org/behaviors/react';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
@@ -20,6 +22,7 @@ const DESCRIPTION = [
   'The lab Tree (behaviors `tree` primitive) above, today’s hand-written `TreeView` story below, in the same state.',
   'Look, clicks, keys and tab stops are today’s. Differences: expansion lives on the tree (`expanded` / `onExpandedChange`, by item `value`); checks come from `TreeCheckbox` with cascading tri-state (`checkStrategy`), and Space on a checkbox checks it (today the row takes that Space, so a branch can’t be checked from the keyboard).',
   'Virtualized (`Virtualized`; lab-only, no DS oracle: TreeView has no flat mode): with `items` the Tree is flat (R87), its rows siblings with UI SDK’s keymap (one tab stop, Up / Down / Home / End, Right / Left, `*`, typeahead; no page keys), and `virtual` renders only the visible rows in view (each measured; estimate 28 px, overscan 4). The tab stop’s row stays rendered while scrolled away (R89). Unlike the nested Tree: no groups, collapsed children unmount, and the Tree itself is the scroller (R91).',
+  'Infinite scroll (`InfiniteScroll`; lab-only, UI SDK’s `onLoadMore` and `status` as on the lab Select, no DS oracle): in flat mode, root rows load 50 at a time as focus reaches the last row by a key or the tree scrolls within 40 px of its end, once per page (again only after an error). While a page loads, three outline rows follow the last row and No results hides; a failed page shows `Couldn’t load` and a Retry, both in FilterCascade’s lazy-level look.',
 ].join(' ');
 
 const meta = {
@@ -560,3 +563,48 @@ export const Virtualized: Story = () => (
     />
   </div>
 );
+
+const PAGE_SIZE = 50;
+// 1 000 folders of 10 files, for a fake server: 50 folders a page, 400 ms each.
+const manyFolders: TreeItemData[] = Array.from({ length: 1000 }, (_, i) => ({
+  value: `folder-${i + 1}`,
+  label: `Folder ${i + 1}`,
+  children: Array.from({ length: 10 }, (_, j) => ({
+    value: `file-${i + 1}-${j + 1}`,
+    label: `File ${i + 1}.${j + 1}`,
+  })),
+}));
+const fetchFolders: AsyncOptionsLoad<TreeItemData> = (_query, { signal, page }) =>
+  new Promise(resolve => {
+    const timer = setTimeout(() => {
+      const start = page * PAGE_SIZE;
+      resolve({
+        items: manyFolders.slice(start, start + PAGE_SIZE),
+        hasMore: start + PAGE_SIZE < manyFolders.length,
+      });
+    }, 400);
+    signal.addEventListener('abort', () => clearTimeout(timer));
+  });
+
+/**
+ * Paged root rows (UI SDK's `onLoadMore` and `status` on Select, here on the flat Tree; no DS
+ * oracle): 1 000 folders arrive 50 at a time. Focus on the last row (a key) or a scroll within
+ * 40 px of the end asks for the next page once; while it loads, three outline rows follow it.
+ */
+export const InfiniteScroll: Story = () => {
+  const pages = useAsyncOptions(fetchFolders, { immediate: true });
+
+  return (
+    <div className='w-320'>
+      <Tree
+        data-testid='tree-view'
+        aria-label='Folders'
+        items={pages.items}
+        virtual
+        status={pages.status}
+        onLoadMore={pages.loadMore}
+        className='max-h-320'
+      />
+    </div>
+  );
+};

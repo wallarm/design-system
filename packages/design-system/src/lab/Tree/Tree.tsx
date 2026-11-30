@@ -9,6 +9,7 @@ import {
 import type {
   ChangeDetails,
   ListHighlightDetails,
+  ListStatus,
   TreeCheckStrategy,
   TreeExpandReason,
   TreeItemData,
@@ -20,6 +21,7 @@ import { TREE_VIEW_INDENT_STEP } from '../../components/TreeView';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { TreeDepthProvider } from '../../utils/treeDepth';
+import { ListStatusRows } from '../listStatus';
 import {
   resolveVirtual,
   useDevWarning,
@@ -87,6 +89,19 @@ export type TreeProps = Omit<
      * with children, a dev warning and every row.
      */
     virtual?: boolean | VirtualOptions;
+    /**
+     * Flat mode: loads the next page of root rows (UI SDK's, as on Select); nested mode ignores it
+     * with a dev warning. Once per page, when focus moves onto the last row by a key, End or
+     * ArrowDown presses against it, or the root scrolls within 40 px of its end; again at the same
+     * count only after an `error`. Scroll paging needs `virtual` or a root that scrolls.
+     */
+    onLoadMore?: () => void;
+    /**
+     * The paged list's status: `loading` sets `aria-busy`, shows three outline rows after the last
+     * row and hides "No results"; `error` shows `Couldn’t load` and a Retry that calls
+     * `onLoadMore`. Default `idle`.
+     */
+    status?: ListStatus;
   };
 
 const windowState = (state: { expanded: string[]; stop: string | null }) => ({
@@ -135,7 +150,7 @@ export const Tree: FC<TreeProps> = ({
   'data-testid': testId,
   ...props
 }) => {
-  const { items } = props;
+  const { items, onLoadMore, status } = props;
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const rootRef = useMergedRef(ref, setScroller);
   const { windows, onHighlight: reveal } = useVirtualWindows(onHighlight);
@@ -175,7 +190,8 @@ export const Tree: FC<TreeProps> = ({
             ) : (
               children
             )}
-            {!hasItems && (
+            <ListStatusRows list='tree' status={status} onRetry={onLoadMore} />
+            {!hasItems && status !== 'loading' && (
               <div data-slot='tree-view-empty' className='flex h-32 items-center justify-center'>
                 <Text size='sm' color='secondary'>
                   No results
