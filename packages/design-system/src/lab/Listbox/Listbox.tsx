@@ -199,14 +199,15 @@ export const Listbox: FC<ListboxProps> = ({
             className,
           )}
         >
-          {/* Only while there are rows: `asChild` needs its one child alone. */}
-          {status === 'loading' || status === 'error' ? (
+          {/* `asChild` needs its one child alone. Otherwise one fixed shape: switching it on a
+              status change would remount every option and drop the focus. */}
+          {props.asChild ? (
+            content
+          ) : (
             <>
               {content}
               <ListStatusRows list='listbox' status={status} onRetry={onLoadMore} />
             </>
-          ) : (
-            content
           )}
         </ListboxRoot>
       </VirtualWindows>
