@@ -15,13 +15,14 @@ import type { OverlayProps } from '../types';
 import { useOverlay } from '../useOverlay';
 import { ConfirmDeleteOverlay, UnsavedChangesOverlay } from './overlays';
 
-interface EditUserDrawerProps extends OverlayProps {
+interface EditUserDrawerProps extends OverlayProps<string> {
   userName: string;
 }
 
 /**
- * Story-only overlay that opens two more from inside: the delete confirm, and a guard that
- * stands between a dirty form and `onOpenChange(false)`. Both stack above it in the same provider.
+ * Story-only overlay that closes with the saved name. It opens two more from inside: the delete
+ * confirm, and a guard that stands between a dirty form and `onOpenChange(false)`. Both stack above
+ * it in the same provider.
  */
 export const EditUserDrawer: FC<EditUserDrawerProps> = ({ userName, controller }) => {
   const confirmDelete = useOverlay(ConfirmDeleteOverlay);
@@ -35,7 +36,7 @@ export const EditUserDrawer: FC<EditUserDrawerProps> = ({ userName, controller }
     setName(event.target.value);
   };
 
-  const handleSave = () => controller.close();
+  const handleSave = () => controller.close(name);
 
   // One handler covers Escape, an outside click and the close X. `guarding` keeps a fast second
   // Escape from opening the guard twice. Keep editing dismisses the guard: the drawer stays open.

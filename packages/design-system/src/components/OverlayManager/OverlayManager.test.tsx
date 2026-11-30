@@ -27,6 +27,7 @@ import { defineOverlay } from './defineOverlay';
 import { OverlayProvider } from './OverlayProvider';
 import { OverlayScope } from './OverlayScope';
 import { REMOVE_FALLBACK_MS } from './overlayStore';
+import { EditUserOverlay } from './stories/overlays';
 import type { OverlayProps } from './types';
 import { useOverlay } from './useOverlay';
 
@@ -1123,5 +1124,48 @@ describe('OverlayScope', () => {
     await flushLayers();
 
     expect(loadInner).not.toHaveBeenCalled();
+  });
+});
+
+/** Opens the stories' edit drawer, whose unsaved-changes guard follows `docs/usage.md`. */
+const EditUserOpener = ({ onResult }: { onResult: (savedName?: string) => void }) => {
+  const editUser = useOverlay(EditUserOverlay);
+  const handleClick = async () => onResult(await editUser.open({ userName: 'Jane Cooper' }));
+  return (
+    <Button data-testid='open-edit-user' onClick={handleClick}>
+      Edit Jane Cooper
+    </Button>
+  );
+};
+
+describe("the stories' unsaved-changes guard", () => {
+  /** Opens the drawer, edits the name and presses Escape, which opens the guard. */
+  const openGuard = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByTestId('open-edit-user'));
+    await screen.findByTestId('edit-user--content');
+    await flushLayers();
+    await user.type(screen.getByTestId('edit-user-name'), '-Smith');
+    await user.keyboard('{Escape}');
+    await screen.findByTestId('unsaved-changes--content');
+    await flushLayers();
+  };
+
+  it.each([
+    ['Leave without saving', undefined, 'unsaved-changes-leave'],
+    ['Save changes', 'Jane Cooper-Smith', 'unsaved-changes-save'],
+  ])('%s in the guard closes the drawer with %s', async (_, savedName, button) => {
+    const user = userEvent.setup();
+    const onResult = rs.fn();
+    render(
+      <OverlayProvider>
+        <EditUserOpener onResult={onResult} />
+      </OverlayProvider>,
+    );
+    await openGuard(user);
+
+    await user.click(screen.getByTestId(button));
+
+    await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(savedName));
+    await waitFor(() => expect(screen.queryByTestId('edit-user--content')).toBeNull());
   });
 });

@@ -169,15 +169,25 @@ export const StackedOverlays: StoryFn<typeof meta> = () => {
   );
 };
 
-/** The drawer intercepts `onOpenChange(false)` and opens a managed guard before it closes. */
+/**
+ * The drawer intercepts `onOpenChange(false)` and opens a managed guard before it closes. `open()`
+ * resolves with the saved name, or `undefined` when the drawer closes without saving.
+ */
 export const UnsavedChangesGuard: StoryFn<typeof meta> = () => {
   const editUser = useOverlay(EditUserOverlay);
+  const [result, setResult] = useState('none yet');
 
-  const handleOpen = () => editUser.open({ userName: 'Jane Cooper' });
+  const handleOpen = async () => {
+    const savedName = await editUser.open({ userName: 'Jane Cooper' });
+    setResult(savedName === undefined ? 'closed' : `saved ${savedName}`);
+  };
 
   return (
-    <Button variant='outline' color='neutral' onClick={handleOpen} data-testid='open-edit-user'>
-      Edit Jane Cooper
-    </Button>
+    <VStack gap={12} align='start'>
+      <Button variant='outline' color='neutral' onClick={handleOpen} data-testid='open-edit-user'>
+        Edit Jane Cooper
+      </Button>
+      <Text data-testid='result'>Result: {result}</Text>
+    </VStack>
   );
 };
