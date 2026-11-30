@@ -658,6 +658,100 @@ describe('menu primitive', () => {
     await openByKey();
     expect(await patternProblems(container, 'menu')).toEqual([]);
   });
+
+  // A 100 px high menu of 30 px items, scrolled by its own scrollTop (R98).
+  function stubScroll() {
+    const proto = HTMLElement.prototype;
+    const saved = {
+      scrollHeight: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight'),
+      clientHeight: Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight'),
+      scrollTop: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop'),
+      rect: proto.getBoundingClientRect,
+    };
+    const tops = new WeakMap<Element, number>();
+    const rect = (top: number, height: number) => new DOMRect(0, top, 200, height);
+    Object.defineProperties(proto, {
+      scrollHeight: { configurable: true, get: () => 300 },
+      clientHeight: { configurable: true, get: () => 100 },
+      scrollTop: {
+        configurable: true,
+        get(this: Element) {
+          return tops.get(this) ?? 0;
+        },
+        set(this: Element, top: number) {
+          tops.set(this, top);
+        },
+      },
+    });
+    proto.getBoundingClientRect = function (this: HTMLElement) {
+      if (this.getAttribute('role') === 'menu') return rect(0, 100);
+      const list = this.closest('[role=menu]');
+      if (this.getAttribute('role') !== 'menuitem' || !list) return rect(0, 0);
+      const index = [...list.querySelectorAll('[role=menuitem]')].indexOf(this);
+      return rect(index * 30 - (tops.get(list) ?? 0), 30);
+    };
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.dataset.test = '';
+    sheet.textContent = '[role=menu] { overflow-y: auto; }';
+    return () => {
+      for (const key of ['scrollHeight', 'clientHeight', 'scrollTop'] as const) {
+        delete (proto as unknown as Record<string, unknown>)[key];
+        const descriptor = saved[key];
+        if (descriptor) Object.defineProperty(Element.prototype, key, descriptor);
+      }
+      proto.getBoundingClientRect = saved.rect;
+    };
+  }
+
+  it('ArrowDown to an item below the fold scrolls the content to it', async () => {
+    const restore = stubScroll();
+    try {
+      render(<Fixture />);
+      await openByKey();
+      expect(highlighted()).toBe('Settings');
+      expect(menu()!.scrollTop).toBe(0);
+      // Settings, GitHub, Support, then Log out (API is disabled) at 120..150.
+      await keys(document, ['ArrowDown', 'ArrowDown', 'ArrowDown']);
+      expect(highlighted()).toBe('Log out');
+      expect(menu()!.scrollTop).toBe(50);
+      await keys(document, ['Home']);
+      expect(highlighted()).toBe('Settings');
+      expect(menu()!.scrollTop).toBe(0);
+    } finally {
+      restore();
+    }
+  });
+
+  it('a pointer highlight does not scroll', async () => {
+    const restore = stubScroll();
+    try {
+      render(<Fixture />);
+      await click(trigger());
+      pointer('pointermove', item('Log out'));
+      await act(settle);
+      expect(highlighted()).toBe('Log out');
+      expect(menu()!.scrollTop).toBe(0);
+    } finally {
+      restore();
+    }
+  });
+
+  it('a canceled controlled highlight does not scroll', async () => {
+    const restore = stubScroll();
+    try {
+      const onHighlightChange = rs.fn((_: string | null, details: { cancel(): void }) =>
+        details.cancel(),
+      );
+      render(<Fixture highlightedValue='support' onHighlightChange={onHighlightChange} />);
+      await click(trigger());
+      await keys(document, ['End']);
+      expect(onHighlightChange).toHaveBeenCalledWith('logout', expect.anything());
+      expect(highlighted()).toBe('Support');
+      expect(menu()!.scrollTop).toBe(0);
+    } finally {
+      restore();
+    }
+  });
 });
 
 type OptionsProps = ComponentProps<typeof Root> & {
