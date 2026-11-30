@@ -773,6 +773,41 @@ describe('OverlayProvider and useOverlay', () => {
     expect(document.body.style.overflow).toBe('');
   });
 
+  it('preloads the definition of a useOverlay inside a managed overlay when it mounts', async () => {
+    const user = userEvent.setup();
+    // Never resolves: only the start of the load is observed.
+    const loadInner = rs.fn(() => new Promise<typeof InfoDialog>(() => undefined));
+    const InnerOverlay = defineOverlay(loadInner);
+    const OuterConfirm = (props: ConfirmProps) => {
+      useOverlay(InnerOverlay);
+      return <ConfirmDialog {...props} />;
+    };
+    const OuterOverlay = defineOverlay(async () => OuterConfirm);
+    render(
+      <OverlayProvider>
+        <Opener definition={OuterOverlay} onResult={rs.fn()} />
+      </OverlayProvider>,
+    );
+
+    await openConfirm(user);
+
+    expect(loadInner).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not preload outside a managed overlay', async () => {
+    const load = rs.fn(async () => ConfirmDialog);
+    const LazyConfirm = defineOverlay(load);
+    render(
+      <OverlayProvider>
+        <Opener definition={LazyConfirm} onResult={rs.fn()} />
+      </OverlayProvider>,
+    );
+
+    await flushLayers();
+
+    expect(load).not.toHaveBeenCalled();
+  });
+
   it('returns focus to the opener when a confirm closes the drawer that opened it', async () => {
     animateExit('[data-testid="panel--content"], [data-testid="confirm--content"]');
     const user = userEvent.setup();
