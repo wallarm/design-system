@@ -120,6 +120,13 @@ export {
   type ViewportOptions,
   type ViewportReason,
 } from './behaviors/viewport';
+export {
+  createVirtualizer,
+  type VirtualAlign,
+  type VirtualItem,
+  type Virtualizer,
+  type VirtualizerOptions,
+} from './behaviors/virtualizer';
 export { bindAvoidKeyboard, bindViewport, type ViewportState } from './behaviors/visualViewport';
 export {
   inOrder,

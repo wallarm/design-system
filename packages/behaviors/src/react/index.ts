@@ -157,3 +157,4 @@ export {
 export { Slot, type SlotProps } from './Slot';
 export { TestIdProvider } from './testId';
 export { type PrimitiveHandle, usePrimitive, useSlotState } from './usePrimitive';
+export { useVirtualizer } from './useVirtualizer';
