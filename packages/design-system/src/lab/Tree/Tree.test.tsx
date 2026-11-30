@@ -1324,18 +1324,26 @@ describe('Flat mode (UI SDK composition)', () => {
     expect(onHighlight).toHaveBeenLastCalledWith('readme', expect.objectContaining({ index: 3 }));
   });
 
-  it('nested TreeItem children in flat mode give a dev warning', () => {
+  it('nested TreeItem children in flat mode give a dev warning once per mount', async () => {
     const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
-    render(
-      <Tree aria-label='Files' items={FILES}>
-        <TreeItem value='src'>
-          src
-          <TreeItem value='lib'>lib</TreeItem>
-        </TreeItem>
-      </Tree>,
-    );
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('flat mode'));
-    warn.mockRestore();
+    try {
+      const view = (label: string) => (
+        <Tree aria-label={label} items={FILES}>
+          <TreeItem value='src'>
+            src
+            <TreeItem value='lib'>lib</TreeItem>
+          </TreeItem>
+        </Tree>
+      );
+      const { rerender } = render(view('Files'));
+      rerender(view('Files again'));
+      // A store change re-renders the row too.
+      act(() => treeitem('src').focus());
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('flat mode'));
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
 
@@ -1407,12 +1415,15 @@ describe('The virtual prop (turnkey window)', () => {
         ))}
       </Tree>
     );
-    const { rerender } = render(view('Files'));
-    rerender(view('Files again'));
-    expect(screen.getAllByRole('treeitem')).toHaveLength(50);
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('virtual'));
-    warn.mockRestore();
+    try {
+      const { rerender } = render(view('Files'));
+      rerender(view('Files again'));
+      expect(screen.getAllByRole('treeitem')).toHaveLength(50);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('virtual'));
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
 
