@@ -1,4 +1,4 @@
-import { type FC, useEffect, useState } from 'react';
+import { type FC, useState } from 'react';
 import {
   Drawer,
   DrawerBody,
@@ -13,7 +13,7 @@ import { defineOverlay } from '../defineOverlay';
 import { lazyOverlayBody } from '../lazyOverlayBody';
 import type { OverlayProps } from '../types';
 import { useOverlay } from '../useOverlay';
-import { ConfirmDeleteOverlay, UnsavedChangesOverlay } from './overlays';
+import { UnsavedChangesOverlay } from './overlays';
 
 /** Shaped like the form, footer included, so nothing moves when the form arrives. */
 const EditUserFormSkeleton: FC = () => (
@@ -46,26 +46,26 @@ const EditUserFormPart = lazyOverlayBody(
   { fallback: <EditUserFormSkeleton /> },
 );
 
-interface SplitEditUserDrawerProps extends OverlayProps {
+interface SplitEditUserDrawerProps extends OverlayProps<boolean> {
   userName: string;
 }
 
 /**
- * Story-only light shell of the edit drawer: the root with its unsaved-changes guard, the content
- * and the header render at once, and the form below the header loads behind its skeleton.
+ * Story-only light shell of the edit drawer, which closes with `true` once saved: the root with
+ * its unsaved-changes guard and the save that the guard runs, the content and the header render at
+ * once, and the form below the header loads behind its skeleton.
  */
 export const SplitEditUserDrawer: FC<SplitEditUserDrawerProps> = ({ userName, controller }) => {
   const unsavedChanges = useOverlay(UnsavedChangesOverlay);
   const [isDirty, setIsDirty] = useState(false);
   const [guarding, setGuarding] = useState(false);
 
-  // Load both with the drawer: while an inner overlay's code loads nothing is on screen.
-  useEffect(() => {
-    ConfirmDeleteOverlay.preload();
-    UnsavedChangesOverlay.preload();
-  }, []);
+  // Stands in for the app's save request. In the shell, so the guard's Save changes runs the same
+  // save as the form's.
+  const handleSave = () => controller.close(true);
 
   // The guard lives in the shell, with the root's onOpenChange; the form reports its dirty flag.
+  // Keep editing dismisses the guard: the drawer stays open.
   const handleOpenChange = async (open: boolean) => {
     if (open || !isDirty) {
       controller.rootProps.onOpenChange(open);
@@ -73,9 +73,10 @@ export const SplitEditUserDrawer: FC<SplitEditUserDrawerProps> = ({ userName, co
     }
     if (guarding) return;
     setGuarding(true);
-    const leave = await unsavedChanges.open();
+    const choice = await unsavedChanges.open();
     setGuarding(false);
-    if (leave) controller.close();
+    if (choice === 'save') handleSave();
+    if (choice === 'leave') controller.close();
   };
 
   return (
@@ -85,7 +86,12 @@ export const SplitEditUserDrawer: FC<SplitEditUserDrawerProps> = ({ userName, co
           <DrawerTitle>Edit user</DrawerTitle>
           <DrawerDescription>{userName}</DrawerDescription>
         </DrawerHeader>
-        <EditUserFormPart userName={userName} controller={controller} onDirtyChange={setIsDirty} />
+        <EditUserFormPart
+          userName={userName}
+          controller={controller}
+          onDirtyChange={setIsDirty}
+          onSave={handleSave}
+        />
       </DrawerContent>
     </Drawer>
   );

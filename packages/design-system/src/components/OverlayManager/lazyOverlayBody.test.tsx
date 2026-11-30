@@ -27,6 +27,7 @@ import { Skeleton } from '../Skeleton';
 import { defineOverlay } from './defineOverlay';
 import { lazyOverlayBody } from './lazyOverlayBody';
 import { OverlayProvider } from './OverlayProvider';
+import { SplitEditUserOverlay } from './stories/SplitEditUserDrawer';
 import type { OverlayController, OverlayDefinition, OverlayProps } from './types';
 import { useOverlay } from './useOverlay';
 
@@ -255,6 +256,17 @@ const NoticeBody = ({ fallback }: { fallback: string }) => (
   <span data-testid='notice'>{fallback}</span>
 );
 const NoticePart = lazyOverlayBody(async () => NoticeBody, { fallback: null });
+
+/** Opens the stories' split edit drawer, whose shell owns the guard and the save it runs. */
+const SplitEditUserOpener = ({ onResult }: { onResult: (saved?: boolean) => void }) => {
+  const editUser = useOverlay(SplitEditUserOverlay);
+  const handleClick = async () => onResult(await editUser.open({ userName: 'Jane Cooper' }));
+  return (
+    <Button data-testid='open-edit-user' onClick={handleClick}>
+      Edit Jane Cooper
+    </Button>
+  );
+};
 
 class AppBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -611,5 +623,50 @@ describe('lazyOverlayBody', () => {
     render(<NoticePart fallback='No notices yet' />);
 
     expect(await screen.findByTestId('notice')).toHaveTextContent('No notices yet');
+  });
+});
+
+describe("the stories' split edit drawer", () => {
+  // The story form's first load takes 1.5 s.
+  const loadTimeout = { timeout: 3000 };
+
+  /** Opens the drawer and edits the name once the form is in; returns the spy on `open()`. */
+  const openAndEdit = async (user: ReturnType<typeof userEvent.setup>) => {
+    const onResult = rs.fn();
+    render(
+      <OverlayProvider>
+        <SplitEditUserOpener onResult={onResult} />
+      </OverlayProvider>,
+    );
+    await user.click(screen.getByTestId('open-edit-user'));
+    await user.type(await screen.findByTestId('edit-user-name', {}, loadTimeout), '-Smith');
+    await flushLayers();
+    return onResult;
+  };
+
+  it.each([
+    ['Leave without saving', undefined, 'unsaved-changes-leave'],
+    ['Save changes', true, 'unsaved-changes-save'],
+  ])('%s in the guard closes the drawer with %s', async (_, saved, button) => {
+    const user = userEvent.setup();
+    const onResult = await openAndEdit(user);
+    await user.keyboard('{Escape}');
+    await screen.findByTestId('unsaved-changes--content');
+    await flushLayers();
+
+    await user.click(screen.getByTestId(button));
+
+    await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(saved));
+    await waitFor(() => expect(screen.queryByTestId('edit-user--content')).toBeNull());
+  });
+
+  it("runs the shell's save from the form's Save changes", async () => {
+    const user = userEvent.setup();
+    const onResult = await openAndEdit(user);
+
+    await user.click(screen.getByTestId('edit-user-save'));
+
+    await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(true));
+    await waitFor(() => expect(screen.queryByTestId('edit-user--content')).toBeNull());
   });
 });

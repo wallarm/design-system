@@ -9,13 +9,23 @@ import { ConfirmDeleteOverlay } from './overlays';
 
 export interface EditUserFormProps {
   userName: string;
-  controller: OverlayController;
+  controller: OverlayController<boolean>;
   /** Lifts the dirty flag to the shell, whose `onOpenChange` guards the close. */
   onDirtyChange: (dirty: boolean) => void;
+  /** The shell's save, which its unsaved-changes guard runs too. */
+  onSave: () => void;
 }
 
-/** Story-only heavy part of the split edit drawer: its body, its footer and the form state. */
-export const EditUserForm: FC<EditUserFormProps> = ({ userName, controller, onDirtyChange }) => {
+/**
+ * Story-only heavy part of the split edit drawer: its body, its footer and the form state. The
+ * save lives in the shell, with the guard that runs it too, and Save changes calls it.
+ */
+export const EditUserForm: FC<EditUserFormProps> = ({
+  userName,
+  controller,
+  onDirtyChange,
+  onSave,
+}) => {
   const confirmDelete = useOverlay(ConfirmDeleteOverlay);
   const [name, setName] = useState(userName);
 
@@ -30,8 +40,6 @@ export const EditUserForm: FC<EditUserFormProps> = ({ userName, controller, onDi
   const handleDelete = async () => {
     if (await confirmDelete.open({ userName })) controller.close();
   };
-
-  const handleSave = () => controller.close();
 
   return (
     <>
@@ -52,7 +60,7 @@ export const EditUserForm: FC<EditUserFormProps> = ({ userName, controller, onDi
             Delete user
           </Button>
         </DrawerFooterControls>
-        <Button disabled={!isDirty} onClick={handleSave} data-testid='edit-user-save'>
+        <Button disabled={!isDirty} onClick={onSave} data-testid='edit-user-save'>
           Save changes
         </Button>
       </DrawerFooter>
