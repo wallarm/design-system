@@ -108,6 +108,13 @@ export type LazyBodyCases = [
   Expect<Equal<typeof EditBodyPart, LazyOverlayBody<{ userId: string }>>>,
   // Exactly the body's props: the fallback is an option of the factory, not a prop of the part.
   Expect<Equal<ComponentProps<typeof EditBodyPart>, { userId: string }>>,
+  // The loader's check names the rule, which tsc prints for a React.lazy result.
+  Expect<
+    Equal<
+      Awaited<ReturnType<Parameters<typeof lazyOverlayBody<{ userId: string }>>[0]>>['_result'],
+      'return the component itself, never React.lazy' | undefined
+    >
+  >,
 ];
 
 createElement(EditBodyPart, { userId: '1' });
@@ -123,9 +130,12 @@ createElement(NoticeBodyPart, { fallback: 'No notices yet' });
 // @ts-expect-error the body's `fallback` prop is required like any other
 createElement(NoticeBodyPart, {});
 // Never called: Rstest runs this file, and the factory reads its options when it is called.
-export const MissingOptionsCase = () =>
+export const MissingOptionsCase = () => [
   // @ts-expect-error the skeleton is required: lazyOverlayBody(load, { fallback })
-  lazyOverlayBody(async () => EditBody);
+  lazyOverlayBody(async () => EditBody),
+  // @ts-expect-error the skeleton is required in the options too
+  lazyOverlayBody(async () => EditBody, {}),
+];
 // @ts-expect-error return the body component itself, never React.lazy
 lazyOverlayBody(async () => lazy(async () => ({ default: EditBody })), { fallback: null });
 
