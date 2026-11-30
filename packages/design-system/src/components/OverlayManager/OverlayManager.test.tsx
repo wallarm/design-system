@@ -814,6 +814,31 @@ describe('OverlayProvider and useOverlay', () => {
     expect(load).not.toHaveBeenCalled();
   });
 
+  it('shares one load between preload() and open(), and shows the overlay once it resolves', async () => {
+    const user = userEvent.setup();
+    const code = createDeferred<typeof ConfirmDialog>();
+    const load = rs.fn(() => code.promise);
+    const SlowOverlay = defineOverlay(load);
+    const onPreloaded = rs.fn();
+    render(
+      <OverlayProvider>
+        <Opener definition={SlowOverlay} onResult={rs.fn()} />
+      </OverlayProvider>,
+    );
+
+    SlowOverlay.preload().then(onPreloaded);
+    await user.click(screen.getByTestId('open'));
+    await flushLayers();
+    expect(screen.queryByTestId('confirm--content')).toBeNull();
+    expect(onPreloaded).not.toHaveBeenCalled();
+
+    await act(async () => code.resolve(ConfirmDialog));
+
+    expect(await screen.findByTestId('confirm--content')).toBeInTheDocument();
+    expect(onPreloaded).toHaveBeenCalledExactlyOnceWith(undefined);
+    expect(load).toHaveBeenCalledOnce();
+  });
+
   it('returns focus to the opener when a confirm closes the drawer that opened it', async () => {
     animateExit('[data-testid="panel--content"], [data-testid="confirm--content"]');
     const user = userEvent.setup();
