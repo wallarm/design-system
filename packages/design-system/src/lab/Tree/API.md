@@ -64,6 +64,9 @@ type TreeProps = Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>
     onCheckedChange?: (checked: string[], details: TreeCheckDetails) => void;
     checkStrategy?: TreeCheckStrategy;  // 'leaf' (default) | 'trunk' | 'branch' | 'independent'
     disabled?: boolean;                 // disables every item
+    items?: TreeItemData[];             // flat mode (see Virtualization)
+    onHighlight?: (value: string, details: ListHighlightDetails) => void;
+    virtual?: boolean | VirtualOptions; // flat mode's turnkey window
   };
 
 interface TreeItemProps extends Omit<ComponentPropsWithRef<'div'>, 'value'>, TestableProps {
@@ -89,6 +92,51 @@ pass through, `asChild` on `TreeCheckbox` — not on `Tree` (it adds the empty s
 styling keys on `data-slot`, `data-state`, `data-selected`, `data-disabled`, `aria-*` (8);
 `selectable`, `multiple`, `checkStrategy`, `expandable` are props (9); test ids cascade as today
 (`--item`, `--toggle`, `--group`), plus `--row`, `--toggle-spacer` and `--checkbox` (10).
+
+## Virtualization
+
+TreeView has no flat mode and no window, so there is no oracle: the flat mode and its window
+follow UI SDK's tree (`tree-api.ts`) and virtual list. Story: `Virtualized` (lab-only, 100 folders
+of 100 files).
+
+**Flat mode.** `items` (`TreeItemData[]`, UI SDK's: `value`, `label`, `disabled`, `children`)
+holds the whole tree, and the rows are siblings, never nested `TreeItem`s (a nested one gives a dev
+warning). It keys UI SDK's way, not today's (R87): one tab stop, Up / Down / Home / End, Right /
+Left, `*` and typeahead over `visibleTreeRows(items, expanded)`, mounted or not; Enter and Space
+activate. No page keys (UI SDK's tree has none). Collapsed children unmount, there is no `group`
+slot, and the check cascade runs over the data. A disabled row still takes focus, as in UI SDK.
+
+**The `virtual` prop**, in flat mode with no children, renders only the rows in view, each its
+item's label:
+
+```tsx
+<Tree aria-label='Files' items={folders} defaultExpanded={['folder-1']} virtual className='max-h-320' />
+```
+
+- The Tree becomes the scroller (`relative overflow-y-auto`): give it a max height.
+- `estimate` defaults to 28 px (a row; the tree has no gap, row L1), `overscan` to 4.
+- The tab stop's row stays rendered wherever the tree scrolls, so Tab always enters on it (R89).
+- Without `items`, or with children, `virtual` gives a dev warning and renders every row.
+
+**The composition API** (UI SDK's): render the rows of `visibleTreeRows(items, expanded)` yourself
+as sibling `TreeItem`s inside your own window (`useVirtualizer` from `@wallarm-org/behaviors/react`
+with `ref={virtualizer.connect}` on the scroller), and scroll it from `onHighlight`:
+
+```tsx
+const handleHighlight = (_value: string, details: ListHighlightDetails) =>
+  virtualizer.scrollToIndex(details.index);
+
+<Tree aria-label='Files' items={items} expanded={expanded} onExpandedChange={setExpanded}
+  onHighlight={handleHighlight}>
+  {/* visibleTreeRows(items, expanded) in view, each <TreeItem value={row.item.value}> */}
+</Tree>
+```
+
+`onHighlight(value, { index })` runs on every non-pointer focus move, pending ones included;
+`index` counts in the visible rows. A row's level and branch come from the data.
+
+Unlike the nested Tree: no groups, rows are flat (R91); rows sit at `position: absolute` with
+`style={{ top }}` in a sizer with `style={{ height }}` (R93).
 
 ## Usage
 

@@ -45,6 +45,7 @@ import {
   type TreeSelectDetails,
   visibleTreeRows,
 } from './index';
+import * as LabStories from './Tree.stories';
 
 const treeitem = (text: string) =>
   screen.getByText(text).closest('[role="treeitem"]') as HTMLElement;
@@ -1412,5 +1413,21 @@ describe('The virtual prop (turnkey window)', () => {
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('virtual'));
     warn.mockRestore();
+  });
+});
+
+describe('The virtualized story', () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = stubScrollers();
+  });
+  afterEach(() => restore());
+
+  it('Virtualized windows 100 folders of 100 files', () => {
+    const Story = (LabStories as unknown as Record<string, ComponentType>)
+      .Virtualized as ComponentType;
+    render(<Story />);
+    expect(screen.getAllByRole('treeitem').length).toBeLessThan(30);
+    expect(treeitem('File 1.1')).toHaveAttribute('aria-level', '2');
   });
 });
