@@ -38,9 +38,11 @@ import {
   type TreeCheckDetails,
   type TreeExpandDetails,
   TreeItem,
+  type TreeItemData,
   type TreeItemProps,
   type TreeProps,
   type TreeSelectDetails,
+  visibleTreeRows,
 } from './index';
 
 const treeitem = (text: string) =>
@@ -778,6 +780,11 @@ describe('Types', () => {
       Equals<TreeCheckboxProps['ref'], Ref<HTMLDivElement> | undefined>,
       Equals<TreeProps['ref'], Ref<HTMLDivElement> | undefined>,
       Equals<'onChange' extends keyof TreeProps ? true : false, false>,
+      Equals<TreeProps['items'], TreeItemData[] | undefined>,
+      Equals<
+        TreeProps['onHighlight'],
+        ((value: string, details: { index: number; event?: Event }) => void) | undefined
+      >,
     ];
     const pins: Pins = [
       true,
@@ -806,8 +813,10 @@ describe('Types', () => {
       true,
       true,
       true,
+      true,
+      true,
     ];
-    expect(pins).toHaveLength(26);
+    expect(pins).toHaveLength(28);
   });
 
   it('types the value by multiple and requires an item value', () => {
@@ -1225,5 +1234,105 @@ describe('Controlled', () => {
     expect(screen.getByTestId('tv--group')).toHaveAttribute('data-state', 'open');
     await userEvent.click(screen.getByText('Child'));
     expect(treeitem('Child')).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+// Flat mode: the tree as data, its visible rows rendered as sibling TreeItems.
+const FILES: TreeItemData[] = [
+  {
+    value: 'src',
+    label: 'src',
+    children: [
+      { value: 'lib', label: 'lib', children: [{ value: 'util', label: 'util.ts' }] },
+      { value: 'main', label: 'main.ts' },
+    ],
+  },
+  { value: 'readme', label: 'README.md' },
+];
+
+function FlatFiles(props: { onCheckedChange?: (checked: string[]) => void }) {
+  const [expanded, setExpanded] = useState(['src']);
+  const handleExpandedChange = (next: string[]) => setExpanded(next);
+  const handleCheckedChange = (checked: string[]) => props.onCheckedChange?.(checked);
+  return (
+    <Tree
+      data-testid='flat'
+      aria-label='Files'
+      items={FILES}
+      expanded={expanded}
+      onExpandedChange={handleExpandedChange}
+      onCheckedChange={handleCheckedChange}
+    >
+      {visibleTreeRows(FILES, expanded).map(row => (
+        <TreeItem key={row.item.value} value={row.item.value}>
+          <TreeCheckbox data-testid={`${row.item.value}-check`} />
+          {row.item.label}
+        </TreeItem>
+      ))}
+    </Tree>
+  );
+}
+
+const leftOf = (text: string) =>
+  treeitem(text).querySelector('[data-slot=tree-view-left]') as HTMLElement;
+
+describe('Flat mode (UI SDK composition)', () => {
+  it('lab Tree flat mode indents by level and cascades over data', async () => {
+    const onCheckedChange = rs.fn();
+    render(<FlatFiles onCheckedChange={onCheckedChange} />);
+    // src and README at level 1, lib and main.ts at level 2; util.ts is in the collapsed lib.
+    expect(screen.getAllByRole('treeitem')).toHaveLength(4);
+    expect(leftOf('src').style.paddingLeft).toBe('0px');
+    expect(leftOf('lib').style.paddingLeft).toBe(leftOf('main.ts').style.paddingLeft);
+    expect(leftOf('lib').style.paddingLeft).not.toBe('0px');
+    expect(treeitem('lib').querySelectorAll('[data-slot=tree-view-rail]')).toHaveLength(1);
+    expect(treeitem('lib')).toHaveAttribute('aria-level', '2');
+    // Branches come from the data: lib has a toggle though its child is not rendered.
+    expect(within(treeitem('lib')).getByRole('button', { name: 'Expand' })).toBeInTheDocument();
+    expect(within(treeitem('main.ts')).queryByRole('button')).toBe(null);
+    // No nested group in flat mode.
+    expect(screen.queryByRole('group')).toBe(null);
+    // Checking src checks util.ts too, which is not mounted.
+    await userEvent.click(screen.getByTestId('src-check'));
+    expect(onCheckedChange).toHaveBeenLastCalledWith(['util', 'main']);
+    expect(screen.getByTestId('lib-check')).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('opening a branch renders its rows one level deeper, with the --item test id', async () => {
+    render(<FlatFiles />);
+    await userEvent.click(within(treeitem('lib')).getByRole('button', { name: 'Expand' }));
+    expect(treeitem('util.ts')).toHaveAttribute('aria-level', '3');
+    expect(treeitem('util.ts').querySelectorAll('[data-slot=tree-view-rail]')).toHaveLength(2);
+    expect(screen.getAllByTestId('flat--item')).toHaveLength(5);
+  });
+
+  it('onHighlight reports keyboard moves with their index', async () => {
+    const onHighlight = rs.fn();
+    render(
+      <Tree aria-label='Files' items={FILES} defaultExpanded={['src']} onHighlight={onHighlight}>
+        {visibleTreeRows(FILES, ['src']).map(row => (
+          <TreeItem key={row.item.value} value={row.item.value}>
+            {row.item.label}
+          </TreeItem>
+        ))}
+      </Tree>,
+    );
+    act(() => treeitem('src').focus());
+    await userEvent.keyboard('{End}');
+    expect(onHighlight).toHaveBeenLastCalledWith('readme', expect.objectContaining({ index: 3 }));
+  });
+
+  it('nested TreeItem children in flat mode give a dev warning', () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    render(
+      <Tree aria-label='Files' items={FILES}>
+        <TreeItem value='src'>
+          src
+          <TreeItem value='lib'>lib</TreeItem>
+        </TreeItem>
+      </Tree>,
+    );
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('flat mode'));
+    warn.mockRestore();
   });
 });

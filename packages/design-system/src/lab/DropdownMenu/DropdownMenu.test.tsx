@@ -17,6 +17,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
 import { contentClassNames } from './DropdownMenuContent';
+import { DropdownMenuScrollArea } from './DropdownMenuScrollArea';
 import * as Lab from './index';
 import {
   DropdownMenu,
@@ -994,5 +995,24 @@ describe('Behavior', () => {
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('tooltip')).toBe(null);
     expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+});
+
+describe('DropdownMenuScrollArea', () => {
+  it('forwards viewportRef to the scroller and runs its cleanup on unmount', () => {
+    const seen: (HTMLElement | null)[] = [];
+    const cleanup = rs.fn();
+    const viewportRef = (el: HTMLDivElement | null) => {
+      seen.push(el);
+      return cleanup;
+    };
+    const { unmount } = render(
+      <DropdownMenuScrollArea data-testid='area' viewportRef={viewportRef}>
+        rows
+      </DropdownMenuScrollArea>,
+    );
+    expect(seen).toEqual([screen.getByTestId('area--viewport')]);
+    unmount();
+    expect(cleanup).toHaveBeenCalledTimes(1);
   });
 });

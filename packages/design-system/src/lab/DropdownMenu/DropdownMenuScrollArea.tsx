@@ -2,9 +2,11 @@ import {
   type ComponentPropsWithRef,
   type FC,
   type ReactNode,
+  type Ref,
   useLayoutEffect,
   useRef,
 } from 'react';
+import { useMergedRef } from '@wallarm-org/behaviors/react';
 import { cn } from '../../utils/cn';
 import { mergeRefs } from '../../utils/mergeRefs';
 import type { TestableProps } from '../../utils/testId';
@@ -23,6 +25,11 @@ interface DropdownMenuScrollAreaProps
   className?: string;
   viewportClassName?: string;
   contentClassName?: string;
+  /**
+   * The scroller (the viewport): a virtualizer's `connect` binds here. A ref callback's cleanup
+   * runs when the viewport detaches.
+   */
+  viewportRef?: Ref<HTMLDivElement>;
 }
 
 const partTestId = (testId: string | undefined, part: string) => testId && `${testId}--${part}`;
@@ -40,6 +47,7 @@ export const DropdownMenuScrollArea: FC<DropdownMenuScrollAreaProps> = ({
   className,
   viewportClassName,
   contentClassName,
+  viewportRef: viewportRefProp,
   'data-testid': testId,
   ref,
   ...props
@@ -48,6 +56,8 @@ export const DropdownMenuScrollArea: FC<DropdownMenuScrollAreaProps> = ({
   const viewportRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
+  // The behaviors merge: stable, and it keeps a ref callback's cleanup (a virtualizer's `connect`).
+  const viewportRefs = useMergedRef(viewportRef, viewportRefProp);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -112,7 +122,7 @@ export const DropdownMenuScrollArea: FC<DropdownMenuScrollAreaProps> = ({
       )}
     >
       <div
-        ref={viewportRef}
+        ref={viewportRefs}
         data-slot='scroll-area-viewport'
         data-testid={partTestId(testId, 'viewport')}
         role='presentation'

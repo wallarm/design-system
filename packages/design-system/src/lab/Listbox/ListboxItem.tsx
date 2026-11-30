@@ -11,6 +11,11 @@ export interface ListboxItemProps
   /** Its key in the listbox's value. */
   value: string;
   disabled?: boolean;
+  /**
+   * Its place in the Listbox's `items` (a window's row): sets `aria-posinset` and `aria-setsize`
+   * (UI SDK `ListboxItem`).
+   */
+  index?: number;
   /** SelectOption's text colour and hover tint. Defaults to `default`. */
   variant?: 'default' | 'brand' | 'destructive';
   asChild?: boolean;

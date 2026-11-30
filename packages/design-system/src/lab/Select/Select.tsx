@@ -1,6 +1,7 @@
 import { type ReactNode, useRef, useState } from 'react';
 import type {
   ChangeDetails,
+  ListHighlightDetails,
   PathNode,
   PositionOptions,
   SelectHighlightReason,
@@ -60,6 +61,12 @@ export type SelectProps<
     highlightedValue?: string | null;
     /** Called before the highlight moves; `details.cancel()` keeps it. */
     onHighlightChange?: (value: string | null, details: SelectHighlightDetails) => void;
+    /**
+     * A keyboard move (or a controlled `highlightedValue` change) landed, mounted or not:
+     * `details.index` is the row's place in its list (the visible items, the search results or the
+     * level), so a window can scroll there. UI SDK's `onHighlight`; give options their `index`.
+     */
+    onHighlight?: (value: string | null, details: ListHighlightDetails) => void;
     /** Whether a pick closes the list. Default `!multiple`, as in Ark. */
     closeOnSelect?: boolean;
     /** Single only: picking the selected option again clears the value. Default false. */

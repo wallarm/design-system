@@ -1,4 +1,9 @@
-export { Listbox, type ListboxChangeDetails, type ListboxProps } from './Listbox';
+export {
+  Listbox,
+  type ListboxChangeDetails,
+  type ListboxItemData,
+  type ListboxProps,
+} from './Listbox';
 export { ListboxDescription, type ListboxDescriptionProps } from './ListboxDescription';
 export { ListboxGroup, type ListboxGroupProps } from './ListboxGroup';
 export { ListboxGroupLabel, type ListboxGroupLabelProps } from './ListboxGroupLabel';

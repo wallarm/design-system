@@ -5,7 +5,13 @@ import {
   type FC,
   isValidElement,
 } from 'react';
-import type { ChangeDetails, TreeCheckStrategy, TreeExpandReason } from '@wallarm-org/behaviors';
+import type {
+  ChangeDetails,
+  ListHighlightDetails,
+  TreeCheckStrategy,
+  TreeExpandReason,
+  TreeItemData,
+} from '@wallarm-org/behaviors';
 import { TreeRoot } from '@wallarm-org/behaviors/react';
 import { Text } from '../../components/Text';
 import { TREE_VIEW_INDENT_STEP } from '../../components/TreeView';
@@ -53,12 +59,22 @@ export type TreeProps = Omit<
     checkStrategy?: TreeCheckStrategy;
     /** Disables every item. */
     disabled?: boolean;
+    /**
+     * The whole tree as data: flat mode (UI SDK's), for a list that renders only some rows (a
+     * window). Render the rows of `visibleTreeRows(items, expanded)` as sibling `TreeItem`s, with
+     * no nested ones: level, branch and `disabled` come from the data. One tab stop, UI SDK's keys
+     * over every row that shows, mounted or not, and the check cascade over the data. Pass the
+     * same array while the tree is the same.
+     */
+    items?: TreeItemData[];
+    /** Flat mode: a keyboard move landed, mounted or not: scroll the window to `details.index`. */
+    onHighlight?: (value: string, details: ListHighlightDetails) => void;
   };
 
 /**
  * An interactive hierarchy drawn and keyed like components/TreeView: nested `TreeItem`s are the
  * subtree. Each branch (or, when selectable, each row) is a tab stop; Enter/Space press it and
- * Right/Left open and close a branch.
+ * Right/Left open and close a branch. With `items`, flat mode: the rows are siblings (see `items`).
  */
 export const Tree: FC<TreeProps> = ({ className, children, 'data-testid': testId, ...props }) => {
   // Show the empty state whenever no items are rendered (e.g. an empty search), as today.

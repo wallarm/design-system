@@ -12,6 +12,11 @@ export type SelectOptionProps = Omit<ComponentPropsWithRef<'div'>, 'className' |
   TestableProps & {
     /** The collection item this option picks; disabled by the collection, as Ark's. */
     item: SelectDataItem;
+    /**
+     * Its place in the list's visible items (a window's row): sets `aria-posinset` and
+     * `aria-setsize`, and the open list then walks its data, not the page (UI SDK `SelectItem`).
+     */
+    index?: number;
   };
 
 /** A `role="option"`; a click or Enter picks it. The highlight stays when the pointer leaves. */
