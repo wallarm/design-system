@@ -105,9 +105,9 @@ export interface OverlayProviderProps {
    */
   closeOnChange?: OverlayCloseKey | null | undefined;
   /**
-   * Gets loader and render errors, and a payload that throws when read; that overlay's `open()`
-   * resolves `undefined`. Defaults to the enclosing provider's `onError`, and to `reportError` in
-   * the outermost one.
+   * Gets loader and render errors, a payload that throws when read, and a rejected promise passed
+   * to `close()`; that overlay's `open()` resolves `undefined`. Defaults to the enclosing
+   * provider's `onError`, and to `reportError` in the outermost one.
    */
   onError?: (error: unknown) => void;
 }
