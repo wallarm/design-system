@@ -6,7 +6,7 @@ import {
   useLayoutEffect,
   useRef,
 } from 'react';
-import { PATH_SEPARATOR, type PathNode, pathSearch } from '@wallarm-org/behaviors';
+import { PATH_SEPARATOR, type PathNode } from '@wallarm-org/behaviors';
 import {
   SelectLevel,
   SelectRetryTrigger,
@@ -91,19 +91,10 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
   // footer stay under the Select root's (`{select}--search-input`, `{select}--apply`).
   const scope = useTestId(undefined, testIdProp);
   const panelTestId = scope && `${scope}--level`;
-  const { search, itemOf } = useSelectContext();
-  // R50: over the merged tree, so the search covers the loaded levels and grows as one loads.
-  const query = search?.in === 'all' ? search.query : '';
-  const filterFn = search?.filterFn;
-  const byFilter =
-    filterFn &&
-    ((label: string, node: PathNode) => {
-      const item = itemOf(node.value);
-      return item ? filterFn(label, item, query) : false;
-    });
-  const matches = useSelectState((_state, api) =>
-    query ? pathSearch(api.tree(), query, { branches: true, match: byFilter }) : undefined,
-  );
+  const { search } = useSelectContext();
+  // R50, R86: the kernel's search over the merged tree, so it covers the loaded levels and grows
+  // as one loads. `Select` hands it the query.
+  const matches = useSelectState((_state, api) => api.results());
   const { levels } = useSelectLevels();
   const noResults = empty ?? <SelectLevelEmpty />;
   const emptyTop = Boolean(search?.query) && levels[0]?.items.length === 0;
