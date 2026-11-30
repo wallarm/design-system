@@ -180,6 +180,25 @@ describe('overlayStore', () => {
     );
   });
 
+  it('warns once per component in each store', async () => {
+    const warn = spyOnWarn();
+    const definition = eager();
+    const pair = [createStore(), createStore()];
+    const closeAndWaitOutTheFallback = async () => {
+      for (const store of pair) await openLoaded(store, undefined, definition);
+      rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      for (const store of pair) store.close(newestId(store));
+      rs.advanceTimersByTime(REMOVE_FALLBACK_MS);
+      rs.useRealTimers();
+    };
+
+    await closeAndWaitOutTheFallback();
+    expect(warn).toHaveBeenCalledTimes(2);
+    await closeAndWaitOutTheFallback();
+
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+
   it('remove clears the fallback timer', async () => {
     const store = createStore();
     const { id } = await openLoaded(store);
