@@ -236,4 +236,18 @@ describe('createVirtualizer', () => {
     cleanups.push(rows.measure(0, row));
     expect(rows.items()[1]).toMatchObject({ start: 33 });
   });
+
+  test('a row measured at its estimate leaves the layout alone, so mounting rows stays O(1)', () => {
+    const estimate = rs.fn(() => 33);
+    const rows = createVirtualizer({ count: () => 10000, estimate });
+    const el = scroller(320, () => rows.size());
+    cleanups.push(rows.connect(el));
+    const first = rows.items();
+    estimate.mockClear();
+    const row = document.createElement('div');
+    Object.defineProperty(row, 'offsetHeight', { value: 33 });
+    cleanups.push(rows.measure(3, row));
+    expect(estimate.mock.calls.length).toBeLessThan(100);
+    expect(rows.items()).toBe(first);
+  });
 });

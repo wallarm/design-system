@@ -161,8 +161,10 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
     // jsdom has no layout, so a zero box falls back to the rect.
     const rect = el.getBoundingClientRect();
     const size = options.horizontal ? el.offsetWidth || rect.width : el.offsetHeight || rect.height;
+    // A row at the size it already has (measured or estimated) moves nothing: without this, every
+    // row that mounts at its estimate would rebuild the O(count) layout (UI SDK compares `sizes` only).
+    if (!size || sizeOf(index) === size) return;
     const key = keyOf(index);
-    if (!size || sizes.get(key) === size) return;
     layout();
     // A row above the top that changes size would move what's in view, so the scroller moves with it.
     const above = !!scroller && startOf(index) + margin() < offset;
