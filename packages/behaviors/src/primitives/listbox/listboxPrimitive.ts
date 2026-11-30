@@ -5,7 +5,10 @@ import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 
 export type ListboxReason = Exclude<SelectionReason, 'list-navigation'>;
 
-/** An option as data, for a list whose options mount late (a virtualized window). */
+/**
+ * An option as data, for a list whose options mount late (a virtualized window). `label` is what
+ * typeahead matches; it defaults to `value`.
+ */
 export type ListboxItemData = { value: string; label?: string; disabled?: boolean };
 
 interface ListboxCommon {
@@ -116,7 +119,7 @@ export const listbox = definePrimitive({
           off,
           to: from.map(item => ({
             key: item.value,
-            label: item.label,
+            label: item.label ?? item.value,
             disabled: off || Boolean(item.disabled),
           })),
         };
