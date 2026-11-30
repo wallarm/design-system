@@ -1,0 +1,67 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Asks for the next page of a list once per page: when the highlight reaches the last row, or a
+// scroller comes near its end. Framework-free. Two changes from UI SDK: `bind` takes an `accept`
+// filter, and a count that drops (a new query) re-arms the gate.
+
+/** Where a paged list stands: `loading` while a page loads, `error` when the last one failed. */
+export type ListStatus = 'idle' | 'loading' | 'error';
+
+/** How `createLoadMore` reads the list. Each is read on every call, so props can change without a rebind. */
+export interface LoadMoreOptions {
+  /** How many rows the list shows now, after filtering. */
+  count(): number;
+  /** The list's status. `undefined` counts as `idle`. */
+  status(): ListStatus | undefined;
+  /** Loads the next page. Nothing pages while it returns `undefined`. */
+  onLoadMore(): (() => void) | undefined;
+}
+
+export interface LoadMore {
+  /**
+   * The user reached the end of the list. Calls `onLoadMore` unless the list is loading, or it
+   * already asked at this count (after an `error` it asks again, to retry).
+   */
+  reached(): void;
+  /**
+   * Calls `reached` whenever something inside `el` scrolls within 40px of its end, until the
+   * returned function runs. `accept` picks which scrollers count, like only the top panel of a
+   * nested list. Nothing runs on bind, so a first page that doesn't scroll pages by highlight only.
+   */
+  bind(el: HTMLElement, accept?: (target: HTMLElement) => boolean): () => void;
+}
+
+// Within the height of a row or so of the end.
+const THRESHOLD = 40;
+
+/**
+ * Gates a list's `onLoadMore` so it runs once per page. Feed it from the highlight landing on the
+ * last row (`reached`) and from scrolling (`bind`).
+ */
+export function createLoadMore({ count, status, onLoadMore }: LoadMoreOptions): LoadMore {
+  let requestedAt = -1;
+
+  function reached() {
+    const now = count();
+    // A shorter list is a new query: its pages start over, even if it grows back to the old count.
+    if (now < requestedAt) requestedAt = -1;
+    const load = onLoadMore();
+    const current = status();
+    if (!load || current === 'loading') return;
+    if (now === requestedAt && current !== 'error') return;
+    requestedAt = now;
+    load();
+  }
+
+  // Scroll events don't bubble, so one listener in the capture phase hears every scroller inside.
+  function bind(el: HTMLElement, accept?: (target: HTMLElement) => boolean) {
+    const onScroll = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || (accept && !accept(target))) return;
+      if (target.scrollTop + target.clientHeight >= target.scrollHeight - THRESHOLD) reached();
+    };
+    el.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => el.removeEventListener('scroll', onScroll, { capture: true });
+  }
+
+  return { reached, bind };
+}
