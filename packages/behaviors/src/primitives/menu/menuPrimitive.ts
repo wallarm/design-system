@@ -323,19 +323,39 @@ export const menu = definePrimitive({
           a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
         );
 
+    // R98: a key move reveals the item; a pointer is already on it.
+    const reveal = (value: string | null) => {
+      const el = items.get(value ?? '')?.el;
+      if (store.get().open && el?.isConnected && content) scrollToItem(el, content);
+    };
+    // The value a pointer last asked a controlled highlight for, so its synced prop does not scroll.
+    let pointed: string | null | undefined;
+
     const highlight = (value: string | null, reason: MenuHighlightReason = 'imperative') => {
       if (store.get().highlighted === value) return;
       const details = changeDetails(reason);
+      pointed = reason === 'pointer' ? value : undefined;
       options().onHighlightChange?.(value, details);
       if (!details.canceled && options().highlightedValue === undefined) {
         store.set({ highlighted: value });
-        // R98: a key move reveals the item; a pointer is already on it.
-        const el = items.get(value ?? '')?.el;
-        if (reason !== 'pointer' && store.get().open && el?.isConnected && content) {
-          scrollToItem(el, content);
-        }
+        if (reason !== 'pointer') reveal(value);
       }
     };
+
+    // A controlled highlight the parent accepts reveals itself once the synced prop lands, as the
+    // select does, unless a pointer asked for it.
+    ctx.onConnect(() => {
+      let last = store.get().highlighted;
+      return store.subscribe(() => {
+        const key = store.get().highlighted;
+        if (key === last) return;
+        last = key;
+        const asked = pointed;
+        pointed = undefined;
+        if (options().highlightedValue === undefined || asked === key) return;
+        reveal(key);
+      });
+    });
 
     const setOpen = (open: boolean, reason: MenuReason = 'imperative', event?: Event) => {
       // A keyboard or context open the parent ignored must not carry into a later open.

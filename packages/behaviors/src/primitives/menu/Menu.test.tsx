@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode, StrictMode } from 'react';
+import { type ComponentProps, type ReactNode, StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { topLayer } from '../../behaviors/layers';
@@ -727,6 +727,30 @@ describe('menu primitive', () => {
     try {
       render(<Fixture />);
       await click(trigger());
+      pointer('pointermove', item('Log out'));
+      await act(settle);
+      expect(highlighted()).toBe('Log out');
+      expect(menu()!.scrollTop).toBe(0);
+    } finally {
+      restore();
+    }
+  });
+
+  it('a controlled highlight the parent accepts scrolls; a pointer one does not', async () => {
+    const restore = stubScroll();
+    function Controlled() {
+      const [value, setValue] = useState<string | null>('settings');
+      return <Fixture highlightedValue={value} onHighlightChange={setValue} />;
+    }
+    try {
+      render(<Controlled />);
+      await click(trigger());
+      await keys(document, ['End']);
+      expect(highlighted()).toBe('Log out');
+      expect(menu()!.scrollTop).toBe(50);
+      menu()!.scrollTop = 0;
+      pointer('pointermove', item('Settings'));
+      await act(settle);
       pointer('pointermove', item('Log out'));
       await act(settle);
       expect(highlighted()).toBe('Log out');
