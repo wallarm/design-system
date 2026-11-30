@@ -54,6 +54,7 @@ const DESCRIPTION = [
   'Content level (`CustomRange`, no oracle: FilterCascade has none; kernel spec §6.5, R76-R81): a node with `isContent` opens a `role=dialog` form level instead of options. ArrowRight, Enter or Space on its row, or hover, opens it and moves the focus to its first field; inside, every key but Escape stays with the content (ArrowLeft and Home move the caret); Escape closes only the level, with its row highlighted, and a second Escape closes the select; Tab is native inside it. Submit (Enter in a field or a submit button) commits `toValue(formData)` as the custom value: `valueMode="path"` gives `[...keys, contentKey, custom]`, leaf mode the custom value itself; `formatCustom` names it on the trigger. The hidden select submits the content key only. A dialog inside a listbox is a named `checkPattern combobox` exemption (R80). Single select only (R77).',
   'Virtualized (`Virtualized`, `VirtualizedSearch`, `VirtualizedNested`, `VirtualizedComposition`; lab-only, no oracle: neither DS Select nor FilterCascade windows its list): `virtual` renders only the rows in view (each measured; estimate 33 px, a row and its gap, overscan 4), while the keys, typeahead and search run over all 10 000 items. Unlike a non-virtual Select: groups and separators are not windowed, the rows are flat (R91); nested levels are windowed by the `virtual` prop only (R92); `aria-activedescendant` names the highlighted row once it is mounted (R84). PageUp / PageDown go to the first / last row of the list, virtual or not (R85; DS Select ignores them).',
   'Infinite scroll (`InfiniteScroll`; lab-only, UI SDK’s `onLoadMore` and `status`, no DS oracle): pages of 50 load as the highlight reaches the last row or the list scrolls within 40 px of its end, once per page (again only after an error). While a page loads, three outline rows follow the last row and the empty state hides; a failed page shows `Couldn’t load` and a Retry, both in FilterCascade’s lazy-level look.',
+  'Server search (`AsyncSearch`; lab-only, UI SDK’s `filter={false}` with `useAsyncOptions`, no DS oracle): the field asks a fake server 200 ms after the last key; only the latest answer lands and the old results stay while it loads. `useSelectSearch(collection, { filter: false })` keeps the server’s results unfiltered, on the top list even with nested items (R106), and the field shows whatever the threshold.',
   "API differences: `value: string | null` for single, `onValueChange(value, details)` with `details.cancel()`, `onOpenChange(open, details)`, `onHighlightChange(value, details)`, `valueMode: 'path'` for FilterCascade’s `string[]`, `positioning` is a DS type, `SelectApply` turns on a draft, and the value text has no `data-focus` (style on the trigger’s `:focus-visible`). A lab Select does not nest with Ark overlays.",
 ].join(' ');
 
@@ -1931,6 +1932,63 @@ export const InfiniteScroll: Story = () => {
       >
         <SelectButton placeholder='Item' />
         <SelectPositioner>
+          <SelectContent />
+        </SelectPositioner>
+      </Select>
+    </div>
+  );
+};
+
+// A fake server search: the 10 000 items matching the query, 50 a page, 300 ms each; an aborted
+// request never answers.
+const searchServer: AsyncOptionsLoad<SelectDataItem> = (query, { signal, page }) =>
+  new Promise(resolve => {
+    const timer = setTimeout(() => {
+      const needle = query.trim().toLowerCase();
+      const matches = needle
+        ? tenThousand.filter(item => item.label.toLowerCase().includes(needle))
+        : tenThousand;
+      const start = page * PAGE_SIZE;
+      resolve({
+        items: matches.slice(start, start + PAGE_SIZE),
+        hasMore: start + PAGE_SIZE < matches.length,
+      });
+    }, 300);
+    signal.addEventListener('abort', () => clearTimeout(timer));
+  });
+
+/**
+ * Server search (UI SDK's `filter={false}` with `useAsyncOptions`): the field asks the server, which
+ * answers after 200 ms of quiet and 300 ms of latency; only the latest answer lands, and the old
+ * results stay while the next ones load. `useSelectSearch(collection, { filter: false })` keeps the
+ * server's results as they are, and its pages load as the list reaches its end.
+ */
+export const AsyncSearch: Story = () => {
+  const results = useAsyncOptions(searchServer, { immediate: true });
+  const collection = createListCollection({ items: results.items });
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(collection, {
+    filter: false,
+  });
+
+  const handleSearchChange = (query: string) => {
+    onSearchChange(query);
+    results.setQuery(query);
+  };
+
+  return (
+    <div className='w-300'>
+      <Select
+        collection={filteredCollection}
+        virtual
+        status={results.status}
+        onLoadMore={results.loadMore}
+        data-testid='select'
+      >
+        <SelectButton placeholder='Item' />
+        <SelectPositioner>
+          <SelectHeader>
+            <SelectSearchInput value={searchValue} onChange={handleSearchChange} />
+          </SelectHeader>
           <SelectContent />
         </SelectPositioner>
       </Select>

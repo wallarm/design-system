@@ -149,6 +149,7 @@ createListCollection({ items, hasChildren?: (item) => boolean,     // lazy: no `
 useSelectSearch(collection, {
   filterFn?, searchIn?: 'all' | 'top',   // default 'all'
   searchThreshold?: number,              // default 8 nested, 0 flat (R49)
+  filter?: false,                        // server search: no filtering here (see Server search)
 });
 ```
 
@@ -524,6 +525,42 @@ const collection = createListCollection({ items: pages.items });
   Both rows are FilterCascadeLevel's lazy-level rows, and neither is an option.
 - The kernel announces `Loading` and `Couldn’t load more.` politely while the list is open (R108).
 - `aria-setsize` is the number of loaded rows, as in UI SDK (R113).
+
+## Server search
+
+The server filters, as UI SDK's `filter={false}` with `useAsyncOptions` (lab-only, no DS oracle).
+Story: `AsyncSearch` (10 000 items, a fake server with latency, 50 a page, `virtual`).
+
+```tsx
+const results = useAsyncOptions(searchServer, { immediate: true }); // @wallarm-org/behaviors/react
+const collection = createListCollection({ items: results.items });
+const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(collection, {
+  filter: false,
+});
+const handleSearchChange = (query: string) => {
+  onSearchChange(query);
+  results.setQuery(query);
+};
+
+<Select collection={filteredCollection} virtual status={results.status} onLoadMore={results.loadMore}>
+  <SelectButton />
+  <SelectPositioner>
+    <SelectHeader>
+      <SelectSearchInput value={searchValue} onChange={handleSearchChange} />
+    </SelectHeader>
+    <SelectContent />
+  </SelectPositioner>
+</Select>
+```
+
+- `filter: false` returns the collection unfiltered (the same `items`), so the rows are the
+  server's answer as it sent it. `filterFn` is not called.
+- The search runs on the top list even with nested items (`searchIn` is ignored, R106): the kernel's
+  path search never filters the server's results again, and branches keep opening their levels.
+- The field renders whatever `searchThreshold` says: a server search is always searchable.
+- `useAsyncOptions` waits 200 ms after the last key, drops every answer but the latest, and keeps
+  the old results while the next ones load; its `status` drives `aria-busy` and the status rows,
+  and `loadMore` pages the results (see Infinite scroll).
 
 ## Behavior that differs from Ark (oracle bugs, not copied)
 

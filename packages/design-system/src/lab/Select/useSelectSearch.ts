@@ -18,6 +18,13 @@ export interface UseSelectSearchOptions<T extends SelectDataItem> {
    * Default 8 with nested items (FilterCascade's), 0 flat (DS Select has none).
    */
   searchThreshold?: number;
+  /**
+   * `false`: the items are already the answer to the query (a server search, UI SDK's
+   * `filter={false}`, e.g. `useAsyncOptions` fed from `onSearchChange`). The collection comes back
+   * unfiltered, the search runs on the top list even with nested items (R106: the kernel never
+   * filters the server's results again), and the field renders whatever `searchThreshold` says.
+   */
+  filter?: false;
 }
 
 export interface UseSelectSearchResult<T extends SelectDataItem> {
@@ -56,6 +63,15 @@ export const useSelectSearch = <T extends SelectDataItem>(
     searchable,
     filterFn,
   };
+
+  // R106: the server filtered; never again here or in the kernel's path search.
+  if (options?.filter === false) {
+    return {
+      searchValue,
+      onSearchChange: setSearchValue,
+      filteredCollection: { ...collection, search: { ...search, in: 'top', searchable: true } },
+    };
+  }
 
   // R50: a nested 'all' search runs in `SelectLevels`, over the levels loaded so far.
   const filteredCollection: ListCollection<T> = !query
