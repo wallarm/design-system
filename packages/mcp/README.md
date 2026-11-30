@@ -106,6 +106,9 @@ pnpm test:run
 
 # Type-check
 pnpm typecheck
+
+# Lint (Biome; lint:fix applies safe fixes)
+pnpm lint
 ```
 
 ## 📄 License

@@ -21,6 +21,7 @@ import { searchTokens } from './tools/search-token';
 
 async function main() {
   // All non-protocol output goes to stderr (critical for stdio transport)
+  // biome-ignore lint/suspicious/noConsole: stderr is the server's log channel; stdout is the protocol
   const log = (...args: unknown[]) => console.error('[wallarm-ds-mcp]', ...args);
 
   log('Loading metadata...');
@@ -317,6 +318,7 @@ async function main() {
 }
 
 main().catch(err => {
+  // biome-ignore lint/suspicious/noConsole: stderr is the server's log channel; stdout is the protocol
   console.error('[wallarm-ds-mcp] Fatal error:', err.message);
   process.exit(1);
 });
