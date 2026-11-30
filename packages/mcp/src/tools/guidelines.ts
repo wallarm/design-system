@@ -1,4 +1,9 @@
-import type { Guideline, GuidelineKind, GuidelinesMetadata } from '@wallarm-org/mcp-core';
+import type {
+  ComponentMetadata,
+  Guideline,
+  GuidelineKind,
+  GuidelinesMetadata,
+} from '@wallarm-org/mcp-core';
 import { paginate } from './format';
 
 export const ROUTING = [
@@ -141,13 +146,18 @@ export function getGuidelineText(
   return paginate(`# ${guideline.title} — ${match.heading}\n\n${match.markdown}`, page, pageCall);
 }
 
-/** Guidelines whose `components` reference the component (case-insensitive). */
+/**
+ * Guidelines whose `components` name the component or any of its sub-components
+ * (case-insensitive), each once, in guideline order.
+ */
 export function relatedGuidelines(
   guidelines: GuidelinesMetadata,
-  componentName: string,
+  component: ComponentMetadata,
 ): Guideline[] {
-  const name = componentName.toLowerCase();
-  return guidelines.guidelines.filter(g => g.components.some(c => c.toLowerCase() === name));
+  const names = new Set(
+    [component.name, ...component.subComponents.map(s => s.name)].map(n => n.toLowerCase()),
+  );
+  return guidelines.guidelines.filter(g => g.components.some(c => names.has(c.toLowerCase())));
 }
 
 export function formatRelatedGuidelines(related: Guideline[]): string {

@@ -7,16 +7,14 @@ import { describeSource, loadBundledGuidelines, loadGuidelines, loadMetadata } f
 import { getComponentListContent } from './resources/components';
 import { getTokensContent } from './resources/tokens';
 import { paginate } from './tools/format';
-import { findSubComponentOwner, formatComponent, getComponent } from './tools/get-component';
+import { findSubComponentOwner, getComponent, getComponentText } from './tools/get-component';
 import { getExampleText } from './tools/get-example';
 import { formatTokenCategory, getTokenCategory } from './tools/get-token-category';
 import {
   buildInstructions,
   formatGuidelineList,
-  formatRelatedGuidelines,
   getGuidelineText,
   listGuidelines,
-  relatedGuidelines,
 } from './tools/guidelines';
 import { searchComponents } from './tools/search-component';
 import { searchTokens } from './tools/search-token';
@@ -107,22 +105,13 @@ async function main() {
       },
     },
     async ({ name, section, page }) => {
-      const component = getComponent(metadata, name);
-      if (!component) {
-        // A sub-component name (PageHeader, TableActionBar) resolves to its section of the parent.
-        const owner = findSubComponentOwner(metadata, name);
-        if (!owner) return notFound(name);
-        const text = formatComponent(owner.component, {
-          section: owner.sub.name,
-          page,
-          source: sourceLine,
-        });
-        return { content: [{ type: 'text', text }] };
-      }
-      const related = guidelines
-        ? formatRelatedGuidelines(relatedGuidelines(guidelines, component.name))
-        : '';
-      const text = formatComponent(component, { section, page, related, source: sourceLine });
+      const text = getComponentText(metadata, name, {
+        section,
+        page,
+        guidelines,
+        source: sourceLine,
+      });
+      if (text === undefined) return notFound(name);
       return { content: [{ type: 'text', text }] };
     },
   );
@@ -308,23 +297,15 @@ async function main() {
     { description: 'Detailed metadata for a specific component', mimeType: 'text/markdown' },
     async (uri, variables) => {
       const name = variables.name as string;
-      const component = getComponent(metadata, name);
-      if (!component) {
+      const text = getComponentText(metadata, name, { guidelines, source: sourceLine });
+      if (text === undefined) {
         return {
           contents: [
             { uri: uri.href, text: `Component "${name}" not found`, mimeType: 'text/plain' },
           ],
         };
       }
-      return {
-        contents: [
-          {
-            uri: uri.href,
-            text: formatComponent(component, { source: sourceLine }),
-            mimeType: 'text/markdown',
-          },
-        ],
-      };
+      return { contents: [{ uri: uri.href, text, mimeType: 'text/markdown' }] };
     },
   );
 
