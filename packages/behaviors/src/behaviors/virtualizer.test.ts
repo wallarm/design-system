@@ -204,6 +204,52 @@ describe('createVirtualizer', () => {
     expect(left).toBe(900 * 20 + 20 - 300);
   });
 
+  // A far jump scrolls by estimates; the rows it lands on mount taller and push the target down.
+  test('scrollToIndex scrolls again as rows up to the target measure, until a scroll of its own', () => {
+    const rows = createVirtualizer({ count: () => 1000, estimate: () => 20, overscan: 0 });
+    const el = scroller(100, () => rows.size());
+    cleanups.push(rows.connect(el));
+    const measureShown = () => {
+      for (const item of rows.items()) {
+        const row = document.createElement('div');
+        Object.defineProperty(row, 'offsetHeight', { value: 30 });
+        cleanups.push(rows.measure(item.index, row));
+      }
+    };
+    rows.scrollToIndex(999);
+    measureShown();
+    measureShown();
+    const target = rows.items().find(item => item.index === 999);
+    expect(target).toMatchObject({ size: 30 });
+    const end = (target?.start ?? 0) + 30;
+    expect(end).toBe(el.scrollTop + 100);
+    // A scroll that isn't the jump's ends it: later measurements leave the scroller alone.
+    rows.scrollToIndex(500);
+    el.scrollTop = 0;
+    el.dispatchEvent(new Event('scroll'));
+    measureShown();
+    expect(el.scrollTop).toBe(0);
+  });
+
+  // The adapter renders the new size after the measurement: the scroll waits a frame for it.
+  test('a scroll clamped by a box not yet grown is retried next frame', async () => {
+    const rows = createVirtualizer({ count: () => 100, estimate: () => 20, overscan: 0 });
+    let committed = rows.size();
+    const el = scroller(100, () => committed);
+    cleanups.push(rows.connect(el));
+    rows.scrollToIndex(99);
+    for (const item of rows.items()) {
+      const row = document.createElement('div');
+      Object.defineProperty(row, 'offsetHeight', { value: 30 });
+      cleanups.push(rows.measure(item.index, row));
+    }
+    expect(el.scrollTop).toBe(2000 - 100);
+    committed = rows.size();
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    expect(el.scrollTop).toBe(committed - 100);
+  });
+
   test('scrollToIndex out of range or before connect does nothing', () => {
     const rows = createVirtualizer({ count: () => 10, estimate: () => 20 });
     expect(() => rows.scrollToIndex(5)).not.toThrow();
