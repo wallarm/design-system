@@ -2,8 +2,8 @@
 // Options loaded for what the user typed, like a search on the server. It waits until typing
 // pauses, cancels a request the next one replaces, so only the latest answer lands, and keeps the
 // last items while the next load runs. Framework-free: pass `items`, `status` and `setQuery` to a
-// list with `filter: false`. One change from UI SDK: the page number advances only when a page
-// lands, so a failed page is requested again by the next `loadMore`, not skipped (R105).
+// list with `filter: false`. One change from UI SDK: a failed page is requested again by the next
+// `loadMore`, not skipped, and a failed page 0 of new text replaces the old text's items (R105).
 import type { ListStatus } from './loadMore';
 
 /** Whether options are loading, loaded or failed. */
@@ -77,7 +77,7 @@ export function createAsyncOptions<Item>(
   const listeners = new Set<() => void>();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let controller: AbortController | undefined;
-  // The last page that landed.
+  // The page before the one `loadMore` asks for: the last that landed, or the one before a failure.
   let page = 0;
 
   function set(patch: Partial<AsyncOptionsState<Item>>) {
@@ -112,6 +112,8 @@ export function createAsyncOptions<Item>(
       error => {
         if (current.signal.aborted) return;
         controller = undefined;
+        // Page 0 of new text failing makes `loadMore` ask for page 0 again, not the old text's next.
+        page = next - 1;
         set({ status: 'error', error });
       },
     );
