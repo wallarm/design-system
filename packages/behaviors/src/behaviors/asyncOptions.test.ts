@@ -137,6 +137,30 @@ describe('createAsyncOptions', () => {
     expect(options.getState()).toMatchObject({ items: ['p0', 'p1'], status: 'idle' });
   });
 
+  test('a failed first page of new text is requested again and replaces the old items (R105)', async () => {
+    rs.useFakeTimers();
+    const calls: string[] = [];
+    let fail = false;
+    const options = createAsyncOptions(async (query: string, { page }) => {
+      calls.push(`${query}:${page}`);
+      if (fail) throw new Error('offline');
+      return { items: [`${query}${page}`], hasMore: true };
+    });
+    options.reload();
+    await Promise.resolve();
+    options.loadMore();
+    await Promise.resolve();
+    fail = true;
+    options.setQuery('y');
+    await rs.advanceTimersByTimeAsync(200);
+    expect(options.getState().status).toBe('error');
+    fail = false;
+    options.loadMore();
+    await Promise.resolve();
+    expect(calls).toEqual([':0', ':1', 'y:0', 'y:0']);
+    expect(options.getState()).toMatchObject({ items: ['y0'], status: 'idle' });
+  });
+
   test('setQuery with the same text while loading does nothing', async () => {
     rs.useFakeTimers();
     const signals: AbortSignal[] = [];
