@@ -1139,12 +1139,26 @@ const EditUserOpener = ({ onResult }: { onResult: (savedName?: string) => void }
 };
 
 describe("the stories' unsaved-changes guard", () => {
-  /** Opens the drawer, edits the name and presses Escape, which opens the guard. */
-  const openGuard = async (user: ReturnType<typeof userEvent.setup>) => {
+  // The story drawer's save request takes 800 ms.
+  const saveTimeout = { timeout: 3000 };
+
+  /** Opens the drawer and edits the name; returns the spy that gets what `open()` resolves. */
+  const openAndEdit = async (user: ReturnType<typeof userEvent.setup>) => {
+    const onResult = rs.fn();
+    render(
+      <OverlayProvider>
+        <EditUserOpener onResult={onResult} />
+      </OverlayProvider>,
+    );
     await user.click(screen.getByTestId('open-edit-user'));
     await screen.findByTestId('edit-user--content');
     await flushLayers();
     await user.type(screen.getByTestId('edit-user-name'), '-Smith');
+    return onResult;
+  };
+
+  /** Presses Escape over the dirty drawer, which opens the guard. */
+  const openGuard = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.keyboard('{Escape}');
     await screen.findByTestId('unsaved-changes--content');
     await flushLayers();
@@ -1155,17 +1169,44 @@ describe("the stories' unsaved-changes guard", () => {
     ['Save changes', 'Jane Cooper-Smith', 'unsaved-changes-save'],
   ])('%s in the guard closes the drawer with %s', async (_, savedName, button) => {
     const user = userEvent.setup();
-    const onResult = rs.fn();
-    render(
-      <OverlayProvider>
-        <EditUserOpener onResult={onResult} />
-      </OverlayProvider>,
-    );
+    const onResult = await openAndEdit(user);
     await openGuard(user);
 
     await user.click(screen.getByTestId(button));
 
-    await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(savedName));
+    await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(savedName), saveTimeout);
     await waitFor(() => expect(screen.queryByTestId('edit-user--content')).toBeNull());
+  });
+
+  it("ignores close requests while the guard's Save changes runs the save", async () => {
+    const user = userEvent.setup();
+    const onResult = await openAndEdit(user);
+    await openGuard(user);
+    await user.click(screen.getByTestId('unsaved-changes-save'));
+    await waitFor(() => expect(screen.queryByTestId('unsaved-changes--content')).toBeNull());
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(
+      () => expect(onResult).toHaveBeenCalledExactlyOnceWith('Jane Cooper-Smith'),
+      saveTimeout,
+    );
+    await waitFor(() => expect(screen.queryByTestId('edit-user--content')).toBeNull());
+    expect(screen.queryByTestId('unsaved-changes--content')).toBeNull();
+  });
+
+  it("ignores close requests while the drawer's own Save changes runs", async () => {
+    const user = userEvent.setup();
+    const onResult = await openAndEdit(user);
+    await user.click(screen.getByTestId('edit-user-save'));
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(
+      () => expect(onResult).toHaveBeenCalledExactlyOnceWith('Jane Cooper-Smith'),
+      saveTimeout,
+    );
+    await waitFor(() => expect(screen.queryByTestId('edit-user--content')).toBeNull());
+    expect(screen.queryByTestId('unsaved-changes--content')).toBeNull();
   });
 });

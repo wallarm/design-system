@@ -28,6 +28,7 @@ export const EditUserDrawer: FC<EditUserDrawerProps> = ({ userName, controller }
   const confirmDelete = useOverlay(ConfirmDeleteOverlay);
   const unsavedChanges = useOverlay(UnsavedChangesOverlay);
   const [name, setName] = useState(userName);
+  const [saving, setSaving] = useState(false);
   const [guarding, setGuarding] = useState(false);
 
   const isDirty = name !== userName;
@@ -36,21 +37,31 @@ export const EditUserDrawer: FC<EditUserDrawerProps> = ({ userName, controller }
     setName(event.target.value);
   };
 
-  const handleSave = () => controller.close(name);
+  // Stands in for the app's save request: it takes 800 ms, then closes with the saved name.
+  const handleSave = async () => {
+    setSaving(true);
+    await new Promise(resolve => setTimeout(resolve, 800));
+    controller.close(name);
+  };
 
-  // One handler covers Escape, an outside click and the close X. `guarding` keeps a fast second
-  // Escape from opening the guard twice. Keep editing dismisses the guard: the drawer stays open.
+  // One handler covers Escape, an outside click and the close X; it ignores them while the save
+  // runs. `guarding` ignores a second Escape before the guard is on screen or while its save runs.
+  // Keep editing dismisses the guard: the drawer stays open.
   const handleOpenChange = async (open: boolean) => {
+    if (saving) return;
     if (open || !isDirty) {
       controller.rootProps.onOpenChange(open);
       return;
     }
     if (guarding) return;
     setGuarding(true);
-    const choice = await unsavedChanges.open();
-    setGuarding(false);
-    if (choice === 'save') handleSave();
-    if (choice === 'leave') controller.close();
+    try {
+      const choice = await unsavedChanges.open();
+      if (choice === 'save') await handleSave();
+      if (choice === 'leave') controller.close();
+    } finally {
+      setGuarding(false);
+    }
   };
 
   const handleDelete = async () => {
@@ -80,7 +91,12 @@ export const EditUserDrawer: FC<EditUserDrawerProps> = ({ userName, controller }
               Delete user
             </Button>
           </DrawerFooterControls>
-          <Button disabled={!isDirty} onClick={handleSave} data-testid='edit-user-save'>
+          <Button
+            disabled={!isDirty}
+            loading={saving}
+            onClick={handleSave}
+            data-testid='edit-user-save'
+          >
             Save changes
           </Button>
         </DrawerFooter>

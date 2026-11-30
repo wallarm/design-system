@@ -170,8 +170,9 @@ export const StackedOverlays: StoryFn<typeof meta> = () => {
 };
 
 /**
- * The drawer intercepts `onOpenChange(false)` and opens a managed guard before it closes. `open()`
- * resolves with the saved name, or `undefined` when the drawer closes without saving.
+ * The drawer intercepts `onOpenChange(false)` and opens a managed guard before it closes. Its save
+ * request takes 800 ms, and the drawer ignores close requests until it ends. `open()` resolves
+ * with the saved name, or `undefined` when the drawer closes without saving.
  */
 export const UnsavedChangesGuard: StoryFn<typeof meta> = () => {
   const editUser = useOverlay(EditUserOverlay);

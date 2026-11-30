@@ -190,21 +190,25 @@ import { UnsavedChangesOverlay } from './overlays';
 
 export const EditUserDrawer = ({ controller }: OverlayProps) => {
   const unsavedChanges = useOverlay(UnsavedChangesOverlay);
-  const { isDirty, handleSave } = useEditUserForm(controller); // the app's form
+  const { isDirty, isSaving, handleSave } = useEditUserForm(controller); // the app's form
   // The guard is a managed overlay: OverlayProps<'leave' | 'save'>. Keep editing dismisses it (undefined).
   const [guarding, setGuarding] = useState(false);
 
   const handleOpenChange = async (open: boolean) => {
+    if (isSaving) return; // a pending request: stay open
     if (open || !isDirty) {
       controller.rootProps.onOpenChange(open);
       return;
     }
-    if (guarding) return; // a fast second Escape, before the guard is on screen
+    if (guarding) return; // a second Escape before the guard is on screen or while its save runs
     setGuarding(true);
-    const choice = await unsavedChanges.open();
-    setGuarding(false);
-    if (choice === 'save') await handleSave(); // closes the drawer on success
-    if (choice === 'leave') controller.close();
+    try {
+      const choice = await unsavedChanges.open();
+      if (choice === 'save') await handleSave(); // closes the drawer on success
+      if (choice === 'leave') controller.close();
+    } finally {
+      setGuarding(false);
+    }
   };
 
   return (
@@ -213,7 +217,7 @@ export const EditUserDrawer = ({ controller }: OverlayProps) => {
         <DrawerHeader>
           <DrawerTitle>Edit user</DrawerTitle>
         </DrawerHeader>
-        {/* DrawerBody with the form; DrawerFooter with Save changes calling handleSave */}
+        {/* DrawerBody with the form; DrawerFooter with Save changes: handleSave, loading={isSaving} */}
       </DrawerContent>
     </Drawer>
   );
