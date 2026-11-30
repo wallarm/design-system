@@ -1,5 +1,6 @@
 export { defineOverlay } from './defineOverlay';
 export { OverlayProvider } from './OverlayProvider';
+export { OverlayScope, type OverlayScopeProps } from './OverlayScope';
 export type {
   OverlayCloseKey,
   OverlayController,

@@ -10,6 +10,8 @@ import {
   type OverlayProps,
   type OverlayProvider,
   type OverlayResult,
+  type OverlayScope,
+  type OverlayScopeProps,
   useOverlay,
 } from './index';
 
@@ -130,3 +132,5 @@ export const ProviderCases = (pageKey: string | undefined): ProviderAttributes[]
   // @ts-expect-error no key is no prop or undefined, never null
   { closeOnChange: null },
 ];
+
+export type ScopeCases = [Expect<Equal<ComponentProps<typeof OverlayScope>, OverlayScopeProps>>];

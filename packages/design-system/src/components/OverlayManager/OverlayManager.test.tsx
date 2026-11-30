@@ -24,6 +24,7 @@ import {
 import { Drawer, DrawerBody, DrawerContent } from '../Drawer';
 import { defineOverlay } from './defineOverlay';
 import { OverlayProvider } from './OverlayProvider';
+import { OverlayScope } from './OverlayScope';
 import { REMOVE_FALLBACK_MS } from './overlayStore';
 import type { OverlayProps } from './types';
 import { useOverlay } from './useOverlay';
@@ -983,5 +984,104 @@ describe('closeOnChange', () => {
 
     expect(screen.queryByTestId('confirm--content')).toBeNull();
     await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(undefined));
+  });
+});
+
+describe('OverlayScope', () => {
+  afterEach(() => {
+    rs.unstubAllGlobals();
+    rs.restoreAllMocks();
+  });
+
+  it('useOverlay below an OverlayScope throws inside an OverlayProvider', () => {
+    rs.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    expect(() =>
+      render(
+        <OverlayProvider>
+          <OverlayScope>
+            <Opener onResult={rs.fn()} />
+          </OverlayScope>
+        </OverlayProvider>,
+      ),
+    ).toThrow(/^useOverlay must be used inside an <OverlayProvider>$/);
+  });
+
+  it('an OverlayProvider inside an OverlayScope opens its overlays', async () => {
+    const user = userEvent.setup();
+    const onResult = rs.fn();
+    render(
+      <OverlayProvider>
+        <OverlayScope>
+          <Marker.Provider value='remote'>
+            <OverlayProvider>
+              <Opener onResult={onResult} />
+            </OverlayProvider>
+          </Marker.Provider>
+        </OverlayScope>
+      </OverlayProvider>,
+    );
+
+    await openConfirm(user);
+    expect(screen.getByTestId('confirm--title')).toHaveTextContent('Delete Jane? (remote)');
+    await user.click(screen.getByTestId('confirm-ok'));
+
+    await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(true));
+  });
+
+  it("a provider inside an OverlayScope does not report to the host provider's onError", async () => {
+    const user = userEvent.setup();
+    const hostOnError = rs.fn();
+    const reportError = rs.fn();
+    rs.stubGlobal('reportError', reportError);
+    const onResult = rs.fn();
+    render(
+      <OverlayProvider onError={hostOnError}>
+        <OverlayScope>
+          <OverlayProvider>
+            <Opener definition={FailingOverlay} onResult={onResult} />
+          </OverlayProvider>
+        </OverlayScope>
+      </OverlayProvider>,
+    );
+
+    await user.click(screen.getByTestId('open'));
+
+    await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(undefined));
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(chunkError);
+    expect(hostOnError).not.toHaveBeenCalled();
+  });
+
+  it('a useOverlay inside an OverlayScope inside a managed overlay does not preload', async () => {
+    const user = userEvent.setup();
+    const loadInner = rs.fn(() => new Promise<typeof InfoDialog>(() => undefined));
+    const InnerOverlay = defineOverlay(loadInner);
+    const RemoteWidget = () => {
+      useOverlay(InnerOverlay);
+      return null;
+    };
+    // An embedded remote inside a managed dialog, with its own provider.
+    const HostDialog = ({ controller }: ConfirmProps) => (
+      <Dialog {...controller.rootProps} data-testid='confirm'>
+        <DialogContent>
+          <OverlayScope>
+            <OverlayProvider>
+              <RemoteWidget />
+            </OverlayProvider>
+          </OverlayScope>
+        </DialogContent>
+      </Dialog>
+    );
+    const HostOverlay = defineOverlay(async () => HostDialog);
+    render(
+      <OverlayProvider>
+        <Opener definition={HostOverlay} onResult={rs.fn()} />
+      </OverlayProvider>,
+    );
+
+    await openConfirm(user);
+    await flushLayers();
+
+    expect(loadInner).not.toHaveBeenCalled();
   });
 });
