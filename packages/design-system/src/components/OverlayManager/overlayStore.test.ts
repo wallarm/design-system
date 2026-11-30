@@ -45,13 +45,25 @@ const openLoaded = async (
   return { result, id: newestId(store) };
 };
 
+/** Detached after each test, so that a closed instance's fallback never fires into a later one. */
+const stores: OverlayStore[] = [];
+const createStore = () => {
+  const store = createOverlayStore();
+  stores.push(store);
+  return store;
+};
+
+const spyOnWarn = () => rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+
 describe('overlayStore', () => {
   afterEach(() => {
+    for (const store of stores.splice(0)) store.detach();
     rs.useRealTimers();
+    rs.restoreAllMocks();
   });
 
   it('inserts an open instance with its payload once the code loads', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     store.open(eager(), { name: 'Jane' });
     expect(store.getSnapshot()).toEqual([]);
 
@@ -63,7 +75,7 @@ describe('overlayStore', () => {
   });
 
   it('resolves the value passed to close and keeps the instance until removed', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const { result, id } = await openLoaded(store);
 
     store.close(id, true);
@@ -75,7 +87,7 @@ describe('overlayStore', () => {
   });
 
   it('settles once: a later close is a no-op', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const { result, id } = await openLoaded(store);
 
     store.close(id, true);
@@ -87,7 +99,7 @@ describe('overlayStore', () => {
   });
 
   it('resolves undefined on close without a value', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const { result, id } = await openLoaded(store);
 
     store.close(id);
@@ -95,8 +107,65 @@ describe('overlayStore', () => {
     await expect(result).resolves.toBeUndefined();
   });
 
+  it('resolves undefined and reports when close() gets a rejecting promise', async () => {
+    const store = createStore();
+    const onError = rs.fn();
+    store.setOnError(onError);
+    const { result, id } = await openLoaded(store);
+    const error = new Error('save');
+
+    store.close(id, Promise.reject(error));
+
+    await expect(result).resolves.toBeUndefined();
+    expect(onError).toHaveBeenCalledExactlyOnceWith(error);
+  });
+
+  it('resolves undefined and reports when reading then from the close() result throws', async () => {
+    const store = createStore();
+    const onError = rs.fn();
+    store.setOnError(onError);
+    const { result, id } = await openLoaded(store);
+    const error = new Error('then');
+    const unreadable = Object.defineProperty({}, 'then', {
+      get: () => {
+        throw error;
+      },
+    });
+
+    store.close(id, unreadable);
+
+    await expect(result).resolves.toBeUndefined();
+    expect(onError).toHaveBeenCalledExactlyOnceWith(error);
+  });
+
+  it('follows a promise passed to close()', async () => {
+    const store = createStore();
+    const { result, id } = await openLoaded(store);
+    const saved = deferred<string>();
+
+    store.close(id, saved.promise);
+    // The exit ends before the promise does: the close settled first, so its value still wins.
+    store.remove(id);
+    saved.resolve('saved');
+
+    await expect(result).resolves.toBe('saved');
+  });
+
+  it('settles a plain close() result with no extra microtask', async () => {
+    const store = createStore();
+    const { result, id } = await openLoaded(store);
+    const onSettled = rs.fn();
+    result.then(onSettled);
+
+    store.close(id, { saved: true });
+    await Promise.resolve();
+
+    expect(onSettled).toHaveBeenCalledExactlyOnceWith({ saved: true });
+  });
+
   it('drops a closed instance after REMOVE_FALLBACK_MS without an exit signal', async () => {
-    const store = createOverlayStore();
+    const warn = spyOnWarn();
+    const store = createStore();
     const { id } = await openLoaded(store);
     rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
@@ -106,10 +175,13 @@ describe('overlayStore', () => {
     rs.advanceTimersByTime(1);
 
     expect(store.getSnapshot()).toEqual([]);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('Overlay was removed by the 1 s fallback'),
+    );
   });
 
   it('remove clears the fallback timer', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const { id } = await openLoaded(store);
     rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
@@ -123,7 +195,7 @@ describe('overlayStore', () => {
   });
 
   it('remove settles an instance that was never closed', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const { result, id } = await openLoaded(store);
 
     store.remove(id);
@@ -133,7 +205,7 @@ describe('overlayStore', () => {
   });
 
   it('replaces an open of the same definition that is still loading', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const gate = deferred<ErasedOverlayComponent>();
     const definition = definitionOf(() => gate.promise);
 
@@ -149,7 +221,7 @@ describe('overlayStore', () => {
   });
 
   it('leaves a still-loading open of another definition alone', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const gate = deferred<ErasedOverlayComponent>();
 
     const first = store.open(
@@ -167,7 +239,7 @@ describe('overlayStore', () => {
   });
 
   it('resolves undefined and reports when reading the payload throws, replacing nothing', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const onError = rs.fn();
     store.setOnError(onError);
     const gate = deferred<ErasedOverlayComponent>();
@@ -191,8 +263,62 @@ describe('overlayStore', () => {
     await expect(first).resolves.toBe('first');
   });
 
+  it('warns when the payload is a class instance', async () => {
+    const warn = spyOnWarn();
+    const store = createStore();
+    const definition = eager();
+    class UserRow {
+      id = 'u1';
+      get label() {
+        return `User ${this.id}`;
+      }
+    }
+
+    store.open(definition, new UserRow());
+    store.open(definition, new UserRow());
+    await flush();
+
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      '[OverlayManager] open() got a UserRow instance as its payload. The payload is spread into props, so pass a plain object: a class instance loses its prototype getters and methods.',
+    );
+    expect(store.getSnapshot()).toMatchObject([{ payload: { id: 'u1' }, open: true }]);
+  });
+
+  it('does not warn for a plain object, a null-prototype object or no payload', async () => {
+    const warn = spyOnWarn();
+    const store = createStore();
+    const nullPrototype: object = Object.assign(Object.create(null), { b: 1 });
+
+    store.open(eager(), { a: 1 });
+    store.open(eager(), nullPrototype);
+    store.open(eager());
+    await flush();
+
+    expect(warn).not.toHaveBeenCalled();
+    expect(store.getSnapshot()).toHaveLength(3);
+  });
+
+  it('opens a payload whose prototype cannot be read, without a warning', async () => {
+    const warn = spyOnWarn();
+    const store = createStore();
+    const payload = new Proxy(
+      { a: 1 },
+      {
+        getPrototypeOf: () => {
+          throw new Error('no prototype');
+        },
+      },
+    );
+
+    store.open(eager(), payload);
+    await flush();
+
+    expect(warn).not.toHaveBeenCalled();
+    expect(store.getSnapshot()).toMatchObject([{ payload: { a: 1 }, open: true }]);
+  });
+
   it('keeps two instances of the same definition once its code is cached', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const definition = eager();
     const first = await openLoaded(store, undefined, definition);
     const second = await openLoaded(store, undefined, definition);
@@ -206,7 +332,7 @@ describe('overlayStore', () => {
   });
 
   it('resolves undefined, reports and inserts nothing when the loader rejects', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const onError = rs.fn();
     store.setOnError(onError);
     const error = new Error('chunk');
@@ -220,7 +346,7 @@ describe('overlayStore', () => {
 
   // A definition not made by defineOverlay, such as a mocked definitions module.
   it('runs the loader again on the next open after a failed load', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     store.setOnError(rs.fn());
     const Component = (_: OverlayProps) => null;
     const load = rs
@@ -238,7 +364,7 @@ describe('overlayStore', () => {
   });
 
   it('resolves undefined and reports when the loader throws synchronously', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const onError = rs.fn();
     store.setOnError(onError);
     const error = new Error('no load');
@@ -255,7 +381,7 @@ describe('overlayStore', () => {
   });
 
   it('fail settles undefined, drops the instance and reports', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const onError = rs.fn();
     store.setOnError(onError);
     const { result, id } = await openLoaded(store);
@@ -269,7 +395,7 @@ describe('overlayStore', () => {
   });
 
   it('fail during closing only drops the instance', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const onError = rs.fn();
     store.setOnError(onError);
     const { result, id } = await openLoaded(store);
@@ -286,7 +412,7 @@ describe('overlayStore', () => {
   });
 
   it('setCloseKey records the first key and ignores an unchanged one', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     await openLoaded(store);
 
     store.setCloseKey('a');
@@ -296,7 +422,7 @@ describe('overlayStore', () => {
   });
 
   it('setCloseKey closes open instances and drops loading ones created before the change', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const { result: a, id: aId } = await openLoaded(store);
     const gate = deferred<ErasedOverlayComponent>();
     const b = store.open(definitionOf(() => gate.promise));
@@ -313,7 +439,7 @@ describe('overlayStore', () => {
   });
 
   it('leaves an instance opened after the key change alone', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     store.setCloseKey('a');
     store.setCloseKey('b');
 
@@ -325,7 +451,7 @@ describe('overlayStore', () => {
   });
 
   it('detach settles everything and blocks late inserts; a re-attach drops the instances', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const { result: a } = await openLoaded(store);
     const gate = deferred<ErasedOverlayComponent>();
     const b = store.open(definitionOf(() => gate.promise));
@@ -345,7 +471,7 @@ describe('overlayStore', () => {
   });
 
   it('open after detach resolves undefined without loading', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const load = rs.fn(async () => Overlay);
 
     store.detach();
@@ -355,7 +481,7 @@ describe('overlayStore', () => {
   });
 
   it('attach after detach makes the store usable again', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
 
     store.detach();
     store.attach();
@@ -366,7 +492,7 @@ describe('overlayStore', () => {
   });
 
   it('release followed by attach in the same tick does not detach', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const { result, id } = await openLoaded(store);
 
     store.release();
@@ -379,7 +505,7 @@ describe('overlayStore', () => {
   });
 
   it('release without attach detaches after a microtask and settles its opens undefined', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const { result: a } = await openLoaded(store);
     const gate = deferred<ErasedOverlayComponent>();
     const b = store.open(definitionOf(() => gate.promise));
@@ -393,7 +519,7 @@ describe('overlayStore', () => {
   });
 
   it('detach clears the fallback timers', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const { id } = await openLoaded(store);
     rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
@@ -404,7 +530,7 @@ describe('overlayStore', () => {
   });
 
   it('ignores close, remove and fail for unknown ids', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const onError = rs.fn();
     const listener = rs.fn();
     store.setOnError(onError);
@@ -422,7 +548,7 @@ describe('overlayStore', () => {
   });
 
   it('keeps the snapshot reference while nothing changes', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const empty = store.getSnapshot();
     expect(store.getSnapshot()).toBe(empty);
 
@@ -436,7 +562,7 @@ describe('overlayStore', () => {
   });
 
   it('notifies subscribers on insert, close and remove', async () => {
-    const store = createOverlayStore();
+    const store = createStore();
     const listener = rs.fn();
     const unsubscribe = store.subscribe(listener);
 

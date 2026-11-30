@@ -299,7 +299,57 @@ describe('OverlayProvider and useOverlay', () => {
     await waitFor(() => expect(unmountSpy).toHaveBeenCalled());
   });
 
+  it('does not warn when the root reports its exit', async () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const user = userEvent.setup();
+    render(
+      <OverlayProvider>
+        <Opener definition={TrackedOverlay} onResult={rs.fn()} />
+      </OverlayProvider>,
+    );
+    await openConfirm(user);
+    await flushLayers();
+
+    rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    fireEvent.click(screen.getByTestId('confirm-ok'));
+    // zag ends the exit on animation frames, which stay real; the fallback waits on the fake clock.
+    for (let frame = 0; frame < 5 && !unmountSpy.mock.calls.length; frame++) {
+      await act(() => new Promise(resolve => requestAnimationFrame(resolve)));
+    }
+    expect(unmountSpy).toHaveBeenCalled();
+    act(() => rs.advanceTimersByTime(REMOVE_FALLBACK_MS));
+
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('warns once per component when the fallback removes a closed instance', async () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const user = userEvent.setup();
+    render(
+      <OverlayProvider>
+        <Opener definition={NoExitOverlay} onResult={rs.fn()} />
+      </OverlayProvider>,
+    );
+    const confirmAndWaitOutTheFallback = async () => {
+      await openConfirm(user);
+      await flushLayers();
+      rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      fireEvent.click(screen.getByTestId('confirm-ok'));
+      act(() => rs.advanceTimersByTime(REMOVE_FALLBACK_MS));
+      rs.useRealTimers();
+    };
+
+    await confirmAndWaitOutTheFallback();
+    await confirmAndWaitOutTheFallback();
+
+    expect(unmountSpy).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      "[OverlayManager] NoExitConfirm was removed by the 1 s fallback, not by its root's exit. Spread controller.rootProps onto its one Dialog or Drawer root; your own onExitComplete must call controller.rootProps.onExitComplete() too. A stalled exit animation also ends here.",
+    );
+  });
+
   it('keeps an overlay without a root pending until closeOnChange changes, then drops it', async () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
     const user = userEvent.setup();
     const onResult = rs.fn();
     const Page = ({ pageKey }: { pageKey: string }) => (
@@ -321,9 +371,13 @@ describe('OverlayProvider and useOverlay', () => {
     act(() => rs.advanceTimersByTime(REMOVE_FALLBACK_MS));
 
     expect(unmountSpy).toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('NoRootConfirm was removed by the 1 s fallback'),
+    );
   });
 
   it('drops the instance after the fallback when the root does not forward onExitComplete', async () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
     const user = userEvent.setup();
     render(
       <OverlayProvider>
@@ -339,6 +393,9 @@ describe('OverlayProvider and useOverlay', () => {
     act(() => rs.advanceTimersByTime(REMOVE_FALLBACK_MS));
 
     expect(unmountSpy).toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('NoExitConfirm was removed by the 1 s fallback'),
+    );
   });
 
   it('an overlay that suspends above its root delays only itself', async () => {
