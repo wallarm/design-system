@@ -948,8 +948,14 @@ describe('closeOnChange', () => {
     await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(undefined));
   });
 
-  it('keeps an overlay that the new page opens from a mount effect in the same commit', async () => {
-    const PageA = () => <span data-testid='page-a' />;
+  it("closes the old page's overlay and keeps the one the new page opens from its mount effect", async () => {
+    const user = userEvent.setup();
+    const onResult = rs.fn();
+    const PageA = () => (
+      <div data-testid='page-a'>
+        <Opener onResult={onResult} />
+      </div>
+    );
     const PageB = () => {
       const info = useOverlay(InfoOverlay);
       useEffect(() => {
@@ -961,11 +967,18 @@ describe('closeOnChange', () => {
       <OverlayProvider closeOnChange={page}>{page === 'b' ? <PageB /> : <PageA />}</OverlayProvider>
     );
     const { rerender } = render(<App page='a' />);
+    expect(screen.getByTestId('page-a')).toBeInTheDocument();
+    await openConfirm(user);
+    await flushLayers();
 
     rerender(<App page='b' />);
     await flushLayers();
 
-    expect(screen.getByTestId('info--content')).toBeInTheDocument();
+    expect(screen.queryByTestId('page-a')).toBeNull();
+    expect(screen.getByTestId('page-b')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId('confirm--content')).toBeNull());
+    expect(onResult).toHaveBeenCalledExactlyOnceWith(undefined);
+    expect(screen.getByTestId('info--content')).toHaveAttribute('data-state', 'open');
   });
 
   // Smoke test: StrictMode replays the provider's effects at mount, before anything is open, so
