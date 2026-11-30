@@ -128,6 +128,19 @@ export const createOverlayStore = (): OverlayStore => {
     console.warn(`[OverlayManager] ${message}`);
   };
 
+  /**
+   * Hands a load, payload or close() error to onError. Its throw goes to reportError: here it
+   * would escape open() or go unhandled. A render error calls onError directly (fail), so that
+   * a throw reaches the error boundary above the provider.
+   */
+  const report = (error: unknown) => {
+    try {
+      onError(error);
+    } catch (thrown) {
+      reportOverlayError(thrown);
+    }
+  };
+
   /** Forgets an instance without notifying. */
   const drop = (id: number) => {
     clearTimeout(live.get(id)?.fallbackTimer);
@@ -178,10 +191,7 @@ export const createOverlayStore = (): OverlayStore => {
    */
   const closeValue = (result: unknown) => {
     if (!isThenable(result)) return result;
-    const followed = new Promise(resolve => resolve(result));
-    // Its own chain, so that an onError that throws does not reject open().
-    followed.catch(error => onError(error));
-    return followed.catch(() => undefined);
+    return new Promise(resolve => resolve(result)).catch(report);
   };
 
   const settlePending = () => {
@@ -203,7 +213,7 @@ export const createOverlayStore = (): OverlayStore => {
     if (!entry) return; // nobody waits for it any more
     pending.delete(id);
     entry.settle(undefined);
-    onError(error);
+    report(error);
   };
 
   const detach = () => {
@@ -235,7 +245,7 @@ export const createOverlayStore = (): OverlayStore => {
       try {
         copy = { ...payload };
       } catch (error) {
-        onError(error);
+        report(error);
         return Promise.resolve(undefined);
       }
       if (process.env.NODE_ENV !== 'production') {

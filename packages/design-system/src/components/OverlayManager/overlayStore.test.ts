@@ -59,6 +59,7 @@ describe('overlayStore', () => {
   afterEach(() => {
     for (const store of stores.splice(0)) store.detach();
     rs.useRealTimers();
+    rs.unstubAllGlobals();
     rs.restoreAllMocks();
   });
 
@@ -334,6 +335,60 @@ describe('overlayStore', () => {
 
     expect(warn).not.toHaveBeenCalled();
     expect(store.getSnapshot()).toMatchObject([{ payload: { a: 1 }, open: true }]);
+  });
+
+  describe('an onError that throws', () => {
+    const thrown = new Error('onError threw');
+    /** A store whose onError throws, and the global reportError its throw may reach. */
+    const throwingStore = () => {
+      const reportError = rs.fn();
+      rs.stubGlobal('reportError', reportError);
+      const store = createStore();
+      store.setOnError(() => {
+        throw thrown;
+      });
+      return { store, reportError };
+    };
+
+    it('goes to reportError for a payload that throws, and open() still resolves', async () => {
+      const { store, reportError } = throwingStore();
+      const unreadable = Object.defineProperty({}, 'a', {
+        enumerable: true,
+        get: () => {
+          throw new Error('revoked');
+        },
+      });
+
+      await expect(store.open(eager(), unreadable)).resolves.toBeUndefined();
+      expect(reportError).toHaveBeenCalledExactlyOnceWith(thrown);
+    });
+
+    it('goes to reportError for a failed load', async () => {
+      const { store, reportError } = throwingStore();
+      const failing = definitionOf(() => Promise.reject(new Error('chunk')));
+
+      await expect(store.open(failing)).resolves.toBeUndefined();
+      expect(reportError).toHaveBeenCalledExactlyOnceWith(thrown);
+    });
+
+    it('goes to reportError for a rejected promise passed to close()', async () => {
+      const { store, reportError } = throwingStore();
+      const { result, id } = await openLoaded(store);
+
+      store.close(id, Promise.reject(new Error('save')));
+
+      await expect(result).resolves.toBeUndefined();
+      expect(reportError).toHaveBeenCalledExactlyOnceWith(thrown);
+    });
+
+    it('still throws from fail, so a render error reaches the boundary above the provider', async () => {
+      const { store, reportError } = throwingStore();
+      const { result, id } = await openLoaded(store);
+
+      expect(() => store.fail(id, new Error('render'))).toThrow(thrown);
+      await expect(result).resolves.toBeUndefined();
+      expect(reportError).not.toHaveBeenCalled();
+    });
   });
 
   it('keeps two instances of the same definition once its code is cached', async () => {
