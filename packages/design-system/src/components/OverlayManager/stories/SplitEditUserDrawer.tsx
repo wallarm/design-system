@@ -15,13 +15,6 @@ import type { OverlayProps } from '../types';
 import { useOverlay } from '../useOverlay';
 import { ConfirmDeleteOverlay, UnsavedChangesOverlay } from './overlays';
 
-/** The form behind a slow network: its first load takes 1.5 s, like a heavy chunk. */
-const EditUserFormPart = lazyOverlayBody(async () => {
-  await new Promise(resolve => setTimeout(resolve, 1500));
-  const { EditUserForm } = await import('./EditUserForm');
-  return EditUserForm;
-});
-
 /** Shaped like the form, footer included, so nothing moves when the form arrives. */
 const EditUserFormSkeleton: FC = () => (
   <>
@@ -39,6 +32,19 @@ const EditUserFormSkeleton: FC = () => (
 );
 
 EditUserFormSkeleton.displayName = 'EditUserFormSkeleton';
+
+/**
+ * The form behind a slow network: its first load takes 1.5 s, like a heavy chunk. Below the
+ * skeleton: the option's element is created when this module loads.
+ */
+const EditUserFormPart = lazyOverlayBody(
+  async () => {
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    const { EditUserForm } = await import('./EditUserForm');
+    return EditUserForm;
+  },
+  { fallback: <EditUserFormSkeleton /> },
+);
 
 interface SplitEditUserDrawerProps extends OverlayProps {
   userName: string;
@@ -79,12 +85,7 @@ export const SplitEditUserDrawer: FC<SplitEditUserDrawerProps> = ({ userName, co
           <DrawerTitle>Edit user</DrawerTitle>
           <DrawerDescription>{userName}</DrawerDescription>
         </DrawerHeader>
-        <EditUserFormPart
-          fallback={<EditUserFormSkeleton />}
-          userName={userName}
-          controller={controller}
-          onDirtyChange={setIsDirty}
-        />
+        <EditUserFormPart userName={userName} controller={controller} onDirtyChange={setIsDirty} />
       </DrawerContent>
     </Drawer>
   );

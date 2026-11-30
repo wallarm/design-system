@@ -102,27 +102,32 @@ defineOverlay(async () => (_: OverlayProps & { key: string }) => null);
 const NoPayloadOverlay = defineOverlay(async () => (_: OverlayProps<boolean>) => null);
 
 const EditBody = (_: { userId: string }) => null;
-export const EditBodyPart = lazyOverlayBody(async () => EditBody);
+export const EditBodyPart = lazyOverlayBody(async () => EditBody, { fallback: null });
 
 export type LazyBodyCases = [
   Expect<Equal<typeof EditBodyPart, LazyOverlayBody<{ userId: string }>>>,
+  // Exactly the body's props: the fallback is an option of the factory, not a prop of the part.
+  Expect<Equal<ComponentProps<typeof EditBodyPart>, { userId: string }>>,
 ];
 
-createElement(EditBodyPart, { fallback: null, userId: '1' });
-// @ts-expect-error the fallback is required
 createElement(EditBodyPart, { userId: '1' });
 // @ts-expect-error the body's own props are required
-createElement(EditBodyPart, { fallback: null });
+createElement(EditBodyPart, {});
 // @ts-expect-error and keep their types
-createElement(EditBodyPart, { fallback: null, userId: 1 });
+createElement(EditBodyPart, { userId: 1 });
+// A body's own `fallback` prop is just a prop: the part requires it and passes it through.
+const NoticeBodyPart = lazyOverlayBody(async () => (_: { fallback: string }) => null, {
+  fallback: null,
+});
+createElement(NoticeBodyPart, { fallback: 'No notices yet' });
+// @ts-expect-error the body's `fallback` prop is required like any other
+createElement(NoticeBodyPart, {});
+// Never called: Rstest runs this file, and the factory reads its options when it is called.
+export const MissingOptionsCase = () =>
+  // @ts-expect-error the skeleton is required: lazyOverlayBody(load, { fallback })
+  lazyOverlayBody(async () => EditBody);
 // @ts-expect-error return the body component itself, never React.lazy
-lazyOverlayBody(async () => lazy(async () => ({ default: EditBody })));
-// @ts-expect-error a body prop named `fallback` never arrives: the helper takes it
-lazyOverlayBody(async () => (_: { fallback: string }) => null);
-// @ts-expect-error nor one that only a union member has
-lazyOverlayBody(async () => (_: { mode: 'a'; fallback: string } | { mode: 'b' }) => null);
-// A body with loose props declares no `fallback`, so it compiles.
-lazyOverlayBody(async () => (_: Record<string, unknown>) => null);
+lazyOverlayBody(async () => lazy(async () => ({ default: EditBody })), { fallback: null });
 
 export const CallSites = () => {
   const del = useOverlay(DeleteOverlay);
@@ -149,6 +154,8 @@ export const CallSites = () => {
   useOverlay(DeleteDialog);
   // @ts-expect-error an object that merely has preload(), such as a mock, is not one either
   useOverlay({ preload: async () => undefined });
+  // @ts-expect-error a lazy part is not a definition
+  useOverlay(EditBodyPart);
   return handle;
 };
 

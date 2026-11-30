@@ -1,7 +1,7 @@
 export { defineOverlay } from './defineOverlay';
 export {
   type LazyOverlayBody,
-  type LazyOverlayBodyProps,
+  type LazyOverlayBodyOptions,
   lazyOverlayBody,
 } from './lazyOverlayBody';
 export { OverlayProvider } from './OverlayProvider';

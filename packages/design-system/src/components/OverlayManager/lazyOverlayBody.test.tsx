@@ -136,7 +136,7 @@ const bumpTick = () => {
 /** A split drawer with its own body cache, as a fresh module would have. */
 const createSplitDrawer = () => {
   const body = createDeferredLoad<FC<EditFormProps>>();
-  const Body = lazyOverlayBody(body.load);
+  const Body = lazyOverlayBody(body.load, { fallback: <FormSkeleton /> });
   const SplitDrawer = ({ name, controller }: SplitProps) => {
     const tickValue = useSyncExternalStore(subscribeTick, getTick, getTick);
     return (
@@ -146,7 +146,7 @@ const createSplitDrawer = () => {
             <DrawerTitle>Edit {name}</DrawerTitle>
             <DrawerDescription>Change the name</DrawerDescription>
           </DrawerHeader>
-          <Body fallback={<FormSkeleton />} name={name} tick={tickValue} controller={controller} />
+          <Body name={name} tick={tickValue} controller={controller} />
         </DrawerContent>
       </Drawer>
     );
@@ -161,7 +161,7 @@ const createSplitDrawer = () => {
 /** The same split, in a centred Dialog. */
 const createSplitDialog = () => {
   const body = createDeferredLoad<FC<EditFormProps>>();
-  const Body = lazyOverlayBody(body.load);
+  const Body = lazyOverlayBody(body.load, { fallback: <FormSkeleton /> });
   const SplitDialog = ({ name, controller }: SplitProps) => (
     <Dialog {...controller.rootProps} data-testid='split'>
       <DialogContent>
@@ -169,7 +169,7 @@ const createSplitDialog = () => {
           <DialogTitle>Edit {name}</DialogTitle>
           <DialogDescription>Change the name</DialogDescription>
         </DialogHeader>
-        <Body fallback={<FormSkeleton />} name={name} controller={controller} />
+        <Body name={name} controller={controller} />
       </DialogContent>
     </Dialog>
   );
@@ -210,7 +210,7 @@ const GuardedFormBody = ({ onDirtyChange }: GuardedFormProps) => {
     </DrawerBody>
   );
 };
-const GuardedForm = lazyOverlayBody(async () => GuardedFormBody);
+const GuardedForm = lazyOverlayBody(async () => GuardedFormBody, { fallback: <FormSkeleton /> });
 
 const GuardDialog = ({ controller }: OverlayProps<boolean>) => (
   <Dialog {...controller.rootProps} data-testid='guard'>
@@ -240,7 +240,7 @@ const GuardedDrawer = ({ name, controller }: SplitProps) => {
         <DrawerHeader>
           <DrawerTitle>Edit {name}</DrawerTitle>
         </DrawerHeader>
-        <GuardedForm fallback={<FormSkeleton />} onDirtyChange={setIsDirty} />
+        <GuardedForm onDirtyChange={setIsDirty} />
       </DrawerContent>
     </Drawer>
   );
@@ -249,6 +249,12 @@ const GuardedOverlay = defineOverlay(async () => {
   GuardedForm.preload();
   return GuardedDrawer;
 });
+
+/** A body with a `fallback` prop of its own, which the part passes through. */
+const NoticeBody = ({ fallback }: { fallback: string }) => (
+  <span data-testid='notice'>{fallback}</span>
+);
+const NoticePart = lazyOverlayBody(async () => NoticeBody, { fallback: null });
 
 class AppBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -589,7 +595,7 @@ describe('lazyOverlayBody', () => {
             <DrawerHeader>
               <DrawerTitle>Plain</DrawerTitle>
             </DrawerHeader>
-            <split.Body fallback={<FormSkeleton />} name='Jane' controller={controller} />
+            <split.Body name='Jane' controller={controller} />
           </DrawerContent>
         </Drawer>
       </AppBoundary>,
@@ -599,5 +605,11 @@ describe('lazyOverlayBody', () => {
     await act(async () => split.reject(new Error('body chunk')));
 
     expect(await screen.findByTestId('app-error')).toBeInTheDocument();
+  });
+
+  it("passes the body's own fallback prop through", async () => {
+    render(<NoticePart fallback='No notices yet' />);
+
+    expect(await screen.findByTestId('notice')).toHaveTextContent('No notices yet');
   });
 });

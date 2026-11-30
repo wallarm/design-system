@@ -13,12 +13,13 @@ import { InstanceErrorBoundary } from './InstanceErrorBoundary';
 import { OverlayInstanceContext, OverlayStoreContext } from './OverlayStoreContext';
 import { reportOverlayError } from './overlayStore';
 
-export type LazyOverlayBodyProps<Props> = Props & {
+export interface LazyOverlayBodyOptions {
   /** Shown in place of the body while its code loads: a skeleton shaped like the body and footer. */
   fallback: ReactNode;
-};
+}
 
-export type LazyOverlayBody<Props> = FC<LazyOverlayBodyProps<Props>> & {
+/** The part `lazyOverlayBody` returns: it takes the body's own props. */
+export type LazyOverlayBody<Props> = FC<Props> & {
   /** Loads the code ahead of time and never rejects; an open after it renders the body at once. */
   preload: () => Promise<void>;
 };
@@ -55,7 +56,7 @@ interface LazyBodyViewProps {
   /** Returns the lazy a new mount pins; the factory replaces it after a failed load. */
   getBody: () => ErasedBody;
   fallback: ReactNode;
-  props: Record<string, unknown>;
+  props: object;
 }
 
 /**
@@ -104,22 +105,19 @@ LazyBodyView.displayName = 'LazyOverlayBodyView';
 
 /**
  * Splits a managed overlay below its header: the shell (root, content and header) renders at
- * once, and the heavy part below it loads behind `fallback`. Call it at module scope with a loader
- * that returns the component itself, as `defineOverlay` takes, and render the result inside
- * `DialogContent` or `DrawerContent`, after the header. A body that fails to load or render closes
- * the overlay and reports to the provider's `onError`. After a failed load the next open loads it
- * again.
+ * once, and the heavy part below it loads behind `options.fallback`. Call it at module scope, in
+ * the shell's module, with a loader that returns the component itself, as `defineOverlay` takes,
+ * and render the result inside `DialogContent` or `DrawerContent`, after the header; it takes the
+ * body's own props. A body that fails to load or render closes the overlay and reports to the
+ * provider's `onError`. After a failed load the next open loads it again.
  */
 export const lazyOverlayBody = <Props extends object>(
-  load: () => Promise<ComponentType<Props> & { readonly _result?: never }>,
-  // Empty unless the body, or a member of its props union, declares a `fallback` prop, which would
-  // never arrive. Extract ignores index signatures, so loose props pass.
-  ..._fallbackCheck: [Props extends unknown ? Extract<keyof Props, 'fallback'> : never] extends [
-    never,
-  ]
-    ? []
-    : [error: 'the body has a `fallback` prop, which lazyOverlayBody takes for itself']
+  load: () => Promise<
+    ComponentType<Props> & { readonly _result?: 'return the component itself, never React.lazy' }
+  >,
+  options: LazyOverlayBodyOptions,
 ): LazyOverlayBody<Props> => {
+  const { fallback } = options;
   let loaded: ErasedBody | undefined;
   let loading: Promise<ErasedBody> | undefined;
 
@@ -156,7 +154,7 @@ export const lazyOverlayBody = <Props extends object>(
   const getBody = () => current;
 
   // No closures in here: see LazyBodyView.
-  const LazyPart = ({ fallback, ...props }: LazyOverlayBodyProps<Props>) => (
+  const LazyPart = (props: Props) => (
     <LazyBodyView getBody={getBody} fallback={fallback} props={props} />
   );
   const preload = () =>
