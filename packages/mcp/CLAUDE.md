@@ -11,10 +11,11 @@ src/
 ├── env.d.ts              # `*.md?raw` module type (bundled rules.md fallback)
 ├── tools/
 │   ├── format.ts             # Compact props tables, union collapsing, RESPONSE_LIMIT pagination
-│   ├── search-component.ts   # search_component tool: word-based search with scoring + ALIASES map
+│   ├── search-component.ts   # search_component tool: word-based search with scoring + ALIASES map, weak-match cut, searchExamples (matching stories across components)
 │   ├── get-component.ts      # get_component tool (getComponentText, also ds://components/{name}): overview and sections (props, subcomponents, examples, docs/<Name>, a sub-component); a sub-component name resolves to its owner
 │   ├── get-example.ts        # get_example tool: one example's code, fuzzy name match
 │   ├── search-token.ts       # search_token tool: token search by name, utility, value, or category; tokenUtilities()
+│   ├── search-icon.ts        # search_icon tool: icon search by name words, ICON_ALIASES and category
 │   ├── get-token-category.ts # get_token_category tool: full category details as markdown
 │   └── guidelines.ts         # list_guidelines / get_guideline tools (incl. the `stories` section), server instructions, related guidelines
 ├── resources/
@@ -43,12 +44,13 @@ Uses `@modelcontextprotocol/sdk` v1.12+. The server uses the **non-deprecated** 
 
 ## Search Scoring (search-component.ts)
 
-Queries and fields are split into normalized words (camelCase and kebab-case split, lowercase, plurals singularized, stop words dropped). Word tiers score `weight × share of query words found` and the best tier wins. Prop **types** are not searched.
+Queries and fields are split into normalized words (camelCase, kebab-case and letter→digit split, lowercase, plurals singularized incl. `-es` after x/z/ch/sh/ss/us, stop words dropped). Word tiers score `weight × share of query words found` and the best tier wins. Prop **types** are not searched.
 
 | Match Type | Score |
 |---|---|
 | Exact name match | 100 |
-| `ALIASES` phrase in the query (`modal` → `Dialog`) | 90 |
+| Exact sub-component name (`TableEmptyState` → Table) | 85 |
+| `ALIASES` phrase in the query (`modal` → `Dialog`) | 90 × share of query words explained by the alias and the name |
 | Name starts with query | 80 |
 | Name contains query (3+ chars) / name words | 60 |
 | Description words | 40 |
@@ -56,7 +58,22 @@ Queries and fields are split into normalized words (camelCase and kebab-case spl
 | Variant name/option words | 20 |
 | Sub-component name words | 15 |
 
-Every `ALIASES` target must be a real component — `budget.test.ts` checks it against the real metadata.
+Outside the name, a tier counts only when it covers at least 60% of the query words (`strong`). Results under half the best score are dropped — a wrong answer costs an agent more than none.
+
+`searchExamples` (the "Matching examples" block of `search_component`): every query word for a one- or two-word query, at least half otherwise, and at least one in the component name, the story name or an alias (an alias only when the query does not name the component itself). Ranked by words matched, then the component the query names (score 90+), then story-name words, then name words, then the component's search rank.
+
+Every `ALIASES` target must be a real component, and every `ICON_ALIASES` target a real icon — `budget.test.ts` checks both against the real metadata.
+
+## Search Scoring (search-icon.ts)
+
+| Match Type | Score |
+|---|---|
+| Exact name, separators and a trailing "icon" ignored (`trash-2` → `Trash2`) | 100 |
+| `ICON_ALIASES` target (`delete` → `Trash`) | 90 × share of query words its phrases (or its name) explain |
+| Every query word covered by the name | 70 − name word count (shorter names first) |
+| Every query word covered by the name or category words | 30 |
+
+A word is covered by a name word, or — for an alias word, only alongside a direct name hit — by the name containing an alias target (`add user` → `UserPlus` via `add` → `Plus`; `close` alone does not pull in `ListX`). Results under half the best score are dropped. Alias keys must not contain stop words (tested), or they collapse (`sign in` → `sign`).
 
 ## Search Scoring (search-token.ts)
 
@@ -74,5 +91,5 @@ Every `ALIASES` target must be a real component — `budget.test.ts` checks it a
 
 - `@modelcontextprotocol/sdk` — MCP server SDK
 - `@wallarm-org/mcp-core` — devDependency (not published to npm), shared Zod schemas and types, bundled into `dist/index.js`
-- `@wallarm-org/design-system` — peerDependency (optional), source of `components.json` and `guidelines.json` (also copied into `dist/metadata/` by `rslib.config.ts` `output.copy` as the fallback snapshot, so the design system must be built first — turbo's `^build` does it); its `src/guidelines/rules.md` is also bundled (`?raw`) as the instructions fallback for DS versions without `guidelines.json`
+- `@wallarm-org/design-system` — peerDependency (optional), source of `components.json` (components, tokens and `icons` — from `src/icons/index.ts` with their gallery category; older versions lack it) and `guidelines.json` (also copied into `dist/metadata/` by `rslib.config.ts` `output.copy` as the fallback snapshot, so the design system must be built first — turbo's `^build` does it); its `src/guidelines/rules.md` is also bundled (`?raw`) as the instructions fallback for DS versions without `guidelines.json`
 - `zod` — devDependency, used for tool input schemas in `index.ts`

@@ -77,11 +77,22 @@ export const tokenCategorySchema = z.object({
 
 export type TokenCategory = z.infer<typeof tokenCategorySchema>;
 
+export const iconMetadataSchema = z.object({
+  /** Export name from `@wallarm-org/design-system/icons`, e.g. `Trash2`. */
+  name: z.string(),
+  /** Icon gallery category, e.g. `Edit & Text`. */
+  category: z.string().optional(),
+});
+
+export type IconMetadata = z.infer<typeof iconMetadataSchema>;
+
 export const designSystemMetadataSchema = z.object({
   version: z.string(),
   generatedAt: z.string(),
   components: z.array(componentMetadataSchema),
   tokens: z.array(tokenCategorySchema),
+  /** Icons from `@wallarm-org/design-system/icons`; optional — older DS versions lack it. */
+  icons: z.array(iconMetadataSchema).optional(),
 });
 
 export type DesignSystemMetadata = z.infer<typeof designSystemMetadataSchema>;
