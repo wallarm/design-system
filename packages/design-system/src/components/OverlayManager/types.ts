@@ -89,13 +89,13 @@ export interface OverlayProviderProps {
   children: ReactNode;
   /**
    * Closes every overlay opened before this value changed: a string or number that changes when
-   * the page changes, such as the committed page key. No prop (or `undefined`) means not keyed,
-   * and overlays stay open across navigation. Pass the key from the first render: a key that goes
-   * from `undefined` to its first value counts as a change. An `open()` that runs in that commit
-   * before this provider's layout effect (a descendant's layout effect, a ref callback) is closed
-   * with the rest.
+   * the page changes, such as the committed page key. No prop, `undefined` or `null` means not
+   * keyed, and overlays stay open across navigation. Pass the key from the first render: a key
+   * that goes from `undefined` to its first value counts as a change. An `open()` that runs in
+   * that commit before this provider's layout effect (a descendant's layout effect, a ref
+   * callback) is closed with the rest.
    */
-  closeOnChange?: OverlayCloseKey;
+  closeOnChange?: OverlayCloseKey | null | undefined;
   /**
    * Gets loader and render errors, and a payload that throws when read; that overlay's `open()`
    * resolves `undefined`. Defaults to the enclosing provider's `onError`, and to `reportError` in

@@ -135,13 +135,16 @@ export type UntypedCases = [Expect<Equal<OverlayOpenArgs<Untyped>, [payload?: Un
 // What JSX checks `<OverlayProvider closeOnChange={…}>` against.
 type ProviderAttributes = Omit<ComponentProps<typeof OverlayProvider>, 'children'>;
 
-export const ProviderCases = (pageKey: string | undefined): ProviderAttributes[] => [
+export const ProviderCases = (
+  pageKey: string | undefined,
+  // An app that clears its drawer's id to null, as core-frontend's detail drawers do.
+  userId: string | null,
+): ProviderAttributes[] => [
   { closeOnChange: pageKey },
+  { closeOnChange: userId },
   { closeOnChange: 2 },
   // @ts-expect-error `<OverlayProvider closeOnChange>` passes true: a key is a string or a number
   { closeOnChange: true },
-  // @ts-expect-error no key is no prop or undefined, never null
-  { closeOnChange: null },
 ];
 
 export type ScopeCases = [Expect<Equal<ComponentProps<typeof OverlayScope>, OverlayScopeProps>>];

@@ -457,6 +457,19 @@ describe('overlayStore', () => {
     expect(store.getSnapshot()).toHaveLength(1);
   });
 
+  it('setCloseKey treats null as a key: a change to it sweeps, a repeat does not', async () => {
+    const store = createStore();
+    store.setCloseKey('u1');
+    const { result } = await openLoaded(store);
+
+    store.setCloseKey(null);
+    await expect(result).resolves.toBeUndefined();
+    const { id } = await openLoaded(store);
+    store.setCloseKey(null);
+
+    expect(store.getSnapshot()).toMatchObject([{ open: false }, { id, open: true }]);
+  });
+
   it('leaves an instance opened after the key change alone', async () => {
     const store = createStore();
     store.setCloseKey('a');
