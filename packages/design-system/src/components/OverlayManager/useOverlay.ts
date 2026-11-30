@@ -11,8 +11,9 @@ export interface UseOverlayReturn<Payload, Result> {
 }
 
 /**
- * Opens `definition` in the nearest `OverlayProvider`; a remote without its own reaches the host's.
- * Inside a managed overlay it also loads the definition's code when it mounts.
+ * Opens `definition` in the nearest `OverlayProvider`; a remote without its own reaches the
+ * host's, unless an `OverlayScope` hides it. Inside a managed overlay it also loads the
+ * definition's code when it mounts.
  */
 export const useOverlay = <Payload, Result>(
   definition: OverlayDefinition<Payload, Result>,
