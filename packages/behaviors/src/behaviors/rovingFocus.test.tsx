@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
-import { describe, expect, it } from '@rstest/core';
-import { act, render, screen } from '@testing-library/react';
+import { describe, expect, it, rs } from '@rstest/core';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { definePrimitive, slotProps } from '../kernel/definePrimitive';
@@ -645,6 +645,139 @@ describe('createRovingFocus', () => {
       );
       expect(await press('a', '{Control>}{ArrowRight}{/Control}')).toBe(button('a'));
       expect(await press('a', '{Meta>}{ArrowRight}{/Meta}')).toBe(button('a'));
+    });
+  });
+
+  describe('data mode', () => {
+    type Datum = { key: string; disabled?: boolean; label?: string };
+    interface DataOptions {
+      items?: readonly Datum[];
+      page?: number;
+      onReveal?: (key: string, index: number) => void;
+    }
+    const data = definePrimitive({
+      name: 'data',
+      state: (_options: DataOptions) => ({ stop: null as string | null }),
+      options: ['items', 'page', 'onReveal'],
+      api: ctx => ({
+        roving: createRovingFocus(ctx, {
+          key: 'stop',
+          typeahead: () => true,
+          items: () => ctx.options().items,
+          page: ctx.options().page,
+          reveal: (key, details) => ctx.options().onReveal?.(key, details.index),
+        }),
+      }),
+      slots: {
+        root: { role: 'toolbar' },
+        item: {
+          role: 'button',
+          focus: 'roving',
+          props: slotProps<{ value: string }>({ value: true }),
+          attrs: (state, view) => ({
+            tabIndex: view.api.roving.tabIndex(state.stop, String(view.key)),
+          }),
+          on: { keydown: (event, ctx) => ctx.api.roving.keydown(event) },
+          bind: (el, ctx) => ctx.api.roving.register(String(ctx.key), el, { disabled: false }),
+        },
+      },
+    });
+    const Data = createParts(data, { root: 'div', item: 'button' });
+    const ROWS: Datum[] = Array.from({ length: 100 }, (_, i) => ({
+      key: `row-${i}`,
+      label: `Row ${i}`,
+    }));
+    const flush = () => act(() => Promise.resolve());
+
+    function Window({ from = 0, to = 10, ...props }: DataOptions & { from?: number; to?: number }) {
+      const rows = props.items ?? ROWS;
+      return (
+        <Data.Root items={rows} {...props}>
+          {rows.slice(from, to).map(row => (
+            <Data.Item key={row.key} value={row.key}>
+              {row.key}
+            </Data.Item>
+          ))}
+        </Data.Root>
+      );
+    }
+
+    it('End moves to the last data key and focuses it once it registers', async () => {
+      const onReveal = rs.fn();
+      const view = render(<Window onReveal={onReveal} />);
+      await press('row-0', '{End}');
+      expect(onReveal).toHaveBeenLastCalledWith('row-99', 99);
+      expect(document.activeElement).toBe(button('row-0'));
+      view.rerender(<Window onReveal={onReveal} from={90} to={100} />);
+      await flush();
+      expect(document.activeElement).toBe(button('row-99'));
+      expect(stops()).toEqual([button('row-99')]);
+    });
+
+    it('typeahead reaches an unmounted key by its data label', async () => {
+      const onReveal = rs.fn();
+      const view = render(<Window onReveal={onReveal} />);
+      await press('row-0', 'Row 42');
+      expect(onReveal).toHaveBeenLastCalledWith('row-42', 42);
+      view.rerender(<Window onReveal={onReveal} from={40} to={50} />);
+      await flush();
+      expect(document.activeElement).toBe(button('row-42'));
+    });
+
+    it('page steps by 10 only when the option is set', async () => {
+      render(<Window page={10} to={30} />);
+      expect(await press('row-3', '{PageDown}')).toBe(button('row-13'));
+      expect(await press('row-13', '{PageUp}{PageUp}')).toBe(button('row-0'));
+      cleanup();
+      // A Tabs-style group without `page` leaves the key alone.
+      render(
+        <Root>
+          <Items />
+        </Root>,
+      );
+      expect(await press('a', '{PageDown}')).toBe(button('a'));
+    });
+
+    it('register and unregister do not resort in data mode', async () => {
+      const spy = rs.spyOn(Node.prototype, 'compareDocumentPosition');
+      const view = render(<Window to={50} />);
+      view.rerender(<Window from={50} to={100} />);
+      view.unmount();
+      expect(spy).toHaveBeenCalledTimes(0);
+      spy.mockRestore();
+    });
+
+    it('new data moves the stop off a key it dropped, with no key press', () => {
+      const view = render(<Window />);
+      expect(stops()).toEqual([button('row-0')]);
+      view.rerender(<Window items={ROWS.slice(1)} />);
+      expect(stops()).toEqual([button('row-1')]);
+    });
+
+    it('a pointer press on a row keeps focus there while the stop is not mounted', async () => {
+      const onReveal = rs.fn();
+      const view = render(<Window onReveal={onReveal} />);
+      await press('row-0', '{End}');
+      // Focus leaves the group; the stop, row-99, stays unmounted.
+      act(() => button('row-0').blur());
+      view.rerender(<Window onReveal={onReveal} from={0} to={10} />);
+      await userEvent.click(button('row-4'));
+      expect(document.activeElement).toBe(button('row-4'));
+      expect(onReveal).toHaveBeenCalledTimes(1);
+    });
+
+    it('a focused row that unmounts while in the data does not move focus; one removed from the data falls back', async () => {
+      const view = render(<Window />);
+      act(() => button('row-5').focus());
+      view.rerender(<Window from={20} to={30} />);
+      await flush();
+      expect(document.activeElement).toBe(document.body);
+      view.rerender(<Window />);
+      act(() => button('row-5').focus());
+      const left = ROWS.filter(row => row.key !== 'row-5');
+      view.rerender(<Window items={left} />);
+      await flush();
+      expect(document.activeElement).toBe(button('row-0'));
     });
   });
 });

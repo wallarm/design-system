@@ -94,6 +94,7 @@ export {
 } from './behaviors/resize';
 export {
   createRovingFocus,
+  type RovingDatum,
   type RovingFocus,
   type RovingFocusMoveContext,
   type RovingFocusOptions,
@@ -242,6 +243,7 @@ export {
   fileInput,
 } from './primitives/fileInput/fileInputPrimitive';
 export {
+  type ListboxItemData,
   type ListboxOptions,
   type ListboxReason,
   type ListboxState,

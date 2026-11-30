@@ -1,6 +1,14 @@
-// The `move` option is ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
-import { moveIndex, type RovingCandidate, rovingStop, stepFor } from '../collections/collection';
-import type { PrimitiveContext } from '../kernel/types';
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Only the `move` option (roving-focus.ts) and data mode's late focus and "unmount is not removal"
+// (listbox-engine.ts `focusWhenMounted`, `left`) are ported; the rest is our own.
+import {
+  moveIndex,
+  pageStep,
+  type RovingCandidate,
+  rovingStop,
+  stepFor,
+} from '../collections/collection';
+import type { ListHighlightDetails, PrimitiveContext } from '../kernel/types';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../text/typeahead';
 
 export interface RovingFocusOptions<S> {
@@ -28,6 +36,27 @@ export interface RovingFocusOptions<S> {
    * Ported from UI SDK's roving focus.
    */
   move?: (event: KeyboardEvent, context: RovingFocusMoveContext) => string | undefined;
+  /**
+   * The data order, for a list whose rows mount late (a virtualized window); `undefined` keeps
+   * the document order. It replaces the DOM sort, labels and disabled: keys, typeahead and the
+   * stop run over it, a move to an unmounted key focuses it once it registers, and a focused row
+   * that unmounts keeps focus where it fell while its key is still here (R88). Return the same
+   * array while the data is the same: the stop is recomputed only when it, `preferred` or the
+   * remembered item change. A custom `move` still sees only the mounted items.
+   */
+  items?: () => readonly RovingDatum[] | undefined;
+  /** How many items PageUp/PageDown move focus by; they do nothing when absent (R85). */
+  page?: number;
+  /** A non-pointer move, mounted or not: the consumer scrolls its window to `details.index`. */
+  reveal?: (key: string, details: ListHighlightDetails) => void;
+}
+
+/** An item of the data order (`items`). */
+export interface RovingDatum {
+  key: string;
+  disabled?: boolean;
+  /** What typeahead matches; defaults to the mounted item's label or text. */
+  label?: string;
 }
 
 /** What a custom `move` gets besides the event. */
@@ -71,6 +100,16 @@ export interface RovingFocus {
   keyOf(el: EventTarget | null): string | undefined;
   /** The keys the keyboard reaches (registered, not skipped as disabled), in document order. */
   keys(): string[];
+  /** The key's place in the data (`items`), or in the document order without it; -1 for none. */
+  index(key: string): number;
+}
+
+// An item as the keyboard sees it: a mounted entry, or a datum whose row isn't mounted.
+interface Row {
+  key: string;
+  el?: HTMLElement;
+  disabled: boolean;
+  label?: string;
 }
 
 interface Entry {
@@ -97,12 +136,28 @@ export function createRovingFocus<O, S>(
   let preferred = options.preferred?.(store.get()) ?? null;
   // The item focus is in, so its unregister can tell that focus fell to <body> with it.
   let focused: HTMLElement | null = null;
+  // Data mode: the key a move went to before its row mounted; its register focuses it.
+  let pending: string | null = null;
+  // The row a pointer went down on, so the focus it brings isn't sent on to the stop.
+  let pointed: EventTarget | null = null;
+  // The stop's inputs at the last data-mode recompute, which a same-input recompute skips.
+  let computed:
+    | { data: readonly RovingDatum[]; preferred: string | null; remembered: string | null }
+    | undefined;
+  let indexes: { data: readonly RovingDatum[]; at: Map<string, number> } | undefined;
   // focusin bubbles through nested items (tree rows): the innermost, which hears it first, is it.
   const heard = new WeakSet<Event>();
+  const onPointerDown = (event: PointerEvent) => {
+    pointed = event.target;
+  };
   const onFocusIn = (event: FocusEvent) => {
     if (heard.has(event)) return;
     heard.add(event);
     focused = event.currentTarget as HTMLElement;
+    const byPointer = pointed instanceof Node && focused.contains(pointed);
+    pointed = null;
+    pending = null;
+    if (enterStop(event, byPointer)) return;
     if (!remember) return;
     // Focus that came another way (a click, `el.focus()`) also makes the item the one focused last.
     for (const [key, entry] of entries) {
@@ -118,7 +173,32 @@ export function createRovingFocus<O, S>(
     if (focused?.isConnected && focused === event.currentTarget) focused = null;
   };
 
-  const focusable = (entry: Entry) => !(skipDisabled && entry.item.disabled);
+  const focusable = (entry: Entry | { disabled?: boolean }) =>
+    !(skipDisabled && ('item' in entry ? entry.item.disabled : entry.disabled));
+  const data = () => options.items?.();
+  const indexOf = (list: readonly RovingDatum[], key: string) => {
+    if (indexes?.data !== list)
+      indexes = { data: list, at: new Map(list.map((d, i) => [d.key, i])) };
+    return indexes.at.get(key) ?? -1;
+  };
+  const inData = (key: string) => {
+    const list = data();
+    return list !== undefined && indexOf(list, key) !== -1;
+  };
+  // Every item in order: the data with the mounted rows' elements, else the mounted rows.
+  const rows = (): Row[] => {
+    const list = data();
+    if (!list) return ordered().map(([key, { el, item }]) => ({ key, el, ...item }));
+    return list.map(datum => {
+      const entry = entries.get(datum.key);
+      return {
+        key: datum.key,
+        el: entry?.el,
+        disabled: Boolean(datum.disabled),
+        label: datum.label ?? entry?.item.label,
+      };
+    });
+  };
   // Document order; detached elements go last in registration order (the sort is stable and the
   // map keeps insertion order), since their compareDocumentPosition is implementation-specific.
   const ordered = () =>
@@ -137,6 +217,28 @@ export function createRovingFocus<O, S>(
   }
 
   function recompute() {
+    const list = data();
+    if (list) {
+      if (
+        computed?.data === list &&
+        computed.preferred === preferred &&
+        computed.remembered === remembered
+      )
+        return;
+      computed = { data: list, preferred, remembered };
+      setStop(
+        rovingStop(
+          list.map(datum => ({
+            key: datum.key,
+            disabled: Boolean(datum.disabled),
+            focusable: focusable(datum),
+            preferred: datum.key === preferred,
+          })),
+          remembered,
+        ),
+      );
+      return;
+    }
     const candidates: RovingCandidate[] = ordered().map(([key, entry]) => ({
       key,
       disabled: entry.item.disabled,
@@ -154,12 +256,20 @@ export function createRovingFocus<O, S>(
       remembered = focusedKey();
     }
     // With no items yet, keep a stop the primitive's state may have computed from data.
-    if (entries.size) recompute();
+    if (entries.size || data()) recompute();
   }
   // Catch up with changes made while disconnected (or before the first connect), then follow.
   ctx.onConnect(() => {
     sync();
-    return store.subscribe(sync);
+    const unsubscribe = store.subscribe(sync);
+    // New data with no state change (a key dropped): the stop follows without a key press.
+    const unlisten = ctx.onOptions(() => {
+      if (data()) recompute();
+    });
+    return () => {
+      unsubscribe();
+      unlisten();
+    };
   });
 
   // Focus left the group: forget the item it was on.
@@ -186,10 +296,49 @@ export function createRovingFocus<O, S>(
     if (entry?.el.isConnected) moveTo(stop as string, entry.el);
   }
 
-  function moveTo(key: string, el: HTMLElement) {
+  // Focus came into the group from outside, not by a pointer, onto a row other than the stop, while
+  // the stop's row is not mounted (data mode): it goes on to the stop once that row mounts (#15).
+  function enterStop(event: FocusEvent, byPointer: boolean) {
+    if (byPointer || !data()) return false;
+    const from = event.relatedTarget;
+    if (from instanceof Node && [...entries.values()].some(entry => entry.el.contains(from)))
+      return false;
+    const stop = store.get()[options.key] as string | null;
+    if (stop === null || entries.has(stop) || !inData(stop)) return false;
+    moveTo(stop, undefined, event);
+    return true;
+  }
+
+  // A key press, `focus()` or a recovery: the consumer's window scrolls to it (`reveal`), and a
+  // row that isn't mounted takes focus once it registers.
+  function moveTo(key: string, el: HTMLElement | undefined, event?: Event) {
     remembered = key;
     setStop(key);
-    el.focus();
+    options.reveal?.(key, { index: index(key), event });
+    if (el?.isConnected) el.focus();
+    else if (data()) pending = key;
+  }
+
+  function index(key: string) {
+    const list = data();
+    if (list) return indexOf(list, key);
+    return ordered().findIndex(([item]) => item === key);
+  }
+
+  // UI SDK `focusWhenMounted`: the pending key's row mounted. It takes focus unless focus went
+  // somewhere else meanwhile (outside the group, not to <body>).
+  function focusWhenMounted(key: string, el: HTMLElement) {
+    if (pending !== key) return;
+    queueMicrotask(() => {
+      if (pending !== key || entries.get(key)?.el !== el || !el.isConnected) return;
+      const active = document.activeElement;
+      const away =
+        active &&
+        active !== document.body &&
+        ![...entries.values()].some(entry => entry.el.contains(active));
+      pending = null;
+      if (!away) el.focus();
+    });
   }
 
   return {
@@ -199,11 +348,15 @@ export function createRovingFocus<O, S>(
       if (!remember) el.addEventListener('focusout', onFocusOut);
       el.addEventListener('focusin', onFocusIn);
       el.addEventListener('focusout', onFocusLeave);
-      recompute();
+      el.addEventListener('pointerdown', onPointerDown);
+      // Data mode: the stop comes from the data, so a row's mount changes nothing but late focus.
+      if (data()) focusWhenMounted(key, el);
+      else recompute();
       return () => {
         el.removeEventListener('focusout', onFocusOut);
         el.removeEventListener('focusin', onFocusIn);
         el.removeEventListener('focusout', onFocusLeave);
+        el.removeEventListener('pointerdown', onPointerDown);
         // A StrictMode re-bind or a key reused by a new element may have replaced the entry.
         if (entries.get(key) !== entry) return;
         entries.delete(key);
@@ -212,15 +365,24 @@ export function createRovingFocus<O, S>(
         // otherwise the node was removed first and focus fell to <body> with it.
         const hadFocus = el.contains(document.activeElement) || (focused === el && !el.isConnected);
         if (focused === el) focused = null;
-        recompute();
-        if (hadFocus) queueMicrotask(() => recoverFocus(entry.item.fallback));
+        if (!data()) recompute();
+        if (!hadFocus) return;
+        queueMicrotask(() => {
+          // UI SDK `left()`: a row whose key is still in the data only scrolled out; focus stays
+          // where it fell. Read after the commit, once the new data is in.
+          if (data()) {
+            if (inData(key)) return;
+            recompute();
+          }
+          recoverFocus(entry.item.fallback);
+        });
       };
     },
     update(key, item) {
       const entry = entries.get(key);
       if (!entry) return;
       // Pass a fresh snapshot: the slot's `update` runs every commit, so only a change recomputes.
-      const changed = entry.item.disabled !== item.disabled;
+      const changed = entry.item.disabled !== item.disabled && !data();
       // A new label or fallback is read at the next key press or unmount; no recompute needed.
       entry.item = item;
       if (changed) recompute();
@@ -233,43 +395,48 @@ export function createRovingFocus<O, S>(
       if (!options.move && (event.ctrlKey || event.metaKey)) return;
       if (event.isComposing) return;
       recompute();
-      const all = ordered();
+      const all = rows();
       // `event.currentTarget` is React's root here. Only the item itself: keys typed in a
       // descendant (an input, a nested group) are not the group's.
-      const at = all.findIndex(([, entry]) => entry.el === event.target);
+      const at = all.findIndex(row => row.el !== undefined && row.el === event.target);
       const current = all[at];
-      if (!current) return;
-      const rtl = getComputedStyle(current[1].el).direction === 'rtl';
-      const list = all.filter(([, entry]) => focusable(entry));
+      if (!current?.el) return;
+      const rtl = getComputedStyle(current.el).direction === 'rtl';
+      const list = all.filter(focusable);
       if (options.move) {
+        const mounted = list.filter(
+          (row): row is Row & { el: HTMLElement } => row.el !== undefined,
+        );
         const to = options.move(event, {
-          from: { key: current[0], el: current[1].el },
-          items: list.map(([key, { el }]) => ({ key, el })),
+          from: { key: current.key, el: current.el },
+          items: mounted.map(({ key, el }) => ({ key, el })),
           rtl,
         });
-        const found = list.find(([key]) => key === to);
+        const found = mounted.find(row => row.key === to);
         if (!found) return;
         event.preventDefault();
-        if (found !== current) moveTo(found[0], found[1].el);
-        return found[0];
+        if (found !== current) moveTo(found.key, found.el, event);
+        return found.key;
       }
-      const step = stepFor(event.key, options.orientation?.() ?? 'vertical', rtl);
+      const step =
+        stepFor(event.key, options.orientation?.() ?? 'vertical', rtl) ??
+        pageStep(event.key, options.page);
       if (step === undefined) {
         if (!options.typeahead?.() || !isTypeaheadKey(event)) return;
-        const labels = list.map(([, entry]) => entry.item.label ?? labelOf(entry.el));
+        const labels = list.map(row => row.label ?? (row.el ? labelOf(row.el) : ''));
         const found = list[typeahead(event.key, labels, list.indexOf(current))];
         if (!found) return;
         // The key was the search's (a repeat that stays put, or Space continuing a query).
         event.preventDefault();
         if (found === current) return;
-        moveTo(found[0], found[1].el);
-        return found[0];
+        moveTo(found.key, found.el, event);
+        return found.key;
       }
       const loop = options.loop?.() ?? false;
       let from = list.indexOf(current);
       if (from === -1) {
         // A disabled item that still got focus: step from its place among the focusable ones.
-        const before = all.slice(0, at).filter(([, entry]) => focusable(entry)).length;
+        const before = all.slice(0, at).filter(focusable).length;
         from = typeof step === 'number' && step > 0 ? before - 1 : before;
         if (typeof step === 'number' && !loop && (from + step < 0 || from + step >= list.length))
           return;
@@ -277,13 +444,15 @@ export function createRovingFocus<O, S>(
       const next = list[moveIndex(from, step, list.length, loop)];
       if (!next || next === current) return;
       event.preventDefault();
-      moveTo(next[0], next[1].el);
-      return next[0];
+      moveTo(next.key, next.el, event);
+      return next.key;
     },
     focus(key) {
-      const entry = entries.get(key);
-      if (!entry || !focusable(entry)) return false;
-      moveTo(key, entry.el);
+      const list = data();
+      // Data mode: the datum decides, and a key whose row isn't mounted is focused once it registers.
+      const target = list ? list[indexOf(list, key)] : entries.get(key)?.item;
+      if (!target || !focusable(target)) return false;
+      moveTo(key, entries.get(key)?.el);
       return true;
     },
     keyOf(el) {
@@ -291,8 +460,9 @@ export function createRovingFocus<O, S>(
       return undefined;
     },
     keys: () =>
-      ordered()
-        .filter(([, entry]) => focusable(entry))
-        .map(([key]) => key),
+      rows()
+        .filter(focusable)
+        .map(row => row.key),
+    index,
   };
 }
