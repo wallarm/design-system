@@ -509,13 +509,11 @@ describe('overlayStore', () => {
     expect(rs.getTimerCount()).toBe(0);
   });
 
-  it('close after fail on the same id is a no-op, and open() settles once', async () => {
+  it('close after fail on the same id is a no-op', async () => {
     const store = createStore();
     const onError = rs.fn();
     store.setOnError(onError);
     const { result, id } = await openLoaded(store);
-    const onSettled = rs.fn();
-    result.then(onSettled);
     const listener = rs.fn();
     store.subscribe(listener);
     rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -528,7 +526,6 @@ describe('overlayStore', () => {
     expect(listener).toHaveBeenCalledOnce();
     expect(rs.getTimerCount()).toBe(0);
     await expect(result).resolves.toBeUndefined();
-    expect(onSettled).toHaveBeenCalledExactlyOnceWith(undefined);
     expect(onError).toHaveBeenCalledOnce();
   });
 
