@@ -34,7 +34,7 @@ Ported files (keep this list current):
 - `src/text/typeahead.ts` and `typeahead.test.ts`, from `foundation/text/typeahead.ts` and `test/typeahead.test.ts`
 - `src/behaviors/safeArea.ts`, from `foundation/popups/safe-area.ts`
 - `src/behaviors/lazyChildren.ts`, from `components/tree/tree-api.ts` (`loadChildren`, lines 566-640)
-- `src/behaviors/loadMore.ts` and `loadMore.test.ts`, from `foundation/lists/listbox-search.ts` (`createLoadMore`, lines 237-281) and `test/listbox-rows.test.ts` ("loading more"), with an `accept` filter on `bind` and a re-arm when the count drops
+- `src/behaviors/loadMore.ts` and `loadMore.test.ts`, from `foundation/lists/listbox-search.ts` (`createLoadMore`, lines 227-269) and `test/listbox-rows.test.ts` ("loading more"), with an `accept` filter on `bind`, a re-arm when the count drops, and an optional `last` row key that re-arms a list landing on the asked count
 - `src/behaviors/asyncOptions.ts` and `asyncOptions.test.ts`, from `foundation/lists/async-options.ts` and `test/listbox.test.ts` ("async options"), with the page number advanced only when a page lands (R105)
 - `src/react/useAsyncOptions.ts` and `useAsyncOptions.test.tsx`, from `packages/react/src/async-options.ts` and `packages/react/test/lifecycle.test.tsx` (the `useAsyncOptions` case)
 - `src/primitives/menu/menuPrimitive.ts`, from `components/menu/menu-api.ts`

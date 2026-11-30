@@ -189,7 +189,8 @@ const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(coll
 - `SelectLevels({ renderItem?, header?, footer?, children?, empty?, 'data-testid'? })`. One 320 px
   panel per open level (the top one, then one per highlighted branch), side by side, each next one
   4 px over the previous and moved down so its first row lines up with the option that opened it
-  (FilterCascade's `PANEL_INSET` 9, measured after every render). `header` and `footer` go in the
+  (FilterCascade's `PANEL_INSET` 9), but no lower than keeps the panel inside the window; measured
+  after every render and again whenever a panel scrolls (an oracle bug below). `header` and `footer` go in the
   top panel, as FilterCascade's search and sections (`SelectSection` with `SelectCheckboxItem`
   rows: they toggle, never pick and never close). `header` takes a bare `SelectSearchInput`: it
   sits in FilterCascadeSearch's box (`pb-4`, `select-levels-header`), so the field is flush with
@@ -569,7 +570,7 @@ const handleSearchChange = (query: string) => {
   server's answer as it sent it. `filterFn` is not called.
 - The search runs on the top list even with nested items (`searchIn` is ignored, R106): the kernel's
   path search never filters the server's results again, and branches keep opening their levels.
-- The field renders whatever `searchThreshold` says: a server search is always searchable.
+- The field always renders: `searchThreshold` is ignored, as a server search is always searchable.
 - `useAsyncOptions` waits 200 ms after the last key, drops every answer but the latest, and keeps
   the old results while the next ones load; its `status` drives `aria-busy` and the status rows,
   and `loadMore` pages the results (see Infinite scroll).
@@ -631,6 +632,11 @@ Nested, against FilterCascade (Zag `cascade-select`):
   lab keeps above the error row (R44), so Enter picks the branch from it. FilterCascade's ArrowRight
   highlights its unmounted parent row, and Enter picks the branch unseen (an oracle bug).
 - **R45: `aria-busy` is on the level** (`role=group`); FilterCascade's is on an inner `div`.
+- **A next panel stays inside the window, and follows its opener as panels scroll** (54a53457).
+  FilterCascade lines each next panel up with its opener without a clamp, so an opener near the
+  window's bottom pushes the panel off screen and gives the page a scrollbar; and it aligns only
+  after a render, so a wheel over the previous panel leaves the next one where it was. The lab
+  clamps the offset to the window (8 px padding) and re-aligns on any panel scroll.
 - **R53: no pill trigger.** The lab stories use `SelectButton`: the value text names the picked
   item (`Delta checkout`), not FilterCascade's path pill, and `FilterCascadeClear` (Backspace clear)
   has no lab part. A disabled trigger is `SelectButton`'s (opacity, `aria-disabled`).

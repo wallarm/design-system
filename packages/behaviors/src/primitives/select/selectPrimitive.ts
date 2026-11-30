@@ -139,8 +139,8 @@ export interface SelectOptions {
   /**
    * Loads the next page of the top list (or the search list): called once per page when the
    * highlight reaches its last enabled row, End or ArrowDown presses against that row, or a
-   * `[data-load-more]` scroller in the content nears its end. Again at the same count only after
-   * an `error`.
+   * `[data-load-more]` scroller in the content nears its end. Again at the same count and last row
+   * only after an `error`.
    */
   onLoadMore?: () => void;
   /** The paged list's status: `loading` sets `aria-busy` on the list. Default `idle`. */
