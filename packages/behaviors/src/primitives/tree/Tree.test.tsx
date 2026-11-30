@@ -836,6 +836,28 @@ describe('Tree primitive', () => {
         expect(onLoadMore).toHaveBeenCalledTimes(3);
       });
 
+      it('a disabled last row still takes focus, so End onto it pages (UI SDK focusableWhenDisabled)', async () => {
+        const onLoadMore = rs.fn();
+        const items: TreeItemData[] = [
+          { value: 'a', label: 'a' },
+          { value: 'b', label: 'b' },
+          { value: 'c', label: 'c', disabled: true },
+        ];
+        render(
+          <Root data-testid='tree' aria-label='Files' items={items} onLoadMore={onLoadMore}>
+            {items.map(row => (
+              <Item key={row.value} value={row.value} data-testid={row.value}>
+                <Row>{row.label}</Row>
+              </Item>
+            ))}
+          </Root>,
+        );
+        act(() => item('a').focus());
+        await userEvent.keyboard('{End}');
+        expect(document.activeElement).toBe(item('c'));
+        expect(onLoadMore).toHaveBeenCalledTimes(1);
+      });
+
       it('a scroll of the root within 40px of its end asks once', () => {
         const onLoadMore = rs.fn();
         render(<Flat onLoadMore={onLoadMore} />);
