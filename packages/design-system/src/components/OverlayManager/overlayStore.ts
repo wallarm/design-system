@@ -75,12 +75,6 @@ export const reportOverlayError = (error: unknown) => {
   console.error(error);
 };
 
-const warn = (message: string) => {
-  if (process.env.NODE_ENV === 'production') return;
-  // biome-ignore lint/suspicious/noConsole: dev-only misuse warning
-  console.warn(`[OverlayManager] ${message}`);
-};
-
 /**
  * The class of a payload that is not a plain object, or undefined. Never throws: a payload whose
  * prototype cannot be read opens as it did before this check.
@@ -123,10 +117,15 @@ export const createOverlayStore = (): OverlayStore => {
     for (const listener of [...listeners]) listener();
   };
 
+  /**
+   * A dev-only warning. Callers check NODE_ENV themselves, so that a production build drops the
+   * message and the check that leads to it, not only this call.
+   */
   const warnOnce = (subject: object, message: string) => {
     if (warned.has(subject)) return;
     warned.add(subject);
-    warn(message);
+    // biome-ignore lint/suspicious/noConsole: dev-only misuse warning
+    console.warn(`[OverlayManager] ${message}`);
   };
 
   /** Forgets an instance without notifying. */
@@ -156,11 +155,13 @@ export const createOverlayStore = (): OverlayStore => {
     if (!entry || !closing) return;
     // Cleared when the root reports its exit (remove), on a render error (fail) and by detach.
     entry.fallbackTimer = setTimeout(() => {
-      const { Component } = closing;
-      warnOnce(
-        Component,
-        `${Component.displayName || Component.name || 'An overlay'} was removed by the 1 s fallback, not by its root's exit. Spread controller.rootProps onto its one Dialog or Drawer root, and keep that root from the first render to the last, with nothing that suspends above it; your own onExitComplete must call controller.rootProps.onExitComplete() too. A stalled exit animation also ends here.`,
-      );
+      if (process.env.NODE_ENV !== 'production') {
+        const { Component } = closing;
+        warnOnce(
+          Component,
+          `${Component.displayName || Component.name || 'An overlay'} was removed by the 1 s fallback, not by its root's exit. Spread controller.rootProps onto its one Dialog or Drawer root, and keep that root from the first render to the last, with nothing that suspends above it; your own onExitComplete must call controller.rootProps.onExitComplete() too. A stalled exit animation also ends here.`,
+        );
+      }
       remove(id);
     }, REMOVE_FALLBACK_MS);
     instances = instances.map(instance =>
@@ -237,12 +238,14 @@ export const createOverlayStore = (): OverlayStore => {
         onError(error);
         return Promise.resolve(undefined);
       }
-      const payloadClass = payload && classOf(payload);
-      if (payloadClass) {
-        warnOnce(
-          definition,
-          `open() got a ${payloadClass} instance as its payload. The payload is spread into props, so pass a plain object: a class instance loses its prototype getters and methods.`,
-        );
+      if (process.env.NODE_ENV !== 'production') {
+        const payloadClass = payload && classOf(payload);
+        if (payloadClass) {
+          warnOnce(
+            definition,
+            `open() got a ${payloadClass} instance as its payload. The payload is spread into props, so pass a plain object: a class instance loses its prototype getters and methods.`,
+          );
+        }
       }
       return new Promise(resolve => {
         // An earlier open() of this definition that is not inserted yet gives way: a double click
