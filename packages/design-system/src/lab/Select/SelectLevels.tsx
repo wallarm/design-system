@@ -93,6 +93,36 @@ const LevelWindow: FC<LevelWindowProps> = ({ parent, depth, scroller, options, r
 /** The panels' first row padding plus border: a next panel's top sits this far above its opener. */
 const PANEL_INSET = 9;
 
+/** The positioner's default overflow padding (`position`): how close to the window's edge it goes. */
+const VIEWPORT_PADDING = 8;
+
+// Lines each next panel's first row up with its opener in the previous panel, as that panel is
+// scrolled now, but no lower than keeps the panel inside the window. FilterCascade doesn't clamp:
+// an opener near the bottom pushed its panel off screen and gave the page a scrollbar.
+function alignPanels(row: HTMLElement | null) {
+  const panels = row?.querySelectorAll<HTMLElement>(
+    ':scope > :is([data-slot=select-level-panel], [data-slot=select-content-level])',
+  );
+  if (!row || !panels) return;
+  // No layout (jsdom) reads a 0 high window: nothing to keep inside.
+  const height = row.ownerDocument.documentElement.clientHeight;
+  const room = height ? height - VIEWPORT_PADDING - row.getBoundingClientRect().top : Infinity;
+  let offset = 0;
+  panels.forEach((panel, depth) => {
+    if (depth === 0) {
+      panel.style.marginTop = '';
+      return;
+    }
+    const previous = panels[depth - 1] as HTMLElement;
+    const opener = previous.querySelector<HTMLElement>('[role=treeitem][aria-expanded=true]');
+    if (opener)
+      offset +=
+        opener.getBoundingClientRect().top - previous.getBoundingClientRect().top - PANEL_INSET;
+    offset = Math.max(0, Math.min(offset, room - panel.offsetHeight));
+    panel.style.marginTop = `${offset}px`;
+  });
+}
+
 // A search result as a row: its own label, where it sits as the path.
 const searchNode = (match: PathMatch): PathNode => ({
   value: match.value,
@@ -167,26 +197,17 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
   const rowRef = useRef<HTMLDivElement>(null);
 
   // FilterCascadeContent: after every render, move each next panel down so its first row lines up
-  // with its opener (the expanded branch in the previous panel), as that panel is scrolled now.
+  // with its opener; and, unlike FilterCascade, again whenever a panel scrolls (a wheel leaves no
+  // render behind it).
+  useLayoutEffect(() => alignPanels(rowRef.current));
   useLayoutEffect(() => {
-    const panels = rowRef.current?.querySelectorAll<HTMLElement>(
-      ':scope > :is([data-slot=select-level-panel], [data-slot=select-content-level])',
-    );
-    if (!panels) return;
-    let offset = 0;
-    panels.forEach((panel, depth) => {
-      if (depth === 0) {
-        panel.style.marginTop = '';
-        return;
-      }
-      const previous = panels[depth - 1] as HTMLElement;
-      const opener = previous.querySelector<HTMLElement>('[role=treeitem][aria-expanded=true]');
-      if (opener)
-        offset +=
-          opener.getBoundingClientRect().top - previous.getBoundingClientRect().top - PANEL_INSET;
-      panel.style.marginTop = `${Math.max(offset, 0)}px`;
-    });
-  });
+    const row = rowRef.current;
+    if (!row) return;
+    const onScroll = () => alignPanels(row);
+    // Scroll doesn't bubble: the capture phase hears every panel's.
+    row.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => row.removeEventListener('scroll', onScroll, { capture: true });
+  }, []);
 
   // FilterCascadeSearch: ArrowDown in the field hands the list over, focus included; the kernel
   // then highlights the first row as the key goes on to the content.
