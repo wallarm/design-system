@@ -4,6 +4,7 @@
 import { type ComponentProps, lazy } from 'react';
 import {
   defineOverlay,
+  type OverlayController,
   type OverlayDefinition,
   type OverlayOpenArgs,
   type OverlayPayload,
@@ -58,6 +59,16 @@ export const DeleteDialog = ({ controller }: DeleteProps) => {
   // @ts-expect-error close takes the overlay's result type
   controller.close('yes');
   return null;
+};
+// A guard hook shared by overlays with different results, as core-frontend's
+// useUnsavedChangesGuard is, takes any overlay's controller.
+const leaveWithoutSaving = (controller: OverlayController<unknown>) => controller.close();
+export const SharedGuardCases = (
+  deleting: OverlayController<boolean>,
+  editing: OverlayController,
+) => {
+  leaveWithoutSaving(deleting);
+  leaveWithoutSaving(editing);
 };
 export const DeleteOverlay = defineOverlay(async () => DeleteDialog);
 export const PolicyOverlay = defineOverlay(async () => (_: PolicyProps) => null);

@@ -7,11 +7,19 @@ export interface OverlayRootProps {
   onExitComplete: () => void;
 }
 
+/**
+ * The `controller` prop of an overlay. `OverlayController<unknown>` takes any overlay's
+ * controller, such as in a guard hook shared by overlays with different results.
+ */
 export interface OverlayController<Result = void> {
   /** Spread onto the overlay's single root: `<Dialog {...controller.rootProps}>`. */
   rootProps: OverlayRootProps;
-  /** Closes the overlay with a result; the `open()` promise settles with it. */
-  close: (result?: Result) => void;
+  /**
+   * Closes the overlay; `open()` resolves with `result`. Await any work first: a promise is
+   * followed, but the overlay closes at once, and its rejection resolves `undefined` and goes to
+   * `onError`. A method, so that `OverlayController<unknown>` accepts every result type.
+   */
+  close(result?: Result): void;
 }
 
 export interface OverlayProps<Result = void> {
