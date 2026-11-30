@@ -1,3 +1,10 @@
+## [4.28.1](https://github.com/wallarm/design-system/compare/v4.28.0...v4.28.1) (2026-11-30)
+
+### Bug Fixes
+
+* **mcp:** link guidelines that name a sub-component ([#543](https://github.com/wallarm/design-system/issues/543)) ([f4d2fe8](https://github.com/wallarm/design-system/commit/f4d2fe8660bd250951814ed4f36dab979f80a684))
+* **skeleton:** stop the shimmer under prefers-reduced-motion ([#544](https://github.com/wallarm/design-system/issues/544)) ([a88fd2b](https://github.com/wallarm/design-system/commit/a88fd2bca7b0da50137c50ba9b6bd500caa416ac))
+
 ## [4.28.0](https://github.com/wallarm/design-system/compare/v4.27.0...v4.28.0) (2026-11-27)
 
 ### Features
