@@ -45,7 +45,10 @@ export interface Virtualizer {
   connect(scroller: HTMLElement | null): () => void;
   /** Measures a rendered row, now and whenever it resizes, until the returned function runs. Fixed-size rows can skip it. */
   measure(index: number, el: HTMLElement | null): () => void;
-  /** Scrolls so a row shows. */
+  /**
+   * Scrolls so a row shows, and again as the rows up to it measure (a far jump lands on estimates),
+   * until a scroll that isn't its own.
+   */
   scrollToIndex(index: number, options?: { align?: VirtualAlign; behavior?: ScrollBehavior }): void;
   /** Reads the list again, like after its rows change without a scroll. */
   refresh(): void;
@@ -75,6 +78,10 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
   // Each measured element and the row it shows now, which changes when the list sorts.
   const measured = new Map<Element, number>();
   let resizes: ResizeObserver | undefined;
+  // The last `scrollToIndex`, scrolled to again while the rows up to it measure, and the offset it
+  // left: a scroll to anywhere else is someone else's, which ends it.
+  let target: { index: number; key: string; align: VirtualAlign; at: number } | undefined;
+  let retry = 0;
 
   const margin = () => options.scrollMargin ?? 0;
   const sizeOf = (index: number) => sizes.get(keyOf(index)) ?? options.estimate(index);
@@ -175,8 +182,50 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
       if (options.horizontal) scroller.scrollLeft += change;
       else scroller.scrollTop += change;
       read();
+      if (target) target.at = offset;
     }
     update();
+    // A row up to the target moved it (a far jump lands on estimates): scroll to it again, while
+    // the index still holds its row (a search or sort ends it).
+    if (target && keyOf(target.index) !== target.key) target = undefined;
+    if (target && index <= target.index) scrollTo(target.index, target.align);
+  }
+
+  function scrollTo(index: number, align: VirtualAlign, behavior?: ScrollBehavior) {
+    layout();
+    if (!scroller || index < 0 || index >= starts.length) return;
+    read();
+    const start = startOf(index) + margin();
+    const size = sizeOf(index);
+    // The rows show below `scrollMargin`, like under a sticky header.
+    let to = offset;
+    if (align === 'start') to = start - margin();
+    else if (align === 'end') to = start + size - viewport;
+    else if (align === 'center') to = start + size / 2 - (viewport + margin()) / 2;
+    else if (start < offset + margin()) to = start - margin();
+    else if (start + size > offset + viewport) to = start + size - viewport;
+    // ponytail: a smooth scroll isn't followed, its in-between offsets would end it.
+    target = behavior === 'smooth' ? undefined : { index, key: keyOf(index), align, at: offset };
+    if (to === offset) return;
+    scroller.scrollTo({ [options.horizontal ? 'left' : 'top']: Math.max(0, to), behavior });
+    read();
+    if (target) target.at = offset;
+    update();
+    // The scroller clamped the scroll: its rows' box grows once the adapter renders `size()`.
+    if (target && Math.abs(offset - Math.max(0, to)) > 1) retryWhenGrown();
+  }
+
+  // Next frame, scroll to the target again if the scroller's content grew meanwhile.
+  function retryWhenGrown() {
+    const view = scroller?.ownerDocument.defaultView;
+    if (retry || !scroller || !view) return;
+    const extent = () =>
+      options.horizontal ? (scroller?.scrollWidth ?? 0) : (scroller?.scrollHeight ?? 0);
+    const was = extent();
+    retry = view.requestAnimationFrame(() => {
+      retry = 0;
+      if (target && extent() !== was) scrollTo(target.index, target.align);
+    });
   }
 
   function read() {
@@ -211,6 +260,7 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
       scroller = el;
       const onScroll = () => {
         read();
+        if (target && Math.abs(offset - target.at) > 1) target = undefined;
         update();
       };
       el.addEventListener('scroll', onScroll, { passive: true });
@@ -244,22 +294,7 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
       };
     },
     scrollToIndex(index, { align = 'auto', behavior } = {}) {
-      layout();
-      if (!scroller || index < 0 || index >= starts.length) return;
-      read();
-      const start = startOf(index) + margin();
-      const size = sizeOf(index);
-      // The rows show below `scrollMargin`, like under a sticky header.
-      let to = offset;
-      if (align === 'start') to = start - margin();
-      else if (align === 'end') to = start + size - viewport;
-      else if (align === 'center') to = start + size / 2 - (viewport + margin()) / 2;
-      else if (start < offset + margin()) to = start - margin();
-      else if (start + size > offset + viewport) to = start + size - viewport;
-      if (to === offset) return;
-      scroller.scrollTo({ [options.horizontal ? 'left' : 'top']: Math.max(0, to), behavior });
-      read();
-      update();
+      scrollTo(index, align, behavior);
     },
     refresh() {
       dirty = true;
