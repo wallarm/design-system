@@ -58,11 +58,11 @@ type ListboxProps = Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChang
     asChild?: boolean;
     items?: ListboxItemData[];          // every option as data (see Virtualization)
     onHighlight?: (value: string, details: ListHighlightDetails) => void;
-    virtual?: boolean | VirtualOptions; // the turnkey window
+    virtual?: boolean | VirtualOptions; // the turnkey window (vertical only)
     children?: ReactNode | ((state: { items: ListboxItemData[] }) => ReactNode);
   };
 
-type ListboxItemData = { value: string; label?: string; disabled?: boolean; description?: string };
+type ListboxItemData = { value: string; label?: string; disabled?: boolean; description?: string }; // label defaults to value
 
 interface ListboxItemProps extends Omit<ComponentPropsWithRef<'div'>, 'value'>, TestableProps {
   value: string;                                  // its key in the value
@@ -115,7 +115,8 @@ row (label, description, indicator).
 - `estimate` defaults to 33 px (a row and the list's `gap-1`, row L1), `overscan` to 4. Every
   rendered row is measured, so rows with descriptions take their height (`VirtualizedMeasured`).
 - The tab stop's row stays rendered wherever the list scrolls, so Tab always enters on it (R89).
-- Without `items`, or with children, `virtual` gives a dev warning and renders every row.
+- Without `items`, with children, or with `orientation='horizontal'` (the window stacks rows
+  vertically), `virtual` gives a dev warning and renders every row.
 
 **The composition API** (UI SDK's): children as a function get `{ items }`; render the ones in
 your window (`useVirtualizer` from `@wallarm-org/behaviors/react`, `ref={virtualizer.connect}` on
@@ -127,10 +128,13 @@ const handleHighlight = (_value: string, details: ListHighlightDetails) =>
   virtualizer.scrollToIndex(details.index);
 const renderWindow = ({ items }: { items: ListboxItemData[] }) => (
   <div className='relative shrink-0' style={{ height: size }}>
-    {rows.map(row => (
-      <ListboxItem key={row.key} value={items[row.index].value} index={row.index}
-        style={{ position: 'absolute', insetInline: 0, top: row.start }}>…</ListboxItem>
-    ))}
+    {rows.map(row => {
+      const item = items[row.index];
+      return item && (
+        <ListboxItem key={row.key} value={item.value} index={row.index}
+          style={{ position: 'absolute', insetInline: 0, top: row.start }}>…</ListboxItem>
+      );
+    })}
   </div>
 );
 ```

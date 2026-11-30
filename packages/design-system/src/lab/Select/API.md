@@ -439,16 +439,19 @@ const handleHighlight = (_value: string | null, details: ListHighlightDetails) =
   virtualizer.scrollToIndex(details.index);
 const renderWindow = ({ items: visible }: { items: SelectDataItem[] }) => (
   <div className='relative shrink-0' style={{ height: size }}>
-    {items.map(row => (
-      <SelectOption
-        key={row.key}
-        item={visible[row.index]}
-        index={row.index}
-        style={{ position: 'absolute', insetInline: 0, top: row.start }}
-      >
-        …
-      </SelectOption>
-    ))}
+    {items.map(row => {
+      const item = visible[row.index];
+      return item && (
+        <SelectOption
+          key={row.key}
+          item={item}
+          index={row.index}
+          style={{ position: 'absolute', insetInline: 0, top: row.start }}
+        >
+          …
+        </SelectOption>
+      );
+    })}
   </div>
 );
 
