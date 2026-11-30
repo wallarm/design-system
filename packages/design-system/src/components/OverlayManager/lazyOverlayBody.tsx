@@ -74,9 +74,15 @@ const LazyBodyView: FC<LazyBodyViewProps> = ({ getBody, fallback, props }) => {
   const store = useContext(OverlayStoreContext);
 
   const handleError = (error: unknown) => {
-    (store?.reportError ?? reportOverlayError)(error);
     // The shell plays its exit over the fallback, and open() resolves undefined.
     controller?.close();
+    // As the store's load errors: a throw from onError would reach the instance's boundary,
+    // which drops the overlay mid-exit and calls onError again.
+    try {
+      (store?.reportError ?? reportOverlayError)(error);
+    } catch (thrown) {
+      reportOverlayError(thrown);
+    }
   };
 
   const body = (

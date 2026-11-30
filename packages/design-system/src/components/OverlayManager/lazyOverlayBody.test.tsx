@@ -286,6 +286,7 @@ describe('lazyOverlayBody', () => {
   });
 
   afterEach(() => {
+    rs.unstubAllGlobals();
     rs.restoreAllMocks();
   });
 
@@ -523,6 +524,41 @@ describe('lazyOverlayBody', () => {
     fireEvent.animationEnd(content);
     await waitFor(() => expect(screen.queryByTestId('split--content')).toBeNull());
     expect(onResult).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a throw from onError to reportError and still plays the exit when the body fails', async () => {
+    rs.spyOn(console, 'error').mockImplementation(() => undefined);
+    const reportError = rs.fn();
+    rs.stubGlobal('reportError', reportError);
+    animateExit('[data-testid="split--content"]');
+    const user = userEvent.setup();
+    const thrown = new Error('onError threw');
+    const onError = rs.fn(() => {
+      throw thrown;
+    });
+    const onResult = rs.fn();
+    const split = createSplitDrawer();
+    render(
+      <AppBoundary>
+        <OverlayProvider onError={onError}>
+          <Opener definition={split.Overlay} onResult={onResult} />
+        </OverlayProvider>
+      </AppBoundary>,
+    );
+    await user.click(screen.getByTestId('open'));
+    const content = await screen.findByTestId('split--content');
+    await flushLayers();
+
+    const loadError = new Error('body chunk');
+    await act(async () => split.reject(loadError));
+
+    await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(undefined));
+    await flushLayers();
+    expect(onError).toHaveBeenCalledExactlyOnceWith(loadError);
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(thrown);
+    expect(screen.queryByTestId('app-error')).toBeNull();
+    expect(content).toHaveAttribute('data-state', 'closed');
+    expect(screen.getByTestId('form-skeleton')).toBeInTheDocument();
   });
 
   it('resolves undefined when closeOnChange changes while the body loads, and ignores the late body', async () => {
