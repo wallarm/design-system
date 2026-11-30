@@ -19,6 +19,7 @@ import { Collapse } from '../../utils/Collapse';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { TreeDepthProvider, useTreeDepth } from '../../utils/treeDepth';
+import { useDevWarning } from '../virtual';
 
 /** X position (px) of the first connector rail, measured from the row's left edge. */
 const RAIL_BASE_LEFT = 14;
@@ -92,13 +93,11 @@ export const TreeItem: FC<TreeItemProps> = ({
     }
   }
 
-  if (process.env.NODE_ENV !== 'production' && flat && nestedItems.length > 0) {
-    // biome-ignore lint/suspicious/noConsole: dev-only authoring guard
-    console.warn(
-      `[Tree] TreeItem "${value}" has nested TreeItems, but the Tree has \`items\` (flat mode): ` +
-        'render the rows of visibleTreeRows(items, expanded) as siblings instead.',
-    );
-  }
+  useDevWarning(
+    Boolean(flat) && nestedItems.length > 0,
+    `[Tree] TreeItem "${value}" has nested TreeItems, but the Tree has \`items\` (flat mode): ` +
+      'render the rows of visibleTreeRows(items, expanded) as siblings instead.',
+  );
 
   const branch = flat ? flat.branch : Boolean(expandable) || nestedItems.length > 0;
   // In a selectable tree a row presses to select (an unselectable one not at all), else a branch toggles.
