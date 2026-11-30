@@ -137,6 +137,19 @@ test.describe('Component: OverlayManager', () => {
       await page.getByTestId('unsaved-changes-leave').click();
       await expect(getEditUserContent(page)).toBeHidden();
     });
+
+    test('Should close the drawer when Save changes is clicked in the guard', async ({ page }) => {
+      await overlayStory.goto(page, 'Unsaved Changes Guard');
+      await openEditUser(page);
+      await page.getByTestId('edit-user-name').fill('Jane Cooper-Smith');
+      await page.keyboard.press('Escape');
+      await expect(getGuardContent(page)).toBeVisible();
+
+      await page.getByTestId('unsaved-changes-save').click();
+
+      await expect(getGuardContent(page)).toBeHidden();
+      await expect(getEditUserContent(page)).toBeHidden();
+    });
   });
 
   test.describe('Accessibility', () => {
