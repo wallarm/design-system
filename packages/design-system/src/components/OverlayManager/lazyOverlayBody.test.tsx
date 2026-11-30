@@ -27,6 +27,7 @@ import { Skeleton } from '../Skeleton';
 import { defineOverlay } from './defineOverlay';
 import { lazyOverlayBody } from './lazyOverlayBody';
 import { OverlayProvider } from './OverlayProvider';
+import { EditUserForm } from './stories/EditUserForm';
 import { SplitEditUserOverlay } from './stories/SplitEditUserDrawer';
 import type { OverlayController, OverlayDefinition, OverlayProps } from './types';
 import { useOverlay } from './useOverlay';
@@ -213,11 +214,11 @@ const GuardedFormBody = ({ onDirtyChange }: GuardedFormProps) => {
 };
 const GuardedForm = lazyOverlayBody(async () => GuardedFormBody, { fallback: <FormSkeleton /> });
 
-const GuardDialog = ({ controller }: OverlayProps<boolean>) => (
+const GuardDialog = ({ controller }: OverlayProps<'leave' | 'save'>) => (
   <Dialog {...controller.rootProps} data-testid='guard'>
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>Discard changes?</DialogTitle>
+        <DialogTitle>Unsaved changes</DialogTitle>
       </DialogHeader>
     </DialogContent>
   </Dialog>
@@ -233,7 +234,7 @@ const GuardedDrawer = ({ name, controller }: SplitProps) => {
       controller.rootProps.onOpenChange(open);
       return;
     }
-    if (await guard.open()) controller.close();
+    if ((await guard.open()) === 'leave') controller.close();
   };
   return (
     <Drawer {...controller.rootProps} onOpenChange={handleOpenChange} data-testid='guarded'>
@@ -696,7 +697,22 @@ describe("the stories' split edit drawer", () => {
     await waitFor(() => expect(screen.queryByTestId('edit-user--content')).toBeNull());
   });
 
-  it("runs the shell's save from the form's Save changes", async () => {
+  it('keeps the drawer open when the guard is dismissed with Keep editing', async () => {
+    const user = userEvent.setup();
+    const onResult = await openAndEdit(user);
+    await user.keyboard('{Escape}');
+    await screen.findByTestId('unsaved-changes--content');
+    await flushLayers();
+
+    await user.click(screen.getByTestId('unsaved-changes-keep'));
+
+    await waitFor(() => expect(screen.queryByTestId('unsaved-changes--content')).toBeNull());
+    await flushLayers();
+    expect(screen.getByTestId('edit-user--content')).toHaveAttribute('data-state', 'open');
+    expect(onResult).not.toHaveBeenCalled();
+  });
+
+  it("closes the drawer with true from the form's Save changes", async () => {
     const user = userEvent.setup();
     const onResult = await openAndEdit(user);
 
@@ -704,5 +720,31 @@ describe("the stories' split edit drawer", () => {
 
     await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(true));
     await waitFor(() => expect(screen.queryByTestId('edit-user--content')).toBeNull());
+  });
+
+  // The shell's save is a stand-in close(true), so the drawer alone cannot tell it from the form's.
+  it("calls the shell's onSave from the form's Save changes, not controller.close", async () => {
+    const user = userEvent.setup();
+    const onSave = rs.fn();
+    const controller: OverlayController<boolean> = {
+      rootProps: { open: true, onOpenChange: rs.fn(), onExitComplete: rs.fn() },
+      close: rs.fn(),
+    };
+    render(
+      <OverlayProvider>
+        <EditUserForm
+          userName='Jane Cooper'
+          controller={controller}
+          onDirtyChange={rs.fn()}
+          onSave={onSave}
+        />
+      </OverlayProvider>,
+    );
+
+    await user.type(screen.getByTestId('edit-user-name'), '-Smith');
+    await user.click(screen.getByTestId('edit-user-save'));
+
+    expect(onSave).toHaveBeenCalledOnce();
+    expect(controller.close).not.toHaveBeenCalled();
   });
 });
