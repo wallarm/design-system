@@ -8,8 +8,8 @@
 // the Ark Checkbox parts by alias; it is the `role="checkbox"` itself (Ark's is a hidden input).
 import type { ComponentType, ReactElement, Ref } from 'react';
 import { useState } from 'react';
-import { describe, expect, it, rs } from '@rstest/core';
-import { act, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ChangeDetails, TreeCheckStrategy } from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
@@ -30,6 +30,7 @@ import {
   Search,
 } from '../../icons';
 import { lookParity } from '../testing/lookParity';
+import { scrollTo, stubScrollers } from '../testing/stubScrollers';
 import type { Equals } from '../testing/typeEquals';
 import {
   Tree,
@@ -1333,6 +1334,81 @@ describe('Flat mode (UI SDK composition)', () => {
       </Tree>,
     );
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('flat mode'));
+    warn.mockRestore();
+  });
+});
+
+// UI SDK's example: 100 folders of 100 files, the first one open.
+const FOLDERS: TreeItemData[] = Array.from({ length: 100 }, (_, i) => ({
+  value: `folder-${i + 1}`,
+  label: `Folder ${i + 1}`,
+  children: Array.from({ length: 100 }, (_, j) => ({
+    value: `file-${i + 1}-${j + 1}`,
+    label: `File ${i + 1}.${j + 1}`,
+  })),
+}));
+
+describe('The virtual prop (turnkey window)', () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = stubScrollers();
+  });
+  afterEach(() => restore());
+
+  it('Tree virtual: 100×100, End lands on the last row, focused', async () => {
+    render(
+      <Tree
+        aria-label='Files'
+        data-testid='files'
+        items={FOLDERS}
+        defaultExpanded={['folder-1']}
+        virtual
+      />,
+    );
+    expect(screen.getAllByRole('treeitem').length).toBeLessThan(30);
+    expect(treeitem('Folder 1')).toHaveAttribute('data-testid', 'files--item');
+    act(() => treeitem('Folder 1').focus());
+    await userEvent.keyboard('{End}');
+    await waitFor(() => expect(treeitem('Folder 100')).toHaveFocus());
+    expect(treeitem('Folder 100')).toHaveAttribute('aria-level', '1');
+    expect(screen.getAllByRole('treeitem').length).toBeLessThan(30);
+  });
+
+  it('the stop row stays rendered while scrolled away, so Tab enters on it', async () => {
+    render(
+      <>
+        <Tree aria-label='Files' items={FOLDERS} defaultExpanded={['folder-1']} virtual />
+        <button type='button'>After</button>
+      </>,
+    );
+    act(() => treeitem('Folder 1').focus());
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    expect(treeitem('File 1.2')).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    act(() => scrollTo(screen.getByRole('tree'), 3000));
+    expect(screen.queryByText('Folder 1')).toBe(null);
+    expect(treeitem('File 1.2')).toBeInTheDocument();
+    await userEvent.tab({ shift: true });
+    expect(treeitem('File 1.2')).toHaveFocus();
+  });
+
+  it('virtual without items warns once and renders every row', () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const view = (label: string) => (
+      <Tree aria-label={label} virtual>
+        {FOLDERS.slice(0, 50).map(item => (
+          <TreeItem key={item.value} value={item.value}>
+            {item.label}
+          </TreeItem>
+        ))}
+      </Tree>
+    );
+    const { rerender } = render(view('Files'));
+    rerender(view('Files again'));
+    expect(screen.getAllByRole('treeitem')).toHaveLength(50);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('virtual'));
     warn.mockRestore();
   });
 });

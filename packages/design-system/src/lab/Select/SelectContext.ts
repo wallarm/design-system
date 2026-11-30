@@ -1,13 +1,19 @@
 import { createContext, useContext } from 'react';
+import type { PathNode } from '@wallarm-org/behaviors';
 import { useSelectState } from '@wallarm-org/behaviors/react';
+import type { VirtualOptions } from '../virtual';
 import type { SelectDataItem, SelectSearch } from './collection';
 
 interface SelectContextValue {
   loading: boolean;
   /** The item for a value: the collection's, else the one it had when picked (a search hid it). */
   itemOf(value: string): SelectDataItem | undefined;
+  /** This render's collection as the kernel's tree: the flat list's rows. */
+  tree?: PathNode[];
   /** The collection's `useSelectSearch` state, if it is a search result. */
   search?: SelectSearch<SelectDataItem>;
+  /** The Select's resolved `virtual`: SelectContent and SelectLevels window their rows. */
+  virtual?: Required<VirtualOptions>;
   /** The Select's `formatCustom`: the value text of a content level's custom value. */
   formatCustom?: (custom: unknown) => string;
   /** What the trigger takes from an enclosing lab Field (R65), under its own props. */

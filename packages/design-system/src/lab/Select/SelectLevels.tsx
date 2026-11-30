@@ -5,8 +5,9 @@ import {
   type ReactNode,
   useLayoutEffect,
   useRef,
+  useState,
 } from 'react';
-import { PATH_SEPARATOR, type PathNode } from '@wallarm-org/behaviors';
+import { PATH_SEPARATOR, type PathMatch, type PathNode } from '@wallarm-org/behaviors';
 import {
   SelectLevel,
   SelectRetryTrigger,
@@ -16,6 +17,7 @@ import {
 import { Button } from '../../components/Button';
 import { Skeleton } from '../../components/Skeleton';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
+import { useDevWarning, type VirtualOptions, VirtualRows } from '../virtual';
 import type { SelectDataItem } from './collection';
 import { useSelectContext } from './SelectContext';
 import {
@@ -54,12 +56,70 @@ export interface SelectLevelsProps extends TestableProps {
   renderContent?: (node: PathNode) => ReactNode;
 }
 
+const openPath = (state: { highlighted: string[] }) => state.highlighted;
+const NO_PATH: string[] = [];
+const NO_ROWS: readonly PathNode[] = [];
+
+interface LevelWindowProps {
+  /** The level's parent (its rows, the parent row first), or `undefined` for the search list. */
+  parent: string | null | undefined;
+  /** Which entry of the open path sits in these rows: the highlight, or the next level's opener. */
+  depth: number;
+  scroller: HTMLElement | null;
+  options: Required<VirtualOptions>;
+  renderRow: (node: PathNode, index: number) => ReactNode;
+}
+
+// One panel's rows in view; its entry of the open path stays rendered (R89), so the next panel
+// lines up with its opener and ArrowLeft finds it.
+const LevelWindow: FC<LevelWindowProps> = ({ parent, depth, scroller, options, renderRow }) => {
+  const rows = useSelectState((_state, api) => api.rows(parent)) ?? NO_ROWS;
+  const path = useSelectState(openPath) ?? NO_PATH;
+  const kept = path[depth];
+  const keyAt = (index: number) => rows[index]?.value ?? String(index);
+  const keep = () => [rows.findIndex(row => row.value === kept)];
+  const renderAt = ({ index }: { index: number }) => {
+    const row = rows[index];
+    return row ? renderRow(row, index) : null;
+  };
+  return (
+    <VirtualRows
+      {...options}
+      count={rows.length}
+      keyAt={keyAt}
+      keep={keep}
+      scroller={scroller}
+      rowClassName='pb-1'
+    >
+      {renderAt}
+    </VirtualRows>
+  );
+};
+
 /** The panels' first row padding plus border: a next panel's top sits this far above its opener. */
 const PANEL_INSET = 9;
 
 // FilterCascadeLevel's LevelLoading: three option outlines (Task 1 L2), without its inner aria-busy
 // (the level group has it, R45).
 const SKELETON_WIDTHS = [64, 48, 56];
+
+// A search result as a row: its own label, where it sits as the path.
+const searchNode = (match: PathMatch): PathNode => ({
+  value: match.value,
+  label: match.labels.at(-1) ?? match.value,
+});
+const renderMatch = (matches: PathMatch[]) => (_node: PathNode, index: number) => {
+  const match = matches[index];
+  return (
+    match && (
+      <LevelRow
+        node={searchNode(match)}
+        index={index}
+        path={match.labels.slice(0, -1).join(PATH_SEPARATOR)}
+      />
+    )
+  );
+};
 
 // The Retry button unmounts as the level loads again: keep the focus in the list (FilterCascade
 // drops it to the body, E2).
@@ -91,11 +151,21 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
   // footer stay under the Select root's (`{select}--search-input`, `{select}--apply`).
   const scope = useTestId(undefined, testIdProp);
   const panelTestId = scope && `${scope}--level`;
-  const { search } = useSelectContext();
+  const { search, virtual } = useSelectContext();
   // R50, R86: the kernel's search over the merged tree, so it covers the loaded levels and grows
   // as one loads. `Select` hands it the query.
   const matches = useSelectState((_state, api) => api.results());
   const { levels } = useSelectLevels();
+  useDevWarning(
+    Boolean(virtual) && children !== undefined,
+    '[Select] `virtual` windows SelectLevels without a render function: rendering every row.',
+  );
+  const windowed = children === undefined ? virtual : undefined;
+  // Each panel's scroller, by its parent's key (`''` for the top), for its window.
+  const [scrollers, setScrollers] = useState<ReadonlyMap<string, HTMLElement>>(() => new Map());
+  const panelRef = (key: string) => (el: HTMLDivElement | null) => {
+    if (el) setScrollers(map => (map.get(key) === el ? map : new Map(map).set(key, el)));
+  };
   const noResults = empty ?? <SelectLevelEmpty />;
   const emptyTop = Boolean(search?.query) && levels[0]?.items.length === 0;
   const rowRef = useRef<HTMLDivElement>(null);
@@ -144,9 +214,18 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
             </TestIdProvider>
           );
         }
+        const key = level.parent ?? '';
+        const scroller = scrollers.get(key) ?? null;
+        const renderLevelRow = (node: PathNode, index: number) =>
+          node.value === level.parentItem?.value ? (
+            <SelectLevelParentItem index={index} />
+          ) : (
+            <LevelRow node={node} index={index} />
+          );
         return (
           <div
-            key={level.parent ?? ''}
+            key={key}
+            ref={windowed ? panelRef(key) : undefined}
             data-slot='select-level-panel'
             data-testid={panelTestId}
             className={LEVEL_PANEL}
@@ -166,19 +245,37 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
                 {matches ? (
                   <div className='flex flex-col gap-1'>
                     {matches.length === 0 && noResults}
-                    {matches.map(match => (
-                      <LevelRow
-                        key={match.value}
-                        node={{ value: match.value, label: match.labels.at(-1) ?? match.value }}
-                        path={match.labels.slice(0, -1).join(PATH_SEPARATOR)}
+                    {windowed ? (
+                      <LevelWindow
+                        parent={undefined}
+                        depth={0}
+                        scroller={scroller}
+                        options={windowed}
+                        renderRow={renderMatch(matches)}
                       />
-                    ))}
+                    ) : (
+                      matches.map(match => (
+                        <LevelRow
+                          key={match.value}
+                          node={searchNode(match)}
+                          path={match.labels.slice(0, -1).join(PATH_SEPARATOR)}
+                        />
+                      ))
+                    )}
                   </div>
                 ) : (
                   <SelectLevel parent={level.parent} className='flex flex-col gap-1'>
                     {/* A `searchIn: 'top'` query that left the top level empty: its row alone. */}
                     {emptyTop ? (
                       noResults
+                    ) : level.status === 'ready' && windowed ? (
+                      <LevelWindow
+                        parent={level.parent}
+                        depth={depth}
+                        scroller={scroller}
+                        options={windowed}
+                        renderRow={renderLevelRow}
+                      />
                     ) : level.status === 'ready' ? (
                       (children?.({ ...level, depth }) ?? (
                         <>

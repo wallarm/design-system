@@ -4,6 +4,7 @@ import {
   type ComponentPropsWithRef,
   type FC,
   isValidElement,
+  useState,
 } from 'react';
 import type {
   ChangeDetails,
@@ -12,12 +13,22 @@ import type {
   TreeExpandReason,
   TreeItemData,
 } from '@wallarm-org/behaviors';
-import { TreeRoot } from '@wallarm-org/behaviors/react';
+import { visibleTreeRows } from '@wallarm-org/behaviors';
+import { TreeRoot, useMergedRef, useTreeState } from '@wallarm-org/behaviors/react';
 import { Text } from '../../components/Text';
 import { TREE_VIEW_INDENT_STEP } from '../../components/TreeView';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { TreeDepthProvider } from '../../utils/treeDepth';
+import {
+  resolveVirtual,
+  useDevWarning,
+  useVirtualWindows,
+  type VirtualOptions,
+  VirtualRows,
+  VirtualWindows,
+} from '../virtual';
+import { TreeItem } from './TreeItem';
 
 export type TreeSelectDetails = ChangeDetails<'item-press'>;
 export type TreeExpandDetails = ChangeDetails<TreeExpandReason>;
@@ -69,38 +80,110 @@ export type TreeProps = Omit<
     items?: TreeItemData[];
     /** Flat mode: a keyboard move landed, mounted or not: scroll the window to `details.index`. */
     onHighlight?: (value: string, details: ListHighlightDetails) => void;
+    /**
+     * Flat mode: renders only the rows in view, each its item's label (`items` without children).
+     * The Tree becomes the scroller, so give it a max height. `estimate` is a row's height before it
+     * is measured (default 28), `overscan` the rows past each edge (default 4). Without `items`, or
+     * with children, a dev warning and every row.
+     */
+    virtual?: boolean | VirtualOptions;
   };
+
+const windowState = (state: { expanded: string[]; stop: string | null }) => ({
+  expanded: state.expanded,
+  stop: state.stop,
+});
+
+// The visible rows in view; the tab stop's row stays rendered, so Tab always finds it (R89).
+const TreeWindow: FC<{
+  items: TreeItemData[];
+  scroller: HTMLElement | null;
+  options: Required<VirtualOptions>;
+}> = ({ items, scroller, options }) => {
+  const { expanded = [], stop = null } = useTreeState(windowState) ?? {};
+  const rows = visibleTreeRows(items, expanded);
+  const keyAt = (index: number) => rows[index]?.item.value ?? String(index);
+  const keep = () => [rows.findIndex(row => row.item.value === stop)];
+  const renderRow = (at: { index: number }) => {
+    const row = rows[at.index];
+    return (
+      row && (
+        <TreeItem key={row.item.value} value={row.item.value}>
+          {row.item.label}
+        </TreeItem>
+      )
+    );
+  };
+  return (
+    <VirtualRows {...options} count={rows.length} keyAt={keyAt} keep={keep} scroller={scroller}>
+      {renderRow}
+    </VirtualRows>
+  );
+};
 
 /**
  * An interactive hierarchy drawn and keyed like components/TreeView: nested `TreeItem`s are the
  * subtree. Each branch (or, when selectable, each row) is a tab stop; Enter/Space press it and
  * Right/Left open and close a branch. With `items`, flat mode: the rows are siblings (see `items`).
  */
-export const Tree: FC<TreeProps> = ({ className, children, 'data-testid': testId, ...props }) => {
-  // Show the empty state whenever no items are rendered (e.g. an empty search), as today.
-  const hasItems = Children.toArray(children).some(
-    child =>
-      isValidElement(child) && (child.type as { displayName?: string }).displayName === 'TreeItem',
+export const Tree: FC<TreeProps> = ({
+  className,
+  children,
+  virtual,
+  onHighlight,
+  ref,
+  'data-testid': testId,
+  ...props
+}) => {
+  const { items } = props;
+  const [scroller, setScroller] = useState<HTMLElement | null>(null);
+  const rootRef = useMergedRef(ref, setScroller);
+  const { windows, onHighlight: reveal } = useVirtualWindows(onHighlight);
+  const options = resolveVirtual(virtual, 28);
+  useDevWarning(
+    Boolean(options) && (!items || children !== undefined),
+    '[Tree] `virtual` windows the rows of `items` only: give `items` and no children. Rendering every row.',
   );
+  const windowed = options && items && children === undefined ? options : undefined;
+  // Show the empty state whenever no items are rendered (e.g. an empty search), as today.
+  const hasItems = windowed
+    ? (items ?? []).length > 0
+    : Children.toArray(children).some(
+        child =>
+          isValidElement(child) &&
+          (child.type as { displayName?: string }).displayName === 'TreeItem',
+      );
 
   return (
     <TestIdProvider value={testId}>
       <TreeDepthProvider value={{ depth: 0, indent: TREE_VIEW_INDENT_STEP, gap: undefined }}>
-        <TreeRoot
-          // The rest keeps the value union; TS loses it through the destructuring above.
-          {...(props as ComponentProps<typeof TreeRoot>)}
-          data-testid={testId}
-          className={cn('flex w-full flex-col', className)}
-        >
-          {children}
-          {!hasItems && (
-            <div data-slot='tree-view-empty' className='flex h-32 items-center justify-center'>
-              <Text size='sm' color='secondary'>
-                No results
-              </Text>
-            </div>
-          )}
-        </TreeRoot>
+        <VirtualWindows value={windows}>
+          <TreeRoot
+            // The rest keeps the value union; TS loses it through the destructuring above.
+            {...(props as ComponentProps<typeof TreeRoot>)}
+            ref={windowed ? rootRef : ref}
+            onHighlight={windowed ? reveal : onHighlight}
+            data-testid={testId}
+            className={cn(
+              'flex w-full flex-col',
+              windowed && 'relative overflow-y-auto',
+              className,
+            )}
+          >
+            {windowed ? (
+              <TreeWindow items={items ?? []} scroller={scroller} options={windowed} />
+            ) : (
+              children
+            )}
+            {!hasItems && (
+              <div data-slot='tree-view-empty' className='flex h-32 items-center justify-center'>
+                <Text size='sm' color='secondary'>
+                  No results
+                </Text>
+              </div>
+            )}
+          </TreeRoot>
+        </VirtualWindows>
       </TreeDepthProvider>
     </TestIdProvider>
   );

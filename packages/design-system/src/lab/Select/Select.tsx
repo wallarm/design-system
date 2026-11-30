@@ -10,6 +10,7 @@ import type {
 import { SelectHiddenSelect, SelectRoot } from '@wallarm-org/behaviors/react';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { useField, useFieldControl } from '../Field/FieldContext';
+import { resolveVirtual, useVirtualWindows, type VirtualOptions, VirtualWindows } from '../virtual';
 import type { ListCollection, SelectDataItem, SelectSearch } from './collection';
 import { SelectContext } from './SelectContext';
 
@@ -104,6 +105,14 @@ export type SelectProps<
     parentLabel?: string | ((item: T) => string);
     /** The value text of a content level's custom value; the content node's label by default. */
     formatCustom?: (custom: unknown) => string;
+    /**
+     * Renders only the rows in view: a `SelectContent` with no children (the visible items as
+     * default rows) and each panel of a `SelectLevels` without a render function, its search list
+     * too. `estimate` is a row's height before it is measured (default 33, a row and its gap),
+     * `overscan` the rows past each edge (default 4). Groups and separators aren't windowed. With
+     * children or a render function, a dev warning and every row.
+     */
+    virtual?: boolean | VirtualOptions;
   };
 
 type Value = string | object | null | undefined;
@@ -199,9 +208,13 @@ export const Select = <
     loadChildren,
     parentLabel,
     formatCustom,
+    virtual,
+    onHighlight,
     'data-testid': testId,
     ...options
   } = props;
+  const windowed = resolveVirtual(virtual, 33);
+  const { windows, onHighlight: reveal } = useVirtualWindows(onHighlight);
   // The items `loadChildren` gave, by value: state for render (B10: `itemOf` finds them), and a
   // ref the loader reads, since a picked path's next load starts before React renders again.
   const [loaded, setLoaded] = useState<ReadonlyMap<string, T>>(() => new Map());
@@ -312,48 +325,61 @@ export const Select = <
 
   return (
     <TestIdProvider value={testId}>
-      <SelectContext value={{ loading, itemOf, search: collection.search, trigger, formatCustom }}>
-        <SelectRoot
-          {...options}
-          items={items}
-          search={nestedSearch}
-          loadChildren={loadNodes}
-          parentLabel={labelOfParent}
-          multiple={multiple}
-          value={paths}
-          defaultValue={defaultPaths}
-          custom={own.custom}
-          defaultCustom={initial.custom}
-          onValueChange={handleValueChange}
-          highlightedValue={highlightedValue ?? undefined}
-          disabled={isDisabled}
-          invalid={isInvalid}
-          required={isRequired}
-          readOnly={isReadOnly}
-          ids={id === undefined ? undefined : { trigger: () => id }}
-          positioning={{
-            placement: 'bottom-start',
-            offset: { mainAxis: 4 },
-            gutter: 4,
-            overflowPadding: 4,
-            ...positioning,
-          }}
-        >
-          <div
-            data-slot='select'
-            data-testid={testId}
-            data-invalid={isInvalid ? '' : undefined}
-            data-readonly={isReadOnly ? '' : undefined}
+      <SelectContext
+        value={{
+          loading,
+          itemOf,
+          search: collection.search,
+          tree: collection.tree,
+          trigger,
+          formatCustom,
+          virtual: windowed,
+        }}
+      >
+        <VirtualWindows value={windows}>
+          <SelectRoot
+            {...options}
+            onHighlight={windowed ? reveal : onHighlight}
+            items={items}
+            search={nestedSearch}
+            loadChildren={loadNodes}
+            parentLabel={labelOfParent}
+            multiple={multiple}
+            value={paths}
+            defaultValue={defaultPaths}
+            custom={own.custom}
+            defaultCustom={initial.custom}
+            onValueChange={handleValueChange}
+            highlightedValue={highlightedValue ?? undefined}
+            disabled={isDisabled}
+            invalid={isInvalid}
+            required={isRequired}
+            readOnly={isReadOnly}
+            ids={id === undefined ? undefined : { trigger: () => id }}
+            positioning={{
+              placement: 'bottom-start',
+              offset: { mainAxis: 4 },
+              gutter: 4,
+              overflowPadding: 4,
+              ...positioning,
+            }}
           >
-            <SelectHiddenSelect
-              ref={control?.ref}
-              id={control?.attrs.id as string | undefined}
-              aria-labelledby={labelledBy}
-              aria-describedby={trigger?.['aria-describedby']}
-            />
-            {children}
-          </div>
-        </SelectRoot>
+            <div
+              data-slot='select'
+              data-testid={testId}
+              data-invalid={isInvalid ? '' : undefined}
+              data-readonly={isReadOnly ? '' : undefined}
+            >
+              <SelectHiddenSelect
+                ref={control?.ref}
+                id={control?.attrs.id as string | undefined}
+                aria-labelledby={labelledBy}
+                aria-describedby={trigger?.['aria-describedby']}
+              />
+              {children}
+            </div>
+          </SelectRoot>
+        </VirtualWindows>
       </SelectContext>
     </TestIdProvider>
   );

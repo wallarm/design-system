@@ -1,4 +1,10 @@
-import type { ComponentProps, ComponentPropsWithRef, FC, ReactNode } from 'react';
+import {
+  type ComponentProps,
+  type ComponentPropsWithRef,
+  type FC,
+  type ReactNode,
+  useState,
+} from 'react';
 import { cva } from 'class-variance-authority';
 import type {
   ChangeDetails,
@@ -6,9 +12,17 @@ import type {
   ListboxReason,
   ListHighlightDetails,
 } from '@wallarm-org/behaviors';
-import { ListboxRoot } from '@wallarm-org/behaviors/react';
+import { ListboxRoot, useListboxState, useMergedRef } from '@wallarm-org/behaviors/react';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
+import {
+  resolveVirtual,
+  useDevWarning,
+  useVirtualWindows,
+  type VirtualOptions,
+  VirtualRows,
+  VirtualWindows,
+} from '../virtual';
 import { ListboxDescription } from './ListboxDescription';
 import { ListboxIndicator } from './ListboxIndicator';
 import { ListboxItem } from './ListboxItem';
@@ -61,17 +75,53 @@ export type ListboxProps = Omit<
     onHighlight?: (value: string, details: ListHighlightDetails) => void;
     /** The options, or UI SDK's render function over `items` (give each option its `index`). */
     children?: ReactNode | ((state: { items: ListboxItemData[] }) => ReactNode);
+    /**
+     * Renders only the default rows in view (`items` without children): the Listbox becomes the
+     * scroller, so give it a max height. `estimate` is a row's height before it is measured
+     * (default 33, a row and its gap), `overscan` the rows past each edge (default 4). Groups and
+     * separators aren't windowed. Without `items`, or with children, a dev warning and every row.
+     */
+    virtual?: boolean | VirtualOptions;
   };
 
 // The default row for an item given as data.
-const defaultRows = ({ items }: { items: ListboxItemData[] }) =>
-  items.map((item, index) => (
-    <ListboxItem key={item.value} value={item.value} disabled={item.disabled} index={index}>
-      <ListboxLabel>{item.label ?? item.value}</ListboxLabel>
-      {item.description && <ListboxDescription>{item.description}</ListboxDescription>}
-      <ListboxIndicator />
-    </ListboxItem>
-  ));
+const defaultRow = (item: ListboxItemData, index: number) => (
+  <ListboxItem key={item.value} value={item.value} disabled={item.disabled} index={index}>
+    <ListboxLabel>{item.label ?? item.value}</ListboxLabel>
+    {item.description && <ListboxDescription>{item.description}</ListboxDescription>}
+    <ListboxIndicator />
+  </ListboxItem>
+);
+const defaultRows = ({ items }: { items: ListboxItemData[] }) => items.map(defaultRow);
+
+const stopOf = (state: { stop: string | null }) => state.stop;
+
+// The default rows in view; the tab stop's row stays rendered, so Tab always finds it (R89).
+const ListboxWindow: FC<{
+  items: ListboxItemData[];
+  scroller: HTMLElement | null;
+  options: Required<VirtualOptions>;
+}> = ({ items, scroller, options }) => {
+  const stop = useListboxState(stopOf) ?? null;
+  const keyAt = (index: number) => items[index]?.value ?? String(index);
+  const keep = () => [items.findIndex(item => item.value === stop)];
+  const renderRow = (row: { index: number }) => {
+    const item = items[row.index];
+    return item && defaultRow(item, row.index);
+  };
+  return (
+    <VirtualRows
+      {...options}
+      count={items.length}
+      keyAt={keyAt}
+      keep={keep}
+      scroller={scroller}
+      rowClassName='pb-1'
+    >
+      {renderRow}
+    </VirtualRows>
+  );
+};
 
 // SelectContent's list and its ScrollAreaContent, flattened: the options' column with its inset.
 const listboxVariants = cva('flex gap-1 p-8 outline-none', {
@@ -92,26 +142,49 @@ export const Listbox: FC<ListboxProps> = ({
   orientation = 'vertical',
   className,
   children,
+  virtual,
+  onHighlight,
+  ref,
   'data-testid': testId,
   ...props
 }) => {
   const { items } = props;
-  const content =
-    typeof children === 'function'
-      ? children({ items: items ?? [] })
-      : (children ?? (items && defaultRows({ items })));
+  const [scroller, setScroller] = useState<HTMLElement | null>(null);
+  const rootRef = useMergedRef(ref, setScroller);
+  const { windows, onHighlight: reveal } = useVirtualWindows(onHighlight);
+  const options = resolveVirtual(virtual, 33);
+  useDevWarning(
+    Boolean(options) && (!items || children !== undefined),
+    '[Listbox] `virtual` windows the default rows of `items` only: give `items` and no children. Rendering every row.',
+  );
+  const windowed = options && items && children === undefined ? options : undefined;
+  const content = windowed ? (
+    <ListboxWindow items={items ?? []} scroller={scroller} options={windowed} />
+  ) : typeof children === 'function' ? (
+    children({ items: items ?? [] })
+  ) : (
+    (children ?? (items && defaultRows({ items })))
+  );
 
   return (
     <TestIdProvider value={testId}>
-      <ListboxRoot
-        // The rest keeps the value union; TS loses it through the destructuring above.
-        {...(props as ComponentProps<typeof ListboxRoot>)}
-        orientation={orientation}
-        data-testid={testId}
-        className={cn(listboxVariants({ orientation }), className)}
-      >
-        {content}
-      </ListboxRoot>
+      <VirtualWindows value={windows}>
+        <ListboxRoot
+          // The rest keeps the value union; TS loses it through the destructuring above.
+          {...(props as ComponentProps<typeof ListboxRoot>)}
+          ref={windowed ? rootRef : ref}
+          onHighlight={windowed ? reveal : onHighlight}
+          orientation={orientation}
+          data-testid={testId}
+          className={cn(
+            listboxVariants({ orientation }),
+            windowed && 'relative overflow-y-auto',
+            className,
+          )}
+        >
+          {content}
+        </ListboxRoot>
+      </VirtualWindows>
     </TestIdProvider>
   );
 };

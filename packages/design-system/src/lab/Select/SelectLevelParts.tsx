@@ -83,6 +83,11 @@ export interface SelectLevelItemProps extends HTMLAttributes<HTMLDivElement>, Te
   ref?: Ref<HTMLDivElement>;
   /** A row of the level: an entry of `items`, or its `parentItem`. */
   node: PathNode;
+  /**
+   * Its place in the level's rows, the parent row first (a window's row): sets `aria-posinset` and
+   * `aria-setsize`, and the open list then walks its data, not the page.
+   */
+  index?: number;
 }
 
 interface LevelRowProps extends SelectLevelItemProps {
