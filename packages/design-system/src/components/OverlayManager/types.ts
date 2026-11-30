@@ -79,7 +79,10 @@ export type OverlayComponentCheck<Props> = [Props] extends [OverlayProps<never> 
  * takes any definition but opens none: keep it for helpers that only preload.
  */
 export interface OverlayDefinition<Payload, Result> {
-  /** Loads the overlay's code ahead of time; resolves when it is in and never rejects. */
+  /**
+   * Loads the overlay's code ahead of time. Never rejects: resolves once the code is in or once
+   * the load fails (the next `open()` or `preload()` retries).
+   */
   preload: () => Promise<void>;
   /**
    * A type-only brand, always `undefined` at runtime. Required, so that an object that merely

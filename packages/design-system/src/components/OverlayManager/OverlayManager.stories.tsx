@@ -126,7 +126,7 @@ export const LazyLoading: StoryFn<typeof meta> = () => {
   const loadCode = async () => {
     setCode('loading');
     await SlowConfirmDeleteOverlay.preload();
-    setCode('loaded');
+    setCode('done');
   };
 
   const handlePreload = () => loadCode();

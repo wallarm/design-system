@@ -82,7 +82,7 @@ test.describe('Component: OverlayManager', () => {
 
       await page.getByTestId('open-lazy-confirm').hover();
       await expect(codeStatus).toHaveText('Dialog code: loading');
-      await expect(codeStatus).toHaveText('Dialog code: loaded');
+      await expect(codeStatus).toHaveText('Dialog code: done');
 
       await page.getByTestId('open-lazy-confirm').click();
       await expect(getConfirmContent(page)).toBeVisible();
@@ -100,7 +100,7 @@ test.describe('Component: OverlayManager', () => {
       await expect(page.getByTestId('code-status')).toHaveText('Dialog code: loading');
       await expect(getConfirmContent(page)).toBeHidden();
       await expect(getConfirmContent(page)).toBeVisible();
-      await expect(page.getByTestId('code-status')).toHaveText('Dialog code: loaded');
+      await expect(page.getByTestId('code-status')).toHaveText('Dialog code: done');
     });
 
     test('Should close only the top overlay when Escape is pressed over a stack', async ({
