@@ -934,6 +934,41 @@ describe('useSelectSearch', () => {
       ['all', [expect.objectContaining({ value: 'js' }), expect.objectContaining({ value: 'ts' })]],
     ]);
   });
+
+  it('filter: false keeps the items (the server filtered them) and searches the top list', () => {
+    const collection = buildCollection();
+    const { result } = renderHook(() => useSelectSearch(collection, { filter: false }));
+
+    act(() => {
+      result.current.onSearchChange('rust');
+    });
+
+    expect(result.current.searchValue).toBe('rust');
+    expect(result.current.filteredCollection.items).toBe(collection.items);
+    expect(result.current.filteredCollection.search).toEqual(
+      expect.objectContaining({ query: 'rust', in: 'top', searchable: true }),
+    );
+  });
+
+  it('filter: false forces the top list for nested items and ignores searchThreshold (R106)', () => {
+    const collection = createListCollection({
+      items: searchItems.map(item => ({
+        ...item,
+        children: [{ value: `${item.value}-1`, label: `${item.label} 1` }],
+      })),
+    });
+    const { result } = renderHook(() =>
+      useSelectSearch(collection, { filter: false, searchIn: 'all', searchThreshold: 100 }),
+    );
+
+    act(() => {
+      result.current.onSearchChange('script');
+    });
+
+    expect(result.current.filteredCollection.items).toBe(collection.items);
+    expect(result.current.filteredCollection.search?.in).toBe('top');
+    expect(result.current.filteredCollection.search?.searchable).toBe(true);
+  });
 });
 
 describe('Props', () => {
@@ -1685,18 +1720,21 @@ type NestedRootProps = Omit<SelectProps, 'collection'>;
 function Nested({
   search = false,
   searchThreshold,
+  filter,
   apply = false,
   renderItem,
   ...props
 }: NestedRootProps & {
   search?: boolean;
   searchThreshold?: number;
+  filter?: false;
   apply?: boolean;
   renderItem?: ComponentProps<typeof SelectLevels>['renderItem'];
 }) {
   const collection = createListCollection({ items: REGIONS });
   const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(collection, {
     searchThreshold,
+    filter,
   });
   return (
     <Select {...props} collection={filteredCollection} data-testid='region'>
@@ -3764,5 +3802,65 @@ describe('The InfiniteScroll story', () => {
     );
     // The page lands with the highlight still on the old last row.
     expect(screen.getByRole('option', { name: 'Item 50' })).toHaveAttribute('data-highlighted');
+  });
+});
+
+describe('Server search (useSelectSearch filter: false)', () => {
+  it('a nested query is not filtered again by the kernel pathSearch (R106)', async () => {
+    // Three regions, below the nested threshold of 8: the field still renders.
+    render(<Nested search filter={false} />);
+    await userEvent.click(region());
+    await frame();
+    await userEvent.type(screen.getByRole('textbox'), 'frank');
+    // The server's answer (here: every region) stays the top level, branches and all; no flat
+    // path list of matches.
+    expect(screen.getAllByRole('treeitem').map(row => row.textContent)).toEqual([
+      'Europe',
+      'United States',
+      'Singapore',
+    ]);
+    expect(screen.queryByRole('option')).toBe(null);
+  });
+});
+
+describe('The AsyncSearch story', () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = stubScrollers();
+  });
+  afterEach(() => restore());
+
+  it('starts closed; typing asks the server, shows busy, lands its results and pages them', async () => {
+    const Story = (LabStories as unknown as Record<string, FC>).AsyncSearch as FC;
+    render(<Story />);
+    const trigger = screen.getByRole('combobox');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(trigger);
+    await screen.findByRole('option', { name: 'Item 1' }, { timeout: 2000 });
+
+    await userEvent.type(screen.getByRole('textbox'), '5000');
+    expect(screen.getByRole('listbox')).toHaveAttribute('aria-busy', 'true');
+    // Only the latest answer lands: one match, as the server sent it.
+    await waitFor(
+      () =>
+        expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual([
+          'Item 5000',
+        ]),
+      { timeout: 2000 },
+    );
+    expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-busy');
+
+    // A broad query pages: PageDown (End stays with the field) to the 50th match asks for the next.
+    await userEvent.clear(screen.getByRole('textbox'));
+    await userEvent.type(screen.getByRole('textbox'), '1');
+    await waitFor(
+      () => expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-setsize', '50'),
+      { timeout: 2000 },
+    );
+    await userEvent.keyboard('{PageDown}');
+    await waitFor(
+      () => expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-setsize', '100'),
+      { timeout: 2000 },
+    );
   });
 });
