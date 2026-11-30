@@ -32,7 +32,7 @@ The user: "Нужно виртуализацию как в UI SDK". Asked how a 
 
 ## 4. Non-goals
 
-- `findable` (Ctrl+F over unrendered rows): Chromium-only, additive later.
+- `findable` (Ctrl+F over unrendered rows): Chromium-only, additive later (landed in step 8).
 - Virtualizing DropdownMenu / Menu (UI SDK does not).
 - Moving DS components (Select, FilterCascade, TreeView, Table) onto the kernel virtualizer; DS Table keeps `@tanstack/react-virtual`.
 - Variable-height rows in stories beyond one measured-row story; Fenwick-tree prefix sums (O(n) rebuild is fine at 10k).
