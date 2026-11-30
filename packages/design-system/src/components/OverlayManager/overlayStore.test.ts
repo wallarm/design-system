@@ -410,6 +410,38 @@ describe('overlayStore', () => {
     expect(store.getSnapshot()).toEqual([]);
   });
 
+  // The open() already resolved undefined when it gave way, and nobody waits for its load.
+  it.each<[string, (store: OverlayStore, definition: InternalOverlayDefinition) => void]>([
+    [
+      'a replace',
+      (store, definition) => {
+        store.open(definition);
+      },
+    ],
+    ['a closeOnChange sweep', store => store.setCloseKey('b')],
+    ['a detach', store => store.detach()],
+  ])('does not report a load that rejects after %s', async (_, giveWay) => {
+    const store = createStore();
+    const onError = rs.fn();
+    store.setOnError(onError);
+    store.setCloseKey('a');
+    const gate = createDeferred<ErasedOverlayComponent>();
+    // The first load waits for the gate; a replacing open() loads at once.
+    const load = rs
+      .fn<() => Promise<ErasedOverlayComponent>>()
+      .mockReturnValueOnce(gate.promise)
+      .mockResolvedValue(Overlay);
+    const definition = definitionOf(load);
+    const result = store.open(definition);
+
+    giveWay(store, definition);
+    gate.reject(new Error('chunk'));
+    await flush();
+
+    await expect(result).resolves.toBeUndefined();
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   it('runs the loader again on the next open after a failed load', async () => {
     const store = createStore();
     store.setOnError(rs.fn());
@@ -477,6 +509,29 @@ describe('overlayStore', () => {
     expect(rs.getTimerCount()).toBe(0);
   });
 
+  it('close after fail on the same id is a no-op, and open() settles once', async () => {
+    const store = createStore();
+    const onError = rs.fn();
+    store.setOnError(onError);
+    const { result, id } = await openLoaded(store);
+    const onSettled = rs.fn();
+    result.then(onSettled);
+    const listener = rs.fn();
+    store.subscribe(listener);
+    rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+    store.fail(id, new Error('render'));
+    const failed = store.getSnapshot();
+    store.close(id, true);
+
+    expect(store.getSnapshot()).toBe(failed);
+    expect(listener).toHaveBeenCalledOnce();
+    expect(rs.getTimerCount()).toBe(0);
+    await expect(result).resolves.toBeUndefined();
+    expect(onSettled).toHaveBeenCalledExactlyOnceWith(undefined);
+    expect(onError).toHaveBeenCalledOnce();
+  });
+
   it('setCloseKey records the first key and ignores an unchanged one', async () => {
     const store = createStore();
     await openLoaded(store);
@@ -515,6 +570,32 @@ describe('overlayStore', () => {
     store.setCloseKey(null);
 
     expect(store.getSnapshot()).toMatchObject([{ open: false }, { id, open: true }]);
+  });
+
+  // By Object.is, as React compares effect dependencies: NaN equals NaN.
+  it('setCloseKey does not sweep on a repeated NaN', async () => {
+    const store = createStore();
+    store.setCloseKey(Number.NaN);
+    const { id } = await openLoaded(store);
+
+    store.setCloseKey(Number.NaN);
+
+    expect(store.getSnapshot()).toMatchObject([{ id, open: true }]);
+  });
+
+  it.each<[string, string, boolean]>([
+    ['the same key does not sweep', 'a', true],
+    ['another key sweeps', 'b', false],
+  ])('keeps the recorded key across a detach and re-attach: %s', async (_, key, open) => {
+    const store = createStore();
+    store.setCloseKey('a');
+    store.detach();
+    store.attach();
+    const { id } = await openLoaded(store);
+
+    store.setCloseKey(key);
+
+    expect(store.getSnapshot()).toMatchObject([{ id, open }]);
   });
 
   it('leaves an instance opened after the key change alone', async () => {
