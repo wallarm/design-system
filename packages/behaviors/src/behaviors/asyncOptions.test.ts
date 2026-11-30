@@ -161,6 +161,48 @@ describe('createAsyncOptions', () => {
     expect(options.getState()).toMatchObject({ items: ['y0'], status: 'idle' });
   });
 
+  test('a failed immediate first load is retried by loadMore, though hasMore is false (R105)', async () => {
+    const calls: string[] = [];
+    let fail = true;
+    const options = createAsyncOptions(
+      async (query: string, { page }) => {
+        calls.push(`${query}:${page}`);
+        if (fail) throw new Error('offline');
+        return { items: [`${query}${page}`], hasMore: false };
+      },
+      { immediate: true },
+    );
+    await Promise.resolve();
+    expect(options.getState()).toMatchObject({ status: 'error', hasMore: false });
+    fail = false;
+    options.loadMore();
+    await Promise.resolve();
+    expect(calls).toEqual([':0', ':0']);
+    expect(options.getState()).toMatchObject({ items: ['0'], status: 'idle' });
+  });
+
+  test('a failed page 0 of new text after a list with no more pages is retried by loadMore (R105)', async () => {
+    rs.useFakeTimers();
+    const calls: string[] = [];
+    let fail = false;
+    const options = createAsyncOptions(async (query: string, { page }) => {
+      calls.push(`${query}:${page}`);
+      if (fail) throw new Error('offline');
+      return { items: [`${query}${page}`], hasMore: false };
+    });
+    options.reload();
+    await Promise.resolve();
+    fail = true;
+    options.setQuery('y');
+    await rs.advanceTimersByTimeAsync(200);
+    expect(options.getState()).toMatchObject({ status: 'error', hasMore: false });
+    fail = false;
+    options.loadMore();
+    await Promise.resolve();
+    expect(calls).toEqual([':0', 'y:0', 'y:0']);
+    expect(options.getState()).toMatchObject({ items: ['y0'], status: 'idle' });
+  });
+
   test('setQuery with the same text while loading does nothing', async () => {
     rs.useFakeTimers();
     const signals: AbortSignal[] = [];

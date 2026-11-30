@@ -56,7 +56,7 @@ export interface AsyncOptions<Item> {
   setQuery(query: string): void;
   /** Loads the current text again, now, from page 0. */
   reload(): void;
-  /** Loads the next page and appends it, when `load` said there's more. */
+  /** Loads the next page and appends it, when `load` said there's more. After a failed page 0 it retries page 0. */
   loadMore(): void;
   /** Stops any pending or running load. */
   cancel(): void;
@@ -145,7 +145,10 @@ export function createAsyncOptions<Item>(
       run(0);
     },
     loadMore() {
-      if (state.status === 'loading' || !state.hasMore) return;
+      if (state.status === 'loading') return;
+      // A failed page 0 is retried whatever `hasMore` says: it still holds the old text's answer.
+      if (state.status === 'error' && page === -1) return run(0);
+      if (!state.hasMore) return;
       run(page + 1);
     },
     cancel() {
