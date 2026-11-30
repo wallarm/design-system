@@ -157,8 +157,10 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
   function record(el: HTMLElement) {
     const index = measured.get(el);
     if (index === undefined) return;
+    // The layout box, as a scale transform (an open animation) shrinks the rect but not the row.
+    // jsdom has no layout, so a zero box falls back to the rect.
     const rect = el.getBoundingClientRect();
-    const size = options.horizontal ? rect.width : rect.height;
+    const size = options.horizontal ? el.offsetWidth || rect.width : el.offsetHeight || rect.height;
     const key = keyOf(index);
     if (!size || sizes.get(key) === size) return;
     layout();
@@ -178,7 +180,13 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
   function read() {
     if (!scroller) return;
     offset = options.horizontal ? scroller.scrollLeft : scroller.scrollTop;
-    viewport = options.horizontal ? scroller.clientWidth : scroller.clientHeight;
+    // No more than the browser window shows: a popup's scroller is unbounded until it is
+    // positioned, and its clientHeight would put every row in the window.
+    // ponytail: a scroller taller than the browser window, scrolled by the page, shows no rows past
+    // the first screen; reading the page's scroll too would lift that.
+    const view = scroller.ownerDocument.defaultView;
+    const screen = (options.horizontal ? view?.innerWidth : view?.innerHeight) || Infinity;
+    viewport = Math.min(options.horizontal ? scroller.clientWidth : scroller.clientHeight, screen);
   }
 
   const api: Virtualizer = {
