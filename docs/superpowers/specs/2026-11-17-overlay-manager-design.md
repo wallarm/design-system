@@ -4,7 +4,9 @@ Status: design spec, 2026-11-17; implemented 2026-11-17 · branch `feat/modal-ma
 
 As built, the implementation differs from this spec in these places. `guidelines/rules.md` got no wrong → right line: the file has no room under its 2000-character cap. "The exit animation plays" and "Back closes both" are unit tests, not e2e: a 150 ms window would be flaky in e2e, and Storybook has no URL-driven drawer. The StrictMode cleanup test uses a Dialog only; a managed Drawer runs under StrictMode in the test where a Suspense boundary above the provider re-suspends. The double-click rule replaces an earlier `open()` until the store has inserted it, so it also covers two calls a microtask or two apart with the code cached; StrictMode's doubled mount effect relies on that. A nested provider without `onError` reports through the enclosing provider's. `defineOverlay` checks the inferred props after inference, because a constraint let a component without props through; the check also rejects a `key` prop. It was first a rest argument, and since 2026-11-30 sits on the loader's return type (see below). The stuck-exit checks: reduced motion is a Chromium e2e, and neither the drawer classes nor tw-animate-css react to `prefers-reduced-motion`, so the exit animates as usual; the hidden tab is a jsdom unit test, because headless Playwright cannot background a tab. Focus after a dialog opened from a menu item returns to the menu trigger, but lands on `body` when the item is picked in the same frame as its highlight, as automated clicks do; that is an open zag finding in the repo-root `docs/storybook-docs-findings.md`.
 
-2026-11-30, API polish before the first stable release (no migration: the API was never released). `closeOnChange` takes a `string | number` key. `OverlayDefinition`'s `'~types'` brand is required. A wrong component in `defineOverlay` fails with the rule in the message. In development the store warns when the 1 s fallback removes an instance and when a payload is a class instance. A promise passed to `close()` is followed, and its rejection resolves `undefined` and goes to `onError`, so `open()` never rejects. A `useOverlay` inside a managed overlay preloads its definition when it mounts. `OverlayScope` hides the host's providers from an embedded remote. A test pins the `useOverlay` result as stable across renders. Public API, Types, Navigation, Lazy loading, Provider placement, Decisions and Follow-ups below are updated to match. `components/OverlayManager/docs/usage.md` was rewritten rules first, with Testing and How it works sections.
+2026-11-30, API polish before the first stable release (no migration: the API was never in a stable release; only this branch's RCs had it). `closeOnChange` takes a `string | number` key. `OverlayDefinition`'s `'~types'` brand is required. A wrong component in `defineOverlay` fails with the rule in the message. In development the store warns when the 1 s fallback removes an instance and when a payload is a class instance. A promise passed to `close()` is followed, and its rejection resolves `undefined` and goes to `onError`, so `open()` never rejects. A `useOverlay` inside a managed overlay preloads its definition when it mounts. `OverlayScope` hides the host's providers from an embedded remote. A test pins the `useOverlay` result as stable across renders. Public API, Types, Navigation, Lazy loading, Provider placement, Decisions and Follow-ups below are updated to match. `components/OverlayManager/docs/usage.md` was rewritten rules first, with Testing and How it works sections.
+
+2026-11-30, review fixes. `closeOnChange` also takes `null`, and declares `undefined` for `exactOptionalPropertyTypes`. `close` is a method, so `OverlayController<unknown>` takes any controller. An `OverlayDefinition<unknown, unknown>` no longer opens without its payload. An `onError` that throws on a load, payload or `close()` error goes to `reportError` instead of escaping `open()`. The fallback warning also names a root that never presented, and both warnings are gated at their call sites, so production builds drop them. Types, Lifecycle, Lazy loading, Provider placement, Navigation and Decisions below are updated to match.
 
 The numbers below come from a recon with adversarial verification: DS overlay internals, core-frontend usage, the legacy console and standalone remotes, Chakra's `createOverlay` source, and other overlay libraries. The design then went through a builder check and three adversarial reviews (lifecycle and accessibility, module identity, API and developer experience), and each serious finding was verified independently.
 
@@ -227,7 +229,7 @@ declare function useOverlay<Payload, Result>(
 
 Why these shapes, and what the obvious alternatives break:
 
-- **`OverlayProps<never>` as the constraint.** `close` is a property, so its parameter is contravariant, and `OverlayProps<unknown>` would reject every typed result.
+- **`OverlayProps<never>` as the constraint.** `close` is a property, so its parameter is contravariant, and `OverlayProps<unknown>` would reject every typed result. As built, `close` is a method (see below); the check keeps `OverlayProps<never>`.
 - **A distributive, key-remapped payload type.** A plain `Omit` collapses discriminated-union payloads. In a library whose props interface is not exported, `Omit` also breaks declaration emit with TS4023.
 - **Arity from the keys of every union member.** `open()` must look at all union members to decide whether the payload argument is required, optional or absent.
 - **A phantom carrier.** `OverlayDefinition` needs `'~types'` (or a private `unique symbol` key), otherwise `useOverlay` infers `unknown`. As built it is required and stays a string key (see below).
@@ -237,7 +239,22 @@ Why these shapes, and what the obvious alternatives break:
 As built, 2026-11-30:
 
 ```ts
-type OverlayCloseKey = string | number; // closeOnChange?: OverlayCloseKey
+type OverlayCloseKey = string | number; // closeOnChange?: OverlayCloseKey | null | undefined
+
+interface OverlayController<Result = void> {
+  rootProps: OverlayRootProps;
+  close(result?: Result): void; // a method: OverlayController<unknown> takes any controller
+}
+
+type OverlayOpenArgs<Payload> = unknown extends Payload
+  ? 0 extends 1 & Payload
+    ? [payload?: Payload] // any
+    : [payload: never] // erased to unknown: does not open without a cast
+  : [AllKeys<Payload>] extends [never]
+    ? []
+    : {} extends Payload
+      ? [payload?: Payload]
+      : [payload: Payload];
 
 interface OverlayDefinition<Payload, Result> {
   preload: () => Promise<void>;
@@ -255,7 +272,9 @@ declare function defineOverlay<Props>(
 
 - **The brand is required**, and its value is always `undefined`. An optional brand let any object with a `preload()` method pass as a definition: a hand-written mock, or a lazy body part that carries `preload()`.
 - **The check sits on the loader's return type**, after `Props` is inferred. As a rest argument it failed with `TS2554: Expected 2 arguments, but got 1`; now tsc names the missing `'~error'` property, whose type is the rule, and a `React.lazy` result fails on `_result`. Inference is unchanged, and the loader is the only argument.
-- **The key is a string or a number.** `boolean | null` let a bare `<OverlayProvider closeOnChange>` compile: it passes `true`, a key that never changes. No prop, or `undefined`, means not keyed.
+- **The key is a string or a number.** `boolean` let a bare `<OverlayProvider closeOnChange>` compile: it passes `true`, a key that never changes. No prop, `undefined` or `null` means not keyed. `null` is accepted again because core-frontend's router-owned drawers clear their id to `null`, and the prop declares `undefined` so that it compiles under `exactOptionalPropertyTypes`.
+- **`close` is a method.** As a property its parameter was contravariant, so a guard hook shared by overlays with different results could not take `OverlayController<unknown>`. A call still checks the result type.
+- **An erased payload does not open.** `keyof unknown` is `never`, so `OverlayOpenArgs<unknown>` was `[]`, and an `OverlayDefinition<unknown, unknown>` opened with no payload. It now takes a `never` argument, and `any` keeps an optional one. `OverlayDefinition<{}, unknown>` still opens bare: `{}` is also the payload of an overlay without props, and closing that gap would need an invariant `Payload`, which breaks a helper that takes any definition.
 
 ### Lifecycle
 
@@ -299,7 +318,7 @@ Each instance's promise settles exactly once:
 
 **A promise passed to `close()` (2026-11-30).** It is followed: its value settles `open()`, and its rejection, or a `then` getter that throws, resolves `undefined` and goes to `onError`, so `open()` never rejects. The close still settles first, so a later exit does not replace its value; any other value settles with no extra microtask. The docs still say to await the work and close with the value, because the overlay starts closing at once.
 
-**Contract slips warn (2026-11-30).** In development the store warns, prefixed `[OverlayManager]`, once per component when the 1 s fallback removes an instance (its root did not report the exit: `rootProps` not spread, an own `onExitComplete` that skips the controller's, or a stalled exit), and once per definition when a payload is a class instance. A payload whose prototype cannot be read opens as before, with no warning.
+**Contract slips warn (2026-11-30).** In development the store warns, prefixed `[OverlayManager]`, once per component when the 1 s fallback removes an instance (its root did not report the exit: `rootProps` not spread, a root that never presented because of an early return, a late root or something that suspends above it, an own `onExitComplete` that skips the controller's, or a stalled exit), and once per definition when a payload is a class instance. A payload whose prototype cannot be read opens as before, with no warning. Both checks sit at their call sites behind `process.env.NODE_ENV !== 'production'`, so a production build drops the messages and the checks.
 
 ### Concurrency
 
@@ -313,20 +332,20 @@ Each instance's promise settles exactly once:
 - **`preload()` never rejects.** A failed preload only clears the cache; the next `open()` retries and reports through `onError`.
 - **Nothing is shown while the code loads.** For heavy overlays, the app calls `preload()` when the opener is hovered or focused, or when the browser is idle.
 - **Unmount during a load.** If the provider unmounts while a load is pending, the promise settles and the instance is never inserted.
-- **Automatic inside a managed overlay (2026-11-30).** Each managed instance renders inside `OverlayInstanceContext`, and a `useOverlay` below it calls `definition.preload()` in an effect when it mounts. While an inner overlay's code loads nothing is on screen, so an Escape closed the outer overlay and left the inner one to appear alone; the docs used to ask every overlay to preload its inner definitions by hand. Preloading by hand is still right for an opener that can be hovered or focused, for the next step of a chained flow opened from the page, and for overlays opened through a nested provider inside a controlled (router-owned) drawer, which is not a managed overlay. `OverlayScope` resets the context, so a remote embedded in a managed overlay does not preload.
+- **Automatic inside a managed overlay (2026-11-30).** Each managed instance renders inside `OverlayInstanceContext`, and a `useOverlay` below it calls `definition.preload()` in an effect when it mounts. While an inner overlay's code loads nothing is on screen, so an Escape closed the outer overlay and left the inner one to appear alone; the docs used to ask every overlay to preload its inner definitions by hand. Preloading by hand is still right for an opener that can be hovered or focused (a menu, whose items never take focus, preloads when it opens), for the next step of a chained flow opened from the page (before the first overlay's `await`), and for overlays opened through a nested provider inside a controlled (router-owned) drawer, which is not a managed overlay (from an effect in the drawer's content). `OverlayScope` resets the context, so a `useOverlay` directly below it does not preload; the remote's own managed overlays set the context again and preload as usual.
 
 ### Provider placement and context
 
-- **One provider per app, and one per remote.** Mount `OverlayProvider` in the root route component, wrapping everything that component renders, not only `<Outlet/>`. For example, deployment-management renders its RemoteShell, nav panel and breadcrumb outside `<Outlet/>`. Code outside `RouterProvider` must not call `useOverlay`. Per-instance error boundaries keep render errors local. An error thrown while an overlay unmounts (an effect cleanup, a ref callback) and an `onError` that throws reach the nearest error boundary above `OverlayProvider`, so keep one there, such as the root route's `errorComponent`.
+- **One provider per app, and one per remote.** Mount `OverlayProvider` in the root route component, wrapping everything that component renders, not only `<Outlet/>`. For example, deployment-management renders its RemoteShell, nav panel and breadcrumb outside `<Outlet/>`. Code outside `RouterProvider` must not call `useOverlay`. Per-instance error boundaries keep render errors local. An error thrown while an overlay unmounts (an effect cleanup, a ref callback) reaches the nearest error boundary above `OverlayProvider`, so keep one there, such as the root route's `errorComponent`. A throw from `onError` reaches it too on a render error; on a load, payload or `close()` error it goes to `reportError`, so `open()` never throws or rejects.
 - **Whose context overlays see.** Overlays see the provider's context (QueryClient, router, SDK, app-root providers), not the opener's. Page-level data travels in the payload, and live data is fetched by id inside the overlay.
 - **Nested providers.** `useOverlay` uses the nearest provider. Overlays render inside their provider, so an overlay that opens another overlay stacks it in the same provider.
 - **MF fall-through.** Under `sharedDesignSystem`, a remote's React tree sits inside the host's tree (or its embedder's), and it resolves the same `/OverlayManager` module whenever the DS versions match (constraint 13). A remote with no provider of its own, or remote code outside its provider, therefore silently uses the outer app's provider and its contexts: QueryClient, router and remote-root providers. `useOverlay` throws its "no provider" error only when no provider of the same DS version sits above the call. The placement rule is therefore a hard adoption requirement, not a convenience. The guard was a follow-up and is now built:
-- **`OverlayScope` (built 2026-11-30).** A context reset exported from `/OverlayManager` that renders no DOM. The embedder (the host, or a remote that embeds another) wraps each embedded remote's mount point in it, from its own DS import, so a remote that shares the module sees no provider above it. Below it, `useOverlay` throws until the remote mounts its own `OverlayProvider`; that provider reports to `reportError`, not to the host's `onError`; and a `useOverlay` below it does not count as inside the host's managed overlay, so it preloads nothing. Without a scope the fall-through above remains. It does not go inside `@wallarm/sdk`: that root barrel is DS-free, and its copy would resolve the host's DS version.
+- **`OverlayScope` (built 2026-11-30).** A context reset exported from `/OverlayManager` that renders no DOM. The embedder (the host, or a remote that embeds another) wraps each embedded remote's mount point in it, from its own DS import, so a remote that shares the module sees no provider above it. Below it, `useOverlay` throws until the remote mounts its own `OverlayProvider`; that provider reports to `reportError`, not to the host's `onError`; and a `useOverlay` directly below it does not count as inside the host's managed overlay, so it does not preload (inside the remote's own managed overlays it does). Without a scope the fall-through above remains. It does not go inside `@wallarm/sdk`: that root barrel is DS-free, and its copy would resolve the host's DS version.
 - **One store per provider instance.** Stories and tests are isolated. StrictMode's simulated unmount and remount must not leave the provider with a disposed store, but a real unmount marks the store disposed (see the settle table).
 
 ### Navigation
 
-- **The prop.** `closeOnChange?: string | number | boolean | null | undefined`. It is a primitive key, so a fresh object literal cannot close everything on each render. As built since 2026-11-30, `closeOnChange?: OverlayCloseKey`, a `string | number` (see Types).
+- **The prop.** `closeOnChange?: string | number | boolean | null | undefined`. It is a primitive key, so a fresh object literal cannot close everything on each render. As built since 2026-11-30, `closeOnChange?: OverlayCloseKey | null | undefined`, where `OverlayCloseKey` is `string | number` (see Types).
 - **What closes.** When the key changes, every instance created before the change settles with `undefined`. Open instances close with their exit animation, and instances still loading are never inserted. Instances opened after the change are left alone.
 - **When the sweep runs.** It runs in the provider's layout effect and compares against the last committed key held in the store, so StrictMode's effect replay does not sweep. All layout effects run before passive effects, so an overlay that the new page opens from a mount `useEffect` in the same commit survives. Only an `open()` that runs in that same commit before the provider's layout effect is swept: from a descendant's layout effect, a ref callback or `componentDidMount`. Document this.
 - **Choosing the key.** That is the consumer's job: pick a key that changes when the new page commits. On TanStack Router, `location` changes when navigation starts, while page A is still on screen and clickable. A key derived from the committed matches changes in the same commit as the page swap; check it in a browser. To also close on a tenant switch, as `usePendingDrawerRequest` does, include the org id in the key: `` `${orgId}:${path}` ``.
@@ -449,11 +468,13 @@ Made by the designer (Claude), open to override:
 
 Made by the designer (Claude), 2026-11-30, in the API polish the user asked for before the first stable release:
 
-- `closeOnChange` takes `string | number`: a bare `<OverlayProvider closeOnChange>` passed `true`, a key that never changes, and compiled.
+- `closeOnChange` takes `string | number`: a bare `<OverlayProvider closeOnChange>` passed `true`, a key that never changes, and compiled. `null` still means no key, as core-frontend types a cleared id.
 - The `'~types'` brand is required, so a `{ preload }` object (a mock, a lazy body part) is not a definition; it stays a string key, not a `unique symbol`, so two DS copies under Module Federation accept each other's definitions.
 - The component check sits on the loader's return type, after inference, so tsc prints the rule instead of an argument count, and inference does not change.
 - Contract slips warn in development instead of throwing: each one still works (a stalled exit animation also ends at the fallback, a class payload still opens), and a throw would turn it into a crash.
-- A promise passed to `close()` is followed and never rejects `open()`, which keeps "`open()` never rejects" unconditional.
+- A promise passed to `close()` is followed and never rejects `open()`, which keeps "`open()` never rejects" unconditional. For the same reason, an `onError` that throws outside a render error goes to `reportError`.
+- `close` is a method, so that a guard hook shared by overlays with different results can take `OverlayController<unknown>`; method bivariance lets such a hook pass a wrong result, which the docs avoid by having it close without one.
+- An erased definition does not open: `OverlayDefinition<unknown, unknown>` stays the type for helpers that only preload.
 - Automatic preload only inside managed overlays: there the gap is certain (an Escape closes the outer overlay while the inner code loads), while a preload on every opener's mount would load code for overlays nobody opens.
 - `OverlayScope` instead of detection: a remote that shares the module also shares the context object, so a provider cannot tell the remote's subtree from the host's own; the embedder marks the boundary.
 
