@@ -115,7 +115,12 @@ export function VirtualRows({
   }, [windows, virtualizer, count, keyAt]);
 
   return (
-    <div ref={sizerRef} data-slot='virtual-sizer' className='relative' style={{ height: size }}>
+    <div
+      ref={sizerRef}
+      data-slot='virtual-sizer'
+      className='relative shrink-0'
+      style={{ height: size }}
+    >
       {items.map(row => (
         <div
           key={row.key}

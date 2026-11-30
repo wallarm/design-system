@@ -1042,6 +1042,8 @@ describe('The virtual prop (turnkey window)', () => {
   it('Listbox virtual: End focuses the last item once it renders', async () => {
     render(<Listbox aria-label='Many' data-testid='list' items={THOUSAND} virtual />);
     expect(screen.getAllByRole('option').length).toBeLessThan(30);
+    // The root is a column flex scroller: a shrinkable sizer would squash to its height.
+    expect(screen.getByTestId('list').firstElementChild).toHaveClass('shrink-0');
     expect(option('Item 0')).toHaveAttribute('data-testid', 'list--option');
     act(() => option('Item 0').focus());
     await userEvent.keyboard('{End}');
