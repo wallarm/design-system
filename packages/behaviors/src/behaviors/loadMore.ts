@@ -1,7 +1,8 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // Asks for the next page of a list once per page: when the highlight reaches the last row, or a
-// scroller comes near its end. Framework-free. Two changes from UI SDK: `bind` takes an `accept`
-// filter, and a count that drops (a new query) re-arms the gate.
+// scroller comes near its end. Framework-free. Three changes from UI SDK: `bind` takes an `accept`
+// filter, a count that drops (a new query) re-arms the gate, and the optional `last` makes a new
+// list that lands on the same count with another last row (a new query's page 0) ask again.
 
 /** Where a paged list stands: `loading` while a page loads, `error` when the last one failed. */
 export type ListStatus = 'idle' | 'loading' | 'error';
@@ -14,12 +15,17 @@ export interface LoadMoreOptions {
   status(): ListStatus | undefined;
   /** Loads the next page. Nothing pages while it returns `undefined`. */
   onLoadMore(): (() => void) | undefined;
+  /**
+   * The key of the list's last row. With it, a list at the asked count whose last row changed is
+   * a new list, and pages again. Without it only the count tells pages apart, as in UI SDK.
+   */
+  last?(): string | undefined;
 }
 
 export interface LoadMore {
   /**
    * The user reached the end of the list. Calls `onLoadMore` unless the list is loading, or it
-   * already asked at this count (after an `error` it asks again, to retry).
+   * already asked at this count and last row (after an `error` it asks again, to retry).
    */
   reached(): void;
   /**
@@ -37,8 +43,9 @@ const THRESHOLD = 40;
  * Gates a list's `onLoadMore` so it runs once per page. Feed it from the highlight landing on the
  * last row (`reached`) and from scrolling (`bind`).
  */
-export function createLoadMore({ count, status, onLoadMore }: LoadMoreOptions): LoadMore {
+export function createLoadMore({ count, status, onLoadMore, last }: LoadMoreOptions): LoadMore {
   let requestedAt = -1;
+  let requestedLast: string | undefined;
 
   function reached() {
     const now = count();
@@ -47,8 +54,10 @@ export function createLoadMore({ count, status, onLoadMore }: LoadMoreOptions): 
     const load = onLoadMore();
     const current = status();
     if (!load || current === 'loading') return;
-    if (now === requestedAt && current !== 'error') return;
+    const end = last?.();
+    if (now === requestedAt && end === requestedLast && current !== 'error') return;
     requestedAt = now;
+    requestedLast = end;
     load();
   }
 

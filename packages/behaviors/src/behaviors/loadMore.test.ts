@@ -24,10 +24,15 @@ function scrollTo(el: HTMLElement, top: number) {
 
 function setup(initial: { count?: number; status?: ListStatus } = {}) {
   const onLoadMore = rs.fn();
-  const state = { count: initial.count ?? 20, status: initial.status as ListStatus | undefined };
+  const state = {
+    count: initial.count ?? 20,
+    status: initial.status as ListStatus | undefined,
+    last: undefined as string | undefined,
+  };
   const more = createLoadMore({
     count: () => state.count,
     status: () => state.status,
+    last: () => state.last,
     onLoadMore: () => onLoadMore,
   });
   return { more, onLoadMore, state };
@@ -80,6 +85,19 @@ describe('createLoadMore', () => {
     expect(onLoadMore).toHaveBeenCalledTimes(1);
     state.count = 40;
     state.status = 'idle';
+    more.reached();
+    expect(onLoadMore).toHaveBeenCalledTimes(2);
+  });
+
+  test('a new list at the same count with another last row asks again; the same last row does not', () => {
+    const { more, onLoadMore, state } = setup({ count: 50, status: 'idle' });
+    state.last = 'a49';
+    more.reached();
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    // A new query's page 0 lands on the count the old query's page was asked at.
+    state.last = 'x49';
+    more.reached();
+    expect(onLoadMore).toHaveBeenCalledTimes(2);
     more.reached();
     expect(onLoadMore).toHaveBeenCalledTimes(2);
   });

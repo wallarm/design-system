@@ -630,6 +630,7 @@ export const select = definePrimitive({
       count: () => topOrder().length,
       status: () => options().status,
       onLoadMore: () => options().onLoadMore,
+      last: () => topOrder().at(-1),
     });
     // Without `onLoadMore` nothing walks the list: a highlight costs what it did.
     const isLastTop = (key: string | null) =>

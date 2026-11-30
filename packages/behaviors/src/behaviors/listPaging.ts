@@ -47,6 +47,7 @@ export function createListPaging<
     count: list.count,
     status: () => ctx.options().status,
     onLoadMore,
+    last: list.last,
   });
   let root: HTMLElement | undefined;
   let unbind: (() => void) | undefined;

@@ -3268,6 +3268,28 @@ describe('select primitive, paging (onLoadMore, status)', () => {
     expect(onLoadMore).toHaveBeenCalledTimes(2);
   });
 
+  it('a new query whose page 0 lands at the asked count, with other rows, pages again', async () => {
+    const onLoadMore = rs.fn();
+    const { rerender } = render(<Fixture onLoadMore={onLoadMore} />);
+    await openByKey();
+    // Page 1 of query A is asked at the count of page 0.
+    await press(['End']);
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    // Query B lands: as many rows as query A's page 0, none of them the same.
+    const other = ITEMS.map(node => ({
+      ...node,
+      value: `b-${node.value}`,
+      label: `B ${node.label}`,
+    }));
+    rerender(<Fixture onLoadMore={onLoadMore} items={() => other} list={other} />);
+    await act(settle);
+    await press(['Home', 'End']);
+    expect(onLoadMore).toHaveBeenCalledTimes(2);
+    // Query B's own page asks no more until it lands.
+    await press(['Home', 'End']);
+    expect(onLoadMore).toHaveBeenCalledTimes(2);
+  });
+
   it('hovering the last row asks once', async () => {
     const onLoadMore = rs.fn();
     render(<Fixture onLoadMore={onLoadMore} />);
