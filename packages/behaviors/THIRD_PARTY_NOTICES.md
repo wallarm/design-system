@@ -44,7 +44,8 @@ Ported files (keep this list current):
 - `src/primitives/numberInput/numberInputPrimitive.ts`, from `components/number-input/number-input-api.ts` and `components/number-input/number-input.ts`
 - `src/primitives/select/selectPrimitive.ts`, from `components/menu/menu-api.ts` (the content keymap; UI SDK has no select API at `220c1a0`)
 - `src/primitives/field/fieldPrimitive.ts`, from `components/field/field.ts`, `components/field/field-attrs.ts` (`bindFoundControl`) and `components/field/field-set.ts`, with Ark's ids and attributes
-- `src/behaviors/virtualizer.ts` and `virtualizer.test.ts`, from `foundation/lists/virtualizer.ts` and `test/rebuilt-blocks.test.ts` (the createVirtualizer cases; without findable)
+- `src/behaviors/virtualizer.ts` and `virtualizer.test.ts`, from `foundation/lists/virtualizer.ts` and `test/rebuilt-blocks.test.ts` (the createVirtualizer cases), with a `layers` parent for the findable layers
+- `src/behaviors/findableRows.ts` and `virtualizer.find.test.ts`, from `foundation/lists/findable-rows.ts` (with `supportsHiddenUntilFound` from `foundation/motion/panel.ts`) and `test/virtualizer-find.test.ts`
 - `src/behaviors/formControl.ts`, from `foundation/forms/control.ts` (`controlSelector`, narrowed, and `findControl`)
 - The Behaviors Lab virtualizer story (`packages/design-system/src/lab/primitives/Virtualizer.stories.tsx`, `Ledger`), from `examples/behaviors/react/virtualizer.tsx`
 - The Behaviors Lab canvas examples (`packages/design-system/src/lab/Canvas/examples/`), from `examples/behaviors/react/`, and the lab `Canvas` (`packages/design-system/src/lab/Canvas/`), from `examples/experiments/react/canvas.tsx`
