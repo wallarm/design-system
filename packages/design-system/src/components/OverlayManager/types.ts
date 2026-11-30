@@ -62,15 +62,18 @@ export interface OverlayDefinition<Payload, Result> {
   readonly '~types'?: { readonly payload: Payload; readonly result: Result };
 }
 
-export type OverlayCloseKey = string | number | boolean | null | undefined;
+/** A `closeOnChange` key: a string or number that changes when the page changes. */
+export type OverlayCloseKey = string | number;
 
 export interface OverlayProviderProps {
   children: ReactNode;
   /**
-   * Closes every overlay opened before this value changed. Pass the committed page key, from the
-   * first render: a key that goes from `undefined` to its first value counts as a change. An
-   * `open()` that runs in that commit before this provider's layout effect (a descendant's layout
-   * effect, a ref callback) is closed with the rest.
+   * Closes every overlay opened before this value changed: a string or number that changes when
+   * the page changes, such as the committed page key. No prop (or `undefined`) means not keyed,
+   * and overlays stay open across navigation. Pass the key from the first render: a key that goes
+   * from `undefined` to its first value counts as a change. An `open()` that runs in that commit
+   * before this provider's layout effect (a descendant's layout effect, a ref callback) is closed
+   * with the rest.
    */
   closeOnChange?: OverlayCloseKey;
   /**

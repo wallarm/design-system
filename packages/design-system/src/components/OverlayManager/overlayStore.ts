@@ -22,8 +22,11 @@ export interface OverlayStore {
   remove: (id: number) => void;
   /** Render error: settles `undefined` if still pending, drops the instance, calls onError. */
   fail: (id: number, error: unknown) => void;
-  /** The first call records the key; a different key sweeps every instance created before it. */
-  setCloseKey: (key: OverlayCloseKey) => void;
+  /**
+   * The first call records the key (`undefined` too); a different key (by `Object.is`) sweeps
+   * every instance created before it.
+   */
+  setCloseKey: (key: OverlayCloseKey | undefined) => void;
   setOnError: (onError: (error: unknown) => void) => void;
   /** Reports through this store's current onError: a nested provider without its own reports here. */
   reportError: (error: unknown) => void;
@@ -76,7 +79,7 @@ export const createOverlayStore = (): OverlayStore => {
   const live = new Map<number, Live>();
   const listeners = new Set<() => void>();
   let onError = reportOverlayError;
-  let recordedKey: { value: OverlayCloseKey } | undefined;
+  let recordedKey: { value: OverlayCloseKey | undefined } | undefined;
   let detached = false;
   /** Bumped by every attach, so a release can tell whether one ran after it. */
   let attachCount = 0;

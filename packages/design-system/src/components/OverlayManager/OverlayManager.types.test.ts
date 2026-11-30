@@ -1,13 +1,14 @@
 // Typechecked by tsconfig.typetest.json (part of `pnpm typecheck`). Rstest runs it as a file with no tests.
 // Every @ts-expect-error must be used by a real error, or tsc reports an unused directive.
 // It imports from the public entry, so every type it names is pinned as exported.
-import { lazy } from 'react';
+import { type ComponentProps, lazy } from 'react';
 import {
   defineOverlay,
   type OverlayDefinition,
   type OverlayOpenArgs,
   type OverlayPayload,
   type OverlayProps,
+  type OverlayProvider,
   type OverlayResult,
   useOverlay,
 } from './index';
@@ -107,3 +108,15 @@ export const CallSites = () => {
   useOverlay(DeleteDialog);
   return handle;
 };
+
+// What JSX checks `<OverlayProvider closeOnChange={…}>` against.
+type ProviderAttributes = Omit<ComponentProps<typeof OverlayProvider>, 'children'>;
+
+export const ProviderCases = (pageKey: string | undefined): ProviderAttributes[] => [
+  { closeOnChange: pageKey },
+  { closeOnChange: 2 },
+  // @ts-expect-error `<OverlayProvider closeOnChange>` passes true: a key is a string or a number
+  { closeOnChange: true },
+  // @ts-expect-error no key is no prop or undefined, never null
+  { closeOnChange: null },
+];
