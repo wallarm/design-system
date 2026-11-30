@@ -1088,7 +1088,8 @@ export const select = definePrimitive({
     });
 
     // A controlled highlight reports itself once its store change lands (R83), and data that drops
-    // the highlighted key recovers, though no item unmounts (R88).
+    // the highlighted key recovers, though no item unmounts (R88): data mode only, DOM mode
+    // recovers on unregister (R82).
     ctx.onConnect(() => {
       let last = current();
       const stop = store.subscribe(() => {
@@ -1102,7 +1103,7 @@ export const select = definePrimitive({
       });
       const stopOptions = ctx.onOptions(() => {
         const key = current();
-        if (key !== null && !items.get(key)?.el.isConnected) scheduleRecover();
+        if (key !== null && dataMode() && !items.get(key)?.el.isConnected) scheduleRecover();
       });
       return () => {
         stop();

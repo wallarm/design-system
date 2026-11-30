@@ -871,6 +871,24 @@ describe('select primitive, carried fixes', () => {
     expect(onHighlightChange).not.toHaveBeenCalled();
   });
 
+  it('a Root re-render with an unmounted controlled highlight reports no filter change', async () => {
+    const onHighlightChange = rs.fn();
+    const shown = ITEMS.slice(0, 2);
+    const { rerender } = render(
+      <Fixture highlightedValue='sql' onHighlightChange={onHighlightChange} list={shown} />,
+    );
+    await click(trigger());
+    await act(settle);
+    onHighlightChange.mockClear();
+    // Options-only commits recover in data mode (R88); DOM mode leaves it to unregister.
+    rerender(<Fixture highlightedValue='sql' onHighlightChange={onHighlightChange} list={shown} />);
+    await act(settle);
+    const filters = onHighlightChange.mock.calls.filter(
+      ([, details]) => details?.reason === 'filter',
+    );
+    expect(filters).toEqual([]);
+  });
+
   it('a controlled highlightedValue keeps one path array across renders', () => {
     const seen = rs.fn();
     function Probe() {
