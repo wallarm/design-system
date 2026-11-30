@@ -1451,3 +1451,125 @@ describe('The virtualized story', () => {
     expect(trees.join('\n').replace(/_r_[\da-z]+_/g, 'ID')).toMatchSnapshot();
   });
 });
+
+// Paged loading (step 8): flat mode pages the root rows; the lab Select's status rows follow them.
+describe('Paging (onLoadMore, status)', () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = stubScrollers();
+  });
+  afterEach(() => restore());
+  const PAGE = FOLDERS.slice(0, 3);
+
+  it('loading: three outline rows after the sizer, none of them a treeitem', () => {
+    render(
+      <Tree
+        aria-label='Files'
+        data-testid='files'
+        items={PAGE}
+        virtual
+        status='loading'
+        onLoadMore={rs.fn()}
+      />,
+    );
+    const loading = screen.getByTestId('files--loading-more');
+    expect(loading).toHaveAttribute('data-slot', 'tree-loading-more');
+    expect(loading.children).toHaveLength(3);
+    expect(within(loading).queryAllByRole('treeitem')).toEqual([]);
+    expect(loading.previousElementSibling).toHaveAttribute('data-slot', 'virtual-sizer');
+    expect(screen.getByRole('tree')).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('error: Couldn’t load and a Retry that asks for the page again, focus kept in the tree', async () => {
+    const onLoadMore = rs.fn();
+    render(
+      <Tree
+        aria-label='Files'
+        data-testid='files'
+        items={PAGE}
+        virtual
+        status='error'
+        onLoadMore={onLoadMore}
+      />,
+    );
+    const row = screen.getByTestId('files--load-error');
+    expect(row).toHaveAttribute('data-slot', 'tree-load-error');
+    expect(row).toHaveTextContent('Couldn’t load');
+    const retry = within(row).getByRole('button', { name: 'Retry' });
+    expect(retry).toHaveAttribute('data-testid', 'files--retry');
+    await userEvent.click(retry);
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    expect(treeitem('Folder 1')).toHaveFocus();
+  });
+
+  it('the root’s scroll to the end asks once', () => {
+    const onLoadMore = rs.fn();
+    render(<Tree aria-label='Files' items={FOLDERS} virtual onLoadMore={onLoadMore} />);
+    const root = screen.getByRole('tree');
+    rs.spyOn(root, 'scrollHeight', 'get').mockReturnValue(400);
+    act(() => scrollTo(root, 270));
+    act(() => scrollTo(root, 280));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides "No results" while loading', () => {
+    const { rerender } = render(<Tree aria-label='Files' items={[]} virtual status='loading' />);
+    expect(screen.queryByText('No results')).toBe(null);
+    rerender(<Tree aria-label='Files' items={[]} virtual status='idle' />);
+    expect(screen.getByText('No results')).toBeInTheDocument();
+    rerender(<Tree aria-label='Files' status='loading' />);
+    expect(screen.queryByText('No results')).toBe(null);
+  });
+
+  it('nested mode ignores onLoadMore with a dev warning once per mount', () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const onLoadMore = rs.fn();
+    const view = (label: string) => (
+      <Tree aria-label={label} onLoadMore={onLoadMore}>
+        <TreeItem value='a'>A</TreeItem>
+      </Tree>
+    );
+    try {
+      const { rerender } = render(view('Files'));
+      rerender(view('Files again'));
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('flat mode'));
+      expect(onLoadMore).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('without the props: no rows, no aria-busy', () => {
+    render(<Tree aria-label='Files' data-testid='files' items={PAGE} virtual />);
+    expect(screen.queryByTestId('files--loading-more')).toBe(null);
+    expect(screen.queryByTestId('files--load-error')).toBe(null);
+    expect(screen.getByRole('tree')).not.toHaveAttribute('aria-busy');
+  });
+});
+
+describe('The InfiniteScroll story', () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = stubScrollers();
+  });
+  afterEach(() => restore());
+
+  it('loads 50 folders a page, and End asks for the next', async () => {
+    const Story = (LabStories as unknown as Record<string, ComponentType>)
+      .InfiniteScroll as ComponentType;
+    render(<Story />);
+    expect(screen.getByTestId('tree-view--loading-more')).toBeInTheDocument();
+    const first = await screen.findByText('Folder 1', undefined, { timeout: 2000 });
+    expect(screen.queryByTestId('tree-view--loading-more')).toBe(null);
+    act(() => treeitem('Folder 1').focus());
+    expect(first).toBeInTheDocument();
+    await userEvent.keyboard('{End}');
+    await waitFor(() => expect(treeitem('Folder 50')).toHaveFocus());
+    expect(await screen.findByTestId('tree-view--loading-more')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('Folder 51')).toBeInTheDocument(), {
+      timeout: 2000,
+    });
+    expect(treeitem('Folder 50')).toHaveFocus();
+  });
+});

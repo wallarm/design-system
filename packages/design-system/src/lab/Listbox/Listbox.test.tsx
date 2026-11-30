@@ -18,7 +18,7 @@
 import type { CSSProperties, FC, ReactElement, ReactNode, Ref } from 'react';
 import { Fragment, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { AgentGlyph } from '../../components/AgentGlyph';
@@ -1149,5 +1149,131 @@ describe('The virtualized stories', () => {
     expect(rows.length).toBeLessThan(30);
     expect(rows[3]).toHaveTextContent(/^Item 4(Measured as it renders.*){4}/);
     expect(rows[3]).toHaveAttribute('aria-setsize', '10000');
+  });
+});
+
+// Paged loading (step 8): the lab Select's status rows, after the last row, on a scrolling root.
+const PAGE: ListboxItemData[] = THOUSAND.slice(0, 4);
+
+describe('Paging (onLoadMore, status)', () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = stubScrollers();
+  });
+  afterEach(() => restore());
+
+  it('loading: three outline rows after the last option, none of them an option', () => {
+    render(
+      <Listbox
+        aria-label='Paged'
+        data-testid='list'
+        items={PAGE}
+        status='loading'
+        onLoadMore={rs.fn()}
+      />,
+    );
+    const loading = screen.getByTestId('list--loading-more');
+    expect(loading).toHaveAttribute('data-slot', 'listbox-loading-more');
+    expect(loading.children).toHaveLength(3);
+    expect(within(loading).queryAllByRole('option')).toEqual([]);
+    const options = screen.getAllByRole('option');
+    expect(options).toHaveLength(4);
+    expect(options[0]).toHaveAttribute('aria-setsize', '4');
+    expect(loading.previousElementSibling).toBe(options.at(-1));
+    expect(screen.getByRole('listbox')).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('error: Couldn’t load and a Retry that asks for the page again, focus kept in the list', async () => {
+    const onLoadMore = rs.fn();
+    render(
+      <Listbox
+        aria-label='Paged'
+        data-testid='list'
+        items={PAGE}
+        status='error'
+        onLoadMore={onLoadMore}
+      />,
+    );
+    const row = screen.getByTestId('list--load-error');
+    expect(row).toHaveAttribute('data-slot', 'listbox-load-error');
+    expect(row).toHaveTextContent('Couldn’t load');
+    const retry = within(row).getByRole('button', { name: 'Retry' });
+    expect(retry).toHaveAttribute('data-testid', 'list--retry');
+    expect(retry).toHaveAttribute('type', 'button');
+    await userEvent.click(retry);
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    expect(option('Item 0')).toHaveFocus();
+  });
+
+  it('with virtual, the rows come after the sizer, and the root’s scroll to the end asks once', () => {
+    const onLoadMore = rs.fn();
+    const { rerender } = render(
+      <Listbox
+        aria-label='Paged'
+        data-testid='list'
+        items={THOUSAND}
+        virtual
+        onLoadMore={onLoadMore}
+      />,
+    );
+    const root = screen.getByRole('listbox');
+    rs.spyOn(root, 'scrollHeight', 'get').mockReturnValue(400);
+    act(() => scrollTo(root, 270));
+    act(() => scrollTo(root, 280));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    rerender(
+      <Listbox
+        aria-label='Paged'
+        data-testid='list'
+        items={THOUSAND}
+        virtual
+        status='loading'
+        onLoadMore={onLoadMore}
+      />,
+    );
+    expect(screen.getByTestId('list--loading-more').previousElementSibling).toHaveAttribute(
+      'data-slot',
+      'virtual-sizer',
+    );
+  });
+
+  it('End on the last option asks once', async () => {
+    const onLoadMore = rs.fn();
+    render(<Listbox aria-label='Paged' items={PAGE} onLoadMore={onLoadMore} />);
+    act(() => option('Item 0').focus());
+    await userEvent.keyboard('{End}');
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('without the props: no rows, no aria-busy', () => {
+    render(<Listbox aria-label='Paged' data-testid='list' items={PAGE} />);
+    expect(screen.queryByTestId('list--loading-more')).toBe(null);
+    expect(screen.queryByTestId('list--load-error')).toBe(null);
+    expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-busy');
+  });
+});
+
+describe('The InfiniteScroll story', () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = stubScrollers();
+  });
+  afterEach(() => restore());
+
+  it('loads 50 a page, and End asks for the next', async () => {
+    const Story = (ListboxStories as unknown as Record<string, FC>).InfiniteScroll as FC;
+    render(<Story />);
+    expect(screen.getByTestId('listbox--loading-more')).toBeInTheDocument();
+    const first = await screen.findByRole('option', { name: 'Item 1' }, { timeout: 2000 });
+    expect(first).toHaveAttribute('aria-setsize', '50');
+    expect(screen.queryByTestId('listbox--loading-more')).toBe(null);
+    act(() => first.focus());
+    await userEvent.keyboard('{End}');
+    expect(await screen.findByTestId('listbox--loading-more')).toBeInTheDocument();
+    await waitFor(
+      () => expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-setsize', '100'),
+      { timeout: 2000 },
+    );
+    expect(option('Item 50')).toHaveFocus();
   });
 });

@@ -67,6 +67,8 @@ type TreeProps = Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>
     items?: TreeItemData[];             // flat mode (see Virtualization)
     onHighlight?: (value: string, details: ListHighlightDetails) => void;
     virtual?: boolean | VirtualOptions; // flat mode's turnkey window
+    onLoadMore?: () => void;            // flat mode: the next page of root rows (see Infinite scroll)
+    status?: 'idle' | 'loading' | 'error'; // the paged list's; default 'idle'
   };
 
 interface TreeItemProps extends Omit<ComponentPropsWithRef<'div'>, 'value'>, TestableProps {
@@ -137,6 +139,34 @@ const handleHighlight = (_value: string, details: ListHighlightDetails) =>
 
 Unlike the nested Tree: no groups, rows are flat (R91); rows sit at `position: absolute` with
 `style={{ top }}` in a sizer with `style={{ height }}` (R93).
+
+## Infinite scroll
+
+Paged root rows as on the lab Select (UI SDK's `onLoadMore` and `status`; UI SDK's Tree has
+neither, no DS oracle). Flat mode only (`items`): pages append root rows, and the gate counts
+them, so opening or closing a branch never re-arms it. In nested mode `onLoadMore` is ignored with
+a dev warning (once per mount); `status` still draws the rows. Story: `InfiniteScroll` (1 000
+folders of 10 files, 50 a page, `virtual`).
+
+```tsx
+const pages = useAsyncOptions(fetchPage, { immediate: true }); // @wallarm-org/behaviors/react
+
+<Tree aria-label='Folders' items={pages.items} virtual className='max-h-320'
+  status={pages.status} onLoadMore={pages.loadMore} />
+```
+
+- `onLoadMore` runs once per page: when focus moves onto the last visible row by a key or
+  `focus()`, when End or ArrowDown presses against it, or when the Tree root (or a scroller inside
+  it) comes within 40 px of its end. It never runs while `status` is `loading`, and runs again at
+  the same count only after an `error`. A click on the last row does not page.
+- **Scroll paging needs `virtual` or a scrolling root** (`overflow-y-auto` and a max height): the
+  listener sits on the root, so a page that scrolls an ancestor only pages by the keys.
+- `status: 'loading'` sets `aria-busy` on the tree, hides `No results` and shows three outline rows
+  after the last row (after the window's sizer with `virtual`), `{id}--loading-more`. `status: 'error'` shows
+  `Couldn’t load` and a ghost Retry, `{id}--load-error` and `{id}--retry`; Retry calls `onLoadMore`
+  and moves focus to the tab stop. Both rows are FilterCascadeLevel's lazy-level rows (the lab
+  Select's), and neither is a treeitem.
+- The kernel announces `Loading` and `Couldn’t load more.` politely (R108).
 
 ## Usage
 

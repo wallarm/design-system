@@ -11,10 +11,12 @@ import type {
   ListboxItemData as ListboxItemDataPart,
   ListboxReason,
   ListHighlightDetails,
+  ListStatus,
 } from '@wallarm-org/behaviors';
 import { ListboxRoot, useListboxState, useMergedRef } from '@wallarm-org/behaviors/react';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
+import { ListStatusRows } from '../listStatus';
 import {
   resolveVirtual,
   useDevWarning,
@@ -83,6 +85,18 @@ export type ListboxProps = Omit<
      * `orientation='horizontal'` (the window stacks rows vertically), a dev warning and every row.
      */
     virtual?: boolean | VirtualOptions;
+    /**
+     * Loads the next page (UI SDK's, as on Select): once per page, when focus moves onto the last
+     * enabled row by a key, End or ArrowDown presses against it, or the root scrolls within 40 px
+     * of its end; again at the same count only after an `error`. Scroll paging needs `virtual` or
+     * a root that scrolls.
+     */
+    onLoadMore?: () => void;
+    /**
+     * The paged list's status: `loading` sets `aria-busy` and shows three outline rows after the
+     * last row; `error` shows `Couldn’t load` and a Retry that calls `onLoadMore`. Default `idle`.
+     */
+    status?: ListStatus;
   };
 
 // The default row for an item given as data.
@@ -149,7 +163,7 @@ export const Listbox: FC<ListboxProps> = ({
   'data-testid': testId,
   ...props
 }) => {
-  const { items } = props;
+  const { items, onLoadMore, status } = props;
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const rootRef = useMergedRef(ref, setScroller);
   const { windows, onHighlight: reveal } = useVirtualWindows(onHighlight);
@@ -185,7 +199,15 @@ export const Listbox: FC<ListboxProps> = ({
             className,
           )}
         >
-          {content}
+          {/* Only while there are rows: `asChild` needs its one child alone. */}
+          {status === 'loading' || status === 'error' ? (
+            <>
+              {content}
+              <ListStatusRows list='listbox' status={status} onRetry={onLoadMore} />
+            </>
+          ) : (
+            content
+          )}
         </ListboxRoot>
       </VirtualWindows>
     </TestIdProvider>

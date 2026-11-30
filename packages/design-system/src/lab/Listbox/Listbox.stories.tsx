@@ -1,5 +1,7 @@
 import { type ChangeEvent, Fragment, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import type { AsyncOptionsLoad } from '@wallarm-org/behaviors';
+import { useAsyncOptions } from '@wallarm-org/behaviors/react';
 import { AgentGlyph } from '../../components/AgentGlyph';
 import { Input } from '../../components/Input';
 import {
@@ -32,6 +34,7 @@ const DESCRIPTION = [
   'The lab Listbox (behaviors `listbox` primitive): a list of options on the page, each drawn exactly like a `Select` option, holding one value — `string | null`, or `string[]` with `multiple`.',
   'New widget, no DS counterpart: a named `role="listbox"` with one tab stop (roving focus, no `aria-activedescendant`). Arrows move focus, typing jumps to an option, click / Space / Enter select; with `multiple`, Shift+click or Shift+arrow select a range and Ctrl/Cmd+A selects all.',
   'Virtualized (`Virtualized`, `VirtualizedMeasured`; lab-only): with `items` and `virtual` only the rows in view render (each measured; estimate 33 px, a row and its gap, overscan 4), while focus, typeahead, Shift ranges and Ctrl/Cmd+A run over every item; focus waits for an unmounted row to mount. Unlike a non-virtual Listbox: groups and separators are not windowed, the rows are flat (R91), and the Listbox itself is the scroller. PageUp / PageDown move ±10, virtual or not (R85).',
+  'Infinite scroll (`InfiniteScroll`; lab-only, UI SDK’s `onLoadMore` and `status` as on the lab Select, no DS oracle): pages of 50 load as focus reaches the last row by a key or the list scrolls within 40 px of its end, once per page (again only after an error). While a page loads, three outline rows follow the last row; a failed page shows `Couldn’t load` and a Retry, both in FilterCascade’s lazy-level look.',
 ].join(' ');
 
 const meta = {
@@ -331,3 +334,38 @@ export const VirtualizedMeasured: Story = () => (
     className={cn(panel, 'max-h-320')}
   />
 );
+
+const PAGE_SIZE = 50;
+// A fake server: the 10 000 options, 50 a page, 400 ms each; an aborted request never answers.
+const fetchPage: AsyncOptionsLoad<ListboxItemData> = (_query, { signal, page }) =>
+  new Promise(resolve => {
+    const timer = setTimeout(() => {
+      const start = page * PAGE_SIZE;
+      resolve({
+        items: tenThousand.slice(start, start + PAGE_SIZE),
+        hasMore: start + PAGE_SIZE < tenThousand.length,
+      });
+    }, 400);
+    signal.addEventListener('abort', () => clearTimeout(timer));
+  });
+
+/**
+ * Paged loading (UI SDK's `onLoadMore` and `status`, with `useAsyncOptions`): the 10 000 options
+ * arrive 50 at a time. Focus on the last row (a key) or a scroll within 40 px of the end asks for
+ * the next page once; while it loads, three outline rows follow the last row.
+ */
+export const InfiniteScroll: Story = () => {
+  const pages = useAsyncOptions(fetchPage, { immediate: true });
+
+  return (
+    <Listbox
+      data-testid='listbox'
+      aria-label='Items'
+      items={pages.items}
+      virtual
+      status={pages.status}
+      onLoadMore={pages.loadMore}
+      className={cn(panel, 'max-h-320')}
+    />
+  );
+};

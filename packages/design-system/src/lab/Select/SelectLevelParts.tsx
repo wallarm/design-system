@@ -23,10 +23,10 @@ import {
   dropdownMenuItemVariants,
   dropdownMenuLabelVariants,
 } from '../../components/DropdownMenu/classes';
-import { Skeleton } from '../../components/Skeleton';
 import { Check, ChevronRight } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
+import { LevelErrorRow } from '../listStatus';
 import type { SelectDataItem } from './collection';
 import { useSelectContext } from './SelectContext';
 
@@ -276,37 +276,16 @@ export const SelectLevelEmpty: FC<SelectLevelEmptyProps> = ({
 
 SelectLevelEmpty.displayName = 'SelectLevelEmpty';
 
-// FilterCascadeLevel's LevelLoading: three option outlines (Task 1 L2).
-const SKELETON_WIDTHS = [64, 48, 56];
-
-interface LevelStatusProps {
-  /** `select-level-…` under a level's parent row, `select-…` after the top list's last row. */
-  slot: string;
-  'data-testid'?: string;
-}
-
-/**
- * @internal FilterCascadeLevel's LevelLoading, without its inner aria-busy: the level group or the
- * listbox has it (R45).
- */
-export const LevelLoading: FC<LevelStatusProps> = ({ slot, 'data-testid': testId }) => (
-  <div data-slot={slot} data-testid={testId} className='flex flex-col gap-1'>
-    {SKELETON_WIDTHS.map(width => (
-      <div key={width} className='flex items-center gap-8 px-8 py-8'>
-        <Skeleton width='16px' height='16px' rounded='full' />
-        <Skeleton width={`${width}%`} height='12px' rounded={4} />
-      </div>
-    ))}
-  </div>
-);
-
 // The Retry button unmounts as the level loads again: keep the focus in the list (FilterCascade
 // drops it to the body, E2).
 const keepFocus = (event: MouseEvent<HTMLButtonElement>) => {
   event.currentTarget.closest<HTMLElement>('[role=listbox]')?.focus({ preventScroll: true });
 };
 
-interface LevelErrorProps extends LevelStatusProps {
+interface LevelErrorProps {
+  /** `select-level-…` under a level's parent row, `select-…` after the top list's last row. */
+  slot: string;
+  'data-testid'?: string;
   /** The failed level's branch; none for the top list's failed page (`onLoadMore` again). */
   parent?: string;
   /** The Retry button's `data-testid`. */
@@ -320,12 +299,7 @@ export const LevelError: FC<LevelErrorProps> = ({
   retryTestId,
   'data-testid': testId,
 }) => (
-  <div
-    data-slot={slot}
-    data-testid={testId}
-    className='flex items-center justify-between gap-8 py-2 pl-8 text-sm text-text-secondary'
-  >
-    Couldn’t load
+  <LevelErrorRow slot={slot} data-testid={testId}>
     <SelectRetryTrigger parent={parent} asChild>
       <Button
         variant='ghost'
@@ -337,5 +311,5 @@ export const LevelError: FC<LevelErrorProps> = ({
         Retry
       </Button>
     </SelectRetryTrigger>
-  </div>
+  </LevelErrorRow>
 );

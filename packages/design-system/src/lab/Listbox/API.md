@@ -59,6 +59,8 @@ type ListboxProps = Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChang
     items?: ListboxItemData[];          // every option as data (see Virtualization)
     onHighlight?: (value: string, details: ListHighlightDetails) => void;
     virtual?: boolean | VirtualOptions; // the turnkey window (vertical only)
+    onLoadMore?: () => void;            // the next page (see Infinite scroll)
+    status?: 'idle' | 'loading' | 'error'; // the paged list's; default 'idle'
     children?: ReactNode | ((state: { items: ListboxItemData[] }) => ReactNode);
   };
 
@@ -148,6 +150,33 @@ const renderWindow = ({ items }: { items: ListboxItemData[] }) => (
 Unlike a non-virtual Listbox: groups and separators are not windowed, the rows are flat (R91);
 rows sit at `position: absolute` with `style={{ top }}` in a sizer with `style={{ height }}` (R93).
 Virtual or not, PageUp / PageDown move focus ±10 options (UI SDK's `PAGE`, R85).
+
+## Infinite scroll
+
+Paged loading as on the lab Select (UI SDK's `onLoadMore` and `status`; UI SDK's Listbox has
+neither, no DS oracle). One kernel `createLoadMore` gate per Listbox. Story: `InfiniteScroll`
+(10 000 options, 50 a page, `virtual`).
+
+```tsx
+const pages = useAsyncOptions(fetchPage, { immediate: true }); // @wallarm-org/behaviors/react
+
+<Listbox aria-label='Items' items={pages.items} virtual className='max-h-320'
+  status={pages.status} onLoadMore={pages.loadMore} />
+```
+
+- `onLoadMore` runs once per page: when focus moves onto the last enabled option by a key or
+  `focus()`, when End or ArrowDown presses against it, or when the Listbox root (or a scroller inside
+  it) comes within 40 px of its end. It never runs while `status` is `loading`, and runs again at
+  the same count only after an `error`. A click on the last option does not page.
+- **Scroll paging needs `virtual` or a scrolling root** (`overflow-y-auto` and a max height): the
+  listener sits on the root, so a page that scrolls an ancestor only pages by the keys.
+- `status: 'loading'` sets `aria-busy` on the listbox and shows three outline rows after the last
+  option (after the window's sizer with `virtual`), `{id}--loading-more`. `status: 'error'` shows
+  `Couldn’t load` and a ghost Retry, `{id}--load-error` and `{id}--retry`; Retry calls `onLoadMore`
+  and moves focus to the tab stop. Both rows are FilterCascadeLevel's lazy-level rows (the lab
+  Select's), and neither is an option nor counts in `aria-setsize`.
+- The kernel announces `Loading` and `Couldn’t load more.` politely (R108).
+- With `asChild` the child is the listbox, so the status rows have no place: draw your own.
 
 ## Usage
 
