@@ -76,10 +76,12 @@ const LazyBodyView: FC<LazyBodyViewProps> = ({ getBody, fallback, props }) => {
   const handleError = (error: unknown) => {
     // The shell plays its exit over the fallback, and open() resolves undefined.
     controller?.close();
+    // Outside the try: React Compiler bails out on `?.` and `??` inside one.
+    const report = store?.reportError ?? reportOverlayError;
     // As the store's load errors: a throw from onError would reach the instance's boundary,
     // which drops the overlay mid-exit and calls onError again.
     try {
-      (store?.reportError ?? reportOverlayError)(error);
+      report(error);
     } catch (thrown) {
       reportOverlayError(thrown);
     }
