@@ -106,8 +106,15 @@ export const CallSites = () => {
   };
   // @ts-expect-error a component is not a definition
   useOverlay(DeleteDialog);
+  // @ts-expect-error an object that merely has preload(), such as a mock, is not one either
+  useOverlay({ preload: async () => undefined });
   return handle;
 };
+
+/** Takes any definition, as a list preloaded once the browser is idle would. */
+const preloadAll = (...definitions: OverlayDefinition<unknown, unknown>[]) =>
+  Promise.all(definitions.map(definition => definition.preload()));
+export const AnyDefinitionCases = () => preloadAll(DeleteOverlay, PolicyOverlay, NoPayloadOverlay);
 
 // What JSX checks `<OverlayProvider closeOnChange={…}>` against.
 type ProviderAttributes = Omit<ComponentProps<typeof OverlayProvider>, 'children'>;

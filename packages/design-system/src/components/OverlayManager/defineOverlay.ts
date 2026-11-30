@@ -39,6 +39,7 @@ export const defineOverlay = <Props>(
         () => undefined,
         () => undefined,
       ),
+    '~types': undefined,
   };
   return definition;
 };

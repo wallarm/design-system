@@ -57,9 +57,17 @@ export type OverlayPropsCheck<Props> = [Props] extends [OverlayProps<never> & { 
   ? []
   : [error: 'an overlay takes OverlayProps<Result>, with controller and without key'];
 
+/** What `defineOverlay` returns: pass it to `useOverlay`. */
 export interface OverlayDefinition<Payload, Result> {
+  /** Loads the overlay's code ahead of time; resolves when it is in and never rejects. */
   preload: () => Promise<void>;
-  readonly '~types'?: { readonly payload: Payload; readonly result: Result };
+  /**
+   * A type-only brand, always `undefined` at runtime. Required, so that an object that merely
+   * has `preload()` (a lazy body part, a hand-written mock) is not a definition. A string key,
+   * not a `unique symbol`: two copies of the design system (Module Federation) must accept each
+   * other's definitions.
+   */
+  readonly '~types': { readonly payload: Payload; readonly result: Result } | undefined;
 }
 
 /** A `closeOnChange` key: a string or number that changes when the page changes. */

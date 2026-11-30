@@ -21,6 +21,7 @@ const Overlay = (() => null) as unknown as ErasedOverlayComponent;
 const definitionOf = (load: () => Promise<ErasedOverlayComponent>): InternalOverlayDefinition => ({
   load,
   preload: async () => undefined,
+  '~types': undefined,
 });
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
