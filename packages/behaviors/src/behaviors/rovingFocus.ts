@@ -102,6 +102,8 @@ export interface RovingFocus {
   keys(): string[];
   /** The key's place in the data (`items`), or in the document order without it; -1 for none. */
   index(key: string): number;
+  /** Whether a typeahead query is in progress, so Space continues it rather than pressing. */
+  typing(): boolean;
 }
 
 // An item as the keyboard sees it: a mounted entry, or a datum whose row isn't mounted.
@@ -464,5 +466,6 @@ export function createRovingFocus<O, S>(
         .filter(focusable)
         .map(row => row.key),
     index,
+    typing: () => typeahead.active(),
   };
 }
