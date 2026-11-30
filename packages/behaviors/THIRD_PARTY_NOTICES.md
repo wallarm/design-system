@@ -34,6 +34,7 @@ Ported files (keep this list current):
 - `src/text/typeahead.ts` and `typeahead.test.ts`, from `foundation/text/typeahead.ts` and `test/typeahead.test.ts`
 - `src/behaviors/safeArea.ts`, from `foundation/popups/safe-area.ts`
 - `src/behaviors/lazyChildren.ts`, from `components/tree/tree-api.ts` (`loadChildren`, lines 566-640)
+- `src/behaviors/loadMore.ts` and `loadMore.test.ts`, from `foundation/lists/listbox-search.ts` (`createLoadMore`, lines 237-281) and `test/listbox-rows.test.ts` ("loading more"), with an `accept` filter on `bind` and a re-arm when the count drops
 - `src/primitives/menu/menuPrimitive.ts`, from `components/menu/menu-api.ts`
 - `src/behaviors/repeat.ts`, from `foundation/direct-manipulation/repeat.ts` (the pointer hold only)
 - `src/behaviors/files.ts` and `files.test.ts`, from `foundation/forms/files.ts` and `test/files.test.ts` (without folder paths, drag status and file sizes; Zag's results, R73)

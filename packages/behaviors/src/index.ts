@@ -60,6 +60,12 @@ export {
   type LoadStatus,
 } from './behaviors/lazyChildren';
 export {
+  createLoadMore,
+  type ListStatus,
+  type LoadMore,
+  type LoadMoreOptions,
+} from './behaviors/loadMore';
+export {
   createMove,
   type MoveDraft,
   type MoveMessage,
