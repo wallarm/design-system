@@ -51,18 +51,18 @@ interface ListStatusRowsProps {
   /** The list's slot prefix: `listbox-loading-more`, `tree-load-error`. */
   list: 'listbox' | 'tree';
   status?: ListStatus;
-  /** Retry's click: the list's `onLoadMore`. */
+  /** Retry's click: the list's `onLoadMore`. Without it the error row has no Retry. */
   onRetry?: () => void;
 }
 
 /**
  * @internal A paged Listbox's or Tree's status rows, after its last row: three outlines while a page
- * loads, `Couldn’t load` and Retry when it failed. `{id}--loading-more`, `--load-error`, `--retry`.
+ * loads, `Couldn’t load` and Retry when it failed. `{id}--loading-more`, `--load-error`, `--load-more-retry`.
  */
 export const ListStatusRows: FC<ListStatusRowsProps> = ({ list, status, onRetry }) => {
   const loadingTestId = useTestId('loading-more');
   const errorTestId = useTestId('load-error');
-  const retryTestId = useTestId('retry');
+  const retryTestId = useTestId('load-more-retry');
   // The Retry button unmounts as the page loads again: keep the focus in the list, on its tab stop.
   const handleRetry = (event: MouseEvent<HTMLButtonElement>) => {
     onRetry?.();
@@ -76,16 +76,18 @@ export const ListStatusRows: FC<ListStatusRowsProps> = ({ list, status, onRetry 
   if (status !== 'error') return null;
   return (
     <LevelErrorRow slot={`${list}-load-error`} data-testid={errorTestId}>
-      <Button
-        type='button'
-        variant='ghost'
-        color='neutral'
-        size='small'
-        data-testid={retryTestId}
-        onClick={handleRetry}
-      >
-        Retry
-      </Button>
+      {onRetry && (
+        <Button
+          type='button'
+          variant='ghost'
+          color='neutral'
+          size='small'
+          data-testid={retryTestId}
+          onClick={handleRetry}
+        >
+          Retry
+        </Button>
+      )}
     </LevelErrorRow>
   );
 };

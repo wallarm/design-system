@@ -210,7 +210,8 @@ Per widget:
     Up / Down / Home / End, Right / Left, `*` and typeahead over the visible rows, no page keys;
     `virtual` windows it, the Tree being the scroller.
   - Paging and find (step 8, flat mode only; no oracle): `onLoadMore` and `status` page the root
-    rows, as on Listbox; a nested-mode Tree ignores `onLoadMore` with a dev warning.
+    rows, as on Listbox; a nested-mode Tree ignores `onLoadMore` with a dev warning, and its
+    `status` error row has no Retry.
     `virtual={{ findable: true }}` finds the open rows; collapsed children are not rows.
 
 - **Popover**

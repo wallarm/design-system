@@ -3660,7 +3660,7 @@ describe('Paging (onLoadMore, status)', () => {
     expect(row).toHaveAttribute('data-slot', 'select-load-error');
     expect(row).toHaveTextContent('Couldn’t load');
     const retry = within(row).getByRole('button', { name: 'Retry' });
-    expect(retry).toHaveAttribute('data-testid', 'paged--retry');
+    expect(retry).toHaveAttribute('data-testid', 'paged--load-more-retry');
     expect(retry).toHaveAttribute('type', 'button');
     await userEvent.click(retry);
     expect(onLoadMore).toHaveBeenCalledTimes(1);
@@ -3723,6 +3723,11 @@ describe('Paging (onLoadMore, status)', () => {
     await openScope();
     const row = await screen.findByTestId('scope--load-error');
     expect(row.closest('[data-slot=select-level-panel]')).toHaveAttribute('data-load-more');
+    // Its own id: a lazy level's error row keeps `--retry`.
+    expect(within(row).getByRole('button', { name: 'Retry' })).toHaveAttribute(
+      'data-testid',
+      'scope--load-more-retry',
+    );
     onLoadMore.mockClear();
     await userEvent.click(within(row).getByRole('button', { name: 'Retry' }));
     expect(onLoadMore).toHaveBeenCalledTimes(1);

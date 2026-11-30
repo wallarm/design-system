@@ -191,7 +191,7 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
     <LevelError
       slot='select-load-error'
       data-testid={scope && `${scope}--load-error`}
-      retryTestId={scope && `${scope}--retry`}
+      retryTestId={scope && `${scope}--load-more-retry`}
     />
   ) : null;
   const rowRef = useRef<HTMLDivElement>(null);

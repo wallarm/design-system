@@ -1497,7 +1497,7 @@ describe('Paging (onLoadMore, status)', () => {
     expect(row).toHaveAttribute('data-slot', 'tree-load-error');
     expect(row).toHaveTextContent('Couldn’t load');
     const retry = within(row).getByRole('button', { name: 'Retry' });
-    expect(retry).toHaveAttribute('data-testid', 'files--retry');
+    expect(retry).toHaveAttribute('data-testid', 'files--load-more-retry');
     await userEvent.click(retry);
     expect(onLoadMore).toHaveBeenCalledTimes(1);
     expect(treeitem('Folder 1')).toHaveFocus();
@@ -1536,6 +1536,21 @@ describe('Paging (onLoadMore, status)', () => {
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('flat mode'));
       expect(onLoadMore).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('nested mode: status draws the error row with no Retry, as onLoadMore is ignored', () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      render(
+        <Tree aria-label='Files' data-testid='files' status='error' onLoadMore={rs.fn()}>
+          <TreeItem value='a'>A</TreeItem>
+        </Tree>,
+      );
+      expect(screen.getByTestId('files--load-error')).toHaveTextContent('Couldn’t load');
+      expect(screen.queryByTestId('files--load-more-retry')).toBe(null);
     } finally {
       warn.mockRestore();
     }

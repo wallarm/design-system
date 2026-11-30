@@ -174,12 +174,12 @@ const pages = useAsyncOptions(fetchPage, { immediate: true }); // @wallarm-org/b
 - `onLoadMore` runs once per page: when focus moves onto the last enabled option by a key or
   `focus()`, when End or ArrowDown presses against it, or when the Listbox root (or a scroller inside
   it) comes within 40 px of its end. It never runs while `status` is `loading`, and runs again at
-  the same count only after an `error`. A click on the last option does not page.
+  the same count and last row only after an `error`. A click on the last option does not page.
 - **Scroll paging needs `virtual` or a scrolling root** (`overflow-y-auto` and a max height): the
   listener sits on the root, so a page that scrolls an ancestor only pages by the keys.
 - `status: 'loading'` sets `aria-busy` on the listbox and shows three outline rows after the last
   option (after the window's sizer with `virtual`), `{id}--loading-more`. `status: 'error'` shows
-  `Couldn’t load` and a ghost Retry, `{id}--load-error` and `{id}--retry`; Retry calls `onLoadMore`
+  `Couldn’t load` and a ghost Retry, `{id}--load-error` and `{id}--load-more-retry`; Retry calls `onLoadMore`
   and moves focus to the tab stop. Both rows are FilterCascadeLevel's lazy-level rows (the lab
   Select's), and neither is an option nor counts in `aria-setsize`.
 - The kernel announces `Loading` and `Couldn’t load more.` politely (R108).

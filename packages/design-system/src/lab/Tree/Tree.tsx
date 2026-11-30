@@ -200,7 +200,8 @@ export const Tree: FC<TreeProps> = ({
             ) : (
               children
             )}
-            <ListStatusRows list='tree' status={status} onRetry={onLoadMore} />
+            {/* Nested mode ignores `onLoadMore`, so its error row has no Retry. */}
+            <ListStatusRows list='tree' status={status} onRetry={items && onLoadMore} />
             {!hasItems && status !== 'loading' && (
               <div data-slot='tree-view-empty' className='flex h-32 items-center justify-center'>
                 <Text size='sm' color='secondary'>

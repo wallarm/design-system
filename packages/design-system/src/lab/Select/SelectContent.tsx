@@ -159,7 +159,7 @@ export const SelectContent: FC<SelectContentProps> = ({
         <LevelError
           slot='select-load-error'
           data-testid={rootTestId && `${rootTestId}--load-error`}
-          retryTestId={rootTestId && `${rootTestId}--retry`}
+          retryTestId={rootTestId && `${rootTestId}--load-more-retry`}
         />
       )}
     </DropdownMenuScrollArea>
