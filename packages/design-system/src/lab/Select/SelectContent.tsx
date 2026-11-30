@@ -49,13 +49,19 @@ const SelectWindow: FC<{
   const active = useSelectState(activeKey);
   const keyAt = (index: number) => rows[index]?.value ?? String(index);
   const keep = () => [rows.findIndex(row => row.value === active)];
-  const renderRow = ({ index }: { index: number }) => {
+  // The collection's label getter (`itemToString`), which typeahead and search match too.
+  const findableAt = (index: number) => rows[index]?.label ?? '';
+  const renderRow = (
+    { index }: { index: number },
+    text?: (el: HTMLElement | null) => () => void,
+  ) => {
     const row = rows[index];
     if (!row) return null;
     const item = itemOf(row.value) ?? { value: row.value, label: row.label };
     return (
       <SelectOption item={item} index={index}>
-        <SelectOptionText>{item.label}</SelectOptionText>
+        {/* With find in page, the label is an empty slot the window fills (R111, R114). */}
+        {text ? <SelectOptionText ref={text} /> : <SelectOptionText>{item.label}</SelectOptionText>}
         {item.description && <SelectOptionDescription>{item.description}</SelectOptionDescription>}
         <SelectOptionIndicator />
       </SelectOption>
@@ -68,6 +74,7 @@ const SelectWindow: FC<{
       keyAt={keyAt}
       keep={keep}
       scroller={scroller}
+      findableAt={findableAt}
       rowClassName='pb-1'
     >
       {renderRow}

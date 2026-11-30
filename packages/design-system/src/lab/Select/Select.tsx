@@ -111,7 +111,8 @@ export type SelectProps<
      * default rows) and each panel of a `SelectLevels` without a render function, its search list
      * too. `estimate` is a row's height before it is measured (default 33, a row and its gap),
      * `overscan` the rows past each edge (default 4). Groups and separators aren't windowed. With
-     * children or a render function, a dev warning and every row.
+     * children or a render function, a dev warning and every row. `findable: true` lets find in
+     * page match a flat `SelectContent`'s rows out of view, while the list is open (R114).
      */
     virtual?: boolean | VirtualOptions;
     /**

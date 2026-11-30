@@ -22,6 +22,7 @@ const DESCRIPTION = [
   'The lab Tree (behaviors `tree` primitive) above, today’s hand-written `TreeView` story below, in the same state.',
   'Look, clicks, keys and tab stops are today’s. Differences: expansion lives on the tree (`expanded` / `onExpandedChange`, by item `value`); checks come from `TreeCheckbox` with cascading tri-state (`checkStrategy`), and Space on a checkbox checks it (today the row takes that Space, so a branch can’t be checked from the keyboard).',
   'Virtualized (`Virtualized`; lab-only, no DS oracle: TreeView has no flat mode): with `items` the Tree is flat (R87), its rows siblings with UI SDK’s keymap (one tab stop, Up / Down / Home / End, Right / Left, `*`, typeahead; no page keys), and `virtual` renders only the visible rows in view (each measured; estimate 28 px, overscan 4). The tab stop’s row stays rendered while scrolled away (R89). Unlike the nested Tree: no groups, collapsed children unmount, and the Tree itself is the scroller (R91).',
+  'Find in page (`FindInPage`; lab-only, UI SDK’s `findable`): in flat mode with `virtual={{ findable: true }}` the browser’s find (Ctrl/Cmd+F) also matches the visible rows out of view (collapsed children are not rows), in Chromium: a match scrolls its row into the middle and marks it `data-found` until the next press or key.',
   'Infinite scroll (`InfiniteScroll`; lab-only, UI SDK’s `onLoadMore` and `status` as on the lab Select, no DS oracle): in flat mode, root rows load 50 at a time as focus reaches the last row by a key or the tree scrolls within 40 px of its end, once per page (again only after an error). While a page loads, three outline rows follow the last row and No results hides; a failed page shows `Couldn’t load` and a Retry, both in FilterCascade’s lazy-level look.',
 ].join(' ');
 
@@ -608,3 +609,24 @@ export const InfiniteScroll: Story = () => {
     </div>
   );
 };
+
+const FINDABLE = { findable: true };
+const ALL_FOLDERS = folders.map(folder => folder.value);
+
+/**
+ * `virtual={{ findable: true }}` on the flat Tree: 100 folders, all open, 10 100 rows. Ctrl/Cmd+F
+ * finds `File 75.5` though only the rows in view render; in Chromium the match scrolls its row to
+ * the middle. Collapsed children are not rows, so find skips them. No DS oracle.
+ */
+export const FindInPage: Story = () => (
+  <div className='w-320'>
+    <Tree
+      data-testid='tree-view'
+      aria-label='Files'
+      items={folders}
+      defaultExpanded={ALL_FOLDERS}
+      virtual={FINDABLE}
+      className='max-h-320'
+    />
+  </div>
+);
