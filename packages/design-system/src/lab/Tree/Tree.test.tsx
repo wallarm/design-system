@@ -1366,6 +1366,8 @@ describe('The virtual prop (turnkey window)', () => {
       />,
     );
     expect(screen.getAllByRole('treeitem').length).toBeLessThan(30);
+    // The root is a column flex scroller: a shrinkable sizer would squash to its height.
+    expect(screen.getByTestId('files').firstElementChild).toHaveClass('shrink-0');
     expect(treeitem('Folder 1')).toHaveAttribute('data-testid', 'files--item');
     act(() => treeitem('Folder 1').focus());
     await userEvent.keyboard('{End}');
