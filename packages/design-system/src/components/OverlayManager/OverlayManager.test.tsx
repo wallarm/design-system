@@ -10,7 +10,7 @@ import {
   useLayoutEffect,
 } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Button } from '../Button';
 import {
@@ -678,6 +678,19 @@ describe('OverlayProvider and useOverlay', () => {
     expect(() => render(<Opener onResult={rs.fn()} />)).toThrow(
       /^useOverlay must be used inside an <OverlayProvider>$/,
     );
+  });
+
+  // React Compiler's memo, pinned: an effect that depends on the result does not re-run.
+  it('returns the same object across re-renders', () => {
+    const { result, rerender } = renderHook(() => useOverlay(ConfirmOverlay), {
+      wrapper: OverlayProvider,
+    });
+    const first = result.current;
+
+    rerender();
+
+    expect(result.current).toBe(first);
+    expect(result.current.open).toBe(first.open);
   });
 
   it('keeps an overlay that a child opens from its mount effect under StrictMode', async () => {
