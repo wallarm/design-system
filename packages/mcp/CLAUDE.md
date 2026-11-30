@@ -49,7 +49,7 @@ Queries and fields are split into normalized words (camelCase, kebab-case and le
 | Match Type | Score |
 |---|---|
 | Exact name match | 100 |
-| Exact sub-component name (`TableEmptyState` → Table) | 85 |
+| Exact sub-component name (`TableEmptyState` → Table), or a camelCase prop name typed as is (`statusLabels` → Stepper) | 85 |
 | `ALIASES` phrase in the query (`modal` → `Dialog`) | 90 × share of query words explained by the alias and the name |
 | Name starts with query | 80 |
 | Name contains query (3+ chars) / name words | 60 |

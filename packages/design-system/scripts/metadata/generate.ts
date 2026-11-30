@@ -73,10 +73,12 @@ const main = () => {
 
   // Icons: every named export of src/icons/index.ts (one per file), with its gallery category
   const iconIndex = fs.readFileSync(path.join(ROOT, 'src/icons/index.ts'), 'utf-8');
-  const icons = [...iconIndex.matchAll(/^export \{ (\w+)\b[^}]*\} from '\.\/\1';$/gm)].map(([, name]) => {
-    const category = iconToCategory.get(name ?? '');
-    return { name: name ?? '', ...(category && { category }) };
-  });
+  const icons = [...iconIndex.matchAll(/^export \{ (\w+)\b[^}]*\} from '\.\/\1';$/gm)].map(
+    ([, name]) => {
+      const category = iconToCategory.get(name ?? '');
+      return { name: name ?? '', ...(category && { category }) };
+    },
+  );
 
   // Read version from package.json
   const packageJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf-8'));

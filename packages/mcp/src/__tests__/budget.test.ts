@@ -177,6 +177,9 @@ describe.skipIf(!hasRealMetadata)('response budget (real metadata)', () => {
   it('a sub-component name finds its owner; plurals and named components rank right', () => {
     expect(searchComponents(metadata, 'TableEmptyState')[0]?.name).toBe('Table');
     expect(searchComponents(metadata, 'Metric')[0]?.name).toBe('SimpleCharts');
+    expect(searchComponents(metadata, 'statusLabels')[0]?.name).toBe('Stepper');
+    expect(searchComponents(metadata, 'isLoadingPrevious')[0]?.name).toBe('Table');
+    expect(searchComponents(metadata, 'fieldGroups').map(c => c.name)).toContain('FilterInput');
     expect(searchComponents(metadata, 'checkboxes')[0]?.name).toBe('Checkbox');
     expect(searchComponents(metadata, 'switches')[0]?.name).toBe('Switch');
     expect(searchExamples(metadata, 'dialog')[0]?.component).toBe('Dialog');
