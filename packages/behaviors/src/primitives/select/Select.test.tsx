@@ -3230,3 +3230,194 @@ describe('select primitive, highlights by index (onHighlight, R83, R84)', () => 
     expect(renders).toBe(BASE_OPEN_RENDERS);
   });
 });
+
+// A scroller with a fixed size, as jsdom has no layout, scrolled to `top`.
+function scrollEnd(el: Element, top = 160) {
+  Object.defineProperties(el, {
+    clientHeight: { configurable: true, get: () => 200 },
+    scrollHeight: { configurable: true, get: () => 400 },
+  });
+  (el as HTMLElement).scrollTop = top;
+  fireEvent.scroll(el);
+}
+
+const PAGE_2: PathNode[] = [
+  { value: 'rust', label: 'Rust' },
+  { value: 'go', label: 'Go' },
+];
+
+// UI SDK list.rows.spec.ts "loading more" and listbox-rows.test.ts, on the select primitive.
+describe('select primitive, paging (onLoadMore, status)', () => {
+  it('End to the last row asks once; the highlight stays on it after a page is appended', async () => {
+    const onLoadMore = rs.fn();
+    const { rerender } = render(<Fixture onLoadMore={onLoadMore} />);
+    await openByKey();
+    expect(onLoadMore).not.toHaveBeenCalled();
+    await press(['End']);
+    expect(highlighted()).toBe('MongoDB');
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    rerender(<Fixture onLoadMore={onLoadMore} status='loading' />);
+    await press(['End']);
+    const more = [...ITEMS, ...PAGE_2];
+    rerender(<Fixture onLoadMore={onLoadMore} status='idle' items={() => more} list={more} />);
+    await act(settle);
+    expect(highlighted()).toBe('MongoDB');
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    await press(['End']);
+    expect(highlighted()).toBe('Go');
+    expect(onLoadMore).toHaveBeenCalledTimes(2);
+  });
+
+  it('hovering the last row asks once', async () => {
+    const onLoadMore = rs.fn();
+    render(<Fixture onLoadMore={onLoadMore} />);
+    await openByKey();
+    fireEvent.pointerMove(option('MongoDB'), mouse);
+    fireEvent.pointerMove(option('SQL'), mouse);
+    fireEvent.pointerMove(option('MongoDB'), mouse);
+    await act(settle);
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('a controlled highlight landing on the last row asks once', async () => {
+    const onLoadMore = rs.fn();
+    const { rerender } = render(<Fixture onLoadMore={onLoadMore} highlightedValue='react' />);
+    await openByKey();
+    rerender(<Fixture onLoadMore={onLoadMore} highlightedValue='mongodb' />);
+    await act(settle);
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('with a disabled last row, the last enabled row asks', async () => {
+    const onLoadMore = rs.fn();
+    const list = [...ITEMS, { value: 'cobol', label: 'COBOL', disabled: true }];
+    render(<Fixture onLoadMore={onLoadMore} items={() => list} list={list} />);
+    await openByKey();
+    await press(['End']);
+    expect(highlighted()).toBe('MongoDB');
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('the last page (count unchanged) asks no more', async () => {
+    const onLoadMore = rs.fn();
+    const { rerender } = render(<Fixture onLoadMore={onLoadMore} status='loading' />);
+    await openByKey();
+    await press(['End']);
+    expect(onLoadMore).not.toHaveBeenCalled();
+    rerender(<Fixture onLoadMore={onLoadMore} status='idle' />);
+    await press(['ArrowUp', 'End', 'ArrowDown', 'End']);
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    rerender(<Fixture onLoadMore={onLoadMore} status='idle' />);
+    await press(['Home', 'End', 'ArrowDown']);
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('aria-busy is on the listbox only while loading', async () => {
+    const { rerender } = render(<Fixture onLoadMore={rs.fn()} status='loading' />);
+    await openByKey();
+    expect(listbox()).toHaveAttribute('aria-busy', 'true');
+    rerender(<Fixture onLoadMore={rs.fn()} status='idle' />);
+    expect(listbox()).not.toHaveAttribute('aria-busy');
+    rerender(<Fixture onLoadMore={rs.fn()} status='error' />);
+    expect(listbox()).not.toHaveAttribute('aria-busy');
+    rerender(<Fixture />);
+    expect(listbox()).not.toHaveAttribute('aria-busy');
+  });
+
+  it('after an error, End, ArrowDown at the end and a Retry with no parent each retry once', async () => {
+    const onLoadMore = rs.fn();
+    const retry = <RetryTrigger>Retry</RetryTrigger>;
+    const { rerender } = render(<Fixture onLoadMore={onLoadMore} footer={retry} />);
+    await openByKey();
+    await press(['End']);
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    // Idle at the clamped end: the same count asks no more.
+    await press(['End', 'ArrowDown']);
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    rerender(<Fixture onLoadMore={onLoadMore} footer={retry} status='error' />);
+    await press(['End']);
+    expect(onLoadMore).toHaveBeenCalledTimes(2);
+    rerender(<Fixture onLoadMore={onLoadMore} footer={retry} status='loading' />);
+    rerender(<Fixture onLoadMore={onLoadMore} footer={retry} status='error' />);
+    await press(['ArrowDown']);
+    expect(onLoadMore).toHaveBeenCalledTimes(3);
+    rerender(<Fixture onLoadMore={onLoadMore} footer={retry} status='loading' />);
+    rerender(<Fixture onLoadMore={onLoadMore} footer={retry} status='error' />);
+    await click(screen.getByRole('button', { name: 'Retry' }));
+    expect(onLoadMore).toHaveBeenCalledTimes(4);
+  });
+
+  it('announces a page loading and failing politely while open', async () => {
+    const announced = rs.fn();
+    setAnnouncer(announced);
+    try {
+      const { rerender } = render(<Fixture onLoadMore={rs.fn()} status='loading' />);
+      await openByKey();
+      expect(announced).not.toHaveBeenCalled();
+      rerender(<Fixture onLoadMore={rs.fn()} status='idle' />);
+      rerender(<Fixture onLoadMore={rs.fn()} status='loading' />);
+      rerender(<Fixture onLoadMore={rs.fn()} status='error' />);
+      expect(announced.mock.calls).toEqual([
+        ['Loading', 'polite'],
+        ['Couldn’t load more.', 'polite'],
+      ]);
+    } finally {
+      setAnnouncer(undefined);
+    }
+  });
+
+  it('nested: a deep panel scrolled to its end asks nothing; the data-load-more top panel asks once', async () => {
+    const onLoadMore = rs.fn();
+    function MarkedLevels() {
+      const { levels } = useSelectLevels();
+      return levels.map(level => (
+        <Level
+          key={level.parent ?? ''}
+          parent={level.parent}
+          data-testid={`level-${level.parent ?? 'top'}`}
+          data-load-more={level.parent === null ? '' : undefined}
+        >
+          {level.items.map(node => (
+            <Item key={node.value} value={node.value}>
+              <ItemText>{node.label}</ItemText>
+            </Item>
+          ))}
+        </Level>
+      ));
+    }
+    render(
+      <Root items={tree} onLoadMore={onLoadMore}>
+        <Trigger aria-label='Region'>Region</Trigger>
+        <Portal>
+          <Positioner>
+            <Content data-testid='content'>
+              <MarkedLevels />
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>,
+    );
+    await openRegion();
+    await press(['ArrowRight']);
+    expect(active()).toBe('Amsterdam');
+    // The deep panel's last row asks nothing either: only the top list pages.
+    await press(['End']);
+    expect(active()).toBe('Frankfurt');
+    scrollEnd(screen.getByTestId('level-europe'));
+    scrollEnd(screen.getByTestId('content'));
+    expect(onLoadMore).not.toHaveBeenCalled();
+    scrollEnd(screen.getByTestId('level-top'), 0);
+    expect(onLoadMore).not.toHaveBeenCalled();
+    scrollEnd(screen.getByTestId('level-top'));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('nested: the top level is busy while loading, a deeper one is not', async () => {
+    render(<NestedFixture onLoadMore={rs.fn()} status='loading' />);
+    await openRegion();
+    await press(['ArrowRight']);
+    const [top, europe] = screen.getAllByRole('group');
+    expect(top).toHaveAttribute('aria-busy', 'true');
+    expect(europe).not.toHaveAttribute('aria-busy');
+  });
+});

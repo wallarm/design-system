@@ -4,6 +4,7 @@ import { announce } from '../../behaviors/announce';
 import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
 import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
 import { createLazyChildren, type LoadStatus } from '../../behaviors/lazyChildren';
+import { createLoadMore, type ListStatus, type LoadMore } from '../../behaviors/loadMore';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { scrollToItem } from '../../behaviors/scrollToItem';
 import { createChange } from '../../kernel/createChange';
@@ -135,6 +136,15 @@ export interface SelectOptions {
    * query, while none runs.
    */
   search?: () => { query: string; match?: (label: string, node: PathNode) => boolean } | undefined;
+  /**
+   * Loads the next page of the top list (or the search list): called once per page when the
+   * highlight reaches its last enabled row, End or ArrowDown presses against that row, or a
+   * `[data-load-more]` scroller in the content nears its end. Again at the same count only after
+   * an `error`.
+   */
+  onLoadMore?: () => void;
+  /** The paged list's status: `loading` sets `aria-busy` on the list. Default `idle`. */
+  status?: ListStatus;
 }
 
 export interface SelectState extends OverlayState {
@@ -180,6 +190,8 @@ export interface SelectState extends OverlayState {
    * content's idref, set only while that item is in the page (R84), renders again.
    */
   mounts: number;
+  /** @internal The `status` option, so the parts render again when it changes. */
+  listStatus: ListStatus | undefined;
 }
 
 export interface SelectApi {
@@ -253,6 +265,8 @@ export interface SelectInternals extends SelectApi {
    * branch's level (its parent row first with `parentLabel`).
    */
   rows(level: string | null | undefined): readonly PathNode[];
+  /** The top list's paging gate: the highlight, the keys and the content's scroll feed it. */
+  loadMore: LoadMore;
 }
 
 type ItemProps = {
@@ -376,6 +390,7 @@ export const select = definePrimitive({
       loadedChildren: {},
       searched: undefined,
       mounts: 0,
+      listStatus: options.status,
       custom: options.custom ?? options.defaultCustom,
       draftCustom: undefined,
       levelClosed: null,
@@ -390,6 +405,7 @@ export const select = definePrimitive({
     autoComplete: options.autoComplete,
     invalid: options.invalid ?? false,
     readOnly: options.readOnly ?? false,
+    listStatus: options.status,
     ...(options.highlightedValue === undefined
       ? {}
       : {
@@ -420,6 +436,8 @@ export const select = definePrimitive({
     'loadChildren',
     'loadAnnouncement',
     'search',
+    'onLoadMore',
+    'status',
   ],
   api: (ctx): SelectInternals => {
     const change = createChange(ctx);
@@ -605,6 +623,17 @@ export const select = definePrimitive({
         .filter(([, item]) => (item.props().level ?? null) === (level ?? null))
         .map(([key]) => key);
     };
+
+    // R101: one gate for the top list, or the search list while a search runs (R103).
+    const topOrder = () => order(levelOf(null));
+    const loadMore = createLoadMore({
+      count: () => topOrder().length,
+      status: () => options().status,
+      onLoadMore: () => options().onLoadMore,
+    });
+    // Without `onLoadMore` nothing walks the list: a highlight costs what it did.
+    const isLastTop = (key: string | null) =>
+      key !== null && options().onLoadMore !== undefined && key === topOrder().at(-1);
 
     // The key's place in its list's rows; -1 when not there (R83).
     const indexOf = (key: string | null) =>
@@ -858,7 +887,11 @@ export const select = definePrimitive({
         const at = options().loop
           ? (next + list.length) % list.length
           : Math.max(0, Math.min(list.length - 1, next));
-        highlight(list[at] ?? null, 'keyboard');
+        const target = list[at] ?? null;
+        // R104: pressing against the end of the top list asks again, so a keyboard user can retry
+        // after an error; a move onto the last row asks through the highlight.
+        if (target === own && isLastTop(own)) loadMore.reached();
+        highlight(target, 'keyboard');
       };
       switch (event.key) {
         case 'ArrowDown':
@@ -1069,6 +1102,19 @@ export const select = definePrimitive({
       return ctx.onOptions(sync);
     });
 
+    // R108: a page loading or failing is announced, politely, while the list is open.
+    ctx.onConnect(() => {
+      let last = store.get().listStatus;
+      return store.subscribe(() => {
+        const { listStatus, open } = store.get();
+        if (listStatus === last) return;
+        last = listStatus;
+        if (!open) return;
+        if (listStatus === 'loading') announce('Loading');
+        else if (listStatus === 'error') announce('Couldn’t load more.');
+      });
+    });
+
     // A controlled highlight reports itself once its store change lands (R83), and data that drops
     // the highlighted key recovers, though no item unmounts (R88): data mode only, DOM mode
     // recovers on unregister (R82).
@@ -1078,6 +1124,8 @@ export const select = definePrimitive({
         const key = current();
         if (key === last) return;
         last = key;
+        // Any highlight on the top list's last row pages it, a pointer's and a controlled one too.
+        if (store.get().open && isLastTop(key)) loadMore.reached();
         const asked = pointed;
         pointed = undefined;
         if (options().highlightedValue === undefined || !store.get().open || asked === key) return;
@@ -1325,7 +1373,10 @@ export const select = definePrimitive({
             onDismiss: (reason: DismissReason, event) => setOpen(false, reason, event),
           });
           layer = own;
+          // R103: only the scroller marked as the top list's pages, never a deeper panel.
+          const unbind = loadMore.bind(el, target => target.matches('[data-load-more]'));
           return () => {
+            unbind();
             own.remove();
             if (layer === own) layer = null;
           };
@@ -1348,6 +1399,7 @@ export const select = definePrimitive({
         };
       },
       isMounted: key => Boolean(items.get(key)?.el.isConnected),
+      loadMore,
     };
   },
   slots: {
@@ -1393,6 +1445,8 @@ export const select = definePrimitive({
           'aria-activedescendant':
             key === undefined || !view.api.isMounted(key) ? undefined : view.id('item', key),
           'aria-multiselectable': state.multiple ? 'true' : undefined,
+          // The listbox holds the paged list, flat or a search's; with levels the top one too.
+          'aria-busy': state.listStatus === 'loading' ? 'true' : undefined,
           'data-state': state.open ? 'open' : 'closed',
         };
       },
@@ -1550,8 +1604,8 @@ export const select = definePrimitive({
     level: {
       role: 'group',
       props: slotProps<{ parent: string | null }>({ parent: true }),
-      attrs: (_state, { id, props, api }) => {
-        const load = props.parent === null ? undefined : api.status(props.parent);
+      attrs: (state, { id, props, api }) => {
+        const load = props.parent === null ? state.listStatus : api.status(props.parent);
         return {
           id: id('level', props.parent ?? ''),
           'aria-level': api.depth(props.parent),
@@ -1575,13 +1629,16 @@ export const select = definePrimitive({
       }),
       bind: (el, ctx) => ctx.api.bindContentLevel(el, ctx.props.parent),
     },
-    // Loads a failed level again.
+    // Loads a failed level again; with no `parent`, the top list's failed page.
     'retry-trigger': {
-      props: slotProps<{ parent: string }>({ parent: true }),
+      props: slotProps<{ parent?: string }>({ parent: true }),
       attrs: () => ({ type: 'button' }),
       on: {
         click: (event, ctx) => {
-          if (!event.defaultPrevented) ctx.api.retry(ctx.props.parent);
+          if (event.defaultPrevented) return;
+          const { parent } = ctx.props;
+          if (parent === undefined) ctx.api.loadMore.reached();
+          else ctx.api.retry(parent);
         },
       },
     },
