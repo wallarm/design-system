@@ -344,7 +344,6 @@ describe('overlayStore', () => {
     expect(store.getSnapshot()).toEqual([]);
   });
 
-  // A definition not made by defineOverlay, such as a mocked definitions module.
   it('runs the loader again on the next open after a failed load', async () => {
     const store = createStore();
     store.setOnError(rs.fn());
@@ -363,6 +362,7 @@ describe('overlayStore', () => {
     expect(store.getSnapshot()).toMatchObject([{ Component, open: true }]);
   });
 
+  // A definition not made by defineOverlay, such as a mocked definitions module.
   it('resolves undefined and reports when the loader throws synchronously', async () => {
     const store = createStore();
     const onError = rs.fn();
