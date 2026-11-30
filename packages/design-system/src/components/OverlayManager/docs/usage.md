@@ -340,13 +340,10 @@ export const EditUserDrawer = ({ userId, userName, controller }: EditUserDrawerP
     }
     if (guarding) return;
     setGuarding(true);
-    try {
-      const choice = await unsavedChanges.open();
-      if (choice === 'save') await handleSave();
-      if (choice === 'leave') controller.close();
-    } finally {
-      setGuarding(false);
-    }
+    const choice = await unsavedChanges.open();
+    if (choice === 'save') await handleSave();
+    if (choice === 'leave') controller.close();
+    setGuarding(false);
   };
 
   return (
