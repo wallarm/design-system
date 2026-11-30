@@ -271,7 +271,11 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
       return () => {
         el.removeEventListener('scroll', onScroll);
         box?.disconnect();
-        if (scroller === el) scroller = undefined;
+        if (scroller !== el) return;
+        if (retry) view?.cancelAnimationFrame(retry);
+        retry = 0;
+        target = undefined;
+        scroller = undefined;
       };
     },
     measure(index, el) {
