@@ -23,7 +23,10 @@ export interface OverlayStore {
   close: (id: number, result?: unknown) => void;
   /** Drops the instance after its exit and clears its fallback timer. */
   remove: (id: number) => void;
-  /** Render error: settles `undefined` if still pending, drops the instance, calls onError. */
+  /**
+   * Render error: settles `undefined` if still pending, drops the instance, calls onError. An
+   * unknown id (never inserted, or already removed, failed or detached) is ignored: no onError.
+   */
   fail: (id: number, error: unknown) => void;
   /**
    * The first call records the key (`undefined` and `null` too); a different key (by `Object.is`)
