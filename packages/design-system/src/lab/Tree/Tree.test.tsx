@@ -1441,4 +1441,13 @@ describe('The virtualized story', () => {
     expect(screen.getAllByRole('treeitem').length).toBeLessThan(30);
     expect(treeitem('File 1.1')).toHaveAttribute('aria-level', '2');
   });
+
+  // Recorded from the base commit 1f30811b (before step 7), so it pins non-virtual parity.
+  it('the non-virtual components render the same DOM as before', () => {
+    const Nested = (LabStories as unknown as Record<string, ComponentType>).Nested as ComponentType;
+    render(<Nested />);
+    // useId's counter runs across the file, so ids are normalized.
+    const trees = screen.getAllByRole('tree').map(tree => tree.outerHTML);
+    expect(trees.join('\n').replace(/_r_[\da-z]+_/g, 'ID')).toMatchSnapshot();
+  });
 });
