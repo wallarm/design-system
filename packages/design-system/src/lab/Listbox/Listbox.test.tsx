@@ -1098,3 +1098,31 @@ describe('The virtual prop (turnkey window)', () => {
     expect(screen.getByRole('listbox').outerHTML.replace(/_r_[\da-z]+_/g, 'ID')).toMatchSnapshot();
   });
 });
+
+describe('The virtualized stories', () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = stubScrollers();
+  });
+  afterEach(() => restore());
+  const stories = ListboxStories as unknown as Record<string, FC>;
+
+  it('Virtualized windows 10000 options and counts the selection', async () => {
+    const Story = stories.Virtualized as FC;
+    render(<Story />);
+    expect(screen.getAllByRole('option').length).toBeLessThan(30);
+    expect(screen.getByTestId('selected-count')).toHaveTextContent('0 selected');
+    act(() => option('Item 1').focus());
+    await userEvent.keyboard('{Control>}a{/Control}');
+    expect(screen.getByTestId('selected-count')).toHaveTextContent('10000 selected');
+  });
+
+  it('VirtualizedMeasured windows rows with descriptions', () => {
+    const Story = stories.VirtualizedMeasured as FC;
+    render(<Story />);
+    const rows = screen.getAllByRole('option');
+    expect(rows.length).toBeLessThan(30);
+    expect(rows[3]).toHaveTextContent(/^Item 4(Measured as it renders.*){4}/);
+    expect(rows[3]).toHaveAttribute('aria-setsize', '10000');
+  });
+});

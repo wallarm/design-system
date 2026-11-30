@@ -28,6 +28,7 @@ How the lab is wired:
 | React Compiler | audited by `pnpm compiler:audit` (lab is not in its ignore list; 0 bailouts) |
 | Tests | `pnpm exec rstest run src/lab src/patternBaseline.test.tsx` |
 | Dependency | `@wallarm-org/behaviors` is a DS devDependency, used only here |
+| Virtualization | kernel `createVirtualizer` (ported from UI SDK) through `useVirtualizer` (`@wallarm-org/behaviors/react`); the lab's turnkey window is `virtual.tsx` (`VirtualRows`, the only caller); `@tanstack/react-virtual` is barred from the lab (`noArk.test.ts`) |
 
 ## Layout
 
@@ -86,6 +87,8 @@ These apply to every widget:
 
 - `ref` and consumer props land on the interactive element (the `input`, `button` or `role="tab"`).
   `className`, `style` and `data-testid` stay on the visual wrapper, as the metrics contract asks.
+- Inline `style` appears in one place: a virtual list's geometry (each row's `top`, the sizer's
+  `height`), in the turnkey window and in stories (R93). Everything else is Tailwind.
 - Callbacks have the form `(value, details)`. `details.cancel()` vetoes a change. Single-select takes
   `value: string | null`; `multiple` takes `string[]`.
 - Ark/Zag types are gone from the Props. Where Ark had them, so is `ids` (and `readOnly` /
@@ -182,7 +185,10 @@ Per widget:
   - `multiple` adds Shift ranges and Ctrl/Cmd+A.
   - The entry stop is the first key of `value`.
   - `ListboxSeparator` is `role="none"`.
-  - Out of scope: form participation, popup and trigger, virtualization.
+  - Out of scope: form participation, popup and trigger.
+  - Virtualization (step 7, no oracle): `items` runs the keys over data, mounted or not; `virtual`
+    windows the default rows, the Listbox being the scroller; the tab stop's row stays rendered
+    (R89); PageUp / PageDown move ±10, virtual or not (R85).
 - **Tree** (compared with today's hand-written `TreeView`)
   - Keys, tab stops, clicks and focus as today. Kept from today on purpose: Space on a checkbox
     checks it (today the row takes Space from its checkbox, so a keyboard can't check a branch).
@@ -195,6 +201,9 @@ Per widget:
   - Renamed: `TreeView` → `Tree`, `TreeViewItem` → `TreeItem`, `TreeViewCheckbox` → `TreeCheckbox`;
     `data-slot` values stay `tree-view-*`, the slots look parity pairs with today's.
   - Not supported: `asChild` on `Tree` and on `TreeItem`.
+  - Flat mode (step 7, `items`; no oracle): UI SDK's keymap, not today's (R87): one tab stop,
+    Up / Down / Home / End, Right / Left, `*` and typeahead over the visible rows, no page keys;
+    `virtual` windows it, the Tree being the scroller.
 
 - **Popover**
   - `onOpenChange(open, details)` and `defaultOpen`; `positioning` is the behaviors
@@ -280,7 +289,12 @@ Per widget:
     submit commits a custom value (`[...keys, contentKey, custom]` in path mode, single only). The
     `CustomRange` probe matched R79 on every step (keys, hover, Escape, Tab, commit). The fields
     reopen empty: `renderContent` gets no custom value yet.
-  - Deferred: the pill trigger (R53); virtualization; moving `FilterCascade` onto the engine.
+  - Virtualization (step 7; no oracle, neither DS Select nor FilterCascade has one): `virtual`
+    windows a flat `SelectContent` with no children and each `SelectLevels` panel (R91, R92), or
+    a window written by hand with `useVirtualizer`, `SelectContent viewportRef` and
+    `SelectOption index` (UI SDK's composition API). PageUp / PageDown go to the first / last row,
+    virtual or not (R85; DS Select ignores them). See Select/API.md → Virtualization.
+  - Deferred: the pill trigger (R53); moving `FilterCascade` onto the engine.
   - It does not nest with Ark overlays, as Popover.
 - **Tooltip**
   - Not copied from Ark: a disabled tooltip that never opens on hover again once enabled, and one

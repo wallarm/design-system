@@ -56,13 +56,20 @@ type ListboxProps = Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChang
     orientation?: 'horizontal' | 'vertical';  // default vertical: which arrows move
     loop?: boolean;                           // default false: arrows stop at the ends
     asChild?: boolean;
+    items?: ListboxItemData[];          // every option as data (see Virtualization)
+    onHighlight?: (value: string, details: ListHighlightDetails) => void;
+    virtual?: boolean | VirtualOptions; // the turnkey window
+    children?: ReactNode | ((state: { items: ListboxItemData[] }) => ReactNode);
   };
+
+type ListboxItemData = { value: string; label?: string; disabled?: boolean; description?: string };
 
 interface ListboxItemProps extends Omit<ComponentPropsWithRef<'div'>, 'value'>, TestableProps {
   value: string;                                  // its key in the value
   disabled?: boolean;
   variant?: 'default' | 'brand' | 'destructive';  // SelectOption's
   asChild?: boolean;
+  index?: number;                                 // its place in `items`: aria-posinset / setsize
 }
 
 // Each of these: ComponentPropsWithRef<host> & TestableProps & { asChild?: boolean }
@@ -84,6 +91,59 @@ consumer props on the `role="option"` (6); `asChild`, `className`, `style` on ev
 styling keys on `data-slot`, `data-state`, `data-disabled`, `aria-selected` (8); `multiple`,
 `deselectable`, `orientation`, `loop`, `variant` are props (9); test ids cascade as today's Select
 (`--option`, `--option-text`, …) so locators keep working (10).
+
+## Virtualization
+
+No DS listbox, so no oracle: this follows UI SDK's listbox engine and virtual list. Stories:
+`Virtualized` (multiple, controlled, a `{n} selected` count) and `VirtualizedMeasured` (rows of one
+to four lines), both lab-only over 10 000 items.
+
+**Data mode.** `items` lists every option in order; the keys, typeahead, Shift ranges and
+Ctrl/Cmd+A run over it, mounted or not. Focus on an unmounted option waits until it mounts
+(`onHighlight` scrolls it in first). An option that only scrolled out stays in the list: focus
+recovery and the tab stop move only when its key leaves `items` (R88). Without children each item renders as a default
+row (label, description, indicator).
+
+**The `virtual` prop**, with `items` and no children, renders only the rows in view:
+
+```tsx
+<Listbox aria-label='Items' multiple items={items} value={value} onValueChange={setValue}
+  virtual className='max-h-320' />
+```
+
+- The Listbox becomes the scroller (`relative overflow-y-auto`): give it a max height.
+- `estimate` defaults to 33 px (a row and the list's `gap-1`, row L1), `overscan` to 4. Every
+  rendered row is measured, so rows with descriptions take their height (`VirtualizedMeasured`).
+- The tab stop's row stays rendered wherever the list scrolls, so Tab always enters on it (R89).
+- Without `items`, or with children, `virtual` gives a dev warning and renders every row.
+
+**The composition API** (UI SDK's): children as a function get `{ items }`; render the ones in
+your window (`useVirtualizer` from `@wallarm-org/behaviors/react`, `ref={virtualizer.connect}` on
+the Listbox, which you make the scroller with `relative overflow-y-auto` and a max height) as
+`ListboxItem`s with their `index`, and scroll from `onHighlight`:
+
+```tsx
+const handleHighlight = (_value: string, details: ListHighlightDetails) =>
+  virtualizer.scrollToIndex(details.index);
+const renderWindow = ({ items }: { items: ListboxItemData[] }) => (
+  <div className='relative shrink-0' style={{ height: size }}>
+    {rows.map(row => (
+      <ListboxItem key={row.key} value={items[row.index].value} index={row.index}
+        style={{ position: 'absolute', insetInline: 0, top: row.start }}>…</ListboxItem>
+    ))}
+  </div>
+);
+```
+
+- `onHighlight(value, { index, event? })` runs on every non-pointer focus move, pending ones
+  included, virtual or not; `index` is the option's place in `items` (in DOM order without them).
+- In data mode the keys read `disabled` from the data (`items[].disabled`), while the row's
+  `tabIndex` and `aria-disabled` come from `ListboxItem disabled`: keep the two the same. An
+  `index` without `items` sets `aria-posinset` but no `aria-setsize`.
+
+Unlike a non-virtual Listbox: groups and separators are not windowed, the rows are flat (R91);
+rows sit at `position: absolute` with `style={{ top }}` in a sizer with `style={{ height }}` (R93).
+Virtual or not, PageUp / PageDown move focus ±10 options (UI SDK's `PAGE`, R85).
 
 ## Usage
 
@@ -148,6 +208,7 @@ shown on the page instead of in a popup:
 
 - No form participation (Select's hidden `<select>`): add a `name` and a hidden input when a form
   needs a page listbox.
-- No `aria-activedescendant` mode and no virtualization: roving focus needs the options rendered.
+- No `aria-activedescendant` mode: roving focus moves focus into the options, so a window keeps
+  the tab stop's row rendered (R89) and focus waits for an unmounted option to mount.
 - The Tab stop on entry is the first key of `value` (as ToggleGroup), not the first selected
   option in document order (APG multi-select).

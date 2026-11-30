@@ -136,6 +136,9 @@ type SelectProps<T extends SelectDataItem, M extends boolean, V extends 'leaf' |
                                       // a `hasChildren` item's level (FilterCascade's, + signal)
   parentLabel?: string | ((item: T) => string); // every branch level starts with a parent row
   formatCustom?: (custom: unknown) => string;   // the value text of a custom value (R77)
+  onHighlight?: (value: string | null, details: ListHighlightDetails) => void;
+                                      // a non-pointer highlight landed (see Virtualization)
+  virtual?: boolean | VirtualOptions; // the turnkey window (see Virtualization)
 };
 
 createListCollection({ items, hasChildren?: (item) => boolean,     // lazy: no `children` yet
@@ -394,6 +397,97 @@ Outside a lab Field they are plain props. The lab Select reads only the lab Fiel
 | root `className` and other root HTML attributes | The root `div` is Ark's layout box only; style the trigger. |
 | `id` on `SelectButton`, `SelectClearTrigger`, `SelectOption`, `SelectGroup`, `SelectGroupLabel`, `SelectPositioner` (and `contentProps.id`) | The kernel owns those ids (`aria-controls`, `aria-activedescendant` and `aria-labelledby` name them). |
 
+## Virtualization
+
+Neither DS Select nor FilterCascade windows its list, so there is no oracle: the lab follows UI
+SDK's virtual list (`createVirtualizer`, ported into `@wallarm-org/behaviors`, read in React
+through `useVirtualizer` from `@wallarm-org/behaviors/react`). Stories: `Virtualized`, `VirtualizedSearch`, `VirtualizedNested`,
+`VirtualizedComposition` (lab-only, 10 000 items).
+
+**The `virtual` prop** renders only the rows in view:
+
+```ts
+type VirtualOptions = { estimate?: number; overscan?: number };
+
+<Select collection={collection} virtual>          // or virtual={{ estimate: 40 }}
+  <SelectButton />
+  <SelectPositioner>
+    <SelectContent />                             // no children: default rows
+  </SelectPositioner>
+</Select>
+```
+
+- A flat `SelectContent` with no children renders the visible items as default rows
+  (`SelectOption` with its text, description and indicator: the `WithSearch` row). `SelectLevels`
+  without a `children` render function windows each level panel and the search list.
+- `estimate` (a row's height before it is measured) defaults to 33 px: a row and the list's
+  `gap-1`, measured in row L1 of the step 7 measurements. `overscan` defaults to 4 rows past each
+  edge, as UI SDK. Every rendered row is measured, so a row with a description takes its height.
+- The highlighted row stays rendered wherever the list scrolls, and so does each nested panel's
+  opener, so the next panel stays aligned and ArrowLeft finds it (R89).
+- With `SelectContent` children, or a `SelectLevels` `children` function, `virtual` gives a dev
+  warning and renders every row.
+
+**The composition API** (UI SDK's names) is for a window written by hand, flat lists only:
+
+```tsx
+const { items, size, virtualizer } = useVirtualizer({
+  count: () => all.length,
+  estimate: () => 33,
+});
+const handleHighlight = (_value: string | null, details: ListHighlightDetails) =>
+  virtualizer.scrollToIndex(details.index);
+const renderWindow = ({ items: visible }: { items: SelectDataItem[] }) => (
+  <div className='relative shrink-0' style={{ height: size }}>
+    {items.map(row => (
+      <SelectOption
+        key={row.key}
+        item={visible[row.index]}
+        index={row.index}
+        style={{ position: 'absolute', insetInline: 0, top: row.start }}
+      >
+        …
+      </SelectOption>
+    ))}
+  </div>
+);
+
+<Select collection={collection} onHighlight={handleHighlight}>
+  <SelectButton />
+  <SelectPositioner>
+    <SelectContent viewportRef={virtualizer.connect} contentClassName='h-auto min-h-full'>
+      {renderWindow}
+    </SelectContent>
+  </SelectPositioner>
+</Select>
+```
+
+- `onHighlight(value, { index, event? })` (`ListHighlightDetails`) runs after a highlight from
+  the keyboard, typeahead, a filter or an open lands, and after a controlled `highlightedValue`
+  changes. It does not run on a pointer move or on a move `onHighlightChange` canceled. `index`
+  counts in the visible list (the flat list, the search results or the level); it is `-1` for
+  `null` or a key that is not in it.
+- `SelectOption index` sets `aria-posinset` / `aria-setsize` and switches the open list to data
+  order: the arrows, Home / End, the page keys and typeahead walk the data, mounted or not.
+- `SelectContent`'s children as a function get `{ items }`: the visible items in order, the
+  filtered ones while a search runs.
+- `SelectContent viewportRef` is the scroller. `contentClassName` merges after the options'
+  `flex flex-col gap-1`; `h-auto min-h-full` lets the scroll area's thumb see the tall sizer (R94).
+- Nested levels are windowed by the `virtual` prop only: each panel is `SelectLevels`' own
+  scroller, and there is no per-panel ref (R92).
+
+Unlike a non-virtual Select:
+
+- `aria-activedescendant` names the highlighted row only once it is mounted (R84).
+- A highlighted row that only scrolled out keeps the highlight; a search that hides it moves the
+  highlight to the first match, reason `'filter'` (R88).
+- Groups and separators are not windowed: the rows are flat (R91).
+- Rows sit at `position: absolute` with `style={{ top }}` in a sizer with `style={{ height }}`,
+  the lab's one inline style (R93).
+- The window never reaches past the browser window (a popup's scroller has no height until it is
+  positioned), and rows are measured by their layout box, not their rect (the open's zoom-in
+  scales it).
+
 ## Behavior that differs from Ark (oracle bugs, not copied)
 
 - **A parent row's `data-value` is the lab's own per-branch parent key** (R27), not FilterCascade's
@@ -402,6 +496,9 @@ Outside a lab Field they are plain props. The lab Select reads only the lab Fiel
 - **The highlight scrolls into view**, on open and on every keyboard move (not under the pointer),
   as Zag intends. DS never scrolls: Zag scrolls the content, and in the DS only the ScrollArea
   viewport inside it scrolls.
+- **R85: PageUp / PageDown go to the first / last row of the open list**, virtual or not (UI SDK
+  `select-keyboard.ts`). DS Select ignores them (L5). In the search field Home and End stay the
+  caret's, while PageUp / PageDown still move the highlight.
 - **A search that hides the highlighted option moves the highlight to the first match.** Zag keeps
   the hidden one (`aria-activedescendant` names a missing node), and Enter and the arrows go dead.
 - **Space after a finished typeahead selects.** Zag reads its typeahead buffer at render time, so

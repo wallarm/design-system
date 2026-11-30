@@ -14,11 +14,12 @@ import {
   PanelRightClose,
   Search,
 } from '../../icons';
-import { Tree, TreeCheckbox, TreeItem } from './index';
+import { Tree, TreeCheckbox, TreeItem, type TreeItemData } from './index';
 
 const DESCRIPTION = [
   'The lab Tree (behaviors `tree` primitive) above, today’s hand-written `TreeView` story below, in the same state.',
   'Look, clicks, keys and tab stops are today’s. Differences: expansion lives on the tree (`expanded` / `onExpandedChange`, by item `value`); checks come from `TreeCheckbox` with cascading tri-state (`checkStrategy`), and Space on a checkbox checks it (today the row takes that Space, so a branch can’t be checked from the keyboard).',
+  'Virtualized (`Virtualized`; lab-only, no DS oracle: TreeView has no flat mode): with `items` the Tree is flat (R87), its rows siblings with UI SDK’s keymap (one tab stop, Up / Down / Home / End, Right / Left, `*`, typeahead; no page keys), and `virtual` renders only the visible rows in view (each measured; estimate 28 px, overscan 4). The tab stop’s row stays rendered while scrolled away (R89). Unlike the nested Tree: no groups, collapsed children unmount, and the Tree itself is the scroller (R91).',
 ].join(' ');
 
 const meta = {
@@ -531,3 +532,31 @@ export const TriStateChecks: Story = () => {
     </div>
   );
 };
+
+// UI SDK's virtual tree data: 100 folders of 100 files.
+const folders: TreeItemData[] = Array.from({ length: 100 }, (_, i) => ({
+  value: `folder-${i + 1}`,
+  label: `Folder ${i + 1}`,
+  children: Array.from({ length: 100 }, (_, j) => ({
+    value: `file-${i + 1}-${j + 1}`,
+    label: `File ${i + 1}.${j + 1}`,
+  })),
+}));
+
+/**
+ * Flat mode with `virtual`: the Tree is the scroller (give it a max height) and renders only the
+ * visible rows in view. UI SDK's keymap, not today's (R87): one tab stop, Up / Down / Home / End,
+ * Right / Left, `*` and typeahead over the visible rows; no page keys. No DS oracle.
+ */
+export const Virtualized: Story = () => (
+  <div className='w-320'>
+    <Tree
+      data-testid='tree-view'
+      aria-label='Files'
+      items={folders}
+      defaultExpanded={['folder-1']}
+      virtual
+      className='max-h-320'
+    />
+  </div>
+);

@@ -1,6 +1,7 @@
 import { type FC, Fragment, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import type { PathNode } from '@wallarm-org/behaviors';
+import type { ListHighlightDetails, PathNode } from '@wallarm-org/behaviors';
+import { useVirtualizer } from '@wallarm-org/behaviors/react';
 import { AgentGlyph } from '../../components/AgentGlyph';
 import { Button } from '../../components/Button';
 import * as FilterCascadeStories from '../../components/FilterCascade/FilterCascade.stories';
@@ -49,8 +50,9 @@ const DESCRIPTION = [
   'Look and behavior are meant to be the same: the closed trigger’s arrows, Home, End and typeahead change a single value; open, arrows, Home, End and typeahead move the highlight with no wrap, Enter or a click picks, Escape and an outside press close, Tab stays in the popup, the exit animation plays in full. Nested levels open beside each other as FilterCascade’s: hover on a branch opens its level at once, ArrowRight and ArrowLeft go in and out, each next panel lines up with the option that opened it.',
   'Ark bugs not copied: the highlight scrolls into view on open and on every keyboard move (DS never scrolls: Zag scrolls the content, not the scroll area inside it); a search that hides the highlighted option moves the highlight to the first match (Zag keeps the hidden one, and Enter and the arrows go dead); Space after a finished typeahead selects (Zag still reads it as typeahead); a selected value the search hides stays in the hidden `<select>`; Enter and Space on a footer button press that button (Zag picks the highlighted option instead); the open a chip’s remove button causes highlights the first selected option (Ark highlights the value it just removed); a press on "+N" opens only the overflow popover (Ark opens the select under it as well). In a Field (`WithFormField`, the lab `Field`): the trigger is described by the mounted `FieldDescription` and `FieldError` (Ark’s trigger never is, R65), a Select with no `disabled` prop takes the Field’s (Ark’s `undefined` erases it, R56), the search input never takes the Field’s control id (Ark’s duplicates the hidden select’s, R64), and a read-only Select cannot be cleared (Zag clears it); the trigger leaves `aria-invalid` / `aria-required` out when false (Ark renders `"false"`).',
   'FilterCascade bugs not copied: the closed trigger takes the flat trigger’s keys (FilterCascade drops them, R8); Space acts as Enter in levels (Zag’s cascade never sees Space, R9); Enter on a search result picks its full path, as a click does (FilterCascade stores one un-split key, R10); `aria-level` counts from 1 and leaves get no `aria-expanded` (R26); the exit animation plays (FilterCascade stays mounted and Zag hides it at once, so its `animate-out` never runs); Tab stays in the popup (FilterCascade’s Tab leaves its open popup for the page, and skips the list from the search to a section row); «Deployment level» stays above a loading or failed level’s skeleton and Retry (FilterCascade replaces it, while `aria-activedescendant` still names it, R44); `aria-busy` is on the level’s `role=group` (FilterCascade’s is on an inner div, R45); a click onto a fresh branch loads it once (FilterCascade loads twice); Retry keeps the focus in the popup and is `type=button` (FilterCascade’s drops the focus to the page and is a submit button); after ArrowRight on a failed branch, Enter picks the branch from its parent row on screen (FilterCascade’s Enter picks its unmounted parent row, E4). A lazy level’s values must be unique across the tree (R27; FilterCascade allows `api` under every deployment).',
-  'Gaps: a nested search lists its matches as plain options outside a level (FilterCascade keeps them as treeitems in one); no virtualization, nor the FilterCascade pill trigger and its clear button (R53: the nested stories use `SelectButton`, whose value text names the picked item, not its path). `NestedMultiple` and the Apply stories have no oracle: FilterCascade has no `multiple` and the DS footer buttons do nothing.',
+  'Gaps: a nested search lists its matches as plain options outside a level (FilterCascade keeps them as treeitems in one); no FilterCascade pill trigger or its clear button (R53: the nested stories use `SelectButton`, whose value text names the picked item, not its path). `NestedMultiple` and the Apply stories have no oracle: FilterCascade has no `multiple` and the DS footer buttons do nothing.',
   'Content level (`CustomRange`, no oracle: FilterCascade has none; kernel spec §6.5, R76-R81): a node with `isContent` opens a `role=dialog` form level instead of options. ArrowRight, Enter or Space on its row, or hover, opens it and moves the focus to its first field; inside, every key but Escape stays with the content (ArrowLeft and Home move the caret); Escape closes only the level, with its row highlighted, and a second Escape closes the select; Tab is native inside it. Submit (Enter in a field or a submit button) commits `toValue(formData)` as the custom value: `valueMode="path"` gives `[...keys, contentKey, custom]`, leaf mode the custom value itself; `formatCustom` names it on the trigger. The hidden select submits the content key only. A dialog inside a listbox is a named `checkPattern combobox` exemption (R80). Single select only (R77).',
+  'Virtualized (`Virtualized`, `VirtualizedSearch`, `VirtualizedNested`, `VirtualizedComposition`; lab-only, no oracle: neither DS Select nor FilterCascade windows its list): `virtual` renders only the rows in view (each measured; estimate 33 px, a row and its gap, overscan 4), while the keys, typeahead and search run over all 10 000 items. Unlike a non-virtual Select: groups and separators are not windowed, the rows are flat (R91); nested levels are windowed by the `virtual` prop only (R92); `aria-activedescendant` names the highlighted row once it is mounted (R84). PageUp / PageDown go to the first / last row of the list, virtual or not (R85; DS Select ignores them).',
   "API differences: `value: string | null` for single, `onValueChange(value, details)` with `details.cancel()`, `onOpenChange(open, details)`, `onHighlightChange(value, details)`, `valueMode: 'path'` for FilterCascade’s `string[]`, `positioning` is a DS type, `SelectApply` turns on a draft, and the value text has no `data-focus` (style on the trigger’s `:focus-visible`). A lab Select does not nest with Ark overlays.",
 ].join(' ');
 
@@ -1773,5 +1775,123 @@ export const ApplyNested: Story = () => {
         <Cascade.Default />
       </div>
     </VStack>
+  );
+};
+
+// UI SDK's virtual list data: 10 000 options, Item 1..10000.
+const tenThousand: SelectDataItem[] = Array.from({ length: 10000 }, (_, i) => ({
+  value: `item-${i + 1}`,
+  label: `Item ${i + 1}`,
+}));
+const tenThousandCollection = createListCollection({ items: tenThousand });
+// The same 10 000 options in 100 groups of 100.
+const tenThousandGroups = createListCollection({
+  items: Array.from({ length: 100 }, (_, g) => ({
+    value: `group-${g + 1}`,
+    label: `Group ${g + 1}`,
+    children: tenThousand.slice(g * 100, g * 100 + 100),
+  })),
+});
+
+/**
+ * `virtual` with no `SelectContent` children: only the rows in view render, as default rows. The
+ * keys, typeahead and PageUp / PageDown (first / last row, R85) run over all 10 000.
+ */
+export const Virtualized: Story = () => (
+  <div className='w-300'>
+    <Select collection={tenThousandCollection} virtual data-testid='select'>
+      <SelectButton placeholder='Item' />
+      <SelectPositioner>
+        <SelectContent />
+      </SelectPositioner>
+    </Select>
+  </div>
+);
+
+/** `virtual` with `useSelectSearch`: the window follows the matches (`9999` leaves one row). */
+export const VirtualizedSearch: Story = () => {
+  const { searchValue, onSearchChange, filteredCollection } =
+    useSelectSearch(tenThousandCollection);
+
+  return (
+    <div className='w-300'>
+      <Select collection={filteredCollection} virtual data-testid='select'>
+        <SelectButton placeholder='Item' />
+        <SelectPositioner>
+          <SelectHeader>
+            <SelectSearchInput value={searchValue} onChange={onSearchChange} />
+          </SelectHeader>
+          <SelectContent />
+        </SelectPositioner>
+      </Select>
+    </div>
+  );
+};
+
+/**
+ * `virtual` on `SelectLevels`: each level panel and the search list is its own window (R92: by the
+ * prop only, no per-panel ref). The opener of the next level stays rendered while its panel
+ * scrolls (R89), so the panels stay aligned and ArrowLeft finds it.
+ */
+export const VirtualizedNested: Story = () => {
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(tenThousandGroups);
+
+  return (
+    <Select collection={filteredCollection} virtual data-testid='select'>
+      <SelectButton placeholder='Item' />
+      <SelectPositioner>
+        <SelectLevels
+          header={<SelectSearchInput value={searchValue} onChange={onSearchChange} />}
+        />
+      </SelectPositioner>
+    </Select>
+  );
+};
+
+/**
+ * UI SDK's composition API, written by hand: `useVirtualizer` here, its `connect` on
+ * `SelectContent viewportRef`, `onHighlight` scrolling to the highlighted index, and the render
+ * function placing each `SelectOption` with its `index`.
+ */
+export const VirtualizedComposition: Story = () => {
+  const { items, size, virtualizer } = useVirtualizer({
+    count: () => tenThousand.length,
+    estimate: () => 33,
+  });
+
+  const handleHighlight = (_value: string | null, details: ListHighlightDetails) =>
+    virtualizer.scrollToIndex(details.index);
+  const renderWindow = ({ items: visible }: { items: SelectDataItem[] }) => (
+    <div className='relative shrink-0' style={{ height: size }}>
+      {items.map(row => {
+        const item = visible[row.index];
+        return (
+          item && (
+            <SelectOption
+              key={row.key}
+              item={item}
+              index={row.index}
+              style={{ position: 'absolute', insetInline: 0, top: row.start }}
+            >
+              <SelectOptionText>{item.label}</SelectOptionText>
+              <SelectOptionIndicator />
+            </SelectOption>
+          )
+        );
+      })}
+    </div>
+  );
+
+  return (
+    <div className='w-300'>
+      <Select collection={tenThousandCollection} onHighlight={handleHighlight} data-testid='select'>
+        <SelectButton placeholder='Item' />
+        <SelectPositioner>
+          <SelectContent viewportRef={virtualizer.connect} contentClassName='h-auto min-h-full'>
+            {renderWindow}
+          </SelectContent>
+        </SelectPositioner>
+      </Select>
+    </div>
   );
 };

@@ -3501,3 +3501,39 @@ describe('The virtual prop (turnkey window)', () => {
     expect(list.outerHTML.replace(/_r_[\da-z]+_/g, 'ID')).toMatchSnapshot();
   });
 });
+
+describe('The virtualized stories', () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = stubScrollers();
+  });
+  afterEach(() => restore());
+  const stories = LabStories as unknown as Record<string, FC>;
+
+  it('start closed and window 10000 options when open', async () => {
+    for (const name of ['Virtualized', 'VirtualizedSearch', 'VirtualizedComposition']) {
+      const Story = stories[name] as FC;
+      const { unmount } = render(<Story />);
+      const trigger = screen.getByRole('combobox');
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      await userEvent.click(trigger);
+      const options = await screen.findAllByRole('option');
+      expect(options.length).toBeLessThan(30);
+      expect(options[0]).toHaveAttribute('aria-setsize', '10000');
+      unmount();
+    }
+  });
+
+  it('VirtualizedNested windows each level', async () => {
+    const Story = stories.VirtualizedNested as FC;
+    render(<Story />);
+    act(() => screen.getByRole('combobox').focus());
+    await userEvent.keyboard('{ArrowDown}');
+    await frame();
+    await userEvent.keyboard('{ArrowRight}');
+    await frame();
+    const rows = screen.getAllByRole('treeitem');
+    expect(rows.length).toBeLessThan(60);
+    expect(screen.getByRole('treeitem', { name: 'Item 1' })).toBeInTheDocument();
+  });
+});

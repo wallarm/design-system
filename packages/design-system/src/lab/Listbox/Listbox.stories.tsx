@@ -14,6 +14,7 @@ import {
 } from '../../components/Select';
 import { HStack, VStack } from '../../components/Stack';
 import { LayoutGrid, LayoutTemplate, Pen, Search } from '../../icons';
+import { cn } from '../../utils/cn';
 import {
   Listbox,
   ListboxDescription,
@@ -22,6 +23,7 @@ import {
   ListboxHint,
   ListboxIndicator,
   ListboxItem,
+  type ListboxItemData,
   ListboxLabel,
   ListboxSeparator,
 } from './index';
@@ -29,6 +31,7 @@ import {
 const DESCRIPTION = [
   'The lab Listbox (behaviors `listbox` primitive): a list of options on the page, each drawn exactly like a `Select` option, holding one value — `string | null`, or `string[]` with `multiple`.',
   'New widget, no DS counterpart: a named `role="listbox"` with one tab stop (roving focus, no `aria-activedescendant`). Arrows move focus, typing jumps to an option, click / Space / Enter select; with `multiple`, Shift+click or Shift+arrow select a range and Ctrl/Cmd+A selects all.',
+  'Virtualized (`Virtualized`, `VirtualizedMeasured`; lab-only): with `items` and `virtual` only the rows in view render (each measured; estimate 33 px, a row and its gap, overscan 4), while focus, typeahead, Shift ranges and Ctrl/Cmd+A run over every item; focus waits for an unmounted row to mount. Unlike a non-virtual Listbox: groups and separators are not windowed, the rows are flat (R91), and the Listbox itself is the scroller. PageUp / PageDown move ±10, virtual or not (R85).',
 ].join(' ');
 
 const meta = {
@@ -280,3 +283,51 @@ export const NextToSelect: Story = () => {
     </HStack>
   );
 };
+
+// UI SDK's virtual list data: 10 000 options, Item 1..10000.
+const tenThousand: ListboxItemData[] = Array.from({ length: 10000 }, (_, i) => ({
+  value: `item-${i + 1}`,
+  label: `Item ${i + 1}`,
+}));
+// One to four lines of description, in turn.
+const SENTENCE = 'Measured as it renders in the list.';
+const measured: ListboxItemData[] = tenThousand.map((item, i) => ({
+  ...item,
+  description: Array.from({ length: (i % 4) + 1 }, () => SENTENCE).join(' '),
+}));
+
+/**
+ * `virtual` with `items` and no children: the Listbox is the scroller (give it a max height) and
+ * renders only the rows in view. Ctrl/Cmd+A, Shift ranges, typeahead and PageUp / PageDown (±10,
+ * R85) run over all 10 000; the tab stop's row stays rendered while scrolled away (R89).
+ */
+export const Virtualized: Story = () => {
+  const [value, setValue] = useState<string[]>([]);
+
+  return (
+    <VStack>
+      <Listbox
+        data-testid='listbox'
+        aria-label='Items'
+        multiple
+        items={tenThousand}
+        value={value}
+        onValueChange={setValue}
+        virtual
+        className={cn(panel, 'max-h-320')}
+      />
+      <p data-testid='selected-count'>{value.length} selected</p>
+    </VStack>
+  );
+};
+
+/** Rows of one to four lines: each is measured once it renders, so the window keeps its place. */
+export const VirtualizedMeasured: Story = () => (
+  <Listbox
+    data-testid='listbox'
+    aria-label='Items'
+    items={measured}
+    virtual
+    className={cn(panel, 'max-h-320')}
+  />
+);
