@@ -202,7 +202,9 @@ export const tour = definePrimitive({
       effect = own;
       try {
         const cleanup = step.effect(args);
-        if (cleanup) own.cleanup = cleanup;
+        // The effect may have left its step (or stopped the tour) before it returned: clean up now.
+        if (cleanup && effect !== own) cleanup();
+        else if (cleanup) own.cleanup = cleanup;
       } catch (error) {
         // biome-ignore lint/suspicious/noConsole: Zag logs a throwing effect and stops the transition
         console.error(error);
