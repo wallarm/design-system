@@ -34,12 +34,33 @@ function Fixture({ previousProps, nextProps, ...props }: FixtureProps) {
   );
 }
 
+// The native event of the last 'press 25' / 'press 50' click.
+let pressed: Event | undefined;
+
 function SizeButtons() {
   const api = usePaginationState((_state, api) => api);
   return (
     <>
       <button type='button' onClick={() => api?.setPageSize(50)}>
         size 50
+      </button>
+      <button
+        type='button'
+        onClick={event => {
+          pressed = event.nativeEvent;
+          api?.setPageSize(25, 'item-press', event.nativeEvent);
+        }}
+      >
+        press 25
+      </button>
+      <button
+        type='button'
+        onClick={event => {
+          pressed = event.nativeEvent;
+          api?.setPageSize(50, 'item-press', event.nativeEvent);
+        }}
+      >
+        press 50
       </button>
       <button type='button' onClick={() => api?.setPage(12)}>
         go 12
@@ -171,6 +192,62 @@ describe('Pagination primitive', () => {
     act(() => screen.getByRole('button', { name: 'go 12' }).click());
     expect(onPageChange).not.toHaveBeenCalled();
     expect(current()).toEqual(['1']);
+  });
+
+  describe('setPageSize passes the reason and event (step 9b)', () => {
+    it('setPageSize(25, item-press, event) hands both to onPageSizeChange', async () => {
+      const onPageSizeChange = rs.fn();
+      render(<Fixture total={120} onPageSizeChange={onPageSizeChange} />);
+      await userEvent.click(screen.getByRole('button', { name: 'press 25' }));
+      expect(pressed).toBeInstanceOf(Event);
+      expect(onPageSizeChange).toHaveBeenCalledTimes(1);
+      expect(onPageSizeChange).toHaveBeenCalledWith(
+        25,
+        expect.objectContaining({ reason: 'item-press', event: pressed }),
+      );
+    });
+
+    it('setPageSize(25) defaults to imperative with no event', async () => {
+      const onPageSizeChange = rs.fn();
+      render(<Fixture total={120} onPageSizeChange={onPageSizeChange} />);
+      await userEvent.click(screen.getByRole('button', { name: 'size 50' }));
+      expect(onPageSizeChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'imperative' });
+      expect(onPageSizeChange.mock.calls[0]?.[1].event).toBeUndefined();
+    });
+
+    it('page 12, item-press size 50: one page-size-reset to 1 after the commit (Review Focus 5)', async () => {
+      const onPageChange = rs.fn();
+      const onPageSizeChange = rs.fn();
+      render(
+        <Fixture
+          total={120}
+          defaultPage={12}
+          onPageChange={onPageChange}
+          onPageSizeChange={onPageSizeChange}
+        />,
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'press 50' }));
+      expect(onPageSizeChange).toHaveBeenCalledWith(
+        50,
+        expect.objectContaining({ reason: 'item-press', event: pressed }),
+      );
+      expect(onPageChange).toHaveBeenCalledTimes(1);
+      expect(onPageChange).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ reason: 'page-size-reset', pageSize: 50 }),
+      );
+      expect(current()).toEqual(['1']);
+    });
+
+    it('a consumer cancel() on the reset leaves page 12', async () => {
+      const onPageChange = rs.fn((_page: number, details: { cancel(): void }) => details.cancel());
+      render(<Fixture total={120} defaultPage={12} onPageChange={onPageChange} />);
+      await userEvent.click(screen.getByRole('button', { name: 'press 50' }));
+      expect(onPageChange).toHaveBeenCalledTimes(1);
+      expect(onPageChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'page-size-reset' });
+      // Page 12 of 3 is out of range, so no item is current: the page did not move.
+      expect(current()).toEqual([]);
+    });
   });
 
   describe('the page size reset (Review Focus 1)', () => {

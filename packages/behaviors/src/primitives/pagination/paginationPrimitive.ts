@@ -53,7 +53,7 @@ export interface PaginationApi {
   setPage(page: number, reason?: PaginationReason, event?: Event): boolean;
   next(event?: Event): void;
   previous(event?: Event): void;
-  setPageSize(size: number, reason?: PaginationReason): void;
+  setPageSize(size: number, reason?: PaginationReason, event?: Event): void;
   /** Records the page size in effect; `commitPageSize` compares with it. The root binds it. */
   seePageSize(): void;
   /**
@@ -126,8 +126,8 @@ export const pagination = definePrimitive({
         if (state.page > 1)
           changePage(clamp(state.page - 1, pageCountOf(state)), 'previous-press', event);
       },
-      setPageSize: (size, reason = 'imperative') => {
-        change('pageSize', size, { reason });
+      setPageSize: (size, reason: PaginationReason = 'imperative', event?: Event) => {
+        change('pageSize', size, { reason, event });
       },
       seePageSize: () => {
         seen = store.get().pageSize;
