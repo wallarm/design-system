@@ -608,8 +608,31 @@ describe('Interactions (Dialog.e2e.ts)', () => {
 
   it('closing the parent closes the nested dialog with parent-close', async () => {
     const inner = rs.fn();
+    const tree = (open: boolean) => (
+      <Dialog data-testid='l1' open={open}>
+        <DialogContent>
+          <Dialog data-testid='l2' defaultOpen onOpenChange={inner}>
+            <DialogContent>Inner</DialogContent>
+          </Dialog>
+        </DialogContent>
+      </Dialog>
+    );
+    const { rerender } = render(tree(true));
+    await flush();
+    expect(screen.getByTestId('l2--content')).toBeInTheDocument();
+    rerender(tree(false));
+    await flush();
+    expect(inner).toHaveBeenCalledTimes(1);
+    expect(inner).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'parent-close' }));
+    expect(byId('l2--content')).toBeNull();
+    expect(document.querySelectorAll('[inert]')).toHaveLength(0);
+  });
+
+  it('a press on the lower backdrop closes only the top dialog', async () => {
+    const outer = rs.fn();
+    const inner = rs.fn();
     render(
-      <Dialog data-testid='l1' defaultOpen>
+      <Dialog data-testid='l1' defaultOpen onOpenChange={outer}>
         <DialogContent>
           <Dialog data-testid='l2' defaultOpen onOpenChange={inner}>
             <DialogContent>Inner</DialogContent>
@@ -618,12 +641,12 @@ describe('Interactions (Dialog.e2e.ts)', () => {
       </Dialog>,
     );
     await flush();
-    await press(screen.getByTestId('l2--overlay'));
-    expect(inner).toHaveBeenLastCalledWith(
-      false,
-      expect.objectContaining({ reason: 'outside-press' }),
-    );
+    await press(screen.getByTestId('l1--overlay'));
+    expect(inner).toHaveBeenCalledTimes(1);
+    expect(inner).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'outside-press' }));
+    expect(outer).not.toHaveBeenCalled();
     expect(byId('l2--content')).toBeNull();
+    expect(screen.getByTestId('l1--content')).toBeInTheDocument();
     await pressEscape();
   });
 
