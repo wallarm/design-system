@@ -86,6 +86,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Progress | none (R123: plain divs with Zag's value rules) | none (`progressbar`) | `components/Progress` (Ark) |
 | HoverCard | `hoverCard` | none | `components/HoverCard` (Ark) |
 | OTPInput (folder `InputOTP`) | `otpInput` | none (native textboxes) | `components/InputOTP` (Ark) |
+| ScrollArea | `scrollArea` (Zag's model, R156) | none (a native scroller) | `components/ScrollArea` (Ark) |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; Tree with today's TreeView keys exempted;
@@ -257,8 +258,7 @@ Per widget:
     `onValueChange(value, details)`; `positioning` is `PositionOptions`. Gone: `ids`, `onRequestDismiss`
     (no layer event yet), and `id` on the trigger, context trigger, trigger item and content (the
     kernel owns those ids). `modal` is kept and does nothing: Ark's menu is not modal.
-  - The DS `ScrollArea` around the items is Ark's, so the content draws its parts itself, with the
-    hover thumb but no thumb drag.
+  - The DS `ScrollArea` around the items is Ark's, so the content uses the lab `ScrollArea`.
   - It does not nest with Ark overlays, as Popover.
 - **Select** (flat checked against `components/Select`, nested against `components/FilterCascade`,
   side by side by a Playwright probe on the 16 DS stories and the 6 nested and Apply stories:
@@ -449,6 +449,15 @@ Per widget:
     not a prop (R5). Analytics stay at wrapper level (`InputOTP/ANALYTICS_GAPS.md`).
   - The OverflowTooltip inside Stepper, Avatar and HoverCard opens on the first hover (U7, lab
     OverflowTooltip).
+- **ScrollArea** (step 10, `ScrollArea/API.md`, `MIGRATION.md` → `scroll-area-api`). Zag's
+  model copied (hover-only thumb incl. touch, min thumb 20, strict overflow, 1000 ms
+  `data-scrolling`, track press jumps, no Escape during a drag; O3 `min-width: fit-content`
+  kept). Fixed: RTL follows the page (O1), the viewport tab stop (O2), content growth (O4), late
+  bars (O5), the visibility rules scoped to the area's own parts (O6), no first-frame overflow
+  flags (O7), line-mode wheels (O8). Zag's inline geometry is Tailwind; the root's test id is the
+  base of its parts only (children keep the outer cascade). Lab DropdownMenu and Select draw their
+  lists with it (internal `ScrollAreaRoot`, `tabStop={false}`), so they gain the thumb drag, track
+  press, wheel forwarding and the corner.
 - Older twins' convention gaps: step 9b spec §6 (F1–F13).
 
 ## Hand-written instead of a behavior
@@ -468,7 +477,6 @@ one a candidate for a behavior:
 | Normalizing `keysOf(value)` in render | `toggleGroup`, lab ToggleGroupItem | a pure `selectedKeys(value)` next to `createSelection` |
 | Multi-select keys (Ctrl/Cmd+A, Shift+arrow ranges, reading the modifiers for `selection.press`) | `listbox` | a multi-select keyboard layer over roving + selection |
 | Registry of mounted rows → a tree collection; a `shape` counter; clicks and keys that bubble through nested treeitems (each row takes its own keys, the rest go on to its ancestors, as today); wiring of checked state | `tree` | a mounted-parts registry; `treeChecks` |
-| A scroll area (native scroller, hover thumb sized from the scroll metrics) copied from `components/ScrollArea` | lab DropdownMenuContent | a scroll-area behavior (also Tabs) |
 | Loader markup copied from `ButtonBase` | lab ToggleGroupItem | a shared `ButtonBase` content helper |
 | The FilterCascade panel (`LEVEL_PANEL`), row (`LEVEL_ITEM`: content span, icon slot, text column, description line, `h-20` end slot) and "No results" recipes, copied from `FilterCascadeLevel`, `FilterCascadeItem` and `FilterCascadeEmpty` (they reach Ark through `components/DropdownMenu/index.ts`) | lab SelectLevels | export the recipes from an Ark-free `FilterCascade/classes.ts` |
 | The level skeleton (three rows of a 16 px round and a 64/48/56 % bar) and the error row (`Couldn’t load` + a ghost Retry), copied from `FilterCascadeLevel` | lab SelectLevels | the same Ark-free `FilterCascade/classes.ts` |
@@ -480,7 +488,6 @@ one a candidate for a behavior:
 | `fieldVariants` copied from `components/Field/Field.tsx` (with its dead `data-[invalid=true]`) | lab Field | an Ark-free `Field/classes.ts` |
 | The FieldLabel, FieldDescription, FieldError (icon + `Text`), FieldIndicator, FieldLegend and FieldAction markup and classes, redrawn because the DS parts read Ark's Field (FieldLegend for the legend slot, FieldAction for `type`) | lab Field parts | the same `Field/classes.ts`, with the parts on a Field context the DS can share |
 | `OverflowList` redrawn on `useOverflowItems`, its "+N" popover on the lab `Popover` (`OverflowListMore` is on Ark's) | lab SelectInput chips | an overflow-list behavior |
-| The scroll area, shared with DropdownMenu through `DropdownMenuScrollArea` props | lab SelectContent | a lab `ScrollArea` (the scroll-area behavior above) |
 | Detecting the empty state and branches by `displayName` | lab Tree | kept from today's component |
 | Marks published to the root (layout effect) for the value text; the dev thumb-count guard | lab Slider | kept from today's component |
 | The upload lock (a loading row blocks the pickers) | lab FileUpload (from `components/FileUpload/FileUpload.tsx`) | a `fileInput` option (`blocked`) |

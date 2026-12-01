@@ -47,7 +47,7 @@ A select-only combobox, as Zag's `select`:
 | `SelectInput` | a focusable `div` | `combobox` | `select-trigger` | consumer's |
 | `SelectClearTrigger` | `button` (`hidden` while there is no value) | — | `select-clear-trigger` | `{id}--clear-trigger` |
 | `SelectPositioner` | the content `div` (via `contentProps.ref`), in a portaled positioner | `listbox` | `select-content` (positioner `select-positioner`) | consumer's (`contentProps`) |
-| `SelectContent` | the scroll area `div` (every other prop and `ref`, as the DS spreads Ark's on `Select.List`) | `presentation` | `select-list` | `{id}--content` (`--viewport`, `--content`, `--scrollbar`) |
+| `SelectContent` | the scroll area `div` (every other prop and `ref`, as the DS spreads Ark's on `Select.List`) | `presentation` | `select-list` | `{id}--content` (`--viewport`, `--content`, `--scrollbar`, `--thumb`, `--corner`) |
 | `SelectGroup` | `div` | `group` | `select-item-group` | `{id}--content--group` |
 | `SelectGroupLabel` | `div` | `presentation` | `select-item-group-label` | `{id}--content--group-label` |
 | `SelectOption` | `div` | `option` | `select-item` | `{id}--content--option` |
@@ -69,7 +69,7 @@ A select-only combobox, as Zag's `select`:
 
 Drawn here, not reused, because the DS part reaches Ark:
 
-- `SelectContent` uses the lab DropdownMenu scroll area (the DS `ScrollArea` is Ark's).
+- `SelectContent` uses the lab `ScrollArea` (the DS one is Ark's).
 - `SelectSearchInput` is the lab `Input` with the `SearchInput` recipes, fenced from an enclosing
   lab Field (`FieldControlScope value={null}`, R64): it takes none of the Field's id,
   description, invalid or disabled. The DS one takes the Field's id, so the id is on the search
@@ -663,8 +663,8 @@ that refuses focus is skipped, so Tab never traps.
 
 ## Look
 
-- The scroll area is the lab DropdownMenu one (native scroller, hover thumb, no thumb drag); Ark's
-  `[data-part=thumb]` selectors on the List read as `[data-slot=scroll-area-thumb]`.
+- The scroll area is the lab `ScrollArea` (`ScrollArea/API.md`, root slot `select-list`,
+  `tabStop={false}`); Ark's `[data-part=thumb]` selectors on the List read as the lab ScrollArea's.
 - The hidden `<select>` carries `data-slot="select-hidden-select"`; Ark's has no part attributes.
 
 ## Usage

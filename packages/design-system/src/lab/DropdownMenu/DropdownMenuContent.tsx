@@ -11,16 +11,20 @@ import { dropdownMenuClassNames } from '../../components/DropdownMenu/classes';
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import { usePortalContainer } from '../Popover/usePortalContainer';
+import { ScrollAreaContent } from '../ScrollArea/ScrollAreaContent';
+import { ScrollAreaCorner } from '../ScrollArea/ScrollAreaCorner';
+import { ScrollAreaRoot } from '../ScrollArea/ScrollAreaRoot';
+import { ScrollAreaScrollbar } from '../ScrollArea/ScrollAreaScrollbar';
+import { ScrollAreaViewport } from '../ScrollArea/ScrollAreaViewport';
 import { DropdownMenuFooter } from './DropdownMenuFooter';
 import { DropdownMenuInput } from './DropdownMenuInput';
-import { DropdownMenuScrollArea } from './DropdownMenuScrollArea';
 
 interface DropdownMenuContentProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id'> {
   children: ReactNode;
   ref?: Ref<HTMLDivElement>;
 }
 
-// The lab scroll area puts `overscroll-none` on its viewport itself (no `[data-part]` selectors).
+// The scroll area takes `overscroll-none` on its viewport itself (no `[data-part]` selectors).
 const VIEWPORT_TOKEN = '[&_[data-part=viewport]]:overscroll-none';
 export const contentClassNames = dropdownMenuClassNames
   .split(' ')
@@ -68,16 +72,19 @@ export const DropdownMenuContent: FC<DropdownMenuContentProps> = ({
           {...props}
         >
           {childArray.filter(isInputChild)}
-          <DropdownMenuScrollArea
-            // components/DropdownMenu/DropdownMenuContent.tsx (Ark's `position: static` is the default)
-            className='flex flex-col min-h-0'
-            // dropdownMenuClassNames' `[&_[data-part=viewport]]:overscroll-none`, on the viewport.
-            viewportClassName='overscroll-none'
-            // !min-w-0 overrides the fit-content min-width of the DS ScrollArea content
-            contentClassName='flex flex-col gap-1 !min-w-0'
-          >
-            {childArray.filter(child => !isInputChild(child) && !isFooterChild(child))}
-          </DropdownMenuScrollArea>
+          {/* components/DropdownMenu/DropdownMenuContent.tsx; its inline `position: static` as a
+              class. An active-descendant menu: the viewport is never a tab stop. */}
+          <ScrollAreaRoot tabStop={false} className='static flex flex-col min-h-0'>
+            {/* dropdownMenuClassNames' `[&_[data-part=viewport]]:overscroll-none`, on the viewport. */}
+            <ScrollAreaViewport data-no-autofocus='' className='overscroll-none'>
+              {/* !min-w-0 overrides the content's fit-content min-width */}
+              <ScrollAreaContent className='flex flex-col gap-1 !min-w-0'>
+                {childArray.filter(child => !isInputChild(child) && !isFooterChild(child))}
+              </ScrollAreaContent>
+            </ScrollAreaViewport>
+            <ScrollAreaScrollbar />
+            <ScrollAreaCorner />
+          </ScrollAreaRoot>
           {childArray.filter(isFooterChild)}
         </MenuContent>
       </MenuPositioner>

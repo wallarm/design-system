@@ -39,6 +39,7 @@ import { Input } from '../Input';
 import { stubFindInPage, textNodes } from '../testing/findInPage';
 import { lookParity } from '../testing/lookParity';
 import { parentLayer } from '../testing/parentLayer';
+import { scrollAreaParity } from '../testing/scrollAreaParity';
 import { scrollTo, stubScrollers } from '../testing/stubScrollers';
 import type { Equals } from '../testing/typeEquals';
 import * as Lab from './index';
@@ -1592,25 +1593,18 @@ const story = (
 
 // What the lab draws another way than Ark (see API.md → Look):
 // - the hidden select carries the kernel's data-slot (Ark's has no part attributes);
-// - the scroll area as in lab DropdownMenu (inline styles as classes, no corner); Ark's List is the
-//   ScrollArea root, so its `[data-part=thumb]` selectors read as the select scope's;
+// - the scroll area is the lab ScrollArea, as in lab DropdownMenu (see lab/ScrollArea/API.md);
+//   Ark's List is the ScrollArea root, so its `[data-part=thumb]` selectors read as the select
+//   scope's, and the lab root keeps Ark's `select-list` slot. Zag renders the corner `visible`
+//   before its first measure (never in jsdom); the lab writes it on the first measure;
 // - a disabled div trigger and the clear icon get `aria-disabled` (the kernel adapter; Ark puts a
 //   bare `disabled` on them, which a div ignores).
-const THUMB = '[data-slot=scroll-area-thumb]';
-const BAR = '[data-slot=scroll-area-scrollbar]';
+const scrollArea = scrollAreaParity({ scope: 'select', root: 'select-list' });
 const SELECT_PARITY = {
-  ignoreSlots: ['scroll-area-corner', 'select-hidden-select'],
-  classAliases: {
-    '[&:has([data-overflow-x])_[data-orientation=horizontal]_[data-slot=select-thumb][data-hover]]:opacity-50': `[&:has([data-overflow-x])_[data-orientation=horizontal]_${THUMB}[data-hover]]:opacity-50`,
-    '[&:has([data-overflow-y])_[data-orientation=vertical]_[data-slot=select-thumb][data-hover]]:opacity-50': `[&:has([data-overflow-y])_[data-orientation=vertical]_${THUMB}[data-hover]]:opacity-50`,
-    '[&:not(:has([data-overflow-x]))_[data-slot=select-scrollbar][data-orientation=horizontal]]:opacity-0': `[&:not(:has([data-overflow-x]))_${BAR}[data-orientation=horizontal]]:opacity-0`,
-    '[&:not(:has([data-overflow-y]))_[data-slot=select-scrollbar][data-orientation=vertical]]:opacity-0': `[&:not(:has([data-overflow-y]))_${BAR}[data-orientation=vertical]]:opacity-0`,
-  },
-  labOnlyClasses: {
-    'scroll-area-viewport': 'overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-    'scroll-area-scrollbar': 'absolute end-0 top-4 bottom-4 touch-none select-none',
-    'scroll-area-thumb': 'h-(--thumb-height) translate-y-(--thumb-y)',
-  },
+  ignoreSlots: ['select-hidden-select'],
+  classAliases: scrollArea.classAliases,
+  labOnlyClasses: scrollArea.labOnlyClasses,
+  ignoreAttrs: { 'scroll-area-corner': ['data-state'] } as Record<string, string[]>,
 };
 const DISABLED_PARITY = {
   ...SELECT_PARITY,
@@ -1694,6 +1688,44 @@ describe('Behavior', () => {
     await userEvent.keyboard('{Enter}');
     await frame();
     await checkPattern(screen.getByRole('listbox'), 'listbox', { act });
+  });
+
+  // The lab ScrollArea (tabStop false): an overflowing list adds no tab stop and moves no focus.
+  const openAndTab = async () => {
+    const { unmount } = render(
+      <>
+        <Fixture />
+        <button type='button' data-testid='after'>
+          After
+        </button>
+      </>,
+    );
+    act(() => screen.getByTestId('select--button').focus());
+    await userEvent.keyboard('{Enter}');
+    await frame();
+    const list = screen.getByRole('listbox');
+    const focused = document.activeElement === list;
+    const stops = [...list.querySelectorAll('[tabindex]')];
+    const overflowing = list.querySelector('[data-overflow-y]') !== null;
+    await userEvent.keyboard('{Tab}');
+    const after = document.activeElement?.getAttribute('data-testid') ?? null;
+    const open = screen.queryByRole('listbox') !== null;
+    unmount();
+    return { focused, stops, overflowing, after, open };
+  };
+
+  it('an overflowing list: no viewport tab stop, initial focus and Tab unchanged', async () => {
+    const fits = await openAndTab();
+    const sizes = { scrollHeight: 600, clientHeight: 100, scrollWidth: 100, clientWidth: 100 };
+    const spies = Object.entries(sizes).map(([key, value]) =>
+      rs.spyOn(Element.prototype, key as 'scrollHeight', 'get').mockReturnValue(value),
+    );
+    const long = await openAndTab();
+    for (const spy of spies) spy.mockRestore();
+    expect([fits.overflowing, long.overflowing]).toEqual([false, true]);
+    expect(long.stops).toEqual([]);
+    expect(long.focused).toBe(fits.focused);
+    expect({ after: long.after, open: long.open }).toEqual({ after: fits.after, open: fits.open });
   });
 });
 
