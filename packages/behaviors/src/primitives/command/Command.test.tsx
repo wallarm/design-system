@@ -138,6 +138,24 @@ describe('Command', () => {
     expect(highlighted()).toEqual(['Scanner']);
   });
 
+  it('autoHighlight=false: a highlighted item that becomes disabled or is filtered out loses it', async () => {
+    const view = await mount({ autoHighlight: false });
+    await userEvent.keyboard('{ArrowDown}');
+    expect(highlighted()).toEqual(['Scanner']);
+    const off = ROWS.map(row => (row.value === 'scanner' ? { ...row, disabled: true } : row));
+    view.rerender(<Fixture autoHighlight={false} rows={off} />);
+    await flush();
+    expect(highlighted()).toEqual([]);
+    expect(input().hasAttribute('aria-activedescendant')).toBe(false);
+    view.rerender(<Fixture autoHighlight={false} />);
+    await userEvent.keyboard('{ArrowDown}');
+    expect(highlighted()).toEqual(['Scanner']);
+    view.rerender(<Fixture autoHighlight={false} rows={ROWS.slice(1)} />);
+    await flush();
+    expect(highlighted()).toEqual([]);
+    expect(input().hasAttribute('aria-activedescendant')).toBe(false);
+  });
+
   it('ArrowDown and ArrowUp wrap and skip disabled items; a keyboard move scrolls into view', async () => {
     await mount({
       rows: [ROWS[0] as Row, { value: 'off', label: 'Off', disabled: true }, ROWS[1] as Row],

@@ -106,6 +106,16 @@ describe('lockScroll', () => {
     expect(root.style.overflow).toBe('');
   });
 
+  it('a style something else changed while locked is left as it is on release', () => {
+    scrollbar(15);
+    gutterSupport(true);
+    const release = lockScroll();
+    root.style.overflow = 'clip';
+    release();
+    expect(root.style.overflow).toBe('clip');
+    expect(root.style.getPropertyValue('scrollbar-gutter')).toBe('');
+  });
+
   it('a body that scrolls under a clipping root is the scroller', () => {
     root.style.overflowY = 'hidden';
     document.body.style.overflowY = 'auto';

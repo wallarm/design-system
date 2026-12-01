@@ -2,7 +2,7 @@ import { type ComponentProps, type ReactNode, StrictMode, useState } from 'react
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { insideActiveTrap } from '../../behaviors/focusTrap';
-import { holdExiting, insideExiting, topLayer } from '../../behaviors/layers';
+import { holdExiting, insideExiting, pushLayer, topLayer } from '../../behaviors/layers';
 import type { ChangeDetails } from '../../kernel/types';
 import { Portal } from '../../react/Portal';
 import { patternProblems } from '../../testing';
@@ -865,6 +865,58 @@ describe('dialog primitive: non-modal focus return', () => {
     await flush();
     expect(body()).not.toBe(null);
     expect(document.activeElement).toBe(button('Close'));
+  });
+
+  let api: { setOpen(open: boolean): boolean } | undefined;
+  function Grab() {
+    api = useDialogState((_state, dialogApi) => dialogApi);
+    return null;
+  }
+
+  it('closed and reopened in one task: the stale return leaves focus in the reopened dialog', async () => {
+    render(
+      <Fixture modal={false}>
+        <Grab />
+      </Fixture>,
+    );
+    act(() => {
+      api?.setOpen(true);
+    });
+    await flush();
+    act(() => button('Two').focus());
+    act(() => {
+      api?.setOpen(false);
+      api?.setOpen(true);
+    });
+    await flush();
+    expect(document.activeElement).toBe(button('Two'));
+  });
+
+  it('focus left in another dialog content in its exit counts as lost and returns', async () => {
+    const leaving = document.body.appendChild(document.createElement('div'));
+    const leave = leaving.appendChild(document.createElement('button'));
+    const other = pushLayer({ preset: 'dialog', element: leaving, onDismiss: () => undefined });
+    render(
+      <Fixture modal={false} closeOnOutsidePress={false}>
+        <Grab />
+      </Fixture>,
+    );
+    const opener = button('before');
+    act(() => opener.focus());
+    act(() => {
+      api?.setOpen(true);
+    });
+    await flush();
+    act(() => leave.focus());
+    const release = holdExiting(leaving);
+    other.remove();
+    act(() => {
+      api?.setOpen(false);
+    });
+    await flush();
+    expect(document.activeElement).toBe(opener);
+    release();
+    leaving.remove();
   });
 });
 

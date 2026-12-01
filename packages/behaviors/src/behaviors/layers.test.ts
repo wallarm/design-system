@@ -656,6 +656,19 @@ describe('layers: keep and persistent layers', () => {
     expect(d.onDismiss).toHaveBeenCalledWith('outside-press', expect.any(PointerEvent));
   });
 
+  it('focus that lands outside, then moves into a persistent layer before the frame, dismisses nothing', async () => {
+    const d = layer({ preset: 'dialog', modal: () => false });
+    const outside = document.body.appendChild(document.createElement('button'));
+    const region = document.body.appendChild(document.createElement('section'));
+    const toast = region.appendChild(document.createElement('button'));
+    const release = bindPersistentLayer(region);
+    outside.focus();
+    toast.focus();
+    await frame();
+    release();
+    expect(d.onDismiss).not.toHaveBeenCalled();
+  });
+
   it('binding a persistent layer calls keep on every open layer that has one', () => {
     const release = rs.fn();
     const keep = rs.fn(() => release);
