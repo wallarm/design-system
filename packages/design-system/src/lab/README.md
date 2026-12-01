@@ -328,9 +328,6 @@ Per widget:
   - Not copied from Ark: a disabled tooltip that never opens on hover again once enabled, and one
     Escape closing both a tooltip and the popover around it.
   - The trigger sets no id. No `WithNestedDialog` story until the lab Dialog (step 5).
-  - Differs: under `SuppressTooltipsContext` a controlled open tooltip hears one
-    `onOpenChange(false, { reason: 'imperative' })` and stays open if the parent ignores it; the
-    DS forces it hidden and reports nothing. Uncontrolled, both report nothing.
 
 - **Slider**
   - Pointer, keys, focus and the `WithTooltip` bubble are Ark's, measured on all 14 stories:

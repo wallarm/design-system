@@ -355,20 +355,15 @@ describe('SuppressTooltipsContext (R126)', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
-  it('controlled: closing on suppress reports one imperative close (differs from the DS)', () => {
+  it('controlled: hidden while suppressed with no onOpenChange, shown again after (as the DS)', () => {
     const onOpenChange = rs.fn();
     let setSuppressedControlled: (value: boolean) => void = () => undefined;
     const Controlled: FC = () => {
       const [suppressed, set] = useState(false);
-      const [open, setOpen] = useState(true);
       setSuppressedControlled = set;
-      const handleOpenChange: TooltipProps['onOpenChange'] = (next, details) => {
-        onOpenChange(next, details);
-        setOpen(next);
-      };
       return (
         <SuppressTooltipsContext value={suppressed}>
-          <Tooltip data-testid='tooltip' open={open} onOpenChange={handleOpenChange}>
+          <Tooltip data-testid='tooltip' open onOpenChange={onOpenChange}>
             <TooltipTrigger>Hover</TooltipTrigger>
             <TooltipContent>Right</TooltipContent>
           </Tooltip>
@@ -379,12 +374,14 @@ describe('SuppressTooltipsContext (R126)', () => {
     const trigger = screen.getByTestId('tooltip--trigger');
     expect(trigger).toHaveAttribute('data-state', 'open');
     act(() => setSuppressedControlled(true));
-    expect(onOpenChange).toHaveBeenCalledTimes(1);
-    expect(onOpenChange).toHaveBeenCalledWith(
-      false,
-      expect.objectContaining({ reason: 'imperative' }),
-    );
     expect(trigger).toHaveAttribute('data-state', 'closed');
+    fireEvent.pointerMove(trigger, mouse);
+    wait(1000);
+    expect(trigger).toHaveAttribute('data-state', 'closed');
+    expect(onOpenChange).not.toHaveBeenCalled();
+    act(() => setSuppressedControlled(false));
+    expect(trigger).toHaveAttribute('data-state', 'open');
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 
   it('an inner false provider lets the tooltip open under an outer true', () => {
