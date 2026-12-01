@@ -18,9 +18,10 @@ export interface TooltipTriggerProps
 
 type SlotChild = ReactElement<{ 'data-slot'?: string }>;
 
-// Takes the trigger's props and renders the child with them, under the child's own `data-slot`:
-// an Ark trigger sets none, so a DS part used as the child (`file-upload-item-delete-trigger`)
-// keeps its CSS and DOM hook, where the kernel's `tooltip-trigger` would replace it.
+// Takes the trigger's props and renders the child with them, under the child's own `data-slot`
+// (possibly none): an Ark trigger sets none, so a DS part used as the child
+// (`file-upload-item-delete-trigger`) keeps its CSS and DOM hook, a DS Link gains none, and a
+// component that sets its own (`avatar`) keeps it, as `mergeProps` skips an undefined value.
 const OwnSlot = ({
   child,
   ref,
@@ -39,14 +40,10 @@ export const TooltipTrigger: FC<TooltipTriggerProps> = ({
   ...props
 }) => {
   const testId = useTestId('trigger', testIdProp);
-  const ownSlot =
-    asChild && isValidElement<{ 'data-slot'?: string }>(children)
-      ? children.props['data-slot']
-      : undefined;
 
   return (
     <TriggerPart {...props} asChild={asChild} data-testid={testId}>
-      {ownSlot === undefined ? children : <OwnSlot child={children as SlotChild} />}
+      {asChild && isValidElement(children) ? <OwnSlot child={children as SlotChild} /> : children}
     </TriggerPart>
   );
 };

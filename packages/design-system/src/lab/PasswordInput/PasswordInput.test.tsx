@@ -138,6 +138,14 @@ describe('PasswordInput in a Field', () => {
   });
 });
 
+// The lab reveal button, a TooltipTrigger asChild child, carries no data-slot, as Ark's (R126);
+// Ark's still pairs as its `tooltip-trigger` part. Naming the lab one the same keeps it compared.
+const nameRevealSlot = async () => {
+  document.body
+    .querySelector('button[aria-label="Show password"]')
+    ?.setAttribute('data-slot', 'tooltip-trigger');
+};
+
 describe('look parity with DS PasswordInput', () => {
   for (const [name, props] of [
     ['Basic', {}],
@@ -148,6 +156,7 @@ describe('look parity with DS PasswordInput', () => {
         await lookParity(
           <PasswordInput placeholder='Enter' {...props} />,
           <DsPasswordInput placeholder='Enter' {...props} />,
+          { prepare: nameRevealSlot },
         ),
       ).toBe('');
     });

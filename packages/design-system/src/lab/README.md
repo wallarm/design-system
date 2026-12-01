@@ -316,8 +316,7 @@ Per widget:
 - **Tooltip**
   - Not copied from Ark: a disabled tooltip that never opens on hover again once enabled, and one
     Escape closing both a tooltip and the popover around it.
-  - The trigger sets no id. No `WithNestedDialog` story until the lab Dialog (step 5);
-    `SuppressTooltipsContext` is not ported.
+  - The trigger sets no id. No `WithNestedDialog` story until the lab Dialog (step 5).
 
 - **Slider**
   - Pointer, keys, focus and the `WithTooltip` bubble are Ark's, measured on all 14 stories:
