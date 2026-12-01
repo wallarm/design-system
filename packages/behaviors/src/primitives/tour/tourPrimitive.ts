@@ -763,7 +763,7 @@ export const tour = definePrimitive({
       on: {
         keydown: (event, ctx) => {
           const { keyboardNavigation } = ctx.store.get();
-          if (event.defaultPrevented || !keyboardNavigation) return;
+          if (!keyboardNavigation) return;
           const rtl = getComputedStyle(ctx.el).direction === 'rtl';
           const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
           const back = rtl ? 'ArrowRight' : 'ArrowLeft';

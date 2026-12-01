@@ -146,7 +146,6 @@ export const command = definePrimitive({
         const item = items.get(key);
         if (!item || item.disabled === disabled) return;
         item.disabled = disabled;
-        if (disabled && store.get().highlighted === key) highlight(null);
         settle();
       },
       keydown(event) {
