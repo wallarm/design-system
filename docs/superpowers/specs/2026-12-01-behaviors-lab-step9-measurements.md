@@ -202,3 +202,98 @@ compare (expected: dropped Zag markup, named in `lab/InputOTP/API.md`).
 | 12 | Controlled, the parent refuses: type `3` in cell 2 of `12` | Controlled `accept:!false` (lab only) | — | `12____`, hidden `12` | pinned (the cells follow the parent value) |
 | 12 | Controlled, the parent accepts: type `34` | Controlled `accept:!true` | — | `1234__`, the value text `1234` | pinned |
 | — | Page errors and console errors | all opened | none | none | equal |
+
+## Task 13: final rerun on the whole tree
+
+All seven scripts (`pagination`, `stepper`, `avatar`, `progress`, `hovercard`, `otp`,
+`tooltip-type`) rerun against :6007 on the final tree (HEAD `a53063e2`), plus a new
+`step9/probes/pixdiff.mjs`: on every lab story page it screenshots the lab half's content
+(`[data-testid=lab] > :nth-child(2)`) and the DS half's (`[data-testid=ark|ds] > :nth-child(2)`),
+boxes snapped to whole pixels, animations paused at 0, HoverCard pages with `reducedMotion:
+'reduce'`, and counts the pixels whose RGB differs. Shots in `step9/shots/`, not committed. Changed
+pixels are given as `count (max channel delta)`; anything with a max delta of 1–5 is anti-aliasing at a
+different page offset (the halves sit at different y), as Tasks 4 and 6 showed for the DS half
+against itself.
+
+Every verdict from Tasks 2–12 holds on the final tree. No check that passed in its own task fails
+now, so Step 2 (regressions) had nothing to fix. Two first-run differences, both on the DS side or
+in the sampling, are explained in the Pagination table. `tooltip-type.mjs` gives the same Ark DOM
+as Task 0 (no `type` on the HoverCard `<a>` trigger; Pagination Previous `type="button"` +
+`disabled` + `data-disabled`, no `aria-disabled`).
+
+### Pagination
+
+| Scenario | DS | Lab | Verdict |
+|---|---|---|---|
+| `pagination.mjs`, 20 checks (Task 2 table) | — | — | equal 19/20 on the first run; the 20th below |
+| 7–8 Playground: outside click closes the page size list, run 1 and run 2 | 3 options still open | closed | DS-side probe timing: the script reopens the Ark Select 100 ms after a pick. A variant that settles 500 ms after the pick and 300 ms after the reopen (`pagination-settled.mjs`): equal 2/2, closed on both. Opened fresh (`pg-outside-dbg.mjs`), the Ark list closes on a press at three body points in both the DS story and the embedded Ark half, as does the lab |
+| 5–6 Full: focus read "at once" after Enter on Next onto page 12 (settled run 2 only) | `next page`, then `BODY` 300 ms later | `BODY` already | sampling race on the immediate read (whether the commit that disables Next lands before the read); 4 of 5 runs equal, and `BODY` at +300 ms on all (O3) |
+| Pixel diff, 9 stories | — | — | 0 px on 8; InTable 10 (max 1): anti-aliasing |
+| Console errors and warnings | none | none | equal |
+| Oracle | DS `Pagination.test.tsx:13-426` (28 cases), e2e `Pagination.e2e.ts:18-90` (13), Zag `getRange` (`range-cmp.mjs`, 0 diffs over 8432 cases) | lab `Pagination.test.tsx` (50 cases) | ported |
+
+Summary: equal; O1–O7 as named in `lab/Pagination/API.md`.
+
+### Stepper
+
+| Scenario | DS | Lab | Verdict |
+|---|---|---|---|
+| `stepper.mjs`, 46 comparisons (Task 4 table) | — | — | the same 43 equal, U7 and the 2 WithFooter probe/anti-aliasing rows as Task 4 |
+| Pixel diff, 10 stories | — | — | 0 px on WithDescription and InDrawer; Basic 24, StepTypes 8, Navigation 8, LongLabel 8, CustomIndicator 16, WithFooter 25 (max 1–2), SixSteps 71 (max 5): anti-aliasing. AnalyticsAndTestIds: the DS story wraps more than the stepper (383 vs 100 px high), so its `[data-slot=stepper]` roots are compared instead: 24 (max 1) |
+| Console | 1 `[Stepper] current step 3 is out of range` (uncontrolled shrink) | the same warn on 2 renders | DS-equivalent (per render, as the DS); no other lab warning |
+| Oracle | DS `Stepper.test.tsx` (43 cases), `Stepper.a11y.test.tsx` (17), `Stepper.analytics.test.tsx` (7), `Stepper.testid.test.tsx` (7), e2e `Stepper.e2e.ts:22-231` (21) | lab `Stepper.test.tsx` (91 cases) | ported |
+
+Summary: equal; Q1, Q3 copied, Q2 not copied, D5 and U7 named in `lab/Stepper/API.md`.
+
+### Avatar
+
+| Scenario | DS | Lab | Verdict |
+|---|---|---|---|
+| `avatar.mjs`, 65 comparisons (Task 6 table) | — | — | the same 45 equal and the same 20 other rows (14 expected: Zag markup, ids, U7; 4 pixel noise: Sizes, WithName, WithDescription, Agent; 1 tab-stop probe artifact; 1 info row, the status log) |
+| Pixel diff, 11 paired stories (StatusCallback is lab only) | — | — | 0 px on 9; Sizes 66, WithName 8 (max 1): anti-aliasing, as Task 6 |
+| Console | the `/does-not-exist.png` 404 | the same | equal |
+| Oracle | DS `Avatar.test.tsx` (33 cases, status `:86-151`), `Avatar.a11y.test.tsx` (8), `Avatar.analytics.test.tsx` (3), `Avatar.testid.test.tsx` (5), `Avatar.upload.test.tsx` (7), `AgentItem.test.tsx` (7), e2e `Avatar.e2e.ts:65-130` (8) | lab `Avatar.test.tsx` (75 cases) | ported |
+
+Summary: equal; D3, D6 and the FileUpload-inherited id named in `lab/Avatar/API.md`.
+
+### Progress
+
+| Scenario | DS | Lab | Verdict |
+|---|---|---|---|
+| `progress.mjs`, 422 checks | — | — | 421 pass; the recon's absolute 70 → 10 series fails on both halves alike, as in Task 7 (this run `145,82,49,31,25,25` on DS and lab) |
+| null → 40, indeterminate sweep (normal and reduced motion) | — | — | equal, in phase |
+| Pixel diff, 6 stories | — | — | 0 px on 6/6 |
+| Console | Values: the three `exceeds the max/min value` page errors (OB-1) and React's NaN `data-value` warning (OB-7) | none | expected (OB-1, OB-7 not copied); Basic's Storybook "Control of type color" warning is the controls addon, not either half |
+| Oracle | no DS unit test or e2e; Zag `progress` machine and the recon §2 value table | lab `Progress.test.tsx` (15 cases) | pinned |
+
+Summary: equal; OB-1 and OB-7 not copied, OB-2 … OB-6 copied, named in `lab/Progress/API.md`.
+
+### HoverCard
+
+| Scenario | DS | Lab | Verdict |
+|---|---|---|---|
+| `hovercard.mjs`, 37 rows (Task 10 table) | — | — | the same 22 `EQ` and 10 `DIF` lines as Task 10, each explained there (expected, or a paused-clock artifact confirmed by the real-time reruns); the reopen-mid-exit opacity series start from the exit frame on both |
+| Open card, reduced motion, element pixel diff (check 20) | — | — | 0 px, 5/5 (Agent, User, Loading, Unavailable, LongValues) |
+| Closed halves, reduced motion, pixel diff, 9 stories | — | — | 0 px on 5; User, Loading, Unavailable, LongValues 15 (max 1): anti-aliasing |
+| Console | none | none | equal |
+| Oracle | DS `HoverCard.test.tsx` (16 cases), `HoverCard.analytics.test.tsx` (4), `HoverCard.testid.test.tsx` (4), e2e `HoverCard.e2e.ts:86-258` (12; `:133` the in-card tooltip hold) | lab `HoverCard.test.tsx` (41 cases) | ported |
+
+Summary: equal; H1 and D6 not copied, D5 copied, `ids` gone, named in `lab/HoverCard/API.md`.
+
+### OTPInput
+
+| Scenario | DS | Lab | Verdict |
+|---|---|---|---|
+| `otp.mjs`, 48 checks (Task 12 table) | — | — | 48 pass, 0 fail; O2 and O4 rows as named; `name` / `autoFocus` / `blurOnComplete` / `selectOnFocus` still not reachable through URL args |
+| Pixel diff, 6 paired stories (Controlled is lab only) | — | — | 0 px on 6/6 |
+| Console | none | none | equal |
+| Oracle | DS e2e `OTPInput.e2e.ts:15-113` (13 cases; no DS unit test), Zag `pin-input` 1.43.3 machine | lab `OTPInput.test.tsx` (34 cases) | ported |
+
+Summary: equal; O1, O2, O4 not copied, O3 copied, R5 and ids named in `lab/InputOTP/API.md`.
+
+### Deferred checks
+
+- HoverCard check 19: a card inside a Drawer or Dialog. There is no lab Dialog yet.
+- OTPInput `name` + Enter submit, `autoFocus`, `blurOnComplete`, `selectOnFocus`: no Storybook
+  control, so not reachable by URL args; unit-pinned on the primitive.
+- Pagination `count=0`, a controlled page past the end, and analytics: no story; unit-pinned.
