@@ -52,6 +52,20 @@ export {
   useCommandState,
 } from '../primitives/command/Command';
 export {
+  DateDescription as DateInputDescription,
+  DateHiddenInput as DateInputHiddenInput,
+  DateLiteral as DateInputLiteral,
+  DateRoot as DateInputRoot,
+  DateSegment as DateInputSegment,
+  TimeDescription as TimeInputDescription,
+  TimeHiddenInput as TimeInputHiddenInput,
+  TimeLiteral as TimeInputLiteral,
+  TimeRoot as TimeInputRoot,
+  TimeSegment as TimeInputSegment,
+  useDateInputState,
+  useTimeInputState,
+} from '../primitives/dateInput/DateInput';
+export {
   Backdrop as DialogBackdrop,
   Close as DialogClose,
   Content as DialogContent,
