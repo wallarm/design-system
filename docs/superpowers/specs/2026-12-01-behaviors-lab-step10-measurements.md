@@ -261,3 +261,43 @@ are in `lab/Toast/API.md`.
 | 11 | Test ids on CustomIconColors info | `custom-icon-info--icon`, `--title`, `--close` | `lab-custom-icon-info--icon`, `--title`, `--close` | equal | recon §6.11 |
 | — | Hidden page (O2), touch (O14), per-reason pause (O12, O13), the progress restart (O8), `MAX_SAFE_INTEGER` / `Infinity` / loading persistence, `update` duration rules | — | unit only (`Toast.test.tsx`, kernel `ToastRegion.test.tsx`, `toastTimers.test.ts`) | named | R158 |
 
+
+## Task 15: lab Tour
+
+Probes `$SP/step10/probes/tour.mjs` (parts `basic`, `beacon`, `interaction`, `input`, `placement`,
+`labonly`; outputs `tour-<part>.out`), `tall2.mjs` / `tall3.mjs` (DS and lab Basic with a 1500 px
+spacer injected above the targets) on DS `overlay-tour--*` and the lab half of
+`behaviors-lab-components-tour--*`, separate page loads (R164), real time, 1280×720 (600×720 for
+row 13b), `reducedMotion: reduce`. Lab y values are 34 px higher on every story (the "Lab" label
+and the halves); offsets to the target are compared. Oracle rows: recon `tour.md` §6 and
+`Tour.e2e.ts`, each ported to `lab/Tour/Tour.test.tsx`. Named items are in `lab/Tour/API.md`.
+
+| # | Scenario | DS result | Lab result | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| 1 | Closed: portaled parts, highlighted targets | none, 0 | none, 0 | equal | recon §6.1 |
+| 2 | Start → dialog step: content attrs, width, positioner, backdrop, focus | `alertdialog`, `aria-modal`, polite, atomic, tabindex −1, `data-state=open`, `data-type=dialog`, `data-placement=center`; 400×140 at (440, 290); positioner fixed z 50; backdrop fixed z 40, no clip; focus "Start" `:focus-visible` (named "next step") | the same (focus "Start", named "Start") | equal but O4 | `Tour.e2e.ts:39-46`, recon §6.2 |
+| 3 | Backdrop enter 80 ms after Start; z; kept across steps | fixed, z 40, `enter` animation; kept steps 1–3 and 6 | the same | equal | recon §6.3 |
+| 4 | Tooltip step 2: positioner z / transform / side; gap; spotlight; backdrop | z 50, absolute, bottom, content 18 px below the target (8 + 10), spotlight = target ± 8, radius 8, `pulse`; backdrop **absolute** with a clip path | z 50, absolute, bottom, 18 px, the same spotlight; backdrop **fixed** with a clip path | equal but O5 | `Tour.e2e.ts:48-56`, recon §6.4 |
+| 5 | Media step 3: `placement: 'top'`, content rect relative to the target | top, 400×470, its bottom 18 px above the target | the same | equal | `Tour.e2e.ts:58-70`, recon §6.5 |
+| 6 | Step 4 `backdrop: false` | no backdrop, spotlight shown | the same | equal | `Tour.e2e.ts:72-82` |
+| 7 | Step 5 circle on the svg | radius 9999 px over the inline 8 px, 32×32 | the same | equal | `Tour.e2e.ts:84-95` |
+| 8 | Progress "N of 6" per step; one-step tour | 1…6 of 6; none on BeaconTriggered | the same | equal | recon §6.8 |
+| 9 | Buttons per step (label, accessible name) | Skip/Start, Back/Next ×4, Back/Finish; names "close tour" / "next step" / "previous step" | the same labels, named by their labels; the X "close tour" | O3 (Skip is `skip`), O4 | recon §6.9 |
+| 10 | Keys: ArrowRight at the last step, ArrowLeft, ArrowRight; arrows with focus on the target; Escape on the last step | stays, back to 5, to 6; nothing; closes (status `dismissed` then `completed`, recon) | the same; one status `dismissed` (unit) | equal but O2 | `Tour.e2e.ts:207-234`, recon §6.10 |
+| 11 | Tab ×5 from step 2's Next; Shift+Tab; focus after an Escape close | close, previous, next, close, previous (never the target); close; `body` | close, **target**, Back, Next, close; Next; the "Start tour" button, `:focus-visible` | OB-T1, O8 | `Tour.e2e.ts:236-248`, recon §6.11 |
+| 12 | Outside press: `closeOnInteractOutside: false` on the backdrop; lab OutsidePress (true): a press in the 8 px ring, on the target, on the backdrop | stays | stays; ring stays, target press stays, backdrop closes (`outside-press dismissed`) | equal | recon §6.12 |
+| 13 | Placement, 12 steps at 1280: placement and content rect; the primary hit-testable | placements as asked, rects as lab (y +34); **the content is under its backdrop** (`elementFromPoint` hits the backdrop; Playwright clicks time out) | the same placements and rects; every primary hit-testable | equal but OB-M11 | recon §6.13 |
+| 13b | Placement at 600 px | flips as floating-ui: `left-start`→`right-start`, `right`→`left`, `right-end`→`left-end` | `left-start`→`right-start`, `left`→`right`, `right-end`→`left-end`; the lab grid sits 32 px further left, so the flips differ by layout, not logic | layout only | recon §6.13 |
+| 14 | BeaconTriggered: beacon div, content before, click the target, beacon after, close | 1 beacon, target ± 8, spotlight classes + `absolute`; no content; content shown, 0 beacons; closed | the same beacon (z formula class); content in the page `hidden`; shown, 0 beacons; closed | equal but OB-T2 | `Tour.e2e.ts:155-169`, recon §6.14 |
+| 15 | WaitForInteraction effect step: actions, close, ArrowRight | no actions, close shown, ArrowRight blocked | the same | equal | `Tour.e2e.ts:250-260`, recon §6.15 |
+| 16 | Click Add, Change, Finish | `secondButton`, `done`, closed | the same | equal | `Tour.e2e.ts:171-186` |
+| 17 | WaitForInput: focus at +100 / +300 ms; "J" + 2 s; "John" at 1.3 / 2.0 s; email; terms target and change | close button, then the name input `:focus-visible`; stays; stays / advances; advances; LABEL; advances | the same | equal | `Tour.e2e.ts:188-203`, recon §6.17 |
+| 18 | TallPage (lab only): a target 1.5 viewports below | — | scrolled 480 px, the target at y 684 (bottom of the viewport, `nearest`), the step above it | lab only | recon §6.18 |
+| 18b | Basic with a 1500 px spacer: step 2 | `scrollY` 1065, the target at the viewport bottom | first run: `scrollY` **0** (the per-step focus scrolled to the unplaced step); after `preventScroll`: the target in view | OB-T3 (fixed in Task 15) | recon §6.18 |
+| 19 | MissingTarget (lab only): resolving, then 3 s | — | content `hidden`, then status `not-found`, content gone | lab only (unit too) | recon §6.19 |
+| 20 | O5: Basic with a spacer, scrolled to the bottom on step 2: does the backdrop cover (10,10), (1270,710), (640,20)? | **no** at all three (absolute backdrop, first viewport only) | lab before the fix: no; after: yes at all three, on TallPage too, at both scroll positions | O5 reproduced, fixed | recon §6.20 |
+| 21 | Exit after Escape at 0 / 100 / 300 ms (content, backdrop, spotlight) | content gone by 100 ms, the backdrop until ~200 ms, spotlight at once | the same after the kernel backdrop presence (first run: all at once) | equal (Task 14 ruling taken) | recon §6.21 |
+| 22 | Analytics: action and `TourClose` attributes, `closest()` capture | — | unit only (`Tour.test.tsx`, DS tests ported) | equal | `Tour.test.tsx:71-170` |
+| 23 | Test ids on Basic | `--overlay`, `--spotlight`, `--positioner`, `--content`, `--body`, `--title`, `--description`, `--media`, `--footer`, `--close` | the same plus `--progress` | equal (+1) | recon §6.23 |
+| 24 | Look per step type | — | unit `lookParity` for each of Basic's 6 steps, `''` (z formula alias, OB-M11); equal content rects above; no pixel diff run | equal | recon §6.24 |
+| 25 | Console errors / warnings; `data-tour-highlighted` after close | none; 0 | none; 0 | equal | recon §6.25 |

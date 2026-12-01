@@ -1,0 +1,91 @@
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ChangeDetails, PositionOptions } from '@wallarm-org/behaviors';
+
+/** Why the tour closed. No callback reports a start (T3): run that code where `open` turns true. */
+export type TourStatus = 'completed' | 'skipped' | 'dismissed' | 'not-found';
+
+export type TourOpenChangeReason =
+  | 'imperative'
+  | 'close-press'
+  | 'action-press'
+  | 'escape'
+  | 'outside-press'
+  | 'focus-outside'
+  | 'target-missing';
+/** `target-missing` is a notification in practice: the tour closes even when it is canceled. */
+export type TourOpenChangeDetails = ChangeDetails<TourOpenChangeReason> & {
+  status: TourStatus;
+  step: string | null;
+};
+
+export type TourStepChangeReason =
+  | 'next-press'
+  | 'previous-press'
+  | 'keyboard'
+  | 'action-press'
+  | 'imperative';
+/** `index` and `total` count every step in `steps`, wait steps included. */
+export type TourStepChangeDetails = ChangeDetails<TourStepChangeReason> & {
+  index: number;
+  total: number;
+};
+
+/** What a function action gets: each call reports reason `action-press`. */
+export type TourActions = {
+  next(): void;
+  previous(): void;
+  dismiss(): void;
+  skip(): void;
+  goto(id: string): void;
+};
+
+/**
+ * A footer button: `label` and `action`, and any native `<button>` attribute (`data-analytics-id`,
+ * `data-testid`, `onClick`, …), which lands on the button. `color` is the DS Button variant, so it
+ * is left out. `data-*` keys are typed so an object literal takes them (DS's Ark type did).
+ */
+export type TourStepAction = {
+  label: string;
+  action: 'next' | 'previous' | 'dismiss' | 'skip' | ((tour: TourActions) => void);
+} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color'> & {
+    [attribute: `data-${string}`]: string | number | boolean | undefined;
+  };
+
+export type TourStepEffectArgs = {
+  /** Shows the step: until then the previous one stays on screen. */
+  show(): void;
+  next(): void;
+  goto(id: string): void;
+  dismiss(): void;
+  target?: () => HTMLElement | null;
+};
+
+export interface TourStep {
+  id: string;
+  /** Default: `tooltip` with a target, else `dialog`. A `wait` step shows nothing. */
+  type?: 'dialog' | 'tooltip' | 'wait';
+  target?: () => HTMLElement | null;
+  title?: ReactNode;
+  description?: ReactNode;
+  /** Tooltip steps: where the step sits by its target. Default `bottom`, gutter 10. */
+  positioning?: Pick<PositionOptions, 'placement' | 'offset' | 'gutter' | 'flip'>;
+  /** Default true. */
+  backdrop?: boolean;
+  /** The spotlight shape. Default `rect`. */
+  spotlight?: 'rect' | 'circle';
+  /** An image, or a video for `.mp4` / `.webm` / `.ogg`, above the text. */
+  media?: { src: string; alt?: string };
+  /** Replace the default buttons (Skip / Start, Back / Next, Back / Finish, Got it). */
+  actions?: TourStepAction[];
+  /** Runs when the step is entered; the returned cleanup runs when it is left. Hides the actions. */
+  effect?: (args: TourStepEffectArgs) => void | (() => void);
+  /** Consumer data; the tour never reads it. */
+  meta?: Record<string, unknown>;
+}
+
+export interface WaitForStepEventOptions<T extends HTMLElement = HTMLElement> {
+  /** Only advance when the predicate returns `true`. */
+  predicate?: (el: T) => boolean;
+  /** Debounce ms: advance only after this long without an event once the predicate passed. */
+  delay?: number;
+}
