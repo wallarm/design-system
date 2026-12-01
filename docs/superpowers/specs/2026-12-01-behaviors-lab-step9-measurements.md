@@ -168,3 +168,37 @@ probe artifacts confirmed by a real-time rerun, or page-layout artifacts, each b
 | 22 | Explicit trigger test id inside Avatar / AgentItem | User, Agent | — | — | equal |
 | 23 | Reduced motion: the exit unmounts with no `animationend` | WithoutAction | unmounted a frame later | unmounted at once | equal in effect (the Ark frame is faked by the paused clock) |
 | 24 | Page errors, console errors and warnings | all opened | none | none | equal |
+
+## Task 12: OTPInput
+
+Probe `$SP/step9/probes/otp.mjs` (output `otp.out`), headless Chromium against :6007: DS
+`inputs-otpinput--*` against the lab half of `behaviors-lab-components-otpinput--*`, the same
+steps on each side. 48 checks pass, 0 fail; two of them (`name`, and `autoFocus` / `blurOnComplete` /
+`selectOnFocus`) use URL args Storybook drops, so they compare nothing (rows 5 and 11). Ids, `dir`, `data-scope` / `data-part`,
+`data-ownedby`, inline `style` and the kernel `data-slot`s below the root are left out of the DOM
+compare (expected: dropped Zag markup, named in `lab/InputOTP/API.md`).
+
+| # | Check (recon §5) | Stories / args | DS | Lab | Verdict |
+|---|---|---|---|---|---|
+| 1 | DOM: tags, sorted classes, attributes and values of every node; root `data-slot`; hidden input visually hidden; label `for` = hidden id, `data-required` | all 6 | — | — | equal (6/6) |
+| 2 | Cell 0 computed border, ring, opacity, z-index, position at rest, hover, focus | Basic, WithError, Disabled | — | — | equal (3/3) |
+| 2 | Root element screenshot pixel diff | Basic, Disabled, WithError, Numeric, Masked | — | — | equal (5/5): 0 px |
+| 3 | e2e `:47-127`: type A, type `5A1W0B`, AB + Backspace, click focus, disabled, numeric rejects A, arrows | Basic, Disabled, Numeric | — | — | equal (7/7) |
+| 4 | Tab entry → 0; type Z, Tab out, Shift+Tab → cell 1; click past the first empty → 3; click a filled cell → it | Basic | — | — | equal |
+| 4 | Focus moves a microtask later (sync 0, after a microtask 1) | Basic | — | — | equal |
+| 5 | Same-char advance, overwrite, Backspace filled / empty (splice), Delete (splice, stay) | Basic | `ABC`→`AXC`→`AC`→`C`→`` | the same | equal |
+| 5 | Home, ArrowRight ×3 (capped), ArrowLeft ×3 (clamped), End (last filled) on `AC` | Basic | 0,1,2,2,1,0,0,1 | the same | equal |
+| 5 | Ctrl / Meta + key ignored | Basic | — | — | equal |
+| 5 | Enter + `name` + complete submits | `name:code` | — | — | not reachable: Storybook drops a URL arg with no control (`name` stays empty on both); unit-pinned on the primitive |
+| 6 | `alphabetic` rejects `1` | `type:alphabetic` | — | — | equal |
+| 7 | Paste `1234` in cell 0; `99999999` in cell 1 of `1234` → `199999`, focus 5; `789` in cell 3 of `12` → `12789_`; `12 34` rejected | Basic | — | — | equal (4/4) |
+| 7 | A dispatched paste: nothing in the same tick, `1234__` and focus 4 after a frame | Basic | — | — | equal |
+| 8 | Hidden input `input` events for A, B, Backspace | Basic | 3 | 3 | equal |
+| 9 | Masked: `password` cells, `123456`, tab stop on cell 5 | Masked | — | — | equal |
+| 10 | Label click, then type `5` | WithField | the hidden input is focused; it gets `5`, the cells stay empty | cell 0 is focused; the cells get `5_____`, focus 1, hidden `5` | expected (O2 not copied) |
+| 11 | `readOnly`: Backspace then Delete on cell 5 of `123456` | Masked, `readOnly:!true` (the DS half of the lab story) | `readonly` on the cells, yet `12345_` then `1234__` | `readonly`, the value stays `123456` | expected (O4 confirmed in the oracle, not copied) |
+| 11 | DOM with `count:4`; `count:5;groupSize:3`; `count:5;groupSize:0`; `separator:*` | Basic | — | — | equal (4/4) |
+| 11 | `autoFocus`, `blurOnComplete`, `selectOnFocus` | URL args | — | — | not reachable (no controls, dropped by Storybook on both); unit-pinned on the primitive |
+| 12 | Controlled, the parent refuses: type `3` in cell 2 of `12` | Controlled `accept:!false` (lab only) | — | `12____`, hidden `12` | pinned (the cells follow the parent value) |
+| 12 | Controlled, the parent accepts: type `34` | Controlled `accept:!true` | — | `1234__`, the value text `1234` | pinned |
+| — | Page errors and console errors | all opened | none | none | equal |
