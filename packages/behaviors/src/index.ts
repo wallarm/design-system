@@ -141,6 +141,7 @@ export {
   type SelectionOptions,
   type SelectionReason,
 } from './behaviors/selection';
+export { bindShortcut, isApple, matchesKey, matchesShortcut } from './behaviors/shortcut';
 export { nearestInDirection, type SpatialRect, spatialMove } from './behaviors/spatial';
 export {
   bindTabStop,
@@ -279,6 +280,13 @@ export {
   checkbox,
   checkboxGroup,
 } from './primitives/checkbox/checkboxPrimitive';
+export {
+  type CommandApi,
+  type CommandOptions,
+  type CommandReason,
+  type CommandState,
+  command,
+} from './primitives/command/commandPrimitive';
 export {
   type DialogApi,
   type DialogOptions,
