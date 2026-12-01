@@ -60,9 +60,11 @@ export const Tooltip: FC<TooltipProps> = ({
   const testId = testIdProp ?? inheritedTestId;
   const suppressed = useContext(SuppressTooltipsContext);
 
-  // Suppressed, an open request is canceled and not reported, as the DS reports none.
+  // Suppressed, the DS reports nothing: an open request is canceled, HoldClosed's close goes
+  // unreported. Only a controlled tooltip hears that close, as its parent has to drop `open`.
   const handleOpenChange = (open: boolean, details: TooltipChangeDetails) => {
     if (suppressed && open) return details.cancel();
+    if (suppressed && options.open === undefined) return;
     onOpenChange?.(open, details);
   };
 

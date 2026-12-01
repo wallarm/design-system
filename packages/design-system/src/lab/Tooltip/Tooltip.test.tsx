@@ -342,6 +342,51 @@ describe('SuppressTooltipsContext (R126)', () => {
     expect(trigger).toHaveAttribute('data-state', 'open');
   });
 
+  it('uncontrolled: closing on suppress calls no onOpenChange (as the DS)', () => {
+    const onOpenChange = rs.fn();
+    render(<Harness initial={false} onOpenChange={onOpenChange} />);
+    const trigger = screen.getByTestId('tooltip--trigger');
+    fireEvent.pointerMove(trigger, mouse);
+    wait(400);
+    expect(trigger).toHaveAttribute('data-state', 'open');
+    onOpenChange.mockClear();
+    suppress(true);
+    expect(trigger).toHaveAttribute('data-state', 'closed');
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('controlled: closing on suppress reports one imperative close (differs from the DS)', () => {
+    const onOpenChange = rs.fn();
+    let setSuppressedControlled: (value: boolean) => void = () => undefined;
+    const Controlled: FC = () => {
+      const [suppressed, set] = useState(false);
+      const [open, setOpen] = useState(true);
+      setSuppressedControlled = set;
+      const handleOpenChange: TooltipProps['onOpenChange'] = (next, details) => {
+        onOpenChange(next, details);
+        setOpen(next);
+      };
+      return (
+        <SuppressTooltipsContext value={suppressed}>
+          <Tooltip data-testid='tooltip' open={open} onOpenChange={handleOpenChange}>
+            <TooltipTrigger>Hover</TooltipTrigger>
+            <TooltipContent>Right</TooltipContent>
+          </Tooltip>
+        </SuppressTooltipsContext>
+      );
+    };
+    render(<Controlled />);
+    const trigger = screen.getByTestId('tooltip--trigger');
+    expect(trigger).toHaveAttribute('data-state', 'open');
+    act(() => setSuppressedControlled(true));
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: 'imperative' }),
+    );
+    expect(trigger).toHaveAttribute('data-state', 'closed');
+  });
+
   it('an inner false provider lets the tooltip open under an outer true', () => {
     render(
       <SuppressTooltipsContext value>
