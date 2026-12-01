@@ -417,6 +417,42 @@ describe('date input (oracle rows and named fixes)', () => {
     expect(seg('day')).toHaveTextContent('28');
   });
 
+  it('typing month 02 over 31 Jan holds 02/31 until blur, then emits 28 Feb once', async () => {
+    const onValueChange = rs.fn();
+    const u = user();
+    render(
+      <>
+        <DateField defaultValue='2026-01-31' onValueChange={onValueChange} />
+        <button type='button'>after</button>
+      </>,
+    );
+    await u.click(seg('month'));
+    await u.keyboard('02');
+    expect(seg('month')).toHaveTextContent('02');
+    expect(seg('day')).toHaveTextContent('31');
+    expect(onValueChange).not.toHaveBeenCalled();
+    await u.click(screen.getByRole('button', { name: 'after' }));
+    expect(calls(onValueChange)).toEqual([['2026-02-28', 'input-change']]);
+  });
+
+  it('ArrowUp on the month of 31 Jan holds 02/31 until blur, then emits 28 Feb once', async () => {
+    const onValueChange = rs.fn();
+    const u = user();
+    render(
+      <>
+        <DateField defaultValue='2026-01-31' onValueChange={onValueChange} />
+        <button type='button'>after</button>
+      </>,
+    );
+    await u.click(seg('month'));
+    await u.keyboard('{ArrowUp}');
+    expect(seg('month')).toHaveTextContent('02');
+    expect(seg('day')).toHaveTextContent('31');
+    expect(onValueChange).not.toHaveBeenCalled();
+    await u.click(screen.getByRole('button', { name: 'after' }));
+    expect(calls(onValueChange)).toEqual([['2026-02-28', 'input-change']]);
+  });
+
   it('a value outside max sets aria-invalid on the group (OB-DI3)', () => {
     render(<DateField defaultValue='2026-12-01' max='2026-11-30' />);
     expect(root()).toHaveAttribute('aria-invalid', 'true');
