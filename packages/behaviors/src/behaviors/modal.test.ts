@@ -1,0 +1,276 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// The scrollLockStyles and touchOwner cases are UI SDK `test/popup.test.ts` ("scroll lock"); the
+// lockScroll and inertOutside DOM cases are the kernel's own.
+import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { bindPersistentLayer, type Layer, pushLayer } from './layers';
+import {
+  inertOutside,
+  lockScroll,
+  measureScrollerEarly,
+  scrollLockStyles,
+  touchOwner,
+} from './modal';
+
+const root = document.documentElement;
+const layers: Layer[] = [];
+
+function el(parent: Element = document.body, tag = 'div') {
+  return parent.appendChild(document.createElement(tag));
+}
+
+// jsdom has no layout: a 15px classic scrollbar is innerWidth minus the root's clientWidth.
+function scrollbar(width: number) {
+  rs.spyOn(root, 'clientWidth', 'get').mockReturnValue(window.innerWidth - width);
+}
+
+function gutterSupport(supported: boolean) {
+  rs.spyOn(CSS, 'supports').mockReturnValue(supported);
+}
+
+const inert = (node: Element) => node.hasAttribute('inert');
+
+afterEach(() => {
+  for (const layer of layers.splice(0)) layer.remove();
+  rs.restoreAllMocks();
+  document.body.innerHTML = '';
+  root.removeAttribute('style');
+  document.body.removeAttribute('style');
+});
+
+describe('scroll lock styles (UI SDK)', () => {
+  it("a classic scrollbar keeps its gutter, so the page doesn't shift", () => {
+    expect(scrollLockStyles({ scrollbar: 15, gutter: true, padding: 0 })).toEqual({
+      overflow: 'hidden',
+      'scroll-behavior': 'auto',
+      'scrollbar-gutter': 'stable',
+    });
+  });
+
+  it("without scrollbar-gutter support, padding takes the scrollbar's place", () => {
+    expect(scrollLockStyles({ scrollbar: 15, gutter: false, padding: 10 })['padding-right']).toBe(
+      '25px',
+    );
+  });
+
+  it('overlay scrollbars reserve nothing, so a short page gains no gutter', () => {
+    expect(scrollLockStyles({ scrollbar: 0, gutter: true, padding: 0 })).toEqual({
+      overflow: 'hidden',
+      'scroll-behavior': 'auto',
+    });
+  });
+
+  it("on iOS, a one-finger drag that nothing under it can take is the page's, and stopped", () => {
+    const start = { fingers: 1, zoomed: false, scroller: false, slider: false, selecting: false };
+    expect(touchOwner(start)).toBe('page');
+    expect(touchOwner({ ...start, fingers: 2 })).toBe('browser');
+    expect(touchOwner({ ...start, zoomed: true })).toBe('browser');
+    expect(touchOwner({ ...start, slider: true })).toBe('element');
+    expect(touchOwner({ ...start, selecting: true })).toBe('element');
+    expect(touchOwner({ ...start, scroller: true })).toBe('element');
+  });
+});
+
+describe('lockScroll', () => {
+  it('freezes the root with a stable gutter and --scrollbar-width, and restores it all', () => {
+    scrollbar(15);
+    gutterSupport(true);
+    root.style.setProperty('scroll-behavior', 'smooth');
+    const before = window.scrollY;
+    const release = lockScroll();
+    expect(root.style.overflow).toBe('hidden');
+    expect(root.style.getPropertyValue('scrollbar-gutter')).toBe('stable');
+    expect(root.style.getPropertyValue('scroll-behavior')).toBe('auto');
+    expect(root.style.getPropertyValue('--scrollbar-width')).toBe('15px');
+    expect(root.style.paddingRight).toBe('');
+    release();
+    release();
+    expect(root.style.overflow).toBe('');
+    expect(root.style.getPropertyValue('scrollbar-gutter')).toBe('');
+    expect(root.style.getPropertyValue('--scrollbar-width')).toBe('');
+    expect(root.style.getPropertyValue('scroll-behavior')).toBe('smooth');
+    expect(window.scrollY).toBe(before);
+  });
+
+  it('nested locks: only the last release unfreezes; padding adds to the existing padding (OB-M2)', () => {
+    scrollbar(15);
+    gutterSupport(false);
+    root.style.paddingRight = '10px';
+    const first = lockScroll();
+    const second = lockScroll();
+    expect(root.style.paddingRight).toBe('25px');
+    second();
+    expect(root.style.paddingRight).toBe('25px');
+    expect(root.style.overflow).toBe('hidden');
+    first();
+    expect(root.style.paddingRight).toBe('10px');
+    expect(root.style.overflow).toBe('');
+  });
+
+  it('a body that scrolls under a clipping root is the scroller', () => {
+    root.style.overflowY = 'hidden';
+    document.body.style.overflowY = 'auto';
+    const release = lockScroll();
+    expect(document.body.style.overflow).toBe('hidden');
+    release();
+    expect(document.body.style.overflow).toBe('');
+    expect(document.body.style.overflowY).toBe('auto');
+  });
+
+  it('overlay scrollbars: no gutter and no padding', () => {
+    scrollbar(0);
+    gutterSupport(true);
+    const release = lockScroll();
+    expect(root.style.getPropertyValue('scrollbar-gutter')).toBe('');
+    expect(root.style.getPropertyValue('--scrollbar-width')).toBe('0px');
+    release();
+  });
+
+  it('measureScrollerEarly: the lock in the same task uses the early reading', () => {
+    scrollbar(15);
+    gutterSupport(true);
+    measureScrollerEarly(document);
+    scrollbar(0);
+    const release = lockScroll();
+    expect(root.style.getPropertyValue('--scrollbar-width')).toBe('15px');
+    release();
+  });
+
+  it('on iOS, guards touch on the modal instead of fixing the body (OB-M1)', () => {
+    rs.spyOn(navigator, 'platform', 'get').mockReturnValue('iPhone');
+    const modal = el();
+    const release = lockScroll(document, modal);
+    expect(modal.hasAttribute('data-scroll-guard')).toBe(true);
+    expect(document.body.style.position).toBe('');
+    const page = el();
+    page.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [] }));
+    const move = new TouchEvent('touchmove', { bubbles: true, cancelable: true });
+    page.dispatchEvent(move);
+    expect(move.defaultPrevented).toBe(true);
+    release();
+    expect(modal.hasAttribute('data-scroll-guard')).toBe(false);
+    const after = new TouchEvent('touchmove', { bubbles: true, cancelable: true });
+    page.dispatchEvent(after);
+    expect(after.defaultPrevented).toBe(false);
+  });
+
+  it('off iOS, no touch guard', () => {
+    rs.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
+    const modal = el();
+    const release = lockScroll(document, modal);
+    expect(modal.hasAttribute('data-scroll-guard')).toBe(false);
+    release();
+  });
+});
+
+describe('inertOutside', () => {
+  it('makes page siblings inert, not the portal, live regions, announcers or persistent layers', () => {
+    const page = el();
+    const portal = el();
+    const content = el(portal);
+    const live = el();
+    live.setAttribute('aria-live', 'polite');
+    const off = el();
+    off.setAttribute('aria-live', 'off');
+    const announcer = el();
+    announcer.setAttribute('data-announcer', 'polite');
+    const toasts = el();
+    const unbind = bindPersistentLayer(toasts);
+    const release = inertOutside([content]);
+    expect(inert(page)).toBe(true);
+    expect(inert(off)).toBe(true);
+    expect(inert(portal)).toBe(false);
+    expect(inert(content)).toBe(false);
+    expect(inert(live)).toBe(false);
+    expect(inert(announcer)).toBe(false);
+    expect(inert(toasts)).toBe(false);
+    release();
+    release();
+    expect(inert(page)).toBe(false);
+    expect(document.querySelector('[inert]')).toBeNull();
+    unbind();
+  });
+
+  it('makes siblings inert along the whole ancestor path, through shadow roots', () => {
+    const host = el();
+    const shadow = host.attachShadow({ mode: 'open' });
+    const beside = shadow.appendChild(document.createElement('div'));
+    const wrap = shadow.appendChild(document.createElement('div'));
+    const content = wrap.appendChild(document.createElement('div'));
+    const cousin = wrap.appendChild(document.createElement('div'));
+    const page = el();
+    const release = inertOutside([content]);
+    expect([inert(beside), inert(cousin), inert(page)]).toEqual([true, true, true]);
+    expect([inert(host), inert(wrap), inert(content)]).toEqual([false, false, false]);
+    release();
+    expect([inert(beside), inert(cousin), inert(page)]).toEqual([false, false, false]);
+  });
+
+  it('two overlapping calls keep a shared sibling inert until both release', () => {
+    const page = el();
+    const first = inertOutside([el()]);
+    const second = inertOutside([el()]);
+    first();
+    expect(inert(page)).toBe(true);
+    second();
+    expect(inert(page)).toBe(false);
+  });
+
+  it('leaves an element that was already inert alone', () => {
+    const page = el();
+    page.setAttribute('inert', '');
+    inertOutside([el()])();
+    expect(inert(page)).toBe(true);
+  });
+
+  it('keep() after the freeze frees a popover branch; its release restores it', () => {
+    const content = el();
+    const portal = el();
+    const popover = el(portal);
+    const freeze = inertOutside([content]);
+    expect(inert(portal)).toBe(true);
+    const unkeep = freeze.keep(popover);
+    expect(inert(portal)).toBe(false);
+    unkeep();
+    expect(inert(portal)).toBe(true);
+    freeze();
+    expect(inert(portal)).toBe(false);
+    expect(freeze.keep(popover)()).toBeUndefined();
+    expect(inert(portal)).toBe(false);
+  });
+
+  it('a persistent layer bound after the freeze is kept through the modal layer, and restored on unbind', () => {
+    const content = el();
+    const region = el();
+    const freeze = inertOutside([content]);
+    layers.push(
+      pushLayer({
+        preset: 'dialog',
+        element: content,
+        modal: () => true,
+        keep: freeze.keep,
+        onDismiss: () => undefined,
+      }),
+    );
+    expect(inert(region)).toBe(true);
+    const unbind = bindPersistentLayer(region);
+    expect(inert(region)).toBe(false);
+    unbind();
+    expect(inert(region)).toBe(true);
+    freeze();
+    expect(inert(region)).toBe(false);
+  });
+
+  it('writes no aria-hidden, data-aria-hidden, data-inert, data-scroll-lock or body pointer-events', () => {
+    scrollbar(15);
+    const content = el();
+    el();
+    const unlock = lockScroll(document, content);
+    const freeze = inertOutside([content]);
+    const marks = '[aria-hidden],[data-aria-hidden],[data-inert],[data-scroll-lock]';
+    expect(document.querySelectorAll(marks)).toHaveLength(0);
+    expect(root.hasAttribute('data-scroll-lock')).toBe(false);
+    expect(document.body.style.pointerEvents).toBe('');
+    freeze();
+    unlock();
+  });
+});

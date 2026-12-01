@@ -101,8 +101,11 @@ These apply to every widget:
 
 - `ref` and consumer props land on the interactive element (the `input`, `button` or `role="tab"`).
   `className`, `style` and `data-testid` stay on the visual wrapper, as the metrics contract asks.
-- Inline `style` appears in one place: a virtual list's geometry (each row's `top`, the sizer's
-  `height`), in the turnkey window and in stories (R93). Everything else is Tailwind.
+- Inline `style` and CSS variables carry runtime geometry only, values measured at runtime (R160,
+  which grows R93): virtual rows (each row's `top`, the sizer's `height`), scroll-area thumb and
+  corner vars, Dialog/Drawer `width`, toast stack vars, Tour clip path / spotlight / beacon, and
+  `autoPosition` output. A measured value is set with `el.style.setProperty` in a `bind`; a
+  `width` prop may go through the React `style` prop. Everything else is Tailwind.
 - Callbacks have the form `(value, details)` on every twin (`API_CONVENTIONS.md` §2; the older
   twins' gaps are in the backlog below). `details.cancel()` vetoes a change. Single-select takes `value: string | null`; `multiple` takes
   `string[]`. The step 9 twins' DS-shape callbacks were decided in step 9b (R132); each break is in
