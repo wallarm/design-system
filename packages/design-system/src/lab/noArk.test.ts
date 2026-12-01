@@ -100,6 +100,27 @@ describe('arkReach', () => {
     expect(arkReach([a])).toEqual([{ entry: a, chain: [a, '@internationalized/date'] }]);
   });
 
+  it('follows a type-only edge to a type-only date library import', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ark-reach-'));
+    const a = join(dir, 'a.ts');
+    const b = join(dir, 'b.ts');
+    writeFileSync(a, "import type { P } from './b';\nexport type Y = P;\n");
+    writeFileSync(
+      b,
+      "import type { DateValue } from '@internationalized/date';\nexport type P = DateValue;\n",
+    );
+    expect(arkReach([a])).toEqual([{ entry: a, chain: [a, b, '@internationalized/date'] }]);
+  });
+
+  it('does not check Ark below a type-only edge', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ark-reach-'));
+    const a = join(dir, 'a.ts');
+    const b = join(dir, 'b.ts');
+    writeFileSync(a, "import type { P } from './b';\nexport type Y = P;\n");
+    writeFileSync(b, "import { X } from '@ark-ui/react';\nexport type P = typeof X;\n");
+    expect(arkReach([a])).toEqual([]);
+  });
+
   it('does not flag look-alike names', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ark-reach-'));
     const a = join(dir, 'a.ts');
