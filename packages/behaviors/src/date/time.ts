@@ -35,7 +35,8 @@ const strictTime = /^\d{2}:\d{2}(:\d{2})?$/;
 
 const pad = (value: number, length: number) => String(value).padStart(length, '0');
 
-// UI SDK `partsOf`: a date, a time, or both joined by `T`.
+// UI SDK `partsOf`: a date, a time, or both joined by `T`. Exported for the date-input model;
+// not on the root barrel.
 function partsOf(value: unknown): Parts | undefined {
   if (typeof value !== 'string') return undefined;
   const [datePart, timePart] = value.includes('T')
@@ -179,6 +180,7 @@ export {
   type ISOTime,
   isISOTime,
   isoTime,
+  partsOf,
   type TimeParts,
   timeOptions,
   timeParts,
