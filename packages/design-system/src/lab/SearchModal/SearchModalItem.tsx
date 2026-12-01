@@ -1,4 +1,12 @@
-import { type ComponentPropsWithRef, type MouseEvent, type ReactElement, useId } from 'react';
+import {
+  type ComponentPropsWithRef,
+  cloneElement,
+  isValidElement,
+  type MouseEvent,
+  type MouseEventHandler,
+  type ReactElement,
+  useId,
+} from 'react';
 import { searchModalItemVariants } from '../../components/SearchModal/classes';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
@@ -44,8 +52,19 @@ export function SearchModalItem({
   const active = commandParts.useRoot(state => state.highlighted === key) ?? false;
   const dialog = dialogParts.useRoot((_state, api) => api);
 
-  // A disabled press runs nothing; the kernel prevents its default after this (SM-B8).
+  // `asChild`: the child's own onClick runs here, first, so its preventDefault (a hand-rolled SPA
+  // link) does not skip the select and close, as with DS's Radix Slot. The kernel Slot would skip
+  // every slot handler once the child prevents the event.
+  const child =
+    asChild && isValidElement<{ onClick?: MouseEventHandler<HTMLButtonElement> }>(children)
+      ? children
+      : undefined;
+  const childClick = child?.props.onClick;
+  const content = child && childClick ? cloneElement(child, { onClick: undefined }) : children;
+
+  // A disabled press runs nothing more; the kernel prevents its default after this (SM-B8).
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
+    childClick?.(event);
     if (disabled) return;
     onClick?.(event);
     onSelect?.({ event: event.nativeEvent });
@@ -63,7 +82,7 @@ export function SearchModalItem({
       className={cn(searchModalItemVariants({ active, disabled }), className)}
       onClick={handleClick}
     >
-      {children}
+      {content}
     </commandParts.Item>
   );
 }

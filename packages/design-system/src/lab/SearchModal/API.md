@@ -57,7 +57,8 @@ interface SearchModalInputProps extends Omit<ComponentPropsWithRef<'input'>, 'va
 - Each open resets the query: uncontrolled to `defaultQuery ?? ''`, controlled to `''`, both through
   `onQueryChange(…, { reason: 'imperative' })` (SM-B4). Escape leaves the query alone.
 - `SearchModalItem`: the consumer `onClick` runs, then `onSelect({ event })`, then the close
-  (`item-press`) unless `closeOnSelect={false}`. `value` is the row's key (default: its own id), not
+  (`item-press`) unless `closeOnSelect={false}`. With `asChild` the child's own `onClick` runs first,
+  and its `preventDefault` (a hand-rolled SPA link) skips none of these, as in DS. `value` is the row's key (default: its own id), not
   a DOM attribute. A consumer `id` throws in DEV (the kernel names the row).
 - `SearchModalInput`: `ref`, `className`, a consumer `data-testid`, `onChange` (composed with the
   kernel handler, conventions §5) and the rest land on the `<input>`; the cascaded
