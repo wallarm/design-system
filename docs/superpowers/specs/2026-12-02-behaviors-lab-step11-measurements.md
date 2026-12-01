@@ -1,0 +1,192 @@
+# Behaviors Lab, step 11: measurements
+
+Spec: [`2026-12-02-behaviors-lab-step11-dates-design.md`](./2026-12-02-behaviors-lab-step11-dates-design.md).
+Recon: [`2026-12-02-behaviors-lab-step11-recon/`](./2026-12-02-behaviors-lab-step11-recon/).
+
+## Method
+
+- **Date:** 2026-12-02.
+- **Commit:** `0c26aee5` (DS components unchanged since `96729bcc`; the lab twins land in later tasks).
+- **Storybook:** dev server on `http://localhost:6007` (this worktree), stories loaded through
+  `iframe.html?viewMode=story&id=<story>[&args=…]`.
+- **Browser:** headless `playwright-core` 1.63.0, Chromium 153.0.8010.12, viewport 1280×720, a new
+  context per row (`locale`, `timezoneId` as the row says; `en-US` and the host zone otherwise).
+- **Clock:** `page.clock.setFixedTime('2026-07-08T12:00:00')` (the e2e value) unless a row says
+  otherwise. Playwright parses a time string without an offset in the **Node process zone** (the
+  host here is `Asia/Tbilisi`, +04:00), not in the context's `timezoneId`. Every row that names a
+  zone therefore passes an explicit offset (`2026-12-02T00:30:00+09:00`). The midnight rows load
+  the story before midnight and call `setFixedTime` again after it, with no reload (the same effect
+  on `Date` as `page.clock.runFor`, and like it no `visibilitychange`); the user's next action
+  (a preset click) comes after the jump.
+- **Probes:** scratchpad scripts in `step11/probes/` (`p14.mjs`, `obr8.mjs`, `presets.mjs`,
+  `calrows.mjs`, `dirows.mjs`, `fdt-oracle.mjs`) and the recon's `step11-recon/probe/p1-p3.mjs`
+  (rerun, outputs beside them), never committed (R97).
+- Each row: scenario, DS result, lab result, verdict ("equal" or the named item), oracle row.
+  The lab columns are filled by the tasks that build each twin.
+
+## Oracle baseline
+
+### Decisive probes (run first)
+
+#### P14 / OB-C10 / OB-F1: a controlled `focusedValue` freezes the calendar
+
+Story `inputs-filterinput-composition--default`: `Last Seen` → `=` (`is`), so the date value menu
+opens with an inline DS Calendar. Without text, `focusedValue` is undefined. Typing `Mar 6, 2026`
+into the value text makes it the controlled `focusedValue` (`2026-03-06`).
+
+| # | Scenario | DS, no text (uncontrolled) | DS, `Mar 6, 2026` (controlled) | Lab result | Verdict | Oracle row |
+|---|---|---|---|---|---|---|
+| F1 | Initial view | `July 2026`, tab stop `2026-07-08` | `March 2026`, tab stop `2026-03-06` | | | recon `consumers.md` §1.2 |
+| F2 | Focus the tab-stop day, ArrowRight ×3 | tab stop `07-09`, `07-10`, `07-11` | tab stop stays `2026-03-06` (frozen) | | | probe only |
+| F3 | then ArrowDown | tab stop `07-18` | stays `03-06` | | | probe only |
+| F4 | then PageDown | `August 2026`, tab stop `08-18` | `April 2026`, **no tab stop** in the grid | | | probe only |
+| F5 | Next button ×3 (fresh menu) | `August` → `September` → `October 2026`, tab stop follows (`08-08`, `09-08`, `10-08`) | `April 2026` after the first, then stays `April 2026`; no tab stop | | | probe only |
+| F6 | then Previous | `September 2026` | `February 2026` (one month before the frozen `03-06`), no tab stop | | | probe only |
+
+**Result: confirmed.** A controlled `focusedValue` freezes keyboard navigation (arrows do nothing)
+and lets Prev/Next move the view only one page away from the frozen date, with no tab stop left in
+the grid. OB-C10 / OB-F1 stay named: the lab `month` triad (`month` / `defaultMonth` /
+`onMonthChange`) fixes them (Tasks 13 and 17 keep the item in `API.md`).
+
+Side observation (both cases): in the FilterInput menu, arrow keys move the tab stop
+(`tabindex=0`) but DOM focus stays on the day first focused, and PageDown drops focus to `body`.
+The standalone `inputs-date-calendar--single` story moves DOM focus normally (its open focuses the
+day). Recorded for Task 17; not yet named.
+
+#### OB-R8: a mouse pick in the TimeDropdown drops focus
+
+Args `granularity:minute;showTimeDropdown:!true`. Click the hour segment (opens the list), then
+click the fourth option.
+
+| # | Story, field | DS result | Lab result | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| R1 | `inputs-date-daterangeinput--basic`, end hour | picks `01:30` → `8 Jul, 2026 01:30 AM` (today anchor), list closes, `activeElement` = **`body`** | | | recon `date-range-input.md` §2.7 |
+| R2 | `inputs-date-daterangeinput--basic`, start hour | same: value set, focus on **`body`** | | | probe only |
+| R3 | `inputs-date-timeinput--time-dropdown-steps`, hour | picks `12:45 AM`, focus **stays** on the hour segment | | | probe only |
+| R4 | `inputs-date-dateinput--basic`, hour | picks `01:30` → `8 Jul, 2026 01:30 AM`, focus **stays** on the hour segment | | | probe only |
+
+**Result: reproduces in DateRangeInput only.** The lab "mouse pick keeps focus" fix is a named
+item (OB-R8) for DateRangeInput (Task 16); DateInput and TimeInput already keep focus, so for them
+it is plain parity, not a fix. Option labels default to 24 h (`01:30`) while the field shows
+`AM` (en-US 12 h), which matches recon D4.
+
+### DateRangeInput (recon `date-range-input.md` §2.4–§2.7, p1–p3 rerun)
+
+The recon probes were rerun unchanged on this commit (real clock, today = 2026-12-02); every line
+matches the recon text. Golden sequences (focus `field:segment`, then the field texts):
+
+| # | Scenario | DS result | Lab result | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| D1 | click start day, type `15` | `start:month`; `15 mm, yyyy` | | | p1 |
+| D2 | type `3` | `start:year`; `15 Mar, yyyy` | | | p1 |
+| D3 | type `2026` | **`end:day`** (crosses fields); `15 Mar, 2026` | | | p1 |
+| D4 | end `10`, `3`, `2026` (reversed) | `end:year`; `15 Mar, 2026 \| 10 Mar, 2026`; 6 segments `aria-invalid`, no slot `aria-invalid`, no red border | | B6 / O1 (named fix) | p1 |
+| D5 | Tab, Shift+Tab | Clear button; back to `end:year` | | | p1 |
+| D6 | Backspace ×2 on the year | `202`, then `20` | | | p1 |
+| D7 | ArrowUp, ArrowLeft, Home, End, PageUp | year `21`; `end:month`; `Jan`; `Dec`; `Feb` | | | p1 |
+| D8 | Clear (mouse) | both fields empty, Clear `disabled`, focus `body` | | | p1 |
+| D9 | Tab order, empty | start d/m/y, end d/m/y, then `body` | | | p2 |
+| D10 | click the separator; click the group's right edge | `start:day` both | | | p2 |
+| D11 | `a` in month | ignored | | | p2 |
+| D12 | ArrowUp on empty month, then empty day | `Dec`; day `2` (today) | | | p2 |
+| D13 | ArrowDown; `4`; `3` then `5` | `1 Dec`; `4` advances; `3` waits, `5` → `5`, advance | | | p2 |
+| D14 | minute + dropdown: click day, Enter, pick | list opens on the day click; Enter opens; pick → `2 Dec, 2026 12:30 AM`, focus on `start:day` | | | p2 |
+| D15 | end hour mouse pick | `2 Dec, 2026 01:30 AM`, focus **`body`** | | OB-R8 | p2 |
+| D16 | `.focus()` the end hour after the pick, type `5` | the focus reopens the list, so the digit passes through: `2 Dec, 2026 05:30 AM` (the closed-list swallow is not reached here) | | | p2 |
+| D17 | Escape | list closes | | | p2 |
+| D18 | `granularity:second` 12 h literals | `day " " month ", " year " " hour ":" minute ":" second U+2069 " " dayPeriod` (stray U+2069, O10) | | O10 | p2 |
+| D19 | partial `1`, blur | Clear enabled and visible; placeholder stays hidden | | | p3 |
+| D20 | Backspace on empty end day | `start:year` (crosses back) | | | p3 |
+| D21 | ArrowLeft on start day; ArrowRight on end year | stays; stays | | | p3 |
+| D22 | Delete | clears the segment, no move | | | p3 |
+| D23 | keyboard Enter on Clear | fields empty, focus stays on the now-disabled button | | | p3 |
+| D24 | type `01012026` `09` `30` `p` | `start:dayPeriod` → `p` → `09:30 PM`, focus `end:day` | | | p3 |
+
+### Calendar presets (OB-D1, OB-D2, OB-C8)
+
+Stories `inputs-date-calendar--single-with-presets` (`CalendarPresets` defaults) and
+`--range-with-presets` (`DEFAULT_RANGE_PRESETS`). Each preset clicked in turn, the value read from
+the grid's `data-selected` endpoints (paging Next to find a far range end), Escape between
+presets.
+
+| # | Zone, clock | Single (local `today()`, evaluated at module load) | Range (Zag presets, UTC today, at press) | Lab result | Verdict | Oracle row |
+|---|---|---|---|---|---|---|
+| PR1 | UTC, `2026-12-02T10:00Z` | Today `12-02`, Yesterday `12-01`, 1 week ago `11-25`, 2 weeks ago `11-18`, 1st of this month `12-01`, 1st of last month `11-01`, 1 month ago `11-02`, 3 months ago `09-03` | Today `11-30..12-02`, Last week `11-22..11-28`, Last 2 weeks `11-19..12-02`, This month `12-01..12-31`, Last month `11-01..11-30`, Last 3 months `07-01..09-30`, Last 90 days `09-04..12-02` | | | recon `date-core.md` §3.3 |
+| PR2 | Tokyo, `2026-12-02T10:00+09:00` | as PR1 | as PR1 | | | probe only |
+| PR3 | LA, `2026-12-02T10:00-08:00` | as PR1 | as PR1 | | | probe only |
+| PR4 | Tokyo, `2026-12-02T00:30+09:00` (UTC 12-01 15:30) | as PR1 (local) | **one day behind**: Today `11-29..12-01`, Last 2 weeks `11-18..12-01`, Last 90 days `09-03..12-01`; the rest as PR1 | | OB-D1 | probe only |
+| PR5 | LA, `2026-12-02T00:30-08:00` (UTC 12-02 08:30) | as PR1 | as PR1 (same UTC day) | | | probe only |
+| PR6 | LA, `2026-12-01T17:00-08:00` (UTC 12-02 01:00) | local 12-01: Today `12-01`, Yesterday `11-30`, 1 week ago `11-24`, 2 weeks ago `11-17`, 1 month ago `11-01`, 3 months ago `09-02` | **one day ahead** of local: as PR1 | | OB-D1 | probe only |
+| PR7 | UTC, load `2026-12-02T23:50Z`, then `2026-12-03T00:30Z` without reload | **stale**: as PR1 (Today `12-02`) | moves: Today `12-01..12-03`, Last 2 weeks `11-20..12-03`, Last 90 days `09-05..12-03`; This month and the rest unchanged | | OB-D2 | probe only |
+| PR8 | Tokyo, load `2026-12-02T23:50+09:00`, then `2026-12-03T00:30+09:00` | **stale**: as PR1 | as PR1 (UTC is still 12-02 15:30) | | OB-D1, OB-D2 | probe only |
+
+Also confirmed (OB-C8): range `Today` is 3 days (`last3Days`) and `Last 3 months` is the previous
+calendar quarter (`07-01..09-30`), not the last 3 months.
+
+### Calendar grid
+
+Story `inputs-date-calendar--single`, opened by the trigger click, paged with Prev/Next.
+
+| # | Scenario | DS result | Lab result | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| C1 | Week rows: Feb / Mar / Jul / Aug 2026 | 4 / 5 / 5 / 6 (no fixed weeks) | | | probe only |
+| C2 | Weekday header | `Sun Mon Tue Wed Thu Fri Sat`, `thead aria-hidden="true"` | | OB-C4 | probe only |
+| C3 | Heading | two spans `July` / `2026` | | | probe only |
+| C4 | Grid | `role=grid`, `aria-roledescription="calendar month"`, no `aria-label` | | | probe only |
+| C5 | Day trigger `aria-label` (tab stop at open) | `Choose Wednesday, July 8, 2026`; the `td` has no label | | | probe only |
+| C6 | Open at `2026-07-08T12:00` host | DOM focus on the `07-08` trigger; `td[aria-current=date]` `07-08`; `data-today` `07-08`; today dot `07-08` | | | probe only (e2e clock) |
+| C7 | Tokyo `2026-07-08T00:30+09:00` (UTC 07-07) | `aria-current`, `data-today`, tab stop and focus on **`07-07`**; today dot on **`07-08`** | | OB-C6 | probe only |
+| C8 | LA `2026-07-07T17:30-07:00` (UTC 07-08) | `aria-current`, `data-today`, focus on **`07-08`**; today dot on **`07-07`** | | OB-C6 | probe only |
+| C9 | UTC `2026-07-08T12:00Z` | all four on `07-08` | | | probe only |
+
+### DateInput and TimeInput, `en-US` vs `ru-RU`
+
+Context `locale` only (no provider unless the story has one). Literal text shown with code points
+for anything outside ASCII.
+
+| # | Scenario | `en-US` | `ru-RU` | Lab result | Verdict | Oracle row |
+|---|---|---|---|---|---|---|
+| L1 | `dateinput--basic`, empty, day | `dd` ` ` `mm` `, ` `yyyy` | `дд` ` ` `мм` `, ` `гггг` | | | recon `date-input.md` §2.1 |
+| L2 | type `01`, `2`, `2026` | `1` ` ` `Feb` `, ` `2026` | `1` ` ` `Feb` `, ` `2026` (English month) | | | probe only |
+| L3 | `dateinput--basic`, `granularity:minute`, empty, no provider | `… yyyy` ` ` `––` `:` `––` U+2069 ` ` `AM` (12 h) | `… гггг` ` ` `––` `:` `––` U+2069 (24 h, no day period) | | | recon D6 |
+| L4 | `dateinput--filled` (four inputs) | `1 Jan, 2026`; `1 Jan, 2026 22:00`+U+2069 (24 h provider); `1 Jan, 2026 10:00`+U+2069+` PM` (12 h provider); `1 Jan, 2026` | identical | | | probe only |
+| L5 | Day-period literal before `AM`/`PM` | U+0020 (a plain space, not U+202F) | U+0020 | | | probe only |
+| L6 | `timeinput--filled` | U+2066 `22:00` U+2069; U+2066 `10:00` U+2069 ` PM` | identical | | | probe only |
+| L7 | `timeinput--basic`, empty | U+2066 `––:––` U+2069 ` AM` | U+2066 `––:––` U+2069 (24 h) | | | probe only |
+
+U+2066 / U+2069 are the bidi isolates react-aria's `Intl` parts leave in the literals (O10); the
+lab drops them, and text parity normalizes them away.
+
+### FormatDateTime (OB-D4, OB-D5)
+
+No FormatDateTime story takes a `value` arg (every story hard-codes its values, and the meta args
+feed no story), so these rows are the DS unit-level oracle: the real
+`src/utils/formatDateTime.ts` (date-fns 4.4.0) run in Node 26 with `TZ` set, `value` read as
+FormatDateTime does (`new Date(value)`).
+
+| # | Scenario | LA | Berlin | UTC | Lab result | Verdict | Oracle row |
+|---|---|---|---|---|---|---|---|
+| FD1 | `value='2026-01-05'`, `format='date'` (now in 2026) | **`4 Jan`** (`new Date` reads a date-only string as UTC midnight) | `5 Jan` | `5 Jan` | | OB-D4 | node oracle |
+| FD2 | relative, value `2026-03-01T12:00`, now `2026-03-29T12:00` | `0 months ago` | `0 months ago` | `0 months ago` | | OB-D5 | node oracle |
+| FD3 | control: now `2026-03-30T12:00` | `0 months ago` | `0 months ago` | `0 months ago` | | OB-D5 | node oracle |
+
+OB-D5 is not a DST artefact: from 28 days up to the first whole calendar month, `days < 150`
+takes the month rung while `differenceInMonths` is still 0.
+
+## Date core
+
+## Formatter
+
+## DateInput
+
+## TimeInput
+
+## TimeDropdown
+
+## Calendar
+
+## DateRangeInput
+
+## FormatDateTime
+
+## FilterInput date menu
