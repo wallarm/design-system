@@ -4,7 +4,7 @@ import { DIALOG_SIZES } from '../../components/Dialog/constants';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { NestingProvider } from '../Drawer/internal/NestingContext';
 import { PanelContext } from '../Drawer/internal/PanelContext';
-import { dialogParts } from '../Drawer/internal/parts';
+import { dialogParts, seedIds } from '../Drawer/internal/parts';
 
 export type DialogOpenChangeReason =
   | 'trigger-press'
@@ -45,13 +45,6 @@ const Nesting = ({ children }: { children: ReactNode }) => (
   </NestingProvider>
 );
 
-const seed = (id: string) => ({
-  trigger: () => `${id}-trigger`,
-  content: () => `${id}-content`,
-  title: () => `${id}-title`,
-  description: () => `${id}-description`,
-});
-
 /**
  * A modal panel on the behaviors `dialog` primitive, styled as `components/Dialog` (which is the DS
  * Drawer with `kind='dialog'`). Renders no element.
@@ -81,7 +74,7 @@ export const Dialog: FC<DialogProps> = ({
       modal={modal}
       closeOnEscape={closeOnEscape}
       closeOnOutsidePress={closeOnInteractOutside}
-      ids={id === undefined ? undefined : seed(id)}
+      ids={id === undefined ? undefined : seedIds(id)}
     >
       <Nesting>
         <TestIdProvider value={testId}>{children}</TestIdProvider>

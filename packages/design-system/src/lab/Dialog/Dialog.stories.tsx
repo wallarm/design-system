@@ -9,6 +9,14 @@ import { Switch, SwitchControl, SwitchLabel } from '../../components/Switch';
 import { Text } from '../../components/Text';
 import { PanelRight } from '../../icons';
 import {
+  Drawer,
+  DrawerBody,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from '../Drawer';
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -42,7 +50,7 @@ const DESCRIPTION = [
   'The lab Dialog (behaviors `dialog` primitive and the shared lab panel core) above, today’s Ark `Dialog` story below, each closed until its trigger is pressed.',
   'Look and behavior are meant to be the same: focus moves to the header close (whose “Close ESC” tooltip opens on hover only), Tab stays inside, Escape, the backdrop and the close buttons close it and return focus, the page is locked and cannot be reached, and a nested dialog pushes its parent back.',
   'What differs: `onOpenChange(open, details)` with `details.cancel()`, `defaultOpen`, `closeOnInteractOutside` (was `closeOnOutsideClick`), a reactive `width`, the close labelled “Close dialog”, the page made `inert` rather than `aria-hidden`, and only overlays opened inside it close with it.',
-  'Its stories hold lab overlays only: an Ark popup inside a lab modal is inert and cannot be clicked. WithNestedCalendar waits for a lab Calendar; WithNestedDrawer comes with the lab Drawer.',
+  'Its stories hold lab overlays only: an Ark popup inside a lab modal is inert and cannot be clicked. WithNestedCalendar waits for a lab Calendar.',
 ].join(' ');
 
 const meta = {
@@ -461,6 +469,52 @@ const frameworks = createListCollection({
     { label: 'Angular', value: 'angular' },
   ],
 });
+
+/** A lab Drawer from a lab Dialog: a different kind, so the dialog does not push back. */
+export const WithNestedDrawer: Story = () => (
+  <VStack gap={32}>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <Dialog data-testid='dialog'>
+        <DialogTrigger asChild>
+          <Button variant='outline' color='neutral'>
+            Open dialog with drawer inside
+          </Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Dialog stays in place</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <VStack gap={12} align='start'>
+              <Text>Opening the drawer below must not scale or shift this dialog.</Text>
+              <Drawer data-testid='drawer'>
+                <DrawerTrigger asChild>
+                  <Button variant='outline' color='neutral'>
+                    <PanelRight />
+                    Open drawer
+                  </Button>
+                </DrawerTrigger>
+                <DrawerContent>
+                  <DrawerHeader>
+                    <DrawerTitle>Drawer over a dialog</DrawerTitle>
+                  </DrawerHeader>
+                  <DrawerBody>
+                    <div className={placeholder} />
+                  </DrawerBody>
+                </DrawerContent>
+              </Drawer>
+            </VStack>
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
+    </div>
+    <div data-testid='ark'>
+      <p className={label}>Ark</p>
+      <Ark.WithNestedDrawer />
+    </div>
+  </VStack>
+);
 
 /** The lab Select and DropdownMenu in a nested lab dialog (an Ark popup there would be inert). */
 export const WithNestedSelect: Story = () => (

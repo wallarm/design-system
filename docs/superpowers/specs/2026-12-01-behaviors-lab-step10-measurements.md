@@ -172,3 +172,37 @@ time, 1280×720; Basic with the classic 15 px scrollbar and a 3000 px page as in
 | — | NoClosableOnEsc: Escape; hover the close | stays open; tooltip "Close" (no ESC) | same | equal | `Dialog.e2e.ts:302-308` |
 | — | modal-kernel §7.3 (first focus per open mode), §7.8 (Dialog > Drawer, no push-back), §7.10 (hand-off) | — | — | Drawer rows land with the lab Drawer (Task 7); first focus is the header close in every Dialog story | — |
 | — | iOS (M1) | — | — | named skip: manual on a device | modal-kernel §7.14 |
+
+## Task 7: lab Drawer
+
+Probe `$SP/step10/probes/drawer.mjs` (output `drawer.out`) on DS `overlay-drawer--*` against the
+lab half of `behaviors-lab-components-drawer--*` (separate page loads, the Ark half removed), real
+time, 1280×720; Basic with the classic 15 px scrollbar and a 3000 px page as in Method.
+`drawer2.mjs` (Dialog > Drawer, exit timing) and `drawer3.mjs` (exit under reduced motion, 3 runs
+per side, sampled per frame). Recon `drawer.md` §6 checks 1–21, `modal-kernel.md` §7 checks 7, 8,
+10 and 11, and `Drawer.e2e.ts:235` / `:277`. Named items are in `lab/Drawer/API.md`.
+
+| # | Scenario | DS result | Lab result | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| 1 | Basic open by keyboard: content and trigger attributes | `role=dialog`, `aria-modal=true`, `tabindex=-1`, labelled "Drawer Title", no description; trigger `aria-haspopup=dialog`, `aria-expanded=true`, `aria-controls` → content | same | equal | `Drawer.test.tsx:21-43`, `:295-387` |
+| 2 | Initial focus (Basic; Resizable) | the header close, no tooltip; Resizable: the resize handle (no name) | the header close, no tooltip; Resizable: the resize handle, named "Resize" | equal; O1 (name) | recon §2.5 |
+| 3 | Tab ×3 in Basic; NonModal Tab ×4 | stays on the close; NonModal leaves the drawer for the page | same | equal | `checkPattern` |
+| 4 | Escape; NoClosableOnEsc Escape and hover the close | `closed` during the exit, then gone; focus on the trigger with `:focus-visible`; NoClosableOnEsc stays open, tooltip "Close" (no ESC) | same | equal | `Drawer.e2e.ts:343-361` |
+| 5 | Backdrop press at (5,360); WithNested level 3 open, press at (5,360) | closes, focus on the trigger; nested: level 3 closes only | same | equal | `Drawer.e2e.ts:201-214` (no retry in the lab, R151) |
+| 6 | Scrollable: footer `DrawerClose asChild` "Close"; header X | closes, focus on the trigger | same | equal | `Drawer.e2e.ts:216-224` |
+| 7 | NonModal: Escape; close button after `scrollTo(0, 800)`; page press at (100,400) | Escape → focus on the trigger; close → focus on the trigger, `scrollY` 800 kept; page press closes, trigger not focused | same | equal | `Drawer.e2e.ts:298-341`, modal-kernel §7.7 |
+| 8 | Page while open (classic scrollbar, R148); released after the last close (Basic, WithNested ×3) | body `overflow:hidden` + `padding-right:15px`; 9 nodes `aria-hidden`; nothing left after close | `html` `overflow:hidden` + `scrollbar-gutter:stable`; 10 nodes `inert`; nothing left after close; content box equal (632, 8, 640 × 704) | equal; OB-M2, OB-M3 | modal-kernel §7.1, .5 |
+| 9 | z-index: positioner / backdrop | 50 / 40, levels 50 / 70 / 90 | same | equal | `Drawer.test.tsx:750-757` |
+| 10 | Exit (Basic, Escape), normal and reduced motion | content and backdrop `closed`, gone after 166–203 ms; reduced motion the same (183–200 ms): neither skips the exit | `closed`, gone after 144–179 ms; reduced 139–180 ms | equal (the recon's "reduced motion → immediate" holds for neither) | modal-kernel §7.11 |
+| 11 | WithNestedSelect: option and menu item over the nested drawer (`elementFromPoint`); pick | on top; a pick closes the popup only (2 drawers stay) | same (lab Select and DropdownMenu) | equal | `Drawer.e2e.ts:130-192` |
+| 12 | Push-back: WithNested 2 and 3 levels; WithNestedDialog; Dialog WithNestedDrawer | level 1: scale 0.96, translate −62.5px; with 3: 0.94 / −127.66px and level 2 0.96 / −62.5px; z 50/70/90. Drawer > Dialog and Dialog > Drawer: `none`, no `data-has-nested-same`; Escape closes the top only | same numbers | equal (closes the Task 6 deferred Dialog > Drawer row) | `Drawer.e2e.ts:109-128`, modal-kernel §7.8 |
+| 13 | Resizable ×3 (`800`, `'900px'`, `'50%'`): hover; press; first move −50 px; drag −400 px; drag +900 px | tooltip "Drag to resize" at `left`; on press `data-resizing=true`, content `transition-none`, positioner `transition-transform`; first move 850 / 950 / 682 px; end 1130 / 1130 / **1015** px; min 400 | same, but `'50%'` ends at **1032** px | equal except the drag end: DS's 16 ms throttle drops the trailing move at release, the lab applies it (named in `API.md`) | recon §6.13, `Drawer.test.tsx:250-285` |
+| 14 | Sizes 640 / 960 / 1130; CustomSizes `50%` / 1000 | boxes as named | identical boxes | equal | recon §6.14 |
+| 15 | Scrollable body borders and paddings, then a 300 px wheel | top border transparent, bottom `rgb(226,232,240)`, `pt` 8 / `pb` 8 (footer); scrolled: both borders on | same | equal | recon §6.15 |
+| 16 | LongValues (`Drawer.e2e.ts:277`) | value and input inside the content; the URL text truncates | same | equal | `Drawer.e2e.ts:277-295`; unit: `min-w-0!` on `drawer-scroll-area-content` |
+| 17 | WithAgent header | width 960, the meta line, the automatic close; test ids `--header`, `--title`, `--description`, `--close`, `--body`, `--body--viewport|content|scrollbar`, `--content` | same, plus `--body--thumb` | equal; the thumb test id is `scroll-area-api` "Not breaking" | recon §6.17, §6.19 |
+| 18 | Hand-off: a Dialog closing while a Drawer mounts; a Drawer beside the closing `DialogContent` | — (no story) | — | unit only: `Drawer.test.tsx` "Overlay handoff" `:389`, `:444` pass by design (logical parents) | modal-kernel §7.10 |
+| 19 | `ResizableWithOverflowList` (`Drawer.e2e.ts:235`): visible tags before / after a −400 px drag | 4 → 9, width 860 | 4 → 9, width 880 | equal reflow; the width differs by the drag-end item of row 13 | `Drawer.e2e.ts:235-275` |
+| 20 | Element screenshots of the open content (`animations: 'disabled'`): Basic, WithFooter, WithDescription, WithAgent, WithFooterLeftActions, Resizable, Scrollable, NoOverlay, WithTabs | — | identical boxes; byte-equal in all 9 | equal | `Drawer.e2e.ts:36-106` |
+| 21 | `checkPattern(content, 'dialog')` with the resize handle | — (the handle has no name) | 0 problems | O1 | recon §7 O1 |
+| — | iOS (M1) | — | — | named skip: manual on a device | modal-kernel §7.14 |

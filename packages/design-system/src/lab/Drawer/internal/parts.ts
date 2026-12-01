@@ -28,3 +28,11 @@ export const drawerParts: PanelParts = createDialogParts({
 });
 
 export type PanelParts = typeof dialogParts;
+
+/** The part ids a root `id` seeds: `${id}-trigger|content|title|description`. */
+export const seedIds = (id: string) => ({
+  trigger: () => `${id}-trigger`,
+  content: () => `${id}-content`,
+  title: () => `${id}-title`,
+  description: () => `${id}-description`,
+});
