@@ -29,6 +29,7 @@ Ported files (keep this list current):
 - `src/primitives/toast/toastRegionPrimitive.ts` (`naturalHeight`, the ResizeObserver measure and the attention listeners), from `packages/core/src/components/toast/toast-dom.ts` (`naturalHeight`, `watchAttention`) and `packages/core/src/components/toast/toast-api.ts` (`bindToast` measure)
 - `src/primitives/command/commandPrimitive.ts` and its `pressKeepsFocus` item rule, from `packages/core/src/components/command/*` and `foundation/focus/press-keeps-focus.ts`
 - `src/behaviors/spatial.ts`, and the `move` option of `src/behaviors/rovingFocus.ts`, from `packages/core/src/foundation/focus/spatial.ts` and `packages/core/src/foundation/focus/roving-focus.ts`
+- The pending-focus rule in `src/behaviors/rovingFocus.ts`, from `packages/core/src/foundation/focus/roving-focus.ts` (`moveTo`, `focusPending`)
 - The data mode of `src/behaviors/rovingFocus.ts` (late focus and "unmount is not removal"), from `packages/core/src/foundation/lists/listbox-engine.ts` (`focusWhenMounted`, `left`)
 - `src/primitives/canvas/canvasPrimitive.ts`, `Canvas.tsx` and `Canvas.test.tsx`, from `examples/experiments/react/canvas.tsx` (the tests pin its oracle measurements)
 - `src/primitives/canvas/edgePath.ts` and `edgePath.test.ts`, from `examples/experiments/edge-path.ts`
