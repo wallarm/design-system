@@ -1,8 +1,9 @@
 // The DS OTPInput has no unit test, so this suite ports its e2e scenarios (OTPInput.e2e.ts:47-127)
 // to the lab twin, then pins the story DOM (recon §5 check 1), the lab Field wiring (R129), the
-// grouping, the callback shapes (R115), type and export parity, and look parity with the DS.
+// grouping, the step 9b API (R142: a joined string value, `(value, details)` callbacks, `invalid`),
+// the exports and types, and look parity with the DS.
 // The keys, paste and focus model are pinned on the primitive (behaviors otpInput, R128).
-import { createRef, isValidElement } from 'react';
+import { createRef, isValidElement, useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -11,7 +12,15 @@ import * as DsStories from '../../components/InputOTP/OTPInput.stories';
 import { Field, FieldDescription, FieldLabel } from '../Field';
 import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
-import type { OTPInputProps } from './index';
+import type {
+  OTPInputProps,
+  OTPInputTranslations,
+  OTPInputValueChangeDetails,
+  OTPInputValueChangeReason,
+  OTPInputValueCommitDetails,
+  OTPInputValueCommitReason,
+  OTPInputValueInvalidDetails,
+} from './index';
 import * as LabIndex from './index';
 import { OTPInput } from './index';
 import * as LabStories from './OTPInput.stories';
@@ -19,15 +28,39 @@ import * as LabStories from './OTPInput.stories';
 type DsProps = DsIndex.OTPInputProps;
 type StoryArgs = Partial<OTPInputProps>;
 
+// DS story args in the lab API (otp-input-api B1, B3, B5): `error` → `invalid`, the array
+// `defaultValue` joined; the DS callbacks (other shapes) are dropped.
+const toLab = ({
+  error,
+  defaultValue,
+  onValueChange: _change,
+  onValueComplete: _complete,
+  onValueInvalid: _invalid,
+  ...rest
+}: Partial<DsProps>) =>
+  ({
+    ...rest,
+    ...(error === undefined ? {} : { invalid: error }),
+    ...(defaultValue === undefined ? {} : { defaultValue: defaultValue.join('') }),
+  }) as StoryArgs;
+
 // The DS meta args (alphanumeric, 6 cells in groups of 2), as every DS story starts from.
-const META = DsStories.default.args as StoryArgs;
-const storyArgs = (story: { args?: object }): StoryArgs => ({ ...META, ...story.args });
+const DS_META = DsStories.default.args as Partial<DsProps>;
+const dsArgs = (story: { args?: object }) => ({ ...DS_META, ...story.args }) as Partial<DsProps>;
+const DS_FIXTURES = {
+  Basic: DS_META,
+  Disabled: dsArgs(DsStories.Disabled),
+  WithError: dsArgs(DsStories.WithError),
+  Numeric: dsArgs(DsStories.Numeric),
+  Masked: dsArgs(DsStories.Masked),
+};
+const META = toLab(DS_META);
 const FIXTURES = {
   Basic: META,
-  Disabled: storyArgs(DsStories.Disabled),
-  WithError: storyArgs(DsStories.WithError),
-  Numeric: storyArgs(DsStories.Numeric),
-  Masked: storyArgs(DsStories.Masked),
+  Disabled: toLab(DS_FIXTURES.Disabled),
+  WithError: toLab(DS_FIXTURES.WithError),
+  Numeric: toLab(DS_FIXTURES.Numeric),
+  Masked: toLab(DS_FIXTURES.Masked),
 };
 
 const root = () => screen.getByTestId('otp');
@@ -40,6 +73,9 @@ const shown = () =>
     .join('');
 const focused = () => cells().indexOf(document.activeElement as HTMLInputElement);
 const flush = () => act(async () => await Promise.resolve());
+const frame = () => act(() => new Promise(resolve => requestAnimationFrame(resolve)));
+const paste = (i: number, text: string) =>
+  fireEvent.paste(cell(i), { clipboardData: { getData: () => text } });
 
 const renderOtp = (props: StoryArgs = META) => render(<OTPInput {...props} data-testid='otp' />);
 
@@ -317,7 +353,7 @@ describe('props', () => {
   it('readOnly blocks Backspace and Delete (O4 not copied)', async () => {
     const user = userEvent.setup();
     const onValueChange = rs.fn();
-    renderOtp({ ...META, readOnly: true, defaultValue: ['A', 'B'], onValueChange });
+    renderOtp({ ...META, readOnly: true, defaultValue: 'AB', onValueChange });
     for (const c of cells()) expect(c).toHaveAttribute('readonly');
     await user.click(cell(1));
     await flush();
@@ -328,57 +364,149 @@ describe('props', () => {
   });
 });
 
-describe('callbacks (R115)', () => {
-  it('onValueChange({ value, valueAsString, reason }) and onValueComplete({ value, valueAsString })', async () => {
+describe('callbacks (R142)', () => {
+  it('onValueChange(value, details) and onValueCommit(value, { reason, event })', async () => {
     const user = userEvent.setup();
     const onValueChange = rs.fn();
-    const onValueComplete = rs.fn();
-    renderOtp({ ...META, count: 2, groupSize: 0, onValueChange, onValueComplete });
+    const onValueCommit = rs.fn();
+    renderOtp({ ...META, count: 2, groupSize: 0, onValueChange, onValueCommit });
     await user.click(cell(0));
     await user.keyboard('AB');
-    expect(onValueChange.mock.calls.map(([details]) => details)).toEqual([
-      { value: ['A', ''], valueAsString: 'A', reason: 'input-change' },
-      { value: ['A', 'B'], valueAsString: 'AB', reason: 'input-change' },
+    expect(onValueChange.mock.calls).toEqual([
+      ['A', expect.objectContaining({ reason: 'input-change', event: expect.any(Event) })],
+      ['AB', expect.objectContaining({ reason: 'input-change', event: expect.any(Event) })],
     ]);
-    expect(onValueChange.mock.calls[0]).toHaveLength(1);
-    expect(onValueComplete.mock.calls).toEqual([[{ value: ['A', 'B'], valueAsString: 'AB' }]]);
+    expect(onValueCommit).toHaveBeenCalledTimes(1);
+    expect(onValueCommit).toHaveBeenCalledWith(
+      'AB',
+      expect.objectContaining({ reason: 'input-change', event: expect.any(Event) }),
+    );
   });
 
-  it('onValueInvalid({ value, index })', async () => {
+  it('Review Focus 4: the commit details are a notification (no cancel / canceled)', async () => {
+    const user = userEvent.setup();
+    const onValueCommit = rs.fn();
+    renderOtp({ ...META, count: 2, groupSize: 0, onValueCommit });
+    await user.click(cell(0));
+    await user.keyboard('AB');
+    const details = onValueCommit.mock.calls[0]?.[1] as OTPInputValueCommitDetails;
+    expect(Object.keys(details).sort()).toEqual(['event', 'reason']);
+  });
+
+  it('a paste that fills the code commits as paste', async () => {
+    const onValueChange = rs.fn();
+    const onValueCommit = rs.fn();
+    renderOtp({ ...META, onValueChange, onValueCommit });
+    act(() => cell(0).focus());
+    await flush();
+    paste(0, '123456');
+    await frame();
+    expect(shown()).toBe('123456');
+    expect(onValueChange).toHaveBeenCalledWith(
+      '123456',
+      expect.objectContaining({ reason: 'paste' }),
+    );
+    expect(onValueCommit).toHaveBeenCalledWith(
+      '123456',
+      expect.objectContaining({
+        reason: 'paste',
+        event: expect.objectContaining({ type: 'paste' }),
+      }),
+    );
+  });
+
+  it('Review Focus 1: details.cancel() keeps the code (uncontrolled), and canceled turns true', async () => {
+    const user = userEvent.setup();
+    let seen: OTPInputValueChangeDetails | undefined;
+    const onValueChange = (_value: string, details: OTPInputValueChangeDetails) => {
+      details.cancel();
+      seen = details;
+    };
+    renderOtp({ ...META, defaultValue: '12', onValueChange });
+    await user.click(cell(2));
+    await user.keyboard('3');
+    await flush();
+    expect(shown()).toBe('12____');
+    expect(hidden().value).toBe('12');
+    // The kernel object itself: a copy would leave `canceled` false.
+    expect(seen?.canceled).toBe(true);
+  });
+
+  it('Review Focus 1: details.cancel() keeps the code (controlled, the parent accepts)', async () => {
+    const user = userEvent.setup();
+    const Controlled = () => {
+      const [value, setValue] = useState('12');
+      const handleValueChange = (next: string, details: OTPInputValueChangeDetails) => {
+        details.cancel();
+        if (!details.canceled) setValue(next);
+      };
+      return (
+        <OTPInput {...META} value={value} onValueChange={handleValueChange} data-testid='otp' />
+      );
+    };
+    render(<Controlled />);
+    await user.click(cell(2));
+    await user.keyboard('3');
+    await flush();
+    expect(shown()).toBe('12____');
+  });
+
+  it('onValueInvalid(value, { index, event })', async () => {
     const user = userEvent.setup();
     const onValueInvalid = rs.fn();
     renderOtp({ ...FIXTURES.Numeric, onValueInvalid });
     await user.click(cell(0));
     await user.keyboard('A');
-    expect(onValueInvalid).toHaveBeenCalledWith({ value: 'A', index: 0 });
+    expect(onValueInvalid).toHaveBeenCalledWith(
+      'A',
+      expect.objectContaining({ index: 0, event: expect.any(Event) }),
+    );
   });
 
-  it('controlled: the cells show the parent value; a parent that ignores a change keeps it', async () => {
+  it('Review Focus 3: a refused controlled change leaves every cell equal to the parent value', async () => {
     const user = userEvent.setup();
     const onValueChange = rs.fn();
     const { rerender } = render(
-      <OTPInput {...META} value={['1', '2']} onValueChange={onValueChange} data-testid='otp' />,
+      <OTPInput {...META} value='12' onValueChange={onValueChange} data-testid='otp' />,
     );
     expect(shown()).toBe('12____');
     await user.click(cell(2));
     await user.keyboard('3');
+    await flush();
     expect(onValueChange).toHaveBeenCalledTimes(1);
-    expect(shown()).toBe('12____');
-    rerender(
-      <OTPInput
-        {...META}
-        value={['1', '2', '3']}
-        onValueChange={onValueChange}
-        data-testid='otp'
-      />,
+    expect(onValueChange).toHaveBeenCalledWith('123', expect.objectContaining({}));
+    expect(cells().map(el => el.value)).toEqual(['1', '2', '', '', '', '']);
+    expect(hidden().value).toBe('12');
+    rerender(<OTPInput {...META} value='123' onValueChange={onValueChange} data-testid='otp' />);
+    expect(cells().map(el => el.value)).toEqual(['1', '2', '3', '', '', '']);
+  });
+
+  it('Review Focus 3: a parent value that fills the code commits as imperative, with no event', async () => {
+    const onValueCommit = rs.fn();
+    const { rerender } = render(
+      <OTPInput {...META} value='12' onValueCommit={onValueCommit} data-testid='otp' />,
     );
-    expect(shown()).toBe('123___');
+    await flush();
+    expect(onValueCommit).not.toHaveBeenCalled();
+    rerender(<OTPInput {...META} value='123456' onValueCommit={onValueCommit} data-testid='otp' />);
+    await flush();
+    expect(shown()).toBe('123456');
+    expect(onValueCommit).toHaveBeenCalledTimes(1);
+    expect(onValueCommit).toHaveBeenCalledWith('123456', { reason: 'imperative' });
+    expect((onValueCommit.mock.calls[0]?.[1] as OTPInputValueCommitDetails).event).toBeUndefined();
+  });
+
+  it('a value longer than count is cut; a full default value never commits on mount', () => {
+    const onValueCommit = rs.fn();
+    renderOtp({ ...META, defaultValue: '1234567', onValueCommit });
+    expect(shown()).toBe('123456');
+    expect(onValueCommit).not.toHaveBeenCalled();
   });
 });
 
 describe('OTPInput in a lab Field (R129)', () => {
-  // The meta args set `error` and `disabled` to false, which would win over the Field (R56).
-  const { error: _error, disabled: _disabled, ...FIELD } = META;
+  // The meta args set `invalid` and `disabled` to false, which would win over the Field (R56).
+  const { invalid: _invalid, disabled: _disabled, ...FIELD } = META;
   it('the hidden input is the control: id, required, the description (O3 copied)', () => {
     render(
       <Field id='code' required>
@@ -417,7 +545,7 @@ describe('OTPInput in a lab Field (R129)', () => {
     expect(focused()).toBe(2);
   });
 
-  it('a Field invalid reaches the cells (O1 not copied); an own error={false} wins', () => {
+  it('a Field invalid reaches the cells (O1 not copied); an own invalid={false} wins', () => {
     const { unmount } = render(
       <Field invalid>
         <OTPInput {...FIELD} data-testid='otp' />
@@ -428,7 +556,7 @@ describe('OTPInput in a lab Field (R129)', () => {
     unmount();
     render(
       <Field invalid>
-        <OTPInput {...FIELD} error={false} data-testid='otp' />
+        <OTPInput {...FIELD} invalid={false} data-testid='otp' />
       </Field>,
     );
     for (const c of cells()) expect(c.hasAttribute('aria-invalid')).toBe(false);
@@ -458,47 +586,82 @@ describe('look parity with components/InputOTP', () => {
   const opts = { extraAttrs: ['data-invalid'], ignoreSlots: ['pin-input-hidden-input'] };
   for (const name of ['Basic', 'Disabled', 'WithError', 'Masked'] as const)
     it(name, async () => {
-      const args = FIXTURES[name] as DsProps;
-      expect(await lookParity(<OTPInput {...args} />, <DsIndex.OTPInput {...args} />, opts)).toBe(
-        '',
-      );
+      const lab = <OTPInput {...FIXTURES[name]} />;
+      expect(await lookParity(lab, <DsIndex.OTPInput {...DS_FIXTURES[name]} />, opts)).toBe('');
     });
 });
 
-describe('Public API parity with components/InputOTP', () => {
+describe('Public API (otp-input-api)', () => {
   it('has a lab story for every DS story, plus the probe-only Controlled', () => {
     const { Controlled, ...stories } = LabStories;
     expect(Controlled).toBeDefined();
     expect(Object.keys(stories).sort()).toEqual(Object.keys(DsStories).sort());
   });
 
-  it('exports the DS value names', () => {
-    expect(Object.keys(LabIndex).sort()).toEqual(Object.keys(DsIndex).sort());
+  it('exports exactly these value names', () => {
+    expect(Object.keys(LabIndex).sort()).toEqual(['OTPInput']);
   });
 
-  it('keeps the DS props, minus the named drops, with the DS callback shapes', () => {
-    // asChild and ids (Ark), dir (R5): dropped by name. onValueChange gains `reason`.
-    type Drops = 'asChild' | 'ids' | 'dir' | 'onValueChange';
-    type DsValueChange = NonNullable<DsProps['onValueChange']>;
-    type DsDetails = Parameters<DsValueChange>[0];
-    type LabDetails = Parameters<NonNullable<OTPInputProps['onValueChange']>>[0];
+  it('pins the breaking changes, the callbacks and the reason unions', () => {
+    // B1-B6 against DS; `invalid` and `onValueCommit` are the added keys.
+    type Changed =
+      | 'value'
+      | 'defaultValue'
+      | 'onValueChange'
+      | 'onValueComplete'
+      | 'onValueInvalid'
+      | 'error'
+      | 'asChild'
+      | 'ids'
+      | 'dir';
+    type Unchanged = Exclude<keyof DsProps, Changed>;
+    type P = OTPInputProps;
     type Pins = [
-      Equals<Pick<OTPInputProps, Exclude<keyof DsProps, Drops>>, Omit<DsProps, Drops>>,
-      // No added key.
-      Equals<Exclude<keyof OTPInputProps, keyof DsProps>, never>,
-      Equals<Extract<keyof OTPInputProps, Drops>, 'onValueChange'>,
-      // The DS details plus `reason`.
-      Equals<keyof LabDetails, keyof DsDetails | 'reason'>,
-      Equals<Pick<LabDetails, keyof DsDetails>, Pick<DsDetails, keyof DsDetails>>,
-      Equals<LabDetails['reason'], 'input-change' | 'paste' | 'imperative'>,
+      // Unchanged keys keep the DS types.
+      Equals<Pick<P, Unchanged>, Pick<DsProps, Unchanged>>,
+      Equals<Exclude<keyof P, keyof DsProps>, 'invalid' | 'onValueCommit'>,
+      // B3, B5, B6: removed.
+      Equals<Extract<keyof P, 'error' | 'onValueComplete' | 'asChild' | 'ids' | 'dir'>, never>,
+      // B1: a joined string.
+      Equals<P['value'], string | undefined>,
+      Equals<P['defaultValue'], string | undefined>,
+      Equals<P['invalid'], boolean | undefined>,
+      // B2-B4: (value, details).
+      Equals<Parameters<NonNullable<P['onValueChange']>>[0], string>,
+      Equals<Parameters<NonNullable<P['onValueChange']>>, [string, OTPInputValueChangeDetails]>,
+      Equals<Parameters<NonNullable<P['onValueCommit']>>, [string, OTPInputValueCommitDetails]>,
+      Equals<Parameters<NonNullable<P['onValueInvalid']>>, [string, OTPInputValueInvalidDetails]>,
+      Equals<OTPInputValueChangeReason, 'input-change' | 'paste'>,
+      Equals<OTPInputValueCommitReason, 'input-change' | 'paste' | 'imperative'>,
+      Equals<OTPInputValueChangeDetails['reason'], OTPInputValueChangeReason>,
+      Equals<keyof OTPInputValueChangeDetails, 'reason' | 'event' | 'cancel' | 'canceled'>,
+      Equals<keyof OTPInputValueCommitDetails, 'reason' | 'event'>,
+      Equals<keyof OTPInputValueInvalidDetails, 'index' | 'event'>,
+      Equals<P['translations'], OTPInputTranslations | undefined>,
     ];
-    const pins: Pins = [true, true, true, true, true, true];
+    const pins: Pins = [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ];
     expect(pins.every(Boolean)).toBe(true);
-    // Every DS prop set is a lab prop set, and a handler typed with the DS details compiles.
-    const ds: Omit<DsProps, Drops> = { count: 4, groupSize: 0, error: true, otp: true };
-    const onValueChange: DsValueChange = details => details.valueAsString;
-    const lab: OTPInputProps = { ...ds, onValueChange };
-    expect(lab.count).toBe(4);
-    expect(isValidElement(<OTPInput {...lab} />)).toBe(true);
+    // @ts-expect-error B5: `error` is gone; use `invalid`.
+    expect(isValidElement(<OTPInput error />)).toBe(true);
+    // @ts-expect-error B1: an array value no longer compiles.
+    expect(isValidElement(<OTPInput value={['1', '2']} />)).toBe(true);
   });
 });

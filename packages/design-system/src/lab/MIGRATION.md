@@ -76,6 +76,23 @@ Not breaking: `details.event`, `details.cancel()` (vetoes an uncontrolled move),
 `StepperStepChangeReason` type, and the kernel reason `prev-press` → `previous-press` (DS had no
 `reason`).
 
+## otp-input-api (OTPInput)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `otp-input-api` B1 | `value` / `defaultValue: string[]` → `string` (`['1','2']` → `'12'`) | partial: array literals of string literals → joined; report variables and state (`useState<string[]>`, `.join`, `.split`, `.some`) | 1 (core-auth `verify-form` `value=`) + 1 mock; DS stories 1 |
+| `otp-input-api` B2 | `onValueChange={(d) => set(d.valueAsString)}` → `onValueChange={(value) => set(value)}` | partial: an inline arrow reading only `p.valueAsString` / `{ valueAsString }` → `(value) => …`; report `.value` reads and named handlers | 2 (core-auth `otp.tsx`, `verify-form.tsx`; both read `.value`: reported) + 1 mock; auth-page named handler 1 |
+| `otp-input-api` B3 | `onValueComplete({ value, valueAsString })` → `onValueCommit(value, { reason, event })` | yes: rename the attribute + the B2 arrow rule; report `.value` reads | 0; DS stories 1 |
+| `otp-input-api` B4 | `onValueInvalid({ value, index })` → `onValueInvalid(value, { index, event })` | yes for an inline arrow (destructuring or `p.value` / `p.index` reads); report otherwise | 0 |
+| `otp-input-api` B5 | `error?: boolean` → `invalid?: boolean` | yes: a literal `error={false}` is deleted (no-op in DS; `invalid={false}` would block the Field, O1); bare / `{true}` → `invalid`; `{expr}` → `invalid={expr}` | 2 (both `{false}`: deleted); DS stories 2, `auth-page.md:59` |
+| `otp-input-api` B6 | Ark `asChild`, `ids`, `dir` → removed | report | 0 |
+| `otp-input-api` B7 | `id` as `pin-input:${id}`, cell ids, `data-scope` / `data-part` → `id` verbatim, kernel ids, `data-slot` | report `pin-input:` strings, `[data-scope="pin-input"]` and `[data-part=` selectors | 0 |
+| `otp-input-api` B8 | `vi.mock('@wallarm-org/design-system/InputOTP')` with the old shape → — | report every mock (it keeps compiling and silently tests the old contract) | 1 (`verify-form.test.tsx`) |
+
+The manual recipes for the 2 core-auth sites and the mock live in the spec's design input
+`InputOTP.md` ("Migration recipes") and go into the migration's report text. OTPInput leaves the
+`error-to-invalid` entry (its own `error={false}` rule). Behavior notes only: O1, O2, O4.
+
 ## At the swap (DS-internal edits)
 
 - `progress-api`: gen-ui `packages/gen-ui/src/components/Progress.tsx` `showLabel=` → `showValue=`.
@@ -115,3 +132,13 @@ Not breaking: `details.event`, `details.cancel()` (vetoes an uncontrolled move),
 - `stepper-api`: migrator fixtures from the 2 real call sites (`CreatePolicyDrawer.tsx`
   `({ step: next }) => goTo(next)`, `RuleEditorDrawer.tsx` `(d) => goTo(d.step)`), plus report
   fixtures for a named handler, an `ids` prop and a `--next-trigger` string.
+- `otp-input-api`: DS `components/InputOTP/OTPInput.stories.tsx` args (`error` → `invalid`,
+  `onValueComplete` → `onValueCommit`, the array `defaultValue: ['1', …, '6']` → `'123456'`).
+- `otp-input-api`: `guidelines/patterns/auth-page.stories.tsx:471` named handler
+  `(details: { valueAsString: string }) => setCode(details.valueAsString)` → `(value: string) =>
+  setCode(value)` (or `onValueChange={setCode}`), and `auth-page.md:59` → "set `invalid` on the
+  `Field` and add a `FieldError`".
+- `otp-input-api`: migrator fixtures, one per B-row: an array literal default (rewritten), an
+  inline `valueAsString` arrow (rewritten), an inline `.value` arrow (reported), a named handler
+  (reported), `error={false}` (deleted), `error={x}` (renamed), `onValueComplete` (renamed), a
+  `vi.mock` (reported).
