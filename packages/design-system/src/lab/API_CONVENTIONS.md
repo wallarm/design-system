@@ -194,9 +194,14 @@ consumer mentions of `SelectSearchInput`; codemod renames the JSX attribute.
   value.
 - A code / token entry is the joined `string` (OTP), never an array of cells.
 - Files are `File[]`.
-- Dates and times (when those twins come): ISO strings, `YYYY-MM-DD`, `HH:mm` / `HH:mm:ss`, a
-  range is `[start, end]` with `null` ends; no `@internationalized/date` objects in props. Parsing
-  helpers ship from the kernel.
+- Dates and times are ISO strings, never `@internationalized/date` objects (R172): a calendar date
+  is `YYYY-MM-DD`; a time is `HH:mm` / `HH:mm:ss` by granularity; a local date-time is
+  `YYYY-MM-DDTHH:mm[:ss]` (the `datetime-local` value; hour granularity `THH:00`), with no zone; a
+  month is `YYYY-MM`. A calendar range is `[start, end | null]` (a `null` end while the end is
+  being picked), a range field's value is `[start, end]`, and no range is `null`. Instant display
+  props (`FormatDateTime`, charts) take `string | Date | number` and are not calendar values.
+  Helpers (`isISODate`, `addDays`, `isoTime`, `withTime`, `toLocalDateTime`, `dateRangePreset`, …)
+  ship from the kernel `date/` module.
 - A value with three or more shapes uses `mode` (`'single' | 'multiple' | 'range'`) instead of
   `multiple`.
 
@@ -215,7 +220,7 @@ NumberInput `value?: number | null` (`core/.../number-input.ts:99`); OTPInput `v
 | --- | --- | --- | --- |
 | `NumberInput/NumberInput.tsx:27` (kernel `numberInputPrimitive.ts:29-36`) | `value: string`, `details.valueAsNumber` | `value: number \| null`; text internal; `details.valueAsString` kept for display | 3 `<NumberInput` |
 | `InputOTP/OTPInput.tsx:20,38` | `value: string[]`, `valueAsString` | `value: string` (cells derived) | 2 (core-auth) + 1 test mock |
-| DS `DateInput` / `DateRangeInput` / `TimeInput` (future twins) | `DateValue`, `onChange` | ISO strings + `onValueChange` | 4 `<DateInput`, 7 files import `@internationalized/date` helpers |
+| DS `DateInput` / `DateRangeInput` / `TimeInput` / `Calendar` (step 11) | `DateValue`, `RangeValue`, `DateValue[]`, `onChange` | ISO strings and tuples + `onValueChange` | 4 `<DateInput`, 7 files import `@internationalized/date` helpers |
 
 NumberInput needs a kernel change (the primitive holds the text and exposes the number); flag
 it for the twin's next step rather than this step if the kernel work is not scheduled.
@@ -406,10 +411,17 @@ cross-component rule gets a rule name.
 | `otp-input-api` | OTPInput | `value: string[]` → `string`; `onValueChange` → `(value, details)`; `onValueComplete` → `onValueCommit`; `onValueInvalid` → `(char, {index,event})`; `error` → `invalid` (`error={false}` deleted); Ark `asChild`/`ids`/`dir` gone | partial rewrite; report state, named handlers, `vi.mock`s (2 core-auth sites + 1 mock) |
 | `number-input-value` | NumberInput | `value` string → `number \| null` | report (3 consumers) |
 | `slider-commit` | Slider | `onValueChangeEnd` → `onValueCommit` | rename |
-| `error-to-invalid` | Input, Textarea, PasswordInput, NumberInput, Slider, FileUpload | `error` → `invalid` | rename attribute (OTPInput has its own rule in `otp-input-api`) |
+| `error-to-invalid` | Input, Textarea, PasswordInput, NumberInput, Slider, FileUpload, DateInput, TimeInput, DateRangeInput | `error` → `invalid` | rename attribute (OTPInput has its own rule in `otp-input-api`) |
 | `select-search-input-onvaluechange` | SelectSearchInput, `useSelectSearch` | `onChange(string)` → `onValueChange` | rename attribute / key |
 | `dropdown-menu-modal-removed` | DropdownMenu | `modal` removed | report-only |
 | `details-type-names` | every lab component with a callback | unkeyed `<C>ChangeDetails` → `<C><Key>ChangeDetails` (§4) | rename type imports of DS-exported names; lab-only names need nothing |
+| `date-values` | DS barrel, package | `@internationalized/date` re-exports → the kernel `date/` helpers (ISO strings); `parseDate` returns an ISO string; the `@internationalized/date` peer dependency dropped | rewrite `today(getLocalTimeZone())`, `new CalendarDate`, `.add` / `.subtract`, `new Time`; report the rest |
+| `date-input-api` | DateInput | ISO value, `onChange` → `onValueChange(value, details)`, `minValue` / `maxValue` → `min` / `max`, `isRequired` → `required`, `placeholderValue` removed, segment emission rules | literals and renames; report the rest |
+| `time-input-api` | TimeInput | as `date-input-api`, value `HH:mm[:ss]` | literals and renames; report the rest |
+| `calendar-api` | Calendar | `type` → `mode`, ISO single / `[start, end \| null]` values, `onValueChange`, `min` / `max`, `month` triad, presets as ISO or names, removed context exports | renames and `[]` literals; report the rest |
+| `date-range-input-api` | DateRangeInput | `{ start, end }` → `[start, end]` ISO tuple, `onValueChange`, removed sub-part exports | report |
+| `format-date-time-api` | FormatDateTime, DS formatters | a date-only string is local midnight; `1 month ago` inside a month | report-only |
+| `inline-edit-date-api` | InlineEdit `Date` / `DateTime` / `Time` | value casts (`dateValueCast.ts`) removed | at the swap (0 consumers) |
 
 Non-breaking additions (no migration): HoverCard `defaultOpen` and `HoverCardOpenChangeDetails` /
 `…Reason`; Progress rest props on the progressbar, `ProgressSize`; Avatar `AvatarImage id`,

@@ -209,6 +209,15 @@ Not breaking: `beaconStepEffect`, `BeaconStepEffectOptions`, `waitForStepEvent`,
 `WaitForStepEventOptions`, `TourClose` / `TourCloseProps` (but `asChild`, T12), `closeOnInteractOutside`, a
 `<TourClose>` child replacing the default X, native attributes on actions, the DS test ids.
 
+## date-values (DS barrel, package)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `date-values` V1 | the barrel re-exports `CalendarDate`, `CalendarDateTime`, `ZonedDateTime`, `Time`, `today`, `getLocalTimeZone`, `parseDate`, `parseDateTime`, `parseTime`, `parseZonedDateTime` → removed; the barrel re-exports the kernel `date/` helpers and types | yes: `today(getLocalTimeZone())` → `todayDate()`, `new CalendarDate(y, m, d)` → `isoDate(y, m, d)!`, `x.add({ days: n })` → `addDays(x, n)`, `x.subtract({ days: n })` → `addDays(x, -n)` (likewise `{ months }` → `addMonths`), `new Time(h, m)` → `isoTime(h, m)!`; report the rest | 0 from the DS barrel; 18 files import `@internationalized/date` directly |
+| `date-values` V2 | `parseDate` from the barrel returns an ISO string (or `undefined`), not a `CalendarDate`; ISO input still parses | report each call | 0 from the barrel |
+| `date-values` V3 | `@internationalized/date` peer dependency dropped | report-only: direct importers add their own dependency or migrate by V1 | 18 files / 5 repos |
+| `date-values` V4 | consumers' `as unknown as DateValue` casts become dead (one value type) | report | core-frontend, sessions-api ×2, cloud-console ×2, agentic-layer, ip-acl |
+
 ## Existing lab overlays without a section (Popover, Tooltip, Select, DropdownMenu)
 
 Not breaking: the open-change reason union widened by `parent-close`; a nested overlay now gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10; DropdownMenu already listed `parent-close` for a parent menu). Each moves
@@ -328,3 +337,6 @@ into its own `<component>-api` section when that component's breaks are ledgered
 - `tour-api`: the root barrel `src/index.ts:1127-1140` gains `TourClose` / `TourCloseProps` (O10)
   and the new types, and drops `useTour`, `TourStepDetails`, `TourStepChangeDetailsExtended`,
   `TourStatusChangeDetails`.
+- `date-values`: the DS barrel (`src/index.ts`) drops the `@internationalized/date` re-exports and
+  re-exports the kernel `date/` helpers and types instead (spec §4 V1).
+- `date-values`: `@internationalized/date` leaves `peerDependencies` in `packages/design-system/package.json`.

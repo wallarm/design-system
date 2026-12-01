@@ -1,11 +1,11 @@
-// Gate: lab and behaviors code must never reach Ark, Zag or @tanstack/react-virtual (R99),
-// directly or through a DS module.
+// Gate: lab and behaviors code must never reach Ark, Zag or @tanstack/react-virtual (R99), or a
+// date library (R167, type-only imports included), directly or through a DS module.
 
 import { describe, expect, it } from '@rstest/core';
 import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { arkReach } from './testing/arkReach';
+import { arkReach, DATE_LIBS } from './testing/arkReach';
 
 const SRC = resolve(__dirname, '..');
 const BEHAVIORS = resolve(__dirname, '../../../behaviors/src');
@@ -64,7 +64,54 @@ describe('arkReach', () => {
     expect(arkReach([a])).toEqual([{ entry: a, chain: [a, '@tanstack/react-virtual'] }]);
   });
 
-  it('skips type-only imports', () => {
+  for (const spec of [
+    '@internationalized/date',
+    '@react-aria/datepicker',
+    'react-aria',
+    '@react-stately/datepicker',
+    'react-stately',
+    '@react-types/shared',
+    'date-fns',
+    '@date-fns/tz',
+    'date-fns-tz',
+    'dayjs',
+    'moment',
+    'moment-timezone',
+    'luxon',
+    '@js-joda/core',
+    '@js-temporal/polyfill',
+    'temporal-polyfill',
+  ]) {
+    it(`flags the date library '${spec}'`, () => {
+      const dir = mkdtempSync(join(tmpdir(), 'ark-reach-'));
+      const a = join(dir, 'a.ts');
+      writeFileSync(a, `import { x } from '${spec}';\nexport const a = x;\n`);
+      expect(arkReach([a])).toEqual([{ entry: a, chain: [a, spec] }]);
+    });
+  }
+
+  it('flags a type-only date library import', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ark-reach-'));
+    const a = join(dir, 'a.ts');
+    writeFileSync(
+      a,
+      "import type { DateValue } from '@internationalized/date';\nexport type Y = DateValue;\n",
+    );
+    expect(arkReach([a])).toEqual([{ entry: a, chain: [a, '@internationalized/date'] }]);
+  });
+
+  it('does not flag look-alike names', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ark-reach-'));
+    const a = join(dir, 'a.ts');
+    writeFileSync(
+      a,
+      "import { x } from 'react-aria-like';\nimport { y } from 'react-dom';\nexport const a = [x, y];\n",
+    );
+    expect(DATE_LIBS.test('react-aria-like')).toBe(false);
+    expect(arkReach([a])).toEqual([]);
+  });
+
+  it('skips type-only Ark imports', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ark-reach-'));
     mkdirSync(dir, { recursive: true });
     const a = join(dir, 'a.ts');
@@ -74,7 +121,7 @@ describe('arkReach', () => {
 });
 
 describe('no-Ark gate', () => {
-  it('no lab or behaviors module reaches Ark, Zag or @tanstack/react-virtual', () => {
+  it('no lab or behaviors module reaches Ark, Zag, @tanstack/react-virtual or a date library', () => {
     const hits = arkReach([...sources(join(SRC, 'lab')), ...sources(BEHAVIORS)]);
     expect(hits.map(h => h.chain.join('\n  -> '))).toEqual([]);
   });
