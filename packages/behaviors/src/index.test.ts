@@ -234,4 +234,21 @@ describe('behaviors', () => {
     expect(react.useTreeState).toBe(treeParts.useTreeState);
     expect(react.useTreeItem).toBe(treeParts.useTreeItem);
   });
+
+  it('exports the toast store and timers from the root', async () => {
+    const root: Record<string, unknown> = await import('./index');
+    const toaster = await import('./primitives/toast/toaster');
+    const timers = await import('./primitives/toast/toastTimers');
+    for (const name of [
+      'createToastStore',
+      'defaultToastDuration',
+      'REMOVE_DELAY',
+      'sharedToastStore',
+    ] as const) {
+      expect(root[name]).toBe(toaster[name]);
+    }
+    for (const name of ['createToastTimers', 'toastPersists'] as const) {
+      expect(root[name]).toBe(timers[name]);
+    }
+  });
 });
