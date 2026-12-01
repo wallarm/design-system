@@ -92,7 +92,8 @@ keys are pinned by unit tests and the UI SDK parity probe; Tree with today's Tre
 Popover runs the `dialog` pattern non-modal; Slider without the Up/Down keys Ark ignores; Select runs `combobox` with the `'moved DOM focus'` exemption, because Ark moves DOM focus into the list and the lab follows it, ruling R16, plus `'content level'` with a content level open, R80, and `listbox` with none; NumberInput runs `spinbutton`, R72; FileUpload has no pattern). The step 9 twins (Pagination,
 Stepper, Avatar, Progress, HoverCard, OTPInput) have no APG pattern and run no `checkPattern`: unit
 tests and the probes in `docs/superpowers/specs/2026-12-01-behaviors-lab-step9-measurements.md` pin
-them. Each `API.md` carries its migration table.
+them. Each `API.md` carries its migration table; `MIGRATION.md` is the cross-component ledger the
+swap's migrator entries are written from.
 
 ## Differs from Ark (or from the counterpart)
 
@@ -102,10 +103,10 @@ These apply to every widget:
   `className`, `style` and `data-testid` stay on the visual wrapper, as the metrics contract asks.
 - Inline `style` appears in one place: a virtual list's geometry (each row's `top`, the sizer's
   `height`), in the turnkey window and in stories (R93). Everything else is Tailwind.
-- Callbacks have the form `(value, details)`. `details.cancel()` vetoes a change. Single-select takes
-  `value: string | null`; `multiple` takes `string[]`. Step 9 twins keep the DS callback shapes
-  (R115); earlier twins keep `(value, details)` until the swap. The step 9 details may gain extra
-  keys (`reason`), and their primitives keep the kernel's `(value, details)`.
+- Callbacks have the form `(value, details)` on every twin (`API_CONVENTIONS.md` §2; the older
+  twins' gaps are in the backlog below). `details.cancel()` vetoes a change. Single-select takes `value: string | null`; `multiple` takes
+  `string[]`. The step 9 twins' DS-shape callbacks were decided in step 9b (R132); each break is in
+  `MIGRATION.md`.
 - Ark/Zag types are gone from the Props. Where Ark had them, so is `ids` (and `readOnly` /
   `invalid` where a widget's API.md lists them as gone), along with
   `data-scope`/`data-part`, Zag ids and inline visually-hidden styles (the lab uses `sr-only`).
@@ -405,23 +406,23 @@ Per widget:
     frame after mounting, as in UI SDK.
   - The edges on screen mirror each change the kernel commits (UI SDK's root hands them to a
     render prop; our parts have none).
-- **Step 9 twins** (Pagination, Stepper, Avatar, Progress, HoverCard, OTPInput). Each has the DS
-  export names, parts, props, defaults and callback shapes (R115), so the swap is an import change
-  except where its `API.md` names an item. Zag markup is dropped on all of them (`data-scope` /
-  `data-part`, `dir`, Zag ids); `data-orientation="horizontal"` stays where Ark had it. Probed side
-  by side in `docs/superpowers/specs/2026-12-01-behaviors-lab-step9-measurements.md`.
+- **Step 9 twins** (Pagination, Stepper, Avatar, Progress, HoverCard, OTPInput). Each has the step
+  9b API (`API_CONVENTIONS.md`); its breaks against DS are listed in `MIGRATION.md`. Zag markup
+  is dropped on all of them (`data-scope` / `data-part`, `dir`, Zag ids);
+  `data-orientation="horizontal"` stays where Ark had it. Probed side by side in
+  `docs/superpowers/specs/2026-12-01-behaviors-lab-step9-measurements.md`.
   - Pagination: Zag's range (UI SDK `paginationRange`, pinned to Zag `getRange`), page count and
     page size reset after the commit (R117). Copied: the fixed "previous page"/"next page" labels
     (O2), focus dropping to the body when a step disables under the keyboard (O3), 0 pages (O4), no
-    reset on a `count` change (O5). Not copied: `type='link'` / `getPageUrl` (O1, left out), the
+    reset on a `total` change (O5). Not copied: `type='link'` / `getPageUrl` (O1, left out), the
     dropped part test ids (O6), the root `id` eaten as the Zag scope (O7: the root takes
     `ComponentProps<'nav'>`). The details gain `reason`.
-  - Stepper: the raw step stored and clamped on read (Q1, copied); native `disabled` on Prev/Next
-    with the focus drop (Q3, copied). Not copied: a child `type="submit"` beating `type="button"`
-    (Q2). Named: `aria-disabled` on a non-disableable `asChild` Prev/Next host (D5); `data-disabled`
-    on a disabled Prev/Next; the kernel's `aria-current` and `role="group"` win over a consumer's;
-    `data-complete` / `data-current` / `data-incomplete` dropped. `useStepper` keeps the state
-    reader, not Zag's prop getters (R121).
+  - Stepper: the raw step stored and clamped on read (Q1, copied); native `disabled` on
+    `StepperPrevious` / `StepperNext` with the focus drop (Q3, copied). Not copied: a child
+    `type="submit"` beating `type="button"` (Q2). Named: `aria-disabled` on a non-disableable
+    `asChild` Previous/Next host (D5); `data-disabled` on a disabled Previous/Next; the kernel's
+    `aria-current` and `role="group"` win over a consumer's; `data-complete` / `data-current` /
+    `data-incomplete` dropped.
   - Avatar: Zag's status rules (initial `loading`, no `idle`, one callback per transition, removing
     `AvatarImage` gives `error` with no callback, R122); the image is checked again a microtask
     after bind, so a cached image paints no fallback frame. Named: the `asChild` merge order (D3:
@@ -430,7 +431,8 @@ Per widget:
   - Progress: no primitive (R123); Zag's value rules copied (midpoint default, unclamped, "NaN%" at
     `min == max`, `complete` only at `max`, the sweep ignores reduced motion: OB-2 … OB-6). Not
     copied: the mount throw out of range (OB-1) and `data-value="NaN"` (OB-7). Width from
-    `--progress-value`; the root takes rest props (new).
+    `--progress-value`; the root takes rest props (new). The value text is `showValue` in the
+    `progress-value` slot.
   - HoverCard: Zag's timing (600 / 300 ms, any focus opens, Escape and outside press ignored while
     closing: D5, copied, R124); a re-hover during the exit reopens without unmounting. Not copied:
     `onOpenChange(false)` for a card that never opened (H1, R125), one Escape closing an in-card
@@ -444,6 +446,7 @@ Per widget:
     not a prop (R5). Analytics stay at wrapper level (`InputOTP/ANALYTICS_GAPS.md`).
   - The OverflowTooltip inside Stepper, Avatar and HoverCard opens on the first hover (U7, lab
     OverflowTooltip).
+- Older twins' convention gaps: step 9b spec §6 (F1–F13).
 
 ## Hand-written instead of a behavior
 

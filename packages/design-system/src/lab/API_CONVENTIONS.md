@@ -16,6 +16,11 @@ excluded).
 
 Paths below are relative to `packages/design-system/src/lab/`.
 
+**Status.** The violation tables record the survey before step 9b; their file:line references are
+from that survey. The rows for Pagination, Stepper, Avatar, Progress, HoverCard and OTPInput are
+fixed in step 9b: each twin's `API.md` has its final API and `MIGRATION.md` its breaks. The rest
+is the backlog, step 9b spec §6 (F1–F13).
+
 ## 0. How decisions were made
 
 1. **Break now or never.** The swap is the one free breaking window. A decision that would be
