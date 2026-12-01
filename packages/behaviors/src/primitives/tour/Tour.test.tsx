@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { type ComponentProps, type ReactNode, StrictMode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { insideActiveTrap } from '../../behaviors/focusTrap';
@@ -298,6 +298,33 @@ describe('tour view: keys', () => {
     expect(insideActiveTrap(content())).toBe(true);
     await press('Escape');
     expect(onOpenChange.mock.lastCall?.[1]).toMatchObject({ reason: 'escape' });
+    expect(content()).toBe(null);
+  });
+
+  it('StrictMode: a tour open at mount with a first-step effect shows that step on show()', async () => {
+    let show = () => undefined as void;
+    const cleanup = rs.fn();
+    const effect = rs.fn((args: { show(): void }) => {
+      show = args.show;
+      return cleanup;
+    });
+    const withEffect: TourStepConfig[] = [{ id: 'a', type: 'dialog', effect }, ...steps.slice(1)];
+    render(
+      <StrictMode>
+        <Fixture steps={withEffect} defaultOpen />
+      </StrictMode>,
+    );
+    await flush();
+    // The StrictMode disconnect cleaned the first run; the reconnect ran the effect again.
+    expect(effect).toHaveBeenCalledTimes(2);
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    // Nothing shows until the effect calls show() (StrictMode may keep a hidden content mounted).
+    expect(content()?.hidden ?? true).toBe(true);
+    act(() => show());
+    await flush();
+    expect(content()?.hidden).toBe(false);
+    expect(content()?.getAttribute('data-state')).toBe('open');
+    await press('Escape');
     expect(content()).toBe(null);
   });
 

@@ -418,9 +418,15 @@ export const tour = definePrimitive({
       // A tour open at mount shows its stored step without a step change, unless that step has an
       // effect: then, as on a start, the effect runs and the step shows on its `show()` (uncontrolled
       // step only; a controlled one is the parent's to show).
+      // A reconnect (StrictMode) finds the step a first connect deferred as null: derive it again.
       wasOpen = store.get().open;
-      const first = steps()[indexOf(store.get().step)];
-      const deferred = wasOpen && !!first?.effect && ctx.options().step === undefined;
+      const options = ctx.options();
+      const stored = store.get().step;
+      const id =
+        stored ??
+        (wasOpen && options.step === undefined ? (options.defaultStep ?? steps()[0]?.id) : null);
+      const first = steps()[indexOf(id ?? null)];
+      const deferred = wasOpen && !!first?.effect && options.step === undefined;
       if (wasOpen) {
         if (DEV) validate(steps());
         running = true;

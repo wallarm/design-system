@@ -2,7 +2,7 @@
 // id (jsdom: the e2e screenshots become class and attribute checks; the look is `lookParity`). The
 // DS "positioner cva contains z-50" test becomes the `--layer-index` z checks (OB-M11). Plus the
 // R159 status table, `details.cancel()`, focus return (O8), types, exports and stories.
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -10,7 +10,11 @@ import { checkPattern } from '@wallarm-org/behaviors/testing';
 import * as DsIndex from '../../components/Tour';
 import { Tour as DsTour } from '../../components/Tour/Tour';
 import * as DsStories from '../../components/Tour/Tour.stories';
-import type { TourStepDetails } from '../../components/Tour/types';
+import type { TourCloseProps as DsTourCloseProps } from '../../components/Tour/TourClose';
+import type {
+  TourStepEffectArgs as DsTourStepEffectArgs,
+  TourStepDetails,
+} from '../../components/Tour/types';
 import { useTour } from '../../components/Tour/useTour';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { Drawer, DrawerBody, DrawerContent } from '../Drawer';
@@ -557,43 +561,59 @@ describe('Tour.e2e.ts Interactions', () => {
     });
   });
 
-  it('beacon: pulses, content hidden; a click on the target shows the step; close', async () => {
-    function Beacon() {
-      const steps: TourStep[] = [
-        {
-          id: 'beacon',
-          type: 'tooltip',
-          target: ids('tip'),
-          title: 'Quick tip',
-          description: 'One step: a single Got it.',
-          backdrop: false,
-          effect: beaconStepEffect(),
-        },
-      ];
-      return (
-        <>
-          <button type='button' id='tip'>
-            Quick tip
-          </button>
-          <Tour data-testid='tour' steps={steps} defaultOpen closeOnInteractOutside={false} />
-        </>
+  it.each([
+    ['', false],
+    [' (StrictMode)', true],
+  ])(
+    'beacon%s: pulses, content hidden; a click on the target shows the step; close',
+    async (_, strict) => {
+      function Beacon() {
+        const steps: TourStep[] = [
+          {
+            id: 'beacon',
+            type: 'tooltip',
+            target: ids('tip'),
+            title: 'Quick tip',
+            description: 'One step: a single Got it.',
+            backdrop: false,
+            effect: beaconStepEffect(),
+          },
+        ];
+        return (
+          <>
+            <button type='button' id='tip'>
+              Quick tip
+            </button>
+            <Tour data-testid='tour' steps={steps} defaultOpen closeOnInteractOutside={false} />
+          </>
+        );
+      }
+      render(
+        strict ? (
+          <StrictMode>
+            <Beacon />
+          </StrictMode>
+        ) : (
+          <Beacon />
+        ),
       );
-    }
-    render(<Beacon />);
-    await flush();
-    const beacon = document.body.querySelector(BEACON);
-    expect(beacon).not.toBeNull();
-    expect(visible()).toBe(false);
-    await userEvent.click(button('Quick tip'));
-    await flush();
-    expect(beacon?.isConnected).toBe(false);
-    expect(content()).toHaveTextContent('Quick tip');
-    // An effect step: no actions, the close stays.
-    expect(byId('tour--footer')?.querySelector('button')).toBeNull();
-    await userEvent.click(byId('tour--close')!);
-    await flush();
-    expect(content()).toBeNull();
-  });
+      await flush();
+      // StrictMode reran the effect: one beacon, the first one cleaned up.
+      expect(document.body.querySelectorAll(BEACON)).toHaveLength(1);
+      const beacon = document.body.querySelector(BEACON);
+      expect(beacon).not.toBeNull();
+      expect(visible()).toBe(false);
+      await userEvent.click(button('Quick tip'));
+      await flush();
+      expect(beacon?.isConnected).toBe(false);
+      expect(content()).toHaveTextContent('Quick tip');
+      // An effect step: no actions, the close stays.
+      expect(byId('tour--footer')?.querySelector('button')).toBeNull();
+      await userEvent.click(byId('tour--close')!);
+      await flush();
+      expect(content()).toBeNull();
+    },
+  );
 
   it('a revisited beacon target shows at once (no beacon)', async () => {
     const target = document.createElement('button');
@@ -1127,8 +1147,52 @@ describe('Public API', () => {
       Equals<Extract<keyof typeof LabIndex, 'useTour'>, never>,
       Equals<WaitForStepEventOptions['delay'], number | undefined>,
       Equals<TourCloseProps['data-testid'], string | undefined>,
+      // The kept TourStep keys against DS (R132): equal, or the documented difference.
+      Equals<TourStep['id'], TourStepDetails['id']>,
+      Equals<TourStep['target'], TourStepDetails['target']>,
+      Equals<TourStep['backdrop'], TourStepDetails['backdrop']>,
+      // title / description: Zag's required `any` → optional ReactNode (T12).
+      Equals<TourStepDetails['title'], any>,
+      Equals<TourStepDetails['description'], any>,
+      Equals<TourStep['title'], ReactNode>,
+      Equals<TourStep['description'], ReactNode>,
+      // type: minus Zag's 'floating' (T9).
+      Equals<TourStepDetails['type'], TourStep['type'] | 'floating'>,
+      // effect: same return; the args lose `update` (T9).
+      Equals<
+        ReturnType<NonNullable<TourStep['effect']>>,
+        ReturnType<NonNullable<TourStepDetails['effect']>>
+      >,
+      Equals<Parameters<NonNullable<TourStep['effect']>>, [TourStepEffectArgs]>,
+      Equals<Parameters<NonNullable<TourStepDetails['effect']>>, [DsTourStepEffectArgs]>,
+      Equals<keyof DsTourStepEffectArgs, keyof TourStepEffectArgs | 'update'>,
+      Equals<Pick<DsTourStepEffectArgs, keyof TourStepEffectArgs>, TourStepEffectArgs>,
+      // meta: Record<string, any> → Record<string, unknown> (T12).
+      Equals<TourStepDetails['meta'], Record<string, any> | undefined>,
+      Equals<TourStep['meta'], Record<string, unknown> | undefined>,
+      // actions: the lab TourStepAction (T7).
+      Equals<TourStep['actions'], TourStepAction[] | undefined>,
+      // TourCloseProps: DS's minus Ark `asChild` (T12); `key` is JSX's, not a prop.
+      Equals<TourCloseProps, Omit<DsTourCloseProps, 'asChild' | 'key'>>,
     ];
     const pins: Pins = [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
       true,
       true,
       true,
