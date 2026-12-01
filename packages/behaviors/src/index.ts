@@ -106,6 +106,7 @@ export {
   autoPosition,
   type Placement,
   type PositionOptions,
+  type ReferenceRect,
   type Side,
   type VirtualReference,
 } from './behaviors/position';
@@ -450,6 +451,20 @@ export {
   type TooltipState,
   tooltip,
 } from './primitives/tooltip/tooltipPrimitive';
+export {
+  type TourApi,
+  type TourEffectArgs,
+  type TourOpenChange,
+  type TourOpenReason,
+  type TourOptions,
+  type TourPhase,
+  type TourState,
+  type TourStatus,
+  type TourStepChange,
+  type TourStepConfig,
+  type TourStepReason,
+  tour,
+} from './primitives/tour/tourPrimitive';
 export {
   type TreeCheckReason,
   type TreeExpandReason,

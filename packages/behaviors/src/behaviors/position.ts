@@ -31,7 +31,12 @@ export interface PositionOptions {
   sameWidth?: boolean;
   /** Default `'absolute'`. */
   strategy?: 'absolute' | 'fixed';
+  /** Called after each compute with the placement and floating-ui's reference rect (Tour spotlight). */
+  onUpdate?: (info: { placement: Placement; reference: ReferenceRect }) => void;
 }
+
+/** floating-ui's `rects.reference`: relative to the floating element's offset parent. */
+export type ReferenceRect = { x: number; y: number; width: number; height: number };
 
 const ORIGIN = {
   top: (x: number, _y: number, gap: number) => `${x}px calc(100% + ${gap}px)`,
@@ -82,6 +87,7 @@ export function autoPosition(
 
   let stopped = false;
   const update = async () => {
+    let rect: ReferenceRect = { x: 0, y: 0, width: 0, height: 0 };
     const result = await computePosition(reference, floating, {
       placement,
       strategy,
@@ -93,6 +99,7 @@ export function autoPosition(
         size({
           padding,
           apply({ rects, availableWidth, availableHeight }) {
+            rect = rects.reference;
             const style = floating.style;
             style.setProperty('--reference-width', `${Math.round(rects.reference.width)}px`);
             style.setProperty('--reference-height', `${Math.round(rects.reference.height)}px`);
@@ -119,6 +126,8 @@ export function autoPosition(
     // The positioner is a stacking context, so it carries the content's z-index, as in Zag.
     const first = floating.firstElementChild;
     if (first) style.setProperty('--z-index', getComputedStyle(first).zIndex);
+    const { x: rx, y: ry, width, height } = rect;
+    options.onUpdate?.({ placement: result.placement, reference: { x: rx, y: ry, width, height } });
   };
 
   const cleanup = autoUpdate(reference, floating, update);

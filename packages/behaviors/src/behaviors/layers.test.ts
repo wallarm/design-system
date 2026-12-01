@@ -232,6 +232,20 @@ describe('layers', () => {
     rs.restoreAllMocks();
   });
 
+  it('insideRect: a press inside the rect is inside, one outside dismisses', async () => {
+    const a = layer({ insideRect: () => ({ left: 0, top: 0, right: 50, bottom: 50 }) });
+    const at = (clientX: number, clientY: number) =>
+      document.body.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', clientX, clientY }),
+      );
+    at(20, 30);
+    await frame();
+    expect(a.onDismiss).not.toHaveBeenCalled();
+    at(80, 30);
+    await frame();
+    expect(a.onDismiss).toHaveBeenCalledWith('outside-press', expect.any(PointerEvent));
+  });
+
   it('tooltip preset ignores outside press and outside focus by default', async () => {
     const a = layer({ preset: 'tooltip' });
     press(document.body);
