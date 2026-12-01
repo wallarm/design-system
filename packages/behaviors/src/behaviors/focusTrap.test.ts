@@ -8,6 +8,7 @@ const releases: (() => void)[] = [];
 afterEach(() => {
   for (const release of releases.splice(0)) release();
   document.body.replaceChildren();
+  rs.restoreAllMocks();
 });
 
 const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
@@ -309,6 +310,30 @@ describe('trapFocus', () => {
     expect(active()).toBe('inner');
     byId('page').focus();
     expect(active()).toBe('inner');
+  });
+
+  it('a later trap whose contains covers an open one still goes on top (Tour over a modal)', async () => {
+    render(`${DIALOG}<div id="tour" tabindex="-1"><button id="tour-next">Next</button></div>`);
+    trap(() => [byId('content')]);
+    await frame();
+    // A tour step targets the dialog content, so its contains covers it.
+    trap(() => [byId('tour')], { contains: node => byId('content').contains(node) });
+    await frame();
+    expect(active()).toBe('tour-next');
+    byId('page').focus();
+    expect(active()).toBe('tour-next');
+  });
+
+  it('Tab from a shadow host that is not a stop moves natively', async () => {
+    render(DIALOG);
+    const host = document.createElement('div');
+    host.id = 'host';
+    host.attachShadow({ mode: 'open' }).innerHTML = '<button>In shadow</button>';
+    byId('first').after(host);
+    trap(() => [byId('content')]);
+    await frame();
+    rs.spyOn(document, 'activeElement', 'get').mockReturnValue(host);
+    expect(tab(host).defaultPrevented).toBe(false);
   });
 
   it('release removes every listener', async () => {

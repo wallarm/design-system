@@ -60,6 +60,8 @@ export function trapFocus(
   options: TrapFocusOptions = {},
 ): () => void {
   const entry: TrapEntry = { containers };
+  // Traps already active at call time stay below this one, whatever their containers.
+  const older = new Set(realm.traps);
   const list = () => containers().filter((el): el is HTMLElement => !!el);
   const start = () => {
     const first = list()[0];
@@ -107,7 +109,8 @@ export function trapFocus(
       return go((event.shiftKey ? end : first) ?? boxes[0]);
     }
     const index = stops.indexOf(active as HTMLElement);
-    if (index < 0 && active) {
+    // Inside a shadow root activeElement is the host; Tab moves natively there.
+    if (index < 0 && active && !active.shadowRoot) {
       // A focused node that is not a stop, like a title with tabindex -1 from initialFocus: the
       // stop after or before it, wrapping (Zag `findNextNavNode`); native Tab could leave.
       // ponytail: document order over `stops`, exact for one container; Tour's two may misorder.
@@ -149,6 +152,7 @@ export function trapFocus(
     // Below a logical child whose frame ran first in the same commit (React binds the child's ref
     // first), as layers.ts `stack()` orders layers.
     const child = realm.traps.findIndex(other => {
+      if (older.has(other)) return false;
       const boxes = other.containers().filter(el => !!el);
       return boxes.length > 0 && boxes.every(el => options.contains?.(el));
     });
