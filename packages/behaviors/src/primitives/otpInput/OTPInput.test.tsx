@@ -1,0 +1,472 @@
+import { type ComponentProps, useState } from 'react';
+import { describe, expect, it, rs } from '@rstest/core';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Control, HiddenInput, Input, Root, useOtpInputState } from './OTPInput';
+import type { OtpInputApi } from './otpInputPrimitive';
+
+type RootProps = ComponentProps<typeof Root>;
+
+// The DS OTPInput's shape: N cells in a control, then the hidden input.
+function Otp(props: RootProps) {
+  return (
+    <Root data-testid='otp' {...props}>
+      <Control>
+        {Array.from({ length: props.count ?? 6 }, (_, i) => i).map(index => (
+          <Input key={index} index={index} />
+        ))}
+      </Control>
+      <HiddenInput />
+    </Root>
+  );
+}
+
+const cells = () => screen.getAllByTestId('otp--input') as HTMLInputElement[];
+const cell = (i: number) => cells()[i] as HTMLInputElement;
+const hidden = () => screen.getByTestId('otp--hidden-input') as HTMLInputElement;
+/** The cells' DOM values, `_` for an empty one: `AC____`. */
+const shown = () =>
+  cells()
+    .map(el => el.value || '_')
+    .join('');
+const focused = () => cells().indexOf(document.activeElement as HTMLInputElement);
+const useOtpApi = () => useOtpInputState((_state, api) => api);
+const flush = () => act(async () => await Promise.resolve());
+const frame = () => act(() => new Promise(resolve => requestAnimationFrame(resolve)));
+const focus = async (i: number) => {
+  act(() => cell(i).focus());
+  await flush();
+};
+const paste = (i: number, text: string) =>
+  fireEvent.paste(cell(i), { clipboardData: { getData: () => text } });
+
+describe('otpInput primitive', () => {
+  it('moves focus a microtask after typing, not synchronously', async () => {
+    render(<Otp type='alphanumeric' />);
+    await focus(0);
+    fireEvent.input(cell(0), { target: { value: 'A' } });
+    expect(shown()).toBe('A_____');
+    expect(focused()).toBe(0);
+    await flush();
+    expect(focused()).toBe(1);
+  });
+
+  it('fills every cell as typed', async () => {
+    const user = userEvent.setup();
+    render(<Otp type='alphanumeric' />);
+    await focus(0);
+    await user.keyboard('5A1W0B');
+    expect(shown()).toBe('5A1W0B');
+    expect(hidden().value).toBe('5A1W0B');
+  });
+
+  it('Backspace splices a filled cell and steps back; on an empty cell it steps back first', async () => {
+    const user = userEvent.setup();
+    const first = render(<Otp type='alphanumeric' defaultValue={['A', 'B', 'C']} />);
+    await focus(1);
+    await user.keyboard('{Backspace}');
+    await flush();
+    expect([shown(), focused()]).toEqual(['AC____', 0]);
+    first.unmount();
+
+    render(<Otp type='alphanumeric' defaultValue={['C']} />);
+    await focus(1);
+    expect(focused()).toBe(1);
+    await user.keyboard('{Backspace}');
+    await flush();
+    expect([shown(), focused()]).toEqual(['______', 0]);
+  });
+
+  it('Delete splices the cell and stays', async () => {
+    const user = userEvent.setup();
+    render(<Otp type='alphanumeric' defaultValue={['A', 'C']} />);
+    await focus(0);
+    await user.keyboard('{Delete}');
+    await flush();
+    expect([shown(), focused()]).toEqual(['C_____', 0]);
+  });
+
+  it('a click on a cell past the first empty one focuses the first empty one', async () => {
+    const user = userEvent.setup();
+    render(<Otp type='alphanumeric' defaultValue={['A', 'B', 'C']} />);
+    await user.click(cell(5));
+    await flush();
+    expect(focused()).toBe(3);
+  });
+
+  it('ArrowRight stops at the first empty cell; End goes to the last filled; Home to 0', async () => {
+    const user = userEvent.setup();
+    render(<Otp type='alphanumeric' defaultValue={['A', 'C']} />);
+    await focus(0);
+    const steps: number[] = [];
+    for (const key of ['{ArrowRight}', '{ArrowRight}', '{ArrowRight}', '{Home}', '{End}']) {
+      await user.keyboard(key);
+      await flush();
+      steps.push(focused());
+    }
+    expect(steps).toEqual([1, 2, 2, 0, 1]);
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    await flush();
+    expect(focused()).toBe(0);
+  });
+
+  it('a key equal to the cell’s char advances without a change', async () => {
+    const user = userEvent.setup();
+    const onValueChange = rs.fn();
+    render(<Otp type='alphanumeric' defaultValue={['C']} onValueChange={onValueChange} />);
+    await focus(0);
+    await user.keyboard('C');
+    await flush();
+    expect([shown(), focused()]).toEqual(['C_____', 1]);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('numeric rejects a letter with onValueInvalid', async () => {
+    const user = userEvent.setup();
+    const onValueInvalid = rs.fn();
+    const onValueChange = rs.fn();
+    render(<Otp onValueInvalid={onValueInvalid} onValueChange={onValueChange} />);
+    await focus(0);
+    await user.keyboard('A');
+    await flush();
+    expect([shown(), focused()]).toEqual(['______', 0]);
+    expect(onValueInvalid).toHaveBeenCalledWith({ value: 'A', index: 0 });
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('tests `pattern` unanchored over the whole cell string', async () => {
+    const user = userEvent.setup();
+    const onValueInvalid = rs.fn();
+    render(<Otp pattern='[0-9]' defaultValue={['1']} onValueInvalid={onValueInvalid} />);
+    await focus(1);
+    await user.keyboard('A');
+    expect(onValueInvalid).toHaveBeenCalledWith({ value: 'A', index: 1 });
+    expect(shown()).toBe('1_____');
+    await focus(0);
+    // `1A` matches /[0-9]/ somewhere: accepted, and the cell keeps the typed char.
+    await user.keyboard('A');
+    await flush();
+    expect(shown()).toBe('A_____');
+    expect(onValueInvalid).toHaveBeenCalledTimes(1);
+  });
+
+  it('applies a paste one frame later, then focuses min(filled, count-1)', async () => {
+    const onValueChange = rs.fn();
+    render(<Otp onValueChange={onValueChange} />);
+    await focus(0);
+    paste(0, '1234');
+    expect(shown()).toBe('______');
+    await frame();
+    await flush();
+    expect([shown(), focused()]).toEqual(['1234__', 4]);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange.mock.calls[0]?.[0]).toEqual(['1', '2', '3', '4', '', '']);
+    expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({
+      reason: 'paste',
+      valueAsString: '1234',
+    });
+  });
+
+  it('Review Focus 4: a long paste into cell 1 of 1234 keeps the left part and truncates', async () => {
+    render(<Otp defaultValue={['1', '2', '3', '4']} />);
+    await focus(1);
+    expect(focused()).toBe(1);
+    paste(1, '99999999');
+    await frame();
+    await flush();
+    expect([shown(), focused()]).toEqual(['199999', 5]);
+  });
+
+  it('rejects an invalid paste whole', async () => {
+    const onValueInvalid = rs.fn();
+    render(<Otp onValueInvalid={onValueInvalid} />);
+    await focus(0);
+    const kept = paste(0, '12 34');
+    await frame();
+    expect(kept).toBe(false);
+    expect(shown()).toBe('______');
+    expect(onValueInvalid).toHaveBeenCalledWith({ value: '12 34', index: 0 });
+  });
+
+  it('runs sanitizeValue on a paste before validating it', async () => {
+    render(<Otp sanitizeValue={value => value.replace(/\s/g, '')} />);
+    await focus(0);
+    paste(0, '12 34');
+    await frame();
+    expect(shown()).toBe('1234__');
+  });
+
+  it('onValueComplete fires only on the transition into complete', async () => {
+    const user = userEvent.setup();
+    const onValueComplete = rs.fn();
+    render(<Otp defaultValue={['1', '2', '3', '4', '5', '6']} onValueComplete={onValueComplete} />);
+    await flush();
+    expect(onValueComplete).not.toHaveBeenCalled();
+    await focus(5);
+    await user.keyboard('{Backspace}');
+    await flush();
+    expect(shown()).toBe('12345_');
+    await user.keyboard('{ArrowRight}');
+    await flush();
+    expect(focused()).toBe(5);
+    await user.keyboard('7');
+    expect(onValueComplete).toHaveBeenCalledTimes(1);
+    expect(onValueComplete).toHaveBeenCalledWith(['1', '2', '3', '4', '5', '7'], {
+      valueAsString: '123457',
+    });
+  });
+
+  it('the hidden input carries the joined value and fires a bubbling input event per change', async () => {
+    const user = userEvent.setup();
+    render(<Otp type='alphanumeric' name='code' />);
+    const events: string[] = [];
+    hidden().parentElement?.addEventListener('input', event => {
+      if (event.target === hidden()) events.push(hidden().value);
+    });
+    await focus(0);
+    await user.keyboard('AB');
+    await flush();
+    expect(events).toEqual(['A', 'AB']);
+    expect(hidden()).toHaveAttribute('value', 'AB');
+  });
+
+  it('readOnly blocks typing, Backspace, Delete and paste', async () => {
+    const user = userEvent.setup();
+    const onValueChange = rs.fn();
+    render(<Otp readOnly defaultValue={['1', '2']} onValueChange={onValueChange} />);
+    await focus(1);
+    await user.keyboard('{Backspace}');
+    await user.keyboard('{Delete}');
+    fireEvent.input(cell(1), { target: { value: '29' } });
+    paste(1, '99');
+    await frame();
+    await flush();
+    expect(shown()).toBe('12____');
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(cell(0)).toHaveAttribute('readonly');
+    expect(hidden()).toHaveAttribute('readonly');
+  });
+
+  it('Review Focus 4 (controlled): a rejected change leaves the cells equal to the parent value', async () => {
+    const user = userEvent.setup();
+    const onValueChange = rs.fn();
+    function Rejecting() {
+      const [value] = useState(['1', '2', '', '', '', '']);
+      return <Otp value={value} onValueChange={onValueChange} />;
+    }
+    render(<Rejecting />);
+    await focus(2);
+    await user.keyboard('3');
+    await flush();
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(shown()).toBe('12____');
+    await focus(0);
+    await user.keyboard('9');
+    await flush();
+    expect(shown()).toBe('12____');
+    paste(0, '5555');
+    await frame();
+    await flush();
+    expect(shown()).toBe('12____');
+    expect(hidden().value).toBe('12');
+  });
+
+  it('controlled: an accepted change shows the parent value', async () => {
+    const user = userEvent.setup();
+    function Following() {
+      const [value, setValue] = useState<string[]>([]);
+      return <Otp value={value} onValueChange={next => setValue(next)} />;
+    }
+    render(<Following />);
+    await focus(0);
+    await user.keyboard('12');
+    await flush();
+    expect([shown(), focused()]).toEqual(['12____', 2]);
+  });
+
+  it('skips keys with Ctrl/Alt/Meta held and during IME composition', async () => {
+    render(<Otp defaultValue={['1', '2']} />);
+    await focus(1);
+    for (const init of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }, { keyCode: 229 }]) {
+      const kept = fireEvent.keyDown(cell(1), { key: 'Backspace', ...init });
+      expect([init, kept]).toEqual([init, true]);
+    }
+    await flush();
+    expect([shown(), focused()]).toEqual(['12____', 1]);
+  });
+
+  it('Enter submits the form when complete and named', async () => {
+    const user = userEvent.setup();
+    const onSubmit = rs.fn((event: SubmitEvent) => event.preventDefault());
+    function Form(props: RootProps) {
+      return (
+        <form
+          data-testid='form'
+          ref={el => {
+            el?.addEventListener('submit', onSubmit);
+          }}
+        >
+          <Otp {...props} />
+        </form>
+      );
+    }
+    const full = ['1', '2', '3', '4', '5', '6'];
+    const named = render(<Form name='code' defaultValue={['1', '2']} />);
+    await focus(1);
+    await user.keyboard('{Enter}');
+    expect(onSubmit).not.toHaveBeenCalled();
+    named.unmount();
+
+    const unnamed = render(<Form defaultValue={full} />);
+    await focus(5);
+    await user.keyboard('{Enter}');
+    expect(onSubmit).not.toHaveBeenCalled();
+    unnamed.unmount();
+
+    render(<Form name='code' defaultValue={full} />);
+    await focus(5);
+    await user.keyboard('{Enter}');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('a label for the hidden input, or focusing it, moves focus to the tab-stop cell', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <label htmlFor='otp-hidden' data-testid='label'>
+          Code
+        </label>
+        <Otp defaultValue={['1', '2']} ids={{ 'hidden-input': () => 'otp-hidden' }} />
+      </>,
+    );
+    expect(hidden().id).toBe('otp-hidden');
+    await user.click(screen.getByTestId('label'));
+    await flush();
+    expect(focused()).toBe(2);
+
+    act(() => cell(0).blur());
+    act(() => hidden().focus());
+    expect(document.activeElement).toBe(hidden());
+    await flush();
+    expect(focused()).toBe(2);
+  });
+
+  it('cell attributes: roving tab stop, labels, input types, flags', async () => {
+    const { rerender } = render(<Otp defaultValue={['1', '2']} />);
+    expect(cells().map(el => el.tabIndex)).toEqual([-1, -1, 0, -1, -1, -1]);
+    expect(cell(0)).toHaveAttribute('aria-label', 'pin code 1 of 6');
+    expect(cell(0)).toHaveAttribute('type', 'tel');
+    expect(cell(0)).toHaveAttribute('inputmode', 'numeric');
+    expect(cell(0)).toHaveAttribute('autocomplete', 'off');
+    expect(cell(0)).toHaveAttribute('autocapitalize', 'none');
+    expect(cell(0)).toHaveAttribute('enterkeyhint', 'next');
+    expect(cell(5)).toHaveAttribute('enterkeyhint', 'done');
+    expect(cell(0)).toHaveAttribute('placeholder', '○');
+    expect(cell(0)).toHaveAttribute('data-filled');
+    expect(cell(2)).not.toHaveAttribute('data-filled');
+    expect(cell(1)).toHaveAttribute('data-index', '1');
+    expect(cell(0)).toHaveAttribute('value', '1');
+    expect(hidden()).toHaveAttribute('aria-hidden', 'true');
+    expect(hidden()).toHaveAttribute('tabindex', '-1');
+    expect(hidden()).toHaveAttribute('maxlength', '6');
+    expect(hidden()).toHaveAttribute('type', 'text');
+    expect(hidden().getAttribute('style')).toBe(null);
+
+    rerender(
+      <Otp
+        defaultValue={['1', '2']}
+        type='alphanumeric'
+        mask
+        otp
+        invalid
+        disabled
+        required
+        name='code'
+        form='f'
+        placeholder=''
+        translations={{ inputLabel: (i, n) => `digit ${i + 1}/${n}` }}
+      />,
+    );
+    expect(cell(0)).toHaveAttribute('type', 'password');
+    expect(cell(0)).toHaveAttribute('inputmode', 'numeric');
+    expect(cell(0)).toHaveAttribute('autocomplete', 'one-time-code');
+    expect(cell(0)).toHaveAttribute('aria-label', 'digit 1/6');
+    expect(cell(0)).toHaveAttribute('aria-invalid', 'true');
+    expect(cell(0)).toHaveAttribute('data-invalid');
+    expect(cell(0)).toBeDisabled();
+    expect(cell(0)).toHaveAttribute('data-disabled');
+    expect(screen.getByTestId('otp')).toHaveAttribute('data-invalid');
+    expect(screen.getByTestId('otp')).toHaveAttribute('data-disabled');
+    expect(hidden()).toBeDisabled();
+    expect(hidden()).toBeRequired();
+    expect(hidden()).toHaveAttribute('name', 'code');
+    expect(hidden()).toHaveAttribute('form', 'f');
+  });
+
+  it('marks complete on the root and every cell, and the focused cell drops its placeholder', async () => {
+    render(<Otp defaultValue={['1', '2', '3', '4', '5', '6']} />);
+    expect(screen.getByTestId('otp')).toHaveAttribute('data-complete');
+    expect(cells().every(el => el.hasAttribute('data-complete'))).toBe(true);
+    expect(cells().map(el => el.tabIndex)).toEqual([-1, -1, -1, -1, -1, 0]);
+    render(<Otp data-testid='other' readOnly />);
+    expect(screen.getByTestId('other')).toHaveAttribute('data-readonly');
+  });
+
+  it('the focused cell shows no placeholder', async () => {
+    render(<Otp />);
+    await focus(0);
+    expect(cell(0)).toHaveAttribute('placeholder', '');
+    expect(cell(1)).toHaveAttribute('placeholder', '○');
+  });
+
+  it('blurOnComplete blurs a frame after completing; autoFocus focuses cell 0', async () => {
+    const user = userEvent.setup();
+    render(<Otp autoFocus blurOnComplete defaultValue={['1', '2', '3', '4', '5']} />);
+    await flush();
+    expect(focused()).toBe(0);
+    await user.keyboard('{End}{ArrowRight}');
+    await flush();
+    expect(focused()).toBe(5);
+    await user.keyboard('6');
+    await frame();
+    expect(focused()).toBe(-1);
+  });
+
+  it('api: setValue, setValueAtIndex and clearValue (a microtask later, focusing cell 0)', async () => {
+    const onValueChange = rs.fn();
+    let api: OtpInputApi | undefined;
+    function Probe() {
+      api = useOtpApi();
+      return null;
+    }
+    render(
+      <Root data-testid='otp' onValueChange={onValueChange}>
+        <Control>
+          {[0, 1, 2, 3, 4, 5].map(i => (
+            <Input key={i} index={i} />
+          ))}
+        </Control>
+        <HiddenInput />
+        <Probe />
+      </Root>,
+    );
+    act(() => api?.setValue(['1', '2']));
+    expect(shown()).toBe('12____');
+    expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'imperative' });
+    act(() => api?.setValueAtIndex(3, '7'));
+    expect(shown()).toBe('12_7__');
+    act(() => api?.clearValue());
+    expect(shown()).toBe('12_7__');
+    await flush();
+    await flush();
+    expect([shown(), focused()]).toEqual(['______', 0]);
+  });
+
+  it('data-slots come from the pin-input name', () => {
+    render(<Otp />);
+    expect(screen.getByTestId('otp')).toHaveAttribute('data-slot', 'pin-input');
+    expect(screen.getByTestId('otp--control')).toHaveAttribute('data-slot', 'pin-input-control');
+    expect(cell(0)).toHaveAttribute('data-slot', 'pin-input-input');
+    expect(hidden()).toHaveAttribute('data-slot', 'pin-input-hidden-input');
+  });
+});

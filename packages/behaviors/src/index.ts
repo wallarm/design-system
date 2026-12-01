@@ -299,6 +299,13 @@ export {
   numberOf,
 } from './primitives/numberInput/numberInputPrimitive';
 export {
+  type OtpInputApi,
+  type OtpInputOptions,
+  type OtpInputReason,
+  type OtpInputState,
+  otpInput,
+} from './primitives/otpInput/otpInputPrimitive';
+export {
   type PaginationApi,
   type PaginationEntry,
   type PaginationOptions,

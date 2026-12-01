@@ -105,6 +105,13 @@ export {
   useNumberInputState,
 } from '../primitives/numberInput/NumberInput';
 export {
+  Control as OtpInputControl,
+  HiddenInput as OtpInputHiddenInput,
+  Input as OtpInputInput,
+  Root as OtpInputRoot,
+  useOtpInputState,
+} from '../primitives/otpInput/OTPInput';
+export {
   Ellipsis as PaginationEllipsis,
   Item as PaginationItem,
   List as PaginationList,
