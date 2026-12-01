@@ -32,8 +32,11 @@ const meta = {
     timeStep: { control: 'number' },
     size: { control: 'select', options: ['default', 'medium', 'small'] },
   },
+  // Basic's lab field: a date-time with the TimeDropdown (focus any segment to open it); the DS
+  // half keeps its defaults.
   args: {
-    granularity: 'day',
+    granularity: 'minute',
+    showTimeDropdown: true,
     invalid: false,
     disabled: false,
     readOnly: false,

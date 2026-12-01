@@ -1,13 +1,15 @@
-import { type FC, type HTMLAttributes, type ReactNode, type Ref, useEffect } from 'react';
+import { type FC, type HTMLAttributes, type Ref, useEffect } from 'react';
 import {
   type DateInputApi,
   type DateInputGranularity,
   type DateInputOptions,
   type DateInputSegmentData,
+  type EditableType,
   isISODate,
   isISOTime,
 } from '@wallarm-org/behaviors';
 import { useMergedRef } from '@wallarm-org/behaviors/react';
+import type { DateOrder } from '../../../components/DateFormatProvider/context';
 import { useDateFormat } from '../../../components/DateFormatProvider/useDateFormat';
 import { InputGroup } from '../../../components/InputGroup/InputGroup';
 import { InputGroupAddon } from '../../../components/InputGroup/InputGroupAddon';
@@ -18,7 +20,9 @@ import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/te
 import { useField, useFieldControl } from '../../Field/FieldContext';
 import { clearClass } from './classes';
 import { DateRoot, DateSegments, type SegmentKind, TimeRoot, useSegmentRoot } from './DateSegments';
-import { dsLayouts, dsSegmentText } from './dsLayout';
+import { dsLayouts, dsSegmentText, resolveHourCycle } from './dsLayout';
+import { TimeDropdown } from './TimeDropdown';
+import { pickedValue, useTimeDropdown } from './useTimeDropdown';
 
 export type DateInputSize = 'default' | 'medium' | 'small' | 'inline-edit';
 
@@ -74,22 +78,38 @@ const defaultPlaceholder = (kind: SegmentKind, granularity: DateInputGranularity
 
 interface GroupView {
   hasValue: boolean;
-  focused: boolean;
+  hasTime: boolean;
+  focused: EditableType | null;
+  value: string | null;
+  userLocale: string | null;
   api: DateInputApi;
 }
 
 // `hasValue`: some editable segment is not a placeholder (DS `DateInputInternal.tsx:76`), not the
 // value: a half-typed field (value `null`, R169) keeps its segments and its Clear.
 const selectGroup = (
-  state: { segments: DateInputSegmentData[]; focused: string | null },
+  state: {
+    segments: DateInputSegmentData[];
+    focused: EditableType | null;
+    userLocale: string | null;
+  },
   api: DateInputApi,
 ): GroupView => ({
   hasValue: state.segments.some(segment => segment.editable && !segment.placeholder),
-  focused: state.focused !== null,
+  hasTime: state.segments.some(segment => segment.type === 'hour'),
+  focused: state.focused,
+  value: api.value,
+  userLocale: state.userLocale,
   api,
 });
 
 interface GroupLayoutProps extends HTMLAttributes<HTMLDivElement> {
+  kind: SegmentKind;
+  order: DateOrder;
+  /** `DateFormatProvider.hourCycle`; the locale's when unset. */
+  providerHourCycle: 12 | 24 | undefined;
+  showTimeDropdown: boolean;
+  timeStep: number;
   icon?: FC<SvgIconProps>;
   size: DateInputSize;
   placeholder: string;
@@ -98,7 +118,6 @@ interface GroupLayoutProps extends HTMLAttributes<HTMLDivElement> {
   /** The consumer's or the Field's description, joined with the kernel's value description. */
   describedBy: string | undefined;
   testId: string | undefined;
-  children: ReactNode;
   ref?: Ref<HTMLDivElement>;
   'data-disabled'?: string;
 }
@@ -110,6 +129,11 @@ interface GroupLayoutProps extends HTMLAttributes<HTMLDivElement> {
  * and the Clear addon.
  */
 function GroupLayout({
+  kind,
+  order,
+  providerHourCycle,
+  showTimeDropdown,
+  timeStep,
   icon: Icon,
   size,
   placeholder,
@@ -118,15 +142,25 @@ function GroupLayout({
   describedBy,
   testId,
   className,
-  children,
   'aria-describedby': valueDescription,
   'data-disabled': _dataDisabled,
   ...group
 }: GroupLayoutProps) {
   const inputGroupTestId = useTestId('input-group');
+  const dropdownTestId = useTestId('time-dropdown');
   const view = useSegmentRoot(selectGroup);
   const hasValue = view?.hasValue ?? false;
   const showPlaceholder = !!placeholder && !hasValue && !view?.focused;
+  const handlePick = (time: string) =>
+    view?.api.setValue(pickedValue(kind === 'date', view.api.value, time), 'item-press');
+  const dropdown = useTimeDropdown({
+    enabled: showTimeDropdown && (view?.hasTime ?? false),
+    value: view?.value ?? null,
+    step: timeStep,
+    hourCycle: resolveHourCycle(providerHourCycle, view?.userLocale ?? null),
+    focused: view?.focused ?? null,
+    onPick: handlePick,
+  });
   const handleClear = () => view?.api.clear();
   const ariaDescribedBy = [describedBy, valueDescription].filter(Boolean).join(' ') || undefined;
 
@@ -137,7 +171,7 @@ function GroupLayout({
           <Icon />
         </InputGroupAddon>
       )}
-      <div className={cn('relative flex-1 h-full', !Icon && 'pl-12')}>
+      <div className={cn('relative flex-1 h-full', !Icon && 'pl-12')} {...dropdown.groupProps}>
         {showPlaceholder && (
           <TemporalPlaceholder text={placeholder} className={cn(!Icon && 'pl-12')} />
         )}
@@ -154,8 +188,14 @@ function GroupLayout({
             readOnly && 'cursor-not-allowed',
           )}
         >
-          {children}
+          <DateSegments
+            kind={kind}
+            order={order}
+            testId={testId}
+            segmentAria={dropdown.segmentAria}
+          />
         </div>
+        <TimeDropdown state={dropdown} data-testid={dropdownTestId} />
       </div>
       {hasValue && !readOnly && (
         <InputGroupAddon align='inline-end'>
@@ -201,7 +241,7 @@ export function DateInputBody({
   showIcon = true,
   placeholder,
   size = 'default',
-  showTimeDropdown: _showTimeDropdown,
+  showTimeDropdown = false,
   timeStep = 30,
   ref,
   id,
@@ -236,7 +276,8 @@ export function DateInputBody({
   const safeDefault = checkValue('defaultValue', defaultValue);
   const safeMin = checkBound('min', min);
   const safeMax = checkBound('max', max);
-  if (!Number.isInteger(timeStep) || timeStep <= 0) {
+  const validStep = Number.isInteger(timeStep) && timeStep > 0;
+  if (!validStep) {
     problems.push(`timeStep ${timeStep} is not a positive whole number of minutes; 30 is used.`);
   }
   const problemKey = problems.join('\n');
@@ -284,6 +325,11 @@ export function DateInputBody({
           ref={groupRef}
         >
           <GroupLayout
+            kind={kind}
+            order={order}
+            providerHourCycle={hourCycle}
+            showTimeDropdown={showTimeDropdown}
+            timeStep={validStep ? timeStep : 30}
             icon={showIcon ? (kind === 'date' ? Calendar : Clock) : undefined}
             size={size}
             placeholder={placeholder ?? defaultPlaceholder(kind, granularity)}
@@ -293,9 +339,7 @@ export function DateInputBody({
               ariaDescribedBy ?? (control?.attrs['aria-describedby'] as string | undefined)
             }
             testId={testId}
-          >
-            <DateSegments kind={kind} order={order} testId={testId} />
-          </GroupLayout>
+          />
         </Root>
       </TestIdProvider>
     </div>

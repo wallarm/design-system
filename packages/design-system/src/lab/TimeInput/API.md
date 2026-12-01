@@ -19,6 +19,7 @@ div[data-slot=time-input][data-testid=T]        wrapper: className, style, data-
         span[aria-hidden]                       literals, all the locale's (`:`, the space before AM)
         span                                    "Selected Time: 10:00 PM" (visually hidden, while a value exists)
         input[type=hidden]                      name, form, the ISO time
+      div[data-slot=time-dropdown][role=listbox]  T--time-dropdown, with T--time-dropdown--option options (as DateInput)
     div[data-slot=input-group-addon] > button[aria-label=Clear]   T--clear; while a segment is filled and not read-only
 ```
 
@@ -40,8 +41,8 @@ interface TimeInputProps extends Omit<DateInputProps, 'granularity' | 'onValueCh
 }
 ```
 
-Placeholder default "Select time". `showTimeDropdown` / `timeStep` are accepted; the list lands
-with the TimeDropdown task (the lab `TimeDropdownSteps` story renders without it until then).
+Placeholder default "Select time". `showTimeDropdown` / `timeStep` (30) show the lab TimeDropdown,
+as DateInput (`lab/DateInput/API.md` → TimeDropdown); a pick emits the time with reason `item-press`.
 Value boundary, `details`, placement (OB-DI9) and the lab `Field` join: as DateInput.
 
 ## Named items
@@ -60,9 +61,13 @@ Differs, named: **T6-R1**, **T6-R2** (the description reads `Selected Time: 10:0
 (AM/PM `inputmode="text"`), as DateInput. Dropped markup: react-aria ids,
 `data-react-aria-pressable`, the inline `caret-color`, the U+2066 / U+2069 bidi literals (**OB-R10**).
 
+TimeDropdown: **OB-DI4**, **OB-DI6**, **OB-DI7** fixed; **OB-DI5**, **OB-DI13** copied; **OB-R8**
+not reproduced (DS keeps focus on a mouse pick); as DateInput.
+
 ## Test ids
 
-As DS (`T`, `T--input-group`, `T--input-group--addon`), plus `T--segment-<type>` and `T--clear`.
+As DS (`T`, `T--input-group`, `T--input-group--addon`), plus `T--segment-<type>`, `T--clear`,
+`T--time-dropdown` and `T--time-dropdown--option`.
 
 ## Migration
 

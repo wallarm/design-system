@@ -18,6 +18,9 @@ div[data-slot=date-input][data-testid=T]        wrapper: className, style, data-
         span[aria-hidden]                       literals
         span                                    "Selected Date: January 1, 2026" (visually hidden, while a value exists)
         input[type=hidden]                      name, form, the ISO value
+      div[data-slot=time-dropdown][role=listbox][aria-label="Time selection"]   T--time-dropdown; showTimeDropdown
+                                                with time segments, while open; lab ScrollArea (no tab stop) inside
+        div[data-slot=time-dropdown-option][role=option][aria-selected][id]      T--time-dropdown--option; no tabindex
     div[data-slot=input-group-addon] > button[aria-label=Clear]   T--clear; while a segment is filled and not read-only
 ```
 
@@ -54,7 +57,7 @@ interface DateInputProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'
   showIcon?: boolean;               // true
   placeholder?: string;             // "Select a date" / "Select date and time"
   size?: 'default' | 'medium' | 'small' | 'inline-edit';
-  showTimeDropdown?: boolean;       // accepted; the list lands with the TimeDropdown task
+  showTimeDropdown?: boolean;       // the TimeDropdown, when the input has time segments
   timeStep?: number;                // 30
   ref?: Ref<HTMLDivElement>;        // the segment group
 }
@@ -73,6 +76,26 @@ wrapper; `id`, `aria-label`, `aria-labelledby`, `aria-describedby` go to the seg
 `Field` the group takes the control id, is named by the `FieldLabel` (`aria-labelledby`), described
 by the `FieldDescription` (joined with the value description), and takes `invalid`, `disabled`,
 `readOnly` and `required` under its own props.
+
+## TimeDropdown (R170)
+
+`internal/TimeDropdown.tsx` (the DS `TemporalCore/TimeDropdown` look: `dropdownMenuClassNames`
+without its viewport token, which the viewport takes as `overscroll-none`, the DS option classes and
+`Check`) on `internal/useTimeDropdown.ts` (state, key capture, `pickedValue`; the range twin reuses
+it per field). Options are kernel `timeOptions(timeStep)`; inline under the field (no portal).
+
+- Opens on focus of any segment, closes when focus leaves the field; a press on the list keeps focus
+  on the segment (`mousedown` prevented).
+- Keys, captured around the group (DS `useTimeDropdownKeyCapture.ts`): open, ↑/↓ move the highlight
+  (wrapping; from none ↓ is the first, ↑ the last), Enter picks and closes, Escape closes, ←/→ are
+  swallowed; closed, Enter opens, ↑/↓ and digits on a time segment are swallowed. A handled key is
+  `preventDefault`ed (the kernel segment keydown and a layer's Escape honour it); nothing stops
+  propagation.
+- Highlight: the option closest to the value (minutes of the day, the first on a tie), kept while a
+  key moves it; scrolled into view (`block: 'nearest'`); a mouse move drops the keyboard look.
+- Pick: reason `item-press` through the kernel `setValue` (cancelable). A time input takes the time;
+  a date-time keeps its date at that time with seconds `00`; an empty or half-typed one takes today,
+  read at the pick.
 
 ## Keys and emission
 
@@ -109,6 +132,20 @@ Copied:
   `yyyy`) where react-stately has its own words (ja / zh `年` / `月` / `日`, ko `연도` / `월` / `일`,
   ar, he, fa, th). Oracle item, not a lab choice.
 
+TimeDropdown (R170):
+
+- **OB-DI4** fixed: option labels follow the input's hour cycle (`DateFormatProvider`, else the
+  user's language); DS labels default to 24 h while en-US segments show 12 h.
+- **OB-DI6** fixed: while the list is open the focused segment carries `aria-expanded="true"`,
+  `aria-controls` (the list id) and `aria-activedescendant` (the highlighted option).
+- **OB-DI7** fixed: options are `div[role=option]` with no tabindex (DS: tabbable `button`s), so Tab
+  moves between segments as without the list.
+- **OB-DI5** copied: after Escape, digits and ↑/↓ on a time segment are swallowed until the field is
+  focused again (date segments are not); while open, ↑/↓/←/→ are swallowed on date segments too.
+- **OB-DI13** copied: a pick zeroes the seconds at `granularity='second'`.
+- **OB-R8** not reproduced for DateInput / TimeInput (Task 0 baseline: DS keeps focus on a mouse
+  pick), so no item; the lab keeps focus too.
+
 Differs, named (lab rulings, probe `dateinput.out`):
 
 - **T6-R1** `aria-describedby` (the value description) sits on the first segment shown; react-aria
@@ -123,8 +160,8 @@ them). The Clear button is the DS `TemporalClear` markup drawn by the lab (it ta
 
 ## Test ids
 
-As DS (`T`, `T--input-group`, `T--input-group--addon`), plus `T--segment-<type>` and `T--clear`.
-`data-segment` and `data-placeholder` stay as CSS / compat hooks.
+As DS (`T`, `T--input-group`, `T--input-group--addon`), plus `T--segment-<type>`, `T--clear`,
+`T--time-dropdown` and `T--time-dropdown--option`. `data-segment` and `data-placeholder` stay as CSS / compat hooks.
 
 ## Migration
 
