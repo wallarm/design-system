@@ -151,6 +151,18 @@ export {
   useSliderState,
 } from '../primitives/slider/Slider';
 export {
+  Content as StepperContent,
+  Indicator as StepperIndicator,
+  Item as StepperItem,
+  List as StepperList,
+  NextTrigger as StepperNextTrigger,
+  PrevTrigger as StepperPrevTrigger,
+  Root as StepperRoot,
+  Separator as StepperSeparator,
+  Trigger as StepperTrigger,
+  useStepperState,
+} from '../primitives/stepper/Stepper';
+export {
   Control as SwitchControl,
   Description as SwitchDescription,
   Input as SwitchInput,
