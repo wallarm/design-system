@@ -7,6 +7,9 @@ DS component. The lab is for local use only. It is not part of the published pac
 Spec: `docs/superpowers/specs/2026-11-15-behaviors-lab-step1-design.md` (§5.6 API rules, §8 kernel
 additions).
 
+[`API_CONVENTIONS.md`](./API_CONVENTIONS.md) holds the public API rules every twin follows;
+[`MIGRATION.md`](./MIGRATION.md) is the swap-time migration ledger.
+
 ## Run it
 
 ```sh
