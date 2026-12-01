@@ -7,8 +7,8 @@ import {
   Indicator,
   Item,
   List,
-  NextTrigger,
-  PrevTrigger,
+  Next,
+  Previous,
   Root,
   Separator,
   Trigger,
@@ -17,8 +17,8 @@ import { clampStep } from './stepperPrimitive';
 
 type FixtureProps = ComponentProps<typeof Root> & {
   triggerProps?: Omit<ComponentProps<typeof Trigger>, 'index'>;
-  prevProps?: ComponentProps<typeof PrevTrigger>;
-  nextProps?: ComponentProps<typeof NextTrigger>;
+  prevProps?: ComponentProps<typeof Previous>;
+  nextProps?: ComponentProps<typeof Next>;
 };
 
 // The DS markup: root > list > item > (trigger > indicator, separator), contents, prev, next.
@@ -42,8 +42,8 @@ function Fixture({ triggerProps, prevProps, nextProps, ...props }: FixtureProps)
           Content {index + 1}
         </Content>
       ))}
-      <PrevTrigger {...prevProps}>{prevProps?.children ?? 'Prev'}</PrevTrigger>
-      <NextTrigger {...nextProps}>{nextProps?.children ?? 'Next'}</NextTrigger>
+      <Previous {...prevProps}>{prevProps?.children ?? 'Prev'}</Previous>
+      <Next {...nextProps}>{nextProps?.children ?? 'Next'}</Next>
     </Root>
   );
 }
@@ -54,8 +54,8 @@ const trigger = (index: number) => {
   if (!found) throw new Error(`no trigger ${index}`);
   return found;
 };
-const prev = () => screen.getByTestId('st--prev-trigger');
-const next = () => screen.getByTestId('st--next-trigger');
+const prev = () => screen.getByTestId('st--previous');
+const next = () => screen.getByTestId('st--next');
 const current = () =>
   triggers().flatMap((el, index) => (el.getAttribute('aria-current') === 'step' ? [index] : []));
 const open = () =>
@@ -120,7 +120,7 @@ describe('Stepper primitive', () => {
     await userEvent.click(prev());
     expect(onStepChange).toHaveBeenLastCalledWith(
       2,
-      expect.objectContaining({ reason: 'prev-press' }),
+      expect.objectContaining({ reason: 'previous-press' }),
     );
   });
 
@@ -257,8 +257,8 @@ describe('Stepper primitive', () => {
       ['st--indicator', 'stepper-indicator'],
       ['st--separator', 'stepper-separator'],
       ['st--content', 'stepper-content'],
-      ['st--prev-trigger', 'stepper-prev-trigger'],
-      ['st--next-trigger', 'stepper-next-trigger'],
+      ['st--previous', 'stepper-previous'],
+      ['st--next', 'stepper-next'],
     ];
     for (const [testId, slot] of slots)
       expect(screen.getAllByTestId(testId)[0]).toHaveAttribute('data-slot', slot);

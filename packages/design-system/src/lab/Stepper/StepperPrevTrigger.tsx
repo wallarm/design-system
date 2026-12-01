@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, FC, ReactNode, Ref } from 'react';
-import { StepperPrevTrigger as StepperPrevTriggerPart } from '@wallarm-org/behaviors/react';
+import { StepperPrevious as StepperPrevTriggerPart } from '@wallarm-org/behaviors/react';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { useStepperRootContext } from './StepperContext';
 
