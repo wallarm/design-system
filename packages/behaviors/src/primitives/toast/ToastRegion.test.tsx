@@ -422,6 +422,39 @@ describe('toast region', () => {
     expect(onPopover).not.toHaveBeenCalled();
   });
 
+  it('a focused toast removed under the pointer over a modal: focus back in the modal at once (B7)', async () => {
+    render(
+      <>
+        <Region store={store} />
+        <DialogParts.Root defaultOpen>
+          <Portal>
+            <DialogParts.Positioner>
+              <DialogParts.Content aria-label='Modal'>
+                <button type='button'>inside</button>
+              </DialogParts.Content>
+            </DialogParts.Positioner>
+          </Portal>
+        </DialogParts.Root>
+      </>,
+    );
+    add('a');
+    await act(settle);
+    const inside = screen.getByRole('button', { name: 'inside' });
+    act(() => inside.focus());
+    fireEvent.pointerEnter(region(), { pointerType: 'mouse' });
+    act(() => screen.getByTestId('a--close').focus());
+    expect(screen.getByTestId('a--close')).toHaveFocus();
+    // A mouse Close: the toast leaves with the pointer still over the region.
+    const stop = (event: Event) => event.stopImmediatePropagation();
+    region().addEventListener('focusout', stop, true);
+    act(() => store.dismiss('a'));
+    await act(() => new Promise(resolve => setTimeout(resolve, REMOVE_DELAY + 10)));
+    expect(toastEl('a')).toBeNull();
+    await act(settle);
+    expect(inside).toHaveFocus();
+    region().removeEventListener('focusout', stop, true);
+  });
+
   it('a modal dialog frozen first, then a toast created: the region is not inert', async () => {
     render(
       <>

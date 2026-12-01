@@ -39,7 +39,7 @@ Story `messaging-toast--with-nested-overlays` (a DS Drawer holding a nested DS D
 | B4 | Modal open, toast Close `.focus()` | Close focused, then pulled back into the modal | the Close keeps focus (Task 16 probe) | **named fix (R150)** | probe only |
 | B5 | Modal open, pointerdown (held) on the toast Close | Close focused, then pulled back into the modal | the Close keeps focus (Task 16 probe) | **named fix (R150)** | probe only |
 | B6 | Modal open, Tab after Alt+T | Tab moves inside the modal (focus never stayed in the toast) | Tab goes from the region to the toast (Task 16 probe) | **named fix (R150)** | probe only |
-| B7 | Modal open, click the toast Close | The toast closes (the click still lands); focus stays in the modal; every modal stays open | the toast closes, Drawer and Dialog stay open; focus is on `body` while the pointer rests over the region and returns to the dialog's "Show toast from nested dialog" when it leaves (Task 16 probe) | equal but O11 (the restore waits for the pointer, Zag `lastFocusedEl`) | probe only |
+| B7 | Modal open, click the toast Close | The toast closes (the click still lands); focus stays in the modal; every modal stays open | the toast closes, Drawer and Dialog stay open; focus goes back to the dialog's "Show toast from nested dialog" at once, with the pointer still over the region (Task 16 probe, fix round 1) | equal (focus from an open modal is restored without waiting for the pointer) | probe only |
 
 DS pulls focus out of a toast back into the modal in every case, so the lab default (a persistent
 layer counts as inside every trap; `focusTrap.test.ts` "keeps focus moved into a persistent
