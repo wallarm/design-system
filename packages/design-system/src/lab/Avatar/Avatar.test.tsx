@@ -1041,7 +1041,8 @@ describe('AgentItem', () => {
     expect(glyph).toHaveAttribute('data-agent', 'radar');
     expect(glyph).toHaveAttribute('width', '20');
     expect(glyph).toHaveAttribute('aria-hidden', 'true');
-    expect(root.querySelector('[data-slot^=avatar-fallback], [data-slot=avatar-image]')).toBeNull();
+    expect(screen.queryByTestId('a--fallback')).toBeNull();
+    expect(screen.queryByTestId('a--image')).toBeNull();
     expect(screen.getByTestId('a--name')).toHaveTextContent('Radar');
     expect(screen.getByTestId('a--description')).toHaveTextContent('Anomaly Investigation Agent');
     expect(root.className).toContain('justify-start');
