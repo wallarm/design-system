@@ -147,6 +147,14 @@ describe('Pagination primitive', () => {
     expect(onPageChange).not.toHaveBeenCalled();
   });
 
+  it('Next from a controlled page below 1 is clamped to page 1', async () => {
+    const onPageChange = rs.fn();
+    render(<Fixture total={120} page={-1} onPageChange={onPageChange} />);
+    await userEvent.click(next());
+    expect(onPageChange).toHaveBeenCalledTimes(1);
+    expect(onPageChange).toHaveBeenCalledWith(1, expect.objectContaining({ reason: 'next-press' }));
+  });
+
   it('a controlled page stays put until the parent updates it', async () => {
     const onPageChange = rs.fn();
     const { rerender } = render(<Fixture total={120} page={1} onPageChange={onPageChange} />);
