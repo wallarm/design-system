@@ -312,6 +312,61 @@ describe('tour machine: effects', () => {
     error.mockRestore();
   });
 
+  it('a cleanup returned after the effect already left its step runs at once', () => {
+    const viaNext = rs.fn();
+    const viaDismiss = rs.fn();
+    const { t, state } = recorder([
+      { id: 'a', type: 'dialog' },
+      {
+        id: 'w',
+        type: 'wait',
+        effect: ({ next }) => {
+          next();
+          return viaNext;
+        },
+      },
+      {
+        id: 'c',
+        type: 'dialog',
+        effect: ({ dismiss }) => {
+          dismiss();
+          return viaDismiss;
+        },
+      },
+    ]);
+    t.api.start();
+    t.api.next();
+    expect(viaNext).toHaveBeenCalledTimes(1);
+    expect(viaDismiss).toHaveBeenCalledTimes(1);
+    expect(state().open).toBe(false);
+  });
+
+  it('a cleanup returned after a canceled synchronous show() runs at once', () => {
+    const cleanup = rs.fn();
+    const { t, state } = recorder(
+      [
+        { id: 'a', type: 'dialog' },
+        {
+          id: 'b',
+          type: 'dialog',
+          effect: ({ show }) => {
+            show();
+            return cleanup;
+          },
+        },
+      ],
+      {
+        onStepChange: (value, details) => {
+          if (value === 'b') details.cancel();
+        },
+      },
+    );
+    t.api.start();
+    t.api.next();
+    expect(state().step).toBe('a');
+    expect(cleanup).toHaveBeenCalledTimes(1);
+  });
+
   it('effect next / goto / dismiss are imperative', () => {
     let args: Parameters<NonNullable<TourStepConfig['effect']>>[0] | undefined;
     const capture: TourStepConfig['effect'] = a => {
