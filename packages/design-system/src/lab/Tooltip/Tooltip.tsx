@@ -37,8 +37,8 @@ const TOOLTIP_POSITIONING_DEFAULT: PositionOptions = {
   overflowPadding: 8,
 };
 
-// Closes an open tooltip when the context turns true. Imperative, not `open={false}`: that would
-// switch an uncontrolled tooltip to controlled and back, and the kernel warns on the switch.
+// Closes an open uncontrolled tooltip when the context turns true. Imperative, not `open={false}`:
+// that would switch it to controlled and back, and the kernel warns on the switch.
 const HoldClosed: FC<{ suppressed: boolean }> = ({ suppressed }) => {
   const open = useTooltipState(state => state.open);
   const api = useTooltipState((_state, api) => api);
@@ -61,10 +61,10 @@ export const Tooltip: FC<TooltipProps> = ({
   const suppressed = useContext(SuppressTooltipsContext);
 
   // Suppressed, the DS reports nothing: an open request is canceled, HoldClosed's close goes
-  // unreported. Only a controlled tooltip hears that close, as its parent has to drop `open`.
+  // unreported. A controlled tooltip renders hidden, as the DS (`open={suppressed ? false : open}`),
+  // and shows again once unsuppressed if its `open` is still true.
   const handleOpenChange = (open: boolean, details: TooltipChangeDetails) => {
-    if (suppressed && open) return details.cancel();
-    if (suppressed && options.open === undefined) return;
+    if (suppressed) return open ? details.cancel() : undefined;
     onOpenChange?.(open, details);
   };
 
@@ -72,6 +72,7 @@ export const Tooltip: FC<TooltipProps> = ({
     <TestIdProvider value={testId}>
       <TooltipRoot
         {...options}
+        open={suppressed && options.open !== undefined ? false : options.open}
         onOpenChange={handleOpenChange}
         data-testid={testId}
         positioning={positioning ?? TOOLTIP_POSITIONING_DEFAULT}
