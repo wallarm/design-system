@@ -14,7 +14,7 @@ import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { usePortalContainer } from '../Popover/usePortalContainer';
 import { SuppressTooltipsContext } from '../Tooltip/SuppressTooltipsContext';
-import { HoverCardContentRefContext } from './HoverCard';
+import { HoverCardContentRefContext } from './HoverCardContentRefContext';
 
 export interface HoverCardContentProps
   extends Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'style'>,

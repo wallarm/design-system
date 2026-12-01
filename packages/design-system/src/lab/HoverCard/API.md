@@ -61,14 +61,23 @@ No Ark/Zag type or import.
 ## Props
 
 ```ts
+/** What the public API can send; the kernel's 'imperative' has no public sender. */
+type HoverCardOpenChangeReason = 'pointer' | 'focus' | 'escape' | 'outside-press';
+/** reason, event?, cancel(), canceled. The kernel's runtime `reopen` key is hidden by type only. */
+type HoverCardOpenChangeDetails = ChangeDetails<HoverCardOpenChangeReason>;
+
 interface HoverCardProps extends TestableProps {
   children: ReactNode;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;   // as the DS: a boolean only
+  open?: boolean;          // controlled; undefined = uncontrolled
+  defaultOpen?: boolean;   // uncontrolled start state, default false
+  /** Before the change; details.cancel() keeps the current state. Never on mount, never for a
+   *  card that never opened (H1). */
+  onOpenChange?: (open: boolean, details: HoverCardOpenChangeDetails) => void;
 }
-interface HoverCardTriggerProps extends Omit<ComponentPropsWithoutRef<'button'>, 'children'>, TestableProps {
-  ref?: Ref<HTMLButtonElement>;
-  children: ReactElement;
+interface HoverCardTriggerProps
+  extends Omit<ComponentPropsWithRef<'button'>, 'children' | 'value'>, TestableProps {
+  children: ReactElement;  // always asChild
+  value?: string;          // the TooltipTrigger shape
 }
 // HoverCardContentProps, HoverCardTitleProps, HoverCardDescriptionProps, HoverCardHeaderProps and
 // HoverCardActionProps equal the DS types.
@@ -96,10 +105,13 @@ the exit animation.
 
 ## Migration (today → lab)
 
-Imports only, except `ids`.
+Ledger: `hover-card-api` in [`../MIGRATION.md`](../MIGRATION.md) (rows #1–#4).
 
 | Today | Lab |
 | --- | --- |
+| `onOpenChange(open)` | `onOpenChange(open, details)`: `details.reason` (`pointer`, `focus`, `escape`, `outside-press`), `event`, `cancel()`, `canceled`. The consumer runs before the change and `cancel()` vetoes it; a vetoed reopen mid-exit lets the exit finish, a vetoed close leaves an in-flight reopen animation alone. `onOpenChange={setOpen}` still fits |
+| — | `defaultOpen` (uncontrolled start state) |
+| `HoverCardTrigger` takes the Ark trigger props, `value: string \| number \| readonly string[]` | button props, `value?: string` |
 | `ids={{ trigger }}` shared with a `Tooltip`'s `ids.trigger` | gone: nest `HoverCardTrigger` and `TooltipTrigger asChild` on the one element, either order (the Tooltip/Popover precedent, R126) |
 | a pointer leave or a blur while the card waits to open calls `onOpenChange(false)` for a card that never opened (H1, Zag bug) | not copied: no callback (R125) |
 | one Escape with an in-card tooltip open closes the tooltip and the card (Ark tooltip is no layer) | not copied (D6): the tooltip first, the card on a second Escape |
