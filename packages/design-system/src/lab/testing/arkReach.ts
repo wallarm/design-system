@@ -47,7 +47,8 @@ const resolveRelative = (from: string, spec: string): string | undefined => {
 /**
  * Each entry file whose imports reach a forbidden package, with the chain that got there.
  * `forbidden` is checked on static, non-type imports; `forbiddenAll` on every import, type-only
- * included (a type-only import is not followed further).
+ * included. A type-only edge is followed too, but below it only `forbiddenAll` is checked: a
+ * type re-exported from a module that type-imports a date library still leaks it.
  */
 export function arkReach(
   entries: string[],
@@ -55,36 +56,33 @@ export function arkReach(
   forbidden: RegExp = /^(@(ark-ui|zag-js)\/|@tanstack\/react-virtual(\/|$))/,
   forbiddenAll: RegExp = DATE_LIBS,
 ): { entry: string; chain: string[] }[] {
-  const memo = new Map<string, string[] | null>();
+  // Keys (`T:`/`V:` + file) a finished, hit-free walk explored: nothing forbidden below them.
+  const clean = new Set<string>();
 
-  const walk = (file: string, seen: Set<string>): string[] | null => {
-    if (memo.has(file)) return memo.get(file) ?? null;
-    if (seen.has(file)) return null;
-    seen.add(file);
-    let result: string[] | null = null;
+  // `typesOnly`: reached through a type-only edge, so only `forbiddenAll` applies. `visited` is
+  // per entry and never shrinks, so each key is walked once (plain DFS reachability).
+  const walk = (file: string, visited: Set<string>, typesOnly: boolean): string[] | null => {
+    const key = `${typesOnly ? 'T' : 'V'}:${file}`;
+    if (clean.has(key) || visited.has(key)) return null;
+    visited.add(key);
     for (const { spec, typeOnly } of specifiers(file)) {
-      if (forbiddenAll.test(spec) || (!typeOnly && forbidden.test(spec))) {
-        result = [file, spec];
-        break;
+      if (forbiddenAll.test(spec) || (!typesOnly && !typeOnly && forbidden.test(spec))) {
+        return [file, spec];
       }
-      if (typeOnly) continue;
       const next =
         WORKSPACE[spec] ?? (spec.startsWith('.') ? resolveRelative(file, spec) : undefined);
       if (!next) continue;
-      const tail = walk(next, seen);
-      if (tail) {
-        result = [file, ...tail];
-        break;
-      }
+      const tail = walk(next, visited, typesOnly || typeOnly);
+      if (tail) return [file, ...tail];
     }
-    seen.delete(file);
-    // A null found under a cycle guard may be incomplete, so only cache hits.
-    if (result) memo.set(file, result);
-    return result;
+    return null;
   };
 
   return entries.flatMap(entry => {
-    const chain = walk(entry, new Set());
+    const visited = new Set<string>();
+    const chain = walk(entry, visited, false);
+    // Only a walk that found nothing proves its whole subtree clean.
+    if (!chain) for (const key of visited) clean.add(key);
     return chain ? [{ entry, chain }] : [];
   });
 }
