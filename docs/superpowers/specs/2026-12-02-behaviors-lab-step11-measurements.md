@@ -151,8 +151,8 @@ for anything outside ASCII.
 | L3 | `dateinput--basic`, `granularity:minute`, empty, no provider | `… yyyy` ` ` `––` `:` `––` U+2069 ` ` `AM` (12 h) | `… гггг` ` ` `––` `:` `––` U+2069 (24 h, no day period) | same without U+2069 | equal (OB-R10) | recon D6 |
 | L4 | `dateinput--filled` (four inputs) | `1 Jan, 2026`; `1 Jan, 2026 22:00`+U+2069 (24 h provider); `1 Jan, 2026 10:00`+U+2069+` PM` (12 h provider); `1 Jan, 2026` | identical | same without U+2069, both locales | equal (OB-R10) | probe only |
 | L5 | Day-period literal before `AM`/`PM` | U+0020 (a plain space, not U+202F) | U+0020 | U+0020 | equal | probe only |
-| L6 | `timeinput--filled` | U+2066 `22:00` U+2069; U+2066 `10:00` U+2069 ` PM` | identical | | | probe only |
-| L7 | `timeinput--basic`, empty | U+2066 `––:––` U+2069 ` AM` | U+2066 `––:––` U+2069 (24 h) | | | probe only |
+| L6 | `timeinput--filled` | U+2066 `22:00` U+2069; U+2066 `10:00` U+2069 ` PM` | identical | `22:00`; `10:00 PM`, both locales | equal (OB-R10) | probe only |
+| L7 | `timeinput--basic`, empty | U+2066 `––:––` U+2069 ` AM` | U+2066 `––:––` U+2069 (24 h) | `––:–– AM`; `––:––` | equal (OB-R10) | probe only |
 
 U+2066 / U+2069 are the bidi isolates react-aria's `Intl` parts leave in the literals (O10); the
 lab drops them, and text parity normalizes them away.
@@ -210,6 +210,29 @@ Task 6, probe `step11/probes/dateinput.mjs` (+ `dateinput-buffer.mjs`), outputs 
 
 
 ## TimeInput
+
+Task 7, probe `step11/probes/timeinput.mjs` → `timeinput.out`. DS `inputs-date-timeinput--<story>`
+against the lab half (`[data-testid=lab]`) of `behaviors-lab-components-timeinput--<story>`;
+`en-US` unless the row says; clock `2026-07-08T12:00`. Text columns drop U+2066 / U+2069 on the DS
+side (OB-R10).
+
+| # | Scenario | DS | Lab | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| L1 | Basic empty, `en-US` / `ru-RU` (locale hour cycle) | `––:–– AM`; `––:––` | same | equal | recon P13 |
+| L2 | Basic type `0930`, `en-US` / `ru-RU` | `09:30 AM`, focus AM/PM; `09:30`, focus minute | same | equal | recon P3 |
+| P13 | Filled (24 h / 12 h provider), Granularity (hour / minute / second × 12 h / 24 h), Read Only (locale / 12 h / 24 h), both locales | `22:00` / `10:00 PM`; `–– AM` … `––:––:––`; `10:00 PM` (`22:00` in `ru-RU`) / `10:00 PM` / `22:00` | same | equal | recon P13 |
+| P1 | group class, `aria-invalid`, `aria-disabled`, `data-readonly`, `data-size`, wrapper `min-w-156` (States, Read Only) | `flex items-center gap-0.5 h-full` (+ `cursor-not-allowed` read-only) | same | equal; lookParity on States / Sizes / Filled / ReadOnly `''` (jsdom) | recon P1 |
+| P2 | segment ARIA (Filled, 12 h) | `hour` 1–12 `10 PM`, `minute` 0–59 `00`, `AM/PM` 0–1 `PM`; `tabindex=0`; describedby on the hour; AM/PM no `inputmode` | same; AM/PM `inputmode=text` | T6-R3 | recon P2 |
+| P3 | hour h12 `1` then `2`; hour h24 `3`; `a` / `p`; `/x` in the minute | `01:00 PM` waits > `12:00 PM` → minute; `03:00` → minute; AM > PM; minute unchanged | same | equal | recon P3 |
+| P5 | empty hour ↑ / ↓ (12 h); hour ↑, PageUp; minute `07` PageUp / PageDown (24 h); hour Home / End (12 h) | `12:–– AM` / `12:–– AM`; `23:00`, `01:00`; `01:15` / `01:00`; `12` / `11` | same | equal | recon P5 |
+| P6 | hour typed `01` then Backspace; minute typed `05` then Backspace (24 h); `22` Backspace ×2 | `––:00` (one press), focus hour; `––:––`, focus minute; `02:00` > `––:00` | same | equal | recon P6 |
+| P6 AM/PM | Backspace on a filled `PM` (12 h) | empties (placeholder `AM`) **and** focus moves to the minute | empties, focus stays on AM/PM; the next Backspace moves back | T7-R1 | probe only |
+| P9 | Clear | empty, focus `<body>`, Clear gone | empty, focus hour, Clear gone | OB-DI8 (fix) | recon P9 |
+| P11 | Tab order, Shift+Tab (Filled 12 h) | hour > minute > AM/PM > Clear > next; back to Clear | same (the next control is the DS half below) | equal | recon P11 |
+| P14 | disabled: spinbuttons `aria-disabled`, no tabindex, Clear disabled, literals `:` and ` ` not faded | same | same | equal | recon P14 |
+| P14 ro | read-only segments | `aria-hidden`, no role, no Clear, not focusable | `role=spinbutton aria-readonly`, no tabindex, no Clear, not focusable | OB-DI15 (fix) | e2e `TimeInput.e2e.ts:100-110` |
+| P12 | TimeDropdown (Time Dropdown Steps) | — | Task 8 (the lab story renders without the list) | — | recon P12 |
+| P17 | `autoFocus` | — (no story) | jsdom only | — | recon P17 |
 
 ## TimeDropdown
 
