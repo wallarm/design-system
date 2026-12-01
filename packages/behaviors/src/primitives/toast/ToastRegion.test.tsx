@@ -302,6 +302,28 @@ describe('toast region', () => {
     other.remove();
   });
 
+  it('blur with the pointer still inside keeps the stack expanded and focus where it went (Zag)', async () => {
+    render(
+      <>
+        <button type='button'>page</button>
+        <Region store={store} />
+      </>,
+    );
+    add('a');
+    add('b');
+    const page = screen.getByRole('button', { name: 'page' });
+    page.focus();
+    fireEvent.pointerEnter(region());
+    act(() => toastEl('b')!.focus());
+    const other = document.createElement('button');
+    document.body.append(other);
+    act(() => other.focus());
+    await act(settle);
+    expect(other).toHaveFocus();
+    expect(toastEl('b')).toHaveAttribute('data-stack');
+    other.remove();
+  });
+
   it('a focused toast that leaves (no focusout on removal) resumes and restores focus', async () => {
     render(
       <>

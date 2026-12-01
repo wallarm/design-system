@@ -1,7 +1,7 @@
 import { type ComponentProps, type ReactNode, StrictMode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { insideActiveTrap } from '../../behaviors/focusTrap';
+import { insideActiveTrap, trapFocus } from '../../behaviors/focusTrap';
 import { type Layer, pushLayer, topLayer } from '../../behaviors/layers';
 import { Portal } from '../../react/Portal';
 import { patternProblems } from '../../testing';
@@ -255,6 +255,16 @@ describe('tour view: keys', () => {
     await press('Escape');
   });
 
+  it('an arrow a child already handled (defaultPrevented) does not move', async () => {
+    const handled = (event: { preventDefault(): void }) => event.preventDefault();
+    render(<Fixture body={<input aria-label='Field' onKeyDown={handled} />} />);
+    await start();
+    screen.getByRole('textbox', { name: 'Field', hidden: true }).focus();
+    await press('ArrowRight');
+    expect(content()).toHaveAttribute('data-step', 'a');
+    await press('Escape');
+  });
+
   it('right to left: ArrowLeft goes next and ArrowRight previous (Zag)', async () => {
     render(
       <div dir='rtl'>
@@ -288,6 +298,36 @@ describe('tour view: keys', () => {
     expect(content()).toBe(null);
     expect(document.activeElement).toBe(button('Start'));
     expect(topLayer()).toBeUndefined();
+  });
+
+  it('focus returns visibly after a keyboard close only (O8)', async () => {
+    render(<Fixture defaultStep='b' />);
+    const focus = rs.spyOn(button('Start'), 'focus');
+    await start();
+    await press('Escape');
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true, focusVisible: true });
+    await start();
+    await pressAt(byId('tour--backdrop')!, 10, 10);
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true, focusVisible: false });
+  });
+
+  it('closing over an open modal trap: focus in that trap is safe to take back (Zag)', async () => {
+    const { container } = render(<Fixture />);
+    const untrap = trapFocus(() => [container as HTMLElement]);
+    try {
+      await start();
+      await act(async () => {
+        document.activeElement?.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        );
+        button('after').focus();
+      });
+      await flush();
+      expect(content()).toBe(null);
+      expect(document.activeElement).toBe(button('Start'));
+    } finally {
+      untrap();
+    }
   });
 
   it('a tour open at mount holds its layer and trap: Escape closes it', async () => {

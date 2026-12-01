@@ -361,6 +361,29 @@ describe('scrollArea measuring', () => {
     expect(byId('area')).toHaveAttribute('data-overflow-y');
   });
 
+  it('a mount while hidden measures on its first show, not on a hidden report (Zag)', () => {
+    const view = window as unknown as { IntersectionObserver?: unknown };
+    let report = (_entries: { intersectionRatio: number }[]) => undefined as void;
+    view.IntersectionObserver = class {
+      constructor(callback: typeof report) {
+        report = callback;
+      }
+      observe = () => undefined;
+      disconnect = () => undefined;
+    };
+    restores.push(() => {
+      delete view.IntersectionObserver;
+    });
+    boxes['area--viewport'] = {};
+    render(<Fixture />);
+    expect(byId('area')).not.toHaveAttribute('data-overflow-y');
+    boxes = { ...VERTICAL };
+    act(() => report([{ intersectionRatio: 0 }]));
+    expect(byId('area')).not.toHaveAttribute('data-overflow-y');
+    act(() => report([{ intersectionRatio: 1 }]));
+    expect(byId('area')).toHaveAttribute('data-overflow-y');
+  });
+
   it('does not throw without ResizeObserver or IntersectionObserver', () => {
     expect(typeof ResizeObserver).toBe('undefined');
     expect(typeof IntersectionObserver).toBe('undefined');
