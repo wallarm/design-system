@@ -1,7 +1,7 @@
 // The lab SearchModal. DS has no SearchModal unit or e2e tests, so every row of the recon parity
 // checklist (searchmodal.md §6) is a test here, plus the SM-B fixes, the types, the exports, the
 // patterns and the look.
-import { type ReactElement, type ReactNode, useState } from 'react';
+import { type MouseEvent, type ReactElement, type ReactNode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -106,7 +106,7 @@ interface FixtureProps extends Partial<SearchModalProps> {
   rows?: Row[];
   trigger?: boolean;
   closeOnSelect?: boolean;
-  onItemClick?: () => void;
+  onItemClick?: (event: MouseEvent) => void;
   onSelect?: (details: SearchModalItemSelectDetails) => void;
   inputProps?: SearchModalInputProps;
   contentProps?: Partial<SearchModalContentProps>;
@@ -445,6 +445,48 @@ describe('Pointer', () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(byId('search--content')).not.toBeNull();
     expect(document.activeElement).toBe(input());
+  });
+
+  it('an asChild link that prevents its own click still selects and closes (DS Radix Slot parity)', async () => {
+    const calls: string[] = [];
+    const onOpenChange = rs.fn((open: boolean) => calls.push(`open:${open}`));
+    await mount(
+      <Fixture
+        defaultOpen
+        rows={[{ label: 'Spa', href: '#spa' }]}
+        onOpenChange={onOpenChange}
+        onItemClick={event => {
+          event.preventDefault();
+          calls.push('click');
+        }}
+        onSelect={() => calls.push('select')}
+      />,
+    );
+    await press(rows()[0] as Element);
+    expect(calls).toEqual(['click', 'select', 'open:false']);
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: 'item-press' }),
+    );
+    expect(window.location.hash).toBe('');
+  });
+
+  it('Enter on a highlighted asChild link that prevents its own click still selects', async () => {
+    const onSelect = rs.fn();
+    const onItemClick = rs.fn((event: MouseEvent) => event.preventDefault());
+    await mount(
+      <Fixture
+        defaultOpen
+        rows={[{ label: 'Spa', href: '#spa' }]}
+        onItemClick={onItemClick}
+        onSelect={onSelect}
+      />,
+    );
+    await key({ key: 'ArrowDown' });
+    await key({ key: 'Enter' });
+    expect(onItemClick).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(byId('search--content')).toBeNull();
   });
 
   it('a disabled asChild link does not navigate and runs nothing (SM-B8)', async () => {
