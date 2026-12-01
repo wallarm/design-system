@@ -66,6 +66,12 @@ export const avatar = definePrimitive({
         bound.add(img);
         const check = () => settle(imageStatus(img, hasSource(img)));
         check();
+        // A browser completes an available (data: or cached) image in a microtask after `src` is
+        // set, after this bind; check again then, as Zag's machine does on start, so that image
+        // never paints a fallback frame. Its later load event is a repeat (no second callback).
+        queueMicrotask(() => {
+          if (bound.has(img) && store.get().status === 'loading') check();
+        });
         const onLoad = (event: Event) => settle('loaded', event);
         const onError = (event: Event) => settle('error', event);
         img.addEventListener('load', onLoad);

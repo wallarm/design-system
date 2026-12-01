@@ -183,6 +183,38 @@ describe('avatar primitive (Zag status rules)', () => {
     expect(statuses(onStatusChange)).toEqual(['loaded']);
     expect(details(onStatusChange)).toMatchObject({ reason: 'image-load' });
   });
+
+  it('6b. an image that decodes in the microtask after bind: loaded before a paint, one callback', async () => {
+    // A browser completes an available (data: or cached) image in a microtask after `src` is set
+    // ("update the image data"), so the bind-time check sees it incomplete; Zag checks a microtask
+    // later. Probe check 4 caught the one-frame fallback this left.
+    let decoded = false;
+    for (const [key, value] of [
+      ['complete', true],
+      ['naturalWidth', 64],
+      ['naturalHeight', 64],
+    ] as const) {
+      const own = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, key);
+      Object.defineProperty(HTMLImageElement.prototype, key, {
+        configurable: true,
+        get: () => (decoded ? value : key === 'complete' ? false : 0),
+      });
+      restore.push(() => {
+        if (own) Object.defineProperty(HTMLImageElement.prototype, key, own);
+      });
+    }
+    const onStatusChange = rs.fn();
+    render(<Fixture src='a.png' onStatusChange={onStatusChange} />);
+    expect(fb()).not.toHaveAttribute('hidden');
+    decoded = true;
+    await flush();
+    expect(fb()).toHaveAttribute('hidden');
+    expect(img()).not.toHaveAttribute('hidden');
+    expect(statuses(onStatusChange)).toEqual(['loaded']);
+    // Its load event afterwards is a repeat: no second callback.
+    fireEvent.load(img());
+    expect(statuses(onStatusChange)).toEqual(['loaded']);
+  });
 });
 
 describe('avatar primitive under StrictMode (Review Focus 2)', () => {
