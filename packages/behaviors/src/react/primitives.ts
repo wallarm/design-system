@@ -39,6 +39,19 @@ export {
   useCheckboxState,
 } from '../primitives/checkbox/Checkbox';
 export {
+  type CommandElements,
+  type CommandParts,
+  createCommandParts,
+  Empty as CommandEmpty,
+  Group as CommandGroup,
+  GroupLabel as CommandGroupLabel,
+  Input as CommandInput,
+  Item as CommandItem,
+  List as CommandList,
+  Root as CommandRoot,
+  useCommandState,
+} from '../primitives/command/Command';
+export {
   Backdrop as DialogBackdrop,
   Close as DialogClose,
   Content as DialogContent,

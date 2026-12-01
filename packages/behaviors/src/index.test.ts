@@ -158,6 +158,19 @@ describe('behaviors', () => {
     }
     expect(react.useScrollAreaState).toBe(scrollAreaParts.useScrollAreaState);
     expect(react.createScrollAreaParts).toBe(scrollAreaParts.createScrollAreaParts);
+    const { command } = await import('./primitives/command/commandPrimitive');
+    const commandParts = await import('./primitives/command/Command');
+    expect(root.command).toBe(command);
+    for (const part of ['Root', 'Input', 'List', 'Item', 'Group', 'GroupLabel', 'Empty'] as const) {
+      expect(react[`Command${part}`]).toBe(commandParts[part]);
+      expect(root[`Command${part}`]).toBeUndefined();
+    }
+    expect(react.useCommandState).toBe(commandParts.useCommandState);
+    expect(react.createCommandParts).toBe(commandParts.createCommandParts);
+    const shortcut = await import('./behaviors/shortcut');
+    for (const name of ['bindShortcut', 'isApple', 'matchesKey', 'matchesShortcut'] as const) {
+      expect(root[name]).toBe(shortcut[name]);
+    }
     expect(root.insideExiting).toBe((await import('./behaviors/layers')).insideExiting);
     const { tooltip } = await import('./primitives/tooltip/tooltipPrimitive');
     const tooltipParts = await import('./primitives/tooltip/Tooltip');
