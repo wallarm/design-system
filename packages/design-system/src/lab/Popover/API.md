@@ -15,8 +15,9 @@ styled 1:1 like `components/Popover`. No Ark/Zag type or import; flat named expo
 
 ```ts
 type PopoverChangeDetails = ChangeDetails<
-  'trigger-press' | 'close-press' | 'escape' | 'outside-press' | 'focus-outside' | 'imperative'
->;                                    // reason, event, cancel()
+  | 'trigger-press' | 'close-press' | 'escape' | 'outside-press' | 'focus-outside'
+  | 'parent-close' | 'imperative'
+>;                                    // reason, event, cancel(); parent-close: its logical parent (a lab Dialog or Drawer) closed, no event
 
 interface PopoverProps extends TestableProps {
   children: ReactNode;

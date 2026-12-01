@@ -690,6 +690,7 @@ export const menu = definePrimitive({
               // A right press on the context trigger keeps it open, as in Zag (`onPointerDownOutside`).
               if (
                 reason === 'outside-press' &&
+                event &&
                 isContextPress(event) &&
                 within(contextTrigger, event)
               )

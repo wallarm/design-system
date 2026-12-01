@@ -1,6 +1,8 @@
 import { type ComponentProps, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { pushLayer } from '../../behaviors/layers';
+import { LayerParentContext } from '../../react/LayerParentContext';
 import { Portal } from '../../react/Portal';
 import { settle } from '../../testing/input';
 import { Content, Positioner, Root, Trigger } from './HoverCard';
@@ -312,5 +314,26 @@ describe('hoverCard primitive, controlled', () => {
     expect(content()).toHaveAttribute('data-state', 'closed');
     fireEvent.animationEnd(el);
     expect(content()).toBe(null);
+  });
+
+  it('closes with parent-close, once, when its logical parent layer is removed', async () => {
+    const parent = pushLayer({
+      preset: 'dialog',
+      element: document.body.appendChild(document.createElement('div')),
+      onDismiss: () => undefined,
+    });
+    const onOpenChange = rs.fn();
+    render(
+      <LayerParentContext value={() => parent}>
+        <Card defaultOpen onOpenChange={onOpenChange} />
+      </LayerParentContext>,
+    );
+    await frame();
+    act(() => parent.remove());
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: 'parent-close' }),
+    );
   });
 });

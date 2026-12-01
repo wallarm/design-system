@@ -12,6 +12,7 @@ export type TooltipReason =
   | 'pointer-down'
   | 'trigger-press'
   | 'scroll'
+  | 'parent-close'
   | 'imperative';
 
 export interface TooltipOptions {
@@ -255,7 +256,9 @@ export const tooltip = definePrimitive({
             inside: () => (trigger ? [trigger] : []),
             // Waiting to close, it lets Escape through to the layer below, as Ark does.
             dismissOnEscape: () => (options().closeOnEscape ?? true) && phase !== 'closing',
-            onDismiss: (_reason, event) => setOpen(false, 'escape', event),
+            // A tooltip layer hears only Escape and its parent closing.
+            onDismiss: (reason, event) =>
+              setOpen(false, reason === 'parent-close' ? reason : 'escape', event),
           });
           return () => own.remove();
         });

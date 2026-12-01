@@ -133,7 +133,9 @@ other notification callbacks follow the same pattern with their own verb
 (`OTPInputValueCommitDetails` / `OTPInputValueCommitReason`). Reasons come from the kernel
 vocabulary as the kernel spells it today (`item-press`, `trigger-press`, `previous-press`,
 `next-press`, `close-press`, `press`, `outside-press`, `escape`, `pointer`, `focus`,
-`input-change`, `paste`, `imperative`, ...), never a component-private synonym. Renaming a kernel
+`input-change`, `paste`, `imperative`, `shortcut`, `clear-press`, `action-press`,
+`target-missing`, `parent-close`, ...), never a component-private synonym. `parent-close` is a
+layer reason: the kernel sends it to an open overlay whose logical parent layer closes. Renaming a kernel
 reason (e.g. `escape` → UI SDK `escape-key`) is a kernel-wide decision, never a per-component one.
 No inline `{ ... }` details types in props.
 

@@ -15,8 +15,9 @@ stack), styled 1:1 like `components/Tooltip`. No Ark/Zag type or import; flat na
 
 ```ts
 type TooltipChangeDetails = ChangeDetails<
-  'pointer' | 'focus' | 'escape' | 'pointer-down' | 'trigger-press' | 'scroll' | 'imperative'
->;                                    // reason, event, cancel()
+  | 'pointer' | 'focus' | 'escape' | 'pointer-down' | 'trigger-press' | 'scroll'
+  | 'parent-close' | 'imperative'
+>;                                    // reason, event, cancel(); parent-close: its logical parent closed, no event
 
 interface TooltipProps extends TestableProps {
   children: ReactNode;

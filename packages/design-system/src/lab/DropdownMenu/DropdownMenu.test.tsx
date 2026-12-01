@@ -15,6 +15,7 @@ import { Kbd, KbdGroup } from '../../components/Kbd';
 import { CirclePlus, Earth, LayoutTemplate, Plus } from '../../icons';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { lookParity } from '../testing/lookParity';
+import { parentLayer } from '../testing/parentLayer';
 import type { Equals } from '../testing/typeEquals';
 import { contentClassNames } from './DropdownMenuContent';
 import { DropdownMenuScrollArea } from './DropdownMenuScrollArea';
@@ -1092,5 +1093,28 @@ describe('Keyboard reveal (R98, a DS difference: Zag does not scroll)', () => {
       proto.getBoundingClientRect = saved.rect;
       sheet.remove();
     }
+  });
+});
+
+describe('Logical parent close (step 10, R149)', () => {
+  it('closes with parent-close when its kernel dialog-preset parent layer is removed', async () => {
+    const { layer, wrap } = parentLayer();
+    const onOpenChange = rs.fn();
+    render(
+      wrap(
+        <DropdownMenu defaultOpen onOpenChange={onOpenChange}>
+          <DropdownMenuTrigger>Open</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem>Edit</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>,
+      ),
+    );
+    await waitFor(() => expect(screen.getByRole('menu')).toBeInTheDocument());
+    act(() => layer.remove());
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: 'parent-close' }),
+    );
   });
 });

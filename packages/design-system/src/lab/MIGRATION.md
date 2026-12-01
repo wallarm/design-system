@@ -42,6 +42,8 @@ Not breaking: `onOpenChange(open)` → `onOpenChange(open, details)` (an extra a
 still type-check), the new `defaultOpen`, and the new `HoverCardOpenChangeDetails` /
 `HoverCardOpenChangeReason` types.
 
+Not breaking: the open-change reason union widened by `parent-close`; a nested overlay now gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10).
+
 ## pagination-api (Pagination)
 
 | id | Before → after | Codemod | Consumer uses |
@@ -91,6 +93,11 @@ Not breaking: `details.event`, `details.cancel()` (vetoes an uncontrolled move),
 The manual recipes for the 2 core-auth sites and the mock live in the spec's design input
 `InputOTP.md` ("Migration recipes") and go into the migration's report text. OTPInput leaves the
 `error-to-invalid` entry (its own `error={false}` rule). Behavior notes only: O1, O2, O4.
+
+## Existing lab overlays without a section (Popover, Tooltip, Select, DropdownMenu)
+
+Not breaking: the open-change reason union widened by `parent-close`; a nested overlay now gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10; DropdownMenu already listed `parent-close` for a parent menu). Each moves
+into its own `<component>-api` section when that component's breaks are ledgered.
 
 ## At the swap (DS-internal edits)
 

@@ -5,7 +5,13 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
 
-export type HoverCardReason = 'pointer' | 'focus' | 'escape' | 'outside-press' | 'imperative';
+export type HoverCardReason =
+  | 'pointer'
+  | 'focus'
+  | 'escape'
+  | 'outside-press'
+  | 'parent-close'
+  | 'imperative';
 
 export interface HoverCardOptions {
   open?: boolean;
@@ -145,7 +151,10 @@ export const hoverCard = definePrimitive({
             dismissOnOutsidePress: () => phase !== 'closing',
             // Zag prevents the focus-outside dismissal: focus moving out never closes it.
             dismissOnFocusOutside: () => false,
-            onDismiss: (reason, event) => setOpen(false, reason as HoverCardReason, event),
+            // Focus-outside never comes: `dismissOnFocusOutside` is false.
+            onDismiss: (reason, event) => {
+              if (reason !== 'focus-outside') setOpen(false, reason, event);
+            },
           });
           layer = own;
           return () => {

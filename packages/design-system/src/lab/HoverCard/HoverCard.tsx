@@ -20,7 +20,12 @@ import { HoverCardContentRefContext } from './HoverCardContentRefContext';
  * What the public API can send. The kernel's 'imperative' has no public sender (no controller),
  * so it is not listed.
  */
-export type HoverCardOpenChangeReason = 'pointer' | 'focus' | 'escape' | 'outside-press';
+export type HoverCardOpenChangeReason =
+  | 'pointer'
+  | 'focus'
+  | 'escape'
+  | 'outside-press'
+  | 'parent-close';
 
 /** reason, event?, cancel(), canceled. The kernel's runtime `reopen` key is not part of it. */
 export type HoverCardOpenChangeDetails = ChangeDetails<HoverCardOpenChangeReason>;

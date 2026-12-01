@@ -47,6 +47,7 @@ export type SelectReason =
   | 'reset'
   | 'typeahead'
   | 'content-commit'
+  | 'parent-close'
   | 'imperative';
 
 /** `filter`: the search unmounted the highlighted option, so the first visible one took it. */

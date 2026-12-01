@@ -23,6 +23,7 @@ import { PortalContainerContext } from '../../lib/portal/PortalContainerContext'
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { lookParity } from '../testing/lookParity';
+import { parentLayer } from '../testing/parentLayer';
 import type { Equals } from '../testing/typeEquals';
 import {
   Popover,
@@ -277,6 +278,7 @@ describe('Props', () => {
         | 'escape'
         | 'outside-press'
         | 'focus-outside'
+        | 'parent-close'
         | 'imperative'
       >,
       Equals<PopoverProps['positioning'], PositionOptions | undefined>,
@@ -562,5 +564,26 @@ describe('WithTooltip (measured on Ark)', () => {
     expect(screen.queryByRole('dialog')).toBe(null);
     expect(document.activeElement).toBe(trigger());
     await waitFor(() => expect(tooltip()).not.toBe(null));
+  });
+});
+
+describe('Logical parent close (step 10, R149)', () => {
+  it('closes with parent-close when its kernel dialog-preset parent layer is removed', async () => {
+    const { layer, wrap } = parentLayer();
+    const onOpenChange = rs.fn();
+    render(
+      wrap(
+        <Popover defaultOpen onOpenChange={onOpenChange}>
+          <PopoverTrigger>Open</PopoverTrigger>
+          <PopoverContent>Body</PopoverContent>
+        </Popover>,
+      ),
+    );
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument());
+    act(() => layer.remove());
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: 'parent-close' }),
+    );
   });
 });

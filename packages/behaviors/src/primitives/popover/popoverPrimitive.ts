@@ -14,6 +14,7 @@ export type PopoverReason =
   | 'escape'
   | 'outside-press'
   | 'focus-outside'
+  | 'parent-close'
   | 'imperative';
 
 export interface PopoverOptions {
@@ -76,7 +77,10 @@ export const isContextPress = (event: Event) =>
 // press or landed on something focusable, or focus itself moved out. The menu shares it.
 
 export function restoresFocus(reason: PopoverReason | MenuReason | SelectReason, event?: Event) {
-  if (reason === 'focus-outside' || reason === 'trigger-press') return false;
+  // A parent closing takes focus with it; the trigger may be leaving too.
+  if (reason === 'focus-outside' || reason === 'trigger-press' || reason === 'parent-close') {
+    return false;
+  }
   if (reason !== 'outside-press' || !(event instanceof MouseEvent)) return true;
   if (isContextPress(event)) return false;
   for (let node = event.target as Node | null; node; node = node.parentNode) {
