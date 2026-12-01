@@ -1,13 +1,16 @@
 import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import { ProgressColorEnum } from '../../components/Progress/constants';
+import type { ProgressProps as DsProgressProps } from '../../components/Progress/Progress';
 import * as ArkStories from '../../components/Progress/Progress.stories';
 import { VStack } from '../../components/Stack';
-import { Progress, ProgressColorEnum, type ProgressProps } from './index';
+import { Text } from '../../components/Text';
+import { Progress, type ProgressProps } from './index';
 
 const DESCRIPTION = [
   'The lab Progress (plain elements, no primitive: R123) above, the DS `Progress` story (Ark) below.',
   'Same markup, classes and ARIA: `role=progressbar` on the track, named by its value text ("70%", "loading..."), the label a sibling span. Zag value rules: no `value` is the midpoint, the percent is unclamped, `complete` only at exactly `max`, `en-US` percent text.',
-  'Not copied: the mount throw on an out-of-range value (OB-1) and `data-value="NaN"` (OB-7). The width comes from `--progress-value` and the indeterminate sweep from lab classes on the global keyframes. Dropped Zag markup: `id`, `dir`, `data-max`, `--percent`, `data-scope`/`data-part`. Rest props land on the root (new).',
+  'Not copied: the mount throw on an out-of-range value (OB-1) and `data-value="NaN"` (OB-7). The width comes from `--progress-value` and the indeterminate sweep from lab classes on the global keyframes. Dropped Zag markup: `id`, `dir`, `data-max`, `--percent`, `data-scope`/`data-part`. Final API (R140): `showLabel` is `showValue` (its span is `data-slot=progress-value`), `value` is required, and every rest prop (`id`, `aria-*`, `data-*`, handlers) lands on the progressbar; `ref`, `className`, `style` and `data-testid` stay on the root. An author `aria-label` / `aria-labelledby` names the bar, and the value text then becomes its `aria-valuetext` (`Named`).',
 ].join(' ');
 
 const meta = {
@@ -23,7 +26,7 @@ const meta = {
     max: { control: { type: 'number', min: 1 } },
     size: { control: 'select', options: ['xs', 'sm', 'md', 'lg'] },
     color: { control: 'select', options: Object.values(ProgressColorEnum) },
-    showLabel: { control: 'boolean' },
+    showValue: { control: 'boolean' },
   },
 } satisfies Meta<typeof Progress>;
 
@@ -32,27 +35,28 @@ export default meta;
 // The Ark stories, rendered as components next to the lab version.
 const Ark = ArkStories as unknown as Record<
   Exclude<keyof typeof ArkStories, 'default'>,
-  FC<Partial<ProgressProps>>
+  FC<Partial<DsProgressProps>>
 >;
 
 const label = 'text-xs text-text-secondary mb-8';
 
-export const Basic: StoryFn<ProgressProps> = args => (
+export const Basic: StoryFn<ProgressProps> = ({ showValue, ...args }) => (
   <VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='w-280'>
-        <Progress data-testid='progress' {...args} />
+        <Progress data-testid='progress' showValue={showValue} {...args} />
       </div>
     </div>
     <div data-testid='ark'>
       <p className={label}>Ark</p>
-      <Ark.Basic {...args} />
+      <Ark.Basic {...args} showLabel={showValue} />
     </div>
   </VStack>
 );
 
-Basic.args = { ...ArkStories.Basic.args };
+const { showLabel: dsShowLabel, ...dsBasicArgs } = ArkStories.Basic.args ?? {};
+Basic.args = { ...dsBasicArgs, value: dsBasicArgs.value ?? 70, showValue: dsShowLabel };
 
 const sizeRows = [
   { size: 'xs', label: 'xs (default)', value: 20 },
@@ -87,10 +91,10 @@ export const WithLabel: StoryFn<typeof meta> = () => (
       <p className={label}>Lab</p>
       <div className='w-280'>
         <VStack>
-          <Progress value={20} showLabel data-testid='progress-xs' />
-          <Progress value={40} showLabel size='sm' data-testid='progress-sm' />
-          <Progress value={60} showLabel size='md' data-testid='progress-md' />
-          <Progress value={80} showLabel size='lg' data-testid='progress-lg' />
+          <Progress value={20} showValue data-testid='progress-xs' />
+          <Progress value={40} showValue size='sm' data-testid='progress-sm' />
+          <Progress value={60} showValue size='md' data-testid='progress-md' />
+          <Progress value={80} showValue size='lg' data-testid='progress-lg' />
         </VStack>
       </div>
     </div>
@@ -147,6 +151,7 @@ export const Indeterminate: StoryFn<typeof meta> = () => (
 
 // Probe-only: the recon §2 edge values, lab and DS side by side. The DS half throws at mount on
 // 150 and -5 (OB-1); the lab half does not.
+// `value` is required in the type; the 'none' row checks the runtime midpoint (OB-5).
 const edgeRows: { id: string; props: Partial<ProgressProps> }[] = [
   { id: 'none', props: {} },
   { id: '0', props: { value: 0 } },
@@ -163,11 +168,11 @@ const edgeRows: { id: string; props: Partial<ProgressProps> }[] = [
 ];
 
 const renderLabRow = ({ id, props }: (typeof edgeRows)[number]) => (
-  <Progress key={id} {...props} showLabel data-testid={`lab-${id}`} />
+  <Progress key={id} {...(props as ProgressProps)} showValue data-testid={`lab-${id}`} />
 );
 
 const renderDsRow = ({ id, props }: (typeof edgeRows)[number]) => (
-  <Ark.Basic key={id} {...props} showLabel data-testid={`ds-${id}`} />
+  <Ark.Basic key={id} {...(props as DsProgressProps)} showLabel data-testid={`ds-${id}`} />
 );
 
 export const Values: StoryFn<typeof meta> = () => (
@@ -180,5 +185,22 @@ export const Values: StoryFn<typeof meta> = () => (
       <p className={label}>Ark</p>
       {edgeRows.map(renderDsRow)}
     </div>
+  </div>
+);
+
+// Lab-only (additive): a visible label names the bar through aria-labelledby, so the value text
+// becomes its aria-valuetext ("Data disk, 70%"); rest props such as data-analytics-id land on it.
+export const Named: StoryFn<typeof meta> = () => (
+  <div className='flex w-280 flex-col gap-8'>
+    <Text id='disk-label' size='sm'>
+      Data disk
+    </Text>
+    <Progress
+      value={70}
+      showValue
+      aria-labelledby='disk-label'
+      data-analytics-id='disk-usage'
+      data-testid='progress'
+    />
   </div>
 );
