@@ -91,6 +91,16 @@ export {
   useNumberInputState,
 } from '../primitives/numberInput/NumberInput';
 export {
+  Ellipsis as PaginationEllipsis,
+  Item as PaginationItem,
+  List as PaginationList,
+  type ListProps as PaginationListProps,
+  Next as PaginationNext,
+  Previous as PaginationPrevious,
+  Root as PaginationRoot,
+  usePaginationState,
+} from '../primitives/pagination/Pagination';
+export {
   Close as PopoverClose,
   Content as PopoverContent,
   type ContentProps as PopoverContentProps,

@@ -228,6 +228,9 @@ function usePart<O, S, A>(
     return JSON.stringify(slotAttrs(part.name, slot, def, state, view, rest));
   };
   const snapshot = useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot);
+  // A watched value: a change re-renders the part, so `update` runs after its commit.
+  const getTracked = () => def.track?.(readState(primitive, store.get(), options));
+  useSyncExternalStore(store.subscribe, getTracked, getTracked);
   // Runs `bind` for the element. One callback per key (not per render, with or without React
   // Compiler): a new one makes the merged ref swap it, re-running `bind` with the new key.
   const bindFor = (at: string | undefined) =>

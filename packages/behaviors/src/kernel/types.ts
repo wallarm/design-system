@@ -110,6 +110,11 @@ export interface SlotBehavior<S, A, Pub = unknown, P = unknown> {
   /** Runs after each later commit while bound (not the one `bind` ran in): the props may have changed. */
   update?(el: HTMLElement, ctx: SlotEventContext<S, A, PropsOf<P>>): void;
   /**
+   * A value of the state the part also re-renders on (compared with `Object.is`), so `update` runs
+   * after the commit that changed it even when no attribute did: a watch, as Zag's `track`.
+   */
+  track?(state: S): unknown;
+  /**
    * The adapter drops the built-in `type` unless the rendered host is a `<button>` (an `asChild`
    * `<a>` gets none, as with Ark). A component child keeps it until it binds; its element decides.
    */

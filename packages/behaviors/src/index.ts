@@ -284,6 +284,19 @@ export {
   numberOf,
 } from './primitives/numberInput/numberInputPrimitive';
 export {
+  type PaginationApi,
+  type PaginationEntry,
+  type PaginationOptions,
+  type PaginationReason,
+  type PaginationState,
+  pagination,
+} from './primitives/pagination/paginationPrimitive';
+export {
+  type PaginationRangeItem,
+  type PaginationRangeOptions,
+  paginationRange,
+} from './primitives/pagination/paginationRange';
+export {
   type PopoverApi,
   type PopoverOptions,
   type PopoverReason,
