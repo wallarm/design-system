@@ -214,6 +214,40 @@ export {
   treeFromPaths,
   visibleTreeRows,
 } from './collections/treeCollection';
+export {
+  addDays,
+  addMonths,
+  addYears,
+  clampDate,
+  type DateField,
+  type DateParts,
+  type DatePattern,
+  dateFormatter,
+  dateParts,
+  datePattern,
+  daysBetween,
+  daysInMonth,
+  endOfMonth,
+  endOfWeek,
+  fieldPlaceholder,
+  firstDayOfWeek,
+  formatDate,
+  formatDateRange,
+  formatDateToParts,
+  type ISODate,
+  isISODate,
+  isoDate,
+  isSameMonth,
+  monthGrid,
+  monthNames,
+  parseDate,
+  startOfMonth,
+  startOfWeek,
+  todayDate,
+  toISODate,
+  weekday,
+  weekdayNames,
+} from './date/index';
 export { createChange } from './kernel/createChange';
 export {
   definePrimitive,
@@ -481,6 +515,7 @@ export {
   type TreeState,
   tree,
 } from './primitives/tree/treePrimitive';
+export { bindPageLocale, localeOf, pageLocale } from './text/locale';
 export {
   createFolder,
   foldText,
