@@ -1,5 +1,5 @@
 import type { ComponentProps, FC, ReactNode, Ref } from 'react';
-import type { OtpInputOptions, OtpInputReason } from '@wallarm-org/behaviors';
+import type { ChangeDetails, OtpInputOptions } from '@wallarm-org/behaviors';
 import {
   OtpInputControl,
   OtpInputHiddenInput,
@@ -16,37 +16,106 @@ import { cn } from '../../utils/cn';
 import type { TestableProps } from '../../utils/testId';
 import { useField, useFieldControl } from '../Field/FieldContext';
 
-interface OTPInputValueChangeDetails {
-  value: string[];
-  valueAsString: string;
-  reason: OtpInputReason;
+/** Why the code changed. Only user edits reach `onValueChange` today (Backspace and Delete too). */
+export type OTPInputValueChangeReason = 'input-change' | 'paste';
+
+/** `reason`, `event?`, `cancel()` (keeps the current code), `canceled`. */
+export type OTPInputValueChangeDetails = ChangeDetails<OTPInputValueChangeReason>;
+
+/** Why the code became complete. `'imperative'`: the parent's controlled `value` filled it. */
+export type OTPInputValueCommitReason = 'input-change' | 'paste' | 'imperative';
+
+/** Notification details: no `cancel()`. */
+export interface OTPInputValueCommitDetails {
+  reason: OTPInputValueCommitReason;
+  event?: Event;
 }
 
-type OwnOptions = Omit<
-  OtpInputOptions,
-  'invalid' | 'onValueChange' | 'onValueCommit' | 'onValueInvalid' | 'translations'
->;
+export interface OTPInputValueInvalidDetails {
+  /** The focused cell. */
+  index: number;
+  event?: Event;
+}
 
-/**
- * The DS props (R115, R129): Zag's pin-input props under their names and DS callback shapes, plus
- * the root `div` props. Ark's `asChild` and `ids` are dropped, and so is `dir` (R5).
- */
+export interface OTPInputTranslations {
+  /** Default `pin code ${index + 1} of ${count}`. */
+  inputLabel?: (index: number, count: number) => string;
+}
+
+type OwnKeys =
+  | 'value'
+  | 'defaultValue'
+  | 'onValueChange'
+  | 'onValueCommit'
+  | 'onValueInvalid'
+  | 'count'
+  | 'groupSize'
+  | 'separator'
+  | 'placeholder'
+  | 'type'
+  | 'pattern'
+  | 'sanitizeValue'
+  | 'mask'
+  | 'otp'
+  | 'selectOnFocus'
+  | 'blurOnComplete'
+  | 'autoSubmit'
+  | 'autoFocus'
+  | 'disabled'
+  | 'readOnly'
+  | 'required'
+  | 'invalid'
+  | 'name'
+  | 'form'
+  | 'id'
+  | 'translations';
+
+/** The step 9b API (R142; breaks against DS: `otp-input-api` in `lab/MIGRATION.md`). */
 export interface OTPInputProps
-  extends Omit<ComponentProps<'div'>, keyof OwnOptions | 'dir' | 'ref'>,
-    OwnOptions,
+  extends Omit<ComponentProps<'div'>, OwnKeys | 'dir' | 'ref'>,
     TestableProps {
-  onValueChange?: ((details: OTPInputValueChangeDetails) => void) | undefined;
-  onValueComplete?: ((details: { value: string[]; valueAsString: string }) => void) | undefined;
-  onValueInvalid?: ((details: { value: string; index: number }) => void) | undefined;
-  translations?:
-    | { inputLabel?: ((index: number, length: number) => string) | undefined }
-    | undefined;
+  /** The joined code, `''` empty. The cells are `value.split('')`, padded / cut to `count`. */
+  value?: string;
+  /** Default `''`. */
+  defaultValue?: string;
+  /** Before the change; `details.cancel()` keeps the current code. Never on mount. */
+  onValueChange?: (value: string, details: OTPInputValueChangeDetails) => void;
+  /** Only on the change INTO complete (Zag), never on mount, never while it stays full. */
+  onValueCommit?: (value: string, details: OTPInputValueCommitDetails) => void;
+  /** A typed or pasted string failed `type` / `pattern`; `value` is that rejected string. */
+  onValueInvalid?: (value: string, details: OTPInputValueInvalidDetails) => void;
+  /** Default 6. */
+  count?: number;
   /** Number of inputs per group (separator shown between groups). Set to 0 to disable grouping. */
   groupSize?: number;
-  /** Separator element rendered between groups */
+  /** Separator element rendered between groups. Default `'—'`. */
   separator?: ReactNode;
-  /** Error state; default: the enclosing lab Field's `invalid` (O1 not copied). */
-  error?: boolean;
+  /** Default `''`. */
+  placeholder?: string;
+  /** Default `'numeric'`. Ignored when `pattern` is set. */
+  type?: 'numeric' | 'alphanumeric' | 'alphabetic';
+  /** Tested unanchored over a cell's whole string, as Zag. */
+  pattern?: string;
+  /** Applied to pasted text before it is validated. */
+  sanitizeValue?: (value: string) => string;
+  mask?: boolean;
+  /** `autocomplete="one-time-code"` and `inputmode="numeric"`. */
+  otp?: boolean;
+  selectOnFocus?: boolean;
+  blurOnComplete?: boolean;
+  autoSubmit?: boolean;
+  autoFocus?: boolean;
+  /** Default: the enclosing lab Field's (R56), as `readOnly`, `required` and `invalid`. */
+  disabled?: boolean;
+  readOnly?: boolean;
+  required?: boolean;
+  invalid?: boolean;
+  /** The hidden input's name. */
+  name?: string;
+  form?: string;
+  /** Verbatim on the root. */
+  id?: string;
+  translations?: OTPInputTranslations;
   ref?: Ref<HTMLDivElement>;
 }
 
@@ -62,13 +131,15 @@ export const OTPInput: FC<OTPInputProps> = ({
   count = 6,
   groupSize = 2,
   separator = '—',
-  error,
   placeholder = '',
+  value,
+  defaultValue,
+  invalid,
   disabled,
   readOnly,
   required,
   onValueChange,
-  onValueComplete,
+  onValueCommit,
   onValueInvalid,
   className,
   ref,
@@ -78,14 +149,11 @@ export const OTPInput: FC<OTPInputProps> = ({
   const control = useFieldControl();
   const controlId = control?.attrs.id as string | undefined;
 
-  const handleValueChange = (
-    value: string[],
-    { valueAsString, reason }: Omit<OTPInputValueChangeDetails, 'value'>,
-  ) => onValueChange?.({ value, valueAsString, reason });
-  const handleValueCommit = (value: string[], { valueAsString }: { valueAsString: string }) =>
-    onValueComplete?.({ value, valueAsString });
-  const handleValueInvalid = (value: string, { index }: { index: number }) =>
-    onValueInvalid?.({ value, index });
+  // The kernel's details object as is (a copy would freeze `canceled`); the lab narrows its reasons.
+  const handleValueChange: OtpInputOptions['onValueChange'] = (_cells, details) =>
+    onValueChange?.(details.valueAsString, details as OTPInputValueChangeDetails);
+  const handleValueCommit: OtpInputOptions['onValueCommit'] = (_cells, details) =>
+    onValueCommit?.(details.valueAsString, { reason: details.reason, event: details.event });
 
   // groupSize 0: one group, no separator. The last group is short when count % groupSize ≠ 0.
   const size = groupSize > 0 ? groupSize : count;
@@ -112,13 +180,16 @@ export const OTPInput: FC<OTPInputProps> = ({
       ref={ref}
       count={count}
       placeholder={placeholder}
-      invalid={error ?? field?.invalid}
+      // split(''), not Array.from: a surrogate pair split across two cells must round-trip.
+      value={value?.split('')}
+      defaultValue={defaultValue?.split('')}
+      invalid={invalid ?? field?.invalid}
       disabled={disabled ?? field?.disabled}
       readOnly={readOnly ?? field?.readOnly}
       required={required ?? field?.required}
       onValueChange={handleValueChange}
       onValueCommit={handleValueCommit}
-      onValueInvalid={handleValueInvalid}
+      onValueInvalid={onValueInvalid}
       // The hidden input takes the Field's id, so the label's `for` names it (as Ark).
       ids={controlId === undefined ? undefined : { 'hidden-input': () => controlId }}
       className={cn('flex flex-col gap-4', className)}
