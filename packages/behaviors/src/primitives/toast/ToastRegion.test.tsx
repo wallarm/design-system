@@ -5,8 +5,16 @@ import { Portal } from '../../react/Portal';
 import { settle } from '../../testing/input';
 import * as DialogParts from '../dialog/Dialog';
 import * as PopoverParts from '../popover/Popover';
-import { ToastClose, ToastDescription, ToastRegion, ToastRoot, ToastTitle } from './ToastRegion';
+import {
+  ToastClose,
+  ToastDescription,
+  ToastRegion,
+  ToastRoot,
+  ToastTitle,
+  useToastRegionState,
+} from './ToastRegion';
 import { createToastStore, REMOVE_DELAY, type ToastStore } from './toaster';
+import type { ToastRegionApi } from './toastRegionPrimitive';
 
 type Content = { title?: string; description?: string; closable?: boolean; height?: number };
 
@@ -102,6 +110,13 @@ describe('toast region', () => {
     expect(toastEl('a')).toHaveAttribute('data-type', 'info');
     expect(toastEl('a')).toHaveAttribute('data-state', 'open');
     expect(region().style.pointerEvents).toBe('');
+  });
+
+  it('the toast id keys its title, description and close without reaching the DOM', () => {
+    render(<Region store={store} />);
+    add('a', { title: 'A', description: 'D' });
+    for (const part of ['a', 'a--title', 'a--description', 'a--close'])
+      expect(toastEl(part)).not.toHaveAttribute('value');
   });
 
   it('aria-labelledby and aria-describedby resolve only while the parts are bound (O1)', () => {
@@ -206,6 +221,33 @@ describe('toast region', () => {
     act(() => rs.advanceTimersByTime(1));
     expect(store.isVisible('a')).toBe(false);
     expect(store.isVisible('b')).toBe(false);
+  });
+
+  it('api.remaining: the time left, frozen while paused, full again after a timer restart', () => {
+    rs.useFakeTimers();
+    let api: ToastRegionApi | undefined;
+    function Probe() {
+      api = useToastRegionState((_state, regionApi) => regionApi);
+      return null;
+    }
+    render(
+      <ToastRegion data-testid='region' store={store as ToastStore}>
+        <Probe />
+      </ToastRegion>,
+    );
+    add('a', { title: 'a' }, 4000);
+    expect(api?.remaining('a')).toBe(4000);
+    rs.advanceTimersByTime(1000);
+    expect(api?.remaining('a')).toBe(3000);
+    fireEvent.pointerEnter(region());
+    rs.advanceTimersByTime(1000);
+    expect(api?.remaining('a')).toBe(3000);
+    fireEvent.pointerLeave(region());
+    act(() => {
+      store.update('a', { duration: 6000 });
+    });
+    expect(api?.remaining('a')).toBe(6000);
+    expect(api?.remaining('missing')).toBe(0);
   });
 
   it('removing toasts down to one collapses the region (Zag collapsedIfEmpty)', () => {
