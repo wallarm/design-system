@@ -98,7 +98,7 @@ Oracle bugs (recon `toast.md` §2; probe `2026-12-01-behaviors-lab-step10-measur
 | O8 | the progress bar keeps its own clock: not restarted with the timer, and sized by a stale default after an update (3 % vs the timer's 15 %, probe row 6) | the bar is the kernel timer's spent fraction: frozen while paused, back to 0 on a restart |
 | O9 | a second `Toaster` (ClickToCopy stories) renders every toast twice | only the first mounted `Toaster` renders; the next takes over when it unmounts |
 | O10 | a custom icon keeps its className color by a `'text-'` substring test (`text-sm` counts) | **copied** |
-| O11 | focus inside a toast that is removed drops to `body` (Chrome sends no `focusout`) | one frame after a removal the region restores focus to where it came from (Task 11 ruling) |
+| O11 | focus inside a toast that is removed drops to `body` (Chrome sends no `focusout`) | one frame after a removal the region restores focus to where it came from (Task 11 ruling); while the pointer is still over the region (a mouse Close) the restore waits until it leaves, as Zag's `lastFocusedEl`, so over a lab modal focus sits on `body` until then (Task 16 probe B7) |
 | O12 | one store-wide pause: a pointer leave resumes even while focus is inside | pause reasons are separate: a leave with focus inside stays paused until focus leaves (Task 11 ruling) |
 | O13 | the region re-collapses at one toast and never resumes while it stays collapsed | it collapses, stays paused while the pointer or focus is inside, and leaving resumes (Task 11 ruling) |
 | O14 | touch taps expand and pause (Zag mouse events) | touch pointers are ignored, as UI SDK `watchAttention` (Task 11 ruling) |
