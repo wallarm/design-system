@@ -290,6 +290,17 @@ describe('tour view: keys', () => {
     expect(topLayer()).toBeUndefined();
   });
 
+  it('a tour open at mount holds its layer and trap: Escape closes it', async () => {
+    const onOpenChange = rs.fn<(open: boolean, details: TourOpenChange) => void>();
+    render(<Fixture defaultOpen onOpenChange={onOpenChange} />);
+    await flush();
+    expect(topLayer()).toBeDefined();
+    expect(insideActiveTrap(content())).toBe(true);
+    await press('Escape');
+    expect(onOpenChange.mock.lastCall?.[1]).toMatchObject({ reason: 'escape' });
+    expect(content()).toBe(null);
+  });
+
   it('with a tooltip open inside, the first Escape closes the tooltip only (HoverCard precedent)', async () => {
     const tooltip = (
       <TooltipParts.Root data-testid='tip' defaultOpen>
@@ -377,8 +388,17 @@ describe('tour view: outside presses and the spotlight', () => {
     expect(spotlight.style.width).toBe('66px');
     expect(spotlight.style.height).toBe('36px');
     expect(spotlight.style.pointerEvents).toBe('none');
-    expect(backdrop.style.position).toBe('absolute');
-    expect(backdrop.style.getPropertyValue('clip-path')).toMatch(/^path\("M\d+,\d+ H0 V0 /);
+    // O5 fixed: the backdrop is fixed on a tooltip step too, its hole in viewport coordinates.
+    expect(backdrop.style.position).toBe('fixed');
+    expect(backdrop.style.getPropertyValue('clip-path')).toMatch(
+      /^path\("M\d+,\d+ H0 V0 .* M100,92 /,
+    );
+    // A scroll moves the target in the viewport: the hole follows it.
+    stubRect(target()!, 100, 40, 50, 20);
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(backdrop.style.getPropertyValue('clip-path')).toMatch(/ M100,32 /);
     // jsdom has no viewport height, so the bottom placement flips: the content follows the result.
     const placement = byId('tour--positioner')!.getAttribute('data-placement')!;
     expect(['top', 'bottom']).toContain(placement);
@@ -440,5 +460,43 @@ describe('tour view: layer', () => {
       layer = null;
       below.remove();
     }
+  });
+});
+
+describe('tour view: exit', () => {
+  afterEach(() => {
+    for (const style of document.head.querySelectorAll('style[data-test]')) style.remove();
+  });
+
+  it('the backdrop fades out on close (DS Overlay); the content and spotlight go at once', async () => {
+    const style = document.head.appendChild(document.createElement('style'));
+    style.dataset.test = '';
+    style.textContent =
+      '[data-testid="tour--backdrop"][data-state="closed"] { animation-name: out; }';
+    render(<Fixture />);
+    await start();
+    await press('Escape');
+    expect(content()).toBe(null);
+    expect(byId('tour--spotlight')).toBe(null);
+    const backdrop = byId('tour--backdrop')!;
+    expect(backdrop).toHaveAttribute('data-state', 'closed');
+    expect(backdrop).not.toHaveAttribute('hidden');
+    fireEvent.animationEnd(backdrop);
+    await flush();
+    expect(byId('tour--backdrop')).toBe(null);
+  });
+});
+
+describe('tour view: placement attributes', () => {
+  it('a dialog step sits at center with no side (Zag); a tooltip step at its placement', async () => {
+    render(<Fixture />);
+    await start();
+    for (const el of [content()!, byId('tour--positioner')!]) {
+      expect(el).toHaveAttribute('data-placement', 'center');
+      expect(el).not.toHaveAttribute('data-side');
+    }
+    fireEvent.click(button('Next'));
+    await flush();
+    expect(content()!.getAttribute('data-side')).toMatch(/^(top|bottom)$/);
   });
 });

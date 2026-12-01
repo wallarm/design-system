@@ -254,6 +254,27 @@ describe('tour machine: targets', () => {
 });
 
 describe('tour machine: effects', () => {
+  it('a tour open at mount runs the first step effect and shows it only on show()', () => {
+    let show = () => undefined as void;
+    const effect = rs.fn((args: { show(): void }) => {
+      show = args.show;
+    });
+    const steps: TourStepConfig[] = [{ id: 'a', type: 'dialog', effect }, ...dialogs.slice(1)];
+    const { open, step, state } = recorder(steps, { defaultOpen: true });
+    expect(effect).toHaveBeenCalledTimes(1);
+    expect(state()).toMatchObject({ open: true, step: null });
+    show();
+    expect(state()).toMatchObject({ step: 'a', phase: 'active' });
+    expect(step.map(([value, details]) => [value, details.reason])).toEqual([['a', 'imperative']]);
+    expect(open).toHaveLength(0);
+  });
+
+  it('a tour open at mount without an effect still fires no callbacks', () => {
+    const { open, step, state } = recorder(dialogs, { defaultOpen: true });
+    expect(state()).toMatchObject({ step: 'a', phase: 'active' });
+    expect([open, step]).toEqual([[], []]);
+  });
+
   it('keeps the previous step until show(); the cleanup runs on leaving', () => {
     const cleanup = rs.fn();
     let show: () => void = () => undefined;
