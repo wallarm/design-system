@@ -2,27 +2,34 @@
 // Written from Zag `pin-input` 1.43.3 semantics (R128): `string[]` values, focus moved a microtask
 // later and clamped to the first empty cell, a value-derived tab stop, Backspace/Delete splicing,
 // an unanchored whole-string `pattern`, a paste validated whole and applied a frame later, and
-// `onValueComplete` only on the transition into complete. Not copied (R129): read-only still
+// `onValueCommit` only on the transition into complete. Not copied (R129): read-only still
 // editing (here it blocks typing, Backspace, Delete and paste), and a label focusing the hidden
 // input (here focusing it moves focus to the tab-stop cell). No `dir` (arrows are ltr).
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 
-export type OtpInputReason = 'input' | 'paste' | 'backspace' | 'delete' | 'imperative';
+/** Typing, Backspace and Delete are all `'input-change'`; `details.event` tells them apart. */
+export type OtpInputReason = 'input-change' | 'paste' | 'imperative';
 
 export interface OtpInputOptions {
   value?: string[];
   defaultValue?: string[];
   /** Called before the change; `details.cancel()` keeps the current value. */
-  onValueChange?(
+  onValueChange?: (
     value: string[],
     details: ChangeDetails<OtpInputReason> & { valueAsString: string },
-  ): void;
-  /** Every cell got filled (not on mount, only on the change into complete). */
-  onValueComplete?(value: string[], details: { valueAsString: string }): void;
+  ) => void;
+  /**
+   * Every cell got filled (not on mount, only on the change into complete). `reason` and `event`
+   * are the change's; `'imperative'` with no event when the parent's controlled `value` filled it.
+   */
+  onValueCommit?: (
+    value: string[],
+    details: { valueAsString: string; reason: OtpInputReason; event?: Event },
+  ) => void;
   /** A typed or pasted string failed `type` / `pattern`; `index` is the focused cell. */
-  onValueInvalid?(details: { value: string; index: number }): void;
+  onValueInvalid?: (value: string, details: { index: number; event?: Event }) => void;
   /** Number of cells. Default 6. */
   count?: number;
   /** Default `'numeric'`. Ignored when `pattern` is set. */
@@ -30,7 +37,7 @@ export interface OtpInputOptions {
   /** Tested unanchored over a cell's whole string (`new RegExp(pattern)`), as Zag. */
   pattern?: string;
   /** Applied to pasted text before it is validated. */
-  sanitizeValue?(value: string): string;
+  sanitizeValue?: (value: string) => string;
   /** Cells are `type="password"`. */
   mask?: boolean;
   /** `autocomplete="one-time-code"` and `inputmode="numeric"`. */
@@ -49,7 +56,7 @@ export interface OtpInputOptions {
   /** The hidden input's name; Enter on a complete value submits only when set. */
   name?: string;
   form?: string;
-  translations?: { inputLabel?(index: number, count: number): string };
+  translations?: { inputLabel?: (index: number, count: number) => string };
 }
 
 export interface OtpInputState {
@@ -162,7 +169,7 @@ export const otpInput = definePrimitive({
   }),
   controlled: ['value'],
   options: [
-    'onValueComplete',
+    'onValueCommit',
     'onValueInvalid',
     'pattern',
     'sanitizeValue',
@@ -194,16 +201,21 @@ export const otpInput = definePrimitive({
       if (changed && options().selectOnFocus)
         requestAnimationFrame(() => cells.get(index)?.select());
     };
+    /** The last committed change's cause, for `onValueCommit`; none when the parent's value moved. */
+    // ponytail: a refused controlled change leaves `last` set, so a later programmatic fill reports
+    // the stale user reason; clear `last` on refusal if that matters
+    let last: { reason: OtpInputReason; event?: Event } | undefined;
     const commit = (next: string[], reason: OtpInputReason, event?: Event) => {
       if (sameValue(next, value())) return true;
+      last = { reason, event };
       const details = { reason, event, valueAsString: next.join('') };
       const accepted = change('value', next, details);
       writeCells();
       return accepted;
     };
     const focusedValue = () => value()[store.get().focusedIndex] ?? '';
-    const invalid = (text: string) =>
-      options().onValueInvalid?.({ value: text, index: store.get().focusedIndex });
+    const invalid = (text: string, event: Event) =>
+      options().onValueInvalid?.(text, { index: store.get().focusedIndex, event });
     /** Zag `clearFocusedValue`: the focused cell's char goes, later ones shift left. */
     const spliceFocused = (reason: OtpInputReason, event?: Event) => {
       const { focusedIndex } = store.get();
@@ -218,7 +230,7 @@ export const otpInput = definePrimitive({
     const backspace = (event: Event) => {
       const filled = focusedValue() !== '';
       if (!filled) prev();
-      spliceFocused('backspace', event);
+      spliceFocused('input-change', event);
       if (filled) prev();
     };
     /** Zag `setPastedValue` and `setLastValueFocusIndex`, both a frame later. */
@@ -243,8 +255,11 @@ export const otpInput = definePrimitive({
       return store.subscribe(() => {
         const current = value();
         const joined = current.join(',');
+        let cause: typeof last;
         if (joined !== shown) {
           shown = joined;
+          cause = last;
+          last = undefined;
           writeCells();
           if (hidden) {
             writeValue(hidden, current.join(''));
@@ -254,7 +269,8 @@ export const otpInput = definePrimitive({
         if (isComplete(current) === complete) return;
         complete = !complete;
         if (!complete) return;
-        options().onValueComplete?.(current, { valueAsString: current.join('') });
+        const { reason, event } = cause ?? { reason: 'imperative' as const };
+        options().onValueCommit?.(current, { valueAsString: current.join(''), reason, event });
         if (options().blurOnComplete) {
           requestAnimationFrame(() => cells.get(store.get().focusedIndex)?.blur());
         }
@@ -315,7 +331,7 @@ export const otpInput = definePrimitive({
             if (editable()) backspace(event);
           },
           Delete() {
-            if (editable() && focusedValue() !== '') spliceFocused('delete', event);
+            if (editable() && focusedValue() !== '') spliceFocused('input-change', event);
           },
           ArrowLeft: prev,
           ArrowRight: () => setFocused(Math.min(focusedIndex + 1, maxFocus(current))),
@@ -337,7 +353,7 @@ export const otpInput = definePrimitive({
         const text =
           el.value.slice(0, selectionStart ?? 0) + event.data + el.value.slice(selectionEnd ?? 0);
         if (!isValid(text, store.get(), options().pattern)) {
-          if (store.get().focusedIndex !== -1) invalid(text);
+          if (store.get().focusedIndex !== -1) invalid(text, event);
           event.preventDefault();
         }
         if (text.length > 1) {
@@ -370,13 +386,13 @@ export const otpInput = definePrimitive({
           return;
         }
         if (event.inputType === 'deleteByCut') {
-          if (focusedIndex !== -1 && focusedValue() !== '') spliceFocused('delete', event);
+          if (focusedIndex !== -1 && focusedValue() !== '') spliceFocused('input-change', event);
           return;
         }
         if (typed === focusedValue() || focusedIndex === -1) return;
         const next = [...value()];
         next[focusedIndex] = nextChar(focusedValue(), typed);
-        commit(next, 'input', event);
+        commit(next, 'input-change', event);
         // Zag `syncInputValue`: the cell typed into shows the state's char, accepted or not.
         writeValue(el, value()[index] ?? '');
         setFocused(Math.min(focusedIndex + 1, next.length - 1));
@@ -389,7 +405,7 @@ export const otpInput = definePrimitive({
         const sanitize = options().sanitizeValue;
         if (sanitize) text = sanitize(text);
         if (!isValid(text, store.get(), options().pattern)) {
-          if (store.get().focusedIndex !== -1) invalid(text);
+          if (store.get().focusedIndex !== -1) invalid(text, event);
           return;
         }
         if (store.get().focusedIndex !== -1) pasteValue(text, event);

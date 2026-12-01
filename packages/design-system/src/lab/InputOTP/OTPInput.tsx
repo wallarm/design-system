@@ -24,7 +24,7 @@ interface OTPInputValueChangeDetails {
 
 type OwnOptions = Omit<
   OtpInputOptions,
-  'invalid' | 'onValueChange' | 'onValueComplete' | 'onValueInvalid' | 'translations'
+  'invalid' | 'onValueChange' | 'onValueCommit' | 'onValueInvalid' | 'translations'
 >;
 
 /**
@@ -69,6 +69,7 @@ export const OTPInput: FC<OTPInputProps> = ({
   required,
   onValueChange,
   onValueComplete,
+  onValueInvalid,
   className,
   ref,
   ...props
@@ -81,8 +82,10 @@ export const OTPInput: FC<OTPInputProps> = ({
     value: string[],
     { valueAsString, reason }: Omit<OTPInputValueChangeDetails, 'value'>,
   ) => onValueChange?.({ value, valueAsString, reason });
-  const handleValueComplete = (value: string[], { valueAsString }: { valueAsString: string }) =>
+  const handleValueCommit = (value: string[], { valueAsString }: { valueAsString: string }) =>
     onValueComplete?.({ value, valueAsString });
+  const handleValueInvalid = (value: string, { index }: { index: number }) =>
+    onValueInvalid?.({ value, index });
 
   // groupSize 0: one group, no separator. The last group is short when count % groupSize ≠ 0.
   const size = groupSize > 0 ? groupSize : count;
@@ -114,7 +117,8 @@ export const OTPInput: FC<OTPInputProps> = ({
       readOnly={readOnly ?? field?.readOnly}
       required={required ?? field?.required}
       onValueChange={handleValueChange}
-      onValueComplete={handleValueComplete}
+      onValueCommit={handleValueCommit}
+      onValueInvalid={handleValueInvalid}
       // The hidden input takes the Field's id, so the label's `for` names it (as Ark).
       ids={controlId === undefined ? undefined : { 'hidden-input': () => controlId }}
       className={cn('flex flex-col gap-4', className)}

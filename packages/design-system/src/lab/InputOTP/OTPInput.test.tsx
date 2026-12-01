@@ -337,8 +337,8 @@ describe('callbacks (R115)', () => {
     await user.click(cell(0));
     await user.keyboard('AB');
     expect(onValueChange.mock.calls.map(([details]) => details)).toEqual([
-      { value: ['A', ''], valueAsString: 'A', reason: 'input' },
-      { value: ['A', 'B'], valueAsString: 'AB', reason: 'input' },
+      { value: ['A', ''], valueAsString: 'A', reason: 'input-change' },
+      { value: ['A', 'B'], valueAsString: 'AB', reason: 'input-change' },
     ]);
     expect(onValueChange.mock.calls[0]).toHaveLength(1);
     expect(onValueComplete.mock.calls).toEqual([[{ value: ['A', 'B'], valueAsString: 'AB' }]]);
@@ -490,7 +490,7 @@ describe('Public API parity with components/InputOTP', () => {
       // The DS details plus `reason`.
       Equals<keyof LabDetails, keyof DsDetails | 'reason'>,
       Equals<Pick<LabDetails, keyof DsDetails>, Pick<DsDetails, keyof DsDetails>>,
-      Equals<LabDetails['reason'], 'input' | 'paste' | 'backspace' | 'delete' | 'imperative'>,
+      Equals<LabDetails['reason'], 'input-change' | 'paste' | 'imperative'>,
     ];
     const pins: Pins = [true, true, true, true, true, true];
     expect(pins.every(Boolean)).toBe(true);

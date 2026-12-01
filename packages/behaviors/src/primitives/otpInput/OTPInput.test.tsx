@@ -130,7 +130,10 @@ describe('otpInput primitive', () => {
     await user.keyboard('A');
     await flush();
     expect([shown(), focused()]).toEqual(['______', 0]);
-    expect(onValueInvalid).toHaveBeenCalledWith({ value: 'A', index: 0 });
+    expect(onValueInvalid).toHaveBeenCalledWith(
+      'A',
+      expect.objectContaining({ index: 0, event: expect.any(InputEvent) }),
+    );
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
@@ -140,7 +143,7 @@ describe('otpInput primitive', () => {
     render(<Otp pattern='[0-9]' defaultValue={['1']} onValueInvalid={onValueInvalid} />);
     await focus(1);
     await user.keyboard('A');
-    expect(onValueInvalid).toHaveBeenCalledWith({ value: 'A', index: 1 });
+    expect(onValueInvalid).toHaveBeenCalledWith('A', expect.objectContaining({ index: 1 }));
     expect(shown()).toBe('1_____');
     await focus(0);
     // `1A` matches /[0-9]/ somewhere: accepted, and the cell keeps the typed char.
@@ -185,7 +188,10 @@ describe('otpInput primitive', () => {
     await frame();
     expect(kept).toBe(false);
     expect(shown()).toBe('______');
-    expect(onValueInvalid).toHaveBeenCalledWith({ value: '12 34', index: 0 });
+    expect(onValueInvalid).toHaveBeenCalledWith(
+      '12 34',
+      expect.objectContaining({ index: 0, event: expect.objectContaining({ type: 'paste' }) }),
+    );
   });
 
   it('runs sanitizeValue on a paste before validating it', async () => {
@@ -196,12 +202,12 @@ describe('otpInput primitive', () => {
     expect(shown()).toBe('1234__');
   });
 
-  it('onValueComplete fires only on the transition into complete', async () => {
+  it('onValueCommit fires only on the transition into complete, again after re-completing', async () => {
     const user = userEvent.setup();
-    const onValueComplete = rs.fn();
-    render(<Otp defaultValue={['1', '2', '3', '4', '5', '6']} onValueComplete={onValueComplete} />);
+    const onValueCommit = rs.fn();
+    render(<Otp defaultValue={['1', '2', '3', '4', '5', '6']} onValueCommit={onValueCommit} />);
     await flush();
-    expect(onValueComplete).not.toHaveBeenCalled();
+    expect(onValueCommit).not.toHaveBeenCalled();
     await focus(5);
     await user.keyboard('{Backspace}');
     await flush();
@@ -210,10 +216,68 @@ describe('otpInput primitive', () => {
     await flush();
     expect(focused()).toBe(5);
     await user.keyboard('7');
-    expect(onValueComplete).toHaveBeenCalledTimes(1);
-    expect(onValueComplete).toHaveBeenCalledWith(['1', '2', '3', '4', '5', '7'], {
+    expect(onValueCommit).toHaveBeenCalledTimes(1);
+    expect(onValueCommit).toHaveBeenCalledWith(['1', '2', '3', '4', '5', '7'], {
       valueAsString: '123457',
+      reason: 'input-change',
+      event: expect.any(InputEvent),
     });
+    await user.keyboard('{Backspace}');
+    await flush();
+    await user.keyboard('{ArrowRight}');
+    await flush();
+    await user.keyboard('8');
+    expect(onValueCommit).toHaveBeenCalledTimes(2);
+    expect(onValueCommit.mock.calls[1]?.[1]).toMatchObject({
+      valueAsString: '123458',
+      reason: 'input-change',
+    });
+  });
+
+  it('onValueCommit reports a paste that completes as paste', async () => {
+    const onValueCommit = rs.fn();
+    render(<Otp onValueCommit={onValueCommit} />);
+    await focus(0);
+    paste(0, '123456');
+    await frame();
+    await flush();
+    expect(onValueCommit).toHaveBeenCalledTimes(1);
+    expect(onValueCommit.mock.calls[0]?.[1]).toEqual({
+      valueAsString: '123456',
+      reason: 'paste',
+      event: expect.objectContaining({ type: 'paste' }),
+    });
+  });
+
+  it('onValueCommit reports a controlled value the parent filled as imperative, with no event', async () => {
+    const onValueCommit = rs.fn();
+    const { rerender } = render(<Otp value={['1', '2']} onValueCommit={onValueCommit} />);
+    await flush();
+    rerender(<Otp value={['1', '2', '3', '4', '5', '6']} onValueCommit={onValueCommit} />);
+    await flush();
+    expect(onValueCommit).toHaveBeenCalledTimes(1);
+    expect(onValueCommit).toHaveBeenCalledWith(['1', '2', '3', '4', '5', '6'], {
+      valueAsString: '123456',
+      reason: 'imperative',
+    });
+  });
+
+  it('Backspace and Delete report input-change with the keyboard event', async () => {
+    const user = userEvent.setup();
+    const onValueChange = rs.fn();
+    render(
+      <Otp type='alphanumeric' defaultValue={['A', 'B', 'C']} onValueChange={onValueChange} />,
+    );
+    await focus(2);
+    await user.keyboard('{Backspace}');
+    await flush();
+    await focus(0);
+    await user.keyboard('{Delete}');
+    await flush();
+    expect(onValueChange).toHaveBeenCalledTimes(2);
+    for (const [, details] of onValueChange.mock.calls) {
+      expect(details).toMatchObject({ reason: 'input-change', event: expect.any(KeyboardEvent) });
+    }
   });
 
   it('the hidden input carries the joined value and fires a bubbling input event per change', async () => {
