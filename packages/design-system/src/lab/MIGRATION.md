@@ -30,6 +30,20 @@ Not breaking: the new type exports (`AvatarSize`, `AvatarStatus`, `AvatarStatusC
 `AvatarImage id`, `details.event`, the dropped Zag markup (`dir`, `data-scope` / `data-part`,
 `avatar:` ids). Type only, no row: `size` no longer admits `null` (cva `VariantProps`); 0 known uses.
 
+## hover-card-api (HoverCard)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `hover-card-api` #1 | `<HoverCard ids={{ trigger: id }}>` + `<Tooltip ids={{ trigger: id }}>` → no `ids`: nest `HoverCardTrigger` and `TooltipTrigger asChild` on the one element, either order | yes for an object literal with only `trigger`: drop it and the matching `ids` on the nested `<Tooltip>`, leave an orphaned `useId()` to lint; report every other shape (`ids.content`, a spread, a variable) | 0 in apps; 1 in-repo DS story |
+| `hover-card-api` #2 | `HoverCardTrigger` props = Ark `Trigger` props, `value: string \| number \| readonly string[]` → button props, `value?: string` (the `TooltipTrigger` shape) | report: a non-string `value` on `HoverCardTrigger` (`tsc` flags it) | 0 |
+| `hover-card-api` #3 | Ark DOM gone: trigger `id`, `dir`, `data-scope` / `data-part`, `data-ownedby`, `data-placement` / `data-side`; content `id`, `dir`, `data-scope` / `data-part`, inline `--nested-layer-count` and `pointer-events:auto`; positioner `id` → content `data-floating-content` / `data-align`, positioner `data-placement` / `data-side` / `data-align` | report: `[data-scope="hover-card"]`, `[data-part=…]` and `hover-card:` ids in CSS or tests | 0 found |
+| `hover-card-api` #4 | behavior fixes: no `onOpenChange(false)` for a card that never opened (Zag H1); one Escape closes an in-card tooltip, not the card too; the title and description tooltips open on the first hover; a DS Tooltip under the card is no longer held closed (the lab Tooltip is) | report text only | 2 (agentic-console `AgentHoverCard.tsx`, `AgentHoverCard.test.tsx`): unaffected, `setOpen` is idempotent and neither passes `ids` or a trigger `value` |
+
+Not breaking: `onOpenChange(open)` → `onOpenChange(open, details)` (an extra argument with
+`reason`, `event`, `cancel()`, `canceled`; `onOpenChange={setOpen}` and `(open: boolean) => void`
+still type-check), the new `defaultOpen`, and the new `HoverCardOpenChangeDetails` /
+`HoverCardOpenChangeReason` types.
+
 ## At the swap (DS-internal edits)
 
 - `progress-api`: gen-ui `packages/gen-ui/src/components/Progress.tsx` `showLabel=` → `showValue=`.
@@ -43,3 +57,9 @@ Not breaking: the new type exports (`AvatarSize`, `AvatarStatus`, `AvatarStatusC
   `AvatarRow.tsx` (B1 + B2 + B4), plus report fixtures for a dynamic `as`, an imported handler, and
   `as` beside `asChild`.
 - `avatar-api`: regenerate the MCP and claude-design metadata.
+- `hover-card-api`: `packages/claude-design/src/docs/consuming.ts:4` moves `HoverCard` from
+  `CONTROLLED_OPEN` to `DEFAULT_OPEN` (`build-docs.test.ts:103-111` checks it).
+- `hover-card-api`: keep `components/HoverCard/HoverCardContext.ts` (Ark-free) through the swap:
+  the DS and lab `AvatarName` files both read `HoverCardTriggerSideContext`.
+- `hover-card-api`: the DS story `components/HoverCard/HoverCard.stories.tsx:491-492` drops `ids`
+  (#1 rewrite: nest the two asChild triggers).

@@ -1,4 +1,4 @@
-import type { ComponentPropsWithoutRef, FC, ReactElement, Ref } from 'react';
+import type { ComponentPropsWithRef, FC, ReactElement } from 'react';
 import { HoverCardTrigger as TriggerPart } from '@wallarm-org/behaviors/react';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { OwnSlot, type SlotChild } from '../Tooltip/TooltipTrigger';
@@ -13,10 +13,11 @@ import { OwnSlot, type SlotChild } from '../Tooltip/TooltipTrigger';
  * order (the `<Tooltip>` root inside `<HoverCard>`).
  */
 export interface HoverCardTriggerProps
-  extends Omit<ComponentPropsWithoutRef<'button'>, 'children'>,
+  extends Omit<ComponentPropsWithRef<'button'>, 'children' | 'value'>,
     TestableProps {
-  ref?: Ref<HTMLButtonElement>;
   children: ReactElement;
+  /** A real `<button>`'s `value` DOM attribute is always a string at runtime. */
+  value?: string;
 }
 
 export const HoverCardTrigger: FC<HoverCardTriggerProps> = ({
@@ -28,14 +29,7 @@ export const HoverCardTrigger: FC<HoverCardTriggerProps> = ({
   const testId = useTestId('trigger', testIdProp);
 
   return (
-    // The kernel types a part `value` as a string; a button's DOM value is one at runtime.
-    <TriggerPart
-      {...rest}
-      value={rest.value as string | undefined}
-      ref={ref}
-      asChild
-      data-testid={testId}
-    >
+    <TriggerPart {...rest} ref={ref} asChild data-testid={testId}>
       <OwnSlot child={children as SlotChild} />
     </TriggerPart>
   );

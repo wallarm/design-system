@@ -34,6 +34,8 @@ import type {
   HoverCardContentProps,
   HoverCardDescriptionProps,
   HoverCardHeaderProps,
+  HoverCardOpenChangeDetails,
+  HoverCardOpenChangeReason,
   HoverCardProps,
   HoverCardTitleProps,
   HoverCardTriggerProps,
@@ -712,8 +714,7 @@ describe('Review Focus 3: controlled open and reopen mid-exit (R124, R125)', () 
       expect(Object.keys(keyframes[0]!).sort()).toEqual(['opacity', 'transform']);
       expect(keyframes[1]).toEqual({ opacity: 1, transform: 'none' });
       expect(timing).toEqual({ duration: 150, easing: 'ease' });
-      // The consumer hears booleans only.
-      expect(onOpenChange.mock.calls).toEqual([[true], [false], [true]]);
+      expect(onOpenChange.mock.calls.map(([open]) => open)).toEqual([true, false, true]);
 
       // The next close plays the CSS exit again.
       pointerLeave(trigger());
@@ -751,6 +752,152 @@ describe('Review Focus 3: controlled open and reopen mid-exit (R124, R125)', () 
     await advance(1000);
     expect(content()).toBeNull();
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('defaultOpen, open-change details and the veto (R141)', () => {
+  withFakeTimers();
+
+  const reasons = (fn: ReturnType<typeof rs.fn>) =>
+    fn.mock.calls.map(([open, details]) => [open, (details as HoverCardOpenChangeDetails).reason]);
+
+  const openByHover = async () => {
+    pointerEnter(trigger());
+    await advance(600);
+    await nextFrame();
+    await advance(0);
+  };
+
+  it('defaultOpen mounts the content with no hover; a leave plus 300 ms unmounts it', async () => {
+    const onOpenChange = rs.fn();
+    renderCard({}, { defaultOpen: true, onOpenChange });
+    expect(content()).toHaveAttribute('data-state', 'open');
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    pointerEnter(trigger());
+    pointerLeave(trigger());
+    await advance(300);
+    await nextFrame();
+    expect(content()).toBeNull();
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(
+      false,
+      expect.objectContaining({ reason: 'pointer' }),
+    );
+  });
+
+  it('reports pointer, focus, escape and outside-press; never imperative', async () => {
+    const onOpenChange = rs.fn();
+    renderCard({}, { onOpenChange });
+    await openByHover();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    await advance(0);
+    await nextFrame();
+    expect(content()).toBeNull();
+
+    act(() => trigger().focus());
+    await advance(600);
+    await nextFrame();
+    await advance(0);
+    fireEvent.pointerDown(screen.getByTestId('after'), mouse);
+    await nextFrame();
+    expect(content()).toBeNull();
+
+    expect(reasons(onOpenChange)).toEqual([
+      [true, 'pointer'],
+      [false, 'escape'],
+      [true, 'focus'],
+      [false, 'outside-press'],
+    ]);
+    expect(onOpenChange.mock.calls[0]![1]).toHaveProperty('event');
+  });
+
+  it('details.cancel() on open keeps the card unmounted (uncontrolled)', async () => {
+    const handleOpenChange = (_open: boolean, details: HoverCardOpenChangeDetails) =>
+      details.cancel();
+    renderCard({}, { onOpenChange: handleOpenChange });
+    pointerEnter(trigger());
+    await advance(600);
+    await nextFrame();
+    expect(content()).toBeNull();
+    expect(trigger()).toHaveAttribute('data-state', 'closed');
+  });
+
+  it('details.cancel() on Escape keeps it open (uncontrolled)', async () => {
+    const onOpenChange = rs.fn((open: boolean, details: HoverCardOpenChangeDetails) => {
+      if (!open) details.cancel();
+      expect(details.canceled).toBe(!open);
+    });
+    renderCard({}, { onOpenChange });
+    await openByHover();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    await advance(0);
+    await nextFrame();
+    expect(content()).toHaveAttribute('data-state', 'open');
+    expect(reasons(onOpenChange)).toEqual([
+      [true, 'pointer'],
+      [false, 'escape'],
+    ]);
+  });
+
+  it('a vetoed reopen mid-exit leaves the exit alone and unmounts at animationend (Review Focus 2)', async () => {
+    fadeOut();
+    const animate = rs.fn();
+    const original = HTMLElement.prototype.animate;
+    HTMLElement.prototype.animate = animate as unknown as typeof original;
+    try {
+      let veto = false;
+      const handleOpenChange = (open: boolean, details: HoverCardOpenChangeDetails) => {
+        if (open && veto) details.cancel();
+      };
+      renderCard({}, { onOpenChange: handleOpenChange });
+      pointerEnter(trigger());
+      await advance(600);
+      const el = content()!;
+      pointerLeave(trigger());
+      await advance(300);
+      expect(el).toHaveAttribute('data-state', 'closed');
+
+      veto = true;
+      pointerEnter(trigger());
+      await advance(0);
+      expect(el).toHaveAttribute('data-state', 'closed');
+      expect(el).not.toHaveClass('animate-none!');
+      expect(animate).not.toHaveBeenCalled();
+      fireEvent.animationEnd(el);
+      expect(content()).toBeNull();
+    } finally {
+      HTMLElement.prototype.animate = original;
+    }
+  });
+
+  it('a vetoed close leaves an in-flight reopen animation alone', async () => {
+    fadeOut();
+    const animate = rs.fn();
+    const original = HTMLElement.prototype.animate;
+    HTMLElement.prototype.animate = animate as unknown as typeof original;
+    try {
+      const handleOpenChange = (open: boolean, details: HoverCardOpenChangeDetails) => {
+        if (!open && details.reason === 'escape') details.cancel();
+      };
+      renderCard({}, { onOpenChange: handleOpenChange });
+      pointerEnter(trigger());
+      await advance(600);
+      const el = content()!;
+      pointerLeave(trigger());
+      await advance(300);
+      pointerEnter(trigger());
+      await advance(0);
+      await nextFrame();
+      expect(el).toHaveClass('animate-none!');
+
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+      await advance(0);
+      expect(el).toHaveAttribute('data-state', 'open');
+      expect(el).toHaveClass('animate-none!');
+      expect(animate).toHaveBeenCalledOnce();
+    } finally {
+      HTMLElement.prototype.animate = original;
+    }
   });
 });
 
@@ -1001,29 +1148,57 @@ describe('Public API parity with components/HoverCard', () => {
     expect(Object.keys(LabIndex).sort()).toEqual(Object.keys(DsIndex).sort());
   });
 
-  it('keeps the DS props and callback shape; ids is dropped (R115, R126)', () => {
+  it('keeps the DS props; ids is dropped, defaultOpen and the details argument are new (R141)', () => {
     type Drops = 'ids' | 'onOpenChange';
     type Pins = [
       Equals<
         Pick<HoverCardProps, Exclude<keyof DsIndex.HoverCardProps, Drops>>,
         Omit<DsIndex.HoverCardProps, Drops>
       >,
-      Equals<Exclude<keyof HoverCardProps, keyof DsIndex.HoverCardProps>, never>,
-      Equals<HoverCardProps['onOpenChange'], DsIndex.HoverCardProps['onOpenChange']>,
+      Equals<Exclude<keyof HoverCardProps, keyof DsIndex.HoverCardProps>, 'defaultOpen'>,
+      Equals<HoverCardProps['defaultOpen'], boolean | undefined>,
+      Equals<
+        Parameters<NonNullable<HoverCardProps['onOpenChange']>>,
+        [boolean, HoverCardOpenChangeDetails]
+      >,
+      Equals<HoverCardOpenChangeReason, 'pointer' | 'focus' | 'escape' | 'outside-press'>,
+      Equals<HoverCardOpenChangeDetails['reason'], HoverCardOpenChangeReason>,
+      Equals<Extract<keyof HoverCardOpenChangeDetails, 'reopen'>, never>,
       Equals<Exclude<keyof HoverCardTriggerProps, keyof DsIndex.HoverCardTriggerProps>, never>,
       Equals<Exclude<keyof DsIndex.HoverCardTriggerProps, keyof HoverCardTriggerProps>, never>,
       Equals<HoverCardTriggerProps['children'], DsIndex.HoverCardTriggerProps['children']>,
       Equals<HoverCardTriggerProps['ref'], DsIndex.HoverCardTriggerProps['ref']>,
+      Equals<HoverCardTriggerProps['value'], string | undefined>,
       Equals<HoverCardContentProps, DsIndex.HoverCardContentProps>,
       Equals<HoverCardTitleProps, DsIndex.HoverCardTitleProps>,
       Equals<HoverCardDescriptionProps, DsIndex.HoverCardDescriptionProps>,
       Equals<HoverCardHeaderProps, DsIndex.HoverCardHeaderProps>,
       Equals<HoverCardActionProps, DsIndex.HoverCardActionProps>,
     ];
-    const pins: Pins = [true, true, true, true, true, true, true, true, true, true, true, true];
+    const pins: Pins = [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ];
     expect(pins.every(Boolean)).toBe(true);
-    // The DS props without the dropped keys fit the lab props as they are.
-    const ds: Omit<DsIndex.HoverCardProps, 'ids'> = { children: null, onOpenChange: noop };
+    // The DS props without ids fit the lab props as they are: a DS `(open: boolean) => void`
+    // handler ignores the details argument.
+    const dsHandler: NonNullable<DsIndex.HoverCardProps['onOpenChange']> = noop;
+    const ds: Omit<DsIndex.HoverCardProps, 'ids'> = { children: null, onOpenChange: dsHandler };
     const lab: HoverCardProps = ds;
     expect(lab.children).toBeNull();
   });
