@@ -69,6 +69,7 @@ Not breaking: the root takes all `nav` props, a part's own `data-testid` wins (O
 | `stepper-api` B3 | `<Stepper ids={{ root, list, triggerId, contentId }}>` → `<Stepper id='wiz'>` (seeds `${id}:trigger:${i}` / `${id}:content:${i}`) + `<StepperList id>` | report: `ids.root` → `id`, `ids.list` → `StepperList id`; custom trigger/content ids cannot be ported | 0 |
 | `stepper-api` B4 | `useStepper()`, `StepperRootProvider`, `UseStepperProps`, `UseStepperReturn`, `StepperRootProviderProps` → removed; a controlled `step` with `onStepChange={setStep}` | report | 0 |
 | `stepper-api` B5 | `useStepperContext`, `useStepperItemContext`, `UseStepperContextReturn`, `StepperItemContextValue` → removed; `StepperPrevious` / `StepperNext asChild`, a controlled `step`, `data-status` styling | report | 0 |
+| `stepper-api` B6 | `id` as the Zag scope (root `steps:${id}`, list `steps:${id}:list`, `steps:${id}:trigger:${i}` / `steps:${id}:content:${i}`) and Ark `getRootNode` → `id` verbatim on the root, kernel ids `${id}:trigger:${i}` / `${id}:content:${i}`, no list id unless `StepperList id`; `getRootNode` removed | report `steps:` strings and `getRootNode` | 0 |
 
 Not breaking: `details.event`, `details.cancel()` (vetoes an uncontrolled move), the new
 `StepperStepChangeReason` type, and the kernel reason `prev-press` → `previous-press` (DS had no
@@ -83,7 +84,7 @@ Not breaking: `details.event`, `details.cancel()` (vetoes an uncontrolled move),
 | `otp-input-api` B3 | `onValueComplete({ value, valueAsString })` → `onValueCommit(value, { reason, event })` | yes: rename the attribute + the B2 arrow rule; report `.value` reads | 0; DS stories 1 |
 | `otp-input-api` B4 | `onValueInvalid({ value, index })` → `onValueInvalid(value, { index, event })` | yes for an inline arrow (destructuring or `p.value` / `p.index` reads); report otherwise | 0 |
 | `otp-input-api` B5 | `error?: boolean` → `invalid?: boolean` | yes: a literal `error={false}` is deleted (no-op in DS; `invalid={false}` would block the Field, O1); bare / `{true}` → `invalid`; `{expr}` → `invalid={expr}` | 2 (both `{false}`: deleted); DS stories 2, `auth-page.md:59` |
-| `otp-input-api` B6 | Ark `asChild`, `ids`, `dir` → removed | report | 0 |
+| `otp-input-api` B6 | Ark `asChild`, `ids`, `dir`, `getRootNode` → removed | report | 0 |
 | `otp-input-api` B7 | `id` as `pin-input:${id}`, cell ids, `data-scope` / `data-part` → `id` verbatim, kernel ids, `data-slot` | report `pin-input:` strings, `[data-scope="pin-input"]` and `[data-part=` selectors | 0 |
 | `otp-input-api` B8 | `vi.mock('@wallarm-org/design-system/InputOTP')` with the old shape → — | report every mock (it keeps compiling and silently tests the old contract) | 1 (`verify-form.test.tsx`) |
 
