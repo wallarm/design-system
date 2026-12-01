@@ -383,6 +383,12 @@ function config(name: string, kind: Kind) {
           return;
         }
         const next = valueOfFields(fields, shape());
+        // A full but impossible date (Feb 31) is shown, not committed: blur constrains it
+        // (spec §3.1, recon date-input.md §2.2 (c), rows P5/P7).
+        if (next === null && typesOf(shape()).every(type => fields[type] !== null)) {
+          store.set({ fields, buffer: null, fieldsFor: keyOf(current) });
+          return;
+        }
         if (next !== current) change('value', next, { reason, event });
         // A value the parent turned down (or a canceled change) leaves these fields behind.
         store.set({ fields, buffer: null, fieldsFor: keyOf(next) });
