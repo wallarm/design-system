@@ -185,6 +185,29 @@ Not breaking: `toaster.create` / `update(id, o)` / `dismiss(id?)` / `isVisible`,
 the same object), `Toaster`, `ToastActions` (+ the new `ToastActionsProps`), every option key but
 `priority`, the `{id}--icon|title|description|actions|close` test ids, upsert by `id`.
 
+## tour-api (Tour)
+
+All rows report-only: 0 consumer uses (recon `tour.md`).
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `tour-api` T1 | `useTour({…})` + `<Tour tour>` → `<Tour steps defaultOpen={autoStart} defaultStep={stepId} closeOnInteractOutside …>`; `tour.start()` → `setOpen(true)`; `next` / `prev` / `setStep` → the controlled `step`; `tour.open` → your `open` state | report | 0 |
+| `tour-api` T2 | `onNext` / `onPrev({ stepIndex, stepId })` → `onStepChange(step, d)` with `d.reason` (`next-press` / `previous-press`) or an `index` compare | report | 0 |
+| `tour-api` T3 | `onFinish` / `onSkip` / `onDismiss` / `onStatusChange({ status })` → `onOpenChange(open, d)` with `d.status`; `onStatusChange` `'started'` → run that code where `open` is set to true (no callback reports a start; `'started'` is not in `TourStatus`) | report | 0 |
+| `tour-api` T4 | `onStepChange({ stepId, stepIndex, totalSteps, complete, progress })` → `onStepChange(step, { index, total, reason, event, cancel })` | report | 0 |
+| `tour-api` T5 | `TourStepDetails` → `TourStep`; `TourStepChangeDetailsExtended`, `TourStatusChangeDetails` removed; `TourStepChangeDetails` keeps its name with a new shape (`{ stepIndex, stepId }` → `{ index, total, reason, … }`, the second argument of `onStepChange`); `TourStepAction`, `TourStepEffectArgs` keep their names with changed shapes | rename `TourStepDetails`; report each import | 0 |
+| `tour-api` T6 | step `meta.mediaSrc` / `meta.mediaAlt` → `media: { src, alt }`; `meta.shape` → `spotlight` (`meta` is consumer data, never read) | yes on object literals; report the rest | 0 |
+| `tour-api` T6b | step `placement` / `offset` → `positioning: { placement, offset }` (conventions §7) | yes on object literals | 0 |
+| `tour-api` T7 | action `'prev'` → `'previous'`; the Zag `attrs` field removed (attributes sit on the action itself); a function action's `prev` → `previous` | `'prev'` literal: yes; report the rest | 0 |
+| `tour-api` T8 | `TourProps` Ark render-strategy props (`lazyMount`, `unmountOnExit`, `present`, `immediate`, `skipAnimationOnMount`, `onExitComplete`) and `tour` removed | report | 0 |
+| `tour-api` T9 | step `arrow`, `type: 'floating'`, `placement: 'center'`, effect `update` removed (O6) | report | 0 |
+| `tour-api` T10 | Ark markup gone: `[data-scope=tour][data-part=…]`, `tour-*` element ids, `dir`; the actions' `aria-label`s (O4); new `--progress` test id | report CSS / test locators | 0 |
+| `tour-api` T11 | behavior fixes of R159 (`Tour/API.md`): O1 `next()` on the last step completes, O2 one status per close, O3 Skip reports `skipped`, O5 fixed backdrop, O7 effective count, O8 focus return, O9 no dangling aria refs; Tab reaches the target (OB-T1); `--layer-index` z (OB-M11) | report text | — |
+
+Not breaking: `beaconStepEffect`, `BeaconStepEffectOptions`, `waitForStepEvent`,
+`WaitForStepEventOptions`, `TourClose` / `TourCloseProps`, `closeOnInteractOutside`, a
+`<TourClose>` child replacing the default X, native attributes on actions, the DS test ids.
+
 ## Existing lab overlays without a section (Popover, Tooltip, Select, DropdownMenu)
 
 Not breaking: the open-change reason union widened by `parent-close`; a nested overlay now gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10; DropdownMenu already listed `parent-close` for a parent menu). Each moves
@@ -296,3 +319,11 @@ into its own `<component>-api` section when that component's breaks are ledgered
 - `toast-api`: the 16 consumer `vi.mock(… design-system/Toast)` factories: rename the type
   imports; a `useToast` mock typed as `ToasterApi` also needs `isVisible`, and its `update` /
   `dismiss` take `(id, o)` / `(id?)`.
+- `tour-api`: `components/Tour/Tour.e2e.ts:12-35` locators on `data-scope` / `data-part` → test ids
+  (`--content`, `--overlay`, `--close`, `--progress`; actions by role and their visible name, O4;
+  the beacon by its `.animate-pulse` body div without a test id); the 6 baselines regenerate.
+- `tour-api`: `Tour.figma.ts` (`useTour` → `<Tour steps …>` props) and the DS story docs text
+  (`Tour.stories.tsx` DESCRIPTION mentions `useTour({ steps })`).
+- `tour-api`: the root barrel `src/index.ts:1127-1140` gains `TourClose` / `TourCloseProps` (O10)
+  and the new types, and drops `useTour`, `TourStepDetails`, `TourStepChangeDetailsExtended`,
+  `TourStatusChangeDetails`.
