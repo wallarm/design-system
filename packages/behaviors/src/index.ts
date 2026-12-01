@@ -267,6 +267,13 @@ export {
   fileInput,
 } from './primitives/fileInput/fileInputPrimitive';
 export {
+  type HoverCardApi,
+  type HoverCardOptions,
+  type HoverCardReason,
+  type HoverCardState,
+  hoverCard,
+} from './primitives/hoverCard/hoverCardPrimitive';
+export {
   type ListboxItemData,
   type ListboxOptions,
   type ListboxReason,

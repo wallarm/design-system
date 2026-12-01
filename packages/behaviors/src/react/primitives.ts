@@ -58,6 +58,14 @@ export {
   useFileInputState,
 } from '../primitives/fileInput/FileInput';
 export {
+  Content as HoverCardContent,
+  type ContentProps as HoverCardContentProps,
+  Positioner as HoverCardPositioner,
+  Root as HoverCardRoot,
+  Trigger as HoverCardTrigger,
+  useHoverCardState,
+} from '../primitives/hoverCard/HoverCard';
+export {
   Group as ListboxGroup,
   GroupLabel as ListboxGroupLabel,
   Item as ListboxItem,
