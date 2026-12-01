@@ -10,7 +10,7 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { DEV } from '../../kernel/dev';
 import type { ChangeDetails, Store } from '../../kernel/types';
-import { contentUpdate, stopExit, whileOpen } from '../overlay';
+import { contentUpdate, presenceUpdate, stopExit, whileOpen } from '../overlay';
 import { SPOTLIGHT_OFFSET, SPOTLIGHT_RADIUS, spotlightPath } from './spotlightPath';
 
 /** Why the tour closed; the kernel also reports `'started'` on open (the lab drops it). */
@@ -83,6 +83,8 @@ export type TourPhase = 'idle' | 'resolving' | 'scrolling' | 'active' | 'waiting
 export type TourState = {
   open: boolean;
   mounted: boolean;
+  /** The backdrop is in the page: while a step shows, and after a close until its exit ends. */
+  backdropMounted: boolean;
   step: string | null;
   phase: TourPhase;
   /** The title / description part is bound: the content references it (O9). */
@@ -176,6 +178,11 @@ function unposition(el: HTMLElement) {
 const openState = (shown: boolean) => (shown ? 'open' : 'closed');
 const isShown = (s: TourState) => s.open && (s.phase === 'scrolling' || s.phase === 'active');
 const sideOf = (placement: Placement) => placement.split('-')[0];
+// Zag: a step with no target sits at `center`, with no side.
+const placed = (s: TourState, api: { current(): TourStepConfig | null }) =>
+  api.current()?.target
+    ? { 'data-placement': s.placement, 'data-side': sideOf(s.placement) }
+    : { 'data-placement': 'center', 'data-side': undefined };
 
 // A mounted part the content references: set while it is in the DOM.
 const mounted = (store: Store<TourState>, key: 'labelled' | 'described') => {
@@ -211,6 +218,7 @@ export const tour = definePrimitive({
     return {
       open,
       mounted: open,
+      backdropMounted: open,
       step: step ?? null,
       phase: 'idle',
       labelled: false,
@@ -407,14 +415,20 @@ export const tour = definePrimitive({
 
     ctx.onConnect(() => {
       const unsubscribe = store.subscribe(route);
-      // A tour open at mount shows its stored step without a step change.
+      // A tour open at mount shows its stored step without a step change, unless that step has an
+      // effect: then, as on a start, the effect runs and the step shows on its `show()` (uncontrolled
+      // step only; a controlled one is the parent's to show).
       wasOpen = store.get().open;
+      const first = steps()[indexOf(store.get().step)];
+      const deferred = wasOpen && !!first?.effect && ctx.options().step === undefined;
       if (wasOpen) {
         if (DEV) validate(steps());
         running = true;
         routed = undefined;
       }
+      if (deferred) store.set({ step: null });
       route();
+      if (deferred && first) transition(indexOf(first.id), 'imperative');
       return () => {
         unsubscribe();
         if (running) stop();
@@ -451,14 +465,16 @@ export const tour = definePrimitive({
         }
       }
       if (!backdrop) return;
-      if (rect && current()?.type === 'tooltip') {
-        const doc = backdrop.ownerDocument;
-        const win = doc.defaultView ?? window;
+      const el = target();
+      if (rect && el && current()?.type === 'tooltip') {
+        // O5: the backdrop is fixed, so its hole is the grown target in viewport coordinates
+        // (Zag's absolute backdrop in document coordinates covered only the first viewport).
+        const win = backdrop.ownerDocument.defaultView ?? window;
         const size = {
           width: win.visualViewport?.width ?? win.innerWidth,
-          height: doc.documentElement.scrollHeight,
+          height: win.visualViewport?.height ?? win.innerHeight,
         };
-        const path = spotlightPath(rect, size, SPOTLIGHT_RADIUS);
+        const path = spotlightPath(grow(el.getBoundingClientRect()), size, SPOTLIGHT_RADIUS);
         backdrop.style.setProperty('clip-path', `path("${path}")`);
       } else backdrop.style.removeProperty('clip-path');
     };
@@ -496,10 +512,13 @@ export const tour = definePrimitive({
       const win = box.ownerDocument.defaultView ?? window;
       const viewport = win.visualViewport ?? win;
       viewport.addEventListener('resize', paint);
+      // Any scroll moves the target in the viewport: the fixed backdrop's hole follows it.
+      win.addEventListener('scroll', paint, { capture: true, passive: true });
       return () => {
         untrap();
         unplace();
         viewport.removeEventListener('resize', paint);
+        win.removeEventListener('scroll', paint, { capture: true });
       };
     };
     const hideStep = () => {
@@ -510,6 +529,7 @@ export const tour = definePrimitive({
 
     const refresh = () => {
       const state = store.get();
+      if (isShown(state) && !state.backdropMounted) store.set({ backdropMounted: true });
       if (!isShown(state) || !content) {
         hideStep();
         layer?.remove();
@@ -548,6 +568,8 @@ export const tour = definePrimitive({
 
     ctx.onConnect(() => {
       const unsubscribe = store.subscribe(refresh);
+      // A tour open at mount routed its step before this subscribed: show it now.
+      refresh();
       // Return focus (O8): to what was focused at start, after the close settles, only where focus
       // is safe to take over (Zag `restoreFocus`), visibly after the keyboard.
       const stopFocus = whileOpen(store, () => {
@@ -671,23 +693,27 @@ export const tour = definePrimitive({
   slots: {
     root: {},
     backdrop: {
-      present: s => s.open || s.mounted,
+      // Its own presence (DS Overlay fades out): after a close it stays until its exit ends.
+      present: s => s.open || s.backdropMounted,
       attrs: (s, view) => {
         const step = view.api.current();
         const tooltip = step?.type === 'tooltip';
         return {
-          hidden: !isShown(s) || step?.backdrop === false,
+          // Open: hidden while no step shows (a target resolving, a wait step); closed: fading.
+          hidden: (s.open && !isShown(s)) || step?.backdrop === false,
           'data-state': openState(isShown(s)),
           'data-type': step?.type,
-          // Zag: `absolute` on a tooltip step, whose clip path is in document coordinates.
+          // Fixed on every step (O5 fixed: Zag's `absolute` on a tooltip step covered only the
+          // first viewport of a scrolled page); the clip path is in viewport coordinates.
           style: {
-            position: tooltip ? 'absolute' : 'fixed',
+            position: 'fixed',
             inset: '0',
             ...(tooltip && { willChange: 'clip-path' }),
           },
         };
       },
       bind: (el, ctx) => ctx.api.bindBackdrop(el),
+      update: presenceUpdate('backdropMounted'),
     },
     spotlight: {
       present: s => s.open || s.mounted,
@@ -705,8 +731,7 @@ export const tour = definePrimitive({
       present: s => s.open || s.mounted,
       attrs: (s, view) => ({
         'data-type': view.api.current()?.type,
-        'data-placement': s.placement,
-        'data-side': sideOf(s.placement),
+        ...placed(s, view.api),
         style: isShown(s) ? undefined : { pointerEvents: 'none' },
       }),
       bind: (el, ctx) => ctx.api.bindPositioner(el),
@@ -727,8 +752,7 @@ export const tour = definePrimitive({
         'data-state': openState(isShown(s)),
         'data-type': view.api.current()?.type,
         'data-step': s.step ?? undefined,
-        'data-placement': s.placement,
-        'data-side': sideOf(s.placement),
+        ...placed(s, view.api),
       }),
       on: {
         keydown: (event, ctx) => {
