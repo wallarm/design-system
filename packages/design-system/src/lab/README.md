@@ -431,7 +431,7 @@ Per widget:
   - Progress: no primitive (R123); Zag's value rules copied (midpoint default, unclamped, "NaN%" at
     `min == max`, `complete` only at `max`, the sweep ignores reduced motion: OB-2 … OB-6). Not
     copied: the mount throw out of range (OB-1) and `data-value="NaN"` (OB-7). Width from
-    `--progress-value`; the root takes rest props (new). The value text is `showValue` in the
+    `--progress-value`; rest props land on the `progressbar` track (new). The value text is `showValue` in the
     `progress-value` slot.
   - HoverCard: Zag's timing (600 / 300 ms, any focus opens, Escape and outside press ignored while
     closing: D5, copied, R124); a re-hover during the exit reopens without unmounting. Not copied:

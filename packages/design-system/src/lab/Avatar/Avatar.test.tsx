@@ -535,7 +535,7 @@ describe('AvatarContent', () => {
     expect(button).not.toHaveAttribute('role');
     // The user-item clamp keys on the root's direct AvatarContent child, so it still matches.
     expect(button).toHaveClass('has-[>[data-slot=avatar-content]]:max-w-full');
-    expect(button.querySelector(':scope > [data-slot=avatar-content]')).not.toBeNull();
+    expect(screen.getByTestId('av--content').parentElement).toBe(button);
   });
 });
 
