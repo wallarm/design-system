@@ -1,8 +1,17 @@
-import type { PositionOptions } from '../../behaviors/position';
+import { insideActiveTrap, trapFocus } from '../../behaviors/focusTrap';
+import { type Layer, pushLayer } from '../../behaviors/layers';
+import {
+  autoPosition,
+  type Placement,
+  type PositionOptions,
+  type ReferenceRect,
+} from '../../behaviors/position';
 import { createChange } from '../../kernel/createChange';
-import { definePrimitive } from '../../kernel/definePrimitive';
+import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { DEV } from '../../kernel/dev';
-import type { ChangeDetails } from '../../kernel/types';
+import type { ChangeDetails, Store } from '../../kernel/types';
+import { contentUpdate, stopExit, whileOpen } from '../overlay';
+import { SPOTLIGHT_OFFSET, SPOTLIGHT_RADIUS, spotlightPath } from './spotlightPath';
 
 /** Why the tour closed; the kernel also reports `'started'` on open (the lab drops it). */
 export type TourStatus = 'started' | 'completed' | 'skipped' | 'dismissed' | 'not-found';
@@ -71,7 +80,33 @@ export interface TourOptions {
  * `scrollIntoView`; `waiting`: a wait step (nothing shown); `idle`: closed or no step.
  */
 export type TourPhase = 'idle' | 'resolving' | 'scrolling' | 'active' | 'waiting';
-export type TourState = { open: boolean; mounted: boolean; step: string | null; phase: TourPhase };
+export type TourState = {
+  open: boolean;
+  mounted: boolean;
+  step: string | null;
+  phase: TourPhase;
+  /** The title / description part is bound: the content references it (O9). */
+  labelled: boolean;
+  described: boolean;
+  /** Where the content sits: the computed placement on a tooltip step, else the asked one. */
+  placement: Placement;
+  keyboardNavigation: boolean;
+};
+
+/** What a function action gets: each call reports reason `action-press`. */
+export interface TourActions {
+  next(): void;
+  previous(): void;
+  dismiss(): void;
+  skip(): void;
+  goto(id: string): void;
+}
+export type TourAction =
+  | 'next'
+  | 'previous'
+  | 'dismiss'
+  | 'skip'
+  | ((actions: TourActions) => void);
 
 export interface TourApi {
   /** Opens at `step`, else the controlled `step`, `defaultStep` or the first; a no-op while open. */
@@ -93,9 +128,60 @@ export interface TourApi {
   effectiveTotal(): number;
   /** "N of M" over the non-wait steps (O7). */
   progressText(): string;
+  /** A step follows the shown one (Zag `hasNextStep`). */
+  hasNext(): boolean;
+  hasPrevious(): boolean;
+  /** The tour's layer while a step shows: the logical parent of an overlay opened inside it. */
+  layer(): Layer | null;
+  /** For the parts: each binds its element, and the returned cleanup unbinds it. */
+  bindBackdrop(el: HTMLElement): () => void;
+  bindSpotlight(el: HTMLElement): () => void;
+  bindPositioner(el: HTMLElement): () => void;
+  bindContent(el: HTMLElement): () => void;
 }
 
 const RESOLVE_TIMEOUT = 3000;
+
+/** The target's viewport rect grown by the spotlight offset: the anchor and the inside ring. */
+function grow(r: DOMRect) {
+  const d = SPOTLIGHT_OFFSET;
+  const [x, y, width, height] = [r.x - d, r.y - d, r.width + 2 * d, r.height + 2 * d];
+  return { x, y, width, height, left: x, top: y, right: x + width, bottom: y + height };
+}
+
+// What `autoPosition` writes on the positioner: a dialog step after a tooltip step gets none of it.
+const POSITION_STYLES = [
+  'position',
+  'isolation',
+  'min-width',
+  'width',
+  'top',
+  'left',
+  'transform',
+  'z-index',
+  '--x',
+  '--y',
+  '--z-index',
+  '--transform-origin',
+  '--reference-width',
+  '--reference-height',
+  '--available-width',
+  '--available-height',
+];
+function unposition(el: HTMLElement) {
+  for (const key of POSITION_STYLES) el.style.removeProperty(key);
+  el.removeAttribute('data-align');
+}
+
+const openState = (shown: boolean) => (shown ? 'open' : 'closed');
+const isShown = (s: TourState) => s.open && (s.phase === 'scrolling' || s.phase === 'active');
+const sideOf = (placement: Placement) => placement.split('-')[0];
+
+// A mounted part the content references: set while it is in the DOM.
+const mounted = (store: Store<TourState>, key: 'labelled' | 'described') => {
+  store.set({ [key]: true });
+  return () => store.set({ [key]: false });
+};
 const SCROLL_SETTLE = 100;
 
 /** The step with Zag's defaults: a target and no type is a tooltip, no target a dialog. */
@@ -122,8 +208,18 @@ export const tour = definePrimitive({
   state: (options: TourOptions): TourState => {
     const open = options.open ?? options.defaultOpen ?? false;
     const step = options.step ?? (open ? (options.defaultStep ?? options.steps[0]?.id) : null);
-    return { open, mounted: open, step: step ?? null, phase: 'idle' };
+    return {
+      open,
+      mounted: open,
+      step: step ?? null,
+      phase: 'idle',
+      labelled: false,
+      described: false,
+      placement: 'bottom',
+      keyboardNavigation: options.keyboardNavigation ?? true,
+    };
   },
+  sync: options => ({ keyboardNavigation: options.keyboardNavigation ?? true }),
   controlled: ['open', 'step'],
   options: ['steps', 'closeOnInteractOutside', 'closeOnEscape', 'keyboardNavigation'],
   api: (ctx): TourApi => {
@@ -325,6 +421,178 @@ export const tour = definePrimitive({
       };
     });
 
+    const current = () => {
+      const step = steps()[indexOf(store.get().step)];
+      return step ? normalize(step) : null;
+    };
+    const dismiss = (reason: TourOpenReason, event?: Event) => {
+      const last = isLast(indexOf(store.get().step));
+      close(reason, reason === 'action-press' && last ? 'completed' : 'dismissed', event);
+    };
+
+    // The view: while a step shows, a layer, a focus trap over the content and the target, the
+    // tooltip positioning, and the spotlight and clip-path geometry (R159, R160).
+    let content: HTMLElement | null = null;
+    let backdrop: HTMLElement | null = null;
+    let spotlight: HTMLElement | null = null;
+    let positioner: HTMLElement | null = null;
+    let layer: Layer | null = null;
+    // floating-ui's reference rect of the grown target (document coordinates for a body portal).
+    let rect: ReferenceRect | null = null;
+    let view: { step: string | null; stop: () => void } | null = null;
+    const target = () => current()?.target?.() ?? null;
+
+    const paint = () => {
+      if (spotlight && rect) {
+        const { x, y, width, height } = rect;
+        const box = { left: x, top: y, width, height };
+        for (const [key, value] of Object.entries(box)) {
+          spotlight.style.setProperty(key, `${value}px`);
+        }
+      }
+      if (!backdrop) return;
+      if (rect && current()?.type === 'tooltip') {
+        const doc = backdrop.ownerDocument;
+        const win = doc.defaultView ?? window;
+        const size = {
+          width: win.visualViewport?.width ?? win.innerWidth,
+          height: doc.documentElement.scrollHeight,
+        };
+        const path = spotlightPath(rect, size, SPOTLIGHT_RADIUS);
+        backdrop.style.setProperty('clip-path', `path("${path}")`);
+      } else backdrop.style.removeProperty('clip-path');
+    };
+
+    // One step's trap and positioning; rebuilt per step, as Zag re-enters its state.
+    const showStep = (box: HTMLElement) => {
+      const step = current();
+      const el = step?.target?.() ?? null;
+      const untrap = trapFocus(() => [box, el], { contains: node => !!layer?.contains(node) });
+      rect = null;
+      store.set({ placement: step?.positioning?.placement ?? 'bottom' });
+      let unplace = () => undefined as void;
+      if (step?.type === 'tooltip' && el && positioner) {
+        const floating = positioner;
+        const reference = {
+          contextElement: el,
+          getBoundingClientRect: () => grow(el.getBoundingClientRect()),
+        };
+        const stop = autoPosition(reference, floating, {
+          placement: 'bottom',
+          gutter: 10,
+          ...step.positioning,
+          onUpdate: info => {
+            rect = info.reference;
+            store.set({ placement: info.placement });
+            paint();
+          },
+        });
+        unplace = () => {
+          stop();
+          unposition(floating);
+        };
+      }
+      paint();
+      const win = box.ownerDocument.defaultView ?? window;
+      const viewport = win.visualViewport ?? win;
+      viewport.addEventListener('resize', paint);
+      return () => {
+        untrap();
+        unplace();
+        viewport.removeEventListener('resize', paint);
+      };
+    };
+    const hideStep = () => {
+      const shown = view;
+      view = null;
+      shown?.stop();
+    };
+
+    const refresh = () => {
+      const state = store.get();
+      if (!isShown(state) || !content) {
+        hideStep();
+        layer?.remove();
+        layer = null;
+        return;
+      }
+      // Page-level: no logical parent, so no parent-close ever reaches it (R159).
+      layer ??= pushLayer({
+        preset: 'dialog',
+        element: content,
+        parent: null,
+        modal: () => false,
+        inside: () => {
+          const el = target();
+          return el ? [el] : [];
+        },
+        insideRect: () => {
+          const el = target();
+          return el ? grow(el.getBoundingClientRect()) : null;
+        },
+        styleTargets: () => [backdrop, positioner, spotlight],
+        dismissOnEscape: () => ctx.options().closeOnEscape ?? true,
+        dismissOnOutsidePress: () => ctx.options().closeOnInteractOutside ?? true,
+        dismissOnFocusOutside: () => ctx.options().closeOnInteractOutside ?? true,
+        onDismiss: (reason, event) => {
+          if (reason !== 'parent-close') dismiss(reason, event);
+        },
+      });
+      if (view?.step === state.step) return;
+      hideStep();
+      // Set before showing: `showStep` writes the store, which runs this again.
+      const next = { step: state.step, stop: () => undefined as void };
+      view = next;
+      next.stop = showStep(content);
+    };
+
+    ctx.onConnect(() => {
+      const unsubscribe = store.subscribe(refresh);
+      // Return focus (O8): to what was focused at start, after the close settles, only where focus
+      // is safe to take over (Zag `restoreFocus`), visibly after the keyboard.
+      const stopFocus = whileOpen(store, () => {
+        const doc = content?.ownerDocument ?? document;
+        const win = doc.defaultView ?? window;
+        const before = doc.activeElement;
+        let keyboard = false;
+        const onKey = () => {
+          keyboard = true;
+        };
+        const onPointer = () => {
+          keyboard = false;
+        };
+        win.addEventListener('keydown', onKey, true);
+        win.addEventListener('pointerdown', onPointer, true);
+        return () => {
+          win.removeEventListener('keydown', onKey, true);
+          win.removeEventListener('pointerdown', onPointer, true);
+          const box = content;
+          setTimeout(() => {
+            if (store.get().open || !(before instanceof HTMLElement) || !before.isConnected) return;
+            const active = doc.activeElement;
+            const safe =
+              !active || active === doc.body || !!box?.contains(active) || insideActiveTrap(active);
+            if (safe) before.focus({ preventScroll: true, focusVisible: keyboard } as FocusOptions);
+          });
+        };
+      });
+      return () => {
+        unsubscribe();
+        stopFocus();
+        hideStep();
+        layer?.remove();
+        layer = null;
+      };
+    });
+
+    const bindPart = (set: (el: HTMLElement | null) => void, el: HTMLElement) => {
+      set(el);
+      paint();
+      // Bound after the push (a part toggled while open): it gets the index now.
+      layer?.sync();
+      return () => set(null);
+    };
+
     return {
       start(step) {
         if (store.get().open) return;
@@ -347,17 +615,11 @@ export const tour = definePrimitive({
         if (running && index > 0) transition(index - 1, reason ?? 'imperative', event);
       },
       goto,
-      dismiss(reason, event) {
-        const last = isLast(indexOf(store.get().step));
-        close(reason, reason === 'action-press' && last ? 'completed' : 'dismissed', event);
-      },
+      dismiss,
       skip(event) {
         close('action-press', 'skipped', event);
       },
-      current() {
-        const step = steps()[indexOf(store.get().step)];
-        return step ? normalize(step) : null;
-      },
+      current,
       index: () => indexOf(store.get().step),
       effectiveTotal: () => steps().filter(step => step.type !== 'wait').length,
       progressText() {
@@ -365,7 +627,194 @@ export const tour = definePrimitive({
         const index = shown.findIndex(step => step.id === store.get().step);
         return `${index + 1} of ${shown.length}`;
       },
+      hasNext: () => {
+        const index = indexOf(store.get().step);
+        return index !== -1 && !isLast(index);
+      },
+      hasPrevious: () => indexOf(store.get().step) > 0,
+      layer: () => layer,
+      bindBackdrop: el =>
+        bindPart(node => {
+          if (node || backdrop === el) backdrop = node;
+        }, el),
+      bindSpotlight: el =>
+        bindPart(node => {
+          if (node || spotlight === el) spotlight = node;
+        }, el),
+      bindPositioner: el => {
+        positioner = el;
+        // Content binds first (children first): position the shown step now.
+        hideStep();
+        refresh();
+        layer?.sync();
+        return () => {
+          if (positioner !== el) return;
+          hideStep();
+          positioner = null;
+        };
+      },
+      bindContent: el => {
+        content = el;
+        refresh();
+        return () => {
+          if (content === el) {
+            hideStep();
+            layer?.remove();
+            layer = null;
+            content = null;
+          }
+          stopExit(el);
+        };
+      },
     };
   },
-  slots: {},
+  slots: {
+    root: {},
+    backdrop: {
+      present: s => s.open || s.mounted,
+      attrs: (s, view) => {
+        const step = view.api.current();
+        const tooltip = step?.type === 'tooltip';
+        return {
+          hidden: !isShown(s) || step?.backdrop === false,
+          'data-state': openState(isShown(s)),
+          'data-type': step?.type,
+          // Zag: `absolute` on a tooltip step, whose clip path is in document coordinates.
+          style: {
+            position: tooltip ? 'absolute' : 'fixed',
+            inset: '0',
+            ...(tooltip && { willChange: 'clip-path' }),
+          },
+        };
+      },
+      bind: (el, ctx) => ctx.api.bindBackdrop(el),
+    },
+    spotlight: {
+      present: s => s.open || s.mounted,
+      attrs: (s, view) => ({
+        hidden: !isShown(s) || !view.api.current()?.target,
+        style: {
+          position: 'absolute',
+          borderRadius: `${SPOTLIGHT_RADIUS}px`,
+          pointerEvents: 'none',
+        },
+      }),
+      bind: (el, ctx) => ctx.api.bindSpotlight(el),
+    },
+    positioner: {
+      present: s => s.open || s.mounted,
+      attrs: (s, view) => ({
+        'data-type': view.api.current()?.type,
+        'data-placement': s.placement,
+        'data-side': sideOf(s.placement),
+        style: isShown(s) ? undefined : { pointerEvents: 'none' },
+      }),
+      bind: (el, ctx) => ctx.api.bindPositioner(el),
+    },
+    content: {
+      present: s => s.open || s.mounted,
+      attrs: (s, view) => ({
+        role: 'alertdialog',
+        id: view.id('content'),
+        tabIndex: -1,
+        'aria-modal': 'true',
+        'aria-live': 'polite',
+        'aria-atomic': 'true',
+        // Only while the title / description part is bound: no dangling reference (O9).
+        'aria-labelledby': s.labelled ? view.id('title') : undefined,
+        'aria-describedby': s.described ? view.id('description') : undefined,
+        hidden: !isShown(s),
+        'data-state': openState(isShown(s)),
+        'data-type': view.api.current()?.type,
+        'data-step': s.step ?? undefined,
+        'data-placement': s.placement,
+        'data-side': sideOf(s.placement),
+      }),
+      on: {
+        keydown: (event, ctx) => {
+          const { keyboardNavigation } = ctx.store.get();
+          if (event.defaultPrevented || !keyboardNavigation) return;
+          const rtl = getComputedStyle(ctx.el).direction === 'rtl';
+          const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
+          const back = rtl ? 'ArrowRight' : 'ArrowLeft';
+          if (event.key === forward && ctx.api.hasNext()) ctx.api.next('keyboard', event);
+          if (event.key === back && ctx.api.hasPrevious()) ctx.api.previous('keyboard', event);
+        },
+      },
+      bind: (el, ctx) => ctx.api.bindContent(el),
+      update: contentUpdate,
+    },
+    title: {
+      attrs: (s, view) => {
+        const targeted = !!view.api.current()?.target;
+        return {
+          id: view.id('title'),
+          'data-placement': targeted ? s.placement : 'center',
+          'data-side': targeted ? sideOf(s.placement) : undefined,
+        };
+      },
+      bind: (_el, ctx) => mounted(ctx.store, 'labelled'),
+    },
+    description: {
+      attrs: (s, view) => {
+        const targeted = !!view.api.current()?.target;
+        return {
+          id: view.id('description'),
+          'data-placement': targeted ? s.placement : 'center',
+          'data-side': targeted ? sideOf(s.placement) : undefined,
+        };
+      },
+      bind: (_el, ctx) => mounted(ctx.store, 'described'),
+    },
+    close: {
+      typeOnButtonHost: true,
+      attrs: (_s, view) => ({
+        type: 'button',
+        // The X is icon-only: it keeps Zag's name (O4 applies to labelled actions only).
+        'aria-label': 'close tour',
+        'data-type': view.api.current()?.type,
+      }),
+      on: {
+        click: (event, ctx) => ctx.api.dismiss('close-press', event),
+      },
+    },
+    action: {
+      props: slotProps<{ action: TourAction }>({ action: true }),
+      typeOnButtonHost: true,
+      // No aria-label: the visible label is the name (O4). Zag's `data-type` values.
+      attrs: (_s, view) => {
+        const { action } = view.props;
+        if (action === 'next' || action === 'previous') {
+          const off = action === 'next' ? !view.api.hasNext() : !view.api.hasPrevious();
+          return {
+            type: 'button',
+            'data-type': action === 'next' ? 'next' : 'prev',
+            disabled: off,
+            'data-disabled': off ? '' : undefined,
+          };
+        }
+        const type = action === 'dismiss' ? 'close' : action === 'skip' ? 'skip' : 'custom';
+        return { type: 'button', 'data-type': type };
+      },
+      on: {
+        click: (event, ctx) => {
+          const { api } = ctx;
+          const { action } = ctx.props;
+          if (action === 'next') api.next('next-press', event);
+          else if (action === 'previous') api.previous('previous-press', event);
+          else if (action === 'dismiss') api.dismiss('action-press', event);
+          else if (action === 'skip') api.skip(event);
+          else
+            action({
+              next: () => api.next('action-press', event),
+              previous: () => api.previous('action-press', event),
+              dismiss: () => api.dismiss('action-press', event),
+              skip: () => api.skip(event),
+              goto: id => api.goto(id, 'action-press'),
+            });
+        },
+      },
+    },
+    progress: {},
+  },
 });

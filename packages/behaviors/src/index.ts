@@ -452,6 +452,13 @@ export {
   tooltip,
 } from './primitives/tooltip/tooltipPrimitive';
 export {
+  SPOTLIGHT_OFFSET,
+  SPOTLIGHT_RADIUS,
+  spotlightPath,
+} from './primitives/tour/spotlightPath';
+export {
+  type TourAction,
+  type TourActions,
   type TourApi,
   type TourEffectArgs,
   type TourOpenChange,

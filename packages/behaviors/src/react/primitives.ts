@@ -270,6 +270,20 @@ export {
   useTooltipState,
 } from '../primitives/tooltip/Tooltip';
 export {
+  Action as TourAction,
+  Backdrop as TourBackdrop,
+  Close as TourClose,
+  Content as TourContent,
+  type ContentProps as TourContentProps,
+  Description as TourDescription,
+  Positioner as TourPositioner,
+  Progress as TourProgress,
+  Root as TourRoot,
+  Spotlight as TourSpotlight,
+  Title as TourTitle,
+  useTourState,
+} from '../primitives/tour/Tour';
+export {
   Checkbox as TreeCheckbox,
   Group as TreeGroup,
   Item as TreeItem,
