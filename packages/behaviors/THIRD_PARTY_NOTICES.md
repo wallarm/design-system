@@ -42,6 +42,7 @@ Ported files (keep this list current):
 - `src/behaviors/files.ts` and `files.test.ts`, from `foundation/forms/files.ts` and `test/files.test.ts` (without folder paths, drag status and file sizes; Zag's results, R73)
 - `src/primitives/fileInput/fileInputPrimitive.ts`, `FileInput.tsx` and `FileInput.test.tsx`, from `components/file-input/file-input-api.ts`, `components/file-input/file-input.ts` and `components/file-input/file-input-dropzone.ts`
 - `src/primitives/numberInput/numberInputPrimitive.ts`, from `components/number-input/number-input-api.ts` and `components/number-input/number-input.ts`
+- `src/primitives/pagination/paginationRange.ts` and `paginationRange.test.ts`, from `packages/core/src/components/pagination/pagination-range.ts` and `packages/core/test/pagination.test.ts` (the range cases)
 - `src/primitives/select/selectPrimitive.ts`, from `components/menu/menu-api.ts` (the content keymap; UI SDK has no select API at `220c1a0`)
 - `src/primitives/field/fieldPrimitive.ts`, from `components/field/field.ts`, `components/field/field-attrs.ts` (`bindFoundControl`) and `components/field/field-set.ts`, with Ark's ids and attributes
 - `src/behaviors/virtualizer.ts` and `virtualizer.test.ts`, from `foundation/lists/virtualizer.ts` and `test/rebuilt-blocks.test.ts` (the createVirtualizer cases), with a `layers` parent for the findable layers
