@@ -122,6 +122,29 @@ describe('trapFocus', () => {
     expect(active()).toBe('empty');
   });
 
+  it('Tab and Shift+Tab from a focused node that is not a stop go to the stop beside it, wrapping', async () => {
+    render(`
+      <button id="page">Page</button>
+      <div id="content" tabindex="-1">
+        <h2 id="title" tabindex="-1">Title</h2><button id="first">First</button>
+        <p id="note" tabindex="-1">Note</p><button id="last">Last</button><p id="end" tabindex="-1">End</p>
+      </div>`);
+    trap(() => [byId('content')], { initialFocus: () => byId('title') });
+    await frame();
+    expect(active()).toBe('title');
+    expect(tab(byId('title'), true).defaultPrevented).toBe(true);
+    expect(active()).toBe('last');
+    byId('title').focus();
+    expect(tab(byId('title')).defaultPrevented).toBe(true);
+    expect(active()).toBe('first');
+    byId('note').focus();
+    expect(tab(byId('note'), true).defaultPrevented).toBe(true);
+    expect(active()).toBe('first');
+    byId('end').focus();
+    expect(tab(byId('end')).defaultPrevented).toBe(true);
+    expect(active()).toBe('first');
+  });
+
   it('two containers [content, target] cycle in container order', async () => {
     render(`
       <button id="target">Target</button>
@@ -266,6 +289,26 @@ describe('trapFocus', () => {
     byId('last').focus();
     expect(tab(byId('last')).defaultPrevented).toBe(true);
     expect(active()).toBe('first');
+  });
+
+  it('a trap that activates in the same frame as its logical child stays below it', async () => {
+    render(
+      `${DIALOG}<div id="nested" tabindex="-1"><button id="inner">Inner</button><button id="inner-last">Inner last</button></div>`,
+    );
+    const outerFocus = rs.fn();
+    byId('first').addEventListener('focus', outerFocus);
+    // React binds the child's ref first, so the child's frame runs first.
+    trap(() => [byId('nested')]);
+    trap(() => [byId('content')], { contains: node => byId('nested').contains(node) });
+    await frame();
+    expect(active()).toBe('inner');
+    // Not even a passing focus, which a focus-outside dismiss of the child would see.
+    expect(outerFocus).not.toHaveBeenCalled();
+    byId('inner-last').focus();
+    expect(tab(byId('inner-last')).defaultPrevented).toBe(true);
+    expect(active()).toBe('inner');
+    byId('page').focus();
+    expect(active()).toBe('inner');
   });
 
   it('release removes every listener', async () => {

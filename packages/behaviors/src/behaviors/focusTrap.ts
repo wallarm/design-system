@@ -107,7 +107,17 @@ export function trapFocus(
       return go((event.shiftKey ? end : first) ?? boxes[0]);
     }
     const index = stops.indexOf(active as HTMLElement);
-    const next = index < 0 ? undefined : stops[index + (event.shiftKey ? -1 : 1)];
+    if (index < 0 && active) {
+      // A focused node that is not a stop, like a title with tabindex -1 from initialFocus: the
+      // stop after or before it, wrapping (Zag `findNextNavNode`); native Tab could leave.
+      // ponytail: document order over `stops`, exact for one container; Tour's two may misorder.
+      const after = stops.findIndex(
+        el => active.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      const at = after < 0 ? stops.length : after;
+      return go((event.shiftKey ? stops[at - 1] : stops[at]) ?? (event.shiftKey ? end : first));
+    }
+    const next = stops[index + (event.shiftKey ? -1 : 1)];
     if (!next) return;
     // From one container to the next (Tour: content, then target), wherever each sits.
     const boxOf = (el: Element) => boxes.find(box => box.contains(el));
@@ -136,10 +146,16 @@ export function trapFocus(
     if (released) return;
     doc = list()[0]?.ownerDocument ?? document;
     options.onActivate?.(doc.activeElement);
-    realm.traps.push(entry);
+    // Below a logical child whose frame ran first in the same commit (React binds the child's ref
+    // first), as layers.ts `stack()` orders layers.
+    const child = realm.traps.findIndex(other => {
+      const boxes = other.containers().filter(el => !!el);
+      return boxes.length > 0 && boxes.every(el => options.contains?.(el));
+    });
+    realm.traps.splice(child < 0 ? realm.traps.length : child, 0, entry);
     doc.addEventListener('keydown', keydown, true);
     doc.addEventListener('focusin', focusin, true);
-    if (!within(entry, doc.activeElement)) start()?.focus({ preventScroll: true });
+    if (top() && !within(entry, doc.activeElement)) start()?.focus({ preventScroll: true });
     if (within(entry, doc.activeElement)) last = doc.activeElement as HTMLElement;
   });
 
