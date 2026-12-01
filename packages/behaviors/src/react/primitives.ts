@@ -8,6 +8,12 @@ export {
   Trigger as AccordionTrigger,
 } from '../primitives/accordion/Accordion';
 export {
+  Fallback as AvatarFallback,
+  Image as AvatarImage,
+  Root as AvatarRoot,
+  useAvatarState,
+} from '../primitives/avatar/Avatar';
+export {
   Edge as CanvasEdge,
   Fit as CanvasFit,
   Instructions as CanvasInstructions,
