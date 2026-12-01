@@ -218,7 +218,7 @@ export {
   useTreeState,
 } from './primitives';
 export { Slot, type SlotProps } from './Slot';
-export { TestIdProvider } from './testId';
+export { TestIdProvider, useTestId } from './testId';
 export { useAsyncOptions } from './useAsyncOptions';
 export { type PrimitiveHandle, usePrimitive, useSlotState } from './usePrimitive';
 export { useVirtualizer } from './useVirtualizer';
