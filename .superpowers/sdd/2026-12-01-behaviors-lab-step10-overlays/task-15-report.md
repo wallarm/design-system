@@ -42,3 +42,28 @@ Status: DONE_WITH_CONCERNS. Commits `81809d51` (kernel fixes) and `4f653760` (la
 - Probe row 24: no pixel diff was run; the look is pinned by unit `lookParity` (6 steps, `''`) and equal rects.
 - At 600 px the Placement flips differ because the lab grid sits 32 px left of DS's (story layout), so row 13b compares layout, not logic.
 - Default actions decide first/last on the effective count (O7), but the kernel's `dismiss` status uses the full step list: a Finish on the last non-wait step followed by a wait step reports `dismissed`, not `completed`. Edge case, untested.
+
+## Fix round 1
+
+Commit: 1f20319a `refactor(behaviors): re-derive a deferred first tour step on a StrictMode reconnect`.
+
+1. **StrictMode stuck tour (tourPrimitive.ts onConnect).** Fixed at the root: on connect, when the
+   tour is open, the step is uncontrolled and the stored step is null (the state a first connect
+   leaves while its first-step effect waits for `show()`), the first step is re-derived as
+   `defaultStep ?? steps[0]`, so the reconnect re-runs the effect and defers again. Tests:
+   kernel `Tour.test.tsx` "StrictMode: a tour open at mount with a first-step effect shows that
+   step on show()" (effect runs twice, cleanup once, content hidden until `show()`, then open;
+   Escape closes) — verified failing without the fix; lab `Tour.test.tsx` beacon test now runs
+   with and without `<StrictMode>` (one beacon, click shows the step, close).
+2. **Missing `Equals` pins against DS (R132).** Added to "pins the props, details, reasons and
+   removed DS keys": `id`, `target`, `backdrop` equal DS; `title` / `description` (DS `any`
+   required → `ReactNode` optional), `type` (DS = lab | `'floating'`, T9), `effect` (same return;
+   args = DS args minus `update`, T9), `meta` (`Record<string, any>` → `Record<string, unknown>`),
+   `actions` (lab `TourStepAction[]`, T7), `TourCloseProps` = `Omit<DS, 'asChild' | 'key'>`.
+   The pins surfaced three undocumented breaks (title/description type, meta value type, Ark
+   `asChild` on `TourCloseProps`): logged as MIGRATION `tour-api` T12, and the "Not breaking"
+   line now notes the `asChild` exception.
+
+Gates: behaviors `npx rstest run` 91 files / 1774 tests pass, `tsc --noEmit` clean; DS
+`npx rstest run src/lab` 52 files / 1951 tests pass, `tsc -p tsconfig.lab.json` clean; biome
+clean on the touched files. No DS component changed.
