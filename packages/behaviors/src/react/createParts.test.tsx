@@ -546,6 +546,13 @@ const lockable = definePrimitive({
 function Plain(props: ComponentProps<'button'>) {
   return <button type='button' {...props} />;
 }
+function PlainSpan(props: ComponentProps<'span'>) {
+  return <span {...props} />;
+}
+// Drops the ref, so the part never binds and the host stays unknown.
+function NoRef({ ref: _ref, ...props }: ComponentProps<'button'>) {
+  return <button type='button' {...props} />;
+}
 const Locked = createParts(lockable, { root: 'div', item: 'span' });
 const LockedButton = createParts(lockable, { root: 'div', item: 'button' });
 
@@ -574,17 +581,77 @@ describe('createParts disabled', () => {
     expect(button).not.toHaveAttribute('aria-disabled');
   });
 
-  it('gives a component asChild child both disabled and aria-disabled (tag unknown)', () => {
+  // A component child's tag is unknown until it binds; then its rendered element decides (R127).
+  it('maps a component asChild child by the element it renders, once bound', () => {
     render(
       <Locked.Root>
         <Locked.Item value='c' asChild>
           <Plain>component</Plain>
         </Locked.Item>
+        <Locked.Item value='s' asChild>
+          <PlainSpan>span component</PlainSpan>
+        </Locked.Item>
       </Locked.Root>,
     );
-    const el = screen.getByText('component');
+    const button = screen.getByText('component');
+    expect(button).toHaveAttribute('disabled');
+    expect(button).not.toHaveAttribute('aria-disabled');
+    const span = screen.getByText('span component');
+    expect(span).not.toHaveAttribute('disabled');
+    expect(span).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('gives a component child that never binds both (tag unknown)', () => {
+    render(
+      <Locked.Root>
+        <Locked.Item value='c' asChild>
+          <NoRef>unbound</NoRef>
+        </Locked.Item>
+      </Locked.Root>,
+    );
+    const el = screen.getByText('unbound');
     expect(el).toHaveAttribute('disabled');
     expect(el).toHaveAttribute('aria-disabled', 'true');
+  });
+});
+
+const typed = definePrimitive({
+  name: 'typed',
+  state: (_options: Record<never, never>) => ({}),
+  api: () => null,
+  slots: {
+    root: {},
+    item: { attrs: () => ({ type: 'button' }), typeOnButtonHost: true },
+  },
+});
+const Typed = createParts(typed, { root: 'div', item: 'button' });
+
+describe('createParts typeOnButtonHost', () => {
+  it('keeps the built-in type only on a button host, the bound element deciding for a component', () => {
+    render(
+      <Typed.Root>
+        <Typed.Item value='part'>part</Typed.Item>
+        <Typed.Item value='button' asChild>
+          <button type='button'>button</button>
+        </Typed.Item>
+        <Typed.Item value='span' asChild>
+          <span>span</span>
+        </Typed.Item>
+        <Typed.Item value='link' asChild>
+          <a href='#x'>link</a>
+        </Typed.Item>
+        <Typed.Item value='c' asChild>
+          <Plain>component</Plain>
+        </Typed.Item>
+        <Typed.Item value='cs' asChild>
+          <PlainSpan>span component</PlainSpan>
+        </Typed.Item>
+      </Typed.Root>,
+    );
+    for (const name of ['part', 'button', 'component'])
+      expect(screen.getByText(name)).toHaveAttribute('type', 'button');
+    for (const name of ['span', 'link', 'span component'])
+      expect(screen.getByText(name)).not.toHaveAttribute('type');
   });
 });
 

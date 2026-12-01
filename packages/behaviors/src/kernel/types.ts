@@ -109,4 +109,9 @@ export interface SlotBehavior<S, A, Pub = unknown, P = unknown> {
   bind?(el: HTMLElement, ctx: SlotEventContext<S, A, PropsOf<P>>): void | (() => void);
   /** Runs after each later commit while bound (not the one `bind` ran in): the props may have changed. */
   update?(el: HTMLElement, ctx: SlotEventContext<S, A, PropsOf<P>>): void;
+  /**
+   * The adapter drops the built-in `type` unless the rendered host is a `<button>` (an `asChild`
+   * `<a>` gets none, as with Ark). A component child keeps it until it binds; its element decides.
+   */
+  typeOnButtonHost?: boolean;
 }

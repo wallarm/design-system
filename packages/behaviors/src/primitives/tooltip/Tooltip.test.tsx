@@ -457,6 +457,42 @@ describe('tooltip primitive', () => {
   });
 });
 
+// Ark sets no `type` on an `<a>` trigger (probed on the DS HoverCard WithTooltip story, R127).
+describe('tooltip trigger type', () => {
+  function Link(props: ComponentProps<'a'>) {
+    return <a {...props}>Docs</a>;
+  }
+
+  it('is type="button" only on a button host', () => {
+    render(
+      <>
+        <Root>
+          <Trigger data-testid='part'>Part</Trigger>
+        </Root>
+        <Root>
+          <Trigger asChild data-testid='button'>
+            <button type='button'>Button</button>
+          </Trigger>
+        </Root>
+        <Root>
+          <Trigger asChild data-testid='anchor'>
+            <a href='#docs'>Anchor</a>
+          </Trigger>
+        </Root>
+        <Root>
+          <Trigger asChild data-testid='component'>
+            <Link href='#docs' />
+          </Trigger>
+        </Root>
+      </>,
+    );
+    expect(screen.getByTestId('part')).toHaveAttribute('type', 'button');
+    expect(screen.getByTestId('button')).toHaveAttribute('type', 'button');
+    expect(screen.getByTestId('anchor')).not.toHaveAttribute('type');
+    expect(screen.getByTestId('component')).not.toHaveAttribute('type');
+  });
+});
+
 // Real timers: the popover moves focus a frame later.
 describe('tooltip primitive, with real timers', () => {
   it("checkPattern(root, 'tooltip') gives 0 problems", async () => {

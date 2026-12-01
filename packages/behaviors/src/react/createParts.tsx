@@ -244,7 +244,25 @@ function usePart<O, S, A>(
       : undefined;
   const [binding, setBinding] = useState(() => ({ key, ref: bindFor(key) }));
   if (binding.key !== key) setBinding({ key, ref: bindFor(key) });
-  const ref = useMergedRef(binding.ref, rest.ref as Ref<HTMLElement> | undefined);
+  // The rendered tag: the part's, or an `asChild` host element's. A component child's is unknown
+  // until it binds; then its element's tag is recorded (one re-render, in the same commit).
+  const [boundTag, setBoundTag] = useState<string>();
+  const [recordTag] = useState(() => (el: HTMLElement | null) => {
+    if (el) setBoundTag(el.tagName.toLowerCase());
+  });
+  const ownTag = asChild
+    ? isValidElement(children) && typeof children.type === 'string'
+      ? children.type
+      : undefined
+    : (part.tag ?? undefined);
+  const host = asChild && ownTag === undefined ? boundTag : ownTag;
+  const ref = useMergedRef(
+    binding.ref,
+    useMergedRef(
+      asChild && ownTag === undefined ? recordTag : undefined,
+      rest.ref as Ref<HTMLElement> | undefined,
+    ),
+  );
 
   if (snapshot === HIDDEN) return null;
   if (part.tag === null) return <>{children as ReactNode}</>;
@@ -254,17 +272,12 @@ function usePart<O, S, A>(
     'data-testid': testId,
   };
   if (builtIn.disabled) {
-    // The rendered tag: the part's, or an `asChild` host element's; unknown for a component child.
-    const tag = asChild
-      ? isValidElement(children) && typeof children.type === 'string'
-        ? children.type
-        : undefined
-      : part.tag;
-    // A component child may render a form control, so it gets both (deliberate: `disabled` keeps a
-    // rendered <button> inert, `aria-disabled` covers a non-form host; tested in createParts disabled).
-    if (tag === undefined || !DISABLEABLE.has(tag)) builtIn['aria-disabled'] = 'true';
-    if (tag !== undefined && !DISABLEABLE.has(tag)) delete builtIn.disabled;
+    // An unbound component child may render a form control, so it gets both (`disabled` keeps a
+    // rendered <button> inert, `aria-disabled` covers a non-form host) until its tag is known.
+    if (host === undefined || !DISABLEABLE.has(host)) builtIn['aria-disabled'] = 'true';
+    if (host !== undefined && !DISABLEABLE.has(host)) delete builtIn.disabled;
   }
+  if (def.typeOnButtonHost && host !== undefined && host !== 'button') delete builtIn.type;
   // Built-in handlers per React prop, run in order until one prevents the event.
   const handlers: Record<string, ((event: SyntheticEvent<HTMLElement>) => void)[]> = {};
   const add = (prop: string, run: (event: SyntheticEvent<HTMLElement>) => void) => {

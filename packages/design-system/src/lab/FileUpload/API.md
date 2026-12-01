@@ -102,7 +102,7 @@ disableClick })`): no Tab stop, no picker on click / Enter / Space; it keeps `ro
 | OverflowTooltip measures on pointerenter, after its tooltip has ignored that enter: the first hover shows nothing (U7) | It measures as the tooltip opens; the first hover counts |
 | OverflowTooltip measures only its trigger | It measures the trigger and every element inside it, as the DS story `NestedElements` promises (a scroll box inside the trigger then also opens it) |
 | A dropped folder is read through `webkitGetAsEntry` | Not read (R73): a drop takes `dataTransfer.files` |
-| The row name and row action tooltip triggers have no `type`, so a row button in a form is a submit button | The lab Tooltip trigger sets `type="button"` (inert on the name `span`) |
+| The row name and row action tooltip triggers have no `type`, so a row button in a form is a submit button | The lab Tooltip trigger sets `type="button"` on a `button` host only, so the name `span` gets none (R127) |
 
 ## Migration (today → lab)
 

@@ -330,6 +330,8 @@ export const tooltip = definePrimitive({
         'data-expanded': state.open ? '' : undefined,
         'data-state': state.open ? 'open' : 'closed',
       }),
+      // Ark sets no `type` on an `asChild` `<a>` (R127).
+      typeOnButtonHost: true,
       on: {
         pointermove: (event, ctx) => ctx.api.on.triggerMove(event),
         pointerover: (event, ctx) => ctx.api.on.triggerMove(event),
