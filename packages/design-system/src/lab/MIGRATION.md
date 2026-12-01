@@ -218,6 +218,20 @@ Not breaking: `beaconStepEffect`, `BeaconStepEffectOptions`, `waitForStepEvent`,
 | `date-values` V3 | `@internationalized/date` peer dependency dropped | report-only: direct importers add their own dependency or migrate by V1 | 18 files / 5 repos |
 | `date-values` V4 | consumers' `as unknown as DateValue` casts become dead (one value type) | report | core-frontend, sessions-api ×2, cloud-console ×2, agentic-layer, ip-acl |
 
+## format-date-time-api (FormatDateTime, and the formatters at the swap)
+
+Report-only: no prop or signature changes; `lab/lib/formatDateTime.ts` replaces `utils/formatDateTime.ts`
+and the SimpleCharts formatters 1:1 without date-fns (R178).
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `format-date-time-api` F1 | a date-only string is local midnight (was UTC midnight: west of UTC it showed the previous day), as the chart formatters already do (OB-D4) | report-only | 118 `<FormatDateTime>` sites pass instants; date-only strings not seen |
+| `format-date-time-api` F2 | 28–30 days inside one calendar month read `1 month ago` (was `0 months ago`) (OB-D5) | report-only | — |
+
+Not breaking: props, output for every other input (the parity sweep `lab/lib/formatDateTime.parity.test.ts`
+pins it). Copied and named: null `—` with the "No data" tooltip vs invalid `—` without (OB-D8), the
+relative ladder dropping the year under one year (OB-D9), 12 h padded in FormatDateTime and unpadded in charts.
+
 ## Existing lab overlays without a section (Popover, Tooltip, Select, DropdownMenu)
 
 Not breaking: the open-change reason union widened by `parent-close`; a nested overlay now gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10; DropdownMenu already listed `parent-close` for a parent menu). Each moves
@@ -340,3 +354,7 @@ into its own `<component>-api` section when that component's breaks are ledgered
 - `date-values`: the DS barrel (`src/index.ts`) drops the `@internationalized/date` re-exports and
   re-exports the kernel `date/` helpers and types instead (spec §4 V1).
 - `date-values`: `@internationalized/date` leaves `peerDependencies` in `packages/design-system/package.json`.
+- `format-date-time-api`: `utils/formatDateTime.ts`, `FormatDateTime`, `NotificationCenterItemTime`,
+  `SimpleCharts/lib/timeFormatters.tsx` and `WallyAssistant/views/ChatMessageView.tsx` move to the lab
+  formatter (`lab/lib/formatDateTime.ts`; `withTimezoneChip` stays with SimpleCharts on it).
+- `format-date-time-api`: `date-fns` leaves `packages/design-system/package.json`.
