@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import {
   bindPersistentLayer,
   holdExiting,
+  insideExiting,
   type Layer,
   type LayerOptions,
   layerOf,
@@ -515,6 +516,26 @@ describe('layers: the parent-close cascade', () => {
     parent.handle.remove();
     expect(child.onDismiss).toHaveBeenCalledWith('parent-close');
   });
+
+  it('a child pushed before its parent sits above it once the getter resolves; the modal parent keeps it on sync()', () => {
+    let d1: Layer | null = null;
+    const child = layer({ parent: () => d1 });
+    const release = rs.fn();
+    const keep = rs.fn(() => release);
+    const parent = layer({ preset: 'dialog', modal: () => true, keep });
+    d1 = parent.handle;
+    parent.handle.sync();
+    expect(child.handle.index()).toBe(1);
+    expect(parent.handle.index()).toBe(0);
+    expect(topLayer()).toBe(child.handle);
+    expect(child.element.style.getPropertyValue('--layer-index')).toBe('1');
+    expect(keep).toHaveBeenCalledWith(child.element);
+    pressEscape();
+    expect(child.onDismiss).toHaveBeenCalledWith('escape', expect.any(KeyboardEvent));
+    expect(parent.onDismiss).not.toHaveBeenCalled();
+    child.handle.remove();
+    expect(release).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('layers: layerOf and holdExiting', () => {
@@ -546,6 +567,8 @@ describe('layers: layerOf and holdExiting', () => {
     const leaving = document.body.appendChild(document.createElement('div'));
     const release = holdExiting(leaving);
     const button = leaving.appendChild(document.createElement('button'));
+    expect(insideExiting(button)).toBe(true);
+    expect(insideExiting(page())).toBe(false);
     button.focus();
     await frame();
     expect(a.onDismiss).not.toHaveBeenCalled();
@@ -579,6 +602,22 @@ describe('layers: keep and persistent layers', () => {
     expect(release).toHaveBeenCalledTimes(2);
     // No keep: a no-op release.
     expect(() => c.handle.keep(backdrop)()).not.toThrow();
+  });
+
+  it('a style target bound after the push is kept by the modal below on sync(), once', () => {
+    const release = rs.fn();
+    const keep = rs.fn(() => release);
+    layer({ preset: 'dialog', modal: () => true, keep });
+    let backdrop: HTMLElement | null = null;
+    const c = layer({ preset: 'dialog', styleTargets: () => [backdrop] });
+    keep.mockClear();
+    backdrop = document.body.appendChild(document.createElement('div'));
+    c.handle.sync();
+    c.handle.sync();
+    expect(keep).toHaveBeenCalledTimes(1);
+    expect(keep).toHaveBeenCalledWith(backdrop);
+    c.handle.remove();
+    expect(release).toHaveBeenCalledTimes(2);
   });
 
   it('a press or focus in a persistent layer dismisses nothing; Escape still closes', async () => {

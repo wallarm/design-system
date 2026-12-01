@@ -32,7 +32,10 @@ function checkSlot(label: string, focus: Focus | undefined, own: Attrs, role: un
   }
 }
 
-/** The slot's attributes: `data-slot`, the declared role over `attrs().role`, minus author-owned attrs in `given`. */
+/**
+ * The slot's attributes: `data-slot` (`dataSlot`, else `name-slot`), the declared role over
+ * `attrs().role`, minus author-owned attrs in `given`.
+ */
 export function slotAttrs<S, A>(
   name: string,
   slot: string,
@@ -40,11 +43,15 @@ export function slotAttrs<S, A>(
   state: S,
   view: SlotView<A>,
   given: Record<string, unknown>,
+  dataSlot?: string,
 ): Attrs {
   const own = def.attrs?.(state, view) ?? {};
   const role = def.role ?? own.role;
   if (DEV) checkSlot(`${name}-${slot}`, def.focus, own, role);
-  const result: Attrs = { 'data-slot': slot === 'root' ? name : `${name}-${slot}`, ...own };
+  const result: Attrs = {
+    'data-slot': dataSlot ?? (slot === 'root' ? name : `${name}-${slot}`),
+    ...own,
+  };
   if (role !== undefined) result.role = role;
   for (const attr of AUTHOR_OWNED) {
     if (given[attr] !== undefined) delete result[attr];

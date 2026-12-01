@@ -160,7 +160,7 @@ export const popover = definePrimitive({
           const own = pushLayer({
             preset: 'popover',
             element: el,
-            parent: parent(),
+            parent,
             inside: () => (trigger ? [trigger] : []),
             dismissOnEscape: () => ctx.options().closeOnEscape ?? true,
             dismissOnOutsidePress: () => ctx.options().closeOnOutsidePress ?? true,

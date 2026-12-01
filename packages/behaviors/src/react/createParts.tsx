@@ -34,6 +34,10 @@ import { type Box, box, type PrimitiveHandle, usePrimitive } from './usePrimitiv
 
 type Tag = keyof React.JSX.IntrinsicElements;
 
+/** A part's element: a tag, `null` (a root with no element), or a tag with a `data-slot` of its own. */
+export type PartSpec = Tag | null | { as: Tag; slot: string };
+type TagOf<T> = T extends { as: infer A } ? A : T;
+
 type Pascal<S extends string> = S extends `${infer Head}-${infer Tail}`
   ? `${Capitalize<Head>}${Pascal<Tail>}`
   : Capitalize<S>;
@@ -51,13 +55,13 @@ type BareProps<O> = O & { children?: ReactNode; 'data-testid'?: string };
  * The root takes the primitive's options (and `ids`, overriding generated ids per slot) as props;
  * other parts take their slot's typed inputs (`slotProps`), else an optional `value` (their key).
  */
-export type Parts<O, E extends Record<string, Tag | null>, Slots = unknown> = {
+export type Parts<O, E extends Record<string, PartSpec>, Slots = unknown> = {
   [K in keyof E & string as Pascal<K>]: ComponentType<
     K extends 'root'
-      ? E[K] extends Tag
-        ? PartProps<E[K], O & { ids?: Ids<keyof E & string> }>
+      ? TagOf<E[K]> extends Tag
+        ? PartProps<TagOf<E[K]>, O & { ids?: Ids<keyof E & string> }>
         : BareProps<O & { ids?: Ids<keyof E & string> }>
-      : PartProps<E[K] & Tag, InputsOf<Slots, K>>
+      : PartProps<TagOf<E[K]> & Tag, InputsOf<Slots, K>>
   >;
 };
 
@@ -74,6 +78,8 @@ interface PartConfig<S, A> {
   def: SlotDefinition<S, A>;
   /** `null` for a root that renders no element of its own, like an overlay's. */
   tag: Tag | null;
+  /** Replaces the `${name}-${slot}` data-slot (the test-id slot stays `slot`). */
+  dataSlot?: string;
 }
 
 const pascal = (name: string) =>
@@ -225,7 +231,7 @@ function usePart<O, S, A>(
   const getSnapshot = () => {
     const state = readState(primitive, store.get(), options);
     if (def.present?.(state, view) === false) return HIDDEN;
-    return JSON.stringify(slotAttrs(part.name, slot, def, state, view, rest));
+    return JSON.stringify(slotAttrs(part.name, slot, def, state, view, rest, part.dataSlot));
   };
   const snapshot = useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot);
   // A watched value: a change re-renders the part, so `update` runs after its commit.
@@ -382,7 +388,7 @@ export function createParts<
   S,
   A,
   Slots,
-  E extends { [K in keyof Slots]: Tag | null } & Record<string, Tag | null>,
+  E extends { [K in keyof Slots]: PartSpec } & Record<string, PartSpec>,
 >(primitive: Primitive<O, S, A, Slots>, elements: E): Parts<O, E, Slots> & PartsRoot<S, A> {
   const kernel = primitive as unknown as Primitive<O, S, A, unknown>;
   const slots = primitive.config.slots as Record<string, SlotDefinition<S, A>>;
@@ -393,14 +399,17 @@ export function createParts<
   const optionKeys = primitive.options;
   const parts: Record<string, ComponentType<Record<string, unknown>>> = {};
 
-  for (const [slot, tag] of Object.entries(elements)) {
+  for (const [slot, spec] of Object.entries(elements as Record<string, PartSpec>)) {
     const def = slots[slot];
     if (!def) throw new Error(`[behaviors] ${primitive.name} has no slot "${slot}".`);
     for (const type in def.on) {
       if (DEV && !REACT_EVENTS[type])
         throw new Error(`[behaviors] ${primitive.name}-${slot}: unknown event "${type}".`);
     }
-    const part: PartConfig<S, A> = { name: primitive.name, slot, def, tag };
+    const part: PartConfig<S, A> =
+      spec !== null && typeof spec === 'object'
+        ? { name: primitive.name, slot, def, tag: spec.as, dataSlot: spec.slot }
+        : { name: primitive.name, slot, def, tag: spec };
     const displayName = `${name}${pascal(slot)}`;
 
     const Root = (props: Record<string, unknown>) => {
