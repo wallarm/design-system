@@ -85,19 +85,19 @@ Copied from [`searchmodal.md`](./2026-12-01-behaviors-lab-step10-recon/searchmod
 
 | # | Scenario | DS result | Lab result | Verdict | Oracle row |
 |---|---|---|---|---|---|
-| S1 | Placeholder written with a `\u` escape in a JSX attribute string | The escape renders literally, not as an ellipsis (the recon text lost the escape spelling; see its line 64) | | | recon :64 |
-| S2 | Content DOM | `role=dialog`, `tabindex=-1`, `aria-modal=true`, **no `aria-labelledby` / `aria-label`** (no Title part); positioner `--layer-index:0; --nested-layer-count:0; --z-index:auto` | | SM-B7 | recon :84 |
-| S3 | Initial focus | The input (Clear and Close are `tabIndex=-1`) | | | recon :85 |
-| S4 | Tab | Trap cycles over the input and every item: Tab from the input → "Ask Wally"; Shift+Tab wraps to the last item | | | recon :86 |
-| S5 | Escape | Closes whatever the query; focus returns to `search--trigger`; content unmounts ≈190 ms later | | | recon :87 |
-| S6 | Outside press | A click at (5,5) closes it | | | recon :88 |
-| S7 | Hotkey | Ctrl+K opens, Ctrl+K again closes (also from the input); Ctrl+Shift+K opens; `key:'л' code:'KeyK'` and `key:'K'` do not open | | SM-B5 | recon :95 |
-| S8 | Scrollable, ArrowUp from the start | Wraps to item 29 and scrolls the body to 574 | | | recon :102 |
-| S9 | ARIA | Input: no `role`, `aria-controls`, `aria-activedescendant`, `aria-expanded`; listbox and group unnamed; items `role=option aria-selected` with no `id` | | SM-B7 | recon :105 |
-| S10 | Keyboard open | Highlighted `[]`; Enter → `#nav-scanner`; ArrowDown → `[1]` | | SM-B1 | recon :111 |
-| S11 | Mouse open | Highlighted `[5]` (the row under the click point) | | SM-B2 | recon :112 |
-| S12 | Tab onto a row, Enter | Focused `#nav-cloud-waf`, Enter navigated to `#nav-api-security` | | SM-B3 | recon :113 |
-| S13 | Reopen Basic after filtering `sca` | Input `''`, 3 options (still filtered) | | SM-B4 | recon :114 |
+| S1 | Placeholder written with a `\u` escape in a JSX attribute string | The escape renders literally, not as an ellipsis (the recon text lost the escape spelling; see its line 64) | Lab stories use a real `…` | story defect, not copied | recon :64 |
+| S2 | Content DOM | `role=dialog`, `tabindex=-1`, `aria-modal=true`, **no `aria-labelledby` / `aria-label`** (no Title part); positioner `--layer-index:0; --nested-layer-count:0; --z-index:auto` | `role=dialog`, `tabindex=-1`, `aria-modal=true`, `aria-label="Search"`; positioner `--layer-index:0` only | SM-B7 fixed | recon :84 |
+| S3 | Initial focus | The input (Clear and Close are `tabIndex=-1`) | The input | equal | recon :85 |
+| S4 | Tab | Trap cycles over the input and every item: Tab from the input → "Ask Wally"; Shift+Tab wraps to the last item | Tab and Shift+Tab stay on the input (rows `tabIndex=-1`) | S2 / SM-B3 | recon :86 |
+| S5 | Escape | Closes whatever the query; focus returns to `search--trigger`; content unmounts ≈190 ms later | Closes whatever the query; focus returns to `search--trigger`; content `closed`, unmounts 182 ms later (DS 182 ms) | equal | recon :87 |
+| S6 | Outside press | A click at (5,5) closes it | A click at (5,5) closes it | equal | recon :88 |
+| S7 | Hotkey | Ctrl+K opens, Ctrl+K again closes (also from the input); Ctrl+Shift+K opens; `key:'л' code:'KeyK'` and `key:'K'` do not open | Ctrl+K opens, again closes (also from the input); Meta+K toggles; `л`/`KeyK` and `K` open | SM-B5 fixed | recon :95 |
+| S8 | Scrollable, ArrowUp from the start | Wraps to item 29 and scrolls the body to 574 | Wraps to item 29, body `scrollTop` 574 | equal | recon :102 |
+| S9 | ARIA | Input: no `role`, `aria-controls`, `aria-activedescendant`, `aria-expanded`; listbox and group unnamed; items `role=option aria-selected` with no `id` | Input `role=combobox aria-expanded aria-autocomplete=list aria-controls aria-activedescendant`; listbox labelled by the input; groups by their label; items with ids | SM-B7 fixed | recon :105 |
+| S10 | Keyboard open | Highlighted `[]`; Enter → `#nav-scanner`; ArrowDown → `[1]` | Highlighted `[0]` (`aria-activedescendant` → Scanner); ArrowDown → `[1]`, then Enter → `#nav-api-security` (DS: the same after the move; Enter on `[0]` is a unit test) | SM-B1 fixed | recon :111 |
+| S11 | Mouse open | Highlighted `[5]` (the row under the click point) | Highlighted `[0]`; a later pointer move highlights the row under it | SM-B2 fixed | recon :112 |
+| S12 | Tab onto a row, Enter | Focused `#nav-cloud-waf`, Enter navigated to `#nav-api-security` | Tab never reaches a row (S2); Enter runs the highlighted row, the only one there is | SM-B3 fixed | recon :113 |
+| S13 | Reopen Basic after filtering `sca` | Input `''`, 3 options (still filtered) | Input `''`, 16 options (unfiltered: the reset reaches `onQueryChange`) | SM-B4 fixed | recon :114 |
 
 ## Task 4: kernel `scrollArea` primitive
 
@@ -206,3 +206,31 @@ per side, sampled per frame). Recon `drawer.md` §6 checks 1–21, `modal-kernel
 | 20 | Element screenshots of the open content (`animations: 'disabled'`): Basic, WithFooter, WithDescription, WithAgent, WithFooterLeftActions, Resizable, Scrollable, NoOverlay, WithTabs | — | identical boxes; byte-equal in all 9 | equal | `Drawer.e2e.ts:36-106` |
 | 21 | `checkPattern(content, 'dialog')` with the resize handle | — (the handle has no name) | 0 problems | O1 | recon §7 O1 |
 | — | iOS (M1) | — | — | named skip: manual on a device | modal-kernel §7.14 |
+
+## Task 9: lab SearchModal
+
+Probes `$SP/step10/probes/searchmodal.mjs` (output `searchmodal.out`) and `searchmodal2.mjs`
+(`searchmodal2.out`) on DS `navigation-searchmodal--*` against the lab half of
+`behaviors-lab-components-searchmodal--*` (separate page loads; on a lab page the lab parts are
+selected by `[data-testid=lab]` and a content without `data-scope`), real time, 1280×720, the
+mouse parked at (1,1) unless the row is about the pointer. Recon `searchmodal.md` §6 checks 1–11;
+DS has no SearchModal tests, so the oracle column is the recon probe (baseline above) and this
+probe. Named items are in `lab/SearchModal/API.md`.
+
+| # | Scenario | DS result | Lab result | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| 1 | Look: Basic, Scrollable, DisabledItems, EmptyRecents open by keyboard, then ArrowDown; content box, input height, row 1 background; element screenshots (`animations: 'disabled'`, the DS placeholder set to the lab's `…` text first) | boxes 560 × 504 / 504 / 222 / 504 at (360, 72); input 49 px; row 1 `bg-states-primary-hover` (DisabledItems row 1 is the disabled one: transparent) | same boxes and colors; screenshots byte-equal in all 4 | equal | recon §6.1; unit `lookParity` ×4 |
+| 2 | Presence and z: Escape on Basic; backdrop / box z at the top level | content and backdrop `closed`, unmount after 182 ms; z 40 / 41 | `closed` both, 182 ms; z 40 / 41 | equal | recon §6.2 |
+| 3 | Open paths: trigger click, Space, Ctrl+K twice, Meta+K twice; Ctrl + `л`/`KeyK`; Ctrl + `K` (Caps Lock); Ctrl+K with `repeat` | click, Space, Ctrl+K and Meta+K open and toggle; `л` and `K` do not open; a `repeat` keydown opens | the same, but `л` and `K` open and a `repeat` keydown does not | SM-B5, SM-B10 | recon §6.3 |
+| 4 | Focus: after open; Tab; Shift+Tab ×2; return after Escape, an outside press (5,5) and a row press; Controlled (no trigger) Escape | the input; Tab and Shift+Tab land on rows; the trigger ×3; Controlled: the "Open Programmatically" button | the input; Tab and Shift+Tab stay on the input; the trigger ×3; Controlled: the button | equal; S2 / SM-B3 for Tab | recon §6.4 |
+| 5 | Page while open; after close | 8 nodes `aria-hidden`, body `overflow:hidden` + `pointer-events:none`; nothing left | 9 nodes `inert`, `html` `overflow:hidden`; nothing left | equal; OB-M3 (R147) | recon §6.5 |
+| 6 | Keys (ItemsAsLinks, DisabledItems): after a keyboard open; ArrowDown; ArrowUp ×2; End, Home; type `s`; DisabledItems ArrowDown ×2 | `[]`; `[1]`; `[7]`; `[7]`; `[0]`; `[2]`, `[0]` (the disabled row 1 skipped) | `[0]` (activedescendant Scanner); `[1]`; `[7]`; `[7]`; `[0]`; `[2]`, `[0]` | equal but the open (SM-B1) | recon §6.6 |
+| 7 | Enter on the highlighted link after ArrowDown | `#nav-api-security`, closed | `#nav-api-security`, closed | equal | recon §6.6 |
+| 8 | Pointer: open by a mouse press on the trigger (rows mount under the cursor); then move onto row 5 | `[5]`, then `[5]` | `[0]`, then `[5]` | SM-B2 | recon §6.7 |
+| 9 | CloseOnSelectFalse: press row 1 | stays open; focus on the row button | stays open; focus in the input | S2 / SM-B3 | recon §6.7 |
+| 10 | Query: type `sca`, Clear; type `sca`, Escape, reopen Basic | `''`, focus in the input; reopened `''` with 3 options | `''`, focus in the input; reopened `''` with 16 options | SM-B4 | recon §6.8 |
+| 11 | Scroll: Scrollable ArrowDown, ArrowUp ×2; hover the row cut by the list's bottom edge | `[29]`, `scrollTop` 574; hover scrolls to 30 | `[29]`, 574; hover keeps 0 | SM-B13 | recon §6.9 |
+| 12 | ARIA | dialog unnamed; input no role; listbox unlabelled | dialog "Search"; input `combobox`; listbox labelled by the input | SM-B7; unit `checkPattern` dialog + combobox 0 problems | recon §6.10 |
+| 13 | Test ids on Basic | `search--` + trigger, content, input, body, group, group-label, item, footer on the DS slots | the same | equal | recon §6.11 |
+| 14 | InDrawer (lab only): backdrops, box z, the box on top; Escape | — (DS `layering.md:45`: never) | backdrops 40 / 60, box 61, on top; Escape closes the search, the Drawer stays | SM-B12 | recon §2 SM-B12 |
+| 15 | Disabled `asChild` link; Enter during composition; a prevented Ctrl+K; `details.cancel()` | — (no story) | unit only (`SearchModal.test.tsx`) | SM-B8, SM-B11, SM-B14; Review Focus 4 | recon §6.7, R157 |
