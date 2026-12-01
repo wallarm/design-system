@@ -88,6 +88,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | OTPInput (folder `InputOTP`) | `otpInput` | none (native textboxes) | `components/InputOTP` (Ark) |
 | ScrollArea | `scrollArea` (Zag's model, R156) | none (a native scroller) | `components/ScrollArea` (Ark) |
 | Dialog | `dialog` (modal), with the shared panel core in `Drawer/internal/` (R152) | `dialog` | `components/Dialog` (Ark; the DS Drawer with `kind='dialog'`) |
+| Drawer | `dialog` on the shared panel core, plus the lab-only `drawer-width` primitive (`Drawer/internal/drawerWidth.primitive.ts`) | `dialog` | `components/Drawer` (Ark) |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; Tree with today's TreeView keys exempted;
@@ -468,6 +469,13 @@ Per widget:
   `closeOnOutsideClick` is `closeOnInteractOutside`; veto with `details.cancel()`.
   - A lab overlay inside an Ark modal cannot be clicked (Zag sets body `pointer-events:none`), and
     an Ark popup inside a lab modal is inert: lab modal stories hold lab overlays only (R155).
+- **Drawer** (step 10, `Drawer/API.md`, `MIGRATION.md` → `drawer-api`). The lab Dialog's machinery
+  and panel core, with a right-aligned positioner, the 25 % slide from the right and the x-axis
+  push-back. Width is a triad (R153): `defaultWidth` (today's read-once `width`), a controlled
+  `width`, `onWidthChange` (cancelable) and `onWidthCommit` (the last accepted width; DS handle
+  `onResizeEnd`). The resize handle keeps the DS mousedown contract (mouse only, no keys) and is
+  named "Resize" (O1). Non-modal drawers return focus by the DS `useNonModalFocusReturn` rules
+  (kernel bind). Copied: non-modal Escape closes the top layer whatever has focus.
 - Older twins' convention gaps: step 9b spec §6 (F1–F13).
 
 ## Hand-written instead of a behavior

@@ -3,7 +3,7 @@
 DS `Dialog` (which is the DS `Drawer` with `kind='dialog'`) on the kernel `dialog` primitive
 (`createDialogParts`, R151) and the shared lab panel core in `../Drawer/internal/` (R152): header,
 title, description, body, footer, footer controls, close, trigger, content and the same-kind
-nesting count. The lab Drawer (Task 7) reuses the core. No Ark/Zag type or import.
+nesting count. The lab Drawer reuses the core. No Ark/Zag type or import.
 
 ## Sketch
 
@@ -98,8 +98,8 @@ content are its logical children (`parent-close` when it closes); others are not
 - Copied: `DialogClose` stops its click from bubbling (Zag parity); see `ANALYTICS_GAPS.md`.
 - WithTabs: DS `Tabs asChild` renders no element; the lab story's Tabs root is
   `className='contents'`, so header, list and body stay the content's flex items.
-- Stories: WithNestedCalendar is omitted until a lab Calendar exists (R155); WithNestedDrawer lands
-  with the lab Drawer (Task 7).
+- Stories: WithNestedCalendar is omitted until a lab Calendar exists (R155). WithNestedDrawer holds
+  the lab Drawer.
 
 ## Migration (`MIGRATION.md` → `dialog-api`)
 

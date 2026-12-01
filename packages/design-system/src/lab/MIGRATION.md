@@ -130,6 +130,29 @@ Not breaking: `(open, details)`, `defaultOpen`, `id` on the root, exported Props
 (`DialogOpenChangeDetails`, `DialogOpenChangeReason`, `<Part>Props`), `className` / rest on the
 inner parts, the `--overlay` and `--positioner` test ids.
 
+## drawer-api (Drawer)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `drawer-api` #1 | `width={x}` → `defaultWidth={x}` (today's read-once semantics); `width` becomes controlled | yes: rename the attribute on `Drawer` | ≈59 |
+| `drawer-api` #2 | `useDrawerContext()` removed → controlled `width` + `onWidthChange`, `onResizeStart` + `onWidthCommit`, or CSS `[data-resizing]` (on the content and the handle) | report | 8 / 4 files |
+| `drawer-api` #3 | `DrawerResizeHandle onResizeEnd(width)` → root `onWidthCommit(width, details)` (the last accepted width; equal to `onResizeEnd` when nothing cancels) | yes when the root is in the same file; report otherwise | 5 / 2 files |
+| `drawer-api` #4 | `onInteractOutside` / `onEscapeKeyDown` removed → veto in `onOpenChange(open, d)` with the `dialog-api` #4 recipes: `onInteractOutside={e => { if (c(e)) e.preventDefault() }}` → `onOpenChange={(open, d) => { if (!open && (d.reason === 'outside-press' \|\| d.reason === 'focus-outside') && c(d.event)) d.cancel(); }}`; `onEscapeKeyDown={e => e.preventDefault()}` (unconditional) → `closeOnEscape={false}`; a conditional one → `d.cancel()` when `d.reason === 'escape'` | `={preventDialogLayerDismissal}` deleted (logical children are inside by design); report the rest with the recipe | 26 + 2 |
+| `drawer-api` #5 | `DrawerInteractOutsideEvent` removed | report | 4 / 2 files |
+| `drawer-api` #6 | `closeOnOutsideClick` → `closeOnInteractOutside` | yes: rename the attribute | 30 / 22 files (Drawer + Dialog) |
+| `drawer-api` #7 | `kind` removed | report: `<Drawer kind="dialog">` → `<Dialog>` | 2 |
+| `drawer-api` #8 | `DrawerPositioner`, `DrawerOverlay`, `DrawerPortal`, `drawerContentVariants`, `drawerPositionerVariants`, `useNestedSameKindCount`, `DrawerKind`, `DrawerAncestorIdsProvider` removed | report imports | 7 / 3 files |
+| `drawer-api` #9 | Ark DOM gone, as `dialog-api` #7; new `data-slot`s `drawer-content`, `dialog-positioner`, `dialog-backdrop`, `dialog-trigger`, `drawer-footer-controls`; the page is `inert` | report: `:is([data-slot=dialog-content],[data-slot=drawer-content])` | 3 + helper |
+| `drawer-api` #10 | `DrawerTrigger value` is a native attribute only (no multi-trigger) | report | 0 |
+| `drawer-api` #11 | behavior fixes: the resize handle is named "Resize" (O1); the Dialog/Drawer fixes of R154 (content test id wins, `DrawerClose asChild` cascades `--close`, content `data-slot`, no dangling aria refs, only logical children close with a parent) | report text | — |
+| `drawer-api` #12 | test ids under `DrawerBody` lose the `--body` segment (`scroll-area-api` #4) | report | per test-id locator |
+
+Not breaking: `onResizeStart()` gets a `{ event }` details argument (an extra arg); `(open, details)`,
+`defaultOpen`, `id` on the root, `onWidthChange`, exported details types (`DrawerOpenChange…`,
+`DrawerWidthChange…`, `DrawerWidthCommit…`, `DrawerResizeStartDetails`) and
+`DrawerResizeHandleProps`, `className` / rest on the inner parts, the `--overlay` and
+`--positioner` test ids.
+
 ## Existing lab overlays without a section (Popover, Tooltip, Select, DropdownMenu)
 
 Not breaking: the open-change reason union widened by `parent-close`; a nested overlay now gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10; DropdownMenu already listed `parent-close` for a parent menu). Each moves
@@ -214,3 +237,11 @@ into its own `<component>-api` section when that component's breaks are ledgered
 - `dialog-api`: every `@zag-js/*` / Ark overlay import in `components/` and `lib/` moves in the same
   release, `CodeSnippetFrame` (Zag `dismissable` + `focus-trap`) included (R155): an Ark popup
   inside a lab modal is inert and cannot be clicked.
+- `drawer-api`: `components/Drawer/Drawer.e2e.ts` `[data-scope="dialog"]` locators (`:116,118,219,345`)
+  → test ids (`--content`); its backdrop and page-click retry loops can go (R151).
+- `drawer-api`: `Drawer.figma.ts` (`width` → `defaultWidth`), the guideline stories (`complex-drawer`,
+  `detail-drawer`, `create-edit-forms`, `confirmation-dialogs`), and the lab Stepper `InDrawer`
+  story moves to the lab Drawer.
+- `drawer-api`: core-frontend `<Drawer kind="dialog">` ×2 (`DestinationForm.tsx:107`,
+  `ChannelForm.tsx:91`): review by hand (`<Dialog>` with the same width; the look changes to a
+  centered dialog).

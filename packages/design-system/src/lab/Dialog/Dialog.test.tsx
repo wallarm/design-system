@@ -22,6 +22,7 @@ import {
   TabsTrigger as DsTabsTrigger,
 } from '../../components/Tabs';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
+import { Drawer, DrawerContent, DrawerTrigger } from '../Drawer';
 import { useNestedSameKindCount } from '../Drawer/internal/NestingContext';
 import {
   DropdownMenu,
@@ -501,6 +502,34 @@ describe('Nesting', () => {
     await pressEscape();
     expect(byId('l2--content')).toBeNull();
     expect(l1).not.toHaveAttribute('data-has-nested-same');
+    await pressEscape();
+  });
+
+  it('Dialog > Drawer: a nested Drawer does not push the dialog back (Dialog.e2e.ts)', async () => {
+    render(
+      <Dialog data-testid='dialog'>
+        <DialogTrigger>Open dialog</DialogTrigger>
+        <DialogContent>
+          <DialogBody>
+            <Drawer data-testid='drawer'>
+              <DrawerTrigger>Open drawer</DrawerTrigger>
+              <DrawerContent>Drawer</DrawerContent>
+            </Drawer>
+          </DialogBody>
+        </DialogContent>
+      </Dialog>,
+    );
+    await open('dialog');
+    await open('drawer');
+    expect(screen.getByTestId('drawer--content')).toBeInTheDocument();
+    expect(screen.getByTestId('dialog--content')).not.toHaveAttribute('data-has-nested-same');
+    expect(
+      screen.getByTestId('dialog--content').style.getPropertyValue('--nested-same-kind-count'),
+    ).toBe('0');
+    // The drawer is the dialog's logical child: Escape closes it first.
+    await pressEscape();
+    expect(byId('drawer--content')).toBeNull();
+    expect(screen.getByTestId('dialog--content')).toBeInTheDocument();
     await pressEscape();
   });
 });
@@ -1219,8 +1248,8 @@ describe('Look parity with components/Dialog', () => {
 });
 
 describe('Public API', () => {
-  // WithNestedCalendar waits for a lab Calendar (R155); WithNestedDrawer lands with the lab Drawer.
-  const OMITTED = ['WithNestedCalendar', 'WithNestedDrawer'];
+  // WithNestedCalendar waits for a lab Calendar (R155).
+  const OMITTED = ['WithNestedCalendar'];
 
   it('has a lab story for every DS story but the omitted ones', () => {
     expect(Object.keys(LabStories).sort()).toEqual(
