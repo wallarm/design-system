@@ -325,6 +325,14 @@ export {
   slider,
 } from './primitives/slider/sliderPrimitive';
 export {
+  clampStep,
+  type StepperApi,
+  type StepperOptions,
+  type StepperReason,
+  type StepperState,
+  stepper,
+} from './primitives/stepper/stepperPrimitive';
+export {
   type SwitchOptions,
   type SwitchReason,
   type SwitchState,
