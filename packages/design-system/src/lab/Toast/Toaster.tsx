@@ -1,0 +1,81 @@
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import type { ToastStore } from '@wallarm-org/behaviors';
+import { Portal, ToastRegion } from '@wallarm-org/behaviors/react';
+import { cn } from '../../utils/cn';
+import type { TestableProps } from '../../utils/testId';
+import { usePortalContainer } from '../Popover/usePortalContainer';
+import { Toast } from './Toast';
+import { toastStore } from './toasterApi';
+
+export interface ToasterProps extends TestableProps {}
+
+// The mounted Toasters, oldest first, shared by every copy of the package like the store: only the
+// oldest renders a region (O9: DS renders every toast once per Toaster).
+interface Regions {
+  mounted: readonly object[];
+  listeners: Set<() => void>;
+}
+const regions = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.toaster.regions@1')] ??= {
+  mounted: [],
+  listeners: new Set(),
+} satisfies Regions) as Regions;
+const notify = () => {
+  for (const listener of regions.listeners) listener();
+};
+const subscribe = (listener: () => void) => {
+  regions.listeners.add(listener);
+  return () => {
+    regions.listeners.delete(listener);
+  };
+};
+
+function useOwnsRegion() {
+  const [token] = useState(() => ({}));
+  useEffect(() => {
+    regions.mounted = [...regions.mounted, token];
+    notify();
+    return () => {
+      regions.mounted = regions.mounted.filter(other => other !== token);
+      notify();
+    };
+  }, [token]);
+  const owns = () => regions.mounted[0] === token;
+  return useSyncExternalStore(subscribe, owns, owns);
+}
+
+// DS Toaster's class string; only the toast selector changed, `[data-scope=toast][data-part=root]`
+// → `[data-slot=toast]` (R158).
+export const REGION_CLASSES = cn(
+  'fixed bottom-0 right-0 !z-(--toast-z-index) flex flex-col gap-12 p-24 max-w-[560px] mx-auto',
+  '[&_[data-slot=toast]]:[translate:var(--x)_var(--y)] [&_[data-slot=toast]]:scale-[var(--scale)] [&_[data-slot=toast]]:z-[var(--z-index)] [&_[data-slot=toast]]:h-[var(--height)] [&_[data-slot=toast]]:opacity-[var(--opacity)] [&_[data-slot=toast]]:[will-change:translate,opacity,scale]',
+  '[&_[data-slot=toast]]:[transition-property:translate,scale,opacity,height,box-shadow] [&_[data-slot=toast]]:[transition-timing-function:ease] [&_[data-slot=toast]]:[transition-duration:300ms]',
+  '[&_[data-slot=toast][data-state=closed]]:[transition-property:translate,scale,opacity] [&_[data-slot=toast][data-state=closed]]:[transition-timing-function:ease] [&_[data-slot=toast][data-state=closed]]:[transition-duration:150ms]',
+  '[&_[data-slot=toast]:nth-child(n+4)]:hidden',
+  '[&_[data-slot=toast]]:after:content-[""] [&_[data-slot=toast]]:after:absolute [&_[data-slot=toast]]:after:inset-0 [&_[data-slot=toast]]:after:rounded-[inherit] [&_[data-slot=toast]]:after:pointer-events-none [&_[data-slot=toast]]:after:z-[1] [&_[data-slot=toast]]:after:opacity-0 [&_[data-slot=toast]]:after:[transition:opacity_300ms_ease]',
+  '[&_[data-slot=toast][data-state=closed]]:after:[transition:opacity_150ms_ease]',
+  '[&_[data-slot=toast]:not([data-first]):not([data-stack])]:after:[background:--alpha(var(--color-white)/50%)] [&_[data-slot=toast]:not([data-first]):not([data-stack])]:after:opacity-100',
+  '[&_[data-slot=toast]:nth-child(2):not([data-stack])]:after:[background:--alpha(var(--color-white)/20%)] [&_[data-slot=toast]:nth-child(2):not([data-stack])]:after:opacity-100',
+);
+
+/**
+ * The toast region (DS `Toaster`) on the kernel `toastRegion`: mount one at the app root. A second
+ * one on the page renders nothing until the first unmounts (O9).
+ */
+export const Toaster = ({ 'data-testid': testId }: ToasterProps) => {
+  const owns = useOwnsRegion();
+  const container = usePortalContainer();
+  const toasts = useSyncExternalStore(toastStore.subscribe, toastStore.toasts, toastStore.toasts);
+  if (!owns || container === undefined) return null;
+
+  return (
+    <Portal container={container}>
+      <ToastRegion store={toastStore as ToastStore} data-testid={testId} className={REGION_CLASSES}>
+        {toasts.map(toast => (
+          <Toast key={toast.id} toast={toast} />
+        ))}
+      </ToastRegion>
+    </Portal>
+  );
+};
+
+Toaster.displayName = 'Toaster';

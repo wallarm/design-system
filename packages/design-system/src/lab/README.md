@@ -90,6 +90,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Dialog | `dialog` (modal), with the shared panel core in `Drawer/internal/` (R152) | `dialog` | `components/Dialog` (Ark; the DS Drawer with `kind='dialog'`) |
 | Drawer | `dialog` on the shared panel core, plus the lab-only `drawer-width` primitive (`Drawer/internal/drawerWidth.primitive.ts`) | `dialog` | `components/Drawer` (Ark) |
 | SearchModal | `dialog` (modal) + `command`, with the `bindShortcut` hotkey | `dialog` (content), `combobox` (input) | `components/SearchModal` (Ark dialog, hand-written list) |
+| Toast | `toastRegion` over the realm toast store (`sharedToastStore`, R158) | none (a live region) | `components/Toast` (Ark) |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; Tree with today's TreeView keys exempted;
@@ -483,6 +484,13 @@ Per widget:
   (`autoHighlight`) and named by `aria-activedescendant`, Enter `.click()`s it. Fixed: SM-B1…B14
   (the hotkey on other layouts, uncontrolled and without repeat; the query reset through
   `onQueryChange`; a disabled link; the box above its backdrop in a Drawer). No context hook.
+- **Toast** (step 10, `Toast/API.md`, `MIGRATION.md` → `toast-api`). The kernel toast store and
+  `toastRegion` under the DS look (only the toast selector changed). `toaster` is create, update,
+  dismiss and isVisible; `useToast()` returns it; `update(id, o)` / `dismiss(id?)`. Fixed: O1–O4,
+  O6, O8, O9, O11–O14 (real title ids, a hidden page pauses, the region label, Escape respects
+  `closable`, toasts past three wait, the bar follows the timer, one region per page, focus
+  restored after a removal, per-reason pauses). The region is a persistent layer: a press on a toast closes no lab
+  overlay, and a lab modal never makes it inert.
 - Older twins' convention gaps: step 9b spec §6 (F1–F13).
 
 ## Hand-written instead of a behavior
