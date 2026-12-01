@@ -59,11 +59,15 @@ export {
 } from './behaviors/focusTrap';
 export { createLasso, type Lasso, type LassoDraft, type LassoOptions } from './behaviors/lasso';
 export {
+  bindPersistentLayer,
   type DismissReason,
+  holdExiting,
   type Layer,
   type LayerOptions,
   type LayerPreset,
+  layerOf,
   layerShared,
+  persistentLayers,
   pushLayer,
   topLayer,
 } from './behaviors/layers';

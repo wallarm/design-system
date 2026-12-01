@@ -35,7 +35,7 @@ type DropdownMenuChangeDetails = ChangeDetails<
   | 'trigger-press' | 'trigger-key' | 'context-menu' | 'item-select' | 'escape' | 'outside-press'
   | 'focus-outside' | 'trigger-hover' | 'pointer-leave' | 'submenu-switch' | 'arrow-left'
   | 'parent-close' | 'imperative'
->;                                    // reason, event, cancel()
+>;                                    // reason, event, cancel(); parent-close: a parent menu, or its logical parent (a lab Dialog or Drawer), closed
 type DropdownMenuHighlightDetails = ChangeDetails<'pointer' | 'keyboard' | 'typeahead' | 'imperative'>;
 
 interface DropdownMenuProps extends TestableProps {

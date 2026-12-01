@@ -27,6 +27,7 @@ import * as LabAvatar from '../Avatar';
 import * as LabOverflowTooltip from '../OverflowTooltip';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { lookParity } from '../testing/lookParity';
+import { parentLayer } from '../testing/parentLayer';
 import type { Equals } from '../testing/typeEquals';
 import * as LabStories from './HoverCard.stories';
 import type {
@@ -1161,7 +1162,10 @@ describe('Public API parity with components/HoverCard', () => {
         Parameters<NonNullable<HoverCardProps['onOpenChange']>>,
         [boolean, HoverCardOpenChangeDetails]
       >,
-      Equals<HoverCardOpenChangeReason, 'pointer' | 'focus' | 'escape' | 'outside-press'>,
+      Equals<
+        HoverCardOpenChangeReason,
+        'pointer' | 'focus' | 'escape' | 'outside-press' | 'parent-close'
+      >,
       Equals<HoverCardOpenChangeDetails['reason'], HoverCardOpenChangeReason>,
       Equals<Extract<keyof HoverCardOpenChangeDetails, 'reopen'>, never>,
       Equals<Exclude<keyof HoverCardTriggerProps, keyof DsIndex.HoverCardTriggerProps>, never>,
@@ -1201,5 +1205,28 @@ describe('Public API parity with components/HoverCard', () => {
     const ds: Omit<DsIndex.HoverCardProps, 'ids'> = { children: null, onOpenChange: dsHandler };
     const lab: HoverCardProps = ds;
     expect(lab.children).toBeNull();
+  });
+});
+
+describe('Logical parent close (step 10, R149)', () => {
+  it('closes with parent-close when its kernel dialog-preset parent layer is removed', async () => {
+    const { layer, wrap } = parentLayer();
+    const onOpenChange = rs.fn();
+    render(
+      wrap(
+        <HoverCard defaultOpen onOpenChange={onOpenChange}>
+          <HoverCardTrigger>
+            <a href='#ada'>Ada Lovelace</a>
+          </HoverCardTrigger>
+          <HoverCardContent>Card</HoverCardContent>
+        </HoverCard>,
+      ),
+    );
+    await waitFor(() => expect(screen.getByText('Card')).toBeInTheDocument());
+    act(() => layer.remove());
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: 'parent-close' }),
+    );
   });
 });

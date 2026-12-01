@@ -1,7 +1,8 @@
 import type { ComponentProps, ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { layerShared, topLayer } from '../../behaviors/layers';
+import { layerShared, pushLayer, topLayer } from '../../behaviors/layers';
+import { LayerParentContext } from '../../react/LayerParentContext';
 import { Portal } from '../../react/Portal';
 import { patternProblems } from '../../testing';
 import { keys, settle } from '../../testing/input';
@@ -589,5 +590,26 @@ describe('tooltip primitive, with real timers', () => {
     await act(settle);
     expect(tooltip()).toBe(null);
     expect(screen.queryByRole('dialog')).not.toBe(null);
+  });
+
+  it('closes with parent-close, once, when its logical parent layer is removed', async () => {
+    const parent = pushLayer({
+      preset: 'dialog',
+      element: document.body.appendChild(document.createElement('div')),
+      onDismiss: () => undefined,
+    });
+    const onOpenChange = rs.fn();
+    render(
+      <LayerParentContext value={() => parent}>
+        <Fixture defaultOpen onOpenChange={onOpenChange} />
+      </LayerParentContext>,
+    );
+    await act(settle);
+    act(() => parent.remove());
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: 'parent-close' }),
+    );
   });
 });

@@ -1,27 +1,40 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Only `bindPersistentLayer`, `persistentLayers` and `keep` are UI SDK's (`platform/layers.ts`);
+// the rest is the kernel's own, after Zag's dismissable layers.
 // Every open overlay is a layer on one stack, shared by every copy of this
 // package on the page. Layers nest through a logical parent, not the DOM, so a
 // popup portaled elsewhere still counts as inside the one that opened it.
 // Escape, outside presses and outside focus go to the right layer, the way
 // Ark's (Zag's) dismissable layers send them.
 
-export type LayerPreset = 'popover' | 'tooltip';
-export type DismissReason = 'escape' | 'outside-press' | 'focus-outside';
+export type LayerPreset = 'popover' | 'tooltip' | 'dialog';
+export type DismissReason = 'escape' | 'outside-press' | 'focus-outside' | 'parent-close';
 
 export interface LayerOptions {
   preset: LayerPreset;
   /** The layer's content. It gets `--layer-index`. */
   element: HTMLElement;
-  /** The logical parent; none makes a top-level layer. */
-  parent?: Layer | null;
+  /**
+   * The logical parent; none makes a top-level layer. A getter is resolved lazily (in `owns()`,
+   * the cascade and `keep`), so a parent that binds later in the same commit still counts.
+   */
+  parent?: Layer | null | (() => Layer | null);
   /** More nodes that count as inside, like the trigger. */
   inside?: () => readonly Element[];
   /** Default true. A popover that refuses still takes the key, like Ark's `closeOnEscape: false`. */
   dismissOnEscape?: () => boolean;
-  /** Default: true for a popover, false for a tooltip. */
+  /** Default: false for a tooltip, true otherwise. */
   dismissOnOutsidePress?: () => boolean;
-  /** Default: true for a popover, false for a tooltip. */
+  /** Default: true for a popover and a non-modal dialog, false otherwise. */
   dismissOnFocusOutside?: () => boolean;
-  onDismiss(reason: DismissReason, event: Event): void;
+  /** A wall: the outside-press walk stops at it, and focus-outside is ignored while it is true. Default false. */
+  modal?: () => boolean;
+  /** Elements that mirror `--layer-index` (Zag `layerStyleTargets`), like a backdrop and a positioner. Nulls are skipped. */
+  styleTargets?: () => readonly (Element | null)[];
+  /** Exempts an element from this layer's inert-outside; set by a modal owner. Returns a release. */
+  keep?: (el: HTMLElement) => () => void;
+  /** `event` is absent for `parent-close`. */
+  onDismiss(reason: DismissReason, event?: Event): void;
 }
 
 export interface Layer {
@@ -30,12 +43,21 @@ export interface Layer {
   index(): number;
   /** Its element, its `inside()` nodes, and those of every logical descendant. */
   contains(node: Node | null): boolean;
-  /** Idempotent. */
+  /**
+   * Idempotent. First closes its open logical descendants (`parent-close`, deepest first); one
+   * that stays open is re-parented to this layer's parent.
+   */
   remove(): void;
+  /** Delegates to `options.keep`; a no-op release when there is none. */
+  keep(el: HTMLElement): () => void;
+  /** Writes `--layer-index` to the element and the style targets now (for a target that binds after the push). */
+  sync(): void;
 }
 
 interface Entry extends Layer {
   readonly options: LayerOptions;
+  /** Set when its parent was removed while it stayed open. Absent on an older copy's entry. */
+  reparented?: { to: Layer | null };
 }
 
 interface Shared {
@@ -51,13 +73,69 @@ const realm = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.layers@1'
   layers: [],
   shared: { openTooltip: null },
   stop: null,
-}) as { layers: Entry[]; shared: Shared; stop: (() => void) | null };
+}) as {
+  layers: Entry[];
+  shared: Shared;
+  stop: (() => void) | null;
+  // Added later: an older copy's record lacks them, so they are created on first use.
+  persistent?: Set<Element>;
+  exiting?: Set<Element>;
+};
+
+const persistent = () => (realm.persistent ??= new Set());
+const exiting = () => (realm.exiting ??= new Set());
+
+function parentOf(entry: Entry): Layer | null {
+  if (entry.reparented) return entry.reparented.to;
+  const { parent } = entry.options;
+  return (typeof parent === 'function' ? parent() : parent) ?? null;
+}
+
+const descends = (entry: Entry, ancestor: Layer) => {
+  for (let at = parentOf(entry); at; at = parentOf(at as Entry)) if (at === ancestor) return true;
+  return false;
+};
+
+const CONTAINER_ROLES = new Set([
+  'menu',
+  'listbox',
+  'dialog',
+  'grid',
+  'tree',
+  'region',
+  'application',
+]);
+
+// Zag's controlled-element rule: an expanded `aria-controls` target with a container role and no
+// `aria-modal`, like an Ark listbox portaled out of the layer, counts as inside (and its own).
+function controls(root: Element, node: Node, seen: Set<string>): boolean {
+  for (const controller of root.querySelectorAll('[aria-controls][aria-expanded="true"]')) {
+    for (const id of controller.getAttribute('aria-controls')?.split(' ') ?? []) {
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      const target = root.ownerDocument.getElementById(id);
+      const role = target?.getAttribute('role');
+      if (!target || !role || !CONTAINER_ROLES.has(role)) continue;
+      if (target.getAttribute('aria-modal') === 'true') continue;
+      if (target.contains(node) || controls(target, node, seen)) return true;
+    }
+  }
+  return false;
+}
 
 function owns(entry: Entry, node: Node): boolean {
   const { element, inside } = entry.options;
-  if (element.contains(node) || inside?.().some(el => el.contains(node))) return true;
-  return realm.layers.some(other => other.options.parent === entry && owns(other, node));
+  const roots = [element, ...(inside?.() ?? [])];
+  if (roots.some(el => el.contains(node))) return true;
+  const seen = new Set<string>();
+  if (roots.some(el => controls(el, node, seen))) return true;
+  return realm.layers.some(other => parentOf(other) === entry && owns(other, node));
 }
+
+const inSet = (set: Set<Element> | undefined, node: Node) => {
+  for (const el of set ?? []) if (el.contains(node)) return true;
+  return false;
+};
 
 // Ark also counts a press within the content's box as inside, like one on an element over it.
 function within(element: Element, event: MouseEvent) {
@@ -104,29 +182,43 @@ function scrolls(bar: Element, entry: Entry) {
   );
 }
 
-const byDefault = (entry: Entry, option?: () => boolean) =>
-  option ? option() : entry.preset === 'popover';
+function allows(entry: Entry, reason: DismissReason) {
+  const { dismissOnOutsidePress, dismissOnFocusOutside, modal } = entry.options;
+  if (reason === 'focus-outside') {
+    if (modal?.()) return false;
+    return dismissOnFocusOutside ? dismissOnFocusOutside() : entry.preset !== 'tooltip';
+  }
+  return dismissOnOutsidePress ? dismissOnOutsidePress() : entry.preset !== 'tooltip';
+}
 
 // Walks down from the top: each layer the interaction is outside of is dismissed,
 // until one that contains it, whose logical descendants include everything above.
 // A tooltip that ignores it is passed over, as Ark tooltips are no layers.
+// A modal layer is a wall: a press stops after it, and focus-outside never reaches it or below.
 // Only the layers open when the cause happened count, as Ark listens per layer
 // from its mount: the click that opens a layer must not dismiss it.
 function dismissOutside(cause: Event, open: readonly Entry[], event: Event, reason: DismissReason) {
   const target = cause.target;
   if (!(target instanceof Node) || !target.isConnected) return;
+  // A persistent layer (a toast region) is inside every layer.
+  if (inSet(realm.persistent, target)) return;
+  const focus = reason === 'focus-outside';
+  // Focus landing in a closing dialog is nobody's focus-outside (DS `ignoreProgrammaticFocusOutside`).
+  if (focus && inSet(realm.exiting, target)) return;
+  // A trap may have pulled focus back since; judge where focus is now, too.
+  const active = focus ? document.activeElement : null;
+  if (active && inSet(realm.persistent, active)) return;
   const pointer = cause instanceof MouseEvent;
   const bar = pointer ? pressedScrollbar(cause) : null;
   for (const entry of [...open].reverse()) {
-    const { dismissOnOutsidePress, dismissOnFocusOutside } = entry.options;
-    const allowed = byDefault(
-      entry,
-      reason === 'focus-outside' ? dismissOnFocusOutside : dismissOnOutsidePress,
-    );
+    if (focus && entry.options.modal?.()) return;
+    const allowed = allows(entry, reason);
     if (!allowed && entry.preset === 'tooltip') continue;
     if (owns(entry, target) || (pointer && within(entry.options.element, cause))) return;
+    if (active && owns(entry, active)) return;
     if (bar && scrolls(bar, entry)) return;
     if (allowed && realm.layers.includes(entry)) entry.options.onDismiss(reason, event);
+    if (entry.options.modal?.()) return;
   }
 }
 
@@ -193,22 +285,55 @@ function listen() {
   };
 }
 
-function sync() {
-  realm.layers.forEach((entry, index) => {
-    entry.options.element.style.setProperty('--layer-index', String(index));
-  });
+const targetsOf = (options: LayerOptions) =>
+  (options.styleTargets?.() ?? []).filter((el): el is Element => el !== null);
+
+function writeIndex(options: LayerOptions, index: number) {
+  for (const el of [options.element, ...targetsOf(options)]) {
+    if (el instanceof HTMLElement || el instanceof SVGElement) {
+      el.style.setProperty('--layer-index', String(index));
+    }
+  }
 }
 
+// A removed layer keeps its last index through its exit (Zag keeps it until unmount).
+function sync() {
+  realm.layers.forEach((entry, index) => writeIndex(entry.options, index));
+}
+
+const depth = (entry: Entry) => {
+  let n = 0;
+  for (let at = parentOf(entry); at; at = parentOf(at as Entry)) n++;
+  return n;
+};
+
 export function pushLayer(options: LayerOptions): Layer {
+  let removing = false;
+  const kept: (() => void)[] = [];
   const entry: Entry = {
     preset: options.preset,
     options,
     index: () => realm.layers.indexOf(entry),
     contains: node => node !== null && owns(entry, node),
-    remove: () => {
+    keep: el => options.keep?.(el) ?? (() => undefined),
+    sync: () => {
       const index = realm.layers.indexOf(entry);
-      if (index === -1) return;
-      realm.layers.splice(index, 1);
+      if (index !== -1) writeIndex(options, index);
+    },
+    remove: () => {
+      if (removing || !realm.layers.includes(entry)) return;
+      removing = true;
+      // Its open logical descendants close first, deepest first; unrelated layers above stay (O8).
+      const below = realm.layers.filter(other => other !== entry && descends(other, entry));
+      for (const other of below.sort((a, b) => depth(b) - depth(a))) {
+        if (realm.layers.includes(other)) other.options.onDismiss('parent-close');
+      }
+      const parent = parentOf(entry);
+      realm.layers.splice(realm.layers.indexOf(entry), 1);
+      // A survivor (vetoed or controlled) moves up to the removed layer's parent.
+      for (const other of realm.layers)
+        if (parentOf(other) === entry) other.reparented = { to: parent };
+      for (const release of kept.splice(0)) release();
       sync();
       if (realm.layers.length === 0) {
         realm.stop?.();
@@ -216,10 +341,57 @@ export function pushLayer(options: LayerOptions): Layer {
       }
     },
   };
+  // A layer above a modal stays usable while that modal makes the page inert.
+  for (const below of realm.layers) {
+    if (!below.options.modal?.() || !below.options.keep) continue;
+    for (const el of [options.element, ...targetsOf(options)]) {
+      if (el instanceof HTMLElement) kept.push(below.options.keep(el));
+    }
+  }
   realm.layers.push(entry);
   realm.stop ??= listen();
   sync();
   return entry;
+}
+
+/** The top-most registered layer that owns the node, if any. */
+export function layerOf(node: Node): Layer | undefined {
+  return [...realm.layers].reverse().find(entry => owns(entry, node));
+}
+
+/**
+ * Marks a dialog content as exiting (closed, still mounted): focus landing inside it is
+ * focus-outside for no layer. Returns the release.
+ */
+export function holdExiting(el: Element): () => void {
+  exiting().add(el);
+  return () => {
+    exiting().delete(el);
+  };
+}
+
+/**
+ * Keeps an element live over every layer, like a toast region over a modal dialog: modal layers
+ * don't make it inert, whether they opened before or after, and presses or focus in it never
+ * dismiss a layer (Escape still does). Returns a function that undoes it.
+ */
+export function bindPersistentLayer(el: Element): () => void {
+  persistent().add(el);
+  const releases = realm.layers.flatMap(layer =>
+    layer.options.keep && el instanceof HTMLElement ? [layer.options.keep(el)] : [],
+  );
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    persistent().delete(el);
+    for (const release of releases) release();
+  };
+}
+
+/** The persistent layers in the page, for modal side effects. */
+export function persistentLayers(): readonly Element[] {
+  return [...persistent()].filter(el => el.isConnected);
 }
 
 export function topLayer(): Layer | undefined {

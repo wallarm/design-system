@@ -1331,6 +1331,19 @@ describe('menu submenus', () => {
     expect(highlightedIn('menu')).toBe('New Team');
   });
 
+  it('closing the root with an open submenu sends the submenu one parent-close', async () => {
+    const onShareChange = await hoverOpenShare();
+    rs.useRealTimers();
+    onShareChange.mockClear();
+    await click(trigger());
+    expect(onShareChange).toHaveBeenCalledTimes(1);
+    expect(onShareChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: 'parent-close' }),
+    );
+    expect(topLayer()).toBe(undefined);
+  });
+
   it("opening one submenu closes a sibling's (submenu-switch)", async () => {
     const onShareChange = await hoverOpenShare();
     fireEvent.pointerLeave(item('Share'), at(100, 59));

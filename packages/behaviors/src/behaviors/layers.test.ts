@@ -1,5 +1,15 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
-import { type Layer, type LayerOptions, layerShared, pushLayer, topLayer } from './layers';
+import {
+  bindPersistentLayer,
+  holdExiting,
+  type Layer,
+  type LayerOptions,
+  layerOf,
+  layerShared,
+  persistentLayers,
+  pushLayer,
+  topLayer,
+} from './layers';
 
 const pushed: Layer[] = [];
 
@@ -325,5 +335,347 @@ describe('layers', () => {
     pressEscape();
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(a.onDismiss).not.toHaveBeenCalled();
+  });
+});
+
+const page = () => document.body.appendChild(document.createElement('button'));
+
+describe('layers: the modal wall', () => {
+  // P (top-level popover) → modal dialog D → popover C (child of D).
+  function stack(modal = true) {
+    const p = layer();
+    const d = layer({ preset: 'dialog', modal: () => modal });
+    const c = layer({ parent: d.handle });
+    return { p, d, c };
+  }
+
+  it('a press on the page closes C and D, not P', async () => {
+    const { p, d, c } = stack();
+    press(page());
+    await frame();
+    expect(c.onDismiss).toHaveBeenCalledWith('outside-press', expect.any(PointerEvent));
+    expect(d.onDismiss).toHaveBeenCalledWith('outside-press', expect.any(PointerEvent));
+    expect(p.onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('a press on D closes C only', async () => {
+    const { p, d, c } = stack();
+    press(d.element);
+    await frame();
+    expect(c.onDismiss).toHaveBeenCalledTimes(1);
+    expect(d.onDismiss).not.toHaveBeenCalled();
+    expect(p.onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('with D non-modal, a press on the page closes C, D and P', async () => {
+    const { p, d, c } = stack(false);
+    press(page());
+    await frame();
+    expect(c.onDismiss).toHaveBeenCalledTimes(1);
+    expect(d.onDismiss).toHaveBeenCalledTimes(1);
+    expect(p.onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('focus on the page closes C, not the modal D, and never reaches P', async () => {
+    const { p, d, c } = stack();
+    page().focus();
+    await frame();
+    expect(c.onDismiss).toHaveBeenCalledWith('focus-outside', expect.any(FocusEvent));
+    expect(d.onDismiss).not.toHaveBeenCalled();
+    expect(p.onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('a non-modal D closes with focus-outside', async () => {
+    const d = layer({ preset: 'dialog', modal: () => false });
+    page().focus();
+    await frame();
+    expect(d.onDismiss).toHaveBeenCalledWith('focus-outside', expect.any(FocusEvent));
+  });
+
+  it('a bare dialog closes on an outside press, and on focus-outside only when not modal', async () => {
+    const bare = layer({ preset: 'dialog' });
+    press(page());
+    await frame();
+    expect(bare.onDismiss).toHaveBeenCalledWith('outside-press', expect.any(PointerEvent));
+    bare.handle.remove();
+
+    const modal = layer({ preset: 'dialog', modal: () => true });
+    page().focus();
+    await frame();
+    expect(modal.onDismiss).not.toHaveBeenCalled();
+    modal.handle.remove();
+
+    const plain = layer({ preset: 'dialog' });
+    page().focus();
+    await frame();
+    expect(plain.onDismiss).toHaveBeenCalledWith('focus-outside', expect.any(FocusEvent));
+  });
+
+  it('a refusing dialog still takes Escape', () => {
+    const p = layer();
+    const d = layer({ preset: 'dialog', modal: () => true, dismissOnEscape: () => false });
+    expect(pressEscape().defaultPrevented).toBe(true);
+    expect(d.onDismiss).not.toHaveBeenCalled();
+    expect(p.onDismiss).not.toHaveBeenCalled();
+  });
+});
+
+describe('layers: styleTargets', () => {
+  const index = (el: Element) => (el as HTMLElement).style.getPropertyValue('--layer-index');
+
+  it('get --layer-index on push and on a lower layer removal; keep it after their own removal', () => {
+    const a = layer();
+    const backdrop = document.body.appendChild(document.createElement('div'));
+    const positioner = document.body.appendChild(document.createElement('div'));
+    const b = layer({ preset: 'dialog', styleTargets: () => [backdrop, null, positioner] });
+    expect(index(backdrop)).toBe('1');
+    expect(index(positioner)).toBe('1');
+    a.handle.remove();
+    expect(index(backdrop)).toBe('0');
+    expect(index(b.element)).toBe('0');
+    const c = layer();
+    expect(index(c.element)).toBe('1');
+    b.handle.remove();
+    // Through the exit, the parts keep their last value.
+    expect(index(backdrop)).toBe('0');
+    expect(index(positioner)).toBe('0');
+    expect(index(c.element)).toBe('0');
+  });
+
+  it('a target bound after the push gets the index from sync()', () => {
+    layer();
+    let late: HTMLElement | null = null;
+    const b = layer({ styleTargets: () => [late] });
+    late = document.body.appendChild(document.createElement('div'));
+    expect(index(late)).toBe('');
+    b.handle.sync();
+    expect(index(late)).toBe('1');
+  });
+});
+
+describe('layers: the parent-close cascade', () => {
+  it('reaches logical descendants only, deepest first, with no event', () => {
+    const d1 = layer({ preset: 'dialog' });
+    const d2 = layer({ preset: 'dialog', parent: d1.handle });
+    const d3 = layer({ parent: () => d2.handle });
+    const u = layer({ preset: 'dialog' });
+    d1.handle.remove();
+    expect(d2.onDismiss).toHaveBeenCalledTimes(1);
+    expect(d2.onDismiss).toHaveBeenCalledWith('parent-close');
+    expect(d2.onDismiss.mock.calls[0]).toHaveLength(1);
+    expect(d3.onDismiss).toHaveBeenCalledWith('parent-close');
+    expect(d3.onDismiss.mock.invocationCallOrder[0]).toBeLessThan(
+      d2.onDismiss.mock.invocationCallOrder[0] ?? 0,
+    );
+    expect(u.onDismiss).not.toHaveBeenCalled();
+    expect(topLayer()).toBe(u.handle);
+  });
+
+  it('a descendant that closes on parent-close is removed once', () => {
+    const d1 = layer({ preset: 'dialog' });
+    const onDismiss = rs.fn((reason: string) => {
+      if (reason === 'parent-close') d2.remove();
+    });
+    const d2 = pushLayer({
+      preset: 'dialog',
+      element: document.body.appendChild(document.createElement('div')),
+      parent: d1.handle,
+      onDismiss,
+    });
+    pushed.push(d2);
+    d1.handle.remove();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(topLayer()).toBeUndefined();
+  });
+
+  it('a survivor (vetoed or controlled) is re-parented to the removed layer parent', async () => {
+    const p = layer({ preset: 'dialog', modal: () => true });
+    const d1 = layer({ preset: 'dialog', parent: p.handle });
+    // It ignores parent-close, as a veto or a controlled open does.
+    const d2 = layer({ preset: 'dialog', parent: d1.handle });
+    d1.handle.remove();
+    expect(d2.onDismiss).toHaveBeenCalledWith('parent-close');
+    expect(d2.handle.index()).toBe(1);
+    expect(p.handle.contains(d2.element)).toBe(true);
+    // A press in D2 is inside P: nothing closes.
+    press(d2.element);
+    await frame();
+    expect(p.onDismiss).not.toHaveBeenCalled();
+    // Removing P now reaches D2 through its new parent.
+    p.handle.remove();
+    expect(d2.onDismiss).toHaveBeenCalledTimes(2);
+  });
+
+  it('a lazy parent getter resolves once the parent is pushed', () => {
+    let d1: Layer | null = null;
+    const child = layer({ parent: () => d1 });
+    const parent = layer({ preset: 'dialog' });
+    d1 = parent.handle;
+    expect(parent.handle.contains(child.element)).toBe(true);
+    parent.handle.remove();
+    expect(child.onDismiss).toHaveBeenCalledWith('parent-close');
+  });
+});
+
+describe('layers: layerOf and holdExiting', () => {
+  it('layerOf returns the top-most owning layer, undefined on the page', () => {
+    const a = layer();
+    const b = layer({ parent: a.handle });
+    const inB = b.element.appendChild(document.createElement('span'));
+    expect(layerOf(inB)).toBe(b.handle);
+    expect(layerOf(a.element)).toBe(a.handle);
+    expect(layerOf(page())).toBeUndefined();
+  });
+
+  it('a trap that refocuses inside synchronously dismisses nothing at the frame', async () => {
+    const d = layer({ preset: 'dialog', modal: () => false });
+    const inside = d.element.appendChild(document.createElement('button'));
+    const pull = (event: FocusEvent) => {
+      if (!d.element.contains(event.target as Node)) inside.focus();
+    };
+    document.addEventListener('focusin', pull, true);
+    page().focus();
+    document.removeEventListener('focusin', pull, true);
+    await frame();
+    expect(document.activeElement).toBe(inside);
+    expect(d.onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('focus landing in an exiting content is focus-outside for no layer', async () => {
+    const a = layer();
+    const leaving = document.body.appendChild(document.createElement('div'));
+    const release = holdExiting(leaving);
+    const button = leaving.appendChild(document.createElement('button'));
+    button.focus();
+    await frame();
+    expect(a.onDismiss).not.toHaveBeenCalled();
+    release();
+    page().focus();
+    button.focus();
+    await frame();
+    expect(a.onDismiss).toHaveBeenCalledWith('focus-outside', expect.any(FocusEvent));
+  });
+});
+
+describe('layers: keep and persistent layers', () => {
+  it('a layer pushed above a modal is kept by it, with its style targets; remove releases', () => {
+    const release = rs.fn();
+    const keep = rs.fn(() => release);
+    const m = layer({ preset: 'dialog', modal: () => true, keep });
+    const nonModalKeep = rs.fn(() => release);
+    const n = layer({ preset: 'dialog', modal: () => false, keep: nonModalKeep });
+    expect(keep).toHaveBeenCalledWith(n.element);
+    keep.mockClear();
+    const backdrop = document.body.appendChild(document.createElement('div'));
+    const c = layer({ styleTargets: () => [backdrop, null] });
+    expect(keep).toHaveBeenCalledTimes(2);
+    expect(keep).toHaveBeenCalledWith(c.element);
+    expect(keep).toHaveBeenCalledWith(backdrop);
+    expect(nonModalKeep).not.toHaveBeenCalled();
+    expect(m.handle.keep(backdrop)).toBe(release);
+    keep.mockClear();
+    release.mockClear();
+    c.handle.remove();
+    expect(release).toHaveBeenCalledTimes(2);
+    // No keep: a no-op release.
+    expect(() => c.handle.keep(backdrop)()).not.toThrow();
+  });
+
+  it('a press or focus in a persistent layer dismisses nothing; Escape still closes', async () => {
+    const d = layer({ preset: 'dialog', modal: () => false });
+    const p = layer({ parent: d.handle });
+    const region = document.body.appendChild(document.createElement('section'));
+    const toast = region.appendChild(document.createElement('button'));
+    const release = bindPersistentLayer(region);
+    expect(persistentLayers()).toEqual([region]);
+    press(toast);
+    toast.focus();
+    await frame();
+    expect(d.onDismiss).not.toHaveBeenCalled();
+    expect(p.onDismiss).not.toHaveBeenCalled();
+    pressEscape();
+    expect(p.onDismiss).toHaveBeenCalledWith('escape', expect.any(KeyboardEvent));
+    release();
+    release();
+    expect(persistentLayers()).toEqual([]);
+    press(toast);
+    await frame();
+    expect(d.onDismiss).toHaveBeenCalledWith('outside-press', expect.any(PointerEvent));
+  });
+
+  it('binding a persistent layer calls keep on every open layer that has one', () => {
+    const release = rs.fn();
+    const keep = rs.fn(() => release);
+    layer({ preset: 'dialog', modal: () => true, keep });
+    layer();
+    const region = document.body.appendChild(document.createElement('div'));
+    const unbind = bindPersistentLayer(region);
+    expect(keep).toHaveBeenCalledWith(region);
+    unbind();
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('layers: controlled elements', () => {
+  function setup(attrs: { expanded?: string; role?: string; modal?: boolean } = {}) {
+    const d = layer({ preset: 'dialog', modal: () => true });
+    const trigger = d.element.appendChild(document.createElement('button'));
+    trigger.setAttribute('aria-expanded', attrs.expanded ?? 'true');
+    trigger.setAttribute('aria-controls', 'other x');
+    const list = document.body.appendChild(document.createElement('div'));
+    list.id = 'x';
+    list.setAttribute('role', attrs.role ?? 'listbox');
+    if (attrs.modal) list.setAttribute('aria-modal', 'true');
+    const option = list.appendChild(document.createElement('div'));
+    return { d, option };
+  }
+
+  it('a press in an expanded aria-controls listbox is inside the layer', async () => {
+    const { d, option } = setup();
+    expect(d.handle.contains(option)).toBe(true);
+    press(option);
+    await frame();
+    expect(d.onDismiss).not.toHaveBeenCalled();
+  });
+
+  for (const [name, attrs] of [
+    ['aria-expanded=false', { expanded: 'false' }],
+    ['role=tooltip', { role: 'tooltip' }],
+    ['aria-modal=true', { modal: true }],
+  ] as const) {
+    it(`with ${name} the press dismisses`, async () => {
+      const { d, option } = setup(attrs);
+      press(option);
+      await frame();
+      expect(d.onDismiss).toHaveBeenCalledTimes(1);
+    });
+  }
+});
+
+describe('layers: the realm', () => {
+  it('keeps working on an older copy record without the new fields', async () => {
+    const key = Symbol.for('wds.layers@1');
+    const store = globalThis as Record<symbol, unknown>;
+    const current = store[key];
+    store[key] = { layers: [], shared: { openTooltip: null }, stop: null };
+    try {
+      rs.resetModules();
+      const copy: typeof import('./layers') = await import('./layers');
+      const region = document.body.appendChild(document.createElement('div'));
+      const element = document.body.appendChild(document.createElement('div'));
+      const onDismiss = rs.fn();
+      const d = copy.pushLayer({ preset: 'dialog', element, onDismiss });
+      const release = copy.bindPersistentLayer(region);
+      const done = copy.holdExiting(document.body.appendChild(document.createElement('div')));
+      expect(copy.persistentLayers()).toEqual([region]);
+      press(region);
+      await frame();
+      expect(onDismiss).not.toHaveBeenCalled();
+      release();
+      done();
+      d.remove();
+    } finally {
+      store[key] = current;
+    }
   });
 });

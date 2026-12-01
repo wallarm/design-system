@@ -38,6 +38,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '../Field';
 import { Input } from '../Input';
 import { stubFindInPage, textNodes } from '../testing/findInPage';
 import { lookParity } from '../testing/lookParity';
+import { parentLayer } from '../testing/parentLayer';
 import { scrollTo, stubScrollers } from '../testing/stubScrollers';
 import type { Equals } from '../testing/typeEquals';
 import * as Lab from './index';
@@ -1005,6 +1006,7 @@ describe('Props', () => {
         | 'reset'
         | 'typeahead'
         | 'content-commit'
+        | 'parent-close'
         | 'imperative'
       >,
       Equals<SelectProps['open'], boolean | undefined>,
@@ -3901,5 +3903,36 @@ describe('Find in page (virtual.findable)', () => {
     for (const text of ['Item 1', 'Item 3', 'Item 5000', 'Item 10000']) {
       expect(textNodes(list, text), text).toHaveLength(1);
     }
+  });
+});
+
+describe('Logical parent close (step 10, R149)', () => {
+  it('closes with parent-close when its kernel dialog-preset parent layer is removed', async () => {
+    const { layer, wrap } = parentLayer();
+    const onOpenChange = rs.fn();
+    render(
+      wrap(
+        <Select
+          collection={createListCollection({ items })}
+          defaultOpen
+          onOpenChange={onOpenChange}
+        >
+          <SelectButton aria-label='Framework' />
+          <SelectPositioner>
+            <SelectContent>
+              {items.map(item => (
+                <SelectOption key={item.value} item={item} />
+              ))}
+            </SelectContent>
+          </SelectPositioner>
+        </Select>,
+      ),
+    );
+    await waitFor(() => expect(screen.getByRole('listbox')).toBeInTheDocument());
+    act(() => layer.remove());
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: 'parent-close' }),
+    );
   });
 });

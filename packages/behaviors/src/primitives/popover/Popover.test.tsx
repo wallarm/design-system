@@ -1,7 +1,8 @@
 import { type ComponentProps, type ReactNode, StrictMode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { topLayer } from '../../behaviors/layers';
+import { pushLayer, topLayer } from '../../behaviors/layers';
+import { LayerParentContext } from '../../react/LayerParentContext';
 import { Portal } from '../../react/Portal';
 import { patternProblems } from '../../testing';
 import { keys, settle } from '../../testing/input';
@@ -380,5 +381,28 @@ describe('popover primitive', () => {
     act(() => trigger().focus());
     await keys(document, ['Enter']);
     expect(await patternProblems(container, 'dialog')).toEqual([]);
+  });
+
+  it('closes with parent-close, once, when its logical parent layer is removed', async () => {
+    const parent = pushLayer({
+      preset: 'dialog',
+      element: document.body.appendChild(document.createElement('div')),
+      onDismiss: () => undefined,
+    });
+    const onOpenChange = rs.fn();
+    render(
+      <LayerParentContext value={() => parent}>
+        <Fixture defaultOpen onOpenChange={onOpenChange} />
+      </LayerParentContext>,
+    );
+    await frame();
+    act(() => parent.remove());
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: 'parent-close' }),
+    );
+    await frame();
+    expect(document.activeElement).not.toBe(trigger());
   });
 });

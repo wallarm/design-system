@@ -62,7 +62,7 @@ No Ark/Zag type or import.
 
 ```ts
 /** What the public API can send; the kernel's 'imperative' has no public sender. */
-type HoverCardOpenChangeReason = 'pointer' | 'focus' | 'escape' | 'outside-press';
+type HoverCardOpenChangeReason = 'pointer' | 'focus' | 'escape' | 'outside-press' | 'parent-close';
 /** reason, event?, cancel(), canceled. The kernel's runtime `reopen` key is hidden by type only. */
 type HoverCardOpenChangeDetails = ChangeDetails<HoverCardOpenChangeReason>;
 
@@ -109,7 +109,7 @@ Ledger: `hover-card-api` in [`../MIGRATION.md`](../MIGRATION.md) (rows #1–#4).
 
 | Today | Lab |
 | --- | --- |
-| `onOpenChange(open)` | `onOpenChange(open, details)`: `details.reason` (`pointer`, `focus`, `escape`, `outside-press`), `event`, `cancel()`, `canceled`. The consumer runs before the change and `cancel()` vetoes it; a vetoed reopen mid-exit lets the exit finish, a vetoed close leaves an in-flight reopen animation alone. `onOpenChange={setOpen}` still fits |
+| `onOpenChange(open)` | `onOpenChange(open, details)`: `details.reason` (`pointer`, `focus`, `escape`, `outside-press`, `parent-close`), `event`, `cancel()`, `canceled`. The consumer runs before the change and `cancel()` vetoes it; a vetoed reopen mid-exit lets the exit finish, a vetoed close leaves an in-flight reopen animation alone. `onOpenChange={setOpen}` still fits |
 | — | `defaultOpen` (uncontrolled start state) |
 | `HoverCardTrigger` takes the Ark trigger props, `value: string \| number \| readonly string[]` | button props, `value?: string` |
 | `ids={{ trigger }}` shared with a `Tooltip`'s `ids.trigger` | gone: nest `HoverCardTrigger` and `TooltipTrigger asChild` on the one element, either order (the Tooltip/Popover precedent, R126) |

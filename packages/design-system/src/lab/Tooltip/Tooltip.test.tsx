@@ -21,6 +21,7 @@ import { ChevronRight } from '../../icons';
 import { PortalContainerContext } from '../../lib/portal/PortalContainerContext';
 import { Avatar, AvatarFallback } from '../Avatar';
 import { lookParity } from '../testing/lookParity';
+import { parentLayer } from '../testing/parentLayer';
 import type { Equals } from '../testing/typeEquals';
 import {
   Tooltip,
@@ -139,7 +140,14 @@ describe('Props', () => {
       >,
       Equals<
         TooltipChangeDetails['reason'],
-        'pointer' | 'focus' | 'escape' | 'pointer-down' | 'trigger-press' | 'scroll' | 'imperative'
+        | 'pointer'
+        | 'focus'
+        | 'escape'
+        | 'pointer-down'
+        | 'trigger-press'
+        | 'scroll'
+        | 'parent-close'
+        | 'imperative'
       >,
       Equals<TooltipProps['openDelay'], number | undefined>,
       Equals<TooltipProps['closeDelay'], number | undefined>,
@@ -556,6 +564,27 @@ describe('Behavior', () => {
     act(() => screen.getByRole('button', { name: 'Hover' }).focus());
     expect(screen.getByRole('tooltip').parentElement?.parentElement).toBe(
       screen.getByTestId('container'),
+    );
+  });
+});
+
+describe('Logical parent close (step 10, R149)', () => {
+  it('closes with parent-close when its kernel dialog-preset parent layer is removed', async () => {
+    const { layer, wrap } = parentLayer();
+    const onOpenChange = rs.fn();
+    render(
+      wrap(
+        <Tooltip defaultOpen onOpenChange={onOpenChange}>
+          <TooltipTrigger>Hover</TooltipTrigger>
+          <TooltipContent>Body</TooltipContent>
+        </Tooltip>,
+      ),
+    );
+    await waitFor(() => expect(screen.getByRole('tooltip')).toBeInTheDocument());
+    act(() => layer.remove());
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: 'parent-close' }),
     );
   });
 });

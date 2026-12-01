@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { setAnnouncer } from '../../behaviors/announce';
-import { topLayer } from '../../behaviors/layers';
+import { pushLayer, topLayer } from '../../behaviors/layers';
+import { LayerParentContext } from '../../react/LayerParentContext';
 import { Portal } from '../../react/Portal';
 import { patternProblems } from '../../testing';
 import { keys, settle } from '../../testing/input';
@@ -3441,5 +3442,26 @@ describe('select primitive, paging (onLoadMore, status)', () => {
     const [top, europe] = screen.getAllByRole('group');
     expect(top).toHaveAttribute('aria-busy', 'true');
     expect(europe).not.toHaveAttribute('aria-busy');
+  });
+
+  it('closes with parent-close, once, when its logical parent layer is removed', async () => {
+    const parent = pushLayer({
+      preset: 'dialog',
+      element: document.body.appendChild(document.createElement('div')),
+      onDismiss: () => undefined,
+    });
+    const onOpenChange = rs.fn();
+    render(
+      <LayerParentContext value={() => parent}>
+        <Fixture defaultOpen onOpenChange={onOpenChange} />
+      </LayerParentContext>,
+    );
+    await act(settle);
+    act(() => parent.remove());
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: 'parent-close' }),
+    );
   });
 });

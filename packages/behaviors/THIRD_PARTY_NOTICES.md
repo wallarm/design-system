@@ -20,6 +20,7 @@ Ported files (keep this list current):
 - `src/behaviors/lasso.ts` and `src/behaviors/lasso.test.tsx`, from `packages/core/src/foundation/selection/lasso.ts` (the tests pin the lasso examples' oracle measurements)
 - `src/behaviors/connect.ts` and `src/behaviors/connect.test.tsx`, from `packages/core/src/foundation/canvas/connect.ts` (the tests pin the connect examples' oracle measurements)
 - `src/behaviors/tabbable.ts` and `tabbable.test.ts`, from `packages/core/src/foundation/focus/tabbable.ts` and `packages/core/test/tab-stop.test.ts`
+- The `bindPersistentLayer`, `persistentLayers` and `keep` additions to `src/behaviors/layers.ts`, from `packages/core/src/foundation/platform/layers.ts`
 - `src/behaviors/focusTrap.ts`, the Tab wrap from the trap mode of `packages/core/src/foundation/popups/popup.ts`, and `focusTrap.test.ts`, the radio-group cases from `packages/core/test/focus-trap.test.ts`
 - `src/behaviors/spatial.ts`, and the `move` option of `src/behaviors/rovingFocus.ts`, from `packages/core/src/foundation/focus/spatial.ts` and `packages/core/src/foundation/focus/roving-focus.ts`
 - The data mode of `src/behaviors/rovingFocus.ts` (late focus and "unmount is not removal"), from `packages/core/src/foundation/lists/listbox-engine.ts` (`focusWhenMounted`, `left`)

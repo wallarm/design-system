@@ -2,12 +2,11 @@
 // The two radio-group cases come from `packages/core/test/focus-trap.test.ts`.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { insideActiveTrap, trapFocus } from './focusTrap';
-import { pushLayer } from './layers';
+import { bindPersistentLayer, pushLayer } from './layers';
 
 const releases: (() => void)[] = [];
 afterEach(() => {
   for (const release of releases.splice(0)) release();
-  persistent()?.clear();
   document.body.replaceChildren();
 });
 
@@ -32,14 +31,6 @@ function tab(el: Element, shiftKey = false) {
   });
   el.dispatchEvent(event);
   return event;
-}
-// Task 1's `bindPersistentLayer` writes this realm field; until then the test writes it itself.
-function persistent() {
-  const realm = (globalThis as Record<symbol, { persistent?: Set<Element> } | undefined>)[
-    Symbol.for('wds.layers@1')
-  ];
-  if (realm) realm.persistent ??= new Set();
-  return realm?.persistent;
 }
 
 const DIALOG = `
@@ -241,7 +232,7 @@ describe('trapFocus', () => {
     render(
       `${DIALOG}<section id="toasts" tabindex="-1"><button id="toast-close">Close</button></section>`,
     );
-    persistent()?.add(byId('toasts'));
+    releases.push(bindPersistentLayer(byId('toasts')));
     trap(() => [byId('content')]);
     await frame();
     byId('toasts').focus();

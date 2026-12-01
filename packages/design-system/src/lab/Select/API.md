@@ -96,8 +96,8 @@ Every part keeps the DS props. `Select` changes these:
 type SelectChangeDetails = ChangeDetails<
   | 'trigger-press' | 'trigger-key' | 'item-select' | 'escape' | 'outside-press' | 'focus-outside'
   | 'tab' | 'arrow-left' | 'apply' | 'cancel' | 'clear' | 'reset' | 'typeahead' | 'imperative'
-  | 'content-commit'
->;                                    // reason, event, cancel(); custom? on a content commit
+  | 'content-commit' | 'parent-close'
+>;                                    // reason, event, cancel(); custom? on a content commit; parent-close: its logical parent closed, no event
 type SelectHighlightDetails = ChangeDetails<
   'pointer' | 'keyboard' | 'typeahead' | 'filter' | 'imperative'
 >;
