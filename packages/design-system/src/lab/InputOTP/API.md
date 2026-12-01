@@ -43,7 +43,7 @@ interface OTPInputProps extends Omit<ComponentProps<'div'>, 'defaultValue' | 'di
 }
 ```
 
-`reason` is one of `input`, `paste`, `backspace`, `delete`, `imperative`; it is the only key the
+`reason` is one of `input-change`, `paste`, `imperative`; it is the only key the
 details add. A handler typed with the DS details compiles unchanged.
 
 ## Behavior (R128, the Zag model)

@@ -13,6 +13,6 @@ root through SDK `closest()`.
 | Typing, paste, focus in a cell | the root's `data-analytics-id` | `input` (role `textbox`), one per cell |
 | The joined value (form) | not a target | `input[aria-hidden]` (`sr-only`) |
 
-**Workaround** for telling the events apart: `onValueChange` `details.reason` (`input`, `paste`,
-`backspace`, `delete`, `imperative`), and `onValueComplete` for a finished code. **Owner:** Design
+**Workaround** for telling the events apart: `onValueChange` `details.reason` (`input-change`,
+`paste`, `imperative`), and `onValueComplete` for a finished code. **Owner:** Design
 System team. **Next decision point:** the DS OTPInput's contract changes to per-cell targets.
