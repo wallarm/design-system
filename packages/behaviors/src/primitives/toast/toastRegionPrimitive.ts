@@ -3,6 +3,7 @@
 // focus in and out, a hidden page) follow `components/toast/{toast-dom,toast-api}.ts`. The stack
 // geometry, the data attributes, the ghost elements, the Alt+T hotkey, the focus restore and the
 // one-frame mouse ignore are Zag's (the DS oracle), written fresh from its observed behavior.
+import { insideActiveTrap } from '../../behaviors/focusTrap';
 import { bindPersistentLayer } from '../../behaviors/layers';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { Store } from '../../kernel/types';
@@ -334,6 +335,9 @@ function createRegion(
       const blur = () => {
         focusWithin = false;
         setPaused('focus', false);
+        // Focus that came from an open modal goes back at once: waiting for the pointer to leave
+        // (Zag `lastFocusedEl`) would leave keyboard focus outside the modal (Task 16 B7, R150).
+        if (insideActiveTrap(lastFocused)) restoreFocus();
         if (pointerWithin) return;
         collapse();
         restoreFocus();
