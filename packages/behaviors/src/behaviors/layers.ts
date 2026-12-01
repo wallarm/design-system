@@ -27,6 +27,8 @@ export interface LayerOptions {
   dismissOnOutsidePress?: () => boolean;
   /** Default: true for a popover and a non-modal dialog, false otherwise. */
   dismissOnFocusOutside?: () => boolean;
+  /** A press inside this viewport rect counts as inside (Tour spotlight ring). */
+  insideRect?: () => { left: number; top: number; right: number; bottom: number } | null;
   /** A wall: the outside-press walk stops at it, and focus-outside is ignored while it is true. Default false. */
   modal?: () => boolean;
   /** Elements that mirror `--layer-index` (Zag `layerStyleTargets`), like a backdrop and a positioner. Nulls are skipped. */
@@ -166,6 +168,13 @@ function within(element: Element, event: MouseEvent) {
   return rect.left <= x && x <= rect.right && rect.top <= y && y <= rect.bottom;
 }
 
+function inRect(entry: Entry, event: MouseEvent) {
+  const rect = entry.options.insideRect?.();
+  if (!rect) return false;
+  const { clientX: x, clientY: y } = event;
+  return rect.left <= x && x <= rect.right && rect.top <= y && y <= rect.bottom;
+}
+
 // The element whose scrollbar a press landed on, rather than its content.
 function pressedScrollbar(event: MouseEvent): Element | null {
   const target = event.target;
@@ -235,7 +244,8 @@ function dismissOutside(cause: Event, open: readonly Entry[], event: Event, reas
     if (focus && entry.options.modal?.()) return;
     const allowed = allows(entry, reason);
     if (!allowed && entry.preset === 'tooltip') continue;
-    if (owns(entry, target) || (pointer && within(entry.options.element, cause))) return;
+    if (owns(entry, target)) return;
+    if (pointer && (within(entry.options.element, cause) || inRect(entry, cause))) return;
     if (active && owns(entry, active)) return;
     if (bar && scrolls(bar, entry)) return;
     if (allowed && realm.layers.includes(entry)) entry.options.onDismiss(reason, event);

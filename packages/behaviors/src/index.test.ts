@@ -235,6 +235,12 @@ describe('behaviors', () => {
     expect(react.useTreeItem).toBe(treeParts.useTreeItem);
   });
 
+  it('exports the tour primitive from the root', async () => {
+    const root: Record<string, unknown> = await import('./index');
+    const { tour } = await import('./primitives/tour/tourPrimitive');
+    expect(root.tour).toBe(tour);
+  });
+
   it('exports the toast store and timers from the root', async () => {
     const root: Record<string, unknown> = await import('./index');
     const toaster = await import('./primitives/toast/toaster');

@@ -128,4 +128,16 @@ describe('autoPosition', () => {
     expect(floating.style.getPropertyValue('--z-index')).toBe('70');
     expect(floating.style.zIndex).toBe('var(--z-index)');
   });
+
+  it('onUpdate gets the placement and the reference rect after each compute', async () => {
+    const calls: unknown[] = [];
+    stop = autoPosition(reference, floating, {
+      placement: 'top',
+      onUpdate: info => calls.push(info),
+    });
+    await settle();
+    expect(calls).toEqual([
+      { placement: 'top', reference: { x: 100, y: 100, width: 40, height: 20 } },
+    ]);
+  });
 });
