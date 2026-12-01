@@ -251,6 +251,24 @@ Not breaking: `granularity` no longer a type-level union with `showTimeDropdown`
 Behavior notes in `DateInput/API.md` (OB-DI1, OB-DI2, OB-DI3, OB-DI8–OB-DI11, OB-DI14, OB-DI15,
 OB-DI17 fixed; OB-DI16 / OB-D7, OB-D6 and the caseless-script placeholders copied).
 
+## time-input-api (TimeInput)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `time-input-api` 1 | `value` / `defaultValue: TimeValue` → ISO time (`'HH:mm'` / `'HH:mm:ss'`, `'hour'` → `'HH:00'`) or `null` | literals `new Time(h,m)` → `'HH:mm'` (`new Time(h,m,s)` → `'HH:mm:ss'`); report the rest | 1 (agentic-layer `CronBuilder.tsx`) |
+| `time-input-api` 2 | `onChange(v)` → `onValueChange(v, details)` | rename the attribute; report handlers reading `.hour` / `.minute` (recipe `.hour` → `timeParts(v)!.hour`) | 1 (agentic-layer) |
+| `time-input-api` 3 | `error` → `invalid` | joins `error-to-invalid` (TimeInput is in that rule's component list, `API_CONVENTIONS.md` §15) | 0 consumers; DS stories 2 JSX uses + the `error` arg and argType |
+| `time-input-api` 4 | `isRequired` → `required`; `minValue` / `maxValue` → `min` / `max` (ISO times) | rename + row 1 | 0 |
+| `time-input-api` 5 | `placeholderValue` removed (an empty segment starts from 00:00) | report | 0 |
+| `time-input-api` 6 | `ZonedDateTime` values (zone segment) unsupported | report | 0 (a TimeInput takes no zone) |
+| `time-input-api` 7 | consumer `id` / `aria-label` / `aria-labelledby` / `aria-describedby` move from the wrapper to the segment group | report selectors on the wrapper | 0 |
+| `time-input-api` 8 | value emission: one change per finished segment, `null` when a committed value becomes partial, out of range is `aria-invalid` on the group (red border), `name` submits, Clear focuses the hour, read-only segments are `role=spinbutton aria-readonly` (not `aria-hidden`), paste of ISO or locale text works, a locale that writes AM/PM before the hour (ko, ja, zh-TW h12) keeps its day-period segment (OB-DI17) | report text | behavior |
+| `time-input-api` 9 | react-aria DOM gone: ids, the U+2066 / U+2069 literals, `data-react-aria-pressable`; TimeDropdown options are `div role=option` with `aria-activedescendant` on the focused segment | report | e2e `[data-segment]` locators keep working; the read-only `aria-hidden` e2e assertion changes (at the swap) |
+
+Not breaking: `name` / `form` / `reset`, the `paste` reason, the new test ids (`--segment-<type>`,
+`--clear`). Behavior notes in `TimeInput/API.md` (the DateInput fixes that apply to a time: OB-DI2,
+OB-DI3, OB-DI8–OB-DI11, OB-DI15, OB-DI17; OB-D6 and the 12 hour Home / End copied).
+
 ## Existing lab overlays without a section (Popover, Tooltip, Select, DropdownMenu)
 
 Not breaking: the open-change reason union widened by `parent-close`; a nested overlay now gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10; DropdownMenu already listed `parent-close` for a parent menu). Each moves
@@ -383,3 +401,9 @@ into its own `<component>-api` section when that component's breaks are ledgered
   the day segment → `aria-readonly="true"` (OB-DI15; no tabindex and not focusable still hold).
 - `date-input-api`: `components/DateFormatProvider/{context.ts,DateFormatProvider.tsx}` docs drop
   the per-input `hourCycle` prop they promise (it never existed, OB-DI12).
+- `time-input-api`: `components/TimeInput/*` (`TimeInput.tsx`, `index.ts`) is replaced by the lab
+  TimeInput on the shared `lab/DateInput/internal/` body.
+- `time-input-api`: `components/TimeInput/TimeInput.e2e.ts` read-only test: `aria-hidden="true"` on
+  the hour segment → `aria-readonly="true"` (OB-DI15; no tabindex and not focusable still hold).
+- `time-input-api`: InlineEdit `Time` (`InlineEditTime.tsx`, its `TimeValue` story and tests) moves
+  to ISO times with the lab TimeInput (`inline-edit-date-api`, 0 consumers).
