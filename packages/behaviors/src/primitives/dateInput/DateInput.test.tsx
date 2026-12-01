@@ -261,6 +261,15 @@ describe('date input (UI SDK api cases)', () => {
     expect(hidden().value).toBe('2026-11-02T02:05');
   });
 
+  it('Backspace on a filled AM/PM empties it and moves back in one press', async () => {
+    const u = user();
+    render(<DateField defaultValue='2026-11-02T14:05' granularity='minute' hourCycle={12} />);
+    await u.click(seg('dayPeriod'));
+    await u.keyboard('{Backspace}');
+    expect(seg('dayPeriod')).toHaveAttribute('data-placeholder');
+    expect(seg('minute')).toHaveFocus();
+  });
+
   it('pasting a whole date sets it, ISO or in the locale order', async () => {
     const onValueChange = rs.fn();
     const u = user();

@@ -57,10 +57,7 @@ is set; on a 12 hour clock Home / End give 12 / 11 while `aria-valuemin` / `-max
 (react-aria; `checkPattern` runs on a 24 hour hour for that reason).
 
 Differs, named: **T6-R1**, **T6-R2** (the description reads `Selected Time: 10:00 PM`), **T6-R3**
-(AM/PM `inputmode="text"`), as DateInput. **T7-R1** one Backspace on a filled AM/PM empties it and
-keeps focus there; the next Backspace moves to the previous segment. In headless Chromium DS
-empties it **and** moves back on the first press (probe `timeinput.out` P6; the react-aria 3.51
-path that moves focus was not pinned down). A kernel change if wanted. Dropped markup: react-aria ids,
+(AM/PM `inputmode="text"`), as DateInput. Dropped markup: react-aria ids,
 `data-react-aria-pressable`, the inline `caret-color`, the U+2066 / U+2069 bidi literals (**OB-R10**).
 
 ## Test ids

@@ -343,7 +343,7 @@ describe('Backspace and Delete (P6)', () => {
     expect(seg('minute')).toHaveAttribute('data-placeholder');
   });
 
-  it('minute 45 → 4 → empty; AM/PM empties', async () => {
+  it('minute 45 → 4 → empty; AM/PM empties and moves to the minute', async () => {
     render(
       <DateFormatProvider order='day-first' hourCycle={12}>
         <TimeInput data-testid='ti' defaultValue='10:45' />
@@ -357,9 +357,7 @@ describe('Backspace and Delete (P6)', () => {
     await focus(seg('day-period'));
     await userEvent.keyboard('{Backspace}');
     expect(seg('day-period')).toHaveAttribute('data-placeholder');
-    // T7-R1: DS (react-aria) also moves to the minute on that first press; the lab on the next one.
-    expect(seg('day-period')).toHaveFocus();
-    await userEvent.keyboard('{Backspace}');
+    // One press, as DS (react-aria): empty and back to the minute.
     expect(seg('minute')).toHaveFocus();
   });
 });

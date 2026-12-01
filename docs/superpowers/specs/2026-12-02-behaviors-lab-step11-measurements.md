@@ -226,7 +226,7 @@ side (OB-R10).
 | P3 | hour h12 `1` then `2`; hour h24 `3`; `a` / `p`; `/x` in the minute | `01:00 PM` waits > `12:00 PM` → minute; `03:00` → minute; AM > PM; minute unchanged | same | equal | recon P3 |
 | P5 | empty hour ↑ / ↓ (12 h); hour ↑, PageUp; minute `07` PageUp / PageDown (24 h); hour Home / End (12 h) | `12:–– AM` / `12:–– AM`; `23:00`, `01:00`; `01:15` / `01:00`; `12` / `11` | same | equal | recon P5 |
 | P6 | hour typed `01` then Backspace; minute typed `05` then Backspace (24 h); `22` Backspace ×2 | `––:00` (one press), focus hour; `––:––`, focus minute; `02:00` > `––:00` | same | equal | recon P6 |
-| P6 AM/PM | Backspace on a filled `PM` (12 h) | empties (placeholder `AM`) **and** focus moves to the minute | empties, focus stays on AM/PM; the next Backspace moves back | T7-R1 | probe only |
+| P6 AM/PM | Backspace on a filled `PM` (12 h) | empties (placeholder `AM`) **and** focus moves to the minute | same (kernel `remove` moves back after clearing AM/PM) | equal | probe `timeinput.out` P6 + unit (TimeInput, DateInput hour / minute) |
 | P9 | Clear | empty, focus `<body>`, Clear gone | empty, focus hour, Clear gone | OB-DI8 (fix) | recon P9 |
 | P11 | Tab order, Shift+Tab (Filled 12 h) | hour > minute > AM/PM > Clear > next; back to Clear | same (the next control is the DS half below) | equal | recon P11 |
 | P14 | disabled: spinbuttons `aria-disabled`, no tabindex, Clear disabled, literals `:` and ` ` not faded | same | same | equal | recon P14 |
