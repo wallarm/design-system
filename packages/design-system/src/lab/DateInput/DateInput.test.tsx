@@ -429,6 +429,23 @@ describe('Backspace and Delete (P6)', () => {
     });
   }
 
+  for (const [granularity, previous] of [
+    ['hour', 'hour'],
+    ['minute', 'minute'],
+  ] as const) {
+    it(`${granularity} granularity, 12 h: one Backspace empties AM/PM and moves to the ${previous}`, async () => {
+      render(
+        <DateFormatProvider order='day-first' hourCycle={12}>
+          <DateInput data-testid='di' granularity={granularity} defaultValue='2026-01-01T22:00' />
+        </DateFormatProvider>,
+      );
+      await focus(seg('day-period'));
+      await userEvent.keyboard('{Backspace}');
+      expect(seg('day-period')).toHaveAttribute('data-placeholder');
+      expect(seg(previous)).toHaveFocus();
+    });
+  }
+
   it('Delete is Backspace', async () => {
     render(<DateInput data-testid='di' defaultValue='2026-01-15' />);
     await focus(seg('day'));

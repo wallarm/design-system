@@ -450,13 +450,13 @@ function config(name: string, kind: Kind) {
           if (!editable()) return;
           const { fields, buffer } = typed();
           const result = removeDigit(fields, buffer, type, shape());
-          if (result.empty) {
+          if (!result.empty) edit(result.fields, result.buffer, 'input-change', event);
+          // An empty segment, or AM/PM (cleared in one press), hands focus back (react-aria parity).
+          if (result.empty || type === 'dayPeriod') {
             const list = order();
             const el = segmentEls.get(type);
             if (el) list[list.indexOf(el) - 1]?.focus({ preventScroll: true });
-            return;
           }
-          edit(result.fields, result.buffer, 'input-change', event);
         },
         paste(text: string, event: Event) {
           if (!editable()) return;
