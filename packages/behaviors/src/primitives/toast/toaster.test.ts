@@ -125,14 +125,26 @@ describe('the toast store', () => {
     expect(store.toasts()).toEqual([]);
   });
 
-  it('an update during the remove window merges into the leaving toast, which still goes', () => {
+  it('create or update during the remove window replaces the leaving toast with a fresh one', () => {
     const store = createToastStore<Content>();
-    const id = store.create({ duration: 5000, content: { title: 'A' } });
+    const id = store.create({ type: 'error', duration: 7000, content: { title: 'A' } });
     store.dismiss(id);
     store.update(id, { content: { title: 'B' } });
-    expect(store.toasts()[0]).toMatchObject({ state: 'closed', content: { title: 'B' } });
+    expect(store.toasts()).toHaveLength(1);
+    expect(store.toasts()[0]).toMatchObject({
+      state: 'open',
+      type: 'info',
+      duration: 5000,
+      content: { title: 'B' },
+      version: 1,
+    });
+    store.dismiss(id);
+    rs.advanceTimersByTime(REMOVE_DELAY / 2);
+    store.create({ id, duration: 5000, content: { title: 'C' } });
+    // Neither stale removal timeout takes the fresh toast.
     rs.advanceTimersByTime(REMOVE_DELAY);
-    expect(store.toasts()).toEqual([]);
+    expect(store.isVisible(id)).toBe(true);
+    expect(store.toasts()[0]?.content).toEqual({ title: 'C' });
   });
 
   it('isVisible is true only for a present open toast', () => {

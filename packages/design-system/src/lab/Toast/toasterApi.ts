@@ -16,7 +16,9 @@ export const resolveToastVariant = (
   description: string | undefined,
 ): ToastVariant => (description || variant === 'extended' ? 'extended' : 'simple');
 
-const stored = (id: string) => toastStore.toasts().find(toast => toast.id === id);
+/** A closing toast counts as absent (Zag removes it at once): an upsert starts fresh. */
+const stored = (id: string) =>
+  toastStore.toasts().find(toast => toast.id === id && toast.state === 'open');
 
 /**
  * The lab toaster over the kernel store (R158). `create` is DS `toaster.create`: the duration comes

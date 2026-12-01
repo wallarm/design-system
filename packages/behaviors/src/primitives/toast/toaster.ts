@@ -69,18 +69,19 @@ export function createToastStore<C>(): ToastStore<C> {
   const store: ToastStore<C> = {
     create(input) {
       const id = input.id ?? `toast:${++ids}`;
-      if (toasts.some(toast => toast.id === id)) {
+      if (store.isVisible(id)) {
         return store.update(id, input);
       }
+      // Zag removes a dismissed toast at once, so a closing record counts as absent: a fresh toast replaces it.
       toasts = [
         record(undefined, id, input.type ?? 'info', input.duration, input.content),
-        ...toasts,
+        ...toasts.filter(toast => toast.id !== id),
       ];
       notify();
       return id;
     },
     update(id, patch) {
-      const index = toasts.findIndex(toast => toast.id === id);
+      const index = toasts.findIndex(toast => toast.id === id && toast.state === 'open');
       const previous = toasts[index];
       if (!previous) {
         const type = patch.type ?? 'info';
@@ -108,13 +109,17 @@ export function createToastStore<C>(): ToastStore<C> {
         toast => toast.state === 'open' && (id === undefined || toast.id === id),
       );
       if (!closing.length) return;
-      toasts = toasts.map(toast =>
-        closing.includes(toast) ? { ...toast, state: 'closed' } : toast,
-      );
+      // By identity: a toast re-created during the exit window is a new record the timeout must keep.
+      const gone = new Set<ToastRecord<C>>();
+      toasts = toasts.map(toast => {
+        if (!closing.includes(toast)) return toast;
+        const closed: ToastRecord<C> = { ...toast, state: 'closed' };
+        gone.add(closed);
+        return closed;
+      });
       notify();
-      const gone = new Set(closing.map(toast => toast.id));
       setTimeout(() => {
-        toasts = toasts.filter(toast => !(gone.has(toast.id) && toast.state === 'closed'));
+        toasts = toasts.filter(toast => !gone.has(toast));
         notify();
       }, REMOVE_DELAY);
     },

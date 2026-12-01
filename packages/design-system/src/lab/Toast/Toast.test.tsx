@@ -380,6 +380,26 @@ describe('durations and the store (R158)', () => {
     expect(byId('t')).toHaveAttribute('data-type', 'info');
   });
 
+  it('create or update during the exit window shows a fresh toast with the defaults (Zag remove)', () => {
+    render(<Toaster />);
+    create({ id: 'x', title: 'X', type: 'error', duration: STATIC });
+    act(() => toaster.dismiss('x'));
+    create({ id: 'x', title: 'Again' });
+    advance(REMOVE_DELAY + 100);
+    expect(toaster.isVisible('x')).toBe(true);
+    expect(byId('x--title')).toHaveTextContent('Again');
+    expect(byId('x')).toHaveAttribute('data-type', 'info');
+    act(() => toaster.dismiss('x'));
+    act(() => {
+      toaster.update('x', { title: 'Back' });
+    });
+    advance(REMOVE_DELAY);
+    expect(toaster.isVisible('x')).toBe(true);
+    expect(byId('x--title')).toHaveTextContent('Back');
+    // The update starts fresh: no title-only merge into the closed record, and the info default.
+    expect(byId('x')).toHaveAttribute('data-type', 'info');
+  });
+
   it('update keeps the merged options: a title-only update keeps the description and type', () => {
     render(<Toaster />);
     create({ id: 't', title: 'T', description: 'D', type: 'error', duration: STATIC });
