@@ -1,7 +1,8 @@
-import type { FC, ReactNode } from 'react';
+import { type FC, type ReactNode, useContext, useEffect } from 'react';
 import type { ChangeDetails, PositionOptions, TooltipReason } from '@wallarm-org/behaviors';
-import { TooltipRoot } from '@wallarm-org/behaviors/react';
+import { TooltipRoot, useTooltipState } from '@wallarm-org/behaviors/react';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
+import { SuppressTooltipsContext } from './SuppressTooltipsContext';
 
 export type TooltipChangeDetails = ChangeDetails<TooltipReason>;
 
@@ -36,23 +37,44 @@ const TOOLTIP_POSITIONING_DEFAULT: PositionOptions = {
   overflowPadding: 8,
 };
 
+// Closes an open tooltip when the context turns true. Imperative, not `open={false}`: that would
+// switch an uncontrolled tooltip to controlled and back, and the kernel warns on the switch.
+const HoldClosed: FC<{ suppressed: boolean }> = ({ suppressed }) => {
+  const open = useTooltipState(state => state.open);
+  const api = useTooltipState((_state, api) => api);
+  useEffect(() => {
+    if (suppressed && open) api?.setOpen(false, 'imperative');
+  }, [suppressed, open, api]);
+  return null;
+};
+
 /** Tooltip on the behaviors `tooltip` primitive, styled as `components/Tooltip`. Renders no element. */
 export const Tooltip: FC<TooltipProps> = ({
   children,
   positioning,
+  onOpenChange,
   'data-testid': testIdProp,
   ...options
 }) => {
   const inheritedTestId = useTestId();
   const testId = testIdProp ?? inheritedTestId;
+  const suppressed = useContext(SuppressTooltipsContext);
+
+  // Suppressed, an open request is canceled and not reported, as the DS reports none.
+  const handleOpenChange = (open: boolean, details: TooltipChangeDetails) => {
+    if (suppressed && open) return details.cancel();
+    onOpenChange?.(open, details);
+  };
 
   return (
     <TestIdProvider value={testId}>
       <TooltipRoot
         {...options}
+        onOpenChange={handleOpenChange}
         data-testid={testId}
         positioning={positioning ?? TOOLTIP_POSITIONING_DEFAULT}
       >
+        <HoldClosed suppressed={suppressed} />
         {children}
       </TooltipRoot>
     </TestIdProvider>

@@ -8,7 +8,7 @@ stack), styled 1:1 like `components/Tooltip`. No Ark/Zag type or import; flat na
 | Part | Element (`ref` lands on) | Role | `data-slot` | Test id |
 | --- | --- | --- | --- | --- |
 | `Tooltip` | none (as Ark's root) | — | — | `{id}` (base only) |
-| `TooltipTrigger` | `button` (or the `asChild` child), `aria-describedby` the content while open | — | `tooltip-trigger`; an `asChild` child with its own `data-slot` keeps it (Ark sets none) | `{id}--trigger` |
+| `TooltipTrigger` | `button` (or the `asChild` child), `aria-describedby` the content while open | — | `tooltip-trigger`; an `asChild` child gets its own `data-slot` or none (Ark sets none) | `{id}--trigger` |
 | `TooltipContent` | `div`, in a portaled positioner `div` | `tooltip` | `tooltip-content` (positioner `tooltip-positioner`) | `{id}--content` (positioner `{id}--positioner`, new) |
 
 ## Props
@@ -64,7 +64,7 @@ interface TooltipContentProps extends Omit<ComponentPropsWithRef<'div'>, 'id'>, 
 | `positioning` (Ark `PositioningOptions`) | `positioning` (`PositionOptions`) |
 | `ids={{ trigger }}` shared with `Popover` | gone: nest the triggers through `asChild` (see the lab Popover API). The tooltip trigger has no id of its own |
 | `TooltipTrigger` / `TooltipContent` take Ark part props | DOM `button` / `div` props, `asChild` |
-| `SuppressTooltipsContext` (internal, HoverCard holds tooltips closed) | not ported: HoverCard is not in the lab yet |
+| `SuppressTooltipsContext` (internal, HoverCard holds tooltips closed) | ported (HoverCard holds tooltips closed): an open request is canceled and not reported, an open tooltip closes (`imperative`); the control mode never changes |
 | `WithNestedDialog` story | none yet: it needs the lab Dialog (step 5); a lab tooltip in an Ark dialog does not nest |
 | a disabled tooltip ignores the pointer leaving and never opens on hover again once enabled (Ark bug) | not copied: it opens on the next hover |
 | one Escape closes a tooltip and the popover around it (Ark bug) | not copied: the tooltip first, the popover on a second Escape |

@@ -2,7 +2,7 @@
 // internals, so none is dropped). The rest pins the lab API, look parity with every
 // components/Tooltip story but WithNestedDialog (step 5 brings the lab Dialog), the DS defaults,
 // the portal container and the pattern check.
-import { type FC, type ReactNode, type Ref, useRef } from 'react';
+import { type FC, type ReactNode, type Ref, useRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { PositionOptions } from '@wallarm-org/behaviors';
@@ -19,6 +19,7 @@ import {
 import * as ArkStories from '../../components/Tooltip/Tooltip.stories';
 import { ChevronRight } from '../../icons';
 import { PortalContainerContext } from '../../lib/portal/PortalContainerContext';
+import { Avatar, AvatarFallback } from '../Avatar';
 import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
 import {
@@ -30,6 +31,7 @@ import {
   TooltipTrigger,
   type TooltipTriggerProps,
 } from './index';
+import { SuppressTooltipsContext } from './SuppressTooltipsContext';
 
 const Ark = ArkStories as unknown as Record<string, FC>;
 
@@ -203,7 +205,9 @@ const story = (
 ) => (
   <Root open={open} data-testid='tooltip'>
     <Trigger asChild>
-      <Button variant='outline' color='neutral'>
+      {/* The lab trigger carries the child's own data-slot (here none), as Ark; naming it keeps
+          the trigger paired with Ark's `tooltip-trigger` part, so its look is still compared. */}
+      <Button variant='outline' color='neutral' data-slot='tooltip-trigger'>
         <ChevronRight />
       </Button>
     </Trigger>
@@ -284,7 +288,126 @@ describe('Behavior, DS defaults', () => {
   });
 });
 
+describe('SuppressTooltipsContext (R126)', () => {
+  beforeEach(() => {
+    rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+  afterEach(() => {
+    rs.useRealTimers();
+  });
+
+  const mouse = { pointerType: 'mouse' };
+  const wait = (ms: number) => act(() => rs.advanceTimersByTime(ms));
+  let setSuppressed: (value: boolean) => void = () => undefined;
+  const Harness: FC<{ initial: boolean; onOpenChange?: TooltipProps['onOpenChange'] }> = ({
+    initial,
+    onOpenChange,
+  }) => {
+    const [suppressed, set] = useState(initial);
+    setSuppressed = set;
+    return (
+      <SuppressTooltipsContext value={suppressed}>
+        <Tooltip data-testid='tooltip' onOpenChange={onOpenChange}>
+          <TooltipTrigger>Hover</TooltipTrigger>
+          <TooltipContent>Right</TooltipContent>
+        </Tooltip>
+      </SuppressTooltipsContext>
+    );
+  };
+  const suppress = (value: boolean) => act(() => setSuppressed(value));
+
+  it('holds a closed tooltip closed and calls no onOpenChange', () => {
+    const onOpenChange = rs.fn();
+    render(<Harness initial onOpenChange={onOpenChange} />);
+    fireEvent.pointerMove(screen.getByTestId('tooltip--trigger'), mouse);
+    wait(1000);
+    expect(screen.queryByRole('tooltip')).toBe(null);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('closes an open tooltip when it turns true, and opens at 400ms on the next hover once false', () => {
+    render(<Harness initial={false} />);
+    const trigger = screen.getByTestId('tooltip--trigger');
+    fireEvent.pointerMove(trigger, mouse);
+    wait(400);
+    expect(trigger).toHaveAttribute('data-state', 'open');
+    suppress(true);
+    expect(trigger).toHaveAttribute('data-state', 'closed');
+    fireEvent.pointerLeave(trigger, mouse);
+    suppress(false);
+    fireEvent.pointerMove(trigger, mouse);
+    wait(399);
+    expect(trigger).toHaveAttribute('data-state', 'closed');
+    wait(1);
+    expect(trigger).toHaveAttribute('data-state', 'open');
+  });
+
+  it('an inner false provider lets the tooltip open under an outer true', () => {
+    render(
+      <SuppressTooltipsContext value>
+        <SuppressTooltipsContext value={false}>
+          <Tooltip data-testid='tooltip'>
+            <TooltipTrigger>Hover</TooltipTrigger>
+            <TooltipContent>Right</TooltipContent>
+          </Tooltip>
+        </SuppressTooltipsContext>
+      </SuppressTooltipsContext>,
+    );
+    fireEvent.pointerMove(screen.getByTestId('tooltip--trigger'), mouse);
+    wait(400);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Right');
+  });
+
+  it('warns nothing across suppress, unsuppress and hover (the control mode never changes)', () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const error = rs.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      render(<Harness initial={false} />);
+      const trigger = screen.getByTestId('tooltip--trigger');
+      fireEvent.pointerMove(trigger, mouse);
+      wait(400);
+      suppress(true);
+      fireEvent.pointerLeave(trigger, mouse);
+      suppress(false);
+      fireEvent.pointerMove(trigger, mouse);
+      wait(400);
+      expect(trigger).toHaveAttribute('data-state', 'open');
+      expect(warn).not.toHaveBeenCalled();
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+      error.mockRestore();
+    }
+  });
+});
+
 describe('Behavior', () => {
+  it('an asChild child without its own data-slot gets none (DS Link); a lab Avatar keeps avatar', () => {
+    render(
+      <>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Link href='#docs' data-testid='link'>
+              Docs
+            </Link>
+          </TooltipTrigger>
+          <TooltipContent>Docs</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Avatar aria-label='Ann Lee' data-testid='avatar'>
+              <AvatarFallback>AL</AvatarFallback>
+            </Avatar>
+          </TooltipTrigger>
+          <TooltipContent>Ann Lee</TooltipContent>
+        </Tooltip>
+      </>,
+    );
+    expect(screen.getByTestId('link')).not.toHaveAttribute('data-slot');
+    expect(screen.getByTestId('avatar')).toHaveAttribute('data-slot', 'avatar');
+    expect(screen.getByTestId('avatar')).toHaveAttribute('data-state', 'closed');
+  });
+
   it('an asChild child keeps its own data-slot, as with Ark (no tooltip-trigger over it)', () => {
     const onClick = rs.fn();
     render(

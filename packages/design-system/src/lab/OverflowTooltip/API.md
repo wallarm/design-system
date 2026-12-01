@@ -9,7 +9,7 @@ it for long file names.
 | Part | Element (`ref` lands on) | Role | `data-slot` | Test id |
 | --- | --- | --- | --- | --- |
 | `OverflowTooltip` | none: the lab `Tooltip` root | — | — | — |
-| `OverflowTooltipTrigger` | the child (`asChild`, default `true`), through the lab `TooltipTrigger`; the trigger `ref` and the child's own `ref` both get it | — | `tooltip-trigger`, or the child's own `data-slot` | the child's |
+| `OverflowTooltipTrigger` | the child (`asChild`, default `true`), through the lab `TooltipTrigger`; the trigger `ref` and the child's own `ref` both get it | — | the child's own `data-slot` or none; `tooltip-trigger` with `asChild={false}` | the child's |
 | `OverflowTooltipContent` | the lab `TooltipContent`, `max-width` inline (DS's) | `tooltip` | `tooltip-content` | — |
 
 ## Props
