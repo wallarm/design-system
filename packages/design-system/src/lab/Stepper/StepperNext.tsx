@@ -1,11 +1,9 @@
 import type { ButtonHTMLAttributes, FC, ReactNode, Ref } from 'react';
-import { StepperNext as StepperNextTriggerPart } from '@wallarm-org/behaviors/react';
+import { StepperNext as StepperNextPart } from '@wallarm-org/behaviors/react';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { useStepperRootContext } from './StepperContext';
 
-export interface StepperNextTriggerProps
-  extends ButtonHTMLAttributes<HTMLButtonElement>,
-    TestableProps {
+export interface StepperNextProps extends ButtonHTMLAttributes<HTMLButtonElement>, TestableProps {
   /** Render the child (e.g. a `Button`) as the trigger instead of a plain `<button>`. */
   asChild?: boolean;
   children: ReactNode;
@@ -17,15 +15,12 @@ export interface StepperNextTriggerProps
  * submit button instead. A `disabled` on an `asChild` child stands, but the last step still
  * disables it, and the trigger stays `type="button"` (Q2).
  */
-export const StepperNextTrigger: FC<StepperNextTriggerProps> = ({
-  'data-testid': testIdProp,
-  ...rest
-}) => {
-  useStepperRootContext('StepperNextTrigger');
-  const testId = useTestId('next-trigger', testIdProp);
+export const StepperNext: FC<StepperNextProps> = ({ 'data-testid': testIdProp, ...rest }) => {
+  useStepperRootContext('StepperNext');
+  const testId = useTestId('next', testIdProp);
 
   return (
-    <StepperNextTriggerPart
+    <StepperNextPart
       {...rest}
       // The kernel types a part's `value` as its key; a button's `value` still lands as given.
       value={rest.value as string | undefined}
@@ -34,4 +29,4 @@ export const StepperNextTrigger: FC<StepperNextTriggerProps> = ({
   );
 };
 
-StepperNextTrigger.displayName = 'StepperNextTrigger';
+StepperNext.displayName = 'StepperNext';

@@ -23,11 +23,10 @@ import {
   StepperItem,
   type StepperItemStatus,
   StepperList,
-  StepperNextTrigger,
-  StepperPrevTrigger,
+  StepperNext,
+  StepperPrevious,
   type StepperProps,
   StepperSeparator,
-  type StepperStepChangeDetails,
   StepperTitle,
   StepperTrigger,
 } from './index';
@@ -35,7 +34,7 @@ import {
 const DESCRIPTION = [
   'The lab Stepper (behaviors `stepper` primitive, Zag `steps` semantics as the DS uses them) above, the DS `Stepper` story (Ark) below, in the same state.',
   'Same markup, classes and ARIA: an `ol` of `li`s, each a native `button` tab stop with `aria-current="step"` on the shown step and a screen-reader-only status suffix; bodies are `role="group"` named by their trigger and `hidden` unless current; Prev/Next are natively disabled at the ends and Next never goes past the last step.',
-  'API differences: `onStepChange` details gain `reason`; `useStepper()` returns the state and actions without Zag prop getters (D4). Dropped Zag markup: `data-scope`/`data-part`, `dir`, `data-complete`/`data-current`/`data-incomplete`, the root `--percent` style and Zag ids. Copied quirks: the raw step after a `count` shrink (Q1) and focus dropping to the body when Next/Prev disable under the keyboard (Q3). Not copied: a child `type="submit"` beating `type="button"` (Q2).',
+  'API differences (stepper-api): `onStepChange(step, details)` passes the kernel details (`reason`, `event`, `cancel()`), so `onStepChange={setStep}` works; Prev/Next are `StepperPrevious` / `StepperNext`; no `ids` (the root `id` seeds the part ids), no `useStepper` / `StepperRootProvider` / context hooks. Dropped Zag markup: `data-scope`/`data-part`, `dir`, `data-complete`/`data-current`/`data-incomplete`, the root `--percent` style and Zag ids. Copied quirks: the raw step after a `count` shrink (Q1) and focus dropping to the body when Next/Prev disable under the keyboard (Q3). Not copied: a child `type="submit"` beating `type="button"` (Q2).',
 ].join(' ');
 
 const meta = {
@@ -50,8 +49,8 @@ const meta = {
     StepperDescription,
     StepperSeparator,
     StepperContent,
-    StepperPrevTrigger,
-    StepperNextTrigger,
+    StepperPrevious,
+    StepperNext,
   },
   parameters: {
     layout: 'padded',
@@ -220,7 +219,6 @@ export const WithDescription: StoryFn<StepperProps> = () => (
 
 export const Navigation: StoryFn<StepperProps> = () => {
   const [step, setStep] = useState(0);
-  const handleStepChange = (details: StepperStepChangeDetails) => setStep(details.step);
   return (
     <VStack gap={32}>
       <div data-testid='lab'>
@@ -230,7 +228,7 @@ export const Navigation: StoryFn<StepperProps> = () => {
             data-testid='stepper'
             count={POLICY_STEPS.length}
             step={step}
-            onStepChange={handleStepChange}
+            onStepChange={setStep}
           >
             <StepperList aria-label='Create policy steps'>
               {POLICY_STEPS.map(renderStep)}
@@ -291,7 +289,6 @@ export const InDrawer: StoryFn<StepperProps> = () => {
     event.preventDefault();
     setSubmitted(n => n + 1);
   };
-  const handleStepChange = (details: StepperStepChangeDetails) => goTo(details.step);
   const renderFlowStep = (title: string, index: number) => (
     <StepperItem key={title} index={index} status={statuses[index]}>
       <StepperTrigger>
@@ -325,7 +322,7 @@ export const InDrawer: StoryFn<StepperProps> = () => {
                 data-testid='lab-stepper'
                 count={POLICY_STEPS.length}
                 step={step}
-                onStepChange={handleStepChange}
+                onStepChange={goTo}
                 className='flex min-h-0 flex-1 flex-col'
               >
                 <StepperList aria-label='Create policy steps'>
@@ -340,11 +337,11 @@ export const InDrawer: StoryFn<StepperProps> = () => {
                 <DrawerFooter>
                   {step > 0 && (
                     <DrawerFooterControls placement='left'>
-                      <StepperPrevTrigger asChild onClick={onBackClick}>
+                      <StepperPrevious asChild onClick={onBackClick}>
                         <Button variant='outline' color='neutral' size='large'>
                           Back
                         </Button>
-                      </StepperPrevTrigger>
+                      </StepperPrevious>
                     </DrawerFooterControls>
                   )}
                   <DrawerFooterControls placement='right'>
@@ -359,11 +356,11 @@ export const InDrawer: StoryFn<StepperProps> = () => {
                         Create policy
                       </Button>
                     ) : (
-                      <StepperNextTrigger asChild onClick={onNextClick}>
+                      <StepperNext asChild onClick={onNextClick}>
                         <Button ref={nextRef} variant='primary' color='brand' size='large'>
                           Next: {POLICY_STEPS[step + 1]}
                         </Button>
-                      </StepperNextTrigger>
+                      </StepperNext>
                     )}
                   </DrawerFooterControls>
                 </DrawerFooter>
@@ -462,7 +459,6 @@ export const WithFooter: StoryFn<StepperProps> = () => {
   const { step, statuses, goTo } = usePolicyFlow();
   const { nextRef, submitRef, onBackClick, onNextClick } = useFooterFocus(step);
   const last = step === POLICY_STEPS.length - 1;
-  const handleStepChange = (details: StepperStepChangeDetails) => goTo(details.step);
   const renderFlowStep = (title: string, index: number) => (
     <StepperItem key={title} index={index} status={statuses[index]}>
       <StepperTrigger>
@@ -489,7 +485,7 @@ export const WithFooter: StoryFn<StepperProps> = () => {
             data-testid='stepper'
             count={POLICY_STEPS.length}
             step={step}
-            onStepChange={handleStepChange}
+            onStepChange={goTo}
           >
             <StepperList aria-label='Create policy steps'>
               {POLICY_STEPS.map(renderFlowStep)}
@@ -498,11 +494,11 @@ export const WithFooter: StoryFn<StepperProps> = () => {
             <DrawerFooter>
               {step > 0 && (
                 <DrawerFooterControls placement='left'>
-                  <StepperPrevTrigger asChild data-testid='stepper-back' onClick={onBackClick}>
+                  <StepperPrevious asChild data-testid='stepper-back' onClick={onBackClick}>
                     <Button variant='outline' color='neutral' size='large'>
                       Back
                     </Button>
-                  </StepperPrevTrigger>
+                  </StepperPrevious>
                 </DrawerFooterControls>
               )}
               <DrawerFooterControls placement='right'>
@@ -518,11 +514,11 @@ export const WithFooter: StoryFn<StepperProps> = () => {
                     Create policy
                   </Button>
                 ) : (
-                  <StepperNextTrigger asChild data-testid='stepper-next' onClick={onNextClick}>
+                  <StepperNext asChild data-testid='stepper-next' onClick={onNextClick}>
                     <Button ref={nextRef} variant='primary' color='brand' size='large'>
                       Next: {POLICY_STEPS[step + 1]}
                     </Button>
-                  </StepperNextTrigger>
+                  </StepperNext>
                 )}
               </DrawerFooterControls>
             </DrawerFooter>
@@ -597,14 +593,14 @@ export const AnalyticsAndTestIds: StoryFn<StepperProps> = () => (
           {ANALYTICS_STEPS.map(renderAnalyticsStep)}
         </StepperList>
         <HStack gap={8} className='px-24 py-16'>
-          <StepperPrevTrigger asChild data-analytics-id='POLICY_STEP_BACK'>
+          <StepperPrevious asChild data-analytics-id='POLICY_STEP_BACK'>
             <Button variant='outline' color='neutral'>
               Back
             </Button>
-          </StepperPrevTrigger>
-          <StepperNextTrigger asChild data-analytics-id='POLICY_STEP_NEXT'>
+          </StepperPrevious>
+          <StepperNext asChild data-analytics-id='POLICY_STEP_NEXT'>
             <Button>Next</Button>
-          </StepperNextTrigger>
+          </StepperNext>
         </HStack>
       </Stepper>
     </div>

@@ -4,22 +4,20 @@ import { useStepperState } from '@wallarm-org/behaviors/react';
 import type { StepperStatusLabels, StepperVisualStatus } from '../../components/Stepper/types';
 
 interface StepperRootContextValue {
-  statusLabels?: StepperStatusLabels;
-  /** The root `ids.list`, else none (Zag's `steps:…:list` is dropped). */
-  listId?: string;
-  /** `ids.triggerId(i)`, else `${baseId}:trigger:${i}`. */
+  statusLabels?: StepperStatusLabels | undefined;
+  /** `${id}:trigger:${i}`, from the root `id`, else `useId()`. */
   triggerId: (index: number) => string;
-  /** `ids.contentId(i)`, else `${baseId}:content:${i}`. */
+  /** `${id}:content:${i}`, from the root `id`, else `useId()`. */
   contentId: (index: number) => string;
 }
 
 export const StepperRootContext = createContext<StepperRootContextValue | undefined>(undefined);
 
-/** Reads the enclosing `Stepper` / `StepperRootProvider`; misuse throws a `[Stepper]` error. */
+/** Reads the enclosing `Stepper`; misuse throws a `[Stepper]` error. */
 export const useStepperRootContext = (part: string): StepperRootContextValue => {
   const context = useContext(StepperRootContext);
   if (!context) {
-    throw new Error(`[Stepper] ${part} must be used inside a Stepper or StepperRootProvider.`);
+    throw new Error(`[Stepper] ${part} must be used inside a Stepper.`);
   }
   return context;
 };
@@ -42,11 +40,11 @@ export interface StepperItemContextValue {
 
 export const StepperItemContext = createContext<StepperItemContextValue | undefined>(undefined);
 
-/** Reads the enclosing `StepperItem`: `{ index, current, last, status }`. */
+/** Reads the enclosing `StepperItem`: `{ index, current, last, status, statusLabel }`. */
 export const useStepperItemContext = (): StepperItemContextValue => {
   const context = useContext(StepperItemContext);
   if (!context) {
-    throw new Error('[Stepper] useStepperItemContext must be used inside a StepperItem.');
+    throw new Error('[Stepper] the item parts must be used inside a StepperItem.');
   }
   return context;
 };
@@ -64,49 +62,4 @@ export const useSteps = () => {
   }));
   if (!steps) throw new Error('[Stepper] the lab Stepper parts need the lab Stepper root.');
   return steps;
-};
-
-export interface UseStepperContextReturn {
-  /** Current step, 0-based, always in `[0, count - 1]`. */
-  value: number;
-  /** Number of steps. */
-  count: number;
-  /** There is a later step. `false` on the last step. */
-  hasNextStep: boolean;
-  /** There is an earlier step. `false` on the first step. */
-  hasPrevStep: boolean;
-  /** Moves to the next step; does nothing on the last step. */
-  goToNextStep: () => void;
-  /** Moves to the previous step; does nothing on the first step. */
-  goToPrevStep: () => void;
-  /** Moves to the first step. */
-  resetStep: () => void;
-  /** Moves to `step`, clamped to `[0, count - 1]`. */
-  setStep: (step: number) => void;
-}
-
-/**
- * Reads the enclosing `Stepper`. It never moves past the last step, so there is always a current
- * step. Its changes report `reason: 'imperative'`.
- */
-export const useStepperContext = (): UseStepperContextReturn => {
-  useStepperRootContext('useStepperContext');
-  const { value, count, api } = useSteps();
-  const hasNextStep = value < count - 1;
-  return {
-    value,
-    count,
-    hasNextStep,
-    hasPrevStep: value > 0,
-    goToNextStep: () => {
-      if (hasNextStep) api.setStep(value + 1);
-    },
-    goToPrevStep: () => {
-      if (value > 0) api.setStep(value - 1);
-    },
-    resetStep: api.reset,
-    setStep: step => {
-      api.setStep(clampStep(step, count));
-    },
-  };
 };

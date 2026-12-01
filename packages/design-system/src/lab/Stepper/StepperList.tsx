@@ -13,7 +13,7 @@ export interface StepperListProps extends OlHTMLAttributes<HTMLOListElement>, Te
 
 /**
  * The step bar: an `<ol>` with 24px side insets and 12px bottom padding.
- * Name it with `aria-label` or `aria-labelledby`.
+ * Name it with `aria-label` or `aria-labelledby`. Its `id` is the author's only.
  */
 export const StepperList: FC<StepperListProps> = ({
   children,
@@ -22,17 +22,12 @@ export const StepperList: FC<StepperListProps> = ({
   'data-testid': testIdProp,
   ...rest
 }) => {
-  const { listId } = useStepperRootContext('StepperList');
+  useStepperRootContext('StepperList');
   const testId = useTestId('list', testIdProp);
 
   return (
     <StepperListPart asChild data-testid={testId}>
-      <ol
-        {...rest}
-        id={rest.id ?? listId}
-        ref={ref}
-        className={cn(stepperListVariants(), className)}
-      >
+      <ol {...rest} ref={ref} className={cn(stepperListVariants(), className)}>
         <StepperListContext value>{children}</StepperListContext>
       </ol>
     </StepperListPart>
