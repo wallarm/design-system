@@ -9,21 +9,11 @@ const parts = createParts(stepper, {
   indicator: 'div',
   separator: 'div',
   content: 'div',
-  'prev-trigger': 'button',
-  'next-trigger': 'button',
+  previous: 'button',
+  next: 'button',
 });
 
 /** Unstyled Stepper parts on the behaviors kernel; published from `./react` as `Stepper<Part>`. */
-export const {
-  Root,
-  List,
-  Item,
-  Trigger,
-  Indicator,
-  Separator,
-  Content,
-  PrevTrigger,
-  NextTrigger,
-} = parts;
+export const { Root, List, Item, Trigger, Indicator, Separator, Content, Previous, Next } = parts;
 /** `select(state, api)` of the enclosing Stepper Root (e.g. `api.current()`); `undefined` outside one. */
 export const useStepperState = parts.useRoot;

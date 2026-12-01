@@ -589,8 +589,8 @@ describe('Stepper', () => {
       ['ps--item-0--description', 'stepper-description'],
       ['ps--item-0--separator', 'stepper-separator'],
       ['ps--content-0', 'stepper-content'],
-      ['ps--prev-trigger', 'stepper-prev-trigger'],
-      ['ps--next-trigger', 'stepper-next-trigger'],
+      ['ps--prev-trigger', 'stepper-previous'],
+      ['ps--next-trigger', 'stepper-next'],
     ] as const) {
       expect(within(root).getByTestId(testId)).toHaveAttribute('data-slot', slot);
     }
@@ -660,7 +660,7 @@ describe('Stepper — Prev / Next triggers', () => {
     await userEvent.click(next());
     expect(trigger(2)).toHaveAttribute('aria-current', 'step');
     await userEvent.click(prev());
-    expect(onStepChange).toHaveBeenLastCalledWith(change(1, 'prev-press'));
+    expect(onStepChange).toHaveBeenLastCalledWith(change(1, 'previous-press'));
     expect(trigger(1)).toHaveAttribute('aria-current', 'step');
   });
 
@@ -729,7 +729,7 @@ describe('Stepper — Prev / Next triggers', () => {
     );
     expect(next()).toHaveClass('child');
     expect(next()).toHaveAttribute('data-foo', 'bar');
-    expect(next()).toHaveAttribute('data-slot', 'stepper-next-trigger');
+    expect(next()).toHaveAttribute('data-slot', 'stepper-next');
     await userEvent.click(next());
     expect(trigger(1)).toHaveAttribute('aria-current', 'step');
   });
@@ -780,7 +780,7 @@ describe('Stepper — Prev / Next triggers', () => {
 
   it.each([
     ['Next', 0, StepperNextTrigger, 'ps--next-trigger', 1, 'next-press'],
-    ['Prev', 2, StepperPrevTrigger, 'ps--prev-trigger', 1, 'prev-press'],
+    ['Prev', 2, StepperPrevTrigger, 'ps--prev-trigger', 1, 'previous-press'],
   ] as const)(
     'runs a consumer onClick on %s, plain and on an asChild Button',
     async (_, defaultStep, Trigger, testId, expected, reason) => {
@@ -942,7 +942,7 @@ describe('Stepper — Review Focus 5: an uncontrolled count shrink (Q1, copied)'
     const onStepChange = rs.fn();
     await shrink(onStepChange);
     await userEvent.click(prev());
-    expect(onStepChange).toHaveBeenLastCalledWith(change(0, 'prev-press'));
+    expect(onStepChange).toHaveBeenLastCalledWith(change(0, 'previous-press'));
   });
 
   it('fires onStepChange({ step: 1 }) for a click on the shown step', async () => {
@@ -1448,8 +1448,8 @@ describe('Stepper — test ids', () => {
       ['ps--item-0--title', 'stepper-title'],
       ['ps--item-0--description', 'stepper-description'],
       ['ps--item-0--separator', 'stepper-separator'],
-      ['ps--prev-trigger', 'stepper-prev-trigger'],
-      ['ps--next-trigger', 'stepper-next-trigger'],
+      ['ps--prev-trigger', 'stepper-previous'],
+      ['ps--next-trigger', 'stepper-next'],
     ];
     for (const index of [0, 1, 2]) {
       slots.push(
@@ -1498,8 +1498,8 @@ describe('Stepper — test ids', () => {
     );
     const overrides: [string, string, string][] = [
       ['body', 'stepper-content', 'ps--content-0'],
-      ['back', 'stepper-prev-trigger', 'ps--prev-trigger'],
-      ['next', 'stepper-next-trigger', 'ps--next-trigger'],
+      ['back', 'stepper-previous', 'ps--prev-trigger'],
+      ['next', 'stepper-next', 'ps--next-trigger'],
     ];
     for (const [testId, slot, derived] of overrides) {
       expect(screen.getByTestId(testId)).toHaveAttribute('data-slot', slot);
@@ -1785,10 +1785,12 @@ const LOCKED_STEPS: FixtureStep[] = [
 ];
 
 // Zag sets no data-disabled on Prev/Next; the kernel does (named in API.md). No DS CSS reads it.
+// The kernel slots are stepper-previous / -next; the DS ones pair through aliases.
 const NAV_PARITY = {
+  aliases: { 'stepper-prev-trigger': 'stepper-previous', 'stepper-next-trigger': 'stepper-next' },
   ignoreAttrs: {
-    'stepper-prev-trigger': ['data-disabled'],
-    'stepper-next-trigger': ['data-disabled'],
+    'stepper-previous': ['data-disabled'],
+    'stepper-next': ['data-disabled'],
   },
 };
 

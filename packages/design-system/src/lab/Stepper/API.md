@@ -39,7 +39,7 @@ root, an `ol` of `li`s, a native `button` per step, `role="group"` bodies, and P
 | `StepperTitle` / `StepperDescription` | `span` in the lab `OverflowTooltip` | `stepper-title` / `-description` | `{item}--title` / `--description` | none |
 | `StepperSeparator` | `span > span`, none on the last step | `stepper-separator` | `{item}--separator` | `StepperSeparator` |
 | `StepperContent` | `div role=group`, `hidden` unless current | `stepper-content` | `{id}--content-{index}` | `StepperContent` |
-| `StepperPrevTrigger` / `StepperNextTrigger` | `button`, or the `asChild` child | `stepper-prev-trigger` / `-next-trigger` | `{id}--prev-trigger` / `--next-trigger` | `StepperPrevTrigger` / `StepperNextTrigger` |
+| `StepperPrevTrigger` / `StepperNextTrigger` | `button`, or the `asChild` child | `stepper-previous` / `stepper-next` | `{id}--prev-trigger` / `--next-trigger` | `StepperPrevTrigger` / `StepperNextTrigger` |
 
 Also exported: `useStepper`, `useStepperContext`, `useStepperItemContext` and the DS types
 (`StepperItemStatus`, `StepperVisualStatus`, `StepperStatusLabels`, `StepperItemContextValue`,
@@ -55,7 +55,7 @@ warn, and no `onStepChange` past the last step.
 
 ```ts
 onStepChange?(details: { step: number; reason: StepperReason }): void;
-// StepperReason: 'item-press' | 'prev-press' | 'next-press' | 'imperative'
+// StepperReason: 'item-press' | 'previous-press' | 'next-press' | 'imperative'
 ids?: { root?: string; list?: string; triggerId?(index: number): string; contentId?(index: number): string };
 ```
 

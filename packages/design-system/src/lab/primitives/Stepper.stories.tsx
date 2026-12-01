@@ -4,8 +4,8 @@ import {
   StepperIndicator,
   StepperItem,
   StepperList,
-  StepperNextTrigger,
-  StepperPrevTrigger,
+  StepperNext,
+  StepperPrevious,
   StepperRoot,
   StepperSeparator,
   StepperTrigger,
@@ -60,8 +60,8 @@ export const Basic: StoryFn<typeof meta> = () => (
     <StepperList className='flex items-center gap-8'>{STEPS.map(renderItem)}</StepperList>
     {STEPS.map(renderContent)}
     <div className='flex gap-8'>
-      <StepperPrevTrigger className={buttonClass}>Prev</StepperPrevTrigger>
-      <StepperNextTrigger className={buttonClass}>Next</StepperNextTrigger>
+      <StepperPrevious className={buttonClass}>Prev</StepperPrevious>
+      <StepperNext className={buttonClass}>Next</StepperNext>
     </div>
   </StepperRoot>
 );

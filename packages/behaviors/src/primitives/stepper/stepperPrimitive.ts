@@ -2,7 +2,7 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 
-export type StepperReason = 'item-press' | 'prev-press' | 'next-press' | 'imperative';
+export type StepperReason = 'item-press' | 'previous-press' | 'next-press' | 'imperative';
 
 export interface StepperOptions {
   /** How many steps there are. */
@@ -26,7 +26,7 @@ export interface StepperApi {
   /** Changes to `step` when it is within `[0, count - 1]`; returns whether it is now in effect. */
   setStep(step: number, reason?: StepperReason, event?: Event): boolean;
   next(event?: Event): void;
-  prev(event?: Event): void;
+  previous(event?: Event): void;
   /** Back to step 0. */
   reset(): void;
 }
@@ -41,7 +41,7 @@ const horizontal = { 'data-orientation': 'horizontal' } as const;
 
 /**
  * Stepper (as Zag `steps`, with the DS's changes): native button triggers, each a tab stop with
- * `aria-current="step"` on the shown step, and Prev/Next natively disabled at the ends. There is no
+ * `aria-current="step"` on the shown step, and Previous/Next natively disabled at the ends. There is no
  * keyboard model. The step is stored raw and clamped on read, so after a `count` shrink a press on
  * the shown step still changes it (Zag's quirk).
  */
@@ -67,8 +67,8 @@ export const stepper = definePrimitive({
       next: event => {
         setStep(current() + 1, 'next-press', event);
       },
-      prev: event => {
-        setStep(current() - 1, 'prev-press', event);
+      previous: event => {
+        setStep(current() - 1, 'previous-press', event);
       },
       reset: () => {
         setStep(0);
@@ -113,14 +113,14 @@ export const stepper = definePrimitive({
       },
     },
     // `undefined` off the bound, so a consumer's or a child's `disabled` stands there (as the DS).
-    'prev-trigger': {
+    previous: {
       attrs: (_state, { api }) => {
         const first = api.current() === 0;
         return { type: 'button', disabled: first || undefined, 'data-disabled': present(first) };
       },
-      press: (ctx, event) => ctx.api.prev(event),
+      press: (ctx, event) => ctx.api.previous(event),
     },
-    'next-trigger': {
+    next: {
       attrs: (state, { api }) => {
         const last = api.current() >= state.count - 1;
         return { type: 'button', disabled: last || undefined, 'data-disabled': present(last) };
