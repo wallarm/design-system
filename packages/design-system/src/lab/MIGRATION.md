@@ -203,9 +203,10 @@ All rows report-only: 0 consumer uses (recon `tour.md`).
 | `tour-api` T9 | step `arrow`, `type: 'floating'`, `placement: 'center'`, effect `update` removed (O6) | report | 0 |
 | `tour-api` T10 | Ark markup gone: `[data-scope=tour][data-part=…]`, `tour-*` element ids, `dir`; the actions' `aria-label`s (O4); new `--progress` test id | report CSS / test locators | 0 |
 | `tour-api` T11 | behavior fixes of R159 (`Tour/API.md`): O1 `next()` on the last step completes, O2 one status per close, O3 Skip reports `skipped`, O5 fixed backdrop, O7 effective count, O8 focus return, O9 no dangling aria refs; Tab reaches the target (OB-T1); `--layer-index` z (OB-M11) | report text | — |
+| `tour-api` T12 | step `title` / `description`: Zag's required `any` → optional `ReactNode`; step `meta`: `Record<string, any>` → `Record<string, unknown>` (narrow a read value); `TourCloseProps` loses Ark `asChild` | report | 0 |
 
 Not breaking: `beaconStepEffect`, `BeaconStepEffectOptions`, `waitForStepEvent`,
-`WaitForStepEventOptions`, `TourClose` / `TourCloseProps`, `closeOnInteractOutside`, a
+`WaitForStepEventOptions`, `TourClose` / `TourCloseProps` (but `asChild`, T12), `closeOnInteractOutside`, a
 `<TourClose>` child replacing the default X, native attributes on actions, the DS test ids.
 
 ## Existing lab overlays without a section (Popover, Tooltip, Select, DropdownMenu)
