@@ -1,32 +1,35 @@
 import type { ComponentProps, FC, ReactNode, Ref } from 'react';
-import type { ChangeDetails, PaginationReason } from '@wallarm-org/behaviors';
+import type { ChangeDetails, PaginationOptions } from '@wallarm-org/behaviors';
 import { PaginationRoot } from '@wallarm-org/behaviors/react';
 import { paginationVariants } from '../../components/Pagination/classes';
 import { PAGINATION_ROOT_LABEL } from '../../components/Pagination/constants';
 import { PaginationSizeProvider } from '../../components/Pagination/PaginationContext';
-import type {
-  PaginationPageChangeDetails as DsPaginationPageChangeDetails,
-  PaginationPageSizeChangeDetails as DsPaginationPageSizeChangeDetails,
-  PaginationAlign,
-  PaginationSize,
-} from '../../components/Pagination/types';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 
-/** The DS details, plus why the page changed. */
-export type PaginationPageChangeDetails = DsPaginationPageChangeDetails & {
-  reason: PaginationReason;
+/** Why the page changed. `page-size-reset`: a page size commit left the page out of range. */
+export type PaginationPageChangeReason =
+  | 'item-press'
+  | 'previous-press'
+  | 'next-press'
+  | 'page-size-reset';
+/** Why the page size changed: a pick in `PaginationPageSize`. */
+export type PaginationPageSizeChangeReason = 'item-press';
+/** Cancelable (`cancel()` vetoes an uncontrolled change), with the page size in effect. */
+export type PaginationPageChangeDetails = ChangeDetails<PaginationPageChangeReason> & {
+  pageSize: number;
 };
-/** The DS details, plus why the page size changed. */
-export type PaginationPageSizeChangeDetails = DsPaginationPageSizeChangeDetails & {
-  reason: PaginationReason;
-};
+export type PaginationPageSizeChangeDetails = ChangeDetails<PaginationPageSizeChangeReason>;
+export type PaginationSize = 'medium' | 'small';
+export type PaginationAlign = 'left' | 'center' | 'right';
+/** One entry of the shown range: a page, or a gap. */
+export type PaginationPage = { type: 'page'; value: number } | { type: 'ellipsis' };
 
 export interface PaginationProps
   extends Omit<ComponentProps<'nav'>, 'aria-label' | 'children' | 'className' | 'ref'>,
     TestableProps {
-  /** Total number of data items. 0 gives no pages. */
-  count?: number;
+  /** Number of items (not pages). 0 gives no pages (O4). @default 1 */
+  total?: number;
   /** Controlled current page (1-based). Shown as given, never clamped (Zag). */
   page?: number;
   /** Uncontrolled initial page. @default 1 */
@@ -39,8 +42,10 @@ export interface PaginationProps
   siblingCount?: number;
   /** Pages shown at the start/end. @default 1 */
   boundaryCount?: number;
-  onPageChange?: (details: PaginationPageChangeDetails) => void;
-  onPageSizeChange?: (details: PaginationPageSizeChangeDetails) => void;
+  /** Called before the change, never on mount. */
+  onPageChange?: (page: number, details: PaginationPageChangeDetails) => void;
+  /** Called before the change, never on mount. */
+  onPageSizeChange?: (pageSize: number, details: PaginationPageSizeChangeDetails) => void;
   /** Visual size. @default 'medium' */
   size?: PaginationSize;
   /** Horizontal alignment of the row. @default 'left' */
@@ -53,7 +58,6 @@ export interface PaginationProps
 
 /** A `nav` of page buttons and Previous/Next steps on the behaviors `pagination` primitive. */
 export const Pagination: FC<PaginationProps> = ({
-  count,
   siblingCount,
   boundaryCount,
   onPageChange,
@@ -64,31 +68,22 @@ export const Pagination: FC<PaginationProps> = ({
   'data-testid': testId,
   'aria-label': ariaLabel = PAGINATION_ROOT_LABEL,
   ...props
-}) => {
-  const handlePageChange = (
-    page: number,
-    { pageSize, reason }: ChangeDetails<PaginationReason> & { pageSize: number },
-  ) => onPageChange?.({ page, pageSize, reason });
-  const handlePageSizeChange = (pageSize: number, { reason }: ChangeDetails<PaginationReason>) =>
-    onPageSizeChange?.({ pageSize, reason });
-
-  return (
-    <PaginationSizeProvider size={size}>
-      <TestIdProvider value={testId}>
-        <PaginationRoot
-          {...props}
-          total={count}
-          siblings={siblingCount}
-          boundaries={boundaryCount}
-          onPageChange={handlePageChange}
-          onPageSizeChange={handlePageSizeChange}
-          aria-label={ariaLabel}
-          className={cn(paginationVariants({ align }), className)}
-          data-testid={testId}
-        />
-      </TestIdProvider>
-    </PaginationSizeProvider>
-  );
-};
+}) => (
+  <PaginationSizeProvider size={size}>
+    <TestIdProvider value={testId}>
+      <PaginationRoot
+        {...props}
+        siblings={siblingCount}
+        boundaries={boundaryCount}
+        // The kernel object as is (a copy would freeze `canceled`); the lab narrows its reasons.
+        onPageChange={onPageChange as PaginationOptions['onPageChange']}
+        onPageSizeChange={onPageSizeChange as PaginationOptions['onPageSizeChange']}
+        aria-label={ariaLabel}
+        className={cn(paginationVariants({ align }), className)}
+        data-testid={testId}
+      />
+    </TestIdProvider>
+  </PaginationSizeProvider>
+);
 
 Pagination.displayName = 'Pagination';

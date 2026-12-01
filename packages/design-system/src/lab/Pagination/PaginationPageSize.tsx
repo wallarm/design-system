@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { ButtonHTMLAttributes, FC, Ref } from 'react';
 import { usePaginationState } from '@wallarm-org/behaviors/react';
 import { PAGINATION_PAGE_SIZE_LABEL } from '../../components/Pagination/constants';
 import { Separator } from '../../components/Separator';
@@ -9,6 +9,7 @@ import {
   createListCollection,
   Select,
   SelectButton,
+  type SelectChangeDetails,
   SelectContent,
   SelectOption,
   SelectOptionIndicator,
@@ -17,13 +18,20 @@ import {
   type SelectValue,
 } from '../Select';
 
-export interface PaginationPageSizeProps {
+export interface PaginationPageSizeProps
+  extends Omit<
+    ButtonHTMLAttributes<HTMLButtonElement>,
+    // `color` too: the legacy HTML attribute clashes with the SelectButton `color` variant.
+    'children' | 'className' | 'color' | 'value' | 'defaultValue' | 'onChange'
+  > {
   /** Selectable items-per-page values. */
   options: number[];
-  /** Leading label. @default 'Rows per page' */
+  /** Leading label; the combobox name unless `aria-label` is passed. @default 'Rows per page' */
   label?: string;
+  /** On the wrapper `div`; rest props and `ref` land on the combobox. */
   className?: string;
   'data-testid'?: string;
+  ref?: Ref<HTMLButtonElement>;
 }
 
 /** "Rows per page": the lab Select over `options`, bound to the enclosing Pagination's page size. */
@@ -32,6 +40,7 @@ export const PaginationPageSize: FC<PaginationPageSizeProps> = ({
   label = PAGINATION_PAGE_SIZE_LABEL,
   className,
   'data-testid': testIdProp,
+  ...props
 }) => {
   const pageSize = usePaginationState(state => state.pageSize);
   const api = usePaginationState((_state, api) => api);
@@ -39,7 +48,8 @@ export const PaginationPageSize: FC<PaginationPageSizeProps> = ({
   const collection = createListCollection({
     items: options.map(value => ({ label: String(value), value: String(value) })),
   });
-  const handleValueChange = (value: SelectValue<false, 'leaf'>) => api?.setPageSize(Number(value));
+  const handleValueChange = (value: SelectValue<false, 'leaf'>, details: SelectChangeDetails) =>
+    api?.setPageSize(Number(value), 'item-press', details.event);
 
   return (
     <div className={cn('flex items-center gap-6', className)} data-slot='pagination-page-size'>
@@ -53,7 +63,7 @@ export const PaginationPageSize: FC<PaginationPageSizeProps> = ({
           onValueChange={handleValueChange}
           data-testid={testId}
         >
-          <SelectButton size='medium' aria-label={label} />
+          <SelectButton size='medium' aria-label={label} {...props} />
           <SelectPositioner className='min-w-0 w-88'>
             <SelectContent>
               {collection.items.map(item => (

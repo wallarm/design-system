@@ -1,24 +1,21 @@
 // Ported from components/Pagination/Pagination.test.tsx (all 27 scenarios, none dropped: none
 // asserts Zag internals) and the interaction and a11y scenarios of Pagination.e2e.ts (:66-93), as
-// jsdom tests. The rest pins the lab API (type and export parity with the DS), look parity with the
-// DS Full and Sizes fixtures, the oracle quirks the lab does not copy (O6, O7) and the page size
-// reset end to end (Review Focus 1).
-import { type AriaRole, createRef, type Ref, useState } from 'react';
+// jsdom tests. The rest pins the lab API (the step 9b `pagination-api` changes, type parity with the
+// DS for every unchanged key), look parity with the DS Full and Sizes fixtures, the oracle quirks
+// the lab does not copy (O6, O7), the consumer veto and the page size reset end to end.
+import { type AriaRole, createRef, type HTMLAttributes, type Ref, useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, renderHook, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { PaginationReason } from '@wallarm-org/behaviors';
-import * as DsIndex from '../../components/Pagination';
+import type { ChangeDetails } from '@wallarm-org/behaviors';
+import type * as DsIndex from '../../components/Pagination';
 import {
   Pagination as DsPagination,
-  type PaginationEllipsisProps as DsPaginationEllipsisProps,
   type PaginationItemProps as DsPaginationItemProps,
   PaginationList as DsPaginationList,
   type PaginationListProps as DsPaginationListProps,
   PaginationNext as DsPaginationNext,
   type PaginationNextProps as DsPaginationNextProps,
-  type PaginationPageChangeDetails as DsPaginationPageChangeDetails,
-  type PaginationPageSizeChangeDetails as DsPaginationPageSizeChangeDetails,
   type PaginationPageSizeProps as DsPaginationPageSizeProps,
   PaginationPrevious as DsPaginationPrevious,
   type PaginationPreviousProps as DsPaginationPreviousProps,
@@ -42,20 +39,23 @@ import {
   type PaginationNextProps,
   type PaginationPage,
   type PaginationPageChangeDetails,
+  type PaginationPageChangeReason,
   PaginationPageSize,
   type PaginationPageSizeChangeDetails,
+  type PaginationPageSizeChangeReason,
   type PaginationPageSizeProps,
   PaginationPrevious,
   type PaginationPreviousProps,
   type PaginationProps,
   type PaginationSize,
+  useClientPagination,
 } from './index';
 import * as LabStories from './Pagination.stories';
 
 describe('Pagination root', () => {
   it('renders a nav landmark with aria-label, data-slot and align class', () => {
     render(
-      <Pagination count={50} pageSize={10} align='center' aria-label='Results' data-testid='pg'>
+      <Pagination total={50} pageSize={10} align='center' aria-label='Results' data-testid='pg'>
         <span>child</span>
       </Pagination>,
     );
@@ -68,7 +68,7 @@ describe('Pagination root', () => {
 
   it('defaults to left alignment and the "Pagination" aria-label', () => {
     render(
-      <Pagination count={50} pageSize={10} data-testid='pg'>
+      <Pagination total={50} pageSize={10} data-testid='pg'>
         <span>child</span>
       </Pagination>,
     );
@@ -79,7 +79,7 @@ describe('Pagination root', () => {
 
   it('aligns right when align="right"', () => {
     render(
-      <Pagination count={50} pageSize={10} align='right' data-testid='pg'>
+      <Pagination total={50} pageSize={10} align='right' data-testid='pg'>
         <span>child</span>
       </Pagination>,
     );
@@ -88,7 +88,7 @@ describe('Pagination root', () => {
 
   it('merges a consumer className with the variant classes', () => {
     render(
-      <Pagination count={50} pageSize={10} className='custom-class' data-testid='pg'>
+      <Pagination total={50} pageSize={10} className='custom-class' data-testid='pg'>
         <span>child</span>
       </Pagination>,
     );
@@ -100,7 +100,7 @@ describe('Pagination root', () => {
   it('forwards ref to the underlying nav element', () => {
     const ref = createRef<HTMLElement>();
     render(
-      <Pagination ref={ref} count={50} pageSize={10}>
+      <Pagination ref={ref} total={50} pageSize={10}>
         <span>child</span>
       </Pagination>,
     );
@@ -109,7 +109,7 @@ describe('Pagination root', () => {
 
   it('O7 (not copied): id and data-* on the root land on the nav as given', () => {
     render(
-      <Pagination count={50} id='results-pager' data-analytics-id='PAGER' data-testid='pg'>
+      <Pagination total={50} id='results-pager' data-analytics-id='PAGER' data-testid='pg'>
         <span>child</span>
       </Pagination>,
     );
@@ -120,7 +120,7 @@ describe('Pagination root', () => {
 
   it('emits no Zag markup and no role attribute', () => {
     render(
-      <Pagination count={120} defaultPage={2} data-testid='pg'>
+      <Pagination total={120} defaultPage={2} data-testid='pg'>
         <PaginationPrevious />
         <PaginationList />
         <PaginationNext />
@@ -138,10 +138,10 @@ describe('Pagination root', () => {
 describe('Pagination size context', () => {
   it('propagates the default medium size to items and ellipsis', () => {
     render(
-      <Pagination count={500} pageSize={10} page={1} data-testid='pg'>
+      <Pagination total={500} pageSize={10} page={1} data-testid='pg'>
         <ul>
           <PaginationItem value={1}>1</PaginationItem>
-          <PaginationEllipsis index={0} />
+          <PaginationEllipsis />
         </ul>
       </Pagination>,
     );
@@ -151,10 +151,10 @@ describe('Pagination size context', () => {
 
   it('propagates the small size to items and ellipsis', () => {
     render(
-      <Pagination count={500} pageSize={10} page={1} size='small' data-testid='pg'>
+      <Pagination total={500} pageSize={10} page={1} size='small' data-testid='pg'>
         <ul>
           <PaginationItem value={1}>1</PaginationItem>
-          <PaginationEllipsis index={0} />
+          <PaginationEllipsis />
         </ul>
       </Pagination>,
     );
@@ -164,14 +164,14 @@ describe('Pagination size context', () => {
 
   it('maps size to the matching Button height on prev/next', () => {
     const { rerender } = render(
-      <Pagination count={50} pageSize={10} size='medium'>
+      <Pagination total={50} pageSize={10} size='medium'>
         <PaginationPrevious />
       </Pagination>,
     );
     expect(screen.getByRole('button', { name: /previous/i }).className).toContain('h-32');
 
     rerender(
-      <Pagination count={50} pageSize={10} size='small'>
+      <Pagination total={50} pageSize={10} size='small'>
         <PaginationPrevious />
       </Pagination>,
     );
@@ -182,7 +182,7 @@ describe('Pagination size context', () => {
 describe('PaginationItem', () => {
   it('renders a page button and marks the active page with aria-current', () => {
     render(
-      <Pagination count={50} pageSize={10} page={2} size='small'>
+      <Pagination total={50} pageSize={10} page={2} size='small'>
         <ul>
           <PaginationItem value={1}>1</PaginationItem>
           <PaginationItem value={2}>2</PaginationItem>
@@ -198,7 +198,7 @@ describe('PaginationItem', () => {
 
   it('forwards data-analytics-id to the real button', () => {
     render(
-      <Pagination count={50} pageSize={10}>
+      <Pagination total={50} pageSize={10}>
         <ul>
           <PaginationItem value={3} data-analytics-id='PAGE_3'>
             3
@@ -215,7 +215,7 @@ describe('PaginationItem', () => {
   it('navigates to the clicked page', async () => {
     const onPageChange = rs.fn();
     render(
-      <Pagination count={50} pageSize={10} defaultPage={1} onPageChange={onPageChange}>
+      <Pagination total={50} pageSize={10} defaultPage={1} onPageChange={onPageChange}>
         <ul>
           <PaginationItem value={1}>1</PaginationItem>
           <PaginationItem value={3}>3</PaginationItem>
@@ -223,12 +223,12 @@ describe('PaginationItem', () => {
       </Pagination>,
     );
     await userEvent.click(screen.getByRole('button', { name: 'page 3' }));
-    expect(onPageChange).toHaveBeenCalledWith(expect.objectContaining({ page: 3 }));
+    expect(onPageChange).toHaveBeenCalledWith(3, expect.objectContaining({ reason: 'item-press' }));
   });
 
   it('merges a consumer className', () => {
     render(
-      <Pagination count={50} pageSize={10}>
+      <Pagination total={50} pageSize={10}>
         <ul>
           <PaginationItem value={1} className='custom-item'>
             1
@@ -243,7 +243,7 @@ describe('PaginationItem', () => {
 
   it('O6 (not copied): a consumer data-testid wins over the cascade', () => {
     render(
-      <Pagination count={50} data-testid='pg'>
+      <Pagination total={50} data-testid='pg'>
         <ul>
           <PaginationItem value={1} data-testid='first-page'>
             1
@@ -264,25 +264,58 @@ describe('PaginationItem', () => {
     expect(screen.getByRole('button', { name: /next/i })).toHaveAttribute('data-testid', 'forward');
   });
 
-  it('gives the onPageChange details the page size and the reason', async () => {
+  it('calls onPageChange(page, details) with the page size, reason, event and veto', async () => {
     const onPageChange = rs.fn();
     render(
-      <Pagination count={50} defaultPageSize={5} onPageChange={onPageChange}>
+      <Pagination total={50} defaultPageSize={5} onPageChange={onPageChange}>
         <PaginationList />
       </Pagination>,
     );
+    expect(onPageChange).not.toHaveBeenCalled(); // never on mount
     await userEvent.click(screen.getByRole('button', { name: 'page 3' }));
     expect(onPageChange).toHaveBeenCalledTimes(1);
-    expect(onPageChange).toHaveBeenCalledWith({ page: 3, pageSize: 5, reason: 'item-press' });
+    expect(onPageChange).toHaveBeenCalledWith(
+      3,
+      expect.objectContaining({
+        pageSize: 5,
+        reason: 'item-press',
+        event: expect.any(Event),
+        cancel: expect.any(Function),
+        canceled: false,
+      }),
+    );
+  });
+
+  it('Review Focus 1: a consumer cancel() keeps an uncontrolled page and aria-current', async () => {
+    const veto = (_page: number, details: PaginationPageChangeDetails) => details.cancel();
+    const onPageChange = rs.fn(veto);
+    render(
+      <Pagination total={50} defaultPage={2} onPageChange={onPageChange}>
+        <PaginationPrevious />
+        <PaginationList />
+        <PaginationNext />
+      </Pagination>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'page 4' }));
+    await userEvent.click(screen.getByRole('button', { name: /next/i }));
+    await userEvent.click(screen.getByRole('button', { name: /previous/i }));
+    expect(onPageChange).toHaveBeenCalledTimes(3);
+    expect(onPageChange.mock.calls.map(([, details]) => details.canceled)).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(screen.getByRole('button', { name: 'page 2' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'page 4' })).not.toHaveAttribute('aria-current');
   });
 });
 
 describe('PaginationEllipsis', () => {
   it('renders a non-interactive, aria-hidden indicator', () => {
     render(
-      <Pagination count={500} pageSize={10} data-testid='pg'>
+      <Pagination total={500} pageSize={10} data-testid='pg'>
         <ul>
-          <PaginationEllipsis index={0} />
+          <PaginationEllipsis />
         </ul>
       </Pagination>,
     );
@@ -293,13 +326,19 @@ describe('PaginationEllipsis', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('takes index without forwarding it to the DOM', () => {
+  it('renders no index attribute, and index is no longer a prop (pagination-api #6)', () => {
+    // Compile-only: the DS's required, ignored `index` is gone.
+    // @ts-expect-error index was removed
+    const removed = <PaginationEllipsis index={0} />;
+    expect(removed).toBeTruthy();
     render(
-      <Pagination count={500} data-testid='pg'>
-        <PaginationEllipsis index={4} />
+      <Pagination total={500} data-testid='pg'>
+        <PaginationEllipsis data-analytics-id='GAP' />
       </Pagination>,
     );
-    expect(screen.getByTestId('pg--ellipsis')).not.toHaveAttribute('index');
+    const el = screen.getByTestId('pg--ellipsis');
+    expect(el).not.toHaveAttribute('index');
+    expect(el).toHaveAttribute('data-analytics-id', 'GAP');
   });
 });
 
@@ -307,7 +346,7 @@ describe('PaginationList', () => {
   it('auto-renders boundary pages, sibling pages and a single ellipsis', () => {
     render(
       <Pagination
-        count={200}
+        total={200}
         pageSize={10}
         page={1}
         siblingCount={1}
@@ -331,7 +370,7 @@ describe('PaginationList', () => {
 
   it('wraps every page entry in its own <li>', () => {
     render(
-      <Pagination count={200} pageSize={10} page={1} data-testid='pg'>
+      <Pagination total={200} pageSize={10} page={1} data-testid='pg'>
         <PaginationList />
       </Pagination>,
     );
@@ -346,7 +385,7 @@ describe('PaginationList', () => {
   it('renders two ellipses when the active page is in the middle', () => {
     render(
       <Pagination
-        count={500}
+        total={500}
         pageSize={10}
         page={25}
         siblingCount={1}
@@ -363,7 +402,7 @@ describe('PaginationList', () => {
 
   it('uses the render-prop override to render custom page entries', () => {
     render(
-      <Pagination count={200} pageSize={10} page={1} data-testid='pg'>
+      <Pagination total={200} pageSize={10} page={1} data-testid='pg'>
         <PaginationList>
           {(pageItem, index) =>
             pageItem.type === 'ellipsis' ? (
@@ -383,9 +422,23 @@ describe('PaginationList', () => {
     expect(screen.queryByTestId('pg--item')).toBeNull();
   });
 
+  it('forwards data-analytics-id, aria-* and ref to the ul', () => {
+    const ref = createRef<HTMLUListElement>();
+    render(
+      <Pagination total={50} data-testid='pg'>
+        <PaginationList ref={ref} data-analytics-id='PAGES' aria-describedby='hint' />
+      </Pagination>,
+    );
+    const list = screen.getByTestId('pg--list');
+    expect(list.tagName).toBe('UL');
+    expect(list).toHaveAttribute('data-analytics-id', 'PAGES');
+    expect(list).toHaveAttribute('aria-describedby', 'hint');
+    expect(ref.current).toBe(list);
+  });
+
   it('keeps focus on a clicked page while the range reorders (keyed li)', async () => {
     render(
-      <Pagination count={120} defaultPage={2} data-testid='pg'>
+      <Pagination total={120} defaultPage={2} data-testid='pg'>
         <PaginationList />
       </Pagination>,
     );
@@ -400,7 +453,7 @@ describe('PaginationList', () => {
 describe('Pagination prev/next', () => {
   it('renders default labels and arrow icons', () => {
     render(
-      <Pagination count={30} pageSize={10} page={2}>
+      <Pagination total={30} pageSize={10} page={2}>
         <PaginationPrevious />
         <PaginationNext />
       </Pagination>,
@@ -417,7 +470,7 @@ describe('Pagination prev/next', () => {
 
   it('renders a custom label via children', () => {
     render(
-      <Pagination count={30} pageSize={10} page={2}>
+      <Pagination total={30} pageSize={10} page={2}>
         <PaginationPrevious>Go back</PaginationPrevious>
       </Pagination>,
     );
@@ -428,7 +481,7 @@ describe('Pagination prev/next', () => {
 
   it('a consumer aria-label on a step wins, as with Ark asChild', () => {
     render(
-      <Pagination count={30} page={2}>
+      <Pagination total={30} page={2}>
         <PaginationPrevious aria-label='Go back'>Go back</PaginationPrevious>
       </Pagination>,
     );
@@ -440,7 +493,7 @@ describe('Pagination prev/next', () => {
 
   it('disables Previous on the first page and Next on the last', () => {
     const { rerender } = render(
-      <Pagination count={30} pageSize={10} page={1}>
+      <Pagination total={30} pageSize={10} page={1}>
         <PaginationPrevious />
         <PaginationNext />
       </Pagination>,
@@ -449,7 +502,7 @@ describe('Pagination prev/next', () => {
     expect(screen.getByRole('button', { name: /next/i })).toBeEnabled();
 
     rerender(
-      <Pagination count={30} pageSize={10} page={3}>
+      <Pagination total={30} pageSize={10} page={3}>
         <PaginationPrevious />
         <PaginationNext />
       </Pagination>,
@@ -459,7 +512,7 @@ describe('Pagination prev/next', () => {
 
   it('a bound step gets native disabled and data-disabled only, as Ark', () => {
     render(
-      <Pagination count={30} page={1}>
+      <Pagination total={30} page={1}>
         <PaginationPrevious />
       </Pagination>,
     );
@@ -473,30 +526,36 @@ describe('Pagination prev/next', () => {
   it('calls onPageChange when Next is clicked', async () => {
     const onPageChange = rs.fn();
     render(
-      <Pagination count={30} pageSize={10} defaultPage={1} onPageChange={onPageChange}>
+      <Pagination total={30} pageSize={10} defaultPage={1} onPageChange={onPageChange}>
         <PaginationPrevious />
         <PaginationNext />
       </Pagination>,
     );
     await userEvent.click(screen.getByRole('button', { name: /next/i }));
-    expect(onPageChange).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }));
+    expect(onPageChange).toHaveBeenCalledWith(
+      2,
+      expect.objectContaining({ pageSize: 10, reason: 'next-press', event: expect.any(Event) }),
+    );
   });
 
   it('calls onPageChange with the previous page when Previous is clicked', async () => {
     const onPageChange = rs.fn();
     render(
-      <Pagination count={30} pageSize={10} defaultPage={2} onPageChange={onPageChange}>
+      <Pagination total={30} pageSize={10} defaultPage={2} onPageChange={onPageChange}>
         <PaginationPrevious />
         <PaginationNext />
       </Pagination>,
     );
     await userEvent.click(screen.getByRole('button', { name: /previous/i }));
-    expect(onPageChange).toHaveBeenCalledWith(expect.objectContaining({ page: 1 }));
+    expect(onPageChange).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ pageSize: 10, reason: 'previous-press', event: expect.any(Event) }),
+    );
   });
 
   it('forwards data-analytics-id to the real buttons', () => {
     render(
-      <Pagination count={30} pageSize={10} page={2}>
+      <Pagination total={30} pageSize={10} page={2}>
         <PaginationPrevious data-analytics-id='PREV' />
         <PaginationNext data-analytics-id='NEXT' />
       </Pagination>,
@@ -515,7 +574,7 @@ describe('Pagination prev/next', () => {
   // the probe checks. Here: Enter steps onto the last page and Next turns natively disabled.
   it('O3 (copied): Enter on Next onto the last page leaves Next natively disabled', async () => {
     render(
-      <Pagination count={30} defaultPage={2}>
+      <Pagination total={30} defaultPage={2}>
         <PaginationNext />
       </Pagination>,
     );
@@ -530,7 +589,7 @@ describe('Pagination prev/next', () => {
 describe('Pagination uncontrolled navigation', () => {
   it('updates the active page on its own when no controlled page prop is given', async () => {
     render(
-      <Pagination count={50} pageSize={10} defaultPage={1}>
+      <Pagination total={50} pageSize={10} defaultPage={1}>
         <PaginationList />
         <PaginationNext />
       </Pagination>,
@@ -546,7 +605,7 @@ describe('Pagination full composition', () => {
   it('renders prev + list + next together and navigates on page click', async () => {
     const onPageChange = rs.fn();
     render(
-      <Pagination count={120} pageSize={10} defaultPage={2} onPageChange={onPageChange}>
+      <Pagination total={120} pageSize={10} defaultPage={2} onPageChange={onPageChange}>
         <PaginationPrevious />
         <PaginationList />
         <PaginationNext />
@@ -557,7 +616,7 @@ describe('Pagination full composition', () => {
     expect(screen.getByRole('button', { name: /next/i })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'page 3' }));
-    expect(onPageChange).toHaveBeenCalledWith(expect.objectContaining({ page: 3 }));
+    expect(onPageChange).toHaveBeenCalledWith(3, expect.objectContaining({ reason: 'item-press' }));
   });
 });
 
@@ -565,7 +624,7 @@ describe('PaginationPageSize', () => {
   it('renders the label and the current page size, and changes it', async () => {
     const onPageSizeChange = rs.fn();
     render(
-      <Pagination count={200} defaultPageSize={25} onPageSizeChange={onPageSizeChange}>
+      <Pagination total={200} defaultPageSize={25} onPageSizeChange={onPageSizeChange}>
         <PaginationPageSize options={[10, 25, 50]} data-testid='pg-page-size' />
       </Pagination>,
     );
@@ -576,12 +635,52 @@ describe('PaginationPageSize', () => {
 
     await userEvent.click(trigger);
     await userEvent.click(await screen.findByRole('option', { name: '50' }));
-    expect(onPageSizeChange).toHaveBeenCalledWith(expect.objectContaining({ pageSize: 50 }));
+    expect(onPageSizeChange).toHaveBeenCalledTimes(1);
+    expect(onPageSizeChange).toHaveBeenCalledWith(
+      50,
+      expect.objectContaining({
+        reason: 'item-press',
+        event: expect.any(Event),
+        cancel: expect.any(Function),
+      }),
+    );
+  });
+
+  it('forwards rest props and ref to the combobox, className to the wrapper', () => {
+    const ref = createRef<HTMLButtonElement>();
+    render(
+      <Pagination total={200} data-testid='pg'>
+        <PaginationPageSize
+          ref={ref}
+          options={[10, 25]}
+          className='custom-size'
+          data-analytics-id='PAGE_SIZE'
+          aria-describedby='hint'
+        />
+      </Pagination>,
+    );
+    const combobox = screen.getByRole('combobox', { name: /rows per page/i });
+    expect(combobox).toHaveAttribute('data-analytics-id', 'PAGE_SIZE');
+    expect(combobox).toHaveAttribute('aria-describedby', 'hint');
+    expect(ref.current).toBe(combobox);
+    expect(combobox.className).not.toContain('custom-size');
+    // The label's parent is the wrapper div.
+    expect(screen.getByText('Rows per page').parentElement?.className).toContain('custom-size');
+    expect(screen.getByTestId('pg--page-size')).toBeInTheDocument();
+  });
+
+  it('a consumer aria-label on the combobox wins over the label', () => {
+    render(
+      <Pagination total={200}>
+        <PaginationPageSize options={[10, 25]} aria-label='Items per page' />
+      </Pagination>,
+    );
+    expect(screen.getByRole('combobox', { name: 'Items per page' })).toBeInTheDocument();
   });
 
   it('renders a custom label', () => {
     render(
-      <Pagination count={200} defaultPageSize={25}>
+      <Pagination total={200} defaultPageSize={25}>
         <PaginationPageSize options={[10, 25]} label='Per page' />
       </Pagination>,
     );
@@ -591,7 +690,7 @@ describe('PaginationPageSize', () => {
 
   it('renders every provided option in the dropdown', async () => {
     render(
-      <Pagination count={200} defaultPageSize={25}>
+      <Pagination total={200} defaultPageSize={25}>
         <PaginationPageSize options={[10, 25, 50]} />
       </Pagination>,
     );
@@ -603,7 +702,7 @@ describe('PaginationPageSize', () => {
 
   it('takes the --page-size cascade without its own data-testid', () => {
     render(
-      <Pagination count={200} data-testid='pg'>
+      <Pagination total={200} data-testid='pg'>
         <PaginationPageSize options={[10, 25]} />
       </Pagination>,
     );
@@ -614,22 +713,26 @@ describe('PaginationPageSize', () => {
 // The DS Playground, controlled page and page size, as the e2e drives it.
 function Controlled({
   onPageChange,
+  onPageSizeChange,
   initialPage = 1,
 }: {
-  onPageChange?: (details: PaginationPageChangeDetails) => void;
+  onPageChange?: (page: number, details: PaginationPageChangeDetails) => void;
+  onPageSizeChange?: (pageSize: number, details: PaginationPageSizeChangeDetails) => void;
   initialPage?: number;
 }) {
   const [page, setPage] = useState(initialPage);
   const [pageSize, setPageSize] = useState(10);
-  const handlePageChange = (details: PaginationPageChangeDetails) => {
-    onPageChange?.(details);
-    setPage(details.page);
+  const handlePageChange = (nextPage: number, details: PaginationPageChangeDetails) => {
+    onPageChange?.(nextPage, details);
+    setPage(nextPage);
   };
-  const handlePageSizeChange = (details: PaginationPageSizeChangeDetails) =>
-    setPageSize(details.pageSize);
+  const handlePageSizeChange = (nextSize: number, details: PaginationPageSizeChangeDetails) => {
+    onPageSizeChange?.(nextSize, details);
+    setPageSize(nextSize);
+  };
   return (
     <Pagination
-      count={120}
+      total={120}
       page={page}
       pageSize={pageSize}
       onPageChange={handlePageChange}
@@ -672,7 +775,7 @@ describe('Pagination.e2e.ts scenarios (as unit tests)', () => {
 
   it('Full: the navigation landmark is named "Search results"', () => {
     render(
-      <Pagination count={120} defaultPage={2} align='center' aria-label='Search results'>
+      <Pagination total={120} defaultPage={2} align='center' aria-label='Search results'>
         <PaginationList />
       </Pagination>,
     );
@@ -680,53 +783,80 @@ describe('Pagination.e2e.ts scenarios (as unit tests)', () => {
   });
 });
 
-describe('Review Focus 1: the page size reset, end to end', () => {
-  it('page 12, then 50 rows per page: one onPageChange to page 1, the list reads [1] 2 3', async () => {
+describe('Review Focus 5: the page size reset, end to end', () => {
+  it('page 12, then 50 rows per page: onPageSizeChange, then one page-size-reset to page 1', async () => {
     const onPageChange = rs.fn();
-    render(<Controlled initialPage={12} onPageChange={onPageChange} />);
+    const onPageSizeChange = rs.fn();
+    render(
+      <Controlled
+        initialPage={12}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+      />,
+    );
     expect(onPageChange).not.toHaveBeenCalled(); // never on mount
+    expect(onPageSizeChange).not.toHaveBeenCalled();
     expect(shown()).toBe('1 8 9 10 11 [12]'); // 1 … 8 9 10 11 [12]: the ellipsis is no button
 
     await userEvent.click(screen.getByRole('combobox', { name: /rows per page/i }));
     await userEvent.click(await screen.findByRole('option', { name: '50' }));
 
+    expect(onPageSizeChange).toHaveBeenCalledTimes(1);
+    expect(onPageSizeChange).toHaveBeenCalledWith(
+      50,
+      expect.objectContaining({ reason: 'item-press', event: expect.any(Event) }),
+    );
     expect(onPageChange).toHaveBeenCalledTimes(1);
-    expect(onPageChange).toHaveBeenCalledWith({
-      page: 1,
-      pageSize: 50,
-      reason: 'page-size-reset',
-    });
+    expect(onPageChange).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ pageSize: 50, reason: 'page-size-reset' }),
+    );
     expect(shown()).toBe('[1] 2 3');
+  });
+
+  it('a consumer cancel() on the reset leaves the out-of-range page 12 (O5)', async () => {
+    const vetoReset = (_page: number, details: PaginationPageChangeDetails) => {
+      if (details.reason === 'page-size-reset') details.cancel();
+    };
+    const onPageChange = rs.fn(vetoReset);
+    render(
+      <Pagination total={120} defaultPage={12} onPageChange={onPageChange}>
+        <PaginationPageSize options={[10, 25, 50]} />
+        <PaginationPrevious />
+        <PaginationList />
+        <PaginationNext />
+      </Pagination>,
+    );
+    await userEvent.click(screen.getByRole('combobox', { name: /rows per page/i }));
+    await userEvent.click(await screen.findByRole('option', { name: '50' }));
+
+    expect(onPageChange).toHaveBeenCalledTimes(1);
+    expect(onPageChange.mock.calls[0]?.[1]).toMatchObject({
+      reason: 'page-size-reset',
+      canceled: true,
+    });
+    // Page 12 of 3: no current item, Previous enabled (page 1 would read [1] and disable it).
+    expect(shown()).toBe('1 2 3');
+    expect(screen.getByRole('button', { name: /previous/i })).toBeEnabled();
   });
 });
 
 // The DS stories' markup at a given page (Full, Sizes), on both sides.
-const full = (
-  Root: typeof Pagination | typeof DsPagination,
-  Prev: typeof PaginationPrevious | typeof DsPaginationPrevious,
-  List: typeof PaginationList | typeof DsPaginationList,
-  Next: typeof PaginationNext | typeof DsPaginationNext,
-  page: number,
-  size: PaginationSize = 'medium',
-) => (
-  <Root
-    count={120}
-    pageSize={10}
-    defaultPage={page}
-    size={size}
-    align='center'
-    aria-label='Search results'
-    data-testid='pg'
-  >
-    <Prev />
-    <List />
-    <Next />
-  </Root>
+const shared = { pageSize: 10, align: 'center', 'aria-label': 'Search results' } as const;
+const lab = (page: number, size: PaginationSize = 'medium') => (
+  <Pagination total={120} defaultPage={page} size={size} {...shared} data-testid='pg'>
+    <PaginationPrevious />
+    <PaginationList />
+    <PaginationNext />
+  </Pagination>
 );
-const lab = (page: number, size?: PaginationSize) =>
-  full(Pagination, PaginationPrevious, PaginationList, PaginationNext, page, size);
-const ds = (page: number, size?: PaginationSize) =>
-  full(DsPagination, DsPaginationPrevious, DsPaginationList, DsPaginationNext, page, size);
+const ds = (page: number, size: PaginationSize = 'medium') => (
+  <DsPagination count={120} defaultPage={page} size={size} {...shared} data-testid='pg'>
+    <DsPaginationPrevious />
+    <DsPaginationList />
+    <DsPaginationNext />
+  </DsPagination>
+);
 
 describe('Look parity with components/Pagination', () => {
   it('Full (page 2): every slot has the DS classes and state attributes', async () => {
@@ -752,52 +882,85 @@ describe('Look parity with components/Pagination', () => {
   });
 });
 
-describe('Public API parity with components/Pagination', () => {
+// The compile-time list of every exported type is the `./index` import at the top of this file.
+describe('Public API (pagination-api)', () => {
   it('has a lab story for every DS story', () => {
     expect(Object.keys(LabStories).sort()).toEqual(Object.keys(DsStories).sort());
   });
 
-  it('exports the DS value names', () => {
-    expect(Object.keys(LabIndex).sort()).toEqual(Object.keys(DsIndex).sort());
+  it('exports exactly these value names (no usePaginationSizeContext)', () => {
+    expect(Object.keys(LabIndex).sort()).toEqual([
+      'Pagination',
+      'PaginationEllipsis',
+      'PaginationItem',
+      'PaginationList',
+      'PaginationNext',
+      'PaginationPageSize',
+      'PaginationPrevious',
+      'useClientPagination',
+    ]);
   });
 
-  it('keeps the DS props, callback shapes and types (R115)', () => {
-    type Drops = 'onPageChange' | 'onPageSizeChange' | 'type' | 'getPageUrl';
+  it('pins the changed props, the callbacks and the reason unions', () => {
+    type Drops = 'count' | 'onPageChange' | 'onPageSizeChange' | 'type' | 'getPageUrl';
+    type PageSizeExtra = Exclude<keyof PaginationPageSizeProps, keyof DsPaginationPageSizeProps>;
+    type ListExtra = Exclude<keyof PaginationListProps, keyof DsPaginationListProps>;
     type Pins = [
+      // Unchanged keys keep the DS types.
       Equals<
         Pick<PaginationProps, Exclude<keyof DsPaginationProps, Drops>>,
         Omit<DsPaginationProps, Drops>
       >,
-      // R118 (O1): type='link' and getPageUrl are gone.
-      Equals<Extract<keyof PaginationProps, 'type' | 'getPageUrl'>, never>,
+      // #1 count → total; #5 (R118, O1) type and getPageUrl are gone.
+      Equals<PaginationProps['total'], number | undefined>,
+      Equals<Extract<keyof PaginationProps, 'count' | 'type' | 'getPageUrl'>, never>,
+      // #2–#4 (value, details) callbacks, keyed details and reason types.
       Equals<
-        PaginationProps['onPageChange'],
-        ((details: PaginationPageChangeDetails) => void) | undefined
+        Parameters<NonNullable<PaginationProps['onPageChange']>>,
+        [number, PaginationPageChangeDetails]
       >,
       Equals<
-        PaginationProps['onPageSizeChange'],
-        ((details: PaginationPageSizeChangeDetails) => void) | undefined
+        Parameters<NonNullable<PaginationProps['onPageSizeChange']>>,
+        [number, PaginationPageSizeChangeDetails]
       >,
+      Equals<
+        PaginationPageChangeReason,
+        'item-press' | 'previous-press' | 'next-press' | 'page-size-reset'
+      >,
+      Equals<PaginationPageSizeChangeReason, 'item-press'>,
       Equals<
         PaginationPageChangeDetails,
-        DsPaginationPageChangeDetails & { reason: PaginationReason }
+        ChangeDetails<PaginationPageChangeReason> & { pageSize: number }
       >,
-      Equals<
-        PaginationPageSizeChangeDetails,
-        DsPaginationPageSizeChangeDetails & { reason: PaginationReason }
-      >,
+      Equals<PaginationPageSizeChangeDetails, ChangeDetails<PaginationPageSizeChangeReason>>,
       // Added on purpose (R120, O7): the nav's props.
       Equals<PaginationProps['id'], string | undefined>,
       Equals<PaginationProps['role'], AriaRole | undefined>,
       Equals<PaginationProps['title'], string | undefined>,
       Equals<PaginationProps['ref'], Ref<HTMLElement> | undefined>,
+      // Parts: unchanged ones keep the DS types; List and PageSize gain rest props (additive).
       Equals<PaginationItemProps, DsPaginationItemProps>,
-      Equals<PaginationListProps, DsPaginationListProps>,
-      Equals<PaginationEllipsisProps, DsPaginationEllipsisProps>,
-      Equals<PaginationEllipsisProps['index'], number>,
       Equals<PaginationPreviousProps, DsPaginationPreviousProps>,
       Equals<PaginationNextProps, DsPaginationNextProps>,
-      Equals<PaginationPageSizeProps, DsPaginationPageSizeProps>,
+      Equals<Pick<PaginationListProps, keyof DsPaginationListProps>, DsPaginationListProps>,
+      Equals<ListExtra, Exclude<keyof HTMLAttributes<HTMLUListElement>, 'children' | 'className'>>,
+      Equals<
+        Pick<PaginationPageSizeProps, keyof DsPaginationPageSizeProps>,
+        DsPaginationPageSizeProps
+      >,
+      Equals<PaginationPageSizeProps['ref'], Ref<HTMLButtonElement> | undefined>,
+      Equals<
+        Extract<PageSizeExtra, 'children' | 'color' | 'value' | 'defaultValue' | 'onChange'>,
+        never
+      >,
+      Equals<
+        Extract<PageSizeExtra, 'onClick' | 'disabled' | 'aria-describedby'>,
+        'onClick' | 'disabled' | 'aria-describedby'
+      >,
+      // #6 index is gone.
+      Equals<Extract<keyof PaginationEllipsisProps, 'index'>, never>,
+      Equals<PaginationEllipsisProps['ref'], Ref<HTMLDivElement> | undefined>,
+      Equals<Exclude<keyof PaginationEllipsisProps, 'ref'>, keyof HTMLAttributes<HTMLDivElement>>,
       Equals<PaginationAlign, DsIndex.PaginationAlign>,
       Equals<PaginationPage, DsIndex.PaginationPage>,
       Equals<PaginationSize, DsIndex.PaginationSize>,
@@ -823,17 +986,69 @@ describe('Public API parity with components/Pagination', () => {
       true,
       true,
       true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
     ];
     expect(pins.every(Boolean)).toBe(true);
+  });
+});
 
-    // Every DS prop set is a lab prop set, and a handler typed with the DS details compiles.
-    const dsProps: Omit<DsPaginationProps, Drops> = { count: 1 };
-    const labProps: PaginationProps = dsProps;
-    const onPageChange = (details: DsPaginationPageChangeDetails) => details.page;
-    const onPageSizeChange = (details: DsPaginationPageSizeChangeDetails) => details.pageSize;
+describe('useClientPagination (lab-owned)', () => {
+  const data = Array.from({ length: 45 }, (_, i) => i + 1);
+  const details = { reason: 'item-press', cancel: () => undefined, canceled: false } as const;
+
+  it('returns total, the first page and its slice', () => {
+    const { result } = renderHook(() => useClientPagination(data));
+    expect(result.current.total).toBe(45);
+    expect(result.current.page).toBe(1);
+    expect(result.current.pageSize).toBe(10);
+    expect(result.current.pageData).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(result.current).not.toHaveProperty('count');
+  });
+
+  it('onPageChange(3, details) slices page 3', () => {
+    const { result } = renderHook(() => useClientPagination(data));
+    act(() => result.current.onPageChange(3, { ...details, pageSize: 10 }));
+    expect(result.current.page).toBe(3);
+    expect(result.current.pageData).toEqual([21, 22, 23, 24, 25, 26, 27, 28, 29, 30]);
+  });
+
+  it('onPageSizeChange resets to page 1', () => {
+    const { result } = renderHook(() => useClientPagination(data, 5));
+    act(() => result.current.onPageChange(4, { ...details, pageSize: 5 }));
+    act(() => result.current.onPageSizeChange(20, details));
+    expect(result.current.page).toBe(1);
+    expect(result.current.pageSize).toBe(20);
+    expect(result.current.pageData).toHaveLength(20);
+  });
+
+  it('a shrinking data set clamps the page', () => {
+    const { result, rerender } = renderHook(({ rows }) => useClientPagination(rows), {
+      initialProps: { rows: data },
+    });
+    act(() => result.current.onPageChange(5, { ...details, pageSize: 10 }));
+    expect(result.current.pageData).toEqual([41, 42, 43, 44, 45]);
+    rerender({ rows: data.slice(0, 12) });
+    expect(result.current.page).toBe(2);
+    expect(result.current.pageData).toEqual([11, 12]);
+  });
+
+  it('spreads into <Pagination> and drives it', async () => {
+    const { result } = renderHook(() => useClientPagination(data));
+    const { pageData: _pageData, ...pagination } = result.current;
     render(
-      <Pagination {...labProps} onPageChange={onPageChange} onPageSizeChange={onPageSizeChange} />,
+      <Pagination {...pagination} data-testid='pg'>
+        <PaginationList />
+      </Pagination>,
     );
-    expect(screen.getByRole('navigation')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'last page, page 5' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'page 2' }));
+    expect(result.current.page).toBe(2);
   });
 });

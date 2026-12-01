@@ -44,6 +44,23 @@ Not breaking: `onOpenChange(open)` → `onOpenChange(open, details)` (an extra a
 still type-check), the new `defaultOpen`, and the new `HoverCardOpenChangeDetails` /
 `HoverCardOpenChangeReason` types.
 
+## pagination-api (Pagination)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `pagination-api` #1 | `<Pagination count={n}>` → `<Pagination total={n}>` | yes: rename the JSX attribute on `Pagination` from `@wallarm-org/design-system` or `/Pagination`; report a spread object with a `count` key | 3 (wallarm-cloud-console, ×2 with the worktree copy) |
+| `pagination-api` #2 | `onPageChange={d => f(d.page)}`, `({ page, pageSize }) => …` → `onPageChange={nextPage => f(nextPage)}`, `(page, { pageSize }) => …` | yes for an inline arrow whose parameter is only read as `.page` / `.pageSize` or destructured; the first parameter gets a non-shadowing name (`nextPage` when an outer `page` is in scope, as in `crown-jewels-section.tsx`); never eta-reduce to `f`; report named handlers and a parameter passed on whole | 3 (×2), all inline |
+| `pagination-api` #3 | `onPageSizeChange={({ pageSize }) => …}` → `onPageSizeChange={pageSize => …}` | yes, the #2 rule | 0 |
+| `pagination-api` #4 | `PaginationPageChangeDetails` has `page`, `PaginationPageSizeChangeDetails` has `pageSize` → neither carries the value; both gain `reason`, `event`, `cancel()`, `canceled`; new `PaginationPageChangeReason` / `PaginationPageSizeChangeReason` | report: type imports and annotated handlers (`tsc` flags `.page` on a `number`) | 0 (DS: lab stories) |
+| `pagination-api` #5 | `type`, `getPageUrl` → removed (O1, never worked) | yes: delete `type='button'` (a no-op); report `type='link'` and `getPageUrl` | 0 |
+| `pagination-api` #6 | `<PaginationEllipsis index={i} />` → `<PaginationEllipsis />` | yes: drop the attribute | 0 |
+| `pagination-api` #7 | `usePaginationSizeContext` export → removed | report the import | 0 |
+| `pagination-api` #8 | `useClientPagination()` returns `count` and `(details) =>` handlers → `total` and `(value, details)` handlers | a spread needs no change; rename a destructured `count` to `total`; report direct calls of the returned handlers | 0 (DS: `Table.stories.tsx:357`, `attack-events.stories.tsx`, both spread) |
+| `pagination-api` #9 | root `id` was the Zag scope (`pagination:${id}`) → lands on the `nav` as given | report (behavior fix) | 0 |
+
+Not breaking: the root takes all `nav` props, a part's own `data-testid` wins (O6), and
+`PaginationList` / `PaginationPageSize` forward rest props and `ref`.
+
 ## At the swap (DS-internal edits)
 
 - `progress-api`: gen-ui `packages/gen-ui/src/components/Progress.tsx` `showLabel=` → `showValue=`.
@@ -63,3 +80,10 @@ still type-check), the new `defaultOpen`, and the new `HoverCardOpenChangeDetail
   the DS and lab `AvatarName` files both read `HoverCardTriggerSideContext`.
 - `hover-card-api`: the DS story `components/HoverCard/HoverCard.stories.tsx:491-492` drops `ids`
   (#1 rewrite: nest the two asChild triggers).
+- `pagination-api`: `components/Pagination/Pagination.figma.ts:25` `count={120}` → `total={120}`.
+- `pagination-api`: `components/Table/Table.stories.tsx:357` and
+  `guidelines/templates/attack-events.stories.tsx` spread `useClientPagination(...)`: no change.
+- `pagination-api`: migrator fixtures: the 3 real consumer shapes (`attack-paths/index.tsx`,
+  `ranked-list-section.tsx`, `crown-jewels-section.tsx`), a shadowed outer `page`
+  (`crown-jewels-section`, → `nextPage`), a named handler (report), `type='button'` deletion, and the
+  `PaginationEllipsis` `index` drop.

@@ -6,17 +6,11 @@ import { Ellipsis } from '../../icons';
 import { cn } from '../../utils/cn';
 
 export interface PaginationEllipsisProps extends HTMLAttributes<HTMLDivElement> {
-  /** Index of this ellipsis within the pages array (the DS's; kept for the swap, not rendered). */
-  index: number;
   ref?: Ref<HTMLDivElement>;
 }
 
 /** The `aria-hidden` gap marker. */
-export const PaginationEllipsis: FC<PaginationEllipsisProps> = ({
-  index: _index,
-  className,
-  ...props
-}) => {
+export const PaginationEllipsis: FC<PaginationEllipsisProps> = ({ className, ...props }) => {
   const { size } = usePaginationSizeContext();
 
   return (
