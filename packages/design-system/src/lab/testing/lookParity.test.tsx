@@ -315,6 +315,30 @@ describe('lookParity', () => {
     ).toMatch(/aria-expanded/);
   });
 
+  it('extraAttrs compares more attributes for this call (data-invalid)', async () => {
+    const lab = <input data-slot='cell' data-invalid='' />;
+    const ark = <input data-slot='cell' />;
+    expect(await lookParity(lab, ark)).toBe('');
+    expect(await lookParity(lab, ark, { extraAttrs: ['data-invalid'] })).toMatch(
+      /^cell:\n {2}lab: .*data-invalid=""\n {2}ark: /,
+    );
+    expect(await lookParity(lab, lab, { extraAttrs: ['data-invalid'] })).toBe('');
+  });
+
+  it("extraAttrs with 'hidden' compares hidden elements instead of skipping them", async () => {
+    const tree = (cls: string, hidden?: boolean) => (
+      <div data-slot='root'>
+        <img data-slot='image' className={cls} hidden={hidden} alt='' />
+      </div>
+    );
+    // Skipped by default: a hidden pair never differs.
+    expect(await lookParity(tree('a', true), tree('b', true))).toBe('');
+    const opts = { extraAttrs: ['hidden'] };
+    expect(await lookParity(tree('a', true), tree('a', true), opts)).toBe('');
+    expect(await lookParity(tree('a', true), tree('b', true), opts)).toMatch(/^image:/);
+    expect(await lookParity(tree('a', true), tree('a'), opts)).toMatch(/hidden=""/);
+  });
+
   it('lab-only classes stand in for an Ark inline style: required on the lab slot, then left out', async () => {
     // Ark places a slider thumb with an inline style; the lab writes the same with classes.
     const ark = <div data-slot='thumb' className='h-16 w-12' style={{ position: 'absolute' }} />;

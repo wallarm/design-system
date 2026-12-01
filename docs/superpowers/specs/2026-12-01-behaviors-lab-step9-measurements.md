@@ -66,3 +66,36 @@ anti-aliasing, check 2 below).
 | 12 | Every `data-testid` in the half, `step-review` override included | AnalyticsAndTestIds, WithFooter, WithDescription, StepTypes, SixSteps | — | — | equal (5/5) |
 | 13 | `ariaSnapshot()` of every root: list name, `General, Completed`, `Rules Optional, Has errors`-style names, groups | StepTypes, WithDescription, WithFooter, AnalyticsAndTestIds | — | — | equal (4/4) |
 | 14 | Console errors and warnings | all opened | 1 `[Stepper]` warn (check 7) | 2 of the same `[Stepper]` warn (check 7) | no React or kernel warnings on either side |
+
+## Task 6: Avatar
+
+Script: `step9/probes/avatar.mjs` (debug helpers `avatar-frames-dbg.mjs`, `avatar-pix-dbg.mjs`,
+`avatar-noise-dbg.mjs`, `avatar-agent-dbg.mjs`). DS side: `data-display-avatar--<story>`, the
+story's content. Lab side: `behaviors-lab-components-avatar--<story>`, the lab half's content
+(`[data-testid=lab] > :nth-child(2)`). 65 comparisons: 45 equal; the rest are the expected Zag
+markup and id differences, U7, rendering noise and one probe artifact, each below.
+
+| # | Check (recon §5) | Stories | DS | Lab | Verdict |
+|---|---|---|---|---|---|
+| 1, 2, 3 | DOM shape: tags, nesting, sorted classes, `data-slot`, `data-testid`, `data-state`, `hidden`, `role`, `alt`, `aria-hidden`, `aria-label`, `aria-busy`, `type`, `disabled`, `data-visible`, `data-analytics-id`, `data-frame-style`, `aria-describedby` presence, computed `display` of every avatar part, leaf text | all 11 | — | — | equal (11/11): photos `visible`, broken images `hidden` + `display:none` with the fallback `visible` + `flex`, every size and the Branded frame |
+| 1 | Zag markup in the content: `dir`, `data-scope`, `avatar:…` ids | all 11 | e.g. Sizes 56/56/56 | 0/0/0 | expected (dropped, D4/D5) |
+| 4 | rAF-sampled first frames of the Basic photo (fallback, image `data-state`), two loads | Basic | `hidden`/`visible` from the first frame | the same | equal (2/2) after the kernel fix below |
+| 5 | Pixel diff of the content, boxes snapped to whole pixels, animations paused | all 11 | — | — | 0 px on 7/11 (Basic, Fallback, CustomIcon, Branded, ClickToUpload, WithActions, Uploading); Sizes 66, WithName 12, WithDescription 7, Agent 31: rendering noise. The geometry of every `[data-slot]` and `svg` is equal (`avatar-pix-dbg.mjs`), and the DS story against itself at another page offset differs by the same order (Sizes 238, WithName 21, WithDescription 11) |
+| 5 | Pixel diff of the ClickToUpload button: Tab focus empty, hover empty, hover over a photo (wash), Tab focus over a photo | ClickToUpload | — | — | 0 px (4/4) |
+| 6 | ClickToUpload root: `BUTTON`, `data-slot="file-upload-trigger"`, `type="button"`, `data-analytics-id`, 32×32 box (`self-start` applies), overlay `display:grid` on focus, Enter and Space open the picker | ClickToUpload | `file:…:trigger` id | `…-trigger` id | equal but the id format (inherited from the lab FileUpload, named in API.md) |
+| 6 | Tab stops | ClickToUpload | trigger, then out of the story | trigger, then the Ark half's trigger | one stop inside each; the lab page's next stop is its own Ark half (probe artifact) |
+| 7 | Pick a PNG: image `visible`, fallback `hidden`; pick 600 KB: `--rejections` shown, the old `src` kept, the button `aria-describedby` the rejections | ClickToUpload | — | — | equal (3/3) |
+| 8 | WithActions Remove, sampled 6 × 30 ms: no `src`, image `hidden` + `data-state=hidden`, fallback `visible` from the first sample | WithActions | — | — | equal |
+| 9 | Uploading: `disabled`, `aria-busy`, `cursor: not-allowed`, overlay forced `grid` with the Loader | Uploading | — | — | equal |
+| 10 | Status callback (lab only; the oracle is DS `Avatar.test.tsx:86-151` and the Zag machine): mount without `src` → `error` once; photo → `loaded`; a slow source (routed, held) → fallback `visible`, no callback, then `loaded` when served; broken → `error`; the same broken `src` again → no callback; photo → `loaded`; `AvatarImage` unmounted → fallback `visible`, no callback | StatusCallback | — | log `error, loaded, loaded, error, loaded` | as Zag's table |
+| 11 | OverflowTooltip on a truncated name and description: first hover, then a nudge; a name that fits | WithName, WithDescription | first: none; nudge: the full text | first: the full text; nudge: the full text | expected (U7, lab OverflowTooltip); a fitting name opens nothing on both |
+| 12 | Agent: font size, width and ellipsis of every name and description beside `AgentItem` | Agent | — | — | equal |
+| 13 | `ariaSnapshot()` of the content | all 11 | — | — | equal (11/11) |
+| — | Console errors and warnings | all opened | the `/does-not-exist.png` 404 | the same | no React or kernel warnings |
+
+**Kernel fix found by check 4.** The first run showed one lab frame with the fallback over the
+Basic data-URI photo (the DS shows none). The bind-time check runs in the commit, before the
+browser completes an available image in its own microtask ("update the image data"); Zag's machine
+checks a microtask later. `watchImage` now checks again a microtask after bind while the image is
+still `loading` (`avatarPrimitive.ts`, kernel test 6b); its later `load` event is a repeat with no
+callback. The primitive story had the same frame.

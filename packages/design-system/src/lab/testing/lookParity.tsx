@@ -27,6 +27,7 @@ const describeLook = (
   require = false,
   labClasses: string[] = [],
   skip: string[] = [],
+  extra: string[] = [],
 ): string[] => [
   ...labClasses.flatMap(token => (el.classList.contains(token) ? [] : [`no class ${token}`])),
   `class="${[...el.classList]
@@ -38,7 +39,7 @@ const describeLook = (
     })
     .sort()
     .join(' ')}"`,
-  ...LOOK_ATTRS.flatMap(name => {
+  ...[...LOOK_ATTRS, ...extra].flatMap(name => {
     if (skip.includes(name)) return [];
     if (labOnly.includes(name)) return require && !el.hasAttribute(name) ? [`no ${name}`] : [];
     return el.hasAttribute(name) ? [`${name}="${el.getAttribute(name)}"`] : [];
@@ -103,7 +104,7 @@ interface Look {
 
 // Keyed by slot; a repeated slot by its position among that slot's elements, labelled with its
 // data-testid (plus the position when the test id repeats too). A hidden element draws nothing,
-// so it and what it contains are skipped.
+// so it and what it contains are skipped, unless `hidden` is one of the extra attributes.
 const collect = async (
   tree: ReactElement,
   ignore: string[],
@@ -116,6 +117,7 @@ const collect = async (
   } = { attrs: {}, require: false },
   labClasses: Record<string, string> = {},
   prepare?: () => Promise<void>,
+  extra: string[] = [],
 ): Promise<Map<string, Look>> => {
   // The body, not the container: an open overlay portals its content there.
   const { baseElement: container, unmount } = render(tree);
@@ -129,7 +131,11 @@ const collect = async (
   };
   const elements = [...container.querySelectorAll('*')].filter(el => {
     const slot = named(el);
-    return slot !== null && !ignore.includes(slot) && !el.closest('[hidden]');
+    return (
+      slot !== null &&
+      !ignore.includes(slot) &&
+      (extra.includes('hidden') || !el.closest('[hidden]'))
+    );
   });
   const counts = new Map<string, number>();
   for (const el of elements) {
@@ -162,6 +168,7 @@ const collect = async (
         labOnly.require,
         labClasses[slot]?.split(' ').filter(Boolean),
         labOnly.skip?.[slot],
+        extra,
       ),
     });
   }
@@ -199,6 +206,12 @@ export const lookParity = async (
     ignoreAttrs?: Record<string, string[]>;
     /** Runs on each tree after it renders and before it is read: a hover that opens a level. */
     prepare?: () => Promise<void>;
+    /**
+     * Attributes compared on both sides for this call, on top of LOOK_ATTRS (`data-invalid` on an
+     * OTP cell). With `hidden`, hidden elements are compared instead of skipped (Avatar's image
+     * and fallback toggle it).
+     */
+    extraAttrs?: string[];
   } = {},
 ): Promise<string> => {
   const ignore = opts.ignoreSlots ?? [];
@@ -213,6 +226,7 @@ export const lookParity = async (
     { attrs, require: true, skip },
     opts.labOnlyClasses,
     opts.prepare,
+    opts.extraAttrs,
   );
   const arkLooks = await collect(
     ark,
@@ -222,6 +236,7 @@ export const lookParity = async (
     { attrs, require: false, skip },
     {},
     opts.prepare,
+    opts.extraAttrs,
   );
   const lines: string[] = [];
   for (const [key, { label, look }] of labLooks) {
