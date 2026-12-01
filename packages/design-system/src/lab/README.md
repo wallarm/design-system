@@ -90,11 +90,14 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Dialog | `dialog` (modal), with the shared panel core in `Drawer/internal/` (R152) | `dialog` | `components/Dialog` (Ark; the DS Drawer with `kind='dialog'`) |
 | Drawer | `dialog` on the shared panel core, plus the lab-only `drawer-width` primitive (`Drawer/internal/drawerWidth.primitive.ts`) | `dialog` | `components/Drawer` (Ark) |
 | SearchModal | `dialog` (modal) + `command`, with the `bindShortcut` hotkey | `dialog` (content), `combobox` (input) | `components/SearchModal` (Ark dialog, hand-written list) |
-| Toast | `toastRegion` over the realm toast store (`sharedToastStore`, R158) | none (a live region) | `components/Toast` (Ark) |
+| Toast | `toast` store (`sharedToastStore`, realm-wide, R158) + `toastRegion` | none (a live region) | `components/Toast` (Ark) |
+| Tour | `tour` (a page-level `dialog` layer, trap over the content and the target, R159) | `alertdialog` | `components/Tour` (Ark) |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; Tree with today's TreeView keys exempted;
-Popover runs the `dialog` pattern non-modal; Slider without the Up/Down keys Ark ignores; Select runs `combobox` with the `'moved DOM focus'` exemption, because Ark moves DOM focus into the list and the lab follows it, ruling R16, plus `'content level'` with a content level open, R80, and `listbox` with none; NumberInput runs `spinbutton`, R72; FileUpload has no pattern). The step 9 twins (Pagination,
+Popover runs the `dialog` pattern non-modal; Slider without the Up/Down keys Ark ignores; Select runs `combobox` with the `'moved DOM focus'` exemption, because Ark moves DOM focus into the list and the lab follows it, ruling R16, plus `'content level'` with a content level open, R80, and `listbox` with none; NumberInput runs `spinbutton`, R72; FileUpload has no pattern; step 10: Dialog and Drawer run `dialog`
+on the content, SearchModal `dialog` + `combobox`, Tour `alertdialog`; ScrollArea and Toast have
+none). The step 9 twins (Pagination,
 Stepper, Avatar, Progress, HoverCard, OTPInput) have no APG pattern and run no `checkPattern`: unit
 tests and the probes in `docs/superpowers/specs/2026-12-01-behaviors-lab-step9-measurements.md` pin
 them. Each `API.md` carries its migration table; `MIGRATION.md` is the cross-component ledger the
@@ -107,10 +110,14 @@ These apply to every widget:
 - `ref` and consumer props land on the interactive element (the `input`, `button` or `role="tab"`).
   `className`, `style` and `data-testid` stay on the visual wrapper, as the metrics contract asks.
 - Inline `style` and CSS variables carry runtime geometry only, values measured at runtime (R160,
-  which grows R93): virtual rows (each row's `top`, the sizer's `height`), scroll-area thumb and
-  corner vars, Dialog/Drawer `width`, toast stack vars, Tour clip path / spotlight / beacon, and
-  `autoPosition` output. A measured value is set with `el.style.setProperty` in a `bind`; a
-  `width` prop may go through the React `style` prop. Everything else is Tailwind.
+  which grows R93): virtual rows (each row's `top`, the sizer's `height`), scroll-area thumb,
+  corner and `--scroll-area-overflow-*` vars (plus `user-select` on `html` during a thumb drag),
+  Dialog/Drawer `width` and `--nested-same-kind-count`, toast stack vars, the measured toast
+  height and the progress bar width, Tour clip path / spotlight / beacon, the kernel's
+  `--layer-index`, the modal scroll lock on `html` (`overflow`, `scrollbar-gutter`,
+  `--scrollbar-width`), and `autoPosition` output. A measured value is set with
+  `el.style.setProperty` in a `bind`; a `width` prop may go through the React `style` prop.
+  Everything else is Tailwind.
 - Callbacks have the form `(value, details)` on every twin (`API_CONVENTIONS.md` §2; the older
   twins' gaps are in the backlog below). `details.cancel()` vetoes a change. Single-select takes `value: string | null`; `multiple` takes
   `string[]`. The step 9 twins' DS-shape callbacks were decided in step 9b (R132); each break is in
@@ -242,7 +249,12 @@ Per widget:
     `PositionOptions`. `ids` is gone: a tooltip on the same button nests `TooltipTrigger asChild`
     around `PopoverTrigger asChild`, so the button shows the popover's `data-state`, as in Ark.
   - A consumer `data-slot` on `PopoverContent` does not replace the kernel's.
-  - It does not nest with Ark overlays (spec step 3 §4): a press in one closes the other.
+  - It does not nest with Ark overlays (spec step 3 §4): a press in one closes the other. With a
+    modal it is worse (R155): a lab overlay inside an Ark modal cannot be clicked (Zag sets body
+    `pointer-events:none`), and an Ark overlay inside a lab modal is `inert`. Lab modal stories
+    therefore hold lab overlays only (Select, DropdownMenu, Popover, Tooltip, Tabs); the DS
+    `WithNestedCalendar` has no lab story until a lab Calendar exists. This holds for every lab
+    overlay below that says it does not nest with Ark overlays.
 - **DropdownMenu** (checked side by side by a Playwright probe on the 10 stories with an Ark half:
   213/224 rows match; the other 11 are the Ark bugs named below. Not probed: `NestedLayers`, which
   has no Ark half, typing and Enter in a `DropdownMenuInput`, and Space on an item in Firefox.
@@ -469,8 +481,7 @@ Per widget:
   `DialogClose asChild` test id (O5), no `DialogPositioner` (O6), no dangling aria refs (O7), only
   logical children close with it (O8). Copied: the close tooltip opens on hover only.
   `closeOnOutsideClick` is `closeOnInteractOutside`; veto with `details.cancel()`.
-  - A lab overlay inside an Ark modal cannot be clicked (Zag sets body `pointer-events:none`), and
-    an Ark popup inside a lab modal is inert: lab modal stories hold lab overlays only (R155).
+  - It does not nest with Ark overlays, as Popover (the modal case: R155).
 - **Drawer** (step 10, `Drawer/API.md`, `MIGRATION.md` → `drawer-api`). The lab Dialog's machinery
   and panel core, with a right-aligned positioner, the 25 % slide from the right and the x-axis
   push-back. Width is a triad (R153): `defaultWidth` (today's read-once `width`), a controlled
@@ -491,7 +502,46 @@ Per widget:
   `closable`, toasts past three wait, the bar follows the timer, one region per page, focus
   restored after a removal, per-reason pauses). The region is a persistent layer: a press on a toast closes no lab
   overlay, and a lab modal never makes it inert.
+- **Tour** (step 10, `Tour/API.md`, `MIGRATION.md` → `tour-api`). The kernel `tour` machine (3 s
+  target lookup, `scrollIntoView` + 100 ms, effects that keep the previous step until `show()`),
+  one page-level layer per shown tour, a trap over the content and the target, the spotlight and
+  the backdrop hole; DS look. No hook: status rides on `onOpenChange` details (`completed`,
+  `skipped`, `dismissed`, `not-found`), both callbacks vetoable. Fixed: `next()` on the last step
+  completes (O1), one status per close (O2), Skip is `skip` (O3), no `aria-label` over visible
+  labels (O4), a `fixed` backdrop on scrolled pages (O5), the progress and default buttons count
+  the shown steps (O7), focus returns to where the tour started (O8), no dangling aria refs (O9),
+  the content clickable above its backdrop at every level (OB-M11), Tab reaches the target
+  (OB-T1). Dropped: `type: 'floating'` and `arrow` (O6). Named: while a beacon waits the content
+  is in the page, `hidden` (OB-T2); Escape closes an in-step lab tooltip first.
 - Older twins' convention gaps: step 9b spec §6 (F1–F13).
+
+## Modality (step 10)
+
+Dialog, Drawer, SearchModal and Tour share one kernel stack (`packages/behaviors/src/behaviors/`):
+
+- `tabbable` (ported from UI SDK) finds the stops; `focusTrap` (`trapFocus`) wraps Tab, pulls a
+  capture `focusin` outside back unless it lands in a logical child layer (a lab Select inside a
+  Dialog) or a persistent layer, and returns focus to `finalFocus` → trigger → the element focused
+  when it activated, only when focus is on the body, inside the closing content or inside an
+  active trap (`insideActiveTrap`); `focusVisible` only after the keyboard (R150). Initial focus
+  lands one frame after open.
+- `modal` (ported from UI SDK): `lockScroll` and `inertOutside`, ref-counted across nested modals
+  and released after the last close (R147, R148). The page is made `inert`, not `aria-hidden`
+  (OB-M3): live regions, `[data-announcer]` and persistent layers are never inert, and a lab
+  popover opened after the freeze is kept (`Layer.keep`). The scroll lock puts
+  `overflow: hidden` and `scrollbar-gutter: stable` on `html` (OB-M2; DS pads the body). The
+  Task 6 probe found the backdrop, positioner and content widths equal to DS's with a classic
+  scrollbar, so the padding fallback is not used.
+- `layers`: the `dialog` preset, and `modal: () => true` makes the layer a wall. A press outside a
+  modal dismisses only the layers above it and the modal itself, never one below; focus-outside
+  never reaches it. Removing a layer sends `parent-close` to its open logical descendants only,
+  so a Dialog closing while a sibling Drawer mounts keeps the Drawer (O8). `closeOnEscape=false`
+  still consumes Escape. `bindPersistentLayer` (the toast region) keeps an element live and
+  inside every trap above every modal (OB-M4: a press on a toast closes nothing).
+- `--layer-index` counts every layer on the stack, tooltips included, as Zag's does (R154,
+  copied): a tooltip open below a modal raises the modal's index by one. The z-index formulas
+  stay monotonic, so the order never changes.
+- iOS scroll lock (`touchOwner`, M1) is a manual device check, not probed.
 
 ## Hand-written instead of a behavior
 

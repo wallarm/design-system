@@ -33,13 +33,13 @@ Story `messaging-toast--with-nested-overlays` (a DS Drawer holding a nested DS D
 
 | # | Scenario | DS result | Lab result | Verdict | Oracle row |
 |---|---|---|---|---|---|
-| B1 | No modal open (drawer closed with Escape after firing), Alt+T | Focus lands on the toast region (`aria-label="Notifications, bottom (alt+T)"`) and stays; Tab goes to the toast | | control | probe only |
-| B2 | Drawer open, toast fired, Alt+T | Region focused, then pulled back into the drawer at once (`TOAST:region → DLG:"Show toast from drawer"`) | kernel: kept (`focusTrap.test.ts`); lab probe pending | **named fix (R150)** | probe only |
-| B3 | Drawer + nested Dialog open, Alt+T | Region focused, then pulled back into the dialog | kernel: kept; lab probe pending | **named fix (R150)** | probe only |
-| B4 | Modal open, toast Close `.focus()` | Close focused, then pulled back into the modal | kernel: kept; lab probe pending | **named fix (R150)** | probe only |
-| B5 | Modal open, pointerdown (held) on the toast Close | Close focused, then pulled back into the modal | kernel: kept; lab probe pending | **named fix (R150)** | probe only |
-| B6 | Modal open, Tab after Alt+T | Tab moves inside the modal (focus never stayed in the toast) | | **named fix (R150)** | probe only |
-| B7 | Modal open, click the toast Close | The toast closes (the click still lands); focus stays in the modal; every modal stays open | | equal expected | probe only |
+| B1 | No modal open (drawer closed with Escape after firing), Alt+T | Focus lands on the toast region (`aria-label="Notifications, bottom (alt+T)"`) and stays; Tab goes to the toast | the region ("Notifications", O3) and stays; Tab goes to the toast (Task 16) | equal but O3 | probe only |
+| B2 | Drawer open, toast fired, Alt+T | Region focused, then pulled back into the drawer at once (`TOAST:region → DLG:"Show toast from drawer"`) | the region keeps focus (`focusTrap.test.ts`; Task 16 probe) | **named fix (R150)** | probe only |
+| B3 | Drawer + nested Dialog open, Alt+T | Region focused, then pulled back into the dialog | the region keeps focus (Task 16 probe) | **named fix (R150)** | probe only |
+| B4 | Modal open, toast Close `.focus()` | Close focused, then pulled back into the modal | the Close keeps focus (Task 16 probe) | **named fix (R150)** | probe only |
+| B5 | Modal open, pointerdown (held) on the toast Close | Close focused, then pulled back into the modal | the Close keeps focus (Task 16 probe) | **named fix (R150)** | probe only |
+| B6 | Modal open, Tab after Alt+T | Tab moves inside the modal (focus never stayed in the toast) | Tab goes from the region to the toast (Task 16 probe) | **named fix (R150)** | probe only |
+| B7 | Modal open, click the toast Close | The toast closes (the click still lands); focus stays in the modal; every modal stays open | the toast closes, Drawer and Dialog stay open; focus is on `body` while the pointer rests over the region and returns to the dialog's "Show toast from nested dialog" when it leaves (Task 16 probe) | equal but O11 (the restore waits for the pointer, Zag `lastFocusedEl`) | probe only |
 
 DS pulls focus out of a toast back into the modal in every case, so the lab default (a persistent
 layer counts as inside every trap; `focusTrap.test.ts` "keeps focus moved into a persistent
@@ -301,3 +301,91 @@ and the halves); offsets to the target are compared. Oracle rows: recon `tour.md
 | 23 | Test ids on Basic | `--overlay`, `--spotlight`, `--positioner`, `--content`, `--body`, `--title`, `--description`, `--media`, `--footer`, `--close` | the same plus `--progress` | equal (+1) | recon §6.23 |
 | 24 | Look per step type | — | unit `lookParity` for each of Basic's 6 steps, `''` (z formula alias, OB-M11); equal content rects above; no pixel diff run | equal | recon §6.24 |
 | 25 | Console errors / warnings; `data-tour-highlighted` after close | none; 0 | none; 0 | equal | recon §6.25 |
+
+## Task 16: final rerun on the whole tree
+
+Commit `8680024f` (the tree after Task 15), same Storybook, browser and viewport as Method. Every
+probe of Tasks 0–15 rerun unchanged into `$SP/step10/probes/final/` (`baseline`, `baseline2`,
+`baseline3`, `scrollarea`, `scrollarea-lists` at 900 and 200 px, `dialog`, `dialog-nooverlay`,
+`drawer`, `drawer2`, `drawer3`, `searchmodal`, `searchmodal2`, `toast`, `toast2`, `tall2`,
+`tall3`, `tour` × 6 parts), DS and lab in separate loads (Toast and Tour always), real time. New:
+`pixdiff.mjs` (a pixel diff per story pair) and `labtoastfocus.mjs` (the baseline rows B1–B7 and
+M4b on the lab). Screenshots in `$SP/step10/shots/`, never committed (R97).
+
+### Rerun against the task outputs
+
+Each final output was diffed against the output its task recorded.
+
+| Widget | Probe | Result against its task | Verdict | Rows |
+|---|---|---|---|---|
+| Baseline (DS only) | `baseline`, `baseline2`, `baseline3` | identical | equal | B, M4, R148 |
+| ScrollArea | `scrollarea`, `scrollarea-lists` (900, 200) | identical | equal | Task 5 rows 1–13 |
+| Dialog | `dialog`, `dialog-nooverlay` | identical; NoOverlay byte-equal with the page text hidden | equal | Task 6 rows 1–15 |
+| Drawer | `drawer`, `drawer3` | identical; reduced and normal exits DS 166–184 ms, lab 156–167 ms | equal | Task 7 rows 1–21 |
+| Drawer | `drawer2` | the DS exit at the 120 ms sample flips between `closed` and `gone` (its exit ends at 166–203 ms; sampling jitter); lab samples identical | equal | Task 7 row 10 |
+| SearchModal | `searchmodal`, `searchmodal2` | identical, except the row-1 hover background alpha in the 4th decimal (the hover transition) and unmount 180–181 ms (was 182). The probe's Controlled step threw on a Playwright-only selector in `querySelector`; fixed in the probe: DS now reads `controlledReturn: true`, as row 4 records | equal | Task 9 rows 1–15 |
+| Toast | `toast`, `toast2` | identical, except the real-time bar percentages (hover freeze DS 8.146 / lab 8.29 %; after leave DS 14.48 → 19.65 / lab 14.3 → 19.26 %; after update DS 3.16 / lab 15.7 %) | equal; O8 unchanged | Task 12 rows 1–11 |
+| Tour | `tour` (basic, beacon, interaction, input, placement, labonly), `tall2`, `tall3` | identical | equal | Task 15 rows 1–25 |
+
+### Pixel diff per story pair
+
+`pixdiff.mjs`: per DS story with a lab twin, a fresh load of each side (the Ark half removed on
+the lab page), a click on the first visible button (Tour: the start button; ScrollArea: none),
+900 ms, the pointer parked at (0,0), input placeholders cleared, then an element screenshot of the
+open widget with `animations: 'disabled'` (Dialog / Drawer content, SearchModal content, the
+front toast, the Tour content, the ScrollArea root). Changed pixels counted per RGBA value.
+
+| Widget | Story | Changed pixels / total | Verdict |
+|---|---|---|---|
+| ScrollArea | Vertical, Horizontal, Virtualized | 0 / 102 400 each | equal |
+| Dialog | Basic, WithFooter, WithDescription, WithFooterLeftActions, Sizes, CustomSizes, Scrollable, WithInputAtEdge, WithInputAtEdgeScrollable, WithNestedDrawer, WithNestedSelect, Controlled, NoClosableOnEsc, WithNested, WithTabs | 0 each | equal |
+| Dialog | NoOverlay | 86 / 81 760 | the page text behind the transparent corners (Task 6 row 14) |
+| Dialog | WithNestedCalendar | — | no lab story (deferred) |
+| Drawer | the 18 stories other than NonModal | 0 each | equal |
+| Drawer | NonModal | 2 / 450 560 | the page behind the top-left rounded corner (no backdrop) |
+| SearchModal | Basic, EmptyRecents, SubList, ItemsAsLinks, DisabledItems, CloseOnSelectFalse, Controlled, Scrollable | 17 142–34 518 | SM-B1 / SM-B2: a mouse open highlights row 0 in the lab, the row under the cursor in DS; nothing else differs (byte-equal after ArrowDown, Task 9 row 1) |
+| Toast | Basic, UpdateLoadingToSuccess, ExtendedWithActions, WithoutCloseButton, CustomIconColors | 0 each | equal |
+| Toast | DescriptionKeepsExtended, SimpleWithActions, LongText, CustomIcon | 127–144 | a 2–3 px full-height column: the edge of the timed progress fill at a different moment (real time) |
+| Toast | WithNestedOverlays | — | no toast after the first button (it opens the Drawer); covered by Task 12 row 9 and B1–B7 |
+| Tour | WaitForInteraction | 0 / 64 000 | equal |
+| Tour | Basic | 90 / 56 000 | the page behind the rounded corners (the lab story page differs under the backdrop) |
+| Tour | Placement, WaitForInput | 51 997 / 52 000, 50 389 / 50 400 | OB-M11: the DS content is drawn under its own backdrop (dimmed and blurred), the lab's above it |
+| Tour | BeaconTriggered | — | no content until the target is clicked (row 14) |
+
+### Console
+
+Every load of `pixdiff.mjs` (61 story pairs, 122 loads), `labtoastfocus.mjs` and the Tour probe
+logged no warning, error or page error on either side.
+
+### Cross-widget rows
+
+| # | Scenario | DS result | Lab result | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| X1 | A lab DropdownMenu item opens a controlled lab Dialog; Escape | — (no story) | focus returns to the menu trigger | unit only: `Dialog.test.tsx` "a lab DropdownMenu item opens a controlled Dialog" (passes on the final tree) | Task 6 row 12 |
+| X2 | A toast over a lab Drawer + Dialog (`WithNestedOverlays`): on top; Close (M4a); a press on the body (M4b); focus rows | on top; Drawer and Dialog stay; body press closes the Drawer; focus pulled back | on top; both stay; body press closes nothing; B1–B7 above | equal but OB-M4, R150, O11 | Task 12 row 9, baseline B / M4 |
+| X3 | SearchModal inside a lab Drawer (`InDrawer`): backdrops, box z, Escape | — (DS `layering.md`: never) | backdrops 40 / 60, box 61, on top; Escape closes the search only | SM-B12 (unchanged) | Task 9 row 14 |
+| X4 | Lab ScrollArea in DrawerBody (`Scrollable`): edge borders before and after a 300 px wheel | top transparent, bottom `rgb(226,232,240)`; scrolled: both | the same | equal (unchanged) | Task 7 row 15 |
+
+### Summary
+
+- **ScrollArea:** every row as in Task 5; 3/3 stories pixel-equal; no console output.
+- **Dialog:** every row as in Task 6; 15/16 stories pixel-equal, NoOverlay differs only behind the
+  content; WithNestedCalendar deferred.
+- **Drawer:** every row as in Task 7; 18/19 stories pixel-equal, NonModal differs by 2 px behind a
+  corner.
+- **SearchModal:** every row as in Task 9; the pixel diffs are the named first highlight only.
+- **Toast:** every row as in Task 12; 5/9 pixel-equal, 4 differ by the progress edge (time); the
+  lab B1–B7 rows recorded.
+- **Tour:** every row as in Task 15; WaitForInteraction pixel-equal, Basic differs behind the
+  corners, Placement and WaitForInput by OB-M11.
+- **Regressions found:** none, so no source fix. One probe-script defect (the SearchModal
+  Controlled step's selector) was fixed in the scratchpad. One doc change: Toast `API.md` O11
+  now says the restore waits for the pointer to leave the region (row B7).
+
+### Deferred
+
+- `WithNestedCalendar` (Dialog): no lab story until a lab Calendar exists (R155).
+- iOS scroll lock (M1, `touchOwner`): a manual check on a device; not probed in headless Chromium.
+- HoverCard check 19 (inside a Drawer or Dialog) and the Tooltip `WithNestedDialog` story: now
+  possible with the lab Dialog and Drawer; left to the swap.
+- Firefox and Safari, touch, and a classic-scrollbar Windows run: not probed.
