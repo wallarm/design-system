@@ -89,6 +89,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | ScrollArea | `scrollArea` (Zag's model, R156) | none (a native scroller) | `components/ScrollArea` (Ark) |
 | Dialog | `dialog` (modal), with the shared panel core in `Drawer/internal/` (R152) | `dialog` | `components/Dialog` (Ark; the DS Drawer with `kind='dialog'`) |
 | Drawer | `dialog` on the shared panel core, plus the lab-only `drawer-width` primitive (`Drawer/internal/drawerWidth.primitive.ts`) | `dialog` | `components/Drawer` (Ark) |
+| SearchModal | `dialog` (modal) + `command`, with the `bindShortcut` hotkey | `dialog` (content), `combobox` (input) | `components/SearchModal` (Ark dialog, hand-written list) |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; Tree with today's TreeView keys exempted;
@@ -476,6 +477,12 @@ Per widget:
   `onResizeEnd`). The resize handle keeps the DS mousedown contract (mouse only, no keys) and is
   named "Resize" (O1). Non-modal drawers return focus by the DS `useNonModalFocusReturn` rules
   (kernel bind). Copied: non-modal Escape closes the top layer whatever has focus.
+- **SearchModal** (step 10, `SearchModal/API.md`, `MIGRATION.md` → `search-modal-api`). The
+  kernel `dialog` (as the lab Dialog: `inert` page, scroll lock, trap) around the kernel `command`
+  list: focus stays in the input, rows are `tabIndex=-1`, the highlight is shown from open
+  (`autoHighlight`) and named by `aria-activedescendant`, Enter `.click()`s it. Fixed: SM-B1…B14
+  (the hotkey on other layouts, uncontrolled and without repeat; the query reset through
+  `onQueryChange`; a disabled link; the box above its backdrop in a Drawer). No context hook.
 - Older twins' convention gaps: step 9b spec §6 (F1–F13).
 
 ## Hand-written instead of a behavior
