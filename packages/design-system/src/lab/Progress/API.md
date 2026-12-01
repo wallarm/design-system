@@ -8,7 +8,10 @@ Ark/Zag type or import.
 ## Sketch
 
 ```tsx
-<Progress value={uploaded} max={total} showLabel data-analytics-id='upload-progress' />
+<Progress value={uploaded} max={total} showValue data-analytics-id='upload-progress' />
+<Text id='disk-label'>Data disk</Text>
+<Progress value={used} aria-labelledby='disk-label' />
+<Progress value={3} max={10} aria-label='Upload' aria-valuetext='3 of 10 files' />
 <Progress value={null} />   {/* indeterminate */}
 ```
 
@@ -16,31 +19,51 @@ Ark/Zag type or import.
 
 | Part | Element (`ref` lands on) | Role | `data-slot` | Attributes |
 | --- | --- | --- | --- | --- |
-| root | `div` (`ref`, `data-testid`, `className`, rest props) | — | `progress` | `data-state`, `data-orientation="horizontal"`, `data-value` (determinate) |
-| track | `div` | `progressbar` | `progress-track` | `aria-label` (value text), `aria-valuemin`, `aria-valuemax`, `aria-valuenow` (determinate), `data-state`, `data-orientation` |
+| root | `div` (`ref`, `data-testid`, `className`, `style`) | — | `progress` | `data-state`, `data-orientation="horizontal"`, `data-value` (determinate) |
+| track | `div` (every other prop: `id`, `aria-*`, `data-*`, handlers) | `progressbar` | `progress-track` | `aria-label`, `aria-valuetext` (see below), `aria-valuemin`, `aria-valuemax`, `aria-valuenow` (determinate), `data-state`, `data-orientation` |
 | range | `div` | — | `progress-range` | `data-state`, `data-orientation`; width from `--progress-value` |
-| label | `span` (with `showLabel`) | — | `progress-label` | `aria-live="polite"`; the value text, empty while indeterminate |
+| value | `span` (with `showValue`) | — | `progress-value` | `aria-live="polite"`; the value text, empty while indeterminate |
 
-Exports: `Progress`, `ProgressProps`, `ProgressColorEnum`, `ProgressColor`,
-`progressTrackVariants`, `progressRangeVariants` (the DS files, re-exported).
+**Wrapper-level decision:** `ref`, `className`, `style` and `data-testid` stay on the root, the
+layout box (as in DS; SplashScreen styles it). Progress is a leaf (no test-id cascade) and not
+interactive, so no `ANALYTICS_GAPS.md`: `data-analytics-*` lands on the progressbar with the rest.
+
+On the track the rest props spread first, then `role` and `aria-value{min,max,now}` (omitted from
+the type), then the computed name and valuetext, each falling back to the author's value:
+
+| Author passes | `aria-label` | `aria-valuetext` |
+| --- | --- | --- |
+| nothing (DS default) | the value text (`"70%"`), `"loading..."` while indeterminate | none |
+| `aria-label` | the author's | the value text; none while indeterminate |
+| `aria-labelledby` | none | the value text; none while indeterminate |
+| `aria-valuetext` | as above | the author's |
+
+Exports: `Progress`, `ProgressProps`, `ProgressColor`, `ProgressSize`, `progressTrackVariants`,
+`progressRangeVariants` (the DS files, re-exported). `ProgressColorEnum` is not exported (API
+conventions §13: variant vocabularies are `<Component>Color` unions).
 
 ## Props
 
 ```ts
-interface ProgressProps extends Omit<ComponentProps<'div'>, 'children'>, TestableProps {
-  value?: number | null;   // null = indeterminate; none = the midpoint
+interface ProgressProps
+  extends Omit<
+      ComponentProps<'div'>,
+      'children' | 'role' | 'aria-valuemin' | 'aria-valuemax' | 'aria-valuenow'
+    >,
+    TestableProps {
+  value: number | null;    // required; null = indeterminate; runtime undefined = the midpoint
   min?: number;            // 0
   max?: number;            // 100
-  size?: 'xs' | 'sm' | 'md' | 'lg';   // 'xs'
+  size?: ProgressSize;     // 'xs'   ('xs' | 'sm' | 'md' | 'lg')
   color?: ProgressColor;   // 'brand'
-  showLabel?: boolean;     // false
-  className?: string;
-  ref?: Ref<HTMLDivElement>;
+  showValue?: boolean;     // false; the value text next to the bar
+  className?: string;      // root
+  style?: CSSProperties;   // root
+  ref?: Ref<HTMLDivElement>; // root
 }
 ```
 
-The DS props, unchanged. **New (additive, R120):** the rest of the `div` props (`id`, `aria-*`,
-`data-*`, handlers, `style`) land on the root; DS drops them.
+Display-only: no callbacks, hooks or controlled state (conventions §1 and §2 do not apply).
 
 ## Value model (Zag, R123)
 
@@ -55,21 +78,28 @@ The DS props, unchanged. **New (additive, R120):** the rest of the `div` props (
   the theme rule keys on Ark's `data-scope`/`data-part`, which the lab drops, so the lab reuses
   its global keyframes. `theme/components/progress.css` is untouched.
 
-## Migration from `components/Progress`
+## Migration from `components/Progress` (`progress-api`)
 
-| DS | Lab |
-| --- | --- |
-| `import { … } from '…/components/Progress'` | the same names from the lab `Progress` |
+| # | Change | Before → after | Codemod |
+| --- | --- | --- | --- |
+| 1 | `showLabel` → `showValue` | `<Progress value={v} showLabel />` → `<Progress value={v} showValue />` | yes: rename the attribute |
+| 2 | `value` required (type only) | `<Progress />` → `value={null}` or a number | report (`tsc` flags each site) |
+| 3 | `ProgressColorEnum` no longer exported | `ProgressColorEnum.WOrange` → `'w-orange'` | yes: static map from `constants.ts`, drop the specifier; report dynamic uses |
+| 4 | `data-slot` `progress-label` → `progress-value` | `[data-slot=progress-label]` → `[data-slot=progress-value]` | report |
+| 5 | Ark/Zag markup dropped (root auto `id`, `dir`, `data-max`, `data-scope` / `data-part`, `--percent`, the range's inline `width`) | `[data-scope=progress][data-part=range]` → `[data-slot=progress-range]` | report |
 
-Imports only.
+Additive (no migration): rest props on the progressbar and `style` on the root (DS drops them),
+an author name and `aria-valuetext`, `ProgressSize`, no throw on an out-of-range value (OB-1), no
+`data-value="NaN"` (OB-7). See `../MIGRATION.md` for the swap-time edits.
 
 ## Oracle bugs (OB) and differences
 
 - **OB-1 (not copied).** Ark throws at mount when `value` is outside `[min, max]` (Zag
   `validateContext`; later updates are not checked). The lab renders the same DOM and never throws.
-- **OB-2 (copied).** The progressbar's accessible name is its value text ("70%", English
-  "loading..."); there is no other way to name it (no `aria-label` override, spec §4).
-- **OB-3 (copied).** `min == max` reads "NaN%" (`aria-label`, label) and `complete` at that value;
+- **OB-2 (fixed, additive).** DS names the progressbar only by its value text ("70%", English
+  "loading..."). The lab keeps that default, and an author `aria-label` / `aria-labelledby` now
+  wins, with the value text moved to `aria-valuetext` (step 9b, R140).
+- **OB-3 (copied).** `min == max` reads "NaN%" (`aria-label`, value span) and `complete` at that value;
   the range width is invalid, so it fills the track.
 - **OB-4 (copied).** Nothing is clamped: 150 reads "150%", `aria-valuenow=150`, `loading` (complete
   is `=== max`), width 150% clipped by the track; -5 reads "-5%" and its invalid width fills the

@@ -1,19 +1,13 @@
 // The DS Progress has no unit, a11y or e2e test, so this suite pins the recon §2 value table (Zag
 // semantics, R123) on the lab twin, plus type and export parity and look parity with the DS.
-import {
-  type AriaRole,
-  type CSSProperties,
-  createRef,
-  type MouseEventHandler,
-  type Ref,
-} from 'react';
+import { type CSSProperties, createRef, type MouseEventHandler, type Ref } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { render, screen, within } from '@testing-library/react';
 import * as DsIndex from '../../components/Progress';
 import * as DsStories from '../../components/Progress/Progress.stories';
 import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
-import type { ProgressColor, ProgressProps } from './index';
+import type { ProgressColor, ProgressProps, ProgressSize } from './index';
 import * as LabIndex from './index';
 import { Progress } from './index';
 import * as LabStories from './Progress.stories';
@@ -27,12 +21,14 @@ const parts = () => {
   const track = within(root).getByRole('progressbar');
   const range = track.firstElementChild as HTMLElement;
   const label = track.nextElementSibling;
+  if (label) expect(label.getAttribute('data-slot')).toBe('progress-value');
   return { root, track, range, label };
 };
 
 interface Row {
   name: string;
-  props: ProgressProps;
+  // `value` is required in the type; the 'no value' row checks the runtime midpoint (OB-5).
+  props: Omit<ProgressProps, 'value'> & { value?: number | null };
   state: 'loading' | 'complete' | 'indeterminate';
   dataValue: string | null;
   valueNow: string | null;
@@ -153,7 +149,9 @@ describe('value model (recon §2, R123)', () => {
   for (const row of ROWS) {
     it(row.name, () => {
       const error = rs.spyOn(console, 'error');
-      expect(() => render(<Progress {...row.props} showLabel data-testid='p' />)).not.toThrow();
+      expect(() =>
+        render(<Progress {...(row.props as ProgressProps)} showValue data-testid='p' />),
+      ).not.toThrow();
       const { root, track, range, label } = parts();
       for (const el of [root, track, range]) {
         expect(el.getAttribute('data-state')).toBe(row.state);
@@ -187,7 +185,7 @@ describe('value model (recon §2, R123)', () => {
 
 describe('indeterminate', () => {
   it('drops the value, names the bar "loading..." and keeps an empty label', () => {
-    render(<Progress value={null} showLabel data-testid='p' />);
+    render(<Progress value={null} showValue data-testid='p' />);
     const { root, track, range, label } = parts();
     for (const el of [root, track, range])
       expect(el.getAttribute('data-state')).toBe('indeterminate');
@@ -210,7 +208,7 @@ describe('indeterminate', () => {
 
 describe('DOM', () => {
   it('puts the label next to the track, outside the progressbar', () => {
-    render(<Progress value={70} showLabel data-testid='p' />);
+    render(<Progress value={70} showValue data-testid='p' />);
     const { root, track, label } = parts();
     expect(label?.parentElement).toBe(root);
     expect(track.contains(label)).toBe(false);
@@ -218,14 +216,14 @@ describe('DOM', () => {
     expect(screen.getByRole('progressbar', { name: '70%' })).toBe(track);
   });
 
-  it('renders no label without showLabel', () => {
+  it('renders no label without showValue', () => {
     render(<Progress value={70} data-testid='p' />);
     expect(parts().label).toBeNull();
   });
 
   it('puts className, data-testid and ref on the root only', () => {
     const ref = createRef<HTMLDivElement>();
-    render(<Progress value={70} showLabel className='flex-1' data-testid='p' ref={ref} />);
+    render(<Progress value={70} showValue className='flex-1' data-testid='p' ref={ref} />);
     const { root, track, range, label } = parts();
     expect(ref.current).toBe(root);
     expect(root.getAttribute('data-slot')).toBe('progress');
@@ -233,7 +231,7 @@ describe('DOM', () => {
     for (const el of [track, range, label]) expect(el?.hasAttribute('data-testid')).toBe(false);
   });
 
-  it('forwards the rest props to the root (new, R120)', () => {
+  it('forwards the rest props to the progressbar', () => {
     const onClick = rs.fn();
     render(
       <Progress
@@ -244,19 +242,85 @@ describe('DOM', () => {
         data-analytics-id='upload-progress'
         aria-describedby='hint'
         onClick={onClick}
+        className='flex-1'
+        style={{ marginTop: 4 }}
       />,
     );
-    const { root } = parts();
-    expect(root.id).toBe('upload');
-    expect(root.title).toBe('Upload');
-    expect(root.getAttribute('data-analytics-id')).toBe('upload-progress');
-    expect(root.getAttribute('aria-describedby')).toBe('hint');
-    root.click();
+    const { root, track } = parts();
+    expect(track.id).toBe('upload');
+    expect(track.title).toBe('Upload');
+    expect(track.getAttribute('data-analytics-id')).toBe('upload-progress');
+    expect(track.getAttribute('aria-describedby')).toBe('hint');
+    for (const name of ['id', 'title', 'data-analytics-id', 'aria-describedby'])
+      expect(root.hasAttribute(name)).toBe(false);
+    expect(root).toHaveClass('flex-1');
+    expect(root.style.marginTop).toBe('4px');
+    expect(track.hasAttribute('style')).toBe(false);
+    track.click();
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps role and aria-value* on the track even when passed at runtime', () => {
+    const forced = { role: 'img', 'aria-valuenow': 1 } as unknown as Partial<ProgressProps>;
+    render(<Progress value={70} {...forced} data-testid='p' />);
+    const { track } = parts();
+    expect(track.getAttribute('role')).toBe('progressbar');
+    expect(track.getAttribute('aria-valuenow')).toBe('70');
+  });
+});
+
+describe('accessible name and valuetext', () => {
+  it('no name: the value text names it, no aria-valuetext', () => {
+    render(<Progress value={70} data-testid='p' />);
+    const { track } = parts();
+    expect(track.getAttribute('aria-label')).toBe('70%');
+    expect(track.hasAttribute('aria-valuetext')).toBe(false);
+  });
+
+  it('aria-label: the author label, the value text as aria-valuetext', () => {
+    render(<Progress value={70} aria-label='Upload' data-testid='p' />);
+    const { track } = parts();
+    expect(track.getAttribute('aria-label')).toBe('Upload');
+    expect(track.getAttribute('aria-valuetext')).toBe('70%');
+    expect(screen.getByRole('progressbar', { name: 'Upload' })).toBe(track);
+  });
+
+  it('aria-labelledby: no aria-label, the value text as aria-valuetext', () => {
+    render(
+      <>
+        <span id='disk'>Data disk</span>
+        <Progress value={70} aria-labelledby='disk' data-testid='p' />
+      </>,
+    );
+    const { track } = parts();
+    expect(track.hasAttribute('aria-label')).toBe(false);
+    expect(track.getAttribute('aria-labelledby')).toBe('disk');
+    expect(track.getAttribute('aria-valuetext')).toBe('70%');
+    expect(screen.getByRole('progressbar', { name: 'Data disk' })).toBe(track);
+  });
+
+  it('indeterminate and named: no aria-valuetext', () => {
+    render(<Progress value={null} aria-label='Upload' data-testid='p' />);
+    const { track } = parts();
+    expect(track.getAttribute('aria-label')).toBe('Upload');
+    expect(track.hasAttribute('aria-valuetext')).toBe(false);
+  });
+
+  it('the author aria-valuetext wins', () => {
+    render(
+      <Progress
+        value={3}
+        max={10}
+        aria-label='Upload'
+        aria-valuetext='3 of 10 files'
+        data-testid='p'
+      />,
+    );
+    expect(parts().track.getAttribute('aria-valuetext')).toBe('3 of 10 files');
+  });
+
   it('adds no Zag markup', () => {
-    render(<Progress value={70} showLabel data-testid='p' />);
+    render(<Progress value={70} showValue data-testid='p' />);
     const { root } = parts();
     for (const el of [root, ...root.querySelectorAll('*')])
       for (const name of ['id', 'dir', 'data-scope', 'data-part', 'data-max'])
@@ -265,13 +329,16 @@ describe('DOM', () => {
 });
 
 describe('look parity with components/Progress', () => {
-  const opts = { labOnlyClasses: { 'progress-range': RANGE_WIDTH } };
+  const opts = {
+    labOnlyClasses: { 'progress-range': RANGE_WIDTH },
+    aliases: { 'progress-label': 'progress-value' },
+  };
 
   for (const size of ['xs', 'sm', 'md', 'lg'] as const)
     it(`size ${size}`, async () => {
       expect(
         await lookParity(
-          <Progress value={40} size={size} showLabel />,
+          <Progress value={40} size={size} showValue />,
           <DsIndex.Progress value={40} size={size} showLabel />,
           opts,
         ),
@@ -292,7 +359,7 @@ describe('look parity with components/Progress', () => {
   it('indeterminate', async () => {
     expect(
       await lookParity(
-        <Progress value={null} showLabel />,
+        <Progress value={null} showValue />,
         <DsIndex.Progress value={null} showLabel />,
         opts,
       ),
@@ -300,40 +367,69 @@ describe('look parity with components/Progress', () => {
   });
 });
 
-describe('Public API parity with components/Progress', () => {
-  it('has a lab story for every DS story, plus the probe-only Values', () => {
-    const { Values, ...stories } = LabStories;
+describe('Public API (spec §3.4, R140)', () => {
+  it('has a lab story for every DS story, plus Values and Named', () => {
+    const { Values, Named, ...stories } = LabStories;
     expect(Values).toBeDefined();
+    expect(Named).toBeDefined();
     expect(Object.keys(stories).sort()).toEqual(Object.keys(DsStories).sort());
   });
 
-  it('exports the DS value names', () => {
-    expect(Object.keys(LabIndex).sort()).toEqual(Object.keys(DsIndex).sort());
+  it('exports the DS value names minus ProgressColorEnum', () => {
+    expect(Object.keys(LabIndex).sort()).toEqual(
+      Object.keys(DsIndex)
+        .filter(name => name !== 'ProgressColorEnum')
+        .sort(),
+    );
   });
 
-  it('keeps the DS props and adds the div props', () => {
+  it('renames showLabel, requires value and omits the fixed progressbar attributes', () => {
     type DsProps = DsIndex.ProgressProps;
     type Added = Exclude<keyof ProgressProps, keyof DsProps>;
-    type Sample = 'id' | 'title' | 'role' | 'style' | 'aria-label' | 'onClick';
+    type Sample = 'id' | 'title' | 'style' | 'aria-label' | 'onClick';
+    type Unchanged = 'min' | 'max' | 'size' | 'color' | 'className' | 'ref' | 'data-testid';
     type Pins = [
-      Equals<Pick<ProgressProps, keyof DsProps>, DsProps>,
+      Equals<ProgressProps['showValue'], boolean | undefined>,
+      Equals<ProgressProps['value'], number | null>,
+      Equals<
+        Extract<
+          keyof ProgressProps,
+          'role' | 'aria-valuenow' | 'aria-valuemin' | 'aria-valuemax' | 'showLabel' | 'children'
+        >,
+        never
+      >,
+      Equals<Pick<ProgressProps, Unchanged>, Pick<DsProps, Unchanged>>,
       Equals<ProgressColor, DsIndex.ProgressColor>,
+      Equals<ProgressSize, 'xs' | 'sm' | 'md' | 'lg'>,
       // The added div props, a representative set (R120): new keys, each with the div type.
       Equals<Extract<Added, Sample>, Sample>,
       Equals<ProgressProps['id'], string | undefined>,
       Equals<ProgressProps['title'], string | undefined>,
-      Equals<ProgressProps['role'], AriaRole | undefined>,
       Equals<ProgressProps['style'], CSSProperties | undefined>,
       Equals<ProgressProps['aria-label'], string | undefined>,
       Equals<ProgressProps['onClick'], MouseEventHandler<HTMLDivElement> | undefined>,
       Equals<ProgressProps['ref'], Ref<HTMLDivElement> | undefined>,
-      Equals<'children' extends keyof ProgressProps ? true : false, false>,
     ];
-    const pins: Pins = [true, true, true, true, true, true, true, true, true, true, true];
+    const pins: Pins = [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ];
     expect(pins.every(Boolean)).toBe(true);
-    // The DS props fit the lab props as they are.
-    const ds: DsProps = { value: null, size: 'lg', color: 'red', showLabel: true };
-    const lab: ProgressProps = ds;
-    expect(lab.size).toBe('lg');
+    // @ts-expect-error showLabel is now showValue
+    const renamed = <Progress value={1} showLabel />;
+    // @ts-expect-error value is required
+    const missing = <Progress />;
+    expect([renamed, missing]).toHaveLength(2);
   });
 });
