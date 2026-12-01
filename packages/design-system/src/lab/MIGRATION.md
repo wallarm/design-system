@@ -232,6 +232,25 @@ Not breaking: props, output for every other input (the parity sweep `lab/lib/for
 pins it). Copied and named: null `—` with the "No data" tooltip vs invalid `—` without (OB-D8), the
 relative ladder dropping the year under one year (OB-D9), 12 h padded in FormatDateTime and unpadded in charts.
 
+## date-input-api (DateInput)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `date-input-api` 1 | `value` / `defaultValue: DateValue` → ISO string or `null` | literals `new CalendarDate(y,m,d)` → `'YYYY-MM-DD'`, `new CalendarDateTime(…)` → `'YYYY-MM-DDTHH:mm'`; report the rest (`v.toString()` is already ISO for `CalendarDate`) | 1 (ip-acl `ExpirationFields.tsx`, a `ZonedDateTime`: recipe `toLocalDateTime(iso)` in, `fromLocalDateTime(v).toISOString()` out; never `new Date(v)`, which reads a date-only string as UTC midnight) |
+| `date-input-api` 2 | `onChange(v)` → `onValueChange(v, details)` | rename the attribute; report handlers reading `.hour` / `.toDate()` (recipes `.hour` → `timeParts(v)!.hour`; `.toDate(tz)` → `fromLocalDateTime(v)`, local midnight for a date-only value) | 1 (ip-acl) |
+| `date-input-api` 3 | `error` → `invalid` | joins `error-to-invalid` (DateInput is already in that rule's component list, `API_CONVENTIONS.md` §15) | 0 consumers; DS stories 3 JSX uses + the `error` arg and argType |
+| `date-input-api` 4 | `isRequired` → `required`; `minValue` / `maxValue` → `min` / `max` (ISO) | rename + row 1 | 0 |
+| `date-input-api` 5 | `placeholderValue` removed (an empty segment starts from today / 00:00) | report | 0 |
+| `date-input-api` 6 | `ZonedDateTime` values (zone segment) unsupported | report | 1 (ip-acl, row 1 recipe) |
+| `date-input-api` 7 | consumer `id` / `aria-label` / `aria-labelledby` / `aria-describedby` move from the wrapper to the segment group | report selectors on the wrapper | 0 |
+| `date-input-api` 8 | value emission: one change per finished segment (no `0002…2026`), `null` when a committed value becomes partial, blur constrains and emits (`30 Feb` → `28 Feb`), out of range is `aria-invalid` on the group (red border), `name` submits, Clear focuses the first segment, read-only segments are `role=spinbutton aria-readonly` (not `aria-hidden`), paste of ISO or locale text works, a locale that writes AM/PM before the hour (ko, ja, zh-TW h12) gets its day-period segment (OB-DI17) | report text | behavior |
+| `date-input-api` 9 | react-aria DOM gone: ids, the U+2069 literal, `data-react-aria-pressable`; TimeDropdown options are `div role=option` with `aria-activedescendant` on the focused segment | report | e2e `[data-segment]` locators keep working; the read-only `aria-hidden` e2e assertion changes (at the swap) |
+
+Not breaking: `granularity` no longer a type-level union with `showTimeDropdown` (widening),
+`name` / `form` / `reset`, the `paste` reason, the new test ids (`--segment-<type>`, `--clear`).
+Behavior notes in `DateInput/API.md` (OB-DI1, OB-DI2, OB-DI3, OB-DI8–OB-DI11, OB-DI14, OB-DI15,
+OB-DI17 fixed; OB-DI16 / OB-D7, OB-D6 and the caseless-script placeholders copied).
+
 ## Existing lab overlays without a section (Popover, Tooltip, Select, DropdownMenu)
 
 Not breaking: the open-change reason union widened by `parent-close`; a nested overlay now gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10; DropdownMenu already listed `parent-close` for a parent menu). Each moves
@@ -358,3 +377,9 @@ into its own `<component>-api` section when that component's breaks are ledgered
   `SimpleCharts/lib/timeFormatters.tsx` and `WallyAssistant/views/ChatMessageView.tsx` move to the lab
   formatter (`lab/lib/formatDateTime.ts`; `withTimezoneChip` stays with SimpleCharts on it).
 - `format-date-time-api`: `date-fns` leaves `packages/design-system/package.json`.
+- `date-input-api`: `components/TemporalCore/*` and `components/DateInput/*` (`DateInput.tsx`,
+  `internal/DateInputInternal.tsx`) are replaced by the lab DateInput and its `internal/` body.
+- `date-input-api`: `components/DateInput/DateInput.e2e.ts` read-only test: `aria-hidden="true"` on
+  the day segment → `aria-readonly="true"` (OB-DI15; no tabindex and not focusable still hold).
+- `date-input-api`: `components/DateFormatProvider/{context.ts,DateFormatProvider.tsx}` docs drop
+  the per-input `hourCycle` prop they promise (it never existed, OB-DI12).

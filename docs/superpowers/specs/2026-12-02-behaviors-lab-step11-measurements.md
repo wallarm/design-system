@@ -146,11 +146,11 @@ for anything outside ASCII.
 
 | # | Scenario | `en-US` | `ru-RU` | Lab result | Verdict | Oracle row |
 |---|---|---|---|---|---|---|
-| L1 | `dateinput--basic`, empty, day | `dd` ` ` `mm` `, ` `yyyy` | `дд` ` ` `мм` `, ` `гггг` | | | recon `date-input.md` §2.1 |
-| L2 | type `01`, `2`, `2026` | `1` ` ` `Feb` `, ` `2026` | `1` ` ` `Feb` `, ` `2026` (English month) | | | probe only |
-| L3 | `dateinput--basic`, `granularity:minute`, empty, no provider | `… yyyy` ` ` `––` `:` `––` U+2069 ` ` `AM` (12 h) | `… гггг` ` ` `––` `:` `––` U+2069 (24 h, no day period) | | | recon D6 |
-| L4 | `dateinput--filled` (four inputs) | `1 Jan, 2026`; `1 Jan, 2026 22:00`+U+2069 (24 h provider); `1 Jan, 2026 10:00`+U+2069+` PM` (12 h provider); `1 Jan, 2026` | identical | | | probe only |
-| L5 | Day-period literal before `AM`/`PM` | U+0020 (a plain space, not U+202F) | U+0020 | | | probe only |
+| L1 | `dateinput--basic`, empty, day | `dd` ` ` `mm` `, ` `yyyy` | `дд` ` ` `мм` `, ` `гггг` | same in both | equal | recon `date-input.md` §2.1 |
+| L2 | type `01`, `2`, `2026` | `1` ` ` `Feb` `, ` `2026` | `1` ` ` `Feb` `, ` `2026` (English month) | same in both | equal (OB-D7 copied) | probe only |
+| L3 | `dateinput--basic`, `granularity:minute`, empty, no provider | `… yyyy` ` ` `––` `:` `––` U+2069 ` ` `AM` (12 h) | `… гггг` ` ` `––` `:` `––` U+2069 (24 h, no day period) | same without U+2069 | equal (OB-R10) | recon D6 |
+| L4 | `dateinput--filled` (four inputs) | `1 Jan, 2026`; `1 Jan, 2026 22:00`+U+2069 (24 h provider); `1 Jan, 2026 10:00`+U+2069+` PM` (12 h provider); `1 Jan, 2026` | identical | same without U+2069, both locales | equal (OB-R10) | probe only |
+| L5 | Day-period literal before `AM`/`PM` | U+0020 (a plain space, not U+202F) | U+0020 | U+0020 | equal | probe only |
 | L6 | `timeinput--filled` | U+2066 `22:00` U+2069; U+2066 `10:00` U+2069 ` PM` | identical | | | probe only |
 | L7 | `timeinput--basic`, empty | U+2066 `––:––` U+2069 ` AM` | U+2066 `––:––` U+2069 (24 h) | | | probe only |
 
@@ -178,6 +178,36 @@ takes the month rung while `differenceInMonths` is still 0.
 ## Formatter
 
 ## DateInput
+
+Task 6, probe `step11/probes/dateinput.mjs` (+ `dateinput-buffer.mjs`), outputs beside them. DS
+`inputs-date-dateinput--<story>` against the lab half (`[data-testid=lab]`) of
+`behaviors-lab-components-dateinput--<story>`; `en-US` unless the row says; clock
+`2026-07-08T12:00`. Text columns drop U+2069 on the lab side (OB-R10).
+
+| # | Scenario | DS | Lab | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| row 9 | empty placeholders, `en-US` / `ru-RU`, day and minute (Basic), both orders (Date Order Comparison) | `dd mm, yyyy` / `mm dd, yyyy`, `––:–– AM`; `дд мм, гггг`, `––:––` (24 h) | same | equal | `date-core.md` §8 row 9 |
+| P1 | group class, `aria-invalid`, `aria-disabled`, `data-readonly`, un-slotted parent, `data-size` (States, Read Only) | `flex items-center gap-0.5 h-full` (+ `cursor-not-allowed` read-only) | same | equal; lookParity on States / Sizes / Filled / ReadOnly `''` (jsdom) | recon P1 |
+| P2 | segment ARIA (Filled, 12 h) | labels, `aria-value*`, `01 – January`, `10 PM`, `tabindex=0`, contenteditable, `enterkeyhint=next`; describedby on the month | same; describedby on the day; AM/PM `inputmode=text` | T6-R1, T6-R3 | recon P2 |
+| P3 | typing: day `3`, `35`, `0`, `05`; month `1`, `13`; year 4 digits; hour h12 `1`, `12`; `/x`; `a` / `p` | text and focus per row | same (a typed time digit padded `01`, `03`, `00`, fixed in `dsSegmentText`) | equal | recon P3 |
+| P4 | retype the year of `1 Jan, 2026` → `2027`; type `01012026` | 4 commits (`…, 2` `…, 20` `…, 202` `…, 2027`); 4 commits | 1 commit each | OB-DI11 (fix) | recon P4 |
+| P4 desc | value description text | `Selected Date: January 01, 2026` | `January 1, 2026` | T6-R2 | probe only |
+| P5 | empty day ↑; empty hour ↑ (12 h); minute `07` PageUp / PageDown; month PageUp; hour Home / End (12 h); day End in Feb, Tab out | `8`; `12 AM`; `15` / `00`; `Mar`; `12` / `11`; `31 Feb` stays | same, but Tab out → `28 Feb` | OB-DI1 (fix) | recon P5 |
+| P6 | Backspace day `1`, Delete month, Backspace year; `15` → `1` → empty → focus | `dd Jan` > `dd mm` > `202`; `1` > empty > day | same | equal | recon P6 |
+| P7 | `30 Feb` then Tab out | `30 Feb, 2026` shown, description `February 28` | `28 Feb, 2026` | OB-DI1 (fix) | recon P7 |
+| P8 | controlled snap-back | — (no DS story ignores `onChange`) | jsdom only | jsdom `DateInput.test.tsx` P8 | recon P8 |
+| P9 | Clear | empty, focus `<body>`, Clear gone | empty, focus day, Clear gone | OB-DI8 (fix) | recon P9 |
+| P10 | press the `, ` literal (filled / empty); click the icon | month / day; nothing | same | equal | recon P10 |
+| P11 | Tab order, Shift+Tab | day > month > year > Clear > next; back to Clear | same | equal | recon P11 |
+| P12 | TimeDropdown | — | Task 8 | — | recon P12 |
+| P13 | providers (Filled, Date Order Comparison) | `1 Jan, 2026 10:00 PM`, `Jan 1, 2026 22:00` | same | equal | recon P13 |
+| P14 | disabled: spinbuttons `aria-disabled`, no tabindex, Clear disabled; read-only | read-only segments `aria-hidden`, no role | read-only `role=spinbutton aria-readonly`, no tabindex | OB-DI15 (fix) | recon P14 |
+| P15 | announcements | — | kernel jsdom test (Task 5) | — | recon P15 |
+| P16 | InlineEdit padding selectors | — | waits for the InlineEdit twin; the un-slotted div is pinned in jsdom | — | recon P16 |
+| P17 | `autoFocus` | — (no story) | jsdom only | — | recon P17 |
+| CE1 | `page.keyboard.insertText('5')` into the day; CDP `Input.imeSetComposition` `ｓ`, then an empty commit, on the month | `5`, focus month; text unchanged | same | equal | R168 |
+| CE2 | Safari, Android composition | — | manual (headless Chromium cannot drive them) | manual | R168 |
+
 
 ## TimeInput
 
