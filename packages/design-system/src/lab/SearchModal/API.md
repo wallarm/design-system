@@ -86,7 +86,9 @@ interface SearchModalInputProps extends Omit<ComponentPropsWithRef<'input'>, 'va
 | item | `button role=option tabindex=-1` (or the `asChild` element) | `search-modal-item` | `--item` |
 | empty / footer | `div` | `search-modal-empty` / `search-modal-footer` | `--empty` / `--footer` |
 
-A consumer `data-testid` wins on every part (lab Dialog O1; DS's cascade overwrote it).
+A consumer `data-testid` wins on every part (lab Dialog O1; DS's cascade overwrote it), except the
+footer: `SearchModalFooter` is DS's part reused as is, so it keeps the DS rule, the cascaded
+`--footer` id, and drops a consumer `data-testid`.
 
 ## Named items
 
