@@ -35,6 +35,11 @@ export interface ToastRegionApi {
   dismiss(id: string): void;
   /** Toasts shown at once (`max`). */
   max(): number;
+  /**
+   * The time a toast has left, in ms, for a progress bar: the full duration until it starts and
+   * while it persists, frozen while paused, back to full when its timer restarts. 0 without one.
+   */
+  remaining(id: string): number;
   bindRegion(el: HTMLElement): () => void;
   bindToast(el: HTMLElement, id: string): () => void;
 }
@@ -271,6 +276,7 @@ function createRegion(
   return {
     dismiss: id => toastStore().dismiss(id),
     max: () => options().max ?? 3,
+    remaining: id => timers?.remaining(id) ?? 0,
     connect() {
       timers = createToastTimers(id => toastStore().dismiss(id), undefined, options().max ?? 3);
       for (const reason of reasons) timers.pause(reason);
@@ -419,6 +425,9 @@ const toastProps = slotProps<{ value: string; closable?: boolean }>({
   closable: true,
 });
 
+// The enclosing toast's id, a key that never reaches the DOM.
+const keyProps = slotProps<{ value?: string }>({ value: true });
+
 const keyed = (store: Store<ToastRegionState>, list: 'titled' | 'described', key = '') => {
   store.set({ [list]: [...store.get()[list], key] });
   return () => store.set({ [list]: store.get()[list].filter(id => id !== key) });
@@ -510,14 +519,17 @@ export const toastRegion = definePrimitive({
       bind: (el, { api, key }) => api.bindToast(el, key ?? ''),
     },
     title: {
+      props: keyProps,
       attrs: (_state, { id, key }) => ({ id: id('title', key) }),
       bind: (_el, { store, key }) => keyed(store, 'titled', key),
     },
     description: {
+      props: keyProps,
       attrs: (_state, { id, key }) => ({ id: id('description', key) }),
       bind: (_el, { store, key }) => keyed(store, 'described', key),
     },
     close: {
+      props: keyProps,
       typeOnButtonHost: true,
       attrs: () => ({ type: 'button' }),
       on: {
