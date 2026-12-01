@@ -275,4 +275,44 @@ describe('behaviors', () => {
       expect(root[name]).toBeUndefined();
     }
   });
+
+  it('exports the dateInput and timeInput primitives from the root and their parts from ./react', async () => {
+    const root: Record<string, unknown> = await import('./index');
+    const react: Record<string, unknown> = await import('./react');
+    const primitive = await import('./primitives/dateInput/dateInputPrimitive');
+    const model = await import('./primitives/dateInput/dateInputModel');
+    const parts = await import('./primitives/dateInput/DateInput');
+    expect(root.dateInput).toBe(primitive.dateInput);
+    expect(root.timeInput).toBe(primitive.timeInput);
+    expect(root.layoutOf).toBe(model.layoutOf);
+    expect(root.dateInputLabelOf).toBe(model.labelOf);
+    // Model internals stay off the root (`Buffer` would shadow Node's global).
+    for (const name of ['normalizeValue', 'valueOf', 'fieldsOf', 'typeDigit', 'Buffer']) {
+      expect(Object.hasOwn(root, name)).toBe(false);
+    }
+    for (const kind of ['Date', 'Time'] as const) {
+      for (const part of ['Root', 'Segment', 'Literal', 'Description', 'HiddenInput'] as const) {
+        expect(react[`${kind}Input${part}`]).toBe(parts[`${kind}${part}`]);
+        expect(root[`${kind}Input${part}`]).toBeUndefined();
+      }
+    }
+    expect(react.useDateInputState).toBe(parts.useDateInputState);
+    expect(react.useTimeInputState).toBe(parts.useTimeInputState);
+  });
 });
+
+// Compile time: the root's date input types.
+export type {
+  DateInputApi,
+  DateInputFields,
+  DateInputFormat,
+  DateInputGranularity,
+  DateInputKind,
+  DateInputOptions,
+  DateInputReason,
+  DateInputSegmentData,
+  DateInputSegmentType,
+  DateInputState,
+  EditableType,
+  LayoutItem,
+} from './index';

@@ -41,6 +41,7 @@ Ported files (keep this list current):
 - `src/date/{plainDate,week,format,parse}.ts` and their tests, from `packages/core/src/foundation/date/{plain-date,week,format,parse}.ts` and `packages/core/test/date.test.ts`
 - `src/date/time.ts` and the ported cases of `time.test.ts`, from `packages/core/src/components/date-input/date-input-model.ts` and `packages/core/test/date-input.test.ts`
 - `src/primitives/dateInput/dateInputModel.ts` and the ported cases of `dateInputModel.test.ts`, from `packages/core/src/components/date-input/date-input-model.ts` and `packages/core/test/date-input.test.ts`
+- `src/primitives/dateInput/dateInputPrimitive.ts` (the api and slots) and the api cases of `DateInput.test.tsx`, from `packages/core/src/components/date-input/{date-input-api,date-input-parts,date-input,time-input}.ts` and `packages/core/test/date-input.test.ts`
 - The `pageLocale`, `bindPageLocale` and `localeOf` additions to `src/text/locale.ts`, from `packages/core/src/foundation/text/locale.ts`
 - `src/text/number.ts` and `number.test.ts`, from `foundation/number/format.ts`, `foundation/number/parse.ts` and `test/number.test.ts` (the format and parse cases)
 - `src/text/match.ts` and `match.test.ts`, from `foundation/text/match.ts` and `test/match.test.ts`

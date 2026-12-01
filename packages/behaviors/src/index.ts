@@ -339,6 +339,27 @@ export {
   command,
 } from './primitives/command/commandPrimitive';
 export {
+  type DateInputGranularity,
+  type DateInputSegmentData,
+  type DateInputSegmentType,
+  type EditableType,
+  type Fields as DateInputFields,
+  type Format as DateInputFormat,
+  type Kind as DateInputKind,
+  type LayoutItem,
+  // The root's `labelOf` is typeahead's; the segment name is exported under its own name.
+  labelOf as dateInputLabelOf,
+  layoutOf,
+} from './primitives/dateInput/dateInputModel';
+export {
+  type DateInputApi,
+  type DateInputOptions,
+  type DateInputReason,
+  type DateInputState,
+  dateInput,
+  timeInput,
+} from './primitives/dateInput/dateInputPrimitive';
+export {
   type DialogApi,
   type DialogOptions,
   type DialogReason,
