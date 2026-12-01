@@ -98,3 +98,22 @@ Copied from [`searchmodal.md`](./2026-12-01-behaviors-lab-step10-recon/searchmod
 | S11 | Mouse open | Highlighted `[5]` (the row under the click point) | | SM-B2 | recon :112 |
 | S12 | Tab onto a row, Enter | Focused `#nav-cloud-waf`, Enter navigated to `#nav-api-security` | | SM-B3 | recon :113 |
 | S13 | Reopen Basic after filtering `sca` | Input `''`, 3 options (still filtered) | | SM-B4 | recon :114 |
+
+## Task 4: kernel `scrollArea` primitive
+
+Probe `$SP/step10/probes/task4-scrollarea.mjs` (output `task4-scrollarea.out`) on
+`behaviors-lab-primitives-scrollarea--{vertical,both-axes,nested}`. The primitive story has no DS
+twin; the DS columns hold Zag's formula from recon `scrollarea.md` §2 (the DS-vs-lab rows belong
+to the lab ScrollArea task).
+
+| # | Scenario | Zag rule (DS) | Lab result | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| SA1 | At rest, vertical (client 318, scroll 2000, bar 310) | thumb `max(20, 310 × 318/2000)` = 49.28 px, opacity 0, flags measured | thumb 49.2812 px, opacity 0, root `data-overflow-y` only, root has no `style` | equal | recon §2 Measuring |
+| SA2 | Hover the viewport | `data-hover` on bar and thumb at once | `data-hover`, thumb opacity 0.5 | equal | recon §2 Hover |
+| SA3 | `wheel(0,300)` | thumb offset `300/1682 × 260.72` = 46.5 px, `data-scrolling`, cleared 1000 ms later | `translate3d(0, 46.5px, 0)`, `data-scrolling` on, off at 1.3 s | equal | `ScrollArea.e2e.ts` wheel row |
+| SA4 | Thumb drag 50 px | `ΔscrollTop = 50/260.72 × 1682` = 322.6 | 323; `html` `user-select: none` while dragging | equal | recon §2 Pointer |
+| SA5 | Track press at the bar's bottom | jump, thumb centred on the pointer (clamped by the browser) | `scrollTop` 1682 (the end) | equal | recon §2 Pointer |
+| SA6 | Wheel 100 over the bar | the bar's axis scrolls the viewport | `scrollTop` 100 | equal | recon §2 Pointer |
+| SA7 | Pointer leaves | `data-hover` cleared at once | cleared, opacity 0 | equal | recon §2 Hover |
+| SA8 | Both axes | corner `visible`, 4 px | corner `visible`, 4 px; horizontal thumb 27.375 px | equal | recon §2 Measuring |
+| SA9 | Tab stop | Zag: `tabindex=0` only when both axes overflow | Vertical viewport `tabindex=0`; Nested outer none (it holds the inner viewport's stop), inner `tabindex=0` | O2 | recon D2 |

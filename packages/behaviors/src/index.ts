@@ -367,6 +367,13 @@ export {
   type RadioGroupState,
   radioGroup,
 } from './primitives/radioGroup/radioGroupPrimitive';
+export {
+  type ScrollAreaApi,
+  type ScrollAreaOptions,
+  type ScrollAreaOrientation,
+  type ScrollAreaState,
+  scrollArea,
+} from './primitives/scrollArea/scrollAreaPrimitive';
 export { isParentKey, parentKey } from './primitives/select/selectLevels';
 export {
   type SelectApi,
