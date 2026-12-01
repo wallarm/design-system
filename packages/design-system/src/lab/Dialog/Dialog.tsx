@@ -1,0 +1,93 @@
+import type { FC, ReactNode } from 'react';
+import type { ChangeDetails, DialogOptions } from '@wallarm-org/behaviors';
+import { DIALOG_SIZES } from '../../components/Dialog/constants';
+import { type TestableProps, TestIdProvider } from '../../utils/testId';
+import { NestingProvider } from '../Drawer/internal/NestingContext';
+import { PanelContext } from '../Drawer/internal/PanelContext';
+import { dialogParts } from '../Drawer/internal/parts';
+
+export type DialogOpenChangeReason =
+  | 'trigger-press'
+  | 'close-press'
+  | 'escape'
+  | 'outside-press'
+  | 'focus-outside'
+  | 'parent-close';
+export type DialogOpenChangeDetails = ChangeDetails<DialogOpenChangeReason>;
+
+export interface DialogProps extends TestableProps {
+  children: ReactNode;
+  open?: boolean;
+  defaultOpen?: boolean;
+  /**
+   * Called before the change; `details.cancel()` keeps it open (or closed). `focus-outside` comes
+   * only when `modal={false}`; `parent-close` when the panel it is rendered in closes.
+   */
+  onOpenChange?: (open: boolean, details: DialogOpenChangeDetails) => void;
+  /** Default true: traps focus, locks the page scroll and makes the page inert. */
+  modal?: boolean;
+  /** Default true: the backdrop. */
+  overlay?: boolean;
+  /** Default true. When false, Escape still stops at the dialog. */
+  closeOnEscape?: boolean;
+  /** Default true: a press outside (and, non-modal, focus moving out) closes it. */
+  closeOnInteractOutside?: boolean;
+  /** Number (px) or a CSS length. Default 560. */
+  width?: number | string;
+  /** Seeds the part ids (`${id}-content`, `${id}-trigger`, …). */
+  id?: string;
+}
+
+// Reads the open state inside the kernel Root, for the same-kind push-back count.
+const Nesting = ({ children }: { children: ReactNode }) => (
+  <NestingProvider open={dialogParts.useRoot(state => state.open) ?? false}>
+    {children}
+  </NestingProvider>
+);
+
+const seed = (id: string) => ({
+  trigger: () => `${id}-trigger`,
+  content: () => `${id}-content`,
+  title: () => `${id}-title`,
+  description: () => `${id}-description`,
+});
+
+/**
+ * A modal panel on the behaviors `dialog` primitive, styled as `components/Dialog` (which is the DS
+ * Drawer with `kind='dialog'`). Renders no element.
+ */
+export const Dialog: FC<DialogProps> = ({
+  children,
+  open,
+  defaultOpen,
+  onOpenChange,
+  modal = true,
+  overlay = true,
+  closeOnEscape = true,
+  closeOnInteractOutside = true,
+  width = DIALOG_SIZES.medium,
+  id,
+  'data-testid': testId,
+}) => (
+  <PanelContext
+    value={{ kind: 'dialog', parts: dialogParts, closeOnEscape, overlay, modal, width }}
+  >
+    <dialogParts.Root
+      data-testid={testId}
+      open={open}
+      defaultOpen={defaultOpen}
+      // The kernel object as is (a copy would break `cancel()`); the lab narrows its reasons.
+      onOpenChange={onOpenChange as DialogOptions['onOpenChange']}
+      modal={modal}
+      closeOnEscape={closeOnEscape}
+      closeOnOutsidePress={closeOnInteractOutside}
+      ids={id === undefined ? undefined : seed(id)}
+    >
+      <Nesting>
+        <TestIdProvider value={testId}>{children}</TestIdProvider>
+      </Nesting>
+    </dialogParts.Root>
+  </PanelContext>
+);
+
+Dialog.displayName = 'Dialog';

@@ -109,6 +109,27 @@ Not breaking: `className` on `ScrollAreaViewport` and `ScrollAreaScrollbar`, `st
 `ScrollAreaScrollbar`, the `--thumb` test id, thumb `data-*`, the thumb vars written on the
 scrollbar instead of the root (0 readers outside lab). Content `min-width: fit-content` stays (O3).
 
+## dialog-api (Dialog)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `dialog-api` #1 | `closeOnOutsideClick` → `closeOnInteractOutside` | yes: rename the attribute on `Dialog` | 4 on Dialog |
+| `dialog-api` #2 | `minWidth` / `maxWidth` removed (dead, O3) | yes: delete | 0 |
+| `dialog-api` #3 | `kind` removed | yes: delete | 0 |
+| `dialog-api` #4 | `onInteractOutside` / `onEscapeKeyDown` removed → `onOpenChange(open, d)` with `d.reason`, `d.event`, `d.cancel()`. Recipes: `onInteractOutside={e => { if (c(e)) e.preventDefault() }}` → `onOpenChange={(open, d) => { if (!open && (d.reason === 'outside-press' \|\| d.reason === 'focus-outside') && c(d.event)) d.cancel(); }}` (Ark's covers focus-outside too); `onEscapeKeyDown={e => e.preventDefault()}` (unconditional) → `closeOnEscape={false}`; a conditional one → `d.cancel()` when `d.reason === 'escape'` | `={preventDialogLayerDismissal}` deleted; report the rest with the recipe | 0 on Dialog |
+| `dialog-api` #5 | `DialogPositioner` removed (O6) | yes: unwrap `<DialogPositioner>{x}</DialogPositioner>`, drop the import | 2 files |
+| `dialog-api` #6 | a consumer `data-slot` on `DialogContent` no longer lands | report: `className` or the content test id | same 2 files |
+| `dialog-api` #7 | Ark DOM gone (`data-scope/part`, `dialog:` ids, `data-ownedby`, `data-nested`, `--nested-layer-count`, body `data-inert` / `data-scroll-lock`, `data-aria-hidden`); new `data-slot`s `dialog-content`, `dialog-positioner`, `dialog-backdrop`, `dialog-trigger`, `drawer-footer-controls`; the page is `inert`, not `aria-hidden` (R147) | report: `:is([data-slot=dialog-content],[data-slot=drawer-content])` | 12 files match `data-scope="dialog"` (Dialog + Drawer) |
+| `dialog-api` #8 | close label `Close drawer` → `Close dialog` (O4) | report: role/label locators | ~2 |
+| `dialog-api` #9 | `DialogContent data-testid` wins (O1); `DialogClose asChild` cascades `--close` (O5) | report (fix) | 2 |
+| `dialog-api` #10 | `width` reactive (O2); no dangling aria refs (O7); only logical children close with a parent (O8); scroll lock keeps existing padding / uses `scrollbar-gutter` (OB-M2) | report text | — |
+| `dialog-api` #11 | test ids under `DialogBody` lose the `--body` segment (`scroll-area-api` #4) | report | per test-id locator |
+| `dialog-api` #12 | `id` on `DialogTrigger` / `DialogTitle` / `DialogDescription` no longer lands (the kernel owns those ids; the root `id` seeds them); `DialogTrigger` / `DialogClose` `value` is `string` only | report: move the id to the root `id` | 0 known |
+
+Not breaking: `(open, details)`, `defaultOpen`, `id` on the root, exported Props and details types
+(`DialogOpenChangeDetails`, `DialogOpenChangeReason`, `<Part>Props`), `className` / rest on the
+inner parts, the `--overlay` and `--positioner` test ids.
+
 ## Existing lab overlays without a section (Popover, Tooltip, Select, DropdownMenu)
 
 Not breaking: the open-change reason union widened by `parent-close`; a nested overlay now gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10; DropdownMenu already listed `parent-close` for a parent menu). Each moves
@@ -183,3 +204,13 @@ into its own `<component>-api` section when that component's breaks are ledgered
   `DropdownMenu/DropdownMenuContent.tsx:38` (`cascadeBase` re-provided), `FilterInputField.tsx:52`,
   `FilterDropdown/FilterDropdownContent.tsx:67`, `InlineEdit/InlineEditSelect.tsx:29`, and the Table
   e2e comments `Table/Table.e2e.ts:551,604`.
+- `dialog-api`: `components/Dialog/Dialog.e2e.ts` `[data-scope="dialog"][data-part=…]` locators →
+  test ids (`--content`, `--overlay`, `--positioner`); its backdrop retry loop can go (R151).
+- `dialog-api`: `Dialog.figma.ts`, the `patternBaseline` Dialog snapshot (its jsdom artifacts go
+  away), the guideline stories (`guidelines/patterns/confirmation-dialogs`, `create-edit-forms`,
+  `filtering`, `guidelines/templates/*`), and the Toast / InlineEdit / Tooltip stories that open a
+  Dialog.
+- `dialog-api`: Tooltip `WithNestedDialog` and HoverCard check 19 become possible on lab overlays.
+- `dialog-api`: every `@zag-js/*` / Ark overlay import in `components/` and `lib/` moves in the same
+  release, `CodeSnippetFrame` (Zag `dismissable` + `focus-trap`) included (R155): an Ark popup
+  inside a lab modal is inert and cannot be clicked.

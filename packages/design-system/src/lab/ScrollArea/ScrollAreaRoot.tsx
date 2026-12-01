@@ -10,7 +10,8 @@ const partsFor = (slot: ScrollAreaRootSlot) =>
   createScrollAreaParts({
     root: { as: 'div', slot },
     viewport: 'div',
-    content: 'div',
+    // DrawerBody's content keeps its DS slot: the panel CSS pads it by that slot.
+    content: slot === 'drawer-body' ? { as: 'div', slot: 'drawer-scroll-area-content' } : 'div',
     scrollbar: 'div',
     thumb: 'div',
     corner: 'div',
