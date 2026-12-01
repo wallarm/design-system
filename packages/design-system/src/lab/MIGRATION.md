@@ -243,13 +243,14 @@ relative ladder dropping the year under one year (OB-D9), 12 h padded in FormatD
 | `date-input-api` 5 | `placeholderValue` removed (an empty segment starts from today / 00:00) | report | 0 |
 | `date-input-api` 6 | `ZonedDateTime` values (zone segment) unsupported | report | 1 (ip-acl, row 1 recipe) |
 | `date-input-api` 7 | consumer `id` / `aria-label` / `aria-labelledby` / `aria-describedby` move from the wrapper to the segment group | report selectors on the wrapper | 0 |
-| `date-input-api` 8 | value emission: one change per finished segment (no `0002…2026`), `null` when a committed value becomes partial, blur constrains and emits (`30 Feb` → `28 Feb`), out of range is `aria-invalid` on the group (red border), `name` submits, Clear focuses the first segment, read-only segments are `role=spinbutton aria-readonly` (not `aria-hidden`), paste of ISO or locale text works, a locale that writes AM/PM before the hour (ko, ja, zh-TW h12) gets its day-period segment (OB-DI17) | report text | behavior |
+| `date-input-api` 8 | value emission: one change per finished segment (no `0002…2026`), `null` when a committed value becomes partial, blur constrains and emits (`30 Feb` → `28 Feb`), out of range is `aria-invalid` on the group (red border), `name` submits, Clear focuses the first segment, read-only segments are `role=spinbutton aria-readonly` (not `aria-hidden`), paste of ISO or locale text works, a locale that writes AM/PM before the hour (ko, ja, zh-TW h12) gets its day-period segment (OB-DI17), TimeDropdown labels follow the input's hour cycle (12 h in en-US without a provider; DS: 24 h, OB-DI4) | report text | behavior |
 | `date-input-api` 9 | react-aria DOM gone: ids, the U+2069 literal, `data-react-aria-pressable`; TimeDropdown options are `div role=option` with `aria-activedescendant` on the focused segment | report | e2e `[data-segment]` locators keep working; the read-only `aria-hidden` e2e assertion changes (at the swap) |
 
 Not breaking: `granularity` no longer a type-level union with `showTimeDropdown` (widening),
-`name` / `form` / `reset`, the `paste` reason, the new test ids (`--segment-<type>`, `--clear`).
-Behavior notes in `DateInput/API.md` (OB-DI1, OB-DI2, OB-DI3, OB-DI8–OB-DI11, OB-DI14, OB-DI15,
-OB-DI17 fixed; OB-DI16 / OB-D7, OB-D6 and the caseless-script placeholders copied).
+`name` / `form` / `reset`, the `paste` reason, the new test ids (`--segment-<type>`, `--clear`,
+`--time-dropdown`, `--time-dropdown--option`). Behavior notes in `DateInput/API.md` (OB-DI1,
+OB-DI2, OB-DI3, OB-DI4, OB-DI6, OB-DI7, OB-DI8–OB-DI11, OB-DI14, OB-DI15, OB-DI17 fixed; OB-DI5,
+OB-DI13, OB-DI16 / OB-D7, OB-D6 and the caseless-script placeholders copied).
 
 ## time-input-api (TimeInput)
 
@@ -262,12 +263,13 @@ OB-DI17 fixed; OB-DI16 / OB-D7, OB-D6 and the caseless-script placeholders copie
 | `time-input-api` 5 | `placeholderValue` removed (an empty segment starts from 00:00) | report | 0 |
 | `time-input-api` 6 | `ZonedDateTime` values (zone segment) unsupported | report | 0 (a TimeInput takes no zone) |
 | `time-input-api` 7 | consumer `id` / `aria-label` / `aria-labelledby` / `aria-describedby` move from the wrapper to the segment group | report selectors on the wrapper | 0 |
-| `time-input-api` 8 | value emission: one change per finished segment, `null` when a committed value becomes partial, out of range is `aria-invalid` on the group (red border), `name` submits, Clear focuses the hour, read-only segments are `role=spinbutton aria-readonly` (not `aria-hidden`), paste of ISO or locale text works, a locale that writes AM/PM before the hour (ko, ja, zh-TW h12) keeps its day-period segment (OB-DI17) | report text | behavior |
+| `time-input-api` 8 | value emission: one change per finished segment, `null` when a committed value becomes partial, out of range is `aria-invalid` on the group (red border), `name` submits, Clear focuses the hour, read-only segments are `role=spinbutton aria-readonly` (not `aria-hidden`), paste of ISO or locale text works, a locale that writes AM/PM before the hour (ko, ja, zh-TW h12) keeps its day-period segment (OB-DI17), TimeDropdown labels follow the input's hour cycle (12 h in en-US without a provider; DS: 24 h, OB-DI4) | report text | behavior |
 | `time-input-api` 9 | react-aria DOM gone: ids, the U+2066 / U+2069 literals, `data-react-aria-pressable`; TimeDropdown options are `div role=option` with `aria-activedescendant` on the focused segment | report | e2e `[data-segment]` locators keep working; the read-only `aria-hidden` e2e assertion changes (at the swap) |
 
 Not breaking: `name` / `form` / `reset`, the `paste` reason, the new test ids (`--segment-<type>`,
-`--clear`). Behavior notes in `TimeInput/API.md` (the DateInput fixes that apply to a time: OB-DI2,
-OB-DI3, OB-DI8–OB-DI11, OB-DI15, OB-DI17; OB-D6 and the 12 hour Home / End copied).
+`--clear`, `--time-dropdown`, `--time-dropdown--option`). Behavior notes in `TimeInput/API.md` (the
+DateInput fixes that apply to a time: OB-DI2, OB-DI3, OB-DI4, OB-DI6, OB-DI7, OB-DI8–OB-DI11,
+OB-DI15, OB-DI17; OB-DI5, OB-DI13, OB-D6 and the 12 hour Home / End copied).
 
 ## Existing lab overlays without a section (Popover, Tooltip, Select, DropdownMenu)
 

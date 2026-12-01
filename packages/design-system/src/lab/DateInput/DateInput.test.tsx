@@ -701,6 +701,15 @@ describe('The body (spec §3.2)', () => {
     warn.mockRestore();
   });
 
+  it('a bad timeStep gives the TimeDropdown the DS default of 30 minutes', async () => {
+    rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    render(<DateInput data-testid='di' granularity='minute' timeStep={0} showTimeDropdown />);
+    await act(() => seg('hour').focus());
+    const list = screen.getByTestId('di--time-dropdown');
+    expect(list.querySelectorAll('[role=option]')).toHaveLength(48);
+    rs.restoreAllMocks();
+  });
+
   it('a date-only value in a date-time field shows 00:00 instead of throwing (OB-DI14)', () => {
     render(
       <DateFormatProvider order='day-first' hourCycle={24}>

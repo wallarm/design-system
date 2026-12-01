@@ -60,13 +60,15 @@ export interface DateSegmentsProps {
   order: DateOrder;
   /** The root's test id: segments get `--segment-<type>`. */
   testId: string | undefined;
+  /** Extra ARIA per segment: the TimeDropdown's on the focused one. */
+  segmentAria?: (type: EditableType) => Record<string, string | boolean | undefined>;
 }
 
 /**
  * The kernel segments, literals, description and hidden input of the enclosing root, drawn with the
  * DS `TemporalSegment` / `TemporalSegmentGroup` classes.
  */
-export function DateSegments({ kind, order, testId }: DateSegmentsProps) {
+export function DateSegments({ kind, order, testId, segmentAria }: DateSegmentsProps) {
   const view = useSegmentRoot(select);
   if (!view) return null;
   const parts = kind === 'date' ? dateParts : timeParts;
@@ -80,6 +82,7 @@ export function DateSegments({ kind, order, testId }: DateSegmentsProps) {
         segment.editable ? (
           <parts.Segment
             key={segment.type}
+            {...segmentAria?.(segment.type as EditableType)}
             type={segment.type as EditableType}
             suppressContentEditableWarning
             data-testid={testId && `${testId}--segment-${kebab(segment.type)}`}

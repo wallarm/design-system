@@ -199,7 +199,7 @@ Task 6, probe `step11/probes/dateinput.mjs` (+ `dateinput-buffer.mjs`), outputs 
 | P9 | Clear | empty, focus `<body>`, Clear gone | empty, focus day, Clear gone | OB-DI8 (fix) | recon P9 |
 | P10 | press the `, ` literal (filled / empty); click the icon | month / day; nothing | same | equal | recon P10 |
 | P11 | Tab order, Shift+Tab | day > month > year > Clear > next; back to Clear | same | equal | recon P11 |
-| P12 | TimeDropdown | — | Task 8 | — | recon P12 |
+| P12 | TimeDropdown | see § TimeDropdown | see § TimeDropdown | see § TimeDropdown | recon P12 |
 | P13 | providers (Filled, Date Order Comparison) | `1 Jan, 2026 10:00 PM`, `Jan 1, 2026 22:00` | same | equal | recon P13 |
 | P14 | disabled: spinbuttons `aria-disabled`, no tabindex, Clear disabled; read-only | read-only segments `aria-hidden`, no role | read-only `role=spinbutton aria-readonly`, no tabindex | OB-DI15 (fix) | recon P14 |
 | P15 | announcements | — | kernel jsdom test (Task 5) | — | recon P15 |
@@ -231,10 +231,33 @@ side (OB-R10).
 | P11 | Tab order, Shift+Tab (Filled 12 h) | hour > minute > AM/PM > Clear > next; back to Clear | same (the next control is the DS half below) | equal | recon P11 |
 | P14 | disabled: spinbuttons `aria-disabled`, no tabindex, Clear disabled, literals `:` and ` ` not faded | same | same | equal | recon P14 |
 | P14 ro | read-only segments | `aria-hidden`, no role, no Clear, not focusable | `role=spinbutton aria-readonly`, no tabindex, no Clear, not focusable | OB-DI15 (fix) | e2e `TimeInput.e2e.ts:100-110` |
-| P12 | TimeDropdown (Time Dropdown Steps) | — | Task 8 (the lab story renders without the list) | — | recon P12 |
+| P12 | TimeDropdown (Time Dropdown Steps) | see § TimeDropdown | see § TimeDropdown | see § TimeDropdown | recon P12 |
 | P17 | `autoFocus` | — (no story) | jsdom only | — | recon P17 |
 
 ## TimeDropdown
+
+Task 8, probe `step11/probes/timedropdown.mjs` → `timedropdown.out` (+ `tdtab.mjs` for the Tab
+row's focused node). DS `inputs-date-timeinput--time-dropdown-steps` (fields 0–2 12 h at 15 / 30 /
+60, 3–5 24 h) and `inputs-date-dateinput--basic` / `inputs-date-timeinput--basic` with args, against
+the lab half (`[data-testid=lab]`) of the lab stories; `en-US`; clock `2026-07-08T12:00`. The
+highlight is read as the option with the class `bg-states-primary-hover` on both sides.
+
+| # | Scenario | DS | Lab | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| row 10 | options: field 1 (12 h, 30), field 0 (12 h, 15), field 4 (24 h, 30) | 48 `12:00 AM`..`11:30 PM`; 96 `12:00 AM`..`11:45 PM`; 48 `00:00`..`23:30` | same (options `div`, DS `button`) | equal; OB-DI7 (fix) | `date-core.md` §8 row 10 |
+| row 10 | closest highlight: type `10:44` (field 4), blur, refocus | highlight `10:30`, list scrolled | same | equal | `date-core.md` §8 row 10 |
+| P12 open | focus the minute opens; blur closes | open; closed | same | equal | recon P12 |
+| P12 keys | ↓, ↑, ↑ from no highlight | `00:00` > `23:30` > `23:00`, hour unchanged | same | equal | recon P12, `useTimeDropdownKeyCapture.ts:34-53` |
+| P12 ←/→ | → while open | focus stays on the hour | same | equal | recon P12 |
+| P12 Enter | ↓↓ Enter | `00:30`, closed, focus hour | same | equal | recon P12 |
+| P12 Escape | Escape, then `5` and ↑, then Enter | closed; `––:––` (swallowed); open | same | OB-DI5 (copied) | recon P12, D5 |
+| P12 Tab | Tab from the last segment while open (D7) | focus `<body>` (the option button takes it, then unmounts) | the next field's hour; the viewport is `tabindex=-1` (Chromium makes a bare scroller a Tab stop) | OB-DI7 (fix) | recon P12, D7 |
+| P12 mouse | click `14:30` (OB-R8) | `14:30`, focus hour, closed | same | equal (OB-R8 not reproduced here, Task 0) | Task 0 `obr8.out` |
+| P12 scroll | `22:00`, refocus | highlight and selected `22:00`, scrolled | same | equal | recon P12 |
+| P12 ARIA | ↓ while open: the focused hour | no `aria-*` for the list | `aria-activedescendant`, `aria-expanded="true"` (+ `aria-controls`) | OB-DI6 (fix) | recon P12, D6 |
+| D4 | TimeInput Basic + `showTimeDropdown`, no provider (segments `––:–– AM`) | labels `00:00`..`23:30` | `12:00 AM`..`11:30 PM` | OB-DI4 (fix) | recon D4 |
+| D13 | DateInput Basic `granularity:second`, typed `1 Jan, 2026 02:21:53 AM`, refocus, ↓ Enter | highlight `02:30`, `1 Jan, 2026 03:00:00 AM` | same (labels `02:30 AM`, OB-DI4) | OB-DI13 (copied) | recon D13 |
+| D13 empty | empty DateInput (second), hour ↓↓ Enter, then ↓ Enter | `8 Jul, 2026 12:30:00 AM` (today), again the same | same | equal | `DateInputInternal.tsx:101-121` |
 
 ## Calendar
 

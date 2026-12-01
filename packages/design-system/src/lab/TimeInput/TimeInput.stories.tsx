@@ -235,22 +235,52 @@ export const Granularity: Story = () => (
 export const TimeDropdownSteps: Story = () => (
   <VStack gap={32}>
     <div data-testid='lab'>
-      <p className={label}>Lab (no dropdown yet)</p>
+      <p className={label}>Lab</p>
       <HStack gap={24}>
         <DateFormatProvider order='day-first' hourCycle={12}>
           <VStack gap={12}>
             <span className='sb-annotation'>12-hour format</span>
-            <TimeInput placeholder='Every 15 min' showTimeDropdown timeStep={15} />
-            <TimeInput placeholder='Every 30 min' showTimeDropdown timeStep={30} />
-            <TimeInput placeholder='Every 60 min' showTimeDropdown timeStep={60} />
+            <TimeInput
+              placeholder='Every 15 min'
+              showTimeDropdown
+              timeStep={15}
+              data-testid='time-dropdown-15-12h'
+            />
+            <TimeInput
+              placeholder='Every 30 min'
+              showTimeDropdown
+              timeStep={30}
+              data-testid='time-dropdown-30-12h'
+            />
+            <TimeInput
+              placeholder='Every 60 min'
+              showTimeDropdown
+              timeStep={60}
+              data-testid='time-dropdown-60-12h'
+            />
           </VStack>
         </DateFormatProvider>
         <DateFormatProvider order='day-first' hourCycle={24}>
           <VStack gap={12}>
             <span className='sb-annotation'>24-hour format</span>
-            <TimeInput placeholder='Every 15 min' showTimeDropdown timeStep={15} />
-            <TimeInput placeholder='Every 30 min' showTimeDropdown timeStep={30} />
-            <TimeInput placeholder='Every 60 min' showTimeDropdown timeStep={60} />
+            <TimeInput
+              placeholder='Every 15 min'
+              showTimeDropdown
+              timeStep={15}
+              data-testid='time-dropdown-15-24h'
+            />
+            <TimeInput
+              placeholder='Every 30 min'
+              showTimeDropdown
+              timeStep={30}
+              data-testid='time-dropdown-30-24h'
+            />
+            <TimeInput
+              placeholder='Every 60 min'
+              showTimeDropdown
+              timeStep={60}
+              data-testid='time-dropdown-60-24h'
+            />
           </VStack>
         </DateFormatProvider>
       </HStack>
