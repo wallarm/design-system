@@ -61,6 +61,21 @@ still type-check), the new `defaultOpen`, and the new `HoverCardOpenChangeDetail
 Not breaking: the root takes all `nav` props, a part's own `data-testid` wins (O6), and
 `PaginationList` / `PaginationPageSize` forward rest props and `ref`.
 
+## stepper-api (Stepper)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `stepper-api` B1 | `onStepChange={({ step: next }) => goTo(next)}` / `(d) => goTo(d.step)` → `onStepChange={next => goTo(next)}` / `(step) => goTo(step)` | yes for an inline arrow whose parameter is only destructured as `{ step[: x] }` or only read as `p.step`: it becomes a positional `step` / `x`; report named handlers, a parameter passed on whole, `{ step, ...rest }` | 2 distinct (7 files: core-frontend `CreatePolicyDrawer.tsx`, `RuleEditorDrawer.tsx` and their copies), both automatic |
+| `stepper-api` B1t | lab `StepperStepChangeDetails` `{ step, reason }` (not in DS) → `ChangeDetails<StepperStepChangeReason>` (`reason`, `event`, `cancel()`, `canceled`) | report: type imports and annotated handlers (`tsc` flags `{ step }` on a `number`) | 0 |
+| `stepper-api` B2 | `StepperPrevTrigger` / `StepperNextTrigger` (+ `…Props`), `data-slot` `stepper-prev-trigger` / `stepper-next-trigger`, test ids `--prev-trigger` / `--next-trigger` → `StepperPrevious` / `StepperNext` (+ `…Props`), `stepper-previous` / `stepper-next`, `--previous` / `--next` | yes for import specifiers, JSX tags and type names; report the string literals `--prev-trigger` / `--next-trigger` / `stepper-prev-trigger` / `stepper-next-trigger` (e2e locators, CSS) | 0 (DS-internal only, see below) |
+| `stepper-api` B3 | `<Stepper ids={{ root, list, triggerId, contentId }}>` → `<Stepper id='wiz'>` (seeds `${id}:trigger:${i}` / `${id}:content:${i}`) + `<StepperList id>` | report: `ids.root` → `id`, `ids.list` → `StepperList id`; custom trigger/content ids cannot be ported | 0 |
+| `stepper-api` B4 | `useStepper()`, `StepperRootProvider`, `UseStepperProps`, `UseStepperReturn`, `StepperRootProviderProps` → removed; a controlled `step` with `onStepChange={setStep}` | report | 0 |
+| `stepper-api` B5 | `useStepperContext`, `useStepperItemContext`, `UseStepperContextReturn`, `StepperItemContextValue` → removed; `StepperPrevious` / `StepperNext asChild`, a controlled `step`, `data-status` styling | report | 0 |
+
+Not breaking: `details.event`, `details.cancel()` (vetoes an uncontrolled move), the new
+`StepperStepChangeReason` type, and the kernel reason `prev-press` → `previous-press` (DS had no
+`reason`).
+
 ## At the swap (DS-internal edits)
 
 - `progress-api`: gen-ui `packages/gen-ui/src/components/Progress.tsx` `showLabel=` → `showValue=`.
@@ -87,3 +102,16 @@ Not breaking: the root takes all `nav` props, a part's own `data-testid` wins (O
   `ranked-list-section.tsx`, `crown-jewels-section.tsx`), a shadowed outer `page`
   (`crown-jewels-section`, → `nextPage`), a named handler (report), `type='button'` deletion, and the
   `PaginationEllipsis` `index` drop.
+- `stepper-api`: `src/index.ts:989-1009` re-exports `StepperNextTrigger` / `StepperPrevTrigger`
+  (+ `…Props`) → `StepperNext` / `StepperPrevious`, and drops `StepperRootProvider`, `useStepper`,
+  `useStepperContext`, `useStepperItemContext` and their types.
+- `stepper-api`: DS `components/Stepper/Stepper.e2e.ts`, `Stepper.testid.test.tsx`,
+  `Stepper.analytics.test.tsx` (`--prev-trigger` / `--next-trigger` → `--previous` / `--next`)
+  and `Stepper.a11y.test.tsx:228` (`ids.triggerId` → the root `id`).
+- `stepper-api`: `guidelines/patterns/create-edit-forms.stories.tsx` and
+  `guidelines/templates/rule-editor.stories.tsx` (`StepperPrevTrigger` / `StepperNextTrigger` →
+  `StepperPrevious` / `StepperNext`), `create-edit-forms.md:70` (the part name), and
+  `create-edit-forms.e2e.ts:103` (`--next-trigger` → `--next`).
+- `stepper-api`: migrator fixtures from the 2 real call sites (`CreatePolicyDrawer.tsx`
+  `({ step: next }) => goTo(next)`, `RuleEditorDrawer.tsx` `(d) => goTo(d.step)`), plus report
+  fixtures for a named handler, an `ids` prop and a `--next-trigger` string.

@@ -1,24 +1,20 @@
 // Ported from components/Stepper: Stepper.test.tsx, Stepper.a11y.test.tsx, Stepper.testid.test.tsx
-// and Stepper.analytics.test.tsx, every case. Three DS cases pin Ark internals and are replaced:
-// a11y `relies on Zag mergeProps removing an attribute set to null` (the reset constants are not
-// used), test `useStepperContext never goes past the last step, unlike Ark` (compared with Ark's
-// raw `useStepsContext`) and test `drops an onStepChange at count reached through the raw Ark API`;
-// their replacement is `useStepperContext().setStep(count) is dropped and a step is still current`.
-// `onStepChange` details gain `reason` (R115). Added: the jsdom-able interaction scenarios of
-// Stepper.e2e.ts:102-181 on the lab stories, Review Focus 5 (Q1), Q2, `ids`, `useStepper` from
-// outside the provider, look parity with the DS, and the type and export parity.
+// and Stepper.analytics.test.tsx. Cases that pin Ark internals or the hooks and `ids` the lab drops
+// (stepper-api B3-B5) are replaced: the "never past the last step" case runs on a controlled root.
+// `onStepChange(step, details)` passes the kernel details (stepper-api B1). Added: the jsdom-able
+// interaction scenarios of Stepper.e2e.ts:102-181 on the lab stories, Review Focus 1 (cancel) and
+// 5 (Q1), Q2, the root `id` seed, look parity with the DS, and the type and export pins.
 import { createRef, type FC, type HTMLAttributes, type ReactNode, type Ref, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
-import { act, render, renderHook, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { StepperReason } from '@wallarm-org/behaviors';
+import type { ChangeDetails } from '@wallarm-org/behaviors';
 import { Button } from '../../components/Button';
 import * as DsIndex from '../../components/Stepper';
 import {
   type StepperContentProps as DsStepperContentProps,
   type StepperDescriptionProps as DsStepperDescriptionProps,
   type StepperIndicatorProps as DsStepperIndicatorProps,
-  type StepperItemContextValue as DsStepperItemContextValue,
   type StepperItemProps as DsStepperItemProps,
   type StepperListProps as DsStepperListProps,
   StepperNextTrigger as DsStepperNextTrigger,
@@ -26,13 +22,9 @@ import {
   StepperPrevTrigger as DsStepperPrevTrigger,
   type StepperPrevTriggerProps as DsStepperPrevTriggerProps,
   type StepperProps as DsStepperProps,
-  type StepperRootProviderProps as DsStepperRootProviderProps,
   type StepperSeparatorProps as DsStepperSeparatorProps,
   type StepperTitleProps as DsStepperTitleProps,
   type StepperTriggerProps as DsStepperTriggerProps,
-  type UseStepperContextReturn as DsUseStepperContextReturn,
-  type UseStepperProps as DsUseStepperProps,
-  type UseStepperReturn as DsUseStepperReturn,
 } from '../../components/Stepper';
 import * as DsStories from '../../components/Stepper/Stepper.stories';
 import { Lock } from '../../icons';
@@ -51,33 +43,25 @@ import {
   StepperIndicator,
   type StepperIndicatorProps,
   StepperItem,
-  type StepperItemContextValue,
   type StepperItemProps,
   type StepperItemStatus,
   StepperList,
   type StepperListProps,
-  StepperNextTrigger,
-  type StepperNextTriggerProps,
-  StepperPrevTrigger,
-  type StepperPrevTriggerProps,
+  StepperNext,
+  type StepperNextProps,
+  StepperPrevious,
+  type StepperPreviousProps,
   type StepperProps,
-  StepperRootProvider,
-  type StepperRootProviderProps,
   StepperSeparator,
   type StepperSeparatorProps,
   type StepperStatusLabels,
   type StepperStepChangeDetails,
+  type StepperStepChangeReason,
   StepperTitle,
   type StepperTitleProps,
   StepperTrigger,
   type StepperTriggerProps,
   type StepperVisualStatus,
-  type UseStepperContextReturn,
-  type UseStepperProps,
-  type UseStepperReturn,
-  useStepper,
-  useStepperContext,
-  useStepperItemContext,
 } from './index';
 import * as LabStories from './Stepper.stories';
 
@@ -154,42 +138,19 @@ const Fixture: FC<FixtureProps> = ({
       ))}
     {withNav && (
       <>
-        <StepperPrevTrigger>Back</StepperPrevTrigger>
-        <StepperNextTrigger>Next</StepperNextTrigger>
+        <StepperPrevious>Back</StepperPrevious>
+        <StepperNext>Next</StepperNext>
       </>
     )}
   </Stepper>
 );
 
-const FixtureWithProbe: FC<Partial<StepperProps> & { probe: ReactNode }> = ({
-  probe,
-  ...props
-}) => (
-  <Stepper data-testid='ps' count={4} {...props}>
-    {probe}
-    <StepperList>
-      {POLICY.map((title, i) => (
-        <StepperItem key={title} index={i}>
-          <StepperTrigger>
-            <StepperTitle>{title}</StepperTitle>
-          </StepperTrigger>
-        </StepperItem>
-      ))}
-    </StepperList>
-    {POLICY.map((title, i) => (
-      <StepperContent key={title} index={i}>
-        {title}
-      </StepperContent>
-    ))}
-  </Stepper>
-);
-
 const trigger = (index: number) => screen.getByTestId(`ps--item-${index}--trigger`);
 const content = (index: number) => screen.getByTestId(`ps--content-${index}`);
-const prev = () => screen.getByTestId('ps--prev-trigger');
-const next = () => screen.getByTestId('ps--next-trigger');
+const prev = () => screen.getByTestId('ps--previous');
+const next = () => screen.getByTestId('ps--next');
 const currentSteps = () => document.querySelectorAll('[aria-current="step"]');
-const change = (step: number, reason: StepperReason) => ({ step, reason });
+const because = (reason: StepperStepChangeReason) => expect.objectContaining({ reason });
 
 describe('Stepper', () => {
   it('renders one button per StepperItem, from the explicit count and index', () => {
@@ -202,9 +163,9 @@ describe('Stepper', () => {
     const onStepChange = rs.fn();
     render(<Fixture defaultStep={1} onStepChange={onStepChange} />);
     await userEvent.click(trigger(3));
-    expect(onStepChange).toHaveBeenLastCalledWith(change(3, 'item-press'));
+    expect(onStepChange).toHaveBeenLastCalledWith(3, because('item-press'));
     await userEvent.click(trigger(0));
-    expect(onStepChange).toHaveBeenLastCalledWith(change(0, 'item-press'));
+    expect(onStepChange).toHaveBeenLastCalledWith(0, because('item-press'));
     expect(onStepChange).toHaveBeenCalledTimes(2);
   });
 
@@ -221,7 +182,7 @@ describe('Stepper', () => {
     const onStepChange = rs.fn();
     const { rerender } = render(<Fixture step={0} onStepChange={onStepChange} />);
     await userEvent.click(trigger(2));
-    expect(onStepChange).toHaveBeenCalledWith(change(2, 'item-press'));
+    expect(onStepChange).toHaveBeenCalledWith(2, because('item-press'));
     expect(trigger(0)).toHaveAttribute('aria-current', 'step');
     rerender(<Fixture step={2} onStepChange={onStepChange} />);
     expect(trigger(2)).toHaveAttribute('aria-current', 'step');
@@ -231,7 +192,7 @@ describe('Stepper', () => {
   it('follows the parent in a controlled round trip', async () => {
     const Controlled = () => {
       const [step, setStep] = useState(0);
-      return <Fixture step={step} onStepChange={({ step }) => setStep(step)} />;
+      return <Fixture step={step} onStepChange={next => setStep(next)} />;
     };
     render(<Controlled />);
     await userEvent.click(trigger(3));
@@ -540,12 +501,12 @@ describe('Stepper', () => {
         <StepperContent index={0} ref={refs.content} className='c-content'>
           Body
         </StepperContent>
-        <StepperPrevTrigger ref={refs.prev} className='c-prev'>
+        <StepperPrevious ref={refs.prev} className='c-prev'>
           Back
-        </StepperPrevTrigger>
-        <StepperNextTrigger ref={refs.next} className='c-next'>
+        </StepperPrevious>
+        <StepperNext ref={refs.next} className='c-next'>
           Next
-        </StepperNextTrigger>
+        </StepperNext>
       </Stepper>,
     );
     const nodes: [keyof typeof refs, string, string][] = [
@@ -558,8 +519,8 @@ describe('Stepper', () => {
       ['description', 'ps--item-0--description', 'SPAN'],
       ['separator', 'ps--item-0--separator', 'SPAN'],
       ['content', 'ps--content-0', 'DIV'],
-      ['prev', 'ps--prev-trigger', 'BUTTON'],
-      ['next', 'ps--next-trigger', 'BUTTON'],
+      ['prev', 'ps--previous', 'BUTTON'],
+      ['next', 'ps--next', 'BUTTON'],
     ];
     for (const [key, testId, tag] of nodes) {
       const node = screen.getByTestId(testId);
@@ -589,8 +550,8 @@ describe('Stepper', () => {
       ['ps--item-0--description', 'stepper-description'],
       ['ps--item-0--separator', 'stepper-separator'],
       ['ps--content-0', 'stepper-content'],
-      ['ps--prev-trigger', 'stepper-previous'],
-      ['ps--next-trigger', 'stepper-next'],
+      ['ps--previous', 'stepper-previous'],
+      ['ps--next', 'stepper-next'],
     ] as const) {
       expect(within(root).getByTestId(testId)).toHaveAttribute('data-slot', slot);
     }
@@ -654,13 +615,13 @@ describe('Stepper — Prev / Next triggers', () => {
     const onStepChange = rs.fn();
     render(<Fixture withNav withContent onStepChange={onStepChange} />);
     await userEvent.click(next());
-    expect(onStepChange).toHaveBeenLastCalledWith(change(1, 'next-press'));
+    expect(onStepChange).toHaveBeenLastCalledWith(1, because('next-press'));
     expect(trigger(1)).toHaveAttribute('aria-current', 'step');
     expect(content(1)).toBeVisible();
     await userEvent.click(next());
     expect(trigger(2)).toHaveAttribute('aria-current', 'step');
     await userEvent.click(prev());
-    expect(onStepChange).toHaveBeenLastCalledWith(change(1, 'previous-press'));
+    expect(onStepChange).toHaveBeenLastCalledWith(1, because('previous-press'));
     expect(trigger(1)).toHaveAttribute('aria-current', 'step');
   });
 
@@ -677,7 +638,7 @@ describe('Stepper — Prev / Next triggers', () => {
     const onStepChange = rs.fn();
     render(<Fixture withNav withContent onStepChange={onStepChange} />);
     for (let i = 0; i < 6; i++) await userEvent.click(next());
-    expect(onStepChange.mock.calls.map(([d]) => d.step)).toEqual([1, 2, 3]);
+    expect(onStepChange.mock.calls.map(([s]) => s)).toEqual([1, 2, 3]);
     expect(trigger(3)).toHaveAttribute('aria-current', 'step');
     expect(currentSteps()).toHaveLength(1);
     expect(content(3)).toBeVisible();
@@ -696,9 +657,9 @@ describe('Stepper — Prev / Next triggers', () => {
             </StepperItem>
           ))}
         </StepperList>
-        <StepperNextTrigger asChild>
+        <StepperNext asChild>
           <div data-testid='fake-next'>Next</div>
-        </StepperNextTrigger>
+        </StepperNext>
       </Stepper>,
     );
     await userEvent.click(screen.getByTestId('fake-next'));
@@ -720,11 +681,11 @@ describe('Stepper — Prev / Next triggers', () => {
             </StepperItem>
           ))}
         </StepperList>
-        <StepperNextTrigger asChild>
+        <StepperNext asChild>
           <button type='button' className='child' data-foo='bar'>
             Next
           </button>
-        </StepperNextTrigger>
+        </StepperNext>
       </Stepper>,
     );
     expect(next()).toHaveClass('child');
@@ -744,13 +705,13 @@ describe('Stepper — Prev / Next triggers', () => {
       render(
         <Stepper data-testid='ps' count={2} defaultStep={defaultStep} onStepChange={onStepChange}>
           {which === 'next' ? (
-            <StepperNextTrigger asChild>
+            <StepperNext asChild>
               <Button disabled={false}>Next</Button>
-            </StepperNextTrigger>
+            </StepperNext>
           ) : (
-            <StepperPrevTrigger asChild>
+            <StepperPrevious asChild>
               <Button disabled={false}>Back</Button>
-            </StepperPrevTrigger>
+            </StepperPrevious>
           )}
         </Stepper>,
       );
@@ -766,12 +727,12 @@ describe('Stepper — Prev / Next triggers', () => {
   it('keeps an asChild child disabled={true} on an enabled step', () => {
     render(
       <Stepper data-testid='ps' count={3} defaultStep={1}>
-        <StepperPrevTrigger asChild>
+        <StepperPrevious asChild>
           <Button disabled>Back</Button>
-        </StepperPrevTrigger>
-        <StepperNextTrigger asChild>
+        </StepperPrevious>
+        <StepperNext asChild>
           <Button disabled>Next</Button>
-        </StepperNextTrigger>
+        </StepperNext>
       </Stepper>,
     );
     expect(prev()).toBeDisabled();
@@ -779,8 +740,8 @@ describe('Stepper — Prev / Next triggers', () => {
   });
 
   it.each([
-    ['Next', 0, StepperNextTrigger, 'ps--next-trigger', 1, 'next-press'],
-    ['Prev', 2, StepperPrevTrigger, 'ps--prev-trigger', 1, 'previous-press'],
+    ['Next', 0, StepperNext, 'ps--next', 1, 'next-press'],
+    ['Prev', 2, StepperPrevious, 'ps--previous', 1, 'previous-press'],
   ] as const)(
     'runs a consumer onClick on %s, plain and on an asChild Button',
     async (_, defaultStep, Trigger, testId, expected, reason) => {
@@ -794,7 +755,7 @@ describe('Stepper — Prev / Next triggers', () => {
       );
       await userEvent.click(screen.getByTestId(testId));
       expect(onClick).toHaveBeenCalledOnce();
-      expect(onStepChange).toHaveBeenLastCalledWith(change(expected, reason));
+      expect(onStepChange).toHaveBeenLastCalledWith(expected, because(reason));
       unmount();
 
       render(
@@ -808,13 +769,13 @@ describe('Stepper — Prev / Next triggers', () => {
       expect(childClick).toHaveBeenCalledOnce();
       expect(onClick).toHaveBeenCalledTimes(2);
       expect(onStepChange).toHaveBeenCalledTimes(2);
-      expect(onStepChange).toHaveBeenLastCalledWith(change(expected, reason));
+      expect(onStepChange).toHaveBeenLastCalledWith(expected, because(reason));
     },
   );
 
   it.each([
-    ['Next', 0, StepperNextTrigger, 'ps--next-trigger'],
-    ['Prev', 2, StepperPrevTrigger, 'ps--prev-trigger'],
+    ['Next', 0, StepperNext, 'ps--next'],
+    ['Prev', 2, StepperPrevious, 'ps--previous'],
   ] as const)(
     'lets preventDefault in a consumer onClick on %s cancel navigation',
     async (_, defaultStep, Trigger, testId) => {
@@ -854,15 +815,15 @@ describe('Stepper — Prev / Next triggers', () => {
       const [step, setStep] = useState(0);
       return (
         <form onSubmit={onSubmit}>
-          <Stepper data-testid='ps' count={3} step={step} onStepChange={d => setStep(d.step)}>
+          <Stepper data-testid='ps' count={3} step={step} onStepChange={setStep}>
             {step === 2 ? (
               <Button type='submit' data-testid='submit'>
                 Create
               </Button>
             ) : (
-              <StepperNextTrigger asChild>
+              <StepperNext asChild>
                 <Button>Next</Button>
-              </StepperNextTrigger>
+              </StepperNext>
             )}
           </Stepper>
         </form>
@@ -880,7 +841,7 @@ describe('Stepper — Prev / Next triggers', () => {
   it('keeps a consumer disabled on Next', () => {
     render(
       <Stepper data-testid='ps' count={2}>
-        <StepperNextTrigger disabled>Next</StepperNextTrigger>
+        <StepperNext disabled>Next</StepperNext>
       </Stepper>,
     );
     expect(next()).toBeDisabled();
@@ -900,9 +861,9 @@ describe('Stepper — Prev / Next triggers', () => {
               </StepperItem>
             ))}
           </StepperList>
-          <StepperNextTrigger asChild>
+          <StepperNext asChild>
             <button type='submit'>Next</button>
-          </StepperNextTrigger>
+          </StepperNext>
         </Stepper>
       </form>,
     );
@@ -942,202 +903,36 @@ describe('Stepper — Review Focus 5: an uncontrolled count shrink (Q1, copied)'
     const onStepChange = rs.fn();
     await shrink(onStepChange);
     await userEvent.click(prev());
-    expect(onStepChange).toHaveBeenLastCalledWith(change(0, 'previous-press'));
+    expect(onStepChange).toHaveBeenLastCalledWith(0, because('previous-press'));
   });
 
   it('fires onStepChange({ step: 1 }) for a click on the shown step', async () => {
     const onStepChange = rs.fn();
     await shrink(onStepChange);
     await userEvent.click(trigger(1));
-    expect(onStepChange).toHaveBeenLastCalledWith(change(1, 'item-press'));
+    expect(onStepChange).toHaveBeenLastCalledWith(1, because('item-press'));
     expect(trigger(1)).toHaveAttribute('data-state', 'open');
   });
 });
 
-describe('Stepper — hooks', () => {
-  it('useStepperItemContext exposes index, current, last and status', async () => {
-    const seen: Record<number, unknown> = {};
-    const Probe = () => {
-      const { index, current, last, status } = useStepperItemContext();
-      seen[index] = { current, last, status };
-      return null;
-    };
-    render(
-      <Stepper data-testid='ps' count={3} defaultStep={1}>
-        <StepperList>
-          {(['completed', 'danger', undefined] as const).map((status, i) => (
-            <StepperItem key={String(i)} index={i} status={status}>
-              <StepperTrigger>
-                <StepperTitle>{`Step ${i}`}</StepperTitle>
-                <Probe />
-              </StepperTrigger>
-            </StepperItem>
-          ))}
-        </StepperList>
-      </Stepper>,
-    );
-    expect(seen).toEqual({
-      0: { current: false, last: false, status: 'completed' },
-      1: { current: true, last: false, status: 'active' },
-      2: { current: false, last: true, status: 'upcoming' },
-    });
-    await userEvent.click(trigger(0));
-    expect(seen[1]).toEqual({ current: false, last: false, status: 'danger' });
-  });
-
-  it('useStepperItemContext throws outside a StepperItem', () => {
-    rs.spyOn(console, 'error').mockImplementation(() => undefined);
-    const Probe = () => {
-      useStepperItemContext();
-      return null;
-    };
-    expect(() =>
-      render(
-        <Stepper count={1}>
-          <Probe />
-        </Stepper>,
-      ),
-    ).toThrow(/inside a StepperItem/);
-  });
-
+describe('Stepper — guards and misuse', () => {
   // Replaces the DS `useStepperContext never goes past the last step, unlike Ark` and `drops an
-  // onStepChange at count reached through the raw Ark API` (both compare with Ark's own context).
-  it('useStepperContext().setStep(count) is dropped and a step is still current', async () => {
-    let api: UseStepperContextReturn | undefined;
-    const Probe = () => {
-      api = useStepperContext();
-      return null;
-    };
-    const onStepChange = rs.fn();
-    render(<FixtureWithProbe probe={<Probe />} defaultStep={3} onStepChange={onStepChange} />);
-    expect(api?.value).toBe(3);
-    expect(api?.count).toBe(4);
-    expect(api?.hasNextStep).toBe(false);
-    expect(api?.hasPrevStep).toBe(true);
-    await act(async () => api?.goToNextStep());
-    await act(async () => api?.setStep(4));
-    await act(async () => api?.setStep(99));
-    expect(api?.value).toBe(3);
-    expect(onStepChange).not.toHaveBeenCalled();
-    expect(currentSteps()).toHaveLength(1);
-    expect(trigger(3)).toHaveAttribute('aria-current', 'step');
-    expect(content(3)).toBeVisible();
-    await act(async () => api?.goToPrevStep());
-    expect(api?.value).toBe(2);
-    expect(onStepChange).toHaveBeenLastCalledWith(change(2, 'imperative'));
-    await act(async () => api?.resetStep());
-    expect(api?.value).toBe(0);
-    expect(onStepChange).toHaveBeenLastCalledWith(change(0, 'imperative'));
-  });
-
-  it('useStepper + StepperRootProvider drive the same parts with the same guards', async () => {
-    const onStepChange = rs.fn();
-    const External = () => {
-      const stepper = useStepper({ count: 3, defaultStep: 7, onStepChange });
-      return (
-        <>
-          <button type='button' data-testid='external-next' onClick={stepper.goToNextStep}>
-            External next
-          </button>
-          <StepperRootProvider
-            value={stepper}
-            data-testid='ps'
-            statusLabels={{ completed: 'Done' }}
-          >
-            <StepperList>
-              {['A', 'B', 'C'].map((title, i) => (
-                <StepperItem key={title} index={i} status='completed'>
-                  <StepperTrigger>
-                    <StepperTitle>{title}</StepperTitle>
-                  </StepperTrigger>
-                </StepperItem>
-              ))}
-            </StepperList>
-            <StepperNextTrigger>Next</StepperNextTrigger>
-          </StepperRootProvider>
-        </>
-      );
-    };
+  // onStepChange at count reached through the raw Ark API` (the hooks are gone, stepper-api B4/B5).
+  it('clamps a controlled step past the end and never reports count', async () => {
     const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
-    render(<External />);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('out of range'));
-    expect(screen.getByTestId('ps')).toHaveAttribute('data-slot', 'stepper');
-    expect(trigger(2)).toHaveAttribute('aria-current', 'step');
-    expect(next()).toBeDisabled();
-    await userEvent.click(screen.getByTestId('external-next'));
-    expect(onStepChange).not.toHaveBeenCalled();
-    expect(trigger(0)).toHaveAccessibleName('A, Done');
-    await userEvent.click(trigger(0));
-    expect(onStepChange).toHaveBeenLastCalledWith(change(0, 'item-press'));
-    await userEvent.click(screen.getByTestId('external-next'));
-    expect(trigger(1)).toHaveAttribute('aria-current', 'step');
-    expect(onStepChange).toHaveBeenLastCalledWith(change(1, 'imperative'));
-  });
-
-  it('useStepper().setStep clamps, so the machine never reaches Ark "completed"', async () => {
     const onStepChange = rs.fn();
-    const { result } = renderHook(() => useStepper({ count: 3, onStepChange }));
-    await act(async () => result.current.setStep(3));
-    expect(result.current.value).toBe(2);
-    expect(result.current.isCompleted).toBe(false);
-    expect(result.current.hasNextStep).toBe(false);
-    expect(onStepChange).toHaveBeenLastCalledWith(change(2, 'imperative'));
-    await act(async () => result.current.goToPrevStep());
-    expect(result.current.value).toBe(1);
-    expect(onStepChange).toHaveBeenLastCalledWith(change(1, 'imperative'));
-    await act(async () => result.current.setStep(-1));
-    expect(result.current.value).toBe(0);
-    expect(result.current.hasPrevStep).toBe(false);
-    await act(async () => result.current.goToNextStep());
-    expect(result.current.value).toBe(1);
-    expect(result.current.percent).toBe((1 / 3) * 100);
-    await act(async () => result.current.resetStep());
-    expect(result.current.value).toBe(0);
-    expect(onStepChange).toHaveBeenCalledTimes(5);
-  });
-
-  it('useStepper().goToNextStep from a button outside StepperRootProvider moves aria-current, and getItemState reads the step', async () => {
-    let stepper: UseStepperReturn | undefined;
-    const External = () => {
-      stepper = useStepper({ id: 'flow', count: 3 });
-      return (
-        <>
-          <button type='button' data-testid='external-next' onClick={stepper.goToNextStep}>
-            External next
-          </button>
-          <StepperRootProvider value={stepper} data-testid='ps'>
-            <StepperList>
-              {['A', 'B', 'C'].map((title, i) => (
-                <StepperItem key={title} index={i}>
-                  <StepperTrigger>
-                    <StepperTitle>{title}</StepperTitle>
-                  </StepperTrigger>
-                </StepperItem>
-              ))}
-            </StepperList>
-            <StepperContent index={1}>Body</StepperContent>
-          </StepperRootProvider>
-        </>
-      );
-    };
-    render(<External />);
-    await userEvent.click(screen.getByTestId('external-next'));
-    expect(trigger(1)).toHaveAttribute('aria-current', 'step');
-    expect(stepper?.getItemState({ index: 1 })).toEqual({
-      index: 1,
-      first: false,
-      last: false,
-      current: true,
-      completed: false,
-      incomplete: false,
-      triggerId: 'flow:trigger:1',
-      contentId: 'flow:content:1',
-    });
-    expect(stepper?.getItemState({ index: 0 })).toMatchObject({ first: true, completed: true });
-    expect(stepper?.getItemState({ index: 2 })).toMatchObject({ last: true, incomplete: true });
-    expect(trigger(1)).toHaveAttribute('id', 'flow:trigger:1');
-    expect(content(1)).toHaveAttribute('id', 'flow:content:1');
-    expect(content(1)).toHaveAttribute('aria-labelledby', 'flow:trigger:1');
+    render(<Fixture withNav withContent step={7} onStepChange={onStepChange} />);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('out of range'));
+    expect(trigger(3)).toHaveAttribute('aria-current', 'step');
+    expect(currentSteps()).toHaveLength(1);
+    expect(content(3)).toBeVisible();
+    expect(next()).toBeDisabled();
+    await userEvent.click(next());
+    await userEvent.click(trigger(3));
+    expect(onStepChange).not.toHaveBeenCalled();
+    await userEvent.click(prev());
+    expect(onStepChange).toHaveBeenLastCalledWith(2, because('previous-press'));
+    expect(onStepChange.mock.calls.every(([s]) => s < 4)).toBe(true);
   });
 
   it.each([
@@ -1151,23 +946,22 @@ describe('Stepper — hooks', () => {
       ),
     ],
     ['StepperContent', () => <StepperContent index={0}>Body</StepperContent>],
-    ['StepperPrevTrigger', () => <StepperPrevTrigger>Back</StepperPrevTrigger>],
-    ['StepperNextTrigger', () => <StepperNextTrigger>Next</StepperNextTrigger>],
-    [
-      'useStepperContext',
-      () => {
-        const Probe = () => {
-          useStepperContext();
-          return null;
-        };
-        return <Probe />;
-      },
-    ],
+    ['StepperPrevious', () => <StepperPrevious>Back</StepperPrevious>],
+    ['StepperNext', () => <StepperNext>Next</StepperNext>],
   ] as const)('throws a [Stepper] error for %s outside a Stepper', (part, Part) => {
     rs.spyOn(console, 'error').mockImplementation(() => undefined);
-    expect(() => render(<Part />)).toThrow(
-      `[Stepper] ${part} must be used inside a Stepper or StepperRootProvider.`,
-    );
+    expect(() => render(<Part />)).toThrow(`[Stepper] ${part} must be used inside a Stepper.`);
+  });
+
+  it('throws for an item part outside a StepperItem', () => {
+    rs.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(() =>
+      render(
+        <Stepper count={1}>
+          <StepperIndicator />
+        </Stepper>,
+      ),
+    ).toThrow(/inside a StepperItem/);
   });
 
   it('warns for a StepperItem outside a StepperList', () => {
@@ -1182,6 +976,79 @@ describe('Stepper — hooks', () => {
       </Stepper>,
     );
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('inside a StepperList'));
+  });
+});
+
+describe('Stepper — onStepChange details (stepper-api)', () => {
+  it('passes the reason, the click event and an uncanceled veto', async () => {
+    const onStepChange = rs.fn();
+    render(<Fixture withNav onStepChange={onStepChange} />);
+    await userEvent.click(trigger(2));
+    expect(onStepChange).toHaveBeenLastCalledWith(
+      2,
+      expect.objectContaining({ reason: 'item-press', event: expect.any(Event), canceled: false }),
+    );
+    const [, details] = onStepChange.mock.lastCall as [number, StepperStepChangeDetails];
+    expect(details.event?.type).toBe('click');
+    expect(details.cancel).toBeTypeOf('function');
+    await userEvent.click(next());
+    expect(onStepChange).toHaveBeenLastCalledWith(
+      3,
+      expect.objectContaining({ reason: 'next-press', event: expect.any(Event) }),
+    );
+  });
+
+  it('Review Focus 1: an uncontrolled cancel() keeps the step and aria-current', async () => {
+    const veto = rs.fn((_step: number, details: StepperStepChangeDetails) => details.cancel());
+    render(<Fixture withNav withContent defaultStep={1} onStepChange={veto} />);
+    await userEvent.click(trigger(3));
+    await userEvent.click(next());
+    await userEvent.click(prev());
+    expect(veto).toHaveBeenCalledTimes(3);
+    expect(veto.mock.calls.map(([, details]) => details.canceled)).toEqual([true, true, true]);
+    expect(trigger(1)).toHaveAttribute('aria-current', 'step');
+    expect(currentSteps()).toHaveLength(1);
+    expect(content(1)).toBeVisible();
+  });
+
+  it('a controlled cancel() changes nothing: the parent decides', async () => {
+    const Controlled = () => {
+      const [step, setStep] = useState(0);
+      const handleStepChange = (next: number, details: StepperStepChangeDetails) => {
+        details.cancel();
+        setStep(next);
+      };
+      return <Fixture step={step} onStepChange={handleStepChange} />;
+    };
+    render(<Controlled />);
+    await userEvent.click(trigger(2));
+    expect(trigger(2)).toHaveAttribute('aria-current', 'step');
+  });
+
+  it('onStepChange={setStep} drives a controlled root', async () => {
+    const Controlled = () => {
+      const [step, setStep] = useState(0);
+      return <Fixture withNav step={step} onStepChange={setStep} />;
+    };
+    render(<Controlled />);
+    await userEvent.click(trigger(2));
+    expect(trigger(2)).toHaveAttribute('aria-current', 'step');
+    await userEvent.click(prev());
+    expect(trigger(1)).toHaveAttribute('aria-current', 'step');
+  });
+
+  it('keeps a StepperTrigger disabled natively, and a press on it fires nothing', async () => {
+    const onStepChange = rs.fn();
+    render(
+      <Fixture
+        onStepChange={onStepChange}
+        steps={[{ title: 'General' }, { title: 'Rules', trigger: { disabled: true } }]}
+      />,
+    );
+    expect(trigger(1)).toBeDisabled();
+    await userEvent.click(trigger(1));
+    expect(onStepChange).not.toHaveBeenCalled();
+    expect(trigger(0)).toHaveAttribute('aria-current', 'step');
   });
 });
 
@@ -1363,45 +1230,9 @@ describe('Stepper — content accessibility', () => {
       </Stepper>,
     );
     expect(trigger(0)).toHaveAttribute('id', 'mine');
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('ids.triggerId'));
-  });
-
-  it('takes deterministic ids from the root ids prop', () => {
-    render(
-      <Stepper
-        count={1}
-        ids={{ triggerId: i => `step-${i}`, contentId: i => `body-${i}` }}
-        data-testid='ps'
-      >
-        <StepperList>
-          <StepperItem index={0}>
-            <StepperTrigger>
-              <StepperTitle>General</StepperTitle>
-            </StepperTrigger>
-          </StepperItem>
-        </StepperList>
-        <StepperContent index={0}>Body</StepperContent>
-      </Stepper>,
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('set the root `id`; the trigger ids derive from it'),
     );
-    expect(trigger(0)).toHaveAttribute('id', 'step-0');
-    expect(screen.getByTestId('ps--content-0')).toHaveAttribute('id', 'body-0');
-    expect(screen.getByTestId('ps--content-0')).toHaveAttribute('aria-labelledby', 'step-0');
-  });
-
-  it('maps ids.root and ids.list onto the root and the list', () => {
-    render(
-      <Stepper count={1} id='flow' ids={{ root: 'flow-root', list: 'flow-list' }} data-testid='ps'>
-        <StepperList>
-          <StepperItem index={0}>
-            <StepperTrigger>
-              <StepperTitle>General</StepperTitle>
-            </StepperTrigger>
-          </StepperItem>
-        </StepperList>
-      </Stepper>,
-    );
-    expect(screen.getByTestId('ps')).toHaveAttribute('id', 'flow-root');
-    expect(screen.getByTestId('ps--list')).toHaveAttribute('id', 'flow-list');
   });
 
   it('seeds the trigger and content ids from a root id, which lands on the root as given', () => {
@@ -1425,10 +1256,35 @@ describe('Stepper — content accessibility', () => {
     expect(content(1)).toHaveAttribute('id', 'flow:content:1');
     expect(content(1)).toHaveAttribute('aria-labelledby', 'flow:trigger:1');
   });
+
+  it('lands a StepperList id on the list, and the root id keeps seeding the parts', () => {
+    render(
+      <Stepper count={1} id='flow' data-testid='ps'>
+        <StepperList id='flow-list'>
+          <StepperItem index={0}>
+            <StepperTrigger>
+              <StepperTitle>General</StepperTitle>
+            </StepperTrigger>
+          </StepperItem>
+        </StepperList>
+        <StepperContent index={0}>Body</StepperContent>
+      </Stepper>,
+    );
+    expect(screen.getByTestId('ps--list')).toHaveAttribute('id', 'flow-list');
+    expect(trigger(0)).toHaveAttribute('id', 'flow:trigger:0');
+    expect(content(0)).toHaveAttribute('aria-labelledby', 'flow:trigger:0');
+  });
+
+  it('seeds the part ids from useId() without a root id', () => {
+    render(<Fixture withContent />);
+    expect(trigger(1).id).toMatch(/:trigger:1$/);
+    expect(content(1)).toHaveAttribute('id', trigger(1).id.replace(':trigger:', ':content:'));
+    expect(content(1)).toHaveAttribute('aria-labelledby', trigger(1).id);
+  });
 });
 
 describe('Stepper — test ids', () => {
-  it('cascades {id}--list, --item-{index}, --content-{index}, --prev/next-trigger and the item parts', () => {
+  it('cascades {id}--list, --item-{index}, --content-{index}, --previous/next and the item parts', () => {
     render(
       <Fixture
         withContent
@@ -1448,8 +1304,8 @@ describe('Stepper — test ids', () => {
       ['ps--item-0--title', 'stepper-title'],
       ['ps--item-0--description', 'stepper-description'],
       ['ps--item-0--separator', 'stepper-separator'],
-      ['ps--prev-trigger', 'stepper-previous'],
-      ['ps--next-trigger', 'stepper-next'],
+      ['ps--previous', 'stepper-previous'],
+      ['ps--next', 'stepper-next'],
     ];
     for (const index of [0, 1, 2]) {
       slots.push(
@@ -1490,16 +1346,16 @@ describe('Stepper — test ids', () => {
         <StepperContent index={0} data-testid='body'>
           Body
         </StepperContent>
-        <StepperPrevTrigger data-testid='back'>Back</StepperPrevTrigger>
-        <StepperNextTrigger asChild data-testid='next'>
+        <StepperPrevious data-testid='back'>Back</StepperPrevious>
+        <StepperNext asChild data-testid='next'>
           <Button>Next</Button>
-        </StepperNextTrigger>
+        </StepperNext>
       </Stepper>,
     );
     const overrides: [string, string, string][] = [
       ['body', 'stepper-content', 'ps--content-0'],
-      ['back', 'stepper-previous', 'ps--prev-trigger'],
-      ['next', 'stepper-next', 'ps--next-trigger'],
+      ['back', 'stepper-previous', 'ps--previous'],
+      ['next', 'stepper-next', 'ps--next'],
     ];
     for (const [testId, slot, derived] of overrides) {
       expect(screen.getByTestId(testId)).toHaveAttribute('data-slot', slot);
@@ -1613,30 +1469,30 @@ describe('Stepper — analytics (docs/metrics/contract.md)', () => {
     render(
       <Stepper data-testid='ps' count={3} defaultStep={1}>
         {prevAsChild ? (
-          <StepperPrevTrigger asChild data-analytics-id='POLICY_BACK' data-analytics-props={PROPS}>
+          <StepperPrevious asChild data-analytics-id='POLICY_BACK' data-analytics-props={PROPS}>
             <Button variant='outline' color='neutral'>
               Back
             </Button>
-          </StepperPrevTrigger>
+          </StepperPrevious>
         ) : (
-          <StepperPrevTrigger data-analytics-id='POLICY_BACK' data-analytics-props={PROPS}>
+          <StepperPrevious data-analytics-id='POLICY_BACK' data-analytics-props={PROPS}>
             Back
-          </StepperPrevTrigger>
+          </StepperPrevious>
         )}
         {prevAsChild ? (
-          <StepperNextTrigger data-analytics-id='POLICY_NEXT' data-analytics-props={PROPS}>
+          <StepperNext data-analytics-id='POLICY_NEXT' data-analytics-props={PROPS}>
             Next
-          </StepperNextTrigger>
+          </StepperNext>
         ) : (
-          <StepperNextTrigger asChild data-analytics-id='POLICY_NEXT' data-analytics-props={PROPS}>
+          <StepperNext asChild data-analytics-id='POLICY_NEXT' data-analytics-props={PROPS}>
             <Button>Next</Button>
-          </StepperNextTrigger>
+          </StepperNext>
         )}
       </Stepper>,
     );
     for (const [testId, id] of [
-      ['ps--prev-trigger', 'POLICY_BACK'],
-      ['ps--next-trigger', 'POLICY_NEXT'],
+      ['ps--previous', 'POLICY_BACK'],
+      ['ps--next', 'POLICY_NEXT'],
     ] as const) {
       const button = screen.getByTestId(testId);
       expect(button.tagName).toBe('BUTTON');
@@ -1651,7 +1507,7 @@ describe('Stepper — analytics (docs/metrics/contract.md)', () => {
       return (
         <Fixture
           step={step}
-          onStepChange={details => setStep(details.step)}
+          onStepChange={setStep}
           steps={[
             {
               title: 'General',
@@ -1689,10 +1545,10 @@ describe('Stepper — analytics (docs/metrics/contract.md)', () => {
     const captured = captureAnalyticsClicks();
     render(
       <Stepper data-testid='ps' count={2}>
-        <StepperNextTrigger data-analytics-id='POLICY_NEXT'>Next</StepperNextTrigger>
+        <StepperNext data-analytics-id='POLICY_NEXT'>Next</StepperNext>
       </Stepper>,
     );
-    await userEvent.click(screen.getByTestId('ps--next-trigger'));
+    await userEvent.click(screen.getByTestId('ps--next'));
     expect(captured).toHaveBeenCalledWith('POLICY_NEXT');
   });
 });
@@ -1755,11 +1611,11 @@ describe('Stepper — story interactions (e2e scenarios)', () => {
       'data-analytics-id',
       'POLICY_STEP_REVIEW',
     );
-    expect(lab().getByTestId('stepper--prev-trigger')).toHaveAttribute(
+    expect(lab().getByTestId('stepper--previous')).toHaveAttribute(
       'data-analytics-id',
       'POLICY_STEP_BACK',
     );
-    expect(lab().getByTestId('stepper--next-trigger')).toHaveAttribute(
+    expect(lab().getByTestId('stepper--next')).toHaveAttribute(
       'data-analytics-id',
       'POLICY_STEP_NEXT',
     );
@@ -1825,14 +1681,14 @@ describe('Look parity with components/Stepper', () => {
       <>
         <Fixture step={step} steps={steps} />
         <Stepper data-testid='nav' count={4} step={step}>
-          <StepperPrevTrigger asChild>
+          <StepperPrevious asChild>
             <Button variant='outline' color='neutral'>
               Back
             </Button>
-          </StepperPrevTrigger>
-          <StepperNextTrigger asChild>
+          </StepperPrevious>
+          <StepperNext asChild>
             <Button>Next</Button>
-          </StepperNextTrigger>
+          </StepperNext>
         </Stepper>
       </>
     );
@@ -1855,49 +1711,50 @@ describe('Look parity with components/Stepper', () => {
   });
 });
 
-describe('Public API parity with components/Stepper', () => {
+describe('Public API (stepper-api)', () => {
   it('has a lab story for every DS story', () => {
     expect(Object.keys(LabStories).sort()).toEqual(Object.keys(DsStories).sort());
   });
 
-  it('exports the DS value names', () => {
-    expect(Object.keys(LabIndex).sort()).toEqual(Object.keys(DsIndex).sort());
+  // No StepperRootProvider, useStepper, useStepperContext, useStepperItemContext,
+  // StepperPrevTrigger or StepperNextTrigger (stepper-api B2, B4, B5).
+  it('exports exactly these value names', () => {
+    expect(Object.keys(LabIndex).sort()).toEqual([
+      'Stepper',
+      'StepperContent',
+      'StepperDescription',
+      'StepperIndicator',
+      'StepperItem',
+      'StepperList',
+      'StepperNext',
+      'StepperPrevious',
+      'StepperSeparator',
+      'StepperTitle',
+      'StepperTrigger',
+    ]);
   });
 
-  it('keeps the DS props, callback shapes and types (R115)', () => {
-    type Drops = 'onStepChange';
-    type Shared =
-      | 'value'
-      | 'count'
-      | 'percent'
-      | 'hasNextStep'
-      | 'hasPrevStep'
-      | 'isCompleted'
-      | 'goToNextStep'
-      | 'goToPrevStep'
-      | 'resetStep'
-      | 'setStep';
+  it('pins the changed props, the callback and the reason union', () => {
+    type Drops = 'ids' | 'onStepChange';
     type Pins = [
-      Equals<Pick<StepperProps, Exclude<keyof DsStepperProps, Drops>>, Omit<DsStepperProps, Drops>>,
+      // Unchanged keys keep the DS types.
+      Equals<
+        Pick<StepperProps, Exclude<keyof DsStepperProps, Drops>>,
+        Pick<DsStepperProps, Exclude<keyof DsStepperProps, Drops>>
+      >,
       Equals<Exclude<keyof StepperProps, keyof DsStepperProps>, never>,
+      // B3: ids is gone.
+      Equals<Extract<keyof StepperProps, 'ids'>, never>,
+      // B1, B1t: (step, details) with the kernel details, keyed and narrowed.
       Equals<
-        StepperProps['onStepChange'],
-        ((details: StepperStepChangeDetails) => void) | undefined
+        Parameters<NonNullable<StepperProps['onStepChange']>>,
+        [number, StepperStepChangeDetails]
       >,
-      Equals<StepperStepChangeDetails, { step: number; reason: StepperReason }>,
-      Equals<
-        Pick<StepperRootProviderProps, Exclude<keyof DsStepperRootProviderProps, 'value'>>,
-        Omit<DsStepperRootProviderProps, 'value'>
-      >,
-      Equals<StepperRootProviderProps['value'], UseStepperReturn>,
-      Equals<
-        Pick<UseStepperProps, Exclude<keyof DsUseStepperProps, Drops>>,
-        Omit<DsUseStepperProps, Drops>
-      >,
-      Equals<UseStepperProps['onStepChange'], StepperProps['onStepChange']>,
-      // D4: the return keeps the state and actions, without Zag's prop getters.
-      Equals<Pick<UseStepperReturn, Shared>, Pick<DsUseStepperReturn, Shared>>,
-      Equals<Extract<keyof UseStepperReturn, `get${string}Props`>, never>,
+      Equals<StepperStepChangeReason, 'item-press' | 'previous-press' | 'next-press'>,
+      Equals<StepperStepChangeDetails, ChangeDetails<StepperStepChangeReason>>,
+      // B2: renamed parts, same props.
+      Equals<StepperPreviousProps, DsStepperPrevTriggerProps>,
+      Equals<StepperNextProps, DsStepperNextTriggerProps>,
       Equals<StepperListProps, DsStepperListProps>,
       Equals<StepperItemProps, DsStepperItemProps>,
       Equals<StepperTriggerProps, DsStepperTriggerProps>,
@@ -1906,10 +1763,6 @@ describe('Public API parity with components/Stepper', () => {
       Equals<StepperDescriptionProps, DsStepperDescriptionProps>,
       Equals<StepperSeparatorProps, DsStepperSeparatorProps>,
       Equals<StepperContentProps, DsStepperContentProps>,
-      Equals<StepperPrevTriggerProps, DsStepperPrevTriggerProps>,
-      Equals<StepperNextTriggerProps, DsStepperNextTriggerProps>,
-      Equals<StepperItemContextValue, DsStepperItemContextValue>,
-      Equals<UseStepperContextReturn, DsUseStepperContextReturn>,
       Equals<StepperItemStatus, DsIndex.StepperItemStatus>,
       Equals<StepperVisualStatus, DsIndex.StepperVisualStatus>,
       Equals<StepperStatusLabels, DsIndex.StepperStatusLabels>,
@@ -1936,20 +1789,27 @@ describe('Public API parity with components/Stepper', () => {
       true,
       true,
       true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
     ];
     expect(pins.every(Boolean)).toBe(true);
 
-    // Every DS prop set is a lab prop set, and a handler typed with the DS details compiles.
+    // A set of DS props without `ids` / `onStepChange` is a lab prop set.
     const dsProps: Omit<DsStepperProps, Drops> = { count: 1, children: null };
     const labProps: StepperProps = dsProps;
-    const onStepChange = (details: { step: number }) => details.step;
-    render(<Stepper {...labProps} data-testid='ps' onStepChange={onStepChange} />);
+    render(
+      <Stepper
+        {...labProps}
+        data-testid='ps'
+        // @ts-expect-error B3: the root `ids` prop is gone; use the root `id`.
+        ids={{ root: 'r' }}
+      />,
+    );
     expect(screen.getByTestId('ps')).toBeInTheDocument();
+  });
+
+  it('rejects a handler typed with the DS { step } details', () => {
+    const dsHandler = (details: { step: number }) => details.step;
+    // @ts-expect-error B1: the first argument is the step number, not `{ step }`.
+    const element = <Stepper count={1} onStepChange={dsHandler} />;
+    expect(element).toBeTruthy();
   });
 });

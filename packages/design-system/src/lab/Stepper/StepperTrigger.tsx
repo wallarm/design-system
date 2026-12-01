@@ -18,8 +18,8 @@ export interface StepperTriggerProps
  * current, a screen-reader-only status suffix (", Completed" / ", Has errors") and every
  * consumer attribute, so analytics land on the real `<button>`.
  *
- * Set its `id` with the root `ids.triggerId` prop: `StepperContent` is named by the root's trigger
- * id, so an `id` passed here leaves the body's `aria-labelledby` pointing at nothing.
+ * Leave its `id` alone and set the root `id`: `StepperContent` is named by the trigger id derived
+ * from it, so an `id` passed here leaves the body's `aria-labelledby` pointing at nothing.
  */
 export const StepperTrigger: FC<StepperTriggerProps> = ({
   children,
@@ -34,7 +34,7 @@ export const StepperTrigger: FC<StepperTriggerProps> = ({
   if (process.env.NODE_ENV !== 'production' && rest.id !== undefined) {
     // biome-ignore lint/suspicious/noConsole: dev-only authoring guard (matches the DS Stepper).
     console.warn(
-      `[Stepper] id="${rest.id}" on StepperTrigger: set trigger ids with the root \`ids.triggerId\` prop, or StepperContent's aria-labelledby points at nothing.`,
+      `[Stepper] id="${rest.id}" on StepperTrigger: set the root \`id\`; the trigger ids derive from it, or StepperContent's aria-labelledby points at nothing.`,
     );
   }
 

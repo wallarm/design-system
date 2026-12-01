@@ -1,64 +1,76 @@
 import { type ComponentPropsWithoutRef, type FC, type ReactNode, type Ref, useId } from 'react';
-import type { ChangeDetails, StepperReason } from '@wallarm-org/behaviors';
+import type { ChangeDetails, StepperOptions } from '@wallarm-org/behaviors';
 import { StepperRoot } from '@wallarm-org/behaviors/react';
 import { stepperVariants } from '../../components/Stepper/classes';
 import type { StepperStatusLabels } from '../../components/Stepper/types';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { StepperRootContext } from './StepperContext';
-import {
-  type StepperGuardProps,
-  type StepperIds,
-  type UseStepperReturn,
-  useStepperGuards,
-} from './useStepper';
+import { useStepperGuards } from './useStepper';
 
-type StepperDivProps = Omit<ComponentPropsWithoutRef<'div'>, 'children'>;
+/** Why the step changed: a step trigger, `StepperPrevious` or `StepperNext` was pressed. */
+export type StepperStepChangeReason = 'item-press' | 'previous-press' | 'next-press';
+/** Cancelable: `cancel()` vetoes an uncontrolled change; a controlled `step` is the parent's call. */
+export type StepperStepChangeDetails = ChangeDetails<StepperStepChangeReason>;
 
-export interface StepperProps extends StepperDivProps, StepperGuardProps, TestableProps {
+export interface StepperProps
+  extends Omit<ComponentPropsWithoutRef<'div'>, 'children'>,
+    TestableProps {
+  /** Number of steps, 1–6. Required: each `StepperItem` and `StepperContent` takes its `index`. */
+  count: number;
+  /** Controlled current step, 0-based. Clamped to `[0, count - 1]`. */
+  step?: number;
+  /** Uncontrolled initial step. Default `0`. Clamped to `[0, count - 1]`. */
+  defaultStep?: number;
   /**
-   * Custom ids: `root` and `list` are those elements' ids; `triggerId(i)` / `contentId(i)` name
-   * each trigger and body (default `${id}:trigger:${i}`, from the root `id`, else `useId()`).
+   * Fires when a press changes the step, back or forward; never on mount, for the current step or
+   * past the last one. `onStepChange={setStep}` works as is.
    */
-  ids?: StepperIds | undefined;
-  /** `StepperList`, then optional `StepperContent`s and `StepperPrevTrigger` / `StepperNextTrigger`. */
-  children: ReactNode;
+  onStepChange?: (step: number, details: StepperStepChangeDetails) => void;
   /** Screen-reader-only suffixes for completed and danger steps. */
   statusLabels?: StepperStatusLabels;
+  /** Lands on the root and seeds the part ids: `${id}:trigger:${i}`, `${id}:content:${i}`. */
+  id?: string;
+  /** `StepperList`, then optional `StepperContent`s and `StepperPrevious` / `StepperNext`. */
+  children: ReactNode;
   ref?: Ref<HTMLDivElement>;
 }
 
-interface StepperRootImplProps extends Omit<StepperProps, keyof StepperGuardProps> {
-  count: number;
-  step?: number;
-  defaultStep?: number;
-  onStepChange?: (step: number, details: ChangeDetails<StepperReason>) => void;
-}
-
-/** The root both `Stepper` and `StepperRootProvider` render: the kernel root, ids and test ids. */
-const StepperRootImpl: FC<StepperRootImplProps> = ({
+/**
+ * A horizontal row of numbered steps for a multi-step flow, on the behaviors `stepper` primitive.
+ * Every step is a button; the page owns each step's status, and the current step shows as active.
+ */
+export const Stepper: FC<StepperProps> = ({
+  count,
+  step,
+  defaultStep,
+  onStepChange,
   children,
   statusLabels,
-  ids,
   id,
   className,
   ref,
   'data-testid': testId,
   ...rest
 }) => {
+  const guarded = useStepperGuards({ count, step, defaultStep });
   const generated = useId();
   const baseId = id ?? generated;
   const context = {
     statusLabels,
-    listId: ids?.list,
-    triggerId: (index: number) => ids?.triggerId?.(index) ?? `${baseId}:trigger:${index}`,
-    contentId: (index: number) => ids?.contentId?.(index) ?? `${baseId}:content:${index}`,
+    triggerId: (index: number) => `${baseId}:trigger:${index}`,
+    contentId: (index: number) => `${baseId}:content:${index}`,
   };
 
   return (
     <StepperRoot
       {...rest}
-      id={ids?.root ?? id}
+      id={id}
+      count={count}
+      step={guarded.step}
+      defaultStep={guarded.defaultStep}
+      // The kernel object as is (a copy would freeze `canceled`); the lab narrows its reasons.
+      onStepChange={onStepChange as StepperOptions['onStepChange']}
       ref={ref}
       data-testid={testId}
       className={cn(stepperVariants(), className)}
@@ -70,51 +82,4 @@ const StepperRootImpl: FC<StepperRootImplProps> = ({
   );
 };
 
-/**
- * A horizontal row of numbered steps for a multi-step flow, on the behaviors `stepper` primitive.
- * Every step is a button; the page owns each step's status, and the current step shows as active.
- */
-export const Stepper: FC<StepperProps> = ({ count, step, defaultStep, onStepChange, ...props }) => {
-  const guarded = useStepperGuards({ count, step, defaultStep, onStepChange });
-  const handleStepChange = (next: number, { reason }: ChangeDetails<StepperReason>) =>
-    guarded.onStepChange?.({ step: next, reason });
-
-  return (
-    <StepperRootImpl
-      {...props}
-      count={guarded.count}
-      step={guarded.step}
-      defaultStep={guarded.defaultStep}
-      onStepChange={handleStepChange}
-    />
-  );
-};
-
 Stepper.displayName = 'Stepper';
-
-export interface StepperRootProviderProps extends StepperDivProps, TestableProps {
-  /** The state from `useStepper()`, so the page can drive the steps from outside. */
-  value: UseStepperReturn;
-  children: ReactNode;
-  /** Screen-reader-only suffixes for completed and danger steps. */
-  statusLabels?: StepperStatusLabels;
-  ref?: Ref<HTMLDivElement>;
-}
-
-/** The `Stepper` root for state created with `useStepper()`: the same parts and guards. */
-export const StepperRootProvider: FC<StepperRootProviderProps> = ({ value, ...props }) => {
-  const handleStepChange = (step: number, { reason }: ChangeDetails<StepperReason>) =>
-    value.provider.setStep(step, reason);
-
-  return (
-    <StepperRootImpl
-      {...props}
-      ids={value.provider.ids}
-      count={value.count}
-      step={value.provider.step}
-      onStepChange={handleStepChange}
-    />
-  );
-};
-
-StepperRootProvider.displayName = 'StepperRootProvider';

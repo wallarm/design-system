@@ -14,8 +14,8 @@ export interface StepperContentProps extends HTMLAttributes<HTMLDivElement>, Tes
 
 /**
  * The body of one step, shown only while that step is current. Every body stays mounted (hidden),
- * so form state survives moving between steps. It is a `group` named by its `StepperTrigger`;
- * set trigger ids with the root `ids.triggerId` prop, not an `id` on `StepperTrigger`.
+ * so form state survives moving between steps. It is a `group` named by its `StepperTrigger`'s
+ * derived id (`${id}:trigger:${index}`); set the root `id`, not an `id` on `StepperTrigger`.
  */
 export const StepperContent: FC<StepperContentProps> = ({
   index,

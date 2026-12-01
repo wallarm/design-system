@@ -3,13 +3,13 @@
 DS `Stepper` on the behaviors `stepper` primitive (Zag `steps` semantics as the DS uses them; no
 UI SDK code, R116), styled with the DS classes (`components/Stepper/classes.ts`, imported; Ark-free),
 the DS `NumericBadge` and `Check` icon, and the lab `OverflowTooltip`. The markup is DS's: a `div`
-root, an `ol` of `li`s, a native `button` per step, `role="group"` bodies, and Prev/Next buttons
-(or an `asChild` child). No Ark/Zag type or import.
+root, an `ol` of `li`s, a native `button` per step, `role="group"` bodies, and Previous/Next
+buttons (or an `asChild` child). No Ark/Zag type or import.
 
 ## Sketch
 
 ```tsx
-<Stepper count={4} step={step} onStepChange={({ step }) => setStep(step)} data-testid='policy'>
+<Stepper count={4} step={step} onStepChange={setStep} data-testid='policy'>
   <StepperList aria-label='Create policy steps'>
     {titles.map((title, i) => (
       <StepperItem key={title} index={i} status={statuses[i]}>
@@ -22,8 +22,8 @@ root, an `ol` of `li`s, a native `button` per step, `role="group"` bodies, and P
     ))}
   </StepperList>
   {titles.map((title, i) => <StepperContent key={title} index={i}>…</StepperContent>)}
-  <StepperPrevTrigger asChild><Button>Back</Button></StepperPrevTrigger>
-  <StepperNextTrigger asChild><Button>Next</Button></StepperNextTrigger>
+  <StepperPrevious asChild><Button>Back</Button></StepperPrevious>
+  <StepperNext asChild><Button>Next</Button></StepperNext>
 </Stepper>
 ```
 
@@ -31,56 +31,73 @@ root, an `ol` of `li`s, a native `button` per step, `role="group"` bodies, and P
 
 | Part | Element | `data-slot` | Test id (cascade) | Kernel part |
 | --- | --- | --- | --- | --- |
-| `Stepper` / `StepperRootProvider` | `div` | `stepper` | the consumer's; the DS `TestIdProvider` base | `StepperRoot` |
-| `StepperList` | `ol` (`asChild`) | `stepper-list` | `{id}--list` | `StepperList` |
+| `Stepper` | `div` | `stepper` | the consumer's; the DS `TestIdProvider` base | `StepperRoot` |
+| `StepperList` | `ol` (`asChild`); its `id` is the author's only | `stepper-list` | `{id}--list` | `StepperList` |
 | `StepperItem` | `li` (`asChild`), `data-status` | `stepper-item` | `{id}--item-{index}`, the base for its parts | `StepperItem` |
-| `StepperTrigger` | `button` | `stepper-trigger` | `{item}--trigger` | `StepperTrigger` |
+| `StepperTrigger` | `button`; native `disabled` passes through | `stepper-trigger` | `{item}--trigger` | `StepperTrigger` |
 | `StepperIndicator` | `span` in `NumericBadge asChild` | `stepper-indicator` | `{item}--indicator` | `StepperIndicator` |
 | `StepperTitle` / `StepperDescription` | `span` in the lab `OverflowTooltip` | `stepper-title` / `-description` | `{item}--title` / `--description` | none |
 | `StepperSeparator` | `span > span`, none on the last step | `stepper-separator` | `{item}--separator` | `StepperSeparator` |
-| `StepperContent` | `div role=group`, `hidden` unless current | `stepper-content` | `{id}--content-{index}` | `StepperContent` |
-| `StepperPrevTrigger` / `StepperNextTrigger` | `button`, or the `asChild` child | `stepper-previous` / `stepper-next` | `{id}--prev-trigger` / `--next-trigger` | `StepperPrevTrigger` / `StepperNextTrigger` |
+| `StepperContent` | `div role=group`, `hidden` unless current, `aria-labelledby` its trigger's derived id | `stepper-content` | `{id}--content-{index}` | `StepperContent` |
+| `StepperPrevious` / `StepperNext` | `button`, or the `asChild` child; natively `disabled` + `data-disabled` at the bound | `stepper-previous` / `stepper-next` | `{id}--previous` / `--next` | `StepperPrevious` / `StepperNext` |
 
-Also exported: `useStepper`, `useStepperContext`, `useStepperItemContext` and the DS types
-(`StepperItemStatus`, `StepperVisualStatus`, `StepperStatusLabels`, `StepperItemContextValue`,
-`UseStepperContextReturn`, `UseStepperProps`, `UseStepperReturn`, every `*Props`), plus the lab
-types `StepperStepChangeDetails`, `StepperIds` and `StepperItemState`.
+Exported types: every `…Props` above, `StepperStepChangeDetails`, `StepperStepChangeReason`, and
+the DS `StepperItemStatus`, `StepperVisualStatus`, `StepperStatusLabels`. Not exported (API
+conventions §12): hooks, a root provider, the contexts, and the kernel `StepperReason`.
 
-## Props (R115)
-
-The DS props and defaults: `count` (required), `step` / `defaultStep` (0), `statusLabels`, `ids`,
-the root `id` and the `div`'s own props. The DS guards and warnings are the DS's, verbatim: `step` /
-`defaultStep` clamp to `[0, count - 1]` with an `out of range` warn, `count > 6` and `count < 1`
-warn, and no `onStepChange` past the last step.
+## Props (`stepper-api`, spec §3.2, R138)
 
 ```ts
-onStepChange?(details: { step: number; reason: StepperReason }): void;
-// StepperReason: 'item-press' | 'previous-press' | 'next-press' | 'imperative'
-ids?: { root?: string; list?: string; triggerId?(index: number): string; contentId?(index: number): string };
+type StepperStepChangeReason = 'item-press' | 'previous-press' | 'next-press';
+type StepperStepChangeDetails = ChangeDetails<StepperStepChangeReason>; // no extra keys
+
+interface StepperProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'>, TestableProps {
+  count: number;              // 1–6, required
+  step?: number;              // controlled, 0-based
+  defaultStep?: number;       // 0
+  onStepChange?: (step: number, details: StepperStepChangeDetails) => void;
+  statusLabels?: StepperStatusLabels; // { completed: 'Completed', danger: 'Has errors' }
+  id?: string;                // useId(); lands on the root and seeds the part ids
+  children: ReactNode;
+  ref?: Ref<HTMLDivElement>;
+}
 ```
 
-A handler typed with the DS details (`{ step }`) still fits. `ids` is fully mapped (R121): `root`
-and `list` are those elements' ids; trigger and content ids are `ids.triggerId(i)` /
-`ids.contentId(i)`, else `${id}:trigger:${i}` / `${id}:content:${i}` from the root `id` (else
-`useId()`). The root `id` lands on the root as given unless `ids.root` is set.
+- **Guards (the DS's, verbatim).** `step` / `defaultStep` clamp to `[0, count - 1]` with an
+  `out of range` warn; `count > 6` and `count < 1` warn.
+- **`onStepChange`.** Never on mount, for a press on the current step, or past the last step (the
+  kernel bound). A consumer `onClick` that calls `preventDefault()` on a trigger or on
+  Previous/Next cancels the move. `details` is the kernel object as is (one typed cast narrows the
+  reasons): `reason`, `event` (the click), `cancel()`, `canceled`. `cancel()` vetoes an
+  uncontrolled move; with a controlled `step` it changes nothing, the parent decides.
+  `onStepChange={setStep}` works as is. Nothing public sends `imperative`.
+- **Ids.** The trigger and content ids are `${id}:trigger:${i}` / `${id}:content:${i}`, from the
+  root `id`, else `useId()` (documented, not a typed contract). A consumer `id` on
+  `StepperTrigger` still lands, with a dev warning ("set the root `id`; the trigger ids derive
+  from it"), because the content's `aria-labelledby` keeps the derived id (DS parity).
 
 ## Migration from `components/Stepper`
 
-| DS | Lab |
-| --- | --- |
-| `import { … } from '…/components/Stepper'` | the same names from the lab `Stepper` |
-| `onStepChange({ step })` | unchanged; the details gain `reason` |
-| `useStepper()` returns Ark's `UseStepsReturn` | the state and actions only (D4): `value`, `count`, `percent`, `hasNextStep`, `hasPrevStep`, `isCompleted` (always `false`), `goToNextStep`, `goToPrevStep`, `resetStep`, `setStep`, `getItemState({ index })` (`{ index, first, last, current, completed, incomplete, triggerId, contentId }`), and `provider` (what `StepperRootProvider` reads). No `get*Props` getters, `isStepValid` or `isStepSkippable`. No caller uses them |
+One migrator entry, `stepper-api`; rows in `../MIGRATION.md`.
 
-Everything else is an import change.
+| # | DS | Lab |
+| --- | --- | --- |
+| B1 | `onStepChange(({ step }) => …)` / `(d) => … d.step` | `onStepChange((step, details) => …)` |
+| B1t | lab `StepperStepChangeDetails` was `{ step, reason }` (none in DS) | `ChangeDetails<StepperStepChangeReason>` |
+| B2 | `StepperPrevTrigger` / `StepperNextTrigger` (+ `…Props`; `data-slot` `stepper-prev-trigger` / `-next-trigger`; test ids `--prev-trigger` / `--next-trigger`) | `StepperPrevious` / `StepperNext` (+ `…Props`; `stepper-previous` / `stepper-next`; `--previous` / `--next`) |
+| B3 | `ids={{ root, list, triggerId, contentId }}` | gone: the root `id` seeds the part ids; `StepperList id` |
+| B4 | `useStepper`, `StepperRootProvider`, `UseStepperProps`, `UseStepperReturn`, `StepperRootProviderProps` | gone: a controlled `step` |
+| B5 | `useStepperContext`, `useStepperItemContext`, `UseStepperContextReturn`, `StepperItemContextValue` | gone: `StepperPrevious` / `StepperNext asChild`, a controlled `step`, `data-status` styling |
+
+Not a DS break: the kernel reason `prev-press` became `previous-press` (DS had no `reason`). A
+misused part now throws "must be used inside a Stepper." (no `StepperRootProvider` to name).
 
 ## Oracle bugs and quirks
 
 - **Q1 raw step (copied, R121).** The step is stored raw and clamped on every read, as Zag. After an
   uncontrolled `count` shrink (step 3, `count` 4 → 2) the last step shows as current with the DS
   warn, no trigger has `data-state="open"` (it reads the raw step), Prev steps back from the shown
-  step, and a click on the shown step fires `onStepChange({ step: 1 })`. `StepperRootProvider`
-  hands the raw step from `useStepper()` to the root, so the same holds there.
+  step, and a click on the shown step fires `onStepChange(1, …)`.
 - **Q2 a child `type="submit"` on Prev/Next (not copied, R121).** Ark's `asChild` lets the child's
   props win, so a `<button type="submit">` child of Next would move the step and submit the form. The
   kernel's `type="button"` wins over the child's.
