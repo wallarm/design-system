@@ -216,6 +216,14 @@ export {
   accordion,
 } from './primitives/accordion/accordionPrimitive';
 export {
+  type AvatarApi,
+  type AvatarOptions,
+  type AvatarReason,
+  type AvatarState,
+  type AvatarStatus,
+  avatar,
+} from './primitives/avatar/avatarPrimitive';
+export {
   type CanvasEdgeData,
   type CanvasEdgesReason,
   type CanvasNodeData,
