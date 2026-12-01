@@ -117,9 +117,12 @@ function nextChar(current: string, typed: string) {
   return next.split('').at(-1) ?? '';
 }
 const present = (flag: unknown) => (flag ? '' : undefined);
-/** Zag `setElementValue`: the property and the attribute. */
+/**
+ * Zag `setElementValue`: the property through the prototype setter (around React's value
+ * tracker, so the dispatched `input` event reaches a React `onChange`), then the attribute.
+ */
 function writeValue(el: HTMLInputElement, value: string) {
-  el.value = value;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, value);
   el.setAttribute('value', value);
 }
 

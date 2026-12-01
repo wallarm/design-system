@@ -1,4 +1,4 @@
-import { type ComponentProps, useState } from 'react';
+import { type ChangeEvent, type ComponentProps, useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -228,6 +228,29 @@ describe('otpInput primitive', () => {
     await flush();
     expect(events).toEqual(['A', 'AB']);
     expect(hidden()).toHaveAttribute('value', 'AB');
+  });
+
+  it('a React onChange on the hidden input fires once per change (Zag writes around the value tracker)', async () => {
+    const user = userEvent.setup();
+    const values: string[] = [];
+    const onChange = rs.fn((event: ChangeEvent<HTMLInputElement>) =>
+      values.push(event.target.value),
+    );
+    render(
+      <Root data-testid='otp' type='alphanumeric' count={3}>
+        <Control>
+          {[0, 1, 2].map(index => (
+            <Input key={index} index={index} />
+          ))}
+        </Control>
+        <HiddenInput onChange={onChange} />
+      </Root>,
+    );
+    await focus(0);
+    await user.keyboard('AB');
+    await flush();
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(values).toEqual(['A', 'AB']);
   });
 
   it('readOnly blocks typing, Backspace, Delete and paste', async () => {
