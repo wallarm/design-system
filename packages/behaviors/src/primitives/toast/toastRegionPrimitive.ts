@@ -1,0 +1,530 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// `naturalHeight`, the ResizeObserver measure and the attention listeners (pointer without touch,
+// focus in and out, a hidden page) follow `components/toast/{toast-dom,toast-api}.ts`. The stack
+// geometry, the data attributes, the ghost elements, the Alt+T hotkey, the focus restore and the
+// one-frame mouse ignore are Zag's (the DS oracle), written fresh from its observed behavior.
+import { bindPersistentLayer } from '../../behaviors/layers';
+import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import type { Store } from '../../kernel/types';
+import type { ToastRecord, ToastStore } from './toaster';
+import { REMOVE_DELAY } from './toaster';
+import { createToastTimers, type ToastPauseReason } from './toastTimers';
+
+export interface ToastRegionOptions {
+  store: ToastStore;
+  /** The region's name. Default `'Notifications'` (O3). */
+  label?: string;
+  /** Pixels between expanded toasts. Default 12. */
+  gap?: number;
+  /** Toasts shown at once; later ones wait, timers stopped (O6). Default 3. */
+  max?: number;
+}
+
+export type ToastRegionState = {
+  expanded: boolean;
+  paused: boolean;
+  /** The store's toasts, newest first: render one `toast` part per entry (past `max` renders nothing). */
+  toasts: readonly ToastRecord[];
+  /** Toast ids whose title / description part is bound (O1: no dangling references). */
+  titled: readonly string[];
+  described: readonly string[];
+};
+
+export interface ToastRegionApi {
+  /** Dismisses one toast through the store. */
+  dismiss(id: string): void;
+  /** Toasts shown at once (`max`). */
+  max(): number;
+  bindRegion(el: HTMLElement): () => void;
+  bindToast(el: HTMLElement, id: string): () => void;
+}
+
+const MAX_Z_INDEX = '2147483647';
+// The toast variables, so a key a state no longer writes is removed (React drops them the same way).
+const TOAST_KEYS = [
+  'position',
+  'pointer-events',
+  'bottom',
+  '--opacity',
+  '--remove-delay',
+  '--duration',
+  '--initial-height',
+  '--offset',
+  '--index',
+  '--z-index',
+  '--lift-amount',
+  '--y',
+  '--x',
+  '--sign',
+  '--lift',
+  '--height',
+  '--base-scale',
+  '--scale',
+];
+
+/** The height a toast would have with `height: auto` (UI SDK `naturalHeight`); 0 without layout. */
+function naturalHeight(el: HTMLElement) {
+  const { style } = el;
+  const value = style.getPropertyValue('height');
+  const priority = style.getPropertyPriority('height');
+  style.setProperty('height', 'auto', 'important');
+  const css = getComputedStyle(el);
+  let height = Number.parseFloat(css.height);
+  if (css.boxSizing !== 'border-box') {
+    for (const side of ['Top', 'Bottom'] as const) {
+      height +=
+        (Number.parseFloat(css[`padding${side}`]) || 0) +
+        (Number.parseFloat(css[`border${side}Width`]) || 0);
+    }
+  }
+  style.setProperty('height', value, priority);
+  // Read again with its height back, so the next change transitions from it rather than from auto.
+  getComputedStyle(el).height;
+  return Number.isFinite(height) ? height : 0;
+}
+
+interface Geometry {
+  index: number;
+  count: number;
+  offset: number;
+  height: number;
+  mounted: boolean;
+  stacked: boolean;
+  visible: boolean;
+  duration: number;
+}
+
+/** Zag `getPlacementStyle`, bottom placement. */
+function toastStyle(g: Geometry): Record<string, string> {
+  const frontmost = g.index === 0;
+  const style: Record<string, string> = {
+    position: 'absolute',
+    'pointer-events': 'auto',
+    bottom: '0',
+    '--opacity': '0',
+    '--remove-delay': `${REMOVE_DELAY}ms`,
+    '--duration': `${g.duration}ms`,
+    '--initial-height': `${g.height}px`,
+    '--offset': `${g.offset}px`,
+    '--index': String(g.index),
+    '--z-index': String(g.count - g.index),
+    '--lift-amount': 'calc(var(--lift) * var(--gap))',
+    '--x': '0',
+    '--sign': '1',
+    '--y': '100%',
+    '--lift': '-1',
+  };
+  if (g.mounted) {
+    Object.assign(style, { '--y': '0', '--opacity': '1' });
+    if (g.stacked) {
+      Object.assign(style, {
+        '--y': 'calc(var(--lift) * var(--offset))',
+        '--height': 'var(--initial-height)',
+      });
+    }
+  }
+  if (!g.visible) Object.assign(style, { '--opacity': '0', 'pointer-events': 'none' });
+  if (!frontmost && !g.stacked) {
+    Object.assign(style, {
+      '--base-scale': 'var(--index) * 0.05 + 1',
+      '--y': 'calc(var(--lift-amount) * var(--index))',
+      '--scale': 'calc(-1 * var(--base-scale))',
+      '--height': 'var(--first-height)',
+    });
+    if (!g.visible) style['--y'] = 'calc(var(--sign) * 40%)';
+  }
+  if (!frontmost && g.stacked && !g.visible) {
+    style['--y'] = 'calc(var(--lift) * var(--offset) + var(--lift) * -100%)';
+  }
+  if (frontmost && !g.visible) style['--y'] = 'calc(var(--lift) * -100%)';
+  return style;
+}
+
+function write(el: HTMLElement, style: Record<string, string>, keys: readonly string[]) {
+  for (const key of keys) {
+    const value = style[key];
+    if (value === undefined) el.style.removeProperty(key);
+    else el.style.setProperty(key, value);
+  }
+}
+
+/** Zag's two ghosts: `before` keeps pointer events on a closing toast, `after` bridges the gap above. */
+function paintGhosts(el: HTMLElement, frontmost: boolean, visible: boolean) {
+  for (const ghost of el.querySelectorAll<HTMLElement>(':scope > [data-ghost]')) {
+    const style: Record<string, string> =
+      ghost.dataset.ghost === 'before'
+        ? {
+            position: 'absolute',
+            inset: '0',
+            scale: '1 2',
+            'pointer-events': visible ? 'none' : 'auto',
+            ...(frontmost && !visible ? { height: 'calc(var(--initial-height) + 80%)' } : {}),
+          }
+        : {
+            position: 'absolute',
+            left: '0',
+            height: 'calc(var(--gap) + 2px)',
+            bottom: '100%',
+            width: '100%',
+          };
+    write(ghost, style, [
+      'position',
+      'inset',
+      'scale',
+      'pointer-events',
+      'height',
+      'left',
+      'bottom',
+      'width',
+    ]);
+  }
+}
+
+const timed = (toast: ToastRecord) =>
+  // A closing toast keeps its place in the line but never expires again.
+  toast.state === 'open' ? toast : { id: toast.id, duration: Infinity, timerKey: 'closed' };
+
+/** Zag's `data-paused`: the region is paused, or the toast persists (loading or Infinity). */
+const persistsAttr = (toast: ToastRecord) =>
+  toast.type === 'loading' || toast.duration === Infinity;
+
+function createRegion(
+  store: Store<ToastRegionState>,
+  options: () => ToastRegionOptions,
+): ToastRegionApi & { connect(): () => void } {
+  const toastEls = new Map<string, HTMLElement>();
+  const heights = new Map<string, number>();
+  const mounted = new Set<string>();
+  const reasons = new Set<ToastPauseReason>();
+  let region: HTMLElement | undefined;
+  let timers: ReturnType<typeof createToastTimers> | undefined;
+  let ignoring = false;
+  let ignoreFrame = 0;
+  // The bound region's check for focus lost with a removed toast (no focusout on removal).
+  let afterRemoval = () => undefined as void;
+
+  const toastStore = () => options().store;
+
+  function paint() {
+    const { toasts, expanded } = store.get();
+    const gap = options().gap ?? 12;
+    region?.style.setProperty('--gap', `${gap}px`);
+    region?.style.setProperty('--first-height', `${heights.get(toasts[0]?.id ?? '') ?? 0}px`);
+    let before = 0;
+    toasts.forEach((toast, index) => {
+      const height = heights.get(toast.id) ?? 0;
+      const el = toastEls.get(toast.id);
+      if (el) {
+        const visible = toast.state === 'open';
+        write(
+          el,
+          toastStyle({
+            index,
+            count: toasts.length,
+            offset: index * gap + before,
+            height,
+            mounted: mounted.has(toast.id),
+            stacked: expanded,
+            visible,
+            duration: toast.type === 'loading' ? Number.MAX_SAFE_INTEGER : toast.duration,
+          }),
+          TOAST_KEYS,
+        );
+        el.toggleAttribute('data-mounted', mounted.has(toast.id));
+        paintGhosts(el, index === 0, visible);
+      }
+      before += height;
+    });
+  }
+
+  function setPaused(reason: ToastPauseReason, on: boolean) {
+    if (on === reasons.has(reason)) return;
+    if (on) {
+      reasons.add(reason);
+      timers?.pause(reason);
+    } else {
+      reasons.delete(reason);
+      timers?.resume(reason);
+    }
+    store.set({ paused: reasons.size > 0 });
+  }
+
+  // Zag `ignoreMouseEventsTemporarily`: the layout shift of a removal fires no enter or leave.
+  function ignoreMouse() {
+    ignoring = true;
+    cancelAnimationFrame(ignoreFrame);
+    ignoreFrame = requestAnimationFrame(() => {
+      ignoring = false;
+      afterRemoval();
+    });
+  }
+
+  function sync() {
+    const toasts = toastStore().toasts() as readonly ToastRecord[];
+    const previous = store.get().toasts;
+    if (previous.some(toast => !toasts.some(next => next.id === toast.id))) ignoreMouse();
+    timers?.show(toasts.map(timed));
+    // Zag `collapsedIfEmpty`: one toast or none never stays expanded.
+    store.set(toasts.length <= 1 ? { toasts, expanded: false } : { toasts });
+  }
+
+  return {
+    dismiss: id => toastStore().dismiss(id),
+    max: () => options().max ?? 3,
+    connect() {
+      timers = createToastTimers(id => toastStore().dismiss(id), undefined, options().max ?? 3);
+      for (const reason of reasons) timers.pause(reason);
+      const offStore = toastStore().subscribe(sync);
+      const offState = store.subscribe(paint);
+      sync();
+      return () => {
+        offStore();
+        offState();
+        timers?.dispose();
+        timers = undefined;
+        cancelAnimationFrame(ignoreFrame);
+        ignoring = false;
+      };
+    },
+    bindRegion(el) {
+      region = el;
+      const doc = el.ownerDocument;
+      let pointerWithin = false;
+      let focusWithin = false;
+      // Where focus came from when it entered, outside the region (Zag `lastFocusedEl`).
+      let lastFocused: HTMLElement | null = null;
+      const restoreFocus = () => {
+        if (lastFocused?.isConnected) lastFocused.focus({ preventScroll: true });
+        lastFocused = null;
+      };
+      const expand = () => {
+        if (!store.get().expanded && store.get().toasts.length > 0) store.set({ expanded: true });
+      };
+      const collapse = () => {
+        if (store.get().expanded) store.set({ expanded: false });
+      };
+      const onEnter = (event: PointerEvent) => {
+        if (ignoring || event.pointerType === 'touch') return;
+        pointerWithin = true;
+        setPaused('hover', true);
+        expand();
+      };
+      const onLeave = (event: PointerEvent) => {
+        if (ignoring || event.pointerType === 'touch') return;
+        pointerWithin = false;
+        setPaused('hover', false);
+        collapse();
+        if (!focusWithin) restoreFocus();
+      };
+      const onFocusIn = (event: FocusEvent) => {
+        if (!focusWithin) {
+          focusWithin = true;
+          const from = event.relatedTarget;
+          if (from instanceof HTMLElement && !el.contains(from)) lastFocused = from;
+        }
+        setPaused('focus', true);
+        expand();
+      };
+      const blur = () => {
+        focusWithin = false;
+        setPaused('focus', false);
+        if (pointerWithin) return;
+        collapse();
+        restoreFocus();
+      };
+      // Focus going nowhere, or a focused toast removed: checked once that's done (UI SDK).
+      const checkFocus = () => {
+        if (focusWithin && !el.contains(doc.activeElement)) blur();
+      };
+      afterRemoval = checkFocus;
+      const onFocusOut = (event: FocusEvent) => {
+        const to = event.relatedTarget;
+        if (to instanceof Node && el.contains(to)) return;
+        queueMicrotask(checkFocus);
+      };
+      // Zag's hotkey: Alt + the T key, by code, in capture.
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.altKey && event.code === 'KeyT') queueMicrotask(() => el.focus());
+      };
+      // O2: Zag's page-idle pause never ran; a hidden page pauses here.
+      const onVisibility = () => setPaused('page-hidden', doc.visibilityState === 'hidden');
+      el.addEventListener('pointerenter', onEnter);
+      el.addEventListener('pointermove', onEnter);
+      el.addEventListener('pointerleave', onLeave);
+      el.addEventListener('focusin', onFocusIn);
+      el.addEventListener('focusout', onFocusOut);
+      doc.addEventListener('keydown', onKeyDown, true);
+      doc.addEventListener('visibilitychange', onVisibility);
+      onVisibility();
+      // Inside every layer for its whole mounted life: pressing a toast dismisses no popover, and a
+      // modal opened later keeps it out of its inert.
+      const release = bindPersistentLayer(el);
+      paint();
+      return () => {
+        el.removeEventListener('pointerenter', onEnter);
+        el.removeEventListener('pointermove', onEnter);
+        el.removeEventListener('pointerleave', onLeave);
+        el.removeEventListener('focusin', onFocusIn);
+        el.removeEventListener('focusout', onFocusOut);
+        doc.removeEventListener('keydown', onKeyDown, true);
+        doc.removeEventListener('visibilitychange', onVisibility);
+        release();
+        for (const reason of [...reasons]) setPaused(reason, false);
+        collapse();
+        if (region === el) {
+          region = undefined;
+          afterRemoval = () => undefined;
+        }
+      };
+    },
+    bindToast(el, id) {
+      toastEls.set(id, el);
+      let bound = true;
+      const measure = () => {
+        if (!bound || !el.isConnected) return;
+        const height = naturalHeight(el);
+        if (heights.get(id) === height) return;
+        heights.set(id, height);
+        paint();
+      };
+      // The toast's height is fixed by the stack, so its children tell when the content reflows.
+      const resizes =
+        typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
+      resizes?.observe(el);
+      for (const child of el.children) resizes?.observe(child);
+      measure();
+      paint();
+      // Zag `setMounted`: one frame later, for the enter transition.
+      const frame = requestAnimationFrame(() => {
+        mounted.add(id);
+        paint();
+      });
+      return () => {
+        bound = false;
+        cancelAnimationFrame(frame);
+        resizes?.disconnect();
+        if (toastEls.get(id) === el) {
+          toastEls.delete(id);
+          heights.delete(id);
+          mounted.delete(id);
+          paint();
+        }
+      };
+    },
+  };
+}
+
+const toastProps = slotProps<{ value: string; closable?: boolean }>({
+  value: true,
+  closable: true,
+});
+
+const keyed = (store: Store<ToastRegionState>, list: 'titled' | 'described', key = '') => {
+  store.set({ [list]: [...store.get()[list], key] });
+  return () => store.set({ [list]: store.get()[list].filter(id => id !== key) });
+};
+
+/**
+ * A toast region on a `ToastStore` (Zag's bottom-placed group, R158). The region is the `root`
+ * slot: a persistent layer, Alt+T focuses it, pointer or focus inside expands the stack and pauses
+ * every timer (a hidden page pauses too, O2). One `toast` part per toast (`value` = its id): the
+ * first `max` render, later ones wait with timers stopped (O6). Stack geometry is written as Zag's
+ * CSS variables in `bind`, on the toast and its two `[data-ghost]` children, without a render.
+ */
+export const toastRegion = definePrimitive({
+  name: 'toast',
+  state: (options: ToastRegionOptions): ToastRegionState => ({
+    expanded: false,
+    paused: false,
+    toasts: options.store.toasts() as readonly ToastRecord[],
+    titled: [],
+    described: [],
+  }),
+  controlled: [],
+  options: ['store', 'label', 'gap', 'max'],
+  api: (ctx): ToastRegionApi => {
+    const region = createRegion(ctx.store, ctx.options);
+    ctx.onConnect(region.connect);
+    return region;
+  },
+  slots: {
+    root: {
+      role: 'region',
+      attrs: (state, { props }) => ({
+        tabIndex: -1,
+        'aria-label': (props.label as string | undefined) ?? 'Notifications',
+        'aria-keyshortcuts': 'Alt+T',
+        'aria-live': 'polite',
+        'aria-relevant': 'additions text',
+        'aria-atomic': 'false',
+        style: {
+          position: 'fixed',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          zIndex: MAX_Z_INDEX,
+          bottom: 'max(env(safe-area-inset-bottom, 0px), 1rem)',
+          insetInlineStart: 'calc(env(safe-area-inset-left, 0px) + 1rem)',
+          insetInlineEnd: 'calc(env(safe-area-inset-right, 0px) + 1rem)',
+          '--viewport-offset-left': '1rem',
+          '--viewport-offset-right': '1rem',
+          '--viewport-offset-top': '1rem',
+          '--viewport-offset-bottom': '1rem',
+          ...(state.toasts.length ? {} : { pointerEvents: 'none' }),
+        },
+      }),
+      bind: (el, { api }) => api.bindRegion(el),
+    },
+    toast: {
+      role: 'status',
+      props: toastProps,
+      present: (state, { key, api }) => {
+        const index = state.toasts.findIndex(toast => toast.id === key);
+        return index >= 0 && index < api.max();
+      },
+      attrs: (state, { key, id }) => {
+        const index = state.toasts.findIndex(toast => toast.id === key);
+        const toast = state.toasts[index];
+        return {
+          'aria-atomic': 'true',
+          tabIndex: 0,
+          'aria-labelledby': state.titled.includes(key ?? '') ? id('title', key) : undefined,
+          'aria-describedby': state.described.includes(key ?? '')
+            ? id('description', key)
+            : undefined,
+          'data-state': toast?.state,
+          'data-type': toast?.type,
+          'data-first': index === 0 ? '' : undefined,
+          'data-stack': state.expanded ? '' : undefined,
+          'data-paused': state.paused || (toast && persistsAttr(toast)) ? '' : undefined,
+        };
+      },
+      on: {
+        // O4: Escape respects `closable` (and, as Zag, a press another layer already took).
+        keydown: (event, ctx) => {
+          if (event.key !== 'Escape' || ctx.props.closable === false || !ctx.key) return;
+          event.preventDefault();
+          ctx.api.dismiss(ctx.key);
+        },
+      },
+      bind: (el, { api, key }) => api.bindToast(el, key ?? ''),
+    },
+    title: {
+      attrs: (_state, { id, key }) => ({ id: id('title', key) }),
+      bind: (_el, { store, key }) => keyed(store, 'titled', key),
+    },
+    description: {
+      attrs: (_state, { id, key }) => ({ id: id('description', key) }),
+      bind: (_el, { store, key }) => keyed(store, 'described', key),
+    },
+    close: {
+      typeOnButtonHost: true,
+      attrs: () => ({ type: 'button' }),
+      on: {
+        click: (_event, ctx) => {
+          if (ctx.key) ctx.api.dismiss(ctx.key);
+        },
+      },
+    },
+  },
+});

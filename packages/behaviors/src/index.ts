@@ -421,6 +421,12 @@ export {
   type ToastStore,
 } from './primitives/toast/toaster';
 export {
+  type ToastRegionApi,
+  type ToastRegionOptions,
+  type ToastRegionState,
+  toastRegion,
+} from './primitives/toast/toastRegionPrimitive';
+export {
   createToastTimers,
   type TimedToast,
   type ToastPauseReason,

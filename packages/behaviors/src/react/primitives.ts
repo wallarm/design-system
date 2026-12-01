@@ -240,6 +240,17 @@ export {
   Trigger as TabsTrigger,
 } from '../primitives/tabs/Tabs';
 export {
+  ToastClose,
+  type ToastCloseProps,
+  ToastDescription,
+  type ToastPartProps,
+  ToastRegion,
+  ToastRoot,
+  type ToastRootProps,
+  ToastTitle,
+  useToastRegionState,
+} from '../primitives/toast/ToastRegion';
+export {
   Item as ToggleGroupItem,
   Root as ToggleGroupRoot,
   useToggleGroupState,
