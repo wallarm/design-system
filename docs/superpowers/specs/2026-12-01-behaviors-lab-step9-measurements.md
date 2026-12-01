@@ -99,3 +99,24 @@ browser completes an available image in its own microtask ("update the image dat
 checks a microtask later. `watchImage` now checks again a microtask after bind while the image is
 still `loading` (`avatarPrimitive.ts`, kernel test 6b); its later `load` event is a repeat with no
 callback. The primitive story had the same frame.
+
+## Task 7: Progress
+
+Script: `step9/probes/progress.mjs`. Lab story `behaviors-lab-components-progress--<story>`: the lab
+half (`[data-testid=lab]`) against the embedded DS half (`[data-testid=ark]`) on the same page,
+every `[data-slot=progress]` paired by position. 421 checks pass in each of 4 runs; the one failing
+check is the recon's absolute transition series, explained in row 7.
+
+| # | Check (recon §5) | Stories | DS | Lab | Verdict |
+|---|---|---|---|---|---|
+| 1, 2, 3, 5 | Per root: tag, `data-slot`, nesting, sorted classes (lab width classes left out), `role`, `aria-label`, `aria-valuemin/max/now`, no `aria-valuetext`, `aria-live`, `data-state`, `data-orientation`, `data-value`, label text | Basic, Sizes, WithLabel, Colors (22), Indeterminate, Values (12) | — | — | equal on all 42 roots but `Values` NaN: Ark root `data-value="NaN"` plus React's NaN warning, lab none (OB-7, named) |
+| 2 | `ariaSnapshot()` of each half (`progressbar "70%"`, `text: 70%`; `progressbar "loading..."`) | all 6 | — | — | equal (6/6) |
+| 4 | Range/track width ratio, track height, track and range radius, computed track and range colors, track width | all 6 | — | — | equal on every root: ratios 0.5 (no value), 0, 0.2, 0.3333, 0.7, 0.9999 (99.995), 1, 0.5 (`[20,40]@30`), 1 (`min==max`), 1.5 (150, clipped), 1 (-5), 1 (NaN); heights 2/4/8/12; all 22 colors |
+| 5, 6, 10 | Label text: 33.333 → "33%", 99.995 → "100%", `[20,40]@30` → "50%", `min==max` → "NaN%", 150 → "150%" `loading`, -5 → "-5%", NaN → "-1%"; no `value` → 50%; `complete` only at 100 | Values | — | — | equal |
+| 9 | Out-of-range mount | Values | pageerrors `exceeds the max value` (150, NaN), `exceeds the min value` (-5) | none | expected (OB-1, not copied); every page error on the page is the DS half's |
+| 7 | 70 → 10 with the label (250 px track), sampled every 60 ms | Basic | run 1: `173,94,55,35,26,25`; runs 2–3: `145,82,55,35,26,25`, `145,94,55,35,26,25` | identical to the DS in every run | equal. The recon series `173,94,55,38,27,25 ±2` is not reproducible: the DS half itself varies by sampling phase (first sample 145 or 173, fourth 35 not 38), so the same-run DS half is the oracle |
+| 7 | null → 40 animates from 50% | Basic | `124,113,105,101,99,99` | the same | equal |
+| 8 | Indeterminate: animation `progress-indeterminate 1s ease-in-out infinite`, `transition: none`, width 50%, left offset sampled 5 × 200 ms | Indeterminate | e.g. `261, -138, -86, 34, 183` | the same, in phase | equal |
+| 8 | The same under `reducedMotion: 'reduce'` | Indeterminate | runs | runs, in phase | equal (OB-6, copied) |
+| 11 | `className` (`flex-1`) on the root; no `data-testid` below the root | Sizes, all | — | — | equal |
+| — | Console errors and warnings | Basic, Sizes, WithLabel, Colors, Indeterminate | none | none | equal |
