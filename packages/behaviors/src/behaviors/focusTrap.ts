@@ -1,0 +1,155 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// The Tab wrap is UI SDK's `trap` Tab mode (`popup.ts` keydown), over several containers. The
+// one-frame activation, the `focusin` pull-back and the trap stack follow Zag's focus trap.
+import {
+  initialFocus as firstFocus,
+  isTabbable,
+  positiveTabStops,
+  radioGroup,
+  tabbables,
+} from './tabbable';
+
+export interface TrapFocusOptions {
+  /** Focus on activation when focus is not already inside a container. Default: initialFocus(containers()[0]). */
+  initialFocus?: () => HTMLElement | null;
+  /**
+   * More nodes that count as inside for the focusin pull-back, like a logical child layer.
+   * Containers and persistent layers (toast regions) always count.
+   */
+  contains?: (node: Node) => boolean;
+  /** Runs at activation (the rAF) with the element focused just before it; the dialog records its return-focus fallback here. */
+  onActivate?: (focusedBefore: Element | null) => void;
+}
+
+interface TrapEntry {
+  containers(): readonly (HTMLElement | null)[];
+}
+
+// The record is the protocol between package copies: change its shape only with a new key.
+// Only the newest trap acts; the ones below wait until it is released.
+const realm = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.focusTrap@1')] ??= {
+  traps: [],
+}) as { traps: TrapEntry[] };
+
+// Persistent layers (`bindPersistentLayer` in layers.ts) live in the layers realm.
+function inPersistentLayer(node: Node) {
+  const layers = (globalThis as Record<symbol, { persistent?: Set<Element> } | undefined>)[
+    Symbol.for('wds.layers@1')
+  ];
+  for (const el of layers?.persistent ?? []) if (el.contains(node)) return true;
+  return false;
+}
+
+// A container can be a stop itself, like a Tour target that is a button.
+const stopsIn = (box: HTMLElement) => (isTabbable(box) ? [box, ...tabbables(box)] : tabbables(box));
+
+const within = (entry: TrapEntry, node: Node | null) =>
+  !!node && entry.containers().some(el => el?.contains(node));
+
+/** True when the node is inside a container of any trap on the `wds.focusTrap@1` stack (Zag `isSafeToOverrideFocus`). */
+export function insideActiveTrap(node: Node | null): boolean {
+  return realm.traps.some(entry => within(entry, node));
+}
+
+/**
+ * Keeps focus inside `containers` (in Tab order, wrapping at the ends) from one frame after the
+ * call until the returned release. Return focus is the caller's job.
+ */
+export function trapFocus(
+  containers: () => readonly (HTMLElement | null)[],
+  options: TrapFocusOptions = {},
+): () => void {
+  const entry: TrapEntry = { containers };
+  const list = () => containers().filter((el): el is HTMLElement => !!el);
+  const start = () => {
+    const first = list()[0];
+    return options.initialFocus?.() ?? (first ? firstFocus(first) : null);
+  };
+  let doc = document;
+  let last: HTMLElement | null = null;
+  let released = false;
+  const top = () => realm.traps.at(-1) === entry;
+
+  const keydown = (event: KeyboardEvent) => {
+    if (event.key !== 'Tab' || !top() || !within(entry, event.target as Node)) return;
+    const boxes = list();
+    const stops = boxes.flatMap(stopsIn);
+    const first = stops[0];
+    const end = stops.at(-1);
+    const active = doc.activeElement as HTMLElement | null;
+    // On a container that is not a stop itself, like the content with tabindex -1.
+    const onBox = boxes.includes(active as HTMLElement) && !stops.includes(active as HTMLElement);
+    const atStart = !first || active === first || onBox;
+    const atEnd = !end || active === end;
+    const go = (to: HTMLElement | undefined) => {
+      event.preventDefault();
+      to?.focus({ preventScroll: true });
+    };
+    // The browser visits every positive tabindex in the page before the rest,
+    // so the trap steps onto and off them itself. Between the others, and into
+    // shadow roots, Tab moves natively.
+    const ahead = boxes
+      .flatMap(box => positiveTabStops(stopsIn(box), box))
+      .sort((a, b) => a.tabIndex - b.tabIndex);
+    if (ahead.length) {
+      const order = [...ahead, ...stops.filter(el => !ahead.includes(el))];
+      const index = order.indexOf(active as HTMLElement);
+      const next = onBox
+        ? order.at(event.shiftKey ? -1 : 0)
+        : order.at((index + (event.shiftKey ? -1 : 1)) % order.length);
+      const crossing = ahead.includes(active as HTMLElement) || (!!next && ahead.includes(next));
+      const shadow = active?.shadowRoot;
+      const entersShadow = !event.shiftKey && !!shadow && tabbables(shadow).length > 0;
+      if (!onBox && (index < 0 || !crossing || entersShadow)) return;
+      return go(next);
+    }
+    if (event.shiftKey ? atStart : atEnd) {
+      return go((event.shiftKey ? end : first) ?? boxes[0]);
+    }
+    const index = stops.indexOf(active as HTMLElement);
+    const next = index < 0 ? undefined : stops[index + (event.shiftKey ? -1 : 1)];
+    if (!next) return;
+    // From one container to the next (Tour: content, then target), wherever each sits.
+    const boxOf = (el: Element) => boxes.find(box => box.contains(el));
+    // WebKit and Firefox skip a radio group whose checked radio is behind
+    // the trap, so the trap steps into such a group itself.
+    const group = (next as HTMLInputElement).checked ? [] : radioGroup(next);
+    const skipped =
+      group.some(radio => radio.checked) && !group.includes(active as HTMLInputElement);
+    if (skipped || (active && boxOf(active) !== boxOf(next))) go(next);
+  };
+
+  // Zag's pull-back: focus that lands outside goes back to the last node focused inside.
+  const focusin = (event: FocusEvent) => {
+    if (!top()) return;
+    const target = event.target as Node;
+    if (within(entry, target)) {
+      last = target as HTMLElement;
+      return;
+    }
+    if (inPersistentLayer(target) || options.contains?.(target)) return;
+    const to = last?.isConnected && within(entry, last) ? last : start();
+    to?.focus({ preventScroll: true });
+  };
+
+  const frame = requestAnimationFrame(() => {
+    if (released) return;
+    doc = list()[0]?.ownerDocument ?? document;
+    options.onActivate?.(doc.activeElement);
+    realm.traps.push(entry);
+    doc.addEventListener('keydown', keydown, true);
+    doc.addEventListener('focusin', focusin, true);
+    if (!within(entry, doc.activeElement)) start()?.focus({ preventScroll: true });
+    if (within(entry, doc.activeElement)) last = doc.activeElement as HTMLElement;
+  });
+
+  return () => {
+    if (released) return;
+    released = true;
+    cancelAnimationFrame(frame);
+    const at = realm.traps.indexOf(entry);
+    if (at !== -1) realm.traps.splice(at, 1);
+    doc.removeEventListener('keydown', keydown, true);
+    doc.removeEventListener('focusin', focusin, true);
+  };
+}

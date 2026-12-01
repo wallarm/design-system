@@ -52,6 +52,11 @@ export {
   parseAccept,
   validateFiles,
 } from './behaviors/files';
+export {
+  insideActiveTrap,
+  type TrapFocusOptions,
+  trapFocus,
+} from './behaviors/focusTrap';
 export { createLasso, type Lasso, type LassoDraft, type LassoOptions } from './behaviors/lasso';
 export {
   type DismissReason,
@@ -124,6 +129,17 @@ export {
   type SelectionReason,
 } from './behaviors/selection';
 export { nearestInDirection, type SpatialRect, spatialMove } from './behaviors/spatial';
+export {
+  bindTabStop,
+  focusables,
+  initialFocus,
+  isFocusable,
+  isTabbable,
+  nextTabbable,
+  positiveTabStops,
+  radioGroup as tabRadioGroup,
+  tabbables,
+} from './behaviors/tabbable';
 export {
   createTreeNavigation,
   type TreeNavigation,
