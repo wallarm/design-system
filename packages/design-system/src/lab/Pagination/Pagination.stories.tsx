@@ -10,17 +10,15 @@ import {
   PaginationItem,
   PaginationList,
   PaginationNext,
-  type PaginationPageChangeDetails,
   PaginationPageSize,
-  type PaginationPageSizeChangeDetails,
   PaginationPrevious,
   useClientPagination,
 } from './index';
 
 const DESCRIPTION = [
   'The lab Pagination (behaviors `pagination` primitive, Zag semantics, UI SDK `paginationRange`) above, the DS `Pagination` story (Ark) below, in the same state.',
-  'Same markup, classes, labels and range: a `nav` with no role attribute, a `ul` of plain `li`s, page buttons labelled "page N" / "last page, page N" with `aria-current="page"` and `data-selected` on the current one, an `aria-hidden` ellipsis, and Previous/Next on the DS ghost `Button`, natively disabled at the ends. Every button is a native tab stop. A page size change resets an out-of-range page to 1 after its commit; a `count` change does not (O5).',
-  'API differences: the details gain `reason`; `type` / `getPageUrl` are gone (O1, never worked); the root takes the nav’s props, so `id` and `data-*` land on it (O7); a part’s own `data-testid` wins over the cascade (O6). Copied on purpose: the fixed "previous page"/"next page" labels (O2) and focus dropping to the body when a step disables under the keyboard (O3).',
+  'Same markup, classes, labels and range: a `nav` with no role attribute, a `ul` of plain `li`s, page buttons labelled "page N" / "last page, page N" with `aria-current="page"` and `data-selected` on the current one, an `aria-hidden` ellipsis, and Previous/Next on the DS ghost `Button`, natively disabled at the ends. Every button is a native tab stop. A page size change resets an out-of-range page to 1 after its commit; a `total` change does not (O5).',
+  'API differences: `count` is `total`; the callbacks are `(page, details)` / `(pageSize, details)` with a cancelable `details` (`reason`, `event`, `cancel()`); `PaginationEllipsis` drops `index`; `useClientPagination` returns `total`; `type` / `getPageUrl` are gone (O1, never worked); the root takes the nav’s props, so `id` and `data-*` land on it (O7); a part’s own `data-testid` wins over the cascade (O6). Copied on purpose: the fixed "previous page"/"next page" labels (O2) and focus dropping to the body when a step disables under the keyboard (O3).',
 ].join(' ');
 
 const meta = {
@@ -54,7 +52,7 @@ export const Full: Story = () => (
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Pagination
-        count={120}
+        total={120}
         pageSize={10}
         defaultPage={2}
         align='center'
@@ -78,7 +76,7 @@ export const Simple: Story = () => (
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Pagination
-        count={120}
+        total={120}
         pageSize={10}
         defaultPage={2}
         align='center'
@@ -99,7 +97,7 @@ export const LinksOnly: Story = () => (
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Pagination
-        count={120}
+        total={120}
         pageSize={10}
         defaultPage={2}
         align='center'
@@ -121,7 +119,7 @@ export const WithPageSize: Story = () => (
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Pagination
-        count={120}
+        total={120}
         defaultPageSize={25}
         defaultPage={2}
         align='right'
@@ -146,7 +144,7 @@ export const Sizes: Story = () => (
       <p className={label}>Lab</p>
       <VStack gap={24}>
         <Pagination
-          count={120}
+          total={120}
           pageSize={10}
           defaultPage={2}
           size='medium'
@@ -158,7 +156,7 @@ export const Sizes: Story = () => (
           <PaginationNext />
         </Pagination>
         <Pagination
-          count={120}
+          total={120}
           pageSize={10}
           defaultPage={2}
           size='small'
@@ -188,7 +186,7 @@ export const Alignment: Story = () => (
         {ALIGNS.map(align => (
           <Pagination
             key={align}
-            count={120}
+            total={120}
             pageSize={10}
             defaultPage={2}
             align={align}
@@ -211,7 +209,7 @@ export const ManyPages: Story = () => (
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Pagination
-        count={500}
+        total={500}
         pageSize={10}
         defaultPage={6}
         siblingCount={1}
@@ -235,16 +233,15 @@ export const ManyPages: Story = () => (
 export const Playground: Story = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const handlePageChange = (details: PaginationPageChangeDetails) => setPage(details.page);
-  const handlePageSizeChange = (details: PaginationPageSizeChangeDetails) =>
-    setPageSize(details.pageSize);
+  const handlePageChange = (nextPage: number) => setPage(nextPage);
+  const handlePageSizeChange = (nextSize: number) => setPageSize(nextSize);
 
   return (
     <VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Pagination
-          count={120}
+          total={120}
           page={page}
           pageSize={pageSize}
           align='left'

@@ -1,11 +1,11 @@
-import type { FC, ReactNode, Ref } from 'react';
+import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
 import { PaginationList as PaginationListPart } from '@wallarm-org/behaviors/react';
-import type { PaginationPage } from '../../components/Pagination/types';
 import { cn } from '../../utils/cn';
+import type { PaginationPage } from './Pagination';
 import { PaginationEllipsis } from './PaginationEllipsis';
 import { PaginationItem } from './PaginationItem';
 
-export interface PaginationListProps {
+export interface PaginationListProps extends Omit<HTMLAttributes<HTMLUListElement>, 'children'> {
   className?: string;
   /** Optional override for rendering each page entry. */
   children?: (page: PaginationPage, index: number) => ReactNode;
@@ -13,7 +13,7 @@ export interface PaginationListProps {
 }
 
 /** The `ul` of the shown range: one plain `li` per page or gap. */
-export const PaginationList: FC<PaginationListProps> = ({ className, children, ref }) => {
+export const PaginationList: FC<PaginationListProps> = ({ className, children, ref, ...props }) => {
   const renderEntry = (page: PaginationPage, index: number) => (
     <li key={page.type === 'page' ? `page-${page.value}` : `ellipsis-${index}`}>
       {children ? (
@@ -21,13 +21,13 @@ export const PaginationList: FC<PaginationListProps> = ({ className, children, r
       ) : page.type === 'page' ? (
         <PaginationItem value={page.value}>{page.value}</PaginationItem>
       ) : (
-        <PaginationEllipsis index={index} />
+        <PaginationEllipsis />
       )}
     </li>
   );
 
   return (
-    <PaginationListPart ref={ref} className={cn('flex items-center gap-2', className)}>
+    <PaginationListPart {...props} ref={ref} className={cn('flex items-center gap-2', className)}>
       {renderEntry}
     </PaginationListPart>
   );

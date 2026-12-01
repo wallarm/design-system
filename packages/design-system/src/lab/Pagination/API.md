@@ -9,7 +9,7 @@ control on the lab `Select`. No Ark/Zag type or import.
 ## Sketch
 
 ```tsx
-<Pagination count={120} page={page} pageSize={pageSize} onPageChange={({ page }) => setPage(page)}>
+<Pagination total={120} page={page} pageSize={pageSize} onPageChange={nextPage => setPage(nextPage)}>
   <PaginationPageSize options={[10, 25, 50]} />
   <PaginationPrevious />
   <PaginationList />            {/* or (entry, index) => ReactNode per entry */}
@@ -22,41 +22,81 @@ control on the lab `Select`. No Ark/Zag type or import.
 | Part | Element | `data-slot` | Test id (cascade) | Kernel part |
 | --- | --- | --- | --- | --- |
 | `Pagination` | `nav` (rest props, `ref`) | `pagination` | the consumer's | `PaginationRoot` |
-| `PaginationList` | `ul` > plain `li` per entry | `pagination-list` | `{id}--list` | `PaginationList` |
+| `PaginationList` | `ul` > plain `li` per entry (rest props, `ref`) | `pagination-list` | `{id}--list` | `PaginationList` |
 | `PaginationItem` | `button` | `pagination-item` | `{id}--item` | `PaginationItem` |
-| `PaginationEllipsis` | `div aria-hidden` | `pagination-ellipsis` | `{id}--ellipsis` | `PaginationEllipsis` |
+| `PaginationEllipsis` | `div aria-hidden` (no `index`) | `pagination-ellipsis` | `{id}--ellipsis` | `PaginationEllipsis` |
 | `PaginationPrevious` / `PaginationNext` | DS `Button` (`asChild`) | `pagination-previous` / `-next` | `{id}--previous` / `--next` | `PaginationPrevious` / `PaginationNext` |
-| `PaginationPageSize` | `div` > label, lab `Select`, `Separator` | `pagination-page-size` | `{id}--page-size`, on the Select | `usePaginationState` |
+| `PaginationPageSize` | `div` (`className`) > label, lab `Select`, `Separator`; rest props and `ref` on the combobox | `pagination-page-size` | `{id}--page-size`, on the Select | `usePaginationState` |
 
-A part's own `data-testid` wins over the cascade (O6, not copied). Also exported, unchanged from
-the DS files: `usePaginationSizeContext`, `useClientPagination` and the types `PaginationAlign`,
-`PaginationPage`, `PaginationSize`.
+A part's own `data-testid` wins over the cascade (O6, not copied). Also exported: the lab-owned
+`useClientPagination` and the types below. `usePaginationSizeContext` is not exported (API
+conventions §12); the parts use it internally, and custom parts style by `data-*`.
 
-## Props (R115)
-
-The DS props, with `count` → the primitive's `total`, `siblingCount` → `siblings`,
-`boundaryCount` → `boundaries`, plus the `nav`'s own props (`id`, `data-*`, `aria-*` land on it,
-R120). Defaults as DS: `page` 1, `pageSize` 10, siblings and boundaries 1, `size` `medium`,
-`align` `left`, `aria-label` `Pagination`.
+## Props (`pagination-api`, spec §3.1, R137)
 
 ```ts
-onPageChange?(details: { page: number; pageSize: number; reason: PaginationReason }): void;
-onPageSizeChange?(details: { pageSize: number; reason: PaginationReason }): void;
-// PaginationReason: 'item-press' | 'previous-press' | 'next-press' | 'page-size-reset' | 'imperative'
+type PaginationPageChangeReason = 'item-press' | 'previous-press' | 'next-press' | 'page-size-reset';
+type PaginationPageSizeChangeReason = 'item-press';
+type PaginationPageChangeDetails = ChangeDetails<PaginationPageChangeReason> & { pageSize: number };
+type PaginationPageSizeChangeDetails = ChangeDetails<PaginationPageSizeChangeReason>;
+type PaginationSize = 'medium' | 'small';
+type PaginationAlign = 'left' | 'center' | 'right';
+type PaginationPage = { type: 'page'; value: number } | { type: 'ellipsis' };
+
+interface PaginationProps
+  extends Omit<ComponentProps<'nav'>, 'aria-label' | 'children' | 'className' | 'ref'>, TestableProps {
+  total?: number;            // items, default 1; 0 gives no pages (O4). Was `count`.
+  page?: number;             // controlled, 1-based, never clamped for display (O5)
+  defaultPage?: number;      // 1
+  pageSize?: number;
+  defaultPageSize?: number;  // 10
+  siblingCount?: number;     // 1 → kernel `siblings`
+  boundaryCount?: number;    // 1 → kernel `boundaries`
+  onPageChange?: (page: number, details: PaginationPageChangeDetails) => void;
+  onPageSizeChange?: (pageSize: number, details: PaginationPageSizeChangeDetails) => void;
+  size?: PaginationSize;     // 'medium'
+  align?: PaginationAlign;   // 'left'
+  'aria-label'?: string;     // 'Pagination'
+  className?: string; children?: ReactNode; ref?: Ref<HTMLElement>;
+}
 ```
 
-A handler typed with the DS details (`{ page, pageSize }`, `{ pageSize }`) still fits.
+- **Callbacks.** Never on mount; both run before the change. `details` is the kernel object as is
+  (one typed cast narrows the reasons), so `details.cancel()` vetoes an uncontrolled change; a
+  controlled parent simply does not set it. `onPageChange` reasons: a page click `item-press`,
+  the steps `previous-press` / `next-press`, and `page-size-reset` after a page size commit that
+  left the page out of range (one render stale, O5). `cancel()` on a reset leaves the
+  out-of-range page. `onPageSizeChange` reports `item-press` plus the Select's `event` (the
+  Select's own reasons are not passed on). Nothing public sends `imperative`.
+- **`PaginationPageSize`.** `options`, `label?` (`'Rows per page'`, also the combobox name unless
+  `aria-label` is passed), `className?` (wrapper), `data-testid?` (the Select), plus the
+  combobox's button props minus `children` / `className` / `color` / `value` / `defaultValue` /
+  `onChange`, and `ref`. `color` is left out too: the legacy HTML attribute clashes with the
+  SelectButton `color` variant.
+- **`PaginationList`** adds the `ul`'s props (`Omit<HTMLAttributes<HTMLUListElement>, 'children'>`).
+- **`useClientPagination<T>(data, initialPageSize = 10)`** returns `{ total, page, pageSize,
+  pageData, onPageChange(page, details), onPageSizeChange(pageSize, details) }`; the page is
+  `min(requested, max(1, ceil(total / pageSize)))` and a size change resets it to 1.
+  `<Pagination {...pagination} />` works as before.
 
 ## Migration from `components/Pagination`
 
-| DS | Lab |
-| --- | --- |
-| `import { … } from '…/components/Pagination'` | the same names from the lab `Pagination` |
-| `type='link'`, `getPageUrl` | gone (O1): no consumer, and they never worked |
-| `onPageChange` / `onPageSizeChange` | unchanged; the details gain `reason` |
-| root `id` (eaten as the Zag scope) | lands on the `nav` as given (O7) |
+One migrator entry, `pagination-api`; rows in `../MIGRATION.md`.
 
-Everything else is an import change.
+| # | DS | Lab |
+| --- | --- | --- |
+| 1 | `count={n}` | `total={n}` |
+| 2 | `onPageChange={d => f(d.page)}` | `onPageChange={nextPage => f(nextPage)}` |
+| 3 | `onPageSizeChange={({ pageSize }) => …}` | `onPageSizeChange={pageSize => …}` |
+| 4 | details carry `page` / `pageSize` | neither carries the value; `reason`, `event`, `cancel()`, `canceled`; new `…Reason` types |
+| 5 | `type`, `getPageUrl` | gone (O1): they never worked |
+| 6 | `<PaginationEllipsis index={i} />` | `<PaginationEllipsis />` |
+| 7 | `usePaginationSizeContext` | not exported |
+| 8 | `useClientPagination` returns `count`, `(details) =>` handlers | `total`, `(value, details)` handlers |
+| 9 | root `id` (eaten as the Zag scope) | lands on the `nav` as given (O7) |
+
+Not breaking: the root takes all `nav` props, a part's own `data-testid` wins (O6), and
+`PaginationList` / `PaginationPageSize` forward rest props and `ref`.
 
 ## Oracle bugs and quirks
 
@@ -69,11 +109,11 @@ Everything else is an import change.
 - **O3 focus drops to the body (copied, R119).** Previous/Next are natively `disabled` at the ends,
   so a step that disables itself under the keyboard (Enter on Next onto the last page) loses focus.
   Follow-up: UI SDK `keepFocus` with `aria-disabled` steps that stay focusable.
-- **O4 0 pages (copied, R117).** `count=0` gives `ceil(0 / pageSize) = 0` pages: an empty list,
+- **O4 0 pages (copied, R117).** `total=0` gives `ceil(0 / pageSize) = 0` pages: an empty list,
   both steps disabled.
-- **O5 no re-validation on a count change (copied, R117).** The page size watch resets an
+- **O5 no re-validation on a total change (copied, R117).** The page size watch resets an
   out-of-range page to 1 after the commit that changed the page size (never on mount; one render
-  shows the stale page). A `count` change does not reset the page; the page is never clamped for
+  shows the stale page). A `total` change does not reset the page; the page is never clamped for
   display (no current item, Previous enabled).
 - **O6 dropped part test ids (not copied, R120).** DS Item, Ellipsis, Previous, Next and List
   overwrite a consumer `data-testid`; the lab keeps it.
