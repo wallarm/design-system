@@ -505,6 +505,29 @@ describe('Nesting', () => {
     await pressEscape();
   });
 
+  it('nested dialogs open in one commit trap focus in the inner one', async () => {
+    render(
+      <Dialog data-testid='outer' defaultOpen>
+        <DialogContent>
+          <Button data-testid='outer-button'>Outer</Button>
+          <Dialog data-testid='inner' defaultOpen>
+            <DialogContent>
+              <Button data-testid='inner-first'>First</Button>
+              <Button data-testid='inner-last'>Last</Button>
+            </DialogContent>
+          </Dialog>
+        </DialogContent>
+      </Dialog>,
+    );
+    await flush();
+    expect(screen.getByTestId('inner--content')).toContainElement(
+      document.activeElement as HTMLElement,
+    );
+    screen.getByTestId('inner-last').focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByTestId('inner-first'));
+  });
+
   it('Dialog > Drawer: a nested Drawer does not push the dialog back (Dialog.e2e.ts)', async () => {
     render(
       <Dialog data-testid='dialog'>
