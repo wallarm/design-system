@@ -120,3 +120,51 @@ check is the recon's absolute transition series, explained in row 7.
 | 8 | The same under `reducedMotion: 'reduce'` | Indeterminate | runs | runs, in phase | equal (OB-6, copied) |
 | 11 | `className` (`flex-1`) on the root; no `data-testid` below the root | Sizes, all | — | — | equal |
 | — | Console errors and warnings | Basic, Sizes, WithLabel, Colors, Indeterminate | none | none | equal |
+
+## Task 10: HoverCard
+
+Scripts: `step9/probes/hovercard.mjs` (output `hovercard.out`, `hovercard.json`, element
+screenshots `hc-<story>-<side>.png`), `hovercard-dbg.mjs` and `hovercard-outside-dbg.mjs` (real-time reruns). DS side:
+`overlay-hovercard--<story>`, root ids as in the DS stories. Lab side:
+`behaviors-lab-components-hovercard--<story>`, the lab half's `lab-…` root ids (prefix stripped
+when compared). Timing rows run on `page.clock.install()` + `pauseAt`; animation rows in real
+time. 37 rows: 24 equal; the rest are expected differences (named in `lab/HoverCard/API.md`),
+probe artifacts confirmed by a real-time rerun, or page-layout artifacts, each below.
+
+| # | Check (recon §5) | Stories | DS | Lab | Verdict |
+|---|---|---|---|---|---|
+| 1 | Closed trigger: attributes besides Zag markup; nothing portaled | WithoutAction | `href`, `class`, `data-state=closed`, testid; 0 content | the same | equal (attribute order only) |
+| 1 | Closed trigger Zag markup | WithoutAction | `data-scope`, `data-part`, `dir`, `id`, `data-ownedby` | none | expected (dropped) |
+| 2 | Open timing by hover, `.focus()`, Tab | WithoutAction | hidden at 599, shown at 600 (3/3); focus stays on the trigger | the same | equal |
+| 3 | Open content: tag, `tabindex=-1`, no role, `data-state/side/placement`, `data-slot`, sorted classes, `--layer-index` 0, z-index 50, width 320, positioner parent BODY, focus on BODY | WithoutAction | — | — | equal |
+| 3 | Positioner style: `position`, `isolation`, `min-width`, `transform`, `top/left`, `z-index`, `--z-index:50`, `--transform-origin 15.27px -12px`, `--available-width` | WithoutAction | — | — | equal |
+| 3 | `--available-height` | WithoutAction | 841px | 817px | page layout: the lab half sits 24 px lower (its "Lab" label) |
+| 3 | Gap and dx | WithoutAction | 12.2 / -0.3 | 12.2 / -0.3 | equal |
+| 4 | Open animation | WithoutAction | `enter`, `0.15s` | the same | equal |
+| 5 | Close by leave: `open` at 299, `closed` at 300 | WithoutAction | — | — | equal |
+| 5 | Exit to unmount, real time (`hovercard-dbg.mjs`) | WithoutAction | 154 ms | 153 ms | equal. Under the paused clock the Ark side stayed mounted (its presence waits on a faked frame): probe artifact |
+| 6 | Leave at 300 ms mounts nothing | WithoutAction | 0 | 0 | equal; the stray `onOpenChange(false)` (H1) has no story callback, unit tests pin it |
+| 7 | Trigger → content across the gap in 100 ms, real time | WithoutAction | stays open | stays open | equal (the paused-clock run closed the Ark card: artifact, as row 5) |
+| 7 | Content → trigger; slow gap (> 300 ms) | WithoutAction | open; closed | open; closed | equal |
+| 8 | Reopen mid-exit on the trigger, and on the fading content, 350 ms after the leave | WithoutAction | never unmounted, `open` at once, opacity 0.65 → 0.42, 0.49, 0.76, 0.91 … 1 | never unmounted, `open` at once, 0.65 → 0.42, 0.49, 0.76, 0.92 … 1 | equal (both from the exit frame; no blink to 0) |
+| 9 | Tab away from a focus-opened card, real time | WithoutAction | `closed` at once; focus on the card's Tag (the portal is the next DOM stop) | `closed` at once; focus on the page's Ark-half trigger (the next stop before the portal) | equal close; the focus target is page layout |
+| 9 | Pointer-opened, focus elsewhere; focus-opened, pointer enters, blur | WithoutAction | open; open | open; open | equal |
+| 10 | Focus in `closing` reopens; focus during `opening` does not restart (opens at 600) | WithoutAction | — | — | equal |
+| 11 | Escape when open: closes at once, focus on the trigger; Escape in `closing`: open at +200, closed at +300 | WithoutAction | — | — | equal (D5 copied) |
+| 11 | One Escape with the title tooltip open | LongValues | card and tooltip close | the tooltip closes, the card stays; a second Escape closes it | expected (D6, not copied) |
+| 12 | Focus-opened card (the pointer never entered), real time (`hovercard-outside-dbg.mjs`): press outside; press on the trigger; press inside the content | WithoutAction | closed; open; open | the same | equal. (The clocked run moved the mouse off the trigger first, so both cards were in `closing`, where a press is ignored, D5: open on both, also equal) |
+| 13 | Keyboard-open, script focus elsewhere, real time | WithoutAction | `closed` | `closed` | equal |
+| 14 | Page scroll by 50: card follows; window blur keeps it open | WithoutAction | 50, open | 50, open | equal |
+| 15 | Touch `pointerover`/`pointerenter`: nothing for 1200 ms; tap; the tap focus opens it at 600 | WithoutAction | 0, open | 0, open | equal |
+| 16 | WithTooltip: link attributes (no `type`), tooltip at 400 / card at 600 with the tooltip closed, card under the trigger, tooltip off over header → trigger | WithTooltip | — | — | equal (R127: no `type` on the `<a>`) |
+| 16 | Next hover after the card closed shows the tooltip at 400, real time | WithTooltip | shown | shown | equal (the paused-clock run kept the Ark card mounted: artifact, as row 5) |
+| 17 | InTable row 4: no `role=tooltip` at 400 or 600, card open, one trigger | InTable | — | — | equal |
+| 18 | LongValues title tooltip: shown on first hover, topmost over the card, description scope present | LongValues | — | — | equal (the DS first hover opened too in this run) |
+| 18 | Pointer resting over the in-card title tooltip keeps the card open (e2e `:133`) | InTable | — | — | equal |
+| 19 | Inside a Drawer or Dialog | — | — | — | deferred: no lab Dialog yet |
+| 20 | Reduced motion, computed styles of content, header, title, description and action; element screenshot pixel diff | Agent, User, Loading, Unavailable, LongValues | — | — | equal (5/5): 0 px, same size (320×230, 199, 169, 82, 309) |
+| 21 | Analytics ids on the trigger child, the row Link and the Action; none on the content | Analytics | — | — | equal |
+| 22 | Test ids under the root | WithoutAction | — | adds `--positioner` | expected (named in API.md) |
+| 22 | Explicit trigger test id inside Avatar / AgentItem | User, Agent | — | — | equal |
+| 23 | Reduced motion: the exit unmounts with no `animationend` | WithoutAction | unmounted a frame later | unmounted at once | equal in effect (the Ark frame is faked by the paused clock) |
+| 24 | Page errors, console errors and warnings | all opened | none | none | equal |
