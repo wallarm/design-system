@@ -35,7 +35,12 @@ interface Countdown {
   timer?: ReturnType<typeof setTimeout>;
 }
 
-export function createToastTimers(expire: (id: string) => unknown, now = () => Date.now()) {
+export function createToastTimers(
+  expire: (id: string) => unknown,
+  now = () => Date.now(),
+  /** How many toasts run at once (the region's `max`). */
+  max = MAX_VISIBLE,
+) {
   const countdowns = new Map<string, Countdown>();
   const reasons = new Set<ToastPauseReason>();
   let queue: readonly TimedToast[] = [];
@@ -80,8 +85,8 @@ export function createToastTimers(expire: (id: string) => unknown, now = () => D
         };
         countdowns.set(toast.id, countdown);
       }
-      // Toasts past the first 3 wait with the time they have left.
-      if (reasons.size || index >= MAX_VISIBLE) stop(countdown);
+      // Toasts past the first `max` wait with the time they have left.
+      if (reasons.size || index >= max) stop(countdown);
       else start(toast.id, countdown);
     });
   }

@@ -250,5 +250,20 @@ describe('behaviors', () => {
     for (const name of ['createToastTimers', 'toastPersists'] as const) {
       expect(root[name]).toBe(timers[name]);
     }
+    const { toastRegion } = await import('./primitives/toast/toastRegionPrimitive');
+    expect(root.toastRegion).toBe(toastRegion);
+    const react: Record<string, unknown> = await import('./react');
+    const parts = await import('./primitives/toast/ToastRegion');
+    for (const name of [
+      'ToastRegion',
+      'ToastRoot',
+      'ToastTitle',
+      'ToastDescription',
+      'ToastClose',
+      'useToastRegionState',
+    ] as const) {
+      expect(react[name]).toBe(parts[name]);
+      expect(root[name]).toBeUndefined();
+    }
   });
 });
