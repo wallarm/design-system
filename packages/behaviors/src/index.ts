@@ -84,6 +84,14 @@ export {
   type LoadMoreOptions,
 } from './behaviors/loadMore';
 export {
+  afterPaint,
+  inertOutside,
+  lockScroll,
+  measureScrollerEarly,
+  scrollLockStyles,
+  touchOwner,
+} from './behaviors/modal';
+export {
   createMove,
   type MoveDraft,
   type MoveMessage,
