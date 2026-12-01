@@ -238,7 +238,10 @@ describe('behaviors', () => {
   it('exports the tour primitive from the root', async () => {
     const root: Record<string, unknown> = await import('./index');
     const { tour } = await import('./primitives/tour/tourPrimitive');
+    const { spotlightPath } = await import('./primitives/tour/spotlightPath');
     expect(root.tour).toBe(tour);
+    expect(root.spotlightPath).toBe(spotlightPath);
+    expect([root.SPOTLIGHT_OFFSET, root.SPOTLIGHT_RADIUS]).toEqual([8, 8]);
   });
 
   it('exports the toast store and timers from the root', async () => {
