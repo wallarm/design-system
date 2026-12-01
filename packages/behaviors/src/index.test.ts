@@ -70,6 +70,28 @@ describe('behaviors', () => {
     expect(root.resizeMessage).toBe(resize.resizeMessage);
   });
 
+  it('exports the tab order and focus trap behaviors from the root', async () => {
+    const root: Record<string, unknown> = await import('./index');
+    const tabbable: Record<string, unknown> = await import('./behaviors/tabbable');
+    for (const name of [
+      'bindTabStop',
+      'focusables',
+      'initialFocus',
+      'isFocusable',
+      'isTabbable',
+      'nextTabbable',
+      'positiveTabStops',
+      'tabbables',
+    ]) {
+      expect(root[name]).toBe(tabbable[name]);
+    }
+    // `radioGroup` is the radio group primitive at the root.
+    expect(root.tabRadioGroup).toBe(tabbable.radioGroup);
+    const trap = await import('./behaviors/focusTrap');
+    expect(root.trapFocus).toBe(trap.trapFocus);
+    expect(root.insideActiveTrap).toBe(trap.insideActiveTrap);
+  });
+
   it('exports the lasso behavior from the root', async () => {
     const root: Record<string, unknown> = await import('./index');
     const lasso = await import('./behaviors/lasso');

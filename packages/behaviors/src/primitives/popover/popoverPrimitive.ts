@@ -1,5 +1,6 @@
 import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
+import { initialFocus, isFocusable, tabbables } from '../../behaviors/tabbable';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
@@ -29,28 +30,8 @@ export interface PopoverOptions {
 
 export type PopoverState = OverlayState;
 
-// Zag's (dom-query's) focusable elements; a tabbable one also has no negative tabindex.
-const FOCUSABLE =
-  "input:not([type='hidden']):not([disabled]), select:not([disabled]), textarea:not([disabled]), " +
-  'a[href], button:not([disabled]), [tabindex], iframe, object, embed, area[href], ' +
-  "audio[controls], video[controls], [contenteditable]:not([contenteditable='false']), " +
-  'details > summary:first-of-type';
-const isFocusable = (el: Element): el is HTMLElement =>
-  el instanceof HTMLElement &&
-  el.matches(FOCUSABLE) &&
-  !el.closest('[inert], [hidden]') &&
-  (typeof el.checkVisibility !== 'function' || el.checkVisibility());
-// ponytail: no roving radio-group rule (one tab stop per radio group); add it when a popover holds one.
-export const tabbables = (root: ParentNode) =>
-  [...root.querySelectorAll(FOCUSABLE)].filter(
-    (el): el is HTMLElement => isFocusable(el) && el.tabIndex >= 0,
-  );
-
-// Ark's initial focus: an `[autofocus]`/`[data-autofocus]` element, else the first tabbable one, else the content.
-export const initialFocus = (content: HTMLElement) =>
-  content.querySelector<HTMLElement>('[data-autofocus],[autofocus]') ??
-  tabbables(content).find(el => !el.hasAttribute('data-no-autofocus')) ??
-  content;
+// Moved to `behaviors/tabbable.ts`; re-exported for the menu and select.
+export { initialFocus, isFocusable, tabbables };
 
 // The first tabbable element after the trigger that is not in the content.
 function afterTrigger(content: HTMLElement, trigger: HTMLElement) {
