@@ -156,6 +156,18 @@ export {
   useRadioGroupState,
 } from '../primitives/radioGroup/RadioGroup';
 export {
+  Content as ScrollAreaContent,
+  Corner as ScrollAreaCorner,
+  createScrollAreaParts,
+  Root as ScrollAreaRoot,
+  type ScrollAreaElements,
+  type ScrollAreaParts,
+  Scrollbar as ScrollAreaScrollbar,
+  Thumb as ScrollAreaThumb,
+  useScrollAreaState,
+  Viewport as ScrollAreaViewport,
+} from '../primitives/scrollArea/ScrollArea';
+export {
   ApplyTrigger as SelectApplyTrigger,
   CancelTrigger as SelectCancelTrigger,
   ClearTrigger as SelectClearTrigger,

@@ -149,6 +149,15 @@ describe('behaviors', () => {
     }
     expect(react.useDialogState).toBe(dialogParts.useDialogState);
     expect(react.createDialogParts).toBe(dialogParts.createDialogParts);
+    const { scrollArea } = await import('./primitives/scrollArea/scrollAreaPrimitive');
+    const scrollAreaParts = await import('./primitives/scrollArea/ScrollArea');
+    expect(root.scrollArea).toBe(scrollArea);
+    for (const part of ['Root', 'Viewport', 'Content', 'Scrollbar', 'Thumb', 'Corner'] as const) {
+      expect(react[`ScrollArea${part}`]).toBe(scrollAreaParts[part]);
+      expect(root[`ScrollArea${part}`]).toBeUndefined();
+    }
+    expect(react.useScrollAreaState).toBe(scrollAreaParts.useScrollAreaState);
+    expect(react.createScrollAreaParts).toBe(scrollAreaParts.createScrollAreaParts);
     expect(root.insideExiting).toBe((await import('./behaviors/layers')).insideExiting);
     const { tooltip } = await import('./primitives/tooltip/tooltipPrimitive');
     const tooltipParts = await import('./primitives/tooltip/Tooltip');
