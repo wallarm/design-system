@@ -1,11 +1,10 @@
 // The DS Avatar suites (Avatar.test, .a11y, .testid, .analytics, .upload and AgentItem.test), ported
-// onto the lab parts, plus the lab-only cases: the status callback shape (R115), the asChild merge
-// order (D3), type and export parity, and look parity with `hidden` compared (R130).
+// onto the lab parts, plus the lab-only cases: the status callback (R139, notification details), the
+// asChild merge order (D3), the type pins (R132), and look parity with `hidden` compared (R130).
 import { createRef, type FC, StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { AvatarReason } from '@wallarm-org/behaviors';
 import { AgentAvatar } from '../../components/AgentAvatar';
 import { AgentGlyph } from '../../components/AgentGlyph';
 import * as DsIndex from '../../components/Avatar';
@@ -32,7 +31,10 @@ import type {
   AvatarNameProps,
   AvatarOverlayProps,
   AvatarProps,
+  AvatarSize,
+  AvatarStatus,
   AvatarStatusChangeDetails,
+  AvatarStatusChangeReason,
 } from './index';
 import * as LabIndex from './index';
 import {
@@ -131,8 +133,11 @@ describe('Avatar', () => {
     fireEvent.load(img);
     await waitFor(() => expect(img).toHaveAttribute('data-state', 'visible'));
     expect(fallback).toHaveAttribute('data-state', 'hidden');
-    // R115: the DS details, plus the kernel's reason.
-    expect(onStatusChange).toHaveBeenLastCalledWith({ status: 'loaded', reason: 'image-load' });
+    expect(onStatusChange).toHaveBeenLastCalledWith(
+      'loaded',
+      expect.objectContaining({ reason: 'image-load' }),
+    );
+    expect(onStatusChange.mock.lastCall?.[1].event).toBeInstanceOf(Event);
   });
 
   it('falls back when the photo fails', async () => {
@@ -142,8 +147,12 @@ describe('Avatar', () => {
     const img = screen.getByTestId('av--image');
     fireEvent.error(img);
     await waitFor(() =>
-      expect(onStatusChange).toHaveBeenLastCalledWith({ status: 'error', reason: 'image-error' }),
+      expect(onStatusChange).toHaveBeenLastCalledWith(
+        'error',
+        expect.objectContaining({ reason: 'image-error' }),
+      ),
     );
+    expect(onStatusChange.mock.lastCall?.[1].event).toBeInstanceOf(Event);
     expect(screen.getByTestId('av--fallback')).toHaveAttribute('data-state', 'visible');
     expect(img).toHaveAttribute('data-state', 'hidden');
   });
@@ -331,7 +340,12 @@ describe('Avatar — status callback (R115, R122)', () => {
     );
     await act(() => Promise.resolve());
     expect(onStatusChange).toHaveBeenCalledOnce();
-    expect(onStatusChange).toHaveBeenCalledWith({ status: 'error', reason: 'image-error' });
+    expect(onStatusChange).toHaveBeenCalledWith(
+      'error',
+      expect.objectContaining({ reason: 'image-error' }),
+    );
+    // Known at bind: no event behind it.
+    expect(onStatusChange.mock.lastCall?.[1].event).toBeUndefined();
   });
 
   it('shows the fallback with no callback when the image is removed', async () => {
@@ -350,20 +364,38 @@ describe('Avatar — status callback (R115, R122)', () => {
     expect(onStatusChange).not.toHaveBeenCalled();
   });
 
-  it('a handler typed with the DS details still fits', () => {
-    const seen: string[] = [];
-    const handleStatusChange = (details: DsIndex.AvatarStatusChangeDetails) => {
-      seen.push(details.status);
+  it('a handler annotated with the wider AvatarStatus fits', () => {
+    const seen: AvatarStatus[] = [];
+    const handleStatusChange = (status: AvatarStatus) => {
+      seen.push(status);
     };
     renderAvatar({ src: '/me.png', onStatusChange: handleStatusChange });
     fireEvent.load(screen.getByTestId('av--image'));
     expect(seen.at(-1)).toBe('loaded');
+  });
+
+  // Review Focus 4: status is read-only state, so the details carry no veto.
+  it('gives notification details with no cancel / canceled, so a handler cannot hide the photo', async () => {
+    const seen: AvatarStatusChangeDetails[] = [];
+    const handleStatusChange = (_status: AvatarStatus, details: AvatarStatusChangeDetails) => {
+      seen.push(details);
+      (details as { cancel?: () => void }).cancel?.();
+    };
+    renderAvatar({ src: '/me.png', onStatusChange: handleStatusChange });
+    const img = screen.getByTestId('av--image');
+    fireEvent.load(img);
+    await waitFor(() => expect(img).toHaveAttribute('data-state', 'visible'));
+    expect(screen.getByTestId('av--fallback')).toHaveAttribute('data-state', 'hidden');
+    const details = seen.at(-1);
+    expect(details && 'cancel' in details).toBe(false);
+    expect(details && 'canceled' in details).toBe(false);
   });
 });
 
 describe('Avatar — asChild merge order (D3, named)', () => {
   it("the Avatar's own data-slot and type win over the child's (Ark lets the child's win)", () => {
     render(
+      // @ts-expect-error `type` is the child's now; an untyped one still reaches it at runtime
       <Avatar asChild type='button'>
         <button type='submit' data-slot='own' aria-label='Save'>
           <AvatarFallback />
@@ -489,17 +521,21 @@ describe('AvatarContent', () => {
 
   it('keeps the name inside an interactive root', () => {
     render(
-      <Avatar as='button' data-testid='av'>
-        <AvatarFallback name='Ada Lovelace' />
-        <AvatarContent>
-          <AvatarName>Ada Lovelace</AvatarName>
-        </AvatarContent>
+      <Avatar asChild data-testid='av'>
+        <button type='button'>
+          <AvatarFallback name='Ada Lovelace' />
+          <AvatarContent>
+            <AvatarName>Ada Lovelace</AvatarName>
+          </AvatarContent>
+        </button>
       </Avatar>,
     );
-    expect(screen.getByRole('button', { name: 'Ada Lovelace' })).toHaveAttribute(
-      'data-testid',
-      'av',
-    );
+    const button = screen.getByRole('button', { name: 'Ada Lovelace' });
+    expect(button).toHaveAttribute('data-testid', 'av');
+    expect(button).not.toHaveAttribute('role');
+    // The user-item clamp keys on the root's direct AvatarContent child, so it still matches.
+    expect(button).toHaveClass('has-[>[data-slot=avatar-content]]:max-w-full');
+    expect(button.querySelector(':scope > [data-slot=avatar-content]')).not.toBeNull();
   });
 });
 
@@ -567,37 +603,64 @@ describe('AvatarOverlay', () => {
   });
 });
 
-describe('as="button"', () => {
-  it('renders a native button root with type=button', () => {
+describe('asChild + <button>', () => {
+  it('puts the root data-slot, classes, test-id cascade and ref on the button', () => {
+    const ref = createRef<HTMLElement>();
     render(
-      <Avatar as='button' data-testid='av' aria-label='Change avatar'>
-        <AvatarImage />
-        <AvatarFallback />
+      <Avatar asChild ref={ref} data-testid='av' aria-label='Change avatar'>
+        <button type='button'>
+          <AvatarImage />
+          <AvatarFallback />
+        </button>
       </Avatar>,
     );
     const root = screen.getByRole('button', { name: 'Change avatar' });
     expect(root).toHaveAttribute('data-testid', 'av');
     expect(root).toHaveAttribute('type', 'button');
     expect(root).toHaveAttribute('data-slot', 'avatar');
+    expect(root).not.toHaveAttribute('role');
     expect(root).toHaveClass('group/avatar', 'rounded-12');
+    expect(ref.current).toBe(root);
     expect(screen.getByTestId('av--image')).toHaveClass('size-32');
   });
 
-  it('keeps a consumer type and supports disabled', () => {
+  it('takes type and disabled from the child, and fires onClick', async () => {
+    const onClick = rs.fn();
     render(
-      <Avatar as='button' type='submit' disabled aria-label='Change avatar'>
-        <AvatarFallback />
+      <Avatar asChild aria-label='Change avatar' onClick={onClick}>
+        <button type='submit'>
+          <AvatarFallback />
+        </button>
       </Avatar>,
     );
     const root = screen.getByRole('button', { name: 'Change avatar' });
     expect(root).toHaveAttribute('type', 'submit');
-    expect(root).toBeDisabled();
+    await userEvent.click(root);
+    expect(onClick).toHaveBeenCalledOnce();
   });
 
-  it('a span root drops button-only attributes', () => {
+  it('a disabled child is disabled, and the overlay group classes key on it', () => {
     render(
-      // @ts-expect-error button attributes need as='button' or asChild
-      <Avatar data-testid='av' disabled name='photo' value='1' form='f'>
+      <Avatar asChild data-testid='av' aria-label='Change avatar'>
+        <button type='button' disabled>
+          <AvatarFallback />
+          <AvatarOverlay />
+        </button>
+      </Avatar>,
+    );
+    expect(screen.getByRole('button', { name: 'Change avatar' })).toBeDisabled();
+    expect(screen.getByTestId('av')).toHaveClass('group/avatar');
+    expect(screen.getByTestId('av--overlay')).toHaveClass(
+      'group-disabled/avatar:not-data-[visible]:hidden',
+    );
+  });
+
+  // Untyped since step 9b, but FileUploadTrigger asChild still delivers them at runtime.
+  const buttonAttributes = { disabled: true, name: 'photo', value: '1', form: 'f' } as object;
+
+  it('a span root drops untyped button attributes', () => {
+    render(
+      <Avatar data-testid='av' {...buttonAttributes}>
         <AvatarFallback />
       </Avatar>,
     );
@@ -607,30 +670,31 @@ describe('as="button"', () => {
     }
   });
 
-  it('asChild passes button attributes to its child', () => {
+  it('asChild passes untyped button attributes to its child', () => {
     render(
-      <Avatar asChild type='submit' disabled name='photo'>
-        <button aria-label='Save'>
+      <Avatar asChild {...buttonAttributes}>
+        <button type='button' aria-label='Save'>
           <AvatarFallback />
         </button>
       </Avatar>,
     );
     const button = screen.getByRole('button', { name: 'Save' });
-    expect(button).toHaveAttribute('type', 'submit');
     expect(button).toHaveAttribute('name', 'photo');
+    expect(button).toHaveAttribute('value', '1');
+    expect(button).toHaveAttribute('form', 'f');
     expect(button).toBeDisabled();
   });
 
-  it('asChild still wins over as', () => {
-    render(
-      <Avatar as='button' asChild data-testid='av'>
-        <a href='/me' aria-label='Profile'>
-          <AvatarFallback />
-        </a>
-      </Avatar>,
+  it('types: no `as`, and no button attributes on the root', () => {
+    const tree = (
+      <>
+        {/* @ts-expect-error `as` is gone; use asChild + <button type='button'> */}
+        <Avatar as='button' />
+        {/* @ts-expect-error button attributes belong on the asChild child */}
+        <Avatar disabled />
+      </>
     );
-    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute('data-testid', 'av');
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(tree).toBeDefined();
   });
 });
 
@@ -646,11 +710,28 @@ describe('Avatar id', () => {
 
   it('puts a consumer id on a button root unchanged', () => {
     render(
-      <Avatar as='button' id='me' aria-label='Profile'>
-        <AvatarFallback />
+      <Avatar asChild id='me' aria-label='Profile'>
+        <button type='button'>
+          <AvatarFallback />
+        </button>
       </Avatar>,
     );
     expect(screen.getByRole('button', { name: 'Profile' })).toHaveAttribute('id', 'me');
+  });
+
+  it('puts an AvatarImage id on the img, and the status still works', async () => {
+    const onStatusChange = rs.fn();
+    render(
+      <Avatar data-testid='av' onStatusChange={onStatusChange}>
+        <AvatarImage id='x' src='/me.png' />
+        <AvatarFallback />
+      </Avatar>,
+    );
+    const img = screen.getByTestId('av--image');
+    expect(img).toHaveAttribute('id', 'x');
+    fireEvent.load(img);
+    await waitFor(() => expect(img).toHaveAttribute('data-state', 'visible'));
+    expect(onStatusChange).toHaveBeenLastCalledWith('loaded', expect.anything());
   });
 
   it('has no id of its own without one (no Zag avatar:… id)', () => {
@@ -670,8 +751,10 @@ describe('Avatar id', () => {
     render(
       <Tooltip openDelay={0}>
         <TooltipTrigger asChild>
-          <Avatar as='button' aria-label='Profile'>
-            <AvatarFallback />
+          <Avatar asChild aria-label='Profile'>
+            <button type='button'>
+              <AvatarFallback />
+            </button>
           </Avatar>
         </TooltipTrigger>
         <TooltipContent data-testid='tip'>Ada Lovelace</TooltipContent>
@@ -769,16 +852,6 @@ describe('Avatar — accessibility', () => {
     );
     expect(screen.getByTestId('av--image')).toHaveAttribute('alt', 'Ada Lovelace');
   });
-
-  it('does not force role=img on an as="button" root', () => {
-    render(
-      <Avatar as='button' aria-label='Change avatar'>
-        <AvatarFallback />
-      </Avatar>,
-    );
-    expect(screen.getByRole('button', { name: 'Change avatar' })).toBeInTheDocument();
-    expect(screen.queryByRole('img')).toBeNull();
-  });
 });
 
 describe('Avatar — test ids', () => {
@@ -859,9 +932,11 @@ describe('Avatar — analytics (docs/metrics/contract.md)', () => {
     render(
       <FileUpload data-testid='fu'>
         <FileUploadTrigger asChild data-analytics-id='AVATAR_CHANGE' data-analytics-props={PROPS}>
-          <Avatar as='button' aria-label='Change avatar' onClick={onClick}>
-            <AvatarImage />
-            <AvatarFallback />
+          <Avatar asChild aria-label='Change avatar' onClick={onClick}>
+            <button type='button'>
+              <AvatarImage />
+              <AvatarFallback />
+            </button>
           </Avatar>
         </FileUploadTrigger>
       </FileUpload>,
@@ -911,10 +986,12 @@ const ClickToUpload = ({ disabled = false, stored }: { disabled?: boolean; store
       onValueChange={handleValueChange}
     >
       <FileUploadTrigger asChild disabled={disabled}>
-        <Avatar as='button' aria-label='Change avatar'>
-          <AvatarImage src={preview ?? stored} />
-          <AvatarFallback name='Ada Lovelace' />
-          <AvatarOverlay />
+        <Avatar asChild aria-label='Change avatar'>
+          <button type='button'>
+            <AvatarImage src={preview ?? stored} />
+            <AvatarFallback name='Ada Lovelace' />
+            <AvatarOverlay />
+          </button>
         </Avatar>
       </FileUploadTrigger>
       <FileUploadError />
@@ -971,14 +1048,66 @@ describe('Avatar as a FileUpload trigger (lab FileUpload)', () => {
     const tree = (
       <FileUpload>
         <FileUploadTrigger asChild id='avatar-trigger'>
-          <Avatar as='button' aria-label='Change avatar'>
-            <AvatarFallback />
+          <Avatar asChild aria-label='Change avatar'>
+            <button type='button'>
+              <AvatarFallback />
+            </button>
           </Avatar>
         </FileUploadTrigger>
       </FileUpload>
     );
     expect(() => render(tree)).toThrow(/a consumer `id`/);
     error.mockRestore();
+  });
+
+  // The nested Slot chain: FileUploadTrigger asChild → Avatar asChild → <button>.
+  it('merges both Slot layers onto the button: id, describedby, disabled, ref, aria-busy', async () => {
+    const avatarRef = createRef<HTMLElement>();
+    const { container } = render(
+      <FileUpload data-testid='fu' accept='image/png' disabled>
+        <FileUploadTrigger asChild>
+          <Avatar asChild ref={avatarRef} aria-label='Change avatar' aria-busy>
+            <button type='button'>
+              <AvatarFallback />
+            </button>
+          </Avatar>
+        </FileUploadTrigger>
+        <FileUploadError />
+      </FileUpload>,
+    );
+    const button = screen.getByRole('button', { name: 'Change avatar' });
+    expect(button).toBe(byTestId('fu--trigger'));
+    expect(button).toHaveAttribute('data-slot', 'file-upload-trigger');
+    expect(button).toHaveAttribute('type', 'button');
+    expect(button.id).toMatch(/-trigger$/);
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(button).toBeDisabled();
+    expect(avatarRef.current).toBe(button);
+    expect(container.querySelector('button')).toBe(button);
+  });
+
+  it('the merged ref focuses the button, and a rejection describes it', async () => {
+    const avatarRef = createRef<HTMLElement>();
+    const { container } = render(
+      <FileUpload data-testid='fu' accept='image/png' maxFileSize={10}>
+        <FileUploadTrigger asChild>
+          <Avatar asChild ref={avatarRef} aria-label='Change avatar'>
+            <button type='button'>
+              <AvatarFallback />
+            </button>
+          </Avatar>
+        </FileUploadTrigger>
+        <FileUploadError />
+      </FileUpload>,
+    );
+    act(() => avatarRef.current?.focus());
+    expect(byTestId('fu--trigger')).toHaveFocus();
+    pick(container, makeFile('huge.png', 600, 'image/png'));
+    expect(await screen.findByTestId('fu--rejections')).toBeInTheDocument();
+    expect(byTestId('fu--trigger')).toHaveAttribute(
+      'aria-describedby',
+      byTestId('fu--rejections').id,
+    );
   });
 
   it('opens the picker on click', async () => {
@@ -1121,10 +1250,10 @@ describe('character size in a slot that sizes svgs', () => {
   });
 });
 
-// The same fixtures on both kits: the lab parts and lab FileUpload, or the DS ones.
-type Kit = typeof LabIndex & Pick<typeof LabFileUpload, 'FileUpload' | 'FileUploadTrigger'>;
-const LAB: Kit = { ...LabIndex, ...LabFileUpload };
-const DS = { ...DsIndex, ...DsFileUpload } as unknown as Kit;
+// The same fixtures on both kits: the lab parts or the DS ones.
+type Kit = typeof LabIndex;
+const LAB: Kit = LabIndex;
+const DS = DsIndex as unknown as Kit;
 
 const PHOTO = 'data:image/png;base64,iVBORw0KGgo=';
 
@@ -1166,16 +1295,31 @@ const fallback = (K: Kit) => (
   </div>
 );
 
-const clickToUpload = (K: Kit) => (
-  <K.FileUpload data-testid='avatar-upload' accept='image/png'>
-    <K.FileUploadTrigger asChild data-analytics-id='AVATAR_CHANGE'>
-      <K.Avatar as='button' aria-label='Change avatar'>
-        <K.AvatarImage src={PHOTO} />
-        <K.AvatarFallback />
-        <K.AvatarOverlay />
-      </K.Avatar>
-    </K.FileUploadTrigger>
-  </K.FileUpload>
+// The lab writes `Avatar asChild` + `<button type='button'>` where the DS writes `as='button'` (B2).
+const clickToUploadLab = (
+  <FileUpload data-testid='avatar-upload' accept='image/png'>
+    <FileUploadTrigger asChild data-analytics-id='AVATAR_CHANGE'>
+      <Avatar asChild aria-label='Change avatar'>
+        <button type='button'>
+          <AvatarImage src={PHOTO} />
+          <AvatarFallback />
+          <AvatarOverlay />
+        </button>
+      </Avatar>
+    </FileUploadTrigger>
+  </FileUpload>
+);
+
+const clickToUploadDs = (
+  <DsFileUpload.FileUpload data-testid='avatar-upload' accept='image/png'>
+    <DsFileUpload.FileUploadTrigger asChild data-analytics-id='AVATAR_CHANGE'>
+      <DsIndex.Avatar as='button' aria-label='Change avatar'>
+        <DsIndex.AvatarImage src={PHOTO} />
+        <DsIndex.AvatarFallback />
+        <DsIndex.AvatarOverlay />
+      </DsIndex.Avatar>
+    </DsFileUpload.FileUploadTrigger>
+  </DsFileUpload.FileUpload>
 );
 
 // Settle every image the same way on both sides: photos load, broken sources fail. Zag starts its
@@ -1202,7 +1346,7 @@ describe('Look parity with components/Avatar (hidden compared, R130)', () => {
   });
 
   it('ClickToUpload', async () => {
-    expect(await lookParity(clickToUpload(LAB), clickToUpload(DS), opts)).toBe('');
+    expect(await lookParity(clickToUploadLab, clickToUploadDs, opts)).toBe('');
   });
 });
 
@@ -1217,19 +1361,25 @@ describe('Public API parity with components/Avatar', () => {
     expect(Object.keys(LabIndex).sort()).toEqual(Object.keys(DsIndex).sort());
   });
 
-  it('keeps the DS props, callback shape and types (R115)', () => {
-    type Drops = 'onStatusChange';
-    // Per member of the root's union, so the `as` / `asChild` / button-attribute rules match too.
-    type DistOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+  it('pins the step 9b props, callback and types (R132, R139)', () => {
+    // Keys unchanged from DS (the root union's common keys minus the changed and removed ones).
+    type Removed = 'as' | 'disabled' | 'type' | 'name' | 'value' | 'form';
+    type Same = Exclude<keyof DsIndex.AvatarProps, 'onStatusChange' | 'size' | Removed>;
     type Pins = [
-      Equals<DistOmit<AvatarProps, Drops>, DistOmit<DsIndex.AvatarProps, Drops>>,
+      Equals<Pick<AvatarProps, Same>, Pick<DsIndex.AvatarProps, Same>>,
       Equals<Exclude<keyof AvatarProps, keyof DsIndex.AvatarProps>, never>,
-      Equals<AvatarStatusChangeDetails, DsIndex.AvatarStatusChangeDetails>,
+      Equals<AvatarProps['size'], AvatarSize | undefined>,
+      Equals<AvatarSize, 'sm' | 'md' | 'lg' | 'xl'>,
+      Equals<AvatarStatus, 'loading' | 'loaded' | 'error'>,
+      Equals<AvatarStatusChangeReason, 'image-load' | 'image-error'>,
+      Equals<AvatarStatusChangeDetails, { reason: AvatarStatusChangeReason; event?: Event }>,
       Equals<
-        AvatarProps['onStatusChange'],
-        ((details: AvatarStatusChangeDetails & { reason: AvatarReason }) => void) | undefined
+        Parameters<NonNullable<AvatarProps['onStatusChange']>>,
+        ['loaded' | 'error', AvatarStatusChangeDetails]
       >,
-      Equals<AvatarImageProps, DsIndex.AvatarImageProps>,
+      Equals<Extract<keyof AvatarProps, Removed>, never>,
+      Equals<Omit<AvatarImageProps, 'id'>, DsIndex.AvatarImageProps>,
+      Equals<AvatarImageProps['id'], string | undefined>,
       Equals<AvatarFallbackProps, DsIndex.AvatarFallbackProps>,
       Equals<AvatarNameProps, DsIndex.AvatarNameProps>,
       Equals<AvatarDescriptionProps, DsIndex.AvatarDescriptionProps>,
@@ -1238,11 +1388,26 @@ describe('Public API parity with components/Avatar', () => {
       Equals<AgentItemProps, DsIndex.AgentItemProps>,
       Equals<AgentItemSize, DsIndex.AgentItemSize>,
     ];
-    const pins: Pins = [true, true, true, true, true, true, true, true, true, true, true, true];
+    const pins: Pins = [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ];
     expect(pins.every(Boolean)).toBe(true);
-    // The DS props without the callback fit the lab props as they are.
-    const ds: DistOmit<DsIndex.AvatarProps, Drops> = { as: 'button', disabled: true };
-    const lab: AvatarProps = ds;
-    expect(lab.as).toBe('button');
   });
 });

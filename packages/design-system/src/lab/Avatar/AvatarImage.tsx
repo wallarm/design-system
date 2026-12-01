@@ -5,8 +5,7 @@ import { avatarImageClassNames, avatarPlateVariants } from '../../components/Ava
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 
-// No `id`, as the DS (whose Zag machine found the image by its own id); put an id on `Avatar`.
-export interface AvatarImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'id'> {
+export interface AvatarImageProps extends ImgHTMLAttributes<HTMLImageElement> {
   ref?: Ref<HTMLImageElement>;
 }
 

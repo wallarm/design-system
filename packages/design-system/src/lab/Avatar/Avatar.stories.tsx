@@ -17,13 +17,14 @@ import {
   AvatarName,
   AvatarOverlay,
   type AvatarProps,
+  type AvatarStatus,
   type AvatarStatusChangeDetails,
 } from './index';
 
 const DESCRIPTION = [
   'The lab Avatar (behaviors `avatar` primitive: the image status with Zag rules) above, the DS `Avatar` story (Ark) below.',
-  'Same markup, classes and ARIA: a `span` (or `button`, or the `asChild` child) root whose incoming `data-slot` wins, an `img` and a fallback `span` that stay mounted and toggle `hidden` / `data-state`, and the DS `AvatarContent`, `AvatarOverlay` and `AgentItem`.',
-  '`onStatusChange` details gain `reason`. Dropped Zag markup: `dir="ltr"`, `data-scope`/`data-part` and the `avatar:…` ids. The name and description sit on the lab OverflowTooltip (it opens on the first hover, U7).',
+  'Same markup, classes and ARIA: a `span` (or the `asChild` child, e.g. `<button type="button">`) root whose incoming `data-slot` wins, an `img` and a fallback `span` that stay mounted and toggle `hidden` / `data-state`, and the DS `AvatarContent`, `AvatarOverlay` and `AgentItem`.',
+  '`onStatusChange(status, { reason, event })` (notification details, no `cancel`); `as` is gone, so a button root is `asChild` + `<button type="button">`. Dropped Zag markup: `dir="ltr"`, `data-scope`/`data-part` and the `avatar:…` ids. The name and description sit on the lab OverflowTooltip (it opens on the first hover, U7).',
 ].join(' ');
 
 const meta = {
@@ -348,10 +349,12 @@ export const ClickToUpload: StoryFn = () => {
           onValueChange={setFiles}
         >
           <FileUploadTrigger asChild data-analytics-id='AVATAR_CHANGE'>
-            <Avatar as='button' aria-label='Change avatar'>
-              <AvatarImage src={src} />
-              <AvatarFallback />
-              <AvatarOverlay />
+            <Avatar asChild aria-label='Change avatar'>
+              <button type='button'>
+                <AvatarImage src={src} />
+                <AvatarFallback />
+                <AvatarOverlay />
+              </button>
             </Avatar>
           </FileUploadTrigger>
           <FileUploadError />
@@ -427,12 +430,14 @@ export const Uploading: StoryFn = () => (
       <p className={label}>Lab</p>
       <FileUpload data-testid='avatar-upload' accept={ACCEPT}>
         <FileUploadTrigger asChild disabled>
-          <Avatar as='button' aria-label='Change avatar' aria-busy>
-            <AvatarImage src={PHOTO} />
-            <AvatarFallback />
-            <AvatarOverlay visible>
-              <Loader size='md' />
-            </AvatarOverlay>
+          <Avatar asChild aria-label='Change avatar' aria-busy>
+            <button type='button'>
+              <AvatarImage src={PHOTO} />
+              <AvatarFallback />
+              <AvatarOverlay visible>
+                <Loader size='md' />
+              </AvatarOverlay>
+            </button>
           </Avatar>
         </FileUploadTrigger>
       </FileUpload>
@@ -448,8 +453,7 @@ export const Uploading: StoryFn = () => (
 const SLOW = '/lab-avatar-slow.png';
 const BROKEN = '/does-not-exist.png';
 
-type StatusDetails = AvatarStatusChangeDetails & { reason: string };
-type LogEntry = StatusDetails & { n: number };
+type LogEntry = { status: AvatarStatus; reason: string; n: number };
 
 const renderLogEntry = ({ status, reason, n }: LogEntry) => (
   <li key={n}>
@@ -467,8 +471,8 @@ export const StatusCallback: StoryFn = () => {
   const [src, setSrc] = useState<string | undefined>(undefined);
   const [mounted, setMounted] = useState(true);
   const [log, setLog] = useState<LogEntry[]>([]);
-  const handleStatusChange = (details: StatusDetails) =>
-    setLog(entries => [...entries, { ...details, n: entries.length }]);
+  const handleStatusChange = (status: AvatarStatus, { reason }: AvatarStatusChangeDetails) =>
+    setLog(entries => [...entries, { status, reason, n: entries.length }]);
   const showNone = () => setSrc(undefined);
   const showPhoto = () => setSrc(PHOTO);
   const showSlow = () => setSrc(`${SLOW}?t=${Date.now()}`);
