@@ -8,7 +8,7 @@ import {
   type Ref,
 } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import * as DsIndex from '../../components/Progress';
 import * as DsStories from '../../components/Progress/Progress.stories';
 import { lookParity } from '../testing/lookParity';
@@ -23,9 +23,10 @@ const RANGE_WIDTH =
 
 const parts = () => {
   const root = screen.getByTestId('p');
-  const track = root.querySelector('[data-slot=progress-track]') as HTMLElement;
-  const range = track.querySelector('[data-slot=progress-range]') as HTMLElement;
-  const label = root.querySelector('[data-slot=progress-label]');
+  // The parts carry no test id (the DS Progress sets none): reach them by role and position.
+  const track = within(root).getByRole('progressbar');
+  const range = track.firstElementChild as HTMLElement;
+  const label = track.nextElementSibling;
   return { root, track, range, label };
 };
 
