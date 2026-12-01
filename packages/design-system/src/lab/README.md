@@ -87,6 +87,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | HoverCard | `hoverCard` | none | `components/HoverCard` (Ark) |
 | OTPInput (folder `InputOTP`) | `otpInput` | none (native textboxes) | `components/InputOTP` (Ark) |
 | ScrollArea | `scrollArea` (Zag's model, R156) | none (a native scroller) | `components/ScrollArea` (Ark) |
+| Dialog | `dialog` (modal), with the shared panel core in `Drawer/internal/` (R152) | `dialog` | `components/Dialog` (Ark; the DS Drawer with `kind='dialog'`) |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; Tree with today's TreeView keys exempted;
@@ -458,6 +459,15 @@ Per widget:
   base of its parts only (children keep the outer cascade). Lab DropdownMenu and Select draw their
   lists with it (internal `ScrollAreaRoot`, `tabStop={false}`), so they gain the thumb drag, track
   press, wheel forwarding and the corner.
+- **Dialog** (step 10, `Dialog/API.md`, `MIGRATION.md` → `dialog-api`). The kernel `dialog`
+  primitive: Tab trap, an `inert` page and a ref-counted scroll lock one frame after open (OB-M3,
+  M12; DS uses `aria-hidden` + body `pointer-events:none`), Escape and outside press from open,
+  return focus as Zag's. Fixed: content test id (O1), reactive `width` (O2), "Close dialog" (O4),
+  `DialogClose asChild` test id (O5), no `DialogPositioner` (O6), no dangling aria refs (O7), only
+  logical children close with it (O8). Copied: the close tooltip opens on hover only.
+  `closeOnOutsideClick` is `closeOnInteractOutside`; veto with `details.cancel()`.
+  - A lab overlay inside an Ark modal cannot be clicked (Zag sets body `pointer-events:none`), and
+    an Ark popup inside a lab modal is inert: lab modal stories hold lab overlays only (R155).
 - Older twins' convention gaps: step 9b spec §6 (F1–F13).
 
 ## Hand-written instead of a behavior

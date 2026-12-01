@@ -143,3 +143,32 @@ at 1280×200 so the lists overflow) on DS `inputs-select--basic` /
 | 12 | Tab inside an overflowing list | DS Select stays on its presentation element; DS menu stays on the menu | lab menu stays on the menu; lab Select moves from the listbox to the viewport (Chromium's focusable scroller, as with the hand copy before this task; lab README note) | equal to the hand copy (no change from this task) | lab `README.md` focusable-scrollers note |
 | 13 | RTL wrapper (`dir="rtl"`) | DS root `dir="ltr"`: bar on the right (l 313) | no `dir`: bar on the left (l 0, r 316), x math mirrored | O1 fixed; SA-L4 (flush to the left edge: `mr-3` is physical) | recon D1 |
 | — | Nested (lab only), pointer over both areas | — | each area shows its own thumb; the outer rules never match the inner parts (unit test `Nested areas (O6)`) | O6 fixed | recon §2 Nested |
+
+## Task 6: lab Dialog and the shared panel core
+
+Probe `$SP/step10/probes/dialog.mjs` (output `dialog.out`) on DS `overlay-dialog--*` against the
+lab half of `behaviors-lab-components-dialog--*` (separate page loads, the Ark half removed), real
+time, 1280×720; Basic with the classic 15 px scrollbar and a 3000 px page as in Method.
+`dialog-nooverlay.mjs` re-shoots NoOverlay with the page text hidden. Recon `dialog.md` §6 checks
+1–15 and `modal-kernel.md` §7 checks 1–6, 8–11. Named items are in `lab/Dialog/API.md`.
+
+| # | Scenario | DS result | Lab result | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| 1 | Basic open by keyboard: content attributes | `role=dialog`, `aria-modal=true`, `tabindex=-1`, labelled "Dialog Title", no description | same | equal | `Dialog.test.tsx:17-40`, `:356-395` |
+| 2 | Initial focus; tooltip; hover the close | focus on the close ("Close drawer"), no tooltip; hover → "Close ESC" | focus on the close ("Close dialog"), no tooltip; hover → "Close ESC" | equal; O4 (label) | recon §2.5 |
+| 3 | Tab ×4 in Basic (one stop) | stays on the close | stays on the close | equal | `checkPattern` |
+| 4 | Escape | `data-state=closed` during the exit, then unmounted; focus on the trigger, `:focus-visible`; scroll kept | same | equal | `Dialog.e2e.ts:288-300` |
+| 5 | Backdrop press at (10,10) after a pointer open; press inside the content | closes (DS retries in e2e), focus on the trigger **with** `:focus-visible`; inside: stays open | closes on the first press, focus on the trigger **without** `:focus-visible`; inside: stays open | first-frame press (R151); focus-visible only after the keyboard (R150) | `Dialog.e2e.ts:236-248` |
+| 6 | Page while open (classic scrollbar, R148) | body `overflow:hidden` + `padding-right:15px`, `--scrollbar-width` 15px, `clientWidth` 1280; 9 nodes `aria-hidden`; `elementFromPoint(10,10)` = `<html>`; wheel over the backdrop: no scroll | `html` `overflow:hidden` + `scrollbar-gutter:stable`, `--scrollbar-width` 15px, `clientWidth` 1280; 10 nodes `inert`; `elementFromPoint(10,10)` = the positioner; wheel: no scroll | **backdrop / positioner / content widths equal (1280 / 1280 / 560): no R148 fallback**; OB-M2, OB-M3, OB-M5 | modal-kernel §7.1, .2, .5, .6 |
+| 7 | WithNested z-index and `--layer-index`, 1–3 levels | positioner 50 / 70 / 90, backdrop 40 / 60, index 0 / 1 / 2 | same | equal | modal-kernel §7.9 |
+| 8 | Pushed back | level 1 with 2 open: count 1, scale 0.96, translate `0 -33.33px`; with 3: count 2, scale 0.94, `-68.09px`; Back → focus on the level-3 trigger, count 1 | same numbers | equal | `Dialog.e2e.ts:117-135` |
+| 9 | Exit | content `closed` then gone; nothing inert or locked after the last close | same | equal | modal-kernel §7.11 |
+| 10 | WithNestedSelect: the Select option and menu item over the nested dialog (`elementFromPoint`); Escape with the Select open; pick an option / item | on top; Escape closes the Select only; a pick closes the popup only (2 dialogs stay) | same (lab Select and DropdownMenu) | equal | `Dialog.e2e.ts:137-232` |
+| 11 | Controlled; `details.cancel()` | `onOpenChange(false)` per path | `onOpenChange(false, { reason })`; cancel keeps it open | unit tests (`Dialog.test.tsx` "controlled", "details.cancel()") | recon §6.11 |
+| 12 | A DropdownMenu item opens a controlled Dialog, then Escape | — (no DS story) | focus returns to the menu trigger | unit test (lab DropdownMenu + lab Dialog) | recon §6.12 |
+| 13 | A toast over a modal | — | — | deferred to the Toast task (Task 12; kernel `bindPersistentLayer`) | recon §6.13 |
+| 14 | Element screenshots of the open content (`animations: 'disabled'`): Basic, WithFooter, WithDescription, WithFooterLeftActions, Scrollable, WithTabs, WithInputAtEdge, NoOverlay | — | identical boxes; byte-equal in all 8 (NoOverlay with the page text hidden: the lab story page has a "Lab" caption above it) | equal | `Dialog.e2e.ts:45-115` |
+| 15 | `checkPattern(content, 'dialog')` | 3 jsdom artifacts (`patternBaseline`) | 0 problems | equal (artifacts gone) | `patternBaseline.test.tsx:103-118` |
+| — | NoClosableOnEsc: Escape; hover the close | stays open; tooltip "Close" (no ESC) | same | equal | `Dialog.e2e.ts:302-308` |
+| — | modal-kernel §7.3 (first focus per open mode), §7.8 (Dialog > Drawer, no push-back), §7.10 (hand-off) | — | — | Drawer rows land with the lab Drawer (Task 7); first focus is the header close in every Dialog story | — |
+| — | iOS (M1) | — | — | named skip: manual on a device | modal-kernel §7.14 |
