@@ -94,6 +94,21 @@ The manual recipes for the 2 core-auth sites and the mock live in the spec's des
 `InputOTP.md` ("Migration recipes") and go into the migration's report text. OTPInput leaves the
 `error-to-invalid` entry (its own `error={false}` rule). Behavior notes only: O1, O2, O4.
 
+## scroll-area-api (ScrollArea)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `scroll-area-api` #1 | Ark markup gone: `[data-scope=scroll-area]`, `[data-part=root\|viewport\|content\|scrollbar\|thumb\|corner]`, Ark ids (`scroll-area-…:viewport`), `data-ownedby`, root `dir="ltr"` → `[data-slot=scroll-area(-…)]` | report: grep CSS selectors, `querySelector` and test locators | 6 sites (sessions-api `attack-preview/drawer/model/lib.ts:18-19`, cloud-console `app/ui/app-theme/index.css:176-177`, 2× `PointSelector/StepMenu.tsx`) |
+| `scroll-area-api` #2 | root `id` lands verbatim (was `scroll-area-${id}`); `ids` removed | report | 0 |
+| `scroll-area-api` #3 | `asChild` removed on all parts | report | 0 |
+| `scroll-area-api` #4 | the root no longer re-provides the cascade: with no `data-testid` it does not reset it, and with one, children keep the outer cascade (DS DrawerBody/DialogBody passed `{id}--body`, so a cascading part in the body, e.g. a default close, goes from `{id}--body--close` to `{id}--close`); parts derive from a private context | report; the DS workarounds become no-ops | descendants gain or change derived ids |
+| `scroll-area-api` #5 | behavior fixes O1 (RTL follows the page), O2 (tab stop while an axis overflows and nothing inside is focusable), O4 (content growth), O5 (late bars get wheel forwarding), O6 (nested CSS scoped), O7 (no first-frame overflow flags), O8 (`deltaMode`) (R156) | report text | StepMenu `tabindex` hack redundant |
+| `scroll-area-api` #6 | props no longer extend Ark types (`ScrollArea.RootProps`, `ids`, `asChild`); NotificationCenterBody's `Omit<ScrollAreaProps,'children'>` follows | `tsc` | 0 external type imports |
+
+Not breaking: `className` on `ScrollAreaViewport` and `ScrollAreaScrollbar`, `style` on
+`ScrollAreaScrollbar`, the `--thumb` test id, thumb `data-*`, the thumb vars written on the
+scrollbar instead of the root (0 readers outside lab). Content `min-width: fit-content` stays (O3).
+
 ## Existing lab overlays without a section (Popover, Tooltip, Select, DropdownMenu)
 
 Not breaking: the open-change reason union widened by `parent-close`; a nested overlay now gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10; DropdownMenu already listed `parent-close` for a parent menu). Each moves
@@ -148,3 +163,23 @@ into its own `<component>-api` section when that component's breaks are ledgered
   inline `valueAsString` arrow (rewritten), an inline `.value` arrow (reported), a named handler
   (reported), `error={false}` (deleted), `error={x}` (renamed), `onValueComplete` (renamed), a
   `vi.mock` (reported).
+- `scroll-area-api`: the DS files that render ScrollArea swap with it (11 components):
+  `Calendar/CalendarPresets.tsx`, `CodeSnippet/CodeSnippetContent.tsx`, `Drawer/DrawerBody.tsx`
+  (and `Dialog/DialogBody.tsx` through it), `DropdownMenu/DropdownMenuContent.tsx`,
+  `FilterInput/FilterInputField/FilterInputField.tsx`, `NotificationCenter/NotificationCenterBody.tsx`,
+  `Select/SelectContent.tsx`, `Table/TableInner/TableInnerContainer.tsx`,
+  `Table/TableInner/TableInnerWindow.tsx`, `TemporalCore/TimeDropdown.tsx`. DrawerBody and the
+  Select list take the internal `ScrollAreaRoot slot` (`drawer-body`, `select-list`); Select and
+  DropdownMenu pass `tabStop={false}`; DropdownMenuContent's inline `position: static` becomes `static`.
+- `scroll-area-api`: their `[data-part=viewport]` CSS → `[data-slot=scroll-area-viewport]`:
+  `Drawer/classes.ts:23-31`, `CodeSnippet/CodeSnippetContent.tsx:146-148`,
+  `DropdownMenu/classes.ts:23`, `NotificationCenter/NotificationCenterBody.tsx:37`.
+- `scroll-area-api`: delete `theme/index.css:40-45` (the `[data-scope=scroll-area][data-part=viewport]`
+  native-bar rule; the viewport hides it with classes).
+- `scroll-area-api`: `components/ScrollArea/ScrollArea.e2e.ts:23` locator
+  `[data-scope="scroll-area"][data-part="viewport"]` → `getByTestId('…--viewport')` (give the story
+  root a `data-testid`); the 3 baselines regenerate.
+- `scroll-area-api`: the DS cascade workarounds become no-ops and can go:
+  `DropdownMenu/DropdownMenuContent.tsx:38` (`cascadeBase` re-provided), `FilterInputField.tsx:52`,
+  `FilterDropdown/FilterDropdownContent.tsx:67`, `InlineEdit/InlineEditSelect.tsx:29`, and the Table
+  e2e comments `Table/Table.e2e.ts:551,604`.

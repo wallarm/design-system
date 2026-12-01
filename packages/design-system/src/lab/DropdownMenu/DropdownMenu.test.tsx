@@ -16,9 +16,9 @@ import { CirclePlus, Earth, LayoutTemplate, Plus } from '../../icons';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { lookParity } from '../testing/lookParity';
 import { parentLayer } from '../testing/parentLayer';
+import { scrollAreaParity } from '../testing/scrollAreaParity';
 import type { Equals } from '../testing/typeEquals';
 import { contentClassNames } from './DropdownMenuContent';
-import { DropdownMenuScrollArea } from './DropdownMenuScrollArea';
 import * as Lab from './index';
 import {
   DropdownMenu,
@@ -410,6 +410,53 @@ describe('Keyboard focus', () => {
     const subContent = await screen.findByTestId('sub-content');
     await waitFor(() => expect(document.activeElement).toBe(subContent));
   });
+
+  // The lab ScrollArea (tabStop false): an overflowing list adds no tab stop and moves no focus.
+  const overflow = () => {
+    const sizes = { scrollHeight: 600, clientHeight: 100, scrollWidth: 100, clientWidth: 100 };
+    for (const [key, value] of Object.entries(sizes))
+      rs.spyOn(Element.prototype, key as 'scrollHeight', 'get').mockReturnValue(value);
+  };
+  const openAndTab = async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <>
+        <DropdownMenu data-testid='menu'>
+          <DropdownMenuTrigger asChild>
+            <Button>Open</Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem value='a'>A</DropdownMenuItem>
+            <DropdownMenuItem value='b'>B</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Button data-testid='after'>After</Button>
+      </>,
+    );
+    screen.getByTestId('menu--trigger').focus();
+    await user.keyboard('{Enter}');
+    const content = await screen.findByTestId('menu--content');
+    await waitFor(() => expect(document.activeElement).toBe(content));
+    const stops = [...content.querySelectorAll('[tabindex]')].filter(
+      el => el.getAttribute('role') !== 'menuitem',
+    );
+    const overflowing = content.querySelector('[data-overflow-y]') !== null;
+    await user.keyboard('{Tab}');
+    const after = document.activeElement?.getAttribute('data-testid') ?? null;
+    const open = screen.queryByTestId('menu--content') !== null;
+    unmount();
+    return { stops, overflowing, after, open };
+  };
+
+  it('an overflowing list: no viewport tab stop, initial focus and Tab unchanged', async () => {
+    const fits = await openAndTab();
+    overflow();
+    const long = await openAndTab();
+    expect(long.overflowing).toBe(true);
+    expect(fits.overflowing).toBe(false);
+    expect(long.stops).toEqual([]);
+    expect({ after: long.after, open: long.open }).toEqual({ after: fits.after, open: fits.open });
+  });
 });
 
 describe('Search input (Review Focus 4)', () => {
@@ -724,21 +771,20 @@ const stories: Record<string, (K: Kit) => ReactElement> = {
 // What the lab draws another way than Ark (see API.md → Look):
 // - Ark's checkbox and radio items are `data-part=item`; the kernel names their slots apart. Ark's
 //   trigger item reads `data-part=trigger` until its parent menu links it (after the first commit).
-// - The scroll area: Ark's corner is 0×0 here (no horizontal scrollbar); Ark styles the viewport,
-//   scrollbar and thumb with inline styles and a global `[data-scope=scroll-area]` rule, which the
-//   lab writes as classes.
+// - The scroll area is the lab ScrollArea (see lab/ScrollArea/API.md): Zag's inline geometry and
+//   the theme's hidden native bar as classes, the DS visibility rules on child combinators (O6),
+//   the DS inline `position: static` as `static`. Zag renders the corner `visible` before its first
+//   measure (never in jsdom); the lab writes it on the first measure.
+const scrollArea = scrollAreaParity({ position: 'static' });
 const MENU_PARITY = {
   aliases: {
     'menu-checkbox-item': 'menu-item',
     'menu-radio-item': 'menu-item',
     'menu-trigger-item': 'menu-trigger',
   },
-  ignoreSlots: ['scroll-area-corner'],
-  labOnlyClasses: {
-    'scroll-area-viewport': 'overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-    'scroll-area-scrollbar': 'absolute end-0 top-4 bottom-4 touch-none select-none',
-    'scroll-area-thumb': 'h-(--thumb-height) translate-y-(--thumb-y)',
-  },
+  classAliases: scrollArea.classAliases,
+  labOnlyClasses: scrollArea.labOnlyClasses,
+  ignoreAttrs: { 'scroll-area-corner': ['data-state'] },
 };
 
 describe('Look parity with components/DropdownMenu (each story, open)', () => {
@@ -996,25 +1042,6 @@ describe('Behavior', () => {
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('tooltip')).toBe(null);
     expect(screen.getByRole('menu')).toBeInTheDocument();
-  });
-});
-
-describe('DropdownMenuScrollArea', () => {
-  it('forwards viewportRef to the scroller and runs its cleanup on unmount', () => {
-    const seen: (HTMLElement | null)[] = [];
-    const cleanup = rs.fn();
-    const viewportRef = (el: HTMLDivElement | null) => {
-      seen.push(el);
-      return cleanup;
-    };
-    const { unmount } = render(
-      <DropdownMenuScrollArea data-testid='area' viewportRef={viewportRef}>
-        rows
-      </DropdownMenuScrollArea>,
-    );
-    expect(seen).toEqual([screen.getByTestId('area--viewport')]);
-    unmount();
-    expect(cleanup).toHaveBeenCalledTimes(1);
   });
 });
 

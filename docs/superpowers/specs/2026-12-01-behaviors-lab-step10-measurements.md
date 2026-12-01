@@ -117,3 +117,29 @@ to the lab ScrollArea task).
 | SA7 | Pointer leaves | `data-hover` cleared at once | cleared, opacity 0 | equal | recon §2 Hover |
 | SA8 | Both axes | corner `visible`, 4 px | corner `visible`, 4 px; horizontal thumb 27.375 px | equal | recon §2 Measuring |
 | SA9 | Tab stop | Zag: `tabindex=0` only when both axes overflow | Vertical viewport `tabindex=0`; Nested outer none (it holds the inner viewport's stop), inner `tabindex=0` | O2 | recon D2 |
+
+## Task 5: lab ScrollArea, and DropdownMenu / Select on it
+
+Probes `$SP/step10/probes/scrollarea.mjs` (output `scrollarea.out`) on DS `layout-scrollarea--*`
+against the lab half of `behaviors-lab-components-scrollarea--*` (separate page loads), and
+`scrollarea-lists.mjs` (outputs `scrollarea-lists.out` at 1280×900, `scrollarea-lists-short.out`
+at 1280×200 so the lists overflow) on DS `inputs-select--basic` /
+`actions-dropdownmenu--with-checkbox-items` against the lab halves of their lab stories. Recon
+`scrollarea.md` §6 checks 1–13. Named items `SA-L*` are in `lab/ScrollArea/API.md` → Differences.
+
+| # | Scenario | DS result | Lab result | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| 1 | At rest, Vertical / Horizontal / Virtualized: root screenshot | thumb opacity 0, bar transparent | element screenshots byte-equal to DS in all three | equal | `ScrollArea.e2e.ts:8-16` |
+| 2 | Bar and corner geometry relative to the root | vertical bar l 313 t 4 r 3 b 4, 4×312; horizontal l 4 t 309 r 4 b 7, 312×4; corner 0×0 (one axis) | identical numbers; Both (lab only): corner 4×4 at 316,316, `data-state` | equal | recon §1 Look |
+| 3 | Hover the root | `data-hover` on bar, thumb, corner at once; thumb opacity 0.5; leave clears | same, both orientations (horizontal fixed in this task: the visibility classes must be source literals for Tailwind) | equal | recon §2 Hover |
+| 4 | Thumb size and `wheel(0,300)` | Vertical 45.45 px, `translate(0, 42.62)`; Horizontal 45.45 px, `translate(42.62, 0)`; Virtualized 20 px (min), 0.199 | identical | equal | `ScrollArea.e2e.ts:20-28` |
+| 5 | Data attributes after load / scroll | `data-overflow-*`, `data-at-top` / `-left`, `--scroll-area-overflow-*` `0px 0px 300px 1576px` after the wheel, `data-scrolling` on and gone after 1.1 s | identical | equal | recon §2 Measuring |
+| 6 | Thumb drag 50 px, then out of the root, then release | scrollTop 351; outside: thumb loses `data-hover`, keeps `data-dragging`; `html` user-select `auto`; bar drops `data-scrolling` on release | scrollTop 352; outside the same; `html` user-select `none` during the drag; `data-scrolling` stays until its 1000 ms timeout | SA-L1 (1 px rounding), SA-L2 (user-select, Task 4 ruling), SA-L3 (`data-scrolling` after release, Task 4 minor; no DS style reads it) | recon §2 Pointer |
+| 7 | Track press near the bar's bottom; right button first | right button: no scroll; left: scrollTop 1823, thumb 259.0 | right: none; left: 1825, thumb 259.3 | SA-L1 (2 px rounding) | recon §2 Pointer |
+| 8 | Wheel over the bar; ctrl+wheel; a 3-line wheel | 120 → scrollTop 120; ctrl: 0, not prevented; lines: 3 px | 120; ctrl: 0, not prevented; lines: 48 px | equal; O8 fixed | recon §2 Pointer |
+| 9 | Virtualized: the bar after the list mounts | overflow measured (scrollHeight 440000), bar shown on hover | same | equal (the story's growth note does not show in Chromium here) | DS story `Virtualized` doc |
+| 10 | Tab from the page into Vertical / Horizontal / Virtualized | focus lands on the viewport (no `tabindex`, Chromium focusable scroller) | focus lands on the viewport, `tabindex=0` | O2 (same stop, now explicit) | recon D2 |
+| 11 | Select / DropdownMenu lists opened by keyboard, 1280×900 (no overflow) and 1280×200 (overflow) | bar and thumb geometry per the formula; Select DS focus on a presentation element, menu focus on the menu | same geometry rules (bar r 3, t 4; menu root `static`); the viewport has no `tabindex` (`tabStop={false}`); lab Select focus on the listbox (R16, unchanged) | equal | `Select.test.tsx`, `DropdownMenu.test.tsx` parity configs |
+| 12 | Tab inside an overflowing list | DS Select stays on its presentation element; DS menu stays on the menu | lab menu stays on the menu; lab Select moves from the listbox to the viewport (Chromium's focusable scroller, as with the hand copy before this task; lab README note) | equal to the hand copy (no change from this task) | lab `README.md` focusable-scrollers note |
+| 13 | RTL wrapper (`dir="rtl"`) | DS root `dir="ltr"`: bar on the right (l 313) | no `dir`: bar on the left (l 0, r 316), x math mirrored | O1 fixed; SA-L4 (flush to the left edge: `mr-3` is physical) | recon D1 |
+| — | Nested (lab only), pointer over both areas | — | each area shows its own thumb; the outer rules never match the inner parts (unit test `Nested areas (O6)`) | O6 fixed | recon §2 Nested |

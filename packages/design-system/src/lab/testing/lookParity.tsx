@@ -97,6 +97,11 @@ const translatePartSelectors = (container: Element) => {
   }
 };
 
+// Per slot, a token list, or one read off each element (a scrollbar's depends on its orientation).
+type LabClasses = Record<string, string | ((el: Element) => string)>;
+const classesOf = (own: LabClasses[string] | undefined, el: Element) =>
+  typeof own === 'function' ? own(el) : own;
+
 interface Look {
   label: string;
   look: string[];
@@ -115,7 +120,7 @@ const collect = async (
     require: boolean;
     skip?: Record<string, string[]>;
   } = { attrs: {}, require: false },
-  labClasses: Record<string, string> = {},
+  labClasses: LabClasses = {},
   prepare?: () => Promise<void>,
   extra: string[] = [],
 ): Promise<Map<string, Look>> => {
@@ -166,7 +171,7 @@ const collect = async (
         classAliases,
         labOnly.attrs[slot],
         labOnly.require,
-        labClasses[slot]?.split(' ').filter(Boolean),
+        classesOf(labClasses[slot], el)?.split(' ').filter(Boolean),
         labOnly.skip?.[slot],
         extra,
       ),
@@ -201,7 +206,8 @@ export const lookParity = async (
     aliases?: Record<string, string>;
     classAliases?: Record<string, string>;
     labOnlyAttrs?: Record<string, string[]>;
-    labOnlyClasses?: Record<string, string>;
+    /** A function reads the tokens off each element (they differ by orientation). */
+    labOnlyClasses?: LabClasses;
     /** Per slot, attributes compared on neither side: Zag markup no look reads (`aria-expanded` on a leaf). */
     ignoreAttrs?: Record<string, string[]>;
     /** Runs on each tree after it renders and before it is read: a hover that opens a level. */

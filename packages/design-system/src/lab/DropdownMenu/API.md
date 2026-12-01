@@ -23,8 +23,8 @@ styled 1:1 like `components/DropdownMenu`. No Ark/Zag type or import; flat named
 | `DropdownMenuInput` | the `input` | — | `input` (in `input-group`) | consumer's |
 | `DropdownMenuLabel`, `…Footer`, `…Shortcut`, `…ItemContent`, `…ItemText`, `…ItemDescription`, `…ItemIcon` | the DS parts themselves (no Ark in them) | — | as the DS | as the DS |
 
-`DropdownMenuContent` draws the DS `ScrollArea` around the items with plain parts
-(`scroll-area`, `-viewport`, `-content`, `-scrollbar`, `-thumb`), since the DS one is Ark's.
+`DropdownMenuContent` draws the items in the lab `ScrollArea` (`../ScrollArea`, root `static`,
+viewport `data-no-autofocus`, `tabStop={false}`), since the DS one is Ark's.
 
 ## Props
 
@@ -117,8 +117,8 @@ the lab builds no modality (spec step 4 non-goal, with Dialog in step 5).
 
 ## Look
 
-- The scroll area's thumb shows on hover and follows the scroll, as Ark's. Not built: dragging the
-  thumb and pressing the track (Ark has both).
+- The scroll area is the lab `ScrollArea` (`ScrollArea/API.md`): Ark's hover thumb, thumb drag,
+  track press, wheel over the bar and corner; the viewport is never a tab stop (`tabStop={false}`).
 - Content `tabindex` is `-1` (Ark: `0`); Tab is trapped either way.
 
 ## Migration (today → lab)
