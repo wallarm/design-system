@@ -50,7 +50,11 @@ export interface Layer {
   remove(): void;
   /** Delegates to `options.keep`; a no-op release when there is none. */
   keep(el: HTMLElement): () => void;
-  /** Writes `--layer-index` to the element and the style targets now (for a target that binds after the push). */
+  /**
+   * Re-reads the stack now: writes `--layer-index` to every layer and its style targets, and has
+   * the modals below keep them (for a target that binds after the push, or a parent getter that
+   * resolves only after it).
+   */
   sync(): void;
 }
 
@@ -58,6 +62,8 @@ interface Entry extends Layer {
   readonly options: LayerOptions;
   /** Set when its parent was removed while it stayed open. Absent on an older copy's entry. */
   reparented?: { to: Layer | null };
+  /** Has every modal in `below` keep its element and style targets, once per pair. Absent on an older copy's entry. */
+  keepBelow?: (below: readonly Entry[]) => void;
 }
 
 interface Shared {
@@ -95,6 +101,21 @@ const descends = (entry: Entry, ancestor: Layer) => {
   for (let at = parentOf(entry); at; at = parentOf(at as Entry)) if (at === ancestor) return true;
   return false;
 };
+
+/**
+ * The stack in push order, except that a layer comes below its logical descendants: a child that
+ * bound first in the same commit (React binds the child's ref first) still sits above its parent,
+ * so Escape reaches it first. Parents are getters, so this is read at use.
+ */
+function stack(): Entry[] {
+  const out: Entry[] = [];
+  for (const entry of realm.layers) {
+    const child = out.findIndex(other => descends(other, entry));
+    if (child === -1) out.push(entry);
+    else out.splice(child, 0, entry);
+  }
+  return out;
+}
 
 const CONTAINER_ROLES = new Set([
   'menu',
@@ -230,7 +251,7 @@ function listen() {
   // it has moved focus. A touch waits for its click, so a scroll never dismisses.
   const onPointerDown = (event: PointerEvent) => {
     pressing = true;
-    const open = [...realm.layers];
+    const open = stack();
     touch = event.pointerType === 'touch' ? { event, open } : null;
     if (!touch) requestAnimationFrame(() => dismissOutside(event, open, event, 'outside-press'));
   };
@@ -250,14 +271,14 @@ function listen() {
   // Focus that a press moves is the press's to decide.
   const onFocusIn = (event: FocusEvent) => {
     if (pressing) return;
-    const open = [...realm.layers];
+    const open = stack();
     requestAnimationFrame(() => dismissOutside(event, open, event, 'focus-outside'));
   };
   // The top layer that takes Escape gets it. A tooltip that doesn't passes it on;
   // a popover that doesn't keeps it. The key is marked handled but not stopped.
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
-    for (const entry of [...realm.layers].reverse()) {
+    for (const entry of stack().reverse()) {
       const takes = entry.options.dismissOnEscape?.() ?? true;
       if (!takes && entry.preset === 'tooltip') continue;
       event.preventDefault();
@@ -298,7 +319,11 @@ function writeIndex(options: LayerOptions, index: number) {
 
 // A removed layer keeps its last index through its exit (Zag keeps it until unmount).
 function sync() {
-  realm.layers.forEach((entry, index) => writeIndex(entry.options, index));
+  const order = stack();
+  order.forEach((entry, index) => {
+    entry.keepBelow?.(order.slice(0, index));
+    writeIndex(entry.options, index);
+  });
 }
 
 const depth = (entry: Entry) => {
@@ -310,15 +335,28 @@ const depth = (entry: Entry) => {
 export function pushLayer(options: LayerOptions): Layer {
   let removing = false;
   const kept: (() => void)[] = [];
+  const keptBy = new Map<Entry, Set<Element>>();
   const entry: Entry = {
     preset: options.preset,
     options,
-    index: () => realm.layers.indexOf(entry),
+    index: () => stack().indexOf(entry),
     contains: node => node !== null && owns(entry, node),
     keep: el => options.keep?.(el) ?? (() => undefined),
-    sync: () => {
-      const index = realm.layers.indexOf(entry);
-      if (index !== -1) writeIndex(options, index);
+    sync,
+    // A layer above a modal stays usable while that modal makes the page inert; a target that
+    // binds after the push is kept on `sync()`.
+    keepBelow: below => {
+      if (removing) return;
+      for (const modal of below) {
+        if (!modal.options.modal?.() || !modal.options.keep) continue;
+        const done = keptBy.get(modal) ?? new Set();
+        keptBy.set(modal, done);
+        for (const el of [options.element, ...targetsOf(options)]) {
+          if (!(el instanceof HTMLElement) || done.has(el)) continue;
+          done.add(el);
+          kept.push(modal.options.keep(el));
+        }
+      }
     },
     remove: () => {
       if (removing || !realm.layers.includes(entry)) return;
@@ -341,13 +379,6 @@ export function pushLayer(options: LayerOptions): Layer {
       }
     },
   };
-  // A layer above a modal stays usable while that modal makes the page inert.
-  for (const below of realm.layers) {
-    if (!below.options.modal?.() || !below.options.keep) continue;
-    for (const el of [options.element, ...targetsOf(options)]) {
-      if (el instanceof HTMLElement) kept.push(below.options.keep(el));
-    }
-  }
   realm.layers.push(entry);
   realm.stop ??= listen();
   sync();
@@ -356,7 +387,9 @@ export function pushLayer(options: LayerOptions): Layer {
 
 /** The top-most registered layer that owns the node, if any. */
 export function layerOf(node: Node): Layer | undefined {
-  return [...realm.layers].reverse().find(entry => owns(entry, node));
+  return stack()
+    .reverse()
+    .find(entry => owns(entry, node));
 }
 
 /**
@@ -369,6 +402,9 @@ export function holdExiting(el: Element): () => void {
     exiting().delete(el);
   };
 }
+
+/** True when the node is inside a content `holdExiting` marks. */
+export const insideExiting = (node: Node): boolean => inSet(realm.exiting, node);
 
 /**
  * Keeps an element live over every layer, like a toast region over a modal dialog: modal layers
@@ -395,7 +431,7 @@ export function persistentLayers(): readonly Element[] {
 }
 
 export function topLayer(): Layer | undefined {
-  return realm.layers.at(-1);
+  return stack().at(-1);
 }
 
 /** State other behaviors share across package copies, like the tooltip warm delay. */

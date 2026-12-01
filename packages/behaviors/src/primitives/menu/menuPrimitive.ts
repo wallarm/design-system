@@ -682,7 +682,7 @@ export const menu = definePrimitive({
           const own = pushLayer({
             preset: 'popover',
             element: el,
-            parent: parentMenu()?.layer() ?? parent(),
+            parent: () => parentMenu()?.layer() ?? parent(),
             inside: () => [trigger, triggerItem].filter(el => el !== null),
             dismissOnOutsidePress: () => options().closeOnInteractOutside ?? true,
             dismissOnFocusOutside: () => options().closeOnInteractOutside ?? true,

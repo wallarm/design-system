@@ -1367,7 +1367,7 @@ export const select = definePrimitive({
           const own = pushLayer({
             preset: 'popover',
             element: el,
-            parent: parent(),
+            parent,
             // The clear trigger too, as Zag: pressing it clears without closing.
             inside: () => [trigger, clearTrigger].filter(item => item !== null),
             // Escape in a content level closes only the level: `keydown` takes it (R79).

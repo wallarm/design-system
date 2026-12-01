@@ -144,7 +144,7 @@ export const hoverCard = definePrimitive({
           const own = pushLayer({
             preset: 'popover',
             element: el,
-            parent: parent(),
+            parent,
             inside: () => (trigger ? [trigger] : []),
             // Zag's `closing` handles neither, and closes when its delay ends (copied).
             dismissOnEscape: () => phase !== 'closing',

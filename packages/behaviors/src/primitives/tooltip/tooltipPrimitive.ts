@@ -252,7 +252,7 @@ export const tooltip = definePrimitive({
           const own = pushLayer({
             preset: 'tooltip',
             element: el,
-            parent: parent(),
+            parent,
             inside: () => (trigger ? [trigger] : []),
             // Waiting to close, it lets Escape through to the layer below, as Ark does.
             dismissOnEscape: () => (options().closeOnEscape ?? true) && phase !== 'closing',

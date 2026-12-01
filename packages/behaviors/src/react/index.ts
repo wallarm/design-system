@@ -1,4 +1,10 @@
-export { createParts, type PartProps, type Parts, type PartsRoot } from './createParts';
+export {
+  createParts,
+  type PartProps,
+  type PartSpec,
+  type Parts,
+  type PartsRoot,
+} from './createParts';
 export { type LayerParent, LayerParentContext, useLayerParent } from './LayerParentContext';
 export { mergeProps, mergeRefs, useMergedRef } from './mergeProps';
 export { Portal, type PortalProps } from './Portal';
@@ -31,6 +37,19 @@ export {
   CheckboxInput,
   CheckboxLabel,
   CheckboxRoot,
+  createDialogParts,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  type DialogContentProps,
+  type DialogContentPropsOf,
+  DialogDescription,
+  type DialogElements,
+  type DialogParts,
+  DialogPositioner,
+  DialogRoot,
+  DialogTitle,
+  DialogTrigger,
   FieldDescription,
   FieldError,
   FieldLabel,
@@ -165,6 +184,7 @@ export {
   useAvatarState,
   useCanvasState,
   useCheckboxState,
+  useDialogState,
   useFieldSetState,
   useFieldState,
   useFileInputState,

@@ -131,6 +131,25 @@ describe('behaviors', () => {
       expect(root[`Popover${part}`]).toBeUndefined();
     }
     expect(react.usePopoverState).toBe(popoverParts.usePopoverState);
+    const { dialog } = await import('./primitives/dialog/dialogPrimitive');
+    const dialogParts = await import('./primitives/dialog/Dialog');
+    expect(root.dialog).toBe(dialog);
+    for (const part of [
+      'Root',
+      'Trigger',
+      'Backdrop',
+      'Positioner',
+      'Content',
+      'Title',
+      'Description',
+      'Close',
+    ] as const) {
+      expect(react[`Dialog${part}`]).toBe(dialogParts[part]);
+      expect(root[`Dialog${part}`]).toBeUndefined();
+    }
+    expect(react.useDialogState).toBe(dialogParts.useDialogState);
+    expect(react.createDialogParts).toBe(dialogParts.createDialogParts);
+    expect(root.insideExiting).toBe((await import('./behaviors/layers')).insideExiting);
     const { tooltip } = await import('./primitives/tooltip/tooltipPrimitive');
     const tooltipParts = await import('./primitives/tooltip/Tooltip');
     expect(root.tooltip).toBe(tooltip);

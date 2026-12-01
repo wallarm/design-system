@@ -181,6 +181,26 @@ describe('createParts', () => {
     );
   });
 
+  it('a { as, slot } spec replaces the data-slot; the test-id slot and a consumer data-slot do not change it', () => {
+    const Renamed = createParts(toggle, {
+      root: { as: 'div', slot: 'panel' },
+      item: { as: 'span', slot: 'panel-item' },
+    });
+    const ref: { current: HTMLDivElement | null } = { current: null };
+    render(
+      <Renamed.Root data-testid='x' className='box' ref={ref}>
+        <Renamed.Item value='a' data-slot='mine'>
+          a
+        </Renamed.Item>
+      </Renamed.Root>,
+    );
+    expect(screen.getByTestId('x')).toHaveAttribute('data-slot', 'panel');
+    expect(screen.getByTestId('x')).toHaveClass('box');
+    expect(ref.current).toBe(screen.getByTestId('x'));
+    expect(screen.getByText('a')).toHaveAttribute('data-slot', 'panel-item');
+    expect(screen.getByText('a')).toHaveAttribute('data-testid', 'x--item');
+  });
+
   it('sets displayName from primitive and slot names', () => {
     expect(Root.displayName).toBe('ToggleRoot');
     expect(Item.displayName).toBe('ToggleItem');

@@ -1,0 +1,409 @@
+import { insideActiveTrap, trapFocus } from '../../behaviors/focusTrap';
+import {
+  type DismissReason,
+  holdExiting,
+  insideExiting,
+  type Layer,
+  layerOf,
+  pushLayer,
+} from '../../behaviors/layers';
+import { inertOutside, lockScroll } from '../../behaviors/modal';
+import { initialFocus } from '../../behaviors/tabbable';
+import { createChange } from '../../kernel/createChange';
+import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import type { ChangeDetails, Store } from '../../kernel/types';
+import { contentUpdate, type OverlayState, presenceUpdate, stopExit, whileOpen } from '../overlay';
+
+export type DialogReason =
+  | 'trigger-press'
+  | 'close-press'
+  | 'escape'
+  | 'outside-press'
+  | 'focus-outside'
+  | 'parent-close'
+  /** SearchModal's hotkey. */
+  | 'shortcut'
+  /** SearchModal's row press. */
+  | 'item-press'
+  | 'imperative';
+
+export interface DialogOptions {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean, details: ChangeDetails<DialogReason>) => void;
+  /** Default true: traps focus, locks the scroll and makes the page inert, one frame after open. */
+  modal?: boolean;
+  /** Default true. When false, Escape is still taken, so no layer below closes. */
+  closeOnEscape?: boolean;
+  /** Default true. Also gates the non-modal focus-outside close. */
+  closeOnOutsidePress?: boolean;
+  /** Default 'dialog'. */
+  role?: 'dialog' | 'alertdialog';
+  /** Focus on open; default: `[autofocus]`, else the first tabbable, else the content. */
+  initialFocus?: () => HTMLElement | null;
+  /** Focus on a modal close; default: the trigger, else what was focused when the trap activated. */
+  finalFocus?: () => HTMLElement | null;
+}
+
+export type DialogState = OverlayState & {
+  labelled: boolean;
+  described: boolean;
+  /** The backdrop is in the page: while open, and after a close until its own exit ends. */
+  backdropMounted: boolean;
+  modal: boolean;
+  role: 'dialog' | 'alertdialog';
+};
+
+export interface DialogApi {
+  isOpen(): boolean;
+  /** Opens or closes it through `onOpenChange`; false when canceled. */
+  setOpen(open: boolean, reason?: DialogReason, event?: Event): boolean;
+  /** The content's layer while open: the logical parent of an overlay opened inside it. */
+  layer(): Layer | null;
+  /** For the parts: each binds its element, and the returned cleanup unbinds it. */
+  bindTrigger(el: HTMLElement): () => void;
+  bindBackdrop(el: HTMLElement): () => void;
+  bindPositioner(el: HTMLElement): () => void;
+  bindContent(el: HTMLElement, parent: () => Layer | null): () => void;
+}
+
+type ContentProps = { parentLayer?: () => Layer | null };
+
+const state = (open: boolean) => (open ? 'open' : 'closed');
+
+// A mounted part the content references: set while it's in the DOM.
+const mounted = (store: Store<DialogState>, key: 'labelled' | 'described') => {
+  store.set({ [key]: true });
+  return () => store.set({ [key]: false });
+};
+
+/** Window capture, so it hears a key before the layers' document listener closes the dialog. */
+function listen(win: Window, listeners: Record<string, (event: Event) => void>) {
+  for (const [type, listener] of Object.entries(listeners))
+    win.addEventListener(type, listener, true);
+  return () => {
+    for (const [type, listener] of Object.entries(listeners)) {
+      win.removeEventListener(type, listener, true);
+    }
+  };
+}
+
+const focusable = (el: Element | null | undefined): el is HTMLElement =>
+  el instanceof HTMLElement && el.isConnected;
+
+/**
+ * DS `useNonModalFocusReturn`: while a non-modal dialog is open, tracks the page element that last
+ * opened it; on close, refocuses it (else the trigger) without scrolling, only when focus was lost
+ * with the dialog, and never after a pointer press on the page. Call before the layer is pushed.
+ */
+function returnNonModal(
+  el: HTMLElement,
+  ownLayer: () => Layer | null,
+  trigger: () => HTMLElement | null,
+  reopened: () => boolean,
+) {
+  const doc = el.ownerDocument;
+  const onPage = (node: Node) => {
+    const owner = layerOf(node);
+    return !owner || (owner === ownLayer() && !!trigger()?.contains(node) && !el.contains(node));
+  };
+  const active = doc.activeElement;
+  let target =
+    active instanceof HTMLElement && active !== doc.body && onPage(active) ? active : null;
+  let pressedOnPage = false;
+  const stop = listen(doc.defaultView ?? window, {
+    focusin: event => {
+      const node = event.target;
+      if (node instanceof HTMLElement && !el.contains(node) && onPage(node)) target = node;
+    },
+    pointerdown: event => {
+      const node = event.target;
+      pressedOnPage = node instanceof Element && !el.contains(node) && onPage(node);
+    },
+    keydown: () => {
+      pressedOnPage = false;
+    },
+  });
+  return () => {
+    stop();
+    if (pressedOnPage) return;
+    queueMicrotask(() => {
+      if (reopened()) return;
+      const focused = doc.activeElement;
+      const lost =
+        !focused || focused === doc.body || el.contains(focused) || insideExiting(focused);
+      const to = target?.isConnected ? target : trigger();
+      if (lost && to) to.focus({ preventScroll: true });
+    });
+  };
+}
+
+/** Dialog: Zag's dialog machine, on the kernel layers, focus trap and modal helpers (R151). */
+export const dialog = definePrimitive({
+  name: 'dialog',
+  state: (options: DialogOptions): DialogState => {
+    const open = options.open ?? options.defaultOpen ?? false;
+    return {
+      open,
+      mounted: open,
+      backdropMounted: open,
+      labelled: false,
+      described: false,
+      modal: options.modal ?? true,
+      role: options.role ?? 'dialog',
+    };
+  },
+  sync: options => ({ modal: options.modal ?? true, role: options.role ?? 'dialog' }),
+  controlled: ['open'],
+  options: ['closeOnEscape', 'closeOnOutsidePress', 'initialFocus', 'finalFocus'],
+  api: (ctx): DialogApi => {
+    const change = createChange(ctx);
+    const { store } = ctx;
+    let trigger: HTMLElement | null = null;
+    let backdrop: HTMLElement | null = null;
+    let positioner: HTMLElement | null = null;
+    let layer: Layer | null = null;
+    const setOpen = (open: boolean, reason: DialogReason = 'imperative', event?: Event) =>
+      change('open', open, { reason, event });
+    ctx.onConnect(() => {
+      let { open } = store.get();
+      return store.subscribe(() => {
+        const next = store.get();
+        if (next.open === open) return;
+        open = next.open;
+        if (open && !(next.mounted && next.backdropMounted)) {
+          store.set({ mounted: true, backdropMounted: true });
+        }
+      });
+    });
+
+    // Everything a dialog does while open; the returned cleanup undoes it on close or unbind.
+    const whileShown = (el: HTMLElement, parent: () => Layer | null, onClose: () => void) => {
+      const options = ctx.options();
+      const doc = el.ownerDocument;
+      // Picked at open, as DS reads `modal` when it opens: a flip while open is not a close.
+      const modal = options.modal ?? true;
+      let released = false;
+      let parentClosed = false;
+      let keyboard = false;
+      let focusedBefore: Element | null = null;
+      const reopened = () => store.get().open && el.isConnected;
+      const unlisten = listen(doc.defaultView ?? window, {
+        keydown: () => {
+          keyboard = true;
+        },
+        pointerdown: () => {
+          keyboard = false;
+        },
+      });
+      const returnFocus = modal
+        ? null
+        : returnNonModal(
+            el,
+            () => layer,
+            () => trigger,
+            reopened,
+          );
+
+      // Elements kept live over this dialog's inert page (a layer above it); applied at the freeze.
+      const kept = new Set<{ el: HTMLElement; release?: () => void }>();
+      let inert: ReturnType<typeof inertOutside> | null = null;
+      let unlock: (() => void) | null = null;
+      const keep = (node: HTMLElement) => {
+        const entry: { el: HTMLElement; release?: () => void } = {
+          el: node,
+          release: inert?.keep(node),
+        };
+        kept.add(entry);
+        return () => {
+          kept.delete(entry);
+          entry.release?.();
+        };
+      };
+
+      const own = pushLayer({
+        preset: 'dialog',
+        element: el,
+        parent,
+        inside: () => (trigger ? [trigger] : []),
+        modal: () => ctx.options().modal ?? true,
+        styleTargets: () => [backdrop, positioner],
+        dismissOnEscape: () => ctx.options().closeOnEscape ?? true,
+        dismissOnOutsidePress: () => ctx.options().closeOnOutsidePress ?? true,
+        dismissOnFocusOutside: () => ctx.options().closeOnOutsidePress ?? true,
+        keep,
+        onDismiss: (reason: DismissReason, event) => {
+          // Set first: an accepted close runs the cleanup below inside `setOpen`.
+          parentClosed = reason === 'parent-close';
+          if (!setOpen(false, reason, event)) parentClosed = false;
+        },
+      });
+      layer = own;
+      // The parent getters of children that bound first in this commit resolve now.
+      own.sync();
+
+      const first = () => ctx.options().initialFocus?.() ?? null;
+      const untrap = modal
+        ? trapFocus(() => [el], {
+            initialFocus: first,
+            contains: node => own.contains(node),
+            onActivate: active => {
+              focusedBefore = active;
+            },
+          })
+        : null;
+      // Zag's rAF (M12): the freeze, or a non-modal dialog's initial focus.
+      const frame = requestAnimationFrame(() => {
+        if (released) return;
+        if (!modal) {
+          focusedBefore = doc.activeElement;
+          if (!el.contains(doc.activeElement)) {
+            (first() ?? initialFocus(el)).focus({ preventScroll: true });
+          }
+          return;
+        }
+        unlock = lockScroll(doc, el);
+        const live = [el, backdrop, positioner].filter(focusable);
+        inert = inertOutside(live);
+        for (const entry of kept) entry.release = inert.keep(entry.el);
+      });
+
+      return () => {
+        released = true;
+        cancelAnimationFrame(frame);
+        unlisten();
+        untrap?.();
+        own.remove();
+        if (layer === own) layer = null;
+        inert?.();
+        unlock?.();
+        if (!store.get().open && el.isConnected) onClose();
+        returnFocus?.();
+        if (!modal || parentClosed) return;
+        // Zag `restoreFocus`: after the close settles, only where focus is safe to take over.
+        const visible = keyboard;
+        setTimeout(() => {
+          if (reopened()) return;
+          const active = doc.activeElement;
+          const safe =
+            !active || active === doc.body || el.contains(active) || insideActiveTrap(active);
+          if (!safe) return;
+          const to = [ctx.options().finalFocus?.(), trigger, focusedBefore].find(focusable);
+          to?.focus({ preventScroll: true, focusVisible: visible } as FocusOptions);
+        });
+      };
+    };
+
+    return {
+      isOpen: () => store.get().open,
+      setOpen,
+      layer: () => layer,
+      bindTrigger: el => {
+        trigger = el;
+        return () => {
+          if (trigger === el) trigger = null;
+        };
+      },
+      bindBackdrop: el => {
+        backdrop = el;
+        // Bound after the push (an overlay toggled while open): it gets the index now.
+        layer?.sync();
+        return () => {
+          if (backdrop === el) backdrop = null;
+        };
+      },
+      bindPositioner: el => {
+        positioner = el;
+        layer?.sync();
+        return () => {
+          if (positioner === el) positioner = null;
+        };
+      },
+      bindContent: (el, parent) => {
+        // A closed content still in the page for its exit: focus landing in it is nobody's focus-outside.
+        let exiting: (() => void) | null = null;
+        const hold = () => {
+          exiting = holdExiting(el);
+        };
+        const stop = whileOpen(store, () => {
+          exiting?.();
+          exiting = null;
+          return whileShown(el, parent, hold);
+        });
+        return () => {
+          stop();
+          exiting?.();
+          stopExit(el);
+        };
+      },
+    };
+  },
+  slots: {
+    root: {},
+    trigger: {
+      typeOnButtonHost: true,
+      attrs: (s, view) => ({
+        type: 'button',
+        id: view.id('trigger'),
+        'aria-haspopup': 'dialog',
+        'aria-expanded': s.open,
+        // Only while the content is in the page (O7).
+        'aria-controls': s.open || s.mounted ? view.id('content') : undefined,
+        'data-state': state(s.open),
+      }),
+      press: (ctx, event) => {
+        ctx.api.setOpen(!ctx.store.get().open, 'trigger-press', event);
+      },
+      bind: (el, ctx) => ctx.api.bindTrigger(el),
+    },
+    backdrop: {
+      present: s => s.open || s.backdropMounted,
+      attrs: s => ({ 'data-state': state(s.open) }),
+      bind: (el, ctx) => ctx.api.bindBackdrop(el),
+      update: presenceUpdate('backdropMounted'),
+    },
+    positioner: {
+      present: s => s.open || s.mounted,
+      attrs: s => ({
+        style: s.open && s.modal ? undefined : { pointerEvents: 'none' },
+      }),
+      bind: (el, ctx) => ctx.api.bindPositioner(el),
+    },
+    content: {
+      props: slotProps<ContentProps>({ parentLayer: true }),
+      present: s => s.open || s.mounted,
+      attrs: (s, view) => ({
+        role: s.role,
+        id: view.id('content'),
+        tabIndex: -1,
+        'aria-modal': s.modal,
+        // Only while the title / description part is bound: no dangling reference (O7).
+        'aria-labelledby': s.labelled ? view.id('title') : undefined,
+        'aria-describedby': s.described ? view.id('description') : undefined,
+        'data-state': state(s.open),
+        style: s.modal ? undefined : { pointerEvents: 'auto' },
+      }),
+      bind: (el, ctx) => ctx.api.bindContent(el, () => ctx.props.parentLayer?.() ?? null),
+      update: contentUpdate,
+    },
+    title: {
+      attrs: (_s, view) => ({ id: view.id('title') }),
+      bind: (_el, ctx) => mounted(ctx.store, 'labelled'),
+    },
+    description: {
+      attrs: (_s, view) => ({ id: view.id('description') }),
+      bind: (_el, ctx) => mounted(ctx.store, 'described'),
+    },
+    close: {
+      typeOnButtonHost: true,
+      attrs: () => ({ type: 'button' }),
+      on: {
+        click: (event, ctx) => {
+          // Zag's close trigger: the press stays with the dialog.
+          event.stopPropagation();
+          ctx.api.setOpen(false, 'close-press', event);
+        },
+      },
+    },
+  },
+});

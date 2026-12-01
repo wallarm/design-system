@@ -33,20 +33,25 @@ export const stopExit = (el: HTMLElement) => {
 };
 
 /**
- * A content slot's `update`: after each render, a content that shows `data-state="closed"` stays
- * until its exit animation ends. Read from the DOM: with `open` controlled, the store catches up
- * only after this runs.
+ * A slot's `update` for a part with its own presence: after each render, a part that shows
+ * `data-state="closed"` stays until its exit animation ends, then `key` goes false. Read from the
+ * DOM: with `open` controlled, the store catches up only after this runs.
  */
-export function contentUpdate(el: HTMLElement, ctx: { store: Store<OverlayState> }) {
-  if (el.getAttribute('data-state') !== 'closed') stopExit(el);
-  else if (!exits.has(el)) {
-    // With nothing animating, `done` runs inside `whenExitEnds`: nothing is left pending.
-    let ended = false;
-    const cancel = whenExitEnds(el, () => {
-      ended = true;
-      exits.delete(el);
-      ctx.store.set({ mounted: false });
-    });
-    if (!ended) exits.set(el, cancel);
-  }
+export function presenceUpdate<K extends string>(key: K) {
+  return (el: HTMLElement, ctx: { store: Store<Record<K, boolean>> }) => {
+    if (el.getAttribute('data-state') !== 'closed') stopExit(el);
+    else if (!exits.has(el)) {
+      // With nothing animating, `done` runs inside `whenExitEnds`: nothing is left pending.
+      let ended = false;
+      const cancel = whenExitEnds(el, () => {
+        ended = true;
+        exits.delete(el);
+        ctx.store.set({ [key]: false } as Record<K, boolean>);
+      });
+      if (!ended) exits.set(el, cancel);
+    }
+  };
 }
+
+/** A content slot's `update`: the content stays mounted (`mounted`) until its exit animation ends. */
+export const contentUpdate = presenceUpdate('mounted');

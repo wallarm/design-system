@@ -39,6 +39,22 @@ export {
   useCheckboxState,
 } from '../primitives/checkbox/Checkbox';
 export {
+  Backdrop as DialogBackdrop,
+  Close as DialogClose,
+  Content as DialogContent,
+  type ContentProps as DialogContentProps,
+  createDialogParts,
+  Description as DialogDescription,
+  type DialogContentPropsOf,
+  type DialogElements,
+  type DialogParts,
+  Positioner as DialogPositioner,
+  Root as DialogRoot,
+  Title as DialogTitle,
+  Trigger as DialogTrigger,
+  useDialogState,
+} from '../primitives/dialog/Dialog';
+export {
   Description as FieldDescription,
   ErrorText as FieldError,
   Label as FieldLabel,

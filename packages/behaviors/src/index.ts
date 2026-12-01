@@ -62,6 +62,7 @@ export {
   bindPersistentLayer,
   type DismissReason,
   holdExiting,
+  insideExiting,
   type Layer,
   type LayerOptions,
   type LayerPreset,
@@ -278,6 +279,13 @@ export {
   checkbox,
   checkboxGroup,
 } from './primitives/checkbox/checkboxPrimitive';
+export {
+  type DialogApi,
+  type DialogOptions,
+  type DialogReason,
+  type DialogState,
+  dialog,
+} from './primitives/dialog/dialogPrimitive';
 export {
   type FieldApi,
   type FieldOptions,
