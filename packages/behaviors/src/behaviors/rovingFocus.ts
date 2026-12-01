@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
-// Only the `move` option (roving-focus.ts) and data mode's late focus and "unmount is not removal"
+// Only the `move` option and its pending focus to a key that mounts later (roving-focus.ts
+// `moveTo`, `focusPending`), and data mode's late focus and "unmount is not removal"
 // (listbox-engine.ts `focusWhenMounted`, `left`) are ported; the rest is our own.
 import {
   moveIndex,
@@ -33,7 +34,10 @@ export interface RovingFocusOptions<S> {
   /**
    * The key focus moves to for a key press, or `undefined` to leave the press alone. Replaces the
    * arrows, Home and End along `orientation`, for any other shape, like `spatialMove()` on a board.
-   * Ported from UI SDK's roving focus.
+   * The key may be one that isn't mounted yet, like the first day of next month in a calendar:
+   * the stop moves to it at once, and focus follows when it registers, as long as focus is still
+   * where the press left it (R173). Data mode ignores an unmounted key here. Ported from UI SDK's
+   * roving focus.
    */
   move?: (event: KeyboardEvent, context: RovingFocusMoveContext) => string | undefined;
   /**
@@ -143,8 +147,10 @@ export function createRovingFocus<O, S>(
   let preferred = options.preferred?.(store.get()) ?? null;
   // The item focus is in, so its unregister can tell that focus fell to <body> with it.
   let focused: HTMLElement | null = null;
-  // Data mode: the key a move went to before its row mounted; its register focuses it.
+  // The key a move went to before its item mounted; its register focuses it. Outside data mode
+  // (a custom `move`), `pendingFrom` is the item focus left, and the stop stays on the key.
   let pending: string | null = null;
+  let pendingFrom: HTMLElement | null = null;
   // The row a pointer went down on, so the focus it brings isn't sent on to the stop.
   let pointed: EventTarget | null = null;
   // The stop's inputs at the last data-mode recompute, which a same-input recompute skips.
@@ -246,6 +252,8 @@ export function createRovingFocus<O, S>(
       );
       return;
     }
+    // A custom move's target that hasn't mounted keeps the stop, whatever registers or leaves.
+    if (pending !== null) return setStop(pending);
     const candidates: RovingCandidate[] = ordered().map(([key, entry]) => ({
       key,
       disabled: entry.item.disabled,
@@ -352,6 +360,22 @@ export function createRovingFocus<O, S>(
     });
   }
 
+  // UI SDK `focusPending`, outside data mode: a custom move's target registered. It takes focus
+  // unless focus left where the press put it (the old item, or <body> once that item is gone).
+  // A microtask, so a StrictMode unregister / register pair focuses once.
+  function focusPending(key: string, el: HTMLElement) {
+    if (pending !== key) return;
+    queueMicrotask(() => {
+      if (pending !== key || entries.get(key)?.el !== el || !el.isConnected) return;
+      const active = document.activeElement;
+      const untouched = active === null || active === document.body || active === pendingFrom;
+      pending = null;
+      pendingFrom = null;
+      if (untouched) el.focus();
+      else recompute();
+    });
+  }
+
   return {
     register(key, el, item) {
       const entry = { el, item };
@@ -362,7 +386,10 @@ export function createRovingFocus<O, S>(
       el.addEventListener('pointerdown', onPointerDown);
       // Data mode: the stop comes from the data, so a row's mount changes nothing but late focus.
       if (data()) focusWhenMounted(key, el);
-      else recompute();
+      else {
+        focusPending(key, el);
+        recompute();
+      }
       return () => {
         el.removeEventListener('focusout', onFocusOut);
         el.removeEventListener('focusin', onFocusIn);
@@ -384,7 +411,7 @@ export function createRovingFocus<O, S>(
           if (data()) {
             if (inData(key)) return;
             recompute();
-          }
+          } else if (pending !== null) return; // A custom move's target takes focus when it mounts.
           recoverFocus(entry.item.fallback);
         });
       };
@@ -424,7 +451,18 @@ export function createRovingFocus<O, S>(
           rtl,
         });
         const found = mounted.find(row => row.key === to);
-        if (!found) return;
+        if (!found) {
+          // A key that mounts later (R173); a registered one (disabled) or data mode is ignored.
+          // ponytail: a key that never mounts keeps the stop until the next focus or move (no Tab
+          // stop meanwhile); add UI SDK's next-task drop if a consumer can return one.
+          if (to === undefined || data() || entries.has(to)) return;
+          event.preventDefault();
+          remembered = to;
+          pending = to;
+          pendingFrom = current.el;
+          setStop(to);
+          return to;
+        }
         event.preventDefault();
         if (found !== current) moveTo(found.key, found.el, event);
         return found.key;

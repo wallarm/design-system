@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { StrictMode, useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -645,6 +645,180 @@ describe('createRovingFocus', () => {
       );
       expect(await press('a', '{Control>}{ArrowRight}{/Control}')).toBe(button('a'));
       expect(await press('a', '{Meta>}{ArrowRight}{/Meta}')).toBe(button('a'));
+    });
+  });
+
+  // R173: a calendar's move to a day of the next month, which mounts after the press.
+  describe('custom move to a key that mounts later', () => {
+    interface PageOptions {
+      // Called by `move` for a key on another page, like a calendar turning its month.
+      onPage?: (page: number) => void;
+    }
+    const pageOf = (key: string) => Number(key.split('-')[0]);
+    const dayOf = (key: string) => Number(key.split('-')[1]);
+    const paged = definePrimitive({
+      name: 'paged',
+      state: (_options: PageOptions) => ({ stop: null as string | null }),
+      options: ['onPage'],
+      api: ctx => ({
+        roving: createRovingFocus(ctx, {
+          key: 'stop',
+          // → past the last day goes to day 0 of the next page, ← before day 0 to day 30 of the
+          // previous one; ↓ to day 1 of page 9 (no page turn).
+          move: (event, { from, items }) => {
+            const page = pageOf(from.key);
+            if (event.key === 'ArrowDown') return '9-1';
+            if (event.key === 'Home') return items[0]?.key;
+            const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+            if (step === undefined) return undefined;
+            const next = `${page}-${dayOf(from.key) + step}`;
+            if (items.some(item => item.key === next)) return next;
+            ctx.options().onPage?.(page + step);
+            return step > 0 ? `${page + 1}-0` : `${page - 1}-30`;
+          },
+        }),
+      }),
+      slots: {
+        root: { role: 'grid' },
+        item: {
+          role: 'button',
+          focus: 'roving',
+          props: slotProps<{ value: string }>({ value: true }),
+          attrs: (state, view) => ({
+            tabIndex: view.api.roving.tabIndex(state.stop, String(view.key)),
+          }),
+          on: { keydown: (event, ctx) => ctx.api.roving.keydown(event) },
+          bind: (el, ctx) => ctx.api.roving.register(String(ctx.key), el, { disabled: false }),
+        },
+      },
+    });
+    const Paged = createParts(paged, { root: 'div', item: 'button' });
+    const flush = () => act(() => Promise.resolve());
+
+    function Page({
+      page,
+      keys = Array.from({ length: 31 }, (_, day) => `${page}-${day}`),
+      onPage,
+    }: {
+      page?: number;
+      keys?: string[];
+      onPage?: (page: number) => void;
+    }) {
+      return (
+        <Paged.Root onPage={onPage}>
+          {keys.map(key => (
+            <Paged.Item key={key} value={key}>
+              {key}
+            </Paged.Item>
+          ))}
+        </Paged.Root>
+      );
+    }
+    // Turns its page from inside `move`, so the old items unmount in the commit the new ones mount.
+    function Calendar() {
+      const [page, setPage] = useState(0);
+      return <Page page={page} onPage={setPage} />;
+    }
+
+    it('focuses a target that mounts in the commit that unmounts every old item, once', async () => {
+      render(<Calendar />);
+      act(() => button('0-30').focus());
+      const focused: string[] = [];
+      const onFocusIn = (event: FocusEvent) =>
+        focused.push(String(event.target && (event.target as Element).textContent));
+      document.addEventListener('focusin', onFocusIn);
+      try {
+        await userEvent.keyboard('{ArrowRight}');
+        await flush();
+        expect(document.activeElement).toBe(button('1-0'));
+        // Back to the last day: the stop is the target, not a first item recomputed when the old
+        // items left (which the forward move can't tell apart).
+        await userEvent.keyboard('{ArrowLeft}');
+        await flush();
+      } finally {
+        document.removeEventListener('focusin', onFocusIn);
+      }
+      expect(document.activeElement).toBe(button('0-30'));
+      expect(stops()).toEqual([button('0-30')]);
+      expect(focused).toEqual(['1-0', '0-30']);
+    });
+
+    it('moves the stop at once and focuses the target when it registers later', async () => {
+      const view = render(<Page page={0} />);
+      act(() => button('0-3').focus());
+      await userEvent.keyboard('{ArrowDown}');
+      // Not mounted yet: focus stays, the stop already moved (no item holds it).
+      expect(document.activeElement).toBe(button('0-3'));
+      expect(stops()).toEqual([]);
+      view.rerender(<Page page={9} />);
+      await flush();
+      expect(document.activeElement).toBe(button('9-1'));
+      expect(stops()).toEqual([button('9-1')]);
+    });
+
+    it('does not take focus back when focus moved elsewhere before the target registered', async () => {
+      const view = render(
+        <>
+          <Page page={0} />
+          <input aria-label='outside' />
+        </>,
+      );
+      act(() => button('0-3').focus());
+      await userEvent.keyboard('{ArrowDown}');
+      const outside = screen.getByRole('textbox', { name: 'outside' });
+      act(() => outside.focus());
+      view.rerender(
+        <>
+          <Page page={9} />
+          <input aria-label='outside' />
+        </>,
+      );
+      await flush();
+      expect(document.activeElement).toBe(outside);
+      expect(stops()).toEqual([button('9-1')]);
+    });
+
+    it('a StrictMode double register focuses the target once', async () => {
+      const view = render(
+        <StrictMode>
+          <Page page={0} />
+        </StrictMode>,
+      );
+      act(() => button('0-3').focus());
+      await userEvent.keyboard('{ArrowDown}');
+      const focusSpy = rs.fn();
+      document.addEventListener('focusin', focusSpy);
+      view.rerender(
+        <StrictMode>
+          <Page page={9} />
+        </StrictMode>,
+      );
+      await flush();
+      await flush();
+      document.removeEventListener('focusin', focusSpy);
+      expect(document.activeElement).toBe(button('9-1'));
+      expect(focusSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('a second move before the mount replaces the pending key', async () => {
+      // A page whose 0-30 → goes to 1-0 (unmounted, no page turn here), then ↓ to 9-1.
+      const page = render(<Page page={0} />);
+      act(() => button('0-30').focus());
+      await userEvent.keyboard('{ArrowRight}{ArrowDown}');
+      page.rerender(<Page keys={['1-0', '9-1']} />);
+      await flush();
+      expect(document.activeElement).toBe(button('9-1'));
+      expect(stops()).toEqual([button('9-1')]);
+    });
+
+    it('a mounted target takes the existing path: focus moves in the press', async () => {
+      render(<Page page={0} />);
+      act(() => button('0-3').focus());
+      await userEvent.keyboard('{ArrowRight}');
+      expect(document.activeElement).toBe(button('0-4'));
+      await userEvent.keyboard('{Home}');
+      expect(document.activeElement).toBe(button('0-0'));
+      expect(stops()).toEqual([button('0-0')]);
     });
   });
 
