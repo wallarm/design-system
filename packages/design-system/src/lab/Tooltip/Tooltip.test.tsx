@@ -9,6 +9,7 @@ import type { PositionOptions } from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { Button } from '../../components/Button';
 import { Kbd } from '../../components/Kbd';
+import { Link } from '../../components/Link';
 import { Text } from '../../components/Text';
 import {
   Tooltip as ArkTooltip,
@@ -301,6 +302,36 @@ describe('Behavior', () => {
     expect(trigger).toHaveAttribute('data-state', 'closed');
     fireEvent.click(trigger);
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  // Ark sets no `type` on an `<a>` trigger (the DS HoverCard WithTooltip story, probed for R127).
+  it('an asChild link trigger gets no type: a DS Link, and an <a> with its own data-slot', () => {
+    render(
+      <>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Link href='#docs' data-testid='link'>
+              Docs
+            </Link>
+          </TooltipTrigger>
+          <TooltipContent>Docs</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild data-testid='own-slot'>
+            <a href='#docs' data-slot='own-link'>
+              Own
+            </a>
+          </TooltipTrigger>
+          <TooltipContent>Own</TooltipContent>
+        </Tooltip>
+      </>,
+    );
+    const link = screen.getByTestId('link');
+    expect(link.tagName).toBe('A');
+    expect(link).not.toHaveAttribute('type');
+    const own = screen.getByTestId('own-slot');
+    expect(own).toHaveAttribute('data-slot', 'own-link');
+    expect(own).not.toHaveAttribute('type');
   });
 
   it('passes checkPattern tooltip', async () => {
