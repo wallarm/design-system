@@ -51,7 +51,7 @@ Same story; Drawer open, toast fired from the drawer.
 
 | # | Scenario | DS result | Lab result | Verdict | Oracle row |
 |---|---|---|---|---|---|
-| M4a | Click the toast Close (`aria-label="Close"`) | The toast closes; the **Drawer stays open** | | equal expected | probe only |
+| M4a | Click the toast Close (`aria-label="Close"`) | The toast closes; the **Drawer stays open** | the toast closes; the lab Drawer and its nested lab Dialog stay open (Task 12 row 9) | equal | probe only |
 | M4b | Click the toast body (offset 20,10, no control under it) | The **Drawer closes** (an outside press) | the Drawer stays open (`bindPersistentLayer`) | **OB-M4** (confirmed for a press on the toast body) | probe only |
 
 ### R148: scroll lock with a classic scrollbar
@@ -234,3 +234,30 @@ probe. Named items are in `lab/SearchModal/API.md`.
 | 13 | Test ids on Basic | `search--` + trigger, content, input, body, group, group-label, item, footer on the DS slots | the same | equal | recon §6.11 |
 | 14 | InDrawer (lab only): backdrops, box z, the box on top; Escape | — (DS `layering.md:45`: never) | backdrops 40 / 60, box 61, on top; Escape closes the search, the Drawer stays | SM-B12 | recon §2 SM-B12 |
 | 15 | Disabled `asChild` link; Enter during composition; a prevented Ctrl+K; `details.cancel()` | — (no story) | unit only (`SearchModal.test.tsx`) | SM-B8, SM-B11, SM-B14; Review Focus 4 | recon §6.7, R157 |
+
+## Task 12: lab Toast
+
+Probes `$SP/step10/probes/toast.mjs` (output `toast.out`) and `toast2.mjs` (`toast2.out`) on DS
+`messaging-toast--*` against the lab half of `behaviors-lab-components-toast--*` (separate page
+loads, R164; lab buttons inside `[data-testid=lab]`), real time, 1280×720, the mouse parked at
+(1,1). Recon `toast.md` §6 checks 1–11 and M4. DS has no Toast unit tests; the oracle column cites
+`Toast.e2e.ts` / `ToastTheme.e2e.ts`, each also ported to `lab/Toast/Toast.test.tsx`. Named items
+are in `lab/Toast/API.md`.
+
+| # | Scenario | DS result | Lab result | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| 1 | Geometry, static toasts: the 6 types extended (Basic) and a simple one | bottom 704 for all; widths 370 / 349 / 278 / 362 / 363 / 301 at x 455 / 465 / 501 / 459 / 458 / 490, h 68; simple 256 × 48 at (512, 656) | identical rects | equal; unit `lookParity` ×13 (each type simple and extended, a stack of 3) | `Toast.e2e.ts:38-74`, recon §6.1 |
+| 2 | Enter and exit: `--y` / `--opacity` and the transition right after the click and 100 ms later; Close, then the node at 260 ms | `0\|1\|0.3s`, then `0\|1`; `closed 0.15s`, gone | same | equal | recon §6.2 |
+| 3 | Collapsed stack of 3: translate, scale, z, height, veil; then a 4th | 0 / −12 / −24 px, scale none / .95 / .9, z 3/2/1, h 68 / 65 / 61, veils 0 / 20 % / 50 %; the 4th: 4 nodes, the oldest `display:none` (z 4/3/2/1) | the same 3; the 4th: 3 nodes (z 4/3/2), the oldest waits unrendered | equal; O6 for the 4th | recon §6.3 |
+| 4 | Hover the front of 2 timed toasts: stack, pause, bar over 1 s; the pointer into the gap above; leave; bar over 500 ms | `--y` 0 / −80 px, both `data-stack` + `data-paused`; bar 8.196 % → 8.196 %; the gap keeps the stack; leave: both unset; bar 14.36 → 19.36 % | 0 / −80 px, both set; 8.44 → 8.44 %; the gap keeps it; leave: unset; 14.56 → 19.55 % | equal (the hover bridge row Task 11 left to the browser) | recon §6.4 |
+| 5 | Alt+T, Tab, Escape on the focused toast (lab: the preview's empty DS region removed first, R5) | the region "Notifications, bottom (alt+T)"; the toast root, stacked + paused; dismissed, focus on `body` | the region "Notifications"; the toast, stacked + paused; dismissed, focus back on the opener button | equal but O3 (label) and O11 (focus restore) | recon §6.5 |
+| 5b | Click two triggers, mouse-Close the front toast, move the pointer away | focus `body` | focus back on the "Error" trigger | O11 | recon §6.5 |
+| 5c | Alt+T on a lab story page with the DS preview region present | — | the two Alt+T listeners race and focus ends on the trigger | story artefact (R5): the preview mounts the lab `Toaster` alone at the swap | recon R5 |
+| 6 | Durations, real time: simple timed (count at 4.6 / 5.5 s), extended timed (9.6 / 10.5 s), timed Loading (bar), UpdateLoadingToSuccess timed (bar at 300 ms, count at 1.7 / 2.5 s) | 1 / 0; 1 / 0; no bar; bar 3.09 %, 1 / 0 | 1 / 0; 1 / 0; no bar; bar 16.4 %, 1 / 0 | equal timers; the DS bar after the update runs on a stale 10 000 ms default while the timer is 2000 ms: O8 | recon §6.6, `Toast.e2e.ts:77-85` |
+| 7 | Close: hover tooltip; Escape with the Close focused and its tooltip open; non-closable buttons and Escape | tooltip "Close"; Escape closes the tooltip, the toast stays; 0 buttons, Escape **dismisses** it | "Close"; the tooltip closes, the toast stays; 0 buttons, Escape leaves it | equal but O4 | `Toast.e2e.ts:207-234`, recon §6.7 |
+| 8 | A11y: region role / name / live / shortcut; toast role, atomic, tabindex; labelledby and describedby | region "Notifications, bottom (alt+T)" polite, no `aria-keyshortcuts`; status, atomic, 0; both **dangling** | region "Notifications" polite `Alt+T`; status, atomic, 0; both resolve | O1, O3 | recon §6.8 |
+| 9 | WithNestedOverlays: a toast from the Drawer, then from the nested Dialog (`elementFromPoint` at its centre); then Close on the front toast (M4) | on top; on top, 2 toasts; the toast closes, Drawer and Dialog stay open | the same (lab Drawer and Dialog; the region is a persistent layer, never inert) | equal | `Toast.e2e.ts:236-262`, recon §6.9, M4a |
+| 10 | CustomIconColors, light and dark (fresh load per toast): icon vs title color | light: default / loading white = title, info rgb(81,162,255), own rgb(173,70,255); dark: default / loading rgb(15,23,43) = title, info rgb(21,93,252), own rgb(173,70,255) | identical | equal (lab ids `lab-custom-icon-*`) | `ToastTheme.e2e.ts:10-49`, recon §6.10 |
+| 11 | Test ids on CustomIconColors info | `custom-icon-info--icon`, `--title`, `--close` | `lab-custom-icon-info--icon`, `--title`, `--close` | equal | recon §6.11 |
+| — | Hidden page (O2), touch (O14), per-reason pause (O12, O13), the progress restart (O8), `MAX_SAFE_INTEGER` / `Infinity` / loading persistence, `update` duration rules | — | unit only (`Toast.test.tsx`, kernel `ToastRegion.test.tsx`, `toastTimers.test.ts`) | named | R158 |
+

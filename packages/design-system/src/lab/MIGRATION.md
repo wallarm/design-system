@@ -168,6 +168,23 @@ Not breaking: `onOpenChange(open, details)`, `onSelect(details)` and `onQueryCha
 `aria-label` (default "Search"), a consumer `onChange` on `SearchModalInput`, exported Props and
 details types.
 
+## toast-api (Toast)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `toast-api` 1 | `useToast().update({ id, ...o })` → `update(id, o)` (the shape DS's exported `toaster` already has) | yes (an object literal with `id`); report anything else | 0 |
+| `toast-api` 2 | `useToast().dismiss({ id })` / `dismiss()` → `dismiss(id)` / `dismiss()` | yes | 2 (wallarm-cloud-console) |
+| `toast-api` 3 | `remove`, `getCount`, `pause` / `resume`, `expand` / `collapse`, `promise`, the typed shortcuts (`success` / `error` / `info` / `warning` / `loading`), `getVisibleToasts`, `isDismissed`, `subscribe`, `attrs`, `__arkToaster` removed | report; `remove(id)` → `dismiss(id)`, then advance `REMOVE_DELAY` (200 ms) in tests | 2 (core-frontend `AppUpdateNotice.test.tsx:33,86`) |
+| `toast-api` 4 | `priority` option removed (Zag internal) | delete the key | 0 |
+| `toast-api` 5 | `Toast` renderer no longer exported (root and subpath) | report | 0 |
+| `toast-api` 6 | Ark DOM gone: `[data-scope="toast"][data-part="root"\|"group"]`, `toast:<id>` element ids, `data-placement` / `side` / `align` / `sibling` / `overlap` → `data-slot=toast` / `toast-region` (`data-mounted`, `data-state`, `data-type`, `data-first`, `data-stack`, `data-paused` and the stack vars kept) | report: grep CSS, `closest()`, test locators; the outside-press guards on `[data-scope="toast"]` become dead code (the region is a persistent layer) | 4 code (core-frontend `useDetailDrawerClose.ts:30`, sessions-api `use-preview-drawer-close.ts:20`, agentic-console `isIgnoredOutside.ts:3` + its test) + 3 e2e locators (wallarm-cloud-console `e2e/ui/attacks-new/toast-helpers.ts:10`, `bulk-mark.spec.ts:235,267`) |
+| `toast-api` 7 | behavior fixes O1–O4, O6, O8, O9, O11–O14 (`Toast/API.md`): real title ids, a hidden page pauses, the region named "Notifications" with `aria-keyshortcuts`, Escape respects `closable`, toasts past three wait with timers stopped, the bar follows the timer, one region per page, focus restored after a removal, per-reason pauses, touch ignored | report text | — |
+| `toast-api` 8 | `UseToastReturn`, `CreateToastOptions`, `UpdateToastOptions`, `DismissToastOptions` → `ToasterApi`, `ToastOptions`, `ToastUpdateOptions` | rename type imports | 16 `vi.mock(… design-system/Toast)` factories to check |
+
+Not breaking: `toaster.create` / `update(id, o)` / `dismiss(id?)` / `isVisible`, `useToast()` (now
+the same object), `Toaster`, `ToastActions` (+ the new `ToastActionsProps`), every option key but
+`priority`, the `{id}--icon|title|description|actions|close` test ids, upsert by `id`.
+
 ## Existing lab overlays without a section (Popover, Tooltip, Select, DropdownMenu)
 
 Not breaking: the open-change reason union widened by `parent-close`; a nested overlay now gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10; DropdownMenu already listed `parent-close` for a parent menu). Each moves
@@ -267,3 +284,15 @@ into its own `<component>-api` section when that component's breaks are ledgered
 - `search-modal-api`: `components/AppShell/story-content/_storySearchModal.tsx` (its query reset in
   `onOpenChange` becomes redundant, SM-B4) and `SearchModal.figma.ts`.
 - `search-modal-api`: core-frontend `apps/host/CLAUDE.md:51` (the hotkey layout fallback note).
+- `toast-api`: `components/Toast/Toast.e2e.ts:17` and `ToastTheme.e2e.ts` `[data-scope="toast"]`
+  locators → test ids (give the story toasts an `id`; the region a `data-testid`); the baselines
+  regenerate.
+- `toast-api`: `.storybook/preview.tsx:10-26,132` `SingletonToaster` → the lab `Toaster` (it is
+  single by itself, O9), and the root `src/index.ts:1107` exports (`Toast` goes, `ToastActionsProps`
+  and the types join).
+- `toast-api`: `Toast.figma.ts`, the guideline stories (`guidelines/patterns/feedback-toasts`,
+  `create-edit-forms`, `settings-page`: `update({ id, … })` / `dismiss({ id })` shapes) and
+  `Copyable/stories/ClickToCopy.stories.tsx:68-75` (its second `<Toaster />` goes).
+- `toast-api`: the 16 consumer `vi.mock(… design-system/Toast)` factories: rename the type
+  imports; a `useToast` mock typed as `ToasterApi` also needs `isVisible`, and its `update` /
+  `dismiss` take `(id, o)` / `(id?)`.
