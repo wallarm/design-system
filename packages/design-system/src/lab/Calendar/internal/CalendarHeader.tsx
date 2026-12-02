@@ -70,6 +70,7 @@ export const CalendarHeader: FC<CalendarHeaderProps> = ({
                       color='neutral'
                       size='small'
                       aria-label='Jump to today'
+                      data-slot='calendar-today'
                       data-testid={todayId}
                       onClick={jumpToToday}
                     >

@@ -285,7 +285,7 @@ RangeDisallowDisabled and read-only lab stories, which land in Task 13; their js
 | P5 | Range: click `2025-01-10`, hover `01-14`, click `01-06` | start `01-10`; preview `01-10`..`01-14`; **focus moves to `01-14`**; sorted `01-06`/`01-10`; `aria-selected` on `01-06`..`01-10` | same, focus **stays on `01-10`** | OB-C7 (fix) | recon P5 |
 | P6 | Range: Next, then Jump to today | `January`/`February 2025` → `March`/`April 2025`; jump shown; after it `July`/`August 2026`, **focus on `<body>`** | same, focus on `07-08` | OB-C17 (fix) | recon P6 |
 | P11 | Single: Escape | closed, focus on the trigger | same | equal | recon P11 |
-| P7, P8, P13 | Weekends unavailable; `allowUnavailable={false}`; read-only | — | jsdom rows pass; probe with the Task 13 stories | deferred (Task 13) | recon P7, P8, P13 |
+| P7, P8, P13 | Weekends unavailable; `allowUnavailable={false}`; read-only | — | probed in Task 13 (below) | see Task 13 | recon P7, P8, P13 |
 
 Not probed, named for `API.md` (Task 13): the trigger gets the kernel popover's
 `aria-haspopup="dialog"` and keeps its own name (Ark: `aria-haspopup="grid"`, `aria-label="Open
@@ -294,6 +294,25 @@ read-only open is expected to put focus on the content (the kernel popover's ini
 nothing tabbable), where DS leaves it on the trigger (recon §2.5; to probe with the Task 13 read-only
 stories); mixed pointer and keyboard while picking an end start keyboard moves
 from the focused day, not the hovered one (OB-C7 consequence, Task 11 review).
+
+Task 13, probes `step11/probes/calendar13.mjs` → `calendar13.out` and `calro13.mjs` → `calro13.out`,
+same setup as Task 12 (DS read-only stories open by `defaultOpen`, the lab ones by a click; `calro13`
+re-opens the DS ones by two trigger clicks to compare a click open).
+
+| # | Scenario | DS | Lab | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| P10 | RangeWithFooter / RangeControlled: pick `07-10`, Reset | value `[]`, open, focus on the trigger behind the popover (`Close calendar`) | value `null`, open, focus on today `07-08` | OB-C16 (fix) | recon P10 |
+| P10 | then pick `07-10`, Apply | closed, focus `<body>` | closed, focus on the trigger | OB-C14 (fix) | recon P10 |
+| P10 | RangeControlled label after a start | `2026-07-10` | `2026-07-10` | equal | recon P10 |
+| P7 | RangeWithDisabledDates: Sat `07-11` look; → ×3 from `07-08`; Enter and a click on it | `line-through`, focus `07-11`, `data-disabled` + `data-unavailable`, nothing selected | same | equal | recon P7 |
+| P8 | RangeDisallowDisabled: `07-10` then `07-14` (over a weekend), then `07-13` | refused (`07-10` stays), then **`07-13` starts a new range**, open | refused, then `07-13` is refused too (the start `07-10` is kept), open | OB-C5 (fix: a refused end keeps the start, UI SDK U8) | recon P8, `calendar.md` §2.6 |
+| P13 | RangeReadonly / SingleReadonly: headings, focusable days, header buttons | `January 2025` (+ `February 2025`), 0, none | same | equal | recon P13 |
+| P13 | focus after a click open | the trigger (`calro13`) | the content (popover initial focus, nothing tabbable) | named in `Calendar/API.md` (lab a11y) | recon §2.5 |
+| P15 | Single: trigger | `aria-haspopup="grid"`, `aria-label="Close calendar"` over the text `Select date` | `aria-haspopup="dialog"`, no label (name `Select date`) | named (C12, label-in-name) | recon P15 |
+| P15 | grid / content / focused day | grid no label, `calendar month`; content `role=application` `datepicker`; `Choose Wednesday, July 8, 2026` | grid `July 2026`, `calendar month`; content `role=dialog`; same day label | named (C4 grid label, C12) | recon P15 |
+| §8.6 | Single: Jul / Feb / Mar / Aug 2026 header spans, weekdays, rows, dot | `July`/`2026`, `Sun … Sat`, 5 / 4 / 5 / 6, dot `07-08` (Jul only) | same | equal | `date-core.md` §8 row 6 |
+| §8.8 | range `lastWeek` on a Sunday and a Saturday | — | needs the presets (Task 14) | deferred (Task 14) | `date-core.md` §8 row 8 |
+| Look | lookParity of the open Single, Range and RangeWithFooter (jsdom) | — | `''` (footer parts by class against the DS story) | equal | Task 13 `Calendar.test.tsx` |
 
 ## DateRangeInput
 

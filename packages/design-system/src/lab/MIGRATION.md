@@ -271,6 +271,31 @@ Not breaking: `name` / `form` / `reset`, the `paste` reason, the new test ids (`
 DateInput fixes that apply to a time: OB-DI2, OB-DI3, OB-DI4, OB-DI6, OB-DI7, OB-DI8–OB-DI11,
 OB-DI15, OB-DI17; OB-DI5, OB-DI13, OB-D6 and the 12 hour Home / End copied).
 
+## calendar-api (Calendar)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `calendar-api` 1 | `type` → `mode` | rename the attribute; a computed `type={range ? 'range' : 'single'}` becomes two JSX branches (or a cast to `CalendarProps`), since the props are a union discriminated by `mode` (report) | 4 DS `<Calendar` in consumers + FilterInput, InlineEdit |
+| `calendar-api` 2 | `value` / `defaultValue: DateValue[]` → single `string \| null`, range `[start, end \| null] \| null` (`[]` → `null`, `[a]` → `a` or `[a, null]`) | rewrite literals `[]`; report the rest (recipes `consumers.md` §6: `v.toString()` → `v`, `.compare(x) === 0` → `===`, unix seconds via local `Date`) | 4 |
+| `calendar-api` 3 | `onChange(DateValue[])` → `onValueChange(value, details)` | rename the attribute; report handlers | 4 |
+| `calendar-api` 4 | `minDate` / `maxDate` → `min` / `max` (ISO) | rename + report values | 3 |
+| `calendar-api` 5 | `isDateUnavailable(date: DateValue)` → `(date: string)` | report; recipe `new Date(d.year, d.month − 1, d.day).getDay()` → `weekday(d)` | DS story only |
+| `calendar-api` 6 | `disallowDisabledDatesInRange` → `allowUnavailable={false}` (default stays allow) | rewrite (invert) | 0 |
+| `calendar-api` 7 | `readonly` → `readOnly` | rename | 0 |
+| `calendar-api` 8 | `focusedValue` → `month` / `defaultMonth` (`'YYYY-MM'`) + `onMonthChange` | report (1 site: core-frontend `CredentialExpirationField`); FilterInput moves in-repo | 1 |
+| `calendar-api` 9 | `showTime` value `CalendarDateTime` → `'YYYY-MM-DDTHH:mm'`; `showTime` on `mode='range'` removed (it was a no-op in range) | report | InlineEditDateTime (in-repo) |
+| `calendar-api` 10 | `PresetConfig.value: DateValue[] \| DateRangePreset` → ISO / tuple / preset name / `(today) => …`; default preset lists computed at press time | named presets unchanged; report arrays | 1 (`CredentialExpirationField` custom items) |
+| `calendar-api` 11 | `showKeyboardHints` (dead), `CalendarProvider`, `useCalendarContext`, `CalendarGrid`, `CalendarHeader`, `CalendarDayName`, `DAY_NAMES`, `MONTH_NAMES` (→ kernel `monthNames('en-US', 'short')`), `DateValue` type removed; `type CalendarType` → `CalendarMode` (same union `'single' \| 'range'`, rename); `type PresetValue` → `PresetConfig['value']`; `type CalendarContextValue` removed. `type DateRangePreset` stays exported (kernel re-export) | delete the attribute; rename `CalendarType`; report the other imports | 0 consumers (DS-internal: `TemporalCore/utils.ts`, FilterInput `ApplyButton`) |
+| `calendar-api` 12 | Ark DOM gone (`data-scope` / `data-part`, `role=application`, `aria-roledescription=datepicker`, trigger `aria-label="Open calendar"`, content mounted while closed) → kernel DOM, `data-slot=calendar-…`, content unmounted while closed | report: test ids (`--trigger`, `--content`, `--day`) | DS e2e + InlineEdit e2e |
+| `calendar-api` 13 | behavior fixes (R174, R175): one local "today" everywhere, presets never stale, Space selects, hover never moves DOM focus, the unavailable-in-range veto works uncontrolled and the preview respects it (a refused end keeps the start), preset shortcuts only while focus is in the calendar and never with modifiers or in editable targets, Apply returns focus to the trigger, Reset and jump-to-today focus the today day (OB-C16, OB-C17), header `onValueChange` forwards the DateInput reason (`step-key`, `paste`, `item-press`, `clear-press`) instead of one reason | report text | — |
+| `calendar-api` 14 | `CalendarTrigger` takes no `id` (the kernel popover owns the trigger id; DS forwarded it through Ark's slot merge) | report an `id` on `CalendarTrigger` (use `data-testid` / `data-analytics-id`) | 0 |
+
+Not breaking: `onOpenChange(open, details)` (extra arg), `defaultMonth`, the inline mode, `data-slot`s
+and the test-id cascade, `allowUnavailable` default, `CalendarResetButton` / `CalendarApplyButton`
+`onClick` now the native handler (gets the event; a `() => void` still fits). Behavior notes in
+`Calendar/API.md` (OB-C2, OB-C5, OB-C6, OB-C7, OB-C10, OB-C13–OB-C17 fixed; OB-C1, OB-C4 and the
+R174 conventions copied; the read-only stories start closed).
+
 ## Existing lab overlays without a section (Popover, Tooltip, Select, DropdownMenu)
 
 Not breaking: the open-change reason union widened by `parent-close`; a nested overlay now gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10; DropdownMenu already listed `parent-close` for a parent menu). Each moves
@@ -416,3 +441,20 @@ action) are not in it either.
   the hour segment → `aria-readonly="true"` (OB-DI15; no tabindex and not focusable still hold).
 - `time-input-api`: InlineEdit `Time` (`InlineEditTime.tsx`, its `TimeValue` story and tests) moves
   to ISO times with the lab TimeInput (`inline-edit-date-api`, 0 consumers).
+- `calendar-api`: `components/Calendar/*` (every source, `const.ts`, `types.ts`, `dateValue.ts`,
+  `useCalendarTime.ts`) is replaced by the lab Calendar.
+- `calendar-api`: `components/Calendar/Calendar.e2e.ts` Ark locators
+  (`[data-scope="date-picker"][data-part="trigger"|"content"]`) → test ids (`--trigger`, `--content`;
+  give the stories a root `data-testid`); the three read-only stories (`RangeReadonly`,
+  `RangeReadonlyWithPresets`, `SingleReadonly`) gain an open click, since they start closed (R182).
+- `calendar-api`: the vacuous "read-only segments not tabbable" e2e test moves to a read-only story
+  with an input header (OB-C12).
+- `calendar-api`: `Calendar.figma.ts` (`type` → `mode`, ISO values).
+- `calendar-api`: `components/TemporalCore/utils.ts` drops its `MONTH_NAMES` import (kernel
+  `monthNames('en-US', 'short')`).
+- `calendar-api`: the lab Dialog `WithNestedCalendar` story becomes possible on the lab Calendar
+  (the lab README note about it goes).
+- `inline-edit-date-api`: InlineEdit `Date` / `DateTime` (`InlineEditDate.tsx`,
+  `InlineEditDateTime.tsx`) and `dateValueCast.ts` move to ISO values on the lab Calendar
+  (`toCalendarDateValue`, `toReactAriaDateValue`, `withMinuteGranularity` removed, 0 consumers),
+  and their e2e Ark locators move to test ids.

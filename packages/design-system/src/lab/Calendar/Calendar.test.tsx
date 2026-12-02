@@ -1,24 +1,37 @@
 // The lab Calendar (root, trigger, content, grids) against DS Calendar on Ark: the DS unit tests of
 // these parts by test id, the Calendar.e2e.ts scenarios, the recon calendar.md §6 rows P2–P8, P11
-// and P13 as jsdom tests, the named fixes (spec §4 calendar-api) and the public API. Footer,
-// presets and the input header are Tasks 13 and 14.
-import type { ReactNode, RefObject } from 'react';
+// and P13 as jsdom tests, the named fixes (spec §4 calendar-api) and the public API; the footer
+// (DS Calendar.test.tsx:69-158 on Apply / Reset, P10), the inline mode and lookParity against the
+// DS stories. Presets and the input header are Task 14.
+import type { FC, ReactNode, RefObject } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ChangeDetails, weekday } from '@wallarm-org/behaviors';
 import { Button } from '../../components/Button';
 import type { CalendarProps as DsCalendarProps } from '../../components/Calendar/Calendar';
+import * as DsStories from '../../components/Calendar/Calendar.stories';
+import { Calendar as CalendarIcon } from '../../icons/Calendar';
+import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { TestIdProvider, useTestId } from '../../utils/testId';
 import { DateInput } from '../DateInput';
+import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
 import { useCalendarContext } from './CalendarContext';
 import * as LabIndex from './index';
 import {
   Calendar,
+  CalendarApplyButton,
+  type CalendarApplyButtonProps,
   CalendarBody,
   CalendarContent,
+  CalendarFooter,
+  CalendarFooterControls,
+  type CalendarFooterControlsProps,
+  type CalendarFooterProps,
   CalendarGrids,
+  CalendarKeyboardHints,
+  type CalendarKeyboardHintsProps,
   type CalendarMode,
   type CalendarMonthChangeDetails,
   type CalendarMonthChangeReason,
@@ -27,6 +40,8 @@ import {
   type CalendarProps,
   type CalendarRangeProps,
   type CalendarRangeValue,
+  CalendarResetButton,
+  type CalendarResetButtonProps,
   type CalendarSingleProps,
   CalendarTrigger,
   type CalendarValueChangeDetails,
@@ -567,13 +582,403 @@ describe('Today (OB-C6)', () => {
 });
 
 // The compile-time list of every exported type is the `./index` import at the top of this file.
+// DS Calendar.test.tsx renderCalendar, the footer half (presets are Task 14).
+const footer = (extras?: {
+  onApplyClick?: CalendarApplyButtonProps['onClick'];
+  onResetClick?: CalendarResetButtonProps['onClick'];
+}) => (
+  <CalendarFooter>
+    <CalendarKeyboardHints />
+    <CalendarFooterControls>
+      <CalendarResetButton
+        data-testid='reset'
+        data-analytics-id='CALENDAR_RESET'
+        onClick={extras?.onResetClick}
+      />
+      <CalendarApplyButton
+        data-testid='apply'
+        data-analytics-id='CALENDAR_APPLY'
+        onClick={extras?.onApplyClick}
+      />
+    </CalendarFooterControls>
+  </CalendarFooter>
+);
+
+describe('Footer: attribute pass-through, click resolution, handlers (DS Calendar.test.tsx:69-158)', () => {
+  const renderFooter = (extras?: Parameters<typeof footer>[0]) =>
+    render(<Single defaultOpen closeOnSelect={false} extra={footer(extras)} />);
+
+  it('forwards data-analytics-id to CalendarApplyButton <button>', () => {
+    renderFooter();
+    const apply = screen.getByTestId('apply');
+    expect(apply.tagName).toBe('BUTTON');
+    expect(apply).toHaveAttribute('data-analytics-id', 'CALENDAR_APPLY');
+  });
+
+  it('forwards data-analytics-id to CalendarResetButton <button>', () => {
+    renderFooter();
+    const reset = screen.getByTestId('reset');
+    expect(reset.tagName).toBe('BUTTON');
+    expect(reset).toHaveAttribute('data-analytics-id', 'CALENDAR_RESET');
+  });
+
+  it('resolves clicks on CalendarApplyButton to its analytics-id', async () => {
+    const captured = captureAnalyticsClicks();
+    renderFooter();
+    await user().click(screen.getByTestId('apply'));
+    expect(captured).toHaveBeenCalledWith('CALENDAR_APPLY');
+  });
+
+  it('preserves consumer onClick on CalendarApplyButton, called before the close', async () => {
+    const order: string[] = [];
+    const onApplyClick = rs.fn(() => order.push('click'));
+    const onOpenChange = rs.fn(() => order.push('close'));
+    render(
+      <Single
+        defaultOpen
+        closeOnSelect={false}
+        onOpenChange={onOpenChange}
+        extra={footer({ onApplyClick })}
+      />,
+    );
+    await user().click(screen.getByTestId('apply'));
+    expect(onApplyClick).toHaveBeenCalledTimes(1);
+    expect(order).toEqual(['click', 'close']);
+  });
+
+  it('preserves consumer onClick on CalendarResetButton, called after the clear', async () => {
+    const order: string[] = [];
+    const onResetClick = rs.fn(() => order.push('click'));
+    const onValueChange = rs.fn(() => order.push('clear'));
+    render(
+      <Single
+        defaultOpen
+        closeOnSelect={false}
+        defaultValue='2026-07-10'
+        onValueChange={onValueChange}
+        extra={footer({ onResetClick })}
+      />,
+    );
+    await user().click(screen.getByTestId('reset'));
+    expect(order).toEqual(['clear', 'click']);
+  });
+
+  it('the footer parts carry their calendar-* data-slot hooks and test ids --apply / --reset', async () => {
+    render(
+      <Calendar data-testid='cal' defaultOpen>
+        <CalendarContent>
+          <CalendarFooter>
+            <CalendarKeyboardHints />
+            <CalendarFooterControls>
+              <CalendarResetButton />
+              <CalendarApplyButton />
+            </CalendarFooterControls>
+          </CalendarFooter>
+        </CalendarContent>
+      </Calendar>,
+    );
+    const apply = screen.getByTestId('cal--apply');
+    const reset = screen.getByTestId('cal--reset');
+    expect(apply).toHaveTextContent('Apply');
+    expect(reset).toHaveTextContent('Reset');
+    const controls = apply.parentElement as HTMLElement;
+    expect(controls).toHaveAttribute('data-slot', 'calendar-footer-controls');
+    expect(controls.parentElement).toHaveAttribute('data-slot', 'calendar-footer');
+    expect(controls.previousElementSibling).toHaveAttribute('data-slot', 'calendar-keyboard-hints');
+    expect(controls.previousElementSibling).toHaveTextContent(
+      'to navigateEnterto selectESCto close',
+    );
+  });
+});
+
+describe('Recon calendar.md §6 P10 (footer)', () => {
+  it('Reset clears with clear-press, shows today and focuses the today day; the popover stays open (OB-C16)', async () => {
+    const onValueChange = rs.fn();
+    const onMonthChange = rs.fn();
+    render(
+      <Calendar
+        data-testid='cal'
+        mode='range'
+        closeOnSelect={false}
+        defaultValue={['2025-01-15', '2025-02-10']}
+        onValueChange={onValueChange}
+        onMonthChange={onMonthChange}
+      >
+        {parts(footer())}
+      </Calendar>,
+    );
+    await open();
+    expect(grids()).toEqual(['January 2025', 'February 2025']);
+    await user().click(screen.getByTestId('reset'));
+    await frame();
+    expect(calls(onValueChange)).toEqual([[null, 'clear-press']]);
+    expect(calls(onMonthChange)).toEqual([['2026-07', 'action-press']]);
+    expect(grids()).toEqual(['July 2026', 'August 2026']);
+    expect(active()).toBe('2026-07-08');
+    expect(stops().map(el => el.getAttribute('data-value'))).toEqual(['2026-07-08']);
+    expect(
+      screen.queryAllByTestId('cal--day').filter(el => el.hasAttribute('data-selected')),
+    ).toEqual([]);
+    expect(content()).toBeVisible();
+  });
+
+  it('a canceled Reset keeps the value; the consumer onClick still runs', async () => {
+    const onValueChange = (_value: string | null, details: CalendarValueChangeDetails) =>
+      details.cancel();
+    const onResetClick = rs.fn();
+    render(
+      <Single
+        closeOnSelect={false}
+        defaultValue='2026-07-10'
+        onValueChange={onValueChange}
+        extra={footer({ onResetClick })}
+      />,
+    );
+    await open();
+    await user().click(screen.getByTestId('reset'));
+    expect(day('2026-07-10')).toHaveAttribute('data-selected');
+    expect(onResetClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('Apply closes with action-press and focuses the trigger (OB-C14)', async () => {
+    const onOpenChange = rs.fn();
+    render(<Single closeOnSelect={false} onOpenChange={onOpenChange} extra={footer()} />);
+    await open();
+    await user().click(day('2026-07-10'));
+    await user().click(screen.getByTestId('apply'));
+    expect(calls(onOpenChange)).toEqual([
+      [true, 'trigger-press'],
+      [false, 'action-press'],
+    ]);
+    await frame();
+    expect(content()).toBeNull();
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it('a canceled Apply close keeps the popover open', async () => {
+    const onOpenChange = (open: boolean, details: CalendarOpenChangeDetails) => {
+      if (!open) details.cancel();
+    };
+    render(<Single closeOnSelect={false} onOpenChange={onOpenChange} extra={footer()} />);
+    await open();
+    await user().click(screen.getByTestId('apply'));
+    expect(content()).toBeVisible();
+  });
+});
+
+describe('Inline mode (no CalendarContent)', () => {
+  const Inline = (props: Omit<RangeFixture, 'onOpenChange'> & { onApply?: () => void }) => {
+    const { onApply, ...rest } = props;
+    return (
+      <Calendar data-testid='cal' mode='range' {...rest}>
+        <CalendarBody>
+          <CalendarGrids />
+          <CalendarFooter>
+            <CalendarApplyButton onClick={onApply} />
+          </CalendarFooter>
+        </CalendarBody>
+      </Calendar>
+    );
+  };
+
+  it('renders the root div and the grids where they are placed, never portaled', () => {
+    const { container } = render(<Inline defaultValue={['2025-01-15', '2025-02-10']} />);
+    const root = container.firstElementChild as HTMLElement;
+    expect(root).toHaveAttribute('data-slot', 'calendar');
+    expect(root).toContainElement(screen.getAllByTestId('cal--grid')[0] ?? null);
+    expect(grids()).toEqual(['January 2025', 'February 2025']);
+    expect(content()).toBeNull();
+  });
+
+  it('keeps the value, view and focus across open toggles; Apply only calls onClick', async () => {
+    const onOpenChange = rs.fn();
+    const onApply = rs.fn();
+    const tree = (open?: boolean) => (
+      <Calendar data-testid='cal' mode='range' open={open} onOpenChange={onOpenChange}>
+        <CalendarBody>
+          <CalendarGrids />
+          <CalendarFooter>
+            <CalendarApplyButton onClick={onApply} />
+          </CalendarFooter>
+        </CalendarBody>
+      </Calendar>
+    );
+    const { rerender } = render(tree(false));
+    await user().click(day('2026-07-10'));
+    await user().click(day('2026-07-14'));
+    await user().click(screen.getByTestId('cal--next'));
+    expect(grids()).toEqual(['September 2026', 'October 2026']);
+    const before = document.activeElement;
+    rerender(tree(true));
+    await frame();
+    rerender(tree(false));
+    await frame();
+    expect(grids()).toEqual(['September 2026', 'October 2026']);
+    expect(document.activeElement).toBe(before);
+    await user().click(screen.getByTestId('cal--previous'));
+    expect(day('2026-07-10')).toHaveAttribute('data-selected');
+    expect(day('2026-07-14')).toHaveAttribute('data-selected');
+    await user().click(screen.getByTestId('cal--apply'));
+    expect(onApply).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(content()).toBeNull();
+  });
+
+  it('a pick with closeOnSelect closes nothing', async () => {
+    const onValueChange = rs.fn();
+    render(<Inline onValueChange={onValueChange} />);
+    await user().click(day('2026-07-10'));
+    await user().click(day('2026-07-14'));
+    expect(calls(onValueChange)).toEqual([
+      [['2026-07-10', null], 'item-press'],
+      [['2026-07-10', '2026-07-14'], 'item-press'],
+    ]);
+    expect(day('2026-07-14')).toBeVisible();
+  });
+});
+
+// lookParity: the lab twin of each open DS story, built here (the lab stories hold both halves).
+const Ds = DsStories as unknown as Record<'Single' | 'Range' | 'RangeWithFooter', FC>;
+const icon = <CalendarIcon size='sm' />;
+const labStory = (
+  mode: CalendarMode,
+  label: string,
+  body: ReactNode,
+  value?: CalendarRangeValue,
+) => {
+  const children = (
+    <>
+      <CalendarTrigger>
+        <Button variant='outline' color='neutral'>
+          {icon}
+          {label}
+        </Button>
+      </CalendarTrigger>
+      <CalendarContent>
+        <CalendarBody>{body}</CalendarBody>
+      </CalendarContent>
+    </>
+  );
+  return mode === 'single' ? (
+    <Calendar closeOnSelect={false}>{children}</Calendar>
+  ) : (
+    <Calendar mode='range' closeOnSelect={false} defaultValue={value}>
+      {children}
+    </Calendar>
+  );
+};
+const footerStory = (
+  <>
+    <CalendarGrids />
+    <CalendarFooter>
+      <CalendarKeyboardHints />
+      <CalendarFooterControls>
+        <CalendarResetButton />
+        <CalendarApplyButton />
+      </CalendarFooterControls>
+    </CalendarFooter>
+  </>
+);
+// Open each tree by its trigger (the DS stories carry no test id: the only button with a popup).
+const openStory = async () => {
+  const button = document.body.querySelector('button[aria-haspopup]');
+  if (!(button instanceof HTMLElement)) throw new Error('no trigger');
+  await user().click(button);
+  await frame();
+};
+// Ark parts pair by scope-part; the lab's calendar-* slots are the DS look on kernel parts. The
+// header buttons (jump to today, Prev, Next) are Ark tooltip triggers on the DS side (the Tooltip
+// asChild wraps them) and calendar-today / kernel previous / next parts on the lab side: all read
+// as one arrow slot, paired by position.
+// Ignored, as they carry no class on either side: Ark's thead / tbody / rows (the lab's weekday row
+// has no part) and the lab's week rows. Ignored as lab-only: the slots the lab adds on DS's
+// slot-less layout divs (body, grids, footer, footer controls, hints); their classes are compared
+// against the DS parts in 'Footer: DS classes'.
+const PARITY = {
+  prepare: openStory,
+  aliases: {
+    'date-picker': 'calendar',
+    'date-picker-control': 'calendar-control',
+    'date-picker-trigger': 'calendar-trigger',
+    'date-picker-positioner': 'calendar-positioner',
+    'date-picker-content': 'calendar-content',
+    'date-picker-view': 'calendar-view',
+    'date-picker-view-control': 'calendar-view-control',
+    'date-picker-table': 'calendar-grid',
+    'date-picker-table-header': 'calendar-weekday',
+    'date-picker-table-cell': 'calendar-day',
+    'date-picker-table-cell-trigger': 'calendar-day-trigger',
+    'tooltip-trigger': 'calendar-arrow',
+    'calendar-previous': 'calendar-arrow',
+    'calendar-next': 'calendar-arrow',
+    'calendar-today': 'calendar-arrow',
+  },
+  ignoreSlots: [
+    'date-picker-table-head',
+    'date-picker-table-body',
+    'date-picker-table-row',
+    'calendar-week',
+    'calendar-body',
+    'calendar-grids',
+    'calendar-footer',
+    'calendar-footer-controls',
+    'calendar-keyboard-hints',
+  ],
+};
+
+// The footer parts sit on DS divs and Buttons with no data-slot, which lookParity cannot pair: read
+// them off the open DS RangeWithFooter story (by role and name, it has no test ids) and the lab twin.
+const footerLook = async () => {
+  await openStory();
+  const reset = screen.getByRole('button', { name: 'Reset' });
+  const apply = screen.getByRole('button', { name: 'Apply' });
+  const controls = reset.parentElement as HTMLElement;
+  const hints = controls.previousElementSibling as HTMLElement;
+  return {
+    footer: controls.parentElement?.className,
+    controls: controls.className,
+    hints: hints.outerHTML.replace(/ data-slot="calendar-keyboard-hints"/, ''),
+    reset: reset.className,
+    apply: apply.className,
+  };
+};
+
+describe('Footer: DS classes', () => {
+  it('footer, controls, hints, Reset and Apply draw as in the DS RangeWithFooter story', async () => {
+    const ds = render(<Ds.RangeWithFooter />);
+    const dsLook = await footerLook();
+    ds.unmount();
+    render(labStory('range', 'Select date range', footerStory));
+    expect(await footerLook()).toEqual(dsLook);
+  });
+});
+
+describe('Look parity (lookParity against the open DS stories)', () => {
+  it.each([
+    ['Single', labStory('single', 'Select date', <CalendarGrids />)],
+    [
+      'Range',
+      labStory('range', 'Select date range', <CalendarGrids />, ['2025-01-15', '2025-02-10']),
+    ],
+    ['RangeWithFooter', labStory('range', 'Select date range', footerStory)],
+  ] as const)('%s', async (name, lab) => {
+    const DsStory = Ds[name];
+    expect(await lookParity(lab, <DsStory />, PARITY)).toBe('');
+  });
+});
+
 describe('Public API (calendar-api)', () => {
   it('exports exactly these value names', () => {
     expect(Object.keys(LabIndex).sort()).toEqual([
       'Calendar',
+      'CalendarApplyButton',
       'CalendarBody',
       'CalendarContent',
+      'CalendarFooter',
+      'CalendarFooterControls',
       'CalendarGrids',
+      'CalendarKeyboardHints',
+      'CalendarResetButton',
       'CalendarTrigger',
     ]);
   });

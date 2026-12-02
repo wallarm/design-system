@@ -1,4 +1,4 @@
-import { type FC, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type FC, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import {
   type CalendarOptions,
   type ChangeDetails,
@@ -205,8 +205,16 @@ const CalendarFrame: FC<FrameProps> = ({
     if (problemKey) for (const problem of problemKey.split('\n')) warnOnce(problem);
   }, [problemKey]);
 
+  // Mounted CalendarContents; none is the inline mode, where nothing opens or closes.
+  const contents = useRef(0);
+  const registerContent = () => {
+    contents.current += 1;
+    return () => {
+      contents.current -= 1;
+    };
+  };
   const close = (reason: CalendarOpenChangeReason) => {
-    popover?.setOpen(false, reason);
+    if (contents.current > 0) popover?.setOpen(false, reason);
   };
   const picked = closeOnSelect ? () => close('item-press') : undefined;
 
@@ -240,6 +248,8 @@ const CalendarFrame: FC<FrameProps> = ({
         showTime={mode === 'single' && showTime}
         containerRef={containerRef}
         setContent={setContent}
+        registerContent={registerContent}
+        contents={contents}
         close={close}
         setControl={setControl}
       >
@@ -251,16 +261,19 @@ const CalendarFrame: FC<FrameProps> = ({
 
 type BridgeProps = Omit<CalendarContextValue, 'api' | 'today'> & {
   open: boolean;
+  /** How many CalendarContents are mounted (a stable ref, read in effects only). */
+  contents: RefObject<number>;
   children: ReactNode;
 };
 
 // Inside the kernel root: the api for the parts, and what every open does.
-const CalendarBridge: FC<BridgeProps> = ({ open, children, ...shared }) => {
+const CalendarBridge: FC<BridgeProps> = ({ open, contents, children, ...shared }) => {
   const api = useCalendarState((_state, instance) => instance);
   const today = useCalendarState(state => state.today) ?? null;
   const { readOnly } = shared;
   useEffect(() => {
-    if (!open || !api) return;
+    // Inline (no CalendarContent) nothing opens: `open` changes no view and takes no focus.
+    if (!open || !api || contents.current === 0) return;
     // Behavior: Zag `resetView` + `focusFirstSelectedDate`, then `focusActiveCell` a frame later
     // (date-picker.machine.mjs:317-341, recon calendar.md §2.5); read-only has no day to focus.
     api.onOpen();
@@ -270,7 +283,7 @@ const CalendarBridge: FC<BridgeProps> = ({ open, children, ...shared }) => {
       if (date) api.focusDate(date, 'keyboard');
     });
     return () => cancelAnimationFrame(frame);
-  }, [open, api, readOnly]);
+  }, [open, api, readOnly, contents]);
   if (!api) return null;
   return <CalendarContext value={{ ...shared, api, today }}>{children}</CalendarContext>;
 };
