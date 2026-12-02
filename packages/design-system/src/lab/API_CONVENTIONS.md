@@ -41,7 +41,7 @@ backlog) and the `MIGRATION.md` id that records the fix. `lab/conventions.test.t
 
 **Rule.** Every piece of state a user can control gets `x` / `defaultX` / `onXChange`. The key is
 `value`, `checked` or `open`; a different key only for genuinely different state, named for what
-it holds: `expanded` (Tree), `page` / `pageSize` (Pagination), `step` (Stepper), `status` (Avatar,
+it holds: `expanded` (TreeView), `page` / `pageSize` (Pagination), `step` (Stepper), `status` (Avatar,
 read-only state: callback only). Never fire on mount. Never a type-level controlled/uncontrolled
 union. `undefined` means uncontrolled; "nothing selected" is `null`.
 
@@ -172,7 +172,7 @@ callback appears.
 - Select shared details (SEL1): fixed in step 13, `select-api`.
 - Unkeyed details names and missing `…Reason` types, Tabs (T2), SegmentedTabs (ST2), Tooltip
   (TT1), Popover alias (P1), DropdownMenu (DM1), Accordion (A1), Checkbox and CheckboxGroup (C1),
-  Switch (S1), RadioGroup (R1), SegmentedControl (SC2), Slider (SL2, SL1), Tree (TR1): fixed in
+  Switch (S1), RadioGroup (R1), SegmentedControl (SC2), Slider (SL2, SL1), TreeView (TR1): fixed in
   step 13, each in its `<component>-api` "Not breaking" paragraph. ToggleGroup (TG1) and Listbox
   (L1) have no DS twin, so no ledger section.
 - Kernel reason synonyms (X2, DM2, SEL2, SL3) and `imperative` sent for user actions (X3, SEL3,
@@ -282,7 +282,7 @@ of them for no behavior gain.
 - **`asChild` is the only polymorphism.** No `as` prop. `className` / `style` are plain (no
   render-function `className`).
 - Button-derived parts omit DS Button's `as` (R223).
-- Data APIs (`items`) only for collections (Listbox, Tree, Select).
+- Data APIs (`items`) only for collections (Listbox, TreeView, Select).
 
 **Why.** `asChild` has 312 consumer uses and is what DS already documents; switching to UI SDK's
 `render` prop would touch every one for no behavior gain. Two polymorphism props on one part is
@@ -476,7 +476,7 @@ The rows themselves live in `MIGRATION.md`; this section is the index.
 | `overflow-tooltip-api` | OverflowTooltip (report-only) | 13 |
 | `dropdown-menu-api` | DropdownMenu | 13 |
 | `select-api` | Select, SelectSearchInput, FilterCascade | 13 |
-| `tree-api` | Tree | 13 |
+| `tree-api` | TreeView | 13 |
 | `slider-api` | Slider | 13 |
 | `number-input-api` | NumberInput | 13 |
 | `input-api` | Input | 13 |
@@ -496,6 +496,7 @@ migration.
 | `slider-commit` | the `onValueChangeEnd` attribute → `onValueCommit` | `slider-api` |
 | `number-input-value` | `value={String(e)}` / `e.toString()` → `value={e}`; an inline handler reading `.valueAsNumber` → the first parameter; reports the rest | `number-input-api` |
 | `select-search-input-onvaluechange` | `SelectSearchInput` `onChange` → `onValueChange`; reports `onClear` | `select-api` |
+| `segmented-control-onvaluechange` | `SegmentedControl` `onChange` → `onValueChange`, guarding `null` (`v => { if (v !== null) fn(v); }`) unless the handler's parameter accepts `null` (R228) | `segmented-control-api` |
 | `dropdown-menu-modal-removed` | deletes the DropdownMenu `modal` attribute | `dropdown-menu-api` |
 | `details-type-names` | type imports of a renamed DS-exported details name | none today: every renamed details name was lab-only, and `AccordionValueChangeDetails` keeps the DS name with a new shape (`accordion-api` #3) |
 
@@ -503,9 +504,9 @@ migration.
 
 Additive, so any time and with no migration (R214). Each line names its recon id.
 
-- X5: `onHighlight` details carry a `reason` (Listbox, Tree, Select). The keyed aliases
-  `ListboxHighlightDetails` / `TreeHighlightDetails` / `SelectHighlightDetails` already ship.
-- X6: `onLoadMore(details)` (Listbox, Tree, Select).
+- X5: `onHighlight` details carry a `reason` (Listbox, TreeView, Select). The keyed aliases
+  `ListboxHighlightDetails` / `TreeViewHighlightDetails` / `SelectHighlightDetails` already ship.
+- X6: `onLoadMore(details)` (Listbox, TreeView, Select).
 - SEL6: `SelectSearchInput` `defaultValue` (uncontrolled search).
 - SEL7: `SelectCheckboxItem` `defaultChecked` triad.
 - DM6: DropdownMenu radio group `defaultValue` / `null`, checkbox item `defaultChecked`.

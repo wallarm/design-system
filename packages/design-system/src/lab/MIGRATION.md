@@ -240,7 +240,7 @@ relative ladder dropping the year under one year (OB-D9), 12 h padded in FormatD
 | id | Before → after | Codemod | Consumer uses |
 | --- | --- | --- | --- |
 | `date-input-api` 1 | `value` / `defaultValue: DateValue` → ISO string or `null` | literals `new CalendarDate(y,m,d)` → `'YYYY-MM-DD'`, `new CalendarDateTime(…)` → `'YYYY-MM-DDTHH:mm'`; report the rest (`v.toString()` is already ISO for `CalendarDate`) | 1 (ip-acl `ExpirationFields.tsx`, a `ZonedDateTime`: recipe `toLocalDateTime(iso)` in, `fromLocalDateTime(v).toISOString()` out; never `new Date(v)`, which reads a date-only string as UTC midnight) |
-| `date-input-api` 2 | `onChange(v)` → `onValueChange(v, details)` | rename the attribute; report handlers reading `.hour` / `.toDate()` (recipes `.hour` → `timeParts(v)!.hour`; `.toDate(tz)` → `fromLocalDateTime(v)`, local midnight for a date-only value) | 1 (ip-acl) |
+| `date-input-api` 2 | `onChange(v)` → `onValueChange(v, details)` | rename the attribute; report every handler: its value is now an ISO string (row 1), so a `DateValue` setter or a parameter typed `DateValue` fails typecheck after the rename (R228). Recipes: `.hour` → `timeParts(v)!.hour`; `.toDate(tz)` → `fromLocalDateTime(v)`, local midnight for a date-only value | 1 (ip-acl) |
 | `date-input-api` 3 | `error` → `invalid` | joins `error-to-invalid` (DateInput is already in that rule's component list, `API_CONVENTIONS.md` §15) | 0 consumers; DS stories 3 JSX uses + the `error` arg and argType |
 | `date-input-api` 4 | `isRequired` → `required`; `minValue` / `maxValue` → `min` / `max` (ISO) | rename + row 1 | 0 |
 | `date-input-api` 5 | `placeholderValue` removed (an empty segment starts from today / 00:00) | report | 0 |
@@ -260,7 +260,7 @@ OB-DI13, OB-DI16 / OB-D7, OB-D6 and the caseless-script placeholders copied).
 | id | Before → after | Codemod | Consumer uses |
 | --- | --- | --- | --- |
 | `time-input-api` 1 | `value` / `defaultValue: TimeValue` → ISO time (`'HH:mm'` / `'HH:mm:ss'`, `'hour'` → `'HH:00'`) or `null` | literals `new Time(h,m)` → `'HH:mm'` (`new Time(h,m,s)` → `'HH:mm:ss'`); report the rest | 1 (agentic-layer `CronBuilder.tsx`) |
-| `time-input-api` 2 | `onChange(v)` → `onValueChange(v, details)` | rename the attribute; report handlers reading `.hour` / `.minute` (recipe `.hour` → `timeParts(v)!.hour`) | 1 (agentic-layer) |
+| `time-input-api` 2 | `onChange(v)` → `onValueChange(v, details)` | rename the attribute; report every handler: its value is now an ISO time (row 1), so a `TimeValue` setter or a parameter typed `TimeValue` fails typecheck after the rename (R228). Recipe `.hour` → `timeParts(v)!.hour` | 1 (agentic-layer) |
 | `time-input-api` 3 | `error` → `invalid` | joins `error-to-invalid` (TimeInput is in that rule's component list, `API_CONVENTIONS.md` §15) | 0 consumers; DS stories 2 JSX uses + the `error` arg and argType |
 | `time-input-api` 4 | `isRequired` → `required`; `minValue` / `maxValue` → `min` / `max` (ISO times) | rename + row 1 | 0 |
 | `time-input-api` 5 | `placeholderValue` removed (an empty segment starts from 00:00) | report | 0 |
@@ -441,7 +441,7 @@ every radio input.
 
 | id | Before → after | Codemod | Consumer uses |
 | --- | --- | --- | --- |
-| `segmented-control-api` #1 | `onChange={fn}` → `onValueChange={fn}` (the handler already takes the bare value) | yes: rename the attribute | 50 / 47 files |
+| `segmented-control-api` #1 | `onChange={fn}` → `onValueChange={…}`. The lab value is `string \| null` (a form reset back to a `null` first value reports `null`); DS called `onChange` only with a truthy value, so a bare rename fails typecheck for a `string` setter or a handler typed `string` (R228). Recipe: `onChange={fn}` → `onValueChange={v => { if (v !== null) fn(v); }}`; an inline arrow `(v) => body` → `(v) => { if (v === null) return; body }` | transform `segmented-control-onvaluechange`: rename and add the guard (a non-shadowing parameter name); only rename when the handler's parameter is typed to accept `null` | 50 / 47 files |
 | `segmented-control-api` #2 | item `ref` lands on the `<input>`; `onKeyDown` lands on the input | report | 0 known |
 | `segmented-control-api` #3 | `SegmentedControlButton as` removed (DS ButtonBase's polymorphism; the part keeps `asChild`, §8, R223) | report each `as=` | 0 known |
 
@@ -584,18 +584,21 @@ or Drawer) closes (step 10). Apply and Cancel share
 `action-press`; an Apply that commits a changed draft also reports `onValueChange`, but an Apply
 that commits nothing is indistinguishable from Cancel (neither reported a reason in DS).
 
-## tree-api (Tree)
+## tree-api (TreeView)
 
 | id | Before → after | Codemod | Consumer uses |
 | --- | --- | --- | --- |
-| `tree-api` #1 | `TreeView` / `TreeView.Item` / `TreeViewItem` → `Tree` / `TreeItem`; `multiSelect` → `multiple` | yes: rename | `<TreeView` 2 files; items 10 / 2 files |
+| `tree-api` #1 | `TreeView.Item` → `TreeViewItem` (flat exports only); `multiSelect` → `multiple`. `TreeView` / `TreeViewItem` keep their names: DS `Tree` (`components/Tree`) is a different component and keeps its own (R227) | yes: rename `TreeView.Item` and add the `TreeViewItem` import; rename the attribute | `<TreeView` 2 files; items 10 / 2 files |
 | `tree-api` #2 | `selectedIds` → `value` (`string \| null` single); `onSelectionChange(ids)` → `onValueChange(value, details)`; per-item `open` / `onOpenChange` → root `expanded` / `onExpandedChange`; `TREE_VIEW_INDENT_STEP` unexported | report (per-item open state moves to the root) | same 2 files |
 
-Not breaking: the keyed type names `TreeValueChangeDetails` / `TreeValueChangeReason`,
-`TreeCheckedChangeDetails` / `TreeCheckedChangeReason`, `TreeExpandedChangeDetails` /
-`TreeExpandedChangeReason` and `TreeHighlightDetails` are new (DS `TreeView` exported no details
-type; the lab's unkeyed `TreeSelectDetails`, `TreeCheckDetails` and `TreeExpandDetails` never
-shipped). `TreeExpandedChangeReason` is `trigger-press` | `trigger-key`: no `imperative` (only the
+Not breaking: the keyed type names `TreeViewValueChangeDetails` / `TreeViewValueChangeReason`,
+`TreeViewCheckedChangeDetails` / `TreeViewCheckedChangeReason`, `TreeViewExpandedChangeDetails` /
+`TreeViewExpandedChangeReason`, `TreeViewHighlightDetails` and the `TreeViewCheckbox` part are new
+(DS `TreeView` exported no details type; the lab's unkeyed `TreeSelectDetails`, `TreeCheckDetails`
+and `TreeExpandDetails`, and its interim `Tree` / `TreeItem` / `TreeCheckbox` names, never
+shipped). DS `Tree` / `TreeItem` / `TreeItemContent` / `TreeItemHeader` / `useTreeDepth` /
+`useTreeIndent` (the presentational rail and indent layout, no selection or keys) are untouched by
+this swap. `TreeViewExpandedChangeReason` is `trigger-press` | `trigger-key`: no `imperative` (only the
 kernel api sends it, and the lab exposes no api). The lab-only twins Listbox, ToggleGroup and
 Canvas renamed their details types too (`ListboxValueChangeDetails`, `ToggleGroupValueChangeDetails`,
 keyed `Canvas*ChangeReason`s): no DS twin, so no ledger section.
@@ -624,6 +627,7 @@ option `onValueChangeEnd` is renamed `onValueCommit` with it (R224, lab-internal
 | `number-input-api` #2 | `error` → `invalid` | transform `error-to-invalid` | 2 |
 | `number-input-api` #3 | `onValueInvalid({ reason, value, valueAsNumber })` → `(value, { reason: 'range-overflow' \| 'range-underflow', event?, valueAsString })` | report | 0 |
 | `number-input-api` #4 | `onValueCommit({ value, valueAsNumber })` → `(value: number \| null, { reason, event?, valueAsString })`; `onFocusChange({ focused })` → `(focused, { event })` (Ark shapes → lab) | report | 0 |
+| `number-input-api` #5 | Ark root props `ids`, `asChild`, `dir` and `translations.valueText` removed (the kernel owns the part ids; no RTL mirroring; DS sets no `aria-valuetext`). Recipe: an `ids` entry read for aria → `data-testid` / the root `id`; `dir` and `valueText` have no replacement | report each attribute (`translations={{ valueText }}` by key) | 0 known |
 
 Not breaking: the keyed type names `NumberInputValueChangeDetails` / `NumberInputValueChangeReason`
 (`input-change` | `input-commit` | `step-key` | `increment-press` | `decrement-press` | `wheel` |
@@ -896,8 +900,9 @@ DS left unnamed: `FieldContentProps`, `FieldGroupProps`, `FieldSeparatorProps`, 
   inner tablist (`--list` stays on the outer wrapper).
 - `select-api`: regenerate the MCP and claude-design metadata (renamed exports: the keyed
   details types, the part `…Props` types, `FilterCascade` → `Select` + `SelectLevels`).
-- `tree-api`: regenerate the MCP and claude-design metadata (renamed exports: `TreeView` /
-  `TreeViewItem` → `Tree` / `TreeItem`, the keyed details types, `TREE_VIEW_INDENT_STEP` gone).
+- `tree-api`: regenerate the MCP and claude-design metadata (`TreeView.Item` gone, the keyed
+  details types and `TreeViewCheckbox` new, `TREE_VIEW_INDENT_STEP` gone). The lab folder is
+  `lab/TreeView` and replaces `components/TreeView`; `components/Tree` stays.
 - `file-upload-api`: the DS `lib/formatRejection.ts` and `lib/checkFile.ts` are replaced by the lab
   copies keyed by kernel reason; the DS `FileUploadError` tests move to reasons.
 - `field-api`: `components/Field` stories using `FieldAction type=` → `color=`.

@@ -238,7 +238,7 @@ None of these components already has a `MIGRATION.md` section, so every section 
 
 | # | Before → after | Codemod | Uses |
 | --- | --- | --- | --- |
-| 1 | `onChange={fn}` → `onValueChange={fn}` (the handler already takes the bare value) | yes: rename the attribute | 50 / 47 files |
+| 1 | `onChange={fn}` → `onValueChange={…}` with a `null` guard (the lab value is `string \| null`, DS passed only a truthy `string`; R228) | transform `segmented-control-onvaluechange` | 50 / 47 files |
 | 2 | item `ref` lands on the `<input>`; `onKeyDown` lands on the input | report | 0 known |
 
 ### `segmented-tabs-api` (SegmentedTabs)
@@ -306,11 +306,11 @@ Not breaking: the extra `details` argument on item `onSelect` and on checkbox it
 
 Not breaking: keyed type names (DS exported none for Select; `FilterCascadeValueChangeDetails` has 0 imports), `SelectCheckboxItem` details, `onHighlight` aliases, `SelectLoadChildrenDetails`, the Props exports, `parent-close`. Apply and Cancel share `action-press`; an Apply that commits a changed draft also reports `onValueChange`, but an Apply that commits nothing is indistinguishable from Cancel (neither reported a reason in DS).
 
-### `tree-api` (Tree)
+### `tree-api` (TreeView)
 
 | # | Before → after | Codemod | Uses |
 | --- | --- | --- | --- |
-| 1 | `TreeView` / `TreeView.Item` / `TreeViewItem` → `Tree` / `TreeItem`; `multiSelect` → `multiple` | yes: rename | `<TreeView` 2 files; items 10 / 2 files |
+| 1 | `TreeView.Item` → `TreeViewItem`; `multiSelect` → `multiple`; `TreeView` / `TreeViewItem` keep their names (R227) | yes: rename | `<TreeView` 2 files; items 10 / 2 files |
 | 2 | `selectedIds` → `value` (`string \| null` single); `onSelectionChange(ids)` → `onValueChange(value, details)`; per-item `open` / `onOpenChange` → root `expanded` / `onExpandedChange`; `TREE_VIEW_INDENT_STEP` unexported | report (per-item open state moves to the root) | same 2 files |
 
 ### `slider-api` (Slider)
@@ -328,6 +328,7 @@ Not breaking: keyed type names (DS exported none for Select; `FilterCascadeValue
 | 1 | `value` / `defaultValue` `string` → `number \| null`; `onValueChange(details)` (Ark, `details.value` string, `details.valueAsNumber`) → `(value: number \| null, details)` with `details.valueAsString` | transform `number-input-value`: `value={String(e)}` / `e.toString()` → `value={e}`; an inline handler reading `.valueAsNumber` → the first param; report `.value` reads and `toPercentString(...)` | 8 / 5 files |
 | 2 | `error` → `invalid` | transform `error-to-invalid` | 2 |
 | 3 | `onValueInvalid({ reason, value, valueAsNumber })` → `(value, { reason: 'range-overflow' \| 'range-underflow', event?, valueAsString })` | report | 0 |
+| 5 | Ark `ids`, `asChild`, `dir`, `translations.valueText` removed (final review minor 7; #4 is the commit / focus row) | report | 0 known |
 
 ### `input-api` (Input), `textarea-api` (Textarea), `password-input-api` (PasswordInput)
 
@@ -422,6 +423,8 @@ Listbox, ToggleGroup, Toolbar and Canvas have no DS twin. Their renames are free
 | R224 | The Slider kernel option is renamed with the lab prop: `onValueChangeEnd` → `onValueCommit` (`sliderPrimitive.ts:31,144,201`), same signature and timing, so the lab passes it by name and the kernel matches §3 like NumberInput's `onValueCommit`. | Low: lab-internal. |
 | R225 | `imperative` senders (§4) are listed in full: OTPInput commit, the Canvas mount auto-fit (R222), the SearchModal query reset on each open (R220 D2, kept: it is the component's own reset; the open's cause is reported by `onOpenChange`, and a new word for one sender is churn) and Tour open / step changes from a step `effect` (already in `Tour/API.md`). Code, unions and `API.md`s already agreed; only §4's list was short (final review minor 5). | Low: docs only. |
 | R226 | §11's "an author `id` on a part wins" is corrected to the code (final review minor 4): every non-root part with a kernel id throws in dev on a consumer `id` (`createParts.tsx`, kernel-wide, e.g. `TabsTrigger`, `AccordionTrigger`), and the lab omits `id` where it types the part (dropdown-menu-api #5, calendar-api 14). Adding author ids is not cheap: the kernel would have to re-derive every aria reference from them. It is additive, so it joins §16. A root or single-element control `id` still lands on the element. | Low: docs only; no consumer passes a part `id` the lab accepts today. |
+| R227 | The lab tree twin keeps the DS names `TreeView` / `TreeViewItem` and adds `TreeViewCheckbox` (folder `lab/TreeView`); the interim lab names `Tree` / `TreeItem` / `TreeCheckbox` and the keyed `Tree…Details` types become `TreeView…` (final review, confirmed: tree-api clash). DS `components/Tree` is a different, still-needed concept: a presentational rail and indent layout (`indent` / `gap`, per-item collapse, no selection, keys or `role=tree`; its own story sends selecting users to `TreeView`) exported from the root barrel as `Tree`, `TreeItem`, `TreeItemContent`, `TreeItemHeader`, `useTreeDepth`, `useTreeIndent`. Taking its names would be an unrelated break of a component with no lab twin and a duplicate export in `src/index.ts`; `TreeView` is the DS / Ark name of the interactive widget. Only `TreeView.Item` (flat exports) and `multiSelect` remain as `tree-api` #1. | Low: a later rename of DS `Tree` (e.g. to a layout name) would free `Tree`, at the cost of its own ledger id. |
+| R228 | A renamed callback is a pure rename only when the lab value type is assignable to every DS handler (final review, confirmed: segmented-control-api #1). SegmentedControl keeps `string \| null` (a form reset back to a `null` first value reports `null`; narrowing to `string` would lie), so `segmented-control-onvaluechange` renames and wraps the handler in a `null` guard (`v => { if (v !== null) fn(v); }`; an inline arrow gets `if (v === null) return;`), which is 1:1 with DS, whose `onChange` fired only for a truthy value. Checked with tsc against a `useState('a')` setter and a `string`-typed handler. The scan of every other renamed callback: Tabs / SegmentedTabs (`string` → `string`), SelectSearchInput (`string`), Slider `onValueCommit` (`number[]`) and OTPInput `onValueCommit` (B2 rule) stay as written; Calendar #3 and DateRangeInput #2 already report handlers; DateInput #2 and TimeInput #2 now report every handler (the value changes from `DateValue` / `TimeValue` to ISO strings, so a typed parameter or setter fails, not only `.hour` reads). | Low. |
 
 ## 8. Constraints
 

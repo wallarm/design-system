@@ -31,6 +31,8 @@ below is an exported part whose attributes, `ref` and handlers land on the real 
   popover and picks nothing. **Owner:** Design System team. **Next decision point:** export the
   chip parts when a consumer needs the click.
 
-- **The search field's built-in clear button**: the same `SearchInput` gap as FilterCascade's.
-  **Workaround:** `onClear` / `onChange('')` on `SelectSearchInput`. **Owner:** Design System team;
-  fixed together with `SearchInput`.
+- **The search field's built-in clear button**: the same `SearchInput` gap as DS FilterCascade's;
+  the button is drawn by `SearchInput` and takes no consumer attributes. **Workaround:** count the
+  press in `SelectSearchInput`'s `onValueChange(value, details)` when
+  `details.reason === 'clear-press'` (the value is then `''`; typing reports `input-change`).
+  **Owner:** Design System team; fixed together with `SearchInput`.
