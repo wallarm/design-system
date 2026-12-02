@@ -430,9 +430,14 @@ function selectedText(view: View, locale: string) {
     month: 'long',
     day: 'numeric',
   }).formatRangeToParts(utc(start), utc(end));
-  const at = parts.findIndex(part => part.source === 'shared' && part.type === 'literal');
+  // Zag `formatRange` (format.mjs:4-24): the separator is the last shared literal before the end.
+  let at = -1;
+  for (const [index, part] of parts.entries()) {
+    if (part.source === 'endRange') break;
+    if (part.source === 'shared' && part.type === 'literal') at = index;
+  }
   const join = (list: typeof parts) => list.map(part => part.value).join('');
-  return `${join(parts.slice(0, at))} – ${join(parts.slice(at + 1))}`;
+  return `${join(parts.slice(0, Math.max(at, 0)))} – ${join(parts.slice(at + 1))}`;
 }
 
 // Value reasons that are month reasons too; any other value write turns the month as `keyboard`.
