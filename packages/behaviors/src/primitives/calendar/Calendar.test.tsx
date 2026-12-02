@@ -654,6 +654,16 @@ describe('calendar (DS oracle rows and named fixes)', () => {
     ]);
   });
 
+  it('splits a range announcement at the last shared literal before the end (Zag formatRange, ko)', async () => {
+    const user = userEvent.setup();
+    const announced: string[] = [];
+    setAnnouncer(text => announced.push(text));
+    render(<Cal mode='range' locale='ko' defaultMonth='2026-10' />);
+    await user.click(trigger('2026-10-16'));
+    await user.click(trigger('2026-10-20'));
+    expect(announced.at(-1)).toBe('2026년 10월 16일 금요일 – 20일 화요일');
+  });
+
   it('a controlled value: the stop follows the start', () => {
     function Controlled() {
       const [value, setValue] = useState<CalendarValue | null>('2026-07-03');
