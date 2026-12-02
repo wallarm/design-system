@@ -402,6 +402,19 @@ describe('popover primitive', () => {
     expect(positioner.style.position).toBe('absolute');
   });
 
+  it('measures the anchor instead of the trigger when one is given (a date picker control)', async () => {
+    const anchor = document.createElement('div');
+    document.body.append(anchor);
+    const measured = rs.spyOn(anchor, 'getBoundingClientRect');
+    render(<Fixture anchor={anchor} />);
+    const fromTrigger = rs.spyOn(trigger(), 'getBoundingClientRect');
+    await openByClick();
+    await frame();
+    expect(measured).toHaveBeenCalled();
+    expect(fromTrigger).not.toHaveBeenCalled();
+    anchor.remove();
+  });
+
   it("checkPattern(root, 'dialog') gives 0 problems", async () => {
     const { container } = render(<Fixture />);
     act(() => trigger().focus());
