@@ -297,6 +297,23 @@ and the test-id cascade, `allowUnavailable` default, `CalendarResetButton` / `Ca
 `Calendar/API.md` (OB-C2, OB-C5–OB-C17 and OB-D2 fixed; OB-C1, OB-C4, OB-D3 and the R174
 conventions copied; the read-only stories start closed).
 
+## date-range-input-api (DateRangeInput)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `date-range-input-api` 1 | `{ start, end }` (`RangeValue<DateValue>`) → `[start, end]` ISO tuple or `null` | report; `ZonedDateTime` recipe in: `dateOf(toLocalDateTime(z.toDate()))` for `granularity="day"` (RunScopeDialog), `toLocalDateTime(z.toDate())` for time granularities; out: `fromLocalDateTime(start)` / `fromLocalDateTime(end)` | 2 (agentic-layer `RunScopeDialog.tsx`) |
+| `date-range-input-api` 2 | `onChange(range)` → `onValueChange(value, details)` (`details.field`: the end that changed) | rename the attribute; report the handler | 2 |
+| `date-range-input-api` 3 | `error` → `invalid` | joins `error-to-invalid` (DateRangeInput is in that rule's component list, `API_CONVENTIONS.md` §15) | 2; DS stories 2 JSX uses + the `error` arg and argType |
+| `date-range-input-api` 4 | `DateRangeProvider`, `useDateRangeContext`, `DateRangeStartValue`, `DateRangeEndValue`, `DateRangeSeparator` (+ Props) removed; with them per-field consumer `data-*` / `aria-*` targets go (analytics wrapper-level; derive per field from `details.field`; start / end parts are an additive follow-up, `DateRangeInput/ANALYTICS_GAPS.md`) | report | 0 |
+| `date-range-input-api` 5 | a reversed range is invalid (red border) and not emitted; one change per finished segment; a controlled `null` clears a partial; read-only segments reach AT (`aria-readonly`); the U+2069 literal is gone; Clear focuses the first start segment (OB-R11); a mouse pick from a time list keeps focus (OB-R8) | report text | 1 file (already validates itself) |
+| `date-range-input-api` 6 | react-aria DOM gone (ids, pressable attrs, "Selected Range" node wording, `aria-label` "day, Start Date, " → "day, Start date") | report | 0 |
+
+Not breaking: `name` / `startName` / `endName` / `form` / `required`, the new test ids (`--start`,
+`--end`, `--start--segment-<type>`, `--clear`, `--start--time-dropdown`, …), `granularity` no
+longer a type-level union with `showTimeDropdown` / `timeStep` (widening). Behavior notes in
+`DateRangeInput/API.md` (OB-R1, OB-R2, OB-R4, OB-R5, OB-R8, OB-R10, OB-R11 fixed; OB-R3 added;
+OB-R6 and the double disabled opacity copied; OB-R7 moot; T16-R1–T16-R4).
+
 ## Existing lab overlays without a section (Popover, Tooltip, Select, DropdownMenu)
 
 Not breaking: the open-change reason union widened by `parent-close`; a nested overlay now gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10; DropdownMenu already listed `parent-close` for a parent menu). Each moves
@@ -459,3 +476,10 @@ action) are not in it either.
   `InlineEditDateTime.tsx`) and `dateValueCast.ts` move to ISO values on the lab Calendar
   (`toCalendarDateValue`, `toReactAriaDateValue`, `withMinuteGranularity` removed, 0 consumers),
   and their e2e Ark locators move to test ids.
+- `date-range-input-api`: `components/DateRangeInput/*` (every source, `DateRangeContext/*`,
+  `types.ts`, `index.ts`) is replaced by the lab DateRangeInput on the `dateRangeInput` primitive.
+- `date-range-input-api`: `components/DateRangeInput/DateRangeInput.e2e.ts` read-only test:
+  `aria-hidden="true"` on the start day segment → `aria-readonly="true"` (OB-R4; no tabindex and not
+  focusable still hold).
+- `date-range-input-api`: the DS Basic story text "The end cannot precede the start" was false (the
+  DS accepted and emitted a reversed range, OB-R1); it is true on the lab twin, so it stays.
