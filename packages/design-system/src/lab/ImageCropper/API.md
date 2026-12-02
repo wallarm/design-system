@@ -121,7 +121,7 @@ code-verified every id; none was dropped.
 | Id | Lab | Task 0 verdict |
 | --- | --- | --- |
 | OB-IC1 | fixed: `data-panning` on the viewport too, so `cursor-grabbing` shows while panning | reproduced |
-| OB-IC2 | fixed: no `data-disabled` on the viewport or the selection; `aria-disabled` while not ready kept | code-read (Zag `connect.mjs:188,259`) |
+| OB-IC2 | fixed: no `data-disabled` on the viewport or the selection; `aria-disabled` while not ready kept | reproduced (Task 8 attribute dump: DS viewport and selection carry `data-disabled` when ready) |
 | OB-IC3 | fixed: a `deltaY === 0` wheel is ignored (still prevented) | reproduced |
 | OB-IC4 | fixed: Ctrl / Meta / Alt + `+`/`-` pass through to the browser | reproduced |
 | OB-IC5 | fixed: the pinch anchor reads the live viewport rect | code-verified (no DS pinch reachable) |
@@ -129,12 +129,12 @@ code-verified every id; none was dropped.
 | OB-IC7 | fixed: a frame resize keeps zoom and crop (source px); an aspect change re-centres at the same zoom, once (`aspect-ratio-change`) | reproduced |
 | OB-IC8 | fixed: the crop (export rect) is exact geometry, not rounded `offsetWidth` | reproduced (DS = the rounded rect, diff 0) |
 | OB-IC9 | fixed: a consumer `onKeyDown` / `onPointerDown` runs first and `preventDefault` vetoes the built-in (a press: both focus and pan, R197) | code-read (`@zag-js/core` `mergeProps` order) |
-| OB-IC10 | fixed: no root `aria-live` | code-read (`connect.mjs:163`) |
+| OB-IC10 | fixed: no root `aria-live` | reproduced (Task 8 attribute dump: DS root `aria-live="polite"`) |
 | OB-IC11 | fixed: a source change asks for `clamp(defaultZoom)` (`image-load`), at the change, before load | controlled half code-verified (`machine.mjs:665-671`); timing reproduced |
 | OB-IC12 | copied: the frame is measured with `getBoundingClientRect` (ancestor `transform: scale` unsupported) | copied (R192) |
 | OB-IC13 | copied: ±0.1 per wheel event, whatever `deltaY` (trackpads race); the user's call after the swap (R190) | copied |
 | OB-IC14 | fixed: arrows follow the DOM direction (RTL swaps them); no root `dir`, children inherit the page direction | reproduced |
-| OB-IC15 | fixed: a second pointer on the viewport pinches with Zag's curve; the wheel and keys work during a pan (the pan rebases). Named limit: a second finger that lands outside the viewport does not pinch, and the remaining finger does not pan after a pinch | reproduced |
+| OB-IC15 | fixed: a second pointer on the viewport pinches with Zag's curve; the wheel and keys work during a pan (the pan rebases). Named limit: a second finger that lands outside the viewport does not pinch, and the remaining finger does not pan after a pinch (DS does not pan either after a real lift: Task 8 corrected Task 0's CDP reading) | reproduced |
 | OB-IC16 | fixed: the root says `Image cropper preview loading` whenever not ready (swap, error) | reproduced |
 
 Other named differences (kernel rulings of Tasks 1–5, carried here so none is unnamed):
@@ -146,6 +146,13 @@ Other named differences (kernel rulings of Tasks 1–5, carried here so none is 
   prevented (Zag's fixed-mode selection always prevents). No visible effect.
 - **T1 (default export size).** `cropImage` without `width` / `height` exports
   `max(1, round(crop size))` (UI SDK `outputSize`), so a sub-pixel crop never throws.
+- **T8-R1 (wheel burst before one commit).** Three wheel events in one task on the controlled
+  story: the lab compounds them (1.5 → 1.8, the anchor held), as the spec's transaction asks (R185);
+  DS applies one (1.6), because Zag reads the controlled prop until the commit. Separate frames
+  are equal on both sides.
+- **T8-R2 (no `src`).** An `<img>` with no `src` (or `srcset`) is `error` (the avatar `imageStatus`
+  rule the spec reuses), with one `onCropChange(null, { reason: 'image-error' })`; DS stays
+  `loading` until a source arrives. A later `src` loads normally on both sides.
 - **Before ready.** The viewport and the selection get their inline size only once ready (kernel
   paint); DS sizes them from `outputSize` while loading. The image is invisible while loading in
   both, so nothing visible differs; the selection ARIA shows the DS loading fallback (`now 0`,
