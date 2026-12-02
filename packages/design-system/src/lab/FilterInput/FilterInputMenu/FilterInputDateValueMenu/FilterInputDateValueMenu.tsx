@@ -16,8 +16,8 @@ import {
 } from '../../../Calendar';
 import {
   DropdownMenu,
-  type DropdownMenuChangeDetails,
   DropdownMenuContent,
+  type DropdownMenuOpenChangeDetails,
 } from '../../../DropdownMenu';
 import { tryParseDateValue } from './utils';
 
@@ -66,7 +66,7 @@ export const FilterInputDateValueMenu: FC<FilterInputDateValueMenuProps> = ({
   className,
 }) => {
   const contentRef = useRef<HTMLDivElement>(null);
-  const handleOpenChange = (next: boolean, details: DropdownMenuChangeDetails) => {
+  const handleOpenChange = (next: boolean, details: DropdownMenuOpenChangeDetails) => {
     // Escape inside the content is the content's (below), as DS stopped it before Ark's menu saw
     // it; Escape elsewhere (the FilterInput input) closes, as Ark's dismissable layer. A dismiss
     // from another FilterInput menu is a hand-off: DS `onRequestDismiss={keepOpenOnMenuHandoff}`.

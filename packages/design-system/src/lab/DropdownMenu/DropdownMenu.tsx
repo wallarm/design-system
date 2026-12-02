@@ -9,28 +9,55 @@ import { MenuRoot } from '@wallarm-org/behaviors/react';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 import { DropdownMenuContext, useDropdownMenuContext } from './DropdownMenuContext';
 
-export type DropdownMenuChangeDetails = ChangeDetails<MenuReason>;
-export type DropdownMenuHighlightDetails = ChangeDetails<MenuHighlightReason>;
+/**
+ * Why it opens or closes: every word a menu `setOpen` / `closeChain` sender passes. The kernel api's
+ * no-reason `imperative` default is not reachable from here.
+ */
+export type DropdownMenuOpenChangeReason = Extract<
+  MenuReason,
+  | 'trigger-press'
+  | 'trigger-key'
+  | 'context-menu'
+  | 'item-press'
+  | 'escape'
+  | 'outside-press'
+  | 'focus-outside'
+  | 'trigger-hover'
+  | 'pointer-leave'
+  | 'submenu-switch'
+  | 'arrow-left'
+  | 'parent-close'
+>;
+export type DropdownMenuOpenChangeDetails = ChangeDetails<DropdownMenuOpenChangeReason>;
+/** Why the highlight moves: every word a menu `highlight(` sender passes (`close`: the menu closed). */
+export type DropdownMenuHighlightChangeReason = Extract<
+  MenuHighlightReason,
+  'pointer' | 'keyboard' | 'typeahead' | 'close'
+>;
+export type DropdownMenuHighlightChangeDetails = ChangeDetails<DropdownMenuHighlightChangeReason>;
+
+type KernelOpenChange = (open: boolean, details: ChangeDetails<MenuReason>) => void;
+type KernelHighlightChange = (
+  value: string | null,
+  details: ChangeDetails<MenuHighlightReason>,
+) => void;
 
 export interface DropdownMenuProps extends TestableProps {
   children: ReactNode;
   open?: boolean;
   defaultOpen?: boolean;
   /** Called before the change; `details.cancel()` keeps the current state. */
-  onOpenChange?: (open: boolean, details: DropdownMenuChangeDetails) => void;
-  /**
-   * Kept for the DS API; does nothing. Ark's menu was measured not modal (no `inert`, no scroll
-   * lock), and the lab builds no modality (see API.md).
-   */
-  modal?: boolean;
+  onOpenChange?: (open: boolean, details: DropdownMenuOpenChangeDetails) => void;
   /** Virtual anchor point for positioning without a trigger element */
   anchorPoint?: { x: number; y: number };
   /** Where the content sits. When given, it replaces the default (root or submenu). */
   positioning?: PositionOptions;
-  /** Programmatically control which item is highlighted; `null` leaves it uncontrolled, as the DS. */
+  /** The highlighted item, controlled; `null` is controlled with nothing highlighted (R206). */
   highlightedValue?: string | null;
+  /** The item highlighted on mount, uncontrolled. */
+  defaultHighlightedValue?: string | null;
   /** Called before the highlight moves (e.g. on mouse hover); `details.cancel()` keeps it. */
-  onHighlightChange?: (value: string | null, details: DropdownMenuHighlightDetails) => void;
+  onHighlightChange?: (value: string | null, details: DropdownMenuHighlightChangeDetails) => void;
   /** Whether selecting an item closes the menu (default true) */
   closeOnSelect?: boolean;
   /** Whether to close the menu when clicking/interacting outside (default true) */
@@ -58,9 +85,9 @@ const NESTED = { isNested: true };
  */
 export const DropdownMenu: FC<DropdownMenuProps> = ({
   children,
-  highlightedValue,
   positioning,
-  modal: _modal,
+  onOpenChange,
+  onHighlightChange,
   'data-testid': testIdProp,
   ...options
 }) => {
@@ -73,8 +100,9 @@ export const DropdownMenu: FC<DropdownMenuProps> = ({
       <TestIdProvider value={testId}>
         <MenuRoot
           {...options}
+          onOpenChange={onOpenChange as KernelOpenChange | undefined}
+          onHighlightChange={onHighlightChange as KernelHighlightChange | undefined}
           data-testid={testId}
-          highlightedValue={highlightedValue ?? undefined}
           positioning={positioning ?? (isNested ? SUB_POSITIONING : ROOT_POSITIONING)}
         >
           {children}

@@ -3,7 +3,9 @@ import type { ChangeDetails } from '@wallarm-org/behaviors';
 import { MenuRadioItemGroup } from '@wallarm-org/behaviors/react';
 import { type TestableProps, useTestId } from '../../utils/testId';
 
-export type DropdownMenuRadioGroupChangeDetails = ChangeDetails<'item-press'>;
+export type DropdownMenuRadioGroupValueChangeReason = 'item-press';
+export type DropdownMenuRadioGroupValueChangeDetails =
+  ChangeDetails<DropdownMenuRadioGroupValueChangeReason>;
 
 // `defaultValue` omitted: the native one (string | number | string[]) doesn't fit the group's, and
 // the DS group has none either.
@@ -15,7 +17,7 @@ export interface DropdownMenuRadioGroupProps
    * Called before the change; `details.cancel()` keeps the current value. Re-choosing the checked
    * item calls nothing.
    */
-  onValueChange?: (value: string, details: DropdownMenuRadioGroupChangeDetails) => void;
+  onValueChange?: (value: string, details: DropdownMenuRadioGroupValueChangeDetails) => void;
   ref?: Ref<HTMLDivElement>;
 }
 

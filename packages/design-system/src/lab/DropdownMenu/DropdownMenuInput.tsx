@@ -5,7 +5,7 @@ import { InputGroupAddon } from '../../components/InputGroup/InputGroupAddon';
 import { Search } from '../../icons';
 import { cn } from '../../utils/cn';
 
-interface DropdownMenuInputProps
+export interface DropdownMenuInputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> {
   ref?: Ref<HTMLInputElement>;
 }

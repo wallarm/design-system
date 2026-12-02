@@ -393,9 +393,9 @@ const handleZoom = ([next]: number[]) => {
 A new `File` (`setSource`) re-centres and asks `onZoomChange(1, { reason: 'image-load' })`, and
 `onCropChange(null)` disables Save until the new image loads, as `api.ready` did.
 
-## Existing lab overlays without a section (Select, DropdownMenu)
+## Existing lab overlays without a section (Select)
 
-Not breaking: the open-change reason union widened by `parent-close`; a nested overlay now gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10; DropdownMenu already listed `parent-close` for a parent menu). Each moves
+Not breaking: the open-change reason union widened by `parent-close`; a nested overlay now gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10). Each moves
 into its own `<component>-api` section when that component's breaks are ledgered.
 
 ## checkbox-api (Checkbox, CheckboxGroup)
@@ -529,6 +529,31 @@ parent (a lab Dialog or Drawer) closes (step 10; moved from "Existing lab overla
 
 Not breaking: the names and props (`OverflowTooltip`, `OverflowTooltipTrigger`,
 `OverflowTooltipContent`; `forceTooltip`, `positioning`) are unchanged.
+
+## dropdown-menu-api (DropdownMenu)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `dropdown-menu-api` #1 | `modal` removed (it did nothing) | transform `dropdown-menu-modal-removed`: delete the attribute | 0 |
+| `dropdown-menu-api` #2 | `onHighlightChange={d => … d.highlightedValue …}` → `(value, details)` | inline arrow reading only `.highlightedValue` → `value =>`; report the rest | 3 (rules-lib `StepMenu` ×3 copies) |
+| `dropdown-menu-api` #3 | `DropdownMenuRadioGroup onValueChange={({ value }) => …}` → `(value, details)` | rewrite inline; report named | 5 / 4 files (2 inline, 3 named) |
+| `dropdown-menu-api` #4 | `highlightedValue={null}` now means "controlled, nothing highlighted" (was: uncontrolled); `defaultHighlightedValue` added | report every `highlightedValue` whose expression can be `null` | 3 files (`StepMenu`) |
+| `dropdown-menu-api` #5 | `ids`, part `id`s and `onRequestDismiss` removed | report | agentic `AgentCard.tsx:151`; rules-lib `StepMenu` ×3 `ids={{ content }}` |
+
+Not breaking: the extra `details` argument on item `onSelect` (`DropdownMenuItemSelectDetails`,
+`details.cancel()` keeps the menu open) and on checkbox item `onCheckedChange`
+(`DropdownMenuCheckboxItemCheckedChangeDetails`, its own object); the keyed type names
+`DropdownMenuOpenChangeDetails` / `…Reason`, `DropdownMenuHighlightChangeDetails` / `…Reason` and
+`DropdownMenuRadioGroupValueChangeDetails` / `…Reason` are new (DS exported no DropdownMenu details
+type; the lab's unkeyed `DropdownMenuChangeDetails`, `DropdownMenuHighlightDetails` and
+`DropdownMenuRadioGroupChangeDetails` never shipped). The public reason unions list only the words
+their senders pass: no `imperative` (only the kernel api with no reason sends it, and the lab
+exposes no api); the highlight clears on close with `close`. The `parent-close` reason: a menu gets
+one close callback when its parent menu or its logical parent (a lab Dialog or Drawer) closes
+(step 10; moved from "Existing lab overlays"). Every part exports its `…Props` type
+(`DropdownMenuContentProps`, `…FooterProps`, `…GroupProps`, `…InputProps`, `…ItemContentProps`,
+`…ItemDescriptionProps`, `…ItemIconProps`, `…ItemIndicatorProps`, `…ItemTextProps`,
+`…ShortcutProps`).
 
 ## At the swap (DS-internal edits)
 

@@ -6,7 +6,7 @@ import type { ComponentProps, ReactElement, Ref } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type PositionOptions, topLayer } from '@wallarm-org/behaviors';
+import { type ChangeDetails, type PositionOptions, topLayer } from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { Button } from '../../components/Button';
 import * as Ark from '../../components/DropdownMenu';
@@ -22,21 +22,37 @@ import { contentClassNames } from './DropdownMenuContent';
 import * as Lab from './index';
 import {
   DropdownMenu,
-  type DropdownMenuChangeDetails,
   DropdownMenuCheckboxItem,
+  type DropdownMenuCheckboxItemCheckedChangeDetails,
   type DropdownMenuCheckboxItemProps,
   DropdownMenuContent,
+  type DropdownMenuContentProps,
   DropdownMenuContextTrigger,
   type DropdownMenuContextTriggerProps,
-  type DropdownMenuHighlightDetails,
+  type DropdownMenuFooterProps,
+  type DropdownMenuGroupProps,
+  type DropdownMenuHighlightChangeDetails,
+  type DropdownMenuHighlightChangeReason,
   DropdownMenuInput,
+  type DropdownMenuInputProps,
   DropdownMenuItem,
+  type DropdownMenuItemContentProps,
+  type DropdownMenuItemDescriptionProps,
+  type DropdownMenuItemIconProps,
+  type DropdownMenuItemIndicatorProps,
   type DropdownMenuItemProps,
+  type DropdownMenuItemSelectDetails,
+  type DropdownMenuItemTextProps,
+  type DropdownMenuOpenChangeDetails,
+  type DropdownMenuOpenChangeReason,
   type DropdownMenuProps,
   DropdownMenuRadioGroup,
-  type DropdownMenuRadioGroupChangeDetails,
   type DropdownMenuRadioGroupProps,
+  type DropdownMenuRadioGroupValueChangeDetails,
+  type DropdownMenuRadioGroupValueChangeReason,
   DropdownMenuRadioItem,
+  type DropdownMenuRadioItemProps,
+  type DropdownMenuShortcutProps,
   DropdownMenuTrigger,
   DropdownMenuTriggerItem,
   type DropdownMenuTriggerItemProps,
@@ -499,10 +515,13 @@ describe('Props', () => {
       Equals<DropdownMenuProps['defaultOpen'], boolean | undefined>,
       Equals<
         DropdownMenuProps['onOpenChange'],
-        ((open: boolean, details: DropdownMenuChangeDetails) => void) | undefined
+        ((open: boolean, details: DropdownMenuOpenChangeDetails) => void) | undefined
       >,
+      Equals<DropdownMenuOpenChangeDetails, ChangeDetails<DropdownMenuOpenChangeReason>>,
+      // Every word a setOpen / closeChain sender in menuPrimitive passes; the api's no-reason
+      // `imperative` default is not reachable from the lab (R203).
       Equals<
-        DropdownMenuChangeDetails['reason'],
+        DropdownMenuOpenChangeReason,
         | 'trigger-press'
         | 'trigger-key'
         | 'context-menu'
@@ -515,20 +534,19 @@ describe('Props', () => {
         | 'submenu-switch'
         | 'arrow-left'
         | 'parent-close'
-        | 'imperative'
       >,
       Equals<
         DropdownMenuProps['onHighlightChange'],
-        ((value: string | null, details: DropdownMenuHighlightDetails) => void) | undefined
+        ((value: string | null, details: DropdownMenuHighlightChangeDetails) => void) | undefined
       >,
-      Equals<
-        DropdownMenuHighlightDetails['reason'],
-        'pointer' | 'keyboard' | 'typeahead' | 'close' | 'imperative'
-      >,
+      Equals<DropdownMenuHighlightChangeDetails, ChangeDetails<DropdownMenuHighlightChangeReason>>,
+      // Every word a highlight( sender in menuPrimitive passes (R221).
+      Equals<DropdownMenuHighlightChangeReason, 'pointer' | 'keyboard' | 'typeahead' | 'close'>,
       Equals<DropdownMenuProps['positioning'], PositionOptions | undefined>,
       Equals<DropdownMenuProps['highlightedValue'], string | null | undefined>,
+      Equals<DropdownMenuProps['defaultHighlightedValue'], string | null | undefined>,
       Equals<DropdownMenuProps['anchorPoint'], { x: number; y: number } | undefined>,
-      Equals<DropdownMenuProps['modal'], boolean | undefined>,
+      Equals<Extract<keyof DropdownMenuProps, 'modal'>, never>,
       Equals<DropdownMenuProps['closeOnSelect'], boolean | undefined>,
       Equals<DropdownMenuProps['closeOnInteractOutside'], boolean | undefined>,
       Equals<DropdownMenuProps['data-testid'], string | undefined>,
@@ -541,19 +559,51 @@ describe('Props', () => {
       Equals<'id' extends keyof DropdownMenuContextTriggerProps ? true : false, false>,
       Equals<'id' extends keyof DropdownMenuTriggerItemProps ? true : false, false>,
       Equals<'id' extends keyof ComponentProps<typeof DropdownMenuContent> ? true : false, false>,
-      Equals<DropdownMenuItemProps['onSelect'], (() => void) | undefined>,
+      Equals<
+        DropdownMenuItemProps['onSelect'],
+        ((details: DropdownMenuItemSelectDetails) => void) | undefined
+      >,
+      Equals<
+        DropdownMenuRadioItemProps['onSelect'],
+        ((details: DropdownMenuItemSelectDetails) => void) | undefined
+      >,
+      Equals<
+        DropdownMenuCheckboxItemProps['onSelect'],
+        ((details: DropdownMenuItemSelectDetails) => void) | undefined
+      >,
+      Equals<DropdownMenuItemSelectDetails, ChangeDetails<'item-press'>>,
       Equals<DropdownMenuItemProps['value'], string | undefined>,
       Equals<DropdownMenuItemProps['ref'], Ref<HTMLDivElement> | undefined>,
       Equals<DropdownMenuCheckboxItemProps['checked'], boolean>,
       Equals<
         DropdownMenuCheckboxItemProps['onCheckedChange'],
-        ((checked: boolean) => void) | undefined
+        | ((checked: boolean, details: DropdownMenuCheckboxItemCheckedChangeDetails) => void)
+        | undefined
       >,
+      Equals<DropdownMenuCheckboxItemCheckedChangeDetails, ChangeDetails<'item-press'>>,
       Equals<
         DropdownMenuRadioGroupProps['onValueChange'],
-        ((value: string, details: DropdownMenuRadioGroupChangeDetails) => void) | undefined
+        ((value: string, details: DropdownMenuRadioGroupValueChangeDetails) => void) | undefined
       >,
-      Equals<DropdownMenuRadioGroupChangeDetails['reason'], 'item-press'>,
+      Equals<
+        DropdownMenuRadioGroupValueChangeDetails,
+        ChangeDetails<DropdownMenuRadioGroupValueChangeReason>
+      >,
+      Equals<DropdownMenuRadioGroupValueChangeReason, 'item-press'>,
+      // X7: every part has a Props type.
+      Equals<DropdownMenuContentProps, ComponentProps<typeof DropdownMenuContent>>,
+      Equals<DropdownMenuFooterProps, ComponentProps<typeof Lab.DropdownMenuFooter>>,
+      Equals<DropdownMenuGroupProps, ComponentProps<typeof Lab.DropdownMenuGroup>>,
+      Equals<DropdownMenuInputProps, ComponentProps<typeof DropdownMenuInput>>,
+      Equals<DropdownMenuItemContentProps, ComponentProps<typeof Lab.DropdownMenuItemContent>>,
+      Equals<
+        DropdownMenuItemDescriptionProps,
+        ComponentProps<typeof Lab.DropdownMenuItemDescription>
+      >,
+      Equals<DropdownMenuItemIconProps, ComponentProps<typeof Lab.DropdownMenuItemIcon>>,
+      Equals<DropdownMenuItemIndicatorProps, ComponentProps<typeof Lab.DropdownMenuItemIndicator>>,
+      Equals<DropdownMenuItemTextProps, ComponentProps<typeof Lab.DropdownMenuItemText>>,
+      Equals<DropdownMenuShortcutProps, ComponentProps<typeof Lab.DropdownMenuShortcut>>,
     ];
     const pins: Pins = [
       true,
@@ -584,8 +634,139 @@ describe('Props', () => {
       true,
       true,
       true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
     ];
     expect(pins.every(Boolean)).toBe(true);
+  });
+});
+
+describe('dropdown-menu-api', () => {
+  it('the unkeyed details names and modal are gone', () => {
+    // @ts-expect-error DropdownMenuChangeDetails → DropdownMenuOpenChangeDetails
+    type Gone1 = import('./index').DropdownMenuChangeDetails;
+    // @ts-expect-error DropdownMenuHighlightDetails → DropdownMenuHighlightChangeDetails
+    type Gone2 = import('./index').DropdownMenuHighlightDetails;
+    // @ts-expect-error DropdownMenuRadioGroupChangeDetails → DropdownMenuRadioGroupValueChangeDetails
+    type Gone3 = import('./index').DropdownMenuRadioGroupChangeDetails;
+    const gone: Gone1 | Gone2 | Gone3 | undefined = undefined;
+    expect(gone).toBeUndefined();
+    // @ts-expect-error `modal` removed (it did nothing)
+    const el = <DropdownMenu modal>{null}</DropdownMenu>;
+    expect(el).toBeTruthy();
+  });
+
+  it('highlightedValue={null} is controlled: the parent keeps nothing highlighted (R206)', async () => {
+    const onHighlightChange = rs.fn();
+    render(
+      <DropdownMenu defaultOpen highlightedValue={null} onHighlightChange={onHighlightChange}>
+        <DropdownMenuTrigger>Open</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem value='a' data-testid='item-a'>
+            A
+          </DropdownMenuItem>
+          <DropdownMenuItem value='b' data-testid='item-b'>
+            B
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    await userEvent.hover(screen.getByTestId('item-a'));
+    expect(onHighlightChange).toHaveBeenCalledWith(
+      'a',
+      expect.objectContaining({ reason: 'pointer' }),
+    );
+    expect(screen.getByTestId('item-a')).not.toHaveAttribute('data-highlighted');
+    expect(screen.getByTestId('item-b')).not.toHaveAttribute('data-highlighted');
+  });
+
+  it('defaultHighlightedValue opens with that item highlighted (R206)', async () => {
+    render(
+      <DropdownMenu defaultOpen defaultHighlightedValue='b'>
+        <DropdownMenuTrigger>Open</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem value='a' data-testid='item-a'>
+            A
+          </DropdownMenuItem>
+          <DropdownMenuItem value='b' data-testid='item-b'>
+            B
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    await frame();
+    expect(screen.getByTestId('item-b')).toHaveAttribute('data-highlighted');
+    expect(screen.getByTestId('item-a')).not.toHaveAttribute('data-highlighted');
+  });
+
+  it('item onSelect gets details with item-press and the event', async () => {
+    const onSelect = rs.fn();
+    const onRadioSelect = rs.fn();
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Open</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem value='a' data-testid='item-a' onSelect={onSelect}>
+            A
+          </DropdownMenuItem>
+          <DropdownMenuRadioGroup value='x'>
+            <DropdownMenuRadioItem value='y' data-testid='radio-y' onSelect={onRadioSelect}>
+              Y
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    await userEvent.click(screen.getByTestId('radio-y'));
+    expect(onRadioSelect).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: 'item-press', event: expect.any(Event) }),
+    );
+    await userEvent.click(screen.getByTestId('item-a'));
+    expect(onSelect).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: 'item-press', event: expect.any(Event) }),
+    );
+  });
+
+  it('checkbox item onCheckedChange gets its own details, not the onSelect ones', async () => {
+    const onCheckedChange = rs.fn();
+    const onSelect = rs.fn();
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Open</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuCheckboxItem
+            checked={false}
+            data-testid='bold'
+            onCheckedChange={onCheckedChange}
+            onSelect={onSelect}
+          >
+            Bold
+          </DropdownMenuCheckboxItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    await userEvent.click(screen.getByTestId('bold'));
+    expect(onCheckedChange).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({ reason: 'item-press', event: expect.any(Event) }),
+    );
+    expect(onCheckedChange.mock.calls[0]?.[1]).not.toBe(onSelect.mock.calls[0]?.[0]);
   });
 });
 
@@ -863,7 +1044,7 @@ describe('Behavior', () => {
   });
 
   it('onOpenChange(open, details): details.cancel() keeps it closed; onHighlightChange reports the reason', async () => {
-    const onOpenChange = rs.fn((_open: boolean, details: DropdownMenuChangeDetails) =>
+    const onOpenChange = rs.fn((_open: boolean, details: DropdownMenuOpenChangeDetails) =>
       details.cancel(),
     );
     const onHighlightChange = rs.fn();
@@ -955,8 +1136,8 @@ describe('Behavior', () => {
   });
 
   it('radio group onValueChange(value, details): details.cancel() keeps the old value', async () => {
-    const onValueChange = rs.fn((_value: string, details: DropdownMenuRadioGroupChangeDetails) =>
-      details.cancel(),
+    const onValueChange = rs.fn(
+      (_value: string, details: DropdownMenuRadioGroupValueChangeDetails) => details.cancel(),
     );
     render(
       <DropdownMenu defaultOpen>

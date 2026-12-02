@@ -1,11 +1,16 @@
 import { type FC, type HTMLAttributes, type Ref, useId } from 'react';
 import type { VariantProps } from 'class-variance-authority';
+import type { ChangeDetails } from '@wallarm-org/behaviors';
 import { MenuCheckboxItem } from '@wallarm-org/behaviors/react';
 import { dropdownMenuItemVariants } from '../../components/DropdownMenu/classes';
 import { Check } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
+import type { DropdownMenuItemSelectDetails } from './DropdownMenuItem';
 import { DropdownMenuItemIndicator } from './DropdownMenuItemIndicator';
+
+/** Its own details, not `onSelect`'s: the parent owns `checked`, so `cancel()` vetoes nothing. */
+export type DropdownMenuCheckboxItemCheckedChangeDetails = ChangeDetails<'item-press'>;
 
 type DropdownMenuCheckboxItemVariantsProps = VariantProps<typeof dropdownMenuItemVariants>;
 
@@ -14,13 +19,16 @@ export interface DropdownMenuCheckboxItemProps
     DropdownMenuCheckboxItemVariantsProps,
     TestableProps {
   checked: boolean;
-  onCheckedChange?: (checked: boolean) => void;
+  onCheckedChange?: (
+    checked: boolean,
+    details: DropdownMenuCheckboxItemCheckedChangeDetails,
+  ) => void;
   /** Optional — auto-generated via useId() if omitted */
   value?: string;
   disabled?: boolean;
   closeOnSelect?: boolean;
-  /** Called on select, after the check changes (the DS passes it to Ark's item, which calls it with no argument). */
-  onSelect?: () => void;
+  /** Called on select, after the check changes; `details.cancel()` keeps the menu open. */
+  onSelect?: (details: DropdownMenuItemSelectDetails) => void;
   ref?: Ref<HTMLDivElement>;
 }
 
