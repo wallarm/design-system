@@ -213,6 +213,12 @@ Other differences (lab a11y, named):
 - The header DateInputs are lab DateInputs: their named items apply (`DateInput/API.md`), and the
   header forwards their reasons instead of DS's one.
 - The single header gets the `--input` test id base (DS: none).
+- A typed header start before the view shows its month last (Zag `VALUE.SET` alignment, as a
+  preset does); DS showed it first, because react-aria emits on every year keystroke (`2`, `20`,
+  `202`, `2025`) and the last move is forward. The lab DateInput emits once the year is finished
+  (R169). Measurements P12.
+- A header end typed before the start is refused uncontrolled too; DS refused only controlled (its
+  guard is in `onChange`; uncontrolled Ark sorted the ends). Measurements P12.
 
 ## Migration
 
