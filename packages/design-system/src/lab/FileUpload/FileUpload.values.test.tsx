@@ -110,7 +110,10 @@ describe('FileUpload — multi-mode Replace with a copy of another listed file',
     replaceWith(0, copyOfB);
     expect(await screen.findByTestId('fu--rejections')).toHaveTextContent('b.wasm — Already added');
     expect(names()).toEqual(['a.wasm', 'b.wasm']);
-    expect(onFileReject).toHaveBeenLastCalledWith([{ file: copyOfB, errors: ['FILE_EXISTS'] }]);
+    expect(onFileReject).toHaveBeenLastCalledWith([{ file: copyOfB, reasons: ['file-exists'] }], {
+      reason: 'picker',
+      event: expect.any(Event),
+    });
   });
 });
 

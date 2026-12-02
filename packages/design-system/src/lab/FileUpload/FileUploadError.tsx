@@ -1,18 +1,18 @@
 import type { ComponentPropsWithoutRef, FC, ReactNode, Ref } from 'react';
 import { fileUploadErrorClassNames } from '../../components/FileUpload/classes';
-import { formatRejection } from '../../components/FileUpload/lib/formatRejection';
-import type { FileUploadErrorCode, FileUploadRejection } from '../../components/FileUpload/types';
 import { Text } from '../../components/Text';
 import { OctagonAlert } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
+import type { FileUploadRejection, FileUploadRejectionReason } from './FileUpload';
 import { useRequiredFileUploadRootContext } from './FileUploadContext';
+import { formatRejection } from './lib/formatRejection';
 
 export interface FileUploadErrorProps
   extends Omit<ComponentPropsWithoutRef<'div'>, 'children'>,
     TestableProps {
-  /** Override a message: called once per (file, error) pair. */
-  children?: (rejection: FileUploadRejection, code: FileUploadErrorCode) => ReactNode;
+  /** Override a message: called once per (file, reason) pair. */
+  children?: (rejection: FileUploadRejection, reason: FileUploadRejectionReason) => ReactNode;
   ref?: Ref<HTMLDivElement>;
 }
 
@@ -47,13 +47,13 @@ export const FileUploadError: FC<FileUploadErrorProps> = ({
       className={cn(fileUploadErrorClassNames, className)}
     >
       {ctx.rejections.flatMap((rejection, i) =>
-        rejection.errors.map(code => (
-          <div key={`${i}-${code}`} className='flex gap-4'>
+        rejection.reasons.map(reason => (
+          <div key={`${i}-${reason}`} className='flex gap-4'>
             <OctagonAlert size='md' className='my-2 shrink-0 self-start' />
             <Text size='sm' color='danger'>
               {children
-                ? children(rejection, code)
-                : formatRejection(rejection.file.name, code, ctx.limits, rejection.file.size)}
+                ? children(rejection, reason)
+                : formatRejection(rejection.file.name, reason, ctx.limits, rejection.file.size)}
             </Text>
           </div>
         )),

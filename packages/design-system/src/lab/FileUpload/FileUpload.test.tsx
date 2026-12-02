@@ -32,7 +32,12 @@ describe('FileUpload — root', () => {
     const file = makeFile();
     pick(container, file);
     // Ark reports the accepted list asynchronously after the input event.
-    await waitFor(() => expect(onValueChange).toHaveBeenLastCalledWith([file]));
+    await waitFor(() =>
+      expect(onValueChange).toHaveBeenLastCalledWith(
+        [file],
+        expect.objectContaining({ reason: 'picker' }),
+      ),
+    );
     expect(hiddenInput(container).files?.[0]?.name).toBe('policy.wasm');
   });
 

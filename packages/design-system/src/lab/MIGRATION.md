@@ -666,6 +666,23 @@ precedence (R56) do not change.
 Not breaking: `PasswordInputProps` is `Omit<InputProps, 'type'>` over the lab `InputProps` (R215). The
 reveal toggle, its tooltip and the Field precedence do not change.
 
+## file-upload-api (FileUpload)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `file-upload-api` #1 | `error` → `invalid` | transform `error-to-invalid` | 0 with `error` (5 `<FileUpload`) |
+| `file-upload-api` #2 | `FileUploadRejection.errors` (Zag codes `FILE_INVALID_TYPE`, `FILE_TOO_LARGE`, `FILE_TOO_SMALL`, `TOO_MANY_FILES`, `FILE_EXISTS`) → `reasons` (`file-type`, `file-too-large`, `file-too-small`, `too-many-files`, `file-exists`); `FileUploadErrorCode` → `FileUploadRejectionReason`; the `FileUploadError` render-prop's second argument is a reason | report each `.errors` read, code literal and `FileUploadErrorCode` import | 0 code reads; the 1 `onFileReject` (core-frontend `AvatarFileUpload.tsx:47`) reads nothing |
+| `file-upload-api` #3 | `FileUploadTrigger` / `FileUploadItemAction` / `FileUploadItemDeleteTrigger` / `FileUploadItemReplaceTrigger` `as` removed (DS Button's polymorphism; §8, R223) | report each `as=` | 0 known |
+
+Not breaking: `form` (on the hidden input) and the `details` arguments are new.
+`onValueChange(files, details)` gets the cancelable `FileUploadValueChangeDetails` /
+`FileUploadValueChangeReason` (`picker` | `drop` | `remove-press` | `reset`; no `imperative`: only
+the kernel api `addFiles` / `setFiles` send it by default, and the lab exposes no api).
+`onFileReject(rejections, details)` gets the notification `FileUploadFileRejectDetails` /
+`FileUploadFileRejectReason` (`picker` | `drop`; a rejected Replace reports `picker`, as its
+success does; no `cancel()`). The default rejection messages are the DS ones, string for string
+(the lab `lib/formatRejection.ts`, R208).
+
 ## At the swap (DS-internal edits)
 
 - `progress-api`: gen-ui `packages/gen-ui/src/components/Progress.tsx` `showLabel=` → `showValue=`.
@@ -864,3 +881,5 @@ reveal toggle, its tooltip and the Field precedence do not change.
   details types, the part `…Props` types, `FilterCascade` → `Select` + `SelectLevels`).
 - `tree-api`: regenerate the MCP and claude-design metadata (renamed exports: `TreeView` /
   `TreeViewItem` → `Tree` / `TreeItem`, the keyed details types, `TREE_VIEW_INDENT_STEP` gone).
+- `file-upload-api`: the DS `lib/formatRejection.ts` and `lib/checkFile.ts` are replaced by the lab
+  copies keyed by kernel reason; the DS `FileUploadError` tests move to reasons.

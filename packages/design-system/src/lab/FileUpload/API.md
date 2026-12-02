@@ -3,10 +3,11 @@
 DS `FileUpload` on the behaviors `fileInput` primitive (UI SDK mechanics, Zag results: R73), with
 the DS logic of `components/FileUpload/FileUpload.tsx` (upload lock, single-mode edited-file
 replace, page drop guard, component drag swallowing, multi-mode Replace, focus after Delete) as lab
-code. Styled with the DS classes (`components/FileUpload/classes.ts`, imported). The DS `types.ts`,
-`useFilePreviewUrl` and the Ark-free `lib/{accept,formatFileSize,formatRejection,setInputFiles}`
-are imported; `lib/checkFile.ts` is a lab copy on the kernel `acceptsFile` (R74). Row tooltips are
-the lab Tooltip and the lab OverflowTooltip (R75). No Ark/Zag type or import.
+code. Styled with the DS classes (`components/FileUpload/classes.ts`, imported). The DS `types.ts`
+(`FileUploadLimits`, `FileUploadItemFile`), `useFilePreviewUrl` and the Ark-free
+`lib/{accept,formatFileSize,setInputFiles}` are imported; `lib/checkFile.ts` is a lab copy on the
+kernel `acceptsFile` (R74), and `lib/formatRejection.ts` a lab copy keyed by kernel reason (R208).
+Row tooltips are the lab Tooltip and the lab OverflowTooltip (R75). No Ark/Zag type or import.
 
 ## Parts
 
@@ -54,10 +55,10 @@ buttons):
   wildcard MIME, a MIME guessed from the extension for a typeless file, `application/x-moz-file`;
   `*/*` matches nothing), size, duplicate (`name + size + type`), then `validate`. `maxFiles`
   defaults to 1: a new pick replaces the held file, and a batch past `maxFiles` is rejected whole
-  (`TOO_MANY_FILES`).
+  (`too-many-files`).
 - A drop reads `dataTransfer.files` (no folders). `dragover` and `drop` are prevented with
   `dropEffect="copy"` while drops are on; the root shows `data-dragging`.
-- `onFileReject` fires after `onValueChange`. A single-mode duplicate (`FILE_EXISTS`) is not
+- `onFileReject` fires after `onValueChange`. A single-mode duplicate (`file-exists`) is not
   reported, as DS.
 - Multi-mode Replace checks the new file with the lab `lib/checkFile.ts` (R74) first and keeps the
   original when it fails.
@@ -66,18 +67,30 @@ buttons):
 
 ## Props
 
-`FileUploadProps` is the DS's: `value`, `defaultValue`, `onValueChange(files)`,
-`onFileReject(rejections)`, `accept`, `maxFiles` (default 1), `maxFileSize`, `minFileSize`,
-`validate`, `name`, `required`, `disabled`, `readOnly`, `error`, `allowDrop` (default true),
-`children`, `ref` and the `div` props (`onDragOver` / `onDrop` are composed). Rejections carry the
-DS codes; the kernel's reasons map one to one (R73): `file-type` → `FILE_INVALID_TYPE`,
-`file-too-large` → `FILE_TOO_LARGE`, `file-too-small` → `FILE_TOO_SMALL`, `too-many-files` →
-`TOO_MANY_FILES`, `file-exists` → `FILE_EXISTS`; a `validate` string passes through.
+`FileUploadProps`: `value`, `defaultValue`, `onValueChange`, `onFileReject`, `accept`, `maxFiles`
+(default 1), `maxFileSize`, `minFileSize`, `validate`, `name`, `form`, `required`, `disabled`,
+`readOnly`, `invalid`, `allowDrop` (default true), `children`, `ref` and the `div` props
+(`onDragOver` / `onDrop` are composed).
+
+```ts
+onValueChange?: (files: File[], details: FileUploadValueChangeDetails) => void;
+// cancelable: details.cancel() keeps the files; reason 'picker' | 'drop' | 'remove-press' | 'reset'
+onFileReject?: (rejections: FileUploadRejection[], details: FileUploadFileRejectDetails) => void;
+// a notification { reason: 'picker' | 'drop', event? }; a rejected Replace reports 'picker'
+interface FileUploadRejection { file: File; reasons: FileUploadRejectionReason[] }
+// FileUploadRejectionReason: the kernel's 'file-type' | 'file-too-large' | 'file-too-small' |
+// 'too-many-files' | 'file-exists', or a validate() string (shown verbatim)
+```
+
+The rejection shape is the kernel's, passed through (R208). `FileUploadError` renders the DS
+messages for each reason (`children?: (rejection, reason) => ReactNode` overrides them).
+`FileUploadTrigger`, `FileUploadItemAction`, `FileUploadItemDeleteTrigger` and
+`FileUploadItemReplaceTrigger` take DS Button's props without `as` (`asChild` stays, R223).
 
 ## In a lab Field
 
 - `disabled ?? field.disabled`, `readOnly ?? field.readOnly`, `required ?? field.required`;
-  `invalid = error || field.invalid` (DS's OR).
+  `invalid = invalid || field.invalid` (DS's OR).
 - The hidden input is the Field's control part: it takes the control id (the `FieldLabel`'s `for`,
   so a label click opens the picker; it is canceled while the picker is blocked) and
   `aria-describedby` (the mounted `FieldDescription`).
@@ -104,12 +117,16 @@ disableClick })`): no Tab stop, no picker on click / Enter / Space; it keeps `ro
 | A dropped folder is read through `webkitGetAsEntry` | Not read (R73): a drop takes `dataTransfer.files` |
 | The row name and row action tooltip triggers have no `type`, so a row button in a form is a submit button | The lab Tooltip trigger sets `type="button"` on a `button` host only, so the name `span` gets none (R127) |
 
-## Migration (today → lab)
+## Migration (`MIGRATION.md` → `file-upload-api`)
 
 | Today | Lab |
 | --- | --- |
-| `import { FileUpload, FileUploadDropzone, … } from '@wallarm-org/design-system'` | the same names from the lab FileUpload; props, callbacks and rejection codes unchanged |
-| `fileUpload*Variants`, `useFilePreviewUrl`, the `FileUpload*` types | the same exports (the DS ones, re-exported) |
+| `import { FileUpload, FileUploadDropzone, … } from '@wallarm-org/design-system'` | the same names from the lab FileUpload |
+| `error` | `invalid` (#1) |
+| `rejection.errors` (Zag codes), `FileUploadErrorCode` | `rejection.reasons` (kernel reasons), `FileUploadRejectionReason` (#2) |
+| `as` on `FileUploadTrigger` / `FileUploadItemAction` / `FileUploadItemDeleteTrigger` / `FileUploadItemReplaceTrigger` | removed; `asChild` (#3) |
+| `onValueChange(files)`, `onFileReject(rejections)` | the same, plus a `details` argument |
+| `fileUpload*Variants`, `useFilePreviewUrl`, `FileUploadItemFile` | the same exports (the DS ones, re-exported) |
 | DS `Field` around it (Ark's) | the lab `Field`: the hidden input takes the control id and description, the Dropzone the label |
 | a partly rejected pick submitted whole by a form | only the accepted files are submitted |
 | `data-scope` / `data-part`, Zag ids | gone; the `data-slot`s are the DS ones |

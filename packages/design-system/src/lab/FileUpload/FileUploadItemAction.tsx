@@ -4,7 +4,8 @@ import { useTestId } from '../../utils/testId';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { useFileUploadRootContext } from './FileUploadContext';
 
-export type FileUploadItemActionProps = ButtonProps;
+/** DS Button's props without its `as`: `asChild` is the one polymorphism prop (R223). */
+export type FileUploadItemActionProps = Omit<ButtonProps, 'as'>;
 
 /**
  * A small ghost icon action for a row with no built-in behaviour — e.g. Download

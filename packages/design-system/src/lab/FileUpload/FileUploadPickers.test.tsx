@@ -206,9 +206,10 @@ describe('FileUpload — drag and drop', () => {
     await waitFor(() => expect(dz).toHaveAttribute('data-dragging'));
     expect(drop(dz, makeFile('dropped.wasm'))).toBe(false);
     await waitFor(() => expect(byTestId('fu--item')).toHaveTextContent('dropped.wasm'));
-    expect(onValueChange).toHaveBeenLastCalledWith([
-      expect.objectContaining({ name: 'dropped.wasm' }),
-    ]);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      [expect.objectContaining({ name: 'dropped.wasm' })],
+      expect.objectContaining({ reason: 'drop' }),
+    );
     expect(dz).not.toHaveAttribute('data-dragging');
   });
 
@@ -256,7 +257,7 @@ describe('FileUpload — drag and drop', () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it('in multiple mode at maxFiles, drop is off: no TOO_MANY_FILES rejection', async () => {
+  it('in multiple mode at maxFiles, drop is off: no too-many-files rejection', async () => {
     const onFileReject = rs.fn();
     const { container } = render(<DnD maxFiles={1 + 1} onFileReject={onFileReject} />);
     pick(container, makeFile('a.wasm'), makeFile('b.wasm'));
