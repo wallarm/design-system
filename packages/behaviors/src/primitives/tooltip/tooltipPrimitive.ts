@@ -13,6 +13,10 @@ export type TooltipReason =
   | 'trigger-press'
   | 'scroll'
   | 'parent-close'
+  /** Another tooltip opened (one open at a time). */
+  | 'tooltip-switch'
+  /** `disabled` turned on while open. */
+  | 'disabled'
   | 'imperative';
 
 export interface TooltipOptions {
@@ -187,7 +191,8 @@ export const tooltip = definePrimitive({
     // Ark has no veto here: a cancel is ignored, so only one stays open. Controlled, the parent decides.
     const self = {
       close: () => {
-        if (!setOpen(false) && options().open === undefined) store.set({ open: false });
+        if (!setOpen(false, 'tooltip-switch') && options().open === undefined)
+          store.set({ open: false });
       },
     };
     const visible = () => shared.openTooltip === self;
@@ -203,7 +208,7 @@ export const tooltip = definePrimitive({
         const state = store.get();
         if (state.disabled !== wasDisabled) {
           wasDisabled = state.disabled;
-          if (state.disabled && (state.open || phase)) setOpen(false);
+          if (state.disabled && (state.open || phase)) setOpen(false, 'disabled');
         }
         const now = store.get().open;
         if (now === open) return;
