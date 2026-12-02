@@ -12,6 +12,7 @@ import { DateFormatProvider } from '../../../components/DateFormatProvider';
 import { HStack, VStack } from '../../../components/Stack';
 import { TimeInput as DsTimeInput } from '../../../components/TimeInput';
 import * as DsTimeStories from '../../../components/TimeInput/TimeInput.stories';
+import { Drawer, DrawerBody, DrawerContent } from '../../Drawer';
 import { TimeInput } from '../../TimeInput';
 import * as LabTimeStories from '../../TimeInput/TimeInput.stories';
 import { lookParity } from '../../testing/lookParity';
@@ -331,6 +332,54 @@ describe('ARIA and focus (OB-DI6, OB-DI7 fixed)', () => {
     expect(list()).toBeInTheDocument();
     await focus(screen.getByTestId('after'));
     expect(noList()).toBeNull();
+  });
+});
+
+describe('Inside a lab Drawer (cross-widget, Task 18)', () => {
+  const flush = async () => {
+    await act(() => new Promise(resolve => requestAnimationFrame(resolve)));
+    await act(() => new Promise(resolve => requestAnimationFrame(resolve)));
+    await act(() => new Promise(resolve => setTimeout(resolve, 0)));
+  };
+
+  it('the inline list is live (not inert) and picks; Escape closes the drawer too, as DS', async () => {
+    const onValueChange = rs.fn();
+    const onOpenChange = rs.fn();
+    render(
+      <Drawer data-testid='drawer' defaultOpen onOpenChange={onOpenChange}>
+        <DrawerContent>
+          <DrawerBody>
+            <DateInput
+              data-testid='di'
+              granularity='minute'
+              showTimeDropdown
+              defaultValue='2026-01-01T10:00'
+              onValueChange={onValueChange}
+            />
+          </DrawerBody>
+        </DrawerContent>
+      </Drawer>,
+      { wrapper: H24 },
+    );
+    await flush();
+    await focus(seg('hour', 'di'));
+    // Inline in the field (DS placement), inside the drawer content: no portal, no inert.
+    expect(screen.getByTestId('drawer--content').contains(list('di'))).toBe(true);
+    expect(list('di').closest('[inert]')).toBeNull();
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(calls(onValueChange)).toEqual([['2026-01-01T10:30', 'item-press']]);
+    expect(seg('hour', 'di')).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(list('di')).toBeInTheDocument();
+    // DS oracle (Ark Drawer + DS DateInput in jsdom): Zag's Escape listener runs at document
+    // capture, before the field's key capture, so one Escape closes the drawer and the list. The
+    // kernel layer listens at the same phase: copied.
+    await userEvent.keyboard('{Escape}');
+    await flush();
+    expect(onOpenChange.mock.calls.map(([open, details]) => [open, details.reason])).toEqual([
+      [false, 'escape'],
+    ]);
+    expect(noList('di')).toBeNull();
   });
 });
 

@@ -9,6 +9,13 @@ import { Switch, SwitchControl, SwitchLabel } from '../../components/Switch';
 import { Text } from '../../components/Text';
 import { PanelRight } from '../../icons';
 import {
+  Calendar,
+  CalendarBody,
+  CalendarContent,
+  CalendarGrids,
+  CalendarTrigger,
+} from '../Calendar';
+import {
   Drawer,
   DrawerBody,
   DrawerContent,
@@ -50,7 +57,7 @@ const DESCRIPTION = [
   'The lab Dialog (behaviors `dialog` primitive and the shared lab panel core) above, today’s Ark `Dialog` story below, each closed until its trigger is pressed.',
   'Look and behavior are meant to be the same: focus moves to the header close (whose “Close ESC” tooltip opens on hover only), Tab stays inside, Escape, the backdrop and the close buttons close it and return focus, the page is locked and cannot be reached, and a nested dialog pushes its parent back.',
   'What differs: `onOpenChange(open, details)` with `details.cancel()`, `defaultOpen`, `closeOnInteractOutside` (was `closeOnOutsideClick`), a reactive `width`, the close labelled “Close dialog”, the page made `inert` rather than `aria-hidden`, and only overlays opened inside it close with it.',
-  'Its stories hold lab overlays only: an Ark popup inside a lab modal is inert and cannot be clicked. WithNestedCalendar waits for a lab Calendar.',
+  'Its stories hold lab overlays only: an Ark popup inside a lab modal is inert and cannot be clicked. WithNestedCalendar holds the lab Calendar.',
 ].join(' ');
 
 const meta = {
@@ -581,6 +588,61 @@ export const WithNestedSelect: Story = () => (
     <div data-testid='ark'>
       <p className={label}>Ark</p>
       <Ark.WithNestedSelect />
+    </div>
+  </VStack>
+);
+
+/** A lab Calendar in a nested dialog: it opens above both, and Escape closes the calendar only. */
+export const WithNestedCalendar: Story = () => (
+  <VStack gap={32}>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <Dialog data-testid='dialog'>
+        <DialogTrigger asChild>
+          <Button variant='outline' color='neutral'>
+            Open dialog with nested calendar
+          </Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>[Level 1] Main Dialog</DialogTitle>
+            <Dialog data-testid='nested-dialog'>
+              <DialogTrigger asChild>
+                <Button variant='ghost' color='neutral' size='small'>
+                  <PanelRight />
+                  Open nested dialog
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>[Level 2] With Calendar</DialogTitle>
+                </DialogHeader>
+                <DialogBody>
+                  <Calendar data-testid='nested-calendar'>
+                    <CalendarTrigger>
+                      <Button variant='outline' color='neutral'>
+                        Open calendar
+                      </Button>
+                    </CalendarTrigger>
+                    <CalendarContent>
+                      <CalendarBody>
+                        <CalendarGrids />
+                      </CalendarBody>
+                    </CalendarContent>
+                  </Calendar>
+                </DialogBody>
+              </DialogContent>
+            </Dialog>
+          </DialogHeader>
+          <DialogBody>
+            <div className={placeholder} />
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
+    </div>
+    <div data-testid='ark'>
+      <p className={label}>Ark</p>
+      <Ark.WithNestedCalendar />
     </div>
   </VStack>
 );
