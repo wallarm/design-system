@@ -97,6 +97,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Calendar | `calendar` + `popover` | `grid` | `components/Calendar` (Ark) |
 | DateRangeInput | `dateRangeInput` | `spinbutton` | `components/DateRangeInput` (react-aria) |
 | FormatDateTime | none | none | `components/FormatDateTime` (date-fns, Ark Tooltip) |
+| ImageCropper | `imageCropper` (frame-mode state from UI SDK, Zag's numbers; `cropImage` ported from UI SDK) | `slider` (a 2D slider on the selection; `patternProblems` pinned to six copied problems) | `components/ImageCropper` (Ark) |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; Tree with today's TreeView keys exempted;
@@ -104,7 +105,9 @@ Popover runs the `dialog` pattern non-modal; Slider without the Up/Down keys Ark
 on the content, SearchModal `dialog` + `combobox`, Tour `alertdialog`; ScrollArea and Toast have
 none; step 11: DateInput, TimeInput and DateRangeInput run `spinbutton` on a segment (TimeInput on a
 24 hour hour, whose Home / End agree with its bounds); Calendar has no `grid` checker in
-`testing/`, so explicit ARIA asserts pin its grid; FormatDateTime has no pattern). The step 9 twins (Pagination,
+`testing/`, so explicit ARIA asserts pin its grid; FormatDateTime has no pattern; step 12: ImageCropper runs `slider` through `patternProblems`,
+pinned to six copied problems: the vertical arrows move Y, ArrowRight moves the image right so the
+X value falls, and Zag handles no Home / End). The step 9 twins (Pagination,
 Stepper, Avatar, Progress, HoverCard, OTPInput) have no APG pattern and run no `checkPattern`: unit
 tests and the probes in `docs/superpowers/specs/2026-12-01-behaviors-lab-step9-measurements.md` pin
 them. Each `API.md` carries its migration table; `MIGRATION.md` is the cross-component ledger the
@@ -567,6 +570,26 @@ Per widget:
   inline lab Calendar with presets and Apply. Fixed: the frozen view (OB-F1), DOM focus following
   the tab stop (T17-R1). Named: the typed text moves only the month (T17-R2); open focus waits for
   the FilterInput twin (FM9).
+- **ImageCropper** (step 12, `ImageCropper/API.md`, `MIGRATION.md` → `image-cropper-api`). The kernel
+  `imageCropper` primitive (state in source pixels) with DS's classes; `ImageCropperGrid` is the DS
+  file. `aspectRatio` replaces `outputSize`; `onCropChange(crop, details)` (a notification) and the
+  kernel `cropImage(source, crop, options)` replace `ImageCropperContext` / `getCroppedImage`;
+  `onZoomChange(zoom, details)` is cancelable. A controlled zoom keeps its anchor: an accepted wheel
+  or pinch lands where the pointer was, also for several events before one commit, and a rejected
+  or cancelled one moves nothing (R185). `onCropChange` fires in the mount commit for a cached
+  image, a named exception to conventions §1 "never fire on mount", since the crop is the only way
+  to read it (R196). Fixed: `cursor-grabbing` while panning (OB-IC1), no `data-disabled` on the
+  viewport and selection (OB-IC2), a `deltaY === 0` wheel does nothing (OB-IC3), Ctrl / Meta / Alt +
+  `+` / `-` reach the browser (OB-IC4), the pinch anchor on the live rect (OB-IC5), `pointercancel`
+  ends a pan (OB-IC6), a resize keeps zoom and crop and an aspect change re-centres once (OB-IC7),
+  an exact export rect (OB-IC8), a consumer `preventDefault` vetoes keys and presses (OB-IC9), no
+  root `aria-live` (OB-IC10), a source change asks for `clamp(defaultZoom)` before load (OB-IC11),
+  arrows follow the page direction with no root `dir` (OB-IC14), pinch zoom and wheel / keys during
+  a pan (OB-IC15), the root says `loading` whenever not ready (OB-IC16). Copied: the frame measured
+  with `getBoundingClientRect` (OB-IC12), ±0.1 per wheel event (OB-IC13). Named: T3-R5 (the source
+  change is seen one microtask after the commit), T4 (a selection press before ready is not
+  prevented), T8-R1 (wheel events before one commit compound; DS applies one), T8-R2 (an `<img>`
+  with no `src` is `error`; DS stays `loading`).
 - Older twins' convention gaps: step 9b spec §6 (F1–F13).
 
 ## Modality (step 10)
@@ -624,6 +647,32 @@ Spec: `docs/superpowers/specs/2026-12-02-behaviors-lab-step11-dates-design.md`; 
   300k-row-per-zone sweep, except OB-D4 and OB-D5 (`formatDateTime.parity.test.ts`).
 - The FilterInput date menu is the first FilterInput piece on the engine; the rest of FilterInput,
   InlineEdit dates, NotificationCenter time and SimpleCharts wait for their twins.
+
+## Image cropper (step 12)
+
+Spec: `docs/superpowers/specs/2026-12-02-behaviors-lab-step12-image-cropper-design.md`; probes in
+`docs/superpowers/specs/2026-12-02-behaviors-lab-step12-measurements.md`.
+
+- The kernel state is in source pixels: `zoom` is stored exactly and the crop size is always
+  `fullCrop / zoom`, never rounded except in ARIA text (R186). The viewport-px paint (viewport size,
+  image `transform`, selection rect) is derived by a closed form; a seeded test drives random wheel,
+  key, nudge, pan and pinch sequences through it and through Zag's offset model and compares them
+  within 1e-9 px (`imageCropperGeometry.test.ts`). The probe found the frames of Avatar, Landscape
+  and Geometry pixel-identical to DS.
+- One pointer map on Pointer Events (R187): the pan follows the document with no capture; a second
+  pointer on the viewport pinches with Zag's `clamp(scale, 0.5, 2)^2` curve, clamped once per move,
+  about the live midpoint. DS's pinch is unreachable (OB-IC15): its two-finger gesture is a pan of
+  the first finger.
+- A controlled zoom runs a transaction in an `onOptions` listener, once per commit, never in
+  `sync` (R195): a request stores `pending` and waits for the commit after it, which lands it with
+  its anchor, drops it (rejected or cancelled), or re-centres for an unrelated value.
+- Zag's static inline styles (`overflow`, `touch-action`, `user-select`, `pointer-events`,
+  `will-change`, `visibility` before measuring) are kernel slot styles from pure state (R198); the
+  lab adds no stand-in classes, and its inline styles are runtime geometry only (R160).
+- `cropImage` is a kernel export (`packages/behaviors/src/image/`, ported from UI SDK): it takes an
+  `<img>`, a `Blob` or a URL (both decode through an `<img>`) and resolves `Blob | null` at an exact
+  output size (R189).
+- `ImageCropperGrid` is the DS file, re-exported (it is Ark-free); it moves into the lab at the swap.
 
 ## Hand-written instead of a behavior
 

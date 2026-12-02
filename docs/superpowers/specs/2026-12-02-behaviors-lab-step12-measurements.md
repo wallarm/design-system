@@ -24,8 +24,9 @@ Recon: [`2026-12-02-behaviors-lab-step12-recon/`](./2026-12-02-behaviors-lab-ste
   document listener and read after dispatch.
 - **Probe:** scratchpad `step12/probes/baseline.mjs` (output `step12/baseline.json`), never committed
   (R97). Each section can be rerun alone (`node baseline.mjs ic1 ic3 …`).
-- Each row: scenario, DS result, lab result, verdict ("equal" or the named item), oracle row. The
-  lab column is empty in this section; Task 8 fills it.
+- The "Oracle baseline" section is DS only (scenario, DS observed, verdict). The lab columns, the
+  verdict ("equal" or the named item) and the oracle row (a DS test or e2e `file:line`, or a recon
+  or baseline row) are in § Final rerun, which reruns every baseline row on both sides.
 
 ## Oracle baseline
 
@@ -136,8 +137,10 @@ Avatar at zoom 1.5 (`+` ×5), touches at the frame centre ±20 px, spread ×1.5 
 | lift finger 1 (a `touchMove` listing only finger 2) | image unchanged, `data-panning` **still on** |
 | finger 2 moves +30 px | image x 555 → **590** (pans, clamped), `data-panning` on |
 
-So DS treats a two-finger gesture as a one-finger pan of the first finger, and the remaining finger
-keeps panning after the first lifts. The lab pinches instead (OB-IC15), and a pinch that drops to
+So DS treats a two-finger gesture as a one-finger pan of the first finger. **Correction (Task 8):**
+the two "lift" rows above did not lift finger 1. A CDP `touchMove` that lists fewer points releases
+nothing (no `pointerup` fires); only `touchEnd` listing the released point lifts it. With a real lift
+(Task 8, § Final rerun P9) DS ends its pan and finger 2 does not move the image. The lab pinches instead (OB-IC15), and a pinch that drops to
 one pointer ends with no pan (spec §3.1 Gesture); that difference is covered by OB-IC15.
 
 ### Export (e2e `ImageCropper.e2e.ts:68-191` replayed, `readResult` values)
@@ -236,6 +239,9 @@ DS-only by design (spec §3.2, OB-IC10, OB-IC14).
 ```
 ## Kernel
 
+Kernel behavior is pinned by the Rstest suites of Tasks 1–5 (`packages/behaviors/src/image/`,
+`packages/behaviors/src/primitives/imageCropper/`); the browser rows are in § Final rerun.
+
 ## Lab ImageCropper
 
 ### Stories smoke check (Task 7, `$SP/step12/probes/stories.mjs`, `extras7.mjs`)
@@ -260,3 +266,131 @@ Lab story `behaviors-lab-components-imagecropper--<story>` vs the DS half embedd
 
 
 ## Final rerun
+
+Task 8, on `d1fc98e2` (the whole step 12 tree). Probe: scratchpad `step12/probes/final.mjs`, the
+baseline probe plus the Task 8 sections, run once per side: `MODE=ds` loads
+`inputs-imagecropper--<story>`, `MODE=lab` loads `behaviors-lab-components-imagecropper--<story>`
+with the DS half and the "Lab" label hidden by an init stylesheet, so the lab cropper sits where
+the DS story's does (every bbox below is in the same page coordinates). Output
+`step12/final-ds.json` / `final-lab.json`, diffed by `compare.mjs`; shots in `step12/shots/`,
+pixels by `pixdiff.mjs`. Chromium 153.0.8010.12, 1280×720 unless a row says otherwise. Not
+committed (R97).
+
+**Summary.** Every row below is equal or carries its named item. No
+regression from a later task was found, so Step 2 changed no code. New named items: T8-R1 (a wheel
+burst before one commit compounds) and T8-R2 (no `src`). Two cross-widget findings belong to the
+lab Slider, not the cropper (§ Cross-widget). The thumb `aria-valuenow` reads `1.2000000000000002`
+where Ark shows `1.2` (the lab Slider shows a controlled value unsnapped); the rows below compare
+the cropper's own reads (image bbox, selection ARIA, `Zoom N%`) and mark that thumb noise "S1".
+
+### P1 Pixels and boxes
+
+| Scenario | DS | Lab | Verdict | Oracle row |
+| --- | --- | --- | --- | --- |
+| Avatar frame, loaded, idle, animations off | 100×100 shot | 0 changed pixels | equal | baseline § Attribute dump |
+| Geometry frame | 100×100 shot | 0 changed pixels | equal | same |
+| Landscape frame | 280×158 shot | 517 changed pixels, max Δ 1 per channel, all on the vertical grid lines; **0** once the zoom Slider is hidden (`visibility: hidden`) on both sides | equal (cropper); the 1-level blend comes from the lab Slider's compositing layer, § Cross-widget S2 | same |
+| Story boxes: root, frame, Slider, Save (Avatar, Landscape, Geometry) | e.g. Landscape root `[488, 229.25, 304, 261.5]`, Slider `[488, 410.75, 304, 20]`, Save `[547.688, 454.75, 107.078, 36]` | identical for all four boxes in all three stories | equal | Task 7 smoke rows |
+
+### P2 Attributes (dump of every part, all five stories)
+
+| Scenario | DS | Lab | Verdict | Oracle row |
+| --- | --- | --- | --- | --- |
+| DS-only attributes | `data-scope`, `data-part`, `image-cropper:` ids, root `dir="ltr"`, root `aria-live="polite"`, `data-fixed`, `data-shape`, `data-ownedby`, `data-ready`, `data-measured`, viewport and selection `data-disabled`, root `--crop-*` / `--image-*` vars | absent | spec §4 row 7 (OB-IC2, OB-IC10, OB-IC14 now **reproduced** by this dump) | baseline § Attribute dump |
+| Ids and `aria-controls` | `image-cropper:_r_0_:viewport …` | `_r_0_-viewport _r_0_-selection`, matching the parts' ids | R199 | Task 6 tests |
+| Inline style strings | Zag's (`object-fit: fill`, `transform-origin: center center`, `position: relative`, `var(--crop-*)`) | the kernel's (R198) and px geometry (R160) | equal computed style: every computed `cursor`, `visibility`, `overflow`, `touch-action`, `user-select`, `pointer-events`, `border-radius`, `background-color`, `position` and every bbox is the same | baseline § Attribute dump |
+| Computed `transform`, Landscape image | `matrix(1, 0, 0, 1, 0, 0)` | `matrix(1, 0, 0, 1, -2.84217e-14, 0)` | equal within 1e-9 px (R186 keeps floats; 0 changed pixels, P1) | Task 2 equivalence test |
+| `data-panning` (`extraAttrs`) | root, selection | root, selection, viewport | OB-IC1 | baseline OB-IC1 |
+
+### P3–P5 Export and source swap (e2e `ImageCropper.e2e.ts:68-191`)
+
+| Scenario | DS | Lab | Verdict | Oracle row |
+| --- | --- | --- | --- | --- |
+| Geometry centred: image ratio, size, TL / TR / BL | 2; 64×64; green, blue, green | same | equal | e2e `:68-84` |
+| P3 Geometry dragged +40 | 64×64; red, green, red | same | equal | e2e `:86-99` |
+| P4 Geometry zoom 4 (`End`), dragged +500/+200 | 64×64; all red | same | equal | e2e `:101-122` |
+| P5 Geometry zoom 4 → replace | thumb 1 right after the click; ratio 0.5; green, green, blue | same | equal | e2e `:124-141`, baseline OB-IC11 |
+| P5 With File Upload at zoom 2, `broken.png` (thumb log) | `2 loaded` → `2 loading` → `1 loading` → `1 error` + alert | same sequence (zoom read 2.000000000000001, S1) | equal; lab reason `image-load` pinned by Task 6 tests | baseline OB-IC11 (timing) |
+| Avatar / Landscape output | 256×256 / 320×180, pixel triples as baseline | Avatar equal; Landscape BL `[51,93,104]` vs DS `[63,103,114]` | OB-IC8 (P19) | e2e `:143-160` |
+| Unreadable file, then an 80×40 purple PNG | alert "This image could not be opened. Choose another file.", Save disabled; then no alert, 256×256 purple | same | equal | e2e `:162-191` |
+| Landscape at 240×600 | selection 208×117 (1.7778), zoom 1, 320×180 | same | equal | baseline § Export |
+
+### P6 Keys (selection focused; Avatar and Geometry)
+
+| Scenario | DS | Lab | Verdict | Oracle row |
+| --- | --- | --- | --- | --- |
+| `+` ×3, Shift+→ ×4, ↑, Ctrl+←, Meta+←, Alt+→, `-` ×3: image bbox, `aria-valuetext`, `valuenow`, `valuemax`, `prevented` after each | baseline § Keys | identical on every row (both stories) | equal (S1 on the thumb) | baseline § Keys, DS `ImageCropper.test.tsx` keys cases |
+| Ctrl+`=`, Meta+`=`, Ctrl+`-`, Alt+`=` | 110, 120, 110, 120 %, all prevented | 100 % throughout, none prevented | OB-IC4 | baseline OB-IC4 |
+| RTL page, `+` ×5, ArrowRight | root `dir="ltr"`; image x 565 → 566, X 33 → 32 | no root `dir`; image x 565 → 564, X 33 → 35 | OB-IC14 | baseline OB-IC14 |
+| During a mouse pan: `+`, ArrowRight | prevented, no change (`X 80, Y 0`, 100 %) | 120 % (`X 98, Y 17`), then `X 97, Y 17` | OB-IC15 | baseline OB-IC15 (b) |
+
+### P7 Wheel
+
+| Scenario | DS | Lab | Verdict | Oracle row |
+| --- | --- | --- | --- | --- |
+| −100 ×3 then +100 ×5 at frame (0.75, 0.25), Avatar and Geometry | baseline § Wheel | identical bboxes and text on every step | equal | baseline § Wheel |
+| Wheel −1; then Ctrl + wheel −3 (tall page, cropper centred) | 110 %, 120 %; prevented; `scrollY` 1140 → 1140 | same | equal (OB-IC13 copied) | spec §2 wheel table |
+| `deltaX` only (40, 0) at 110 % | 100 %, prevented | 110 %, prevented | OB-IC3 | baseline OB-IC3 |
+| Wheel −100 during a mouse pan | no zoom, not prevented, page scrolled 1110 → 1010 | 110 %, prevented, no scroll | OB-IC15 | baseline OB-IC15 (b) |
+
+### P8 Controlled (story Controlled, starts at 1.5)
+
+| Scenario | DS | Lab | Verdict | Oracle row |
+| --- | --- | --- | --- | --- |
+| Sync: slider ArrowRight, selection `+` | 1.5 → 1.6 → 1.7 | same (S1) | equal | e2e `:236-251` |
+| Reject: lock, thumb Home, `+`, wheel −100 | thumb 1.5, image `[430, −33, 420, 630]` throughout | same | equal | e2e `:253-277` |
+| Accepted wheel −100 ×2 at P (710, 212) | `[411.333, −49.333, 448, 672]` → `[392.667, −65.667, 476, 714]`, source under P `[0.6667, 0.3889]` | same bboxes, same anchor | equal (R185) | baseline § Controlled |
+| Three wheel −100 in one task (one `page.evaluate`) | 1.6, `[411.333, −49.333, 448, 672]` (one step applied) | 1.8, `[374, −82, 504, 756]`, anchor `[0.6667, 0.3889]` held | **T8-R1**: the lab compounds as spec §2/§3.3 R185 asks; DS keeps reading the controlled prop until the commit | spec §2 Controlled zoom |
+
+### P9 Pinch (CDP touch, Avatar at 1.5)
+
+A CDP `touchMove` listing fewer points releases nothing; a lift is a `touchEnd` listing the lifted
+point (correction to Task 0's pinch table). "Anchor" is the source fraction under the midpoint.
+
+| Scenario | DS | Lab | Verdict | Oracle row |
+| --- | --- | --- | --- | --- |
+| Finger 1, +2 px, finger 2, spread ×1.5 in 5 steps | 150 % throughout; the image follows finger 1 (567 → 557); anchor drifts 0.4867 → 0.5667 | 182, 216, 254, 294, 338 % (Zag's curve per event); anchor 0.5001–0.5002 | OB-IC15 (zoom), OB-IC5 (anchor); curve code-verified (R187) | baseline OB-IC15 (a) |
+| Both touches in one `touchStart` | 150 %, finger-1 pan | same zoom steps as above, anchor 0.5001–0.5002 | OB-IC15 | baseline § Pinch |
+| Second touch 150 px right of the frame centre (outside the viewport) | pan only | pan only, the same bboxes (550 after the spread) | equal: the named OB-IC15 limit | spec §3.1 Gesture |
+| Lift finger 1 (`touchEnd`), move finger 2 +30 | pan ended, no move | pinch ended, no move | equal (Task 0's "DS keeps panning" was the CDP artefact) | spec §3.1 Gesture |
+| Page scrolled 30 px mid-pinch, fingers still, then 3 more spread steps | 150 %; anchor Y 0.5 → 0.6333 (content moved under the fingers), X keeps drifting | 254 → 338 %; new anchor `[0.5006, 0.5926]` held on every later step | OB-IC5 | code (`machine.mjs:551,563`) |
+| `data-panning` during a pinch | on (its finger-1 pan) | off (a pinch is not a pan) | OB-IC15 | — |
+
+### P10–P19
+
+| Scenario | DS | Lab | Verdict | Oracle row |
+| --- | --- | --- | --- | --- |
+| P10 Landscape, zoom 2, ArrowRight ×5, viewport → 260 px | zoom 1, `X 33, Y 0 … 100%` | zoom 2, `X 162, Y 75 … 200%` | OB-IC7 | baseline OB-IC7 |
+| P10 Landscape loaded at 240 px | frame `[16, 249.5, 208, 117]`, aspect 1.7778 | same | equal | baseline § Resize |
+| P11 Mouse press on the selection (Geometry) | focus on the selection, `:focus-visible` true, ring `0 0 0 3px inset` | same; ring shot 0 changed pixels | equal | baseline § Drag |
+| P12 Avatar ARIA at zoom 1 and 2.3 (root `aria-description`, selection `now` / `max` / `aria-valuetext` / `aria-description`) | baseline § Avatar ARIA literals | identical strings | equal | baseline § Avatar ARIA |
+| P12 With File Upload swap to a good PNG: root description sequence | old sentence → `0px … 0px` sentence → new sentence | old sentence → `Image cropper preview loading` → new sentence | OB-IC16 | baseline OB-IC16 |
+| P13 After `broken.png` | `aria-busy`, `data-state=error`, image `error`, Save disabled, selection `0` / `0` / `X 0, Y 0 … 100%`, thumb 1; root keeps a sentence | the same except the root says `Image cropper preview loading` | OB-IC16 | baseline § Before ready and after an error |
+| P13 Before ready (src held by the probe) | root `loading` | root `data-state=error` (the probe strips the `src` attribute while React's prop is set: see T8-R2); every other field equal, and equal after release | T8-R2 | baseline § Before ready |
+| P14 `touchCancel` mid-pan, then a buttonless mouse move | `data-panning` kept; the image moves to `[500, 38]` | `data-panning` off; the image stays `[460, 8]` | OB-IC6 | baseline OB-IC6 |
+| P15 Image `load` → Save enabled (ms, 3 runs each) | Avatar 7.4 / 24.3 / 20, Landscape 27 / 17.5 / 21.4, Geometry 10.1 / 9.2 / 7.7 | −5.0 to −5.4 in every run: Save enables before the `load` event (the kernel reads the decoded image at bind and in a microtask, R196) | lab ≤ DS | baseline § Timing |
+| P16 Right and middle press + move at zoom 4 | no pan | no pan | equal | baseline § Drag |
+| P16 Synthetic touch `pointerdown` with `isPrimary=false` + moves | no pan | no pan | equal | spec §3.1 Gesture |
+| P17 `data-analytics-id` on Viewport and Selection | lands on the viewport and the slider node | same | equal: no story forwards it, so pinned by DS `ImageCropper.test.tsx:101-116` and lab `ImageCropper.test.tsx:292-314` | metrics contract |
+| P18 Computed cursor during a pan | viewport and hit node `grab` | `grabbing`; `grab` after release on both | OB-IC1 | baseline OB-IC1 |
+| P19 Landscape export rect (frame 280×157.5, viewport 315×157.5) | equals the rounded rect `[33.33, 0, 533.33, 299.05]` (diff 0; exact form max Δ 87) | equals the exact rect `[33.33, 0, 533.33, 300]` (diff 0; rounded max Δ 87) | OB-IC8 | baseline OB-IC8 |
+| P20 Console errors and warnings, every row | 0 | 0 | equal | — |
+
+### Cross-widget
+
+| Scenario | DS | Lab | Verdict | Oracle row |
+| --- | --- | --- | --- | --- |
+| S1 Slider thumb `aria-valuenow` after `+` ×2 | `1.2` | `1.2000000000000002` (the cropper emits `1 + 0.1 + 0.1`, as Zag does; Ark snaps a controlled value to `step`, the lab Slider shows it as given) | lab Slider gap, not the cropper (zoom is exact, R186); for the lab Slider's owner | — |
+| S2 Landscape grid lines with the zoom Slider shown | reference | 1 level on 517 pixels; 0 with both Sliders hidden | lab Slider compositing, not the cropper | P1 |
+| Lab ImageCropper inside a lab Dialog, Escape during a pan | — | manual row: no story composes it. Escape closes the dialog, the unmount ends the pan; the listener cleanup is pinned by Task 4's disconnect test | manual | Task 4 tests |
+
+### Deferred
+
+- iOS Safari pinch: a manual device row (Pointer Events pinch with `touch-action: none`).
+- OB-IC13 wheel curve (±0.1 per event, trackpads race): the user's call after the swap (R190).
+- OB-IC12 ancestor transforms (`transform: scale` on an ancestor): copied, unsupported.
+- A `crop` triad (controlled crop), additive later (R184).
+- `onCropCommit` (one callback per gesture end).
+- Box mode (a resizable selection), rotation and flip.
+- The per-commit `onCropChange` count against DS (Task 5 review minor): DS has no crop callback to
+  count, so there is no oracle; the lab sends one per commit (Task 5 tests).
