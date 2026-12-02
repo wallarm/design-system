@@ -76,14 +76,15 @@ export async function cropImage(
   }
   const element = typeof source !== 'string' && !(source instanceof Blob) ? source : null;
   if (element && !(element.complete && element.naturalWidth && element.naturalHeight)) return null;
-  const url = source instanceof Blob ? URL.createObjectURL(source) : source;
+  let url: string | undefined;
   try {
-    const image = element ?? (await decoded(url as string, typeof source === 'string'));
+    if (source instanceof Blob) url = URL.createObjectURL(source);
+    const image = element ?? (await decoded(url ?? (source as string), typeof source === 'string'));
     return await draw(image, crop, width, height, options);
   } catch {
-    // A decode failure, or a cross-origin image without CORS permission read back from canvas.
+    // An object URL or decode failure, or a cross-origin image without CORS read back from canvas.
     return null;
   } finally {
-    if (source instanceof Blob) URL.revokeObjectURL(url as string);
+    if (url) URL.revokeObjectURL(url);
   }
 }
