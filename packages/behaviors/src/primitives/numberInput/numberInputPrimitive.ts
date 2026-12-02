@@ -338,10 +338,19 @@ export const numberInput = definePrimitive({
     let input: HTMLInputElement | null = null;
     // The last change was typing: the input shows the value as typed, not formatted (Zag).
     let raw = false;
-    // The text came from a value (the first render or a reset), not from typing, a step or a
-    // commit. Zag keeps such a value as given (`99.99`) until a commit formats it (`$99.99`) and
-    // reports that as a change, so the first commit of a formatted value asks too.
+    // The text came from a value (the first render, a reset or a new controlled value), not from
+    // typing, a step or a commit. Zag keeps such a value as given (`99.99`) until a commit formats
+    // it (`$99.99`) and reports that as a change, so the first commit of a formatted value asks too.
     let seeded = true;
+    // The text this api last wrote: a different one after new options came from a controlled value.
+    let written = initial;
+    ctx.onConnect(() =>
+      ctx.onOptions(() => {
+        const { text } = store.get();
+        if (text !== written) seeded = true;
+        written = text;
+      }),
+    );
 
     const steps = () => {
       const { step, largeStep, smallStep, formatOptions } = options();
@@ -382,6 +391,7 @@ export const numberInput = definePrimitive({
       if (!done) return false;
       seeded = reason === 'reset';
       store.set({ text });
+      written = text;
       if (text === '' || !Number.isNaN(asNumber(text))) settled = text;
       if (reason !== 'input-change' && !wasOut) invalidCheck(text, event);
       return true;

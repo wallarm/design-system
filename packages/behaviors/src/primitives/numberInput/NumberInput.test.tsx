@@ -27,11 +27,15 @@ function Field(props: RootProps) {
 }
 
 /** A controlled field whose parent can set the value from outside, as a reset button does. */
-function Controlled({ initial, ...props }: RootProps & { initial: number | null }) {
+function Controlled({ initial, onValueChange, ...props }: RootProps & { initial: number | null }) {
   const [value, setValue] = useState(initial);
+  const change: RootProps['onValueChange'] = (next, details) => {
+    setValue(next);
+    onValueChange?.(next, details);
+  };
   return (
     <>
-      <Field {...props} value={value} onValueChange={next => setValue(next)} />
+      <Field {...props} value={value} onValueChange={change} />
       <input
         data-testid='outside'
         onChange={event => setValue(event.target.value === '' ? null : Number(event.target.value))}
@@ -559,6 +563,28 @@ describe('NumberInput primitive', () => {
     );
     await user.keyboard('{Enter}');
     expect(onValueChange).toHaveBeenCalledTimes(3);
+  });
+
+  it('a controlled value set from outside is raw again: its first commit reports a change', async () => {
+    const user = userEvent.setup();
+    const onValueChange = rs.fn();
+    render(<Controlled initial={10} formatOptions={usd} onValueChange={onValueChange} />);
+    act(() => input().focus());
+    await user.tab();
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    // Zag holds the parent's `50` as given until a commit formats it to `$50.00`, a change.
+    setFromOutside('50');
+    act(() => input().focus());
+    await user.tab();
+    expect(onValueChange).toHaveBeenCalledTimes(2);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      50,
+      expect.objectContaining({ reason: 'input-commit', valueAsString: '$50.00' }),
+    );
+    // The parent echoes the committed value: the text is formatted now, so nothing more to report.
+    act(() => input().focus());
+    await user.tab();
+    expect(onValueChange).toHaveBeenCalledTimes(2);
   });
 
   it('a first commit without a format reports nothing, as the text is already the value', async () => {
