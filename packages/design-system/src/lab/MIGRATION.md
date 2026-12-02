@@ -405,6 +405,32 @@ details type, so no codemod). The public reason union drops `imperative`, which 
 API sends; the kernel's new `item-press` / `action-press` (a date picker closing on a pick or an
 action) are not in it either.
 
+## checkbox-api (Checkbox, CheckboxGroup)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `checkbox-api` #1 | `onCheckedChange={({ checked }) => …}` → `(checked, details)`; group `onValueChange(value)` gains `details` (not breaking) | transform `lab-callback-value-first` | 51 `<Checkbox` / 46 files; 68 `onCheckedChange` |
+| `checkbox-api` #2 | `ids` and label `asChild` removed; `ref` lands on the `<input>`; `maxSelectedValues` is gone | report | 2 `ids=` (core-frontend `DestinationEventsMasterCheckbox.tsx:34`, `DestinationEventSelectCell.tsx:37`) |
+
+Not breaking: the keyed type names `CheckboxCheckedChangeDetails` / `CheckboxCheckedChangeReason`
+(`'press' | 'reset'`) and `CheckboxGroupValueChangeDetails` / `CheckboxGroupValueChangeReason`
+(`'item-press' | 'reset'`) are new (DS exported no details type; the lab's unkeyed
+`CheckboxChangeDetails` / `CheckboxGroupChangeDetails` never shipped). `CheckboxGroup` `readOnly`
+keeps the DS behavior (R213: every item read-only, a press and Space do nothing, focus stays).
+`CheckboxGroup` `required` / `form` are absent in DS and lab alike; deferred (R214).
+
+## switch-api (Switch)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `switch-api` #1 | `onCheckedChange={({ checked }) => …}` → `(checked, details)` | transform `lab-callback-value-first` | 53 `<Switch` / 45 files |
+| `switch-api` #2 | `SwitchControl` → `SwitchIndicator`; `a11yMode` → `<SwitchIndicator variant='icons'>`; `SwitchContext` / `SwitchContextValue` removed | yes: rename the import and the JSX; report `SwitchContext`, `a11yMode` | `<SwitchControl` 53 / 45 files; `a11yMode` 0 |
+| `switch-api` #3 | `ids`, `label`, `dir`, `getRootNode` and label `asChild` gone; `ref` lands on the `<input>` | report | 0 known |
+
+Not breaking: the keyed type names `SwitchCheckedChangeDetails` / `SwitchCheckedChangeReason`
+(`'press' | 'reset'`) are new (DS exported no details type; the lab's unkeyed `SwitchChangeDetails`
+never shipped). The indicator keeps the test id `{id}--control` (R211), so e2e locators survive.
+
 ## At the swap (DS-internal edits)
 
 - `progress-api`: gen-ui `packages/gen-ui/src/components/Progress.tsx` `showLabel=` → `showValue=`.
@@ -590,3 +616,5 @@ action) are not in it either.
   lines blend 1 level differently from DS (517 px, Δ1; 0 with both Sliders hidden), so the step 12
   P1 "0 changed pixels" bar holds for the cropper but not for that whole story frame. Find the lab
   thumb's compositing layer (`Slider/API.md` § Behavior notes) and re-shoot the Landscape frame.
+- `switch-api`: regenerate the MCP and claude-design metadata (renamed exports: `SwitchControl` →
+  `SwitchIndicator`, `SwitchContext` / `SwitchContextValue` gone).

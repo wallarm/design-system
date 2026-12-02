@@ -15,15 +15,17 @@ inside a `<label>`, tri-state through the `checked` behavior) and CheckboxGroup 
 | `CheckboxDescription` | `p` | `checkbox-description` | `{id}--description` |
 | `CheckboxGroup` | `div` `role="group"` | `checkbox-group` | `{id}` or `{parent}--group` |
 
-Inside a `CheckboxGroup`, a `Checkbox` takes its checked state, `name`, `disabled` and `invalid` from the
-group; its `value` is its key in the group's value and its form value.
+Inside a `CheckboxGroup`, a `Checkbox` takes its checked state, `name`, `disabled`, `invalid` and
+`readOnly` (each ORed with its own) from the group; its `value` is its key in the group's value and its form value.
 
 ## Props
 
 ```ts
 type CheckboxCheckedState = boolean | 'indeterminate';
-type CheckboxChangeDetails = ChangeDetails<'press' | 'reset'>;           // reason, event, cancel()
-type CheckboxGroupChangeDetails = ChangeDetails<'item-press' | 'reset'>;
+type CheckboxCheckedChangeReason = 'press' | 'reset';
+type CheckboxCheckedChangeDetails = ChangeDetails<CheckboxCheckedChangeReason>; // reason, event, cancel()
+type CheckboxGroupValueChangeReason = 'item-press' | 'reset';
+type CheckboxGroupValueChangeDetails = ChangeDetails<CheckboxGroupValueChangeReason>;
 
 interface CheckboxProps
   extends Omit<ComponentPropsWithRef<'input'>,
@@ -31,7 +33,7 @@ interface CheckboxProps
     TestableProps {
   checked?: CheckboxCheckedState;
   defaultChecked?: CheckboxCheckedState;
-  onCheckedChange?: (checked: CheckboxCheckedState, details: CheckboxChangeDetails) => void;
+  onCheckedChange?: (checked: CheckboxCheckedState, details: CheckboxCheckedChangeDetails) => void;
   value?: string;            // form value (default "on"); the key inside a CheckboxGroup
   invalid?: boolean;         // aria-invalid on the <input>; readOnly blocks a press (both: Field default)
   // name, disabled, required, form, aria-*, data-*, id, ref, handlers → the <input>
@@ -47,10 +49,11 @@ interface CheckboxGroupProps
   extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>, TestableProps {
   value?: string[];
   defaultValue?: string[];
-  onValueChange?: (value: string[], details: CheckboxGroupChangeDetails) => void;
+  onValueChange?: (value: string[], details: CheckboxGroupValueChangeDetails) => void;
   name?: string;             // every checkbox's name
   disabled?: boolean;        // disables every checkbox
   invalid?: boolean;         // marks every checkbox invalid
+  readOnly?: boolean;        // every checkbox read-only (Ark getItemProps); nothing on the group
   variant?: 'default' | 'card';
   asChild?: boolean;
 }
@@ -111,7 +114,7 @@ The "select all" parent is a plain `Checkbox` outside the group; inside one it w
   part, so the Field writes nothing to its first input; it gets the control id and is named by the
   `FieldLabel` while one is mounted (Ark: nothing names it).
 
-## Migration (today → lab)
+## Migration (`MIGRATION.md` → `checkbox-api`)
 
 | Today | Lab |
 | --- | --- |
@@ -130,7 +133,9 @@ The "select all" parent is a plain `Checkbox` outside the group; inside one it w
 | `CheckboxGroup` `value`, `defaultValue`, `name`, `disabled`, `variant`, `data-testid` | same |
 | `CheckboxGroup` `onValueChange(value)` | `onValueChange(value, details)` with `cancel()` |
 | `CheckboxGroup` `invalid` | same: every item is invalid |
-| `CheckboxGroup` `readOnly`, `maxSelectedValues` | gone (`maxSelectedValues`: cancel the change in `onValueChange`) |
+| `CheckboxGroup` `readOnly` | same (R213): every item read-only, `data-readonly` on its parts, nothing on the input or the group; a press and Space do nothing, focus stays |
+| `CheckboxGroup` `maxSelectedValues` | gone: cancel the change in `onValueChange` |
+| `CheckboxGroup` `required`, `form` | absent in DS and lab; deferred (R214) |
 | — | `className`, `ref`, `asChild` on `CheckboxGroup` (new) |
 | `fieldSlot: 'checkbox-group'` (Field renders a fieldset) | same, for the lab `Field` |
 | in a DS `Field` (Ark): control id, describedby, `disabled`/`required`/`invalid`/`readOnly` from the Field | the same from the lab `Field` (`Lab/Field`), `own ?? field`; plus `aria-errormessage`; inside a DS Field it takes nothing |

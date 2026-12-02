@@ -6,7 +6,7 @@ import { Info } from '../../icons';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import {
   Switch,
-  type SwitchChangeDetails,
+  type SwitchCheckedChangeDetails,
   SwitchDescription,
   SwitchIndicator,
   SwitchLabel,
@@ -171,7 +171,7 @@ export const AccessibilityMode: Story = () => (
 /** Lab only: a form with a vetoed change (turning off needs a confirm), submit and reset. */
 export const FormAndVeto: Story = () => {
   const [submitted, setSubmitted] = useState('');
-  const handleCheckedChange = (checked: boolean, details: SwitchChangeDetails) => {
+  const handleCheckedChange = (checked: boolean, details: SwitchCheckedChangeDetails) => {
     if (!checked && !window.confirm('Turn off email notifications?')) details.cancel();
   };
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {

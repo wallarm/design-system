@@ -6,7 +6,8 @@ import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { definedProps, fieldInputAttrs, useField, useFieldControl } from '../Field/FieldContext';
 
-export type SwitchChangeDetails = ChangeDetails<SwitchReason>;
+export type SwitchCheckedChangeReason = SwitchReason;
+export type SwitchCheckedChangeDetails = ChangeDetails<SwitchCheckedChangeReason>;
 
 export interface SwitchProps
   extends Omit<
@@ -17,7 +18,7 @@ export interface SwitchProps
   checked?: boolean;
   defaultChecked?: boolean;
   /** Called before the change; `details.cancel()` keeps the current state. */
-  onCheckedChange?: (checked: boolean, details: SwitchChangeDetails) => void;
+  onCheckedChange?: (checked: boolean, details: SwitchCheckedChangeDetails) => void;
   /** Sent as `name=value` while on (default "on"). */
   value?: string;
   /** `aria-invalid` on the input, `data-invalid` on the parts. Default: the enclosing Field's. */

@@ -451,6 +451,22 @@ describe('CheckboxGroup primitive', () => {
     );
   });
 
+  it('readOnly reaches every item (Ark getItemProps): press and Space do nothing, focus stays', async () => {
+    const onValueChange = rs.fn();
+    render(<Group readOnly defaultValue={['vue']} onValueChange={onValueChange} />);
+    expect(screen.getByTestId('group')).not.toHaveAttribute('data-readonly');
+    for (const item of ITEMS) {
+      expect(box(item).closest('label')).toHaveAttribute('data-readonly', '');
+      expect(box(item)).not.toHaveAttribute('aria-readonly');
+    }
+    await userEvent.click(box('react'));
+    expect(box('react')).toHaveFocus();
+    await userEvent.keyboard(' ');
+    await userEvent.click(box('vue'));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(checkedItems()).toEqual(['vue']);
+  });
+
   it('an item onCheckedChange runs too, and can cancel the group change', async () => {
     const onValueChange = rs.fn();
     render(
