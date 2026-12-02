@@ -301,6 +301,13 @@ describe('Named fixes (format-date-time-api)', () => {
     render(<FormatDateTime data-testid='dt' value='2026-03-01T12:00:00' />);
     expect(screen.getByTestId('dt')).toHaveTextContent('1 month ago');
   });
+
+  it('F3 (OB-D10): an impossible date-only 2026-02-30 shows — (DS rolled it over to 1 Mar)', () => {
+    render(<DsFormatDateTime data-testid='ds' value='2026-02-30' format='date' />);
+    render(<FormatDateTime data-testid='dt' value='2026-02-30' format='date' />);
+    expect(screen.getByTestId('ds')).toHaveTextContent('1 Mar');
+    expect(screen.getByTestId('dt')).toHaveTextContent(/^—$/);
+  });
 });
 
 // The lab half of each lab story against the DS story; the DS half is hidden before reading.

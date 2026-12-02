@@ -227,6 +227,7 @@ and the SimpleCharts formatters 1:1 without date-fns (R178).
 | --- | --- | --- | --- |
 | `format-date-time-api` F1 | a date-only string is local midnight (was UTC midnight: west of UTC it showed the previous day), as the chart formatters already do (OB-D4) | report-only | 118 `<FormatDateTime>` sites pass instants; date-only strings not seen |
 | `format-date-time-api` F2 | 28–30 days inside one calendar month read `1 month ago` (was `0 months ago`) (OB-D5) | report-only | — |
+| `format-date-time-api` F3 | an impossible date-only string (`2026-02-30`) renders `—` with no tooltip, as any invalid value (was rolled over by `new Date`: `2 Mar`, `1 Mar` west of UTC); the chart formatters' `parseISO` already rejected it, and the lab treats an invalid consumer date as no date (R166) (OB-D10) | report-only | date-only strings not seen |
 
 Not breaking: props, output for every other input (the parity sweep `lab/lib/formatDateTime.parity.test.ts`
 pins it). Copied and named: null `—` with the "No data" tooltip vs invalid `—` without (OB-D8), the
