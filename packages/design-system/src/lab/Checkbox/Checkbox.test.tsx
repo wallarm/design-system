@@ -9,7 +9,7 @@
 import type { ComponentType, CSSProperties, ReactElement, ReactNode, Ref } from 'react';
 import { useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { groupChecked, toggleAll } from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
@@ -30,13 +30,15 @@ import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
 import {
   Checkbox,
-  type CheckboxChangeDetails,
+  type CheckboxCheckedChangeDetails,
+  type CheckboxCheckedChangeReason,
   type CheckboxCheckedState,
   CheckboxDescription,
   type CheckboxDescriptionProps,
   CheckboxGroup,
-  type CheckboxGroupChangeDetails,
   type CheckboxGroupProps,
+  type CheckboxGroupValueChangeDetails,
+  type CheckboxGroupValueChangeReason,
   CheckboxIndicator,
   type CheckboxIndicatorProps,
   CheckboxLabel,
@@ -135,9 +137,10 @@ describe('Props', () => {
       Equals<CheckboxProps['defaultChecked'], CheckboxCheckedState | undefined>,
       Equals<
         CheckboxProps['onCheckedChange'],
-        ((checked: CheckboxCheckedState, details: CheckboxChangeDetails) => void) | undefined
+        ((checked: CheckboxCheckedState, details: CheckboxCheckedChangeDetails) => void) | undefined
       >,
-      Equals<CheckboxChangeDetails['reason'], 'press' | 'reset'>,
+      Equals<CheckboxCheckedChangeReason, 'press' | 'reset'>,
+      Equals<CheckboxCheckedChangeDetails['reason'], CheckboxCheckedChangeReason>,
       Equals<CheckboxProps['value'], string | undefined>,
       Equals<CheckboxProps['name'], string | undefined>,
       Equals<CheckboxProps['disabled'], boolean | undefined>,
@@ -160,13 +163,15 @@ describe('Props', () => {
       Equals<CheckboxGroupProps['defaultValue'], string[] | undefined>,
       Equals<
         CheckboxGroupProps['onValueChange'],
-        ((value: string[], details: CheckboxGroupChangeDetails) => void) | undefined
+        ((value: string[], details: CheckboxGroupValueChangeDetails) => void) | undefined
       >,
-      Equals<CheckboxGroupChangeDetails['reason'], 'item-press' | 'reset'>,
+      Equals<CheckboxGroupValueChangeReason, 'item-press' | 'reset'>,
+      Equals<CheckboxGroupValueChangeDetails['reason'], CheckboxGroupValueChangeReason>,
       Equals<CheckboxGroupProps['variant'], 'default' | 'card' | undefined>,
       Equals<CheckboxGroupProps['name'], string | undefined>,
       Equals<CheckboxGroupProps['disabled'], boolean | undefined>,
       Equals<CheckboxGroupProps['invalid'], boolean | undefined>,
+      Equals<CheckboxGroupProps['readOnly'], boolean | undefined>,
       Equals<CheckboxGroupProps['asChild'], boolean | undefined>,
       Equals<CheckboxGroupProps['ref'], Ref<HTMLDivElement> | undefined>,
       Equals<'onChange' extends keyof CheckboxGroupProps ? true : false, false>,
@@ -206,8 +211,26 @@ describe('Props', () => {
       true,
       true,
       true,
+      true,
+      true,
+      true,
     ];
     expect(pins.every(Boolean)).toBe(true);
+  });
+
+  it('checkbox-api: the unkeyed details names are gone; group required / form are deferred (R214)', () => {
+    // @ts-expect-error CheckboxChangeDetails → CheckboxCheckedChangeDetails
+    type Gone1 = import('./index').CheckboxChangeDetails;
+    // @ts-expect-error CheckboxGroupChangeDetails → CheckboxGroupValueChangeDetails
+    type Gone2 = import('./index').CheckboxGroupChangeDetails;
+    const gone: [Gone1, Gone2] | undefined = undefined;
+    expect(gone).toBeUndefined();
+    // No DS oracle (Ark UseCheckboxGroupProps has neither): absent in lab too.
+    // @ts-expect-error required is deferred
+    const required = <CheckboxGroup required />;
+    // @ts-expect-error form is deferred
+    const form = <CheckboxGroup form='f' />;
+    expect([required, form]).toHaveLength(2);
   });
 });
 
@@ -631,6 +654,57 @@ describe('Behavior', () => {
     await userEvent.click(screen.getByText('eu1'));
     expect(box('us1')).not.toBeChecked();
     expect(box('eu1')).toBeChecked();
+  });
+
+  it('group readOnly matches components/CheckboxGroup (R213): marks, click, Space, focus', async () => {
+    const probe = async (ui: ReactElement) => {
+      const { unmount } = render(ui);
+      const marks = ['a', 'b'].map(value => {
+        const root = screen.getByTestId(value);
+        const input = within(root).getByRole('checkbox');
+        return [root.getAttribute('data-readonly'), input.getAttribute('aria-readonly')];
+      });
+      await userEvent.click(screen.getByText('b'));
+      const focused = document.activeElement === box('b');
+      await userEvent.keyboard(' ');
+      await userEvent.click(screen.getByText('a'));
+      const checked = [box('a').checked, box('b').checked];
+      unmount();
+      return { marks, focused, checked };
+    };
+    const dsChange = rs.fn();
+    const ds = await probe(
+      <ArkCheckboxGroup readOnly defaultValue={['a']} onValueChange={dsChange}>
+        <ArkCheckbox value='a' data-testid='a'>
+          <ArkCheckboxLabel>a</ArkCheckboxLabel>
+        </ArkCheckbox>
+        <ArkCheckbox value='b' data-testid='b'>
+          <ArkCheckboxLabel>b</ArkCheckboxLabel>
+        </ArkCheckbox>
+      </ArkCheckboxGroup>,
+    );
+    const labChange = rs.fn();
+    const lab = await probe(
+      <CheckboxGroup readOnly defaultValue={['a']} onValueChange={labChange}>
+        <Checkbox value='a' data-testid='a'>
+          <CheckboxLabel>a</CheckboxLabel>
+        </Checkbox>
+        <Checkbox value='b' data-testid='b'>
+          <CheckboxLabel>b</CheckboxLabel>
+        </Checkbox>
+      </CheckboxGroup>,
+    );
+    expect(ds).toEqual({
+      marks: [
+        ['', null],
+        ['', null],
+      ],
+      focused: true,
+      checked: [true, false],
+    });
+    expect(dsChange).not.toHaveBeenCalled();
+    expect(labChange).not.toHaveBeenCalled();
+    expect(lab).toEqual(ds);
   });
 });
 

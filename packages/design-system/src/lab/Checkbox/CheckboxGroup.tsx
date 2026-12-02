@@ -7,7 +7,8 @@ import { type TestableProps, useTestId } from '../../utils/testId';
 import { useFieldGroup } from '../Field/FieldContext';
 import { CheckboxGroupContext, type CheckboxGroupVariant } from './CheckboxContext';
 
-export type CheckboxGroupChangeDetails = ChangeDetails<CheckboxGroupReason>;
+export type CheckboxGroupValueChangeReason = CheckboxGroupReason;
+export type CheckboxGroupValueChangeDetails = ChangeDetails<CheckboxGroupValueChangeReason>;
 
 export interface CheckboxGroupProps
   extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>,
@@ -16,13 +17,15 @@ export interface CheckboxGroupProps
   value?: string[];
   defaultValue?: string[];
   /** Called before the change; `details.cancel()` keeps the current value. */
-  onValueChange?: (value: string[], details: CheckboxGroupChangeDetails) => void;
+  onValueChange?: (value: string[], details: CheckboxGroupValueChangeDetails) => void;
   /** Every checkbox's input name. */
   name?: string;
   /** Disables every checkbox. Default: a fieldset-mode Field's (R58). */
   disabled?: boolean;
   /** Marks every checkbox invalid. Default: a fieldset-mode Field's (R58). */
   invalid?: boolean;
+  /** Makes every checkbox read-only: a press and Space do nothing, focus stays (Ark). */
+  readOnly?: boolean;
   variant?: CheckboxGroupVariant;
   asChild?: boolean;
 }

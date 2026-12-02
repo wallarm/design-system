@@ -8,7 +8,8 @@ import { definedProps, fieldInputAttrs, useField, useFieldControl } from '../Fie
 import { useCheckboxGroupVariant } from './CheckboxContext';
 
 export type CheckboxCheckedState = CheckedState;
-export type CheckboxChangeDetails = ChangeDetails<CheckboxReason>;
+export type CheckboxCheckedChangeReason = CheckboxReason;
+export type CheckboxCheckedChangeDetails = ChangeDetails<CheckboxCheckedChangeReason>;
 
 export interface CheckboxProps
   extends Omit<
@@ -19,7 +20,7 @@ export interface CheckboxProps
   checked?: CheckboxCheckedState;
   defaultChecked?: CheckboxCheckedState;
   /** Called before the change; `details.cancel()` keeps the current state. */
-  onCheckedChange?: (checked: CheckboxCheckedState, details: CheckboxChangeDetails) => void;
+  onCheckedChange?: (checked: CheckboxCheckedState, details: CheckboxCheckedChangeDetails) => void;
   /** Sent as `name=value` while checked (default "on"); inside a CheckboxGroup, its key. */
   value?: string;
   /** `aria-invalid` on the input, `data-invalid` on the parts. Default: the enclosing Field's. */

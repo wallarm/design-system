@@ -26,7 +26,8 @@ import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
 import {
   Switch,
-  type SwitchChangeDetails,
+  type SwitchCheckedChangeDetails,
+  type SwitchCheckedChangeReason,
   SwitchDescription,
   type SwitchDescriptionProps,
   SwitchIndicator,
@@ -107,9 +108,10 @@ describe('Props', () => {
       Equals<SwitchProps['defaultChecked'], boolean | undefined>,
       Equals<
         SwitchProps['onCheckedChange'],
-        ((checked: boolean, details: SwitchChangeDetails) => void) | undefined
+        ((checked: boolean, details: SwitchCheckedChangeDetails) => void) | undefined
       >,
-      Equals<SwitchChangeDetails['reason'], 'press' | 'reset'>,
+      Equals<SwitchCheckedChangeReason, 'press' | 'reset'>,
+      Equals<SwitchCheckedChangeDetails['reason'], SwitchCheckedChangeReason>,
       Equals<SwitchProps['value'], string | undefined>,
       Equals<SwitchProps['name'], string | undefined>,
       Equals<SwitchProps['disabled'], boolean | undefined>,
@@ -159,8 +161,16 @@ describe('Props', () => {
       true,
       true,
       true,
+      true,
     ];
     expect(pins.every(Boolean)).toBe(true);
+  });
+
+  it('switch-api: the unkeyed details name is gone', () => {
+    // @ts-expect-error SwitchChangeDetails → SwitchCheckedChangeDetails
+    type Gone = import('./index').SwitchChangeDetails;
+    const gone: Gone | undefined = undefined;
+    expect(gone).toBeUndefined();
   });
 });
 
@@ -430,7 +440,7 @@ describe('Behavior', () => {
     await userEvent.click(control());
     expect(control()).toBeChecked();
     unmount();
-    const onCheckedChange = rs.fn((_checked: boolean, details: SwitchChangeDetails) =>
+    const onCheckedChange = rs.fn((_checked: boolean, details: SwitchCheckedChangeDetails) =>
       details.cancel(),
     );
     render(

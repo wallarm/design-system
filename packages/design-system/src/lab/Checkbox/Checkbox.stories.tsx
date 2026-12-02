@@ -8,7 +8,7 @@ import { Field, FieldDescription, FieldLabel } from '../Field';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import {
   Checkbox,
-  type CheckboxChangeDetails,
+  type CheckboxCheckedChangeDetails,
   type CheckboxCheckedState,
   CheckboxDescription,
   CheckboxGroup,
@@ -278,7 +278,10 @@ export const SelectAll: Story = () => {
 /** Lab only: a form with a vetoed change (unchecking needs a confirm), submit and reset. */
 export const FormAndVeto: Story = () => {
   const [submitted, setSubmitted] = useState('');
-  const handleCheckedChange = (checked: CheckboxCheckedState, details: CheckboxChangeDetails) => {
+  const handleCheckedChange = (
+    checked: CheckboxCheckedState,
+    details: CheckboxCheckedChangeDetails,
+  ) => {
     if (!checked && !window.confirm('Unsubscribe?')) details.cancel();
   };
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {

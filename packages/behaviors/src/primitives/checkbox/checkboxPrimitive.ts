@@ -191,6 +191,8 @@ export interface CheckboxGroupOptions {
   disabled?: boolean;
   /** Marks every item invalid. */
   invalid?: boolean;
+  /** Makes every item read-only (Ark passes it to each item); nothing on the group itself. */
+  readOnly?: boolean;
   /** Every item's input name. */
   name?: string;
 }
@@ -199,6 +201,7 @@ export interface CheckboxGroupState {
   value: string[];
   disabled: boolean;
   invalid: boolean;
+  readOnly: boolean;
   name: string | undefined;
 }
 
@@ -212,11 +215,13 @@ export const checkboxGroup = definePrimitive({
     value: options.value ?? options.defaultValue ?? [],
     disabled: false,
     invalid: false,
+    readOnly: false,
     name: undefined,
   }),
   sync: options => ({
     disabled: options.disabled ?? false,
     invalid: options.invalid ?? false,
+    readOnly: options.readOnly ?? false,
     name: options.name,
   }),
   api: ctx => {

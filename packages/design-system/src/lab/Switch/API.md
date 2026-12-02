@@ -16,7 +16,8 @@ role="switch">` inside a `<label>`, on/off through the `checked` behavior). Styl
 ## Props
 
 ```ts
-type SwitchChangeDetails = ChangeDetails<'press' | 'reset'>;   // reason, event, cancel()
+type SwitchCheckedChangeReason = 'press' | 'reset';
+type SwitchCheckedChangeDetails = ChangeDetails<SwitchCheckedChangeReason>; // reason, event, cancel()
 
 interface SwitchProps
   extends Omit<ComponentPropsWithRef<'input'>,
@@ -24,7 +25,7 @@ interface SwitchProps
     TestableProps {
   checked?: boolean;
   defaultChecked?: boolean;
-  onCheckedChange?: (checked: boolean, details: SwitchChangeDetails) => void;
+  onCheckedChange?: (checked: boolean, details: SwitchCheckedChangeDetails) => void;
   value?: string;            // form value (default "on")
   invalid?: boolean;         // aria-invalid on the <input>; readOnly blocks a press (both: Field default)
   // name, disabled, required, form, aria-*, data-*, id, ref, handlers → the <input>
@@ -73,7 +74,7 @@ Field's, so a `FieldDescription` beside a mounted `SwitchDescription` no longer 
 (Ark's input always names the field's helper text). A valid input leaves `aria-invalid` out; Ark
 renders `aria-invalid="false"` (same meaning to assistive tech).
 
-## Migration (today → lab)
+## Migration (`MIGRATION.md` → `switch-api`)
 
 | Today | Lab |
 | --- | --- |
