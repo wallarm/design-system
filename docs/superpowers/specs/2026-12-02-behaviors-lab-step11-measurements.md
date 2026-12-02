@@ -36,12 +36,12 @@ into the value text makes it the controlled `focusedValue` (`2026-03-06`).
 
 | # | Scenario | DS, no text (uncontrolled) | DS, `Mar 6, 2026` (controlled) | Lab result | Verdict | Oracle row |
 |---|---|---|---|---|---|---|
-| F1 | Initial view | `July 2026`, tab stop `2026-07-08` | `March 2026`, tab stop `2026-03-06` | | | recon `consumers.md` §1.2 |
-| F2 | Focus the tab-stop day, ArrowRight ×3 | tab stop `07-09`, `07-10`, `07-11` | tab stop stays `2026-03-06` (frozen) | | | probe only |
-| F3 | then ArrowDown | tab stop `07-18` | stays `03-06` | | | probe only |
-| F4 | then PageDown | `August 2026`, tab stop `08-18` | `April 2026`, **no tab stop** in the grid | | | probe only |
-| F5 | Next button ×3 (fresh menu) | `August` → `September` → `October 2026`, tab stop follows (`08-08`, `09-08`, `10-08`) | `April 2026` after the first, then stays `April 2026`; no tab stop | | | probe only |
-| F6 | then Previous | `September 2026` | `February 2026` (one month before the frozen `03-06`), no tab stop | | | probe only |
+| F1 | Initial view | `July 2026`, tab stop `2026-07-08` | `March 2026`, tab stop `2026-03-06` | text `Mar 6, 2026`: `March 2026`; tab stop the value in view, else the 1st (`03-01`, jsdom), not the typed day | OB-F1 (fix); T17-R2 | recon `consumers.md` §1.2 |
+| F2 | Focus the tab-stop day, ArrowRight ×3 | tab stop `07-09`, `07-10`, `07-11` | tab stop stays `2026-03-06` (frozen) | from chip `03-15`: `03-16`, `03-17`; DOM focus follows | OB-F1 (fix); T17-R1 | probe only |
+| F3 | then ArrowDown | tab stop `07-18` | stays `03-06` | `03-24`, focused | OB-F1 (fix) | probe only |
+| F4 | then PageDown | `August 2026`, tab stop `08-18` | `April 2026`, **no tab stop** in the grid | `April 2026`, `04-24` focused (DS: focus to `body`) | OB-F1 (fix); T17-R1 | probe only |
+| F5 | Next button ×3 (fresh menu) | `August` → `September` → `October 2026`, tab stop follows (`08-08`, `09-08`, `10-08`) | `April 2026` after the first, then stays `April 2026`; no tab stop | text `Mar 6, 2026` / `2026-02-30`: `April` → `May 2026` | OB-F1 (fix) | probe only |
+| F6 | then Previous | `September 2026` | `February 2026` (one month before the frozen `03-06`), no tab stop | Prev moves one month (jsdom `3.` row) | OB-F1 (fix) | probe only |
 
 **Result: confirmed.** A controlled `focusedValue` freezes keyboard navigation (arrows do nothing)
 and lets Prev/Next move the view only one page away from the frozen date, with no tab stop left in
@@ -167,9 +167,9 @@ FormatDateTime does (`new Date(value)`).
 
 | # | Scenario | LA | Berlin | UTC | Lab result | Verdict | Oracle row |
 |---|---|---|---|---|---|---|---|
-| FD1 | `value='2026-01-05'`, `format='date'` (now in 2026) | **`4 Jan`** (`new Date` reads a date-only string as UTC midnight) | `5 Jan` | `5 Jan` | | OB-D4 | node oracle |
-| FD2 | relative, value `2026-03-01T12:00`, now `2026-03-29T12:00` | `0 months ago` | `0 months ago` | `0 months ago` | | OB-D5 | node oracle |
-| FD3 | control: now `2026-03-30T12:00` | `0 months ago` | `0 months ago` | `0 months ago` | | OB-D5 | node oracle |
+| FD1 | `value='2026-01-05'`, `format='date'` (now in 2026) | **`4 Jan`** (`new Date` reads a date-only string as UTC midnight) | `5 Jan` | `5 Jan` | `5 Jan` in LA (jsdom, `TZ=America/Los_Angeles`) | OB-D4 | node oracle |
+| FD2 | relative, value `2026-03-01T12:00`, now `2026-03-29T12:00` | `0 months ago` | `0 months ago` | `0 months ago` | `1 month ago` (jsdom, LA) | OB-D5 | node oracle |
+| FD3 | control: now `2026-03-30T12:00` | `0 months ago` | `0 months ago` | `0 months ago` | `1 month ago` (lab formatter parity test, Task 3) | OB-D5 | node oracle |
 
 OB-D5 is not a DST artefact: from 28 days up to the first whole calendar month, `days < 150`
 takes the month rung while `differenceInMonths` is still 0.
@@ -335,7 +335,7 @@ Task 14, probes `step11/probes/calendar14.mjs` → `calendar14.out`, `calendar14
 | P12 | the same, controlled (RangeFullFeatured) | refused, header back to `14 Jul 2026` | same | equal | DS `Calendar.tsx:186-198` |
 | §8.7 | presets, lab: UTC `2026-12-02T10:00`, `00:30` in Tokyo and LA, across a midnight without reload (UTC, Tokyo) | `presets.out` (Task 0): range presets one day behind in Tokyo at `00:30` (OB-D1), every preset stale after midnight (OB-D2) | the local day in every row; after the midnight every preset reads `2026-12-03` (`Today=2026-12-03`, range `Today=2026-12-01 .. 2026-12-03`) | OB-D1 / OB-D2 / OB-C8 (fix); 10:00 rows equal | `date-core.md` §8 row 7 |
 | §8.8 | range `Last week` on Sunday `07-05` and Saturday `07-11` | start `06-28` (Sunday weeks; the end is off view) | same | equal | `date-core.md` §8 row 8 |
-| P14 | FilterInput `focusedValue` freeze | Task 0 confirmed (OB-C10) | no `focusedValue`: the `month` triad (jsdom tests, Task 12); the FilterInput fixture is Task 17 | deferred (Task 17) | recon P14 |
+| P14 | FilterInput `focusedValue` freeze | Task 0 confirmed (OB-C10) | no `focusedValue`: the `month` triad (jsdom tests, Task 12); the FilterInput menu fixture (Task 17, rows F1–F6 above) moves freely | OB-C10 / OB-F1 (fix) | recon P14 |
 | Look | lookParity of the open RangeWithPresets, RangeWithInput, RangeFullFeatured, RangeControlled, SingleWithInput, SingleWithDateTime, SingleWithPresets (jsdom) | — | `''` (presets panel, items, chips and range header by class against DS RangeFullFeatured) | equal | Task 14 `Calendar.test.tsx` |
 | Look | RangeControlled story | presets + input header + grids + footer | same (Task 13 carry-over closed) | equal | DS `Calendar.stories.tsx:328-366` |
 
@@ -369,4 +369,39 @@ clock and read `8 Jul`, the DS rerun matching the lab everywhere except the name
 
 ## FormatDateTime
 
+Task 17, `probes/consumers-fdt.mjs` (`consumers-fdt.out`): DS `data-display-formatdatetime--<story>`
+vs the `[data-testid=lab]` half of `behaviors-lab-components-formatdatetime--<story>`, clock
+`2026-07-08T12:00` local in `UTC`, `Asia/Tokyo` and `America/Los_Angeles` (explicit offsets), en-US.
+Per `<time>`: text, `dateTime`, class list; the first `<time>`'s hover tooltip for the tooltip stories.
+
+| # | Scenario | DS result | Lab result | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| FT1 | `Date Format`, `Datetime Format`, `Datetime Layout`, `With Description`, `Null Value`, `Date Order And Hour Cycle`, three zones | 3 / 3 / 6 / 2 / 2 / 12 `<time>`s | identical text, `dateTime`, classes in every zone | equal | `date-core.md` §8 row 1; e2e `FormatDateTime.e2e.ts:16-44` |
+| FT2 | `Relative` (9 rungs) and `Future Date`, frozen clock, three zones; tooltip | rungs `Just now` … `8 Jul, 2024`; tooltip `8 Jul, 2026 11:59:50 GMT-7` (LA) | identical, tooltip identical | equal | `date-core.md` §8 row 2 |
+| FT2b | the story fixture `subDays(now, 200)` across DST | 12:00 local (date-fns calendar days) | first run: a 24 h step gave 11:00 in LA (`dateTime` off by 1 h); the lab story now steps calendar days | equal (story fixed) | probe only |
+| FT3 | D5 fixture (now `03-29`, value `03-01`) and D4 (`2026-01-05` in LA) | `0 months ago`; `4 Jan` | `1 month ago`; `5 Jan` (no story takes a value: jsdom `FormatDateTime.test.tsx` under `TZ=America/Los_Angeles`) | OB-D5, OB-D4 (fix) | `date-core.md` §8 rows 2–3, FD1–FD3 |
+| FT4 | NotificationCenter compact time | — | no twin in step 11; `formatCompactRelativeTime` parity is the Task 3 sweep | n/a (twin waits) | `date-core.md` §8 row 4 |
+| FT5 | charts `2:32 PM` vs FormatDateTime `02:32 PM` | both | both kept (Task 3 parity; `DateOrderAndHourCycle` 12 h rows above) | equal | `date-core.md` §8 row 5 |
+
 ## FilterInput date menu
+
+Task 17, `probes/consumers-fim.mjs` (`consumers-fim.out`): DS `inputs-filterinput-composition--default`
+(`Last Seen` → `is`) vs `behaviors-lab-components-filterinputdatevaluemenu--single` / `--range`
+(chip `2026-03-15` / `2026-03-10 – 2026-03-20`), clock `2026-07-08T12:00`. The DS story offers no
+`between` for `Last Seen` (operators `> >= < <= = != in`), so the DS range rows come from DS source
+and jsdom.
+
+| # | Scenario | DS result | Lab result | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| FM1 | grid and presets render, `data-filter-input-menu`, range months | `July2026` grid, `Yesterday` preset, attr `true`; range: 2 months (source `Calendar.tsx`) | grid, preset, attr `true`; range `March 2026`, `April 2026` | equal | `consumers.md` §1.6 item 1 |
+| FM2 | Apply disabled until 1 / 2 dates, emits `YYYY-MM-DD` | disabled → enabled after a pick; chip `Jul 15, 2026` | same; `2026-07-15`; range disabled after 1 pick, enabled after 2, `2026-07-10 – 2026-08-03` | equal | item 2 |
+| FM3 | an existing chip opens on its month; Prev / Next | (Task 0 F1–F6) frozen | `March 2026`, `03-15` selected, Next `April` → `May` | OB-F1 (fix) | item 3 |
+| FM4 | typed `Mar 6, 2026` / `2026-02-30` | `March2026`, tab stop `03-06` / `03-02` | `March 2026` both; tab stop the selected chip day (`03-15`), not the typed day | OB-F1 (fix); T17-R2 | item 4 |
+| FM5 | `y` on a focused day; `Y` in the filter input | `2026-07-07`; nothing | `2026-07-07`; nothing (jsdom: an input outside the menu) | equal | item 5 |
+| FM6 | Escape | `onEscape`, every menu closed, focus `body` | `onEscape` (the story closes), focus `body`; `onOpenChange` not called (jsdom) | equal | item 6 |
+| FM6b | Reset | value cleared, `July2026`, focus on Reset | value cleared, `July 2026`, focus on today's day | OB-C16 (fix, Task 13) | item 6 |
+| FM6c | a range end before its start (`20`, then `10`) | not reachable in the story; DS's uncontrolled Ark calendar sorts (Task 14 ruling) | `07-10 – 07-20`, Apply enabled | equal (source) | item 6 |
+| FM7 | focus after Next / Apply | Next: on Next, in the menu; Apply: FilterInput refocuses its input | Next: on Next, in the menu; Apply: in the menu (jsdom `7.`), the twin's input refocus is FilterInput's | equal | item 7, `FilterInput.test.tsx:300-317` |
+| FM8 | arrow keys in the menu (Task 0 side observation) | tab stop moves, DOM focus stays on the first day; PageDown drops focus to `body` | DOM focus follows the tab stop, PageDown too | T17-R1 (fix) | probe only |
+| FM9 | focus on open | FilterInput keeps it in its text input (its focus guard) | the lab menu focuses its first tabbable (preset `Today`); the FilterInput twin's guard decides | FilterInput twin | probe only |
+| FM10 | chip label `2026-03-04` → `Mar 4, 2026`; typed `Mar 6, 2026` → `2026-03-06` | both | `formatDateForChip` is the DS file (shared); `tryParseDateValue('Mar 6, 2026') = '2026-03-06'` (jsdom) | equal | `date-core.md` §8 row 11 |

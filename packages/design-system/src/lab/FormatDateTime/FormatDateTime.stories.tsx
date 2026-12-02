@@ -47,7 +47,13 @@ const label = 'text-xs text-text-secondary mb-8';
 const NOW = Date.now();
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
+// Calendar days, months and years on the local clock (date-fns `subDays` / `subMonths` / `subYears`
+// keep the wall time across a DST change; a 24 h step would not).
+const daysAgo = (days: number) => {
+  const date = new Date(NOW);
+  date.setDate(date.getDate() - days);
+  return date;
+};
 const monthsAgo = (months: number) => {
   const date = new Date(NOW);
   date.setMonth(date.getMonth() - months);
@@ -62,10 +68,10 @@ const TEN_SECONDS_AGO = new Date(NOW - 10_000);
 const TWELVE_MINUTES_AGO = new Date(NOW - 12 * MINUTE);
 const THREE_HOURS_AGO = new Date(NOW - 3 * HOUR);
 const THIRTY_HOURS_AGO = new Date(NOW - 30 * HOUR);
-const FIVE_DAYS_AGO = new Date(NOW - 5 * DAY);
-const THREE_WEEKS_AGO = new Date(NOW - 21 * DAY);
+const FIVE_DAYS_AGO = daysAgo(5);
+const THREE_WEEKS_AGO = daysAgo(21);
 const THREE_MONTHS_AGO = monthsAgo(3);
-const TWO_HUNDRED_DAYS_AGO = new Date(NOW - 200 * DAY);
+const TWO_HUNDRED_DAYS_AGO = daysAgo(200);
 const TWO_YEARS_AGO = yearsAgo(2);
 const FIVE_MINUTES_AHEAD = new Date(NOW + 5 * MINUTE);
 
