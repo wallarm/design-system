@@ -475,7 +475,7 @@ describe('SelectSearchInput keyboard', () => {
     await userEvent.keyboard('{Enter}');
     expect(onValueChange).toHaveBeenCalledWith(
       'vue',
-      expect.objectContaining({ reason: 'item-select' }),
+      expect.objectContaining({ reason: 'item-press' }),
     );
   });
 });
@@ -995,15 +995,14 @@ describe('Props', () => {
         SelectChangeDetails['reason'],
         | 'trigger-press'
         | 'trigger-key'
-        | 'item-select'
+        | 'item-press'
         | 'escape'
         | 'outside-press'
         | 'focus-outside'
         | 'tab'
         | 'arrow-left'
-        | 'apply'
-        | 'cancel'
-        | 'clear'
+        | 'action-press'
+        | 'clear-press'
         | 'reset'
         | 'typeahead'
         | 'content-commit'
@@ -1141,7 +1140,7 @@ describe('Props', () => {
     await userEvent.click(await screen.findByTestId('option-vue'));
     expect(onSingle).toHaveBeenLastCalledWith(
       null,
-      expect.objectContaining({ reason: 'item-select' }),
+      expect.objectContaining({ reason: 'item-press' }),
     );
     unmount();
 
@@ -1865,7 +1864,7 @@ describe('Nested levels and Apply', () => {
     await frame();
     expect(onValueChange).toHaveBeenLastCalledWith(
       'oregon',
-      expect.objectContaining({ reason: 'item-select' }),
+      expect.objectContaining({ reason: 'item-press' }),
     );
     expect(region()).toHaveAttribute('aria-expanded', 'false');
     expect(region()).toHaveTextContent('Oregon');
@@ -1918,7 +1917,7 @@ describe('Nested levels and Apply', () => {
     await user.click(screen.getAllByRole('option')[0] as HTMLElement);
     expect(onValueChange).toHaveBeenLastCalledWith(
       ['europe', 'amsterdam'],
-      expect.objectContaining({ reason: 'item-select' }),
+      expect.objectContaining({ reason: 'item-press' }),
     );
     expect(region()).toHaveTextContent('Amsterdam');
   });
@@ -2047,7 +2046,7 @@ describe('Nested levels and Apply', () => {
     expect(onValueChange).toHaveBeenCalledTimes(1);
     expect(onValueChange).toHaveBeenLastCalledWith(
       'vue',
-      expect.objectContaining({ reason: 'apply' }),
+      expect.objectContaining({ reason: 'action-press' }),
     );
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveTextContent('Vue');
@@ -2081,7 +2080,7 @@ describe('Nested levels and Apply', () => {
     await userEvent.click(screen.getByTestId('region--apply'));
     expect(onValueChange).toHaveBeenLastCalledWith(
       ['virginia', 'oregon'],
-      expect.objectContaining({ reason: 'apply' }),
+      expect.objectContaining({ reason: 'action-press' }),
     );
     expect(region()).toHaveAttribute('aria-expanded', 'false');
   });

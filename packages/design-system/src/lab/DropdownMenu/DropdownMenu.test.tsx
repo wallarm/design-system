@@ -506,7 +506,7 @@ describe('Props', () => {
         | 'trigger-press'
         | 'trigger-key'
         | 'context-menu'
-        | 'item-select'
+        | 'item-press'
         | 'escape'
         | 'outside-press'
         | 'focus-outside'
@@ -553,7 +553,7 @@ describe('Props', () => {
         DropdownMenuRadioGroupProps['onValueChange'],
         ((value: string, details: DropdownMenuRadioGroupChangeDetails) => void) | undefined
       >,
-      Equals<DropdownMenuRadioGroupChangeDetails['reason'], 'item-select'>,
+      Equals<DropdownMenuRadioGroupChangeDetails['reason'], 'item-press'>,
     ];
     const pins: Pins = [
       true,
@@ -920,7 +920,7 @@ describe('Behavior', () => {
     expect(onCheckedChange).toHaveBeenCalledWith(true);
     expect(onValueChange).toHaveBeenCalledWith(
       'grid',
-      expect.objectContaining({ reason: 'item-select' }),
+      expect.objectContaining({ reason: 'item-press' }),
     );
     expect(screen.getByRole('menu')).toBeInTheDocument();
   });

@@ -3,6 +3,7 @@ import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layer
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createSafeArea } from '../../behaviors/safeArea';
 import { scrollToItem } from '../../behaviors/scrollToItem';
+import { changeDetails } from '../../kernel/changeDetails';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { slotId } from '../../kernel/ids';
@@ -20,7 +21,7 @@ export type MenuReason =
   | 'trigger-press'
   | 'trigger-key'
   | 'context-menu'
-  | 'item-select'
+  | 'item-press'
   | 'escape'
   | 'outside-press'
   | 'focus-outside'
@@ -57,7 +58,7 @@ export interface MenuOptions {
   /** Whether arrows wrap past either end. Default false, as in Ark. */
   loop?: boolean;
   /** An item was selected; `details.cancel()` keeps the menu open. */
-  onSelect?: (value: string, details: ChangeDetails<'item-select'>) => void;
+  onSelect?: (value: string, details: ChangeDetails<'item-press'>) => void;
   /**
    * The menu this one is a submenu of. A Root inside a menu's Content gets it from
    * `MenuParentContext`; its layer then nests in the parent's, and its TriggerItem is the parent's item.
@@ -139,7 +140,7 @@ type ItemProps = {
   valueText?: string;
   /** Default true for a plain item (or the root's); false for a checkbox or radio item, as in the DS. */
   closeOnSelect?: boolean;
-  onSelect?: (details: ChangeDetails<'item-select'>) => void;
+  onSelect?: (details: ChangeDetails<'item-press'>) => void;
 };
 const itemKeys = {
   value: true,
@@ -172,20 +173,6 @@ const OPEN_DELAY = 200;
 const CLOSE_DELAY = 100;
 const within = (el: Element | null, event: Event) =>
   Boolean(el && event.target instanceof Node && el.contains(event.target));
-
-function changeDetails<R extends string>(reason: R, event?: Event): ChangeDetails<R> {
-  let canceled = false;
-  return {
-    reason,
-    event,
-    cancel() {
-      canceled = true;
-    },
-    get canceled() {
-      return canceled;
-    },
-  };
-}
 
 // Keys an editable field in the content keeps for typing and its caret; ArrowUp/Down still move.
 const FIELD_KEYS = new Set([' ', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
@@ -392,12 +379,12 @@ export const menu = definePrimitive({
       const item = items.get(value)?.props();
       if (!item || item.disabled) return;
       if (item.type) item.onCheckedChange?.(item.type === 'radio' || !item.checked);
-      const details = changeDetails('item-select' as const, event);
+      const details = changeDetails('item-press' as const, event);
       item.onSelect?.(details);
       options().onSelect?.(value, details);
       const close = item.closeOnSelect ?? (item.type ? false : (options().closeOnSelect ?? true));
       if (!details.canceled && close) {
-        closeChain('item-select', event);
+        closeChain('item-press', event);
       }
     };
 

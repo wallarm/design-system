@@ -3,7 +3,9 @@ import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { Equals } from '../../testing/typeEquals';
 import { Dropzone, HiddenInput, Root, Trigger, useFileInputState } from './FileInput';
+import type { FileInputReason } from './fileInputPrimitive';
 
 type RootProps = ComponentProps<typeof Root>;
 
@@ -254,7 +256,7 @@ describe('FileInput primitive', () => {
     expect(input().files).toEqual([a]);
     expect(onValueChange.mock.calls.map(([, details]) => details.reason)).toEqual([
       'picker',
-      'remove',
+      'remove-press',
       'picker',
     ]);
   });
@@ -373,5 +375,15 @@ describe('FileInput primitive', () => {
     render(<Upload invalid />);
     expect(dropzone()).toHaveAttribute('data-invalid', '');
     expect(screen.getByRole('button', { name: 'Pick' })).toHaveAttribute('data-invalid', '');
+  });
+});
+
+describe('FileInputReason', () => {
+  it('lists exactly the words its senders send', () => {
+    const exact: Equals<
+      FileInputReason,
+      'picker' | 'drop' | 'remove-press' | 'reset' | 'imperative'
+    > = true;
+    expect(exact).toBe(true);
   });
 });

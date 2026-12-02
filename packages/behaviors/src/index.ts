@@ -270,6 +270,7 @@ export {
   type ImageCrop,
   type ImageSource,
 } from './image/cropImage';
+export { changeDetails } from './kernel/changeDetails';
 export { createChange } from './kernel/createChange';
 export {
   definePrimitive,

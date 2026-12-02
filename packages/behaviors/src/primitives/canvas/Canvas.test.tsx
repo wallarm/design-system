@@ -9,6 +9,7 @@ import { setAnnouncer } from '../../behaviors/announce';
 import type { MovePoint } from '../../behaviors/move';
 import type { Viewport } from '../../behaviors/viewport';
 import type { ChangeDetails } from '../../kernel/types';
+import type { Equals } from '../../testing/typeEquals';
 import {
   Edge as EdgePart,
   Fit,
@@ -24,7 +25,12 @@ import {
   ZoomIn,
   ZoomOut,
 } from './Canvas';
-import type { CanvasEdgeData, CanvasNodeData, CanvasOptions } from './canvasPrimitive';
+import type {
+  CanvasEdgeData,
+  CanvasNodeData,
+  CanvasOptions,
+  CanvasSelectionReason,
+} from './canvasPrimitive';
 
 let said: string[] = [];
 beforeEach(() => {
@@ -497,7 +503,7 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
     key(node('reply'), 'Escape');
     expect(onSelectionChange).toHaveBeenLastCalledWith(
       [],
-      expect.objectContaining({ reason: 'escape-key' }),
+      expect.objectContaining({ reason: 'escape' }),
     );
     expect(selected()).toEqual(['Reply']);
     key(node('reply'), 'ArrowUp', { altKey: true });
@@ -612,5 +618,13 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
       () => move(out.x, out.y),
       up,
     );
+  });
+});
+
+describe('CanvasSelectionReason', () => {
+  test('lists exactly the words its senders send', () => {
+    const exact: Equals<CanvasSelectionReason, 'item-press' | 'escape' | 'lasso' | 'imperative'> =
+      true;
+    expect(exact).toBe(true);
   });
 });
