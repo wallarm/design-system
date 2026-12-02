@@ -313,6 +313,7 @@ re-opens the DS ones by two trigger clicks to compare a click open).
 | §8.6 | Single: Jul / Feb / Mar / Aug 2026 header spans, weekdays, rows, dot | `July`/`2026`, `Sun … Sat`, 5 / 4 / 5 / 6, dot `07-08` (Jul only) | same | equal | `date-core.md` §8 row 6 |
 | §8.8 | range `lastWeek` on a Sunday and a Saturday | — | needs the presets (Task 14) | deferred (Task 14) | `date-core.md` §8 row 8 |
 | Look | lookParity of the open Single, Range and RangeWithFooter (jsdom) | — | `''` (footer parts by class against the DS story) | equal | Task 13 `Calendar.test.tsx` |
+| Look | RangeControlled story | presets + input header + grids + footer | grids + footer only (presets, input header are Task 14) | deferred (Task 14: add both parts and a lookParity row) | DS `Calendar.stories.tsx:328-366` |
 
 ## DateRangeInput
 

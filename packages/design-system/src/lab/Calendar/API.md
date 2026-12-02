@@ -5,6 +5,10 @@ overrides, R172–R175), drawn with the DS classes. No Ark, Zag, react-aria or d
 reachable (`lab/noArk.test.ts`). Values are ISO strings (`API_CONVENTIONS.md` §6). Presets and the
 input header (`CalendarPresets`, `CalendarPresetItem`, `CalendarInputHeader`) land in Task 14.
 
+Task 14 carry-over: the lab `RangeControlled` story renders the grids and footer only. DS
+`RangeControlled` also has `<CalendarPresets presets={DEFAULT_RANGE_PRESETS} />` and
+`<CalendarInputHeader />`; Task 14 adds them to the lab story and a `lookParity` row for it.
+
 ## Parts and markup
 
 ```

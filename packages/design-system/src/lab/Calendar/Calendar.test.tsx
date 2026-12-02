@@ -3,7 +3,7 @@
 // and P13 as jsdom tests, the named fixes (spec §4 calendar-api) and the public API; the footer
 // (DS Calendar.test.tsx:69-158 on Apply / Reset, P10), the inline mode and lookParity against the
 // DS stories. Presets and the input header are Task 14.
-import type { FC, ReactNode, RefObject } from 'react';
+import type { FC, MouseEventHandler, ReactNode, RefObject } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -11,6 +11,11 @@ import { type ChangeDetails, weekday } from '@wallarm-org/behaviors';
 import { Button } from '../../components/Button';
 import type { CalendarProps as DsCalendarProps } from '../../components/Calendar/Calendar';
 import * as DsStories from '../../components/Calendar/Calendar.stories';
+import type { CalendarApplyButtonProps as DsApplyProps } from '../../components/Calendar/CalendarApplyButton';
+import type { CalendarFooterProps as DsFooterProps } from '../../components/Calendar/CalendarFooter';
+import type { CalendarFooterControlsProps as DsFooterControlsProps } from '../../components/Calendar/CalendarFooterControls';
+import type { CalendarKeyboardHintsProps as DsKeyboardHintsProps } from '../../components/Calendar/CalendarKeyboardHints';
+import type { CalendarResetButtonProps as DsResetProps } from '../../components/Calendar/CalendarResetButton';
 import { Calendar as CalendarIcon } from '../../icons/Calendar';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { TestIdProvider, useTestId } from '../../utils/testId';
@@ -981,6 +986,58 @@ describe('Public API (calendar-api)', () => {
       'CalendarResetButton',
       'CalendarTrigger',
     ]);
+  });
+
+  it('pins the footer parts against DS (type-level)', () => {
+    type Pins = [
+      // changed: the native handler (MIGRATION 'Not breaking': a DS `() => void` still fits)
+      Equals<CalendarResetButtonProps['onClick'], MouseEventHandler<HTMLButtonElement> | undefined>,
+      Equals<CalendarApplyButtonProps['onClick'], MouseEventHandler<HTMLButtonElement> | undefined>,
+      Equals<DsResetProps['onClick'], (() => void) | undefined>,
+      Equals<DsApplyProps['onClick'], (() => void) | undefined>,
+      // unchanged
+      Equals<CalendarFooterProps['children'], DsFooterProps['children']>,
+      Equals<CalendarFooterProps['className'], DsFooterProps['className']>,
+      Equals<CalendarFooterProps['ref'], DsFooterProps['ref']>,
+      Equals<CalendarFooterControlsProps['children'], DsFooterControlsProps['children']>,
+      Equals<CalendarFooterControlsProps['className'], DsFooterControlsProps['className']>,
+      Equals<CalendarFooterControlsProps['ref'], DsFooterControlsProps['ref']>,
+      Equals<keyof CalendarKeyboardHintsProps, keyof DsKeyboardHintsProps>,
+      Equals<CalendarKeyboardHintsProps['className'], DsKeyboardHintsProps['className']>,
+      Equals<CalendarKeyboardHintsProps['ref'], DsKeyboardHintsProps['ref']>,
+      Equals<CalendarResetButtonProps['variant'], DsResetProps['variant']>,
+      Equals<CalendarResetButtonProps['color'], DsResetProps['color']>,
+      Equals<CalendarResetButtonProps['size'], DsResetProps['size']>,
+      Equals<CalendarResetButtonProps['ref'], DsResetProps['ref']>,
+      Equals<CalendarApplyButtonProps['variant'], DsApplyProps['variant']>,
+      Equals<CalendarApplyButtonProps['color'], DsApplyProps['color']>,
+      Equals<CalendarApplyButtonProps['size'], DsApplyProps['size']>,
+      Equals<CalendarApplyButtonProps['ref'], DsApplyProps['ref']>,
+    ];
+    const pins: Pins = [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ];
+    expect(pins.every(Boolean)).toBe(true);
   });
 
   it('pins the changed, removed and unchanged props (type-level)', () => {
