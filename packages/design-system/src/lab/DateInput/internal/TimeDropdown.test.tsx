@@ -69,6 +69,13 @@ describe('Options (recon date-core.md §8 row 10)', () => {
     expect([all[0], all.at(-1)]).toEqual(['12:00 AM', '11:30 PM']);
   });
 
+  it('zero-pads a single-digit 12 hour label, as DS formatTime: 02:00 AM, 02:30 PM', async () => {
+    render(<TimeInput data-testid='ti' showTimeDropdown />, { wrapper: H12 });
+    await focus(seg('hour'));
+    const all = labels();
+    expect([all[4], all[29]]).toEqual(['02:00 AM', '02:30 PM']);
+  });
+
   it('highlights the option closest to the value: 10:44 at 30 is 10:30', async () => {
     render(<TimeInput data-testid='ti' showTimeDropdown defaultValue='10:44' />, { wrapper: H24 });
     await focus(seg('hour'));
