@@ -425,6 +425,7 @@ cross-component rule gets a rule name.
 | `date-range-input-api` | DateRangeInput | `{ start, end }` → `[start, end]` ISO tuple, `onValueChange`, removed sub-part exports | report |
 | `format-date-time-api` | FormatDateTime, DS formatters | a date-only string is local midnight; `1 month ago` inside a month | report-only |
 | `inline-edit-date-api` | InlineEdit `Date` / `DateTime` / `Time` | value casts (`dateValueCast.ts`) removed | at the swap (0 consumers) |
+| `image-cropper-api` | ImageCropper | `ImageCropperContext` / `ImageCropperApi` removed → `zoom` triad + `onCropChange` + `cropImage`; `outputSize` → `aspectRatio`; `ImageCropperExportOptions` → `CropImageOptions`; Zag markup gone (root `dir="ltr"` included) | `aspectRatio` from a literal or same-file const; rename the type; report the rest |
 
 Non-breaking additions (no migration): HoverCard `defaultOpen` and `HoverCardOpenChangeDetails` /
 `…Reason`; Progress rest props on the progressbar, `ProgressSize`; Avatar `AvatarImage id`,
