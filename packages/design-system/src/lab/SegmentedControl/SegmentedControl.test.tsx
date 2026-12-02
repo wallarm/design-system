@@ -40,12 +40,13 @@ import {
   SegmentedControl,
   SegmentedControlButton,
   type SegmentedControlButtonProps,
-  type SegmentedControlChangeDetails,
   SegmentedControlItem,
   type SegmentedControlItemProps,
   type SegmentedControlProps,
   SegmentedControlSeparator,
   type SegmentedControlSeparatorProps,
+  type SegmentedControlValueChangeDetails,
+  type SegmentedControlValueChangeReason,
 } from './index';
 
 const radio = (name: string) => screen.getByRole('radio', { name });
@@ -181,9 +182,10 @@ describe('Props', () => {
       Equals<SegmentedControlProps['defaultValue'], string | null | undefined>,
       Equals<
         SegmentedControlProps['onValueChange'],
-        ((value: string | null, details: SegmentedControlChangeDetails) => void) | undefined
+        ((value: string | null, details: SegmentedControlValueChangeDetails) => void) | undefined
       >,
-      Equals<SegmentedControlChangeDetails['reason'], 'item-press' | 'list-navigation' | 'reset'>,
+      Equals<SegmentedControlValueChangeReason, 'item-press' | 'list-navigation' | 'reset'>,
+      Equals<SegmentedControlValueChangeDetails['reason'], SegmentedControlValueChangeReason>,
       Equals<SegmentedControlProps['name'], string | undefined>,
       Equals<SegmentedControlProps['disabled'], boolean | undefined>,
       Equals<SegmentedControlProps['fullWidth'], boolean | undefined>,
@@ -222,8 +224,26 @@ describe('Props', () => {
       true,
       true,
       true,
+      true,
     ];
     expect(pins.every(Boolean)).toBe(true);
+  });
+
+  it('segmented-control-api: the unkeyed details name is gone; form props are deferred (R214)', () => {
+    // @ts-expect-error SegmentedControlChangeDetails → SegmentedControlValueChangeDetails
+    type Gone = import('./index').SegmentedControlChangeDetails;
+    const gone: Gone | undefined = undefined;
+    expect(gone).toBeUndefined();
+    // No DS oracle (components/SegmentedControl has none of them): absent in lab too.
+    // @ts-expect-error readOnly is deferred
+    const readOnly = <SegmentedControl readOnly />;
+    // @ts-expect-error invalid is deferred
+    const invalid = <SegmentedControl invalid />;
+    // @ts-expect-error required is deferred
+    const required = <SegmentedControl required />;
+    // @ts-expect-error form is deferred
+    const form = <SegmentedControl form='f' />;
+    expect([readOnly, invalid, required, form]).toHaveLength(4);
   });
 });
 

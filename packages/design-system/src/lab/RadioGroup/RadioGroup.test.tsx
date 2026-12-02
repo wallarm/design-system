@@ -30,7 +30,6 @@ import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
 import {
   RadioGroup,
-  type RadioGroupChangeDetails,
   RadioGroupDescription,
   type RadioGroupDescriptionProps,
   RadioGroupIndicator,
@@ -40,6 +39,8 @@ import {
   RadioGroupLabel,
   type RadioGroupLabelProps,
   type RadioGroupProps,
+  type RadioGroupValueChangeDetails,
+  type RadioGroupValueChangeReason,
 } from './index';
 
 describe('Attribute pass-through', () => {
@@ -133,13 +134,16 @@ describe('Props', () => {
       Equals<RadioGroupProps['defaultValue'], string | null | undefined>,
       Equals<
         RadioGroupProps['onValueChange'],
-        ((value: string | null, details: RadioGroupChangeDetails) => void) | undefined
+        ((value: string | null, details: RadioGroupValueChangeDetails) => void) | undefined
       >,
-      Equals<RadioGroupChangeDetails['reason'], 'item-press' | 'list-navigation' | 'reset'>,
+      Equals<RadioGroupValueChangeReason, 'item-press' | 'list-navigation' | 'reset'>,
+      Equals<RadioGroupValueChangeDetails['reason'], RadioGroupValueChangeReason>,
       Equals<RadioGroupProps['name'], string | undefined>,
       Equals<RadioGroupProps['disabled'], boolean | undefined>,
       Equals<RadioGroupProps['invalid'], boolean | undefined>,
       Equals<RadioGroupProps['required'], boolean | undefined>,
+      Equals<RadioGroupProps['readOnly'], boolean | undefined>,
+      Equals<RadioGroupProps['form'], string | undefined>,
       Equals<RadioGroupProps['orientation'], 'horizontal' | 'vertical' | undefined>,
       Equals<RadioGroupProps['variant'], 'default' | 'card' | undefined>,
       Equals<RadioGroupProps['asChild'], boolean | undefined>,
@@ -199,8 +203,18 @@ describe('Props', () => {
       true,
       true,
       true,
+      true,
+      true,
+      true,
     ];
     expect(pins.every(Boolean)).toBe(true);
+  });
+
+  it('radio-group-api: the unkeyed details name is gone', () => {
+    // @ts-expect-error RadioGroupChangeDetails → RadioGroupValueChangeDetails
+    type Gone = import('./index').RadioGroupChangeDetails;
+    const gone: Gone | undefined = undefined;
+    expect(gone).toBeUndefined();
   });
 });
 
@@ -687,6 +701,75 @@ describe('Behavior', () => {
     expect(form.checkValidity()).toBe(true);
     act(() => form.reset());
     await waitFor(() => expect(data()).toEqual(['size=m']));
+  });
+
+  it('readOnly and form match components/Radio (R213): marks, form, click and ArrowDown', async () => {
+    const probe = async (ui: ReactElement) => {
+      const { unmount } = render(ui);
+      const group = screen.getByTestId('group');
+      const marks = {
+        root: ['aria-readonly', 'data-readonly', 'aria-disabled', 'data-disabled'].map(name =>
+          group.getAttribute(name),
+        ),
+        items: ['a', 'b'].map(value => {
+          const item = screen.getByTestId(value);
+          const input = item.querySelector('input') as HTMLInputElement;
+          return [
+            item.getAttribute('data-readonly'),
+            item.getAttribute('data-disabled'),
+            input.getAttribute('form'),
+            input.disabled,
+            input.getAttribute('aria-readonly'),
+          ];
+        }),
+      };
+      await userEvent.click(screen.getByText('b'));
+      await userEvent.keyboard('{ArrowDown}');
+      const checked = ['a', 'b'].map(
+        value => (screen.getByTestId(value).querySelector('input') as HTMLInputElement).checked,
+      );
+      unmount();
+      return { marks, checked };
+    };
+    const dsChange = rs.fn();
+    const ds = await probe(
+      <ArkRadioGroup
+        readOnly
+        form='f'
+        defaultValue='a'
+        onValueChange={dsChange}
+        data-testid='group'
+      >
+        {['a', 'b'].map(value => (
+          <ArkRadio key={value} value={value} data-testid={value}>
+            <ArkRadioLabel>{value}</ArkRadioLabel>
+          </ArkRadio>
+        ))}
+      </ArkRadioGroup>,
+    );
+    const labChange = rs.fn();
+    const lab = await probe(
+      <RadioGroup readOnly form='f' defaultValue='a' onValueChange={labChange} data-testid='group'>
+        {['a', 'b'].map(value => (
+          <RadioGroupItem key={value} value={value} data-testid={value}>
+            <RadioGroupLabel>{value}</RadioGroupLabel>
+          </RadioGroupItem>
+        ))}
+      </RadioGroup>,
+    );
+    expect(ds).toEqual({
+      marks: {
+        root: ['true', null, null, null],
+        items: [
+          ['', null, 'f', true, null],
+          ['', null, 'f', true, null],
+        ],
+      },
+      checked: [true, false],
+    });
+    expect(dsChange).not.toHaveBeenCalled();
+    expect(labChange).not.toHaveBeenCalled();
+    expect(lab).toEqual(ds);
   });
 
   it('inside a FieldSet with a legend: Field wraps the group; selection works', async () => {

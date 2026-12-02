@@ -8,7 +8,8 @@ export {
 } from '../../components/SegmentedControl/SegmentedControlSeparator';
 export {
   SegmentedControl,
-  type SegmentedControlChangeDetails,
   type SegmentedControlProps,
+  type SegmentedControlValueChangeDetails,
+  type SegmentedControlValueChangeReason,
 } from './SegmentedControl';
 export { SegmentedControlItem, type SegmentedControlItemProps } from './SegmentedControlItem';

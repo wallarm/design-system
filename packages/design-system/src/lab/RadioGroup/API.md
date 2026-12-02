@@ -23,17 +23,20 @@ The slot names follow Ark's parts (`item-control`, `item-text`) so DS CSS keyed 
 ## Props
 
 ```ts
-type RadioGroupChangeDetails = ChangeDetails<'item-press' | 'list-navigation' | 'reset'>; // reason, event, cancel()
+type RadioGroupValueChangeReason = 'item-press' | 'list-navigation' | 'reset';
+type RadioGroupValueChangeDetails = ChangeDetails<RadioGroupValueChangeReason>; // reason, event, cancel()
 
 interface RadioGroupProps
   extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>, TestableProps {
   value?: string | null;          // the checked item; null = none
   defaultValue?: string | null;
-  onValueChange?: (value: string | null, details: RadioGroupChangeDetails) => void; // null only on a reset to none
+  onValueChange?: (value: string | null, details: RadioGroupValueChangeDetails) => void; // null only on a reset to none
   name?: string;                  // every radio's input name; default a generated one (Zag)
   disabled?: boolean;             // disables every item
   invalid?: boolean;              // data-invalid on the parts, aria-invalid on every <input>
   required?: boolean;             // every radio is required (native)
+  readOnly?: boolean;             // aria-readonly on the group, data-readonly on the item parts, every radio disabled (Zag)
+  form?: string;                  // every radio's input form
   orientation?: 'horizontal' | 'vertical'; // aria-/data-orientation, default 'vertical'; arrows work on both axes
   variant?: 'default' | 'card';
   asChild?: boolean;
@@ -93,7 +96,7 @@ const [value, setValue] = useState<string | null>('svelte');
   mounted. Ark names it by its own label part, which DS never renders, so its name dangles.
 - An own `aria-labelledby`, `id`, `disabled` or `invalid` wins.
 
-## Migration (today → lab)
+## Migration (`MIGRATION.md` → `radio-group-api`)
 
 | Today | Lab |
 | --- | --- |
@@ -102,8 +105,8 @@ const [value, setValue] = useState<string | null>('svelte');
 | `onValueChange({ value })` (Ark details) | `onValueChange(value, details)` — `details.cancel()` vetoes |
 | `name`, `disabled`, `orientation`, `variant`, `data-testid` | same |
 | `required` | same (native `required` on every radio) |
-| `readOnly` | gone: control `value` and ignore the change |
-| `form` | `form` on each `RadioGroupItem` (lands on its `<input>`), or put the group in the form |
+| `readOnly` | same (R213): `aria-readonly` on the group, `data-readonly` on the item parts, every radio disabled, so a click or an arrow changes nothing |
+| `form` | same (R213): on every radio input |
 | `ids` | gone |
 | `invalid` | same: `data-invalid` on the group and items, `aria-invalid` on every `<input>` (the DS draws no invalid look) |
 | — | `className`, `ref`, `asChild` on `RadioGroup` (new) |

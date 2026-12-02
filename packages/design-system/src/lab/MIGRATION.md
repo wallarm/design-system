@@ -431,6 +431,33 @@ Not breaking: the keyed type names `SwitchCheckedChangeDetails` / `SwitchChecked
 (`'press' | 'reset'`) are new (DS exported no details type; the lab's unkeyed `SwitchChangeDetails`
 never shipped). The indicator keeps the test id `{id}--control` (R211), so e2e locators survive.
 
+## radio-group-api (RadioGroup)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `radio-group-api` #1 | `onValueChange={({ value }) => …}` → `(value, details)` | transform `lab-callback-value-first` | in the 17 `<Radio` files |
+| `radio-group-api` #2 | `Radio` → `RadioGroupItem`; `RadioIndicator` / `RadioLabel` / `RadioDescription` → `RadioGroupIndicator` / `RadioGroupLabel` / `RadioGroupDescription` | yes: rename the imports and the JSX | `<Radio` 17 / 11 files; parts 45 / 11 files |
+| `radio-group-api` #3 | item `invalid` and `asChild` gone; `ref` lands on the `<input>` | report | 0 known |
+
+Not breaking: the keyed type names `RadioGroupValueChangeDetails` / `RadioGroupValueChangeReason`
+(`'item-press' | 'list-navigation' | 'reset'`) are new (DS exported no details type; the lab's
+unkeyed `RadioGroupChangeDetails` never shipped). `RadioGroup` `readOnly` and `form` keep the DS
+behavior (R213, Zag's connect): `readOnly` sets `aria-readonly` on the group and `data-readonly` on
+the item parts and disables every radio, so a click or an arrow changes nothing; `form` lands on
+every radio input.
+
+## segmented-control-api (SegmentedControl)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `segmented-control-api` #1 | `onChange={fn}` → `onValueChange={fn}` (the handler already takes the bare value) | yes: rename the attribute | 50 / 47 files |
+| `segmented-control-api` #2 | item `ref` lands on the `<input>`; `onKeyDown` lands on the input | report | 0 known |
+
+Not breaking: the keyed type names `SegmentedControlValueChangeDetails` /
+`SegmentedControlValueChangeReason` (the radio union) are new (DS exported no details type; the
+lab's unkeyed `SegmentedControlChangeDetails` never shipped). `invalid` / `required` / `readOnly` /
+`form` are absent in DS and lab alike; deferred (R214).
+
 ## At the swap (DS-internal edits)
 
 - `progress-api`: gen-ui `packages/gen-ui/src/components/Progress.tsx` `showLabel=` → `showValue=`.
@@ -618,3 +645,6 @@ never shipped). The indicator keeps the test id `{id}--control` (R211), so e2e l
   thumb's compositing layer (`Slider/API.md` § Behavior notes) and re-shoot the Landscape frame.
 - `switch-api`: regenerate the MCP and claude-design metadata (renamed exports: `SwitchControl` →
   `SwitchIndicator`, `SwitchContext` / `SwitchContextValue` gone).
+- `radio-group-api`: regenerate the MCP and claude-design metadata (renamed exports: `Radio` →
+  `RadioGroupItem`, `RadioIndicator` / `RadioLabel` / `RadioDescription` → `RadioGroupIndicator` /
+  `RadioGroupLabel` / `RadioGroupDescription`).

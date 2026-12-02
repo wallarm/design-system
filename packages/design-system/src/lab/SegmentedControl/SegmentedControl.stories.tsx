@@ -19,9 +19,9 @@ import {
 import {
   SegmentedControl,
   SegmentedControlButton,
-  type SegmentedControlChangeDetails,
   SegmentedControlItem,
   SegmentedControlSeparator,
+  type SegmentedControlValueChangeDetails,
 } from './index';
 
 const DESCRIPTION = [
@@ -256,7 +256,7 @@ export const Controlled: Story = () => {
   const [locked, setLocked] = useState(false);
 
   const handleLockedChange = () => setLocked(current => !current);
-  const handleValueChange = (next: string | null, details: SegmentedControlChangeDetails) => {
+  const handleValueChange = (next: string | null, details: SegmentedControlValueChangeDetails) => {
     if (locked) details.cancel();
     else setValue(next);
   };
