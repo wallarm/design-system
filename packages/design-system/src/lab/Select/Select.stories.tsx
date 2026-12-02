@@ -1011,7 +1011,7 @@ export const WithSearch: Story = () => {
             <SelectButton />
             <SelectPositioner>
               <SelectHeader>
-                <SelectSearchInput value={searchValue} onChange={onSearchChange} />
+                <SelectSearchInput value={searchValue} onValueChange={onSearchChange} />
               </SelectHeader>
 
               <SelectContent>
@@ -1386,7 +1386,7 @@ export const NestedSearch: Story = () => {
             <SelectButton placeholder='Scope' />
             <SelectPositioner>
               <SelectLevels
-                header={<SelectSearchInput value={searchValue} onChange={onSearchChange} />}
+                header={<SelectSearchInput value={searchValue} onValueChange={onSearchChange} />}
               />
             </SelectPositioner>
           </Select>
@@ -1474,7 +1474,7 @@ export const ScopeFilter: Story = () => {
                   <SelectSearchInput
                     aria-label='Search Scope'
                     value={searchValue}
-                    onChange={onSearchChange}
+                    onValueChange={onSearchChange}
                   />
                 }
                 footer={
@@ -1563,7 +1563,7 @@ export const ParentPicked: Story = () => {
                 <SelectSearchInput
                   aria-label='Search Scope'
                   value={searchValue}
-                  onChange={onSearchChange}
+                  onValueChange={onSearchChange}
                 />
               }
             >
@@ -1605,7 +1605,7 @@ export const LoadError: Story = () => {
                 <SelectSearchInput
                   aria-label='Search Scope'
                   value={searchValue}
-                  onChange={onSearchChange}
+                  onValueChange={onSearchChange}
                 />
               }
             >
@@ -1821,7 +1821,7 @@ export const VirtualizedSearch: Story = () => {
         <SelectButton placeholder='Item' />
         <SelectPositioner>
           <SelectHeader>
-            <SelectSearchInput value={searchValue} onChange={onSearchChange} />
+            <SelectSearchInput value={searchValue} onValueChange={onSearchChange} />
           </SelectHeader>
           <SelectContent />
         </SelectPositioner>
@@ -1843,7 +1843,7 @@ export const VirtualizedNested: Story = () => {
       <SelectButton placeholder='Item' />
       <SelectPositioner>
         <SelectLevels
-          header={<SelectSearchInput value={searchValue} onChange={onSearchChange} />}
+          header={<SelectSearchInput value={searchValue} onValueChange={onSearchChange} />}
         />
       </SelectPositioner>
     </Select>
@@ -1987,7 +1987,7 @@ export const AsyncSearch: Story = () => {
         <SelectButton placeholder='Item' />
         <SelectPositioner>
           <SelectHeader>
-            <SelectSearchInput value={searchValue} onChange={handleSearchChange} />
+            <SelectSearchInput value={searchValue} onValueChange={handleSearchChange} />
           </SelectHeader>
           <SelectContent />
         </SelectPositioner>

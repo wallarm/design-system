@@ -52,9 +52,16 @@ export { SelectOptionHint, type SelectOptionHintProps } from './SelectOptionHint
 export { SelectOptionIndicator, type SelectOptionIndicatorProps } from './SelectOptionIndicator';
 export { SelectOptionText, type SelectOptionTextProps } from './SelectOptionText';
 export { SelectPositioner, type SelectPositionerProps } from './SelectPositioner';
-export { SelectSearchInput, type SelectSearchInputProps } from './SelectSearchInput';
+export {
+  SelectSearchInput,
+  type SelectSearchInputProps,
+  type SelectSearchInputValueChangeDetails,
+  type SelectSearchInputValueChangeReason,
+} from './SelectSearchInput';
 export {
   SelectCheckboxItem,
+  type SelectCheckboxItemCheckedChangeDetails,
+  type SelectCheckboxItemCheckedChangeReason,
   type SelectCheckboxItemProps,
   SelectSection,
   type SelectSectionProps,
