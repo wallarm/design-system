@@ -148,8 +148,11 @@ SDK `escape-key`) is a kernel-wide decision, never a per-component one. No inlin
 details types in props.
 
 A reason union lists **exactly** the reasons that callback can send through the lab's public API
-today. `imperative` appears only where something public sends it (OTPInput commit when a
-controlled `value` fills the code; Canvas viewport on the mount auto-fit, R222); it joins the other unions with the controllers (§12).
+today. `imperative` appears only where something public sends it: OTPInput commit when a
+controlled `value` fills the code; Canvas viewport on the mount auto-fit (R222); SearchModal query
+reset on each open (R220 D2: the component's own reset, also after a user's open, whose reason
+`onOpenChange` reports); Tour open and step changes from a step `effect`'s `show` / `next` /
+`goto` / `dismiss` (R225). It joins the other unions with the controllers (§12).
 Widening a reason union later is a minor change: document that handlers `switch` on `reason`
 with a `default`. The kernel keeps its wider union; the lab narrows it at the boundary with one
 typed cast per callback.
@@ -360,8 +363,12 @@ spelling it one way is the inconsistency consumers hit.
   on the visual wrapper. Wrapper-level components keep their `ANALYTICS_GAPS.md` (R71).
 - `data-testid` cascades through `TestableProps` / `TestIdProvider` / `useTestId` with
   `{base}--{slot}` (test-id pattern, unchanged; e2e locators survive the swap).
-- No `ids` prop. Part ids derive from the root `id` (else `useId()`); an author `id` on a part
-  wins for that part.
+- No `ids` prop. The kernel derives part ids (`useId()`) and owns every id another part
+  references: a part with a kernel id takes no author `id`. The lab omits `id` from such a part's
+  props where it types them (Popover, Tooltip, DropdownMenu, SearchModal, Calendar, Drawer, Select
+  parts), and the kernel throws in dev on one passed anyway (`createParts.tsx`, e.g. `TabsTrigger`,
+  `AccordionTrigger`). An `id` on a root or a single-element control (Checkbox's input) lands on
+  the element (R226).
 - No analytics props, no Ark/Zag types in props, no `dir` (read from the DOM).
 
 **Why.** Analytics and test ids are the two contracts consumers and e2e already rely on; they are
@@ -510,3 +517,5 @@ Additive, so any time and with no migration (R214). Each line names its recon id
   every input.
 - SC3: SegmentedControl `invalid` / `required` / `readOnly` / `form` (no DS oracle, R213).
 - Controllers (`create<Name>Controller()`, §12); a DS `Link` twin (`Link type` stays, R209).
+- An author `id` on a part with a kernel id, with the kernel re-deriving the aria references from
+  it (§11, R226).
