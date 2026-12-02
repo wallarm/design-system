@@ -216,7 +216,7 @@ describe('emission (recon §2.6, OB-R2)', () => {
     expect(seg('end-year')).toHaveTextContent('2026');
   });
 
-  it('a buffered year that reverses a range emits null once focus moves on', async () => {
+  it('a buffered year that reverses a range keeps the last value once focus moves on (B6)', async () => {
     const onValueChange = rs.fn();
     const u = user();
     render(<Range defaultValue={filled} onValueChange={onValueChange} />);
@@ -224,7 +224,8 @@ describe('emission (recon §2.6, OB-R2)', () => {
     await u.keyboard('{Backspace}');
     expect(onValueChange).not.toHaveBeenCalled();
     await u.keyboard('{ArrowLeft}');
-    expect(calls(onValueChange)).toEqual([[null, 'input-change', 'end']]);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect([hidden('start'), hidden('end')]).toEqual(filled);
     expect(seg('end-year')).toHaveTextContent('0202');
     expect(root()).toHaveAttribute('aria-invalid', 'true');
   });
