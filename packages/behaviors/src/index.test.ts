@@ -355,10 +355,16 @@ describe('calendar exports', () => {
     }
     expect(react.useCalendarState).toBe(parts.useCalendarState);
   });
+
+  it('exports cropImage from the root', async () => {
+    const root: Record<string, unknown> = await import('./index');
+    expect(root.cropImage).toBe((await import('./image/cropImage')).cropImage);
+  });
 });
 
 // Compile time: the root's calendar types.
 // Compile time: the root's date input types.
+// Compile time: the root's cropImage types.
 export type {
   CalendarApi,
   CalendarCell,
@@ -370,6 +376,7 @@ export type {
   CalendarState,
   CalendarValue,
   CalendarValueReason,
+  CropImageOptions,
   DateInputApi,
   DateInputFields,
   DateInputFormat,
@@ -388,6 +395,8 @@ export type {
   DateRangeInputState,
   DateRangeInputValue,
   EditableType,
+  ImageCrop,
+  ImageSource,
   ISOMonth,
   LayoutItem,
 } from './index';
