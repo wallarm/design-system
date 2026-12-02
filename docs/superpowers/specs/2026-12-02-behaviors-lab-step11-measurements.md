@@ -311,9 +311,33 @@ re-opens the DS ones by two trigger clicks to compare a click open).
 | P15 | Single: trigger | `aria-haspopup="grid"`, `aria-label="Close calendar"` over the text `Select date` | `aria-haspopup="dialog"`, no label (name `Select date`) | named (C12, label-in-name) | recon P15 |
 | P15 | grid / content / focused day | grid no label, `calendar month`; content `role=application` `datepicker`; `Choose Wednesday, July 8, 2026` | grid `July 2026`, `calendar month`; content `role=dialog`; same day label | named (C4 grid label, C12) | recon P15 |
 | §8.6 | Single: Jul / Feb / Mar / Aug 2026 header spans, weekdays, rows, dot | `July`/`2026`, `Sun … Sat`, 5 / 4 / 5 / 6, dot `07-08` (Jul only) | same | equal | `date-core.md` §8 row 6 |
-| §8.8 | range `lastWeek` on a Sunday and a Saturday | — | needs the presets (Task 14) | deferred (Task 14) | `date-core.md` §8 row 8 |
+| §8.8 | range `lastWeek` on a Sunday and a Saturday | — | needs the presets (Task 14) | closed in Task 14 (below) | `date-core.md` §8 row 8 |
 | Look | lookParity of the open Single, Range and RangeWithFooter (jsdom) | — | `''` (footer parts by class against the DS story) | equal | Task 13 `Calendar.test.tsx` |
-| Look | RangeControlled story | presets + input header + grids + footer | grids + footer only (presets, input header are Task 14) | deferred (Task 14: add both parts and a lookParity row) | DS `Calendar.stories.tsx:328-366` |
+| Look | RangeControlled story | presets + input header + grids + footer | grids + footer only (presets, input header are Task 14) | closed in Task 14 (below) | DS `Calendar.stories.tsx:328-366` |
+
+Task 14, probes `step11/probes/calendar14.mjs` → `calendar14.out`, `calendar14b.mjs` →
+`calendar14b.out`, `calendar14c.mjs` → `calendar14c.out` (same setup: viewport 1280×1600, clock
+`2026-07-08T12:00` unless shown, DS the embedded story, lab the lab half).
+
+| # | Scenario | DS | Lab | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| P9 | RangeWithPresets / SingleWithPresets: click `Last week` / `Yesterday` | `06-28 .. 07-04` / `07-07`, stays open | same | equal | recon P9 |
+| P9 | the key `w` / `y` with focus on today's day | value set, focus `07-08` | same | equal | recon P9 |
+| P9 | Ctrl+`w`, Meta+`w` (and `y`) | value set | nothing | OB-C9 (fix) | recon P9 |
+| P9 | the key with the calendar closed, then open | value set (content mounted, document listener) | nothing | OB-C9 / OB-C15 (fix) | recon P9 |
+| P9 | RangeFullFeatured: `w` in the start day segment | nothing | nothing | equal | recon P9 |
+| P9 | RangeWithPresets: `Last 3 months` from the July view | `March 2026`, `April 2026` (start before the view shows last) | same | equal | Zag `getAdjustedDateFn` |
+| P12 | SingleWithDateTime: pick 15th, type hour `9`, pick 20th | header `15 Jul 2026 12 00 AM` → `09 00 AM` → `20 Jul 2026 09 00 AM`, `07-20` selected | same | equal | recon P12 |
+| P12 | focus the hour: the list opens; ↓ Enter | list shown, `12 30 AM` | same | equal | recon P12 |
+| P12 | RangeWithInput: type the start `01/15/2025`, then the end `03/10/2025` | grids `January` / `February 2025` both times | `December 2024` / `January 2025` both times | named (R169): DS emits per keystroke (year `2`, `20`, `202`, `2025`), so its last move is forward and aligns the start first; the lab emits once when the year is finished, a backward move, aligned last as Zag's `VALUE.SET` (same as the preset row above) | recon P12, `Calendar/API.md` |
+| P12 | Backspace in the start day of `[07-06, 07-14]` | header `dd Jul 2026`, both days still selected | same | equal (the partial-induced `null` writes nothing) | spec §3.2 header mapping |
+| P12 | type the end day `05` into `[07-10, 07-14]`, uncontrolled (RangeWithInput) | Ark sorts to `[07-05, 07-10]` (the DS guard runs only in `onChange`, so it only refuses controlled) | refused: `[07-10, 07-14]` | named: the DS guard, uncontrolled too (`Calendar/API.md`) | DS `Calendar.tsx:186-198` |
+| P12 | the same, controlled (RangeFullFeatured) | refused, header back to `14 Jul 2026` | same | equal | DS `Calendar.tsx:186-198` |
+| §8.7 | presets, lab: UTC `2026-12-02T10:00`, `00:30` in Tokyo and LA, across a midnight without reload (UTC, Tokyo) | `presets.out` (Task 0): range presets one day behind in Tokyo at `00:30` (OB-D1), every preset stale after midnight (OB-D2) | the local day in every row; after the midnight every preset reads `2026-12-03` (`Today=2026-12-03`, range `Today=2026-12-01 .. 2026-12-03`) | OB-D1 / OB-D2 / OB-C8 (fix); 10:00 rows equal | `date-core.md` §8 row 7 |
+| §8.8 | range `Last week` on Sunday `07-05` and Saturday `07-11` | start `06-28` (Sunday weeks; the end is off view) | same | equal | `date-core.md` §8 row 8 |
+| P14 | FilterInput `focusedValue` freeze | Task 0 confirmed (OB-C10) | no `focusedValue`: the `month` triad (jsdom tests, Task 12); the FilterInput fixture is Task 17 | deferred (Task 17) | recon P14 |
+| Look | lookParity of the open RangeWithPresets, RangeWithInput, RangeFullFeatured, RangeControlled, SingleWithInput, SingleWithDateTime, SingleWithPresets (jsdom) | — | `''` (presets panel, items, chips and range header by class against DS RangeFullFeatured) | equal | Task 14 `Calendar.test.tsx` |
+| Look | RangeControlled story | presets + input header + grids + footer | same (Task 13 carry-over closed) | equal | DS `Calendar.stories.tsx:328-366` |
 
 ## DateRangeInput
 
