@@ -15,13 +15,19 @@ import type { CalendarApplyButtonProps as DsApplyProps } from '../../components/
 import type { CalendarFooterProps as DsFooterProps } from '../../components/Calendar/CalendarFooter';
 import type { CalendarFooterControlsProps as DsFooterControlsProps } from '../../components/Calendar/CalendarFooterControls';
 import type { CalendarKeyboardHintsProps as DsKeyboardHintsProps } from '../../components/Calendar/CalendarKeyboardHints';
+import type { CalendarPresetItemProps as DsPresetItemProps } from '../../components/Calendar/CalendarPresetItem';
+import type { CalendarPresetsProps as DsPresetsProps } from '../../components/Calendar/CalendarPresets';
 import type { CalendarResetButtonProps as DsResetProps } from '../../components/Calendar/CalendarResetButton';
+import type { DateRangePreset as DsDateRangePreset } from '../../components/Calendar/types';
+import { DateFormatProvider } from '../../components/DateFormatProvider/DateFormatProvider';
 import { Calendar as CalendarIcon } from '../../icons/Calendar';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { TestIdProvider, useTestId } from '../../utils/testId';
 import { DateInput } from '../DateInput';
 import { lookParity } from '../testing/lookParity';
+import { scrollAreaParity } from '../testing/scrollAreaParity';
 import type { Equals } from '../testing/typeEquals';
+import * as LabStories from './Calendar.stories';
 import { useCalendarContext } from './CalendarContext';
 import * as LabIndex from './index';
 import {
@@ -35,6 +41,8 @@ import {
   type CalendarFooterControlsProps,
   type CalendarFooterProps,
   CalendarGrids,
+  CalendarInputHeader,
+  type CalendarInputHeaderProps,
   CalendarKeyboardHints,
   type CalendarKeyboardHintsProps,
   type CalendarMode,
@@ -42,6 +50,10 @@ import {
   type CalendarMonthChangeReason,
   type CalendarOpenChangeDetails,
   type CalendarOpenChangeReason,
+  CalendarPresetItem,
+  type CalendarPresetItemProps,
+  CalendarPresets,
+  type CalendarPresetsProps,
   type CalendarProps,
   type CalendarRangeProps,
   type CalendarRangeValue,
@@ -51,6 +63,10 @@ import {
   CalendarTrigger,
   type CalendarValueChangeDetails,
   type CalendarValueChangeReason,
+  type DateRangePreset,
+  DEFAULT_RANGE_PRESETS,
+  type DEFAULT_SINGLE_PRESETS,
+  type PresetConfig,
 } from './index';
 
 type SingleFixture = Omit<CalendarSingleProps, 'children'> & { extra?: ReactNode };
@@ -842,14 +858,504 @@ describe('Inline mode (no CalendarContent)', () => {
   });
 });
 
+// Presets and the input header (Task 14).
+const kit = (presets?: ReactNode, header = false) => (
+  <>
+    <CalendarTrigger>
+      <Button>Open</Button>
+    </CalendarTrigger>
+    <CalendarContent>
+      {presets}
+      <CalendarBody>
+        {header && <CalendarInputHeader />}
+        <CalendarGrids />
+      </CalendarBody>
+    </CalendarContent>
+  </>
+);
+type KitFixture = { presets?: ReactNode; header?: boolean };
+const SingleKit = ({ presets, header, ...props }: SingleFixture & KitFixture) => (
+  <Calendar data-testid='cal' closeOnSelect={false} {...props}>
+    {kit(presets, header)}
+  </Calendar>
+);
+const RangeKit = ({ presets, header, ...props }: RangeFixture & KitFixture) => (
+  <Calendar data-testid='cal' mode='range' closeOnSelect={false} {...props}>
+    {kit(presets, header)}
+  </Calendar>
+);
+const preset = (label: string) => {
+  const found = screen
+    .getAllByTestId('cal--preset-item')
+    .find(el => el.firstElementChild?.textContent === label);
+  if (!found) throw new Error(`no preset ${label}`);
+  return found;
+};
+const hseg = (type: string, input = 'input') =>
+  screen.getByTestId(`cal--${input}--segment-${type}`);
+const focusOn = (el: HTMLElement) => act(() => el.focus());
+
+describe('Presets: DS pass-through, click resolution, handler composition (DS Calendar.test.tsx:69-158)', () => {
+  const items = (onClick?: () => void) => (
+    <CalendarPresets>
+      <CalendarPresetItem
+        label='Today'
+        value='last3Days'
+        shortcut='T'
+        data-testid='preset-today'
+        data-analytics-id='PRESET_TODAY'
+        onClick={onClick}
+      />
+      <CalendarPresetItem
+        label='This month'
+        value='lastMonth'
+        shortcut='M'
+        data-testid='preset-month'
+        data-analytics-id='PRESET_MONTH'
+        data-analytics-props='{"range":"month"}'
+      />
+    </CalendarPresets>
+  );
+
+  it('forwards data-analytics-id and data-analytics-props to each CalendarPresetItem <button>', async () => {
+    render(<RangeKit presets={items()} />);
+    await open();
+    const today = screen.getByTestId('preset-today');
+    expect(today.tagName).toBe('BUTTON');
+    expect(today).toHaveAttribute('data-analytics-id', 'PRESET_TODAY');
+    expect(screen.getByTestId('preset-month')).toHaveAttribute('data-analytics-id', 'PRESET_MONTH');
+    expect(screen.getByTestId('preset-month')).toHaveAttribute(
+      'data-analytics-props',
+      '{"range":"month"}',
+    );
+  });
+
+  it('resolves clicks on CalendarPresetItem to its analytics-id', async () => {
+    const captured = captureAnalyticsClicks();
+    render(<RangeKit presets={items()} />);
+    await open();
+    await user().click(screen.getByTestId('preset-today'));
+    expect(captured).toHaveBeenCalledWith('PRESET_TODAY');
+  });
+
+  it('preserves consumer onClick, called after the preset selection', async () => {
+    const order: string[] = [];
+    const handleClick = () => order.push('onClick');
+    const handleValue = (value: CalendarRangeValue | null) => order.push(String(value));
+    render(<RangeKit presets={items(handleClick)} onValueChange={handleValue} />);
+    await open();
+    await user().click(screen.getByTestId('preset-today'));
+    expect(order).toEqual(['2026-07-06,2026-07-08', 'onClick']);
+  });
+});
+
+describe('Recon calendar.md §6 P9 (presets and shortcuts)', () => {
+  it('a preset click sets the value with preset-press and keeps the popover open', async () => {
+    const onValueChange = rs.fn();
+    const onOpenChange = rs.fn();
+    render(
+      <RangeKit
+        presets={<CalendarPresets />}
+        onValueChange={onValueChange}
+        onOpenChange={onOpenChange}
+        closeOnSelect
+      />,
+    );
+    await open();
+    onOpenChange.mockClear();
+    await user().click(preset('Last week'));
+    expect(calls(onValueChange)).toEqual([[['2026-06-28', '2026-07-04'], 'preset-press']]);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(content()).not.toBeNull();
+    expect(cell('2026-06-28')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('single defaults: a click on "1st of last month" sets 2026-06-01', async () => {
+    const onValueChange = rs.fn();
+    render(<SingleKit presets={<CalendarPresets />} onValueChange={onValueChange} />);
+    await open();
+    await user().click(preset('1st of last month'));
+    expect(calls(onValueChange)).toEqual([['2026-06-01', 'preset-press']]);
+  });
+
+  it('a shortcut letter with focus on a day sets it with shortcut', async () => {
+    const onValueChange = rs.fn();
+    render(<RangeKit presets={<CalendarPresets />} onValueChange={onValueChange} />);
+    await open();
+    expect(active()).toBe('2026-07-08');
+    await user().keyboard('w');
+    expect(calls(onValueChange)).toEqual([[['2026-06-28', '2026-07-04'], 'shortcut']]);
+  });
+
+  it('the same letter does nothing with Ctrl / Meta / Shift, held, or in a header segment (OB-C9)', async () => {
+    const onValueChange = rs.fn();
+    render(<RangeKit presets={<CalendarPresets />} header onValueChange={onValueChange} />);
+    await open();
+    await user().keyboard('{Control>}w{/Control}{Meta>}w{/Meta}{Shift>}w{/Shift}');
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'w', repeat: true });
+    await focusOn(hseg('day', 'start-input'));
+    await user().keyboard('w');
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('a page <input> outside the calendar and a closed calendar answer no shortcut (OB-C9, OB-C15)', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <>
+        <input data-testid='page-input' />
+        <RangeKit presets={<CalendarPresets />} onValueChange={onValueChange} />
+      </>,
+    );
+    await focusOn(screen.getByTestId('page-input'));
+    await user().keyboard('w');
+    await focusOn(trigger());
+    await user().keyboard('w');
+    expect(content()).toBeNull();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('two mounted calendars: only the focused one answers', async () => {
+    const first = rs.fn();
+    const second = rs.fn();
+    render(
+      <>
+        <Calendar mode='range' defaultOpen closeOnSelect={false} onValueChange={first}>
+          {kit(<CalendarPresets />)}
+        </Calendar>
+        <Calendar
+          data-testid='cal'
+          mode='range'
+          defaultOpen
+          closeOnSelect={false}
+          onValueChange={second}
+        >
+          {kit(<CalendarPresets />)}
+        </Calendar>
+      </>,
+    );
+    await frame();
+    await focusOn(day('2026-07-08'));
+    await user().keyboard('l');
+    expect(first).not.toHaveBeenCalled();
+    expect(calls(second)).toEqual([[['2026-06-01', '2026-06-30'], 'shortcut']]);
+  });
+
+  it('a preset past max is clamped', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <RangeKit presets={<CalendarPresets />} max='2026-07-07' onValueChange={onValueChange} />,
+    );
+    await open();
+    await user().click(preset('Today'));
+    expect(calls(onValueChange)).toEqual([[['2026-07-06', '2026-07-07'], 'preset-press']]);
+  });
+
+  it('a preset whose start shows in the right grid keeps the view', async () => {
+    const onMonthChange = rs.fn();
+    render(
+      <RangeKit
+        presets={<CalendarPresets />}
+        defaultMonth='2026-06'
+        onMonthChange={onMonthChange}
+      />,
+    );
+    await open();
+    expect(grids()).toEqual(['June 2026', 'July 2026']);
+    await user().click(preset('Today'));
+    expect(grids()).toEqual(['June 2026', 'July 2026']);
+    expect(onMonthChange).not.toHaveBeenCalled();
+  });
+
+  it('a preset start before the view shows its month last (Zag alignment), with preset-press', async () => {
+    const onMonthChange = rs.fn();
+    render(<RangeKit presets={<CalendarPresets />} onMonthChange={onMonthChange} />);
+    await open();
+    await user().click(preset('Last 3 months'));
+    expect(grids()).toEqual(['March 2026', 'April 2026']);
+    expect(calls(onMonthChange)).toEqual([['2026-03', 'preset-press']]);
+  });
+
+  it('children items only (no presets list) register no shortcut (DS)', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <RangeKit
+        presets={
+          <CalendarPresets>
+            <CalendarPresetItem label='Last week' value='lastWeek' shortcut='W' />
+          </CalendarPresets>
+        }
+        onValueChange={onValueChange}
+      />,
+    );
+    await open();
+    await user().keyboard('w');
+    expect(onValueChange).not.toHaveBeenCalled();
+    await user().click(preset('Last week'));
+    expect(calls(onValueChange)).toEqual([[['2026-06-28', '2026-07-04'], 'preset-press']]);
+  });
+
+  it('showShortcuts={false} hides the key chips; the keys still work', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <RangeKit
+        presets={<CalendarPresets showShortcuts={false} />}
+        onValueChange={onValueChange}
+      />,
+    );
+    await open();
+    for (const item of screen.getAllByTestId('cal--preset-item'))
+      expect(item.children).toHaveLength(1);
+    await user().keyboard('w');
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('custom presets: an ISO value, a tuple, a function of today; one date in range is a start', async () => {
+    const onValueChange = rs.fn();
+    const custom: PresetConfig[] = [
+      { label: 'Fixed', value: ['2026-03-02', '2026-03-05'] },
+      { label: 'Tomorrow', value: today => [today, today], shortcut: 'O' },
+      { label: 'A day', value: '2026-05-04' },
+    ];
+    render(
+      <RangeKit presets={<CalendarPresets presets={custom} />} onValueChange={onValueChange} />,
+    );
+    await open();
+    await user().click(preset('Fixed'));
+    await user().keyboard('o');
+    await user().click(preset('A day'));
+    expect(calls(onValueChange)).toEqual([
+      [['2026-03-02', '2026-03-05'], 'preset-press'],
+      [['2026-07-08', '2026-07-08'], 'shortcut'],
+      [['2026-05-04', null], 'preset-press'],
+    ]);
+  });
+
+  it('a canceled preset keeps the value, uncontrolled', async () => {
+    const cancel = (_value: string | null, details: CalendarValueChangeDetails) => details.cancel();
+    render(
+      <SingleKit presets={<CalendarPresets />} defaultValue='2026-07-10' onValueChange={cancel} />,
+    );
+    await open();
+    await user().click(preset('Yesterday'));
+    expect(cell('2026-07-10')).toHaveAttribute('aria-selected', 'true');
+    expect(cell('2026-07-07')).not.toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('read-only: the presets are disabled and the keys do nothing', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <RangeKit
+        presets={<CalendarPresets />}
+        readOnly
+        defaultValue={['2025-01-05', '2025-01-15']}
+        onValueChange={onValueChange}
+      />,
+    );
+    await open();
+    for (const item of screen.getAllByTestId('cal--preset-item')) expect(item).toBeDisabled();
+    await user().keyboard('w');
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('after midnight with no visibilitychange, an open and a preset press read the new day (OB-D2, OB-C6)', async () => {
+    rs.setSystemTime(new Date('2026-07-08T23:59:00'));
+    const onValueChange = rs.fn();
+    render(<SingleKit presets={<CalendarPresets />} onValueChange={onValueChange} />);
+    await open();
+    await user().click(trigger());
+    rs.setSystemTime(new Date('2026-07-09T00:01:00'));
+    await open();
+    await user().click(preset('Today'));
+    expect(calls(onValueChange)).toEqual([['2026-07-09', 'preset-press']]);
+    expect(day('2026-07-09')).toHaveAttribute('data-today');
+    expect(day('2026-07-08')).not.toHaveAttribute('data-today');
+  });
+});
+
+describe('Recon calendar.md §6 P12 and the input header mapping (spec §3.2)', () => {
+  const H24: FC<{ children: ReactNode }> = ({ children }) => (
+    <DateFormatProvider order='day-first' hourCycle={24}>
+      {children}
+    </DateFormatProvider>
+  );
+
+  it('showTime: a grid pick keeps the time; a time-only header edit commits with input-change', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <SingleKit header showTime defaultValue='2026-06-15T14:00' onValueChange={onValueChange} />,
+      { wrapper: H24 },
+    );
+    await open();
+    await focusOn(hseg('hour'));
+    await user().keyboard('09');
+    await user().click(day('2026-06-20'));
+    expect(calls(onValueChange)).toEqual([
+      ['2026-06-15T09:00', 'input-change'],
+      ['2026-06-20T09:00', 'item-press'],
+    ]);
+  });
+
+  it('showTime: focusing a header segment opens the time list; a pick commits with item-press', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <SingleKit header showTime defaultValue='2026-06-15T14:00' onValueChange={onValueChange} />,
+      { wrapper: H24 },
+    );
+    await open();
+    await focusOn(hseg('hour'));
+    expect(screen.getByTestId('cal--input--time-dropdown')).toBeVisible();
+    await user().keyboard('{ArrowDown}{Enter}');
+    expect(calls(onValueChange)).toEqual([['2026-06-15T14:30', 'item-press']]);
+  });
+
+  it('a header ArrowUp commits with step-key and its Clear with clear-press', async () => {
+    const onValueChange = rs.fn();
+    render(<SingleKit header defaultValue='2026-07-10' onValueChange={onValueChange} />);
+    await open();
+    await focusOn(hseg('day'));
+    await user().keyboard('{ArrowUp}');
+    await user().click(screen.getByTestId('cal--input--clear'));
+    expect(calls(onValueChange)).toEqual([
+      ['2026-07-11', 'step-key'],
+      [null, 'clear-press'],
+    ]);
+  });
+
+  it('range: a typed start shows its month (last, as it is before the view); an end edit keeps the view', async () => {
+    const onValueChange = rs.fn();
+    render(<RangeKit header onValueChange={onValueChange} />);
+    await open();
+    await focusOn(hseg('month', 'start-input'));
+    await user().keyboard('01');
+    await focusOn(hseg('day', 'start-input'));
+    await user().keyboard('15');
+    await focusOn(hseg('year', 'start-input'));
+    await user().keyboard('2025');
+    expect(grids()).toEqual(['December 2024', 'January 2025']);
+    await focusOn(hseg('month', 'end-input'));
+    await user().keyboard('03');
+    await focusOn(hseg('day', 'end-input'));
+    await user().keyboard('10');
+    await focusOn(hseg('year', 'end-input'));
+    await user().keyboard('2025');
+    expect(calls(onValueChange)).toEqual([
+      [['2025-01-15', null], 'input-change'],
+      [['2025-01-15', '2025-03-10'], 'input-change'],
+    ]);
+    expect(grids()).toEqual(['December 2024', 'January 2025']);
+  });
+
+  it('a half-typed start writes nothing: [a, b] and the grid stay; leaving the field shows a again', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <RangeKit header defaultValue={['2026-07-06', '2026-07-14']} onValueChange={onValueChange} />,
+    );
+    await open();
+    await focusOn(hseg('day', 'start-input'));
+    await user().keyboard('{Backspace}');
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(hseg('day', 'start-input')).toHaveAttribute('data-placeholder');
+    expect(cell('2026-07-06')).toHaveAttribute('aria-selected', 'true');
+    expect(cell('2026-07-14')).toHaveAttribute('aria-selected', 'true');
+    await focusOn(day('2026-07-08'));
+    expect(hseg('day', 'start-input')).toHaveTextContent(/^6$/);
+  });
+
+  it('a header Clear of the start of [a, b] gives [b, null]; of the end of [a, null], null', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <RangeKit header defaultValue={['2026-07-06', '2026-07-14']} onValueChange={onValueChange} />,
+    );
+    await open();
+    await user().click(screen.getByTestId('cal--start-input--clear'));
+    await user().click(screen.getByTestId('cal--start-input--clear'));
+    expect(calls(onValueChange)).toEqual([
+      [['2026-07-14', null], 'clear-press'],
+      [null, 'clear-press'],
+    ]);
+  });
+
+  it('a header Clear of the end of [a, b] gives [a, null]', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <RangeKit header defaultValue={['2026-07-06', '2026-07-14']} onValueChange={onValueChange} />,
+    );
+    await open();
+    await user().click(screen.getByTestId('cal--end-input--clear'));
+    expect(calls(onValueChange)).toEqual([[['2026-07-06', null], 'clear-press']]);
+  });
+
+  it('an end typed with no start becomes the start: [end, null] (DS)', async () => {
+    const onValueChange = rs.fn();
+    render(<RangeKit header onValueChange={onValueChange} />);
+    await open();
+    await focusOn(hseg('month', 'end-input'));
+    await user().keyboard('07');
+    await focusOn(hseg('day', 'end-input'));
+    await user().keyboard('20');
+    await focusOn(hseg('year', 'end-input'));
+    await user().keyboard('2026');
+    expect(calls(onValueChange)).toEqual([[['2026-07-20', null], 'input-change']]);
+  });
+
+  it('a header edit that puts the end before the start is refused (DS guard)', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <RangeKit header defaultValue={['2026-07-10', '2026-07-14']} onValueChange={onValueChange} />,
+    );
+    await open();
+    await focusOn(hseg('day', 'end-input'));
+    await user().keyboard('05');
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(cell('2026-07-14')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('range test ids: --start-input--segment-day and --end-input--segment-day, no duplicates', async () => {
+    render(<RangeKit header />);
+    await open();
+    expect(screen.getAllByTestId('cal--start-input--segment-day')).toHaveLength(1);
+    expect(screen.getAllByTestId('cal--end-input--segment-day')).toHaveLength(1);
+    expect(screen.getByTestId('cal--start-input')).toHaveAttribute('data-slot', 'date-input');
+    expect(screen.queryByTestId('cal--input')).toBeNull();
+  });
+
+  it('e2e "read-only segments not tabbable", on a read-only header with presets (OB-C12 fixed)', async () => {
+    render(
+      <RangeKit
+        presets={<CalendarPresets />}
+        header
+        readOnly
+        defaultValue={['2025-01-05', '2025-01-15']}
+      />,
+    );
+    await open();
+    const segments = screen.getAllByRole('spinbutton');
+    expect(segments.length).toBeGreaterThan(0);
+    for (const segment of segments) expect(segment).not.toHaveAttribute('tabindex', '0');
+  });
+});
+
 // lookParity: the lab twin of each open DS story, built here (the lab stories hold both halves).
-const Ds = DsStories as unknown as Record<'Single' | 'Range' | 'RangeWithFooter', FC>;
+const Ds = DsStories as unknown as Record<
+  | 'Single'
+  | 'Range'
+  | 'RangeWithFooter'
+  | 'RangeWithPresets'
+  | 'RangeWithInput'
+  | 'RangeFullFeatured'
+  | 'SingleWithInput'
+  | 'SingleWithDateTime'
+  | 'SingleWithPresets'
+  | 'RangeControlled',
+  FC
+>;
 const icon = <CalendarIcon size='sm' />;
 const labStory = (
   mode: CalendarMode,
   label: string,
   body: ReactNode,
   value?: CalendarRangeValue,
+  { presets, showTime }: { presets?: ReactNode; showTime?: boolean } = {},
 ) => {
   const children = (
     <>
@@ -860,12 +1366,15 @@ const labStory = (
         </Button>
       </CalendarTrigger>
       <CalendarContent>
+        {presets}
         <CalendarBody>{body}</CalendarBody>
       </CalendarContent>
     </>
   );
   return mode === 'single' ? (
-    <Calendar closeOnSelect={false}>{children}</Calendar>
+    <Calendar closeOnSelect={false} showTime={showTime}>
+      {children}
+    </Calendar>
   ) : (
     <Calendar mode='range' closeOnSelect={false} defaultValue={value}>
       {children}
@@ -884,6 +1393,23 @@ const footerStory = (
     </CalendarFooter>
   </>
 );
+const headerStory = (
+  <>
+    <CalendarInputHeader />
+    <CalendarGrids />
+  </>
+);
+// Presets, header and footer: RangeFullFeatured, and RangeControlled (the same parts).
+const fullStory = labStory(
+  'range',
+  'Select date range',
+  <>
+    <CalendarInputHeader />
+    {footerStory}
+  </>,
+  undefined,
+  { presets: <CalendarPresets presets={DEFAULT_RANGE_PRESETS} /> },
+);
 // Open each tree by its trigger (the DS stories carry no test id: the only button with a popup).
 const openStory = async () => {
   const button = document.body.querySelector('button[aria-haspopup]');
@@ -899,8 +1425,16 @@ const openStory = async () => {
 // has no part) and the lab's week rows. Ignored as lab-only: the slots the lab adds on DS's
 // slot-less layout divs (body, grids, footer, footer controls, hints); their classes are compared
 // against the DS parts in 'Footer: DS classes'.
+// The lab ScrollArea in the presets panel reads as DS's (step 10 scrollAreaParity). Ignored as
+// lab-only: the slots the lab adds on DS's slot-less presets panel, preset buttons and header divs
+// (compared in 'Presets and header: DS classes'), and the DateInput segments and literals, which
+// react-aria draws with no slot (DateInput.test.tsx's segment-class test compares them).
+const scrollParity = scrollAreaParity();
 const PARITY = {
   prepare: openStory,
+  classAliases: scrollParity.classAliases,
+  labOnlyClasses: scrollParity.labOnlyClasses,
+  ignoreAttrs: { input: ['style', 'data-react-aria-pressable'] },
   aliases: {
     'date-picker': 'calendar',
     'date-picker-control': 'calendar-control',
@@ -928,6 +1462,13 @@ const PARITY = {
     'calendar-footer',
     'calendar-footer-controls',
     'calendar-keyboard-hints',
+    'calendar-presets',
+    'calendar-preset-item',
+    'calendar-input-header',
+    'date-input-segment',
+    'date-input-literal',
+    'date-input-description',
+    'date-input-hidden-input',
   ],
 };
 
@@ -958,6 +1499,44 @@ describe('Footer: DS classes', () => {
   });
 });
 
+// The presets panel, its buttons and the range header sit on DS divs and buttons with no data-slot:
+// read them off the open DS RangeFullFeatured story (by text) and the lab twin (by test id).
+const presetsLook = (item: HTMLElement) => {
+  // button › item list › ScrollArea content › viewport › root › panel, on both sides.
+  let panel: HTMLElement = item;
+  for (let up = 0; up < 5; up++) panel = panel.parentElement as HTMLElement;
+  // The header's arrow span (the keyboard hints draw a → Kbd too).
+  const arrow = screen.getAllByText('→').find(el => el.tagName === 'SPAN') as HTMLElement;
+  const inner = arrow.parentElement as HTMLElement;
+  return {
+    panel: panel.className,
+    list: item.parentElement?.className,
+    item: item.className,
+    chip: item.lastElementChild?.className,
+    header: inner.parentElement?.className,
+    inner: inner.className,
+    arrow: arrow.className,
+  };
+};
+
+describe('Presets and header: DS classes', () => {
+  it('the presets panel, items, key chips and range header draw as in DS RangeFullFeatured', async () => {
+    const ds = render(<Ds.RangeFullFeatured />);
+    await openStory();
+    const dsLook = presetsLook(screen.getByText('Last week').closest('button') as HTMLElement);
+    ds.unmount();
+    render(
+      <Calendar data-testid='cal' mode='range'>
+        {kit(<CalendarPresets presets={DEFAULT_RANGE_PRESETS} />, true)}
+      </Calendar>,
+    );
+    await open();
+    const labLook = presetsLook(preset('Last week'));
+    expect(screen.getByTestId('cal--presets').className).toBe(labLook.panel);
+    expect(labLook).toEqual(dsLook);
+  });
+});
+
 describe('Look parity (lookParity against the open DS stories)', () => {
   it.each([
     ['Single', labStory('single', 'Select date', <CalendarGrids />)],
@@ -966,6 +1545,26 @@ describe('Look parity (lookParity against the open DS stories)', () => {
       labStory('range', 'Select date range', <CalendarGrids />, ['2025-01-15', '2025-02-10']),
     ],
     ['RangeWithFooter', labStory('range', 'Select date range', footerStory)],
+    [
+      'RangeWithPresets',
+      labStory('range', 'Select date range', <CalendarGrids />, undefined, {
+        presets: <CalendarPresets presets={DEFAULT_RANGE_PRESETS} />,
+      }),
+    ],
+    ['RangeWithInput', labStory('range', 'Select date range', headerStory)],
+    ['RangeFullFeatured', fullStory],
+    ['RangeControlled', fullStory],
+    ['SingleWithInput', labStory('single', 'Select date', headerStory)],
+    [
+      'SingleWithDateTime',
+      labStory('single', 'Select date and time', headerStory, undefined, { showTime: true }),
+    ],
+    [
+      'SingleWithPresets',
+      labStory('single', 'Select date', <CalendarGrids />, undefined, {
+        presets: <CalendarPresets />,
+      }),
+    ],
   ] as const)('%s', async (name, lab) => {
     const DsStory = Ds[name];
     expect(await lookParity(lab, <DsStory />, PARITY)).toBe('');
@@ -973,6 +1572,13 @@ describe('Look parity (lookParity against the open DS stories)', () => {
 });
 
 describe('Public API (calendar-api)', () => {
+  it('has a lab story for every DS story, plus Inline (R182)', () => {
+    const { default: _labMeta, Inline, ...lab } = LabStories;
+    const { default: _dsMeta, ...ds } = DsStories;
+    expect(Inline).toBeDefined();
+    expect(Object.keys(lab)).toEqual(Object.keys(ds));
+  });
+
   it('exports exactly these value names', () => {
     expect(Object.keys(LabIndex).sort()).toEqual([
       'Calendar',
@@ -982,9 +1588,14 @@ describe('Public API (calendar-api)', () => {
       'CalendarFooter',
       'CalendarFooterControls',
       'CalendarGrids',
+      'CalendarInputHeader',
       'CalendarKeyboardHints',
+      'CalendarPresetItem',
+      'CalendarPresets',
       'CalendarResetButton',
       'CalendarTrigger',
+      'DEFAULT_RANGE_PRESETS',
+      'DEFAULT_SINGLE_PRESETS',
     ]);
   });
 
@@ -1021,6 +1632,49 @@ describe('Public API (calendar-api)', () => {
       true,
       true,
       true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ];
+    expect(pins.every(Boolean)).toBe(true);
+  });
+
+  it('pins the presets and the input header against DS (type-level)', () => {
+    type Pins = [
+      // changed (C10): ISO / tuple / name / function of today
+      Equals<
+        PresetConfig['value'],
+        string | [string, string] | DateRangePreset | ((today: string) => string | [string, string])
+      >,
+      Equals<CalendarPresetItemProps['value'], PresetConfig['value']>,
+      Equals<CalendarPresetsProps['presets'], PresetConfig[] | undefined>,
+      Equals<typeof DEFAULT_SINGLE_PRESETS, PresetConfig[]>,
+      Equals<typeof DEFAULT_RANGE_PRESETS, PresetConfig[]>,
+      // unchanged
+      Equals<CalendarPresetItemProps['label'], DsPresetItemProps['label']>,
+      Equals<CalendarPresetItemProps['shortcut'], DsPresetItemProps['shortcut']>,
+      Equals<CalendarPresetItemProps['showShortcut'], DsPresetItemProps['showShortcut']>,
+      Equals<CalendarPresetItemProps['onClick'], DsPresetItemProps['onClick']>,
+      Equals<CalendarPresetItemProps['disabled'], DsPresetItemProps['disabled']>,
+      Equals<CalendarPresetsProps['showShortcuts'], DsPresetsProps['showShortcuts']>,
+      Equals<CalendarPresetsProps['className'], DsPresetsProps['className']>,
+      Equals<CalendarPresetsProps['children'], DsPresetsProps['children']>,
+      Equals<DateRangePreset, DsDateRangePreset>,
+      Equals<CalendarInputHeaderProps['className'], string | undefined>,
+    ];
+    const pins: Pins = [
       true,
       true,
       true,

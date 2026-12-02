@@ -292,9 +292,10 @@ OB-DI15, OB-DI17; OB-DI5, OB-DI13, OB-D6 and the 12 hour Home / End copied).
 
 Not breaking: `onOpenChange(open, details)` (extra arg), `defaultMonth`, the inline mode, `data-slot`s
 and the test-id cascade, `allowUnavailable` default, `CalendarResetButton` / `CalendarApplyButton`
-`onClick` now the native handler (gets the event; a `() => void` still fits). Behavior notes in
-`Calendar/API.md` (OB-C2, OB-C5, OB-C6, OB-C7, OB-C10, OB-C13–OB-C17 fixed; OB-C1, OB-C4 and the
-R174 conventions copied; the read-only stories start closed).
+`onClick` now the native handler (gets the event; a `() => void` still fits), `CalendarPresets` and
+`CalendarInputHeader` take div attributes and `data-testid`. Behavior notes in
+`Calendar/API.md` (OB-C2, OB-C5–OB-C17 and OB-D2 fixed; OB-C1, OB-C4, OB-D3 and the R174
+conventions copied; the read-only stories start closed).
 
 ## Existing lab overlays without a section (Popover, Tooltip, Select, DropdownMenu)
 
