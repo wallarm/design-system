@@ -60,7 +60,8 @@ interface DropdownMenuRadioGroupProps
   onValueChange?: (value: string, details: DropdownMenuRadioGroupValueChangeDetails) => void;
 }
 type DropdownMenuItemSelectDetails = ChangeDetails<'item-press'>;          // cancel() keeps the menu open
-type DropdownMenuCheckboxItemCheckedChangeDetails = ChangeDetails<'item-press'>; // its own; cancel() vetoes nothing
+type DropdownMenuCheckboxItemCheckedChangeReason = 'item-press';
+type DropdownMenuCheckboxItemCheckedChangeDetails = ChangeDetails<DropdownMenuCheckboxItemCheckedChangeReason>; // its own; cancel() vetoes nothing
 // DropdownMenuItemProps / DropdownMenuCheckboxItemProps / DropdownMenuRadioItemProps:
 //   onSelect?: (details: DropdownMenuItemSelectDetails) => void
 // DropdownMenuCheckboxItemProps:

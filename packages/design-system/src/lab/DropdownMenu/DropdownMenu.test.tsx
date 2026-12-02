@@ -24,6 +24,7 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   type DropdownMenuCheckboxItemCheckedChangeDetails,
+  type DropdownMenuCheckboxItemCheckedChangeReason,
   type DropdownMenuCheckboxItemProps,
   DropdownMenuContent,
   type DropdownMenuContentProps,
@@ -580,7 +581,11 @@ describe('Props', () => {
         | ((checked: boolean, details: DropdownMenuCheckboxItemCheckedChangeDetails) => void)
         | undefined
       >,
-      Equals<DropdownMenuCheckboxItemCheckedChangeDetails, ChangeDetails<'item-press'>>,
+      Equals<
+        DropdownMenuCheckboxItemCheckedChangeDetails,
+        ChangeDetails<DropdownMenuCheckboxItemCheckedChangeReason>
+      >,
+      Equals<DropdownMenuCheckboxItemCheckedChangeReason, 'item-press'>,
       Equals<
         DropdownMenuRadioGroupProps['onValueChange'],
         ((value: string, details: DropdownMenuRadioGroupValueChangeDetails) => void) | undefined
@@ -606,6 +611,7 @@ describe('Props', () => {
       Equals<DropdownMenuShortcutProps, ComponentProps<typeof Lab.DropdownMenuShortcut>>,
     ];
     const pins: Pins = [
+      true,
       true,
       true,
       true,
