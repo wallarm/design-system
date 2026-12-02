@@ -60,8 +60,8 @@ click the fourth option.
 
 | # | Story, field | DS result | Lab result | Verdict | Oracle row |
 |---|---|---|---|---|---|
-| R1 | `inputs-date-daterangeinput--basic`, end hour | picks `01:30` → `8 Jul, 2026 01:30 AM` (today anchor), list closes, `activeElement` = **`body`** | | | recon `date-range-input.md` §2.7 |
-| R2 | `inputs-date-daterangeinput--basic`, start hour | same: value set, focus on **`body`** | | | probe only |
+| R1 | `inputs-date-daterangeinput--basic`, end hour | picks `01:30` → `8 Jul, 2026 01:30 AM` (today anchor), list closes, `activeElement` = **`body`** | `8 Jul, 2026 01:30 AM`, list closes, focus **stays on `end:hour`** (lab story, `dri16/p2-lab.out`) | OB-R8 (fix) | recon `date-range-input.md` §2.7 |
+| R2 | `inputs-date-daterangeinput--basic`, start hour | same: value set, focus on **`body`** | same value rule; focus stays on the segment (jsdom `DateRangeInput.test.tsx` "a mouse pick … keeps focus") | OB-R8 (fix) | probe only |
 | R3 | `inputs-date-timeinput--time-dropdown-steps`, hour | picks `12:45 AM`, focus **stays** on the hour segment | | | probe only |
 | R4 | `inputs-date-dateinput--basic`, hour | picks `01:30` → `8 Jul, 2026 01:30 AM`, focus **stays** on the hour segment | | | probe only |
 
@@ -77,30 +77,30 @@ matches the recon text. Golden sequences (focus `field:segment`, then the field 
 
 | # | Scenario | DS result | Lab result | Verdict | Oracle row |
 |---|---|---|---|---|---|
-| D1 | click start day, type `15` | `start:month`; `15 mm, yyyy` | | | p1 |
-| D2 | type `3` | `start:year`; `15 Mar, yyyy` | | | p1 |
-| D3 | type `2026` | **`end:day`** (crosses fields); `15 Mar, 2026` | | | p1 |
-| D4 | end `10`, `3`, `2026` (reversed) | `end:year`; `15 Mar, 2026 \| 10 Mar, 2026`; 6 segments `aria-invalid`, no slot `aria-invalid`, no red border | | B6 / O1 (named fix) | p1 |
-| D5 | Tab, Shift+Tab | Clear button; back to `end:year` | | | p1 |
-| D6 | Backspace ×2 on the year | `202`, then `20` | | | p1 |
-| D7 | ArrowUp, ArrowLeft, Home, End, PageUp | year `21`; `end:month`; `Jan`; `Dec`; `Feb` | | | p1 |
-| D8 | Clear (mouse) | both fields empty, Clear `disabled`, focus `body` | | | p1 |
-| D9 | Tab order, empty | start d/m/y, end d/m/y, then `body` | | | p2 |
-| D10 | click the separator; click the group's right edge | `start:day` both | | | p2 |
-| D11 | `a` in month | ignored | | | p2 |
-| D12 | ArrowUp on empty month, then empty day | `Dec`; day `2` (today) | | | p2 |
-| D13 | ArrowDown; `4`; `3` then `5` | `1 Dec`; `4` advances; `3` waits, `5` → `5`, advance | | | p2 |
-| D14 | minute + dropdown: click day, Enter, pick | list opens on the day click; Enter opens; pick → `2 Dec, 2026 12:30 AM`, focus on `start:day` | | | p2 |
-| D15 | end hour mouse pick | `2 Dec, 2026 01:30 AM`, focus **`body`** | | OB-R8 | p2 |
-| D16 | `.focus()` the end hour after the pick, type `5` | the focus reopens the list, so the digit passes through: `2 Dec, 2026 05:30 AM` (the closed-list swallow is not reached here) | | | p2 |
-| D17 | Escape | list closes | | | p2 |
-| D18 | `granularity:second` 12 h literals | `day " " month ", " year " " hour ":" minute ":" second U+2069 " " dayPeriod` (stray U+2069, O10) | | O10 | p2 |
-| D19 | partial `1`, blur | Clear enabled and visible; placeholder stays hidden | | | p3 |
-| D20 | Backspace on empty end day | `start:year` (crosses back) | | | p3 |
-| D21 | ArrowLeft on start day; ArrowRight on end year | stays; stays | | | p3 |
-| D22 | Delete | clears the segment, no move | | | p3 |
-| D23 | keyboard Enter on Clear | fields empty, focus stays on the now-disabled button | | | p3 |
-| D24 | type `01012026` `09` `30` `p` | `start:dayPeriod` → `p` → `09:30 PM`, focus `end:day` | | | p3 |
+| D1 | click start day, type `15` | `start:month`; `15 mm, yyyy` | same | equal | p1 |
+| D2 | type `3` | `start:year`; `15 Mar, yyyy` | same | equal | p1 |
+| D3 | type `2026` | **`end:day`** (crosses fields); `15 Mar, 2026` | same (`end:day`) | equal | p1 |
+| D4 | end `10`, `3`, `2026` (reversed) | `end:year`; `15 Mar, 2026 \| 10 Mar, 2026`; 6 segments `aria-invalid`, no slot `aria-invalid`, no red border | same text; 6 segments `aria-invalid`, the group and both fields too (9 slotted), red border, nothing emitted | B6 / O1: OB-R1 (fix) | p1 |
+| D5 | Tab, Shift+Tab | Clear button; back to `end:year` | same | equal | p1 |
+| D6 | Backspace ×2 on the year | `202`, then `20` | same | equal | p1 |
+| D7 | ArrowUp, ArrowLeft, Home, End, PageUp | year `21`; `end:month`; `Jan`; `Dec`; `Feb` | same (`21`: the shared `dsSegmentText` strips the kernel's `0021` padding, Task 16) | equal | p1 |
+| D8 | Clear (mouse) | both fields empty, Clear `disabled`, focus `body` | both fields empty, Clear `disabled`, focus **`start:day`** | OB-R11 (fix) | p1 |
+| D9 | Tab order, empty | start d/m/y, end d/m/y, then `body` | start d/m/y, end d/m/y, then the next field on the page (the embedded DS half; disabled Clear skipped) | equal | p2 |
+| D10 | click the separator; click the group's right edge | `start:day` both | `start:day` both | equal | p2 |
+| D11 | `a` in month | ignored | ignored | equal | p2 |
+| D12 | ArrowUp on empty month, then empty day | `Dec`; day `2` (today) | `Jul`; day `8` (today, fixed clock 2026-07-08) | equal | p2 |
+| D13 | ArrowDown; `4`; `3` then `5` | `1 Dec`; `4` advances; `3` waits, `5` → `5`, advance | same (`7 Jul`; `4` advances; `3` waits, `5` → `5`, advance) | equal | p2 |
+| D14 | minute + dropdown: click day, Enter, pick | list opens on the day click; Enter opens; pick → `2 Dec, 2026 12:30 AM`, focus on `start:day` | same: list opens on the day click; pick → `8 Jul, 2026 12:30 AM`, focus `start:day` | equal | p2 |
+| D15 | end hour mouse pick | `2 Dec, 2026 01:30 AM`, focus **`body`** | `8 Jul, 2026 01:30 AM`, focus stays on `end:hour` | OB-R8 (fix) | p2 |
+| D16 | `.focus()` the end hour after the pick, type `5` | the focus reopens the list, so the digit passes through: `2 Dec, 2026 05:30 AM` (the closed-list swallow is not reached here) | focus was kept, so `.focus()` fires no focus and the closed list swallows the digit: `01:30 AM` stays | T16-R3 | p2 |
+| D17 | Escape | list closes | list closes | equal | p2 |
+| D18 | `granularity:second` 12 h literals | `day " " month ", " year " " hour ":" minute ":" second U+2069 " " dayPeriod` (stray U+2069, O10) | same without U+2069: `… second " " dayPeriod`; each time field 0.5 px narrower (one `gap-0.5` less) | OB-R10 (fix) | p2 |
+| D19 | partial `1`, blur | Clear enabled and visible; placeholder stays hidden | same (Clear enabled and visible after `1`; placeholder hidden) | equal | p3 |
+| D20 | Backspace on empty end day | `start:year` (crosses back) | `start:year` | equal | p3 |
+| D21 | ArrowLeft on start day; ArrowRight on end year | stays; stays | stays; stays | equal | p3 |
+| D22 | Delete | clears the segment, no move | same | equal | p3 |
+| D23 | keyboard Enter on Clear | fields empty, focus stays on the now-disabled button | fields empty, focus **`start:day`** | OB-R11 (fix) | p3 |
+| D24 | type `01012026` `09` `30` `p` | `start:dayPeriod` → `p` → `09:30 PM`, focus `end:day` | same, without U+2069 | equal (OB-R10) | p3 |
 
 ### Calendar presets (OB-D1, OB-D2, OB-C8)
 
@@ -340,6 +340,32 @@ Task 14, probes `step11/probes/calendar14.mjs` → `calendar14.out`, `calendar14
 | Look | RangeControlled story | presets + input header + grids + footer | same (Task 13 carry-over closed) | equal | DS `Calendar.stories.tsx:328-366` |
 
 ## DateRangeInput
+
+Task 16: the lab stories `behaviors-lab-components-daterangeinput--*` (lab half above, the DS story
+embedded below) against the DS stories, clock `2026-07-08T12:00`. Scripts in
+`$SP/step11/probes/daterangeinput.mjs` (items 1, 2, 8, 10, 11) and `$SP/step11/probes/dri16/`
+(the recon `p1–p3` rerun against both story ids: `p<n>-ds.out` / `p<n>-lab.out`; the D rows above,
+whose DS column keeps the Task 0 real-clock dates (`2 Dec`); the reruns of both sides use the fixed
+clock and read `8 Jul`, the DS rerun matching the lab everywhere except the named items).
+
+| # | Scenario | DS result | Lab result | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| R-1a | pixel diff per input (lab half vs DS half, same page, each input snapped to whole pixels) | — | Basic 0 px; the others 900–2500 px of anti-aliasing (max channel Δ ≤ 160, no shape), the time stories 1 px narrower | see R-1b | recon §6 item 1 |
+| R-1b | geometry and computed look (colour, background, border, opacity, font, padding, height, shadow, cursor) of every group, addon, field, segment, separator, button and svg, every input of all 9 stories | — | equal for Basic, WithIcon, States, Sizes and every date-only input; time inputs: each element after the first time segment 0.5 px left per field (no U+2069 span, one `gap-0.5` less) | equal / OB-R10 | recon §6 item 1 |
+| R-1c | focus highlight (States, start day clicked) | — | geometry and computed look equal (pixel Δ ≤ 47) | equal | e2e `:66-74` |
+| R-2 | text per field (U+2069 stripped on the DS side): Filled, DateOrderComparison | `1 Jan, 2026 \| 16 Jan, 2026`, `1 Jan, 2026 22:00 \| …`, `Jan 1, 2026 \| Jan 16, 2026`, `… 10:00 PM` | identical | equal (OB-R10) | recon §6 item 2 |
+| R-3 | Tab order (empty, filled) | D9 / D5 | D9 / D5 | equal | recon §6 item 3 |
+| R-4 | golden key scripts | D1–D7, D11–D13, D20–D24 | same | equal; D4 OB-R1 | recon §6 item 4 |
+| R-4b | reversed range (`15 Mar 2026` → `10 Mar 2026`), blur, InputGroup `border-top-color` | `rgb(202, 213, 226)` (no border), group no `aria-invalid` | `rgb(231, 0, 11)` (danger), group `aria-invalid=true` (`dri16/reversed.out`) | OB-R1 (fix) | recon §6 item 4 |
+| R-5 | press on the separator / the group's right edge | `start:day` | `start:day` | equal | recon §6 item 5, D10 |
+| R-6 | placeholder: initial, focus, partial blur, after Clear + blur | shown, hidden, hidden, shown | same (`p3`, jsdom "overlay …") | equal | recon §6 item 6 |
+| R-7 | Clear: empty invisible + disabled; enabled after `1`; emits `null` once only from a complete range | same | same (jsdom) ; focus to `start:day` | equal; OB-R11 | recon §6 item 7 |
+| R-8 | disabled / error / read-only attributes (States #3, #5, ReadOnly #0) | group `aria-disabled data-disabled=true`, opacity 0.5 × 0.5; `aria-invalid` group + fields; read-only day `aria-hidden`, no role | same; read-only day `role=spinbutton aria-readonly=true`, no tabindex | equal; OB-R4 | recon §6 item 8 |
+| R-9 | time list per field (minute + `showTimeDropdown`) | D14–D17 | D14–D17 | equal; OB-R8, T16-R3 | recon §6 item 9 |
+| R-10 | ARIA: `role=group`, fields `role=presentation`, `aria-valuemin/max`, segment label | `day, Start Date, ` | same roles and bounds; `day, Start date` | T16-R1 | recon §6 item 10 |
+| R-10b | a lab `Field` label names the group | no Field naming | `getByRole('group', { name })` is the group (jsdom) | added | recon §6 item 10 |
+| R-11 | DS e2e scenarios as probe steps on the lab stories: focus highlight, separator `→`, typed `10`, Read Only no button (both), read-only day not focusable / no tabindex, ArrowRight start year → end day | pass | pass; the read-only day has `aria-readonly="true"` and no `aria-hidden` (the e2e line changes at the swap) | equal; OB-R4 | e2e `DateRangeInput.e2e.ts:64-131` |
+| R-12 | IME / Safari contenteditable rows | — | not drivable headless; the kernel binding prevents every `beforeinput` and reverts composition (Task 5 jsdom) | manual | Review Focus 4 |
 
 ## FormatDateTime
 
