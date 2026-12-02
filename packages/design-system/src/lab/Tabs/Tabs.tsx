@@ -1,12 +1,18 @@
 import { type ComponentPropsWithRef, type FC, useRef, useState } from 'react';
 import type { ChangeDetails } from '@wallarm-org/behaviors';
 import { TabsRoot } from '@wallarm-org/behaviors/react';
-import type { TabsSize, TabsVariant } from '../../components/Tabs/types';
+import type {
+  TabsSize as DsTabsSize,
+  TabsVariant as DsTabsVariant,
+} from '../../components/Tabs/types';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { TabsContext } from './TabsContext';
 
-export type TabsChangeDetails = ChangeDetails<'item-press' | 'list-navigation'>;
+export type TabsSize = DsTabsSize;
+export type TabsVariant = DsTabsVariant;
+export type TabsValueChangeReason = 'item-press' | 'list-navigation';
+export type TabsValueChangeDetails = ChangeDetails<TabsValueChangeReason>;
 
 export interface TabsProps
   extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>,
@@ -15,7 +21,7 @@ export interface TabsProps
   value?: string | null;
   defaultValue?: string | null;
   /** Called before the change; `details.cancel()` keeps the current tab. */
-  onValueChange?: (value: string, details: TabsChangeDetails) => void;
+  onValueChange?: (value: string, details: TabsValueChangeDetails) => void;
   /** `automatic` (default) selects the tab the arrows move to; `manual` waits for Enter or Space. */
   activationMode?: 'automatic' | 'manual';
   size?: TabsSize;
@@ -42,7 +48,7 @@ export const Tabs: FC<TabsProps> = ({
   const [uncontrolled, setUncontrolled] = useState(defaultValue);
   const current = value === undefined ? uncontrolled : value;
 
-  const handleValueChange = (next: string, details: TabsChangeDetails) => {
+  const handleValueChange = (next: string, details: TabsValueChangeDetails) => {
     onValueChange?.(next, details);
     if (!details.canceled && value === undefined) setUncontrolled(next);
   };

@@ -27,7 +27,6 @@ import {
   Accordion,
   AccordionActions,
   type AccordionActionsProps,
-  type AccordionChangeDetails,
   AccordionContent,
   type AccordionContentProps,
   AccordionItem,
@@ -35,6 +34,8 @@ import {
   type AccordionProps,
   AccordionTrigger,
   type AccordionTriggerProps,
+  type AccordionValueChangeDetails,
+  type AccordionValueChangeReason,
   type AccordionVariant,
 } from './index';
 
@@ -140,17 +141,18 @@ describe('Props', () => {
       Equals<Single['defaultValue'], string | null | undefined>,
       Equals<
         Single['onValueChange'],
-        ((value: string | null, details: AccordionChangeDetails) => void) | undefined
+        ((value: string | null, details: AccordionValueChangeDetails) => void) | undefined
       >,
       Equals<Single['collapsible'], boolean | undefined>,
       Equals<Multiple['value'], string[] | undefined>,
       Equals<Multiple['defaultValue'], string[] | undefined>,
       Equals<
         Multiple['onValueChange'],
-        ((value: string[], details: AccordionChangeDetails) => void) | undefined
+        ((value: string[], details: AccordionValueChangeDetails) => void) | undefined
       >,
       Equals<Multiple['collapsible'], undefined>,
-      Equals<AccordionChangeDetails['reason'], 'trigger-press'>,
+      Equals<AccordionValueChangeReason, 'trigger-press'>,
+      Equals<AccordionValueChangeDetails['reason'], AccordionValueChangeReason>,
       Equals<AccordionProps['variant'], AccordionVariant | undefined>,
       Equals<AccordionVariant, 'primary' | 'secondary' | 'section'>,
       Equals<AccordionProps['disabled'], boolean | undefined>,
@@ -204,8 +206,16 @@ describe('Props', () => {
       true,
       true,
       true,
+      true,
     ];
     expect(pins.every(Boolean)).toBe(true);
+  });
+
+  it('accordion-api: the unkeyed details name is gone', () => {
+    // @ts-expect-error AccordionChangeDetails → AccordionValueChangeDetails
+    type Gone = import('./index').AccordionChangeDetails;
+    const gone: Gone | undefined = undefined;
+    expect(gone).toBeUndefined();
   });
 });
 
@@ -665,7 +675,7 @@ describe('Behavior', () => {
   });
 
   it('details.cancel() vetoes the change', async () => {
-    const onValueChange = (_value: string | null, details: AccordionChangeDetails) =>
+    const onValueChange = (_value: string | null, details: AccordionValueChangeDetails) =>
       details.cancel();
     render(
       <Accordion defaultValue='1' onValueChange={onValueChange}>

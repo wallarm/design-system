@@ -8,10 +8,10 @@ import { Text } from '../../components/Text';
 import {
   Accordion,
   AccordionActions,
-  type AccordionChangeDetails,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
+  type AccordionValueChangeDetails,
 } from './index';
 
 const DESCRIPTION = [
@@ -280,7 +280,7 @@ export const VetoChange: Story = () => {
   const [locked, setLocked] = useState(false);
 
   const handleLockedChange = () => setLocked(current => !current);
-  const handleValueChange = (next: string | null, details: AccordionChangeDetails) => {
+  const handleValueChange = (next: string | null, details: AccordionValueChangeDetails) => {
     if (locked) details.cancel();
     else setValue(next);
   };

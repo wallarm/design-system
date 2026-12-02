@@ -21,7 +21,8 @@ and Ark renders none.
 ## Props
 
 ```ts
-type AccordionChangeDetails = ChangeDetails<'trigger-press'>; // reason, event, cancel()
+type AccordionValueChangeReason = 'trigger-press';
+type AccordionValueChangeDetails = ChangeDetails<AccordionValueChangeReason>; // reason, event, cancel()
 
 interface AccordionBaseProps
   extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>, TestableProps {
@@ -34,14 +35,14 @@ interface AccordionSingleProps extends AccordionBaseProps {
   multiple?: false;
   value?: string | null;         // the open item; null = none
   defaultValue?: string | null;
-  onValueChange?: (value: string | null, details: AccordionChangeDetails) => void;
+  onValueChange?: (value: string | null, details: AccordionValueChangeDetails) => void;
   collapsible?: boolean;         // default true: the open item can be closed
 }
 interface AccordionMultipleProps extends AccordionBaseProps {
   multiple: true;
   value?: string[];
   defaultValue?: string[];
-  onValueChange?: (value: string[], details: AccordionChangeDetails) => void;
+  onValueChange?: (value: string[], details: AccordionValueChangeDetails) => void;
   collapsible?: undefined;       // multiple items always close
 }
 type AccordionProps = AccordionSingleProps | AccordionMultipleProps;
@@ -73,7 +74,7 @@ discriminated union (3); only DS/behaviors and DOM types (4); `Accordion*` flat 
 ```tsx
 const [open, setOpen] = useState<string | null>('general');
 
-const handleValueChange = (next: string | null, details: AccordionChangeDetails) => {
+const handleValueChange = (next: string | null, details: AccordionValueChangeDetails) => {
   if (hasUnsavedChanges) details.cancel(); // keep the section open
   else setOpen(next);
 };
@@ -90,14 +91,14 @@ const handleValueChange = (next: string | null, details: AccordionChangeDetails)
 </Accordion>
 ```
 
-## Migration (today → lab)
+## Migration (`MIGRATION.md` → `accordion-api`)
 
 | Today | Lab |
 | --- | --- |
 | `Accordion` | `Accordion` |
 | `value`, `defaultValue` as `string[]` | `string \| null` (single, the default); `string[]` with `multiple` |
 | `onValueChange({ value })` (Ark `ValueChangeDetails`) | `onValueChange(value, details)` — `details.cancel()` vetoes |
-| `AccordionValueChangeDetails` type | `AccordionChangeDetails` |
+| `AccordionValueChangeDetails` type (Ark `{ value: string[] }`) | `AccordionValueChangeDetails` (`{ reason, event?, cancel(), canceled }`; the value is the first argument) |
 | `variant`, `multiple`, `collapsible` (default `true`), `disabled`, `className`, `data-testid` | same; `collapsible` only without `multiple` (multiple items always close) |
 | — | `headingLevel`, `ref`, `asChild`, any `div` prop on the root (new) |
 | `AccordionItem` `value`, `disabled`, `className`, `ref`, `div` props | same; `asChild` new |

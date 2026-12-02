@@ -24,12 +24,13 @@ its `+[data-scope=tabs]` rule needs a `+[data-slot=tabs]` twin, see Tabs/API.md 
 ## Props
 
 ```ts
-type SegmentedTabsChangeDetails = TabsChangeDetails; // ChangeDetails<'item-press' | 'list-navigation'>
+type SegmentedTabsValueChangeReason = TabsValueChangeReason; // 'item-press' | 'list-navigation'
+type SegmentedTabsValueChangeDetails = TabsValueChangeDetails; // ChangeDetails<SegmentedTabsValueChangeReason>
 
 interface SegmentedTabsProps extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>, TestableProps {
   value?: string | null;            // null = nothing selected; the first enabled tab takes Tab (Ark: none)
   defaultValue?: string | null;
-  onValueChange?: (value: string, details: SegmentedTabsChangeDetails) => void;
+  onValueChange?: (value: string, details: SegmentedTabsValueChangeDetails) => void;
   activationMode?: 'automatic' | 'manual'; // default 'automatic': arrows select
   fullWidth?: boolean;              // default false: stretch the list and every trigger
   disabled?: boolean;               // disables every trigger
@@ -42,8 +43,9 @@ interface SegmentedTabsTriggerProps extends Omit<ComponentPropsWithRef<'button'>
 }
 interface SegmentedTabsContentProps extends Omit<ComponentPropsWithRef<'div'>, 'value'>, TestableProps {
   value: string; asChild?: boolean;
+  keepMounted?: boolean;            // default false: children mount on the first selection, then stay (hidden)
 }
-type SegmentedTabsTriggerButtonProps = Omit<ButtonProps<'span'>, 'children' | 'variant' | 'color' | 'size' | 'tabIndex'> & { ref?: Ref<HTMLElement> }; // as today
+type SegmentedTabsTriggerButtonProps = Omit<ButtonProps<'span'>, 'children' | 'variant' | 'color' | 'size' | 'tabIndex' | 'as'> & { ref?: Ref<HTMLElement> }; // no `as` (R223)
 type SegmentedTabsButtonProps = SegmentedControlButtonProps;       // as today
 type SegmentedTabsSeparatorProps = SegmentedControlSeparatorProps; // as today
 ```
@@ -80,7 +82,7 @@ const [scope, setScope] = useState('all');
 </SegmentedTabs>
 ```
 
-## Migration (today → lab)
+## Migration (`MIGRATION.md` → `segmented-tabs-api`)
 
 | Today | Lab |
 | --- | --- |
@@ -88,12 +90,12 @@ const [scope, setScope] = useState('all');
 | `value`, `defaultValue` | same, also accept `null` (nothing selected) |
 | `onChange(value)` | `onValueChange(value, details)` — `details.cancel()` vetoes |
 | `fullWidth`, `data-testid` | same |
-| `lazyMount` (default `true`), `unmountOnExit` (default `true`) | removed: a panel's children mount only while it is selected (today's default) |
+| `lazyMount` (default `true`), `unmountOnExit` (default `true`) | removed; `unmountOnExit={false}` → `keepMounted` on each `SegmentedTabsContent`. By default a panel's children mount only while it is selected (today's default) |
 | — | `activationMode`, `disabled`, `asChild`, `className`, `ref`, any `div` prop (new) |
 | `SegmentedTabsList` `children` (only prop) | same; plus `aria-label`/`aria-labelledby` (the tablist now needs a name), `className`, `ref`, `asChild`, `div` props |
 | `SegmentedTabsTrigger` `value`, `disabled`, `asChild`, `indicator`, `className`, button props, `data-testid` | same |
-| `SegmentedTabsContent` `value`, `children`, `asChild` | same; plus `className`, `ref`, `div` props |
+| `SegmentedTabsContent` `value`, `children`, `asChild` | same; plus `className`, `ref`, `div` props, `keepMounted` |
 | `SegmentedTabsContent` unmounted when not selected | the `tabpanel` stays (hidden), so every `aria-controls` resolves; its children still unmount |
-| `SegmentedTabsTriggerButton`, `SegmentedTabsButton`, `SegmentedTabsSeparator` | same (`SegmentedTabsTriggerButtonProps`, `SegmentedTabsButtonProps`, `SegmentedTabsSeparatorProps` now exported) |
+| `SegmentedTabsTriggerButton`, `SegmentedTabsButton`, `SegmentedTabsSeparator` | same, except `SegmentedTabsTriggerButton` `as` (removed: one polymorphism prop per part, R223; the part keeps `asChild`) (`SegmentedTabsTriggerButtonProps`, `SegmentedTabsButtonProps`, `SegmentedTabsSeparatorProps` now exported) |
 | test ids `{id}`, `--list`, `--trigger`, `--content`, `--trigger-button`, `--button`, `--separator` | same |
 | `data-scope`/`data-part`, Zag ids; root `[&_[data-part=list]]:w-full` | gone; style on `data-slot` and state attributes, `w-full` on the list and triggers |

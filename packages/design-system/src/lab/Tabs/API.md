@@ -21,15 +21,18 @@ internal, not exported) exactly as today.
 ## Props
 
 ```ts
-type TabsChangeDetails = ChangeDetails<'item-press' | 'list-navigation'>; // reason, event, cancel()
+type TabsValueChangeReason = 'item-press' | 'list-navigation';
+type TabsValueChangeDetails = ChangeDetails<TabsValueChangeReason>; // reason, event, cancel()
+type TabsSize = 'small' | 'medium';         // the DS components/Tabs/types unions, exported
+type TabsVariant = 'default' | 'grayscale';
 
 interface TabsProps extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>, TestableProps {
   value?: string | null;            // null = nothing selected
   defaultValue?: string | null;
-  onValueChange?: (value: string, details: TabsChangeDetails) => void;
+  onValueChange?: (value: string, details: TabsValueChangeDetails) => void;
   activationMode?: 'automatic' | 'manual'; // default 'automatic': arrows select
-  size?: 'small' | 'medium';        // default 'medium'
-  variant?: 'default' | 'grayscale';// default 'default'
+  size?: TabsSize;                  // default 'medium'
+  variant?: TabsVariant;            // default 'default'
   disabled?: boolean;               // disables every trigger
   asChild?: boolean;
 }
@@ -39,8 +42,9 @@ interface TabsTriggerProps extends Omit<ComponentPropsWithRef<'button'>, 'value'
 }
 interface TabsContentProps extends Omit<ComponentPropsWithRef<'div'>, 'value'>, TestableProps {
   value: string; asChild?: boolean;
+  keepMounted?: boolean;            // default false: children mount on the first selection, then stay (hidden)
 }
-interface TabsButtonProps extends ButtonBaseProps { size?: 'small' | 'medium' }  // as today
+interface TabsButtonProps extends Omit<ButtonBaseProps, 'as'> { size?: 'small' | 'medium' } // no `as` (R223)
 type TabsSeparatorProps = SegmentedControlSeparatorProps;                        // as today
 interface TabsLineActionsProps { children: ReactNode }                           // as today
 ```
@@ -57,7 +61,7 @@ keys on `data-slot`, `data-selected`, `data-disabled`, `data-orientation`, `data
 ```tsx
 const [tab, setTab] = useState('overview');
 
-const handleValueChange = (next: string, details: TabsChangeDetails) => {
+const handleValueChange = (next: string, details: TabsValueChangeDetails) => {
   if (hasUnsavedChanges) details.cancel(); // veto the switch
   else setTab(next);
 };
@@ -72,7 +76,7 @@ const handleValueChange = (next: string, details: TabsChangeDetails) => {
 </Tabs>
 ```
 
-## Migration (today → lab)
+## Migration (`MIGRATION.md` → `tabs-api`)
 
 | Today | Lab |
 | --- | --- |
@@ -80,14 +84,15 @@ const handleValueChange = (next: string, details: TabsChangeDetails) => {
 | `value`, `defaultValue` | same, also accept `null` (nothing selected) |
 | `onChange(value)` | `onValueChange(value, details)` — `details.cancel()` vetoes |
 | `size`, `variant`, `className`, `asChild`, `data-testid` | same |
-| `lazyMount` (default `true`), `unmountOnExit` (default `true`) | removed: a panel's children mount only while it is selected (today's default); no consumer passes either |
+| `lazyMount` (default `true`), `unmountOnExit` (default `true`) | removed; `unmountOnExit={false}` → `keepMounted` on each `TabsContent`. By default a panel's children mount only while it is selected (today's default) |
 | — | `activationMode`, `disabled`, `ref`, any `div` prop (new) |
 | `TabsList` `className`, `children` | same; plus `aria-label`/`aria-labelledby` (the tablist now needs a name), `ref` and props on the `tablist` |
 | `TabsTrigger` `value`, `disabled`, `asChild`, `className`, `onFocus`, button props, `data-testid` | same |
 | `TabsTrigger` always `tabIndex={0}` | same: every enabled tab is a tab stop; arrows move and select |
-| `TabsContent` `value`, `children` | same; plus `className`, `ref`, `asChild`, `div` props |
+| `TabsContent` `value`, `children` | same; plus `className`, `ref`, `asChild`, `div` props, `keepMounted` |
 | `TabsContent` unmounted when not selected | the `tabpanel` element stays (hidden), so every `aria-controls` resolves; its children still unmount |
-| `TabsButton`, `TabsSeparator`, `TabsLineActions` | same |
+| `TabsButton`, `TabsSeparator`, `TabsLineActions` | same, except `TabsButton` `as` (removed: one polymorphism prop per part, R223) |
+| `TabsSize`, `TabsVariant` types (DS `components/Tabs/types`) | same unions, now exported from the lab `Tabs` |
 | test ids `{id}`, `--list`, `--trigger`, `--content`, `--button`, `--separator`, `--line-actions` | same; `--tablist` new on the inner `tablist` |
 | `data-scope`/`data-part`, Zag ids | gone; style on `data-slot` and state attributes |
 | `TabsList` `data-testid` | lands on the inner `tablist` (`--list` stays on the outer wrapper) |

@@ -1,7 +1,8 @@
 export {
   SegmentedTabs,
-  type SegmentedTabsChangeDetails,
   type SegmentedTabsProps,
+  type SegmentedTabsValueChangeDetails,
+  type SegmentedTabsValueChangeReason,
 } from './SegmentedTabs';
 export { SegmentedTabsButton, type SegmentedTabsButtonProps } from './SegmentedTabsButton';
 export { SegmentedTabsContent, type SegmentedTabsContentProps } from './SegmentedTabsContent';

@@ -7,10 +7,11 @@ export {
 export type { AccordionVariant } from '../../components/Accordion/AccordionContext';
 export {
   Accordion,
-  type AccordionChangeDetails,
   type AccordionMultipleProps,
   type AccordionProps,
   type AccordionSingleProps,
+  type AccordionValueChangeDetails,
+  type AccordionValueChangeReason,
 } from './Accordion';
 export { AccordionContent, type AccordionContentProps } from './AccordionContent';
 export { AccordionItem, type AccordionItemProps } from './AccordionItem';

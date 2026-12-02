@@ -458,6 +458,48 @@ Not breaking: the keyed type names `SegmentedControlValueChangeDetails` /
 lab's unkeyed `SegmentedControlChangeDetails` never shipped). `invalid` / `required` / `readOnly` /
 `form` are absent in DS and lab alike; deferred (R214).
 
+## accordion-api (Accordion)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `accordion-api` #1 | `onValueChange={({ value }) => …}` (Ark details) → `onValueChange={(value, details) => …}` | transform `lab-callback-value-first`: rewrite inline arrows reading `.value`; report named handlers | 16 / 14 files; 3 files type the param |
+| `accordion-api` #2 | single mode `value` / `defaultValue` `string[]` → `string \| null` (`multiple` keeps `string[]`) | single literal `['x']` → `'x'`, `[]` → `null`; `.includes(x)` → `=== x` only when provably single; else report | same 16 |
+| `accordion-api` #3 | `AccordionValueChangeDetails` = Ark `{ value: string[] }` → `{ reason, event?, cancel(), canceled }`; annotate the value with `string \| null` / `string[]` | through #1; report leftovers | 3 files |
+| `accordion-api` #4 | `AccordionTrigger` loses `disabled` / `value`; the heading wrapper and `data-part` CSS are gone | report | — |
+
+Not breaking: `AccordionValueChangeReason` (`'trigger-press'`) is new; the lab's unkeyed
+`AccordionChangeDetails` never shipped, and `AccordionValueChangeDetails` keeps the DS name with
+the new shape (#3).
+
+## segmented-tabs-api (SegmentedTabs)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `segmented-tabs-api` #1 | `onChange={fn}` → `onValueChange={fn}` | yes: rename the attribute | 37 / 37 files |
+| `segmented-tabs-api` #2 | root `lazyMount` / `unmountOnExit` removed. `unmountOnExit={false}` (with `lazyMount`) → `keepMounted` on each `SegmentedTabsContent`; bare `lazyMount` / `lazyMount={true}` and `unmountOnExit` / `unmountOnExit={true}` are deleted (that is the lab default). `lazyMount={false}` (eager mount of every panel, which the lab cannot express) and any non-literal expression are reported, never deleted | yes for the literal cases when every content is static JSX in the same file; else report | 1 (agentic `AgentDrawer.tsx:245-246`) |
+| `segmented-tabs-api` #3 | `SegmentedTabsTriggerButton as` removed (DS Button's polymorphism; the part keeps `asChild`, §8, R223) | report each `as=` | 0 known |
+
+Not breaking: the keyed type names `SegmentedTabsValueChangeDetails` /
+`SegmentedTabsValueChangeReason` (`'item-press' | 'list-navigation'`, the Tabs union) are new (DS
+exported no details type; the lab's unkeyed `SegmentedTabsChangeDetails` never shipped).
+`SegmentedTabsContent` `keepMounted` keeps the DS `unmountOnExit={false}` behavior (R207): children
+mount on the panel's first selection and then stay mounted while hidden.
+
+## tabs-api (Tabs)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `tabs-api` #1 | `onChange={fn}` → `onValueChange={fn}` | yes: rename the attribute | 33 / 24 files |
+| `tabs-api` #2 | `lazyMount` / `unmountOnExit` removed, as `segmented-tabs-api` #2 (delete only bare `lazyMount` / `lazyMount={true}` and `unmountOnExit` / `unmountOnExit={true}`; report `lazyMount={false}` and non-literal expressions) | as `segmented-tabs-api` #2 | `lazyMount` 3 (agentic `CaseBody.tsx:197`, `RunDrawerBody.tsx:107`, `ArtifactView.tsx:433`) |
+| `tabs-api` #3 | `TabsList data-testid` lands on the inner tablist; parent CSS on `data-part` is gone | at the swap (DS-internal) | 3 DS call sites |
+| `tabs-api` #4 | `TabsButton as` removed (DS ButtonBase's polymorphism; §8, R223) | report each `as=` | 0 known |
+
+Not breaking: the keyed type names `TabsValueChangeDetails` / `TabsValueChangeReason`
+(`'item-press' | 'list-navigation'`) are new (DS exported no details type; the lab's unkeyed
+`TabsChangeDetails` never shipped). `TabsSize` / `TabsVariant` are now exported with the DS unions.
+`TabsContent` `keepMounted` keeps the DS `unmountOnExit={false}` behavior (R207), pinned by a
+DS-vs-lab jsdom test.
+
 ## At the swap (DS-internal edits)
 
 - `progress-api`: gen-ui `packages/gen-ui/src/components/Progress.tsx` `showLabel=` → `showValue=`.
@@ -648,3 +690,7 @@ lab's unkeyed `SegmentedControlChangeDetails` never shipped). `invalid` / `requi
 - `radio-group-api`: regenerate the MCP and claude-design metadata (renamed exports: `Radio` →
   `RadioGroupItem`, `RadioIndicator` / `RadioLabel` / `RadioDescription` → `RadioGroupIndicator` /
   `RadioGroupLabel` / `RadioGroupDescription`).
+- `tabs-api`: the 3 DS call sites listed in `Tabs/API.md` → "Parent CSS that selects on Ark parts"
+  (`NotificationCenterTabs.tsx`, `CodeSnippetTabs.tsx`, `Drawer/classes.ts`): move their
+  `data-part` / `data-scope` selectors to `data-slot`; a `TabsList data-testid` now lands on the
+  inner tablist (`--list` stays on the outer wrapper).

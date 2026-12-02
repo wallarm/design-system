@@ -34,7 +34,6 @@ import type { Equals } from '../testing/typeEquals';
 import {
   SegmentedTabs,
   SegmentedTabsButton,
-  type SegmentedTabsChangeDetails,
   SegmentedTabsContent,
   type SegmentedTabsContentProps,
   SegmentedTabsList,
@@ -44,6 +43,8 @@ import {
   SegmentedTabsTrigger,
   SegmentedTabsTriggerButton,
   type SegmentedTabsTriggerProps,
+  type SegmentedTabsValueChangeDetails,
+  type SegmentedTabsValueChangeReason,
 } from './index';
 
 const renderSegmentedTabs = () =>
@@ -181,9 +182,11 @@ describe('Props', () => {
       Equals<SegmentedTabsProps['defaultValue'], string | null | undefined>,
       Equals<
         SegmentedTabsProps['onValueChange'],
-        ((value: string, details: SegmentedTabsChangeDetails) => void) | undefined
+        ((value: string, details: SegmentedTabsValueChangeDetails) => void) | undefined
       >,
-      Equals<SegmentedTabsChangeDetails['reason'], 'item-press' | 'list-navigation'>,
+      Equals<SegmentedTabsValueChangeReason, 'item-press' | 'list-navigation'>,
+      Equals<SegmentedTabsValueChangeDetails['reason'], SegmentedTabsValueChangeReason>,
+      Equals<SegmentedTabsContentProps['keepMounted'], boolean | undefined>,
       Equals<SegmentedTabsProps['activationMode'], 'automatic' | 'manual' | undefined>,
       Equals<SegmentedTabsProps['fullWidth'], boolean | undefined>,
       Equals<SegmentedTabsProps['disabled'], boolean | undefined>,
@@ -224,8 +227,47 @@ describe('Props', () => {
       true,
       true,
       true,
+      true,
+      true,
     ];
     expect(pins.every(Boolean)).toBe(true);
+  });
+
+  it('segmented-tabs-api: the unkeyed details name, lazyMount / unmountOnExit and the trigger button as are gone', () => {
+    // @ts-expect-error SegmentedTabsChangeDetails → SegmentedTabsValueChangeDetails
+    type Gone = import('./index').SegmentedTabsChangeDetails;
+    const gone: Gone | undefined = undefined;
+    expect(gone).toBeUndefined();
+    // @ts-expect-error lazyMount is removed (children mount on selection)
+    const lazy = <SegmentedTabs lazyMount />;
+    // @ts-expect-error unmountOnExit is removed (keepMounted on each SegmentedTabsContent)
+    const unmount = <SegmentedTabs unmountOnExit={false} />;
+    // @ts-expect-error one polymorphism prop per part: no `as` (R223); the part keeps asChild
+    const as = <SegmentedTabsTriggerButton as='a' />;
+    expect([lazy, unmount, as]).toHaveLength(3);
+  });
+
+  it('SegmentedTabsContent keepMounted keeps a visited panel mounted (R207)', async () => {
+    render(
+      <SegmentedTabs defaultValue='a'>
+        <SegmentedTabsList aria-label='Sections'>
+          <SegmentedTabsTrigger value='a'>Tab a</SegmentedTabsTrigger>
+          <SegmentedTabsTrigger value='b'>Tab b</SegmentedTabsTrigger>
+        </SegmentedTabsList>
+        <SegmentedTabsContent value='a' keepMounted>
+          <input data-testid='input-a' aria-label='Field a' />
+        </SegmentedTabsContent>
+        <SegmentedTabsContent value='b' keepMounted>
+          <input data-testid='input-b' aria-label='Field b' />
+        </SegmentedTabsContent>
+      </SegmentedTabs>,
+    );
+    expect(screen.queryByTestId('input-b')).toBeNull();
+    await userEvent.type(screen.getByTestId('input-a'), 'kept');
+    await userEvent.click(screen.getByRole('tab', { name: 'Tab b' }));
+    expect(screen.getByTestId('input-a').closest('[role="tabpanel"]')).toHaveAttribute('hidden');
+    await userEvent.click(screen.getByRole('tab', { name: 'Tab a' }));
+    expect(screen.getByTestId('input-a')).toHaveValue('kept');
   });
 });
 
@@ -534,7 +576,7 @@ describe('Behavior', () => {
   });
 
   it('details.cancel() vetoes an uncontrolled switch', async () => {
-    const veto = (_value: string, details: SegmentedTabsChangeDetails) => details.cancel();
+    const veto = (_value: string, details: SegmentedTabsValueChangeDetails) => details.cancel();
     render(<Fixture defaultValue='a' onValueChange={veto} />);
     await userEvent.click(tab('Tab b'));
     expect(tab('Tab a')).toHaveAttribute('aria-selected', 'true');
