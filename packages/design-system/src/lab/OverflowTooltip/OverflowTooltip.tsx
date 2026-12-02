@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, type RefObject, useRef } from 'react';
 import type { PositionOptions } from '@wallarm-org/behaviors';
-import { Tooltip, type TooltipChangeDetails } from '../Tooltip';
+import { Tooltip, type TooltipOpenChangeDetails } from '../Tooltip';
 
 export interface OverflowTooltipProps {
   children: ReactNode;
@@ -30,7 +30,7 @@ export const OverflowTooltip = ({
 }: OverflowTooltipProps) => {
   const triggerRef = useRef<HTMLElement | null>(null);
 
-  const handleOpenChange = (open: boolean, details: TooltipChangeDetails) => {
+  const handleOpenChange = (open: boolean, details: TooltipOpenChangeDetails) => {
     if (open && !forceTooltip && !overflows(triggerRef.current)) details.cancel();
   };
 

@@ -27,7 +27,6 @@ import { parentLayer } from '../testing/parentLayer';
 import type { Equals } from '../testing/typeEquals';
 import {
   Popover,
-  type PopoverChangeDetails,
   PopoverContent,
   type PopoverContentProps,
   type PopoverOpenChangeDetails,
@@ -285,8 +284,6 @@ describe('Props', () => {
         | 'parent-close'
       >,
       Equals<PopoverOpenChangeDetails['reason'], PopoverOpenChangeReason>,
-      // The deprecated unkeyed name stays one step as an alias.
-      Equals<PopoverChangeDetails, PopoverOpenChangeDetails>,
       Equals<PopoverProps['positioning'], PositionOptions | undefined>,
       Equals<PopoverProps['data-testid'], string | undefined>,
       Equals<'ids' extends keyof PopoverProps ? true : false, false>,
@@ -320,9 +317,15 @@ describe('Props', () => {
       true,
       true,
       true,
-      true,
     ];
     expect(pins.every(Boolean)).toBe(true);
+  });
+
+  it('popover-api: the deprecated unkeyed details alias is gone', () => {
+    // @ts-expect-error PopoverChangeDetails → PopoverOpenChangeDetails
+    type Gone = import('./index').PopoverChangeDetails;
+    const gone: Gone | undefined = undefined;
+    expect(gone).toBeUndefined();
   });
 });
 

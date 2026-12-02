@@ -393,17 +393,10 @@ const handleZoom = ([next]: number[]) => {
 A new `File` (`setSource`) re-centres and asks `onZoomChange(1, { reason: 'image-load' })`, and
 `onCropChange(null)` disables Save until the new image loads, as `api.ready` did.
 
-## Existing lab overlays without a section (Popover, Tooltip, Select, DropdownMenu)
+## Existing lab overlays without a section (Select, DropdownMenu)
 
 Not breaking: the open-change reason union widened by `parent-close`; a nested overlay now gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10; DropdownMenu already listed `parent-close` for a parent menu). Each moves
 into its own `<component>-api` section when that component's breaks are ledgered.
-
-Popover (step 11): the details type takes its keyed names, `PopoverOpenChangeDetails` and
-`PopoverOpenChangeReason` (conventions §4); `PopoverChangeDetails` stays as a deprecated alias of
-`PopoverOpenChangeDetails` for this step (a type-import rename at the swap; DS exported no Popover
-details type, so no codemod). The public reason union drops `imperative`, which no public Popover
-API sends; the kernel's new `item-press` / `action-press` (a date picker closing on a pick or an
-action) are not in it either.
 
 ## checkbox-api (Checkbox, CheckboxGroup)
 
@@ -499,6 +492,43 @@ Not breaking: the keyed type names `TabsValueChangeDetails` / `TabsValueChangeRe
 `TabsChangeDetails` never shipped). `TabsSize` / `TabsVariant` are now exported with the DS unions.
 `TabsContent` `keepMounted` keeps the DS `unmountOnExit={false}` behavior (R207), pinned by a
 DS-vs-lab jsdom test.
+
+## tooltip-api (Tooltip)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `tooltip-api` #1 | `ids={{ trigger }}` removed: nest the triggers with `asChild` | report each `ids` | core-frontend `NotificationsInbox.tsx:19-20`, agentic `AgentCard.tsx:72` |
+
+Not breaking: `onOpenChange(open)` → `(open, details)`; the keyed `TooltipOpenChangeDetails` /
+`TooltipOpenChangeReason` are new (DS exported no Tooltip details type; the lab's unkeyed
+`TooltipChangeDetails` never shipped). The public reason union has no `imperative`: the only
+`imperative` close left is the lab's own SuppressTooltips close, which is unreported. The two
+other closes that sent `imperative` now send their own words: `tooltip-switch` (another tooltip
+opened) and `disabled` (`disabled` turned on while open). The `parent-close` reason: a tooltip
+gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10; moved
+from "Existing lab overlays").
+
+## popover-api (Popover)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `popover-api` #1 | `ids` removed | report | `NotificationsInbox.tsx:19` |
+
+Not breaking: `onOpenChange(open)` → `(open, details)`; the keyed `PopoverOpenChangeDetails` /
+`PopoverOpenChangeReason` (DS exported no Popover details type, so the removed lab alias
+`PopoverChangeDetails` needs no codemod); `imperative`, `item-press` and `action-press` (a date
+picker closing on a pick or an action) are absent from the public union, since no public Popover
+API sends them; the `parent-close` reason: a popover gets one close callback when its logical
+parent (a lab Dialog or Drawer) closes (step 10; moved from "Existing lab overlays").
+
+## overflow-tooltip-api (OverflowTooltip, report-only)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `overflow-tooltip-api` #1 | Ark Tooltip underneath → the lab Tooltip (nesting with Ark overlays changes) | report text | 39 / 32 files, unaffected |
+
+Not breaking: the names and props (`OverflowTooltip`, `OverflowTooltipTrigger`,
+`OverflowTooltipContent`; `forceTooltip`, `positioning`) are unchanged.
 
 ## At the swap (DS-internal edits)
 

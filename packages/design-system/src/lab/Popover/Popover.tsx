@@ -9,8 +9,6 @@ export type PopoverOpenChangeReason = Exclude<
   'item-press' | 'action-press' | 'imperative'
 >;
 export type PopoverOpenChangeDetails = ChangeDetails<PopoverOpenChangeReason>;
-/** @deprecated Use `PopoverOpenChangeDetails` (conventions §4); kept for one step. */
-export type PopoverChangeDetails = PopoverOpenChangeDetails;
 
 type KernelOpenChange = (open: boolean, details: ChangeDetails<PopoverReason>) => void;
 
