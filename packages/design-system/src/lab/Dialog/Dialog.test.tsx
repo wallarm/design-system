@@ -22,6 +22,13 @@ import {
   TabsTrigger as DsTabsTrigger,
 } from '../../components/Tabs';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
+import {
+  Calendar,
+  CalendarBody,
+  CalendarContent,
+  CalendarGrids,
+  CalendarTrigger,
+} from '../Calendar';
 import { Drawer, DrawerContent, DrawerTrigger } from '../Drawer';
 import { useNestedSameKindCount } from '../Drawer/internal/NestingContext';
 import {
@@ -778,6 +785,53 @@ describe('Interactions (Dialog.e2e.ts)', () => {
     await pressEscape();
     await pressEscape();
   });
+
+  it('a lab Calendar in a nested dialog takes focus on open; Escape closes the calendar only', async () => {
+    render(
+      <Dialog data-testid='l1'>
+        <DialogTrigger>One</DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Level 1</DialogTitle>
+            <Dialog data-testid='l2'>
+              <DialogTrigger>Two</DialogTrigger>
+              <DialogContent>
+                <DialogBody>
+                  <Calendar data-testid='nested-calendar'>
+                    <CalendarTrigger>
+                      <Button>Open calendar</Button>
+                    </CalendarTrigger>
+                    <CalendarContent>
+                      <CalendarBody>
+                        <CalendarGrids />
+                      </CalendarBody>
+                    </CalendarContent>
+                  </Calendar>
+                </DialogBody>
+              </DialogContent>
+            </Dialog>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>,
+    );
+    await open('l1');
+    await open('l2');
+    await userEvent.click(screen.getByTestId('nested-calendar--trigger'));
+    await flush();
+    await frames();
+    const content = screen.getByTestId('nested-calendar--content');
+    expect(content.closest('[inert]')).toBeNull();
+    // The open focuses the tab-stop day inside the calendar.
+    expect(content.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.hasAttribute('data-value')).toBe(true);
+    await pressEscape();
+    expect(byId('nested-calendar--content')?.getAttribute('data-state') ?? 'closed').toBe('closed');
+    expect(screen.getByTestId('l2--content')).toBeInTheDocument();
+    expect(screen.getByTestId('l1--content')).toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByTestId('nested-calendar--trigger'));
+    await pressEscape();
+    await pressEscape();
+  });
 });
 
 describe('Props', () => {
@@ -1271,15 +1325,8 @@ describe('Look parity with components/Dialog', () => {
 });
 
 describe('Public API', () => {
-  // WithNestedCalendar waits for a lab Calendar (R155).
-  const OMITTED = ['WithNestedCalendar'];
-
-  it('has a lab story for every DS story but the omitted ones', () => {
-    expect(Object.keys(LabStories).sort()).toEqual(
-      Object.keys(DsStories)
-        .filter(name => !OMITTED.includes(name))
-        .sort(),
-    );
+  it('has a lab story for every DS story', () => {
+    expect(Object.keys(LabStories).sort()).toEqual(Object.keys(DsStories).sort());
   });
 
   it('exports these values', () => {

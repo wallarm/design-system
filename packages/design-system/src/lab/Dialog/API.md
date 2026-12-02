@@ -98,8 +98,8 @@ content are its logical children (`parent-close` when it closes); others are not
 - Copied: `DialogClose` stops its click from bubbling (Zag parity); see `ANALYTICS_GAPS.md`.
 - WithTabs: DS `Tabs asChild` renders no element; the lab story's Tabs root is
   `className='contents'`, so header, list and body stay the content's flex items.
-- Stories: WithNestedCalendar is omitted until a lab Calendar exists (R155). WithNestedDrawer holds
-  the lab Drawer.
+- Stories: WithNestedCalendar holds the lab Calendar (step 11, Task 18); WithNestedDrawer holds the
+  lab Drawer.
 
 ## Migration (`MIGRATION.md` → `dialog-api`)
 
