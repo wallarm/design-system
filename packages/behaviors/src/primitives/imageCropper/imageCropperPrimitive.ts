@@ -258,6 +258,12 @@ export const imageCropper = definePrimitive({
         const asked = pending;
         previous = { zoom: zoomOf(state), aspectRatio: state.aspectRatio };
         pending = null;
+        // Any crop written here rebases a pan in progress, so its size follows the zoom and aspect.
+        const write = (next: ImageCrop, reason: ImageCropperCropReason, event?: Event) => {
+          store.set({ crop: next });
+          rebase();
+          notify(next, reason, event);
+        };
         const { crop, natural, aspectRatio } = state;
         const zoom = previous.zoom;
         if (asked && !asked.crop) {
@@ -266,22 +272,19 @@ export const imageCropper = definePrimitive({
           if (state.status !== 'loaded' || crop || !natural) return;
           const middle = { x: natural.width / 2, y: natural.height / 2 };
           const loadCrop = cropAt(natural, aspectRatio, zoom, middle);
-          store.set({ crop: loadCrop });
-          notify(loadCrop, 'image-load', asked.event);
+          write(loadCrop, 'image-load', asked.event);
           return;
         }
         if (aspectRatio !== was.aspectRatio) {
           // Re-centred at the zoom in force, with no zoom reset (OB-IC7).
           if (!crop || !natural) return;
           const centred = cropAt(natural, aspectRatio, zoom, centreOf(crop));
-          store.set({ crop: centred });
-          notify(centred, 'aspect-ratio-change');
+          write(centred, 'aspect-ratio-change');
           return;
         }
-        if (asked && zoom === asked.zoom) {
+        if (asked?.crop && zoom === asked.zoom) {
           // Accepted: the request's anchored crop lands.
-          store.set({ crop: asked.crop });
-          notify(asked.crop, asked.reason, asked.event);
+          write(asked.crop, asked.reason, asked.event);
           return;
         }
         // Unchanged is a rejection (or nothing happened): nothing moves. Uncontrolled, the zoom only
@@ -289,8 +292,7 @@ export const imageCropper = definePrimitive({
         if (options().zoom === undefined || zoom === was.zoom || !crop || !natural) return;
         // Behavior: Zag SET_ZOOM (machine.mjs:665-671): any other controlled value, about the centre.
         const scaled = zoomAbout(crop, natural, aspectRatio, zoom, centreOf(crop));
-        store.set({ crop: scaled });
-        notify(scaled, 'zoom-input');
+        write(scaled, 'zoom-input');
       });
       return () => {
         stop();

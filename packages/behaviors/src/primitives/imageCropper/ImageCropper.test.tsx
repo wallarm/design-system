@@ -311,6 +311,23 @@ describe('imageCropper cached image (R196)', () => {
     expect(onCropChange).toHaveBeenCalledTimes(1);
   });
 
+  it('is ready without a load event when the image completes in the microtask after mount', async () => {
+    const onCropChange = rs.fn();
+    render(<Cropper onCropChange={onCropChange} />);
+    const image = el('image') as HTMLImageElement;
+    // The browser finishes an available image right after the src is set, with no load event.
+    Object.defineProperties(image, {
+      complete: { configurable: true, value: true },
+      naturalWidth: { configurable: true, value: 400 },
+      naturalHeight: { configurable: true, value: 200 },
+      currentSrc: { configurable: true, value: image.src },
+    });
+    expect(onCropChange).not.toHaveBeenCalled();
+    await flush();
+    expect(onCropChange).toHaveBeenCalledTimes(1);
+    expect(onCropChange).toHaveBeenCalledWith(fullCrop(natural, 1), { reason: 'image-load' });
+  });
+
   it('waits for the load event when currentSrc is another URL', async () => {
     stubImages({
       complete: true,
@@ -616,7 +633,8 @@ describe('imageCropper wheel (Zag numbers, OB-IC3)', () => {
   });
 
   it('a deltaX-only wheel is prevented and changes nothing (OB-IC3)', () => {
-    const { onZoomChange, onCropChange } = loaded();
+    // Above minZoom, so a deltaY of 0 read as a zoom-out would move it.
+    const { onZoomChange, onCropChange } = loaded({ defaultZoom: 2 });
     const e = wheel(el('viewport'), { deltaY: 0, deltaX: 40 });
     expect(e.defaultPrevented).toBe(true);
     expect(onZoomChange).not.toHaveBeenCalled();
@@ -1043,6 +1061,59 @@ describe('imageCropper controlled zoom transaction (R185, R195)', () => {
     expect(el('image').style.transform).toBe(expected);
     expect(lastCrop(onCropChange)).toEqual(expectedCrop);
     expect(onCropChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('pinch moves before one commit compound from the pending request (equal to uncontrolled)', () => {
+    // Two zoom steps, then a pan-only step (0.5 px spread) that extends the pending request.
+    const moves = [
+      { x: 130, id: 2 },
+      { x: 140, id: 2 },
+      { x: 80.5, id: 1 },
+    ];
+    const pinchFrom = () => {
+      press(el('viewport'), { x: 80, y: 50, id: 1, touch: true });
+      press(el('viewport'), { x: 120, y: 50, id: 2, touch: true });
+    };
+    const free = loaded();
+    pinchFrom();
+    for (const m of moves) follow('pointermove', { ...m, y: 50, touch: true });
+    const expected = el('image').style.transform;
+    const expectedCrop = lastCrop(free.onCropChange);
+    free.unmount();
+
+    const { onCropChange } = owned();
+    pinchFrom();
+    act(() => {
+      for (const m of moves)
+        document.dispatchEvent(pointer('pointermove', { ...m, y: 50, touch: true }));
+    });
+    expect(el('image').style.transform).toBe(expected);
+    expect(lastCrop(onCropChange)).toEqual(expectedCrop);
+    expect(onCropChange.mock.calls.slice(1).map(([, d]) => d.reason)).toEqual(['pinch']);
+  });
+
+  it('an owner zoom or aspect change mid-pan rebases the pan: the crop size follows them', () => {
+    const { onCropChange, onZoomChange, rerender } = owned({ slider: 1.5 });
+    press(el('viewport'), { x: 100, y: 50 });
+    follow('pointermove', { x: 99, y: 50 });
+    fireEvent.click(screen.getByTestId('slider'));
+    const zoomed = lastCrop(onCropChange);
+    expect(onCropChange.mock.lastCall?.[1]).toEqual({ reason: 'zoom-input' });
+    follow('pointermove', { x: 97, y: 50 });
+    expect(lastCrop(onCropChange)).toEqual(panBy(zoomed, natural, { x: -2, y: 0 }, s, 1.5));
+    rerender(
+      <Owned
+        slider={1.5}
+        aspectRatio={2}
+        onCropChange={onCropChange}
+        onZoomChange={onZoomChange}
+      />,
+    );
+    const aspected = lastCrop(onCropChange);
+    expect(onCropChange.mock.lastCall?.[1]).toEqual({ reason: 'aspect-ratio-change' });
+    follow('pointermove', { x: 96, y: 50 });
+    expect(lastCrop(onCropChange)).toEqual(panBy(aspected, natural, { x: -1, y: 0 }, s, 1.5));
+    follow('pointerup');
   });
 
   it('a rejection is settled at its commit: a later slider value re-centres (zoom-input)', () => {
