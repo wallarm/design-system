@@ -342,6 +342,26 @@ describe('Size variants', () => {
     expect(screen.queryByTestId('select--tag--close')).toBeNull();
   });
 
+  it('a tag close press reports remove-press, not imperative (R203)', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <Select
+        collection={collection}
+        multiple
+        defaultValue={['react', 'vue']}
+        onValueChange={onValueChange}
+        data-testid='select'
+      >
+        <SelectInput data-testid='trigger' />
+      </Select>,
+    );
+    await userEvent.click(screen.getAllByTestId('select--close')[0] as HTMLElement);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      ['vue'],
+      expect.objectContaining({ reason: 'remove-press', event: expect.any(MouseEvent) }),
+    );
+  });
+
   it('SelectInput renders the inline-edit (28px) height', () => {
     render(
       <Select collection={collection} multiple data-testid='select'>
@@ -1003,6 +1023,7 @@ describe('Props', () => {
         | 'arrow-left'
         | 'action-press'
         | 'clear-press'
+        | 'remove-press'
         | 'reset'
         | 'typeahead'
         | 'content-commit'
@@ -1022,7 +1043,7 @@ describe('Props', () => {
       >,
       Equals<
         SelectHighlightDetails['reason'],
-        'pointer' | 'keyboard' | 'typeahead' | 'filter' | 'imperative'
+        'pointer' | 'keyboard' | 'typeahead' | 'filter' | 'close' | 'imperative'
       >,
       Equals<SelectProps['positioning'], PositionOptions | undefined>,
       Equals<SelectProps['closeOnSelect'], boolean | undefined>,
@@ -3964,6 +3985,62 @@ describe('Logical parent close (step 10, R149)', () => {
     expect(onOpenChange).toHaveBeenCalledWith(
       false,
       expect.objectContaining({ reason: 'parent-close' }),
+    );
+  });
+});
+
+describe('Highlight reasons (R221)', () => {
+  const HighlightFixture = (props: Pick<SelectProps, 'onHighlightChange'>) => {
+    const collection = createListCollection({ items });
+    return (
+      <Select
+        collection={collection}
+        defaultValue='vue'
+        onHighlightChange={props.onHighlightChange}
+        data-testid='select'
+      >
+        <SelectButton aria-label='Framework' />
+        <SelectPositioner>
+          <SelectContent>
+            {items.map(item => (
+              <SelectOption key={item.value} item={item}>
+                <SelectOptionText>{item.label}</SelectOptionText>
+              </SelectOption>
+            ))}
+          </SelectContent>
+        </SelectPositioner>
+      </Select>
+    );
+  };
+
+  it('a pointer open highlights the selected option with pointer; closing clears it with close', async () => {
+    const onHighlightChange = rs.fn();
+    render(<HighlightFixture onHighlightChange={onHighlightChange} />);
+    await userEvent.click(screen.getByTestId('select--button'));
+    await frame();
+    expect(onHighlightChange).toHaveBeenLastCalledWith(
+      'vue',
+      expect.objectContaining({ reason: 'pointer' }),
+    );
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).toBe(null);
+    expect(onHighlightChange).toHaveBeenLastCalledWith(
+      null,
+      expect.objectContaining({ reason: 'close' }),
+    );
+  });
+
+  it('a branch row click in a cascade highlights it with pointer', async () => {
+    const onHighlightChange = rs.fn();
+    render(<Nested onHighlightChange={onHighlightChange} />);
+    await userEvent.click(region());
+    await frame();
+    // A touch press: no hover highlighted the row first.
+    fireEvent.click(treeitem('United States'));
+    expect(activeText()).toBe('United States');
+    expect(onHighlightChange).toHaveBeenLastCalledWith(
+      'us',
+      expect.objectContaining({ reason: 'pointer' }),
     );
   });
 });

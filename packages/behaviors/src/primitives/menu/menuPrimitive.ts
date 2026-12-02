@@ -32,7 +32,8 @@ export type MenuReason =
   | 'parent-close'
   | 'imperative';
 
-export type MenuHighlightReason = 'pointer' | 'keyboard' | 'typeahead' | 'imperative';
+/** `close`: the menu closed, so the highlight went with it. */
+export type MenuHighlightReason = 'pointer' | 'keyboard' | 'typeahead' | 'close' | 'imperative';
 
 export interface MenuOptions {
   open?: boolean;
@@ -152,7 +153,11 @@ const itemKeys = {
 /** A checkbox or radio item: the parent owns `checked`; selecting asks `onCheckedChange`. */
 type OptionProps = ItemProps & {
   checked: boolean;
-  onCheckedChange?: (checked: boolean) => void;
+  /**
+   * Its own details, not the ones `onSelect` gets: the parent owns `checked`, so `cancel()` here
+   * vetoes nothing and must not keep the menu open.
+   */
+  onCheckedChange?: (checked: boolean, details: ChangeDetails<'item-press'>) => void;
 };
 type OptionType = 'checkbox' | 'radio';
 type TriggerItemProps = { disabled?: boolean; valueText?: string };
@@ -378,7 +383,12 @@ export const menu = definePrimitive({
     const select = (value: string, event?: Event) => {
       const item = items.get(value)?.props();
       if (!item || item.disabled) return;
-      if (item.type) item.onCheckedChange?.(item.type === 'radio' || !item.checked);
+      if (item.type) {
+        item.onCheckedChange?.(
+          item.type === 'radio' || !item.checked,
+          changeDetails('item-press', event),
+        );
+      }
       const details = changeDetails('item-press' as const, event);
       item.onSelect?.(details);
       options().onSelect?.(value, details);
@@ -490,7 +500,7 @@ export const menu = definePrimitive({
         if (!open) {
           pending = null;
           typeahead.reset();
-          highlight(null);
+          highlight(null, 'close');
           if (state.contextPoint) store.set({ contextPoint: null });
           for (const child of children) if (child.isOpen()) child.setOpen(false, 'parent-close');
           // A root gives focus back in a microtask, as Zag `focusTrigger`.

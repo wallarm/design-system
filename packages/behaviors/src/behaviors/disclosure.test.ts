@@ -85,6 +85,32 @@ describe('createDisclosure', () => {
     );
   });
 
+  it('open and close take the reason of the user action; the default stays imperative (R203)', () => {
+    const onValueChange = rs.fn();
+    const { disclosure } = setup([], { onValueChange }, { multiple: true });
+    const event = new KeyboardEvent('keydown', { key: 'ArrowRight' });
+    disclosure.open('a', event, 'trigger-key');
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      ['a'],
+      expect.objectContaining({ reason: 'trigger-key', event }),
+    );
+    disclosure.close('a', event, 'trigger-key');
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      [],
+      expect.objectContaining({ reason: 'trigger-key', event }),
+    );
+    disclosure.open('b');
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      ['b'],
+      expect.objectContaining({ reason: 'imperative' }),
+    );
+    disclosure.close('b');
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      [],
+      expect.objectContaining({ reason: 'imperative' }),
+    );
+  });
+
   it('controlled', () => {
     const onValueChange = rs.fn();
     const { disclosure, value } = setup(['a'], { value: ['a'], onValueChange }, { multiple: true });

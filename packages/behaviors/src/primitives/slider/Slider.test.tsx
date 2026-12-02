@@ -62,10 +62,10 @@ function Fixture({
   );
 }
 
-/** Calls `api.setThumbValue(index, value)` on click, as a SliderInput commit does. */
+/** Calls `api.setThumbValue(index, value, 'input-commit')` on click, as a SliderInput commit does. */
 function SetThumb({ index, value }: { index: number; value: number }) {
   const api = useSliderState((_state, sliderApi) => sliderApi);
-  const set = () => api?.setThumbValue(index, value);
+  const set = () => api?.setThumbValue(index, value, 'input-commit');
   return (
     <button type='button' onClick={set}>
       set
@@ -613,6 +613,10 @@ describe('Slider primitive: pointer', () => {
     expect(values()).toEqual([25]);
     expect(changes(onValueChange)).toEqual([[27], [25]]);
     expect(changes(onValueChangeEnd)).toEqual([[27], [25]]);
+    // The press and the click that lands the marker both report track-press (R203).
+    for (const call of [...onValueChange.mock.calls, ...onValueChangeEnd.mock.calls]) {
+      expect(call[1]).toMatchObject({ reason: 'track-press' });
+    }
   });
 
   it('a marker click on a read-only or disabled slider does nothing', () => {
@@ -665,8 +669,9 @@ describe('Slider primitive: pointer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'set' }));
     expect(values()).toEqual([20, 20]);
     expect(changes(onValueChange)).toEqual([[20, 20]]);
-    expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'imperative' });
+    expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'input-commit' });
     expect(changes(onValueChangeEnd)).toEqual([[20, 20]]);
+    expect(onValueChangeEnd.mock.calls[0]?.[1]).toMatchObject({ reason: 'input-commit' });
     // The same value again: only the end, as Ark.
     fireEvent.click(screen.getByRole('button', { name: 'set' }));
     expect(onValueChange).toHaveBeenCalledTimes(1);
@@ -979,7 +984,10 @@ describe('Slider primitive: keyboard and ARIA', () => {
 
 describe('SliderReason', () => {
   it('lists exactly the words its senders send', () => {
-    const exact: Equals<SliderReason, 'drag' | 'track-press' | 'step-key' | 'imperative'> = true;
+    const exact: Equals<
+      SliderReason,
+      'drag' | 'track-press' | 'step-key' | 'input-commit' | 'imperative'
+    > = true;
     expect(exact).toBe(true);
   });
 });

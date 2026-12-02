@@ -56,7 +56,7 @@ export const SliderInput: FC<SliderInputProps> = ({
     if (draft === null) return;
     const next = Number(draft);
     // An empty or non-numeric draft (a lone '-' or '.') moves nothing; the box re-syncs.
-    if (draft !== '' && !Number.isNaN(next)) api?.setThumbValue(index, next, event);
+    if (draft !== '' && !Number.isNaN(next)) api?.setThumbValue(index, next, 'input-commit', event);
     setDraft(null);
   };
 

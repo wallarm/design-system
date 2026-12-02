@@ -1,7 +1,7 @@
 import { createChange } from '../kernel/createChange';
 import type { PrimitiveContext } from '../kernel/types';
 
-export type DisclosureReason = 'trigger-press' | 'imperative';
+export type DisclosureReason = 'trigger-press' | 'trigger-key' | 'imperative';
 
 export interface DisclosureOptions<S> {
   /** The state key holding the open keys as `string[]` (single mode keeps at most one). */
@@ -18,11 +18,12 @@ export interface Disclosure {
   toggle(key: string, event?: Event): boolean;
   /**
    * Opens `key`, or several keys in one change (a tree's `*`); true if already open, false when
-   * canceled. Single mode keeps the last key given.
+   * canceled. Single mode keeps the last key given. `reason` is the user action behind it (a
+   * tree's arrow keys send `trigger-key`); `imperative` for an api call with no user event.
    */
-  open(key: string | readonly string[], event?: Event): boolean;
+  open(key: string | readonly string[], event?: Event, reason?: DisclosureReason): boolean;
   /** Closes `key` (true if already closed); false when canceled or refused (single, not collapsible). */
-  close(key: string, event?: Event): boolean;
+  close(key: string, event?: Event, reason?: DisclosureReason): boolean;
 }
 
 /**
@@ -60,7 +61,7 @@ export function createDisclosure<O, S>(
     isOpen,
     toggle: (item, event) =>
       isOpen(item) ? close(item, 'trigger-press', event) : open(item, 'trigger-press', event),
-    open: (item, event) => open(item, 'imperative', event),
-    close: (item, event) => close(item, 'imperative', event),
+    open: (item, event, reason = 'imperative') => open(item, reason, event),
+    close: (item, event, reason = 'imperative') => close(item, reason, event),
   };
 }

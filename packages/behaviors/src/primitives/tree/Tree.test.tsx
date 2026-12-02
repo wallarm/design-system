@@ -164,6 +164,21 @@ describe('Tree primitive', () => {
     expect(item('docs')).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('Right and Left on a row (the JSX-children fallback) report trigger-key, not imperative (R203)', async () => {
+    const onExpandedChange = rs.fn();
+    render(<Fixture onExpandedChange={onExpandedChange} />);
+    await keys('docs', '{ArrowRight}');
+    expect(onExpandedChange).toHaveBeenLastCalledWith(
+      ['docs'],
+      expect.objectContaining({ reason: 'trigger-key', event: expect.any(KeyboardEvent) }),
+    );
+    await keys('docs', '{ArrowLeft}');
+    expect(onExpandedChange).toHaveBeenLastCalledWith(
+      [],
+      expect.objectContaining({ reason: 'trigger-key' }),
+    );
+  });
+
   it('keys on the focused toggle are its row’s: Right/Left open and close, Enter presses the row', async () => {
     render(<Fixture />);
     await userEvent.click(item('docs-toggle'));

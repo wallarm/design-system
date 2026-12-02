@@ -29,7 +29,7 @@ const SelectInputTag: FC<{ item: SelectDataItem; size: SelectInputSize }> = ({ i
   const remove = useSelectState((state, api) => (event: MouseEvent) => {
     api.setValue(
       state.value.filter(path => path.at(-1) !== item.value),
-      'imperative',
+      'remove-press',
       event.nativeEvent,
     );
   });

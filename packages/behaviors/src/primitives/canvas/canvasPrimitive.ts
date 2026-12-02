@@ -29,7 +29,7 @@ export type CanvasEdgeData = { id: string; from: string; to: string };
 /** A node: its key, the name screen readers hear, and which ports it has. */
 export type CanvasNodeData = { id: string; label: string; inputs: boolean; outputs: boolean };
 
-export type CanvasEdgesReason = ConnectReason | 'delete-key' | 'imperative';
+export type CanvasEdgesReason = ConnectReason | 'delete-key' | 'remove-press' | 'imperative';
 export type CanvasSelectionReason = 'item-press' | 'escape' | 'lasso' | 'imperative';
 
 export interface CanvasOptions {
@@ -206,16 +206,21 @@ export const canvas = definePrimitive({
       setViewport(value: Viewport) {
         return viewport.setViewport(value);
       },
-      showAll() {
+      /** Fits every node; `details` names the user action (`imperative` for an api call). */
+      showAll(details: { reason: ViewportReason; event?: Event } = { reason: 'imperative' }) {
         const points = Object.values(store.get().positions);
         if (!points.length) return false;
         const { width, height } = size();
-        return viewport.fit({
-          left: Math.min(...points.map(p => p.x)),
-          top: Math.min(...points.map(p => p.y)),
-          right: Math.max(...points.map(p => p.x + width)),
-          bottom: Math.max(...points.map(p => p.y + height)),
-        });
+        return viewport.fit(
+          {
+            left: Math.min(...points.map(p => p.x)),
+            top: Math.min(...points.map(p => p.y)),
+            right: Math.max(...points.map(p => p.x + width)),
+            bottom: Math.max(...points.map(p => p.y + height)),
+          },
+          undefined,
+          details,
+        );
       },
       nodeKeydown(event: KeyboardEvent, el: HTMLElement, key: string) {
         if (connect.keydown(event) || move.keydown(event, key)) return;
@@ -226,7 +231,7 @@ export const canvas = definePrimitive({
         // UI SDK reads `1` and `c` with any modifier, so ⌘C on a node starts a connection (not copied).
         const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
         if (event.key === '1' && plain) {
-          api.showAll();
+          api.showAll({ reason: 'zoom-key', event });
         } else if (event.key === 'c' && plain) {
           const data = node(key);
           if (data) connect.start(data.outputs ? `${key}:out` : `${key}:in`);
@@ -266,6 +271,7 @@ export const canvas = definePrimitive({
         const wheel = (event: WheelEvent) => viewport.wheel(event);
         el.addEventListener('wheel', wheel, { passive: false });
         const { viewport: given, defaultViewport } = options();
+        // The component's own fit, with no user event: it stays `imperative` (R222).
         const frame = given || defaultViewport ? 0 : requestAnimationFrame(() => api.showAll());
         return all(
           () => {
@@ -444,8 +450,8 @@ export const canvas = definePrimitive({
         };
       },
       on: { pointerdown: event => event.stopPropagation() },
-      press: ({ api, props }) => {
-        api.removeEdge(props.value);
+      press: ({ api, props }, event) => {
+        api.removeEdge(props.value, { reason: 'remove-press', event });
       },
       bind: (el, { api, props }) => api.bindUnlink(el, props.value),
     },
@@ -459,20 +465,20 @@ export const canvas = definePrimitive({
     },
     'zoom-in': {
       attrs: () => ({ type: 'button', 'aria-label': 'Zoom in' }),
-      press: ({ api }) => {
-        api.viewport.zoomBy(1.25);
+      press: ({ api }, event) => {
+        api.viewport.zoomBy(1.25, undefined, { reason: 'zoom-press', event });
       },
     },
     'zoom-out': {
       attrs: () => ({ type: 'button', 'aria-label': 'Zoom out' }),
-      press: ({ api }) => {
-        api.viewport.zoomBy(0.8);
+      press: ({ api }, event) => {
+        api.viewport.zoomBy(0.8, undefined, { reason: 'zoom-press', event });
       },
     },
     fit: {
       attrs: () => ({ type: 'button', 'aria-label': 'Fit all nodes' }),
-      press: ({ api }) => {
-        api.showAll();
+      press: ({ api }, event) => {
+        api.showAll({ reason: 'fit-press', event });
       },
     },
     zoom: {

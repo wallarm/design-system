@@ -301,6 +301,31 @@ describe('lab Canvas', () => {
     expect(node('Check facts')).toHaveAttribute('aria-description', 'Connected from draft.');
   });
 
+  it('user paths report their action; only the mount fit reports imperative (R222)', () => {
+    const onViewportChange = rs.fn();
+    const onEdgesChange = rs.fn();
+    mount({ onViewportChange, onEdgesChange });
+    const reasons = () => onViewportChange.mock.calls.map(call => call[1].reason);
+    expect(reasons()).toEqual(['imperative']);
+    act(() => screen.getByTestId('canvas--zoom-in').click());
+    act(() => screen.getByTestId('canvas--zoom-out').click());
+    act(() => screen.getByTestId('canvas--zoom-out').click());
+    act(() => screen.getByTestId('canvas--fit').click());
+    expect(reasons()).toEqual([
+      'imperative',
+      'zoom-press',
+      'zoom-press',
+      'zoom-press',
+      'fit-press',
+    ]);
+    act(() => screen.getByTestId('canvas--zoom-in').click());
+    act(() => node('Draft answer').focus());
+    key(node('Draft answer'), '1');
+    expect(onViewportChange.mock.lastCall?.[1]).toMatchObject({ reason: 'zoom-key' });
+    act(() => screen.getAllByTestId('canvas--unlink')[0]?.click());
+    expect(onEdgesChange.mock.lastCall?.[1]).toMatchObject({ reason: 'remove-press' });
+  });
+
   it('draws an edge it connects (uncontrolled), and drops one its unlink removes', () => {
     mount();
     act(() => node('Check facts').focus());

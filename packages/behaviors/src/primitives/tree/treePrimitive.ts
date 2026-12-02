@@ -500,10 +500,10 @@ export const tree = definePrimitive({
             ctx.api.activate(key, event);
           } else if (ctx.props.branch && event.key === 'ArrowRight' && !open) {
             event.preventDefault();
-            ctx.api.expanded.open(key, event);
+            ctx.api.expanded.open(key, event, 'trigger-key');
           } else if (ctx.props.branch && event.key === 'ArrowLeft' && open) {
             event.preventDefault();
-            ctx.api.expanded.close(key, event);
+            ctx.api.expanded.close(key, event, 'trigger-key');
           }
         },
       },

@@ -38,7 +38,12 @@ import {
   ValueText,
 } from './Select';
 import { isParentKey, parentKey } from './selectLevels';
-import type { SelectInternals, SelectReason, SelectState } from './selectPrimitive';
+import type {
+  SelectHighlightReason,
+  SelectInternals,
+  SelectReason,
+  SelectState,
+} from './selectPrimitive';
 
 // The DS Select `Basic` story's items, as measured: Angular is disabled.
 const ITEMS: PathNode[] = [
@@ -3481,6 +3486,7 @@ describe('SelectReason', () => {
       | 'arrow-left'
       | 'action-press'
       | 'clear-press'
+      | 'remove-press'
       | 'reset'
       | 'typeahead'
       | 'content-commit'
@@ -3488,5 +3494,110 @@ describe('SelectReason', () => {
       | 'imperative'
     > = true;
     expect(exact).toBe(true);
+  });
+});
+
+// A button that asks the api to pick a row with the given event (none: a plain api call).
+function PickProbe({ value, event }: { value: string; event?: () => Event }) {
+  const select = useSelectState((_state, api) => api.select);
+  const pick = () => select?.(value, event?.());
+  return (
+    <button type='button' onClick={pick}>
+      pick
+    </button>
+  );
+}
+
+describe('select primitive, highlight reasons (R221)', () => {
+  it('SelectHighlightReason lists exactly the words its senders send', () => {
+    const exact: Equals<
+      SelectHighlightReason,
+      'pointer' | 'keyboard' | 'typeahead' | 'filter' | 'close' | 'imperative'
+    > = true;
+    expect(exact).toBe(true);
+  });
+
+  it('a branch row click highlights with pointer', async () => {
+    const onHighlightChange = rs.fn();
+    render(<NestedFixture onHighlightChange={onHighlightChange} />);
+    await click(region());
+    // A touch press: no hover highlighted the row first.
+    await click(treeitem('United States'));
+    expect(active()).toBe('United States');
+    expect(onHighlightChange).toHaveBeenLastCalledWith(
+      'us',
+      expect.objectContaining({ reason: 'pointer' }),
+    );
+  });
+
+  it('a picked branch row click highlights with pointer', async () => {
+    const onHighlightChange = rs.fn();
+    render(<NestedFixture allowParentSelection onHighlightChange={onHighlightChange} />);
+    await click(region());
+    await click(treeitem('Europe'));
+    expect(onHighlightChange).toHaveBeenLastCalledWith(
+      'europe',
+      expect.objectContaining({ reason: 'pointer' }),
+    );
+  });
+
+  it('a content row click highlights with pointer', async () => {
+    const onHighlightChange = rs.fn();
+    render(<PeriodFixture onHighlightChange={onHighlightChange} />);
+    await click(period());
+    await click(treeitem('Custom range'));
+    expect(onHighlightChange).toHaveBeenLastCalledWith(
+      'custom',
+      expect.objectContaining({ reason: 'pointer' }),
+    );
+  });
+
+  it('a pick with a key event highlights with keyboard; the api with no event stays imperative', async () => {
+    const onHighlightChange = rs.fn();
+    const key = () => new KeyboardEvent('keydown', { key: 'Enter' });
+    const { rerender } = render(
+      <NestedFixture
+        onHighlightChange={onHighlightChange}
+        field={<PickProbe value='us' event={key} />}
+      />,
+    );
+    await click(region());
+    act(() => screen.getByRole('button', { name: 'pick' }).click());
+    expect(onHighlightChange).toHaveBeenLastCalledWith(
+      'us',
+      expect.objectContaining({ reason: 'keyboard' }),
+    );
+    rerender(
+      <NestedFixture onHighlightChange={onHighlightChange} field={<PickProbe value='europe' />} />,
+    );
+    act(() => screen.getByRole('button', { name: 'pick' }).click());
+    expect(onHighlightChange).toHaveBeenLastCalledWith(
+      'europe',
+      expect.objectContaining({ reason: 'imperative' }),
+    );
+  });
+
+  it('a pointer open highlights the selected row with pointer', async () => {
+    const onHighlightChange = rs.fn();
+    render(<Fixture defaultValue={[['vue']]} onHighlightChange={onHighlightChange} />);
+    await click(trigger());
+    expect(highlighted()).toBe('Vue');
+    expect(onHighlightChange).toHaveBeenLastCalledWith(
+      'vue',
+      expect.objectContaining({ reason: 'pointer' }),
+    );
+  });
+
+  it('closing clears the highlight with close', async () => {
+    const onHighlightChange = rs.fn();
+    render(<Fixture onHighlightChange={onHighlightChange} />);
+    await openByKey();
+    expect(highlighted()).toBe('React');
+    await press(['Escape']);
+    expect(listbox()).toBe(null);
+    expect(onHighlightChange).toHaveBeenLastCalledWith(
+      null,
+      expect.objectContaining({ reason: 'close' }),
+    );
   });
 });
