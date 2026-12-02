@@ -1263,7 +1263,7 @@ describe('Recon calendar.md §6 P12 and the input header mapping (spec §3.2)', 
     expect(grids()).toEqual(['December 2024', 'January 2025']);
   });
 
-  it('a half-typed start writes nothing: [a, b] and the grid stay; leaving the field shows a again', async () => {
+  it('a half-typed start writes nothing and keeps its partial after it is left, until the value changes (DS)', async () => {
     const onValueChange = rs.fn();
     render(
       <RangeKit header defaultValue={['2026-07-06', '2026-07-14']} onValueChange={onValueChange} />,
@@ -1276,7 +1276,12 @@ describe('Recon calendar.md §6 P12 and the input header mapping (spec §3.2)', 
     expect(cell('2026-07-06')).toHaveAttribute('aria-selected', 'true');
     expect(cell('2026-07-14')).toHaveAttribute('aria-selected', 'true');
     await focusOn(day('2026-07-08'));
-    expect(hseg('day', 'start-input')).toHaveTextContent(/^6$/);
+    expect(hseg('day', 'start-input')).toHaveAttribute('data-placeholder');
+    expect(hseg('month', 'start-input')).toHaveTextContent('Jul');
+    expect(onValueChange).not.toHaveBeenCalled();
+    await user().click(day('2026-07-09'));
+    expect(calls(onValueChange)).toEqual([[['2026-07-09', null], 'item-press']]);
+    expect(hseg('day', 'start-input')).toHaveTextContent(/^9$/);
   });
 
   const emptyField = async (input: string) => {
@@ -1286,14 +1291,14 @@ describe('Recon calendar.md §6 P12 and the input header mapping (spec §3.2)', 
     }
   };
 
-  it('single: emptying every header segment and leaving clears with input-change (DS full clear)', async () => {
+  it('single: emptying every header segment clears at once with input-change (DS full clear)', async () => {
     const onValueChange = rs.fn();
     render(<SingleKit header defaultValue='2026-07-01' onValueChange={onValueChange} />);
     await open();
     await emptyField('input');
-    expect(onValueChange).not.toHaveBeenCalled();
-    await user().tab();
     expect(calls(onValueChange)).toEqual([[null, 'input-change']]);
+    await user().tab();
+    expect(onValueChange).toHaveBeenCalledTimes(1);
   });
 
   it('range: an emptied start gives [b, null]; an emptied end of [a, b] gives [a, null]', async () => {
@@ -1303,8 +1308,12 @@ describe('Recon calendar.md §6 P12 and the input header mapping (spec §3.2)', 
     );
     await open();
     await emptyField('start-input');
-    await focusOn(day('2026-07-08'));
+    // At once, focus still in the field (DS): the grid shows b as a lone start.
+    expect(hseg('year', 'start-input')).toHaveFocus();
     expect(calls(onValueChange)).toEqual([[['2026-07-14', null], 'input-change']]);
+    expect(cell('2026-07-06')).toHaveAttribute('aria-selected', 'false');
+    await focusOn(day('2026-07-08'));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
   });
 
   it('range: an emptied end of [a, b] gives [a, null]; then an emptied start, null', async () => {

@@ -1,8 +1,8 @@
 import {
   type FC,
-  type FocusEvent,
   type HTMLAttributes,
   type KeyboardEvent,
+  type SyntheticEvent,
   useRef,
   useState,
 } from 'react';
@@ -39,8 +39,8 @@ function rangeAfter(
  * Lab DateInputs above the grids: one (single; with `showTime` to the minute, with the time list),
  * or a start and an end with `→` between (range). An edit goes through the calendar's own write
  * path (clamped, the view kept while it shows the start) with the DateInput's reason. A field left
- * half typed writes nothing: the calendar keeps its value until the field is finished, cleared, or
- * left empty.
+ * half typed writes nothing and keeps its partial segments, also after it is left (DS: react-aria
+ * keeps them while the value prop is unchanged); emptied in full, it writes `null` at once.
  */
 export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
   className,
@@ -54,8 +54,15 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
   const startId = useTestId('start-input');
   const endId = useTestId('end-input');
   const headerRef = useRef<HTMLDivElement>(null);
-  // The field that was left half typed: it shows empty (its own partial) until it is left.
-  const [held, setHeld] = useState<Which | null>(null);
+  const range = mode === 'range' ? ((value as KernelRange | null) ?? null) : null;
+  const ownOf = (which: Which) =>
+    which === 'single'
+      ? ((value as string | null) ?? null)
+      : (range?.[which === 'start' ? 0 : 1] ?? null);
+  // The field left half typed, with the calendar value it had then: it gets `null` (so it keeps
+  // its own partial) until that value changes (DS: a new value prop replaces the segments).
+  const [held, setHeld] = useState<{ which: Which; own: string | null } | null>(null);
+  if (held && held.own !== ownOf(held.which)) setHeld(null);
 
   const handleChange =
     (which: Which) => (next: string | null, details: DateInputValueChangeDetails) => {
@@ -63,7 +70,7 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
       // half-typed field writes nothing while the user is still in it.
       const editing = headerRef.current?.contains(document.activeElement) ?? false;
       if (next === null && details.reason === 'input-change' && editing) {
-        setHeld(which);
+        setHeld({ which, own: ownOf(which) });
         return;
       }
       setHeld(null);
@@ -78,15 +85,15 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
     const after = rangeAfter(value as KernelRange | null, which, next);
     if (after !== 'refused') api.setValue(after, reason);
   };
-  // Leaving a held field: emptied in full, it clears (DS: react-aria emits null once every segment
-  // is empty); left half typed, the calendar value shows again.
-  const handleBlur = (which: Which) => (event: FocusEvent<HTMLDivElement>) => {
-    if (event.currentTarget.contains(event.relatedTarget)) return;
-    if (held !== which) return;
-    setHeld(null);
+  // A held field emptied in full clears at once (DS: react-aria emits null when every segment is
+  // empty). The lab DateInput emitted its `null` at the first emptied segment, so the header reads
+  // the segments after each key (and on blur, for an edit with no keyup).
+  const handleEmptied = (which: Which) => (event: SyntheticEvent<HTMLDivElement>) => {
+    if (held?.which !== which) return;
     const segments = [...event.currentTarget.querySelectorAll('[data-segment]')];
-    if (segments.every(el => el.hasAttribute('data-placeholder')))
-      write(which, null, 'input-change');
+    if (!segments.every(el => el.hasAttribute('data-placeholder'))) return;
+    setHeld(null);
+    write(which, null, 'input-change');
   };
   // Keys typed in the fields stay here (DS); the preset shortcuts skip the header themselves, as
   // this synthetic stop runs after their native listener.
@@ -95,8 +102,7 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
     event.stopPropagation();
   };
 
-  const range = mode === 'range' ? ((value as KernelRange | null) ?? null) : null;
-  const shown = (which: Which, own: string | null) => (held === which ? null : own);
+  const shown = (which: Which) => (held?.which === which ? null : ownOf(which));
 
   return (
     <div
@@ -110,9 +116,10 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
         <div className='relative flex flex-1 items-center gap-4' onKeyDown={handleKeyDown}>
           <DateInput
             data-testid={startId}
-            value={shown('start', range?.[0] ?? null)}
+            value={shown('start')}
             onValueChange={handleChange('start')}
-            onBlur={handleBlur('start')}
+            onKeyUp={handleEmptied('start')}
+            onBlur={handleEmptied('start')}
             readOnly={readOnly}
             granularity='day'
             showIcon={false}
@@ -125,9 +132,10 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
           </span>
           <DateInput
             data-testid={endId}
-            value={shown('end', range?.[1] ?? null)}
+            value={shown('end')}
             onValueChange={handleChange('end')}
-            onBlur={handleBlur('end')}
+            onKeyUp={handleEmptied('end')}
+            onBlur={handleEmptied('end')}
             readOnly={readOnly}
             granularity='day'
             showIcon={false}
@@ -137,9 +145,10 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
         <div className='flex flex-1' onKeyDown={handleKeyDown}>
           <DateInput
             data-testid={singleId}
-            value={shown('single', (value as string | null) ?? null)}
+            value={shown('single')}
             onValueChange={handleChange('single')}
-            onBlur={handleBlur('single')}
+            onKeyUp={handleEmptied('single')}
+            onBlur={handleEmptied('single')}
             readOnly={readOnly}
             granularity={showTime ? 'minute' : 'day'}
             showTimeDropdown={showTime}
