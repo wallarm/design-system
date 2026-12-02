@@ -2,7 +2,7 @@
 // scenario (wrapper-level analytics, R71), the Field wiring (R70), look parity and the spinbutton
 // pattern (R72).
 import type { ReactElement } from 'react';
-import { describe, expect, it } from '@rstest/core';
+import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { NumberInputFocusDetails, NumberInputReason } from '@wallarm-org/behaviors';
@@ -420,5 +420,58 @@ describe('number-input-api (R216)', () => {
       [1, '1'],
       [1, '1.'],
     ]);
+  });
+
+  it('onValueCommit runs on Enter with the formatted value and its details', async () => {
+    const onValueCommit = rs.fn();
+    render(
+      <NumberInput defaultValue={null} formatOptions={currency} onValueCommit={onValueCommit} />,
+    );
+    await userEvent.type(screen.getByRole('spinbutton'), '5{Enter}');
+    expect(onValueCommit).toHaveBeenCalledTimes(1);
+    expect(onValueCommit).toHaveBeenCalledWith(5, {
+      reason: 'input-commit',
+      event: expect.any(KeyboardEvent),
+      valueAsString: '$5.00',
+    });
+  });
+
+  it('onValueInvalid runs when a step leaves the range', async () => {
+    const onValueInvalid = rs.fn();
+    render(
+      <NumberInput defaultValue={10} max={10} allowOverflow onValueInvalid={onValueInvalid} />,
+    );
+    await userEvent.type(screen.getByRole('spinbutton'), '{ArrowUp}');
+    expect(onValueInvalid).toHaveBeenCalledTimes(1);
+    expect(onValueInvalid).toHaveBeenCalledWith(11, {
+      reason: 'range-overflow',
+      event: expect.any(KeyboardEvent),
+      valueAsString: '11',
+    });
+  });
+
+  it('onFocusChange runs on focus and on blur', async () => {
+    const onFocusChange = rs.fn();
+    render(<NumberInput onFocusChange={onFocusChange} />);
+    await userEvent.click(screen.getByRole('spinbutton'));
+    await userEvent.tab();
+    expect(onFocusChange.mock.calls).toEqual([
+      [true, { event: expect.any(FocusEvent) }],
+      [false, { event: expect.any(FocusEvent) }],
+    ]);
+  });
+
+  it('the first blur of a formatted value reports a change, as DS does', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <NumberInput defaultValue={99.99} formatOptions={currency} onValueChange={onValueChange} />,
+    );
+    await userEvent.click(screen.getByRole('spinbutton'));
+    await userEvent.tab();
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenCalledWith(
+      99.99,
+      expect.objectContaining({ reason: 'input-commit', valueAsString: '$99.99' }),
+    );
   });
 });
