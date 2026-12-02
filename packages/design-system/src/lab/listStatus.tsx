@@ -5,7 +5,7 @@ import { Skeleton } from '../components/Skeleton';
 import { useTestId } from '../utils/testId';
 
 // FilterCascadeLevel's lazy-level rows, shared by the lab Select's levels and pages and by the
-// Listbox's and Tree's pages (step 8 §3).
+// Listbox's and TreeView's pages (step 8 §3).
 
 // FilterCascadeLevel's LevelLoading: three option outlines (Task 1 L2).
 const SKELETON_WIDTHS = [64, 48, 56];
@@ -56,7 +56,7 @@ interface ListStatusRowsProps {
 }
 
 /**
- * @internal A paged Listbox's or Tree's status rows, after its last row: three outlines while a page
+ * @internal A paged Listbox's or TreeView's status rows, after its last row: three outlines while a page
  * loads, `Couldn’t load` and Retry when it failed. `{id}--loading-more`, `--load-error`, `--load-more-retry`.
  */
 export const ListStatusRows: FC<ListStatusRowsProps> = ({ list, status, onRetry }) => {

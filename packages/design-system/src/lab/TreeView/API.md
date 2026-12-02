@@ -1,11 +1,11 @@
-# Lab Tree — API sketch
+# Lab TreeView — API sketch
 
-Tree on the behaviors `tree` primitive (roles of APG `tree`, keys of today's TreeView: each
+TreeView on the behaviors `tree` primitive (roles of APG `tree`, keys of today's TreeView: each
 branch, or each selectable row, is a tab stop; Enter/Space press it, Right/Left open and close a
 branch, and a key a row doesn't take goes on to its ancestors), open branches through
 `createDisclosure`, the selection through `createSelection`, optional tri-state
 checks through `toggleTreeChecked` / `treeCheckedStates`. Styled 1:1 like the hand-written
-`components/TreeView` (rows, rails, toggle, collapse). Composed like today: nested `TreeItem`s
+`components/TreeView` (rows, rails, toggle, collapse). Composed like today: nested `TreeViewItem`s
 are the subtree. No Ark/Zag type or import; flat named exports only.
 
 ## Parts
@@ -14,13 +14,13 @@ The `data-slot` values stay `tree-view-*`: look parity pairs them with today's T
 
 | Part | Element (`ref` lands on) | `data-slot` | Test id |
 | --- | --- | --- | --- |
-| `Tree` | `div` `role="tree"` | `tree-view` | `{id}` |
-| `TreeItem` | `div` `role="treeitem"` (the interactive node: `ref` and every prop but `className`) | `tree-view-item` | `{id}` or `{tree}--item` |
+| `TreeView` | `div` `role="tree"` | `tree-view` | `{id}` |
+| `TreeViewItem` | `div` `role="treeitem"` (the interactive node: `ref` and every prop but `className`) | `tree-view-item` | `{id}` or `{tree}--item` |
 | ↳ row (internal) | `div`, the drawn row; `className` lands here, as today | `tree-view-row` | `{tree}--row` (new) |
 | ↳ toggle (internal) | `button` `tabIndex=-1`, `aria-label` Expand / Collapse | `tree-view-toggle` | `{tree}--toggle` |
 | ↳ group (internal) | `div` `role="group"`, the collapsing subtree (`inert` while closed) | `tree-view-group` | `{tree}--group` |
 | ↳ spacer (internal) | `span` `aria-hidden`, a leaf's place for the toggle | `tree-view-toggle-spacer` | `{tree}--toggle-spacer` (new) |
-| `TreeCheckbox` | `div` `role="checkbox"` (a tab stop, `aria-checked`), drawn like the Checkbox root around a `Checkmark` (`tree-view-checkbox-indicator`) | `tree-view-checkbox` | `{id}` or `{tree}--checkbox` |
+| `TreeViewCheckbox` | `div` `role="checkbox"` (a tab stop, `aria-checked`), drawn like the Checkbox root around a `Checkmark` (`tree-view-checkbox-indicator`) | `tree-view-checkbox` | `{id}` or `{tree}--checkbox` |
 
 Rails (`tree-view-rail`), the indented content (`tree-view-left`) and the empty state
 (`tree-view-empty`, "No results") are drawn as today.
@@ -34,56 +34,56 @@ State attributes: the tree has `aria-multiselectable`, `aria-disabled`; each ite
 ## Props
 
 ```ts
-type TreeValueChangeReason = 'item-press';
-type TreeValueChangeDetails = ChangeDetails<TreeValueChangeReason>;     // reason, event, cancel()
-type TreeCheckedChangeReason = 'item-press';
-type TreeCheckedChangeDetails = ChangeDetails<TreeCheckedChangeReason>;
-type TreeExpandedChangeReason = 'trigger-press' | 'trigger-key';         // a press; an arrow or `*`
-type TreeExpandedChangeDetails = ChangeDetails<TreeExpandedChangeReason>;
-type TreeHighlightDetails = ListHighlightDetails;                        // { index, event? }
+type TreeViewValueChangeReason = 'item-press';
+type TreeViewValueChangeDetails = ChangeDetails<TreeViewValueChangeReason>;     // reason, event, cancel()
+type TreeViewCheckedChangeReason = 'item-press';
+type TreeViewCheckedChangeDetails = ChangeDetails<TreeViewCheckedChangeReason>;
+type TreeViewExpandedChangeReason = 'trigger-press' | 'trigger-key';         // a press; an arrow or `*`
+type TreeViewExpandedChangeDetails = ChangeDetails<TreeViewExpandedChangeReason>;
+type TreeViewHighlightDetails = ListHighlightDetails;                        // { index, event? }
 
-type TreeValueProps =
+type TreeViewValueProps =
   | {
       multiple?: false;
       value?: string | null;          // the selected item; null = none
       defaultValue?: string | null;
-      onValueChange?: (value: string | null, details: TreeValueChangeDetails) => void;
+      onValueChange?: (value: string | null, details: TreeViewValueChangeDetails) => void;
     }
   | {
       multiple: true;                 // any set; each press toggles its row
       value?: string[];
       defaultValue?: string[];
-      onValueChange?: (value: string[], details: TreeValueChangeDetails) => void;
+      onValueChange?: (value: string[], details: TreeViewValueChangeDetails) => void;
     };
 
-type TreeProps = Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'> &
+type TreeViewProps = Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'> &
   TestableProps &
-  TreeValueProps & {
+  TreeViewValueProps & {
     selectable?: boolean;               // rows select on press (else a branch row toggles)
     expanded?: string[];                // the open branches, by item value
     defaultExpanded?: string[];
-    onExpandedChange?: (expanded: string[], details: TreeExpandedChangeDetails) => void;
+    onExpandedChange?: (expanded: string[], details: TreeViewExpandedChangeDetails) => void;
     checked?: string[];                 // the checked items (see checkStrategy)
     defaultChecked?: string[];
-    onCheckedChange?: (checked: string[], details: TreeCheckedChangeDetails) => void;
+    onCheckedChange?: (checked: string[], details: TreeViewCheckedChangeDetails) => void;
     checkStrategy?: TreeCheckStrategy;  // 'leaf' (default) | 'trunk' | 'branch' | 'independent'
     disabled?: boolean;                 // disables every item
     items?: TreeItemData[];             // flat mode (see Virtualization)
-    onHighlight?: (value: string, details: TreeHighlightDetails) => void;
+    onHighlight?: (value: string, details: TreeViewHighlightDetails) => void;
     virtual?: boolean | VirtualOptions; // flat mode's turnkey window
     onLoadMore?: () => void;            // flat mode: the next page of root rows (see Infinite scroll)
     status?: 'idle' | 'loading' | 'error'; // the paged list's; default 'idle'
   };
 
-interface TreeItemProps extends Omit<ComponentPropsWithRef<'div'>, 'value'>, TestableProps {
+interface TreeViewItemProps extends Omit<ComponentPropsWithRef<'div'>, 'value'>, TestableProps {
   value: string;          // its key in value / expanded / checked
   disabled?: boolean;
   expandable?: boolean;   // a branch even before its children are known (they load on open)
   selectable?: boolean;   // false: a selectable tree can't select this row (a folder of files)
-  children?: ReactNode;   // row content, then nested TreeItems (the subtree)
+  children?: ReactNode;   // row content, then nested TreeViewItems (the subtree)
 }
 
-interface TreeCheckboxProps extends ComponentPropsWithRef<'div'>, TestableProps {
+interface TreeViewCheckboxProps extends ComponentPropsWithRef<'div'>, TestableProps {
   asChild?: boolean;
 }
 ```
@@ -91,10 +91,10 @@ interface TreeCheckboxProps extends ComponentPropsWithRef<'div'>, TestableProps 
 Rules (spec §5.6): three triads — `value` (selection), `expanded` (open branches), `checked` (1);
 `(value, details)` with `cancel()` (2); `multiple` absent → `string | null`, `multiple` →
 `string[]`, a discriminated union (3); only DS/behaviors (`ChangeDetails`, `TreeCheckStrategy`)
-and DOM types (4); `Tree` + `TreeItem`, flat; `disabled` on `Tree` and
-`TreeItem` (5); `ref` and consumer props on the `role="treeitem"` (6); `className` and `style`
-pass through, `asChild` on `TreeCheckbox` — not on `Tree` (it adds the empty state) or
-`TreeItem` (its children are the row content and the subtree, which it lays out) (7);
+and DOM types (4); `TreeView` + `TreeViewItem`, flat; `disabled` on `TreeView` and
+`TreeViewItem` (5); `ref` and consumer props on the `role="treeitem"` (6); `className` and `style`
+pass through, `asChild` on `TreeViewCheckbox` — not on `TreeView` (it adds the empty state) or
+`TreeViewItem` (its children are the row content and the subtree, which it lays out) (7);
 styling keys on `data-slot`, `data-state`, `data-selected`, `data-disabled`, `aria-*` (8);
 `selectable`, `multiple`, `checkStrategy`, `expandable` are props (9); test ids cascade as today
 (`--item`, `--toggle`, `--group`), plus `--row`, `--toggle-spacer` and `--checkbox` (10).
@@ -104,12 +104,12 @@ A `reason` on `onHighlight` and `onLoadMore(details)` are deferred, additive (R2
 
 ## Virtualization
 
-TreeView has no flat mode and no window, so there is no oracle: the flat mode and its window
+Today's TreeView has no flat mode and no window, so there is no oracle: the flat mode and its window
 follow UI SDK's tree (`tree-api.ts`) and virtual list. Story: `Virtualized` (lab-only, 100 folders
 of 100 files).
 
 **Flat mode.** `items` (`TreeItemData[]`, UI SDK's: `value`, `label`, `disabled`, `children`)
-holds the whole tree, and the rows are siblings, never nested `TreeItem`s (a nested one gives a dev
+holds the whole tree, and the rows are siblings, never nested `TreeViewItem`s (a nested one gives a dev
 warning). It keys UI SDK's way, not today's (R87): one tab stop, Up / Down / Home / End, Right /
 Left, `*` and typeahead over `visibleTreeRows(items, expanded)`, mounted or not; Enter and Space
 activate. No page keys (UI SDK's tree has none). Collapsed children unmount, there is no `group`
@@ -119,10 +119,10 @@ slot, and the check cascade runs over the data. A disabled row still takes focus
 item's label:
 
 ```tsx
-<Tree aria-label='Files' items={folders} defaultExpanded={['folder-1']} virtual className='max-h-320' />
+<TreeView aria-label='Files' items={folders} defaultExpanded={['folder-1']} virtual className='max-h-320' />
 ```
 
-- The Tree becomes the scroller (`relative overflow-y-auto`): give it a max height.
+- The TreeView becomes the scroller (`relative overflow-y-auto`): give it a max height.
 - `estimate` defaults to 28 px (a row; the tree has no gap, row L1), `overscan` to 4.
 - The tab stop's row stays rendered wherever the tree scrolls, so Tab always enters on it (R89).
 - Without `items`, or with children, `virtual` gives a dev warning and renders every row.
@@ -136,23 +136,23 @@ item's label:
   their text. The module loads lazily on the first findable connect.
 
 **The composition API** (UI SDK's): render the rows of `visibleTreeRows(items, expanded)` yourself
-as sibling `TreeItem`s inside your own window (`useVirtualizer` from `@wallarm-org/behaviors/react`
+as sibling `TreeViewItem`s inside your own window (`useVirtualizer` from `@wallarm-org/behaviors/react`
 with `ref={virtualizer.connect}` on the scroller), and scroll it from `onHighlight`:
 
 ```tsx
-const handleHighlight = (_value: string, details: TreeHighlightDetails) =>
+const handleHighlight = (_value: string, details: TreeViewHighlightDetails) =>
   virtualizer.scrollToIndex(details.index);
 
-<Tree aria-label='Files' items={items} expanded={expanded} onExpandedChange={setExpanded}
+<TreeView aria-label='Files' items={items} expanded={expanded} onExpandedChange={setExpanded}
   onHighlight={handleHighlight}>
-  {/* visibleTreeRows(items, expanded) in view, each <TreeItem value={row.item.value}> */}
-</Tree>
+  {/* visibleTreeRows(items, expanded) in view, each <TreeViewItem value={row.item.value}> */}
+</TreeView>
 ```
 
 `onHighlight(value, { index })` runs on every non-pointer focus move, pending ones included;
 `index` counts in the visible rows. A row's level and branch come from the data.
 
-Unlike the nested Tree: no groups, rows are flat (R91); rows sit at `position: absolute` with
+Unlike the nested TreeView: no groups, rows are flat (R91); rows sit at `position: absolute` with
 `style={{ top }}` in a sizer with `style={{ height }}` (R93).
 
 ## Infinite scroll
@@ -166,12 +166,12 @@ folders of 10 files, 50 a page, `virtual`).
 ```tsx
 const pages = useAsyncOptions(fetchPage, { immediate: true }); // @wallarm-org/behaviors/react
 
-<Tree aria-label='Folders' items={pages.items} virtual className='max-h-320'
+<TreeView aria-label='Folders' items={pages.items} virtual className='max-h-320'
   status={pages.status} onLoadMore={pages.loadMore} />
 ```
 
 - `onLoadMore` runs once per page: when focus moves onto the last visible row by a key or
-  `focus()`, when End or ArrowDown presses against it, or when the Tree root (or a scroller inside
+  `focus()`, when End or ArrowDown presses against it, or when the TreeView root (or a scroller inside
   it) comes within 40 px of its end. It never runs while `status` is `loading`, and runs again at
   the same count and last row only after an `error`. A click on the last row does not page.
 - **Scroll paging needs `virtual` or a scrolling root** (`overflow-y-auto` and a max height): the
@@ -190,7 +190,7 @@ const [selected, setSelected] = useState<string | null>('button');
 const [open, setOpen] = useState(['components']);
 const [checked, setChecked] = useState<string[]>([]);
 
-<Tree
+<TreeView
   aria-label='Files'
   selectable
   value={selected}
@@ -201,41 +201,41 @@ const [checked, setChecked] = useState<string[]>([]);
   onCheckedChange={setChecked}
   data-testid='files'
 >
-  <TreeItem value='components'>
-    <TreeCheckbox />
+  <TreeViewItem value='components'>
+    <TreeViewCheckbox />
     <Folder />
     Components
-    <TreeItem value='button' data-analytics-id='OPEN_BUTTON'>
-      <TreeCheckbox />
+    <TreeViewItem value='button' data-analytics-id='OPEN_BUTTON'>
+      <TreeViewCheckbox />
       <FileText />
       Button.tsx
-    </TreeItem>
-  </TreeItem>
-  <TreeItem value='index' disabled>
+    </TreeViewItem>
+  </TreeViewItem>
+  <TreeViewItem value='index' disabled>
     <FileText />
     index.ts
-  </TreeItem>
-</Tree>
+  </TreeViewItem>
+</TreeView>
 ```
 
 ## Migration (`MIGRATION.md` → `tree-api`)
 
 | Today | Lab |
 | --- | --- |
-| `TreeView`, `TreeView.Item` | `Tree`, `TreeItem` (flat only; renamed) |
+| `TreeView`, `TreeView.Item`, `TreeViewItem` | `TreeView`, `TreeViewItem` (flat exports only; `TreeView.Item` is gone). The lab keeps the DS names: DS `Tree` is a different component (R227) |
 | `TreeView selectable` | same |
 | `multiSelect` | `multiple` |
 | `selectedIds` / `defaultSelectedIds` (`string[]`, also for single) | `value` / `defaultValue`: `string \| null`, or `string[]` with `multiple` |
-| `onSelectionChange(ids)` | `onValueChange(value, details: TreeValueChangeDetails)` — `details.cancel()` vetoes |
+| `onSelectionChange(ids)` | `onValueChange(value, details: TreeViewValueChangeDetails)` — `details.cancel()` vetoes |
 | `TreeViewItem id` (needed only to select) | `value` (required on every item: it keys selection, expansion and checks) |
-| an item without `id` in a `selectable` tree (not selectable, its row doesn't press) | `TreeItem selectable={false}` |
-| `TreeViewItem open` / `defaultOpen` / `onOpenChange(open)` per item | `Tree expanded` / `defaultExpanded` / `onExpandedChange(expanded, details: TreeExpandedChangeDetails)` with item values |
+| an item without `id` in a `selectable` tree (not selectable, its row doesn't press) | `TreeViewItem selectable={false}` |
+| `TreeViewItem open` / `defaultOpen` / `onOpenChange(open)` per item | `TreeView expanded` / `defaultExpanded` / `onExpandedChange(expanded, details: TreeViewExpandedChangeDetails)` with item values |
 | `TreeViewItem selected` (look override) | gone: the look follows `value` |
 | `TreeViewItem expandable`, `disabled`, `className` (the row), `ref` and `div` props (the treeitem) | same |
 | `TreeViewItem onClick` on the row | `onClick` on the treeitem (clicks in its subtree bubble to it, as in the DOM) |
-| a `Checkbox` child with your own checked set and `stopPropagation` | `TreeCheckbox` + `Tree checked` / `onCheckedChange` (cascading tri-state by `checkStrategy`; `'independent'` keeps today's per-row checks) |
+| a `Checkbox` child with your own checked set and `stopPropagation` | `TreeViewCheckbox` + `TreeView checked` / `onCheckedChange` (cascading tri-state by `checkStrategy`; `'independent'` keeps today's per-row checks) |
 | selectable rows and branches are each a tab stop | same |
-| keys: Enter/Space activate, Right/Left open/close, others bubble to the parent row | same; Space on a `TreeCheckbox` checks it (today the row takes it) |
+| keys: Enter/Space activate, Right/Left open/close, others bubble to the parent row | same; Space on a `TreeViewCheckbox` checks it (today the row takes it) |
 | `TREE_VIEW_INDENT_STEP` | same value, drawn the same; not exported from the lab |
 | test ids `{id}`, `--item`, `--toggle`, `--group` | same; `--row`, `--toggle-spacer`, `--checkbox` new |
 | the toggle `button` has `aria-label` Expand / Collapse | same |

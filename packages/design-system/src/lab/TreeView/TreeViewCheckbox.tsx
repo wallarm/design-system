@@ -9,7 +9,7 @@ import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { checkboxVariants } from '../Checkbox/Checkbox';
 
-export interface TreeCheckboxProps extends ComponentPropsWithRef<'div'>, TestableProps {
+export interface TreeViewCheckboxProps extends ComponentPropsWithRef<'div'>, TestableProps {
   asChild?: boolean;
 }
 
@@ -17,7 +17,7 @@ export interface TreeCheckboxProps extends ComponentPropsWithRef<'div'>, Testabl
  * The item's check box (`role="checkbox"`, a tab stop), drawn like components/Checkbox. A click or
  * Space checks the item; Enter goes on to its row.
  */
-export const TreeCheckbox: FC<TreeCheckboxProps> = ({
+export const TreeViewCheckbox: FC<TreeViewCheckboxProps> = ({
   asChild,
   className,
   children,
@@ -54,4 +54,4 @@ export const TreeCheckbox: FC<TreeCheckboxProps> = ({
   );
 };
 
-TreeCheckbox.displayName = 'TreeCheckbox';
+TreeViewCheckbox.displayName = 'TreeViewCheckbox';

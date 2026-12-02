@@ -33,7 +33,7 @@ const BEHAVIORS = resolve(__dirname, '../../../behaviors/src');
 // State keys: the §1 keys of every twin (Value, Open, Checked, Expanded, Status, Page, PageSize,
 // Step, Month, Zoom, Crop, Query, Positions, Edges, Selection, Viewport), plus Width (Drawer),
 // Focus (NumberInput) and Highlight (DropdownMenu, Select).
-// Verb-less: Highlight (the ListHighlightDetails aliases of Listbox, Tree, Select), ResizeStart
+// Verb-less: Highlight (the ListHighlightDetails aliases of Listbox, TreeView, Select), ResizeStart
 // (Drawer), ItemSelect (DropdownMenu, SearchModal), FileReject (FileUpload), LoadChildren (Select).
 const DETAILS_NAME =
   /^[A-Z][A-Za-z]*?(?:(?:Value|Open|Checked|Expanded|Status|Page|PageSize|Step|Month|Zoom|Crop|Query|Positions|Edges|Selection|Viewport|Width|Focus|Highlight)(?:Change|Commit|Invalid)|Highlight|ResizeStart|ItemSelect|FileReject|LoadChildren)Details$/;
