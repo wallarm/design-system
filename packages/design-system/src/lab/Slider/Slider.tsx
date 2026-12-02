@@ -12,13 +12,22 @@ import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { useField, useFieldControl } from '../Field/FieldContext';
 import { SliderContextProvider } from './SliderContext';
 
-export type SliderChangeDetails = ChangeDetails<SliderReason>;
+/** What a user action sends; the kernel's `imperative` (its api `setValue`) is not exposed. */
+export type SliderValueChangeReason = Exclude<SliderReason, 'imperative'>;
+export type SliderValueChangeDetails = ChangeDetails<SliderValueChangeReason>;
+export type SliderValueCommitReason = SliderValueChangeReason;
 
-/** What `onValueChangeEnd` gets besides the value: no `cancel()`, the value is already set. */
-export interface SliderEndDetails {
-  reason: SliderReason;
+/** What `onValueCommit` gets besides the value: no `cancel()`, the value is already set. */
+export interface SliderValueCommitDetails {
+  reason: SliderValueCommitReason;
   event?: Event;
 }
+
+type KernelValueChange = (value: number[], details: ChangeDetails<SliderReason>) => void;
+type KernelValueCommit = (
+  value: number[],
+  details: { reason: SliderReason; event?: Event },
+) => void;
 
 export interface SliderProps extends TestableProps {
   /** One entry per thumb: `[n]` single, `[low, high]` range. */
@@ -26,9 +35,9 @@ export interface SliderProps extends TestableProps {
   /** Default `[50]`. */
   defaultValue?: number[];
   /** Live, on every value a press, drag, key or input asks for; `details.cancel()` keeps the value. */
-  onValueChange?: (value: number[], details: SliderChangeDetails) => void;
+  onValueChange?: (value: number[], details: SliderValueChangeDetails) => void;
   /** On release, and after every handled key, even one that changed nothing (as Ark). */
-  onValueChangeEnd?: (value: number[], details: SliderEndDetails) => void;
+  onValueCommit?: (value: number[], details: SliderValueCommitDetails) => void;
   /** Default 0. */
   min?: number;
   /** Default 100. */
@@ -41,8 +50,8 @@ export interface SliderProps extends TestableProps {
   disabled?: boolean;
   /** Focusable, but nothing changes the value. Default: the Field's. */
   readOnly?: boolean;
-  /** Error state: repaints the thumb. Or'ed with the Field's `invalid`, as the DS. */
-  error?: boolean;
+  /** Repaints the thumb. Or'ed with the Field's `invalid`, as the DS's `error`. */
+  invalid?: boolean;
   /** The thumb's `aria-valuetext`. Default: the mark label at the value, else the number. */
   getAriaValueText?: (value: number, index: number) => string;
   /** Submitted with each thumb's value (`name[]` for a range). */
@@ -68,14 +77,14 @@ export const Slider: FC<SliderProps> = ({
   value,
   defaultValue = [50],
   onValueChange,
-  onValueChangeEnd,
+  onValueCommit,
   min,
   max,
   step,
   minStepsBetweenThumbs,
   disabled,
   readOnly,
-  error = false,
+  invalid: ownInvalid = false,
   getAriaValueText,
   name,
   form,
@@ -84,10 +93,11 @@ export const Slider: FC<SliderProps> = ({
   ref,
   'data-testid': testId,
 }) => {
-  // components/Slider/Slider.tsx:86-89: `error || field.invalid`, the rest `own ?? field` (R56).
+  // components/Slider/Slider.tsx:86-89: `error || field.invalid` (`error` is our `invalid`),
+  // the rest `own ?? field` (R56).
   const field = useField();
   const control = useFieldControl();
-  const invalid = error || Boolean(field?.invalid);
+  const invalid = ownInvalid || Boolean(field?.invalid);
   const isDisabled = disabled ?? field?.disabled ?? false;
   const isReadOnly = readOnly ?? field?.readOnly ?? false;
   const thumbCount = (value ?? defaultValue).length;
@@ -116,8 +126,8 @@ export const Slider: FC<SliderProps> = ({
       id={control?.attrs.id as string | undefined}
       value={value && normalizeSliderValues(value, range)}
       defaultValue={normalizeSliderValues(defaultValue, range)}
-      onValueChange={onValueChange}
-      onValueChangeEnd={onValueChangeEnd}
+      onValueChange={onValueChange as KernelValueChange | undefined}
+      onValueCommit={onValueCommit as KernelValueCommit | undefined}
       min={min}
       max={max}
       step={step}

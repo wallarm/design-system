@@ -595,6 +595,22 @@ kernel api sends it, and the lab exposes no api). The lab-only twins Listbox, To
 Canvas renamed their details types too (`ListboxValueChangeDetails`, `ToggleGroupValueChangeDetails`,
 keyed `Canvas*ChangeReason`s): no DS twin, so no ledger section.
 
+## slider-api (Slider)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `slider-api` #1 | `onValueChangeEnd` → `onValueCommit` | transform `slider-commit`: rename the attribute | 0 |
+| `slider-api` #2 | `error` → `invalid` (`error={false}` deleted) | transform `error-to-invalid` | 2 `<Slider`, 0 with `error` |
+| `slider-api` #3 | `getAriaValueText({ value, index })` → `(value, index)`; `thumbCollisionBehavior` removed; `onValueChange(value)` gains `details` | rewrite inline `({ value, index })`; report the rest | 0 / 0 / 2 |
+
+Not breaking: the keyed type names `SliderValueChangeDetails` / `SliderValueChangeReason`
+(`drag` | `track-press` | `step-key` | `input-commit`; no `imperative`: only the kernel api
+`setValue` sends it, and the lab exposes no api) and `SliderValueCommitDetails` /
+`SliderValueCommitReason` are new (DS `Slider` exported no details type; the lab's unkeyed
+`SliderChangeDetails` / `SliderEndDetails` never shipped). `onValueCommit` keeps the timing of the
+DS `onValueChangeEnd`: on release, and after every handled key. No `required` (R210). The kernel
+option `onValueChangeEnd` is renamed `onValueCommit` with it (R224, lab-internal).
+
 ## At the swap (DS-internal edits)
 
 - `progress-api`: gen-ui `packages/gen-ui/src/components/Progress.tsx` `showLabel=` → `showValue=`.

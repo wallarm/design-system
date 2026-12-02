@@ -28,7 +28,7 @@ export interface SliderOptions {
    * When a gesture ends: on release, and after every handled keydown, even one that changed
    * nothing (as Ark). Gets the value the gesture asked for last.
    */
-  onValueChangeEnd?: (value: number[], details: { reason: SliderReason; event?: Event }) => void;
+  onValueCommit?: (value: number[], details: { reason: SliderReason; event?: Event }) => void;
   /** Defaults to 0. */
   min?: number;
   /** Defaults to 100. */
@@ -141,7 +141,7 @@ export const slider = definePrimitive({
     minStepsBetweenThumbs: options.minStepsBetweenThumbs ?? 0,
   }),
   controlled: ['value'],
-  options: ['onValueChangeEnd', 'largeStep'],
+  options: ['onValueCommit', 'largeStep'],
   api: ctx => {
     const { store } = ctx;
     const change = createChange(ctx);
@@ -198,7 +198,7 @@ export const slider = definePrimitive({
     const end = (reason: SliderReason, event?: Event) => {
       const value = asked ?? store.get().value;
       asked = null;
-      ctx.options().onValueChangeEnd?.(value, { reason, event });
+      ctx.options().onValueCommit?.(value, { reason, event });
     };
 
     /**

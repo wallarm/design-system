@@ -14,11 +14,11 @@ import {
 } from './index';
 
 const DESCRIPTION = [
-  'The lab Slider (behaviors `slider` primitive) above, today’s Ark `Slider` story below, in the same state. Story args (the callbacks in the Actions panel) go to both halves.',
-  'Look and behavior are meant to be the same, measured on the Ark half: a thumb press drags from where it was grabbed (the 44px hit area counts), a track press jumps the closest thumb (a tie to the higher one) and drags it, thumbs never cross, keys step by `step` (Shift and Page keys by 10 steps, Home/End to the thumb’s bounds, Up/Down do nothing), one `onValueChange` per pointermove that changes the value and an `onValueChangeEnd` on release and after every handled key. A press on a tick is a track press, and its click then lands the nearest thumb on the tick (a second end). The `WithTooltip` bubble opens only while dragging.',
+  'The lab Slider (behaviors `slider` primitive) above, today’s Ark `Slider` story below, in the same state. Story args (the callbacks in the Actions panel) go to both halves, `invalid` as the Ark `error`; `onValueCommit` is logged by the lab half only.',
+  'Look and behavior are meant to be the same, measured on the Ark half: a thumb press drags from where it was grabbed (the 44px hit area counts), a track press jumps the closest thumb (a tie to the higher one) and drags it, thumbs never cross, keys step by `step` (Shift and Page keys by 10 steps, Home/End to the thumb’s bounds, Up/Down do nothing), one `onValueChange` per pointermove that changes the value and an `onValueCommit` on release and after every handled key. A press on a tick is a track press, and its click then lands the nearest thumb on the tick (a second end). The `WithTooltip` bubble opens only while dragging.',
   'Not copied from Ark: on a quick click (press and release) Ark’s bubble fades out at the page’s top-left corner, because it closes before it is ever placed; the lab’s fades out above the thumb.',
   'The `Field` stories use the lab `Field`, read as DS reads the DS one: a single thumb is labelled by the mounted `FieldLabel` and described by the `FieldDescription`, `invalid` on the Field gives the danger look (`error || field.invalid`, DS’s rule), and `SliderInput` takes the Field’s description, error and invalid but keeps its own id. The Slider root takes the Field’s control id, so the `FieldLabel htmlFor` names an element (Ark’s names nothing).',
-  'What differs is API only: `onValueChange(value, details)` can veto with `details.cancel()`, `onValueChangeEnd(value, details)`, `getAriaValueText(value, index)`, `ref` on `SliderThumb` is the `role="slider"` node, and `thumbCollisionBehavior` is gone (thumbs stop at each other, the DS default).',
+  'What differs is API only: `onValueChange(value, details)` can veto with `details.cancel()`, the end callback is `onValueCommit(value, details)`, `error` is `invalid`, `getAriaValueText(value, index)`, `ref` on `SliderThumb` is the `role="slider"` node, and `thumbCollisionBehavior` is gone (thumbs stop at each other, the DS default).',
 ].join(' ');
 
 const meta = {
@@ -31,7 +31,7 @@ const meta = {
   },
   argTypes: {
     onValueChange: { action: 'onValueChange' },
-    onValueChangeEnd: { action: 'onValueChangeEnd' },
+    onValueCommit: { action: 'onValueCommit' },
   },
 } satisfies Meta<typeof Slider>;
 
@@ -39,11 +39,18 @@ export default meta;
 
 type Story = StoryFn<SliderProps>;
 
-// The Ark stories, rendered as components next to the lab version, with the same args.
+// The Ark stories, rendered as components next to the lab version, with the same args in the
+// DS names (`toArk`).
+type ArkArgs = Omit<SliderProps, 'invalid' | 'onValueCommit'> & { error?: boolean };
 const Ark = ArkStories as unknown as Record<
   Exclude<keyof typeof ArkStories, 'default'>,
-  FC<SliderProps>
+  FC<ArkArgs>
 >;
+// The lab args for the Ark half: `invalid` → `error`; `onValueCommit` stays with the lab half.
+const toArk = ({ invalid, onValueCommit: _commit, ...rest }: SliderProps): ArkArgs => ({
+  ...rest,
+  ...(invalid === undefined ? {} : { error: invalid }),
+});
 
 const label = 'text-xs text-text-secondary mb-8';
 const half = 'w-380';
@@ -73,7 +80,7 @@ export const Basic: Story = args => (
     </div>
     <div data-testid='ark' className={half}>
       <p className={label}>Ark</p>
-      <Ark.Basic {...args} />
+      <Ark.Basic {...toArk(args)} />
     </div>
   </VStack>
 );
@@ -91,7 +98,7 @@ export const Range: Story = args => (
     </div>
     <div data-testid='ark' className={half}>
       <p className={label}>Ark</p>
-      <Ark.Range {...args} />
+      <Ark.Range {...toArk(args)} />
     </div>
   </VStack>
 );
@@ -109,7 +116,7 @@ export const Ticks: Story = args => (
     </div>
     <div data-testid='ark' className={half}>
       <p className={label}>Ark</p>
-      <Ark.Ticks {...args} />
+      <Ark.Ticks {...toArk(args)} />
     </div>
   </VStack>
 );
@@ -127,7 +134,7 @@ export const TicksWithoutSnapping: Story = args => (
     </div>
     <div data-testid='ark' className={half}>
       <p className={label}>Ark</p>
-      <Ark.TicksWithoutSnapping {...args} />
+      <Ark.TicksWithoutSnapping {...toArk(args)} />
     </div>
   </VStack>
 );
@@ -145,7 +152,7 @@ export const Labeled: Story = args => (
     </div>
     <div data-testid='ark' className={half}>
       <p className={label}>Ark</p>
-      <Ark.Labeled {...args} />
+      <Ark.Labeled {...toArk(args)} />
     </div>
   </VStack>
 );
@@ -162,7 +169,7 @@ export const WithTooltip: Story = args => (
     </div>
     <div data-testid='ark' className={half}>
       <p className={label}>Ark</p>
-      <Ark.WithTooltip {...args} />
+      <Ark.WithTooltip {...toArk(args)} />
     </div>
   </VStack>
 );
@@ -180,7 +187,7 @@ export const WithInput: Story = args => (
     </div>
     <div data-testid='ark' className={half}>
       <p className={label}>Ark</p>
-      <Ark.WithInput {...args} />
+      <Ark.WithInput {...toArk(args)} />
     </div>
   </VStack>
 );
@@ -200,7 +207,7 @@ export const RangeWithInput: Story = args => (
     </div>
     <div data-testid='ark' className={half}>
       <p className={label}>Ark</p>
-      <Ark.RangeWithInput {...args} />
+      <Ark.RangeWithInput {...toArk(args)} />
     </div>
   </VStack>
 );
@@ -217,7 +224,7 @@ export const Disabled: Story = args => (
     </div>
     <div data-testid='ark' className={half}>
       <p className={label}>Ark</p>
-      <Ark.Disabled {...args} />
+      <Ark.Disabled {...toArk(args)} />
     </div>
   </VStack>
 );
@@ -238,7 +245,7 @@ export const InField: Story = args => (
     </div>
     <div data-testid='ark' className={half}>
       <p className={label}>Ark</p>
-      <Ark.InField {...args} />
+      <Ark.InField {...toArk(args)} />
     </div>
   </VStack>
 );
@@ -259,7 +266,7 @@ export const FieldWithError: Story = args => (
     </div>
     <div data-testid='ark' className={half}>
       <p className={label}>Ark</p>
-      <Ark.FieldWithError {...args} />
+      <Ark.FieldWithError {...toArk(args)} />
     </div>
   </VStack>
 );
@@ -284,7 +291,7 @@ export const FieldWithValue: Story = args => {
       </div>
       <div data-testid='ark' className={half}>
         <p className={label}>Ark</p>
-        <Ark.FieldWithValue {...args} />
+        <Ark.FieldWithValue {...toArk(args)} />
       </div>
     </VStack>
   );
@@ -313,7 +320,7 @@ export const RangeFieldWithValue: Story = args => {
       </div>
       <div data-testid='ark' className={half}>
         <p className={label}>Ark</p>
-        <Ark.RangeFieldWithValue {...args} />
+        <Ark.RangeFieldWithValue {...toArk(args)} />
       </div>
     </VStack>
   );
@@ -332,7 +339,7 @@ export const WithValueReadout: Story = args => (
     </div>
     <div data-testid='ark' className={half}>
       <p className={label}>Ark</p>
-      <Ark.WithValueReadout {...args} />
+      <Ark.WithValueReadout {...toArk(args)} />
     </div>
   </VStack>
 );

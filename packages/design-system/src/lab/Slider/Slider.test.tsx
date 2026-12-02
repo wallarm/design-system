@@ -21,10 +21,8 @@ import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
 import {
   Slider,
-  type SliderChangeDetails,
   SliderControl,
   type SliderControlProps,
-  type SliderEndDetails,
   SliderInput,
   type SliderInputProps,
   type SliderMark,
@@ -34,6 +32,10 @@ import {
   SliderThumb,
   type SliderThumbProps,
   SliderValue,
+  type SliderValueChangeDetails,
+  type SliderValueChangeReason,
+  type SliderValueCommitDetails,
+  type SliderValueCommitReason,
   type SliderValueProps,
 } from './index';
 import { SLIDER_RANGE_POSITION } from './SliderControl';
@@ -148,8 +150,8 @@ describe('Slider — states', () => {
     expect(screen.getByTestId('s')).toHaveAttribute('data-disabled');
   });
 
-  it('maps error → invalid (data-invalid) on the root', () => {
-    render(<Single error data-testid='s' />);
+  it('invalid sets data-invalid on the root (the thumb repaints from it)', () => {
+    render(<Single invalid data-testid='s' />);
     expect(screen.getByTestId('s')).toHaveAttribute('data-invalid');
   });
 });
@@ -195,11 +197,11 @@ describe('Slider — in the lab Field', () => {
     expect(document.querySelectorAll('[id="sl"]')).toHaveLength(1);
   });
 
-  it('own error, disabled, readOnly and aria-describedby win over the Field', async () => {
+  it('own invalid, disabled, readOnly and aria-describedby win over the Field', async () => {
     render(
       <LabField readOnly>
         <LabFieldLabel>Risk</LabFieldLabel>
-        <Slider data-testid='s' error disabled={false} readOnly={false}>
+        <Slider data-testid='s' invalid disabled={false} readOnly={false}>
           <SliderControl>
             <SliderThumb aria-describedby='mine' />
           </SliderControl>
@@ -438,7 +440,7 @@ describe('Slider — marks / ordinal scale', () => {
   it('a press on a tick is a track press, and its click lands the thumb on the tick (Ark)', () => {
     // The DS could only assert the ticks render (Ark needs layout); the lab runs it.
     const onValueChange = rs.fn();
-    const onValueChangeEnd = rs.fn();
+    const onValueCommit = rs.fn();
     render(
       <Slider
         defaultValue={[50]}
@@ -447,7 +449,7 @@ describe('Slider — marks / ordinal scale', () => {
         step={50}
         data-testid='s'
         onValueChange={onValueChange}
-        onValueChangeEnd={onValueChangeEnd}
+        onValueCommit={onValueCommit}
       >
         <SliderControl>
           <SliderThumb aria-label='Risk level' />
@@ -464,14 +466,14 @@ describe('Slider — marks / ordinal scale', () => {
     expect(values()).toEqual([100]);
     expect(getThumbs()[0]).toHaveAttribute('aria-valuetext', 'High');
     expect(onValueChange.mock.calls.map(call => call[0])).toEqual([[100]]);
-    expect(onValueChangeEnd.mock.calls.map(call => call[0])).toEqual([[100], [100]]);
+    expect(onValueCommit.mock.calls.map(call => call[0])).toEqual([[100], [100]]);
   });
 });
 
 describe('Slider — tick press that drags', () => {
   it('a tick press that drags past 3px and is released on the tick ends on the tick (Ark: 27, 26, then 25)', () => {
     const onValueChange = rs.fn();
-    const onValueChangeEnd = rs.fn();
+    const onValueCommit = rs.fn();
     const onClick = rs.fn();
     document.addEventListener('click', onClick);
     render(
@@ -479,7 +481,7 @@ describe('Slider — tick press that drags', () => {
         defaultValue={[40]}
         data-testid='s'
         onValueChange={onValueChange}
-        onValueChangeEnd={onValueChangeEnd}
+        onValueCommit={onValueCommit}
       >
         <SliderControl>
           <SliderThumb aria-label='Volume' />
@@ -496,13 +498,13 @@ describe('Slider — tick press that drags', () => {
     // The browser's click for a press and release on the same tick.
     fireEvent.click(tick);
     expect(values()).toEqual([25]);
-    expect(onValueChangeEnd.mock.calls.map(call => call[0])).toEqual([[26], [25]]);
+    expect(onValueCommit.mock.calls.map(call => call[0])).toEqual([[26], [25]]);
     // The click that lands the tick is a track press too (R203), as the press before it.
     expect(onValueChange.mock.lastCall).toEqual([
       [25],
       expect.objectContaining({ reason: 'track-press' }),
     ]);
-    expect(onValueChangeEnd.mock.lastCall?.[1]).toMatchObject({ reason: 'track-press' });
+    expect(onValueCommit.mock.lastCall?.[1]).toMatchObject({ reason: 'track-press' });
     // The click is not swallowed: document listeners see it too (metrics contract).
     expect(onClick).toHaveBeenCalledTimes(1);
     document.removeEventListener('click', onClick);
@@ -618,14 +620,14 @@ describe('Slider — inline SliderInput', () => {
 
   it('commits on Enter or blur, clamped to the other thumb and snapped: a change, then an end (Ark setThumbValue)', () => {
     const onValueChange = rs.fn();
-    const onValueChangeEnd = rs.fn();
+    const onValueCommit = rs.fn();
     render(
       <Slider
         defaultValue={[20, 80]}
         step={5}
         data-testid='s'
         onValueChange={onValueChange}
-        onValueChangeEnd={onValueChangeEnd}
+        onValueCommit={onValueCommit}
       >
         <SliderInput index={0} />
         <SliderControl>
@@ -647,12 +649,12 @@ describe('Slider — inline SliderInput', () => {
       [35, 80],
       [80, 80],
     ]);
-    expect(onValueChangeEnd.mock.calls.map(call => call[0])).toEqual([
+    expect(onValueCommit.mock.calls.map(call => call[0])).toEqual([
       [35, 80],
       [80, 80],
     ]);
     // A commit, by Enter or blur, is the user's: input-commit, not imperative (R203).
-    for (const call of [...onValueChange.mock.calls, ...onValueChangeEnd.mock.calls]) {
+    for (const call of [...onValueChange.mock.calls, ...onValueCommit.mock.calls]) {
       expect(call[1]).toMatchObject({ reason: 'input-commit' });
     }
   });
@@ -818,17 +820,17 @@ describe('Slider — lab API', () => {
       Equals<SliderProps['defaultValue'], number[] | undefined>,
       Equals<
         SliderProps['onValueChange'],
-        ((value: number[], details: SliderChangeDetails) => void) | undefined
+        ((value: number[], details: SliderValueChangeDetails) => void) | undefined
       >,
       Equals<
-        SliderProps['onValueChangeEnd'],
-        ((value: number[], details: SliderEndDetails) => void) | undefined
+        SliderProps['onValueCommit'],
+        ((value: number[], details: SliderValueCommitDetails) => void) | undefined
       >,
-      Equals<
-        SliderChangeDetails['reason'],
-        'drag' | 'track-press' | 'step-key' | 'input-commit' | 'imperative'
-      >,
-      Equals<'cancel' extends keyof SliderEndDetails ? true : false, false>,
+      Equals<SliderValueChangeReason, 'drag' | 'track-press' | 'step-key' | 'input-commit'>,
+      Equals<SliderValueChangeDetails['reason'], SliderValueChangeReason>,
+      Equals<SliderValueCommitReason, SliderValueChangeReason>,
+      Equals<SliderValueCommitDetails, { reason: SliderValueCommitReason; event?: Event }>,
+      Equals<'cancel' extends keyof SliderValueCommitDetails ? true : false, false>,
       Equals<
         SliderProps['getAriaValueText'],
         ((value: number, index: number) => string) | undefined
@@ -837,7 +839,8 @@ describe('Slider — lab API', () => {
       Equals<SliderProps['max'], number | undefined>,
       Equals<SliderProps['step'], number | undefined>,
       Equals<SliderProps['minStepsBetweenThumbs'], number | undefined>,
-      Equals<SliderProps['error'], boolean | undefined>,
+      Equals<SliderProps['invalid'], boolean | undefined>,
+      Equals<Extract<keyof SliderProps, 'error' | 'onValueChangeEnd' | 'required'>, never>,
       Equals<SliderProps['readOnly'], boolean | undefined>,
       Equals<SliderProps['data-testid'], string | undefined>,
       Equals<'thumbCollisionBehavior' extends keyof SliderProps ? true : false, false>,
@@ -872,20 +875,48 @@ describe('Slider — lab API', () => {
       true,
       true,
       true,
+      true,
+      true,
+      true,
+      true,
     ];
     expect(pins.every(Boolean)).toBe(true);
   });
 
+  it('slider-api: onValueChangeEnd, error and the unkeyed details names are gone', () => {
+    // @ts-expect-error onValueChangeEnd → onValueCommit
+    const end = <Slider onValueChangeEnd={() => undefined} />;
+    // @ts-expect-error error → invalid
+    const error = <Slider error />;
+    // @ts-expect-error SliderChangeDetails → SliderValueChangeDetails
+    type GoneChange = import('./index').SliderChangeDetails;
+    // @ts-expect-error SliderEndDetails → SliderValueCommitDetails
+    type GoneEnd = import('./index').SliderEndDetails;
+    const gone: GoneChange | GoneEnd | undefined = undefined;
+    expect([end, error, gone]).toHaveLength(3);
+  });
+
+  it('onValueCommit gets fresh notification details: reason and event, no cancel()', () => {
+    const onValueChange = rs.fn();
+    const onValueCommit = rs.fn();
+    render(<Single data-testid='s' onValueChange={onValueChange} onValueCommit={onValueCommit} />);
+    fireEvent.keyDown(getThumbs()[0] as HTMLElement, { key: 'ArrowRight' });
+    const details = onValueCommit.mock.calls[0]?.[1];
+    expect(Object.keys(details).sort()).toEqual(['event', 'reason']);
+    expect(details.reason).toBe('step-key');
+    expect(details).not.toBe(onValueChange.mock.calls[0]?.[1]);
+  });
+
   it('onValueChange(value, details) can veto with details.cancel(); the end reports the kept value', () => {
-    const cancel = (_value: number[], details: SliderChangeDetails) => details.cancel();
-    const onValueChangeEnd = rs.fn();
-    render(<Single data-testid='s' onValueChange={cancel} onValueChangeEnd={onValueChangeEnd} />);
+    const cancel = (_value: number[], details: SliderValueChangeDetails) => details.cancel();
+    const onValueCommit = rs.fn();
+    render(<Single data-testid='s' onValueChange={cancel} onValueCommit={onValueCommit} />);
     layOut(screen.getByTestId('s--control'));
     press(screen.getByTestId('s--control'), 80);
     release(80);
     expect(values()).toEqual([50]);
-    expect(onValueChangeEnd.mock.calls[0]?.[0]).toEqual([50]);
-    expect(onValueChangeEnd.mock.calls[0]?.[1]).toMatchObject({ reason: 'track-press' });
+    expect(onValueCommit.mock.calls[0]?.[0]).toEqual([50]);
+    expect(onValueCommit.mock.calls[0]?.[1]).toMatchObject({ reason: 'track-press' });
   });
 
   it('submits each thumb under `name` (`name[]` for a range), as Ark', () => {
@@ -987,7 +1018,7 @@ const labStories: Record<string, ReactElement> = {
   FieldWithError: (
     <Field invalid>
       <FieldLabel>Risk threshold</FieldLabel>
-      <Slider error>
+      <Slider invalid>
         <SliderControl>
           <SliderThumb />
         </SliderControl>
