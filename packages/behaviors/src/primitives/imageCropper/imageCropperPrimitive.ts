@@ -4,7 +4,22 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 import { imageStatus } from '../avatar/avatarPrimitive';
-import { cropAt, paint, rootDescription, type Size, selectionValues } from './imageCropperGeometry';
+import {
+  coverSize,
+  cropAt,
+  nudge,
+  type Point,
+  paint,
+  panBy,
+  pinchStep,
+  pinchZoom,
+  rootDescription,
+  type Size,
+  selectionValues,
+  stepZoom,
+  viewportToSource,
+  zoomAbout,
+} from './imageCropperGeometry';
 
 export type ImageCropperZoomReason = 'wheel' | 'pinch' | 'zoom-key' | 'image-load' | 'imperative';
 export type ImageCropperCropReason =
@@ -69,6 +84,12 @@ export interface ImageCropperApi {
   ): void;
   bindFrame(el: HTMLElement): () => void;
   watchImage(img: HTMLImageElement): () => void;
+  /** The viewport's wheel (non-passive) and the gesture's cleanup on disconnect. */
+  bindViewport(el: HTMLElement): () => void;
+  /** The viewport's `pointerdown`: starts a pan, or a pinch with a second pointer (R187). */
+  press(event: PointerEvent, viewport: HTMLElement, onSelection: boolean): void;
+  /** The selection's `keydown`: zoom keys and arrow nudges. */
+  keydown(event: KeyboardEvent, selection: HTMLElement): void;
 }
 
 const SELECTION_INSTRUCTIONS =
@@ -111,12 +132,26 @@ const flag = (on: boolean) => (on ? '' : undefined);
 const sameRect = (a: ImageCrop | null, b: ImageCrop | null) =>
   a === b ||
   (!!a && !!b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height);
+const ZOOM_KEYS = new Map<string, 1 | -1>([
+  ['+', 1],
+  ['=', 1],
+  ['-', -1],
+  ['_', -1],
+]);
+const midpoint = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+/** The ready state's parts, or `null` (every gesture guards on it). */
+const readyParts = (state: ImageCropperState) =>
+  isReady(state) && state.crop && state.natural && state.frame
+    ? { crop: state.crop, natural: state.natural, frame: state.frame, zoom: zoomOf(state) }
+    : null;
+/** Source px per viewport px at zoom 1. */
+const scaleOf = (natural: Size, frame: Size) => natural.width / coverSize(natural, frame).width;
 
 /**
  * Image cropper, frame mode (UI SDK's state and lifecycle, Zag's numbers and ARIA, DS's look): the
  * image pans and zooms under a fixed selection the size of the frame. The state is in source px
- * (R186); the viewport-px paint is derived. Gestures, keys and the controlled transaction come in
- * later parts.
+ * (R186); the viewport-px paint is derived. Pointer pan and pinch, the wheel and the keys follow
+ * R187 / R197; the controlled transaction comes in a later part.
  */
 export const imageCropper = definePrimitive({
   name: 'image-cropper',
@@ -143,6 +178,52 @@ export const imageCropper = definePrimitive({
     const { store, options } = ctx;
     const notify = (crop: ImageCrop | null, reason: ImageCropperCropReason, event?: Event) =>
       options().onCropChange?.(crop, event ? { reason, event } : { reason });
+    /** Writes a moved crop (zoom unchanged) and notifies. */
+    const move = (crop: ImageCrop, reason: ImageCropperCropReason, event: Event) => {
+      if (sameRect(crop, store.get().crop)) return;
+      store.set({ crop });
+      notify(crop, reason, event);
+    };
+
+    // The gesture (R187): the viewport-pressed pointers in client px, followed on the document
+    // with no capture (Zag). `pan.crop` null means "rebased: take the crop in effect at the next
+    // move", so a wheel, key or nudge during a pan (OB-IC15) never jumps, also once a controlled
+    // zoom lands a commit later (UI SDK `begin()`).
+    const pointers = new Map<number, Point>();
+    let pan: { start: Point; crop: ImageCrop | null; last: Point } | null = null;
+    let pinch: { distance: number; midpoint: Point } | null = null;
+    let stop: (() => void) | undefined;
+    const rebase = () => {
+      if (pan) pan = { start: pan.last, crop: null, last: pan.last };
+    };
+    const end = () => {
+      stop?.();
+      stop = undefined;
+      pointers.clear();
+      pan = null;
+      pinch = null;
+      const { panning, pinching } = store.get();
+      if (panning || pinching) store.set({ panning: false, pinching: false });
+    };
+    const spread = () => {
+      const [a, b] = [...pointers.values()] as [Point, Point];
+      return { distance: Math.hypot(b.x - a.x, b.y - a.y), midpoint: midpoint(a, b) };
+    };
+    /** A source point under a client point, against the live viewport rect (OB-IC5, OB-IC13). */
+    const sourceAt = (
+      client: Point,
+      viewport: HTMLElement,
+      ready: NonNullable<ReturnType<typeof readyParts>>,
+    ) => {
+      const rect = viewport.getBoundingClientRect();
+      return viewportToSource(
+        { x: client.x - rect.left, y: client.y - rect.top },
+        ready.crop,
+        ready.zoom,
+        ready.natural,
+        ready.frame,
+      );
+    };
 
     const api: ImageCropperApi = {
       getCrop: () => store.get().crop,
@@ -179,6 +260,7 @@ export const imageCropper = definePrimitive({
           const src = img.getAttribute('src') ?? '';
           const state = store.get();
           if (src === state.src) return;
+          end();
           store.set({ src, status: 'loading', natural: null, crop: null });
           if (state.crop) notify(null, 'image-load');
           // The first src asks for nothing, so a controlled first zoom stands (OB-IC11).
@@ -233,6 +315,126 @@ export const imageCropper = definePrimitive({
           observer.disconnect();
         };
       },
+      bindViewport(el) {
+        // Behavior: Zag wheel (machine.mjs:725-739, :460-536): ±0.1 by sign at the pointer,
+        // always prevented; a deltaX-only wheel does nothing (OB-IC3).
+        const wheel = (event: WheelEvent) => {
+          event.preventDefault();
+          const ready = readyParts(store.get());
+          if (!ready || event.deltaY === 0) return;
+          const { minZoom, maxZoom, aspectRatio } = store.get();
+          const next = stepZoom(ready.zoom, event.deltaY < 0 ? 1 : -1, minZoom, maxZoom);
+          const anchor = sourceAt({ x: event.clientX, y: event.clientY }, el, ready);
+          api.requestZoom(
+            next,
+            zoomAbout(ready.crop, ready.natural, aspectRatio, next, anchor),
+            'wheel',
+            event,
+          );
+          rebase();
+        };
+        // React wheel listeners are passive, so it is native.
+        el.addEventListener('wheel', wheel, { passive: false });
+        return () => {
+          el.removeEventListener('wheel', wheel);
+          end();
+        };
+      },
+      press(event, viewport, onSelection) {
+        if (!isReady(store.get())) return;
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        const point = { x: event.clientX, y: event.clientY };
+        if (pointers.size === 1 && !pinch && !pointers.has(event.pointerId)) {
+          // A second pointer on the viewport ends the pan and starts a pinch (OB-IC15).
+          pointers.set(event.pointerId, point);
+          pan = null;
+          pinch = spread();
+          store.set({ panning: false, pinching: true });
+        } else if (pointers.size === 0 && event.isPrimary !== false) {
+          pointers.set(event.pointerId, point);
+          pan = { start: point, crop: store.get().crop, last: point };
+          store.set({ panning: true });
+          const doc = viewport.ownerDocument;
+          const follow = (moved: PointerEvent) => {
+            if (!pointers.has(moved.pointerId)) return;
+            const at = { x: moved.clientX, y: moved.clientY };
+            pointers.set(moved.pointerId, at);
+            const ready = readyParts(store.get());
+            if (!ready) return;
+            const s = scaleOf(ready.natural, ready.frame);
+            if (pan) {
+              pan.last = at;
+              pan.crop ??= ready.crop;
+              const delta = { x: at.x - pan.start.x, y: at.y - pan.start.y };
+              move(panBy(pan.crop, ready.natural, delta, s, ready.zoom), 'drag', moved);
+            } else if (pinch) {
+              // Behavior: Zag pinch (machine.mjs:540-578), anchored at the live midpoint.
+              const now = spread();
+              const { minZoom, maxZoom, aspectRatio } = store.get();
+              const next = pinchZoom(ready.zoom, now.distance, pinch.distance, minZoom, maxZoom);
+              const crop = pinchStep(
+                ready.crop,
+                ready.natural,
+                aspectRatio,
+                ready.zoom,
+                next,
+                sourceAt(now.midpoint, viewport, ready),
+                { x: now.midpoint.x - pinch.midpoint.x, y: now.midpoint.y - pinch.midpoint.y },
+                s,
+              );
+              if (next === ready.zoom) move(crop, 'pinch', moved);
+              else api.requestZoom(next, crop, 'pinch', moved);
+              // Stored on every move, so sub-threshold steps never add up to a zoom (Zag).
+              pinch = now;
+            }
+          };
+          // A lift ends a pinch too: the remaining finger does not pan until a new press.
+          const up = (lifted: PointerEvent) => {
+            if (pointers.has(lifted.pointerId)) end();
+          };
+          doc.addEventListener('pointermove', follow);
+          doc.addEventListener('pointerup', up);
+          doc.addEventListener('pointercancel', up);
+          stop = () => {
+            doc.removeEventListener('pointermove', follow);
+            doc.removeEventListener('pointerup', up);
+            doc.removeEventListener('pointercancel', up);
+          };
+        } else {
+          return;
+        }
+        // Zag's selection prevents its press (connect.mjs:271-275); here, after the pan starts.
+        if (onSelection) event.preventDefault();
+      },
+      keydown(event, selection) {
+        const ready = readyParts(store.get());
+        if (event.defaultPrevented || !ready) return;
+        const { minZoom, maxZoom, aspectRatio } = store.get();
+        const direction = ZOOM_KEYS.get(event.key);
+        if (direction) {
+          // Browser zoom shortcuts pass through (OB-IC4).
+          if (event.ctrlKey || event.metaKey || event.altKey) return;
+          const next = stepZoom(ready.zoom, direction, minZoom, maxZoom);
+          const centre = {
+            x: ready.crop.x + ready.crop.width / 2,
+            y: ready.crop.y + ready.crop.height / 2,
+          };
+          api.requestZoom(
+            next,
+            zoomAbout(ready.crop, ready.natural, aspectRatio, next, centre),
+            'zoom-key',
+            event,
+          );
+        } else {
+          const rtl = getComputedStyle(selection).direction === 'rtl';
+          const delta = nudge(event, rtl);
+          if (!delta) return;
+          const s = scaleOf(ready.natural, ready.frame);
+          move(panBy(ready.crop, ready.natural, delta, s, ready.zoom), 'step-key', event);
+        }
+        event.preventDefault();
+        rebase();
+      },
     };
     return api;
   },
@@ -259,6 +461,13 @@ export const imageCropper = definePrimitive({
     },
     viewport: {
       role: 'presentation',
+      on: {
+        pointerdown: (event, { api, el, id }) => {
+          const selection = el.ownerDocument.getElementById(id('selection'));
+          api.press(event, el, !!selection?.contains(event.target as Node));
+        },
+      },
+      bind: (el, { api }) => api.bindViewport(el),
       attrs: (state, view) => {
         const viewport = painted(state)?.viewport;
         return {
@@ -297,6 +506,15 @@ export const imageCropper = definePrimitive({
     selection: {
       role: 'slider',
       focus: 'tab-stop',
+      on: {
+        // Only focuses (DS `ImageCropperSelection.tsx:31-42`); the viewport starts the pan (R197).
+        pointerdown: (event, { el, store }) => {
+          if (isReady(store.get()) && event.button === 0 && event.isPrimary !== false) {
+            el.focus({ preventScroll: true });
+          }
+        },
+        keydown: (event, { api, el }) => api.keydown(event, el),
+      },
       attrs: (state, view) => {
         const paintNow = painted(state);
         const values = selectionValues(state.crop, state.natural, zoomOf(state));
