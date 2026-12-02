@@ -10,6 +10,7 @@ import {
   keyTarget,
   maxOnGrid,
   moveThumb,
+  normalizeValues,
   snapToStep,
   thumbBounds,
 } from './sliderValues';
@@ -151,6 +152,17 @@ describe('slider values (ported from UI SDK, ruled by Ark)', () => {
     expect(thumbBounds([20, 80], 0, spaced)).toEqual({ lower: 0, upper: 75 });
     expect(thumbBounds([20, 80], 1, spaced)).toEqual({ lower: 25, upper: 100 });
     expect(moveThumb([20, 80], 0, 90, spaced)).toEqual([75, 80]);
+  });
+
+  it('normalizes a controlled value as zag: snapped from its lower neighbour, kept under the upper', () => {
+    const zoom = { min: 1, max: 3, step: 0.1, minStepsBetweenThumbs: 0 };
+    expect(normalizeValues([1 + 0.1 + 0.1], zoom)).toEqual([1.2]);
+    // zag's own float maths: (1.25 - 1) % 0.1 is 0.04999…, under half a step.
+    expect(normalizeValues([1.25], zoom)).toEqual([1.2]);
+    expect(normalizeValues([0.5], zoom)).toEqual([1]);
+    expect(normalizeValues([3.5], zoom)).toEqual([3]);
+    const spaced = { ...range, minStepsBetweenThumbs: 5 };
+    expect(normalizeValues([20, 22], spaced)).toEqual([17, 25]);
   });
 
   it('keeps thumbs within the bounds when they are too close for the gap', () => {

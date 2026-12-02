@@ -115,6 +115,21 @@ describe('Slider — rendering & value model', () => {
     expect(values()).toEqual([50]);
   });
 
+  it('snaps a controlled and a default value to step, as Ark (S1: a float zoom reads 1.2)', () => {
+    const { rerender } = render(<Single value={[1 + 0.1 + 0.1]} min={1} max={3} step={0.1} />);
+    expect(getThumbs()[0]).toHaveAttribute('aria-valuenow', '1.2');
+    expect(getThumbs()[0]).toHaveAttribute('aria-valuetext', '1.2');
+    rerender(<Single value={[2.000000000000001]} min={1} max={3} step={0.1} />);
+    expect(getThumbs()[0]).toHaveAttribute('aria-valuenow', '2');
+    rerender(<Single value={[9]} min={1} max={3} step={0.1} />);
+    expect(getThumbs()[0]).toHaveAttribute('aria-valuenow', '3');
+  });
+
+  it('snaps a default value to step, as Ark', () => {
+    render(<Single defaultValue={[42.4]} step={5} />);
+    expect(values()).toEqual([40]);
+  });
+
   it('accepts a custom aria-label as a string on the thumb', () => {
     render(
       <Slider defaultValue={[40]}>

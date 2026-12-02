@@ -510,6 +510,7 @@ export {
   type SliderState,
   slider,
 } from './primitives/slider/sliderPrimitive';
+export { normalizeValues as normalizeSliderValues } from './primitives/slider/sliderValues';
 export {
   clampStep,
   type StepperApi,
