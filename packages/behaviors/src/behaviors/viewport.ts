@@ -20,6 +20,8 @@ type ViewportReason =
   | 'drag'
   | 'pinch'
   | 'zoom-key'
+  | 'zoom-press'
+  | 'fit-press'
   | 'focus-in'
   | 'find-in-page'
   | 'imperative';

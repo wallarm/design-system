@@ -470,11 +470,17 @@ describe('Slider — marks / ordinal scale', () => {
 
 describe('Slider — tick press that drags', () => {
   it('a tick press that drags past 3px and is released on the tick ends on the tick (Ark: 27, 26, then 25)', () => {
+    const onValueChange = rs.fn();
     const onValueChangeEnd = rs.fn();
     const onClick = rs.fn();
     document.addEventListener('click', onClick);
     render(
-      <Slider defaultValue={[40]} data-testid='s' onValueChangeEnd={onValueChangeEnd}>
+      <Slider
+        defaultValue={[40]}
+        data-testid='s'
+        onValueChange={onValueChange}
+        onValueChangeEnd={onValueChangeEnd}
+      >
         <SliderControl>
           <SliderThumb aria-label='Volume' />
           <SliderMarks marks={[{ value: 25, label: '25' }]} />
@@ -491,6 +497,12 @@ describe('Slider — tick press that drags', () => {
     fireEvent.click(tick);
     expect(values()).toEqual([25]);
     expect(onValueChangeEnd.mock.calls.map(call => call[0])).toEqual([[26], [25]]);
+    // The click that lands the tick is a track press too (R203), as the press before it.
+    expect(onValueChange.mock.lastCall).toEqual([
+      [25],
+      expect.objectContaining({ reason: 'track-press' }),
+    ]);
+    expect(onValueChangeEnd.mock.lastCall?.[1]).toMatchObject({ reason: 'track-press' });
     // The click is not swallowed: document listeners see it too (metrics contract).
     expect(onClick).toHaveBeenCalledTimes(1);
     document.removeEventListener('click', onClick);
@@ -639,6 +651,10 @@ describe('Slider — inline SliderInput', () => {
       [35, 80],
       [80, 80],
     ]);
+    // A commit, by Enter or blur, is the user's: input-commit, not imperative (R203).
+    for (const call of [...onValueChange.mock.calls, ...onValueChangeEnd.mock.calls]) {
+      expect(call[1]).toMatchObject({ reason: 'input-commit' });
+    }
   });
 
   it('is read-only (and drops edits) when the slider is readOnly', () => {
@@ -808,7 +824,10 @@ describe('Slider — lab API', () => {
         SliderProps['onValueChangeEnd'],
         ((value: number[], details: SliderEndDetails) => void) | undefined
       >,
-      Equals<SliderChangeDetails['reason'], 'drag' | 'track-press' | 'step-key' | 'imperative'>,
+      Equals<
+        SliderChangeDetails['reason'],
+        'drag' | 'track-press' | 'step-key' | 'input-commit' | 'imperative'
+      >,
       Equals<'cancel' extends keyof SliderEndDetails ? true : false, false>,
       Equals<
         SliderProps['getAriaValueText'],

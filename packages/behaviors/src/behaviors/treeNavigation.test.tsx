@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { describe, expect, it } from '@rstest/core';
+import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type TreeItemData, visibleTreeRows } from '../collections/treeCollection';
@@ -70,10 +70,20 @@ const data = (docs = ['guide', 'api'], src?: string[]): TreeItemData[] => [
   { value: 'readme', label: 'readme' },
 ];
 
-function Tree({ items, initial = [] }: { items: TreeItemData[]; initial?: string[] }) {
+type TreeProps = {
+  items: TreeItemData[];
+  initial?: string[];
+  onExpandedChange?: TreeOptions['onExpandedChange'];
+};
+
+function Tree({ items, initial = [], onExpandedChange }: TreeProps) {
   const [expanded, setExpanded] = useState(initial);
+  const handleExpandedChange = (next: string[], details: ChangeDetails) => {
+    onExpandedChange?.(next, details);
+    setExpanded(next);
+  };
   return (
-    <Root items={items} expanded={expanded} onExpandedChange={setExpanded}>
+    <Root items={items} expanded={expanded} onExpandedChange={handleExpandedChange}>
       {visibleTreeRows(items, expanded).map(row => (
         <Item
           key={row.item.value}
@@ -126,6 +136,27 @@ describe('createTreeNavigation', () => {
     expect(await press('readme', '*')).toBe(row('readme'));
     expect(row('docs')).toHaveAttribute('aria-expanded', 'true');
     expect(row('src')).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('Right, Left and * report trigger-key, not imperative (R203)', async () => {
+    const onExpandedChange = rs.fn();
+    render(<Tree items={data()} onExpandedChange={onExpandedChange} />);
+    await press('docs', '{ArrowRight}');
+    expect(onExpandedChange).toHaveBeenLastCalledWith(
+      ['docs'],
+      expect.objectContaining({ reason: 'trigger-key', event: expect.any(KeyboardEvent) }),
+    );
+    await press('docs', '{ArrowLeft}');
+    expect(onExpandedChange).toHaveBeenLastCalledWith(
+      [],
+      expect.objectContaining({ reason: 'trigger-key' }),
+    );
+    await press('readme', '*');
+    expect(onExpandedChange).toHaveBeenLastCalledWith(
+      ['docs', 'src'],
+      expect.objectContaining({ reason: 'trigger-key' }),
+    );
+    expect(onExpandedChange).toHaveBeenCalledTimes(3);
   });
 
   it('Up/Down move through visible rows, Home/End jump', async () => {

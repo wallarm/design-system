@@ -15,7 +15,7 @@ import {
   thumbBounds,
 } from './sliderValues';
 
-export type SliderReason = 'drag' | 'track-press' | 'step-key' | 'imperative';
+export type SliderReason = 'drag' | 'track-press' | 'step-key' | 'input-commit' | 'imperative';
 
 export interface SliderOptions {
   /** One value per thumb, sorted. */
@@ -268,12 +268,18 @@ export const slider = definePrimitive({
     };
     /**
      * Moves one thumb, snapped and kept between its neighbours, then ends, even when nothing
-     * moved (Ark `setThumbValue`; a SliderInput commit, a marker click).
+     * moved (Ark `setThumbValue`). `reason` names the user action: a SliderInput commit
+     * (`input-commit`) or a marker click (`track-press`).
      */
-    const setThumbValue = (index: number, value: number, event?: Event) => {
+    const setThumbValue = (
+      index: number,
+      value: number,
+      reason: 'input-commit' | 'track-press',
+      event?: Event,
+    ) => {
       if (locked(store.get())) return;
-      set(moveThumb(store.get().value, index, value, range()), 'imperative', event);
-      end('imperative', event);
+      set(moveThumb(store.get().value, index, value, range()), reason, event);
+      end(reason, event);
     };
     const accepts = (event: PointerEvent) =>
       session.accepts(event) && !locked(store.get()) && control !== null;
@@ -305,7 +311,7 @@ export const slider = definePrimitive({
         values.forEach((thumb, at) => {
           if (Math.abs(thumb - value) < Math.abs((values[nearest] ?? 0) - value)) nearest = at;
         });
-        setThumbValue(nearest, value, event);
+        setThumbValue(nearest, value, 'track-press', event);
       },
       keydown(event: KeyboardEvent, index: number) {
         const state = store.get();

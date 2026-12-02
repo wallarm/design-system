@@ -2,6 +2,7 @@ import { type ComponentProps, type ReactNode, StrictMode, useState } from 'react
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { topLayer } from '../../behaviors/layers';
+import type { ChangeDetails } from '../../kernel/types';
 import { Portal } from '../../react/Portal';
 import { patternProblems } from '../../testing';
 import { keys, settle } from '../../testing/input';
@@ -23,7 +24,7 @@ import {
   Trigger,
   TriggerItem,
 } from './Menu';
-import type { MenuReason } from './menuPrimitive';
+import type { MenuHighlightReason, MenuReason } from './menuPrimitive';
 
 type FixtureProps = ComponentProps<typeof Root> & {
   body?: ReactNode;
@@ -860,7 +861,10 @@ describe('menu checkbox and radio items', () => {
     expect(checkbox()).toHaveAttribute('aria-checked', 'false');
     expect(checkbox()).toHaveAttribute('data-state', 'unchecked');
     await click(checkbox());
-    expect(onCheckedChange).toHaveBeenLastCalledWith(true);
+    expect(onCheckedChange).toHaveBeenLastCalledWith(
+      true,
+      expect.objectContaining({ reason: 'item-press' }),
+    );
     expect(checkbox()).toHaveAttribute('aria-checked', 'true');
     expect(checkbox()).toHaveAttribute('data-state', 'checked');
     expect(menu()).not.toBe(null);
@@ -918,12 +922,38 @@ describe('menu checkbox and radio items', () => {
     expect(checkbox()).toHaveAttribute('aria-checked', 'true');
   });
 
+  it('onCheckedChange gets its own item-press details: cancel() there keeps closeOnSelect closing', async () => {
+    const onSelect = rs.fn();
+    const onCheckedChange = rs.fn((_checked: boolean, details: ChangeDetails<'item-press'>) =>
+      details.cancel(),
+    );
+    render(<Options checkboxProps={{ closeOnSelect: true, onCheckedChange, onSelect }} />);
+    await click(trigger());
+    const target = checkbox();
+    let pressed: Event | undefined;
+    const seen = (event: Event) => {
+      pressed = event;
+    };
+    target.addEventListener('click', seen);
+    await click(target);
+    target.removeEventListener('click', seen);
+    const details = onCheckedChange.mock.lastCall?.[1];
+    expect(details).toMatchObject({ reason: 'item-press', canceled: true });
+    expect(details?.event).toBe(pressed);
+    // Its own object: the item's onSelect details are another, and the menu still closes.
+    expect(onSelect.mock.lastCall?.[0]).not.toBe(details);
+    expect(menu()).toBe(null);
+  });
+
   it('controlled checked', async () => {
     const onCheckedChange = rs.fn();
     const { rerender } = render(<Options checkboxProps={{ checked: false, onCheckedChange }} />);
     await click(trigger());
     await click(checkbox());
-    expect(onCheckedChange).toHaveBeenCalledWith(true);
+    expect(onCheckedChange).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({ reason: 'item-press' }),
+    );
     expect(checkbox()).toHaveAttribute('aria-checked', 'false');
     rerender(<Options checkboxProps={{ checked: true, onCheckedChange }} />);
     expect(checkbox()).toHaveAttribute('aria-checked', 'true');
@@ -1533,6 +1563,30 @@ describe('menu submenus', () => {
     );
     await openByKey();
     expect(await patternProblems(container, 'menu')).toEqual([]);
+  });
+});
+
+describe('MenuHighlightReason', () => {
+  it('lists exactly the words its senders send', () => {
+    const exact: Equals<
+      MenuHighlightReason,
+      'pointer' | 'keyboard' | 'typeahead' | 'close' | 'imperative'
+    > = true;
+    expect(exact).toBe(true);
+  });
+
+  it('closing clears the highlight with close (R221)', async () => {
+    const onHighlightChange = rs.fn();
+    render(<Fixture onHighlightChange={onHighlightChange} />);
+    await click(trigger());
+    fireEvent.pointerMove(item('GitHub'), mouse);
+    expect(highlighted()).toBe('GitHub');
+    await keys(document, ['Escape']);
+    expect(menu()).toBe(null);
+    expect(onHighlightChange).toHaveBeenLastCalledWith(
+      null,
+      expect.objectContaining({ reason: 'close' }),
+    );
   });
 });
 

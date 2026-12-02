@@ -105,7 +105,8 @@ type OptionPartProps = ComponentProps<typeof parts.CheckboxItem>;
 export type CheckboxItemProps = Omit<OptionPartProps, 'checked' | 'onCheckedChange'> & {
   checked?: boolean;
   defaultChecked?: boolean;
-  onCheckedChange?: (checked: boolean) => void;
+  /** Its own `item-press` details: `cancel()` vetoes nothing, since the parent owns `checked`. */
+  onCheckedChange?: (checked: boolean, details: ChangeDetails<'item-press'>) => void;
 };
 
 /**
@@ -123,9 +124,9 @@ export function CheckboxItem({
   const kept = parts.useRoot(state => state.kept[key]);
   const keep = parts.useRoot(keeper);
   const value = checked ?? (typeof kept === 'boolean' ? kept : defaultChecked);
-  const change = (next: boolean) => {
+  const change = (next: boolean, details: ChangeDetails<'item-press'>) => {
     if (checked === undefined) keep?.(key, next);
-    onCheckedChange?.(next);
+    onCheckedChange?.(next, details);
   };
   return (
     <Checked value={{ checked: value, item: props.value, disabled: Boolean(props.disabled) }}>

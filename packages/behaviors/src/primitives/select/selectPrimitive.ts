@@ -44,14 +44,24 @@ export type SelectReason =
   | 'arrow-left'
   | 'action-press'
   | 'clear-press'
+  | 'remove-press'
   | 'reset'
   | 'typeahead'
   | 'content-commit'
   | 'parent-close'
   | 'imperative';
 
-/** `filter`: the search unmounted the highlighted option, so the first visible one took it. */
-export type SelectHighlightReason = 'pointer' | 'keyboard' | 'typeahead' | 'filter' | 'imperative';
+/**
+ * `filter`: the search unmounted the highlighted option, so the first visible one took it.
+ * `close`: the popup closed, so the highlight went with it.
+ */
+export type SelectHighlightReason =
+  | 'pointer'
+  | 'keyboard'
+  | 'typeahead'
+  | 'filter'
+  | 'close'
+  | 'imperative';
 
 export interface SelectOptions {
   /**
@@ -637,25 +647,32 @@ export const select = definePrimitive({
     // A controlled highlight a pointer asked for: its store change reports nothing (R83).
     let pointed: string | null | undefined;
 
-    const highlight = (value: string | null, reason: SelectHighlightReason = 'imperative') => {
+    // `hover`: a pointer moving over a row, which a disabled row or a held level refuses, never
+    // scrolls and a controlled highlight answers silently. A press or an open that reports
+    // `pointer` is not a hover.
+    const highlight = (
+      value: string | null,
+      reason: SelectHighlightReason = 'imperative',
+      hover = reason === 'pointer',
+    ) => {
       if (current() === value) {
         // Hovering a content row whose level Escape closed opens it again, as hovering a branch.
-        if (reason === 'pointer' && value !== null && store.get().levelClosed === value) {
+        if (hover && value !== null && store.get().levelClosed === value) {
           store.set({ levelClosed: null });
         }
         return;
       }
-      if (reason === 'pointer' && ((value !== null && isDisabled(value)) || holds())) return;
+      if (hover && ((value !== null && isDisabled(value)) || holds())) return;
       const details = changeDetails(reason);
       options().onHighlightChange?.(value, details);
       if (details.canceled) return;
       if (options().highlightedValue !== undefined) {
-        pointed = reason === 'pointer' ? value : undefined;
+        pointed = hover ? value : undefined;
         return;
       }
       store.set({ highlighted: pathOf(value), levelClosed: null });
       // Zag scrolls on every highlight change but a pointer's.
-      if (reason !== 'pointer' && store.get().open) scrollToHighlight();
+      if (!hover && store.get().open) scrollToHighlight();
     };
 
     const setOpen = (open: boolean, reason: SelectReason = 'imperative', event?: Event) => {
@@ -692,13 +709,16 @@ export const select = definePrimitive({
 
     const select = (value: string, event?: Event) => {
       if (isDisabled(value) || (!items.has(value) && !node(ownerOf(value)))) return;
+      // The press that picked names the highlight it moves (R221); it behaves as before, no hover.
+      const pressed: SelectHighlightReason =
+        event instanceof KeyboardEvent ? 'keyboard' : event ? 'pointer' : 'imperative';
       // A content row only opens its level; its content commits the value (R78).
-      if (isContent(value)) return highlight(value);
+      if (isContent(value)) return highlight(value, pressed, false);
       // A search result (an option outside the levels) is a leaf, as FilterCascade's search list.
       const item = items.get(value);
       const branch = isBranch(value) && !(item?.el.isConnected && item.props().level === undefined);
       // A branch only opens, unless it can be picked (Zag `canSelectItem`).
-      if (branch && !picksBranch()) return highlight(value);
+      if (branch && !picksBranch()) return highlight(value, pressed, false);
       const details = changeDetails<SelectReason>('item-press', event);
       options().onSelect?.(value, details);
       if (details.canceled) return;
@@ -729,7 +749,7 @@ export const select = definePrimitive({
             : null
           : [path];
       // A picked branch stays highlighted and never closes (Zag `shouldCloseOnSelect`).
-      if (branch) highlight(value);
+      if (branch) highlight(value, pressed, false);
       // Apply mode: the pick edits the draft, and the popup stays open whatever `closeOnSelect`.
       if (draft !== null) {
         if (next) store.set({ draft: next, draftCustom: undefined });
@@ -1151,7 +1171,7 @@ export const select = definePrimitive({
           if (state.levelClosed !== null) store.set({ levelClosed: null });
           focusPending = null;
           typeahead.reset();
-          highlight(null);
+          highlight(null, 'close');
           // A frame later, as Zag `focusTriggerEl` (`raf`): a double-click's second press, on the
           // closing content, then cannot take the focus back into it.
           if (back) {
@@ -1182,7 +1202,8 @@ export const select = definePrimitive({
           const keyboard = pending === 'first' || pending === 'last';
           pending = null;
           const before = current();
-          if (at) highlight(at, keyboard ? 'keyboard' : 'imperative');
+          // Only a trigger key (`first` / `last`) or the trigger press (`selected`) sets pending.
+          if (at) highlight(at, keyboard ? 'keyboard' : 'pointer', false);
           // A highlight that landed reported itself; else the one already there (controlled).
           if (current() === before && before !== null) scrollToHighlight();
         });

@@ -322,6 +322,29 @@ describe('Expand / collapse', () => {
     );
   });
 
+  it('Right and Left on a row report trigger-key, not imperative (R203)', async () => {
+    const onExpandedChange = rs.fn();
+    render(
+      <Tree data-testid='tv' onExpandedChange={onExpandedChange}>
+        <TreeItem value='branch'>
+          Branch
+          <TreeItem value='child'>Child</TreeItem>
+        </TreeItem>
+      </Tree>,
+    );
+    act(() => treeitem('Branch').focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(onExpandedChange).toHaveBeenLastCalledWith(
+      ['branch'],
+      expect.objectContaining({ reason: 'trigger-key' }),
+    );
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(onExpandedChange).toHaveBeenLastCalledWith(
+      [],
+      expect.objectContaining({ reason: 'trigger-key' }),
+    );
+  });
+
   it('respects controlled expanded state', () => {
     render(
       <Tree data-testid='tv' expanded={['branch']}>
@@ -746,7 +769,7 @@ describe('Types', () => {
     type Multiple = Extract<TreeProps, { multiple: true }>;
     type Pins = [
       Equals<TreeSelectDetails, ChangeDetails<'item-press'>>,
-      Equals<TreeExpandDetails, ChangeDetails<'trigger-press' | 'imperative'>>,
+      Equals<TreeExpandDetails, ChangeDetails<'trigger-press' | 'trigger-key' | 'imperative'>>,
       Equals<TreeCheckDetails, ChangeDetails<'item-press'>>,
       Equals<Value['value'], string | null | undefined>,
       Equals<Value['defaultValue'], string | null | undefined>,
@@ -1276,6 +1299,30 @@ function FlatFiles(props: { onCheckedChange?: (checked: string[]) => void }) {
   );
 }
 
+function FlatExpand(props: {
+  onExpandedChange: (next: string[], details: TreeExpandDetails) => void;
+}) {
+  const [expanded, setExpanded] = useState<string[]>([]);
+  const handleExpandedChange = (next: string[], details: TreeExpandDetails) => {
+    props.onExpandedChange(next, details);
+    setExpanded(next);
+  };
+  return (
+    <Tree
+      aria-label='Files'
+      items={FILES}
+      expanded={expanded}
+      onExpandedChange={handleExpandedChange}
+    >
+      {visibleTreeRows(FILES, expanded).map(row => (
+        <TreeItem key={row.item.value} value={row.item.value}>
+          {row.item.label}
+        </TreeItem>
+      ))}
+    </Tree>
+  );
+}
+
 const leftOf = (text: string) =>
   treeitem(text).querySelector('[data-slot=tree-view-left]') as HTMLElement;
 
@@ -1307,6 +1354,33 @@ describe('Flat mode (UI SDK composition)', () => {
     expect(treeitem('util.ts')).toHaveAttribute('aria-level', '3');
     expect(treeitem('util.ts').querySelectorAll('[data-slot=tree-view-rail]')).toHaveLength(2);
     expect(screen.getAllByTestId('flat--item')).toHaveLength(5);
+  });
+
+  it('Right, Left and * report trigger-key; a toggle click still reports trigger-press (R203)', async () => {
+    const onExpandedChange = rs.fn();
+    render(<FlatExpand onExpandedChange={onExpandedChange} />);
+    act(() => treeitem('src').focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(onExpandedChange).toHaveBeenLastCalledWith(
+      ['src'],
+      expect.objectContaining({ reason: 'trigger-key' }),
+    );
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(onExpandedChange).toHaveBeenLastCalledWith(
+      [],
+      expect.objectContaining({ reason: 'trigger-key' }),
+    );
+    act(() => treeitem('README.md').focus());
+    await userEvent.keyboard('*');
+    expect(onExpandedChange).toHaveBeenLastCalledWith(
+      ['src'],
+      expect.objectContaining({ reason: 'trigger-key' }),
+    );
+    await userEvent.click(within(treeitem('lib')).getByRole('button', { name: 'Expand' }));
+    expect(onExpandedChange).toHaveBeenLastCalledWith(
+      ['src', 'lib'],
+      expect.objectContaining({ reason: 'trigger-press' }),
+    );
   });
 
   it('onHighlight reports keyboard moves with their index', async () => {

@@ -523,7 +523,7 @@ describe('Props', () => {
       >,
       Equals<
         DropdownMenuHighlightDetails['reason'],
-        'pointer' | 'keyboard' | 'typeahead' | 'imperative'
+        'pointer' | 'keyboard' | 'typeahead' | 'close' | 'imperative'
       >,
       Equals<DropdownMenuProps['positioning'], PositionOptions | undefined>,
       Equals<DropdownMenuProps['highlightedValue'], string | null | undefined>,
@@ -898,6 +898,32 @@ describe('Behavior', () => {
     );
   });
 
+  it('closing clears the highlight with close, not imperative (R221)', async () => {
+    const onHighlightChange = rs.fn();
+    render(
+      <DropdownMenu onHighlightChange={onHighlightChange} data-testid='m'>
+        <DropdownMenuTrigger>Open</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem value='a' data-testid='item-a'>
+            A
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    await userEvent.click(screen.getByTestId('m--trigger'));
+    await userEvent.hover(screen.getByTestId('item-a'));
+    expect(onHighlightChange).toHaveBeenLastCalledWith(
+      'a',
+      expect.objectContaining({ reason: 'pointer' }),
+    );
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).toBe(null);
+    expect(onHighlightChange).toHaveBeenLastCalledWith(
+      null,
+      expect.objectContaining({ reason: 'close' }),
+    );
+  });
+
   it('a radio group reports the chosen value; checkbox and radio items keep the menu open', async () => {
     const onValueChange = rs.fn();
     const onCheckedChange = rs.fn();
@@ -917,7 +943,10 @@ describe('Behavior', () => {
     );
     await userEvent.click(screen.getByRole('menuitemcheckbox'));
     await userEvent.click(screen.getByRole('menuitemradio', { name: 'Grid' }));
-    expect(onCheckedChange).toHaveBeenCalledWith(true);
+    expect(onCheckedChange).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({ reason: 'item-press' }),
+    );
     expect(onValueChange).toHaveBeenCalledWith(
       'grid',
       expect.objectContaining({ reason: 'item-press' }),

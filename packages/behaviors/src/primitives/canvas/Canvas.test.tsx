@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, rs, test } from '@rstest/core'
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { setAnnouncer } from '../../behaviors/announce';
 import type { MovePoint } from '../../behaviors/move';
-import type { Viewport } from '../../behaviors/viewport';
+import type { Viewport, ViewportReason } from '../../behaviors/viewport';
 import type { ChangeDetails } from '../../kernel/types';
 import type { Equals } from '../../testing/typeEquals';
 import {
@@ -27,6 +27,7 @@ import {
 } from './Canvas';
 import type {
   CanvasEdgeData,
+  CanvasEdgesReason,
   CanvasNodeData,
   CanvasOptions,
   CanvasSelectionReason,
@@ -388,7 +389,35 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
       'draft:out->check:in',
       'check:out->reply:in',
     ]);
-    expect(onEdgesChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'imperative' });
+    expect(onEdgesChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'remove-press' });
+  });
+
+  test('the controls and the 1 key report their own viewport reason; the mount fit stays imperative (R222)', () => {
+    const onViewportChange = rs.fn();
+    mount({ onViewportChange });
+    const reasons = () => onViewportChange.mock.calls.map(call => call[1].reason);
+    // The mount fit: the component's own call, with no user event.
+    expect(reasons()).toEqual(['imperative']);
+    for (const id of ['zoom-in', 'zoom-out', 'zoom-out', 'fit']) {
+      act(() => screen.getByTestId(`canvas--${id}`).click());
+    }
+    expect(reasons()).toEqual([
+      'imperative',
+      'zoom-press',
+      'zoom-press',
+      'zoom-press',
+      'fit-press',
+    ]);
+    for (const call of onViewportChange.mock.calls.slice(1)) {
+      expect(call[1].event).toBeInstanceOf(MouseEvent);
+    }
+    act(() => screen.getByTestId('canvas--zoom-in').click());
+    act(() => node('draft').focus());
+    key(node('draft'), '1');
+    expect(onViewportChange.mock.lastCall?.[1]).toMatchObject({
+      reason: 'zoom-key',
+      event: expect.any(KeyboardEvent),
+    });
   });
 
   test('keys: arrows go spatially, Space selects, Alt moves, zoom keys, C connects and again disconnects, Delete', () => {
@@ -618,6 +647,28 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
       () => move(out.x, out.y),
       up,
     );
+  });
+});
+
+describe('CanvasEdgesReason and ViewportReason', () => {
+  test('list exactly the words their senders send', () => {
+    const edges: Equals<
+      CanvasEdgesReason,
+      'drag' | 'connect-key' | 'delete-key' | 'remove-press' | 'imperative'
+    > = true;
+    const viewport: Equals<
+      ViewportReason,
+      | 'wheel'
+      | 'drag'
+      | 'pinch'
+      | 'zoom-key'
+      | 'zoom-press'
+      | 'fit-press'
+      | 'focus-in'
+      | 'find-in-page'
+      | 'imperative'
+    > = true;
+    expect([edges, viewport]).toEqual([true, true]);
   });
 });
 

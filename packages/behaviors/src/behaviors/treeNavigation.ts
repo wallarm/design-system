@@ -61,13 +61,13 @@ export function createTreeNavigation(options: TreeNavigationOptions): TreeNaviga
     switch (event.key) {
       case rtl ? 'ArrowLeft' : 'ArrowRight':
         if (!isBranch(row)) return undefined;
-        if (!open) return expanded.open(key, event) ? key : undefined;
+        if (!open) return expanded.open(key, event, 'trigger-key') ? key : undefined;
         // The first child that takes focus (a disabled first child is skipped).
         for (const child of rows)
           if (child.parent === key && roving.focus(child.item.value)) return child.item.value;
         return undefined;
       case rtl ? 'ArrowRight' : 'ArrowLeft':
-        if (open) return expanded.close(key, event) ? key : undefined;
+        if (open) return expanded.close(key, event, 'trigger-key') ? key : undefined;
         return focus(row.parent ?? undefined);
       case '*': {
         // One change for all of them: a controlled `expanded` would drop all but the last of
@@ -76,6 +76,7 @@ export function createTreeNavigation(options: TreeNavigationOptions): TreeNaviga
         expanded.open(
           siblings.map(other => other.item.value),
           event,
+          'trigger-key',
         );
         return key;
       }
