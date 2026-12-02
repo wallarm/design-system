@@ -330,11 +330,12 @@ migrator reports each site for a manual edit.
 | `image-cropper-api` 5 | type `ImageCropperSize` removed (no prop takes it) | report: inline `{ width: number; height: number }` | 0 |
 | `image-cropper-api` 6 | `ImageCropperViewport` `style` now lands on the frame (it used to land on the inner viewport, merged with the computed width / height). `className` already did | report | 0 |
 | `image-cropper-api` 7 | Zag markup gone: `data-scope` / `data-part`, `image-cropper:` ids (the root `id` is verbatim), root `dir="ltr"` (children now inherit the page direction, OB-IC14), root `aria-live` (OB-IC10), `data-fixed` / `data-shape` / `data-pinch` / `data-dragging` / `data-measured` / `data-ready` / `data-flip-*` / `data-ownedby`, viewport and selection `data-disabled` (OB-IC2), root `--crop-*` / `--image-*` variables | report: grep CSS and tests for `[data-scope="image-cropper"]`, `--image-zoom`, `--crop-` | 0 found |
-| `image-cropper-api` 8 | Behavior fixes OB-IC1, OB-IC3–OB-IC9, OB-IC11, OB-IC14–OB-IC16: the grabbing cursor, no zoom-out on a horizontal swipe, browser zoom keys pass through, the pinch anchor after a scroll, `pointercancel`, a resize or aspect change keeps zoom and pan, the exact export rect, consumer handlers can veto, a source change resets to `defaultZoom`, RTL arrows, a working pinch plus wheel and keys during a pan, and a loading description during a swap or an error | report text | 1 (unaffected) |
+| `image-cropper-api` 8 | Behavior fixes OB-IC1, OB-IC3–OB-IC9, OB-IC11, OB-IC14–OB-IC16: the grabbing cursor, no zoom-out on a horizontal swipe, browser zoom keys pass through, the pinch anchor after a scroll, `pointercancel`, a resize or aspect change keeps zoom and pan, the exact export rect, consumer handlers can veto, a source change resets to `defaultZoom`, RTL arrows, a working pinch plus wheel and keys during a pan, and a loading description during a swap or an error. Named deviations: T8-R1, a controlled wheel burst before one commit compounds (1.5 → 1.8; DS applies one, 1.6); T8-R2, an `<img>` with no `src` is `data-state=error` with one `onCropChange(null, { reason: 'image-error' })` on mount (DS stays `loading` until a source arrives; a later `src` loads normally) | report text | 1 (unaffected by the fixes; T8-R1 applies once the recipe's controlled `zoom` is in) |
 
 Not breaking: `onZoomChange(zoom)` → `(zoom, details)` (an extra argument), `onCropChange`,
 `cropImage`, the new types, and the `data-panning` attribute on the viewport. Behavior notes in
-`ImageCropper/API.md` (OB-IC1–OB-IC11 and OB-IC14–OB-IC16 fixed; OB-IC12 and OB-IC13 copied).
+`ImageCropper/API.md` (OB-IC1–OB-IC11 and OB-IC14–OB-IC16 fixed; OB-IC12 and OB-IC13 copied;
+T8-R1 and T8-R2 named deviations, row 8).
 
 Recipe (core-frontend `AvatarCropDialog.tsx` + `AvatarCropDialogContent.tsx`), before:
 
@@ -577,3 +578,10 @@ action) are not in it either.
 - `image-cropper-api`: the story docs text drops `ImageCropperContext`.
 - `image-cropper-api`: `@radix-ui/react-compose-refs` leaves `package.json` if nothing else imports it.
 - `image-cropper-api`: the core-frontend migration follows row 1 (the recipe above).
+- `image-cropper-api`: the recipe feeds the cropper's float zoom (`1 + 0.1 + 0.1`) into the Slider;
+  the lab Slider snaps a controlled value to `step` as Ark does (S1, fixed: the thumb reads `1.2`).
+  Keep that snapping when the lab Slider replaces `components/Slider`.
+- lab Slider OB-SL1 (S2, open): with the lab zoom Slider on the page, the Landscape cropper's grid
+  lines blend 1 level differently from DS (517 px, Δ1; 0 with both Sliders hidden), so the step 12
+  P1 "0 changed pixels" bar holds for the cropper but not for that whole story frame. Find the lab
+  thumb's compositing layer (`Slider/API.md` § Behavior notes) and re-shoot the Landscape frame.

@@ -1,5 +1,9 @@
 import { type FC, type ReactNode, type Ref, useState } from 'react';
-import type { ChangeDetails, SliderReason } from '@wallarm-org/behaviors';
+import {
+  type ChangeDetails,
+  normalizeSliderValues,
+  type SliderReason,
+} from '@wallarm-org/behaviors';
 import { SliderRoot, useMergedRef } from '@wallarm-org/behaviors/react';
 import { sliderVariants } from '../../components/Slider/classes';
 import type { SliderMark } from '../../components/Slider/types';
@@ -97,13 +101,21 @@ export const Slider: FC<SliderProps> = ({
   const registerMarks = (next: SliderMark[]) =>
     setMarks(prev => (sameMarks(prev, next) ? prev : next));
   const markText = (v: number) => marks.find(mark => mark.value === v)?.label ?? String(v);
+  // Ark snaps a controlled and a default value to `step` between its neighbours (zag
+  // `normalize`), so a float zoom like `1 + 0.1 + 0.1` reads 1.2 (S1).
+  const range = {
+    min: min ?? 0,
+    max: max ?? 100,
+    step: step ?? 1,
+    minStepsBetweenThumbs: minStepsBetweenThumbs ?? 0,
+  };
 
   return (
     <SliderRoot
       ref={rootRef}
       id={control?.attrs.id as string | undefined}
-      value={value}
-      defaultValue={defaultValue}
+      value={value && normalizeSliderValues(value, range)}
+      defaultValue={normalizeSliderValues(defaultValue, range)}
       onValueChange={onValueChange}
       onValueChangeEnd={onValueChangeEnd}
       min={min}

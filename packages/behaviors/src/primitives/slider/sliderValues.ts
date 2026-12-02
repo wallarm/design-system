@@ -136,6 +136,24 @@ export function snapFrom(value: number, base: number, top: number, step: number)
 }
 
 /**
+ * zag `normalize`, which Ark applies to a controlled and a default value: each value snapped onto
+ * the step grid from its lower neighbour (`minStepsBetweenThumbs × step` above it, else `min`) and
+ * kept under its upper one, so `1 + 0.1 + 0.1` shows as 1.2.
+ */
+export function normalizeValues(
+  values: readonly number[],
+  range: Omit<SliderRange, 'largeStep'>,
+): number[] {
+  const gap = range.minStepsBetweenThumbs * range.step;
+  return values.map((value, i) => {
+    const lower = i === 0 ? range.min : (values[i - 1] ?? range.min) + gap;
+    const upper = i === values.length - 1 ? range.max : (values[i + 1] ?? range.max) - gap;
+    const snapped = range.step > 0 ? snapFrom(value, lower, upper, range.step) : value;
+    return clamp(snapped, lower, upper);
+  });
+}
+
+/**
  * What a key does to a thumb's value, or `null` for a key the slider leaves alone (Ark): only the
  * arrows along the orientation step, Shift takes the large step like Page Up/Down, Ctrl, Meta and
  * Alt change nothing, Home and End go to the thumb's own bounds. A step lands on its own grid,

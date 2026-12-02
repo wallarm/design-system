@@ -94,3 +94,13 @@ interface SliderInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
 | `SliderInput` is the DS `Input` (reads the Field: describedby, errormessage, invalid, required; own `useId` id) | the lab `Input`, the same attrs from the lab Field (R64) |
 | `data-scope` / `data-part`, Zag ids, Ark's inline position styles | gone; positions are the primitive's CSS variables, placed with classes |
 | on a quick click, the `tooltip` bubble fades out at the page's top-left corner (Ark bug) | not copied: it fades out above the thumb |
+
+## Behavior notes
+
+- **S1 (fixed).** A controlled or default `value` is snapped to `step` between its neighbours, as
+  Ark (zag `normalize`; `normalizeSliderValues` from `@wallarm-org/behaviors`): a cropper zoom of
+  `1 + 0.1 + 0.1` reads `aria-valuenow="1.2"`, not `1.2000000000000002`; out-of-range values clamp.
+- **OB-SL1 (S2, open).** With a lab Slider on the page, neighbouring content composites 1 colour
+  level differently from the Ark Slider: the step 12 Landscape cropper frame differs on 517 px
+  (Δ1, its grid lines only), 0 with both Sliders hidden. Not visible; the at-the-swap follow-up is in
+  `MIGRATION.md` § At the swap.

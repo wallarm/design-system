@@ -380,8 +380,8 @@ point (correction to Task 0's pinch table). "Anchor" is the source fraction unde
 
 | Scenario | DS | Lab | Verdict | Oracle row |
 | --- | --- | --- | --- | --- |
-| S1 Slider thumb `aria-valuenow` after `+` ×2 | `1.2` | `1.2000000000000002` (the cropper emits `1 + 0.1 + 0.1`, as Zag does; Ark snaps a controlled value to `step`, the lab Slider shows it as given) | lab Slider gap, not the cropper (zoom is exact, R186); for the lab Slider's owner | — |
-| S2 Landscape grid lines with the zoom Slider shown | reference | 1 level on 517 pixels; 0 with both Sliders hidden | lab Slider compositing, not the cropper | P1 |
+| S1 Slider thumb `aria-valuenow` after `+` ×2 | `1.2` | `1.2000000000000002` (the cropper emits `1 + 0.1 + 0.1`, as Zag does; Ark snaps a controlled value to `step`, the lab Slider shows it as given) | lab Slider gap, not the cropper (zoom is exact, R186). Fixed in Task 8 fix round 1: the lab Slider snaps a controlled value as zag `normalize`; re-probed, the thumb reads `1.2` | — |
+| S2 Landscape grid lines with the zoom Slider shown | reference | 1 level on 517 pixels; 0 with both Sliders hidden | lab Slider compositing, not the cropper; open as lab Slider OB-SL1 (`Slider/API.md`, `MIGRATION.md` § At the swap) | P1 |
 | Lab ImageCropper inside a lab Dialog, Escape during a pan | — | manual row: no story composes it. Escape closes the dialog, the unmount ends the pan; the listener cleanup is pinned by Task 4's disconnect test | manual | Task 4 tests |
 
 ### Deferred
