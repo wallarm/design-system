@@ -260,6 +260,16 @@ export const imageCropper = definePrimitive({
         pending = null;
         const { crop, natural, aspectRatio } = state;
         const zoom = previous.zoom;
+        if (asked && !asked.crop) {
+          // A source change: an image that loaded before this commit (a cached src) gets its one
+          // crop here, at the zoom the owner committed, accepted or not (R186).
+          if (state.status !== 'loaded' || crop || !natural) return;
+          const middle = { x: natural.width / 2, y: natural.height / 2 };
+          const loadCrop = cropAt(natural, aspectRatio, zoom, middle);
+          store.set({ crop: loadCrop });
+          notify(loadCrop, 'image-load', asked.event);
+          return;
+        }
         if (aspectRatio !== was.aspectRatio) {
           // Re-centred at the zoom in force, with no zoom reset (OB-IC7).
           if (!crop || !natural) return;
@@ -269,8 +279,7 @@ export const imageCropper = definePrimitive({
           return;
         }
         if (asked && zoom === asked.zoom) {
-          // Accepted: the request's anchored crop lands (null for a source change, still loading).
-          if (!asked.crop) return;
+          // Accepted: the request's anchored crop lands.
           store.set({ crop: asked.crop });
           notify(asked.crop, asked.reason, asked.event);
           return;
@@ -300,9 +309,11 @@ export const imageCropper = definePrimitive({
         const details = event ? { reason, event } : { reason };
         if (options().zoom !== undefined) {
           // Controlled: settled at the commit after this request (the onOptions listener below).
+          // Back to the committed zoom while another request waits still asks the owner, as DS does.
           const before = pending;
+          const force = before !== null && zoom !== before.zoom;
           pending = { zoom, crop, ...details };
-          if (!change('zoom', zoom, details)) pending = before;
+          if (!change('zoom', zoom, details, force)) pending = before;
           return;
         }
         if (!change('zoom', zoom, details) || crop === null) return;
@@ -346,8 +357,15 @@ export const imageCropper = definePrimitive({
           const natural = { width: img.naturalWidth, height: img.naturalHeight };
           if (!natural.width || !natural.height) return failed(event);
           const state = store.get();
+          // A source-change request still open: its commit computes the crop (onOptions above).
+          const waiting = pending !== null && pending.crop === null;
           // Once per src: a re-bind or a repeated load keeps the crop.
-          if (state.status === 'loaded') return;
+          if (state.status === 'loaded' && (state.crop || waiting)) return;
+          if (waiting && pending) {
+            if (event) pending = { ...pending, event };
+            store.set({ natural, status: 'loaded' });
+            return;
+          }
           const crop = cropAt(natural, state.aspectRatio, zoomOf(state), {
             x: natural.width / 2,
             y: natural.height / 2,
