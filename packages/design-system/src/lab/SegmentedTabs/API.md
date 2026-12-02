@@ -46,7 +46,7 @@ interface SegmentedTabsContentProps extends Omit<ComponentPropsWithRef<'div'>, '
   keepMounted?: boolean;            // default false: children mount on the first selection, then stay (hidden)
 }
 type SegmentedTabsTriggerButtonProps = Omit<ButtonProps<'span'>, 'children' | 'variant' | 'color' | 'size' | 'tabIndex' | 'as'> & { ref?: Ref<HTMLElement> }; // no `as` (R223)
-type SegmentedTabsButtonProps = SegmentedControlButtonProps;       // as today
+type SegmentedTabsButtonProps = SegmentedControlButtonProps;       // the lab SegmentedControlButton's: no `as` (R223)
 type SegmentedTabsSeparatorProps = SegmentedControlSeparatorProps; // as today
 ```
 
@@ -96,6 +96,6 @@ const [scope, setScope] = useState('all');
 | `SegmentedTabsTrigger` `value`, `disabled`, `asChild`, `indicator`, `className`, button props, `data-testid` | same |
 | `SegmentedTabsContent` `value`, `children`, `asChild` | same; plus `className`, `ref`, `div` props, `keepMounted` |
 | `SegmentedTabsContent` unmounted when not selected | the `tabpanel` stays (hidden), so every `aria-controls` resolves; its children still unmount |
-| `SegmentedTabsTriggerButton`, `SegmentedTabsButton`, `SegmentedTabsSeparator` | same, except `SegmentedTabsTriggerButton` `as` (removed: one polymorphism prop per part, R223; the part keeps `asChild`) (`SegmentedTabsTriggerButtonProps`, `SegmentedTabsButtonProps`, `SegmentedTabsSeparatorProps` now exported) |
+| `SegmentedTabsTriggerButton`, `SegmentedTabsButton`, `SegmentedTabsSeparator` | same, except `SegmentedTabsTriggerButton` and `SegmentedTabsButton` `as` (removed: one polymorphism prop per part, R223; the part keeps `asChild`) (`SegmentedTabsTriggerButtonProps`, `SegmentedTabsButtonProps`, `SegmentedTabsSeparatorProps` now exported) |
 | test ids `{id}`, `--list`, `--trigger`, `--content`, `--trigger-button`, `--button`, `--separator` | same |
 | `data-scope`/`data-part`, Zag ids; root `[&_[data-part=list]]:w-full` | gone; style on `data-slot` and state attributes, `w-full` on the list and triggers |

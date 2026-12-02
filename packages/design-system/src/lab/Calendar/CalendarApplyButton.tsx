@@ -3,7 +3,7 @@ import { Button, type ButtonProps } from '../../components/Button';
 import { useTestId } from '../../utils/testId';
 import { useCalendarContext } from './CalendarContext';
 
-export interface CalendarApplyButtonProps extends Omit<ButtonProps, 'ref'> {
+export interface CalendarApplyButtonProps extends Omit<ButtonProps, 'ref' | 'as'> {
   ref?: Ref<HTMLButtonElement>;
 }
 

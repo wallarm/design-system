@@ -49,7 +49,7 @@ interface SegmentedControlItemProps
   // className, style, data-testid → the <label>
   children?: ReactNode;       // the visible content (text, icon, NumericBadge)
 }
-type SegmentedControlButtonProps = ButtonBaseProps & { ref?: Ref<HTMLButtonElement> };   // as today
+type SegmentedControlButtonProps = Omit<ButtonBaseProps, 'as'> & { ref?: Ref<HTMLButtonElement> };   // no `as` (R223)
 type SegmentedControlSeparatorProps = SeparatorProps & { mx?: …; className?: string };  // as today
 ```
 
@@ -94,7 +94,7 @@ const [view, setView] = useState<string | null>('list');
 | `SegmentedControlItem` `ref` → `HTMLLabelElement` | `ref` → `HTMLInputElement` |
 | `SegmentedControlItem` `data-*`/`aria-*`/handlers on the `<label>` | on the `<input>` (metrics contract: the interactive node); `className`, `style`, `data-testid` stay on the label |
 | `SegmentedControlItem` `onKeyDown` (label) | `onKeyDown` on the input |
-| `SegmentedControlButton`, `SegmentedControlSeparator` | same components (re-exported) |
+| `SegmentedControlButton`, `SegmentedControlSeparator` | same components (re-exported); `SegmentedControlButton` `as` removed (R223, `segmented-control-api` #3) |
 | test ids `{id}`, `--item`, `--button`, `--separator` | same; `--input` new |
 | every item a tab stop (`tabindex=0` labels); Space/Enter check and focus the radio | same |
 | the focus ring vanishes once the radio inside the label has focus | the ring stays (an Ark bug not copied) |

@@ -13,6 +13,18 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
+import type { CalendarApplyButtonProps, CalendarResetButtonProps } from './Calendar';
+import type {
+  FileUploadItemActionProps,
+  FileUploadItemDeleteTriggerProps,
+  FileUploadItemReplaceTriggerProps,
+  FileUploadTriggerProps,
+} from './FileUpload';
+import type { HoverCardActionProps } from './HoverCard';
+import type { SegmentedControlButtonProps } from './SegmentedControl';
+import type { SegmentedTabsButtonProps, SegmentedTabsTriggerButtonProps } from './SegmentedTabs';
+import type { SelectApplyProps, SelectButtonProps, SelectCancelProps } from './Select';
+import type { TabsButtonProps } from './Tabs';
 
 const LAB = __dirname;
 const BEHAVIORS = resolve(__dirname, '../../../behaviors/src');
@@ -189,5 +201,44 @@ describe('conventions gate', () => {
     // (adapterContract.ts, tests/togglePrimitive.ts), not primitive options a component exposes.
     const roots = [LAB, join(BEHAVIORS, 'primitives'), join(BEHAVIORS, 'behaviors')];
     expect(methodCallbacks(roots, resolve(LAB, '../../..'))).toEqual([]);
+  });
+});
+
+describe('Button-derived parts (§8, R223)', () => {
+  it('have no `as`: asChild is the one polymorphism prop', () => {
+    type HasAs<P> = 'as' extends keyof P ? true : false;
+    // A part that still takes `as` makes its entry `true` and fails typecheck.
+    const none: [
+      HasAs<CalendarApplyButtonProps>,
+      HasAs<CalendarResetButtonProps>,
+      HasAs<FileUploadItemActionProps>,
+      HasAs<FileUploadItemDeleteTriggerProps>,
+      HasAs<FileUploadItemReplaceTriggerProps>,
+      HasAs<FileUploadTriggerProps>,
+      HasAs<HoverCardActionProps>,
+      HasAs<SegmentedControlButtonProps>,
+      HasAs<SegmentedTabsButtonProps>,
+      HasAs<SegmentedTabsTriggerButtonProps>,
+      HasAs<SelectApplyProps>,
+      HasAs<SelectButtonProps>,
+      HasAs<SelectCancelProps>,
+      HasAs<TabsButtonProps>,
+    ] = [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ];
+    expect(none.every(has => !has)).toBe(true);
   });
 });

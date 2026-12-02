@@ -294,7 +294,8 @@ No `as`, no `asChild`" — **not adopted** (consumer cost); the "no `as`" half i
 
 - Avatar `as`: fixed in step 9b, `avatar-api`.
 - Button-derived parts' `as` (R223): fixed in step 13, `file-upload-api` #3, `select-api` #7,
-  `segmented-tabs-api` #3, `tabs-api` #4.
+  `segmented-tabs-api` #3 / #4, `tabs-api` #4, `segmented-control-api` #3, `hover-card-api` #5,
+  `calendar-api` 15; `conventions.test.ts` pins every part.
 - Switch `SwitchControl` → `SwitchIndicator` (S3) and RadioGroup part names (R4): fixed in step
   13, `switch-api`, `radio-group-api`.
 - `…Control` parts for OTPInput, NumberInput (NI7) and FileUpload (FU5): deferred, §16.

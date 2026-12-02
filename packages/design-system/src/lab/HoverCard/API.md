@@ -2,7 +2,8 @@
 
 DS `HoverCard` on the behaviors `hoverCard` primitive (a Zag transcript, R124), styled with the DS
 classes (`components/Popover/classes.ts`, imported; Ark-free). `HoverCardHeader` and
-`HoverCardAction` are the DS files, re-exported (Ark-free). `HoverCardTitle` and
+`HoverCardAction` are the DS files, re-exported (Ark-free; `HoverCardAction` typed without DS
+Button's `as`, R223). `HoverCardTitle` and
 `HoverCardDescription` copy the DS ones on the lab `OverflowTooltip`. The root provides the lab
 `SuppressTooltipsContext` and the DS `HoverCardReopenContext` / `HoverCardTriggerSideContext`
 (Ark-free files), so the lab `Tooltip` and a lab or DS `AvatarName` behave as under the DS card.
@@ -79,8 +80,8 @@ interface HoverCardTriggerProps
   children: ReactElement;  // always asChild
   value?: string;          // the TooltipTrigger shape
 }
-// HoverCardContentProps, HoverCardTitleProps, HoverCardDescriptionProps, HoverCardHeaderProps and
-// HoverCardActionProps equal the DS types.
+// HoverCardContentProps, HoverCardTitleProps, HoverCardDescriptionProps and HoverCardHeaderProps
+// equal the DS types; HoverCardActionProps = Omit<DS HoverCardActionProps, 'as'> (R223).
 ```
 
 Pinned, not props (as the DS): `openDelay` 600 (0 while the exit still plays), `closeDelay` 300,

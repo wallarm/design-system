@@ -1177,7 +1177,7 @@ describe('Public API parity with components/HoverCard', () => {
       Equals<HoverCardTitleProps, DsIndex.HoverCardTitleProps>,
       Equals<HoverCardDescriptionProps, DsIndex.HoverCardDescriptionProps>,
       Equals<HoverCardHeaderProps, DsIndex.HoverCardHeaderProps>,
-      Equals<HoverCardActionProps, DsIndex.HoverCardActionProps>,
+      Equals<HoverCardActionProps, Omit<DsIndex.HoverCardActionProps, 'as'>>,
     ];
     const pins: Pins = [
       true,
