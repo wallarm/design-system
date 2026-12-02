@@ -138,11 +138,12 @@ a time picked from the list, `clear-press`); the view aligns to the start, so an
 start's month.
 
 - A value with the date input still focused and a segment emptied (DateInput `null` with
-  `input-change`) writes nothing: the calendar value and grid stay, and that field shows its
-  half-typed segments until it is left, then the calendar's value again; left with every segment
-  empty, it is a full clear and writes as one (below) with `input-change`. Named: the lab DateInput
-  emits `null` on a partial (R169), DS's never did, so this keeps DS behavior (react-aria emitted
-  `null` once every segment was empty, at that keystroke; the lab writes it on leaving the field).
+  `input-change`) writes nothing: the calendar value and grid stay, and that field keeps its
+  half-typed segments, also after it is left, until the calendar value for that field changes (a
+  grid pick, a preset), as react-aria kept them while its value prop was unchanged. Once every
+  segment is empty it is a full clear and writes as one (below) with `input-change`, at that
+  keystroke, as DS. Named: the lab DateInput emits `null` on a partial (R169), DS's never did, so
+  the header reads its segments after each key (and on blur) to find the full clear.
 - Single: a value → it; Clear or a full clear → `null`. Range (DS `CalendarInputHeader.tsx:97-133`): start with an
   end → `[start, end]`; start alone → `[start, null]`; start cleared with an end → `[end, null]`;
   end with a start → `[start, end]`; an end typed with no start → `[end, null]`; end cleared →
