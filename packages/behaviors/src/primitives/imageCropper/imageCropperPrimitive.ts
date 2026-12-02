@@ -51,6 +51,11 @@ export interface ImageCropperOptions {
     crop: ImageCrop | null,
     details: { reason: ImageCropperCropReason; event?: Event },
   ) => void;
+  /**
+   * @internal The kernel React root's request counter (R195): bumped with every controlled zoom
+   * request so the root commits, and the transaction settles, after each one. Not a public prop.
+   */
+  requests?: number;
 }
 
 export interface ImageCropperState {
@@ -144,6 +149,10 @@ const readyParts = (state: ImageCropperState) =>
   isReady(state) && state.crop && state.natural && state.frame
     ? { crop: state.crop, natural: state.natural, frame: state.frame, zoom: zoomOf(state) }
     : null;
+const centreOf = (crop: ImageCrop) => ({
+  x: crop.x + crop.width / 2,
+  y: crop.y + crop.height / 2,
+});
 /** Source px per viewport px at zoom 1. */
 const scaleOf = (natural: Size, frame: Size) => natural.width / coverSize(natural, frame).width;
 
@@ -151,7 +160,7 @@ const scaleOf = (natural: Size, frame: Size) => natural.width / coverSize(natura
  * Image cropper, frame mode (UI SDK's state and lifecycle, Zag's numbers and ARIA, DS's look): the
  * image pans and zooms under a fixed selection the size of the frame. The state is in source px
  * (R186); the viewport-px paint is derived. Pointer pan and pinch, the wheel and the keys follow
- * R187 / R197; the controlled transaction comes in a later part.
+ * R187 / R197; a controlled zoom settles at the commit after each request (R185, R195).
  */
 export const imageCropper = definePrimitive({
   name: 'image-cropper',
@@ -172,14 +181,28 @@ export const imageCropper = definePrimitive({
   // Pure: validates and mirrors this render's options; never fires or computes a crop (R195).
   sync: options => limits(options),
   controlled: ['zoom'],
-  options: ['aspectRatio', 'minZoom', 'maxZoom'],
+  options: ['aspectRatio', 'minZoom', 'maxZoom', 'requests'],
   api: (ctx): ImageCropperApi => {
     const change = createChange(ctx);
     const { store, options } = ctx;
     const notify = (crop: ImageCrop | null, reason: ImageCropperCropReason, event?: Event) =>
       options().onCropChange?.(crop, event ? { reason, event } : { reason });
-    /** Writes a moved crop (zoom unchanged) and notifies. */
+    // The controlled zoom transaction (R185): a request waits here for the commit after it, and
+    // the next request before that commit builds on it, so back-to-back events compound (DS).
+    let pending: {
+      zoom: number;
+      crop: ImageCrop | null;
+      reason: ImageCropperCropReason;
+      event?: Event;
+    } | null = null;
+    /** The ready parts a new request starts from: the pending request's zoom and crop over them. */
+    const current = () => {
+      const ready = readyParts(store.get());
+      return ready && pending?.crop ? { ...ready, zoom: pending.zoom, crop: pending.crop } : ready;
+    };
+    /** Writes a moved crop (zoom unchanged) and notifies; a pan or nudge drops a pending request. */
     const move = (crop: ImageCrop, reason: ImageCropperCropReason, event: Event) => {
+      pending = null;
       if (sameRect(crop, store.get().crop)) return;
       store.set({ crop });
       notify(crop, reason, event);
@@ -225,15 +248,64 @@ export const imageCropper = definePrimitive({
       );
     };
 
+    // Settles each commit (R195): runs after `setOptions` in the root's layout effect, never in
+    // `sync`, so it fires once per commit (also under StrictMode) and can see the previous options.
+    ctx.onConnect(() => {
+      let previous = { zoom: zoomOf(store.get()), aspectRatio: store.get().aspectRatio };
+      const stop = ctx.onOptions(() => {
+        const state = store.get();
+        const was = previous;
+        const asked = pending;
+        previous = { zoom: zoomOf(state), aspectRatio: state.aspectRatio };
+        pending = null;
+        const { crop, natural, aspectRatio } = state;
+        const zoom = previous.zoom;
+        if (aspectRatio !== was.aspectRatio) {
+          // Re-centred at the zoom in force, with no zoom reset (OB-IC7).
+          if (!crop || !natural) return;
+          const centred = cropAt(natural, aspectRatio, zoom, centreOf(crop));
+          store.set({ crop: centred });
+          notify(centred, 'aspect-ratio-change');
+          return;
+        }
+        if (asked && zoom === asked.zoom) {
+          // Accepted: the request's anchored crop lands (null for a source change, still loading).
+          if (!asked.crop) return;
+          store.set({ crop: asked.crop });
+          notify(asked.crop, asked.reason, asked.event);
+          return;
+        }
+        // Unchanged is a rejection (or nothing happened): nothing moves. Uncontrolled, the zoom only
+        // moves with its own crop.
+        if (options().zoom === undefined || zoom === was.zoom || !crop || !natural) return;
+        // Behavior: Zag SET_ZOOM (machine.mjs:665-671): any other controlled value, about the centre.
+        const scaled = zoomAbout(crop, natural, aspectRatio, zoom, centreOf(crop));
+        store.set({ crop: scaled });
+        notify(scaled, 'zoom-input');
+      });
+      return () => {
+        stop();
+        pending = null;
+      };
+    });
+
     const api: ImageCropperApi = {
       getCrop: () => store.get().crop,
       getZoom: () => zoomOf(store.get()),
       isReady: () => isReady(store.get()),
       requestZoom(zoom, crop, reason, event) {
         const state = store.get();
-        if (zoom === zoomOf(state) && (crop === null || sameRect(crop, state.crop))) return;
-        if (!change('zoom', zoom, event ? { reason, event } : { reason })) return;
-        if (options().zoom !== undefined || crop === null) return;
+        const base = pending ?? { zoom: zoomOf(state), crop: state.crop };
+        if (zoom === base.zoom && (crop === null || sameRect(crop, base.crop))) return;
+        const details = event ? { reason, event } : { reason };
+        if (options().zoom !== undefined) {
+          // Controlled: settled at the commit after this request (the onOptions listener below).
+          const before = pending;
+          pending = { zoom, crop, ...details };
+          if (!change('zoom', zoom, details)) pending = before;
+          return;
+        }
+        if (!change('zoom', zoom, details) || crop === null) return;
         store.set({ crop });
         notify(crop, reason, event);
       },
@@ -261,6 +333,7 @@ export const imageCropper = definePrimitive({
           const state = store.get();
           if (src === state.src) return;
           end();
+          pending = null;
           store.set({ src, status: 'loading', natural: null, crop: null });
           if (state.crop) notify(null, 'image-load');
           // The first src asks for nothing, so a controlled first zoom stands (OB-IC11).
@@ -320,7 +393,7 @@ export const imageCropper = definePrimitive({
         // always prevented; a deltaX-only wheel does nothing (OB-IC3).
         const wheel = (event: WheelEvent) => {
           event.preventDefault();
-          const ready = readyParts(store.get());
+          const ready = current();
           if (!ready || event.deltaY === 0) return;
           const { minZoom, maxZoom, aspectRatio } = store.get();
           const next = stepZoom(ready.zoom, event.deltaY < 0 ? 1 : -1, minZoom, maxZoom);
@@ -359,7 +432,8 @@ export const imageCropper = definePrimitive({
             if (!pointers.has(moved.pointerId)) return;
             const at = { x: moved.clientX, y: moved.clientY };
             pointers.set(moved.pointerId, at);
-            const ready = readyParts(store.get());
+            // A pinch builds on a pending controlled request, as the wheel and keys do (R185).
+            const ready = pan ? readyParts(store.get()) : current();
             if (!ready) return;
             const s = scaleOf(ready.natural, ready.frame);
             if (pan) {
@@ -382,7 +456,8 @@ export const imageCropper = definePrimitive({
                 { x: now.midpoint.x - pinch.midpoint.x, y: now.midpoint.y - pinch.midpoint.y },
                 s,
               );
-              if (next === ready.zoom) move(crop, 'pinch', moved);
+              // A pan-only step during a pending request extends that request instead.
+              if (next === ready.zoom && !pending) move(crop, 'pinch', moved);
               else api.requestZoom(next, crop, 'pinch', moved);
               // Stored on every move, so sub-threshold steps never add up to a zoom (Zag).
               pinch = now;
@@ -407,7 +482,7 @@ export const imageCropper = definePrimitive({
         if (onSelection) event.preventDefault();
       },
       keydown(event, selection) {
-        const ready = readyParts(store.get());
+        const ready = current();
         if (event.defaultPrevented || !ready) return;
         const { minZoom, maxZoom, aspectRatio } = store.get();
         const direction = ZOOM_KEYS.get(event.key);
@@ -415,13 +490,9 @@ export const imageCropper = definePrimitive({
           // Browser zoom shortcuts pass through (OB-IC4).
           if (event.ctrlKey || event.metaKey || event.altKey) return;
           const next = stepZoom(ready.zoom, direction, minZoom, maxZoom);
-          const centre = {
-            x: ready.crop.x + ready.crop.width / 2,
-            y: ready.crop.y + ready.crop.height / 2,
-          };
           api.requestZoom(
             next,
-            zoomAbout(ready.crop, ready.natural, aspectRatio, next, centre),
+            zoomAbout(ready.crop, ready.natural, aspectRatio, next, centreOf(ready.crop)),
             'zoom-key',
             event,
           );
@@ -429,8 +500,10 @@ export const imageCropper = definePrimitive({
           const rtl = getComputedStyle(selection).direction === 'rtl';
           const delta = nudge(event, rtl);
           if (!delta) return;
-          const s = scaleOf(ready.natural, ready.frame);
-          move(panBy(ready.crop, ready.natural, delta, s, ready.zoom), 'step-key', event);
+          // A nudge moves the committed crop and drops a pending request (R185).
+          const at = readyParts(store.get()) ?? ready;
+          const s = scaleOf(at.natural, at.frame);
+          move(panBy(at.crop, at.natural, delta, s, at.zoom), 'step-key', event);
         }
         event.preventDefault();
         rebase();

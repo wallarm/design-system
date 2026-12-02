@@ -1,5 +1,5 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
-import { type ComponentProps, StrictMode, useState } from 'react';
+import { type ComponentProps, type ReactNode, StrictMode, startTransition, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
@@ -950,5 +950,250 @@ describe('imageCropper press routing (R197, OB-IC9)', () => {
     loaded({ viewport: { onPointerDown: handlePreventPointerDown } });
     press(el('viewport'), { x: 10, y: 50 });
     expect(el()).not.toHaveAttribute('data-panning');
+  });
+});
+
+describe('imageCropper controlled zoom transaction (R185, R195)', () => {
+  /** A zoom owner: accepts (optionally in a transition) or rejects; a button sets `slider`. */
+  function Owned({
+    accept = true,
+    transition = false,
+    slider = 1.1,
+    initial = 1,
+    onZoomChange,
+    ...props
+  }: RootProps & {
+    accept?: boolean;
+    transition?: boolean;
+    slider?: number;
+    initial?: number;
+    src?: string;
+  }) {
+    const [zoom, setZoom] = useState(initial);
+    const handleZoomChange: RootProps['onZoomChange'] = (next, details) => {
+      onZoomChange?.(next, details);
+      if (!accept) return;
+      if (transition) startTransition(() => setZoom(next));
+      else setZoom(next);
+    };
+    const handleSlider = () => setZoom(slider);
+    return (
+      <>
+        <Cropper {...props} zoom={zoom} onZoomChange={handleZoomChange} />
+        <button type='button' data-testid='slider' onClick={handleSlider} />
+      </>
+    );
+  }
+  const owned = (props: ComponentProps<typeof Owned> = {}) => {
+    const onCropChange = rs.fn();
+    const onZoomChange = rs.fn();
+    const view = render(
+      <Owned onCropChange={onCropChange} onZoomChange={onZoomChange} {...props} />,
+    );
+    completeImage(el('image'));
+    return { ...view, onCropChange, onZoomChange, crop: lastCrop(onCropChange) };
+  };
+  const wheelEvent = (deltaY = -100) =>
+    new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY, clientX: 25, clientY: 25 });
+  const centre = (crop: ImageCropRect) => ({
+    x: crop.x + crop.width / 2,
+    y: crop.y + crop.height / 2,
+  });
+
+  it('an accepted wheel lands at the commit with its pointer anchor (same as uncontrolled)', () => {
+    const free = loaded();
+    wheel(el('viewport'), { deltaY: -100, clientX: 25, clientY: 25 });
+    const expected = el('image').style.transform;
+    const expectedCrop = lastCrop(free.onCropChange);
+    free.unmount();
+
+    const { onCropChange, onZoomChange } = owned();
+    const e = wheel(el('viewport'), { deltaY: -100, clientX: 25, clientY: 25 });
+    expect(onZoomChange).toHaveBeenCalledTimes(1);
+    expect(el('image').style.transform).toBe(expected);
+    expect(onCropChange).toHaveBeenCalledTimes(2);
+    expect(onCropChange).toHaveBeenLastCalledWith(expectedCrop, { reason: 'wheel', event: e });
+  });
+
+  it('a rejected wheel moves nothing and asks once', () => {
+    const { onCropChange, onZoomChange, crop } = owned({ accept: false });
+    const before = el('image').style.transform;
+    wheel(el('viewport'), { deltaY: -100, clientX: 25, clientY: 25 });
+    expect(onZoomChange).toHaveBeenCalledTimes(1);
+    expect(onZoomChange).toHaveBeenCalledWith(1.1, expect.objectContaining({ reason: 'wheel' }));
+    expect(el('image').style.transform).toBe(before);
+    expect(onCropChange).toHaveBeenCalledTimes(1);
+    expect(lastCrop(onCropChange)).toBe(crop);
+  });
+
+  it('two wheels before one commit compound from the pending request (equal to two uncontrolled)', () => {
+    const free = loaded();
+    wheel(el('viewport'), { deltaY: -100, clientX: 25, clientY: 25 });
+    wheel(el('viewport'), { deltaY: -100, clientX: 25, clientY: 25 });
+    const expected = el('image').style.transform;
+    const expectedCrop = lastCrop(free.onCropChange);
+    free.unmount();
+
+    const { onCropChange, onZoomChange } = owned();
+    act(() => {
+      el('viewport').dispatchEvent(wheelEvent());
+      el('viewport').dispatchEvent(wheelEvent());
+    });
+    expect(onZoomChange.mock.calls.map(([zoom]) => zoom)).toEqual([1.1, 1.2000000000000002]);
+    expect(el('image').style.transform).toBe(expected);
+    expect(lastCrop(onCropChange)).toEqual(expectedCrop);
+    expect(onCropChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('a rejection is settled at its commit: a later slider value re-centres (zoom-input)', () => {
+    const { onCropChange, crop } = owned({ accept: false });
+    wheel(el('viewport'), { deltaY: -100, clientX: 25, clientY: 25 });
+    fireEvent.click(screen.getByTestId('slider'));
+    const expected = zoomAbout(crop, natural, 1, 1.1, centre(crop));
+    expect(onCropChange).toHaveBeenCalledTimes(2);
+    expect(onCropChange).toHaveBeenLastCalledWith(expected, { reason: 'zoom-input' });
+    expect(el('image').style.transform).toBe(transformAt(1.1));
+  });
+
+  it('an owner that accepts in startTransition re-centres (zoom-input), as DS', async () => {
+    const { onCropChange, crop } = owned({ transition: true });
+    await act(async () => {
+      el('viewport').dispatchEvent(wheelEvent());
+    });
+    expect(el('image').style.transform).toBe(transformAt(1.1));
+    expect(onCropChange).toHaveBeenCalledTimes(2);
+    expect(onCropChange).toHaveBeenLastCalledWith(zoomAbout(crop, natural, 1, 1.1, centre(crop)), {
+      reason: 'zoom-input',
+    });
+  });
+
+  it('StrictMode: an owner zoom change and an aspect change each notify exactly once', () => {
+    const onCropChange = rs.fn();
+    const ui = (zoom: number, aspectRatio: number) => (
+      <StrictMode>
+        <Cropper zoom={zoom} aspectRatio={aspectRatio} onCropChange={onCropChange} />
+      </StrictMode>
+    );
+    const { rerender } = render(ui(1, 1));
+    completeImage(el('image'));
+    const crop = lastCrop(onCropChange);
+    rerender(ui(1.5, 1));
+    expect(onCropChange).toHaveBeenCalledTimes(2);
+    const zoomed = zoomAbout(crop, natural, 1, 1.5, centre(crop));
+    expect(onCropChange).toHaveBeenLastCalledWith(zoomed, { reason: 'zoom-input' });
+    rerender(ui(1.5, 2));
+    expect(onCropChange).toHaveBeenCalledTimes(3);
+    expect(onCropChange).toHaveBeenLastCalledWith(cropAt(natural, 2, 1.5, centre(zoomed)), {
+      reason: 'aspect-ratio-change',
+    });
+    expect(el('selection').getAttribute('aria-valuetext')).toContain('Zoom 150%.');
+  });
+
+  it('an uncontrolled aspect change re-centres at the same zoom, once, without asking for a zoom', () => {
+    const { onCropChange, onZoomChange, rerender, crop } = loaded({ defaultZoom: 2 });
+    rerender(
+      <Cropper
+        defaultZoom={2}
+        aspectRatio={2}
+        onCropChange={onCropChange}
+        onZoomChange={onZoomChange}
+      />,
+    );
+    expect(onCropChange).toHaveBeenCalledTimes(2);
+    expect(onCropChange).toHaveBeenLastCalledWith(cropAt(natural, 2, 2, centre(crop)), {
+      reason: 'aspect-ratio-change',
+    });
+    expect(onZoomChange).not.toHaveBeenCalled();
+  });
+
+  it('details.cancel() uncontrolled moves nothing', () => {
+    const handleCancel = (_zoom: number, details: { cancel(): void }) => details.cancel();
+    const { onCropChange } = loaded({ onZoomChange: handleCancel });
+    const before = el('image').style.transform;
+    wheel(el('viewport'), { deltaY: -100, clientX: 25, clientY: 25 });
+    expect(el('image').style.transform).toBe(before);
+    expect(onCropChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('a pan after a rejected request: a later owner value equal to it re-centres', () => {
+    const { onCropChange } = owned({ accept: false });
+    wheel(el('viewport'), { deltaY: -100, clientX: 25, clientY: 25 });
+    press(el('viewport'), { x: 100, y: 50 });
+    follow('pointermove', { x: 90, y: 50 });
+    follow('pointerup', { x: 90, y: 50 });
+    const panned = lastCrop(onCropChange);
+    fireEvent.click(screen.getByTestId('slider'));
+    expect(onCropChange).toHaveBeenLastCalledWith(
+      zoomAbout(panned, natural, 1, 1.1, centre(panned)),
+      { reason: 'zoom-input' },
+    );
+  });
+
+  it('a nudge before the commit drops the pending wheel: it moves the committed crop, then re-centres', () => {
+    const { onCropChange, crop } = owned();
+    act(() => {
+      el('viewport').dispatchEvent(wheelEvent());
+      fireEvent.keyDown(el('selection'), { key: 'ArrowLeft' });
+    });
+    const nudged = panBy(crop, natural, { x: -1, y: 0 }, s, 1);
+    expect(onCropChange.mock.calls.slice(1).map(([c, d]) => [c, d.reason])).toEqual([
+      [nudged, 'step-key'],
+      [zoomAbout(nudged, natural, 1, 1.1, centre(nudged)), 'zoom-input'],
+    ]);
+  });
+
+  const swap = async (rerender: (ui: ReactNode) => void, props: ComponentProps<typeof Owned>) =>
+    act(async () => {
+      rerender(<Owned {...props} src='/b.png' />);
+    });
+
+  it('source change, accepted: one null, the reset zoom before load, then one crop at it', async () => {
+    const onCropChange = rs.fn();
+    const onZoomChange = rs.fn();
+    const props = { initial: 2, onCropChange, onZoomChange };
+    const { rerender } = render(<Owned {...props} src='/a.png' />);
+    completeImage(el('image'));
+    onCropChange.mockClear();
+    await swap(rerender, props);
+    expect(onCropChange.mock.calls).toEqual([[null, { reason: 'image-load' }]]);
+    expect(onZoomChange).toHaveBeenCalledTimes(1);
+    expect(onZoomChange).toHaveBeenCalledWith(1, expect.objectContaining({ reason: 'image-load' }));
+    completeImage(el('image'));
+    expect(onCropChange).toHaveBeenCalledTimes(2);
+    expect(lastCrop(onCropChange)).toEqual(cropAt(natural, 1, 1, { x: 200, y: 100 }));
+    expect(onCropChange.mock.lastCall?.[1]).toEqual({
+      reason: 'image-load',
+      event: expect.any(Event),
+    });
+  });
+
+  it('source change, rejected: one null, then one crop at the old zoom', async () => {
+    const onCropChange = rs.fn();
+    const onZoomChange = rs.fn();
+    const props = { initial: 2, accept: false, onCropChange, onZoomChange };
+    const { rerender } = render(<Owned {...props} src='/a.png' />);
+    completeImage(el('image'));
+    onCropChange.mockClear();
+    await swap(rerender, props);
+    expect(onCropChange.mock.calls).toEqual([[null, { reason: 'image-load' }]]);
+    expect(onZoomChange).toHaveBeenCalledWith(1, expect.objectContaining({ reason: 'image-load' }));
+    completeImage(el('image'));
+    expect(onCropChange).toHaveBeenCalledTimes(2);
+    expect(lastCrop(onCropChange)).toEqual(cropAt(natural, 1, 2, { x: 200, y: 100 }));
+  });
+
+  it('an unmount with a request pending sends nothing afterwards', () => {
+    const { onCropChange, unmount } = owned();
+    act(() => {
+      el('viewport').dispatchEvent(wheelEvent());
+      unmount();
+    });
+    expect(onCropChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the request counter off the DOM', () => {
+    owned({ accept: false });
+    wheel(el('viewport'), { deltaY: -100 });
+    expect(el()).not.toHaveAttribute('requests');
   });
 });
