@@ -10,9 +10,10 @@ import type {
   ChangeDetails,
   ListHighlightDetails,
   ListStatus,
+  TreeCheckReason,
   TreeCheckStrategy,
-  TreeExpandReason,
   TreeItemData,
+  TreeSelectReason,
 } from '@wallarm-org/behaviors';
 import { visibleTreeRows } from '@wallarm-org/behaviors';
 import { TreeRoot, useMergedRef, useTreeState } from '@wallarm-org/behaviors/react';
@@ -32,9 +33,18 @@ import {
 } from '../virtual';
 import { TreeItem } from './TreeItem';
 
-export type TreeSelectDetails = ChangeDetails<'item-press'>;
-export type TreeExpandDetails = ChangeDetails<TreeExpandReason>;
-export type TreeCheckDetails = ChangeDetails<'item-press'>;
+export type TreeValueChangeReason = TreeSelectReason;
+export type TreeValueChangeDetails = ChangeDetails<TreeValueChangeReason>;
+export type TreeCheckedChangeReason = TreeCheckReason;
+export type TreeCheckedChangeDetails = ChangeDetails<TreeCheckedChangeReason>;
+/**
+ * A branch row's press (click, Enter, Space) or an arrow key / `*`. The kernel's `imperative`
+ * is sent only by its `expanded.open` / `close` api calls, which the lab doesn't expose.
+ */
+export type TreeExpandedChangeReason = 'trigger-press' | 'trigger-key';
+export type TreeExpandedChangeDetails = ChangeDetails<TreeExpandedChangeReason>;
+/** Flat mode: a keyboard move landed; `details.index` is the row's index in the visible rows. */
+export type TreeHighlightDetails = ListHighlightDetails;
 
 type TreeValueProps =
   | {
@@ -43,13 +53,13 @@ type TreeValueProps =
       value?: string | null;
       defaultValue?: string | null;
       /** Called before the change; `details.cancel()` keeps the current value. */
-      onValueChange?: (value: string | null, details: TreeSelectDetails) => void;
+      onValueChange?: (value: string | null, details: TreeValueChangeDetails) => void;
     }
   | {
       multiple: true;
       value?: string[];
       defaultValue?: string[];
-      onValueChange?: (value: string[], details: TreeSelectDetails) => void;
+      onValueChange?: (value: string[], details: TreeValueChangeDetails) => void;
     };
 
 export type TreeProps = Omit<
@@ -63,11 +73,11 @@ export type TreeProps = Omit<
     /** The open branches, by item value. */
     expanded?: string[];
     defaultExpanded?: string[];
-    onExpandedChange?: (expanded: string[], details: TreeExpandDetails) => void;
+    onExpandedChange?: (expanded: string[], details: TreeExpandedChangeDetails) => void;
     /** The checked items (rows with a TreeCheckbox show them), as `checkStrategy` reports them. */
     checked?: string[];
     defaultChecked?: string[];
-    onCheckedChange?: (checked: string[], details: TreeCheckDetails) => void;
+    onCheckedChange?: (checked: string[], details: TreeCheckedChangeDetails) => void;
     /** How checks cascade and what `checked` lists. Defaults to `'leaf'`. */
     checkStrategy?: TreeCheckStrategy;
     /** Disables every item. */
@@ -81,7 +91,7 @@ export type TreeProps = Omit<
      */
     items?: TreeItemData[];
     /** Flat mode: a keyboard move landed, mounted or not: scroll the window to `details.index`. */
-    onHighlight?: (value: string, details: ListHighlightDetails) => void;
+    onHighlight?: (value: string, details: TreeHighlightDetails) => void;
     /**
      * Flat mode: renders only the rows in view, each its item's label (`items` without children).
      * The Tree becomes the scroller, so give it a max height. `estimate` is a row's height before it

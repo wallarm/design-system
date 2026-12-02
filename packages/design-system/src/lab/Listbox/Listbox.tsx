@@ -30,7 +30,11 @@ import { ListboxIndicator } from './ListboxIndicator';
 import { ListboxItem } from './ListboxItem';
 import { ListboxLabel } from './ListboxLabel';
 
-export type ListboxChangeDetails = ChangeDetails<ListboxReason>;
+/** What changed the value: a press (click, Space, Enter, a Shift range) or Ctrl/Cmd+A. */
+export type ListboxValueChangeReason = ListboxReason;
+export type ListboxValueChangeDetails = ChangeDetails<ListboxValueChangeReason>;
+/** A keyboard move landed; `details.index` is the row's index in `items`. */
+export type ListboxHighlightDetails = ListHighlightDetails;
 
 /** An option as data (UI SDK's `ListboxItem` data), plus a second line for the default row. */
 export type ListboxItemData = ListboxItemDataPart & { description?: string };
@@ -42,7 +46,7 @@ type ListboxValueProps =
       value?: string | null;
       defaultValue?: string | null;
       /** Called before the change; `details.cancel()` keeps the current value. */
-      onValueChange?: (value: string | null, details: ListboxChangeDetails) => void;
+      onValueChange?: (value: string | null, details: ListboxValueChangeDetails) => void;
       /** Whether pressing the selected option clears it. Defaults to `false`. */
       deselectable?: boolean;
     }
@@ -50,7 +54,7 @@ type ListboxValueProps =
       multiple: true;
       value?: string[];
       defaultValue?: string[];
-      onValueChange?: (value: string[], details: ListboxChangeDetails) => void;
+      onValueChange?: (value: string[], details: ListboxValueChangeDetails) => void;
       deselectable?: never;
     };
 
@@ -74,7 +78,7 @@ export type ListboxProps = Omit<
      */
     items?: ListboxItemData[];
     /** A keyboard move landed, mounted or not: scroll the window to `details.index`. */
-    onHighlight?: (value: string, details: ListHighlightDetails) => void;
+    onHighlight?: (value: string, details: ListboxHighlightDetails) => void;
     /** The options, or UI SDK's render function over `items` (give each option its `index`). */
     children?: ReactNode | ((state: { items: ListboxItemData[] }) => ReactNode);
     /**

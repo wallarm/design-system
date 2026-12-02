@@ -31,21 +31,23 @@ option's `data-state` / `data-disabled`, the indicator its `data-state` (as Ark'
 ## Props
 
 ```ts
-type ListboxChangeDetails = ChangeDetails<'item-press' | 'select-all'>; // reason, event, cancel()
+type ListboxValueChangeReason = 'item-press' | 'select-all';         // a press; Ctrl/Cmd+A
+type ListboxValueChangeDetails = ChangeDetails<ListboxValueChangeReason>; // reason, event, cancel()
+type ListboxHighlightDetails = ListHighlightDetails;                   // { index, event? }
 
 type ListboxValueProps =
   | {
       multiple?: false;
       value?: string | null;            // the selected option; null = none
       defaultValue?: string | null;
-      onValueChange?: (value: string | null, details: ListboxChangeDetails) => void;
+      onValueChange?: (value: string | null, details: ListboxValueChangeDetails) => void;
       deselectable?: boolean;           // default false: pressing the selected option clears it
     }
   | {
       multiple: true;                   // any set; Shift extends a range, Ctrl/Cmd+A selects all
       value?: string[];
       defaultValue?: string[];
-      onValueChange?: (value: string[], details: ListboxChangeDetails) => void;
+      onValueChange?: (value: string[], details: ListboxValueChangeDetails) => void;
       deselectable?: never;             // multiple always toggles
     };
 
@@ -57,7 +59,7 @@ type ListboxProps = Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChang
     loop?: boolean;                           // default false: arrows stop at the ends
     asChild?: boolean;
     items?: ListboxItemData[];          // every option as data (see Virtualization)
-    onHighlight?: (value: string, details: ListHighlightDetails) => void;
+    onHighlight?: (value: string, details: ListboxHighlightDetails) => void;
     virtual?: boolean | VirtualOptions; // the turnkey window (vertical only)
     onLoadMore?: () => void;            // the next page (see Infinite scroll)
     status?: 'idle' | 'loading' | 'error'; // the paged list's; default 'idle'
@@ -93,6 +95,8 @@ consumer props on the `role="option"` (6); `asChild`, `className`, `style` on ev
 styling keys on `data-slot`, `data-state`, `data-disabled`, `aria-selected` (8); `multiple`,
 `deselectable`, `orientation`, `loop`, `variant` are props (9); test ids cascade as today's Select
 (`--option`, `--option-text`, …) so locators keep working (10).
+
+A `reason` on `onHighlight` and `onLoadMore(details)` are deferred, additive (R214).
 
 ## Virtualization
 
@@ -133,7 +137,7 @@ the Listbox, which you make the scroller with `relative overflow-y-auto` and a m
 `ListboxItem`s with their `index`, and scroll from `onHighlight`:
 
 ```tsx
-const handleHighlight = (_value: string, details: ListHighlightDetails) =>
+const handleHighlight = (_value: string, details: ListboxHighlightDetails) =>
   virtualizer.scrollToIndex(details.index);
 const renderWindow = ({ items }: { items: ListboxItemData[] }) => (
   <div className='relative shrink-0' style={{ height: size }}>

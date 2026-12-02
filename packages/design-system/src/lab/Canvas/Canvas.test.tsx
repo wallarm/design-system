@@ -4,8 +4,22 @@
 // cascade, the edges it renders, and the control row (plain buttons, as UI SDK's).
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { setAnnouncer } from '@wallarm-org/behaviors';
-import { Canvas, type CanvasEdgeData, type CanvasNodeData, type CanvasProps } from './index';
+import { type ChangeDetails, setAnnouncer } from '@wallarm-org/behaviors';
+import type { Equals } from '../testing/typeEquals';
+import {
+  Canvas,
+  type CanvasEdgeData,
+  type CanvasEdgesChangeDetails,
+  type CanvasEdgesChangeReason,
+  type CanvasNodeData,
+  type CanvasPositionsChangeDetails,
+  type CanvasPositionsChangeReason,
+  type CanvasProps,
+  type CanvasSelectionChangeDetails,
+  type CanvasSelectionChangeReason,
+  type CanvasViewportChangeDetails,
+  type CanvasViewportChangeReason,
+} from './index';
 
 let said: string[] = [];
 beforeEach(() => {
@@ -357,5 +371,43 @@ describe('lab Canvas', () => {
     // What's drawn agrees with the store the descriptions read.
     expect(node('Reply')).toHaveAttribute('aria-description', 'Not connected.');
     expect(node('User prompt')).toHaveAttribute('aria-description', 'Connected to draft.');
+  });
+});
+
+describe('Keyed details names', () => {
+  it('pins each reason union to its senders and each details type to its reason', () => {
+    type Pins = [
+      // No public api: `setPositions` / `moveTo` (the `imperative` senders) are kernel only.
+      Equals<CanvasPositionsChangeReason, 'drag' | 'move-key'>,
+      Equals<CanvasPositionsChangeDetails, ChangeDetails<CanvasPositionsChangeReason>>,
+      Equals<CanvasEdgesChangeReason, 'drag' | 'connect-key' | 'delete-key' | 'remove-press'>,
+      Equals<CanvasEdgesChangeDetails, ChangeDetails<CanvasEdgesChangeReason>>,
+      Equals<CanvasSelectionChangeReason, 'item-press' | 'escape' | 'lasso'>,
+      Equals<CanvasSelectionChangeDetails, ChangeDetails<CanvasSelectionChangeReason>>,
+      // `imperative` is the mount auto-fit (R222).
+      Equals<
+        CanvasViewportChangeReason,
+        | 'wheel'
+        | 'drag'
+        | 'pinch'
+        | 'zoom-key'
+        | 'zoom-press'
+        | 'fit-press'
+        | 'focus-in'
+        | 'find-in-page'
+        | 'imperative'
+      >,
+      Equals<CanvasViewportChangeDetails, ChangeDetails<CanvasViewportChangeReason>>,
+      Equals<
+        CanvasProps['onPositionsChange'],
+        | ((
+            positions: Record<string, { x: number; y: number }>,
+            details: CanvasPositionsChangeDetails,
+          ) => void)
+        | undefined
+      >,
+    ];
+    const pins: Pins = [true, true, true, true, true, true, true, true, true];
+    expect(pins.every(Boolean)).toBe(true);
   });
 });

@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import type { ChangeDetails } from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { ToggleButton } from '../../components/ToggleButton';
 import * as ToggleButtonStories from '../../components/ToggleButton/ToggleButton.stories';
@@ -23,10 +24,14 @@ import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
 import {
   ToggleGroup,
-  type ToggleGroupChangeDetails,
+  type ToggleGroupColor,
   ToggleGroupItem,
   type ToggleGroupItemProps,
   type ToggleGroupProps,
+  type ToggleGroupSize,
+  type ToggleGroupValueChangeDetails,
+  type ToggleGroupValueChangeReason,
+  type ToggleGroupVariant,
 } from './index';
 
 describe('Attribute pass-through', () => {
@@ -123,17 +128,17 @@ describe('Props', () => {
       Equals<Single['defaultValue'], string | null | undefined>,
       Equals<
         Single['onValueChange'],
-        ((value: string | null, details: ToggleGroupChangeDetails) => void) | undefined
+        ((value: string | null, details: ToggleGroupValueChangeDetails) => void) | undefined
       >,
       Equals<Single['deselectable'], boolean | undefined>,
       Equals<Multiple['value'], string[] | undefined>,
       Equals<Multiple['defaultValue'], string[] | undefined>,
       Equals<
         Multiple['onValueChange'],
-        ((value: string[], details: ToggleGroupChangeDetails) => void) | undefined
+        ((value: string[], details: ToggleGroupValueChangeDetails) => void) | undefined
       >,
       Equals<Multiple['deselectable'], undefined>,
-      Equals<ToggleGroupChangeDetails['reason'], 'item-press'>,
+      Equals<ToggleGroupValueChangeDetails['reason'], 'item-press'>,
       Equals<ToggleGroupProps['disabled'], boolean | undefined>,
       Equals<ToggleGroupProps['orientation'], 'horizontal' | 'vertical' | undefined>,
       Equals<ToggleGroupProps['loop'], boolean | undefined>,
@@ -450,7 +455,7 @@ describe('Behavior', () => {
   });
 
   it('multiple: onValueChange(string[], details); cancel() vetoes', async () => {
-    const onValueChange = rs.fn((value: string[], details: ToggleGroupChangeDetails) => {
+    const onValueChange = rs.fn((value: string[], details: ToggleGroupValueChangeDetails) => {
       if (value.includes('italic')) details.cancel();
     });
     render(
@@ -600,5 +605,27 @@ describe('Test ids, refs and props', () => {
   it('renders no data-part or data-scope', () => {
     const { container } = render(labTree(LOOKS.Disabled as LookGroup[]));
     expect(container.querySelectorAll('[data-scope], [data-part]')).toHaveLength(0);
+  });
+});
+
+describe('Keyed details names and look types', () => {
+  it('pins the reason union, the details and the look types', () => {
+    type Pins = [
+      Equals<ToggleGroupValueChangeReason, 'item-press'>,
+      Equals<ToggleGroupValueChangeDetails, ChangeDetails<ToggleGroupValueChangeReason>>,
+      Equals<ToggleGroupVariant, 'outline' | 'ghost'>,
+      Equals<ToggleGroupColor, 'brand' | 'neutral'>,
+      Equals<ToggleGroupSize, 'small' | 'medium' | 'large'>,
+      Equals<ToggleGroupProps['variant'], ToggleGroupVariant | undefined>,
+    ];
+    const pins: Pins = [true, true, true, true, true, true];
+    expect(pins.every(Boolean)).toBe(true);
+  });
+
+  it('the unkeyed details name is gone', () => {
+    // @ts-expect-error ToggleGroupChangeDetails → ToggleGroupValueChangeDetails
+    type Gone = import('./index').ToggleGroupChangeDetails;
+    const gone: Gone | undefined = undefined;
+    expect(gone).toBeUndefined();
   });
 });

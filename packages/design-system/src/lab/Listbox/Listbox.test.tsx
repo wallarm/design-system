@@ -20,6 +20,7 @@ import { Fragment, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import type { ChangeDetails, ListHighlightDetails } from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { AgentGlyph } from '../../components/AgentGlyph';
 import {
@@ -44,13 +45,13 @@ import { scrollTo, stubScrollers } from '../testing/stubScrollers';
 import type { Equals } from '../testing/typeEquals';
 import {
   Listbox,
-  type ListboxChangeDetails,
   ListboxDescription,
   type ListboxDescriptionProps,
   ListboxGroup,
   ListboxGroupLabel,
   type ListboxGroupLabelProps,
   type ListboxGroupProps,
+  type ListboxHighlightDetails,
   ListboxHint,
   type ListboxHintProps,
   ListboxIndicator,
@@ -63,6 +64,8 @@ import {
   type ListboxProps,
   ListboxSeparator,
   type ListboxSeparatorProps,
+  type ListboxValueChangeDetails,
+  type ListboxValueChangeReason,
 } from './index';
 import * as ListboxStories from './Listbox.stories';
 
@@ -296,17 +299,17 @@ describe('Props', () => {
       Equals<Single['defaultValue'], string | null | undefined>,
       Equals<
         Single['onValueChange'],
-        ((value: string | null, details: ListboxChangeDetails) => void) | undefined
+        ((value: string | null, details: ListboxValueChangeDetails) => void) | undefined
       >,
       Equals<Single['deselectable'], boolean | undefined>,
       Equals<Multiple['value'], string[] | undefined>,
       Equals<Multiple['defaultValue'], string[] | undefined>,
       Equals<
         Multiple['onValueChange'],
-        ((value: string[], details: ListboxChangeDetails) => void) | undefined
+        ((value: string[], details: ListboxValueChangeDetails) => void) | undefined
       >,
       Equals<Multiple['deselectable'], undefined>,
-      Equals<ListboxChangeDetails['reason'], 'item-press' | 'select-all'>,
+      Equals<ListboxValueChangeDetails['reason'], 'item-press' | 'select-all'>,
       Equals<ListboxProps['disabled'], boolean | undefined>,
       Equals<ListboxProps['orientation'], 'horizontal' | 'vertical' | undefined>,
       Equals<ListboxProps['loop'], boolean | undefined>,
@@ -758,7 +761,9 @@ describe('Behavior', () => {
     await user.click(option('Angular'));
     await user.keyboard('{/Shift}');
     expect(selected()).toEqual(['React', 'Vue', 'Angular']);
-    onValueChange.mockImplementation((_value, details: ListboxChangeDetails) => details.cancel());
+    onValueChange.mockImplementation((_value, details: ListboxValueChangeDetails) =>
+      details.cancel(),
+    );
     await userEvent.click(option('Vue'));
     expect(selected()).toEqual(['React', 'Vue', 'Angular']);
   });
@@ -1429,5 +1434,24 @@ describe('Find in page (virtual.findable)', () => {
       root.dispatchEvent(new Event('pointerdown'));
     });
     expect(row.parentElement).not.toHaveAttribute('data-found');
+  });
+});
+
+describe('Keyed details names', () => {
+  it('pins the reason union to its senders and the details to it', () => {
+    type Pins = [
+      Equals<ListboxValueChangeReason, 'item-press' | 'select-all'>,
+      Equals<ListboxValueChangeDetails, ChangeDetails<ListboxValueChangeReason>>,
+      Equals<ListboxHighlightDetails, ListHighlightDetails>,
+    ];
+    const pins: Pins = [true, true, true];
+    expect(pins.every(Boolean)).toBe(true);
+  });
+
+  it('the unkeyed details name is gone', () => {
+    // @ts-expect-error ListboxChangeDetails → ListboxValueChangeDetails
+    type Gone = import('./index').ListboxChangeDetails;
+    const gone: Gone | undefined = undefined;
+    expect(gone).toBeUndefined();
   });
 });
