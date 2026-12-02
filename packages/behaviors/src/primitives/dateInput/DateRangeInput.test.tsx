@@ -287,6 +287,26 @@ describe('emission (recon §2.6, OB-R2)', () => {
     ]);
   });
 
+  it('ends: each end value once its own fields are complete, whatever the range', async () => {
+    const u = user();
+    let ends: unknown;
+    function Ends() {
+      ends = useDateRangeInputState(state => state.ends);
+      return null;
+    }
+    render(
+      <Range>
+        <Ends />
+      </Range>,
+    );
+    expect(ends).toEqual({ start: null, end: null });
+    await u.click(seg('start-day'));
+    await u.keyboard('01012026');
+    expect(ends).toEqual({ start: '2026-01-01', end: null });
+    await u.keyboard('1601');
+    expect(ends).toEqual({ start: '2026-01-01', end: null });
+  });
+
   it('details.cancel() keeps an uncontrolled range (Review Focus 7)', async () => {
     const u = user();
     const onValueChange = (_value: unknown, details: DateRangeInputChangeDetails) =>

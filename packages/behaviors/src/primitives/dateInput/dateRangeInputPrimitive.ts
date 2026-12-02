@@ -118,6 +118,8 @@ export type DateRangeInputState = {
   reversed: boolean;
   /** Some segment of either end holds something. */
   filled: boolean;
+  /** Each end's own value once its fields are complete, whether or not the range is. */
+  ends: { start: string | null; end: string | null };
   /** Each end's segments in the layout's order, with `segmentText` applied. */
   segments: { start: DateInputSegmentData[]; end: DateInputSegmentData[] };
   /** The hidden description's text, like `Selected Range: January 1, 2026 to January 16, 2026`. */
@@ -174,6 +176,7 @@ type Settings = Pick<
   | 'segments'
   | 'reversed'
   | 'filled'
+  | 'ends'
   | 'description'
 >;
 type Side = 'start' | 'end';
@@ -238,6 +241,7 @@ function settingsOf(options: Options, stored: DateRangeInputState): Settings {
     form: options.form,
     segments: { start: segmentsFor('start'), end: segmentsFor('end') },
     reversed: start !== null && end !== null && compareTemporal(start, end) > 0,
+    ends: { start, end },
     filled:
       (typing && state.buffer !== null) ||
       !isEmpty(shownFields(state, 'start'), format) ||
@@ -295,6 +299,7 @@ export const dateRangeInput = definePrimitive({
       userLocale: null,
       reversed: false,
       filled: false,
+      ends: { start: null, end: null },
       segments: { start: [], end: [] },
       description: '',
       format: formatOf('date', options, null),
