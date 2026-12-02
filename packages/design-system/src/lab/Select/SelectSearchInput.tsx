@@ -76,7 +76,7 @@ export const SelectSearchInput: FC<SelectSearchInputProps> = ({
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          error={false}
+          invalid={false}
           disabled={disabled}
           ref={ref}
         />

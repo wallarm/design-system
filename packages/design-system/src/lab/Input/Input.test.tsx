@@ -8,7 +8,8 @@ import * as DsField from '../../components/Field';
 import { Input as DsInput } from '../../components/Input';
 import * as LabField from '../Field';
 import { lookParity } from '../testing/lookParity';
-import { Input } from '.';
+import type { Equals } from '../testing/typeEquals';
+import { Input, type InputProps, type InputSize } from '.';
 
 const { Field, FieldDescription, FieldError, FieldLabel } = LabField;
 
@@ -88,10 +89,10 @@ describe('Field state', () => {
     expect(input).toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('explicit error={false} and disabled={false} win over the Field', () => {
+  it('explicit invalid={false} and disabled={false} win over the Field', () => {
     render(
       <Field invalid disabled>
-        <Input error={false} disabled={false} />
+        <Input invalid={false} disabled={false} />
       </Field>,
     );
 
@@ -236,12 +237,15 @@ describe('look parity with DS Input', () => {
     ['Size small', { size: 'small' }],
     ['Disabled', { disabled: true }],
     ['WithValue', { value: 'Some value...', readOnly: true }],
-    ['WithError', { error: true }],
+    ['WithError', { invalid: true }],
   ];
   for (const [name, props] of states) {
     it(`matches in ${name}`, async () => {
+      const { invalid, ...rest } = props;
       const lab = <Input placeholder='Placeholder' {...props} />;
-      const ark = <DsInput placeholder='Placeholder' {...props} />;
+      const ark = (
+        <DsInput placeholder='Placeholder' {...rest} error={invalid as boolean | undefined} />
+      );
       expect(await lookParity(lab, ark)).toBe('');
     });
   }
@@ -265,4 +269,20 @@ describe('look parity with DS Input', () => {
       ).toBe('');
     });
   }
+});
+
+describe('Props', () => {
+  it('takes invalid, not error (input-api #1)', () => {
+    type Pins = [
+      Equals<Extract<keyof InputProps, 'error'>, never>,
+      Equals<InputProps['invalid'], boolean | undefined>,
+      Equals<InputSize, 'default' | 'medium' | 'small' | 'inline-edit'>,
+    ];
+    const pins: Pins = [true, true, true];
+    expect(pins).toHaveLength(3);
+    // Type-only: never rendered, so no unknown `error` attribute reaches the DOM.
+    // @ts-expect-error `error` is gone; it is `invalid`.
+    const withError = () => <Input error />;
+    expect(withError).toBeTypeOf('function');
+  });
 });

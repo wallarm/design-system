@@ -634,6 +634,38 @@ change with it (lab-internal): `value` / `defaultValue` are numbers, the text is
 state key, the four callbacks are properties, and `onValueCommit` / `onValueInvalid` /
 `onFocusChange` take a fresh details object (`event` included).
 
+## input-api (Input)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `input-api` #1 | `error` → `invalid` (`error={false}` deleted) | transform `error-to-invalid` | `<Input … error` 28 |
+| `input-api` #2 | inside a DS Field → the lab Field; `<Input id>` is named by the label | report text | — |
+
+Not breaking: the lab owns `InputProps` (R215) and adds `InputSize`; `size` loses the cva `null` (DS
+never reads a `null` size). Markup, classes, `aria-invalid` / `aria-disabled` and the Field
+precedence (R56) do not change.
+
+## textarea-api (Textarea)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `textarea-api` #1 | `error` → `invalid` (`error={false}` deleted) | transform `error-to-invalid` | `<Textarea … error` 9 |
+| `textarea-api` #2 | inside a DS Field → the lab Field; `<Textarea id>` is named by the label | report text | — |
+
+Not breaking: the lab owns `TextareaProps` (R215) and adds `TextareaSize`; `size` loses the cva `null`.
+`className` / `children` stay omitted, as in DS. Markup, classes, auto-resize and the Field
+precedence (R56) do not change.
+
+## password-input-api (PasswordInput)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `password-input-api` #1 | `error` → `invalid` (`error={false}` deleted) | transform `error-to-invalid` | 0 |
+| `password-input-api` #2 | inside a DS Field → the lab Field; `<PasswordInput id>` is named by the label | report text | — |
+
+Not breaking: `PasswordInputProps` is `Omit<InputProps, 'type'>` over the lab `InputProps` (R215). The
+reveal toggle, its tooltip and the Field precedence do not change.
+
 ## At the swap (DS-internal edits)
 
 - `progress-api`: gen-ui `packages/gen-ui/src/components/Progress.tsx` `showLabel=` → `showValue=`.

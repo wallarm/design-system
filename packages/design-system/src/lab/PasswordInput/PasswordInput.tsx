@@ -1,19 +1,18 @@
 import { type FC, useState } from 'react';
 import { InputGroup } from '../../components/InputGroup/InputGroup';
 import { InputGroupAddon } from '../../components/InputGroup/InputGroupAddon';
-import type { PasswordInputProps } from '../../components/PasswordInput/PasswordInput';
 import { Eye, EyeOff } from '../../icons';
 import { useField } from '../Field/FieldContext';
-import { Input } from '../Input';
+import { Input, type InputProps } from '../Input';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 
-export type { PasswordInputProps };
+export interface PasswordInputProps extends Omit<InputProps, 'type'> {}
 
 /** DS PasswordInput on the lab Input and Tooltip: a reveal toggle beside a password input (R63). */
 export const PasswordInput: FC<PasswordInputProps> = ({
   disabled,
   size = 'default',
-  error,
+  invalid,
   className,
   ref,
   'data-testid': testId,
@@ -33,7 +32,7 @@ export const PasswordInput: FC<PasswordInputProps> = ({
         type={visible ? 'text' : 'password'}
         disabled={disabled}
         size={size}
-        error={error}
+        invalid={invalid}
         ref={ref}
       />
       <InputGroupAddon align='inline-end'>

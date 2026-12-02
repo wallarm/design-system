@@ -16,14 +16,17 @@ import.
 ## Props
 
 ```ts
-type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> & TestableProps & {
-  error?: boolean;                       // default: the Field's invalid
-  size?: 'default' | 'medium' | 'small' | 'inline-edit';   // DS inputVariants, default 'default'
+type InputSize = 'default' | 'medium' | 'small' | 'inline-edit';   // DS inputVariants
+
+interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'>, TestableProps {
+  size?: InputSize;                      // default 'default'
+  invalid?: boolean;                     // default: the Field's invalid
   ref?: Ref<HTMLInputElement>;
-};
+}
 ```
 
-The DS `InputProps` type, unchanged (`components/Input/Input.tsx`).
+The lab owns the type (R215): DS `error` is `invalid`, and `size` is the plain union, not the cva
+`VariantProps` (no `null`). The cva key `error` stays internal (`inputVariants({ error: invalid })`).
 
 ## In a lab Field
 
@@ -32,7 +35,7 @@ The DS `InputProps` type, unchanged (`components/Input/Input.tsx`).
   mounted `FieldDescription`), `aria-errormessage` (the mounted `FieldError`, while invalid),
   native `required` / `readOnly`, `data-invalid` / `data-required` / `data-readonly`. Ids and
   references are Ark's (R55, see Field/API.md).
-- **Precedence (R56).** `error ?? field.invalid`, `disabled ?? field.disabled`, and every other
+- **Precedence (R56).** `invalid ?? field.invalid`, `disabled ?? field.disabled`, and every other
   own prop over the Field's attr, key by key; an own `undefined` never erases the Field's value
   (DS spreads `{...field.getInputProps(), ...props}`, so `id={undefined}` erases the control id).
 - **Own `id` (R57).** The input keeps it and the `FieldLabel`'s `for` follows it. With Ark the
@@ -54,11 +57,11 @@ The DS `InputProps` type, unchanged (`components/Input/Input.tsx`).
 
 Kept (R61): `aria-invalid` and `aria-disabled` always render, as `"true"` / `"false"`.
 
-## Migration (today → lab)
+## Migration (`MIGRATION.md` → `input-api`)
 
 | Today | Lab |
 | --- | --- |
-| `import { Input } from '@wallarm-org/design-system'` | `Input` from the lab; props unchanged |
-| reads the DS (Ark) `Field` through `useFieldContext()` | reads the lab `Field`; inside a DS Field it takes nothing |
-| `<Input id='mine'>` in a Field: the label names nothing | the label names `mine` |
+| `import { Input } from '@wallarm-org/design-system'` | `Input` from the lab; `error` → `invalid` (#1) |
+| reads the DS (Ark) `Field` through `useFieldContext()` | reads the lab `Field`; inside a DS Field it takes nothing (#2) |
+| `<Input id='mine'>` in a Field: the label names nothing | the label names `mine` (#2) |
 | `data-scope="field" data-part="input"` | gone; style on `data-slot="input"` |

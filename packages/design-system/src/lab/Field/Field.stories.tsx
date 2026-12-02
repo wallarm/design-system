@@ -422,7 +422,7 @@ export const Fieldset: Story = () => (
               Username
               <FieldIndicator />
             </FieldLabel>
-            <Input placeholder='@paveldurov' autoComplete='off' error />
+            <Input placeholder='@paveldurov' autoComplete='off' invalid />
             <FieldError>Choose another username.</FieldError>
           </Field>
           <Field data-testid='message'>

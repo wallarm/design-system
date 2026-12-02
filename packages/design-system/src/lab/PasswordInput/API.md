@@ -18,8 +18,8 @@ Ark/Zag type or import.
 interface PasswordInputProps extends Omit<InputProps, 'type'> {}
 ```
 
-The DS type, unchanged. `className`, `size` and `data-testid` go to the group; the rest to the
-input.
+The lab Input's props (R215), so DS `error` is `invalid`. `className`, `size` and `data-testid`
+go to the group; the rest to the input.
 
 ## In a lab Field
 
@@ -43,10 +43,10 @@ input.
 As the lab Input (R56, R57). The DS toggle's tooltip is Ark's, and the lab's is the kernel's, so it
 does not nest with Ark overlays (spec step 3 §4).
 
-## Migration (today → lab)
+## Migration (`MIGRATION.md` → `password-input-api`)
 
 | Today | Lab |
 | --- | --- |
-| `import { PasswordInput } from '@wallarm-org/design-system'` | `PasswordInput` from the lab; props unchanged |
-| reads the DS (Ark) `Field` through the DS Input | reads the lab `Field` through the lab Input |
+| `import { PasswordInput } from '@wallarm-org/design-system'` | `PasswordInput` from the lab; `error` → `invalid` (#1) |
+| reads the DS (Ark) `Field` through the DS Input | reads the lab `Field` through the lab Input (#2) |
 | the toggle's tooltip is Ark's (`TooltipTrigger` attrs, Zag ids) | the lab Tooltip's |

@@ -85,7 +85,7 @@ export const SliderInput: FC<SliderInputProps> = ({
         value={draft ?? sliderText}
         disabled={disabled}
         readOnly={readOnly}
-        error={invalid}
+        invalid={invalid}
         aria-label={
           ariaLabel ?? (isRange ? (index === 0 ? 'Minimum value' : 'Maximum value') : 'Value')
         }
