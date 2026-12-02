@@ -9,8 +9,10 @@ import { type TestableProps, useTestId } from '../../utils/testId';
 import type { DropdownMenuItemSelectDetails } from './DropdownMenuItem';
 import { DropdownMenuItemIndicator } from './DropdownMenuItemIndicator';
 
+export type DropdownMenuCheckboxItemCheckedChangeReason = 'item-press';
 /** Its own details, not `onSelect`'s: the parent owns `checked`, so `cancel()` vetoes nothing. */
-export type DropdownMenuCheckboxItemCheckedChangeDetails = ChangeDetails<'item-press'>;
+export type DropdownMenuCheckboxItemCheckedChangeDetails =
+  ChangeDetails<DropdownMenuCheckboxItemCheckedChangeReason>;
 
 type DropdownMenuCheckboxItemVariantsProps = VariantProps<typeof dropdownMenuItemVariants>;
 

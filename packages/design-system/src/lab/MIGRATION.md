@@ -541,7 +541,7 @@ Not breaking: the names and props (`OverflowTooltip`, `OverflowTooltipTrigger`,
 
 Not breaking: the extra `details` argument on item `onSelect` (`DropdownMenuItemSelectDetails`,
 `details.cancel()` keeps the menu open) and on checkbox item `onCheckedChange`
-(`DropdownMenuCheckboxItemCheckedChangeDetails`, its own object); the keyed type names
+(`DropdownMenuCheckboxItemCheckedChangeDetails` / `…Reason`, its own object); the keyed type names
 `DropdownMenuOpenChangeDetails` / `…Reason`, `DropdownMenuHighlightChangeDetails` / `…Reason` and
 `DropdownMenuRadioGroupValueChangeDetails` / `…Reason` are new (DS exported no DropdownMenu details
 type; the lab's unkeyed `DropdownMenuChangeDetails`, `DropdownMenuHighlightDetails` and

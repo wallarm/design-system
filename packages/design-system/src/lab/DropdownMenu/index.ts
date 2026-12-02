@@ -9,6 +9,7 @@ export {
 export {
   DropdownMenuCheckboxItem,
   type DropdownMenuCheckboxItemCheckedChangeDetails,
+  type DropdownMenuCheckboxItemCheckedChangeReason,
   type DropdownMenuCheckboxItemProps,
 } from './DropdownMenuCheckboxItem';
 export { DropdownMenuContent, type DropdownMenuContentProps } from './DropdownMenuContent';
