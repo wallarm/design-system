@@ -229,6 +229,25 @@ describe('The menu (recon consumers.md §1.6)', () => {
     expect(onOpenChange.mock.calls).toEqual([[false]]);
   });
 
+  it('6. Escape with focus outside the content closes through the menu: onOpenChange(false), no onEscape', async () => {
+    const onEscape = rs.fn();
+    const onOpenChange = rs.fn();
+    render(
+      <>
+        <input data-testid='filter' />
+        <Menu onEscape={onEscape} onOpenChange={onOpenChange} />
+      </>,
+    );
+    await frame();
+    screen.getByTestId('filter').focus();
+    // Moving focus out is its own `focus-outside` request (one frame later); count only Escape's.
+    await frame();
+    onOpenChange.mockClear();
+    await user().keyboard('{Escape}');
+    expect(onOpenChange.mock.calls).toEqual([[false]]);
+    expect(onEscape).not.toHaveBeenCalled();
+  });
+
   it('6. Reset clears the pending value', async () => {
     render(<Menu initialValue='2026-03-15' />);
     expect(apply()).toBeEnabled();
