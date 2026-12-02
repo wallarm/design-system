@@ -26,6 +26,8 @@ export interface PopoverOptions {
   onOpenChange?: (open: boolean, details: ChangeDetails<PopoverReason>) => void;
   /** Where the content sits; `autoPosition`'s defaults when not given. */
   positioning?: PositionOptions;
+  /** What the content is placed against, instead of the trigger (Zag date picker's control). */
+  anchor?: Element | null;
   /** Default true. When false, Escape is still taken, so no layer below closes, as in Ark. */
   closeOnEscape?: boolean;
   /** Default true. Covers focus moving outside too, as Ark's `closeOnInteractOutside` does. */
@@ -112,7 +114,7 @@ export const popover = definePrimitive({
     const open = options.open ?? options.defaultOpen ?? false;
     return { open, mounted: open };
   },
-  options: ['positioning', 'closeOnEscape', 'closeOnOutsidePress'],
+  options: ['positioning', 'anchor', 'closeOnEscape', 'closeOnOutsidePress'],
   api: (ctx): PopoverApi => {
     const change = createChange(ctx);
     const { store } = ctx;
@@ -154,9 +156,12 @@ export const popover = definePrimitive({
         };
       },
       bindPositioner: el =>
-        whileOpen(store, () =>
-          trigger ? autoPosition(trigger, el, ctx.options().positioning) : () => undefined,
-        ),
+        whileOpen(store, () => {
+          const reference = ctx.options().anchor ?? trigger;
+          return reference
+            ? autoPosition(reference, el, ctx.options().positioning)
+            : () => undefined;
+        }),
       bindContent: (el, parent) => {
         content = el;
         const stop = whileOpen(store, () => {

@@ -175,7 +175,12 @@ export interface CalendarApi {
   onOpen(): void;
   /** The grid at `offset` (0 for the first month), for the state given or the current one. */
   gridState(offset: number, state?: CalendarState): CalendarGridState | null;
+  /** A day's flags (what the day trigger's `data-*` say), for a day drawn without a trigger. */
+  dayState(date: ISODate, state?: CalendarState): CalendarDayState;
 }
+
+/** A day's flags: Zag `getDayTableCellState`. */
+export type CalendarDayState = ReturnType<typeof dayState>;
 
 /** The api the slot handlers reach. */
 export interface CalendarInternals extends CalendarApi {
@@ -699,6 +704,7 @@ export const calendar = definePrimitive({
         );
       },
       gridState: (offset, state) => gridStateOf(state ?? read(), offset),
+      dayState: (date, state) => dayState(state ?? read(), date),
       refreshToday,
       bindRoot(el) {
         bindPageLocale(el, pageLocale => store.set({ pageLocale }));
@@ -786,6 +792,7 @@ export const calendar = definePrimitive({
       attrs: state => ({
         'data-disabled': present(state.disabled),
         'data-readonly': present(state.readOnly),
+        'data-empty': present(viewOf(state).value === null),
       }),
       bind: (el, ctx) => ctx.api.bindRoot(el),
     },

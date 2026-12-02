@@ -338,6 +338,7 @@ describe('calendar exports', () => {
 export type {
   CalendarApi,
   CalendarCell,
+  CalendarDayState,
   CalendarGridState,
   CalendarMonthReason,
   CalendarOptions,

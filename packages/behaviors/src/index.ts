@@ -314,6 +314,7 @@ export {
 } from './primitives/calendar/calendarModel';
 export {
   type CalendarApi,
+  type CalendarDayState,
   type CalendarGridState,
   type CalendarMonthReason,
   type CalendarOptions,

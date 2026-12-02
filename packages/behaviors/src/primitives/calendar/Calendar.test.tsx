@@ -154,6 +154,30 @@ describe('calendar (UI SDK api cases)', () => {
     expect(day('2026-07-08')).toHaveAttribute('data-value', '2026-07-08');
   });
 
+  it('dayState gives the flags of a day drawn without a trigger; the root says data-empty', () => {
+    render(
+      <Cal
+        mode='range'
+        months={2}
+        defaultMonth='2026-07'
+        defaultValue={['2026-06-30', '2026-07-02']}
+      />,
+    );
+    const flags = (date: ISODate) => {
+      const state = api?.dayState(date);
+      return [state?.selected, state?.inRange, state?.outside];
+    };
+    // 06-30 is a leading outside day of the July grid.
+    expect(flags('2026-06-30')).toEqual([true, true, true]);
+    expect(flags('2026-07-01')).toEqual([false, true, false]);
+    expect(flags('2026-07-03')).toEqual([false, false, false]);
+    expect(screen.getByTestId('cal')).not.toHaveAttribute('data-empty');
+    act(() => {
+      api?.setValue(null);
+    });
+    expect(screen.getByTestId('cal')).toHaveAttribute('data-empty', '');
+  });
+
   it('the tab stop starts on the selection, else today, else the first date that can be picked', () => {
     const { unmount } = render(<Cal defaultValue='2026-07-20' />);
     expect(stops()).toEqual(['2026-07-20']);
