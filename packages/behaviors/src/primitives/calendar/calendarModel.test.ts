@@ -107,6 +107,18 @@ describe('the calendar model', () => {
     expect(rangeTo('2026-10-16', '2026-10-14', { ...rules, min: '2026-10-15' })).toBeNull();
   });
 
+  it('checks a range ending on the last date (9999-12-31) for unavailable days once each', () => {
+    const seen: string[] = [];
+    const unavailable = (date: string) => {
+      seen.push(date);
+      if (seen.length > 10) throw new Error('the walk does not stop at the end');
+      return false;
+    };
+    const rules: RangeRules = { allowUnavailable: false, unavailable };
+    expect(isAllowedRange('9999-12-30', '9999-12-31', rules)).toBe(true);
+    expect(seen).toEqual(['9999-12-30', '9999-12-31']);
+  });
+
   it('allowUnavailable false refuses a span holding an unavailable day and keeps the anchor; true accepts it (OB-C5)', () => {
     const weekends = { weekday: [0, 6] };
     const refuse: RangeRules = { allowUnavailable: false, unavailable: weekends };
