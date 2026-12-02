@@ -2,7 +2,7 @@
 // slots, fieldset mode (components/Field/Field.test.tsx lines 30 and 41), the R58 inheritance, the
 // R61 fixes and look parity. The DS description and error scenarios (lines 90, 104, 119) run with
 // the lab Input; line 150 (outside a Field) is 'FieldDescription and FieldError outside a Field'.
-import type { FC, ReactElement, ReactNode } from 'react';
+import type { ComponentProps, FC, ReactElement, ReactNode } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -11,7 +11,9 @@ import { Checkbox, CheckboxGroup, type CheckboxGroupProps, CheckboxLabel } from 
 import { Input } from '../Input';
 import { RadioGroup, RadioGroupItem } from '../RadioGroup';
 import { lookParity } from '../testing/lookParity';
+import type { Equals } from '../testing/typeEquals';
 import * as Lab from '.';
+import { FieldControlScope } from './FieldContext';
 
 const {
   Field,
@@ -21,7 +23,6 @@ const {
   FieldIndicator,
   FieldLabel,
   FieldLegend,
-  FieldControlScope,
   useFieldControl,
 } = Lab;
 
@@ -183,6 +184,51 @@ describe('lab Field', () => {
       </Field>,
     );
     expect(screen.getByText('*')).toBeInTheDocument();
+  });
+
+  it('FieldAction color gives the classes the DS type gives (field-api #1)', () => {
+    const colors: Lab.FieldActionColor[] = ['default', 'alt', 'muted', 'table'];
+    const exact: Equals<Lab.FieldActionColor, Ds.FieldActionType> = true;
+    expect(exact).toBe(true);
+    for (const color of colors) {
+      const { unmount } = render(
+        <>
+          <Ds.FieldAction type={color} data-testid='ds'>
+            DS
+          </Ds.FieldAction>
+          <Field data-testid='lab'>
+            <FieldAction color={color}>Lab</FieldAction>
+          </Field>
+        </>,
+      );
+      expect(screen.getByTestId('lab--action').className).toBe(screen.getByText('DS').className);
+      unmount();
+    }
+  });
+
+  it('FieldAction type is gone and Field internals are not exported (field-api #1)', () => {
+    // @ts-expect-error FieldAction type → color (the native type stays omitted)
+    const typed = <FieldAction type='muted'>Lab</FieldAction>;
+    // @ts-expect-error FieldActionType → FieldActionColor
+    type GoneType = import('./index').FieldActionType;
+    // @ts-expect-error definedProps is internal (import it from ./FieldContext)
+    type GoneDefined = typeof import('./index').definedProps;
+    // @ts-expect-error FieldControlScope is internal (import it from ./FieldContext)
+    type GoneScope = typeof import('./index').FieldControlScope;
+    const gone: GoneType | GoneDefined | GoneScope | undefined = undefined;
+    expect(typed).toBeDefined();
+    expect(gone).toBeUndefined();
+    expect(Object.keys(Lab)).not.toContain('definedProps');
+    expect(Object.keys(Lab)).not.toContain('FieldControlScope');
+    const partProps: [
+      Equals<Lab.FieldContentProps, ComponentProps<typeof Lab.FieldContent>>,
+      Equals<Lab.FieldGroupProps, ComponentProps<typeof Lab.FieldGroup>>,
+      Equals<Lab.FieldSeparatorProps, ComponentProps<typeof Lab.FieldSeparator>>,
+      Equals<Lab.FieldSetProps, ComponentProps<typeof Lab.FieldSet>>,
+      Equals<Lab.FieldTitleProps, ComponentProps<typeof Lab.FieldTitle>>,
+      Equals<Lab.FieldIndicatorProps, ComponentProps<typeof Lab.FieldIndicator>>,
+    ] = [true, true, true, true, true, true];
+    expect(partProps).toEqual([true, true, true, true, true, true]);
   });
 
   it('FieldAction does not submit a form', async () => {

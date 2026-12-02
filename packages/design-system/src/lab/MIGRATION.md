@@ -683,6 +683,18 @@ the kernel api `addFiles` / `setFiles` send it by default, and the lab exposes n
 success does; no `cancel()`). The default rejection messages are the DS ones, string for string
 (the lab `lib/formatRejection.ts`, R208).
 
+## field-api (Field)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `field-api` #1 | `FieldAction type='…'` (link color) → `color='…'`; `FieldActionType` → `FieldActionColor` | yes: rename the attribute and the type | 4 / 3 files, 0 pass `type` |
+| `field-api` #2 | `useFieldContext` (Ark) → `useField`; a Field's `disabled` now reaches `Select`; `FieldAction` renders `type="button"` | report | `useFieldContext` 0 |
+
+Not breaking: `definedProps` and `FieldControlScope` leave the lab `Field/index.ts` (they never
+shipped from DS; lab controls import them from `Field/FieldContext`). New props types for the parts
+DS left unnamed: `FieldContentProps`, `FieldGroupProps`, `FieldSeparatorProps`, `FieldSetProps`,
+`FieldTitleProps`, `FieldIndicatorProps` (aliases of the DS part props).
+
 ## At the swap (DS-internal edits)
 
 - `progress-api`: gen-ui `packages/gen-ui/src/components/Progress.tsx` `showLabel=` → `showValue=`.
@@ -883,3 +895,4 @@ success does; no `cancel()`). The default rejection messages are the DS ones, st
   `TreeViewItem` → `Tree` / `TreeItem`, the keyed details types, `TREE_VIEW_INDENT_STEP` gone).
 - `file-upload-api`: the DS `lib/formatRejection.ts` and `lib/checkFile.ts` are replaced by the lab
   copies keyed by kernel reason; the DS `FileUploadError` tests move to reasons.
+- `field-api`: `components/Field` stories using `FieldAction type=` → `color=`.

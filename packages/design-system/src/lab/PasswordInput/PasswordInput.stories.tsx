@@ -98,7 +98,7 @@ export const WithField: Story = () => (
         <FieldLabel>
           Password
           <FieldIndicator />
-          <FieldAction type='muted'>Forgot password?</FieldAction>
+          <FieldAction color='muted'>Forgot password?</FieldAction>
         </FieldLabel>
         <PasswordInput placeholder='Enter' />
       </Field>
