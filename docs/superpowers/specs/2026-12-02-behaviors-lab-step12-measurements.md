@@ -238,4 +238,24 @@ DS-only by design (spec §3.2, OB-IC10, OB-IC14).
 
 ## Lab ImageCropper
 
+### Stories smoke check (Task 7, `$SP/step12/probes/stories.mjs`, `extras7.mjs`)
+
+Lab story `behaviors-lab-components-imagecropper--<story>` vs the DS half embedded on the same page (1280 px viewport).
+
+| Scenario | DS | Lab | Verdict | Oracle row |
+| --- | --- | --- | --- | --- |
+| Avatar viewport / root box | 100×150 / 304×204 | 100×150 / 304×204 | equal | DS `ImageCropper.stories.tsx:58-186` |
+| Landscape viewport / root box | 315×157.5 / 304×261.5 | 315×157.5 / 304×261.5 | equal | same |
+| With File Upload viewport / root box | 280×420 / 304×384 | 280×420 / 304×384 | equal | same |
+| Controlled viewport / root box | 280×420 / 304×384 | 280×420 / 304×384 | equal | same |
+| Geometry viewport / root box | 200×100 / 304×204 | 200×100 / 304×204 | equal | same |
+| Initial selection `aria-valuetext`, all five | e.g. Controlled "X 33, Y 83 … Zoom 150%" | identical strings | equal | Attribute dump above |
+| Save enabled after load, click → `cropper-result` natural size + Download text | 256², 320×180, 256², 256², 64² | 256², 320×180, 256², 256², 64² | equal | e2e `ImageCropper.e2e.ts:68-191` |
+| `+` `+` ArrowLeft, then Reset | `api.reset()` re-centres | remount re-centres: valuetext and image `transform` equal the initial ones | spec §4 row 3 (Reset is a remount) | DS story Reset button |
+| With File Upload: a non-image `.png` picked | alert "This image could not be opened. Choose another file." | same text, Save disabled | equal | DS story `onError` |
+| Controlled: Lock zoom, then `+` on the selection and ArrowRight on the slider | zoom stays 150% | zoom stays 150%, slider 1.5; unlocked ArrowRight → 160% | equal | e2e controlled rows |
+| Geometry: Switch source orientation | portrait viewport | 100×200, "X 0, Y 100 … Zoom 100%" | equal | e2e geometry rows |
+| Console errors, all five | none | none | equal | — |
+
+
 ## Final rerun
