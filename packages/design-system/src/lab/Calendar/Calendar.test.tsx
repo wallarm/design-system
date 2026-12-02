@@ -998,6 +998,24 @@ describe('Recon calendar.md §6 P9 (presets and shortcuts)', () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
+  it('a header Clear button holding focus answers no shortcut (DS stopped header keys)', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <RangeKit
+        presets={<CalendarPresets />}
+        header
+        defaultValue={['2026-07-01', '2026-07-03']}
+        onValueChange={onValueChange}
+      />,
+    );
+    await open();
+    await focusOn(screen.getByTestId('cal--start-input--clear'));
+    await user().keyboard('w');
+    await focusOn(screen.getByTestId('cal--end-input--clear'));
+    await user().keyboard('w');
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
   it('a page <input> outside the calendar and a closed calendar answer no shortcut (OB-C9, OB-C15)', async () => {
     const onValueChange = rs.fn();
     render(
@@ -1259,6 +1277,50 @@ describe('Recon calendar.md §6 P12 and the input header mapping (spec §3.2)', 
     expect(cell('2026-07-14')).toHaveAttribute('aria-selected', 'true');
     await focusOn(day('2026-07-08'));
     expect(hseg('day', 'start-input')).toHaveTextContent(/^6$/);
+  });
+
+  const emptyField = async (input: string) => {
+    for (const type of ['month', 'day', 'year']) {
+      await focusOn(hseg(type, input));
+      await user().keyboard('{Backspace}{Backspace}{Backspace}{Backspace}');
+    }
+  };
+
+  it('single: emptying every header segment and leaving clears with input-change (DS full clear)', async () => {
+    const onValueChange = rs.fn();
+    render(<SingleKit header defaultValue='2026-07-01' onValueChange={onValueChange} />);
+    await open();
+    await emptyField('input');
+    expect(onValueChange).not.toHaveBeenCalled();
+    await user().tab();
+    expect(calls(onValueChange)).toEqual([[null, 'input-change']]);
+  });
+
+  it('range: an emptied start gives [b, null]; an emptied end of [a, b] gives [a, null]', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <RangeKit header defaultValue={['2026-07-06', '2026-07-14']} onValueChange={onValueChange} />,
+    );
+    await open();
+    await emptyField('start-input');
+    await focusOn(day('2026-07-08'));
+    expect(calls(onValueChange)).toEqual([[['2026-07-14', null], 'input-change']]);
+  });
+
+  it('range: an emptied end of [a, b] gives [a, null]; then an emptied start, null', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <RangeKit header defaultValue={['2026-07-06', '2026-07-14']} onValueChange={onValueChange} />,
+    );
+    await open();
+    await emptyField('end-input');
+    await focusOn(day('2026-07-08'));
+    await emptyField('start-input');
+    await focusOn(day('2026-07-08'));
+    expect(calls(onValueChange)).toEqual([
+      [['2026-07-06', null], 'input-change'],
+      [null, 'input-change'],
+    ]);
   });
 
   it('a header Clear of the start of [a, b] gives [b, null]; of the end of [a, null], null', async () => {

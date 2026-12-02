@@ -27,6 +27,9 @@ export interface CalendarPresetsProps extends HTMLAttributes<HTMLDivElement>, Te
 }
 
 const EDITABLE = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+// The input header keeps its keys (DS stops them before its document listener), so its Clear
+// buttons answer no shortcut either.
+const SKIP = `${EDITABLE}, [data-slot="calendar-input-header"]`;
 
 /**
  * The presets panel beside the grids. The `presets` list (given or the defaults) registers its
@@ -54,7 +57,7 @@ export const CalendarPresets: FC<CalendarPresetsProps> = ({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.repeat) return;
       if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-      if (event.target instanceof Element && event.target.closest(EDITABLE)) return;
+      if (event.target instanceof Element && event.target.closest(SKIP)) return;
       const preset = presets.find(p => p.shortcut && matchesKey(event, p.shortcut));
       if (preset) applyPreset(api, mode, preset.value, todayDate(), 'shortcut');
     };

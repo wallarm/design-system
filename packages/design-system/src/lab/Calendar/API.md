@@ -122,24 +122,28 @@ interface CalendarPresetItemProps
 - `CalendarPresets`: `presets ?? (children ? undefined : defaults by mode)`, as DS. Only that list
   registers keys (children items never, as DS): `keydown` on the content (inline: the root div),
   matched with the kernel `matchesKey` (case- and layout-tolerant), skipped with Ctrl, Meta, Alt
-  or Shift, on a held key, when already handled, or in an `input`, `textarea`, `select` or
-  `contenteditable` (the header segments); a match writes with `shortcut`. Read-only: no keys.
+  or Shift, on a held key, when already handled, in an `input`, `textarea`, `select` or
+  `contenteditable`, or anywhere in the input header (its segments and Clear buttons: DS's
+  `stopPropagation` kept them from its document listener); a match writes with `shortcut`. Read-only: no keys.
 
 ### Input header
 
 `CalendarInputHeaderProps extends HTMLAttributes<HTMLDivElement>, TestableProps`. Single: one lab
 `DateInput` (`granularity='minute' showTimeDropdown` with `showTime`, else `'day'`); range: two with
 `→` between. `showIcon={false}`, the DS default size and the DS header classes; keys typed inside
-stay inside (`stopPropagation`, as DS). Read-only: read-only DateInputs. An edit writes through the
+stay inside (`stopPropagation`, as DS; the preset listener, native and so earlier, skips the
+header itself). Read-only: read-only DateInputs. An edit writes through the
 kernel `setValue` with the DateInput's reason (`input-change`, `step-key`, `paste`, `item-press` for
 a time picked from the list, `clear-press`); the view aligns to the start, so an end edit keeps the
 start's month.
 
 - A value with the date input still focused and a segment emptied (DateInput `null` with
   `input-change`) writes nothing: the calendar value and grid stay, and that field shows its
-  half-typed segments until it is left, then the calendar's value again. Named: the lab DateInput
-  emits `null` on a partial (R169), DS's never did, so this keeps DS behavior.
-- Single: a value → it; Clear → `null`. Range (DS `CalendarInputHeader.tsx:97-133`): start with an
+  half-typed segments until it is left, then the calendar's value again; left with every segment
+  empty, it is a full clear and writes as one (below) with `input-change`. Named: the lab DateInput
+  emits `null` on a partial (R169), DS's never did, so this keeps DS behavior (react-aria emitted
+  `null` once every segment was empty, at that keystroke; the lab writes it on leaving the field).
+- Single: a value → it; Clear or a full clear → `null`. Range (DS `CalendarInputHeader.tsx:97-133`): start with an
   end → `[start, end]`; start alone → `[start, null]`; start cleared with an end → `[end, null]`;
   end with a start → `[start, end]`; an end typed with no start → `[end, null]`; end cleared →
   `[start, null]`; both empty → `null`. An edit that would put the end before the start is not
