@@ -2,25 +2,31 @@ export { selectFooterVariants } from '../../components/Select/classes';
 export { createListCollection, type ListCollection, type SelectDataItem } from './collection';
 export {
   Select,
-  type SelectChangeDetails,
+  type SelectHighlightChangeDetails,
+  type SelectHighlightChangeReason,
   type SelectHighlightDetails,
+  type SelectLoadChildrenDetails,
+  type SelectOpenChangeDetails,
+  type SelectOpenChangeReason,
   type SelectProps,
   type SelectValue,
+  type SelectValueChangeDetails,
+  type SelectValueChangeReason,
   type SelectValueMode,
 } from './Select';
 export { SelectApply, type SelectApplyProps } from './SelectApply';
 export { SelectButton, type SelectButtonProps } from './SelectButton';
 export { SelectButtonTag, type SelectButtonTagProps } from './SelectButtonTag';
-export { SelectButtonTagValue } from './SelectButtonTagValue';
+export { SelectButtonTagValue, type SelectButtonTagValueProps } from './SelectButtonTagValue';
 export { SelectCancel, type SelectCancelProps } from './SelectCancel';
 export { SelectClearTrigger, type SelectClearTriggerProps } from './SelectClearTrigger';
-export { SelectContent } from './SelectContent';
+export { SelectContent, type SelectContentProps } from './SelectContent';
 export { SelectContentLevel, type SelectContentLevelProps } from './SelectContentLevel';
 export { SelectEmptyState, type SelectEmptyStateProps } from './SelectEmptyState';
 export { SelectFooter, type SelectFooterProps } from './SelectFooter';
-export { SelectGroup } from './SelectGroup';
-export { SelectGroupLabel } from './SelectGroupLabel';
-export { SelectHeader } from './SelectHeader';
+export { SelectGroup, type SelectGroupProps } from './SelectGroup';
+export { SelectGroupLabel, type SelectGroupLabelProps } from './SelectGroupLabel';
+export { SelectHeader, type SelectHeaderProps } from './SelectHeader';
 export { SelectInput, type SelectInputProps } from './SelectInput';
 export {
   type SelectLevelData,
@@ -38,10 +44,13 @@ export {
 } from './SelectLevelParts';
 export { SelectLevels, type SelectLevelsProps } from './SelectLevels';
 export { SelectOption, type SelectOptionProps } from './SelectOption';
-export { SelectOptionDescription } from './SelectOptionDescription';
+export {
+  SelectOptionDescription,
+  type SelectOptionDescriptionProps,
+} from './SelectOptionDescription';
 export { SelectOptionHint, type SelectOptionHintProps } from './SelectOptionHint';
-export { SelectOptionIndicator } from './SelectOptionIndicator';
-export { SelectOptionText } from './SelectOptionText';
+export { SelectOptionIndicator, type SelectOptionIndicatorProps } from './SelectOptionIndicator';
+export { SelectOptionText, type SelectOptionTextProps } from './SelectOptionText';
 export { SelectPositioner, type SelectPositionerProps } from './SelectPositioner';
 export { SelectSearchInput, type SelectSearchInputProps } from './SelectSearchInput';
 export {

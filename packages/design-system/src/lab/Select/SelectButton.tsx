@@ -30,7 +30,7 @@ export interface SelectButtonVariantProps {
 
 export type SelectButtonProps = Omit<
   ButtonProps,
-  'variant' | 'color' | 'size' | 'disabled' | 'id'
+  'variant' | 'color' | 'size' | 'disabled' | 'id' | 'as'
 > &
   SelectButtonVariantProps &
   SelectValueTextProps;

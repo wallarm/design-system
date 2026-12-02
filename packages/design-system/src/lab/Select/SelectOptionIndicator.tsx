@@ -5,13 +5,16 @@ import { Check } from '../../icons';
 import { useTestId } from '../../utils/testId';
 import { SelectOptionContext } from './SelectContext';
 
+/** It takes no props. */
+export type SelectOptionIndicatorProps = Record<string, never>;
+
 const isMultiple = (state: { multiple: boolean }) => state.multiple;
 
 /**
  * A check while its option is selected; with `multiple`, a checkbox that is always shown. The
  * multiple one is drawn here: the kernel indicator is `hidden` while unchecked, as Ark's.
  */
-export const SelectOptionIndicator: FC = () => {
+export const SelectOptionIndicator: FC<SelectOptionIndicatorProps> = () => {
   const testId = useTestId('option-indicator');
   const value = useContext(SelectOptionContext);
   const multiple = useSelectState(isMultiple) ?? false;

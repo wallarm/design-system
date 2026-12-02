@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { useSelectedItems } from './SelectContext';
 
-interface SelectButtonTagValueProps {
+export interface SelectButtonTagValueProps {
   placeholder: string;
 }
 
