@@ -483,3 +483,14 @@ action) are not in it either.
   focusable still hold).
 - `date-range-input-api`: the DS Basic story text "The end cannot precede the start" was false (the
   DS accepted and emitted a reversed range, OB-R1); it is true on the lab twin, so it stays.
+- `format-date-time-api`: `components/FormatDateTime/FormatDateTime.tsx` is replaced by the lab
+  FormatDateTime (lab Tooltip, lab formatter; props unchanged); its unit test's Ark
+  `data-part='trigger'` assertion becomes the hover-opened tooltip check.
+- `calendar-api`: FilterInput `FilterInputMenu/FilterInputDateValueMenu/` (`FilterInputDateValueMenu.tsx`,
+  `ApplyButton.tsx`, `utils.ts`, `hooks.ts`, `index.ts`) moves to the lab menu
+  (`lab/FilterInput/FilterInputMenu/FilterInputDateValueMenu/`; `constants.ts` stays as is) with the
+  FilterInput twin, which maps its Ark `positioning` to the kernel shape and drops `keepOpenOnMenuHandoff`
+  for the menu's `onOpenChange` veto; `__tests__/dateValueMenuUtils.test.ts` moves to the lab test.
+- `format-date-time-api`: `NotificationCenterItemTime`, the SimpleCharts formatters and InlineEdit's
+  date modes wait for their own twins (the formatter and the Calendar / DateInput / TimeInput APIs they
+  need exist; `inline-edit-date-api` rows above).
