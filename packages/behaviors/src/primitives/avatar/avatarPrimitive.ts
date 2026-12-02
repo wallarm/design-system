@@ -8,7 +8,7 @@ export type AvatarReason = 'image-load' | 'image-error';
 
 export interface AvatarOptions {
   /** Called on a change into `loaded` or `error` (Zag's table); never for `loading`, nor on a repeat. */
-  onStatusChange?(status: 'loaded' | 'error', details: ChangeDetails<AvatarReason>): void;
+  onStatusChange?: (status: 'loaded' | 'error', details: ChangeDetails<AvatarReason>) => void;
 }
 
 export interface AvatarState {

@@ -15,7 +15,7 @@ import {
   thumbBounds,
 } from './sliderValues';
 
-export type SliderReason = 'drag' | 'track-press' | 'key' | 'imperative';
+export type SliderReason = 'drag' | 'track-press' | 'step-key' | 'imperative';
 
 export interface SliderOptions {
   /** One value per thumb, sorted. */
@@ -325,8 +325,8 @@ export const slider = definePrimitive({
         );
         if (target === null) return;
         event.preventDefault();
-        set(moveThumb(state.value, index, target, range()), 'key', event);
-        end('key', event);
+        set(moveThumb(state.value, index, target, range()), 'step-key', event);
+        end('step-key', event);
       },
       /** Sets the whole value, snapped and sorted. */
       setValue(value: number[]) {

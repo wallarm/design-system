@@ -16,15 +16,15 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 
-export type FileInputReason = 'picker' | 'drop' | 'remove' | 'reset' | 'imperative';
+export type FileInputReason = 'picker' | 'drop' | 'remove-press' | 'reset' | 'imperative';
 
 export interface FileInputOptions extends FileRules {
   value?: File[];
   defaultValue?: File[];
   /** Called before the change; `details.cancel()` keeps the current files. */
-  onValueChange?(files: File[], details: ChangeDetails<FileInputReason>): void;
+  onValueChange?: (files: File[], details: ChangeDetails<FileInputReason>) => void;
   /** A pick or drop rejected some files, each with every reason; after `onValueChange`. */
-  onReject?(rejections: FileRejection[]): void;
+  onReject?: (rejections: FileRejection[]) => void;
   disabled?: boolean;
   /** Keeps the files, but nothing picks, drops or removes. */
   readOnly?: boolean;
@@ -169,7 +169,7 @@ export const fileInput = definePrimitive({
         change(
           'value',
           value.filter(item => item !== file),
-          { reason: 'remove', event },
+          { reason: 'remove-press', event },
         );
       },
       /** Sets the files as given, without the rules (UI SDK `setValue`). */

@@ -7,6 +7,7 @@ import { createLazyChildren, type LoadStatus } from '../../behaviors/lazyChildre
 import { createLoadMore, type ListStatus, type LoadMore } from '../../behaviors/loadMore';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { scrollToItem } from '../../behaviors/scrollToItem';
+import { changeDetails } from '../../kernel/changeDetails';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { DEV } from '../../kernel/dev';
@@ -35,15 +36,14 @@ import {
 export type SelectReason =
   | 'trigger-press'
   | 'trigger-key'
-  | 'item-select'
+  | 'item-press'
   | 'escape'
   | 'outside-press'
   | 'focus-outside'
   | 'tab'
   | 'arrow-left'
-  | 'apply'
-  | 'cancel'
-  | 'clear'
+  | 'action-press'
+  | 'clear-press'
   | 'reset'
   | 'typeahead'
   | 'content-commit'
@@ -203,9 +203,9 @@ export interface SelectApi {
   /** Picks item `value` as a click does: toggles it, and closes when `closeOnSelect`. */
   select(value: string, event?: Event): void;
   clear(event?: Event): void;
-  /** Commits the draft (reason `'apply'`) and closes; a refused value keeps it open. */
+  /** Commits the draft (reason `'action-press'`) and closes; a refused value keeps it open. */
   apply(event?: Event): void;
-  /** Drops the draft and closes (reason `'cancel'`). */
+  /** Drops the draft and closes (reason `'action-press'`). */
   cancel(event?: Event): void;
   highlight(value: string | null, reason?: SelectHighlightReason): void;
   /** The open select's layer: the logical parent of a popup opened from inside it. */
@@ -297,20 +297,6 @@ const isOff = (state: SelectState) => state.disabled || state.fieldsetDisabled;
 const isInert = (state: SelectState) => isOff(state) || state.readOnly;
 // What the options show: the draft in apply mode, else the value.
 const shown = (state: SelectState) => state.draft ?? state.value;
-
-function changeDetails<R extends string>(reason: R, event?: Event): ChangeDetails<R> {
-  let canceled = false;
-  return {
-    reason,
-    event,
-    cancel() {
-      canceled = true;
-    },
-    get canceled() {
-      return canceled;
-    },
-  };
-}
 
 // Keys an editable field in the content keeps for typing and its caret; ArrowUp/Down still move.
 const FIELD_KEYS = new Set([' ', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
@@ -713,7 +699,7 @@ export const select = definePrimitive({
       const branch = isBranch(value) && !(item?.el.isConnected && item.props().level === undefined);
       // A branch only opens, unless it can be picked (Zag `canSelectItem`).
       if (branch && !picksBranch()) return highlight(value);
-      const details = changeDetails<SelectReason>('item-select', event);
+      const details = changeDetails<SelectReason>('item-press', event);
       options().onSelect?.(value, details);
       if (details.canceled) return;
       const { draft, multiple } = store.get();
@@ -750,8 +736,8 @@ export const select = definePrimitive({
         return;
       }
       // A refused value keeps the popup open, so another item can be picked.
-      if (next && !setValue(next, 'item-select', event)) return;
-      if (!branch && closesOnSelect()) setOpen(false, 'item-select', event);
+      if (next && !setValue(next, 'item-press', event)) return;
+      if (!branch && closesOnSelect()) setOpen(false, 'item-press', event);
     };
     const closesOnSelect = () => {
       const { draft, multiple } = store.get();
@@ -760,12 +746,12 @@ export const select = definePrimitive({
 
     const apply = (event?: Event) => {
       const { draft, draftCustom } = store.get();
-      if (draft !== null && !setValue(draft, 'apply', event, draftCustom)) return;
-      setOpen(false, 'apply', event);
+      if (draft !== null && !setValue(draft, 'action-press', event, draftCustom)) return;
+      setOpen(false, 'action-press', event);
     };
     // Clearing commits at once; an open draft empties with it.
     const clear = (event?: Event) => {
-      if (setValue([], 'clear', event) && store.get().draft !== null) startDraft([]);
+      if (setValue([], 'clear-press', event) && store.get().draft !== null) startDraft([]);
     };
 
     // Enter or Space clicks the highlighted option a microtask later, so its `onClick` and document
@@ -806,7 +792,7 @@ export const select = definePrimitive({
       }
       // A row a window unmounted is still in the data: pick it there.
       if (key !== null && dataMode() && node(ownerOf(key))) return select(key, event);
-      if (closesOnSelect()) setOpen(false, 'item-select', event);
+      if (closesOnSelect()) setOpen(false, 'item-press', event);
     };
 
     // Tab stops in the popup in the DS order: the fields above the options, the list itself, then
@@ -1210,7 +1196,7 @@ export const select = definePrimitive({
       clear,
       apply,
       cancel: event => {
-        setOpen(false, 'cancel', event);
+        setOpen(false, 'action-press', event);
       },
       highlight,
       layer: () => layer,
@@ -1516,7 +1502,7 @@ export const select = definePrimitive({
         dblclick: (event, ctx) => {
           const { value, level } = ctx.props;
           if (level !== undefined && !ctx.api.isDisabled(value)) {
-            ctx.api.setOpen(false, 'item-select', event);
+            ctx.api.setOpen(false, 'item-press', event);
           }
         },
       },

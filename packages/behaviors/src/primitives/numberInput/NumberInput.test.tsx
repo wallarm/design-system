@@ -270,7 +270,7 @@ describe('NumberInput primitive', () => {
     await user.tab();
     expect(input().value).toBe('15');
     expect(onValueInvalid).toHaveBeenCalledWith({
-      reason: 'rangeOverflow',
+      reason: 'range-overflow',
       value: '15',
       valueAsNumber: 15,
     });
@@ -326,20 +326,20 @@ describe('NumberInput primitive', () => {
     );
     await user.click(input());
     await user.type(input(), '7');
-    // 57 + ArrowUp clamps back to 10. Zag reports `invalid:rangeUnderflow:10` here.
+    // 57 + ArrowUp clamps back to 10. Zag reports `invalid:range-underflow:10` here.
     key('ArrowUp');
     expect(input().value).toBe('10');
     expect(log).toEqual([]);
     first.unmount();
 
     // Same log as the Zag probe (10 → 11 → 12 → 13 → 12 → Home), minus Zag's
-    // `invalid:rangeUnderflow:0` on the way back in: a step that stays out reports nothing.
+    // `invalid:range-underflow:0` on the way back in: a step that stays out reports nothing.
     render(
       <Field defaultValue='10' min={0} max={10} allowOverflow onValueInvalid={onValueInvalid} />,
     );
     for (const k of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowDown', 'Home']) key(k);
     expect(input().value).toBe('0');
-    expect(log).toEqual(['invalid:rangeOverflow:11']);
+    expect(log).toEqual(['invalid:range-overflow:11']);
   });
 
   it('the wheel steps only while focused and allowed (N3)', () => {

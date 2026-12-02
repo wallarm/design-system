@@ -30,7 +30,7 @@ export type CanvasEdgeData = { id: string; from: string; to: string };
 export type CanvasNodeData = { id: string; label: string; inputs: boolean; outputs: boolean };
 
 export type CanvasEdgesReason = ConnectReason | 'delete-key' | 'imperative';
-export type CanvasSelectionReason = 'item-press' | 'escape-key' | 'lasso' | 'imperative';
+export type CanvasSelectionReason = 'item-press' | 'escape' | 'lasso' | 'imperative';
 
 export interface CanvasOptions {
   nodes: CanvasNodeData[];
@@ -241,7 +241,7 @@ export const canvas = definePrimitive({
           event.preventDefault();
           toggle(key, event);
         } else if (event.key === 'Escape' && selection().length) {
-          change('selection', [], { reason: 'escape-key', event });
+          change('selection', [], { reason: 'escape', event });
         } else {
           roving.keydown(event);
         }

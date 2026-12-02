@@ -4,7 +4,9 @@ import { type ComponentProps, Profiler, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { checkPattern } from '../../testing';
+import type { Equals } from '../../testing/typeEquals';
 import { Control, HiddenInput, Marker, Range, Root, Thumb, Track, useSliderState } from './Slider';
+import type { SliderReason } from './sliderPrimitive';
 import {
   closestThumb,
   keyTarget,
@@ -874,7 +876,7 @@ describe('Slider primitive: keyboard and ARIA', () => {
     }
     expect(onValueChange).toHaveBeenCalledTimes(steps.length);
     expect(onValueChangeEnd).toHaveBeenCalledTimes(steps.length);
-    expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'key' });
+    expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'step-key' });
     // At the max: no change, but still an end.
     key(thumb(), 'ArrowRight');
     expect(onValueChange).toHaveBeenCalledTimes(steps.length);
@@ -972,5 +974,12 @@ describe('Slider primitive: keyboard and ARIA', () => {
       await checkPattern(screen.getByTestId('slider'), 'slider', { act, exempt });
       unmount();
     }
+  });
+});
+
+describe('SliderReason', () => {
+  it('lists exactly the words its senders send', () => {
+    const exact: Equals<SliderReason, 'drag' | 'track-press' | 'step-key' | 'imperative'> = true;
+    expect(exact).toBe(true);
   });
 });

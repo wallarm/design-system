@@ -8,6 +8,7 @@ import { LayerParentContext } from '../../react/LayerParentContext';
 import { Portal } from '../../react/Portal';
 import { patternProblems } from '../../testing';
 import { keys, settle } from '../../testing/input';
+import type { Equals } from '../../testing/typeEquals';
 import { type PathNode, pathSearch } from '../../text/pathSearch';
 import {
   Content as PopoverContent,
@@ -37,7 +38,7 @@ import {
   ValueText,
 } from './Select';
 import { isParentKey, parentKey } from './selectLevels';
-import type { SelectInternals, SelectState } from './selectPrimitive';
+import type { SelectInternals, SelectReason, SelectState } from './selectPrimitive';
 
 // The DS Select `Basic` story's items, as measured: Angular is disabled.
 const ITEMS: PathNode[] = [
@@ -368,7 +369,7 @@ describe('select primitive, flat', () => {
     expect(onSelect).toHaveBeenCalledWith('vue', expect.anything());
     expect(onValueChange).toHaveBeenLastCalledWith(
       [['vue']],
-      expect.objectContaining({ reason: 'item-select' }),
+      expect.objectContaining({ reason: 'item-press' }),
     );
     expect(listbox()).toBe(null);
     expect(document.activeElement).toBe(trigger());
@@ -1124,7 +1125,7 @@ describe('select primitive, forms, clear and value text', () => {
     await click(clear);
     expect(onValueChange).toHaveBeenLastCalledWith(
       [],
-      expect.objectContaining({ reason: 'clear' }),
+      expect.objectContaining({ reason: 'clear-press' }),
     );
     expect(document.activeElement).toBe(trigger());
     expect(clear).toHaveAttribute('hidden');
@@ -1256,11 +1257,11 @@ describe('select primitive, apply commit', () => {
     expect(onValueChange).toHaveBeenCalledTimes(1);
     expect(onValueChange).toHaveBeenLastCalledWith(
       [['vue'], ['react'], ['sql']],
-      expect.objectContaining({ reason: 'apply' }),
+      expect.objectContaining({ reason: 'action-press' }),
     );
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'apply' }),
+      expect.objectContaining({ reason: 'action-press' }),
     );
     expect(listbox()).toBe(null);
     expect(document.activeElement).toBe(trigger());
@@ -1294,7 +1295,7 @@ describe('select primitive, apply commit', () => {
     expect(listbox()).toBe(null);
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'cancel' }),
+      expect.objectContaining({ reason: 'action-press' }),
     );
     expect(document.activeElement).toBe(trigger());
     // Reopening starts from the committed value.
@@ -1386,7 +1387,7 @@ describe('select primitive, apply commit', () => {
     expect(onValueChange).toHaveBeenCalledTimes(1);
     expect(onValueChange).toHaveBeenLastCalledWith(
       [['python']],
-      expect.objectContaining({ reason: 'item-select' }),
+      expect.objectContaining({ reason: 'item-press' }),
     );
     expect(listbox()).toBe(null);
   });
@@ -2734,7 +2735,7 @@ describe('select primitive, content level', () => {
     expect(treeitem('Custom range')).toHaveAttribute('aria-selected', 'true');
     await click(button('Apply'));
     expect(lastValue(onValueChange)).toEqual([['custom']]);
-    expect(onValueChange.mock.lastCall?.[1].reason).toBe('apply');
+    expect(onValueChange.mock.lastCall?.[1].reason).toBe('action-press');
     expect(onValueChange.mock.lastCall?.[1].custom).toEqual({ from: '2', to: '5' });
     expect(listbox()).toBe(null);
   });
@@ -3463,5 +3464,29 @@ describe('select primitive, paging (onLoadMore, status)', () => {
       false,
       expect.objectContaining({ reason: 'parent-close' }),
     );
+  });
+});
+
+describe('SelectReason', () => {
+  it('lists exactly the words its senders send', () => {
+    const exact: Equals<
+      SelectReason,
+      | 'trigger-press'
+      | 'trigger-key'
+      | 'item-press'
+      | 'escape'
+      | 'outside-press'
+      | 'focus-outside'
+      | 'tab'
+      | 'arrow-left'
+      | 'action-press'
+      | 'clear-press'
+      | 'reset'
+      | 'typeahead'
+      | 'content-commit'
+      | 'parent-close'
+      | 'imperative'
+    > = true;
+    expect(exact).toBe(true);
   });
 });

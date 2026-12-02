@@ -38,7 +38,7 @@ export interface NumberInputOptions {
   ): void;
   /** When a change other than typing (or a blur that doesn't clamp) leaves the value out of range. */
   onValueInvalid?(details: {
-    reason: 'rangeOverflow' | 'rangeUnderflow';
+    reason: 'range-overflow' | 'range-underflow';
     value: string;
     valueAsNumber: number;
   }): void;
@@ -304,7 +304,7 @@ export const numberInput = definePrimitive({
       const number = asNumber(value);
       if (!outOfRange(number, state)) return;
       options().onValueInvalid?.({
-        reason: orZero(number) > state.max ? 'rangeOverflow' : 'rangeUnderflow',
+        reason: orZero(number) > state.max ? 'range-overflow' : 'range-underflow',
         value,
         valueAsNumber: number,
       });

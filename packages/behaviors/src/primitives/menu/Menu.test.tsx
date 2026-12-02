@@ -5,6 +5,7 @@ import { topLayer } from '../../behaviors/layers';
 import { Portal } from '../../react/Portal';
 import { patternProblems } from '../../testing';
 import { keys, settle } from '../../testing/input';
+import type { Equals } from '../../testing/typeEquals';
 import * as Tooltip from '../tooltip/Tooltip';
 import {
   CheckboxItem,
@@ -22,6 +23,7 @@ import {
   Trigger,
   TriggerItem,
 } from './Menu';
+import type { MenuReason } from './menuPrimitive';
 
 type FixtureProps = ComponentProps<typeof Root> & {
   body?: ReactNode;
@@ -347,11 +349,11 @@ describe('menu primitive', () => {
     expect(onItemSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith(
       'logout',
-      expect.objectContaining({ reason: 'item-select' }),
+      expect.objectContaining({ reason: 'item-press' }),
     );
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'item-select' }),
+      expect.objectContaining({ reason: 'item-press' }),
     );
     expect(menu()).toBe(null);
     expect(document.activeElement).toBe(trigger());
@@ -938,7 +940,7 @@ describe('menu checkbox and radio items', () => {
     await click(radio('Descending'));
     expect(onValueChange).toHaveBeenCalledWith(
       'desc',
-      expect.objectContaining({ reason: 'item-select' }),
+      expect.objectContaining({ reason: 'item-press' }),
     );
     expect(radio('Descending')).toHaveAttribute('aria-checked', 'true');
     expect(radio('Descending')).toHaveAttribute('data-state', 'checked');
@@ -1531,5 +1533,27 @@ describe('menu submenus', () => {
     );
     await openByKey();
     expect(await patternProblems(container, 'menu')).toEqual([]);
+  });
+});
+
+describe('MenuReason', () => {
+  it('lists exactly the words its senders send', () => {
+    const exact: Equals<
+      MenuReason,
+      | 'trigger-press'
+      | 'trigger-key'
+      | 'context-menu'
+      | 'item-press'
+      | 'escape'
+      | 'outside-press'
+      | 'focus-outside'
+      | 'trigger-hover'
+      | 'pointer-leave'
+      | 'submenu-switch'
+      | 'arrow-left'
+      | 'parent-close'
+      | 'imperative'
+    > = true;
+    expect(exact).toBe(true);
   });
 });

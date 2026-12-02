@@ -808,7 +808,7 @@ describe('Slider — lab API', () => {
         SliderProps['onValueChangeEnd'],
         ((value: number[], details: SliderEndDetails) => void) | undefined
       >,
-      Equals<SliderChangeDetails['reason'], 'drag' | 'track-press' | 'key' | 'imperative'>,
+      Equals<SliderChangeDetails['reason'], 'drag' | 'track-press' | 'step-key' | 'imperative'>,
       Equals<'cancel' extends keyof SliderEndDetails ? true : false, false>,
       Equals<
         SliderProps['getAriaValueText'],

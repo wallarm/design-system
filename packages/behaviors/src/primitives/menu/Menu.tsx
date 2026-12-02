@@ -1,4 +1,5 @@
 import { type ComponentProps, createContext, useContext, useId } from 'react';
+import { changeDetails } from '../../kernel/changeDetails';
 import type { ChangeDetails } from '../../kernel/types';
 import { createParts } from '../../react/createParts';
 import {
@@ -134,20 +135,6 @@ export function CheckboxItem({
 }
 CheckboxItem.displayName = 'MenuCheckboxItem';
 
-// Outside the component: React Compiler bails out on object getters.
-function selectDetails(): ChangeDetails<'item-select'> {
-  let canceled = false;
-  return {
-    reason: 'item-select',
-    cancel() {
-      canceled = true;
-    },
-    get canceled() {
-      return canceled;
-    },
-  };
-}
-
 export type RadioItemGroupProps = Omit<
   ComponentProps<typeof ItemGroupPart>,
   'value' | 'defaultValue'
@@ -155,7 +142,7 @@ export type RadioItemGroupProps = Omit<
   value?: string | null;
   defaultValue?: string | null;
   /** Called before the change; `details.cancel()` keeps the current value. */
-  onValueChange?: (value: string, details: ChangeDetails<'item-select'>) => void;
+  onValueChange?: (value: string, details: ChangeDetails<'item-press'>) => void;
 };
 
 /**
@@ -178,7 +165,7 @@ export function RadioItemGroup({
   const current = value === undefined ? (typeof kept === 'string' ? kept : defaultValue) : value;
   const set = (next: string) => {
     if (next === current) return;
-    const details = selectDetails();
+    const details = changeDetails('item-press');
     onValueChange?.(next, details);
     if (!details.canceled && value === undefined) keep?.(key, next);
   };

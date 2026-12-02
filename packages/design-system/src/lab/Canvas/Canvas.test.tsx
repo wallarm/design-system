@@ -245,7 +245,7 @@ describe('lab Canvas', () => {
     expect(onViewportChange.mock.calls[0]?.[0]).toEqual({ x: -137.5, y: -27.5, zoom: 2.5 });
     expect(view().zoom).toBe(2);
     key(node('Reply'), 'Escape');
-    expect(onSelectionChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'escape-key' });
+    expect(onSelectionChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'escape' });
     expect(selected()).toEqual(['Reply']);
     key(node('Reply'), 'ArrowUp', { altKey: true });
     expect(onPositionsChange.mock.calls[0]?.[0].reply).toEqual({ x: 528, y: 192 });
