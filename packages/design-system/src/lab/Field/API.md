@@ -19,12 +19,20 @@ named exports only. Same props as the DS Field; what changes is that every lab c
 
 Redrawn here because the DS part reaches Ark: `Field`, `FieldLabel`, `FieldDescription`,
 `FieldError`, `FieldIndicator`; `FieldLegend` (it needs the legend slot) and `FieldAction` (for
-`type`). Their classes are copied verbatim from `components/Field` (see README → Hand-written).
+`type="button"`; its link color is `color`, R209). Their classes are copied verbatim from `components/Field` (see README → Hand-written).
 
 For lab controls and custom readers, `index.ts` also exports `useField()` (Ark's
 `useFieldContext()` shape: `disabled`, `invalid`, `readOnly`, `required`, `ids`, plus
 `ariaDescribedby` / `ariaLabelledby` while the part is mounted), `useFieldControl()` (the control
-attrs and the control-part ref), `useFieldSet()`, `FieldControlScope` and `definedProps`.
+attrs and the control-part ref) and `useFieldSet()`. `FieldControlScope` and `definedProps` are
+internal: lab controls import them from `./FieldContext` (R209).
+
+Exports: `Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `FieldLegend`, `FieldIndicator`,
+`FieldAction`, `FieldContent`, `FieldGroup`, `FieldSeparator`, `FieldSet`, `FieldTitle`, `useField`,
+`useFieldControl`, `useFieldSet`; types `FieldProps`, `FieldLabelProps`, `FieldDescriptionProps`,
+`FieldErrorProps`, `FieldLegendProps`, `FieldIndicatorProps`, `FieldActionProps`,
+`FieldActionColor`, `FieldContentProps`, `FieldGroupProps`, `FieldSeparatorProps`,
+`FieldSetProps`, `FieldTitleProps`, `FieldContextValue`, `FieldControl`, `FieldSetContextValue`.
 
 ## Props
 
@@ -46,7 +54,7 @@ interface FieldLegendProps extends ComponentPropsWithRef<'legend'>, TestableProp
 }
 interface FieldActionProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'color' | 'disabled' | 'type'> {
   asChild?: boolean;
-  type?: FieldActionType;     // the link color (DS linkVariants), not the button type
+  color?: FieldActionColor;   // the link color (DS linkVariants type); the button is type="button"
   ref?: Ref<HTMLButtonElement>;
 }
 ```
@@ -113,7 +121,8 @@ interface FieldActionProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>,
 disabled={false}>` in an invalid, disabled Field is valid and enabled; `<Select>` with no
 `disabled` prop in a disabled Field is disabled. Ark spreads `{...field, ...props}`, so
 `disabled={undefined}` erases the Field's value (that is how the DS Select loses a Field's
-`disabled`): an oracle bug, not copied. `definedProps(props)` is the helper lab controls use.
+`disabled`): an oracle bug, not copied. `definedProps(props)` (internal, `./FieldContext`) is the
+helper lab controls use.
 Slider keeps DS's `error || field.invalid` (`components/Slider/Slider.tsx:86`), DS's own split, and
 so does FileUpload (`components/FileUpload/FileUpload.tsx`); NumberInput takes
 `invalid ?? field.invalid` (its `invalid` is the DS `error`) (R70).
@@ -175,12 +184,13 @@ CheckboxGroup in a `div` Field is the control part, takes the control id and is 
 `FieldDescription`; the Select trigger and the Checkbox / Switch inputs leave `aria-invalid` /
 `aria-required` out when false (Ark renders `"false"`; assistive tech hears the same).
 
-## Migration (today → lab)
+## Migration (`MIGRATION.md` → `field-api`)
 
 | Today | Lab |
 | --- | --- |
 | `import { Field, FieldLabel, … } from '@wallarm-org/design-system'` (or `components/Field`) | the same names from the lab Field; props unchanged |
 | `FieldAction`, `FieldIndicator` from `components/Field` (not in the package root) | exported from the lab Field |
+| `FieldAction type='…'` (the link color), `FieldActionType` | `color='…'`, `FieldActionColor` (`field-api` #1) |
 | DS controls (`Input`, `Select`, `Checkbox`…) inside | the lab controls; a DS control or a native one is found and wired (R54) |
 | `useFieldContext()` from `@ark-ui/react/field` | `useField()` (same shape, plus `ariaDescribedby` / `ariaLabelledby`); `useFieldControl()` for the control attrs |
 | `<Select>` in a disabled Field stays enabled | it is disabled; pass `disabled={false}` to opt out |

@@ -10,24 +10,24 @@ type FieldActionNativeProps = Omit<
   'className' | 'color' | 'disabled' | 'type'
 >;
 
-export type FieldActionType = NonNullable<VariantProps<typeof linkVariants>['type']>;
+export type FieldActionColor = NonNullable<VariantProps<typeof linkVariants>['type']>;
 
 export interface FieldActionProps extends FieldActionNativeProps {
   asChild?: boolean;
-  /** The link color (DS `linkVariants` type), not the button type. */
-  type?: FieldActionType;
+  /** The link color (DS `linkVariants` type); the button is always `type="button"`. */
+  color?: FieldActionColor;
   ref?: Ref<HTMLButtonElement>;
 }
 
 /** A link-styled button beside the label. `type="button"`: DS has none, so it submits its form (R61). */
 export const FieldAction: FC<FieldActionProps> = ({
   asChild = false,
-  type = 'default',
+  color = 'default',
   ...props
 }) => {
   const testId = useTestId('action');
   const className = cn(
-    linkVariants({ type, weight: 'medium', size: 'sm' }),
+    linkVariants({ type: color, weight: 'medium', size: 'sm' }),
     'ml-auto hover:decoration-transparent active:decoration-transparent',
   );
 
