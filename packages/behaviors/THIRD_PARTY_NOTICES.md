@@ -68,6 +68,7 @@ Ported files (keep this list current):
 - `src/behaviors/findableRows.ts` and `virtualizer.find.test.ts`, from `foundation/lists/findable-rows.ts` (with `supportsHiddenUntilFound` from `foundation/motion/panel.ts`) and `test/virtualizer-find.test.ts`
 - `src/behaviors/formControl.ts`, from `foundation/forms/control.ts` (`controlSelector`, narrowed, and `findControl`)
 - `src/image/cropImage.ts` and `cropImage.test.ts`, from `packages/core/src/foundation/image/crop.ts` and `packages/core/test/image.test.ts` (rotation, flips, circle, `name`/`File`, `ImageBitmap`/`OffscreenCanvas` dropped; DS `exportCrop` semantics)
+- `src/primitives/imageCropper/imageCropperGeometry.ts` (`fullCrop`, `cropAt`), from `packages/core/src/components/image-cropper/image-cropper-geometry.ts`
 - The Behaviors Lab virtualizer story (`packages/design-system/src/lab/primitives/Virtualizer.stories.tsx`, `Ledger`), from `examples/behaviors/react/virtualizer.tsx`
 - The Behaviors Lab canvas examples (`packages/design-system/src/lab/Canvas/examples/`), from `examples/behaviors/react/`, and the lab `Canvas` (`packages/design-system/src/lab/Canvas/`), from `examples/experiments/react/canvas.tsx`
 
