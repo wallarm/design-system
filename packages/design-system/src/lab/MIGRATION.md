@@ -470,8 +470,8 @@ action) are not in it either.
 - `calendar-api`: `Calendar.figma.ts` (`type` → `mode`, ISO values).
 - `calendar-api`: `components/TemporalCore/utils.ts` drops its `MONTH_NAMES` import (kernel
   `monthNames('en-US', 'short')`).
-- `calendar-api`: the lab Dialog `WithNestedCalendar` story becomes possible on the lab Calendar
-  (the lab README note about it goes).
+- `calendar-api`: the lab Dialog `WithNestedCalendar` story holds the lab Calendar (added in step 11
+  Task 18; the lab README note is gone).
 - `inline-edit-date-api`: InlineEdit `Date` / `DateTime` (`InlineEditDate.tsx`,
   `InlineEditDateTime.tsx`) and `dateValueCast.ts` move to ISO values on the lab Calendar
   (`toCalendarDateValue`, `toReactAriaDateValue`, `withMinuteGranularity` removed, 0 consumers),

@@ -92,12 +92,19 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | SearchModal | `dialog` (modal) + `command`, with the `bindShortcut` hotkey | `dialog` (content), `combobox` (input) | `components/SearchModal` (Ark dialog, hand-written list) |
 | Toast | `toast` store (`sharedToastStore`, realm-wide, R158) + `toastRegion` | none (a live region) | `components/Toast` (Ark) |
 | Tour | `tour` (a page-level `dialog` layer, trap over the content and the target, R159) | `alertdialog` | `components/Tour` (Ark) |
+| DateInput | `dateInput` | `spinbutton` | `components/DateInput` (react-aria) |
+| TimeInput | `timeInput` | `spinbutton` | `components/TimeInput` (react-aria) |
+| Calendar | `calendar` + `popover` | `grid` | `components/Calendar` (Ark) |
+| DateRangeInput | `dateRangeInput` | `spinbutton` | `components/DateRangeInput` (react-aria) |
+| FormatDateTime | none | none | `components/FormatDateTime` (date-fns, Ark Tooltip) |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; Tree with today's TreeView keys exempted;
 Popover runs the `dialog` pattern non-modal; Slider without the Up/Down keys Ark ignores; Select runs `combobox` with the `'moved DOM focus'` exemption, because Ark moves DOM focus into the list and the lab follows it, ruling R16, plus `'content level'` with a content level open, R80, and `listbox` with none; NumberInput runs `spinbutton`, R72; FileUpload has no pattern; step 10: Dialog and Drawer run `dialog`
 on the content, SearchModal `dialog` + `combobox`, Tour `alertdialog`; ScrollArea and Toast have
-none). The step 9 twins (Pagination,
+none; step 11: DateInput, TimeInput and DateRangeInput run `spinbutton` on a segment (TimeInput on a
+24 hour hour, whose Home / End agree with its bounds); Calendar has no `grid` checker in
+`testing/`, so explicit ARIA asserts pin its grid; FormatDateTime has no pattern). The step 9 twins (Pagination,
 Stepper, Avatar, Progress, HoverCard, OTPInput) have no APG pattern and run no `checkPattern`: unit
 tests and the probes in `docs/superpowers/specs/2026-12-01-behaviors-lab-step9-measurements.md` pin
 them. Each `API.md` carries its migration table; `MIGRATION.md` is the cross-component ledger the
@@ -252,9 +259,9 @@ Per widget:
   - It does not nest with Ark overlays (spec step 3 §4): a press in one closes the other. With a
     modal it is worse (R155): a lab overlay inside an Ark modal cannot be clicked (Zag sets body
     `pointer-events:none`), and an Ark overlay inside a lab modal is `inert`. Lab modal stories
-    therefore hold lab overlays only (Select, DropdownMenu, Popover, Tooltip, Tabs); the DS
-    `WithNestedCalendar` has no lab story until a lab Calendar exists. This holds for every lab
-    overlay below that says it does not nest with Ark overlays.
+    therefore hold lab overlays only (Select, DropdownMenu, Popover, Tooltip, Tabs, Calendar:
+    `WithNestedCalendar` holds the lab Calendar). This holds for every lab overlay below that says
+    it does not nest with Ark overlays.
 - **DropdownMenu** (checked side by side by a Playwright probe on the 10 stories with an Ark half:
   213/224 rows match; the other 11 are the Ark bugs named below. Not probed: `NestedLayers`, which
   has no Ark half, typing and Enter in a `DropdownMenuInput`, and Space on an item in Firefox.
@@ -513,6 +520,53 @@ Per widget:
   the content clickable above its backdrop at every level (OB-M11), Tab reaches the target
   (OB-T1). Dropped: `type: 'floating'` and `arrow` (O6). Named: while a beacon waits the content
   is in the page, `hidden` (OB-T2); Escape closes an in-step lab tooltip first.
+- **DateInput** (step 11, `DateInput/API.md`, `MIGRATION.md` → `date-input-api`). The kernel
+  `dateInput` primitive draws DS's markup and classes (the segment group is
+  `div[data-slot=input][role=group]` of contenteditable spinbuttons). Values are ISO strings
+  (`2026-01-01`, `2026-01-01T22:00`) and `onValueChange(value, details)` is cancelable; `invalid`,
+  `required`, `min`, `max` replace `error`, `isRequired`, `minValue`, `maxValue`. Fixed: blur fits
+  `30 Feb` to `28 Feb` and emits (OB-DI1), `name` submits (OB-DI2), out of range is invalid
+  (OB-DI3), Clear focuses the first segment (OB-DI8), `id` / `aria-*` reach the group (OB-DI9), a
+  value that turns partial emits `null` and a typed year emits once (OB-DI10, OB-DI11), read-only
+  segments stay spinbuttons with `aria-readonly` (OB-DI15), AM/PM first where the locale writes it
+  first (OB-DI17). TimeDropdown: labels follow the field's hour cycle (OB-DI4), the focused segment
+  points at the list (OB-DI6), options are out of the Tab order (OB-DI7); copied: the closed-list
+  swallow (OB-DI5), seconds zeroed on a pick (OB-DI13), Escape with the list open closing an
+  enclosing lab Drawer or Dialog too (T18-R2). Named: the description on the first shown segment
+  (T6-R1), its wording (T6-R2), AM/PM `inputmode="text"` (T6-R3); no U+2066 / U+2069 literals
+  (OB-R10).
+- **TimeInput** (step 11, `TimeInput/API.md`, `time-input-api`). The DateInput body on the
+  `timeInput` primitive, values `HH:mm[:ss]`; DateInput's fixes, TimeDropdown items and named items
+  apply. Copied: on a 12 hour clock Home / End give 12 / 11 against `aria-valuemin` / `-max` 1 / 12.
+- **Calendar** (step 11, `Calendar/API.md`, `calendar-api`). The kernel `calendar` primitive in a
+  kernel `popover` (inline when no `CalendarContent`), DS look. ISO values: `mode='single'` takes an
+  `ISODate` (or an `ISODateTime` with `showTime`), `mode='range'` a `[start, end | null]` tuple; a
+  `month` / `defaultMonth` / `onMonthChange` triad replaces Ark's `focusedValue` (OB-C10, which froze
+  navigation). Fixed: Space selects (OB-C2), `allowUnavailable={false}` refuses uncontrolled and a
+  refused end keeps the start (OB-C5), one local today (OB-C6), a hover never moves DOM focus
+  (OB-C7), presets resolved at the press in the local zone (OB-C8, OB-D1, OB-D2), preset keys only
+  in the focused calendar and never with a modifier (OB-C9), the content unmounted while closed
+  (OB-C15), focus after Reset, Apply and jump to today (OB-C16, OB-C14, OB-C17), the calendar live
+  inside a lab modal (T18-R1). Copied: Home / End to the visible range's ends (OB-C1), DS's grid
+  markup (OB-C4), the preset labels (OB-D3). Named: the trigger's `aria-haspopup="dialog"` and own
+  name, the grid `aria-label`, focus on the content after a read-only open, the header's typed-start
+  alignment and its reversed-end refusal when uncontrolled.
+- **DateRangeInput** (step 11, `DateRangeInput/API.md`, `date-range-input-api`). The kernel
+  `dateRangeInput` primitive, one segment order across both ends, value `[start, end]` or `null`.
+  The compound start / end parts are gone (`ANALYTICS_GAPS.md`). Fixed: a reversed range is invalid
+  and not emitted (OB-R1), one change per finished segment (OB-R2), read-only spinbuttons (OB-R4), a
+  controlled `null` clears a partial range after blur (OB-R5), a mouse pick keeps focus (OB-R8), no
+  U+2069 span (OB-R10), Clear focuses the first segment (OB-R11); added: a form control (OB-R3).
+  Copied: the duplicate addon test id (OB-R6), the double disabled opacity. Named: T16-R1…R4.
+- **FormatDateTime** (step 11, `FormatDateTime/API.md`, `format-date-time-api`, report-only). The
+  lab formatter (`lib/formatDateTime.ts`, `Intl` only) and the lab Tooltip. Fixed: a date-only
+  string is local midnight (OB-D4), 28–30 days inside a month read `1 month ago` (OB-D5). Copied:
+  the 24 h default (OB-D6), `—` for null and invalid (OB-D8), the year dropped under a year (OB-D9).
+- **FilterInput date menu** (step 11, lab-internal,
+  `FilterInput/FilterInputMenu/FilterInputDateValueMenu/API.md`): the first FilterInput piece, the
+  inline lab Calendar with presets and Apply. Fixed: the frozen view (OB-F1), DOM focus following
+  the tab stop (T17-R1). Named: the typed text moves only the month (T17-R2); open focus waits for
+  the FilterInput twin (FM9).
 - Older twins' convention gaps: step 9b spec §6 (F1–F13).
 
 ## Modality (step 10)
@@ -542,6 +596,34 @@ Dialog, Drawer, SearchModal and Tour share one kernel stack (`packages/behaviors
   copied): a tooltip open below a modal raises the modal's index by one. The z-index formulas
   stay monotonic, so the order never changes.
 - iOS scroll lock (`touchOwner`, M1) is a manual device check, not probed.
+
+## Dates (step 11)
+
+Spec: `docs/superpowers/specs/2026-12-02-behaviors-lab-step11-dates-design.md`; probes in
+`docs/superpowers/specs/2026-12-02-behaviors-lab-step11-measurements.md`.
+
+- The kernel `date/` module (`packages/behaviors/src/date/`, ported from UI SDK) holds plain-date
+  arithmetic, weeks, time, zones, presets, `Intl` formatting and parsing. Values are ISO strings
+  (`API_CONVENTIONS.md` §6): `ISODate` `YYYY-MM-DD`, `ISOTime` `HH:mm[:ss]`, `ISODateTime`
+  `YYYY-MM-DDTHH:mm[:ss]` (local wall clock, no zone), `ISOMonth` `YYYY-MM`; empty is `null`. No
+  local-midnight `Date` enters the arithmetic (`noLocalMidnight.test.ts`).
+- No date library: `noArk.test.ts` rejects `@internationalized/*`, react-aria, react-stately,
+  `date-fns`, `dayjs`, `moment`, `luxon`, js-joda and Temporal polyfills, type-only imports
+  included, from `packages/behaviors/src` and `src/lab`. The lab validates consumer values at its
+  boundary (invalid → `null` with one dev warning).
+- DS facts kept: English month and weekday labels, Sunday-start weeks, variable week rows (4 to 6),
+  segment placeholders and the default hour cycle from the browser's language (the kernel's
+  `userLocale`, `en-US` before connect); `DateFormatProvider` (`order`, `hourCycle`) wins where set.
+  No `locale`, `weekStartsOn`, `timeZone` or `hourCycle` prop on a public twin.
+- Today is read on connect and again on open, in the local zone, never in render (R166, OB-C6);
+  presets resolve at the press (OB-C8), so a page left open past midnight stays right.
+- The segmented field is contenteditable spans: every native `beforeinput` is prevented, a
+  composition is reverted, React alone writes the text, and a segment buffers until finished (one
+  change for a typed year).
+- The lab formatter (`lib/formatDateTime.ts`) equals the DS date-fns formatters over a
+  300k-row-per-zone sweep, except OB-D4 and OB-D5 (`formatDateTime.parity.test.ts`).
+- The FilterInput date menu is the first FilterInput piece on the engine; the rest of FilterInput,
+  InlineEdit dates, NotificationCenter time and SimpleCharts wait for their twins.
 
 ## Hand-written instead of a behavior
 

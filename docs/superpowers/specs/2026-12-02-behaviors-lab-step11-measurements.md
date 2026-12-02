@@ -6,7 +6,9 @@ Recon: [`2026-12-02-behaviors-lab-step11-recon/`](./2026-12-02-behaviors-lab-ste
 ## Method
 
 - **Date:** 2026-12-02.
-- **Commit:** `0c26aee5` (DS components unchanged since `96729bcc`; the lab twins land in later tasks).
+- **Commit:** `0c26aee5` for the oracle baseline (DS components unchanged since `96729bcc`); each
+  twin's rows on its task's commit; every probe rerun on the final tree in Task 18 (base `0df886c3`,
+  § Final rerun).
 - **Storybook:** dev server on `http://localhost:6007` (this worktree), stories loaded through
   `iframe.html?viewMode=story&id=<story>[&args=…]`.
 - **Browser:** headless `playwright-core` 1.63.0, Chromium 153.0.8010.12, viewport 1280×720, a new
@@ -20,7 +22,9 @@ Recon: [`2026-12-02-behaviors-lab-step11-recon/`](./2026-12-02-behaviors-lab-ste
   (a preset click) comes after the jump.
 - **Probes:** scratchpad scripts in `step11/probes/` (`p14.mjs`, `obr8.mjs`, `presets.mjs`,
   `calrows.mjs`, `dirows.mjs`, `fdt-oracle.mjs`) and the recon's `step11-recon/probe/p1-p3.mjs`
-  (rerun, outputs beside them), never committed (R97).
+  (rerun, outputs beside them), never committed (R97). Task 18 adds `final18.mjs` (pixels and
+  console), `cross18.mjs` (cross-widget rows), `presets18.mjs` and `calzones18.mjs` (the lab
+  columns of PR2, PR3, PR6 and C8, C9).
 - Each row: scenario, DS result, lab result, verdict ("equal" or the named item), oracle row.
   The lab columns are filled by the tasks that build each twin.
 
@@ -62,8 +66,8 @@ click the fourth option.
 |---|---|---|---|---|---|
 | R1 | `inputs-date-daterangeinput--basic`, end hour | picks `01:30` → `8 Jul, 2026 01:30 AM` (today anchor), list closes, `activeElement` = **`body`** | `8 Jul, 2026 01:30 AM`, list closes, focus **stays on `end:hour`** (lab story, `dri16/p2-lab.out`) | OB-R8 (fix) | recon `date-range-input.md` §2.7 |
 | R2 | `inputs-date-daterangeinput--basic`, start hour | same: value set, focus on **`body`** | same value rule; focus stays on the segment (jsdom `DateRangeInput.test.tsx` "a mouse pick … keeps focus") | OB-R8 (fix) | probe only |
-| R3 | `inputs-date-timeinput--time-dropdown-steps`, hour | picks `12:45 AM`, focus **stays** on the hour segment | | | probe only |
-| R4 | `inputs-date-dateinput--basic`, hour | picks `01:30` → `8 Jul, 2026 01:30 AM`, focus **stays** on the hour segment | | | probe only |
+| R3 | `inputs-date-timeinput--time-dropdown-steps`, hour | picks `12:45 AM`, focus **stays** on the hour segment | same (§ TimeDropdown, P12 mouse) | equal | probe only |
+| R4 | `inputs-date-dateinput--basic`, hour | picks `01:30` → `8 Jul, 2026 01:30 AM`, focus **stays** on the hour segment | focus stays (`TimeDropdown.test.tsx` "a mouse pick … keeps focus"); labels `01:30 AM` (OB-DI4) | equal | probe only |
 
 **Result: reproduces in DateRangeInput only.** The lab "mouse pick keeps focus" fix is a named
 item (OB-R8) for DateRangeInput (Task 16); DateInput and TimeInput already keep focus, so for them
@@ -111,14 +115,14 @@ presets.
 
 | # | Zone, clock | Single (local `today()`, evaluated at module load) | Range (Zag presets, UTC today, at press) | Lab result | Verdict | Oracle row |
 |---|---|---|---|---|---|---|
-| PR1 | UTC, `2026-12-02T10:00Z` | Today `12-02`, Yesterday `12-01`, 1 week ago `11-25`, 2 weeks ago `11-18`, 1st of this month `12-01`, 1st of last month `11-01`, 1 month ago `11-02`, 3 months ago `09-03` | Today `11-30..12-02`, Last week `11-22..11-28`, Last 2 weeks `11-19..12-02`, This month `12-01..12-31`, Last month `11-01..11-30`, Last 3 months `07-01..09-30`, Last 90 days `09-04..12-02` | | | recon `date-core.md` §3.3 |
-| PR2 | Tokyo, `2026-12-02T10:00+09:00` | as PR1 | as PR1 | | | probe only |
-| PR3 | LA, `2026-12-02T10:00-08:00` | as PR1 | as PR1 | | | probe only |
-| PR4 | Tokyo, `2026-12-02T00:30+09:00` (UTC 12-01 15:30) | as PR1 (local) | **one day behind**: Today `11-29..12-01`, Last 2 weeks `11-18..12-01`, Last 90 days `09-03..12-01`; the rest as PR1 | | OB-D1 | probe only |
-| PR5 | LA, `2026-12-02T00:30-08:00` (UTC 12-02 08:30) | as PR1 | as PR1 (same UTC day) | | | probe only |
-| PR6 | LA, `2026-12-01T17:00-08:00` (UTC 12-02 01:00) | local 12-01: Today `12-01`, Yesterday `11-30`, 1 week ago `11-24`, 2 weeks ago `11-17`, 1 month ago `11-01`, 3 months ago `09-02` | **one day ahead** of local: as PR1 | | OB-D1 | probe only |
-| PR7 | UTC, load `2026-12-02T23:50Z`, then `2026-12-03T00:30Z` without reload | **stale**: as PR1 (Today `12-02`) | moves: Today `12-01..12-03`, Last 2 weeks `11-20..12-03`, Last 90 days `09-05..12-03`; This month and the rest unchanged | | OB-D2 | probe only |
-| PR8 | Tokyo, load `2026-12-02T23:50+09:00`, then `2026-12-03T00:30+09:00` | **stale**: as PR1 | as PR1 (UTC is still 12-02 15:30) | | OB-D1, OB-D2 | probe only |
+| PR1 | UTC, `2026-12-02T10:00Z` | Today `12-02`, Yesterday `12-01`, 1 week ago `11-25`, 2 weeks ago `11-18`, 1st of this month `12-01`, 1st of last month `11-01`, 1 month ago `11-02`, 3 months ago `09-03` | Today `11-30..12-02`, Last week `11-22..11-28`, Last 2 weeks `11-19..12-02`, This month `12-01..12-31`, Last month `11-01..11-30`, Last 3 months `07-01..09-30`, Last 90 days `09-04..12-02` | as DS (`calendar14.out`) | equal | recon `date-core.md` §3.3 |
+| PR2 | Tokyo, `2026-12-02T10:00+09:00` | as PR1 | as PR1 | as PR1 (`presets18.out`) | equal | probe only |
+| PR3 | LA, `2026-12-02T10:00-08:00` | as PR1 | as PR1 | as PR1 (`presets18.out`) | equal | probe only |
+| PR4 | Tokyo, `2026-12-02T00:30+09:00` (UTC 12-01 15:30) | as PR1 (local) | **one day behind**: Today `11-29..12-01`, Last 2 weeks `11-18..12-01`, Last 90 days `09-03..12-01`; the rest as PR1 | the local day: every preset as PR1, range Today `11-30..12-02` (`calendar14.out`) | OB-D1 (fix) | probe only |
+| PR5 | LA, `2026-12-02T00:30-08:00` (UTC 12-02 08:30) | as PR1 | as PR1 (same UTC day) | as PR1 (`calendar14.out`) | equal | probe only |
+| PR6 | LA, `2026-12-01T17:00-08:00` (UTC 12-02 01:00) | local 12-01: Today `12-01`, Yesterday `11-30`, 1 week ago `11-24`, 2 weeks ago `11-17`, 1 month ago `11-01`, 3 months ago `09-02` | **one day ahead** of local: as PR1 | local 12-01 both: single as DS; range Today `11-29..12-01`, Last 2 weeks `11-18..12-01`, Last 90 days `09-03..12-01` (`presets18.out`) | OB-D1 (fix) | probe only |
+| PR7 | UTC, load `2026-12-02T23:50Z`, then `2026-12-03T00:30Z` without reload | **stale**: as PR1 (Today `12-02`) | moves: Today `12-01..12-03`, Last 2 weeks `11-20..12-03`, Last 90 days `09-05..12-03`; This month and the rest unchanged | both move: single Today `12-03`, range Today `12-01..12-03` (`calendar14.out`) | OB-D2 (fix) | probe only |
+| PR8 | Tokyo, load `2026-12-02T23:50+09:00`, then `2026-12-03T00:30+09:00` | **stale**: as PR1 | as PR1 (UTC is still 12-02 15:30) | both move: single Today `12-03`, range Today `12-01..12-03` | OB-D1, OB-D2 (fix) | probe only |
 
 Also confirmed (OB-C8): range `Today` is 3 days (`last3Days`) and `Last 3 months` is the previous
 calendar quarter (`07-01..09-30`), not the last 3 months.
@@ -129,16 +133,16 @@ Story `inputs-date-calendar--single`, opened by the trigger click, paged with Pr
 
 | # | Scenario | DS result | Lab result | Verdict | Oracle row |
 |---|---|---|---|---|---|
-| C1 | Week rows: Feb / Mar / Jul / Aug 2026 | 4 / 5 / 5 / 6 (no fixed weeks) | | | probe only |
-| C2 | Weekday header | `Sun Mon Tue Wed Thu Fri Sat`, `thead aria-hidden="true"` | | OB-C4 | probe only |
-| C3 | Heading | two spans `July` / `2026` | | | probe only |
-| C4 | Grid | `role=grid`, `aria-roledescription="calendar month"`, no `aria-label` | | | probe only |
-| C5 | Day trigger `aria-label` (tab stop at open) | `Choose Wednesday, July 8, 2026`; the `td` has no label | | | probe only |
+| C1 | Week rows: Feb / Mar / Jul / Aug 2026 | 4 / 5 / 5 / 6 (no fixed weeks) | 4 / 5 / 5 / 6 | equal (Task 13 §8.6) | probe only |
+| C2 | Weekday header | `Sun Mon Tue Wed Thu Fri Sat`, `thead aria-hidden="true"` | same, `thead aria-hidden` | OB-C4 (copied) | probe only |
+| C3 | Heading | two spans `July` / `2026` | same two spans | equal | probe only |
+| C4 | Grid | `role=grid`, `aria-roledescription="calendar month"`, no `aria-label` | `role=grid`, `calendar month`, `aria-label="July 2026"` | named (lab a11y, `Calendar/API.md`) | probe only |
+| C5 | Day trigger `aria-label` (tab stop at open) | `Choose Wednesday, July 8, 2026`; the `td` has no label | same label, the `td` none | equal (P15) | probe only |
 | C5a | Value announcement (assertive) | Zag `formatSelectedDate` over the long day format: a single date `Friday, July 10, 2026`; a range split where `Intl` shares the separator, `Friday, July 10 – Tuesday, July 14, 2026`; a range's start alone while its end is picked (from source, not probed) | the same text, assertive, through kernel `announce` | equal | Task 11 jsdom test (`Calendar.test.tsx` "announces the value"), `date-utils/format.mjs:26-35` |
-| C6 | Open at `2026-07-08T12:00` host | DOM focus on the `07-08` trigger; `td[aria-current=date]` `07-08`; `data-today` `07-08`; today dot `07-08` | | | probe only (e2e clock) |
-| C7 | Tokyo `2026-07-08T00:30+09:00` (UTC 07-07) | `aria-current`, `data-today`, tab stop and focus on **`07-07`**; today dot on **`07-08`** | | OB-C6 | probe only |
-| C8 | LA `2026-07-07T17:30-07:00` (UTC 07-08) | `aria-current`, `data-today`, focus on **`07-08`**; today dot on **`07-07`** | | OB-C6 | probe only |
-| C9 | UTC `2026-07-08T12:00Z` | all four on `07-08` | | | probe only |
+| C6 | Open at `2026-07-08T12:00` host | DOM focus on the `07-08` trigger; `td[aria-current=date]` `07-08`; `data-today` `07-08`; today dot `07-08` | all four `07-08` | equal (P2) | probe only (e2e clock) |
+| C7 | Tokyo `2026-07-08T00:30+09:00` (UTC 07-07) | `aria-current`, `data-today`, tab stop and focus on **`07-07`**; today dot on **`07-08`** | all four on **`07-08`** (`calzones.out`) | OB-C6 (fix) | probe only |
+| C8 | LA `2026-07-07T17:30-07:00` (UTC 07-08) | `aria-current`, `data-today`, focus on **`07-08`**; today dot on **`07-07`** | all four on **`07-07`** (`calzones18.out`) | OB-C6 (fix) | probe only |
+| C9 | UTC `2026-07-08T12:00Z` | all four on `07-08` | all four `07-08` (`calzones18.out`) | equal | probe only |
 
 ### DateInput and TimeInput, `en-US` vs `ru-RU`
 
@@ -176,7 +180,28 @@ takes the month rung while `differenceInMonths` is still 0.
 
 ## Date core
 
+Kernel `packages/behaviors/src/date/` (Tasks 1–2); no story renders it alone, so its rows are unit
+tests, and the rendered effects are the PR, C and today rows above.
+
+| # | Scenario | DS / oracle | Lab | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| K1 | plain-date arithmetic, week, parse, format (UI SDK `date.test.ts` ported per file) | UI SDK | `plainDate`, `week`, `parse`, `format` tests | equal | `date-core.md` §9 |
+| K2 | no local-midnight `Date` in kernel arithmetic | — | `noLocalMidnight.test.ts` (grep gate) | equal | R166 |
+| K3 | time and zone: DST gap and overlap (`Europe/Berlin`, `America/New_York`) | — | `time.test.ts`, `zone.test.ts` under `TZ` | equal | `date-core.md` §9 |
+| K4 | the 13 range presets vs Zag `getDateRangePreset` at a fixed today | Zag (UTC today) | `datePresets.oracle.test.ts`, `presets.test.ts`: equal at a local today equal to UTC; the local day otherwise | equal; OB-D1 (fix) | `date-core.md` §9 |
+| K5 | `todayDate()` under two `TZ` values in one file (no cached default-zone formatter) | — | `format.test.ts` "today without a zone follows a later process.env.TZ change" | equal | R179 |
+| K6 | no date library reachable, type-only imports included | — | `lab/noArk.test.ts` over `packages/behaviors/src` and `src/lab` | equal | R167 |
+
 ## Formatter
+
+Lab `lab/lib/formatDateTime.ts` (Task 3) against the DS `utils/formatDateTime.ts` and the chart
+formatters (date-fns 4.4.0), and the rendered FormatDateTime rows (§ FormatDateTime).
+
+| # | Scenario | DS | Lab | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| FF1 | every formatter over a 7 h 13 min sweep plus boundary rows (over 300k rows per zone; UTC, Berlin, LA, Tokyo) | date-fns | `formatDateTime.parity.test.ts` | equal, except OB-D4 and OB-D5 | R178 |
+| FF2 | OB-D4 date-only string in LA; OB-D5 28–30 days inside a month | `4 Jan`; `0 months ago` | `5 Jan`; `1 month ago` | OB-D4, OB-D5 (fix) | FD1–FD3 |
+| FF3 | charts unpadded `2:32 PM`, FormatDateTime padded `02:32 PM` | both | both | equal | `date-core.md` §8 row 5 |
 
 ## DateInput
 
@@ -405,3 +430,85 @@ and jsdom.
 | FM8 | arrow keys in the menu (Task 0 side observation) | tab stop moves, DOM focus stays on the first day; PageDown drops focus to `body` | DOM focus follows the tab stop, PageDown too | T17-R1 (fix) | probe only |
 | FM9 | focus on open | FilterInput keeps it in its text input (its focus guard) | the lab menu focuses its first tabbable (preset `Today`); the FilterInput twin's guard decides | FilterInput twin | probe only |
 | FM10 | chip label `2026-03-04` → `Mar 4, 2026`; typed `Mar 6, 2026` → `2026-03-06` | both | `formatDateForChip` is the DS file (shared); `tryParseDateValue('Mar 6, 2026') = '2026-03-06'` (jsdom) | equal | `date-core.md` §8 row 11 |
+
+## Final rerun (Task 18)
+
+Every probe of Tasks 0–17 rerun on the final tree (base `0df886c3`, Storybook `:6007`, clock
+`2026-07-08T12:00` unless a row says otherwise), output compared line by line with the task's own
+output (`step11/orig/` vs `step11/rerun/`).
+
+| Probe | Rows | Result |
+|---|---|---|
+| `p14`, `obr8`, `presets`, `calrows`, `dirows` (Task 0 baseline) | oracle | identical |
+| `fdt-oracle` (run per `TZ`: LA, Berlin, UTC) | FD1–FD3 | identical |
+| `dateinput`, `dateinput-buffer` (Task 6) | L1–L7, P1–P17, CE1 | identical once the lab Basic gets `granularity:day;showTimeDropdown:!false` (its meta args are the Task 8 TimeDropdown fixture; the DS half keeps its defaults); a probe fixture change, not a regression |
+| `timeinput` (Task 7), `timedropdown` (Task 8) | L1–P17, row 10, P12, D4, D13 | identical |
+| `calendar`, `calshot`, `calzones` (Task 12) | P1–P6, P11, zones, midnight | identical |
+| `calendar13`, `calro13` (Task 13), `calendar14` + `b` + `c` (Task 14) | P7–P15, §8.6–§8.8, presets per zone | identical |
+| `drprimitive15` (Task 15), `daterangeinput` and `dri16/p1–p3`, `reversed` (Task 16) | D1–D24, R-1…R-12 | identical, except DS react-aria ids and one DS timing row: `p3-ds` read Clear right after typing `1` and saw it still disabled (3 of 3 runs, the host under load); with a 300 ms wait DS and lab both show it enabled (D19 stands) |
+| `consumers-fdt`, `consumers-fim` (Task 17) | FT1–FT5, FM1–FM10 | identical |
+
+No regressions: no check that passed in its task fails now.
+
+### Pixels (`final18.mjs`)
+
+Each lab story's lab half against its DS half, element by element (the half's second child; for a
+calendar the open content, opened by a click on each side in its own context), animations disabled,
+caret hidden, the element snapped to whole pixels, a pixel counted when the RGB channel sum differs
+by more than 30. Screenshots in `$SP/step11/shots/` (never committed).
+
+| Widget | Stories with 0 changed pixels | Stories with changes (changed pixels) | Verdict |
+|---|---|---|---|
+| Calendar | all 16 DS pairs (Single 306×282 … RangeFullFeatured 780×418, the read-only three opened by click) | — | equal |
+| FormatDateTime | all 8 | — | equal |
+| DateInput | Basic, WithIcon, States, Sizes, Granularity, WithFieldComponents, DateOrderComparison | Filled 131, HourCycleByContext 274, ReadOnly 131 | equal; the changes sit on the time fields only: OB-R10 (no U+2069 span, 0.5 px narrower) |
+| TimeInput | Basic, TimeDropdownSteps | States 1164, Icon 791, Sizes 1155, Filled 635, Granularity 42, ReadOnly 999 | equal on empty fields; filled times OB-R10 (the time text starts 0.5 px off without the U+2066 isolate) |
+| DateRangeInput | Basic, WithIcon, States, Sizes | Filled 718, Granularity 3294, DateOrderComparison 8078, HourCycleByContext 3647, ReadOnly 1062 | OB-R10: each time field is 0.5 px narrower, so a column beside one shifts (Task 16 R-1b measured every element) |
+
+### Console (`final18.mjs`)
+
+Warnings and errors of each lab story page against its DS story page (no interaction): the lab
+adds none on any of the 51 pairs. Both pages carry react-aria's "If you do not provide a visible
+label…" warning wherever a DS DateInput, TimeInput or DateRangeInput renders (the DS half). No lab
+story feeds an invalid ISO value, so the dev warning does not fire.
+
+### Cross-widget rows
+
+| # | Scenario | DS | Lab | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| X1 | Calendar in a nested Dialog (`dialog--with-nested-calendar`, new lab story): open L1, L2, the calendar | focus on today `07-08`; the grid is `aria-hidden` (Zag's modal hides the portalled popover) | focus on `07-08`; the grid neither `inert` nor `aria-hidden` | named T18-R1 (fix) | `cross18.out`; jsdom `Dialog.test.tsx` |
+| X2 | then → | `07-09` | `07-09` | equal | `cross18.out` |
+| X3 | then Escape; Escape | the calendar closes, focus on "Open calendar", both dialogs stay; then L2 closes, focus on "Open nested dialog" | same | equal | `cross18.out` |
+| X4 | DateInput with the TimeDropdown in an open Drawer: the list | inline in the field (no portal), not inert | same (jsdom: inside the drawer content, not inert; ↓ Enter picks `10:30`, focus stays) | equal | `TimeDropdown.test.tsx` "Inside a lab Drawer" |
+| X5 | then Escape with the list open | the drawer closes too (Zag's Escape listener runs at document capture, before the field's key capture; jsdom oracle on the DS Drawer + DS DateInput) | the drawer closes too (the kernel layer listens at the same phase) | T18-R2 (copied) | jsdom (DS oracle run in Task 18, not committed); `TimeDropdown.test.tsx` |
+| X6 | Calendar input header (RangeWithInput): → ← ↑ ↓ PageDown Home End in the start day | the segment only (`dd`→`8`→`7`→`31`→`1`→`31`); grid months, tab stop `07-08` and focus stay | same | equal | `cross18.out` |
+| X7 | two mounted calendars: a preset key | every mounted calendar (document listener) | the focused calendar only | OB-C9 (fix) | jsdom `Calendar.test.tsx` "two mounted calendars" |
+
+Not probed headless: the list's clipping inside a scrolled drawer body (no DS story holds a
+DateInput in a Drawer); the DOM placement is DS's, so it scrolls with the body as DS's does.
+
+### Summary
+
+Every recon checklist row (`date-core.md` §8, `date-input.md` §6, `date-range-input.md` §6,
+`calendar.md` §6, `consumers.md` §1.6, `kernel-fit.md` §9) is equal or a named item: fixes
+(OB-DI1–3, 8–11, 14, 15, 17, OB-DI4, 6, 7, OB-R1, 2, 4, 5, 8, 10, 11, OB-C2, 5–10, 13–17, OB-D1,
+2, 4, 5, OB-F1, T17-R1, T18-R1), copied oracle behavior (OB-DI5, 13, 16, OB-R6, OB-C1, 4, OB-D3, 6,
+7, 8, 9, T18-R2) and lab rulings (T6-R1–R3, T16-R1–R4, T17-R2, FM9, the Calendar a11y and header
+items in `Calendar/API.md`). Pixels: 0 on every calendar and FormatDateTime story and on every
+date-only field; time fields differ by OB-R10 only. Console: nothing lab-only.
+
+### Deferred
+
+- IME composition on Android, Safari contenteditable and VoiceOver reading of the segments: manual
+  device checks (headless Chromium drives only `insertText` and CDP composition, row CE1).
+- APG Home / End (week ends) and UI SDK's Escape-drops-the-range-anchor: backlog rows (R174);
+  the lab keeps Zag's visible-range Home / End and Escape-closes.
+- `parseDate` in the FilterInput menu (R176): the menu keeps DS's parse (an ISO date, else
+  `new Date(text)`, which rolls `2026-02-30` to Mar 1); the kernel `parseDate(text, 'en-US')`, which
+  rejects it, is a backlog upgrade.
+- OB-D3 labels: range "Today" is the last 3 days and "Last 3 months" the previous quarter (DS copy,
+  kept); a label decision for the user.
+- Twins not built in step 11: InlineEdit `Date` / `DateTime` / `Time`, NotificationCenter time,
+  SimpleCharts formatters (the formatter parity covers their functions), the FilterInput twin (FM9,
+  its focus guard).
+
