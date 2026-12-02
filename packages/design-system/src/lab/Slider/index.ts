@@ -1,9 +1,11 @@
 export type { SliderMark } from '../../components/Slider/types';
 export {
   Slider,
-  type SliderChangeDetails,
-  type SliderEndDetails,
   type SliderProps,
+  type SliderValueChangeDetails,
+  type SliderValueChangeReason,
+  type SliderValueCommitDetails,
+  type SliderValueCommitReason,
 } from './Slider';
 export { SliderControl, type SliderControlProps } from './SliderControl';
 export { SliderInput, type SliderInputProps } from './SliderInput';

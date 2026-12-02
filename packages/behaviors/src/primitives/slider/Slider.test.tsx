@@ -137,12 +137,12 @@ const key = (el: Element, name: string, init: KeyboardEventInit = {}) =>
 
 function renderSlider(props: FixtureProps = {}) {
   const onValueChange = rs.fn();
-  const onValueChangeEnd = rs.fn();
+  const onValueCommit = rs.fn();
   const result = render(
-    <Fixture onValueChange={onValueChange} onValueChangeEnd={onValueChangeEnd} {...props} />,
+    <Fixture onValueChange={onValueChange} onValueCommit={onValueCommit} {...props} />,
   );
   layOut();
-  return { ...result, onValueChange, onValueChangeEnd };
+  return { ...result, onValueChange, onValueCommit };
 }
 const changes = (fn: ReturnType<typeof rs.fn>) => fn.mock.calls.map(call => call[0]);
 
@@ -313,7 +313,7 @@ describe('Slider primitive: pointer', () => {
   });
 
   it('track press jumps then drags', () => {
-    const { onValueChange, onValueChangeEnd } = renderSlider({ defaultValue: [50] });
+    const { onValueChange, onValueCommit } = renderSlider({ defaultValue: [50] });
     press(control(), 80);
     expect(values()).toEqual([80]);
     expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'track-press' });
@@ -327,8 +327,8 @@ describe('Slider primitive: pointer', () => {
     expect(values()).toEqual([70]);
     expect(onValueChange.mock.calls[1]?.[1]).toMatchObject({ reason: 'drag' });
     release(70);
-    expect(onValueChangeEnd).toHaveBeenCalledTimes(1);
-    expect(onValueChangeEnd.mock.calls[0]?.[0]).toEqual([70]);
+    expect(onValueCommit).toHaveBeenCalledTimes(1);
+    expect(onValueCommit.mock.calls[0]?.[0]).toEqual([70]);
     expect(screen.getByTestId('state')).toHaveTextContent('false:0');
     // The thumb stays focused after release.
     expect(document.activeElement).toBe(thumb());
@@ -472,18 +472,18 @@ describe('Slider primitive: pointer', () => {
   });
 
   it('keeps tracking outside the control, clamped, and ends once on release outside', () => {
-    const { onValueChangeEnd } = renderSlider({ defaultValue: [50] });
+    const { onValueCommit } = renderSlider({ defaultValue: [50] });
     press(thumb(), 50);
     move(300);
     expect(values()).toEqual([100]);
     move(-200);
     expect(values()).toEqual([0]);
     release(-200);
-    expect(onValueChangeEnd).toHaveBeenCalledTimes(1);
+    expect(onValueCommit).toHaveBeenCalledTimes(1);
   });
 
   it('Escape mid-drag changes nothing: the drag goes on and the key reaches the document (Ark, measured)', () => {
-    const { onValueChange, onValueChangeEnd } = renderSlider({ defaultValue: [50] });
+    const { onValueChange, onValueCommit } = renderSlider({ defaultValue: [50] });
     const seen = rs.fn((event: KeyboardEvent) => event.defaultPrevented);
     document.addEventListener('keydown', seen);
     press(thumb(), 50);
@@ -493,42 +493,42 @@ describe('Slider primitive: pointer', () => {
     release(66);
     expect(values()).toEqual([66]);
     expect(changes(onValueChange)).toEqual([[55], [66]]);
-    expect(changes(onValueChangeEnd)).toEqual([[66]]);
+    expect(changes(onValueCommit)).toEqual([[66]]);
     expect(seen).toHaveBeenCalledTimes(1);
     expect(seen.mock.results[0]?.value).toBe(false);
     document.removeEventListener('keydown', seen);
   });
 
   it('the right mouse button does nothing', () => {
-    const { onValueChange, onValueChangeEnd } = renderSlider({ defaultValue: [50] });
+    const { onValueChange, onValueCommit } = renderSlider({ defaultValue: [50] });
     press(control(), 80, { button: 2 });
     release(80);
     expect(values()).toEqual([50]);
     expect(onValueChange).not.toHaveBeenCalled();
-    expect(onValueChangeEnd).not.toHaveBeenCalled();
+    expect(onValueCommit).not.toHaveBeenCalled();
   });
 
   it('pointercancel ends the drag like a release (zag routes it to pointerup): the thumb stops following', () => {
-    const { onValueChange, onValueChangeEnd } = renderSlider({ defaultValue: [50] });
+    const { onValueChange, onValueCommit } = renderSlider({ defaultValue: [50] });
     press(control(), 60);
     act(() => {
       document.dispatchEvent(pointer('pointercancel', 60));
     });
     expect(thumb()).not.toHaveAttribute('data-dragging');
-    expect(changes(onValueChangeEnd)).toEqual([[60]]);
+    expect(changes(onValueCommit)).toEqual([[60]]);
     move(90);
     expect(values()).toEqual([60]);
     expect(onValueChange).toHaveBeenCalledTimes(1);
   });
 
   it('a contextmenu mid-drag ends it like a release (zag trackPointerMove)', () => {
-    const { onValueChangeEnd } = renderSlider({ defaultValue: [50] });
+    const { onValueCommit } = renderSlider({ defaultValue: [50] });
     press(control(), 60);
     act(() => {
       document.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
     });
     expect(thumb()).not.toHaveAttribute('data-dragging');
-    expect(changes(onValueChangeEnd)).toEqual([[60]]);
+    expect(changes(onValueCommit)).toEqual([[60]]);
   });
 
   it('no coalescing: several pointermoves inside one frame give one change each (Ark)', () => {
@@ -583,7 +583,7 @@ describe('Slider primitive: pointer', () => {
 
     // A marker press is a track press, then its click lands the thumb on the marker. Measured
     // on Ark's Ticks: chg [75] on the press, an end on release and another on the click.
-    const { onValueChange, onValueChangeEnd } = renderSlider({
+    const { onValueChange, onValueCommit } = renderSlider({
       defaultValue: [0],
       step: 25,
       marks,
@@ -595,13 +595,13 @@ describe('Slider primitive: pointer', () => {
     fireEvent.click(marker);
     expect(values()).toEqual([75]);
     expect(changes(onValueChange)).toEqual([[75]]);
-    expect(changes(onValueChangeEnd)).toEqual([[75], [75]]);
+    expect(changes(onValueCommit)).toEqual([[75], [75]]);
   });
 
   it('a marker press is a track press at the pointer; its click then moves the nearest thumb onto the marker (Ark: 27 then 25)', () => {
     // Ark TicksWithoutSnapping, a press on the right edge of the "25" label: chg [27], end [27]
     // on release, then the click: chg [25], end [25].
-    const { onValueChange, onValueChangeEnd } = renderSlider({
+    const { onValueChange, onValueCommit } = renderSlider({
       defaultValue: [40],
       marks: [0, 25, 50, 75, 100],
     });
@@ -612,16 +612,16 @@ describe('Slider primitive: pointer', () => {
     fireEvent.click(marker);
     expect(values()).toEqual([25]);
     expect(changes(onValueChange)).toEqual([[27], [25]]);
-    expect(changes(onValueChangeEnd)).toEqual([[27], [25]]);
+    expect(changes(onValueCommit)).toEqual([[27], [25]]);
     // The press and the click that lands the marker both report track-press (R203).
-    for (const call of [...onValueChange.mock.calls, ...onValueChangeEnd.mock.calls]) {
+    for (const call of [...onValueChange.mock.calls, ...onValueCommit.mock.calls]) {
       expect(call[1]).toMatchObject({ reason: 'track-press' });
     }
   });
 
   it('a marker click on a read-only or disabled slider does nothing', () => {
     for (const locked of [{ readOnly: true }, { disabled: true }]) {
-      const { onValueChange, onValueChangeEnd, unmount } = renderSlider({
+      const { onValueChange, onValueCommit, unmount } = renderSlider({
         defaultValue: [40],
         marks: [25],
         ...locked,
@@ -629,7 +629,7 @@ describe('Slider primitive: pointer', () => {
       fireEvent.click(screen.getByTestId('slider--marker'));
       expect(values()).toEqual([40]);
       expect(onValueChange).not.toHaveBeenCalled();
-      expect(onValueChangeEnd).not.toHaveBeenCalled();
+      expect(onValueCommit).not.toHaveBeenCalled();
       unmount();
     }
   });
@@ -660,7 +660,7 @@ describe('Slider primitive: pointer', () => {
   });
 
   it('api.setThumbValue: snapped, kept between the neighbours, then an end (Ark setThumbValue)', () => {
-    const { onValueChange, onValueChangeEnd } = renderSlider({
+    const { onValueChange, onValueCommit } = renderSlider({
       defaultValue: [20, 80],
       thumbs: 2,
       step: 5,
@@ -670,12 +670,12 @@ describe('Slider primitive: pointer', () => {
     expect(values()).toEqual([20, 20]);
     expect(changes(onValueChange)).toEqual([[20, 20]]);
     expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'input-commit' });
-    expect(changes(onValueChangeEnd)).toEqual([[20, 20]]);
-    expect(onValueChangeEnd.mock.calls[0]?.[1]).toMatchObject({ reason: 'input-commit' });
+    expect(changes(onValueCommit)).toEqual([[20, 20]]);
+    expect(onValueCommit.mock.calls[0]?.[1]).toMatchObject({ reason: 'input-commit' });
     // The same value again: only the end, as Ark.
     fireEvent.click(screen.getByRole('button', { name: 'set' }));
     expect(onValueChange).toHaveBeenCalledTimes(1);
-    expect(onValueChangeEnd).toHaveBeenCalledTimes(2);
+    expect(onValueCommit).toHaveBeenCalledTimes(2);
   });
 
   it('a press on a thumb stacked at max moves the lowest of the stack (zag selectMovableThumb)', () => {
@@ -686,15 +686,15 @@ describe('Slider primitive: pointer', () => {
     expect(values()).toEqual([60, 100]);
   });
 
-  it('onValueChange count during drag = Ark (press + 1 per move) and onValueChangeEnd once on release', () => {
-    const { onValueChange, onValueChangeEnd } = renderSlider({ defaultValue: [50] });
+  it('onValueChange count during drag = Ark (press + 1 per move) and onValueCommit once on release', () => {
+    const { onValueChange, onValueCommit } = renderSlider({ defaultValue: [50] });
     press(control(), 80);
     for (const x of [77, 73, 69, 64, 60, 56, 52, 48, 44, 40]) move(x);
     expect(onValueChange).toHaveBeenCalledTimes(11);
-    expect(onValueChangeEnd).not.toHaveBeenCalled();
+    expect(onValueCommit).not.toHaveBeenCalled();
     release(40);
-    expect(onValueChangeEnd).toHaveBeenCalledTimes(1);
-    expect(onValueChangeEnd.mock.calls[0]?.[0]).toEqual([40]);
+    expect(onValueCommit).toHaveBeenCalledTimes(1);
+    expect(onValueCommit.mock.calls[0]?.[0]).toEqual([40]);
   });
 
   it('a click: 1 change and 1 end; at the same value only the end; a still thumb press only the end', () => {
@@ -702,37 +702,37 @@ describe('Slider primitive: pointer', () => {
     press(control(), 30);
     release(30);
     expect(click.onValueChange).toHaveBeenCalledTimes(1);
-    expect(click.onValueChangeEnd).toHaveBeenCalledTimes(1);
+    expect(click.onValueCommit).toHaveBeenCalledTimes(1);
     press(control(), 30);
     release(30);
     expect(click.onValueChange).toHaveBeenCalledTimes(1);
-    expect(click.onValueChangeEnd).toHaveBeenCalledTimes(2);
+    expect(click.onValueCommit).toHaveBeenCalledTimes(2);
     // Thumb press, no move, release: from zag source (POINTER_UP always ends), confirm in Task 4 parity.
     press(thumb(), 30);
     release(30);
     expect(click.onValueChange).toHaveBeenCalledTimes(1);
-    expect(click.onValueChangeEnd).toHaveBeenCalledTimes(3);
+    expect(click.onValueCommit).toHaveBeenCalledTimes(3);
   });
 
   it('details.cancel() keeps the value', () => {
     const cancel = (_value: number[], details: { cancel(): void }) => details.cancel();
-    const { onValueChangeEnd } = renderSlider({ defaultValue: [50], onValueChange: cancel });
+    const { onValueCommit } = renderSlider({ defaultValue: [50], onValueChange: cancel });
     press(control(), 80);
     move(70);
     release(70);
     expect(values()).toEqual([50]);
-    expect(onValueChangeEnd.mock.calls[0]?.[0]).toEqual([50]);
+    expect(onValueCommit.mock.calls[0]?.[0]).toEqual([50]);
     key(thumb(), 'ArrowRight');
     expect(values()).toEqual([50]);
   });
 
   it('a controlled slider follows its value, and the end reports the asked value', () => {
-    const { onValueChange, onValueChangeEnd, rerender } = renderSlider({ value: [50] });
+    const { onValueChange, onValueCommit, rerender } = renderSlider({ value: [50] });
     press(control(), 80);
     expect(changes(onValueChange)).toEqual([[80]]);
     expect(values()).toEqual([50]);
     release(80);
-    expect(onValueChangeEnd.mock.calls[0]?.[0]).toEqual([80]);
+    expect(onValueCommit.mock.calls[0]?.[0]).toEqual([80]);
     rerender(<Fixture value={[80]} />);
     expect(values()).toEqual([80]);
   });
@@ -752,7 +752,7 @@ describe('Slider primitive: pointer', () => {
     key(thumb(), 'ArrowRight');
     expect(values()).toEqual([50]);
     expect(disabled.onValueChange).not.toHaveBeenCalled();
-    expect(disabled.onValueChangeEnd).not.toHaveBeenCalled();
+    expect(disabled.onValueCommit).not.toHaveBeenCalled();
     disabled.unmount();
 
     const readOnly = renderSlider({ defaultValue: [50], readOnly: true });
@@ -765,7 +765,7 @@ describe('Slider primitive: pointer', () => {
     key(thumb(), 'End');
     expect(values()).toEqual([50]);
     expect(readOnly.onValueChange).not.toHaveBeenCalled();
-    expect(readOnly.onValueChangeEnd).not.toHaveBeenCalled();
+    expect(readOnly.onValueCommit).not.toHaveBeenCalled();
   });
 
   it('invalid marks the root and control only and stays interactive', () => {
@@ -783,11 +783,11 @@ describe('Slider primitive: pointer', () => {
 
   it('unmount while dragging removes the listeners: later moves change nothing', () => {
     const removed = rs.spyOn(document, 'removeEventListener');
-    const { onValueChange, onValueChangeEnd, unmount } = renderSlider({ defaultValue: [50] });
+    const { onValueChange, onValueCommit, unmount } = renderSlider({ defaultValue: [50] });
     press(control(), 60);
     unmount();
     // An unmount ends silently.
-    expect(onValueChangeEnd).not.toHaveBeenCalled();
+    expect(onValueCommit).not.toHaveBeenCalled();
     const types = removed.mock.calls.map(call => call[0]);
     expect(types).toEqual(expect.arrayContaining(['pointermove', 'pointerup', 'pointercancel']));
     move(90);
@@ -860,7 +860,7 @@ describe('Slider primitive: keyboard and ARIA', () => {
   });
 
   it('keys: arrows/Page/Home/End, with a change then an end per handled keydown', () => {
-    const { onValueChange, onValueChangeEnd } = renderSlider({ defaultValue: [50] });
+    const { onValueChange, onValueCommit } = renderSlider({ defaultValue: [50] });
     const steps: [string, KeyboardEventInit, number][] = [
       ['ArrowRight', {}, 51],
       ['ArrowLeft', {}, 50],
@@ -880,17 +880,17 @@ describe('Slider primitive: keyboard and ARIA', () => {
       expect(values()).toEqual([expected]);
     }
     expect(onValueChange).toHaveBeenCalledTimes(steps.length);
-    expect(onValueChangeEnd).toHaveBeenCalledTimes(steps.length);
+    expect(onValueCommit).toHaveBeenCalledTimes(steps.length);
     expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'step-key' });
     // At the max: no change, but still an end.
     key(thumb(), 'ArrowRight');
     expect(onValueChange).toHaveBeenCalledTimes(steps.length);
-    expect(onValueChangeEnd).toHaveBeenCalledTimes(steps.length + 1);
+    expect(onValueCommit).toHaveBeenCalledTimes(steps.length + 1);
     // ArrowUp/ArrowDown do nothing on a horizontal slider, with no callbacks.
     key(thumb(), 'ArrowDown');
     key(thumb(), 'ArrowUp');
     expect(values()).toEqual([100]);
-    expect(onValueChangeEnd).toHaveBeenCalledTimes(steps.length + 1);
+    expect(onValueCommit).toHaveBeenCalledTimes(steps.length + 1);
   });
 
   it('keys follow the step (5 and 0.5), and the large step is 10 steps unless given', () => {
@@ -916,7 +916,7 @@ describe('Slider primitive: keyboard and ARIA', () => {
   });
 
   it('range keys stop at the other thumb and at minSteps x step', () => {
-    const { onValueChange, onValueChangeEnd } = renderSlider({
+    const { onValueChange, onValueCommit } = renderSlider({
       defaultValue: [20, 80],
       thumbs: 2,
     });
@@ -925,11 +925,11 @@ describe('Slider primitive: keyboard and ARIA', () => {
     key(thumb(0), 'End');
     expect(values()).toEqual([80, 80]);
     onValueChange.mockClear();
-    onValueChangeEnd.mockClear();
+    onValueCommit.mockClear();
     key(thumb(1), 'Home');
     expect(values()).toEqual([80, 80]);
     expect(onValueChange).not.toHaveBeenCalled();
-    expect(onValueChangeEnd).toHaveBeenCalledTimes(1);
+    expect(onValueCommit).toHaveBeenCalledTimes(1);
   });
 
   it('minStepsBetweenThumbs 2 via keyboard: high Home -> [20,22], low End -> [78,80]', () => {
