@@ -556,6 +556,7 @@ one close callback when its parent menu or its logical parent (a lab Dialog or D
 | `select-api` #1 | single `value` / `defaultValue` `['x']` → `'x'` / `null` | rewrite the literal when `multiple` is absent; report the rest | 159 `<Select` / 113 files |
 | `select-api` #2 | Ark `onValueChange({ value, items })`, `onOpenChange({ open })`, `onHighlightChange({ highlightedValue })` → `(v, details)` | transform `lab-callback-value-first`; inline `({ value })` with `value[0]` → `value`; report named handlers and `items` reads | same |
 | `select-api` #3 | `createListCollection` comes from the lab; `ids`, `onSelect`, `loopFocus`, `onInteractOutside` and `SelectPositioner contentProps` removed | rename the import; report the rest | `ids=` ~5 (DestinationForm, EnforcementFormDrawer, create-preview-rule-step) |
+| `select-api` #4 | `SelectSearchInput onChange={fn}` → `onValueChange={fn}`; `onClear` removed (`details.reason === 'clear-press'`) | transform `select-search-input-onvaluechange`: rename the attribute; report `onClear` | 20 / 20 files; `onClear` 0 |
 | `select-api` #5 | highlight: as `dropdown-menu-api` #4 (`highlightedValue={null}` is controlled with nothing highlighted; `undefined` is uncontrolled); DS `defaultHighlightedValue` kept | report a `null`-able `highlightedValue` | 0 |
 | `select-api` #6 | `FilterCascade` → `Select` + `SelectLevels`; `FilterCascadeCheckboxItem` → `SelectCheckboxItem` | report | `<FilterCascade` 2; checkbox item 2 / 2 files |
 | `select-api` #7 | `SelectButton as` removed (DS Button's polymorphism; §8, R223) | report each `as=` | 0 known |
@@ -568,7 +569,9 @@ Not breaking: the keyed type names `SelectValueChangeDetails` / `SelectValueChan
 `SelectLoadChildrenDetails` (`{ signal }`) names `loadChildren`'s third argument. The public
 reason unions list only the words their senders pass: no `imperative` (only the kernel api with no
 user event sends it, and the lab exposes no api), no `tab` (Tab never closes the list) and no
-`typeahead` on open. `SelectCheckboxItem` details and the Props exports (`SelectButtonTagValueProps`,
+`typeahead` on open. `SelectSearchInputValueChangeDetails` / `SelectSearchInputValueChangeReason` and
+`SelectCheckboxItemCheckedChangeDetails` / `SelectCheckboxItemCheckedChangeReason` (`press`;
+`onCheckedChange` gains a second argument, which a one-argument handler ignores), and the Props exports (`SelectButtonTagValueProps`,
 `SelectContentProps`, `SelectGroupProps`, `SelectGroupLabelProps`, `SelectHeaderProps`,
 `SelectOptionDescriptionProps`, `SelectOptionIndicatorProps`, `SelectOptionTextProps`) are new.
 The `parent-close` reason: a Select gets one close callback when its logical parent (a lab Dialog

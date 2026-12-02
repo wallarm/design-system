@@ -91,7 +91,8 @@ Drawn here, not reused, because the DS part reaches Ark:
 ## Props
 
 Every part keeps the DS props and exports its `…Props` type. `SelectButton` drops `as` (DS
-Button's polymorphism, `select-api` #7). `Select` changes these:
+Button's polymorphism, `select-api` #7). `Select`, `SelectSearchInput` and `SelectCheckboxItem`
+change these:
 
 ```ts
 type SelectValueChangeReason =
@@ -107,6 +108,10 @@ type SelectHighlightChangeReason = 'pointer' | 'keyboard' | 'typeahead' | 'filte
 type SelectHighlightChangeDetails = ChangeDetails<SelectHighlightChangeReason>;
 type SelectHighlightDetails = ListHighlightDetails;          // onHighlight's: { index, event? }
 interface SelectLoadChildrenDetails { signal: AbortSignal } // aborted on unmount
+type SelectSearchInputValueChangeReason = 'input-change' | 'clear-press'; // clear-press: the clear button
+type SelectSearchInputValueChangeDetails = ChangeDetails<SelectSearchInputValueChangeReason>;
+type SelectCheckboxItemCheckedChangeReason = 'press';                    // a click (Enter / Space click natively)
+type SelectCheckboxItemCheckedChangeDetails = ChangeDetails<SelectCheckboxItemCheckedChangeReason>;
 
 type SelectValue<M extends boolean, V extends 'leaf' | 'path'> =
   V extends 'path' ? (M extends true ? string[][] : Array<string | object>)
@@ -150,6 +155,15 @@ type SelectProps<T extends SelectDataItem, M extends boolean, V extends 'leaf' |
   status?: 'idle' | 'loading' | 'error'; // the paged list's; default 'idle'
 };
 
+type SelectSearchInputProps = Omit<InputHTMLAttributes<HTMLInputElement>,
+  'children' | 'onChange' | 'color' | 'size' | 'type' | 'value' | 'defaultValue'> & TestableProps & {
+  value: string;                      // controlled only (defaultValue deferred, R205)
+  onValueChange?: (value: string, details: SelectSearchInputValueChangeDetails) => void;
+  ref?: Ref<HTMLInputElement>;        // onChange and onClear removed (select-api #4)
+};
+// SelectCheckboxItemProps: checked: boolean;
+//   onCheckedChange?: (checked: boolean, details: SelectCheckboxItemCheckedChangeDetails) => void;
+
 createListCollection({ items, hasChildren?: (item) => boolean,     // lazy: no `children` yet
   isContent?: (item) => boolean, … });                              // opens a content level (R76)
 
@@ -161,6 +175,11 @@ useSelectSearch(collection, {
 ```
 
 `details.cancel()` in `onValueChange` keeps the old value, and the popup stays open.
+
+`SelectSearchInput` and `SelectCheckboxItem` are controlled only, so their `details.cancel()` has
+nothing to keep. `useSelectSearch` keeps `searchValue` / `onSearchChange` (a hook result, R205):
+`onValueChange={onSearchChange}` type-checks, the details argument is ignored. The clear button
+reports `onValueChange('', { reason: 'clear-press' })` once, where `onClear` then `onChange('')` were.
 
 **The value type follows `multiple` and `valueMode`** (generics inferred from the props, not a
 union): `multiple` given as a literal and `valueMode` omitted give `string | null` or `string[]`, as
@@ -180,7 +199,7 @@ const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(coll
   <SelectButton />
   <SelectPositioner>
     <SelectLevels
-      header={<SelectSearchInput value={searchValue} onChange={onSearchChange} />}
+      header={<SelectSearchInput value={searchValue} onValueChange={onSearchChange} />}
       footer={<SelectFooter><SelectCancel /><SelectApply /></SelectFooter>}
     />
   </SelectPositioner>
@@ -567,7 +586,7 @@ const handleSearchChange = (query: string) => {
   <SelectButton />
   <SelectPositioner>
     <SelectHeader>
-      <SelectSearchInput value={searchValue} onChange={handleSearchChange} />
+      <SelectSearchInput value={searchValue} onValueChange={handleSearchChange} />
     </SelectHeader>
     <SelectContent />
   </SelectPositioner>
@@ -708,6 +727,8 @@ const collection = createListCollection({ items });
 | `defaultHighlightedValue` | kept (R206) |
 | `highlightedValue={null}`: uncontrolled | `null` is controlled with nothing highlighted; `undefined` is uncontrolled |
 | `SelectButton as` (DS Button's polymorphism) | removed (§8, R223) |
+| `SelectSearchInput onChange={fn}`, `onClear` | `onValueChange={fn}` (`(value, details)`); `onClear` removed: `details.reason === 'clear-press'` (`select-api` #4, R205) |
+| `FilterCascadeCheckboxItem onCheckedChange={(checked) => …}` | `SelectCheckboxItem onCheckedChange={(checked, details) => …}`, reason `press` |
 | `positioning` (Ark `PositioningOptions`) | `positioning` (`PositionOptions`; same names for what DS passes: `placement`, `sameWidth`, `offset`, `gutter`) |
 | `FilterCascade` (nested) | `Select` with `children` in the items and `SelectLevels`; `valueMode: 'path'` for FilterCascade's `string[]` value |
 | `createFilterCascadeCollection({ hasChildren })` + `loadChildren={(item, path) => …}` | `createListCollection({ hasChildren })` + `loadChildren={(item, path, { signal }) => …}` on `Select` (`valueMode: 'path'` for deep values, R47) |

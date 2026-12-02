@@ -1,4 +1,5 @@
-import type { ChangeEvent, FC, InputHTMLAttributes, KeyboardEvent, Ref } from 'react';
+import type { ChangeEvent, FC, InputHTMLAttributes, KeyboardEvent, MouseEvent, Ref } from 'react';
+import { type ChangeDetails, changeDetails } from '@wallarm-org/behaviors';
 import { InputGroup } from '../../components/InputGroup/InputGroup';
 import { InputGroupAddon } from '../../components/InputGroup/InputGroupAddon';
 import { Search, X } from '../../icons';
@@ -8,6 +9,10 @@ import { FieldControlScope } from '../Field/FieldContext';
 import { Input } from '../Input';
 import { useSelectContext } from './SelectContext';
 
+/** Typing in the field, or the built-in clear button emptying it. */
+export type SelectSearchInputValueChangeReason = 'input-change' | 'clear-press';
+export type SelectSearchInputValueChangeDetails = ChangeDetails<SelectSearchInputValueChangeReason>;
+
 export interface SelectSearchInputProps
   extends Omit<
       InputHTMLAttributes<HTMLInputElement>,
@@ -15,9 +20,8 @@ export interface SelectSearchInputProps
     >,
     TestableProps {
   value: string;
-  onChange: (value: string) => void;
-  /** Called when the built-in clear button empties the field, before `onChange('')`. */
-  onClear?: () => void;
+  /** The clear button reports `''` with `details.reason === 'clear-press'`. */
+  onValueChange?: (value: string, details: SelectSearchInputValueChangeDetails) => void;
   ref?: Ref<HTMLInputElement>;
 }
 
@@ -34,8 +38,7 @@ const INPUT_OWNED_KEYS = new Set([' ', 'Home', 'End']);
  */
 export const SelectSearchInput: FC<SelectSearchInputProps> = ({
   value,
-  onChange,
-  onClear,
+  onValueChange,
   onKeyDown,
   disabled = false,
   placeholder = 'Search',
@@ -51,11 +54,10 @@ export const SelectSearchInput: FC<SelectSearchInputProps> = ({
     onKeyDown?.(event);
     if (INPUT_OWNED_KEYS.has(event.key)) event.stopPropagation();
   };
-  const handleChange = (event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value);
-  const handleClear = () => {
-    onClear?.();
-    onChange('');
-  };
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) =>
+    onValueChange?.(event.target.value, changeDetails('input-change', event.nativeEvent));
+  const handleClear = (event: MouseEvent<HTMLButtonElement>) =>
+    onValueChange?.('', changeDetails('clear-press', event.nativeEvent));
 
   const showClear = value.length > 0 && !disabled;
 

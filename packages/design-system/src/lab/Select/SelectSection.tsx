@@ -7,6 +7,7 @@ import type {
   ReactNode,
   Ref,
 } from 'react';
+import { type ChangeDetails, changeDetails } from '@wallarm-org/behaviors';
 import {
   dropdownMenuItemIndicatorClassName,
   dropdownMenuItemVariants,
@@ -50,12 +51,17 @@ SelectSection.displayName = 'SelectSection';
 // them (X2); the kernel skips a prevented keydown, so preventing them keeps the list as it was.
 const LIST_MOVE_KEYS = new Set(['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
 
+/** A click on the row (Enter and Space click the button natively). */
+export type SelectCheckboxItemCheckedChangeReason = 'press';
+export type SelectCheckboxItemCheckedChangeDetails =
+  ChangeDetails<SelectCheckboxItemCheckedChangeReason>;
+
 export interface SelectCheckboxItemProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange'>,
     TestableProps {
   ref?: Ref<HTMLButtonElement>;
   checked: boolean;
-  onCheckedChange?: (checked: boolean) => void;
+  onCheckedChange?: (checked: boolean, details: SelectCheckboxItemCheckedChangeDetails) => void;
   /** Before the label, in the options' 16px icon slot — a status dot. */
   icon?: ReactNode;
 }
@@ -80,7 +86,8 @@ export const SelectCheckboxItem: FC<SelectCheckboxItemProps> = ({
 
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     onClick?.(event);
-    if (!event.defaultPrevented) onCheckedChange?.(!checked);
+    if (!event.defaultPrevented)
+      onCheckedChange?.(!checked, changeDetails('press', event.nativeEvent));
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {

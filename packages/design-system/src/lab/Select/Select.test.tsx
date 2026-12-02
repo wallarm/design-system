@@ -55,6 +55,9 @@ import {
   SelectButton,
   SelectCancel,
   SelectCheckboxItem,
+  type SelectCheckboxItemCheckedChangeDetails,
+  type SelectCheckboxItemCheckedChangeReason,
+  type SelectCheckboxItemProps,
   SelectClearTrigger,
   SelectContent,
   SelectContentLevel,
@@ -86,6 +89,9 @@ import {
   SelectPositioner,
   type SelectProps,
   SelectSearchInput,
+  type SelectSearchInputProps,
+  type SelectSearchInputValueChangeDetails,
+  type SelectSearchInputValueChangeReason,
   SelectSection,
   SelectSeparator,
   type SelectValueChangeDetails,
@@ -111,7 +117,7 @@ const renderSelect = (extra?: { multiple?: boolean }) => {
         <SelectContent>
           <SelectSearchInput
             value=''
-            onChange={() => undefined}
+            onValueChange={() => undefined}
             data-testid='search'
             data-analytics-id='FRAMEWORK_SEARCH'
           />
@@ -419,7 +425,7 @@ describe('SelectSearchInput keyboard', () => {
           <SelectHeader>
             <SelectSearchInput
               value={query}
-              onChange={setQuery}
+              onValueChange={setQuery}
               onKeyDown={onKeyDown}
               data-testid='search'
             />
@@ -486,7 +492,7 @@ describe('SelectSearchInput keyboard', () => {
         <SelectButton data-testid='trigger' />
         <SelectPositioner>
           <SelectHeader>
-            <SelectSearchInput value='' onChange={rs.fn()} data-testid='search' />
+            <SelectSearchInput value='' onValueChange={rs.fn()} data-testid='search' />
           </SelectHeader>
           <SelectContent>
             {items.map(item => (
@@ -773,7 +779,7 @@ function WithSearch() {
       <SelectButton />
       <SelectPositioner>
         <SelectHeader>
-          <SelectSearchInput value={searchValue} onChange={onSearchChange} />
+          <SelectSearchInput value={searchValue} onValueChange={onSearchChange} />
         </SelectHeader>
         <SelectContent>
           {filteredCollection.size === 0 ? (
@@ -809,7 +815,7 @@ function SearchWith(props: { defaultValue?: string; value?: string | null }) {
       <SelectButton />
       <SelectPositioner>
         <SelectHeader>
-          <SelectSearchInput value={searchValue} onChange={onSearchChange} />
+          <SelectSearchInput value={searchValue} onValueChange={onSearchChange} />
         </SelectHeader>
         <SelectContent>
           {filteredCollection.items.map(skill => (
@@ -1151,7 +1157,7 @@ describe('Props', () => {
         <SelectButton ref={button} data-testid='trigger' />
         <SelectPositioner>
           <SelectHeader>
-            <SelectSearchInput ref={input} value='' onChange={rs.fn()} />
+            <SelectSearchInput ref={input} value='' onValueChange={rs.fn()} />
           </SelectHeader>
           <SelectContent>
             <SelectOption ref={option} item={items[0] as Lab.SelectDataItem} data-testid='react'>
@@ -1317,7 +1323,7 @@ const InField = (props: {
         )}
         <SelectPositioner>
           <SelectContent>
-            <SelectSearchInput value='' onChange={() => undefined} data-testid='search' />
+            <SelectSearchInput value='' onValueChange={() => undefined} data-testid='search' />
             {items.map(item => (
               <SelectOption key={item.value} item={item}>
                 <SelectOptionText>{item.label}</SelectOptionText>
@@ -1826,7 +1832,9 @@ function Nested({
         <SelectLevels
           renderItem={renderItem}
           header={
-            search ? <SelectSearchInput value={searchValue} onChange={onSearchChange} /> : undefined
+            search ? (
+              <SelectSearchInput value={searchValue} onValueChange={onSearchChange} />
+            ) : undefined
           }
           footer={
             apply ? (
@@ -2196,7 +2204,7 @@ describe('Nested levels and Apply', () => {
         <SelectPositioner>
           <SelectLevels
             data-testid='geo-levels'
-            header={<SelectSearchInput value='' onChange={() => undefined} />}
+            header={<SelectSearchInput value='' onValueChange={() => undefined} />}
             footer={
               <SelectFooter>
                 <SelectApply />
@@ -2518,7 +2526,7 @@ function ScopeSearch({ searchIn, searchThreshold, levels, ...props }: ScopeSearc
             <SelectSearchInput
               aria-label='Search Scope'
               value={searchValue}
-              onChange={onSearchChange}
+              onValueChange={onSearchChange}
             />
           }
         />
@@ -2833,7 +2841,7 @@ describe('FilterCascade parity: composed levels', () => {
       <Select collection={scopes} valueMode='path' data-testid='scope' defaultOpen>
         <SelectButton aria-label='Scope' />
         <SelectPositioner>
-          <SelectLevels header={<SelectSearchInput value='' onChange={() => undefined} />} />
+          <SelectLevels header={<SelectSearchInput value='' onValueChange={() => undefined} />} />
         </SelectPositioner>
       </Select>
     );
@@ -3303,7 +3311,11 @@ function RenderFnSelect({ onItems }: { onItems: (items: SelectDataItem[]) => voi
       <SelectButton data-testid='trigger' />
       <SelectPositioner>
         <SelectHeader>
-          <SelectSearchInput data-testid='search' value={searchValue} onChange={onSearchChange} />
+          <SelectSearchInput
+            data-testid='search'
+            value={searchValue}
+            onValueChange={onSearchChange}
+          />
         </SelectHeader>
         <SelectContent>{renderRows}</SelectContent>
       </SelectPositioner>
@@ -3329,7 +3341,11 @@ function SizerSelect() {
       <SelectButton data-testid='trigger' />
       <SelectPositioner>
         <SelectHeader>
-          <SelectSearchInput data-testid='search' value={searchValue} onChange={onSearchChange} />
+          <SelectSearchInput
+            data-testid='search'
+            value={searchValue}
+            onValueChange={onSearchChange}
+          />
         </SelectHeader>
         <SelectContent>{renderWindow}</SelectContent>
       </SelectPositioner>
@@ -3466,7 +3482,11 @@ function VirtualSelect({ search = false }: { search?: boolean }) {
       <SelectPositioner>
         {search && (
           <SelectHeader>
-            <SelectSearchInput data-testid='search' value={searchValue} onChange={onSearchChange} />
+            <SelectSearchInput
+              data-testid='search'
+              value={searchValue}
+              onValueChange={onSearchChange}
+            />
           </SelectHeader>
         )}
         <SelectContent />
@@ -4276,4 +4296,102 @@ describe('select-api', () => {
       expect(screen.getByTestId('trigger')).toHaveAttribute('aria-expanded', 'false');
     },
   );
+});
+
+// R205: SelectSearchInput reports `onValueChange(value, details)` like every lab value; the reason
+// says what the dropped `onClear` said. SelectCheckboxItem's toggle carries kernel-shaped details.
+describe('SelectSearchInput and SelectCheckboxItem details (select-api #4)', () => {
+  const renderSearch = (onValueChange: SelectSearchInputProps['onValueChange'], value = '') => {
+    const collection = createListCollection({ items });
+    return render(
+      <Select collection={collection} defaultOpen data-testid='select'>
+        <SelectButton data-testid='trigger' />
+        <SelectPositioner>
+          <SelectHeader>
+            <SelectSearchInput value={value} onValueChange={onValueChange} data-testid='search' />
+          </SelectHeader>
+          <SelectContent />
+        </SelectPositioner>
+      </Select>,
+    );
+  };
+
+  it('typing reports the text with input-change', async () => {
+    const onValueChange = rs.fn();
+    renderSearch(onValueChange, 'a');
+    const input = within(await screen.findByTestId('search')).getByRole('textbox');
+    fireEvent.change(input, { target: { value: 'ab' } });
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenCalledWith(
+      'ab',
+      expect.objectContaining({ reason: 'input-change' }),
+    );
+    expect(onValueChange.mock.calls[0]?.[1].event).toBeInstanceOf(Event);
+  });
+
+  it('the clear button reports an empty value once with clear-press', async () => {
+    const onValueChange = rs.fn();
+    renderSearch(onValueChange, 'ab');
+    const group = await screen.findByTestId('search');
+    await userEvent.click(within(group).getByRole('button', { name: 'Clear' }));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenCalledWith(
+      '',
+      expect.objectContaining({ reason: 'clear-press' }),
+    );
+  });
+
+  it('a checkbox item click reports the next checked state with press', async () => {
+    const onCheckedChange = rs.fn();
+    render(
+      <SelectCheckboxItem checked={false} onCheckedChange={onCheckedChange} data-testid='row'>
+        Row
+      </SelectCheckboxItem>,
+    );
+    await userEvent.click(screen.getByTestId('row'));
+    expect(onCheckedChange).toHaveBeenCalledTimes(1);
+    expect(onCheckedChange).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({ reason: 'press' }),
+    );
+  });
+
+  it('pins the types: onChange and onClear are gone, useSelectSearch plugs in (R205)', () => {
+    type Pins = [
+      Equals<SelectSearchInputValueChangeReason, 'input-change' | 'clear-press'>,
+      Equals<
+        SelectSearchInputValueChangeDetails,
+        ChangeDetails<SelectSearchInputValueChangeReason>
+      >,
+      Equals<
+        SelectSearchInputProps['onValueChange'],
+        ((value: string, details: SelectSearchInputValueChangeDetails) => void) | undefined
+      >,
+      Equals<Extract<keyof SelectSearchInputProps, 'onChange' | 'onClear'>, never>,
+      Equals<SelectCheckboxItemCheckedChangeReason, 'press'>,
+      Equals<
+        SelectCheckboxItemCheckedChangeDetails,
+        ChangeDetails<SelectCheckboxItemCheckedChangeReason>
+      >,
+      Equals<
+        SelectCheckboxItemProps['onCheckedChange'],
+        ((checked: boolean, details: SelectCheckboxItemCheckedChangeDetails) => void) | undefined
+      >,
+    ];
+    const pins: Pins = [true, true, true, true, true, true, true];
+    expect(pins).toHaveLength(7);
+
+    const { result } = renderHook(() => useSelectSearch(createListCollection({ items })));
+    const props: SelectSearchInputProps = {
+      value: result.current.searchValue,
+      onValueChange: result.current.onSearchChange,
+    };
+    expect(props.onValueChange).toBe(result.current.onSearchChange);
+
+    // @ts-expect-error `onChange` is now `onValueChange` (select-api #4).
+    const withOnChange = <SelectSearchInput value='' onChange={rs.fn()} />;
+    // @ts-expect-error `onClear` is gone: `details.reason === 'clear-press'` (select-api #4).
+    const withOnClear = <SelectSearchInput value='' onClear={rs.fn()} />;
+    expect([withOnChange, withOnClear]).toHaveLength(2);
+  });
 });
