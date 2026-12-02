@@ -16,7 +16,12 @@ import {
   within,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { ListHighlightDetails, PathNode, PositionOptions } from '@wallarm-org/behaviors';
+import type {
+  ChangeDetails,
+  ListHighlightDetails,
+  PathNode,
+  PositionOptions,
+} from '@wallarm-org/behaviors';
 import { useVirtualizer } from '@wallarm-org/behaviors/react';
 import { checkPattern, patternProblems } from '@wallarm-org/behaviors/testing';
 import {
@@ -49,7 +54,6 @@ import {
   SelectApply,
   SelectButton,
   SelectCancel,
-  type SelectChangeDetails,
   SelectCheckboxItem,
   SelectClearTrigger,
   SelectContent,
@@ -60,6 +64,8 @@ import {
   SelectGroup,
   SelectGroupLabel,
   SelectHeader,
+  type SelectHighlightChangeDetails,
+  type SelectHighlightChangeReason,
   type SelectHighlightDetails,
   SelectInput,
   type SelectLevelData,
@@ -70,6 +76,9 @@ import {
   SelectLevelParentItem,
   SelectLevels,
   type SelectLevelsProps,
+  type SelectLoadChildrenDetails,
+  type SelectOpenChangeDetails,
+  type SelectOpenChangeReason,
   SelectOption,
   SelectOptionHint,
   SelectOptionIndicator,
@@ -79,6 +88,8 @@ import {
   SelectSearchInput,
   SelectSection,
   SelectSeparator,
+  type SelectValueChangeDetails,
+  type SelectValueChangeReason,
   useSelectSearch,
 } from './index';
 import * as LabStories from './Select.stories';
@@ -397,7 +408,7 @@ describe('SelectSearchInput keyboard', () => {
     onValueChange,
   }: {
     onKeyDown?: () => void;
-    onValueChange?: (value: string | object | null, details: SelectChangeDetails) => void;
+    onValueChange?: (value: string | object | null, details: SelectValueChangeDetails) => void;
   }) => {
     const [query, setQuery] = useState('');
     const collection = createListCollection({ items });
@@ -1004,47 +1015,60 @@ describe('Props', () => {
       Equals<Single['defaultValue'], string | object | null | undefined>,
       Equals<
         Single['onValueChange'],
-        ((value: string | object | null, details: SelectChangeDetails) => void) | undefined
+        ((value: string | object | null, details: SelectValueChangeDetails) => void) | undefined
       >,
       Equals<Multiple['value'], string[] | undefined>,
       Equals<
         Multiple['onValueChange'],
-        ((value: string[], details: SelectChangeDetails) => void) | undefined
+        ((value: string[], details: SelectValueChangeDetails) => void) | undefined
       >,
+      Equals<SelectValueChangeDetails, ChangeDetails<SelectValueChangeReason>>,
+      // Every word a setValue sender passes (selectPrimitive + SelectInputTags), R203.
       Equals<
-        SelectChangeDetails['reason'],
+        SelectValueChangeReason,
+        | 'item-press'
+        | 'action-press'
+        | 'clear-press'
+        | 'remove-press'
+        | 'trigger-key'
+        | 'typeahead'
+        | 'content-commit'
+        | 'reset'
+      >,
+      Equals<SelectProps['open'], boolean | undefined>,
+      Equals<SelectProps['defaultOpen'], boolean | undefined>,
+      Equals<
+        SelectProps['onOpenChange'],
+        ((open: boolean, details: SelectOpenChangeDetails) => void) | undefined
+      >,
+      Equals<SelectOpenChangeDetails, ChangeDetails<SelectOpenChangeReason>>,
+      // Every word a setOpen / openOn / layer-dismiss sender passes; no 'tab' (Tab never closes)
+      // and no 'typeahead' (openOn gets only trigger-key and trigger-press), R203.
+      Equals<
+        SelectOpenChangeReason,
         | 'trigger-press'
         | 'trigger-key'
         | 'item-press'
         | 'escape'
         | 'outside-press'
         | 'focus-outside'
-        | 'tab'
         | 'arrow-left'
         | 'action-press'
-        | 'clear-press'
-        | 'remove-press'
-        | 'reset'
-        | 'typeahead'
         | 'content-commit'
         | 'parent-close'
-        | 'imperative'
-      >,
-      Equals<SelectProps['open'], boolean | undefined>,
-      Equals<SelectProps['defaultOpen'], boolean | undefined>,
-      Equals<
-        SelectProps['onOpenChange'],
-        ((open: boolean, details: SelectChangeDetails) => void) | undefined
       >,
       Equals<SelectProps['highlightedValue'], string | null | undefined>,
       Equals<
         SelectProps['onHighlightChange'],
-        ((value: string | null, details: SelectHighlightDetails) => void) | undefined
+        ((value: string | null, details: SelectHighlightChangeDetails) => void) | undefined
       >,
+      Equals<SelectHighlightChangeDetails, ChangeDetails<SelectHighlightChangeReason>>,
+      // Every word a highlight( sender passes (R221); the no-event `imperative` is api-only.
       Equals<
-        SelectHighlightDetails['reason'],
-        'pointer' | 'keyboard' | 'typeahead' | 'filter' | 'close' | 'imperative'
+        SelectHighlightChangeReason,
+        'pointer' | 'keyboard' | 'typeahead' | 'filter' | 'close'
       >,
+      Equals<SelectProps['defaultHighlightedValue'], string | null | undefined>,
       Equals<SelectProps['positioning'], PositionOptions | undefined>,
       Equals<SelectProps['closeOnSelect'], boolean | undefined>,
       Equals<SelectProps['deselectable'], boolean | undefined>,
@@ -1063,7 +1087,6 @@ describe('Props', () => {
           | 'readOnly'
           | 'onSelect'
           | 'loopFocus'
-          | 'defaultHighlightedValue'
           | 'autoComplete'
           | 'dir'
           | 'lazyMount'
@@ -1081,6 +1104,11 @@ describe('Props', () => {
       Equals<ComponentProps<typeof SelectOption>['ref'], Ref<HTMLDivElement> | undefined>,
     ];
     const pins: Pins = [
+      true,
+      true,
+      true,
+      true,
+      true,
       true,
       true,
       true,
@@ -1189,7 +1217,7 @@ describe('Props', () => {
 
   it('details.cancel() in onValueChange keeps the old value', async () => {
     const collection = createListCollection({ items });
-    const onValueChange = (_value: unknown, details: SelectChangeDetails) => details.cancel();
+    const onValueChange = (_value: unknown, details: SelectValueChangeDetails) => details.cancel();
     render(
       <Select collection={collection} defaultValue='react' onValueChange={onValueChange}>
         <SelectButton data-testid='trigger' />
@@ -1952,12 +1980,12 @@ describe('Nested levels and Apply', () => {
       Equals<PathSingle['value'], Array<string | object> | undefined>,
       Equals<
         PathSingle['onValueChange'],
-        ((value: Array<string | object>, details: SelectChangeDetails) => void) | undefined
+        ((value: Array<string | object>, details: SelectValueChangeDetails) => void) | undefined
       >,
       Equals<PathMultiple['value'], string[][] | undefined>,
       Equals<
         PathMultiple['onValueChange'],
-        ((value: string[][], details: SelectChangeDetails) => void) | undefined
+        ((value: string[][], details: SelectValueChangeDetails) => void) | undefined
       >,
       Equals<LeafMultiple['value'], string[] | undefined>,
       Equals<SelectProps['valueMode'], 'leaf' | 'path' | undefined>,
@@ -4043,4 +4071,209 @@ describe('Highlight reasons (R221)', () => {
       expect.objectContaining({ reason: 'pointer' }),
     );
   });
+});
+
+describe('select-api', () => {
+  it('the unkeyed details name and SelectButton as are gone; onHighlight and loadChildren details are named', () => {
+    // @ts-expect-error SelectChangeDetails → SelectValueChangeDetails / SelectOpenChangeDetails
+    type Gone = import('./index').SelectChangeDetails;
+    const gone: Gone | undefined = undefined;
+    expect(gone).toBeUndefined();
+    type Pins = [
+      // The freed name is the onHighlight details (R214).
+      Equals<SelectHighlightDetails, ListHighlightDetails>,
+      Equals<
+        SelectProps['onHighlight'],
+        ((value: string | null, details: SelectHighlightDetails) => void) | undefined
+      >,
+      Equals<Parameters<NonNullable<SelectProps['loadChildren']>>[2], SelectLoadChildrenDetails>,
+      Equals<SelectLoadChildrenDetails, { signal: AbortSignal }>,
+      Equals<Extract<keyof Lab.SelectButtonProps, 'as'>, never>,
+      // X7: every part has a Props type.
+      Equals<Lab.SelectButtonTagValueProps, ComponentProps<typeof Lab.SelectButtonTagValue>>,
+      Equals<Lab.SelectContentProps, ComponentProps<typeof SelectContent>>,
+      Equals<Lab.SelectGroupProps, ComponentProps<typeof SelectGroup>>,
+      Equals<Lab.SelectGroupLabelProps, ComponentProps<typeof SelectGroupLabel>>,
+      Equals<Lab.SelectHeaderProps, ComponentProps<typeof SelectHeader>>,
+      Equals<Lab.SelectOptionDescriptionProps, ComponentProps<typeof Lab.SelectOptionDescription>>,
+      Equals<Lab.SelectOptionIndicatorProps, ComponentProps<typeof SelectOptionIndicator>>,
+      Equals<Lab.SelectOptionTextProps, ComponentProps<typeof SelectOptionText>>,
+    ];
+    const pins: Pins = [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ];
+    expect(pins.every(Boolean)).toBe(true);
+    const collection = createListCollection({ items });
+    const el = (
+      <Select collection={collection}>
+        {/* @ts-expect-error `as` removed (DS Button's polymorphism; §8, R223) */}
+        <SelectButton as='a' />
+      </Select>
+    );
+    expect(el).toBeTruthy();
+  });
+
+  type FixtureProps = Pick<
+    SelectProps<SelectDataItem, false, 'leaf'>,
+    | 'defaultValue'
+    | 'onValueChange'
+    | 'onOpenChange'
+    | 'highlightedValue'
+    | 'defaultHighlightedValue'
+    | 'onHighlightChange'
+  > & { apply?: boolean };
+  const Fixture = ({ apply, ...props }: FixtureProps) => {
+    const collection = createListCollection({ items });
+    return (
+      <Select collection={collection} name='framework' data-testid='select' {...props}>
+        <SelectButton data-testid='trigger' />
+        <SelectPositioner>
+          <SelectContent>
+            {items.map(item => (
+              <SelectOption key={item.value} item={item} data-testid={`option-${item.value}`}>
+                <SelectOptionText>{item.label}</SelectOptionText>
+              </SelectOption>
+            ))}
+            <SelectClearTrigger data-testid='clear'>Clear</SelectClearTrigger>
+          </SelectContent>
+          {apply && (
+            <SelectFooter>
+              <SelectCancel data-testid='cancel' />
+              <SelectApply data-testid='apply' />
+            </SelectFooter>
+          )}
+        </SelectPositioner>
+      </Select>
+    );
+  };
+
+  it('highlightedValue={null} is controlled: the parent keeps nothing highlighted (R206)', async () => {
+    const onHighlightChange = rs.fn();
+    render(<Fixture highlightedValue={null} onHighlightChange={onHighlightChange} />);
+    await userEvent.click(screen.getByTestId('trigger'));
+    await frame();
+    await userEvent.hover(screen.getByTestId('option-vue'));
+    expect(onHighlightChange).toHaveBeenCalledWith(
+      'vue',
+      expect.objectContaining({ reason: 'pointer' }),
+    );
+    for (const value of ['react', 'vue', 'angular']) {
+      expect(screen.getByTestId(`option-${value}`)).not.toHaveAttribute('data-highlighted');
+    }
+  });
+
+  it('defaultHighlightedValue opens with that option highlighted (R206)', async () => {
+    render(<Fixture defaultHighlightedValue='angular' />);
+    await userEvent.click(screen.getByTestId('trigger'));
+    await frame();
+    expect(screen.getByTestId('option-angular')).toHaveAttribute('data-highlighted');
+    expect(screen.getByTestId('option-react')).not.toHaveAttribute('data-highlighted');
+  });
+
+  it('an uncontrolled highlight still follows the pointer (R206)', async () => {
+    render(<Fixture />);
+    await userEvent.click(screen.getByTestId('trigger'));
+    await frame();
+    await userEvent.hover(screen.getByTestId('option-vue'));
+    expect(screen.getByTestId('option-vue')).toHaveAttribute('data-highlighted');
+  });
+
+  it('value reasons: item press, clear trigger and form reset', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <form data-testid='form'>
+        <Fixture defaultValue='react' onValueChange={onValueChange} />
+      </form>,
+    );
+    await userEvent.click(screen.getByTestId('trigger'));
+    await userEvent.click(screen.getByTestId('option-vue'));
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      'vue',
+      expect.objectContaining({ reason: 'item-press', event: expect.any(Event) }),
+    );
+    await userEvent.click(screen.getByTestId('trigger'));
+    await userEvent.click(screen.getByTestId('clear'));
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      null,
+      expect.objectContaining({ reason: 'clear-press', event: expect.any(Event) }),
+    );
+    act(() => (screen.getByTestId('form') as HTMLFormElement).reset());
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      'react',
+      expect.objectContaining({ reason: 'reset', event: expect.any(Event) }),
+    );
+  });
+
+  it('value reason: ArrowRight on a closed single trigger is trigger-key', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture defaultValue='react' onValueChange={onValueChange} />);
+    screen.getByTestId('trigger').focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      'vue',
+      expect.objectContaining({ reason: 'trigger-key' }),
+    );
+    expect(screen.getByTestId('trigger')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('Apply with a changed draft reports action-press on both callbacks', async () => {
+    const onValueChange = rs.fn();
+    const onOpenChange = rs.fn();
+    render(
+      <Fixture
+        apply
+        defaultValue='react'
+        onValueChange={onValueChange}
+        onOpenChange={onOpenChange}
+      />,
+    );
+    await userEvent.click(screen.getByTestId('trigger'));
+    await userEvent.click(screen.getByTestId('option-vue'));
+    await userEvent.click(screen.getByTestId('apply'));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      'vue',
+      expect.objectContaining({ reason: 'action-press' }),
+    );
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'action-press' }),
+    );
+  });
+
+  it.each(['apply', 'cancel'])(
+    '%s with nothing changed reports only onOpenChange(false, action-press)',
+    async button => {
+      const onValueChange = rs.fn();
+      const onOpenChange = rs.fn();
+      render(
+        <Fixture
+          apply
+          defaultValue='react'
+          onValueChange={onValueChange}
+          onOpenChange={onOpenChange}
+        />,
+      );
+      await userEvent.click(screen.getByTestId('trigger'));
+      await userEvent.click(screen.getByTestId(button));
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(onOpenChange).toHaveBeenLastCalledWith(
+        false,
+        expect.objectContaining({ reason: 'action-press' }),
+      );
+      expect(screen.getByTestId('trigger')).toHaveAttribute('aria-expanded', 'false');
+    },
+  );
 });

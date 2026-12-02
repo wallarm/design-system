@@ -3,7 +3,8 @@ import { SelectItemGroup } from '@wallarm-org/behaviors/react';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 
-type SelectGroupProps = Omit<ComponentPropsWithRef<'div'>, 'className' | 'id'> & TestableProps;
+export type SelectGroupProps = Omit<ComponentPropsWithRef<'div'>, 'className' | 'id'> &
+  TestableProps;
 
 /** A `role="group"` of options, named by its SelectGroupLabel. */
 export const SelectGroup: FC<SelectGroupProps> = ({ 'data-testid': testIdProp, ...props }) => {

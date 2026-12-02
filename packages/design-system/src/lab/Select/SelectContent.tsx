@@ -26,7 +26,7 @@ import { SelectOptionDescription } from './SelectOptionDescription';
 import { SelectOptionIndicator } from './SelectOptionIndicator';
 import { SelectOptionText } from './SelectOptionText';
 
-type SelectContentProps = Omit<ComponentPropsWithRef<'div'>, 'className' | 'children'> &
+export type SelectContentProps = Omit<ComponentPropsWithRef<'div'>, 'className' | 'children'> &
   TestableProps & {
     /**
      * The options, or UI SDK's render function: `items` are the list's visible items in order (the

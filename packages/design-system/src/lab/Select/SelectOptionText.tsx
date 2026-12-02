@@ -2,7 +2,7 @@ import type { ComponentPropsWithRef, FC } from 'react';
 import { SelectItemText } from '@wallarm-org/behaviors/react';
 import { useTestId } from '../../utils/testId';
 
-type SelectOptionTextProps = Omit<ComponentPropsWithRef<'span'>, 'className'>;
+export type SelectOptionTextProps = Omit<ComponentPropsWithRef<'span'>, 'className'>;
 
 /** The option's label. */
 export const SelectOptionText: FC<SelectOptionTextProps> = props => {

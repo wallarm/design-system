@@ -15,8 +15,59 @@ import { resolveVirtual, useVirtualWindows, type VirtualOptions, VirtualWindows 
 import type { ListCollection, SelectDataItem, SelectSearch } from './collection';
 import { SelectContext } from './SelectContext';
 
-export type SelectChangeDetails = ChangeDetails<SelectReason>;
-export type SelectHighlightDetails = ChangeDetails<SelectHighlightReason>;
+/**
+ * Why the value changes: every word a `setValue` sender passes (`trigger-key`: an arrow, Home or
+ * End on a closed single trigger; `remove-press`: a `SelectInput` tag's close; `action-press`:
+ * `SelectApply` with a changed draft).
+ */
+export type SelectValueChangeReason = Extract<
+  SelectReason,
+  | 'item-press'
+  | 'action-press'
+  | 'clear-press'
+  | 'remove-press'
+  | 'trigger-key'
+  | 'typeahead'
+  | 'content-commit'
+  | 'reset'
+>;
+export type SelectValueChangeDetails = ChangeDetails<SelectValueChangeReason>;
+/**
+ * Why it opens or closes: every word a `setOpen` / `openOn` / layer-dismiss sender passes
+ * (`action-press`: `SelectApply` or `SelectCancel`; `parent-close`: its logical parent closed).
+ */
+export type SelectOpenChangeReason = Extract<
+  SelectReason,
+  | 'trigger-press'
+  | 'trigger-key'
+  | 'item-press'
+  | 'escape'
+  | 'outside-press'
+  | 'focus-outside'
+  | 'arrow-left'
+  | 'action-press'
+  | 'content-commit'
+  | 'parent-close'
+>;
+export type SelectOpenChangeDetails = ChangeDetails<SelectOpenChangeReason>;
+/** Why the highlight moves: every word a `highlight(` sender passes (`close`: the list closed). */
+export type SelectHighlightChangeReason = Extract<
+  SelectHighlightReason,
+  'pointer' | 'keyboard' | 'typeahead' | 'filter' | 'close'
+>;
+export type SelectHighlightChangeDetails = ChangeDetails<SelectHighlightChangeReason>;
+/** `onHighlight`'s details: the landed row's `index` in its list. */
+export type SelectHighlightDetails = ListHighlightDetails;
+/** `loadChildren`'s details: `signal` aborts on unmount. */
+export interface SelectLoadChildrenDetails {
+  signal: AbortSignal;
+}
+
+type KernelOpenChange = (open: boolean, details: ChangeDetails<SelectReason>) => void;
+type KernelHighlightChange = (
+  value: string | null,
+  details: ChangeDetails<SelectHighlightReason>,
+) => void;
 
 export type SelectValueMode = 'leaf' | 'path';
 
@@ -43,7 +94,7 @@ interface SelectValueProps<M extends boolean, V extends SelectValueMode> {
   value?: SelectValue<M, V>;
   defaultValue?: SelectValue<M, V>;
   /** Called before the change; `details.cancel()` keeps the current value. */
-  onValueChange?: (value: SelectValue<M, V>, details: SelectChangeDetails) => void;
+  onValueChange?: (value: SelectValue<M, V>, details: SelectValueChangeDetails) => void;
 }
 
 export type SelectProps<
@@ -58,17 +109,19 @@ export type SelectProps<
     open?: boolean;
     defaultOpen?: boolean;
     /** Called before the change; `details.cancel()` keeps the current state. */
-    onOpenChange?: (open: boolean, details: SelectChangeDetails) => void;
-    /** The highlighted option; `null` or not given leaves it uncontrolled, as the DS. */
+    onOpenChange?: (open: boolean, details: SelectOpenChangeDetails) => void;
+    /** The highlighted option, controlled; `null` is controlled with nothing highlighted (R206). */
     highlightedValue?: string | null;
+    /** The option highlighted on open, uncontrolled. */
+    defaultHighlightedValue?: string | null;
     /** Called before the highlight moves; `details.cancel()` keeps it. */
-    onHighlightChange?: (value: string | null, details: SelectHighlightDetails) => void;
+    onHighlightChange?: (value: string | null, details: SelectHighlightChangeDetails) => void;
     /**
      * A keyboard move (or a controlled `highlightedValue` change) landed, mounted or not:
      * `details.index` is the row's place in its list (the visible items, the search results or the
      * level), so a window can scroll there. UI SDK's `onHighlight`; give options their `index`.
      */
-    onHighlight?: (value: string | null, details: ListHighlightDetails) => void;
+    onHighlight?: (value: string | null, details: SelectHighlightDetails) => void;
     /** Whether a pick closes the list. Default `!multiple`, as in Ark. */
     closeOnSelect?: boolean;
     /** Single only: picking the selected option again clears the value. Default false. */
@@ -101,7 +154,7 @@ export type SelectProps<
      * highlighted or on a picked path (FilterCascade's, plus `signal`, aborted on unmount). Loaded
      * once; a failed level reloads only through its Retry.
      */
-    loadChildren?: (item: T, path: string[], details: { signal: AbortSignal }) => Promise<T[]>;
+    loadChildren?: (item: T, path: string[], details: SelectLoadChildrenDetails) => Promise<T[]>;
     /** Every level of a branch starts with an option that picks the branch, labelled this. */
     parentLabel?: string | ((item: T) => string);
     /** The value text of a content level's custom value; the content node's label by default. */
@@ -210,7 +263,8 @@ export const Select = <
     value,
     defaultValue,
     onValueChange: _onValueChange,
-    highlightedValue,
+    onOpenChange,
+    onHighlightChange,
     loading = false,
     disabled,
     invalid,
@@ -277,7 +331,7 @@ export const Select = <
 
   const handleValueChange = (
     picked: string[][],
-    details: SelectChangeDetails & { custom?: unknown },
+    details: ChangeDetails<SelectReason> & { custom?: unknown },
   ) => {
     const next = picked.map(leaf);
     // R77: a content commit's custom value follows its path, or is the leaf value.
@@ -290,8 +344,11 @@ export const Select = <
         ? (next[0] ?? null)
         : custom;
     const out = multiple ? (isPath ? picked : next) : single;
-    // `out` is the shape `SelectValue<M, V>` names for this `multiple` and `valueMode`.
-    props.onValueChange?.(out as SelectValue<M, V>, details);
+    // `out` is the shape `SelectValue<M, V>` names for this `multiple` and `valueMode`; the
+    // kernel details pass through as is (`cancel()` works), typed to the senders' words. Read
+    // through `props`, as before: the destructured handler changes what React Compiler memoizes
+    // and broke the FilterCascade search parity test ("trims the query").
+    props.onValueChange?.(out as SelectValue<M, V>, details as SelectValueChangeDetails);
     // Uncontrolled: the kernel holds the value, so record it here (a controlled one comes back
     // through `value`).
     if (value === undefined && !details.canceled) {
@@ -321,7 +378,7 @@ export const Select = <
   };
   const loadNodes =
     loadChildren &&
-    (async (item: string, path: string[], details: { signal: AbortSignal }) => {
+    (async (item: string, path: string[], details: SelectLoadChildrenDetails) => {
       const parent = collection.find(item) ?? known.current.get(item);
       if (!parent) throw new Error(`No item ${item}`);
       const list = await loadChildren(parent, path, details);
@@ -369,7 +426,8 @@ export const Select = <
             custom={own.custom}
             defaultCustom={initial.custom}
             onValueChange={handleValueChange}
-            highlightedValue={highlightedValue ?? undefined}
+            onOpenChange={onOpenChange as KernelOpenChange | undefined}
+            onHighlightChange={onHighlightChange as KernelHighlightChange | undefined}
             disabled={isDisabled}
             invalid={isInvalid}
             required={isRequired}

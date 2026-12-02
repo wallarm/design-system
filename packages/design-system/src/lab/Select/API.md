@@ -90,17 +90,23 @@ Drawn here, not reused, because the DS part reaches Ark:
 
 ## Props
 
-Every part keeps the DS props. `Select` changes these:
+Every part keeps the DS props and exports its `…Props` type. `SelectButton` drops `as` (DS
+Button's polymorphism, `select-api` #7). `Select` changes these:
 
 ```ts
-type SelectChangeDetails = ChangeDetails<
-  | 'trigger-press' | 'trigger-key' | 'item-select' | 'escape' | 'outside-press' | 'focus-outside'
-  | 'tab' | 'arrow-left' | 'apply' | 'cancel' | 'clear' | 'reset' | 'typeahead' | 'imperative'
-  | 'content-commit' | 'parent-close'
->;                                    // reason, event, cancel(); custom? on a content commit; parent-close: its logical parent closed, no event
-type SelectHighlightDetails = ChangeDetails<
-  'pointer' | 'keyboard' | 'typeahead' | 'filter' | 'imperative'
->;
+type SelectValueChangeReason =
+  | 'item-press' | 'action-press' | 'clear-press' | 'remove-press' | 'trigger-key' | 'typeahead'
+  | 'content-commit' | 'reset';       // trigger-key: an arrow, Home or End on a closed single trigger; remove-press: a SelectInput tag's close
+type SelectValueChangeDetails = ChangeDetails<SelectValueChangeReason>; // reason, event, cancel(); custom? on a content commit
+type SelectOpenChangeReason =
+  | 'trigger-press' | 'trigger-key' | 'item-press' | 'escape' | 'outside-press' | 'focus-outside'
+  | 'arrow-left' | 'action-press' | 'content-commit' | 'parent-close';
+                                      // action-press: SelectApply or SelectCancel; parent-close: its logical parent closed, no event
+type SelectOpenChangeDetails = ChangeDetails<SelectOpenChangeReason>;
+type SelectHighlightChangeReason = 'pointer' | 'keyboard' | 'typeahead' | 'filter' | 'close'; // close: the list closed
+type SelectHighlightChangeDetails = ChangeDetails<SelectHighlightChangeReason>;
+type SelectHighlightDetails = ListHighlightDetails;          // onHighlight's: { index, event? }
+interface SelectLoadChildrenDetails { signal: AbortSignal } // aborted on unmount
 
 type SelectValue<M extends boolean, V extends 'leaf' | 'path'> =
   V extends 'path' ? (M extends true ? string[][] : Array<string | object>)
@@ -113,14 +119,15 @@ type SelectProps<T extends SelectDataItem, M extends boolean, V extends 'leaf' |
   valueMode?: V;                      // default 'leaf'
   value?: SelectValue<M, V>;
   defaultValue?: SelectValue<M, V>;
-  onValueChange?: (value: SelectValue<M, V>, details: SelectChangeDetails) => void;
+  onValueChange?: (value: SelectValue<M, V>, details: SelectValueChangeDetails) => void;
   children?: ReactNode;
   collection: ListCollection<T>;      // lab createListCollection (or a useSelectSearch result)
   open?: boolean;
   defaultOpen?: boolean;
-  onOpenChange?: (open: boolean, details: SelectChangeDetails) => void;
-  highlightedValue?: string | null;   // null: uncontrolled, as the DS
-  onHighlightChange?: (value: string | null, details: SelectHighlightDetails) => void;
+  onOpenChange?: (open: boolean, details: SelectOpenChangeDetails) => void;
+  highlightedValue?: string | null;   // controlled; null: controlled, nothing highlighted (R206)
+  defaultHighlightedValue?: string | null;
+  onHighlightChange?: (value: string | null, details: SelectHighlightChangeDetails) => void;
   closeOnSelect?: boolean;            // default !multiple
   deselectable?: boolean;             // single only, default false
   loading?: boolean;                  // SelectButton spinner
@@ -132,11 +139,11 @@ type SelectProps<T extends SelectDataItem, M extends boolean, V extends 'leaf' |
   id?: string;                        // the trigger's id, for <label htmlFor>
   positioning?: PositionOptions;      // behaviors type, merged over the defaults
   allowParentSelection?: boolean;     // nested: a branch can be picked, not only opened
-  loadChildren?: (item: T, path: string[], details: { signal: AbortSignal }) => Promise<T[]>;
+  loadChildren?: (item: T, path: string[], details: SelectLoadChildrenDetails) => Promise<T[]>;
                                       // a `hasChildren` item's level (FilterCascade's, + signal)
   parentLabel?: string | ((item: T) => string); // every branch level starts with a parent row
   formatCustom?: (custom: unknown) => string;   // the value text of a custom value (R77)
-  onHighlight?: (value: string | null, details: ListHighlightDetails) => void;
+  onHighlight?: (value: string | null, details: SelectHighlightDetails) => void;
                                       // a non-pointer highlight landed (see Virtualization)
   virtual?: boolean | VirtualOptions; // the turnkey window (see Virtualization)
   onLoadMore?: () => void;            // the next page (see Infinite scroll)
@@ -343,8 +350,10 @@ it off.
 - Picks edit a draft and the popup stays open (`closeOnSelect` is ignored). The options, rows and
   checkboxes show the draft; the trigger and the form (the hidden select) keep the committed value
   until Apply (R23).
-- `SelectApply` commits the draft with reason `'apply'` (one `onValueChange`, none if nothing
-  changed) and closes; a canceled `onValueChange` keeps the popup open with the draft.
+- `SelectApply` commits the draft with reason `'action-press'` (one `onValueChange`, none if nothing
+  changed) and closes with `onOpenChange(false, { reason: 'action-press' })`; a canceled
+  `onValueChange` keeps the popup open with the draft. `SelectCancel` closes with the same
+  `action-press`, so an Apply that commits nothing reports exactly what Cancel reports (R202).
 - `SelectCancel`, Escape, an outside press and every other close drop the draft; reopening starts
   from the committed value.
 - Keys on the closed trigger still commit at once. The clear trigger commits the empty value at
@@ -394,7 +403,6 @@ Outside a lab Field they are plain props. The lab Select reads only the lab Fiel
 | `ids` | The kernel owns the part ids; `id` names the trigger. |
 | `onSelect` | No consumer uses it; `onValueChange` with `details.cancel()` vetoes a pick. |
 | `loopFocus` | No consumer sets it; the list does not wrap, as Zag's default. |
-| `defaultHighlightedValue` | Not in the lab API; `highlightedValue` with `onHighlightChange` covers InlineEditSelect. |
 | `autoComplete`, `dir`, `composite`, `scrollToIndexFn` | Zag internals or unused; direction comes from the trigger's computed `dir`. |
 | `onInteractOutside`, `onPointerDownOutside`, `onFocusOutside`, `onEscapeKeyDown`, `onExitComplete` | No layer event in the kernel yet; `onOpenChange` gets the reason. |
 | `lazyMount`, `unmountOnExit` | Always on, as the DS forces them. |
@@ -687,7 +695,7 @@ const collection = createListCollection({ items });
 </Select>
 ```
 
-## Migration (today → lab)
+## Migration (`MIGRATION.md` → `select-api`)
 
 | Today | Lab |
 | --- | --- |
@@ -697,7 +705,9 @@ const collection = createListCollection({ items });
 | `onValueChange={({ value, items }) => …}` | `onValueChange={(value, details) => …}`; `details.cancel()` keeps the old value; there is no `items`: use `collection.find(value)` (any depth) |
 | `onOpenChange={({ open }) => …}` | `onOpenChange={(open, details) => …}`; `details.cancel()` vetoes |
 | `onHighlightChange={({ highlightedValue }) => …}` | `onHighlightChange={(value, details) => …}` |
-| `defaultHighlightedValue` | gone: `highlightedValue` + `onHighlightChange` |
+| `defaultHighlightedValue` | kept (R206) |
+| `highlightedValue={null}`: uncontrolled | `null` is controlled with nothing highlighted; `undefined` is uncontrolled |
+| `SelectButton as` (DS Button's polymorphism) | removed (§8, R223) |
 | `positioning` (Ark `PositioningOptions`) | `positioning` (`PositionOptions`; same names for what DS passes: `placement`, `sameWidth`, `offset`, `gutter`) |
 | `FilterCascade` (nested) | `Select` with `children` in the items and `SelectLevels`; `valueMode: 'path'` for FilterCascade's `string[]` value |
 | `createFilterCascadeCollection({ hasChildren })` + `loadChildren={(item, path) => …}` | `createListCollection({ hasChildren })` + `loadChildren={(item, path, { signal }) => …}` on `Select` (`valueMode: 'path'` for deep values, R47) |

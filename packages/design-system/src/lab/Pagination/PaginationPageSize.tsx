@@ -9,13 +9,13 @@ import {
   createListCollection,
   Select,
   SelectButton,
-  type SelectChangeDetails,
   SelectContent,
   SelectOption,
   SelectOptionIndicator,
   SelectOptionText,
   SelectPositioner,
   type SelectValue,
+  type SelectValueChangeDetails,
 } from '../Select';
 
 export interface PaginationPageSizeProps
@@ -48,8 +48,10 @@ export const PaginationPageSize: FC<PaginationPageSizeProps> = ({
   const collection = createListCollection({
     items: options.map(value => ({ label: String(value), value: String(value) })),
   });
-  const handleValueChange = (value: SelectValue<false, 'leaf'>, details: SelectChangeDetails) =>
-    api?.setPageSize(Number(value), 'item-press', details.event);
+  const handleValueChange = (
+    value: SelectValue<false, 'leaf'>,
+    details: SelectValueChangeDetails,
+  ) => api?.setPageSize(Number(value), 'item-press', details.event);
 
   return (
     <div className={cn('flex items-center gap-6', className)} data-slot='pagination-page-size'>

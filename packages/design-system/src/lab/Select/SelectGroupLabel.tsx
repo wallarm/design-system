@@ -4,7 +4,8 @@ import { dropdownMenuLabelVariants } from '../../components/DropdownMenu/classes
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 
-type SelectGroupLabelProps = Omit<ComponentPropsWithRef<'div'>, 'className' | 'id'> & TestableProps;
+export type SelectGroupLabelProps = Omit<ComponentPropsWithRef<'div'>, 'className' | 'id'> &
+  TestableProps;
 
 /** The name of the enclosing SelectGroup. */
 export const SelectGroupLabel: FC<SelectGroupLabelProps> = ({

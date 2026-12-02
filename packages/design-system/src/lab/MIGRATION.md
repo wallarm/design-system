@@ -393,11 +393,6 @@ const handleZoom = ([next]: number[]) => {
 A new `File` (`setSource`) re-centres and asks `onZoomChange(1, { reason: 'image-load' })`, and
 `onCropChange(null)` disables Save until the new image loads, as `api.ready` did.
 
-## Existing lab overlays without a section (Select)
-
-Not breaking: the open-change reason union widened by `parent-close`; a nested overlay now gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10). Each moves
-into its own `<component>-api` section when that component's breaks are ledgered.
-
 ## checkbox-api (Checkbox, CheckboxGroup)
 
 | id | Before → after | Codemod | Consumer uses |
@@ -505,8 +500,7 @@ Not breaking: `onOpenChange(open)` → `(open, details)`; the keyed `TooltipOpen
 `imperative` close left is the lab's own SuppressTooltips close, which is unreported. The two
 other closes that sent `imperative` now send their own words: `tooltip-switch` (another tooltip
 opened) and `disabled` (`disabled` turned on while open). The `parent-close` reason: a tooltip
-gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10; moved
-from "Existing lab overlays").
+gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10).
 
 ## popover-api (Popover)
 
@@ -519,7 +513,7 @@ Not breaking: `onOpenChange(open)` → `(open, details)`; the keyed `PopoverOpen
 `PopoverChangeDetails` needs no codemod); `imperative`, `item-press` and `action-press` (a date
 picker closing on a pick or an action) are absent from the public union, since no public Popover
 API sends them; the `parent-close` reason: a popover gets one close callback when its logical
-parent (a lab Dialog or Drawer) closes (step 10; moved from "Existing lab overlays").
+parent (a lab Dialog or Drawer) closes (step 10).
 
 ## overflow-tooltip-api (OverflowTooltip, report-only)
 
@@ -550,10 +544,37 @@ type; the lab's unkeyed `DropdownMenuChangeDetails`, `DropdownMenuHighlightDetai
 their senders pass: no `imperative` (only the kernel api with no reason sends it, and the lab
 exposes no api); the highlight clears on close with `close`. The `parent-close` reason: a menu gets
 one close callback when its parent menu or its logical parent (a lab Dialog or Drawer) closes
-(step 10; moved from "Existing lab overlays"). Every part exports its `…Props` type
+(step 10). Every part exports its `…Props` type
 (`DropdownMenuContentProps`, `…FooterProps`, `…GroupProps`, `…InputProps`, `…ItemContentProps`,
 `…ItemDescriptionProps`, `…ItemIconProps`, `…ItemIndicatorProps`, `…ItemTextProps`,
 `…ShortcutProps`).
+
+## select-api (Select, SelectSearchInput, FilterCascade)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `select-api` #1 | single `value` / `defaultValue` `['x']` → `'x'` / `null` | rewrite the literal when `multiple` is absent; report the rest | 159 `<Select` / 113 files |
+| `select-api` #2 | Ark `onValueChange({ value, items })`, `onOpenChange({ open })`, `onHighlightChange({ highlightedValue })` → `(v, details)` | transform `lab-callback-value-first`; inline `({ value })` with `value[0]` → `value`; report named handlers and `items` reads | same |
+| `select-api` #3 | `createListCollection` comes from the lab; `ids`, `onSelect`, `loopFocus`, `onInteractOutside` and `SelectPositioner contentProps` removed | rename the import; report the rest | `ids=` ~5 (DestinationForm, EnforcementFormDrawer, create-preview-rule-step) |
+| `select-api` #5 | highlight: as `dropdown-menu-api` #4 (`highlightedValue={null}` is controlled with nothing highlighted; `undefined` is uncontrolled); DS `defaultHighlightedValue` kept | report a `null`-able `highlightedValue` | 0 |
+| `select-api` #6 | `FilterCascade` → `Select` + `SelectLevels`; `FilterCascadeCheckboxItem` → `SelectCheckboxItem` | report | `<FilterCascade` 2; checkbox item 2 / 2 files |
+| `select-api` #7 | `SelectButton as` removed (DS Button's polymorphism; §8, R223) | report each `as=` | 0 known |
+
+Not breaking: the keyed type names `SelectValueChangeDetails` / `SelectValueChangeReason`,
+`SelectOpenChangeDetails` / `SelectOpenChangeReason` and `SelectHighlightChangeDetails` /
+`SelectHighlightChangeReason` are new (DS exported none for Select; the lab's unkeyed
+`SelectChangeDetails` never shipped, and `FilterCascadeValueChangeDetails` has 0 imports).
+`SelectHighlightDetails` is now `onHighlight`'s details (`ListHighlightDetails`, R214), and
+`SelectLoadChildrenDetails` (`{ signal }`) names `loadChildren`'s third argument. The public
+reason unions list only the words their senders pass: no `imperative` (only the kernel api with no
+user event sends it, and the lab exposes no api), no `tab` (Tab never closes the list) and no
+`typeahead` on open. `SelectCheckboxItem` details and the Props exports (`SelectButtonTagValueProps`,
+`SelectContentProps`, `SelectGroupProps`, `SelectGroupLabelProps`, `SelectHeaderProps`,
+`SelectOptionDescriptionProps`, `SelectOptionIndicatorProps`, `SelectOptionTextProps`) are new.
+The `parent-close` reason: a Select gets one close callback when its logical parent (a lab Dialog
+or Drawer) closes (step 10). Apply and Cancel share
+`action-press`; an Apply that commits a changed draft also reports `onValueChange`, but an Apply
+that commits nothing is indistinguishable from Cancel (neither reported a reason in DS).
 
 ## At the swap (DS-internal edits)
 
@@ -749,3 +770,5 @@ one close callback when its parent menu or its logical parent (a lab Dialog or D
   (`NotificationCenterTabs.tsx`, `CodeSnippetTabs.tsx`, `Drawer/classes.ts`): move their
   `data-part` / `data-scope` selectors to `data-slot`; a `TabsList data-testid` now lands on the
   inner tablist (`--list` stays on the outer wrapper).
+- `select-api`: regenerate the MCP and claude-design metadata (renamed exports: the keyed
+  details types, the part `…Props` types, `FilterCascade` → `Select` + `SelectLevels`).
