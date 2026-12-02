@@ -316,6 +316,77 @@ longer a type-level union with `showTimeDropdown` / `timeStep` (widening). Behav
 `DateRangeInput/API.md` (OB-R1, OB-R2, OB-R4, OB-R5, OB-R8, OB-R10, OB-R11 fixed; OB-R3 added;
 OB-R6 and the double disabled opacity copied; OB-R7 moot; T16-R1–T16-R4).
 
+## image-cropper-api (ImageCropper)
+
+Counts are consumer uses in `~/Projects/wallarm` (worktree copies excluded). "Report" means the
+migrator reports each site for a manual edit.
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `image-cropper-api` 1 | `<ImageCropperContext>{api => …}</ImageCropperContext>` and the type `ImageCropperApi` are removed (conventions §12). `api.zoom` / `api.setZoom` → a controlled `zoom` + `onZoomChange`. `api.ready` → `onCropChange` into state and `crop !== null`. `api.getCroppedImage(o)` → `cropImage(fileOrImg, crop, { width: W, height: H, ...o })` | report: new state is needed, and the shape varies per consumer (recipe below) | 1 (core-frontend `AvatarCropDialog.tsx` + `AvatarCropDialogContent.tsx`; its test's canvas `toBlob` mock still applies) |
+| `image-cropper-api` 2 | `outputSize={{ width: W, height: H }}` → `aspectRatio={W / H}`; W × H moves to the `cropImage` call | yes for a literal or a same-file `const` (`OUTPUT_SIZE`): emit `aspectRatio`, keep the const for the export, and report the export site | 1 |
+| `image-cropper-api` 3 | `api.reset()` removed → remount with `key` (re-centres and resets zoom), or set a controlled `zoom` | report | 0 (DS story only) |
+| `image-cropper-api` 4 | type `ImageCropperExportOptions` → `CropImageOptions` (adds optional `width` / `height`; `quality` default 0.92 kept) | rename type imports | 0 |
+| `image-cropper-api` 5 | type `ImageCropperSize` removed (no prop takes it) | report: inline `{ width: number; height: number }` | 0 |
+| `image-cropper-api` 6 | `ImageCropperViewport` `style` now lands on the frame (it used to land on the inner viewport, merged with the computed width / height). `className` already did | report | 0 |
+| `image-cropper-api` 7 | Zag markup gone: `data-scope` / `data-part`, `image-cropper:` ids (the root `id` is verbatim), root `dir="ltr"` (children now inherit the page direction, OB-IC14), root `aria-live` (OB-IC10), `data-fixed` / `data-shape` / `data-pinch` / `data-dragging` / `data-measured` / `data-ready` / `data-flip-*` / `data-ownedby`, viewport and selection `data-disabled` (OB-IC2), root `--crop-*` / `--image-*` variables | report: grep CSS and tests for `[data-scope="image-cropper"]`, `--image-zoom`, `--crop-` | 0 found |
+| `image-cropper-api` 8 | Behavior fixes OB-IC1, OB-IC3–OB-IC9, OB-IC11, OB-IC14–OB-IC16: the grabbing cursor, no zoom-out on a horizontal swipe, browser zoom keys pass through, the pinch anchor after a scroll, `pointercancel`, a resize or aspect change keeps zoom and pan, the exact export rect, consumer handlers can veto, a source change resets to `defaultZoom`, RTL arrows, a working pinch plus wheel and keys during a pan, and a loading description during a swap or an error | report text | 1 (unaffected) |
+
+Not breaking: `onZoomChange(zoom)` → `(zoom, details)` (an extra argument), `onCropChange`,
+`cropImage`, the new types, and the `data-panning` attribute on the viewport. Behavior notes in
+`ImageCropper/API.md` (OB-IC1–OB-IC11 and OB-IC14–OB-IC16 fixed; OB-IC12 and OB-IC13 copied).
+
+Recipe (core-frontend `AvatarCropDialog.tsx` + `AvatarCropDialogContent.tsx`), before:
+
+```tsx
+const OUTPUT_SIZE = { width: 512, height: 512 };
+const handleSave = async (api: ImageCropperApi) => {
+  if (!api.ready || savingRef.current) return;
+  const blob = await api.getCroppedImage({ type: 'image/webp', quality: 0.9 });
+  // …
+};
+<ImageCropper outputSize={OUTPUT_SIZE} minZoom={1} maxZoom={3} className="contents">
+  <ImageCropperContext>{api => <AvatarCropDialogContent api={api} onSave={handleSave} … />}</ImageCropperContext>
+</ImageCropper>
+// AvatarCropDialogContent
+<Slider value={[api.zoom]} min={1} max={3} step={0.1} disabled={isSaving || !api.ready}
+  onValueChange={([zoom]) => { if (zoom !== undefined) api.setZoom(zoom); }}>…</Slider>
+<Button disabled={isSaving || !api.ready} onClick={() => onSave(api)}>Save</Button>
+```
+
+After (the dialog owns `zoom` and `crop`; `source` is the `File` it already holds):
+
+```tsx
+const OUTPUT_SIZE = { width: 512, height: 512 };
+const [zoom, setZoom] = useState(1);
+const [crop, setCrop] = useState<ImageCropperCrop | null>(null);
+const handleSave = async () => {
+  if (!crop || savingRef.current) return;
+  const blob = await cropImage(source, crop, { ...OUTPUT_SIZE, type: 'image/webp', quality: 0.9 });
+  // … unchanged: null / size checks, extension from blob.type, onUpload
+};
+<ImageCropper
+  aspectRatio={OUTPUT_SIZE.width / OUTPUT_SIZE.height}
+  minZoom={1}
+  maxZoom={3}
+  zoom={zoom}
+  onZoomChange={setZoom}
+  onCropChange={setCrop}
+  className="contents"
+>
+  <AvatarCropDialogContent zoom={zoom} onZoomChange={setZoom} ready={crop !== null} onSave={handleSave} … />
+</ImageCropper>
+// AvatarCropDialogContent
+const handleZoom = ([next]: number[]) => {
+  if (next !== undefined) onZoomChange(next);
+};
+<Slider value={[zoom]} min={1} max={3} step={0.1} disabled={isSaving || !ready} onValueChange={handleZoom}>…</Slider>
+<Button disabled={isSaving || !ready} onClick={onSave}>Save</Button>
+```
+
+A new `File` (`setSource`) re-centres and asks `onZoomChange(1, { reason: 'image-load' })`, and
+`onCropChange(null)` disables Save until the new image loads, as `api.ready` did.
+
 ## Existing lab overlays without a section (Popover, Tooltip, Select, DropdownMenu)
 
 Not breaking: the open-change reason union widened by `parent-close`; a nested overlay now gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10; DropdownMenu already listed `parent-close` for a parent menu). Each moves
@@ -496,3 +567,13 @@ action) are not in it either.
 - `format-date-time-api`: `NotificationCenterItemTime`, the SimpleCharts formatters and InlineEdit's
   date modes wait for their own twins (the formatter and the Calendar / DateInput / TimeInput APIs they
   need exist; `inline-edit-date-api` rows above).
+- `image-cropper-api`: `components/ImageCropper/*` is replaced by the lab files; `ImageCropperGrid.tsx`
+  moves into the lab folder.
+- `image-cropper-api`: `useCropperMachine.ts`, `ImageCropperProvider.tsx`, `ImageCropperContext.tsx`,
+  `lib/exportCrop.ts` (→ kernel `cropImage`) and `lib/geometry.ts` (→ kernel geometry) are deleted, with
+  their tests; the `exportCrop.test.ts` cases live on in the kernel `cropImage` tests.
+- `image-cropper-api`: the DS e2e keeps its story names and test ids; the unit test's CSS-variable
+  assertions go (the lab tests replace them with the image `transform` and the selection ARIA).
+- `image-cropper-api`: the story docs text drops `ImageCropperContext`.
+- `image-cropper-api`: `@radix-ui/react-compose-refs` leaves `package.json` if nothing else imports it.
+- `image-cropper-api`: the core-frontend migration follows row 1 (the recipe above).
