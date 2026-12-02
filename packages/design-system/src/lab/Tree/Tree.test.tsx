@@ -11,7 +11,11 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { ChangeDetails, TreeCheckStrategy } from '@wallarm-org/behaviors';
+import type {
+  ChangeDetails,
+  ListHighlightDetails,
+  TreeCheckStrategy,
+} from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
@@ -37,13 +41,17 @@ import {
   Tree,
   TreeCheckbox,
   type TreeCheckboxProps,
-  type TreeCheckDetails,
-  type TreeExpandDetails,
+  type TreeCheckedChangeDetails,
+  type TreeCheckedChangeReason,
+  type TreeExpandedChangeDetails,
+  type TreeExpandedChangeReason,
+  type TreeHighlightDetails,
   TreeItem,
   type TreeItemData,
   type TreeItemProps,
   type TreeProps,
-  type TreeSelectDetails,
+  type TreeValueChangeDetails,
+  type TreeValueChangeReason,
   visibleTreeRows,
 } from './index';
 import * as LabStories from './Tree.stories';
@@ -441,7 +449,7 @@ describe('Selection', () => {
   });
 
   it('cancel() keeps the selection', async () => {
-    const handleValueChange = (_value: string | null, details: TreeSelectDetails) =>
+    const handleValueChange = (_value: string | null, details: TreeValueChangeDetails) =>
       details.cancel();
     render(
       <Tree selectable onValueChange={handleValueChange}>
@@ -768,19 +776,19 @@ describe('Types', () => {
     type Value = Extract<TreeProps, { multiple?: false }>;
     type Multiple = Extract<TreeProps, { multiple: true }>;
     type Pins = [
-      Equals<TreeSelectDetails, ChangeDetails<'item-press'>>,
-      Equals<TreeExpandDetails, ChangeDetails<'trigger-press' | 'trigger-key' | 'imperative'>>,
-      Equals<TreeCheckDetails, ChangeDetails<'item-press'>>,
+      Equals<TreeValueChangeDetails, ChangeDetails<'item-press'>>,
+      Equals<TreeExpandedChangeDetails, ChangeDetails<'trigger-press' | 'trigger-key'>>,
+      Equals<TreeCheckedChangeDetails, ChangeDetails<'item-press'>>,
       Equals<Value['value'], string | null | undefined>,
       Equals<Value['defaultValue'], string | null | undefined>,
       Equals<
         Value['onValueChange'],
-        ((value: string | null, details: TreeSelectDetails) => void) | undefined
+        ((value: string | null, details: TreeValueChangeDetails) => void) | undefined
       >,
       Equals<Multiple['value'], string[] | undefined>,
       Equals<
         Multiple['onValueChange'],
-        ((value: string[], details: TreeSelectDetails) => void) | undefined
+        ((value: string[], details: TreeValueChangeDetails) => void) | undefined
       >,
       Equals<TreeProps['selectable'], boolean | undefined>,
       Equals<TreeProps['disabled'], boolean | undefined>,
@@ -788,13 +796,13 @@ describe('Types', () => {
       Equals<TreeProps['defaultExpanded'], string[] | undefined>,
       Equals<
         TreeProps['onExpandedChange'],
-        ((expanded: string[], details: TreeExpandDetails) => void) | undefined
+        ((expanded: string[], details: TreeExpandedChangeDetails) => void) | undefined
       >,
       Equals<TreeProps['checked'], string[] | undefined>,
       Equals<TreeProps['defaultChecked'], string[] | undefined>,
       Equals<
         TreeProps['onCheckedChange'],
-        ((checked: string[], details: TreeCheckDetails) => void) | undefined
+        ((checked: string[], details: TreeCheckedChangeDetails) => void) | undefined
       >,
       Equals<TreeProps['checkStrategy'], TreeCheckStrategy | undefined>,
       Equals<TreeItemProps['value'], string>,
@@ -1300,10 +1308,10 @@ function FlatFiles(props: { onCheckedChange?: (checked: string[]) => void }) {
 }
 
 function FlatExpand(props: {
-  onExpandedChange: (next: string[], details: TreeExpandDetails) => void;
+  onExpandedChange: (next: string[], details: TreeExpandedChangeDetails) => void;
 }) {
   const [expanded, setExpanded] = useState<string[]>([]);
-  const handleExpandedChange = (next: string[], details: TreeExpandDetails) => {
+  const handleExpandedChange = (next: string[], details: TreeExpandedChangeDetails) => {
     props.onExpandedChange(next, details);
     setExpanded(next);
   };
@@ -1717,5 +1725,34 @@ describe('Find in page (virtual.findable)', () => {
     const root = screen.getByRole('tree');
     expect(root.querySelector('[data-findable-layer]')).toBe(null);
     expect(root.firstElementChild).toHaveAttribute('data-slot', 'virtual-sizer');
+  });
+});
+
+describe('tree-api: keyed details names', () => {
+  it('pins each reason union to its senders and the details to it', () => {
+    type Pins = [
+      Equals<TreeValueChangeReason, 'item-press'>,
+      Equals<TreeValueChangeDetails, ChangeDetails<TreeValueChangeReason>>,
+      Equals<TreeCheckedChangeReason, 'item-press'>,
+      Equals<TreeCheckedChangeDetails, ChangeDetails<TreeCheckedChangeReason>>,
+      // The arrows send `trigger-key` (Task 2); only an api call sends `imperative`.
+      Equals<TreeExpandedChangeReason, 'trigger-press' | 'trigger-key'>,
+      Equals<Extract<TreeExpandedChangeReason, 'imperative'>, never>,
+      Equals<TreeExpandedChangeDetails, ChangeDetails<TreeExpandedChangeReason>>,
+      Equals<TreeHighlightDetails, ListHighlightDetails>,
+    ];
+    const pins: Pins = [true, true, true, true, true, true, true, true];
+    expect(pins.every(Boolean)).toBe(true);
+  });
+
+  it('the unkeyed details names are gone', () => {
+    // @ts-expect-error TreeSelectDetails → TreeValueChangeDetails
+    type GoneSelect = import('./index').TreeSelectDetails;
+    // @ts-expect-error TreeCheckDetails → TreeCheckedChangeDetails
+    type GoneCheck = import('./index').TreeCheckDetails;
+    // @ts-expect-error TreeExpandDetails → TreeExpandedChangeDetails
+    type GoneExpand = import('./index').TreeExpandDetails;
+    const gone: GoneSelect | GoneCheck | GoneExpand | undefined = undefined;
+    expect(gone).toBeUndefined();
   });
 });

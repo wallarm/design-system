@@ -34,22 +34,26 @@ State attributes: the tree has `aria-multiselectable`, `aria-disabled`; each ite
 ## Props
 
 ```ts
-type TreeSelectDetails = ChangeDetails<'item-press'>;       // reason, event, cancel()
-type TreeExpandDetails = ChangeDetails<'trigger-press' | 'imperative'>;
-type TreeCheckDetails = ChangeDetails<'item-press'>;
+type TreeValueChangeReason = 'item-press';
+type TreeValueChangeDetails = ChangeDetails<TreeValueChangeReason>;     // reason, event, cancel()
+type TreeCheckedChangeReason = 'item-press';
+type TreeCheckedChangeDetails = ChangeDetails<TreeCheckedChangeReason>;
+type TreeExpandedChangeReason = 'trigger-press' | 'trigger-key';         // a press; an arrow or `*`
+type TreeExpandedChangeDetails = ChangeDetails<TreeExpandedChangeReason>;
+type TreeHighlightDetails = ListHighlightDetails;                        // { index, event? }
 
 type TreeValueProps =
   | {
       multiple?: false;
       value?: string | null;          // the selected item; null = none
       defaultValue?: string | null;
-      onValueChange?: (value: string | null, details: TreeSelectDetails) => void;
+      onValueChange?: (value: string | null, details: TreeValueChangeDetails) => void;
     }
   | {
       multiple: true;                 // any set; each press toggles its row
       value?: string[];
       defaultValue?: string[];
-      onValueChange?: (value: string[], details: TreeSelectDetails) => void;
+      onValueChange?: (value: string[], details: TreeValueChangeDetails) => void;
     };
 
 type TreeProps = Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'> &
@@ -58,14 +62,14 @@ type TreeProps = Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>
     selectable?: boolean;               // rows select on press (else a branch row toggles)
     expanded?: string[];                // the open branches, by item value
     defaultExpanded?: string[];
-    onExpandedChange?: (expanded: string[], details: TreeExpandDetails) => void;
+    onExpandedChange?: (expanded: string[], details: TreeExpandedChangeDetails) => void;
     checked?: string[];                 // the checked items (see checkStrategy)
     defaultChecked?: string[];
-    onCheckedChange?: (checked: string[], details: TreeCheckDetails) => void;
+    onCheckedChange?: (checked: string[], details: TreeCheckedChangeDetails) => void;
     checkStrategy?: TreeCheckStrategy;  // 'leaf' (default) | 'trunk' | 'branch' | 'independent'
     disabled?: boolean;                 // disables every item
     items?: TreeItemData[];             // flat mode (see Virtualization)
-    onHighlight?: (value: string, details: ListHighlightDetails) => void;
+    onHighlight?: (value: string, details: TreeHighlightDetails) => void;
     virtual?: boolean | VirtualOptions; // flat mode's turnkey window
     onLoadMore?: () => void;            // flat mode: the next page of root rows (see Infinite scroll)
     status?: 'idle' | 'loading' | 'error'; // the paged list's; default 'idle'
@@ -94,6 +98,9 @@ pass through, `asChild` on `TreeCheckbox` — not on `Tree` (it adds the empty s
 styling keys on `data-slot`, `data-state`, `data-selected`, `data-disabled`, `aria-*` (8);
 `selectable`, `multiple`, `checkStrategy`, `expandable` are props (9); test ids cascade as today
 (`--item`, `--toggle`, `--group`), plus `--row`, `--toggle-spacer` and `--checkbox` (10).
+
+No reason union holds `imperative`: only the kernel's api calls send it, and the lab exposes none.
+A `reason` on `onHighlight` and `onLoadMore(details)` are deferred, additive (R214).
 
 ## Virtualization
 
@@ -133,7 +140,7 @@ as sibling `TreeItem`s inside your own window (`useVirtualizer` from `@wallarm-o
 with `ref={virtualizer.connect}` on the scroller), and scroll it from `onHighlight`:
 
 ```tsx
-const handleHighlight = (_value: string, details: ListHighlightDetails) =>
+const handleHighlight = (_value: string, details: TreeHighlightDetails) =>
   virtualizer.scrollToIndex(details.index);
 
 <Tree aria-label='Files' items={items} expanded={expanded} onExpandedChange={setExpanded}
@@ -211,7 +218,7 @@ const [checked, setChecked] = useState<string[]>([]);
 </Tree>
 ```
 
-## Migration (today → lab)
+## Migration (`MIGRATION.md` → `tree-api`)
 
 | Today | Lab |
 | --- | --- |
@@ -219,10 +226,10 @@ const [checked, setChecked] = useState<string[]>([]);
 | `TreeView selectable` | same |
 | `multiSelect` | `multiple` |
 | `selectedIds` / `defaultSelectedIds` (`string[]`, also for single) | `value` / `defaultValue`: `string \| null`, or `string[]` with `multiple` |
-| `onSelectionChange(ids)` | `onValueChange(value, details)` — `details.cancel()` vetoes |
+| `onSelectionChange(ids)` | `onValueChange(value, details: TreeValueChangeDetails)` — `details.cancel()` vetoes |
 | `TreeViewItem id` (needed only to select) | `value` (required on every item: it keys selection, expansion and checks) |
 | an item without `id` in a `selectable` tree (not selectable, its row doesn't press) | `TreeItem selectable={false}` |
-| `TreeViewItem open` / `defaultOpen` / `onOpenChange(open)` per item | `Tree expanded` / `defaultExpanded` / `onExpandedChange(expanded, details)` with item values |
+| `TreeViewItem open` / `defaultOpen` / `onOpenChange(open)` per item | `Tree expanded` / `defaultExpanded` / `onExpandedChange(expanded, details: TreeExpandedChangeDetails)` with item values |
 | `TreeViewItem selected` (look override) | gone: the look follows `value` |
 | `TreeViewItem expandable`, `disabled`, `className` (the row), `ref` and `div` props (the treeitem) | same |
 | `TreeViewItem onClick` on the row | `onClick` on the treeitem (clicks in its subtree bubble to it, as in the DOM) |

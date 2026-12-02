@@ -44,10 +44,40 @@ export interface CanvasViewport {
   y: number;
   zoom: number;
 }
-export type CanvasPositionsChangeDetails = ChangeDetails<MoveReason>;
-export type CanvasEdgesChangeDetails = ChangeDetails<CanvasEdgesReason>;
-export type CanvasSelectionChangeDetails = ChangeDetails<CanvasSelectionReason>;
-export type CanvasViewportChangeDetails = ChangeDetails<ViewportReason>;
+// Each union is what the lab's senders send: the kernel's `imperative` comes only from its api
+// calls (`setPositions`, `addEdge`, `select`, …), which the lab doesn't expose, except the mount
+// auto-fit, the component's own call (R222).
+/** A drop of a drag, or an Alt+arrow nudge. */
+export type CanvasPositionsChangeReason = Extract<MoveReason, 'drag' | 'move-key'>;
+export type CanvasPositionsChangeDetails = ChangeDetails<CanvasPositionsChangeReason>;
+/** A connection (`drag`, `connect-key`), an unlink press, or Delete / Backspace on a node. */
+export type CanvasEdgesChangeReason = Extract<
+  CanvasEdgesReason,
+  'drag' | 'connect-key' | 'delete-key' | 'remove-press'
+>;
+export type CanvasEdgesChangeDetails = ChangeDetails<CanvasEdgesChangeReason>;
+/** A press (a node, Space, empty space), Escape, or a lasso lifting. */
+export type CanvasSelectionChangeReason = Extract<
+  CanvasSelectionReason,
+  'item-press' | 'escape' | 'lasso'
+>;
+export type CanvasSelectionChangeDetails = ChangeDetails<CanvasSelectionChangeReason>;
+/** Every viewport word, `imperative` included: the fit a frame after mounting sends it. */
+export type CanvasViewportChangeReason = ViewportReason;
+export type CanvasViewportChangeDetails = ChangeDetails<CanvasViewportChangeReason>;
+
+type KernelPositionsChange = (
+  positions: Record<string, CanvasPoint>,
+  details: ChangeDetails<MoveReason>,
+) => void;
+type KernelEdgesChange = (
+  edges: CanvasEdgeData[],
+  details: ChangeDetails<CanvasEdgesReason>,
+) => void;
+type KernelSelectionChange = (
+  selection: string[],
+  details: ChangeDetails<CanvasSelectionReason>,
+) => void;
 
 export interface CanvasProps extends TestableProps {
   nodes: CanvasNodeData[];
@@ -114,6 +144,8 @@ export const Canvas: FC<CanvasProps> = ({
   edges,
   defaultEdges,
   onEdgesChange,
+  onPositionsChange,
+  onSelectionChange,
   instructions = instructionsText,
   className,
   'data-testid': testId,
@@ -139,7 +171,9 @@ export const Canvas: FC<CanvasProps> = ({
       nodes={nodes}
       edges={edges}
       defaultEdges={defaultEdges}
-      onEdgesChange={handleEdgesChange}
+      onEdgesChange={handleEdgesChange as KernelEdgesChange}
+      onPositionsChange={onPositionsChange as KernelPositionsChange | undefined}
+      onSelectionChange={onSelectionChange as KernelSelectionChange | undefined}
       data-testid={testId}
       className={cn(rootClass, className)}
     >

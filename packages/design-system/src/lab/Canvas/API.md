@@ -41,20 +41,32 @@ type CanvasEdgeData = { id: string; from: string; to: string };   // from `node:
 interface CanvasPoint { x: number; y: number }
 interface CanvasViewport { x: number; y: number; zoom: number }
 
+type CanvasPositionsChangeReason = 'drag' | 'move-key';
+type CanvasEdgesChangeReason = 'drag' | 'connect-key' | 'delete-key' | 'remove-press';
+type CanvasSelectionChangeReason = 'item-press' | 'escape' | 'lasso';
+type CanvasViewportChangeReason =
+  | 'wheel' | 'drag' | 'pinch' | 'zoom-key' | 'zoom-press' | 'fit-press' | 'focus-in' | 'find-in-page'
+  | 'imperative';                     // the fit a frame after mounting (no user event)
+// Each: reason, event, cancel()
+type CanvasPositionsChangeDetails = ChangeDetails<CanvasPositionsChangeReason>;
+type CanvasEdgesChangeDetails = ChangeDetails<CanvasEdgesChangeReason>;
+type CanvasSelectionChangeDetails = ChangeDetails<CanvasSelectionChangeReason>;
+type CanvasViewportChangeDetails = ChangeDetails<CanvasViewportChangeReason>;
+
 interface CanvasProps extends TestableProps {
   nodes: CanvasNodeData[];
   positions?: Record<string, CanvasPoint>;
   defaultPositions?: Record<string, CanvasPoint>;
-  onPositionsChange?: (positions, details: ChangeDetails<'drag' | 'move-key' | 'imperative'>) => void;
+  onPositionsChange?: (positions, details: CanvasPositionsChangeDetails) => void;
   edges?: CanvasEdgeData[];
   defaultEdges?: CanvasEdgeData[];
-  onEdgesChange?: (edges, details: ChangeDetails<'drag' | 'connect-key' | 'delete-key' | 'imperative'>) => void;
+  onEdgesChange?: (edges, details: CanvasEdgesChangeDetails) => void;
   selection?: string[];
   defaultSelection?: string[];
-  onSelectionChange?: (selection, details: ChangeDetails<'item-press' | 'escape-key' | 'lasso' | 'imperative'>) => void;
+  onSelectionChange?: (selection, details: CanvasSelectionChangeDetails) => void;
   viewport?: CanvasViewport;          // with neither this nor defaultViewport, every node is fitted on mount
   defaultViewport?: CanvasViewport;
-  onViewportChange?: (viewport, details: ChangeDetails<'wheel' | 'drag' | 'pinch' | 'zoom-key' | 'focus-in' | 'find-in-page' | 'imperative'>) => void;
+  onViewportChange?: (viewport, details: CanvasViewportChangeDetails) => void;
   instructions?: ReactNode;           // what screen readers hear about the keys (English by default)
   className?: string;
   ref?: Ref<HTMLDivElement>;          // the surface
@@ -65,6 +77,12 @@ Rules (spec §5.6): four triads, each `details.cancel()` vetoes (1–3), even th
 DS and DOM types (4); flat `Canvas` plus its types (5); `ref` on the surface, which takes the
 gestures (6); `className` on the surface (7); styling keys on `data-slot` and the state attributes
 above (8); test ids cascade from `{id}` (10).
+
+Each reason union lists what the lab's senders send. `imperative` is only in
+`CanvasViewportChangeReason`, and its one sender is the component's own fit a frame after mounting
+(with neither `viewport` nor `defaultViewport`; the SearchModal precedent, R222). The kernel api
+calls that also send it (`setPositions`, `addEdge`, `removeEdge`, `select`, `setViewport`,
+`showAll`) are not exposed: the lab exports no `ref` handle or hook returning the canvas api.
 
 ## Usage
 

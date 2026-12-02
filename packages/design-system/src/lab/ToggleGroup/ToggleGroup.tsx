@@ -12,7 +12,8 @@ import {
   type ToggleGroupVariant,
 } from './ToggleGroupContext';
 
-export type ToggleGroupChangeDetails = ChangeDetails<ToggleGroupReason>;
+export type ToggleGroupValueChangeReason = ToggleGroupReason;
+export type ToggleGroupValueChangeDetails = ChangeDetails<ToggleGroupValueChangeReason>;
 
 type ToggleGroupValueProps =
   | {
@@ -21,7 +22,7 @@ type ToggleGroupValueProps =
       value?: string | null;
       defaultValue?: string | null;
       /** Called before the change; `details.cancel()` keeps the current value. */
-      onValueChange?: (value: string | null, details: ToggleGroupChangeDetails) => void;
+      onValueChange?: (value: string | null, details: ToggleGroupValueChangeDetails) => void;
       /** Whether pressing the pressed item clears it. Defaults to `true`. */
       deselectable?: boolean;
     }
@@ -29,7 +30,7 @@ type ToggleGroupValueProps =
       multiple: true;
       value?: string[];
       defaultValue?: string[];
-      onValueChange?: (value: string[], details: ToggleGroupChangeDetails) => void;
+      onValueChange?: (value: string[], details: ToggleGroupValueChangeDetails) => void;
       deselectable?: never;
     };
 

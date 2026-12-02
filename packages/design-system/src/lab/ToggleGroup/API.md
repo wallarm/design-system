@@ -20,21 +20,25 @@ State attributes: the root has `data-orientation` and `data-disabled`; each item
 ## Props
 
 ```ts
-type ToggleGroupChangeDetails = ChangeDetails<'item-press'>; // reason, event, cancel()
+type ToggleGroupValueChangeReason = 'item-press';
+type ToggleGroupValueChangeDetails = ChangeDetails<ToggleGroupValueChangeReason>; // reason, event, cancel()
+type ToggleGroupVariant = 'outline' | 'ghost';
+type ToggleGroupColor = 'brand' | 'neutral';
+type ToggleGroupSize = 'small' | 'medium' | 'large';
 
 type ToggleGroupValueProps =
   | {
       multiple?: false;
       value?: string | null;          // the pressed item; null = none
       defaultValue?: string | null;
-      onValueChange?: (value: string | null, details: ToggleGroupChangeDetails) => void;
+      onValueChange?: (value: string | null, details: ToggleGroupValueChangeDetails) => void;
       deselectable?: boolean;         // default true: pressing the pressed item clears it
     }
   | {
       multiple: true;
       value?: string[];
       defaultValue?: string[];
-      onValueChange?: (value: string[], details: ToggleGroupChangeDetails) => void;
+      onValueChange?: (value: string[], details: ToggleGroupValueChangeDetails) => void;
       deselectable?: never;           // multiple always toggles
     };
 
@@ -44,9 +48,9 @@ type ToggleGroupProps = Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onC
     disabled?: boolean;                        // disables every item
     orientation?: 'horizontal' | 'vertical';   // default horizontal: which arrows move, the layout
     loop?: boolean;                            // default true: arrows wrap
-    variant?: 'outline' | 'ghost';             // default outline (ToggleButton's)
-    color?: 'brand' | 'neutral';               // default brand
-    size?: 'small' | 'medium' | 'large';       // default large
+    variant?: ToggleGroupVariant;              // default outline (ToggleButton's)
+    color?: ToggleGroupColor;                  // default brand
+    size?: ToggleGroupSize;                    // default large
     asChild?: boolean;
   };
 

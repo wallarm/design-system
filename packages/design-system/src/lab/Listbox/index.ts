@@ -1,8 +1,10 @@
 export {
   Listbox,
-  type ListboxChangeDetails,
+  type ListboxHighlightDetails,
   type ListboxItemData,
   type ListboxProps,
+  type ListboxValueChangeDetails,
+  type ListboxValueChangeReason,
 } from './Listbox';
 export { ListboxDescription, type ListboxDescriptionProps } from './ListboxDescription';
 export { ListboxGroup, type ListboxGroupProps } from './ListboxGroup';

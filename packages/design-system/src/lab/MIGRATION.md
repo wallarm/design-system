@@ -579,6 +579,22 @@ or Drawer) closes (step 10). Apply and Cancel share
 `action-press`; an Apply that commits a changed draft also reports `onValueChange`, but an Apply
 that commits nothing is indistinguishable from Cancel (neither reported a reason in DS).
 
+## tree-api (Tree)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `tree-api` #1 | `TreeView` / `TreeView.Item` / `TreeViewItem` → `Tree` / `TreeItem`; `multiSelect` → `multiple` | yes: rename | `<TreeView` 2 files; items 10 / 2 files |
+| `tree-api` #2 | `selectedIds` → `value` (`string \| null` single); `onSelectionChange(ids)` → `onValueChange(value, details)`; per-item `open` / `onOpenChange` → root `expanded` / `onExpandedChange`; `TREE_VIEW_INDENT_STEP` unexported | report (per-item open state moves to the root) | same 2 files |
+
+Not breaking: the keyed type names `TreeValueChangeDetails` / `TreeValueChangeReason`,
+`TreeCheckedChangeDetails` / `TreeCheckedChangeReason`, `TreeExpandedChangeDetails` /
+`TreeExpandedChangeReason` and `TreeHighlightDetails` are new (DS `TreeView` exported no details
+type; the lab's unkeyed `TreeSelectDetails`, `TreeCheckDetails` and `TreeExpandDetails` never
+shipped). `TreeExpandedChangeReason` is `trigger-press` | `trigger-key`: no `imperative` (only the
+kernel api sends it, and the lab exposes no api). The lab-only twins Listbox, ToggleGroup and
+Canvas renamed their details types too (`ListboxValueChangeDetails`, `ToggleGroupValueChangeDetails`,
+keyed `Canvas*ChangeReason`s): no DS twin, so no ledger section.
+
 ## At the swap (DS-internal edits)
 
 - `progress-api`: gen-ui `packages/gen-ui/src/components/Progress.tsx` `showLabel=` → `showValue=`.
@@ -775,3 +791,5 @@ that commits nothing is indistinguishable from Cancel (neither reported a reason
   inner tablist (`--list` stays on the outer wrapper).
 - `select-api`: regenerate the MCP and claude-design metadata (renamed exports: the keyed
   details types, the part `…Props` types, `FilterCascade` → `Select` + `SelectLevels`).
+- `tree-api`: regenerate the MCP and claude-design metadata (renamed exports: `TreeView` /
+  `TreeViewItem` → `Tree` / `TreeItem`, the keyed details types, `TREE_VIEW_INDENT_STEP` gone).
