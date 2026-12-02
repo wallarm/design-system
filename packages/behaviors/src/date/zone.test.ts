@@ -27,6 +27,20 @@ describe('toLocalDateTime', () => {
   it('midnight reads as 00, not 24', () => {
     expect(toLocalDateTime('2026-01-05T00:00:00Z', 'UTC')).toBe('2026-01-05T00:00:00');
   });
+
+  // A cached default-zone formatter would keep the zone it was built in.
+  it('without a zone follows a later process.env.TZ change', () => {
+    const saved = process.env.TZ;
+    try {
+      process.env.TZ = 'Asia/Tokyo';
+      expect(toLocalDateTime('2026-07-08T23:30:00Z')).toBe('2026-07-09T08:30:00');
+      process.env.TZ = 'America/Los_Angeles';
+      expect(toLocalDateTime('2026-07-08T23:30:00Z')).toBe('2026-07-08T16:30:00');
+    } finally {
+      if (saved === undefined) delete process.env.TZ;
+      else process.env.TZ = saved;
+    }
+  });
 });
 
 describe('fromLocalDateTime in the runtime zone', () => {
