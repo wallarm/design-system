@@ -1,8 +1,4 @@
 export {
-  SegmentedControlButton,
-  type SegmentedControlButtonProps,
-} from '../../components/SegmentedControl/SegmentedControlButton';
-export {
   SegmentedControlSeparator,
   type SegmentedControlSeparatorProps,
 } from '../../components/SegmentedControl/SegmentedControlSeparator';
@@ -12,4 +8,8 @@ export {
   type SegmentedControlValueChangeDetails,
   type SegmentedControlValueChangeReason,
 } from './SegmentedControl';
+export {
+  SegmentedControlButton,
+  type SegmentedControlButtonProps,
+} from './SegmentedControlButton';
 export { SegmentedControlItem, type SegmentedControlItemProps } from './SegmentedControlItem';

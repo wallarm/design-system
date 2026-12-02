@@ -1,8 +1,4 @@
 export {
-  HoverCardAction,
-  type HoverCardActionProps,
-} from '../../components/HoverCard/HoverCardAction';
-export {
   HoverCardHeader,
   type HoverCardHeaderProps,
 } from '../../components/HoverCard/HoverCardHeader';
@@ -12,6 +8,7 @@ export {
   type HoverCardOpenChangeReason,
   type HoverCardProps,
 } from './HoverCard';
+export { HoverCardAction, type HoverCardActionProps } from './HoverCardAction';
 export { HoverCardContent, type HoverCardContentProps } from './HoverCardContent';
 export { HoverCardDescription, type HoverCardDescriptionProps } from './HoverCardDescription';
 export { HoverCardTitle, type HoverCardTitleProps } from './HoverCardTitle';

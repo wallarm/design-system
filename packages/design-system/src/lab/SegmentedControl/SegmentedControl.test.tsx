@@ -200,7 +200,7 @@ describe('Props', () => {
       Equals<'checked' extends keyof SegmentedControlItemProps ? true : false, false>,
       Equals<'name' extends keyof SegmentedControlItemProps ? true : false, false>,
       Equals<'asChild' extends keyof SegmentedControlItemProps ? true : false, false>,
-      Equals<SegmentedControlButtonProps, ArkButtonProps>,
+      Equals<SegmentedControlButtonProps, Omit<ArkButtonProps, 'as'>>,
       Equals<SegmentedControlSeparatorProps, ArkSeparatorProps>,
     ];
     const pins: Pins = [

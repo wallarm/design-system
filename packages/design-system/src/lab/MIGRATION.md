@@ -37,6 +37,7 @@ Not breaking: the new type exports (`AvatarSize`, `AvatarStatus`, `AvatarStatusC
 | `hover-card-api` #2 | `HoverCardTrigger` props = Ark `Trigger` props, `value: string \| number \| readonly string[]` → button props, `value?: string` (the `TooltipTrigger` shape) | report: a non-string `value` on `HoverCardTrigger` (`tsc` flags it) | 0 |
 | `hover-card-api` #3 | Ark DOM gone: trigger `id`, `dir`, `data-scope` / `data-part`, `data-ownedby`, `data-placement` / `data-side`; content `id`, `dir`, `data-scope` / `data-part`, inline `--nested-layer-count` and `pointer-events:auto`; positioner `id` → content `data-floating-content` / `data-align`, positioner `data-placement` / `data-side` / `data-align` | report: `[data-scope="hover-card"]`, `[data-part=…]` and `hover-card:` ids in CSS or tests | 0 found |
 | `hover-card-api` #4 | behavior fixes: no `onOpenChange(false)` for a card that never opened (Zag H1); one Escape closes an in-card tooltip, not the card too; the title and description tooltips open on the first hover; a DS Tooltip under the card is no longer held closed (the lab Tooltip is) | report text only | 2 (agentic-console `AgentHoverCard.tsx`, `AgentHoverCard.test.tsx`): unaffected, `setOpen` is idempotent and neither passes `ids` or a trigger `value` |
+| `hover-card-api` #5 | `HoverCardAction as` removed (DS Button's polymorphism; the part keeps `asChild`, §8, R223) | report each `as=` | 0 known |
 
 Not breaking: `onOpenChange(open)` → `onOpenChange(open, details)` (an extra argument with
 `reason`, `event`, `cancel()`, `canceled`; `onOpenChange={setOpen}` and `(open: boolean) => void`
@@ -291,6 +292,7 @@ OB-DI15, OB-DI17; OB-DI5, OB-DI13, OB-D6 and the 12 hour Home / End copied).
 | `calendar-api` 12 | Ark DOM gone (`data-scope` / `data-part`, `role=application`, `aria-roledescription=datepicker`, trigger `aria-label="Open calendar"`, content mounted while closed) → kernel DOM, `data-slot=calendar-…`, content unmounted while closed | report: test ids (`--trigger`, `--content`, `--day`) | DS e2e + InlineEdit e2e |
 | `calendar-api` 13 | behavior fixes (R174, R175): one local "today" everywhere, presets never stale, Space selects, hover never moves DOM focus, the unavailable-in-range veto works uncontrolled and the preview respects it (a refused end keeps the start), preset shortcuts only while focus is in the calendar and never with modifiers or in editable targets, Apply returns focus to the trigger, Reset and jump-to-today focus the today day (OB-C16, OB-C17), header `onValueChange` forwards the DateInput reason (`step-key`, `paste`, `item-press`, `clear-press`) instead of one reason | report text | — |
 | `calendar-api` 14 | `CalendarTrigger` takes no `id` (the kernel popover owns the trigger id; DS forwarded it through Ark's slot merge) | report an `id` on `CalendarTrigger` (use `data-testid` / `data-analytics-id`) | 0 |
+| `calendar-api` 15 | `CalendarApplyButton` / `CalendarResetButton` `as` removed (DS Button's polymorphism; the parts keep `asChild`, §8, R223) | report each `as=` | 0 known |
 
 Not breaking: `onOpenChange(open, details)` (extra arg), `defaultMonth`, the inline mode, `data-slot`s
 and the test-id cascade, `allowUnavailable` default, `CalendarResetButton` / `CalendarApplyButton`
@@ -441,6 +443,7 @@ every radio input.
 | --- | --- | --- | --- |
 | `segmented-control-api` #1 | `onChange={fn}` → `onValueChange={fn}` (the handler already takes the bare value) | yes: rename the attribute | 50 / 47 files |
 | `segmented-control-api` #2 | item `ref` lands on the `<input>`; `onKeyDown` lands on the input | report | 0 known |
+| `segmented-control-api` #3 | `SegmentedControlButton as` removed (DS ButtonBase's polymorphism; the part keeps `asChild`, §8, R223) | report each `as=` | 0 known |
 
 Not breaking: the keyed type names `SegmentedControlValueChangeDetails` /
 `SegmentedControlValueChangeReason` (the radio union) are new (DS exported no details type; the
@@ -467,6 +470,7 @@ the new shape (#3).
 | `segmented-tabs-api` #1 | `onChange={fn}` → `onValueChange={fn}` | yes: rename the attribute | 37 / 37 files |
 | `segmented-tabs-api` #2 | root `lazyMount` / `unmountOnExit` removed. `unmountOnExit={false}` (with `lazyMount`) → `keepMounted` on each `SegmentedTabsContent`; bare `lazyMount` / `lazyMount={true}` and `unmountOnExit` / `unmountOnExit={true}` are deleted (that is the lab default). `lazyMount={false}` (eager mount of every panel, which the lab cannot express) and any non-literal expression are reported, never deleted | yes for the literal cases when every content is static JSX in the same file; else report | 1 (agentic `AgentDrawer.tsx:245-246`) |
 | `segmented-tabs-api` #3 | `SegmentedTabsTriggerButton as` removed (DS Button's polymorphism; the part keeps `asChild`, §8, R223) | report each `as=` | 0 known |
+| `segmented-tabs-api` #4 | `SegmentedTabsButton as` removed (DS ButtonBase's polymorphism; the part keeps `asChild`, §8, R223) | report each `as=` | 0 known |
 
 Not breaking: the keyed type names `SegmentedTabsValueChangeDetails` /
 `SegmentedTabsValueChangeReason` (`'item-press' | 'list-navigation'`, the Tabs union) are new (DS
