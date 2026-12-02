@@ -21,6 +21,13 @@ export interface RadioGroupOptions {
   invalid?: boolean;
   /** Every radio's input name. */
   name?: string;
+  /** Every radio's input `form` (Zag). */
+  form?: string;
+  /**
+   * `aria-readonly` on the root, `data-readonly` on the item parts, and every input disabled, so
+   * a click or an arrow changes nothing (Zag).
+   */
+  readOnly?: boolean;
   /** `aria-orientation` and `data-orientation`; arrows on both axes move either way. Defaults to vertical. */
   orientation?: 'horizontal' | 'vertical';
   /**
@@ -38,6 +45,8 @@ export interface RadioGroupState {
   required: boolean;
   invalid: boolean;
   name: string | undefined;
+  form: string | undefined;
+  readOnly: boolean;
   orientation: 'horizontal' | 'vertical';
   itemTabStops: boolean;
   /** The item under the pointer / pressed / whose input has keyboard focus: its control's look. */
@@ -56,10 +65,14 @@ type ItemContext = SlotEventContext<RadioGroupState, unknown>;
 const present = (flag: unknown) => (flag ? '' : undefined);
 const isOff = (state: RadioGroupState, props: { disabled?: boolean }) =>
   state.disabled || Boolean(props.disabled);
+// Disabled, or read-only (Zag disables the inputs of a read-only group): no tab stop, no change.
+const isInert = (state: RadioGroupState, props: { disabled?: boolean }) =>
+  isOff(state, props) || state.readOnly;
 const keyOf = (view: { key?: string }) => String(view.key);
 const look = (state: RadioGroupState, key: string, props: ItemProps) => ({
   'data-state': state.value === key ? 'checked' : 'unchecked',
   'data-disabled': present(isOff(state, props)),
+  'data-readonly': present(state.readOnly),
   'data-invalid': present(state.invalid),
   'data-orientation': state.orientation,
 });
@@ -90,6 +103,8 @@ export const radioGroup = definePrimitive({
       required: false,
       invalid: false,
       name: undefined,
+      form: undefined,
+      readOnly: false,
       orientation: 'vertical',
       itemTabStops: false,
       hover: null,
@@ -104,6 +119,8 @@ export const radioGroup = definePrimitive({
     required: options.required ?? false,
     invalid: options.invalid ?? false,
     name: options.name,
+    form: options.form,
+    readOnly: options.readOnly ?? false,
     orientation: options.orientation ?? 'vertical',
     itemTabStops: options.itemTabStops ?? false,
   }),
@@ -135,6 +152,7 @@ export const radioGroup = definePrimitive({
         'aria-orientation': state.orientation,
         'aria-disabled': state.disabled || undefined,
         'aria-required': state.required || undefined,
+        'aria-readonly': state.readOnly || undefined,
         'data-orientation': state.orientation,
         'data-disabled': present(state.disabled),
         'data-invalid': present(state.invalid),
@@ -151,7 +169,7 @@ export const radioGroup = definePrimitive({
       props: itemProps,
       attrs: (state, view) => ({
         ...look(state, keyOf(view), view.props),
-        tabIndex: state.itemTabStops ? (isOff(state, view.props) ? -1 : 0) : undefined,
+        tabIndex: state.itemTabStops ? (isInert(state, view.props) ? -1 : 0) : undefined,
       }),
       // ponytail: hover/press tracked per group, as in checkbox; a shared interaction behavior
       // replaces both when more primitives draw these states.
@@ -165,7 +183,7 @@ export const radioGroup = definePrimitive({
           const { key } = event as KeyboardEvent;
           if (event.target !== ctx.el || (key !== ' ' && key !== 'Enter')) return;
           const state = ctx.store.get();
-          if (!state.itemTabStops || isOff(state, ctx.props as ItemProps)) return;
+          if (!state.itemTabStops || isInert(state, ctx.props as ItemProps)) return;
           event.preventDefault();
           const input = ctx.el.querySelector('input');
           input?.focus();
@@ -204,11 +222,12 @@ export const radioGroup = definePrimitive({
       props: itemProps,
       attrs: (state, view) => {
         const key = keyOf(view);
-        const off = isOff(state, view.props);
+        const off = isInert(state, view.props);
         return {
           type: 'radio',
           // Zag's: an unnamed group gets its own name, so the radios are one native group and submit.
           name: state.name ?? view.id('name'),
+          form: state.form,
           value: key,
           checked: state.value === key,
           disabled: off || undefined,
@@ -223,7 +242,7 @@ export const radioGroup = definePrimitive({
       },
       on: {
         change: (event, ctx) => {
-          if (!isOff(ctx.store.get(), ctx.props)) ctx.api.selection.press(String(ctx.key), event);
+          if (!isInert(ctx.store.get(), ctx.props)) ctx.api.selection.press(String(ctx.key), event);
         },
         keydown: (event, ctx) => {
           // Space shows the press until keyup, as a pointer press does.
@@ -247,10 +266,10 @@ export const radioGroup = definePrimitive({
       },
       bind: (el, ctx) =>
         ctx.api.roving.register(String(ctx.key), el, {
-          disabled: isOff(ctx.store.get(), ctx.props),
+          disabled: isInert(ctx.store.get(), ctx.props),
         }),
       update: (_el, ctx) =>
-        ctx.api.roving.update(String(ctx.key), { disabled: isOff(ctx.store.get(), ctx.props) }),
+        ctx.api.roving.update(String(ctx.key), { disabled: isInert(ctx.store.get(), ctx.props) }),
     },
   },
 });

@@ -333,6 +333,33 @@ describe('RadioGroup primitive', () => {
     for (const key of KEYS) expect(radio(key)).toHaveAttribute('aria-invalid', 'true');
   });
 
+  it('readOnly (Zag): aria-readonly on the root, data-readonly on the item parts, the inputs disabled; clicks do nothing', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture readOnly defaultValue='a' onValueChange={onValueChange} />);
+    const group = screen.getByTestId('group');
+    expect(group).toHaveAttribute('aria-readonly', 'true');
+    expect(group).not.toHaveAttribute('data-readonly');
+    expect(group).not.toHaveAttribute('aria-disabled');
+    expect(group).not.toHaveAttribute('readonly');
+    for (const testId of ['group--item', 'group--item-control', 'group--item-text']) {
+      for (const el of screen.getAllByTestId(testId)) {
+        expect(el).toHaveAttribute('data-readonly', '');
+        expect(el).not.toHaveAttribute('data-disabled');
+      }
+    }
+    for (const key of KEYS) expect(radio(key)).toBeDisabled();
+    expect(stops()).toEqual([]);
+    await userEvent.click(screen.getByText('Radio b'));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(checked()).toEqual(['a']);
+  });
+
+  it('form (Zag): every radio input carries it', () => {
+    render(<Fixture form='f' />);
+    for (const key of KEYS) expect(radio(key)).toHaveAttribute('form', 'f');
+    expect(screen.getByTestId('group')).not.toHaveAttribute('form');
+  });
+
   it('the checked radio disabled: the first enabled radio takes the stop', () => {
     render(<Fixture value='a' off={['a']} />);
     expect(stops()).toEqual([radio('b')]);

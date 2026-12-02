@@ -25,13 +25,14 @@ names; Ark's are `data-scope='segment-group'`.
 ## Props
 
 ```ts
-type SegmentedControlChangeDetails = ChangeDetails<'item-press' | 'list-navigation' | 'reset'>; // reason, event, cancel()
+type SegmentedControlValueChangeReason = 'item-press' | 'list-navigation' | 'reset';
+type SegmentedControlValueChangeDetails = ChangeDetails<SegmentedControlValueChangeReason>; // reason, event, cancel()
 
 interface SegmentedControlProps
   extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>, TestableProps {
   value?: string | null;          // the checked item; null = none
   defaultValue?: string | null;
-  onValueChange?: (value: string | null, details: SegmentedControlChangeDetails) => void; // null only on a reset to none
+  onValueChange?: (value: string | null, details: SegmentedControlValueChangeDetails) => void; // null only on a reset to none
   name?: string;                  // every radio's input name (form value)
   disabled?: boolean;             // disables every item
   fullWidth?: boolean;            // default false: stretch and split the width evenly
@@ -79,7 +80,7 @@ const [view, setView] = useState<string | null>('list');
 </SegmentedControl>
 ```
 
-## Migration (today → lab)
+## Migration (`MIGRATION.md` → `segmented-control-api`)
 
 | Today | Lab |
 | --- | --- |
@@ -88,6 +89,7 @@ const [view, setView] = useState<string | null>('list');
 | `onChange(value)` | `onValueChange(value, details)` — `details.cancel()` vetoes |
 | `fullWidth`, `className`, `ref`, `data-testid`, div props | same |
 | — | `name`, `disabled`, `asChild` (new) |
+| — | `invalid` / `required` / `readOnly` / `form`: absent in DS and lab; deferred (R214) |
 | `SegmentedControlItem` `value`, `disabled`, `children`, `className` | same |
 | `SegmentedControlItem` `ref` → `HTMLLabelElement` | `ref` → `HTMLInputElement` |
 | `SegmentedControlItem` `data-*`/`aria-*`/handlers on the `<label>` | on the `<input>` (metrics contract: the interactive node); `className`, `style`, `data-testid` stay on the label |

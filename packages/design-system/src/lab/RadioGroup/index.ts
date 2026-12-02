@@ -1,4 +1,9 @@
-export { RadioGroup, type RadioGroupChangeDetails, type RadioGroupProps } from './RadioGroup';
+export {
+  RadioGroup,
+  type RadioGroupProps,
+  type RadioGroupValueChangeDetails,
+  type RadioGroupValueChangeReason,
+} from './RadioGroup';
 export type { RadioGroupVariant } from './RadioGroupContext';
 export {
   RadioGroupDescription,

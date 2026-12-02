@@ -16,7 +16,8 @@ import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { TabsIndicator } from '../Tabs/TabsIndicator';
 
-export type SegmentedControlChangeDetails = ChangeDetails<RadioGroupReason>;
+export type SegmentedControlValueChangeReason = RadioGroupReason;
+export type SegmentedControlValueChangeDetails = ChangeDetails<SegmentedControlValueChangeReason>;
 
 export interface SegmentedControlProps
   extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>,
@@ -25,7 +26,7 @@ export interface SegmentedControlProps
   value?: string | null;
   defaultValue?: string | null;
   /** Called before the change; `details.cancel()` keeps the current value. */
-  onValueChange?: (value: string | null, details: SegmentedControlChangeDetails) => void;
+  onValueChange?: (value: string | null, details: SegmentedControlValueChangeDetails) => void;
   /** Every radio's input name (the form value). */
   name?: string;
   /** Disables every item. */

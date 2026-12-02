@@ -7,7 +7,8 @@ import { type TestableProps, useTestId } from '../../utils/testId';
 import { useFieldGroup } from '../Field/FieldContext';
 import { RadioGroupContext, type RadioGroupVariant } from './RadioGroupContext';
 
-export type RadioGroupChangeDetails = ChangeDetails<RadioGroupReason>;
+export type RadioGroupValueChangeReason = RadioGroupReason;
+export type RadioGroupValueChangeDetails = ChangeDetails<RadioGroupValueChangeReason>;
 
 export interface RadioGroupProps
   extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>,
@@ -16,7 +17,7 @@ export interface RadioGroupProps
   value?: string | null;
   defaultValue?: string | null;
   /** Called before the change; `details.cancel()` keeps the current value. */
-  onValueChange?: (value: string | null, details: RadioGroupChangeDetails) => void;
+  onValueChange?: (value: string | null, details: RadioGroupValueChangeDetails) => void;
   /** Every radio's input name. */
   name?: string;
   /** Disables every item. Default: a fieldset-mode Field's (R58). */
@@ -25,6 +26,10 @@ export interface RadioGroupProps
   invalid?: boolean;
   /** Every radio is required (native). */
   required?: boolean;
+  /** Every radio disabled, so a click or an arrow changes nothing; `aria-readonly` on the group (Ark). */
+  readOnly?: boolean;
+  /** Every radio's input `form` (Ark). */
+  form?: string;
   /** `aria-orientation` / `data-orientation`, default vertical; arrows work on both axes. */
   orientation?: 'horizontal' | 'vertical';
   variant?: RadioGroupVariant;
