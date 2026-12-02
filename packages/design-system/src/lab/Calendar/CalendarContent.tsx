@@ -1,4 +1,4 @@
-import type { FC, ReactNode, Ref } from 'react';
+import { type FC, type ReactNode, type Ref, useEffect } from 'react';
 import { Portal, useMergedRef } from '@wallarm-org/behaviors/react';
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
@@ -15,7 +15,8 @@ export interface CalendarContentProps {
 
 /** The popover: portaled with its positioner, in the page only while open. */
 export const CalendarContent: FC<CalendarContentProps> = ({ ref, children, className }) => {
-  const { setContent } = useCalendarContext();
+  const { setContent, registerContent } = useCalendarContext();
+  useEffect(registerContent, [registerContent]);
   const testId = useTestId('content');
   const container = usePortalContainer();
   const merged = useMergedRef<HTMLDivElement>(ref, setContent);
