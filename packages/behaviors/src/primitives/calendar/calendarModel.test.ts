@@ -180,6 +180,9 @@ describe('values', () => {
     expect(normalizeCalendarValue('range', [null, '2026-07-10'])).toBeNull();
     expect(normalizeCalendarValue('range', ['2026-07-10', 'nope'])).toBeNull();
     expect(normalizeCalendarValue('multiple', '2026-10-16')).toEqual(['2026-10-16']);
+    expect(normalizeCalendarValue('multiple', ['2026-07-08', '2026-07-08'])).toEqual([
+      '2026-07-08',
+    ]);
     expect(normalizeCalendarValue('single', 'garbage')).toBeNull();
   });
 
