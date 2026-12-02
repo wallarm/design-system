@@ -338,6 +338,10 @@ export const numberInput = definePrimitive({
     let input: HTMLInputElement | null = null;
     // The last change was typing: the input shows the value as typed, not formatted (Zag).
     let raw = false;
+    // The text came from a value (the first render or a reset), not from typing, a step or a
+    // commit. Zag keeps such a value as given (`99.99`) until a commit formats it (`$99.99`) and
+    // reports that as a change, so the first commit of a formatted value asks too.
+    let seeded = true;
 
     const steps = () => {
       const { step, largeStep, smallStep, formatOptions } = options();
@@ -348,6 +352,12 @@ export const numberInput = definePrimitive({
     const format = (value: number) => textOf(value, store.get());
 
     const parsedText = (text: string) => parsedValue(text, store.get());
+    /** A formatted text Zag would hold unformatted while it came from a value (`seeded`). */
+    const unformatted = (text: string) => {
+      const { formatOptions } = store.get();
+      const value = parsedText(text);
+      return Boolean(formatOptions) && value !== null && String(value) !== text;
+    };
 
     const invalidCheck = (text: string, event?: Event) => {
       const state = store.get();
@@ -363,13 +373,14 @@ export const numberInput = definePrimitive({
      * Changes the text and its number; a change other than typing that leaves the range reports it
      * invalid. A new text asks even when the number stays (`1` → `1.`), as the string value did.
      */
-    const set = (text: string, reason: NumberInputReason, event?: Event) => {
+    const set = (text: string, reason: NumberInputReason, event?: Event, force = false) => {
       const before = store.get();
       const wasOut = outOfRange(before.value, before);
       const details = { reason, event, valueAsString: text };
       raw = reason === 'input-change';
-      const done = change('value', parsedText(text), details, text !== before.text);
+      const done = change('value', parsedText(text), details, force || text !== before.text);
       if (!done) return false;
+      seeded = reason === 'reset';
       store.set({ text });
       if (text === '' || !Number.isNaN(asNumber(text))) settled = text;
       if (reason !== 'input-change' && !wasOut) invalidCheck(text, event);
@@ -408,7 +419,8 @@ export const numberInput = definePrimitive({
       const text = format(clamps ? clamp(orZero(number), state.min, state.max) : number);
       // A commit ends typing even when the text stays, so later values show formatted (Zag).
       raw = false;
-      if (text !== state.text) set(text, 'input-commit', event);
+      if (text !== state.text || (seeded && unformatted(text)))
+        set(text, 'input-commit', event, true);
       show(selection);
       if (blur) options().onFocusChange?.(false, { event: event as FocusEvent });
       if (blur && !clamps && outOfRange(asNumber(text), state)) invalidCheck(text, event);
@@ -477,7 +489,7 @@ export const numberInput = definePrimitive({
           stepBy(direction, steps().step, 'wheel', event);
         };
         const onReset = (event: Event) => {
-          set(initial, 'reset', event);
+          set(initial, 'reset', event, !seeded && unformatted(initial));
           show();
         };
         const { form } = el;
