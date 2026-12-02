@@ -18,7 +18,6 @@ type PopoverOpenChangeReason =
   | 'trigger-press' | 'close-press' | 'escape' | 'outside-press' | 'focus-outside'
   | 'parent-close';                   // parent-close: its logical parent (a lab Dialog or Drawer) closed, no event
 type PopoverOpenChangeDetails = ChangeDetails<PopoverOpenChangeReason>; // reason, event, cancel()
-/** @deprecated */ type PopoverChangeDetails = PopoverOpenChangeDetails; // kept for step 11 (conventions §4)
 
 interface PopoverProps extends TestableProps {
   children: ReactNode;
@@ -65,7 +64,7 @@ const [open, setOpen] = useState(false);
 </Popover>
 ```
 
-## Migration (today → lab)
+## Migration (`MIGRATION.md` → `popover-api`)
 
 | Today | Lab |
 | --- | --- |

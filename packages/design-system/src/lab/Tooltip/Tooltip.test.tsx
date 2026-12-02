@@ -25,9 +25,10 @@ import { parentLayer } from '../testing/parentLayer';
 import type { Equals } from '../testing/typeEquals';
 import {
   Tooltip,
-  type TooltipChangeDetails,
   TooltipContent,
   type TooltipContentProps,
+  type TooltipOpenChangeDetails,
+  type TooltipOpenChangeReason,
   type TooltipProps,
   TooltipTrigger,
   type TooltipTriggerProps,
@@ -136,10 +137,11 @@ describe('Props', () => {
       Equals<TooltipProps['defaultOpen'], boolean | undefined>,
       Equals<
         TooltipProps['onOpenChange'],
-        ((open: boolean, details: TooltipChangeDetails) => void) | undefined
+        ((open: boolean, details: TooltipOpenChangeDetails) => void) | undefined
       >,
+      // The kernel union without `imperative`: only HoldClosed sends it, and that close is unreported.
       Equals<
-        TooltipChangeDetails['reason'],
+        TooltipOpenChangeReason,
         | 'pointer'
         | 'focus'
         | 'escape'
@@ -147,8 +149,11 @@ describe('Props', () => {
         | 'trigger-press'
         | 'scroll'
         | 'parent-close'
-        | 'imperative'
+        | 'tooltip-switch'
+        | 'disabled'
       >,
+      Equals<Extract<TooltipOpenChangeReason, 'imperative'>, never>,
+      Equals<TooltipOpenChangeDetails['reason'], TooltipOpenChangeReason>,
       Equals<TooltipProps['openDelay'], number | undefined>,
       Equals<TooltipProps['closeDelay'], number | undefined>,
       Equals<TooltipProps['closeOnPointerDown'], boolean | undefined>,
@@ -185,8 +190,17 @@ describe('Props', () => {
       true,
       true,
       true,
+      true,
+      true,
     ];
     expect(pins.every(Boolean)).toBe(true);
+  });
+
+  it('tooltip-api: the unkeyed details name is gone', () => {
+    // @ts-expect-error TooltipChangeDetails → TooltipOpenChangeDetails
+    type Gone = import('./index').TooltipChangeDetails;
+    const gone: Gone | undefined = undefined;
+    expect(gone).toBeUndefined();
   });
 });
 
@@ -286,8 +300,43 @@ describe('Behavior, DS defaults', () => {
     expect(trigger).toHaveAttribute('data-state', 'closed');
   });
 
+  it('reports a close by `disabled` with its own word, not `imperative`', () => {
+    const onOpenChange = rs.fn();
+    const { rerender } = render(basic({ openDelay: 0, onOpenChange }));
+    fireEvent.pointerMove(screen.getByTestId('tooltip--trigger'), mouse);
+    wait(0);
+    rerender(basic({ openDelay: 0, onOpenChange, disabled: true }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'disabled' }),
+    );
+  });
+
+  it('reports a close by another tooltip opening with its own word, not `imperative`', () => {
+    const onOpenChange = rs.fn();
+    render(
+      <>
+        {basic({ openDelay: 0, onOpenChange })}
+        <Tooltip data-testid='other' openDelay={0}>
+          <TooltipTrigger>Other</TooltipTrigger>
+          <TooltipContent>Left</TooltipContent>
+        </Tooltip>
+      </>,
+    );
+    fireEvent.pointerMove(screen.getByTestId('tooltip--trigger'), mouse);
+    wait(0);
+    fireEvent.pointerMove(screen.getByTestId('other--trigger'), mouse);
+    wait(0);
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'tooltip-switch' }),
+    );
+  });
+
   it('onOpenChange(open, details) reports the reason; details.cancel() keeps it closed', () => {
-    const onOpenChange = rs.fn((_open: boolean, details: TooltipChangeDetails) => details.cancel());
+    const onOpenChange = rs.fn((_open: boolean, details: TooltipOpenChangeDetails) =>
+      details.cancel(),
+    );
     render(basic({ onOpenChange }));
     fireEvent.pointerMove(screen.getByTestId('tooltip--trigger'), mouse);
     wait(400);

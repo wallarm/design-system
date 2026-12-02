@@ -1,7 +1,6 @@
 export type { PopoverSizeDimension } from '../../components/Popover/types';
 export {
   Popover,
-  type PopoverChangeDetails,
   type PopoverOpenChangeDetails,
   type PopoverOpenChangeReason,
   type PopoverProps,

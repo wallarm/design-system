@@ -14,16 +14,18 @@ stack), styled 1:1 like `components/Tooltip`. No Ark/Zag type or import; flat na
 ## Props
 
 ```ts
-type TooltipChangeDetails = ChangeDetails<
+type TooltipOpenChangeReason =
   | 'pointer' | 'focus' | 'escape' | 'pointer-down' | 'trigger-press' | 'scroll'
-  | 'parent-close' | 'imperative'
->;                                    // reason, event, cancel(); parent-close: its logical parent closed, no event
+  | 'parent-close'                    // its logical parent closed, no event
+  | 'tooltip-switch'                  // another tooltip opened (one open at a time), no event
+  | 'disabled';                       // `disabled` turned on while open, no event
+type TooltipOpenChangeDetails = ChangeDetails<TooltipOpenChangeReason>; // reason, event, cancel()
 
 interface TooltipProps extends TestableProps {
   children: ReactNode;
   open?: boolean;
   defaultOpen?: boolean;
-  onOpenChange?: (open: boolean, details: TooltipChangeDetails) => void;
+  onOpenChange?: (open: boolean, details: TooltipOpenChangeDetails) => void;
   openDelay?: number;                 // default 400, as Ark
   closeDelay?: number;                // default 150, as Ark
   closeOnPointerDown?: boolean;       // default true
@@ -57,7 +59,7 @@ interface TooltipContentProps extends Omit<ComponentPropsWithRef<'div'>, 'id'>, 
 </Tooltip>
 ```
 
-## Migration (today → lab)
+## Migration (`MIGRATION.md` → `tooltip-api`)
 
 | Today | Lab |
 | --- | --- |
@@ -65,7 +67,7 @@ interface TooltipContentProps extends Omit<ComponentPropsWithRef<'div'>, 'id'>, 
 | `positioning` (Ark `PositioningOptions`) | `positioning` (`PositionOptions`) |
 | `ids={{ trigger }}` shared with `Popover` | gone: nest the triggers through `asChild` (see the lab Popover API). The tooltip trigger has no id of its own |
 | `TooltipTrigger` / `TooltipContent` take Ark part props | DOM `button` / `div` props, `asChild` |
-| `SuppressTooltipsContext` (internal, HoverCard holds tooltips closed) | ported (HoverCard holds tooltips closed): an open request is canceled and not reported, an open uncontrolled tooltip closes (`imperative`) unreported; a controlled one renders hidden without `onOpenChange` and shows again once unsuppressed if `open` is still true, as the DS; the control mode never changes |
+| `SuppressTooltipsContext` (internal, HoverCard holds tooltips closed) | ported (HoverCard holds tooltips closed): an open request is canceled and not reported, an open uncontrolled tooltip closes (the kernel's `imperative`, absent from `TooltipOpenChangeReason`) unreported; a controlled one renders hidden without `onOpenChange` and shows again once unsuppressed if `open` is still true, as the DS; the control mode never changes |
 | `WithNestedDialog` story | none yet: it needs the lab Dialog (step 5); a lab tooltip in an Ark dialog does not nest |
 | a disabled tooltip ignores the pointer leaving and never opens on hover again once enabled (Ark bug) | not copied: it opens on the next hover |
 | one Escape closes a tooltip and the popover around it (Ark bug) | not copied: the tooltip first, the popover on a second Escape |

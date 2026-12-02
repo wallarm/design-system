@@ -52,7 +52,7 @@ interface OverflowTooltipContentProps {
 | Observers keep the overflow state current while hovered | An open tooltip stays open if its text stops overflowing while hovered |
 | `positioning` is Ark's `PositioningOptions` | the behaviors `PositionOptions` (the same names for what DS passes) |
 
-## Migration (today → lab)
+## Migration (`MIGRATION.md` → `overflow-tooltip-api`)
 
 | Today | Lab |
 | --- | --- |
