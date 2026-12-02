@@ -1,19 +1,23 @@
 import { type FC, type HTMLAttributes, type Ref, useId } from 'react';
 import type { VariantProps } from 'class-variance-authority';
+import type { ChangeDetails } from '@wallarm-org/behaviors';
 import { MenuItem } from '@wallarm-org/behaviors/react';
 import { dropdownMenuItemVariants } from '../../components/DropdownMenu/classes';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 
+/** `details.cancel()` keeps the menu open. */
+export type DropdownMenuItemSelectDetails = ChangeDetails<'item-press'>;
+
 export type DropdownMenuItemVariantsProps = VariantProps<typeof dropdownMenuItemVariants>;
 
 export interface DropdownMenuItemProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'id'>,
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'onSelect'>,
     DropdownMenuItemVariantsProps,
     TestableProps {
   inset?: boolean;
   disabled?: boolean;
-  onSelect?: () => void;
+  onSelect?: (details: DropdownMenuItemSelectDetails) => void;
   /** Explicit value for programmatic highlighting via highlightedValue */
   value?: string;
   ref?: Ref<HTMLDivElement>;

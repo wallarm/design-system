@@ -5,6 +5,7 @@ import { dropdownMenuItemVariants } from '../../components/DropdownMenu/classes'
 import { Check } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
+import type { DropdownMenuItemSelectDetails } from './DropdownMenuItem';
 import { DropdownMenuItemIndicator } from './DropdownMenuItemIndicator';
 
 type DropdownMenuRadioItemVariantsProps = VariantProps<typeof dropdownMenuItemVariants>;
@@ -17,8 +18,8 @@ export interface DropdownMenuRadioItemProps
   value: string;
   disabled?: boolean;
   closeOnSelect?: boolean;
-  /** Called on select, after the check changes (the DS passes it to Ark's item, which calls it with no argument). */
-  onSelect?: () => void;
+  /** Called on select, after the check changes; `details.cancel()` keeps the menu open. */
+  onSelect?: (details: DropdownMenuItemSelectDetails) => void;
   ref?: Ref<HTMLDivElement>;
 }
 

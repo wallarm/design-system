@@ -31,34 +31,43 @@ viewport `data-no-autofocus`, `tabStop={false}`), since the DS one is Ark's.
 Every part keeps the DS props. `DropdownMenu` changes these:
 
 ```ts
-type DropdownMenuChangeDetails = ChangeDetails<
-  | 'trigger-press' | 'trigger-key' | 'context-menu' | 'item-select' | 'escape' | 'outside-press'
+type DropdownMenuOpenChangeReason =
+  | 'trigger-press' | 'trigger-key' | 'context-menu' | 'item-press' | 'escape' | 'outside-press'
   | 'focus-outside' | 'trigger-hover' | 'pointer-leave' | 'submenu-switch' | 'arrow-left'
-  | 'parent-close' | 'imperative'
->;                                    // reason, event, cancel(); parent-close: a parent menu, or its logical parent (a lab Dialog or Drawer), closed
-type DropdownMenuHighlightDetails = ChangeDetails<'pointer' | 'keyboard' | 'typeahead' | 'imperative'>;
+  | 'parent-close';                   // parent-close: a parent menu, or its logical parent (a lab Dialog or Drawer), closed
+type DropdownMenuOpenChangeDetails = ChangeDetails<DropdownMenuOpenChangeReason>; // reason, event, cancel()
+type DropdownMenuHighlightChangeReason = 'pointer' | 'keyboard' | 'typeahead' | 'close'; // close: the menu closed
+type DropdownMenuHighlightChangeDetails = ChangeDetails<DropdownMenuHighlightChangeReason>;
 
 interface DropdownMenuProps extends TestableProps {
   children: ReactNode;
   open?: boolean;
   defaultOpen?: boolean;
-  onOpenChange?: (open: boolean, details: DropdownMenuChangeDetails) => void;
-  modal?: boolean;                    // kept, does nothing (see below)
+  onOpenChange?: (open: boolean, details: DropdownMenuOpenChangeDetails) => void;
   anchorPoint?: { x: number; y: number };
   positioning?: PositionOptions;      // behaviors type; default below
-  highlightedValue?: string | null;   // null: uncontrolled, as the DS
-  onHighlightChange?: (value: string | null, details: DropdownMenuHighlightDetails) => void;
+  highlightedValue?: string | null;   // controlled; null: controlled, nothing highlighted
+  defaultHighlightedValue?: string | null;
+  onHighlightChange?: (value: string | null, details: DropdownMenuHighlightChangeDetails) => void;
   closeOnSelect?: boolean;            // default true; checkbox and radio items stay open
   closeOnInteractOutside?: boolean;   // default true
 }
-type DropdownMenuRadioGroupChangeDetails = ChangeDetails<'item-select'>;
+type DropdownMenuRadioGroupValueChangeReason = 'item-press';
+type DropdownMenuRadioGroupValueChangeDetails = ChangeDetails<DropdownMenuRadioGroupValueChangeReason>;
 interface DropdownMenuRadioGroupProps
   extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'>, TestableProps {
   value?: string;
-  onValueChange?: (value: string, details: DropdownMenuRadioGroupChangeDetails) => void;
+  onValueChange?: (value: string, details: DropdownMenuRadioGroupValueChangeDetails) => void;
 }
-// DropdownMenuCheckboxItemProps / DropdownMenuRadioItemProps: `onSelect?: () => void`
+type DropdownMenuItemSelectDetails = ChangeDetails<'item-press'>;          // cancel() keeps the menu open
+type DropdownMenuCheckboxItemCheckedChangeDetails = ChangeDetails<'item-press'>; // its own; cancel() vetoes nothing
+// DropdownMenuItemProps / DropdownMenuCheckboxItemProps / DropdownMenuRadioItemProps:
+//   onSelect?: (details: DropdownMenuItemSelectDetails) => void
+// DropdownMenuCheckboxItemProps:
+//   onCheckedChange?: (checked: boolean, details: DropdownMenuCheckboxItemCheckedChangeDetails) => void
 ```
+
+Every part exports its `…Props` type (the DS parts the lab re-exports as `ComponentProps<typeof Part>`).
 
 Defaults, as the DS: the root `{ placement: 'bottom-start', gutter: 4, overflowPadding: 4 }`, a
 submenu (a `DropdownMenu` inside another, through `DropdownMenuContext`)
@@ -72,13 +81,7 @@ open and unmounts after its exit animation (`lazyMount` + `unmountOnExit`).
 | `onRequestDismiss` | The kernel layer stack has no "a layer below asks this one to dismiss" event yet. |
 | `id` on `DropdownMenuTrigger`, `DropdownMenuContextTrigger`, `DropdownMenuTriggerItem`, `DropdownMenuContent` | The kernel owns those ids (`aria-controls`, `aria-labelledby` and `aria-activedescendant` name them); a consumer `id` throws in dev. |
 | `ids` | It existed to share one trigger id with `Tooltip` / `Popover` (Zag finds its anchor by id). The kernel binds the trigger by element: nest `TooltipTrigger asChild` > `DropdownMenuTrigger asChild`. |
-
-### `modal`
-
-Kept so the DS call sites type-check; it does nothing. Ark's menu was measured not modal: no
-`inert`, no scroll lock, the trigger keeps its pointer events. Tab is kept inside the content (as
-Ark's), which is not modality. A modal menu would make the page outside `inert` and lock the scroll;
-the lab builds no modality (spec step 4 non-goal, with Dialog in step 5).
+| `modal` | removed: it did nothing (`dropdown-menu-api` #1). Ark's menu was measured not modal: no `inert`, no scroll lock, the trigger keeps its pointer events. Tab is kept inside the content (as Ark's), which is not modality. |
 
 ## Usage
 
@@ -121,14 +124,17 @@ the lab builds no modality (spec step 4 non-goal, with Dialog in step 5).
   track press, wheel over the bar and corner; the viewport is never a tab stop (`tabStop={false}`).
 - Content `tabindex` is `-1` (Ark: `0`); Tab is trapped either way.
 
-## Migration (today → lab)
+## Migration (`MIGRATION.md` → `dropdown-menu-api`)
 
 | Today | Lab |
 | --- | --- |
 | `onOpenChange(open)` | `onOpenChange(open, details)` — `details.cancel()` vetoes |
 | `onHighlightChange({ highlightedValue })` | `onHighlightChange(value, details)` |
+| `highlightedValue={null}`: uncontrolled | `null` is controlled with nothing highlighted; `undefined` is uncontrolled; `defaultHighlightedValue` is new |
+| `modal` (did nothing) | removed |
 | `DropdownMenuRadioGroup onValueChange({ value })` | `onValueChange(value, details)` — `details.cancel()` keeps the old value |
-| `DropdownMenuCheckboxItem` / `DropdownMenuRadioItem` `onSelect` typed as the native `ReactEventHandler` (from `HTMLAttributes`; Ark calls it with no argument) | `onSelect?: () => void`, called after the check changes |
+| `DropdownMenuItem` `onSelect?: () => void`; `DropdownMenuCheckboxItem` / `DropdownMenuRadioItem` `onSelect` typed as the native `ReactEventHandler` (from `HTMLAttributes`; Ark calls it with no argument) | `onSelect?: (details: DropdownMenuItemSelectDetails) => void` (`details.cancel()` keeps the menu open); a checkbox or radio item calls it after the check changes |
+| `DropdownMenuCheckboxItem onCheckedChange(checked)` | `onCheckedChange(checked, details)` |
 | `DropdownMenuRadioGroup` accepts the native `defaultValue` type (it does nothing there) | omitted: the native type (`string \| number \| string[]`) doesn't fit the group's, and the DS group has no uncontrolled value |
 | `positioning` (Ark `PositioningOptions`) | `positioning` (`PositionOptions`; same names for what DS passes) |
 | `ids={{ trigger }}` | gone: nest the triggers with `asChild` |

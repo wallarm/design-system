@@ -2,7 +2,7 @@ import type { FC, HTMLAttributes, Ref } from 'react';
 import { MenuItemGroup } from '@wallarm-org/behaviors/react';
 import { useTestId } from '../../utils/testId';
 
-type DropdownMenuGroupProps = HTMLAttributes<HTMLDivElement> & {
+export type DropdownMenuGroupProps = HTMLAttributes<HTMLDivElement> & {
   ref?: Ref<HTMLDivElement>;
 };
 
