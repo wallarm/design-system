@@ -533,6 +533,43 @@ describe('NumberInput primitive', () => {
     expect(new FormData(form).get('qty')).toBe('5');
   });
 
+  it('the first commit of a formatted value reports a change, as Zag formats its raw value', async () => {
+    const user = userEvent.setup();
+    const onValueChange = rs.fn();
+    render(
+      <form data-testid='form'>
+        <Field defaultValue={99.99} formatOptions={usd} onValueChange={onValueChange} />
+      </form>,
+    );
+    act(() => input().focus());
+    await user.tab();
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      99.99,
+      expect.objectContaining({ reason: 'input-commit', valueAsString: '$99.99' }),
+    );
+    act(() => input().focus());
+    await user.keyboard('{Enter}');
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    // A reset goes back to the raw value: a change, then the next commit formats it again.
+    act(() => (screen.getByTestId('form') as HTMLFormElement).reset());
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      99.99,
+      expect.objectContaining({ reason: 'reset' }),
+    );
+    await user.keyboard('{Enter}');
+    expect(onValueChange).toHaveBeenCalledTimes(3);
+  });
+
+  it('a first commit without a format reports nothing, as the text is already the value', async () => {
+    const user = userEvent.setup();
+    const onValueChange = rs.fn();
+    render(<Field defaultValue={5} onValueChange={onValueChange} />);
+    act(() => input().focus());
+    await user.tab();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
   it('a disabled fieldset disables it', async () => {
     render(
       <fieldset data-testid='fieldset'>
