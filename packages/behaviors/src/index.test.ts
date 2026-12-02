@@ -360,11 +360,29 @@ describe('calendar exports', () => {
     const root: Record<string, unknown> = await import('./index');
     expect(root.cropImage).toBe((await import('./image/cropImage')).cropImage);
   });
+
+  it('exports imageCropper from the root, its parts from ./react', async () => {
+    const root: Record<string, unknown> = await import('./index');
+    const react: Record<string, unknown> = await import('./react');
+    const parts: Record<string, unknown> = await import('./primitives/imageCropper/ImageCropper');
+    expect(root.imageCropper).toBe(
+      (await import('./primitives/imageCropper/imageCropperPrimitive')).imageCropper,
+    );
+    for (const part of ['Root', 'Frame', 'Viewport', 'Image', 'Selection', 'Grid']) {
+      expect(react[`ImageCropper${part}`]).toBe(parts[`ImageCropper${part}`]);
+      expect(root[`ImageCropper${part}`]).toBeUndefined();
+    }
+    expect(react.useImageCropperState).toBe(parts.useImageCropperState);
+    // The geometry stays off the root.
+    for (const name of ['paint', 'cropAt', 'fullCrop', 'zoomOf']) {
+      expect(Object.hasOwn(root, name)).toBe(false);
+    }
+  });
 });
 
 // Compile time: the root's calendar types.
 // Compile time: the root's date input types.
-// Compile time: the root's cropImage types.
+// Compile time: the root's cropImage and imageCropper types.
 export type {
   CalendarApi,
   CalendarCell,
@@ -396,6 +414,10 @@ export type {
   DateRangeInputValue,
   EditableType,
   ImageCrop,
+  ImageCropperCropReason,
+  ImageCropperOptions,
+  ImageCropperState,
+  ImageCropperZoomReason,
   ImageSource,
   ISOMonth,
   LayoutItem,

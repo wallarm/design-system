@@ -424,6 +424,13 @@ export {
   hoverCard,
 } from './primitives/hoverCard/hoverCardPrimitive';
 export {
+  type ImageCropperCropReason,
+  type ImageCropperOptions,
+  type ImageCropperState,
+  type ImageCropperZoomReason,
+  imageCropper,
+} from './primitives/imageCropper/imageCropperPrimitive';
+export {
   type ListboxItemData,
   type ListboxOptions,
   type ListboxReason,

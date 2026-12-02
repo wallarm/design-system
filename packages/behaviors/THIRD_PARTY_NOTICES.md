@@ -69,6 +69,7 @@ Ported files (keep this list current):
 - `src/behaviors/formControl.ts`, from `foundation/forms/control.ts` (`controlSelector`, narrowed, and `findControl`)
 - `src/image/cropImage.ts` and `cropImage.test.ts`, from `packages/core/src/foundation/image/crop.ts` and `packages/core/test/image.test.ts` (rotation, flips, circle, `name`/`File`, `ImageBitmap`/`OffscreenCanvas` dropped; DS `exportCrop` semantics)
 - `src/primitives/imageCropper/imageCropperGeometry.ts` (`fullCrop`, `cropAt`), from `packages/core/src/components/image-cropper/image-cropper-geometry.ts`
+- `src/primitives/imageCropper/imageCropperPrimitive.ts`, `ImageCropper.tsx` and `ImageCropper.test.tsx`, from `packages/core/src/components/image-cropper/image-cropper.ts`, `image-cropper-api.ts`, `image-cropper-parts.ts`, `packages/react/src/image-cropper.tsx` and `packages/core/test/image-cropper.test.ts` (frame mode only, with Zag's numbers and ARIA and DS's lifecycle; box mode, rotation, flips, handles and the controller dropped)
 - The Behaviors Lab virtualizer story (`packages/design-system/src/lab/primitives/Virtualizer.stories.tsx`, `Ledger`), from `examples/behaviors/react/virtualizer.tsx`
 - The Behaviors Lab canvas examples (`packages/design-system/src/lab/Canvas/examples/`), from `examples/behaviors/react/`, and the lab `Canvas` (`packages/design-system/src/lab/Canvas/`), from `examples/experiments/react/canvas.tsx`
 

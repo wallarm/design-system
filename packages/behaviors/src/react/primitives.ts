@@ -132,6 +132,15 @@ export {
   useHoverCardState,
 } from '../primitives/hoverCard/HoverCard';
 export {
+  ImageCropperFrame,
+  ImageCropperGrid,
+  ImageCropperImage,
+  ImageCropperRoot,
+  ImageCropperSelection,
+  ImageCropperViewport,
+  useImageCropperState,
+} from '../primitives/imageCropper/ImageCropper';
+export {
   Group as ListboxGroup,
   GroupLabel as ListboxGroupLabel,
   Item as ListboxItem,
