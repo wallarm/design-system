@@ -21,7 +21,7 @@ import {
   isISODate,
   weekday,
 } from '../../date/plainDate';
-import { dateOf, type ISODateTime, timeParts, withTime } from '../../date/time';
+import { dateOf, type ISODateTime, type TimeParts, timeParts, withTime } from '../../date/time';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
@@ -110,6 +110,11 @@ export interface CalendarOptions {
   showOutsideDays?: boolean;
   readOnly?: boolean;
   disabled?: boolean;
+  /**
+   * Single mode: a date-only write (a pick, a preset, `setValue`) gets a time, the value's,
+   * else the last one seen, else 00:00 (DS `showTime`). Default false.
+   */
+  timed?: boolean;
   /** Runs once a pick completes the value: a single date, or a range's end. */
   picked?: (value: CalendarValue) => void;
 }
@@ -480,6 +485,7 @@ export const calendar = definePrimitive({
     'showOutsideDays',
     'readOnly',
     'disabled',
+    'timed',
     'picked',
   ],
   api: (ctx): CalendarInternals => {
@@ -543,11 +549,25 @@ export const calendar = definePrimitive({
       const { visible } = view();
       if (store.get().month === null && visible !== null) store.set({ month: visible });
     };
+    // Behavior: DS `useCalendarTime` (components/Calendar/useCalendarTime.ts): its `timeRef`
+    // starts at 00:00, follows the value's time, and promotes every date-only single emit.
+    let lastTime: TimeParts = { hour: 0, minute: 0 };
+    const timedValue = (value: CalendarValue | null): CalendarValue | null => {
+      if (!options().timed || typeof value !== 'string') return value;
+      const current = view().value;
+      if (typeof current === 'string') lastTime = timeParts(current) ?? lastTime;
+      if (value.length > 10) {
+        lastTime = timeParts(value) ?? lastTime;
+        return value;
+      }
+      return withTime(value, lastTime);
+    };
     const writeValue = (
-      value: CalendarValue | null,
+      given: CalendarValue | null,
       reason: CalendarValueReason,
       event?: Event,
     ) => {
+      const value = timedValue(given);
       if (sameValue(value, view().value)) return true;
       pin();
       return change('value', value, { reason, event });
@@ -609,7 +629,7 @@ export const calendar = definePrimitive({
           typeof current.value === 'string' && current.value.length > 10
             ? timeParts(current.value)
             : undefined;
-        const next = time ? withTime(date, time) : date;
+        const next = timedValue(time ? withTime(date, time) : date) as CalendarValue;
         if (!writeValue(next, 'item-press', event)) return;
         options().picked?.(next);
         return;

@@ -1900,3 +1900,40 @@ describe('Public API (calendar-api)', () => {
     expect(removed).toHaveLength(11);
   });
 });
+
+describe('showTime: date-only picks and presets get a time (DS useCalendarTime.commitValue)', () => {
+  it('a grid pick on an empty value emits the date at 00:00', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <Single
+        showTime
+        defaultOpen
+        closeOnSelect={false}
+        defaultMonth='2026-06'
+        onValueChange={onValueChange}
+      />,
+    );
+    await frame();
+    await user().click(day('2026-06-20'));
+    expect(calls(onValueChange)).toEqual([['2026-06-20T00:00', 'item-press']]);
+  });
+
+  it('a preset keeps the time of the value (2026-06-15T14:30 → 2026-06-14T14:30)', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <SingleKit
+        showTime
+        defaultValue='2026-06-15T14:30'
+        onValueChange={onValueChange}
+        presets={
+          <CalendarPresets>
+            <CalendarPresetItem label='Yesterday' value='2026-06-14' data-testid='preset-y' />
+          </CalendarPresets>
+        }
+      />,
+    );
+    await open();
+    await user().click(screen.getByTestId('preset-y'));
+    expect(calls(onValueChange)).toEqual([['2026-06-14T14:30', 'preset-press']]);
+  });
+});
