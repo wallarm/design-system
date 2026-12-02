@@ -28,7 +28,7 @@ The segment layout is DS's (`TemporalSegmentGroup`): `day ' ' month ', ' year` (
 `month ' ' day ', ' year` (`month-first`) from `DateFormatProvider`, then `' '` and the locale's
 time items. DS-inserted literals use the DS `Literal` classes (faded when disabled); the locale's
 (`:`, the space before AM) the `TemporalSegment` literal variant. Segments: `Jan…Dec`, a day
-without its leading zero, an upper-case AM/PM; placeholders `dd` / `mm` / `yyyy` in the user's
+without its leading zero, a year without padding zeros (`21`, react-aria `numeric`), an upper-case AM/PM; placeholders `dd` / `mm` / `yyyy` in the user's
 language (`дд` / `мм` / `гггг` in Russian), `––` for a time.
 
 Shared with TimeInput (Task 7) and the range and calendar header twins: `internal/DateInputBody.tsx`
