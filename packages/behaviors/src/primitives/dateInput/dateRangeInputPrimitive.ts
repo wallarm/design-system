@@ -81,7 +81,8 @@ export interface DateRangeInputOptions
   defaultValue?: DateRangeInputValue | null;
   /**
    * Once a segment is finished and both ends are complete and in order; again with `null` when a
-   * complete range loses a segment or turns reversed. `details.cancel()` keeps the value.
+   * complete range loses a segment. A reversed range is invalid and not emitted: the last valid
+   * value stays. `details.cancel()` keeps the value.
    */
   onValueChange?: (value: DateRangeInputValue | null, details: DateRangeInputChangeDetails) => void;
   /** The name both ends submit under (two entries), unless `startName` / `endName` are set. */
@@ -95,7 +96,7 @@ export interface DateRangeInputOptions
 type RangeBuffer = (NonNullable<Buffer> & { end: boolean }) | null;
 
 export type DateRangeInputState = {
-  /** The committed range, or `null` while either end is empty, partial or the range is reversed. */
+  /** The committed range, or `null` while either end is empty or partial; a reversed edit keeps the last one. */
   value: DateRangeInputValue | null;
   /** What the start segments hold while they differ from the value. */
   start: Fields;
@@ -364,9 +365,13 @@ export const dateRangeInput = definePrimitive({
         return;
       }
       // Range rules: UI SDK date-picker-api.ts:254-290. Both ends set and in order commit; a
-      // reversed range is invalid and commits nothing (OB-R1); one end alone is no value yet.
-      const next: DateRangeInputValue | null =
-        from !== null && to !== null && compareTemporal(from, to) <= 0 ? [from, to] : null;
+      // reversed range is invalid and emits nothing, the last valid value stays (OB-R1, recon
+      // date-range-input.md B6); one end alone is no value yet.
+      if (from !== null && to !== null && compareTemporal(from, to) > 0) {
+        store.set({ start, end, buffer: null, fieldsFor: keyOf(current) });
+        return;
+      }
+      const next: DateRangeInputValue | null = from !== null && to !== null ? [from, to] : null;
       if (keyOf(next) !== keyOf(current)) emit(next, reason, field, event);
       // A value the parent turned down (or a canceled change) leaves these fields behind.
       store.set({ start, end, buffer: null, fieldsFor: keyOf(next) });
