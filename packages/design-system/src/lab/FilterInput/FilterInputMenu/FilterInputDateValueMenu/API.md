@@ -75,6 +75,9 @@ imported by file path) as DS's `index.ts` does.
 | OB-F1 | a controlled `focusedValue` (an existing chip, typed text) froze the arrows and Prev / Next (Task 0 P14) | **fixed**: `defaultMonth`, a starting point |
 | OB-F2 | the default preset dates were computed once at module import ("Today" stale past midnight) | **fixed** in the lab Calendar presets (resolved at the press, OB-D2 / OB-C8) |
 | OB-F3 | preset keys were a document listener: two mounted calendars both reacted | **fixed** in the lab Calendar presets (OB-C9: the calendar's root) |
+| T17-R1 | DS: arrow keys moved the tab stop but DOM focus stayed on the first focused day, and PageDown dropped focus to `body` (probe FM8) | **fixed**: the lab Calendar moves DOM focus with the tab stop |
+| T17-R2 | DS's typed text set the tab stop on the typed day; the lab passes only its month, so the tab stop is the selected day in view, else the 1st (probe FM4) | named; the typed day is not a value, and a day focus would need a controlled tab stop |
+| FM9 | on open the lab menu focuses its first tabbable (preset `Today`); DS FilterInput keeps focus in its text input with its own guard | FilterInput twin (the guard lives there) |
 | backlog | `parseDate(text, 'en-US')` (kernel) instead of the native `new Date` fallback: it rejects `2026-02-30` instead of rolling to March 1, and is engine-independent | not done (parity, R176) |
 | gap | the lab DropdownMenu has no `onRequestDismiss` and no `getAnchorRect`: the FilterInput twin keeps `open` controlled (the veto above) and maps DS's Ark `positioning` (`getAnchorRect`) to the kernel shape / an anchor | FilterInput twin |
 
