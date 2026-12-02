@@ -41,6 +41,7 @@ midnight, anything else `new Date(value)`.
 | --- | --- | --- |
 | OB-D4 | DS read a date-only string as UTC midnight: `2026-01-05` showed `4 Jan` west of UTC | **fixed** (`format-date-time-api` F1): local midnight, `5 Jan` in every zone |
 | OB-D5 | 28–30 days inside one calendar month read `0 months ago` | **fixed** (F2): `1 month ago` |
+| OB-D10 | an impossible date-only string (`2026-02-30`) rolled over through `new Date` (`2 Mar`, `1 Mar` west of UTC) | **fixed** (F3): `—` without a tooltip, as an invalid value (the chart formatters' `parseISO`; R166) |
 | OB-D6 | the default hour cycle is 24 here and in charts, the user's locale in the inputs | copied |
 | OB-D8 | null → `—` with a "No data" tooltip; invalid → `—` without one | copied |
 | OB-D9 | the relative ladder drops the year for anything under a year old, even across a new year | copied |
@@ -53,5 +54,5 @@ calendar's. Cost if wrong: a `now` read on mount, with an SSR first paint that d
 
 `FormatDateTime.test.tsx`: DS `FormatDateTime.test.tsx:8-85` (the tooltip opened by hover instead of
 Ark's `data-part`), the five `FormatDateTime.e2e.ts` visual fixtures as text and classes, the DOM
-equal to DS per format, OB-D4 / OB-D5 under `TZ=America/Los_Angeles`, `Equals` against DS, the
+equal to DS per format, OB-D4 / OB-D5 / OB-D10 under `TZ=America/Los_Angeles`, `Equals` against DS, the
 exports, and `lookParity` of every lab story against its DS story.

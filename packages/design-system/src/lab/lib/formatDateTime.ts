@@ -58,7 +58,8 @@ const format = (date: Date, pattern: string): string =>
 /**
  * An instant from a consumer value. A date-only `YYYY-MM-DD` is a calendar day, so it reads as
  * local midnight (OB-D4 fix: `new Date('2026-01-05')` is UTC midnight, the previous day west of
- * UTC); an impossible day is an invalid date, as date-fns `parseISO`. Anything else is `new Date`.
+ * UTC); an impossible day is an invalid date (OB-D10 fix: DS rolled it over), as date-fns `parseISO`.
+ * Anything else is `new Date`.
  */
 export const toInstant = (value: DateInputLike): Date => {
   if (value instanceof Date) return value;
