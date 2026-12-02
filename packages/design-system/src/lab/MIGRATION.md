@@ -323,7 +323,7 @@ migrator reports each site for a manual edit.
 
 | id | Before → after | Codemod | Consumer uses |
 | --- | --- | --- | --- |
-| `image-cropper-api` 1 | `<ImageCropperContext>{api => …}</ImageCropperContext>` and the type `ImageCropperApi` are removed (conventions §12). `api.zoom` / `api.setZoom` → a controlled `zoom` + `onZoomChange`. `api.ready` → `onCropChange` into state and `crop !== null`. `api.getCroppedImage(o)` → `cropImage(fileOrImg, crop, { width: W, height: H, ...o })` | report: new state is needed, and the shape varies per consumer (recipe below) | 1 (core-frontend `AvatarCropDialog.tsx` + `AvatarCropDialogContent.tsx`; its test's canvas `toBlob` mock still applies) |
+| `image-cropper-api` 1 | `<ImageCropperContext>{api => …}</ImageCropperContext>` and the types `ImageCropperContextProps` and `ImageCropperApi` are removed (conventions §12). `api.zoom` / `api.setZoom` → a controlled `zoom` + `onZoomChange`. `api.ready` → `onCropChange` into state and `crop !== null`. `api.getCroppedImage(o)` → `cropImage(img, crop, { width: W, height: H, ...o })`, where `img` is the cropper's loaded `<img>` (a `ref` on `ImageCropperImage`): drawn as is, never re-decoded, as `getCroppedImage` did. A `File` source also works, but it decodes a new image, so a test that asserts `drawImage` received the preview `<img>` (or runs where `decode()` is missing) must change | report: new state and an image ref are needed, and the shape varies per consumer (recipe below) | 1 (core-frontend `AvatarCropDialog.tsx` + `AvatarCropDialogContent.tsx`; with the `<img>` ref its test passes unchanged: `drawImage(preview, 100, 0, 200, 200, 0, 0, 512, 512)` and the `toBlob` mock) |
 | `image-cropper-api` 2 | `outputSize={{ width: W, height: H }}` → `aspectRatio={W / H}`; W × H moves to the `cropImage` call | yes for a literal or a same-file `const` (`OUTPUT_SIZE`): emit `aspectRatio`, keep the const for the export, and report the export site | 1 |
 | `image-cropper-api` 3 | `api.reset()` removed → remount with `key` (re-centres and resets zoom), or set a controlled `zoom` | report | 0 (DS story only) |
 | `image-cropper-api` 4 | type `ImageCropperExportOptions` → `CropImageOptions` (adds optional `width` / `height`; `quality` default 0.92 kept) | rename type imports | 0 |
@@ -355,15 +355,19 @@ const handleSave = async (api: ImageCropperApi) => {
 <Button disabled={isSaving || !api.ready} onClick={() => onSave(api)}>Save</Button>
 ```
 
-After (the dialog owns `zoom` and `crop`; `source` is the `File` it already holds):
+After (the dialog owns `zoom`, `crop` and a ref on the preview `<img>`; `cropImage` draws that
+loaded element, as `getCroppedImage` did, so the core-frontend test's `drawImage(preview, …)` and
+`toBlob` assertions hold unchanged):
 
 ```tsx
 const OUTPUT_SIZE = { width: 512, height: 512 };
 const [zoom, setZoom] = useState(1);
 const [crop, setCrop] = useState<ImageCropperCrop | null>(null);
+const imageRef = useRef<HTMLImageElement>(null);
 const handleSave = async () => {
-  if (!crop || savingRef.current) return;
-  const blob = await cropImage(source, crop, { ...OUTPUT_SIZE, type: 'image/webp', quality: 0.9 });
+  const image = imageRef.current;
+  if (!crop || !image || savingRef.current) return;
+  const blob = await cropImage(image, crop, { ...OUTPUT_SIZE, type: 'image/webp', quality: 0.9 });
   // … unchanged: null / size checks, extension from blob.type, onUpload
 };
 <ImageCropper
@@ -375,12 +379,13 @@ const handleSave = async () => {
   onCropChange={setCrop}
   className="contents"
 >
-  <AvatarCropDialogContent zoom={zoom} onZoomChange={setZoom} ready={crop !== null} onSave={handleSave} … />
+  <AvatarCropDialogContent imageRef={imageRef} zoom={zoom} onZoomChange={setZoom} ready={crop !== null} onSave={handleSave} … />
 </ImageCropper>
 // AvatarCropDialogContent
 const handleZoom = ([next]: number[]) => {
   if (next !== undefined) onZoomChange(next);
 };
+<ImageCropperImage ref={imageRef} src={src} alt="Avatar preview" onError={onImageError} />
 <Slider value={[zoom]} min={1} max={3} step={0.1} disabled={isSaving || !ready} onValueChange={handleZoom}>…</Slider>
 <Button disabled={isSaving || !ready} onClick={onSave}>Save</Button>
 ```
