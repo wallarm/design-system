@@ -329,11 +329,16 @@ describe('tooltip primitive', () => {
   });
 
   it('disabled closes an open one; enabled again, it opens on the next hover (no Ark sticky bug)', () => {
-    const { rerender } = render(<Fixture />);
+    const onOpenChange = rs.fn();
+    const { rerender } = render(<Fixture onOpenChange={onOpenChange} />);
     hover(trigger());
     wait(400);
-    rerender(<Fixture disabled />);
+    rerender(<Fixture disabled onOpenChange={onOpenChange} />);
     expect(tooltip()).toBe(null);
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'disabled' }),
+    );
     // Ark ignores this leave while disabled and then never opens on hover again until a second leave.
     leave(trigger());
     rerender(<Fixture />);
@@ -398,7 +403,7 @@ describe('tooltip primitive', () => {
     hover(trigger('Share'));
     expect(cancel).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'imperative' }),
+      expect.objectContaining({ reason: 'tooltip-switch' }),
     );
     expect(tooltip('Shares the link')).toHaveAttribute('data-state', 'open');
     expect(tooltip()?.getAttribute('data-state')).not.toBe('open');
