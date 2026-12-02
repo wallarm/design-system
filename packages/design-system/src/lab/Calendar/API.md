@@ -189,6 +189,10 @@ Fixed:
   (vacuous); the lab jsdom test runs it on a read-only calendar with presets and the header.
 - **OB-C16** Reset focuses the today day (DS: the trigger behind the open popover).
 - **OB-C17** jump to today focuses the today day (DS: the button unmounts, focus drops to `<body>`).
+- **T18-R1** inside a lab modal (Dialog, Drawer) the open calendar stays live: neither `inert` nor
+  `aria-hidden` (the kernel keeps a popover opened above the modal). DS inside a DS Dialog: Zag's
+  modal sets `aria-hidden` on the portalled calendar, so AT cannot read it (probe X1,
+  `Dialog/Dialog.stories.tsx` `WithNestedCalendar`).
 - No Ark trigger label override: the trigger keeps its own name (DS: `aria-label="Open calendar"`
   / `"Close calendar"`, which hid "Select date"; label-in-name).
 

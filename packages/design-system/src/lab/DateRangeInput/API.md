@@ -108,7 +108,8 @@ Added: **OB-R3** a form control: hidden inputs under `name` (two entries) or `st
 Copied: **OB-R6** the duplicate `T--input-group--addon` test id (icon and Clear addons, InputGroup's
 cascade); the double disabled opacity (group `data-disabled:opacity-50` × InputGroup
 `has-[…aria-disabled]`, 0.5 × 0.5, probe item 8); the closed-list swallow of digits and ↑/↓ on a time
-segment (OB-DI5). **OB-R7** moot: the compound API is removed. **OB-R9** (the `DateFormatProvider`
+segment (OB-DI5); Escape with a list open inside a lab Drawer or Dialog closes the overlay too
+(T18-R2, as DateInput). **OB-R7** moot: the compound API is removed. **OB-R9** (the `DateFormatProvider`
 doc) goes with DateInput (OB-DI12).
 
 Differs, named (lab rulings, probe `daterangeinput.out`, `dri16/p1–p3`):

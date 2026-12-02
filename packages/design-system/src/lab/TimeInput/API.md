@@ -61,7 +61,7 @@ Differs, named: **T6-R1**, **T6-R2** (the description reads `Selected Time: 10:0
 (AM/PM `inputmode="text"`), as DateInput. Dropped markup: react-aria ids,
 `data-react-aria-pressable`, the inline `caret-color`, the U+2066 / U+2069 bidi literals (**OB-R10**).
 
-TimeDropdown: **OB-DI4**, **OB-DI6**, **OB-DI7** fixed; **OB-DI5**, **OB-DI13** copied; **OB-R8**
+TimeDropdown: **OB-DI4**, **OB-DI6**, **OB-DI7** fixed; **OB-DI5**, **OB-DI13**, **T18-R2** copied; **OB-R8**
 not reproduced (DS keeps focus on a mouse pick); as DateInput.
 
 ## Test ids
