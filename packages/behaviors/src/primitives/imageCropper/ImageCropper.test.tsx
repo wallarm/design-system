@@ -12,18 +12,35 @@ import {
   ImageCropperSelection,
   ImageCropperViewport,
 } from './ImageCropper';
-import { cropAt, fullCrop, paint } from './imageCropperGeometry';
+import {
+  cropAt,
+  fullCrop,
+  paint,
+  panBy,
+  pinchStep,
+  viewportToSource,
+  zoomAbout,
+} from './imageCropperGeometry';
 import { imageCropper } from './imageCropperPrimitive';
 
 type RootProps = ComponentProps<typeof ImageCropperRoot>;
 
-function Cropper({ src = '/landscape.png', ...props }: RootProps & { src?: string }) {
+function Cropper({
+  src = '/landscape.png',
+  viewport,
+  selection,
+  ...props
+}: RootProps & {
+  src?: string;
+  viewport?: ComponentProps<typeof ImageCropperViewport>;
+  selection?: ComponentProps<typeof ImageCropperSelection>;
+}) {
   return (
     <ImageCropperRoot data-testid='cropper' {...props}>
       <ImageCropperFrame>
-        <ImageCropperViewport>
+        <ImageCropperViewport {...viewport}>
           <ImageCropperImage src={src} alt='' />
-          <ImageCropperSelection>
+          <ImageCropperSelection {...selection}>
             <ImageCropperGrid />
           </ImageCropperSelection>
         </ImageCropperViewport>
@@ -36,14 +53,17 @@ const el = (slot = '') => screen.getByTestId(slot ? `cropper--${slot}` : 'croppe
 const flush = () => act(() => Promise.resolve());
 
 // The DS jsdom mock (`ImageCropper.test.tsx:13-21`): a box measures its inline size, else 100.
+// `origin` moves every box, as a page scroll does.
 let observers: ResizeObserverCallback[] = [];
+let origin = { x: 0, y: 0 };
 beforeEach(() => {
+  origin = { x: 0, y: 0 };
   rs.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
     this: HTMLElement,
   ) {
     return new DOMRect(
-      0,
-      0,
+      origin.x,
+      origin.y,
       Number.parseFloat(this.style.width) || 100,
       Number.parseFloat(this.style.height) || 100,
     );
@@ -515,5 +535,420 @@ describe('imageCropper requestZoom', () => {
     expect(instance.store.get().zoom).toBe(1);
     expect(instance.api.getCrop()).toBe(crop);
     expect(onCropChange).not.toHaveBeenCalled();
+  });
+});
+
+// jsdom has no PointerEvent: a MouseEvent carrying the pointer fields (`drag.test.ts:11-21`).
+type PointerInit = { x?: number; y?: number; id?: number; button?: number; touch?: boolean };
+function pointer(type: string, { x = 0, y = 0, id = 1, button = 0, touch }: PointerInit = {}) {
+  const e = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX: x,
+    clientY: y,
+    button,
+    buttons: 1,
+  }) as PointerEvent;
+  const primary = touch ? id === 1 : true;
+  Object.assign(e, { pointerId: id, pointerType: touch ? 'touch' : 'mouse', isPrimary: primary });
+  return e;
+}
+/** The press on the element (React's delegated onPointerDown), the rest on the document. */
+const press = (target: HTMLElement, init?: PointerInit) => {
+  const e = pointer('pointerdown', init);
+  act(() => {
+    target.dispatchEvent(e);
+  });
+  return e;
+};
+const follow = (type: 'pointermove' | 'pointerup' | 'pointercancel', init?: PointerInit) =>
+  act(() => {
+    document.dispatchEvent(pointer(type, init));
+  });
+const wheel = (target: HTMLElement, init: WheelEventInit) => {
+  const e = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init });
+  act(() => {
+    target.dispatchEvent(e);
+  });
+  return e;
+};
+const key = (init: KeyboardEventInit) => {
+  let handled = false;
+  act(() => {
+    handled = !fireEvent.keyDown(el('selection'), init);
+  });
+  return handled;
+};
+
+// natural 400×200, frame 100×100: the viewport covers 200×100, so s = 2 source px per viewport
+// px at zoom 1, and the selection sits at viewport (50, 0).
+const s = 2;
+const lastCrop = (onCropChange: ReturnType<typeof rs.fn>) =>
+  onCropChange.mock.lastCall?.[0] as ReturnType<typeof fullCrop>;
+function loaded(props: ComponentProps<typeof Cropper> = {}) {
+  const onCropChange = rs.fn();
+  const onZoomChange = rs.fn();
+  const view = render(
+    <Cropper onCropChange={onCropChange} onZoomChange={onZoomChange} {...props} />,
+  );
+  completeImage(el('image'));
+  return { ...view, onCropChange, onZoomChange, crop: lastCrop(onCropChange) };
+}
+const sourceUnder = (point: { x: number; y: number }, crop: ImageCropRect, zoom: number) =>
+  viewportToSource({ x: point.x - origin.x, y: point.y - origin.y }, crop, zoom, natural, frame);
+type ImageCropRect = ReturnType<typeof fullCrop>;
+
+describe('imageCropper wheel (Zag numbers, OB-IC3)', () => {
+  it('steps +0.1 at the pointer, keeping the source point under it', () => {
+    const { onZoomChange, onCropChange, crop } = loaded();
+    const e = wheel(el('viewport'), { deltaY: -100, clientX: 25, clientY: 25 });
+    expect(e.defaultPrevented).toBe(true);
+    expect(onZoomChange).toHaveBeenCalledWith(1.1, expect.objectContaining({ reason: 'wheel' }));
+    const anchor = sourceUnder({ x: 25, y: 25 }, crop, 1);
+    const next = zoomAbout(crop, natural, 1, 1.1, anchor);
+    expect(onCropChange).toHaveBeenLastCalledWith(next, { reason: 'wheel', event: e });
+    const after = sourceUnder({ x: 25, y: 25 }, next, 1.1);
+    expect(after.x).toBeCloseTo(anchor.x, 9);
+    expect(after.y).toBeCloseTo(anchor.y, 9);
+    expect(el('image').style.transform).toContain('matrix(1.1,');
+    wheel(el('viewport'), { deltaY: 100, clientX: 25, clientY: 25 });
+    expect(onZoomChange.mock.lastCall?.[0]).toBeCloseTo(1, 12);
+  });
+
+  it('a deltaX-only wheel is prevented and changes nothing (OB-IC3)', () => {
+    const { onZoomChange, onCropChange } = loaded();
+    const e = wheel(el('viewport'), { deltaY: 0, deltaX: 40 });
+    expect(e.defaultPrevented).toBe(true);
+    expect(onZoomChange).not.toHaveBeenCalled();
+    expect(onCropChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('before ready it is prevented and changes nothing', () => {
+    const onZoomChange = rs.fn();
+    render(<Cropper onZoomChange={onZoomChange} />);
+    const e = wheel(el('viewport'), { deltaY: -100 });
+    expect(e.defaultPrevented).toBe(true);
+    expect(onZoomChange).not.toHaveBeenCalled();
+  });
+
+  it('listens non-passively (React wheel listeners are passive) and stops on unmount', () => {
+    const add = rs.spyOn(EventTarget.prototype, 'addEventListener');
+    const remove = rs.spyOn(EventTarget.prototype, 'removeEventListener');
+    const { unmount } = render(<Cropper />);
+    const viewport = el('viewport');
+    expect(
+      add.mock.calls.some(
+        ([type, , opts], i) =>
+          type === 'wheel' &&
+          add.mock.contexts[i] === viewport &&
+          (opts as AddEventListenerOptions)?.passive === false,
+      ),
+    ).toBe(true);
+    unmount();
+    expect(
+      remove.mock.calls.some(
+        ([type], i) => type === 'wheel' && remove.mock.contexts[i] === viewport,
+      ),
+    ).toBe(true);
+  });
+});
+
+describe('imageCropper keys (UI SDK frame-mode cases, Zag numbers)', () => {
+  it('+ = - _ step 0.1 about the crop centre (UI SDK "zoom shrinks the crop about its middle")', () => {
+    const { onZoomChange, onCropChange } = loaded();
+    for (const k of ['+', '=']) expect(key({ key: k })).toBe(true);
+    expect(onZoomChange.mock.calls.map(([z, d]) => [z, d.reason])).toEqual([
+      [1.1, 'zoom-key'],
+      [1.2000000000000002, 'zoom-key'],
+    ]);
+    const crop = lastCrop(onCropChange);
+    expect(crop.x + crop.width / 2).toBeCloseTo(200, 9);
+    expect(crop.y + crop.height / 2).toBeCloseTo(100, 9);
+    for (const k of ['-', '_']) expect(key({ key: k })).toBe(true);
+    expect(onZoomChange.mock.lastCall?.[0]).toBeCloseTo(1, 12);
+    expect(lastCrop(onCropChange).x).toBeCloseTo(100, 9);
+  });
+
+  it('browser zoom shortcuts pass through (OB-IC4)', () => {
+    const { onZoomChange } = loaded();
+    expect(key({ key: '=', ctrlKey: true })).toBe(false);
+    expect(key({ key: '-', metaKey: true })).toBe(false);
+    expect(key({ key: '=', altKey: true })).toBe(false);
+    expect(onZoomChange).not.toHaveBeenCalled();
+  });
+
+  it('arrows move the image by 1, Shift 10, Ctrl/Meta 50 viewport px (UI SDK "arrows move the crop")', () => {
+    // At zoom 2 one viewport px is s / z = 1 source px; ArrowRight moves the image right.
+    const { onCropChange, crop } = loaded({ defaultZoom: 2 });
+    const xs = [crop.x];
+    for (const init of [{}, { shiftKey: true }, { ctrlKey: true }, { metaKey: true }]) {
+      expect(key({ key: 'ArrowRight', ...init })).toBe(true);
+      xs.push(lastCrop(onCropChange).x);
+    }
+    expect(xs.slice(1).map((x, i) => (x - (xs[i] ?? 0)) / (s / 2))).toEqual([-1, -10, -50, -50]);
+    expect(onCropChange.mock.lastCall?.[1]).toEqual({
+      reason: 'step-key',
+      event: expect.any(Event),
+    });
+    expect(key({ key: 'ArrowRight', altKey: true })).toBe(false);
+    expect(key({ key: 'ArrowDown' })).toBe(true);
+    expect(lastCrop(onCropChange).y).toBe(crop.y - 1);
+  });
+
+  it('in RTL ArrowRight moves the crop the other way (OB-IC14)', () => {
+    const onCropChange = rs.fn();
+    render(
+      <div dir='rtl'>
+        <Cropper defaultZoom={2} onCropChange={onCropChange} />
+      </div>,
+    );
+    completeImage(el('image'));
+    const before = lastCrop(onCropChange).x;
+    key({ key: 'ArrowRight' });
+    expect(lastCrop(onCropChange).x).toBe(before + s / 2);
+  });
+
+  it('a consumer onKeyDown that prevents vetoes (OB-IC9)', () => {
+    const handlePreventKeyDown = (event: { preventDefault(): void }) => event.preventDefault();
+    const { onZoomChange, onCropChange } = loaded({
+      selection: { onKeyDown: handlePreventKeyDown },
+    });
+    key({ key: '+' });
+    key({ key: 'ArrowRight' });
+    expect(onZoomChange).not.toHaveBeenCalled();
+    expect(onCropChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('keys before ready do nothing and are not prevented', () => {
+    const onZoomChange = rs.fn();
+    render(<Cropper onZoomChange={onZoomChange} />);
+    expect(key({ key: '+' })).toBe(false);
+    expect(key({ key: 'ArrowRight' })).toBe(false);
+    expect(onZoomChange).not.toHaveBeenCalled();
+  });
+
+  it('an uncontrolled source change after zooming to 2 asks for zoom 1 at the change (OB-IC11)', async () => {
+    const { onZoomChange, rerender } = loaded();
+    for (let i = 0; i < 10; i++) key({ key: '+' });
+    expect(onZoomChange.mock.lastCall?.[0]).toBeCloseTo(2, 9);
+    await act(async () => {
+      rerender(<Cropper src='/other.png' onZoomChange={onZoomChange} />);
+    });
+    expect(onZoomChange).toHaveBeenLastCalledWith(
+      1,
+      expect.objectContaining({ reason: 'image-load' }),
+    );
+    expect(el()).toHaveAttribute('aria-busy', 'true');
+  });
+});
+
+describe('imageCropper pan (R187)', () => {
+  it('a mouse button-0 press pans on document moves, clamped at the edge, with data-panning', () => {
+    const capture = rs.fn();
+    (Element.prototype as { setPointerCapture?: unknown }).setPointerCapture = capture;
+    restore.push(() => {
+      delete (Element.prototype as { setPointerCapture?: unknown }).setPointerCapture;
+    });
+    const { onCropChange, crop } = loaded();
+    press(el('viewport'), { x: 20, y: 50 });
+    expect(el()).toHaveAttribute('data-panning');
+    expect(el('viewport')).toHaveAttribute('data-panning');
+    expect(el('selection')).toHaveAttribute('data-panning');
+    follow('pointermove', { x: 60, y: 50 });
+    expect(lastCrop(onCropChange)).toEqual({ ...crop, x: crop.x - (40 * s) / 1 });
+    expect(onCropChange.mock.lastCall?.[1]).toEqual({ reason: 'drag', event: expect.any(Event) });
+    follow('pointermove', { x: 160, y: 50 });
+    expect(lastCrop(onCropChange).x).toBe(0);
+    follow('pointerup', { x: 160, y: 50 });
+    expect(el()).not.toHaveAttribute('data-panning');
+    const calls = onCropChange.mock.calls.length;
+    follow('pointermove', { x: 0, y: 50 });
+    expect(onCropChange).toHaveBeenCalledTimes(calls);
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+  it('ignores button 2 and a non-primary touch', () => {
+    const { onCropChange } = loaded();
+    press(el('viewport'), { x: 20, button: 2 });
+    press(el('viewport'), { x: 20, id: 7, touch: true });
+    expect(el()).not.toHaveAttribute('data-panning');
+    follow('pointermove', { x: 60 });
+    follow('pointermove', { x: 60, id: 7 });
+    expect(onCropChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('pointercancel ends the pan where it is (OB-IC6)', () => {
+    const { onCropChange } = loaded();
+    press(el('viewport'), { x: 20, touch: true });
+    follow('pointermove', { x: 30, touch: true });
+    const at = lastCrop(onCropChange);
+    follow('pointercancel', { touch: true });
+    expect(el()).not.toHaveAttribute('data-panning');
+    follow('pointermove', { x: 90, touch: true });
+    expect(lastCrop(onCropChange)).toBe(at);
+  });
+
+  it('a wheel, + or an arrow during a pan works and the next move continues from it (OB-IC15)', () => {
+    const { onCropChange, onZoomChange } = loaded();
+    press(el('viewport'), { x: 100, y: 50 });
+    follow('pointermove', { x: 110, y: 50 });
+    const e = wheel(el('viewport'), { deltaY: -1, clientX: 110, clientY: 50 });
+    expect(e.defaultPrevented).toBe(true);
+    expect(onZoomChange).toHaveBeenLastCalledWith(
+      1.1,
+      expect.objectContaining({ reason: 'wheel' }),
+    );
+    let base = lastCrop(onCropChange);
+    follow('pointermove', { x: 115, y: 50 });
+    expect(lastCrop(onCropChange)).toEqual(panBy(base, natural, { x: 5, y: 0 }, s, 1.1));
+    expect(key({ key: '+' })).toBe(true);
+    base = lastCrop(onCropChange);
+    follow('pointermove', { x: 118, y: 50 });
+    expect(lastCrop(onCropChange)).toEqual(
+      panBy(base, natural, { x: 3, y: 0 }, s, 1.2000000000000002),
+    );
+    expect(key({ key: 'ArrowLeft' })).toBe(true);
+    base = lastCrop(onCropChange);
+    follow('pointermove', { x: 116, y: 50 });
+    expect(lastCrop(onCropChange)).toEqual(
+      panBy(base, natural, { x: -2, y: 0 }, s, 1.2000000000000002),
+    );
+    follow('pointerup');
+  });
+
+  it('a disconnect mid-pan removes the document listeners', () => {
+    const { unmount } = loaded();
+    press(el('viewport'), { x: 20 });
+    const remove = rs.spyOn(document, 'removeEventListener');
+    unmount();
+    const types = remove.mock.calls.map(([type]) => type);
+    expect(types).toEqual(expect.arrayContaining(['pointermove', 'pointerup', 'pointercancel']));
+  });
+});
+
+describe('imageCropper pinch (R187, Zag curve)', () => {
+  /** Finger 1 at x1, finger 2 at x2, both at y; returns the crop and zoom at the second press. */
+  const pinchFrom = (x1: number, x2: number, y = 50) => {
+    press(el('viewport'), { x: x1, y, id: 1, touch: true });
+    press(el('viewport'), { x: x2, y, id: 2, touch: true });
+  };
+
+  it('spreading 40 → 60 zooms to 1·1.5² about the live midpoint, panning by its delta', () => {
+    const { onZoomChange, onCropChange, crop } = loaded();
+    pinchFrom(80, 120);
+    expect(el()).not.toHaveAttribute('data-panning');
+    follow('pointermove', { x: 140, y: 50, id: 2, touch: true });
+    expect(onZoomChange).toHaveBeenLastCalledWith(
+      2.25,
+      expect.objectContaining({ reason: 'pinch' }),
+    );
+    const expected = pinchStep(
+      crop,
+      natural,
+      1,
+      1,
+      2.25,
+      sourceUnder({ x: 110, y: 50 }, crop, 1),
+      { x: 10, y: 0 },
+      s,
+    );
+    expect(lastCrop(onCropChange)).toEqual(expected);
+    expect(onCropChange.mock.lastCall?.[1]).toEqual({ reason: 'pinch', event: expect.any(Event) });
+  });
+
+  it('clamps the scale to [0.5, 2] before squaring', () => {
+    const { onZoomChange } = loaded();
+    pinchFrom(80, 120);
+    follow('pointermove', { x: 180, y: 50, id: 2, touch: true }); // 40 → 100: scale 2 → zoom 4
+    expect(onZoomChange).toHaveBeenLastCalledWith(4, expect.anything());
+    follow('pointermove', { x: 85, y: 50, id: 2, touch: true }); // 100 → 5: scale 0.5 → zoom 1
+    expect(onZoomChange).toHaveBeenLastCalledWith(1, expect.anything());
+  });
+
+  it('a spread of 1 px or less only pans by the midpoint delta; ten 0.9 px steps never zoom', () => {
+    const { onZoomChange, onCropChange } = loaded({ defaultZoom: 2 });
+    pinchFrom(80, 120);
+    let x2 = 120;
+    for (let i = 0; i < 10; i++) {
+      const before = lastCrop(onCropChange);
+      x2 += 0.9;
+      follow('pointermove', { x: x2, y: 50, id: 2, touch: true });
+      expect(lastCrop(onCropChange)).toEqual(panBy(before, natural, { x: 0.45, y: 0 }, s, 2));
+    }
+    expect(onZoomChange).not.toHaveBeenCalled();
+  });
+
+  it('a zoom-out at an edge with a pull-back pan clamps once (pinchStep), not twice', () => {
+    const { onCropChange } = loaded({ defaultZoom: 2 });
+    press(el('viewport'), { x: 60, id: 1, touch: true });
+    follow('pointermove', { x: 400, id: 1, touch: true });
+    const atEdge = lastCrop(onCropChange);
+    expect(atEdge.x).toBe(0);
+    press(el('viewport'), { x: 100, id: 2, touch: true }); // distance 300, midpoint 250
+    follow('pointermove', { x: 200, id: 1, touch: true }); // distance 100: scale 0.5 → zoom 1
+    const anchor = sourceUnder({ x: 150, y: 0 }, atEdge, 2);
+    const once = pinchStep(atEdge, natural, 1, 2, 1, anchor, { x: -100, y: 0 }, s);
+    const twice = panBy(zoomAbout(atEdge, natural, 1, 1, anchor), natural, { x: -100, y: 0 }, s, 1);
+    expect(once).not.toEqual(twice);
+    expect(lastCrop(onCropChange)).toEqual(once);
+  });
+
+  it('after one finger lifts, the remaining finger does nothing until a new press', () => {
+    const { onCropChange } = loaded({ defaultZoom: 2 });
+    pinchFrom(80, 120);
+    follow('pointerup', { x: 120, id: 2, touch: true });
+    const calls = onCropChange.mock.calls.length;
+    follow('pointermove', { x: 20, id: 1, touch: true });
+    expect(onCropChange).toHaveBeenCalledTimes(calls);
+    expect(el()).not.toHaveAttribute('data-panning');
+  });
+
+  it('anchors at the live viewport rect after a page scroll (OB-IC5)', () => {
+    const { onCropChange, onZoomChange } = loaded({ defaultZoom: 2 });
+    pinchFrom(80, 120, 60);
+    origin = { x: 0, y: -30 };
+    const crop = lastCrop(onCropChange);
+    follow('pointermove', { x: 140, y: 60, id: 2, touch: true });
+    expect(onZoomChange).toHaveBeenLastCalledWith(4.5, expect.anything());
+    const anchor = sourceUnder({ x: 110, y: 60 }, crop, 2);
+    expect(lastCrop(onCropChange)).toEqual(
+      pinchStep(crop, natural, 1, 2, 4.5, anchor, { x: 10, y: 0 }, s),
+    );
+  });
+});
+
+describe('imageCropper press routing (R197, OB-IC9)', () => {
+  it('a plain press on the selection focuses without scrolling, pans and is prevented', () => {
+    loaded();
+    const focus = rs.spyOn(HTMLElement.prototype, 'focus');
+    const e = press(el('selection'), { x: 100, y: 50 });
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(el()).toHaveAttribute('data-panning');
+    expect(e.defaultPrevented).toBe(true);
+    follow('pointerup');
+  });
+
+  it('a press on the viewport outside the selection is not prevented', () => {
+    loaded();
+    const e = press(el('viewport'), { x: 10, y: 50 });
+    expect(el()).toHaveAttribute('data-panning');
+    expect(e.defaultPrevented).toBe(false);
+    follow('pointerup');
+  });
+
+  it('a consumer selection onPointerDown that prevents skips the focus and the pan', () => {
+    const handlePreventPointerDown = (event: { preventDefault(): void }) => event.preventDefault();
+    loaded({ selection: { onPointerDown: handlePreventPointerDown } });
+    const focus = rs.spyOn(HTMLElement.prototype, 'focus');
+    press(el('selection'), { x: 100, y: 50 });
+    expect(focus).not.toHaveBeenCalled();
+    expect(el()).not.toHaveAttribute('data-panning');
+  });
+
+  it('a consumer viewport onPointerDown that prevents skips the pan', () => {
+    const handlePreventPointerDown = (event: { preventDefault(): void }) => event.preventDefault();
+    loaded({ viewport: { onPointerDown: handlePreventPointerDown } });
+    press(el('viewport'), { x: 10, y: 50 });
+    expect(el()).not.toHaveAttribute('data-panning');
   });
 });
