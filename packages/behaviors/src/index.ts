@@ -305,6 +305,24 @@ export {
   avatar,
 } from './primitives/avatar/avatarPrimitive';
 export {
+  type CalendarCell,
+  type CalendarRangeValue,
+  type DateMatchers,
+  type ISOMonth,
+  isISOMonth,
+  monthOf,
+} from './primitives/calendar/calendarModel';
+export {
+  type CalendarApi,
+  type CalendarGridState,
+  type CalendarMonthReason,
+  type CalendarOptions,
+  type CalendarState,
+  type CalendarValue,
+  type CalendarValueReason,
+  calendar,
+} from './primitives/calendar/calendarPrimitive';
+export {
   type CanvasEdgeData,
   type CanvasEdgesReason,
   type CanvasNodeData,

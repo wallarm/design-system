@@ -301,8 +301,50 @@ describe('behaviors', () => {
   });
 });
 
+describe('calendar exports', () => {
+  it('exports the calendar primitive and its model names from the root, its parts from ./react', async () => {
+    const root: Record<string, unknown> = await import('./index');
+    const react: Record<string, unknown> = await import('./react');
+    const primitive = await import('./primitives/calendar/calendarPrimitive');
+    const model = await import('./primitives/calendar/calendarModel');
+    const parts: Record<string, unknown> = await import('./primitives/calendar/Calendar');
+    expect(root.calendar).toBe(primitive.calendar);
+    expect(root.isISOMonth).toBe(model.isISOMonth);
+    expect(root.monthOf).toBe(model.monthOf);
+    // The other model functions stay off the root.
+    for (const name of ['normalizeCalendarValue', 'pressRange', 'moveDate', 'gridWeeks']) {
+      expect(Object.hasOwn(root, name)).toBe(false);
+    }
+    for (const part of [
+      'Root',
+      'Heading',
+      'Previous',
+      'Next',
+      'Grid',
+      'Weekday',
+      'Week',
+      'Day',
+      'DayTrigger',
+    ]) {
+      expect(react[`Calendar${part}`]).toBe(parts[`Calendar${part}`]);
+      expect(root[`Calendar${part}`]).toBeUndefined();
+    }
+    expect(react.useCalendarState).toBe(parts.useCalendarState);
+  });
+});
+
+// Compile time: the root's calendar types.
 // Compile time: the root's date input types.
 export type {
+  CalendarApi,
+  CalendarCell,
+  CalendarGridState,
+  CalendarMonthReason,
+  CalendarOptions,
+  CalendarRangeValue,
+  CalendarState,
+  CalendarValue,
+  CalendarValueReason,
   DateInputApi,
   DateInputFields,
   DateInputFormat,
@@ -313,6 +355,8 @@ export type {
   DateInputSegmentData,
   DateInputSegmentType,
   DateInputState,
+  DateMatchers,
   EditableType,
+  ISOMonth,
   LayoutItem,
 } from './index';

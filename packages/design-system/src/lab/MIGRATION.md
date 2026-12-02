@@ -276,6 +276,13 @@ OB-DI15, OB-DI17; OB-DI5, OB-DI13, OB-D6 and the 12 hour Home / End copied).
 Not breaking: the open-change reason union widened by `parent-close`; a nested overlay now gets one close callback when its logical parent (a lab Dialog or Drawer) closes (step 10; DropdownMenu already listed `parent-close` for a parent menu). Each moves
 into its own `<component>-api` section when that component's breaks are ledgered.
 
+Popover (step 11): the details type takes its keyed names, `PopoverOpenChangeDetails` and
+`PopoverOpenChangeReason` (conventions §4); `PopoverChangeDetails` stays as a deprecated alias of
+`PopoverOpenChangeDetails` for this step (a type-import rename at the swap; DS exported no Popover
+details type, so no codemod). The public reason union drops `imperative`, which no public Popover
+API sends; the kernel's new `item-press` / `action-press` (a date picker closing on a pick or an
+action) are not in it either.
+
 ## At the swap (DS-internal edits)
 
 - `progress-api`: gen-ui `packages/gen-ui/src/components/Progress.tsx` `showLabel=` → `showValue=`.

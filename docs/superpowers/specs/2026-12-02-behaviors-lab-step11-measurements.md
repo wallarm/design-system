@@ -134,6 +134,7 @@ Story `inputs-date-calendar--single`, opened by the trigger click, paged with Pr
 | C3 | Heading | two spans `July` / `2026` | | | probe only |
 | C4 | Grid | `role=grid`, `aria-roledescription="calendar month"`, no `aria-label` | | | probe only |
 | C5 | Day trigger `aria-label` (tab stop at open) | `Choose Wednesday, July 8, 2026`; the `td` has no label | | | probe only |
+| C5a | Value announcement (assertive) | Zag `formatSelectedDate` over the long day format: a single date `Friday, July 10, 2026`; a range split where `Intl` shares the separator, `Friday, July 10 – Tuesday, July 14, 2026`; a range's start alone while its end is picked (from source, not probed) | the same text, assertive, through kernel `announce` | equal | Task 11 jsdom test (`Calendar.test.tsx` "announces the value"), `date-utils/format.mjs:26-35` |
 | C6 | Open at `2026-07-08T12:00` host | DOM focus on the `07-08` trigger; `td[aria-current=date]` `07-08`; `data-today` `07-08`; today dot `07-08` | | | probe only (e2e clock) |
 | C7 | Tokyo `2026-07-08T00:30+09:00` (UTC 07-07) | `aria-current`, `data-today`, tab stop and focus on **`07-07`**; today dot on **`07-08`** | | OB-C6 | probe only |
 | C8 | LA `2026-07-07T17:30-07:00` (UTC 07-08) | `aria-current`, `data-today`, focus on **`07-08`**; today dot on **`07-07`** | | OB-C6 | probe only |

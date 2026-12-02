@@ -14,16 +14,17 @@ styled 1:1 like `components/Popover`. No Ark/Zag type or import; flat named expo
 ## Props
 
 ```ts
-type PopoverChangeDetails = ChangeDetails<
+type PopoverOpenChangeReason =
   | 'trigger-press' | 'close-press' | 'escape' | 'outside-press' | 'focus-outside'
-  | 'parent-close' | 'imperative'
->;                                    // reason, event, cancel(); parent-close: its logical parent (a lab Dialog or Drawer) closed, no event
+  | 'parent-close';                   // parent-close: its logical parent (a lab Dialog or Drawer) closed, no event
+type PopoverOpenChangeDetails = ChangeDetails<PopoverOpenChangeReason>; // reason, event, cancel()
+/** @deprecated */ type PopoverChangeDetails = PopoverOpenChangeDetails; // kept for step 11 (conventions §4)
 
 interface PopoverProps extends TestableProps {
   children: ReactNode;
   open?: boolean;
   defaultOpen?: boolean;              // new
-  onOpenChange?: (open: boolean, details: PopoverChangeDetails) => void;
+  onOpenChange?: (open: boolean, details: PopoverOpenChangeDetails) => void;
   positioning?: PositionOptions;      // behaviors type; default { gutter: 8, offset: { mainAxis: 12 } }
 }
 interface PopoverTriggerProps

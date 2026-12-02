@@ -30,6 +30,8 @@ import {
   type PopoverChangeDetails,
   PopoverContent,
   type PopoverContentProps,
+  type PopoverOpenChangeDetails,
+  type PopoverOpenChangeReason,
   type PopoverProps,
   PopoverTrigger,
   type PopoverTriggerProps,
@@ -269,18 +271,22 @@ describe('Props', () => {
       Equals<PopoverProps['defaultOpen'], boolean | undefined>,
       Equals<
         PopoverProps['onOpenChange'],
-        ((open: boolean, details: PopoverChangeDetails) => void) | undefined
+        ((open: boolean, details: PopoverOpenChangeDetails) => void) | undefined
       >,
+      // The step 10 union without `imperative`: no public Popover API sends it, nor the kernel's
+      // new `item-press` / `action-press` (a picker's close).
       Equals<
-        PopoverChangeDetails['reason'],
+        PopoverOpenChangeReason,
         | 'trigger-press'
         | 'close-press'
         | 'escape'
         | 'outside-press'
         | 'focus-outside'
         | 'parent-close'
-        | 'imperative'
       >,
+      Equals<PopoverOpenChangeDetails['reason'], PopoverOpenChangeReason>,
+      // The deprecated unkeyed name stays one step as an alias.
+      Equals<PopoverChangeDetails, PopoverOpenChangeDetails>,
       Equals<PopoverProps['positioning'], PositionOptions | undefined>,
       Equals<PopoverProps['data-testid'], string | undefined>,
       Equals<'ids' extends keyof PopoverProps ? true : false, false>,
@@ -296,6 +302,8 @@ describe('Props', () => {
       Equals<'style' | 'id' extends keyof PopoverContentProps ? true : false, false>,
     ];
     const pins: Pins = [
+      true,
+      true,
       true,
       true,
       true,
@@ -443,7 +451,9 @@ describe('Behavior', () => {
   });
 
   it('defaultOpen opens at mount; details.cancel() keeps it open', async () => {
-    const onOpenChange = rs.fn((_open: boolean, details: PopoverChangeDetails) => details.cancel());
+    const onOpenChange = rs.fn((_open: boolean, details: PopoverOpenChangeDetails) =>
+      details.cancel(),
+    );
     render(
       <Popover defaultOpen onOpenChange={onOpenChange}>
         <PopoverTrigger>Open</PopoverTrigger>

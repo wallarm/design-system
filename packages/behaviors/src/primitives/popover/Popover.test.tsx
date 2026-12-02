@@ -6,7 +6,8 @@ import { LayerParentContext } from '../../react/LayerParentContext';
 import { Portal } from '../../react/Portal';
 import { patternProblems } from '../../testing';
 import { keys, settle } from '../../testing/input';
-import { Close, Content, Positioner, Root, Trigger } from './Popover';
+import { Close, Content, Positioner, Root, Trigger, usePopoverState } from './Popover';
+import type { PopoverApi } from './popoverPrimitive';
 
 type FixtureProps = ComponentProps<typeof Root> & { body?: ReactNode };
 
@@ -281,6 +282,31 @@ describe('popover primitive', () => {
       false,
       expect.objectContaining({ reason: 'close-press' }),
     );
+  });
+
+  it('a close by a pick or an action inside (item-press, action-press) focuses the trigger', async () => {
+    let api: PopoverApi | undefined;
+    function Probe() {
+      api = usePopoverState((_state, instance) => instance);
+      return null;
+    }
+    const onOpenChange = rs.fn();
+    render(
+      <Fixture onOpenChange={onOpenChange}>
+        <Probe />
+      </Fixture>,
+    );
+    for (const reason of ['item-press', 'action-press'] as const) {
+      await openByClick();
+      expect(document.activeElement).not.toBe(trigger());
+      act(() => {
+        api?.setOpen(false, reason);
+      });
+      await act(settle);
+      expect(dialog()).toBe(null);
+      expect(document.activeElement).toBe(trigger());
+      expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason }));
+    }
   });
 
   it('content stays mounted until exit animation ends', async () => {
