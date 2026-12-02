@@ -262,6 +262,39 @@ highlight is read as the option with the class `bg-states-primary-hover` on both
 
 ## Calendar
 
+Task 12, probes `step11/probes/calendar.mjs` → `calendar.out`, `calshot.mjs` → `calshot.out`,
+`calzones.mjs` → `calzones.out`. Lab stories `behaviors-lab-components-calendar--single` / `--range`:
+the lab half (`[data-testid=calendar--trigger]`) and the embedded DS story (`[data-testid=ds]`), each
+opened by a click in its own context; viewport 1280×1600 (so the lower DS half does not flip); `en-US`;
+clock `2026-07-08T12:00` unless a row names a zone. P7, P8 and P13 need the RangeWithDisabledDates,
+RangeDisallowDisabled and read-only lab stories, which land in Task 13; their jsdom rows pass
+(`lab/Calendar/Calendar.test.tsx`).
+
+| # | Scenario | DS | Lab | Verdict | Oracle row |
+|---|---|---|---|---|---|
+| P1 | Single / Range open: content size, side, gap to the trigger, centre offset | 306×282 / 598×282, below, 8 px, 0 | same (placed against `calendar-control`) | equal | recon P1, `Calendar.e2e.ts:43-57` |
+| P1 | Pixels of the open content (canvas diff, threshold 30) | — | Single 0, Range 0 differing pixels | equal | recon P1 |
+| P1 | Headings, rows, empty `td`s, header buttons, today dot | `July 2026`, 5 rows, 0 empty, Prev / Next, dot `07-08`; Range `January 2025` / `February 2025`, 5 / 5 rows, 1 / 6 empty (far-side days), Jump / Prev / Next, no dot | same | equal | recon P1, P6 |
+| P2 | Focus and tab stop after open | Single `07-08`, one stop; Range `2025-01-15`, one stop, selected / in-range sets | same | equal | recon P2 |
+| P2 | Computed look (stop, selected, in range, plain day) | `rgb(255, 68, 28)` / white / 450 selected; in-range `oklab(… / 0.16)`; plain transparent | same | equal | recon P2 |
+| P2 zone | Tokyo `00:30+09:00` (UTC 07-07): focus, `aria-current`, dot | `07-07`, `07-07`, `07-08` | `07-08`, `07-08`, `07-08` | OB-C6 (fix) | baseline C7 |
+| P2 zone | Los Angeles `00:30-07:00` (UTC 07-08) | all `07-08` | all `07-08` | equal | baseline C8 |
+| P2 midnight | Tokyo: load at `23:59`, `setFixedTime` `00:01` (no reload, no `visibilitychange`), open | focus / `aria-current` `07-08`, dot `07-09` | all `07-09` (today re-read on open) | OB-C6 (fix) | Review Focus 2 |
+| P3 | Single key trail from `07-08`: → ↓ End → Home ← PageDown Shift+PageUp PageUp ↑ | `07-09`, `07-16`, `07-31`, `08-01` (Aug), `08-01`, `07-31` (Jul), `08-31`, `2025-08-31`, `2025-07-31`, `2025-07-24` | same | equal (Home / End = visible range ends, OB-C1 copied) | recon P3 |
+| P4 | Single (`closeOnSelect={false}`): → Enter, then → Space | Enter selects `07-09`, stays open; Space does nothing | Enter the same; Space selects `07-10` | OB-C2 (fix) | recon P4 |
+| P5 | Range: click `2025-01-10`, hover `01-14`, click `01-06` | start `01-10`; preview `01-10`..`01-14`; **focus moves to `01-14`**; sorted `01-06`/`01-10`; `aria-selected` on `01-06`..`01-10` | same, focus **stays on `01-10`** | OB-C7 (fix) | recon P5 |
+| P6 | Range: Next, then Jump to today | `January`/`February 2025` → `March`/`April 2025`; jump shown; after it `July`/`August 2026`, **focus on `<body>`** | same, focus on `07-08` | OB-C17 (fix) | recon P6 |
+| P11 | Single: Escape | closed, focus on the trigger | same | equal | recon P11 |
+| P7, P8, P13 | Weekends unavailable; `allowUnavailable={false}`; read-only | — | jsdom rows pass; probe with the Task 13 stories | deferred (Task 13) | recon P7, P8, P13 |
+
+Not probed, named for `API.md` (Task 13): the trigger gets the kernel popover's
+`aria-haspopup="dialog"` and keeps its own name (Ark: `aria-haspopup="grid"`, `aria-label="Open
+calendar"`, C12); the grid carries `aria-label` (`July 2026`; DS none, C4) as a lab a11y addition; a
+read-only open is expected to put focus on the content (the kernel popover's initial focus with
+nothing tabbable), where DS leaves it on the trigger (recon §2.5; to probe with the Task 13 read-only
+stories); mixed pointer and keyboard while picking an end start keyboard moves
+from the focused day, not the hovered one (OB-C7 consequence, Task 11 review).
+
 ## DateRangeInput
 
 ## FormatDateTime
