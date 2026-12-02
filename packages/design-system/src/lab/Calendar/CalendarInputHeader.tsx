@@ -40,7 +40,8 @@ function rangeAfter(
  * or a start and an end with `→` between (range). An edit goes through the calendar's own write
  * path (clamped, the view kept while it shows the start) with the DateInput's reason. A field left
  * half typed writes nothing and keeps its partial segments, also after it is left (DS: react-aria
- * keeps them while the value prop is unchanged); emptied in full, it writes `null` at once.
+ * keeps them while the value prop is unchanged); emptied in full, it writes `null` at once. Its
+ * own date turning null (a reset) empties it, as DS rebuilds the segments on any value change.
  */
 export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
   className,
@@ -62,7 +63,14 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
   // The field left half typed, with the calendar value it had then: it gets `null` (so it keeps
   // its own partial) until that value changes (DS: a new value prop replaces the segments).
   const [held, setHeld] = useState<{ which: Which; own: string | null } | null>(null);
-  if (held && held.own !== ownOf(held.which)) setHeld(null);
+  // A held field whose own date turns null (a reset) gets no new value prop, so it is remounted
+  // to drop its partial (DS: any value change, date -> null too, rebuilds the segments).
+  const [mounts, setMounts] = useState<Record<Which, number>>({ single: 0, start: 0, end: 0 });
+  if (held && held.own !== ownOf(held.which)) {
+    setHeld(null);
+    if (ownOf(held.which) === null) setMounts({ ...mounts, [held.which]: mounts[held.which] + 1 });
+  }
+  const keyOf = (which: Which) => `${which}-${mounts[which]}`;
 
   const handleChange =
     (which: Which) => (next: string | null, details: DateInputValueChangeDetails) => {
@@ -115,6 +123,7 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
       {mode === 'range' ? (
         <div className='relative flex flex-1 items-center gap-4' onKeyDown={handleKeyDown}>
           <DateInput
+            key={keyOf('start')}
             data-testid={startId}
             value={shown('start')}
             onValueChange={handleChange('start')}
@@ -131,6 +140,7 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
             →
           </span>
           <DateInput
+            key={keyOf('end')}
             data-testid={endId}
             value={shown('end')}
             onValueChange={handleChange('end')}
@@ -144,6 +154,7 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
       ) : (
         <div className='flex flex-1' onKeyDown={handleKeyDown}>
           <DateInput
+            key={keyOf('single')}
             data-testid={singleId}
             value={shown('single')}
             onValueChange={handleChange('single')}
