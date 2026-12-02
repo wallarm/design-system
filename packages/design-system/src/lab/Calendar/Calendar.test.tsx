@@ -859,7 +859,7 @@ describe('Inline mode (no CalendarContent)', () => {
 });
 
 // Presets and the input header (Task 14).
-const kit = (presets?: ReactNode, header = false) => (
+const kit = (presets?: ReactNode, header = false, foot = false) => (
   <>
     <CalendarTrigger>
       <Button>Open</Button>
@@ -870,18 +870,19 @@ const kit = (presets?: ReactNode, header = false) => (
         {header && <CalendarInputHeader />}
         <CalendarGrids />
       </CalendarBody>
+      {foot && footer()}
     </CalendarContent>
   </>
 );
-type KitFixture = { presets?: ReactNode; header?: boolean };
-const SingleKit = ({ presets, header, ...props }: SingleFixture & KitFixture) => (
+type KitFixture = { presets?: ReactNode; header?: boolean; foot?: boolean };
+const SingleKit = ({ presets, header, foot, ...props }: SingleFixture & KitFixture) => (
   <Calendar data-testid='cal' closeOnSelect={false} {...props}>
-    {kit(presets, header)}
+    {kit(presets, header, foot)}
   </Calendar>
 );
-const RangeKit = ({ presets, header, ...props }: RangeFixture & KitFixture) => (
+const RangeKit = ({ presets, header, foot, ...props }: RangeFixture & KitFixture) => (
   <Calendar data-testid='cal' mode='range' closeOnSelect={false} {...props}>
-    {kit(presets, header)}
+    {kit(presets, header, foot)}
   </Calendar>
 );
 const preset = (label: string) => {
@@ -1282,6 +1283,32 @@ describe('Recon calendar.md §6 P12 and the input header mapping (spec §3.2)', 
     await user().click(day('2026-07-09'));
     expect(calls(onValueChange)).toEqual([[['2026-07-09', null], 'item-press']]);
     expect(hseg('day', 'start-input')).toHaveTextContent(/^9$/);
+  });
+
+  it('single: a reset after a half-typed field empties it (DS: the value change rebuilds the display)', async () => {
+    const onValueChange = rs.fn();
+    render(<SingleKit header foot defaultValue='2026-06-15' onValueChange={onValueChange} />);
+    await open();
+    await focusOn(hseg('day'));
+    await user().keyboard('{Backspace}{Backspace}');
+    expect(hseg('day')).toHaveAttribute('data-placeholder');
+    expect(hseg('month')).toHaveTextContent('Jun');
+    await user().click(screen.getByTestId('reset'));
+    expect(calls(onValueChange)).toEqual([[null, 'clear-press']]);
+    for (const type of ['month', 'day', 'year']) {
+      expect(hseg(type)).toHaveAttribute('data-placeholder');
+    }
+  });
+
+  it('range: a reset after a half-typed start empties it', async () => {
+    render(<RangeKit header foot defaultValue={['2026-07-06', '2026-07-14']} />);
+    await open();
+    await focusOn(hseg('day', 'start-input'));
+    await user().keyboard('{Backspace}');
+    await user().click(screen.getByTestId('reset'));
+    for (const type of ['month', 'day', 'year']) {
+      expect(hseg(type, 'start-input')).toHaveAttribute('data-placeholder');
+    }
   });
 
   const emptyField = async (input: string) => {
