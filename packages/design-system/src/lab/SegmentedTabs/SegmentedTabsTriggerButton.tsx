@@ -5,7 +5,7 @@ import { useTestId } from '../../utils/testId';
 
 export type SegmentedTabsTriggerButtonProps = Omit<
   ButtonProps<'span'>,
-  'children' | 'variant' | 'color' | 'size' | 'tabIndex'
+  'children' | 'variant' | 'color' | 'size' | 'tabIndex' | 'as'
 > & { ref?: Ref<HTMLElement> };
 
 /** The hover "⋯" inside a trigger, usually a DropdownMenu trigger; out of the Tab order. */

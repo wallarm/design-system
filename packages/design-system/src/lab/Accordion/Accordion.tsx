@@ -11,7 +11,8 @@ import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { AccordionContext } from './AccordionContext';
 
-export type AccordionChangeDetails = ChangeDetails<'trigger-press'>;
+export type AccordionValueChangeReason = 'trigger-press';
+export type AccordionValueChangeDetails = ChangeDetails<AccordionValueChangeReason>;
 
 interface AccordionBaseProps
   extends Omit<ComponentPropsWithRef<'div'>, 'defaultValue' | 'onChange'>,
@@ -30,7 +31,7 @@ export interface AccordionSingleProps extends AccordionBaseProps {
   value?: string | null;
   defaultValue?: string | null;
   /** Called before the change; `details.cancel()` keeps the current item. */
-  onValueChange?: (value: string | null, details: AccordionChangeDetails) => void;
+  onValueChange?: (value: string | null, details: AccordionValueChangeDetails) => void;
   /** The open item can be closed, leaving none. Defaults to `true`. */
   collapsible?: boolean;
 }
@@ -39,7 +40,7 @@ export interface AccordionMultipleProps extends AccordionBaseProps {
   multiple: true;
   value?: string[];
   defaultValue?: string[];
-  onValueChange?: (value: string[], details: AccordionChangeDetails) => void;
+  onValueChange?: (value: string[], details: AccordionValueChangeDetails) => void;
   /** Multiple items always close. */
   collapsible?: undefined;
 }
@@ -69,9 +70,9 @@ export const Accordion: FC<AccordionProps> = ({
 }) => {
   const handleValueChange = (next: string[], details: ChangeDetails<DisclosureReason>) => {
     const emit = onValueChange as
-      | ((value: string | string[] | null, details: AccordionChangeDetails) => void)
+      | ((value: string | string[] | null, details: AccordionValueChangeDetails) => void)
       | undefined;
-    emit?.(multiple ? next : (next[0] ?? null), details as AccordionChangeDetails);
+    emit?.(multiple ? next : (next[0] ?? null), details as AccordionValueChangeDetails);
   };
 
   return (

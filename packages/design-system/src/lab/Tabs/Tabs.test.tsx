@@ -24,12 +24,17 @@ import { VStack } from '../../components/Stack';
 import {
   Tabs as ArkTabs,
   TabsButton as ArkTabsButton,
+  TabsContent as ArkTabsContent,
   TabsLineActions as ArkTabsLineActions,
   TabsList as ArkTabsList,
   TabsSeparator as ArkTabsSeparator,
   TabsTrigger as ArkTabsTrigger,
 } from '../../components/Tabs';
 import * as ArkStories from '../../components/Tabs/Tabs.stories';
+import type {
+  TabsSize as DsTabsSize,
+  TabsVariant as DsTabsVariant,
+} from '../../components/Tabs/types';
 import { CircleDashed, Earth, Ellipsis, LayoutDashboard, Search } from '../../icons';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import type { TestableProps } from '../../utils/testId';
@@ -38,7 +43,6 @@ import type { Equals } from '../testing/typeEquals';
 import {
   Tabs,
   TabsButton,
-  type TabsChangeDetails,
   TabsContent,
   type TabsContentProps,
   TabsLineActions,
@@ -46,8 +50,12 @@ import {
   type TabsListProps,
   type TabsProps,
   TabsSeparator,
+  type TabsSize,
   TabsTrigger,
   type TabsTriggerProps,
+  type TabsValueChangeDetails,
+  type TabsValueChangeReason,
+  type TabsVariant,
 } from './index';
 
 const renderTabs = () =>
@@ -132,9 +140,13 @@ describe('Props', () => {
       Equals<TabsProps['defaultValue'], string | null | undefined>,
       Equals<
         TabsProps['onValueChange'],
-        ((value: string, details: TabsChangeDetails) => void) | undefined
+        ((value: string, details: TabsValueChangeDetails) => void) | undefined
       >,
-      Equals<TabsChangeDetails['reason'], 'item-press' | 'list-navigation'>,
+      Equals<TabsValueChangeReason, 'item-press' | 'list-navigation'>,
+      Equals<TabsValueChangeDetails['reason'], TabsValueChangeReason>,
+      Equals<TabsSize, DsTabsSize>,
+      Equals<TabsVariant, DsTabsVariant>,
+      Equals<TabsContentProps['keepMounted'], boolean | undefined>,
       Equals<TabsProps['activationMode'], 'automatic' | 'manual' | undefined>,
       Equals<TabsProps['size'], 'small' | 'medium' | undefined>,
       Equals<TabsProps['variant'], 'default' | 'grayscale' | undefined>,
@@ -173,8 +185,26 @@ describe('Props', () => {
       true,
       true,
       true,
+      true,
+      true,
+      true,
+      true,
     ];
     expect(pins.every(Boolean)).toBe(true);
+  });
+
+  it('tabs-api: the unkeyed details name, lazyMount / unmountOnExit and TabsButton as are gone', () => {
+    // @ts-expect-error TabsChangeDetails → TabsValueChangeDetails
+    type Gone = import('./index').TabsChangeDetails;
+    const gone: Gone | undefined = undefined;
+    expect(gone).toBeUndefined();
+    // @ts-expect-error lazyMount is removed (children mount on selection)
+    const lazy = <Tabs lazyMount />;
+    // @ts-expect-error unmountOnExit is removed (keepMounted on each TabsContent)
+    const unmount = <Tabs unmountOnExit={false} />;
+    // @ts-expect-error one polymorphism prop per part: TabsButton has no `as` (R223)
+    const as = <TabsButton as='a' />;
+    expect([lazy, unmount, as]).toHaveLength(3);
   });
 });
 
@@ -585,7 +615,7 @@ describe('Behavior', () => {
   });
 
   it('details.cancel() vetoes an uncontrolled switch', async () => {
-    const veto = (_value: string, details: TabsChangeDetails) => details.cancel();
+    const veto = (_value: string, details: TabsValueChangeDetails) => details.cancel();
     render(<Fixture defaultValue='a' onValueChange={veto} />);
     await userEvent.click(tab('Tab b'));
     expect(tab('Tab a')).toHaveAttribute('aria-selected', 'true');
@@ -771,5 +801,95 @@ describe('Behavior', () => {
     );
     act(() => tab('Tab c').focus());
     expect(scrollBy).toHaveBeenCalledWith({ left: 122, behavior: 'smooth' });
+  });
+});
+
+const KeepMountedFixture = ({ keepMounted }: { keepMounted?: boolean }) => (
+  <Tabs defaultValue='a'>
+    <TabsList aria-label='Sections'>
+      <TabsTrigger value='a'>Tab a</TabsTrigger>
+      <TabsTrigger value='b'>Tab b</TabsTrigger>
+    </TabsList>
+    <TabsContent value='a' keepMounted={keepMounted}>
+      <input data-testid='input-a' aria-label='Field a' />
+    </TabsContent>
+    <TabsContent value='b' keepMounted={keepMounted}>
+      <input data-testid='input-b' aria-label='Field b' />
+    </TabsContent>
+  </Tabs>
+);
+
+describe('TabsContent keepMounted (R207)', () => {
+  it('keeps the children mounted (hidden) after the first selection, so state survives', async () => {
+    render(<KeepMountedFixture keepMounted />);
+    expect(screen.queryByTestId('input-b')).toBeNull();
+    await userEvent.type(screen.getByTestId('input-a'), 'kept');
+    await userEvent.click(tab('Tab b'));
+    const inputA = screen.getByTestId('input-a');
+    expect(inputA.closest('[role="tabpanel"]')).toHaveAttribute('hidden');
+    expect(screen.getByTestId('input-b')).toBeInTheDocument();
+    await userEvent.click(tab('Tab a'));
+    expect(screen.getByTestId('input-a')).toHaveValue('kept');
+    expect(screen.getByTestId('input-b').closest('[role="tabpanel"]')).toHaveAttribute('hidden');
+  });
+
+  it('without keepMounted the children unmount when the panel is hidden', async () => {
+    render(<KeepMountedFixture />);
+    await userEvent.type(screen.getByTestId('input-a'), 'lost');
+    await userEvent.click(tab('Tab b'));
+    expect(screen.queryByTestId('input-a')).toBeNull();
+    await userEvent.click(tab('Tab a'));
+    expect(screen.getByTestId('input-a')).toHaveValue('');
+  });
+
+  it('matches components/Tabs unmountOnExit={false} step by step', async () => {
+    const keys = ['a', 'b', 'c'];
+    const steps = ['b', 'a', 'c', 'a'];
+    const run = async (ui: ReactElement) => {
+      const { unmount } = render(ui);
+      const mounted = () => keys.map(key => screen.queryByTestId(`child-${key}`) !== null);
+      const seen = [mounted()];
+      for (const step of steps) {
+        await userEvent.click(tab(`Tab ${step}`));
+        seen.push(mounted());
+      }
+      unmount();
+      return seen;
+    };
+    const ds = await run(
+      <ArkTabs defaultValue='a' unmountOnExit={false}>
+        <ArkTabsList>
+          {keys.map(key => (
+            <ArkTabsTrigger key={key} value={key}>
+              Tab {key}
+            </ArkTabsTrigger>
+          ))}
+        </ArkTabsList>
+        {keys.map(key => (
+          <ArkTabsContent key={key} value={key}>
+            <span data-testid={`child-${key}`} />
+          </ArkTabsContent>
+        ))}
+      </ArkTabs>,
+    );
+    const lab = await run(
+      <Tabs defaultValue='a'>
+        <TabsList aria-label='Sections'>
+          {keys.map(key => (
+            <TabsTrigger key={key} value={key}>
+              Tab {key}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {keys.map(key => (
+          <TabsContent key={key} value={key} keepMounted>
+            <span data-testid={`child-${key}`} />
+          </TabsContent>
+        ))}
+      </Tabs>,
+    );
+    expect(ds[0]).toEqual([true, false, false]);
+    expect(ds.at(-1)).toEqual([true, true, true]);
+    expect(lab).toEqual(ds);
   });
 });

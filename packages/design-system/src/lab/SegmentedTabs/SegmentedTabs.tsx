@@ -1,8 +1,14 @@
 import type { FC } from 'react';
-import { Tabs, type TabsChangeDetails, type TabsProps } from '../Tabs';
+import {
+  Tabs,
+  type TabsProps,
+  type TabsValueChangeDetails,
+  type TabsValueChangeReason,
+} from '../Tabs';
 import { SegmentedTabsContext } from './SegmentedTabsContext';
 
-export type SegmentedTabsChangeDetails = TabsChangeDetails;
+export type SegmentedTabsValueChangeReason = TabsValueChangeReason;
+export type SegmentedTabsValueChangeDetails = TabsValueChangeDetails;
 
 export interface SegmentedTabsProps extends Omit<TabsProps, 'size' | 'variant'> {
   /** Stretches the list and every trigger to the container. */

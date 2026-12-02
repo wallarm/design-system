@@ -14,12 +14,12 @@ import { CircleDashed, Earth, Ellipsis, LayoutDashboard, Search } from '../../ic
 import {
   Tabs,
   TabsButton,
-  type TabsChangeDetails,
   TabsContent,
   TabsLineActions,
   TabsList,
   TabsSeparator,
   TabsTrigger,
+  type TabsValueChangeDetails,
 } from './index';
 
 const DESCRIPTION = [
@@ -261,7 +261,7 @@ export const Controlled: Story = () => {
   const [locked, setLocked] = useState(false);
 
   const handleLockedChange = () => setLocked(current => !current);
-  const handleValueChange = (next: string, details: TabsChangeDetails) => {
+  const handleValueChange = (next: string, details: TabsValueChangeDetails) => {
     if (locked) details.cancel();
     else setValue(next);
   };

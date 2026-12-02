@@ -13,12 +13,12 @@ import { CircleDashed, Ellipsis } from '../../icons';
 import {
   SegmentedTabs,
   SegmentedTabsButton,
-  type SegmentedTabsChangeDetails,
   SegmentedTabsContent,
   SegmentedTabsList,
   SegmentedTabsSeparator,
   SegmentedTabsTrigger,
   SegmentedTabsTriggerButton,
+  type SegmentedTabsValueChangeDetails,
 } from './index';
 
 const DESCRIPTION = [
@@ -330,7 +330,7 @@ export const Controlled: Story = () => {
   const [locked, setLocked] = useState(false);
 
   const handleLockedChange = () => setLocked(current => !current);
-  const handleValueChange = (next: string, details: SegmentedTabsChangeDetails) => {
+  const handleValueChange = (next: string, details: SegmentedTabsValueChangeDetails) => {
     if (locked) details.cancel();
     else setValue(next);
   };
