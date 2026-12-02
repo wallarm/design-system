@@ -31,70 +31,70 @@ import {
   VirtualRows,
   VirtualWindows,
 } from '../virtual';
-import { TreeItem } from './TreeItem';
+import { TreeViewItem } from './TreeViewItem';
 
-export type TreeValueChangeReason = TreeSelectReason;
-export type TreeValueChangeDetails = ChangeDetails<TreeValueChangeReason>;
-export type TreeCheckedChangeReason = TreeCheckReason;
-export type TreeCheckedChangeDetails = ChangeDetails<TreeCheckedChangeReason>;
+export type TreeViewValueChangeReason = TreeSelectReason;
+export type TreeViewValueChangeDetails = ChangeDetails<TreeViewValueChangeReason>;
+export type TreeViewCheckedChangeReason = TreeCheckReason;
+export type TreeViewCheckedChangeDetails = ChangeDetails<TreeViewCheckedChangeReason>;
 /**
  * A branch row's press (click, Enter, Space) or an arrow key / `*`. The kernel's `imperative`
  * is sent only by its `expanded.open` / `close` api calls, which the lab doesn't expose.
  */
-export type TreeExpandedChangeReason = 'trigger-press' | 'trigger-key';
-export type TreeExpandedChangeDetails = ChangeDetails<TreeExpandedChangeReason>;
+export type TreeViewExpandedChangeReason = 'trigger-press' | 'trigger-key';
+export type TreeViewExpandedChangeDetails = ChangeDetails<TreeViewExpandedChangeReason>;
 /** Flat mode: a keyboard move landed; `details.index` is the row's index in the visible rows. */
-export type TreeHighlightDetails = ListHighlightDetails;
+export type TreeViewHighlightDetails = ListHighlightDetails;
 
-type TreeValueProps =
+type TreeViewValueProps =
   | {
       multiple?: false;
       /** The selected item; `null` selects none. */
       value?: string | null;
       defaultValue?: string | null;
       /** Called before the change; `details.cancel()` keeps the current value. */
-      onValueChange?: (value: string | null, details: TreeValueChangeDetails) => void;
+      onValueChange?: (value: string | null, details: TreeViewValueChangeDetails) => void;
     }
   | {
       multiple: true;
       value?: string[];
       defaultValue?: string[];
-      onValueChange?: (value: string[], details: TreeValueChangeDetails) => void;
+      onValueChange?: (value: string[], details: TreeViewValueChangeDetails) => void;
     };
 
-export type TreeProps = Omit<
+export type TreeViewProps = Omit<
   ComponentPropsWithRef<'div'>,
   'defaultValue' | 'defaultChecked' | 'onChange'
 > &
   TestableProps &
-  TreeValueProps & {
+  TreeViewValueProps & {
     /** Rows select on press; otherwise a branch row's press opens or closes it. */
     selectable?: boolean;
     /** The open branches, by item value. */
     expanded?: string[];
     defaultExpanded?: string[];
-    onExpandedChange?: (expanded: string[], details: TreeExpandedChangeDetails) => void;
-    /** The checked items (rows with a TreeCheckbox show them), as `checkStrategy` reports them. */
+    onExpandedChange?: (expanded: string[], details: TreeViewExpandedChangeDetails) => void;
+    /** The checked items (rows with a TreeViewCheckbox show them), as `checkStrategy` reports them. */
     checked?: string[];
     defaultChecked?: string[];
-    onCheckedChange?: (checked: string[], details: TreeCheckedChangeDetails) => void;
+    onCheckedChange?: (checked: string[], details: TreeViewCheckedChangeDetails) => void;
     /** How checks cascade and what `checked` lists. Defaults to `'leaf'`. */
     checkStrategy?: TreeCheckStrategy;
     /** Disables every item. */
     disabled?: boolean;
     /**
      * The whole tree as data: flat mode (UI SDK's), for a list that renders only some rows (a
-     * window). Render the rows of `visibleTreeRows(items, expanded)` as sibling `TreeItem`s, with
+     * window). Render the rows of `visibleTreeRows(items, expanded)` as sibling `TreeViewItem`s, with
      * no nested ones: level, branch and `disabled` come from the data. One tab stop, UI SDK's keys
      * over every row that shows, mounted or not, and the check cascade over the data. Pass the
      * same array while the tree is the same.
      */
     items?: TreeItemData[];
     /** Flat mode: a keyboard move landed, mounted or not: scroll the window to `details.index`. */
-    onHighlight?: (value: string, details: TreeHighlightDetails) => void;
+    onHighlight?: (value: string, details: TreeViewHighlightDetails) => void;
     /**
      * Flat mode: renders only the rows in view, each its item's label (`items` without children).
-     * The Tree becomes the scroller, so give it a max height. `estimate` is a row's height before it
+     * The TreeView becomes the scroller, so give it a max height. `estimate` is a row's height before it
      * is measured (default 28), `overscan` the rows past each edge (default 4). Without `items`, or
      * with children, a dev warning and every row. `findable: true` lets find in page (Ctrl/Cmd+F,
      * Chromium) match the rows out of view.
@@ -121,7 +121,7 @@ const windowState = (state: { expanded: string[]; stop: string | null }) => ({
 });
 
 // The visible rows in view; the tab stop's row stays rendered, so Tab always finds it (R89).
-const TreeWindow: FC<{
+const TreeViewWindow: FC<{
   items: TreeItemData[];
   scroller: HTMLElement | null;
   options: Required<VirtualOptions>;
@@ -134,10 +134,10 @@ const TreeWindow: FC<{
     const row = rows[at.index];
     return (
       row && (
-        <TreeItem key={row.item.value} value={row.item.value}>
-          {/* With find in page, an empty slot the window fills (TreeItem's bare-text label, R111). */}
+        <TreeViewItem key={row.item.value} value={row.item.value}>
+          {/* With find in page, an empty slot the window fills (TreeViewItem's bare-text label, R111). */}
           {text ? <span ref={text} className='min-w-0 flex-1 truncate' /> : row.item.label}
-        </TreeItem>
+        </TreeViewItem>
       )
     );
   };
@@ -157,11 +157,11 @@ const TreeWindow: FC<{
 };
 
 /**
- * An interactive hierarchy drawn and keyed like components/TreeView: nested `TreeItem`s are the
+ * An interactive hierarchy drawn and keyed like components/TreeView: nested `TreeViewItem`s are the
  * subtree. Each branch (or, when selectable, each row) is a tab stop; Enter/Space press it and
  * Right/Left open and close a branch. With `items`, flat mode: the rows are siblings (see `items`).
  */
-export const Tree: FC<TreeProps> = ({
+export const TreeView: FC<TreeViewProps> = ({
   className,
   children,
   virtual,
@@ -177,7 +177,7 @@ export const Tree: FC<TreeProps> = ({
   const options = resolveVirtual(virtual, 28);
   useDevWarning(
     Boolean(options) && (!items || children !== undefined),
-    '[Tree] `virtual` windows the rows of `items` only: give `items` and no children. Rendering every row.',
+    '[TreeView] `virtual` windows the rows of `items` only: give `items` and no children. Rendering every row.',
   );
   const windowed = options && items && children === undefined ? options : undefined;
   // Show the empty state whenever no items are rendered (e.g. an empty search), as today.
@@ -186,7 +186,7 @@ export const Tree: FC<TreeProps> = ({
     : Children.toArray(children).some(
         child =>
           isValidElement(child) &&
-          (child.type as { displayName?: string }).displayName === 'TreeItem',
+          (child.type as { displayName?: string }).displayName === 'TreeViewItem',
       );
 
   return (
@@ -206,7 +206,7 @@ export const Tree: FC<TreeProps> = ({
             )}
           >
             {windowed ? (
-              <TreeWindow items={items ?? []} scroller={scroller} options={windowed} />
+              <TreeViewWindow items={items ?? []} scroller={scroller} options={windowed} />
             ) : (
               children
             )}
@@ -226,4 +226,4 @@ export const Tree: FC<TreeProps> = ({
   );
 };
 
-Tree.displayName = 'Tree';
+TreeView.displayName = 'TreeView';

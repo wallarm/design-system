@@ -66,7 +66,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | ToggleGroup | `toggleGroup` | `toggle-group` (lab pattern) | none; look from `ToggleButton` |
 | Toolbar | `toolbar` | `toolbar` | none; look from `Button` / `ToggleButton` |
 | Listbox | `listbox` | `listbox` | none; look from the `SelectOption` recipes |
-| Tree | `tree` | `tree`, minus today's keys (a tab stop per row, no arrows between rows, no typeahead) | `components/TreeView` (hand-written, not Ark) |
+| TreeView | `tree` | `tree`, minus today's keys (a tab stop per row, no arrows between rows, no typeahead) | `components/TreeView` (hand-written, not Ark) |
 | Popover | `popover` | `dialog` (non-modal: Tab may leave) | `components/Popover` (Ark) |
 | DropdownMenu | `menu` | `menu` | `components/DropdownMenu` (Ark) |
 | Select | `select` | `combobox` (select-only; `'moved DOM focus'` exempted), `listbox` | `components/Select` (Ark) flat, `components/FilterCascade` (Ark) nested |
@@ -100,7 +100,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | ImageCropper | `imageCropper` (frame-mode state from UI SDK, Zag's numbers; `cropImage` ported from UI SDK) | `slider` (a 2D slider on the selection; `patternProblems` pinned to six copied problems) | `components/ImageCropper` (Ark) |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
-keys are pinned by unit tests and the UI SDK parity probe; Tree with today's TreeView keys exempted;
+keys are pinned by unit tests and the UI SDK parity probe; TreeView with today's TreeView keys exempted;
 Popover runs the `dialog` pattern non-modal; Slider without the Up/Down keys Ark ignores; Select runs `combobox` with the `'moved DOM focus'` exemption, because Ark moves DOM focus into the list and the lab follows it, ruling R16, plus `'content level'` with a content level open, R80, and `listbox` with none; NumberInput runs `spinbutton`, R72; FileUpload has no pattern; step 10: Dialog and Drawer run `dialog`
 on the content, SearchModal `dialog` + `combobox`, Tour `alertdialog`; ScrollArea and Toast have
 none; step 11: DateInput, TimeInput and DateRangeInput run `spinbutton` on a segment (TimeInput on a
@@ -235,23 +235,24 @@ Per widget:
     `status` page the rows through the kernel gate. Focus on the last row (keys, not a click) or a
     scroll within 40 px of the end asks once, and the FilterCascade loading and error rows follow the
     last row. `virtual={{ findable: true }}` lets Ctrl/Cmd+F reach rows out of view (Chromium).
-- **Tree** (compared with today's hand-written `TreeView`)
+- **TreeView** (compared with today's hand-written `TreeView`)
   - Keys, tab stops, clicks and focus as today. Kept from today on purpose: Space on a checkbox
     checks it (today the row takes Space from its checkbox, so a keyboard can't check a branch).
   - Expansion lives on the root (`expanded` / `onExpandedChange`), and `value` is required on every
     item.
   - `selectedIds` becomes `value`, and `multiSelect` becomes `multiple`.
   - An item without an id becomes `selectable={false}`.
-  - `TreeCheckbox` gives tri-state cascading checks (`checkStrategy`); it is the
+  - `TreeViewCheckbox` gives tri-state cascading checks (`checkStrategy`); it is the
     `role="checkbox"` (Ark's is a hidden input).
-  - Renamed: `TreeView` → `Tree`, `TreeViewItem` → `TreeItem`, `TreeViewCheckbox` → `TreeCheckbox`;
+  - Names: `TreeView`, `TreeViewItem` and `TreeViewCheckbox` (DS `Tree` is a
+    different component, R227); `TreeView.Item` is gone (flat exports);
     `data-slot` values stay `tree-view-*`, the slots look parity pairs with today's.
-  - Not supported: `asChild` on `Tree` and on `TreeItem`.
+  - Not supported: `asChild` on `TreeView` and on `TreeViewItem`.
   - Flat mode (step 7, `items`; no oracle): UI SDK's keymap, not today's (R87): one tab stop,
     Up / Down / Home / End, Right / Left, `*` and typeahead over the visible rows, no page keys;
-    `virtual` windows it, the Tree being the scroller.
+    `virtual` windows it, the TreeView being the scroller.
   - Paging and find (step 8, flat mode only; no oracle): `onLoadMore` and `status` page the root
-    rows, as on Listbox; a nested-mode Tree ignores `onLoadMore` with a dev warning, and its
+    rows, as on Listbox; a nested-mode TreeView ignores `onLoadMore` with a dev warning, and its
     `status` error row has no Retry.
     `virtual={{ findable: true }}` finds the open rows; collapsed children are not rows.
 
@@ -718,7 +719,7 @@ one a candidate for a behavior:
 | `fieldVariants` copied from `components/Field/Field.tsx` (with its dead `data-[invalid=true]`) | lab Field | an Ark-free `Field/classes.ts` |
 | The FieldLabel, FieldDescription, FieldError (icon + `Text`), FieldIndicator, FieldLegend and FieldAction markup and classes, redrawn because the DS parts read Ark's Field (FieldLegend for the legend slot, FieldAction for `type`) | lab Field parts | the same `Field/classes.ts`, with the parts on a Field context the DS can share |
 | `OverflowList` redrawn on `useOverflowItems`, its "+N" popover on the lab `Popover` (`OverflowListMore` is on Ark's) | lab SelectInput chips | an overflow-list behavior |
-| Detecting the empty state and branches by `displayName` | lab Tree | kept from today's component |
+| Detecting the empty state and branches by `displayName` | lab TreeView | kept from today's component |
 | Marks published to the root (layout effect) for the value text; the dev thumb-count guard | lab Slider | kept from today's component |
 | The upload lock (a loading row blocks the pickers) | lab FileUpload (from `components/FileUpload/FileUpload.tsx`) | a `fileInput` option (`blocked`) |
 | The single-mode edited-file replace (a re-pick Zag's rules call `file-exists`, but with a newer `lastModified`, replaces the held file) | lab FileUpload | a `fileInput` option (compare by `lastModified` in single mode) |

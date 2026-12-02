@@ -24,7 +24,9 @@ import { useDevWarning } from '../virtual';
 /** X position (px) of the first connector rail, measured from the row's left edge. */
 const RAIL_BASE_LEFT = 14;
 
-export interface TreeItemProps extends Omit<ComponentPropsWithRef<'div'>, 'value'>, TestableProps {
+export interface TreeViewItemProps
+  extends Omit<ComponentPropsWithRef<'div'>, 'value'>,
+    TestableProps {
   /** Its key in the tree's value, expanded and checked. */
   value: string;
   disabled?: boolean;
@@ -32,7 +34,7 @@ export interface TreeItemProps extends Omit<ComponentPropsWithRef<'div'>, 'value
   expandable?: boolean;
   /** `false`: a selectable tree can't select this row (a folder in a file picker). */
   selectable?: boolean;
-  /** Row content, then nested `TreeItem`s: the collapsible subtree. */
+  /** Row content, then nested `TreeViewItem`s: the collapsible subtree. */
   children?: ReactNode;
 }
 
@@ -41,10 +43,10 @@ const keysOf = (value: string | null | string[]) =>
 
 /**
  * A `role="treeitem"`, which takes `ref` and every prop but `className` (the drawn row's, as today).
- * Nested `TreeItem` children are its subtree and make it a branch. In a flat-mode Tree (`items`)
+ * Nested `TreeViewItem` children are its subtree and make it a branch. In a flat-mode TreeView (`items`)
  * it is one row: its level and branch come from the data, and it renders no subtree.
  */
-export const TreeItem: FC<TreeItemProps> = ({
+export const TreeViewItem: FC<TreeViewItemProps> = ({
   value,
   disabled = false,
   expandable,
@@ -78,7 +80,7 @@ export const TreeItem: FC<TreeItemProps> = ({
   const content: ReactNode[] = [];
   let labelIndex = 0;
   for (const child of Children.toArray(children)) {
-    if (isValidElement(child) && child.type === TreeItem) {
+    if (isValidElement(child) && child.type === TreeViewItem) {
       nestedItems.push(child);
     } else if (typeof child === 'string' || typeof child === 'number') {
       // Wrap bare text so long titles truncate while inline slots keep their size.
@@ -95,7 +97,7 @@ export const TreeItem: FC<TreeItemProps> = ({
 
   useDevWarning(
     Boolean(flat) && nestedItems.length > 0,
-    `[Tree] TreeItem "${value}" has nested TreeItems, but the Tree has \`items\` (flat mode): ` +
+    `[TreeView] TreeViewItem "${value}" has nested TreeItems, but the TreeView has \`items\` (flat mode): ` +
       'render the rows of visibleTreeRows(items, expanded) as siblings instead.',
   );
 
@@ -171,4 +173,4 @@ export const TreeItem: FC<TreeItemProps> = ({
   );
 };
 
-TreeItem.displayName = 'TreeItem';
+TreeViewItem.displayName = 'TreeViewItem';
