@@ -54,7 +54,8 @@ const rect = { x: 0, y: 0, width: 100, height: 100 };
 
 describe('cropImage', () => {
   describe('DS exportCrop cases', () => {
-    it('returns null if the source is not loaded', async () => {
+    it('returns null if the source is not loaded, drawing nothing', async () => {
+      const { drawImage } = mockCanvas();
       expect(
         await cropImage(
           document.createElement('img'),
@@ -65,6 +66,7 @@ describe('cropImage', () => {
           },
         ),
       ).toBeNull();
+      expect(drawImage).not.toHaveBeenCalled();
     });
 
     it('returns null when canvas access is blocked by a cross-origin source', async () => {
@@ -173,6 +175,15 @@ describe('cropImage', () => {
       expect(drawn.src).toBe('blob:photo');
       expect(revoke).toHaveBeenCalledTimes(1);
       expect(revoke).toHaveBeenCalledWith('blob:photo');
+    });
+
+    it('returns null when the object URL cannot be created', async () => {
+      const { create, revoke } = stubUrls();
+      create.mockImplementation(() => {
+        throw new TypeError('revoked');
+      });
+      expect(await cropImage(new Blob(['x']), rect)).toBeNull();
+      expect(revoke).not.toHaveBeenCalled();
     });
 
     it('returns null on a decode failure and still revokes the URL once', async () => {
