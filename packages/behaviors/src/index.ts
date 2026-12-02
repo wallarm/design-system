@@ -264,6 +264,12 @@ export {
   weekdayNames,
   withTime,
 } from './date/index';
+export {
+  type CropImageOptions,
+  cropImage,
+  type ImageCrop,
+  type ImageSource,
+} from './image/cropImage';
 export { createChange } from './kernel/createChange';
 export {
   definePrimitive,
