@@ -238,6 +238,7 @@ const CalendarFrame: FC<FrameProps> = ({
       month={safeMonth}
       defaultMonth={safeDefaultMonth}
       onMonthChange={onMonthChange as CalendarOptions['onMonthChange']}
+      timed={mode === 'single' && showTime}
       picked={picked}
       data-state={open ? 'open' : 'closed'}
     >

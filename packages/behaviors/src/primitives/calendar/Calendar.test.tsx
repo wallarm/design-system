@@ -570,6 +570,36 @@ describe('calendar (DS oracle rows and named fixes)', () => {
     expect(calls(onValueChange)).toEqual([['2026-06-20T14:30', 'item-press']]);
   });
 
+  it('timed: a date-only write gets 00:00 at first, then the last time seen (DS showTime)', async () => {
+    const user = userEvent.setup();
+    const onValueChange = rs.fn();
+    render(<Cal timed defaultMonth='2026-06' onValueChange={onValueChange} />);
+    await user.click(trigger('2026-06-20'));
+    act(() => {
+      api?.setValue('2026-06-21T14:30', 'input-change');
+    });
+    act(() => {
+      api?.setValue(null, 'clear-press');
+    });
+    act(() => {
+      api?.setValue('2026-06-14', 'preset-press');
+    });
+    expect(calls(onValueChange)).toEqual([
+      ['2026-06-20T00:00', 'item-press'],
+      ['2026-06-21T14:30', 'input-change'],
+      [null, 'clear-press'],
+      ['2026-06-14T14:30', 'preset-press'],
+    ]);
+  });
+
+  it('timed: a range stays date-only (DS promotes single mode only)', async () => {
+    const user = userEvent.setup();
+    const onValueChange = rs.fn();
+    render(<Cal timed mode='range' defaultMonth='2026-06' onValueChange={onValueChange} />);
+    await user.click(trigger('2026-06-10'));
+    expect(calls(onValueChange)).toEqual([[['2026-06-10', null], 'item-press']]);
+  });
+
   it.each([
     ['previous-press', () => fireEvent.click(screen.getByTestId('cal--previous'))],
     ['next-press', () => fireEvent.click(screen.getByTestId('cal--next'))],
