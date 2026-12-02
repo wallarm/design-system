@@ -576,8 +576,10 @@ export const Selects: Story = () => (
 
 /**
  * Each NumberInput input is its Field's control part: the label's `for`, the description and the
- * steppers' `aria-controls` name it (Ark's does too). The percent field's `max={100}` means
- * 10,000%, while its description says 100%: a DS story quirk, kept so the halves compare.
+ * steppers' `aria-controls` name it (Ark's does too). Zag parses the DS percent field's
+ * `defaultValue='10'` with the percent format, so it shows 10% (value 0.1, `defaultValue={0.1}`
+ * here). Its `max={100}` means 10,000% (End goes there), while its description says 100%: a DS
+ * story quirk, kept so the halves compare.
  */
 export const NumberInputs: Story = () => (
   <VStack gap={32}>
