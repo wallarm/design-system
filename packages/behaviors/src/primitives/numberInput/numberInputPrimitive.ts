@@ -1,10 +1,11 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // A number input, from UI SDK `components/number-input/{number-input-api,number-input}.ts` with
-// Zag's results (R68, measured in step 6c rows N1-N14): the value is the text as a string, typing
-// keeps the raw text, Enter and blur format it (blur also clamps), steps add without snapping and
-// clamp unless `allowOverflow`, Alt steps by `smallStep` and Shift by `largeStep`, a hold repeats
-// after 300 ms every 50 ms, and the caret keeps its place across a reformat. Not ported: the scrub
-// area and cursor, the controller, `restore` (bfcache) and the per-platform `inputMode`.
+// Zag's results (R68, measured in step 6c rows N1-N14): the value is the number the text reads as
+// (R216, UI SDK `number-input.ts`), typing keeps the raw text, Enter and blur format it (blur also
+// clamps), steps add without snapping and clamp unless `allowOverflow`, Alt steps by `smallStep`
+// and Shift by `largeStep`, a hold repeats after 300 ms every 50 ms, and the caret keeps its place
+// across a reformat. Not ported: the scrub area and cursor, the controller, `restore` (bfcache) and
+// the per-platform `inputMode`.
 import { holdToRepeat } from '../../behaviors/repeat';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
@@ -22,28 +23,46 @@ export type NumberInputReason =
   | 'reset'
   | 'imperative';
 
-export type NumberInputChangeDetails = ChangeDetails<NumberInputReason> & { valueAsNumber: number };
+/** `valueAsString`: the text the input shows (raw while typing, so `1.` while the value is 1). */
+export type NumberInputChangeDetails = ChangeDetails<NumberInputReason> & { valueAsString: string };
+
+/** A notification: the value is already set, so no `cancel()`. */
+export interface NumberInputCommitDetails {
+  reason: NumberInputReason;
+  event?: Event;
+  valueAsString: string;
+}
+
+/** A notification: the value is already set, so no `cancel()`. */
+export interface NumberInputInvalidDetails {
+  reason: 'range-overflow' | 'range-underflow';
+  event?: Event;
+  valueAsString: string;
+}
+
+export interface NumberInputFocusDetails {
+  event: FocusEvent;
+}
 
 export interface NumberInputOptions {
-  /** The text, as Zag's: formatted after a step or commit, raw while typing. */
-  value?: string;
-  /** Defaults to empty. */
-  defaultValue?: string;
-  /** Called before each change; `details.cancel()` keeps the current value. */
-  onValueChange?(value: string, details: NumberInputChangeDetails): void;
+  /**
+   * The number the text reads as; `null` when it is empty or a partial number (`-`). A value equal
+   * to the typed text's number keeps that text (`1.`), any other reformats it.
+   */
+  value?: number | null;
+  /** Defaults to `null` (empty). */
+  defaultValue?: number | null;
+  /**
+   * Called before each text change, even one that keeps the number (`1` → `1.`);
+   * `details.cancel()` keeps the current text.
+   */
+  onValueChange?: (value: number | null, details: NumberInputChangeDetails) => void;
   /** On Enter and on blur, with the value they leave (formatted, and clamped on blur). */
-  onValueCommit?(
-    value: string,
-    details: { valueAsNumber: number; reason: NumberInputReason },
-  ): void;
+  onValueCommit?: (value: number | null, details: NumberInputCommitDetails) => void;
   /** When a change other than typing (or a blur that doesn't clamp) leaves the value out of range. */
-  onValueInvalid?(details: {
-    reason: 'range-overflow' | 'range-underflow';
-    value: string;
-    valueAsNumber: number;
-  }): void;
+  onValueInvalid?: (value: number | null, details: NumberInputInvalidDetails) => void;
   /** When the input gains or loses DOM focus. */
-  onFocusChange?(focused: boolean): void;
+  onFocusChange?: (focused: boolean, details: NumberInputFocusDetails) => void;
   /** Defaults to `Number.MIN_SAFE_INTEGER`. */
   min?: number;
   /** Defaults to `Number.MAX_SAFE_INTEGER`. */
@@ -83,7 +102,10 @@ export interface NumberInputOptions {
 }
 
 export interface NumberInputState {
-  value: string;
+  /** The number `text` reads as (or the controlled value); `null` when empty or partial. */
+  value: number | null;
+  /** What the input shows: formatted after a step or commit, raw while typing. */
+  text: string;
   focused: boolean;
   disabled: boolean;
   /** Inside a disabled `<fieldset>`. */
@@ -116,6 +138,17 @@ export const numberOf = (value: string, { formatOptions, locale }: Settings) =>
       : parseNumber(value, locale, formatOptions)
     : Number.parseFloat(value);
 
+/** The number a text reads as, `null` for empty or partial text (`-`, `.`). */
+const parsedValue = (text: string, settings: Settings) => {
+  const number = numberOf(text, settings);
+  return Number.isNaN(number) ? null : number;
+};
+
+const settingsOf = (options: NumberInputOptions): Settings => ({
+  formatOptions: options.formatOptions,
+  locale: options.locale ?? 'en-US',
+});
+
 const textOf = (value: number, { formatOptions, locale }: Settings) =>
   Number.isNaN(value)
     ? ''
@@ -123,21 +156,28 @@ const textOf = (value: number, { formatOptions, locale }: Settings) =>
       ? formatNumber(value, locale, formatOptions)
       : String(value);
 
+/**
+ * The text a controlled `value` leaves: the text itself while it reads as that value (so typing
+ * `1.` or `-` survives the round trip), else the value formatted (R216).
+ */
+const controlledText = (value: number | null, text: string, settings: Settings) =>
+  value === parsedValue(text, settings) ? text : value === null ? '' : textOf(value, settings);
+
 // Zag reads an empty or unparsable value as 0 for its bounds.
-const orZero = (value: number) => (Number.isNaN(value) ? 0 : value);
-const outOfRange = (value: number, { min, max }: NumberInputState) =>
+const orZero = (value: number | null) => (value === null || Number.isNaN(value) ? 0 : value);
+const outOfRange = (value: number | null, { min, max }: NumberInputState) =>
   orZero(value) < min || orZero(value) > max;
 const isOff = (state: NumberInputState) => state.disabled || state.fieldsetDisabled;
 const canStep = (state: NumberInputState, direction: number) => {
   if (isOff(state) || state.readOnly) return false;
   if (state.allowOverflow) return true;
-  const value = orZero(numberOf(state.value, state));
+  const value = orZero(state.value);
   return direction > 0 ? value < state.max : value > state.min;
 };
 
 /** Out of range is invalid unless the `invalid` option says otherwise (Zag). */
 export const isNumberInputInvalid = (state: NumberInputState) =>
-  state.invalid ?? outOfRange(numberOf(state.value, state), state);
+  state.invalid ?? outOfRange(state.value, state);
 
 // Adds without float noise, as Zag's `decimalOp`.
 const add = (a: number, b: number) => roundTo(a + b, Math.max(decimalsOf(a), decimalsOf(b)));
@@ -232,26 +272,34 @@ function triggerAttrs(state: NumberInputState, id: (slot: string) => string, dir
  */
 export const numberInput = definePrimitive({
   name: 'number-input',
-  state: (options: NumberInputOptions): NumberInputState => ({
-    value: options.value ?? options.defaultValue ?? '',
-    focused: false,
-    disabled: false,
-    fieldsetDisabled: false,
-    readOnly: false,
-    required: false,
-    invalid: undefined,
-    min: Number.MIN_SAFE_INTEGER,
-    max: Number.MAX_SAFE_INTEGER,
-    allowOverflow: false,
-    formatOptions: undefined,
-    locale: 'en-US',
-    inputMode: 'decimal',
-    pattern: '-?[0-9]*(.[0-9]+)?',
-    name: undefined,
-    form: undefined,
-    translations: undefined,
-  }),
-  sync: options => ({
+  state: (options: NumberInputOptions): NumberInputState => {
+    const first = options.value !== undefined ? options.value : options.defaultValue;
+    const text = first == null ? '' : textOf(first, settingsOf(options));
+    return {
+      value: parsedValue(text, settingsOf(options)),
+      text,
+      focused: false,
+      disabled: false,
+      fieldsetDisabled: false,
+      readOnly: false,
+      required: false,
+      invalid: undefined,
+      min: Number.MIN_SAFE_INTEGER,
+      max: Number.MAX_SAFE_INTEGER,
+      allowOverflow: false,
+      formatOptions: undefined,
+      locale: 'en-US',
+      inputMode: 'decimal',
+      pattern: '-?[0-9]*(.[0-9]+)?',
+      name: undefined,
+      form: undefined,
+      translations: undefined,
+    };
+  },
+  sync: (options, stored) => ({
+    ...(options.value !== undefined && {
+      text: controlledText(options.value, stored.text, settingsOf(options)),
+    }),
     disabled: options.disabled ?? false,
     readOnly: options.readOnly ?? false,
     required: options.required ?? false,
@@ -283,9 +331,9 @@ export const numberInput = definePrimitive({
   api: ctx => {
     const { store, options } = ctx;
     const change = createChange(ctx);
-    // What a form reset goes back to: the first render's value (controlled or default), as Zag.
-    const initial = store.get().value;
-    // The last value that read as a number (or was empty): what unparsable text reverts to.
+    // What a form reset goes back to: the first render's text (controlled or default), as Zag.
+    const initial = store.get().text;
+    // The last text that read as a number (or was empty): what unparsable text reverts to.
     let settled = initial;
     let input: HTMLInputElement | null = null;
     // The last change was typing: the input shows the value as typed, not formatted (Zag).
@@ -299,41 +347,46 @@ export const numberInput = definePrimitive({
     const asNumber = (value: string) => numberOf(value, store.get());
     const format = (value: number) => textOf(value, store.get());
 
-    const invalidCheck = (value: string) => {
+    const parsedText = (text: string) => parsedValue(text, store.get());
+
+    const invalidCheck = (text: string, event?: Event) => {
       const state = store.get();
-      const number = asNumber(value);
+      const number = asNumber(text);
       if (!outOfRange(number, state)) return;
-      options().onValueInvalid?.({
+      options().onValueInvalid?.(parsedText(text), {
         reason: orZero(number) > state.max ? 'range-overflow' : 'range-underflow',
-        value,
-        valueAsNumber: number,
+        event,
+        valueAsString: text,
       });
     };
-    /** Changes the value; a change other than typing that leaves the range reports it invalid. */
-    const set = (value: string, reason: NumberInputReason, event?: Event) => {
+    /**
+     * Changes the text and its number; a change other than typing that leaves the range reports it
+     * invalid. A new text asks even when the number stays (`1` → `1.`), as the string value did.
+     */
+    const set = (text: string, reason: NumberInputReason, event?: Event) => {
       const before = store.get();
-      const wasOut = outOfRange(asNumber(before.value), before);
-      const valueAsNumber = asNumber(value);
-      const details = { reason, event, valueAsNumber };
+      const wasOut = outOfRange(before.value, before);
+      const details = { reason, event, valueAsString: text };
       raw = reason === 'input-change';
-      const done = change('value', value, details);
+      const done = change('value', parsedText(text), details, text !== before.text);
       if (!done) return false;
-      if (value === '' || !Number.isNaN(valueAsNumber)) settled = value;
-      if (reason !== 'input-change' && !wasOut) invalidCheck(value);
+      store.set({ text });
+      if (text === '' || !Number.isNaN(asNumber(text))) settled = text;
+      if (reason !== 'input-change' && !wasOut) invalidCheck(text, event);
       return true;
     };
-    /** Shows the value: as typed after typing, else formatted. */
+    /** Shows the text as typed after typing, else the value formatted (a controlled one's). */
     const show = (selection?: Selection) => {
       if (!input) return;
-      const { value } = store.get();
-      writeText(input, raw ? value : format(asNumber(value)), selection);
+      const { text, value } = store.get();
+      writeText(input, raw ? text : format(value ?? Number.NaN), selection);
     };
 
     // A key or the wheel steps and clamps even at a bound (Zag); only the steppers go off there.
     const stepBy = (direction: number, by: number, reason: NumberInputReason, event?: Event) => {
       const state = store.get();
       if (isOff(state) || state.readOnly) return false;
-      const from = orZero(asNumber(state.value));
+      const from = orZero(state.value);
       let next = add(from, direction * by);
       if (!state.allowOverflow) next = clamp(next, state.min, state.max);
       set(format(next), reason, event);
@@ -341,21 +394,29 @@ export const numberInput = definePrimitive({
       return true;
     };
     const commit = (event: Event | undefined, blur: boolean, selection?: Selection) => {
+      // A typed text a controlled parent ignored (no re-render, so no `sync`) goes back to its value.
+      if (options().value !== undefined) {
+        const { value, text } = store.get();
+        store.set({ text: controlledText(value, text, store.get()) });
+      }
       const state = store.get();
-      let number = asNumber(state.value);
+      let number = asNumber(state.text);
       // Text that isn't a number goes back to the last value that was (UI SDK; Zag empties it).
-      if (state.value.trim() !== '' && Number.isNaN(number)) number = asNumber(settled);
+      if (state.text.trim() !== '' && Number.isNaN(number)) number = asNumber(settled);
       const { clampValueOnBlur = !state.allowOverflow } = options();
       const clamps = blur && clampValueOnBlur && !Number.isNaN(number) && outOfRange(number, state);
-      const value = format(clamps ? clamp(orZero(number), state.min, state.max) : number);
+      const text = format(clamps ? clamp(orZero(number), state.min, state.max) : number);
       // A commit ends typing even when the text stays, so later values show formatted (Zag).
       raw = false;
-      if (value !== state.value) set(value, 'input-commit', event);
+      if (text !== state.text) set(text, 'input-commit', event);
       show(selection);
-      if (blur) options().onFocusChange?.(false);
-      const valueAsNumber = asNumber(value);
-      if (blur && !clamps && outOfRange(valueAsNumber, state)) invalidCheck(value);
-      options().onValueCommit?.(value, { valueAsNumber, reason: 'input-commit' });
+      if (blur) options().onFocusChange?.(false, { event: event as FocusEvent });
+      if (blur && !clamps && outOfRange(asNumber(text), state)) invalidCheck(text, event);
+      options().onValueCommit?.(parsedText(text), {
+        reason: 'input-commit',
+        event,
+        valueAsString: text,
+      });
     };
 
     return {
@@ -377,20 +438,25 @@ export const numberInput = definePrimitive({
         input = el;
         // The first text is the attribute a form reset goes back to, as Ark's `defaultValue`.
         el.defaultValue = format(asNumber(initial));
-        el.value = format(asNumber(store.get().value));
+        el.value = format(asNumber(store.get().text));
         // Zag's later `value` write leaves the caret at the end, where a label click then focuses (N14).
         el.setSelectionRange(el.value.length, el.value.length);
         let shown = store.get();
         const unsubscribe = store.subscribe(() => {
           const state = store.get();
-          const changed =
-            state.value !== shown.value ||
+          const reformat =
             state.locale !== shown.locale ||
             JSON.stringify(state.formatOptions) !== JSON.stringify(shown.formatOptions);
+          // While typing, the input already shows the typed text: only a value from outside (text
+          // and value at once) is written. A typed text a controlled parent ignores stays until a
+          // commit, as the string value's DOM did (N11).
+          const moved = state.value !== shown.value;
+          const retyped = state.text !== shown.text;
+          const changed = raw ? retyped && moved : retyped || moved;
           shown = state;
           // A value from outside (controlled) is what unparsable text goes back to, as a typed one.
-          if (state.value === '' || !Number.isNaN(asNumber(state.value))) settled = state.value;
-          if (changed) show();
+          if (state.text === '' || !Number.isNaN(asNumber(state.text))) settled = state.text;
+          if (changed || reformat) show();
         });
         const onBeforeInput = (event: InputEvent) => {
           if (event.isComposing || !event.inputType.startsWith('insert')) return;
@@ -458,7 +524,7 @@ export const numberInput = definePrimitive({
       },
       focusChange(focused: boolean, event: Event) {
         store.set({ focused });
-        if (focused) options().onFocusChange?.(true);
+        if (focused) options().onFocusChange?.(true, { event: event as FocusEvent });
         else commit(event, true);
       },
       spin,
@@ -522,7 +588,7 @@ export const numberInput = definePrimitive({
       role: 'spinbutton',
       focus: 'native',
       attrs: (state, view) => {
-        const now = numberOf(state.value, state);
+        const now = state.value;
         const invalid = isNumberInputInvalid(state);
         return {
           id: view.id('input'),
@@ -532,7 +598,7 @@ export const numberInput = definePrimitive({
           'aria-roledescription': 'numberfield',
           'aria-valuemin': state.min,
           'aria-valuemax': state.max,
-          'aria-valuenow': Number.isNaN(now) ? undefined : now,
+          'aria-valuenow': now ?? undefined,
           autoComplete: 'off',
           autoCorrect: 'off',
           spellCheck: 'false',

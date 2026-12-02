@@ -1,6 +1,11 @@
 import type { FC, HTMLAttributes, Ref } from 'react';
 import type { VariantProps } from 'class-variance-authority';
-import type { NumberInputOptions } from '@wallarm-org/behaviors';
+import type {
+  ChangeDetails,
+  NumberInputChangeDetails,
+  NumberInputCommitDetails,
+  NumberInputReason,
+} from '@wallarm-org/behaviors';
 import {
   NumberInputControl,
   NumberInputDecrementTrigger,
@@ -20,19 +25,96 @@ import { cn } from '../../utils/cn';
 import type { TestableProps } from '../../utils/testId';
 import { useField, useFieldControl } from '../Field/FieldContext';
 
-type NumberInputOwnOptions = Omit<NumberInputOptions, 'invalid'>;
+/** What a user action sends; the kernel's `imperative` (its api `setValue` and steps) is not exposed. */
+export type NumberInputValueChangeReason = Exclude<NumberInputReason, 'imperative'>;
+/** `valueAsString`: the text the input shows (raw while typing, so `1.` while the value is 1). */
+export type NumberInputValueChangeDetails = ChangeDetails<NumberInputValueChangeReason> & {
+  valueAsString: string;
+};
+/** Enter and blur are the only commits. */
+export type NumberInputValueCommitReason = Extract<NumberInputValueChangeReason, 'input-commit'>;
+/** A notification: the value is already set, so no `cancel()`. */
+export interface NumberInputValueCommitDetails {
+  reason: NumberInputValueCommitReason;
+  event?: Event;
+  valueAsString: string;
+}
+export type NumberInputValueInvalidReason = 'range-overflow' | 'range-underflow';
+/** A notification: the value is already set, so no `cancel()`. */
+export interface NumberInputValueInvalidDetails {
+  reason: NumberInputValueInvalidReason;
+  event?: Event;
+  valueAsString: string;
+}
+export interface NumberInputFocusChangeDetails {
+  event: FocusEvent;
+}
 
-/** R67: the DS props under their Ark names, the lab callback shapes; the rest go on the root `div`. */
-export interface NumberInputProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, keyof NumberInputOwnOptions | 'className' | 'dir'>,
-    NumberInputOwnOptions,
-    VariantProps<typeof numberInputRootVariants>,
-    TestableProps {
+type KernelValueChange = (value: number | null, details: NumberInputChangeDetails) => void;
+type KernelValueCommit = (value: number | null, details: NumberInputCommitDetails) => void;
+
+interface NumberInputOwnProps {
+  /** The number; `null` when the field is empty or holds a partial number (`-`). */
+  value?: number | null;
+  /** Default `0`, as DS. */
+  defaultValue?: number | null;
+  /** Before each text change, even one that keeps the number (`1` → `1.`); `cancel()` keeps the text. */
+  onValueChange?: (value: number | null, details: NumberInputValueChangeDetails) => void;
+  /** On Enter and on blur, with the value they leave (formatted, and clamped on blur). */
+  onValueCommit?: (value: number | null, details: NumberInputValueCommitDetails) => void;
+  /** When a change other than typing (or a blur that doesn't clamp) leaves the range. */
+  onValueInvalid?: (value: number | null, details: NumberInputValueInvalidDetails) => void;
+  /** When the input gains or loses DOM focus. */
+  onFocusChange?: (focused: boolean, details: NumberInputFocusChangeDetails) => void;
+  /** Default `Number.MIN_SAFE_INTEGER`. */
+  min?: number;
+  /** Default `Number.MAX_SAFE_INTEGER`. */
+  max?: number;
+  /** Default 1, or 0.01 for a percent format. */
+  step?: number;
+  /** Shift+Arrow. Default 10 steps. */
+  largeStep?: number;
+  /** Alt+Arrow. Default a tenth of a step. */
+  smallStep?: number;
+  /** The wheel steps while the input has focus. */
+  allowMouseWheel?: boolean;
+  /** Steps and blur may leave the range; the steppers stay enabled. */
+  allowOverflow?: boolean;
+  /** Default `!allowOverflow`. */
+  clampValueOnBlur?: boolean;
+  /** A stepper press focuses the input. Default true. */
+  focusInputOnChange?: boolean;
+  /** Holding a stepper repeats. Default true. */
+  spinOnPress?: boolean;
+  formatOptions?: Intl.NumberFormatOptions;
+  /** Default `en-US`. */
+  locale?: string;
+  /** The steppers' names. Default `increment value` / `decrease value`. */
+  translations?: { increment?: string; decrement?: string };
+  /** Default `decimal`. */
+  inputMode?: 'decimal' | 'numeric' | 'text';
+  /** Default `-?[0-9]*(.[0-9]+)?`; dropped with `formatOptions`. */
+  pattern?: string;
+  name?: string;
+  form?: string;
+  /** Default: the enclosing lab Field's. */
+  disabled?: boolean;
+  /** Default: the enclosing lab Field's. */
+  readOnly?: boolean;
+  /** Default: the enclosing lab Field's. */
+  required?: boolean;
   /** Default: the enclosing lab Field's `invalid`; outside a Field, out of range is invalid (Zag). */
-  error?: boolean;
+  invalid?: boolean;
   /** The root `div`. */
   ref?: Ref<HTMLDivElement>;
 }
+
+/** The lab's own props (R67, NI2); the rest go on the root `div`. */
+export interface NumberInputProps
+  extends Omit<HTMLAttributes<HTMLDivElement>, keyof NumberInputOwnProps | 'className' | 'dir'>,
+    NumberInputOwnProps,
+    VariantProps<typeof numberInputRootVariants>,
+    TestableProps {}
 
 /**
  * DS NumberInput on the behaviors `numberInput` primitive: a root `div` (rest props, `ref`,
@@ -41,9 +123,11 @@ export interface NumberInputProps
  * invalid, and `disabled` / `readOnly` / `required` under its own props (R70).
  */
 export const NumberInput: FC<NumberInputProps> = ({
-  error,
+  invalid: ownInvalid,
   size = 'default',
-  defaultValue = '0',
+  defaultValue = 0,
+  onValueChange,
+  onValueCommit,
   disabled,
   readOnly,
   required,
@@ -52,7 +136,7 @@ export const NumberInput: FC<NumberInputProps> = ({
 }) => {
   const field = useField();
   const control = useFieldControl();
-  const invalid = error ?? field?.invalid;
+  const invalid = ownInvalid ?? field?.invalid;
   const controlId = control?.attrs.id as string | undefined;
 
   return (
@@ -60,6 +144,8 @@ export const NumberInput: FC<NumberInputProps> = ({
       {...props}
       ref={ref}
       defaultValue={defaultValue}
+      onValueChange={onValueChange as KernelValueChange | undefined}
+      onValueCommit={onValueCommit as KernelValueCommit | undefined}
       invalid={invalid}
       disabled={disabled ?? field?.disabled}
       readOnly={readOnly ?? field?.readOnly}

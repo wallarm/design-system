@@ -32,7 +32,7 @@ const triggerClass = 'flex-1 px-6 text-xs leading-none disabled:opacity-40';
 
 export const Basic: StoryFn<typeof meta> = () => (
   <NumberInputRoot
-    defaultValue='5'
+    defaultValue={5}
     min={0}
     max={10}
     data-testid='number-input'
@@ -48,8 +48,8 @@ export const Basic: StoryFn<typeof meta> = () => (
 
 /** `Intl` currency: typing keeps the raw text, Enter or blur formats it as `$1,000.00`. */
 export const Currency: StoryFn<typeof meta> = () => {
-  const [value, setValue] = useState('99.99');
-  const handleValueChange = (next: string) => setValue(next);
+  const [value, setValue] = useState<number | null>(99.99);
+  const handleValueChange = (next: number | null) => setValue(next);
   return (
     <div className='flex flex-col gap-8'>
       <NumberInputRoot
@@ -66,7 +66,7 @@ export const Currency: StoryFn<typeof meta> = () => {
           <NumberInputDecrementTrigger className={triggerClass}>▼</NumberInputDecrementTrigger>
         </NumberInputControl>
       </NumberInputRoot>
-      <output className='text-sm text-text-primary'>Value: {value}</output>
+      <output className='text-sm text-text-primary'>Value: {String(value)}</output>
     </div>
   );
 };
@@ -74,7 +74,7 @@ export const Currency: StoryFn<typeof meta> = () => {
 /** The wheel steps while the input has focus; overflow leaves the range and keeps the steppers. */
 export const WheelAndOverflow: StoryFn<typeof meta> = () => (
   <NumberInputRoot
-    defaultValue='10'
+    defaultValue={10}
     min={0}
     max={10}
     allowMouseWheel
@@ -91,7 +91,7 @@ export const WheelAndOverflow: StoryFn<typeof meta> = () => (
 );
 
 export const Disabled: StoryFn<typeof meta> = () => (
-  <NumberInputRoot defaultValue='3' disabled data-testid='number-input' className={rootClass}>
+  <NumberInputRoot defaultValue={3} disabled data-testid='number-input' className={rootClass}>
     <NumberInputInput aria-label='Quantity' className={inputClass} />
     <NumberInputControl className={controlClass}>
       <NumberInputIncrementTrigger className={triggerClass}>▲</NumberInputIncrementTrigger>

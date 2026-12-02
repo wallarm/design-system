@@ -611,6 +611,29 @@ Not breaking: the keyed type names `SliderValueChangeDetails` / `SliderValueChan
 DS `onValueChangeEnd`: on release, and after every handled key. No `required` (R210). The kernel
 option `onValueChangeEnd` is renamed `onValueCommit` with it (R224, lab-internal).
 
+## number-input-api (NumberInput)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `number-input-api` #1 | `value` / `defaultValue` `string` → `number \| null`; `onValueChange(details)` (Ark, `details.value` string, `details.valueAsNumber`) → `(value: number \| null, details)` with `details.valueAsString` | transform `number-input-value`: `value={String(e)}` / `e.toString()` → `value={e}`; an inline handler reading `.valueAsNumber` → the first param; report `.value` reads and `toPercentString(...)` | 8 / 5 files |
+| `number-input-api` #2 | `error` → `invalid` | transform `error-to-invalid` | 2 |
+| `number-input-api` #3 | `onValueInvalid({ reason, value, valueAsNumber })` → `(value, { reason: 'range-overflow' \| 'range-underflow', event?, valueAsString })` | report | 0 |
+| `number-input-api` #4 | `onValueCommit({ value, valueAsNumber })` → `(value: number \| null, { reason, event?, valueAsString })`; `onFocusChange({ focused })` → `(focused, { event })` (Ark shapes → lab) | report | 0 |
+
+Not breaking: the keyed type names `NumberInputValueChangeDetails` / `NumberInputValueChangeReason`
+(`input-change` | `input-commit` | `step-key` | `increment-press` | `decrement-press` | `wheel` |
+`reset`; no `imperative`: only the kernel api `increment` / `decrement` / `setValue` send it, and
+the lab exposes no api), `NumberInputValueCommitDetails` / `NumberInputValueCommitReason`
+(`input-commit`), `NumberInputValueInvalidDetails` / `NumberInputValueInvalidReason` and
+`NumberInputFocusChangeDetails` (`{ event }`, the second argument of `onFocusChange`) are new (DS
+`NumberInput` exported no details type). The default stays zero (`0`, DS's `'0'`). The displayed
+text, formatting, clamping, stepping and callback timing do not change: `onValueChange` still fires
+on every accepted text change, also `1` → `1.` where the number stays 1, and a controlled value
+equal to the typed text's number keeps that text (`1.`, `-`, `0.0`) (R216). The kernel options
+change with it (lab-internal): `value` / `defaultValue` are numbers, the text is an internal `text`
+state key, the four callbacks are properties, and `onValueCommit` / `onValueInvalid` /
+`onFocusChange` take a fresh details object (`event` included).
+
 ## At the swap (DS-internal edits)
 
 - `progress-api`: gen-ui `packages/gen-ui/src/components/Progress.tsx` `showLabel=` → `showValue=`.

@@ -3,7 +3,14 @@ import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { checkPattern } from '../../testing';
-import { Control, DecrementTrigger, IncrementTrigger, Input, Root } from './NumberInput';
+import {
+  Control,
+  DecrementTrigger,
+  IncrementTrigger,
+  Input,
+  Root,
+  useNumberInputState,
+} from './NumberInput';
 
 type RootProps = ComponentProps<typeof Root>;
 
@@ -20,12 +27,16 @@ function Field(props: RootProps) {
 }
 
 /** A controlled field whose parent can set the value from outside, as a reset button does. */
-function Controlled({ initial, ...props }: RootProps & { initial: string }) {
+function Controlled({ initial, ...props }: RootProps & { initial: number | null }) {
   const [value, setValue] = useState(initial);
   return (
     <>
       <Field {...props} value={value} onValueChange={next => setValue(next)} />
-      <input data-testid='outside' onChange={event => setValue(event.target.value)} />
+      <input
+        data-testid='outside'
+        onChange={event => setValue(event.target.value === '' ? null : Number(event.target.value))}
+      />
+      <output data-testid='parent'>{String(value)}</output>
     </>
   );
 }
@@ -69,7 +80,7 @@ describe('NumberInput primitive', () => {
       ['End', { altKey: true }, '5'],
     ];
     for (const [name, init, expected] of cases) {
-      const { unmount } = render(<Field defaultValue='5' />);
+      const { unmount } = render(<Field defaultValue={5} />);
       act(() => input().focus());
       key(name, init);
       expect([name, init, input().value]).toEqual([name, init, expected]);
@@ -78,7 +89,7 @@ describe('NumberInput primitive', () => {
   });
 
   it('N1 bounds, float steps and read-only', async () => {
-    const { unmount } = render(<Field defaultValue='9' min={0} max={10} />);
+    const { unmount } = render(<Field defaultValue={9} min={0} max={10} />);
     act(() => input().focus());
     key('ArrowUp', { shiftKey: true });
     expect(input().value).toBe('10');
@@ -92,18 +103,18 @@ describe('NumberInput primitive', () => {
       ['ArrowUp', '1'],
       ['ArrowDown', '0'],
     ]) {
-      const empty = render(<Field defaultValue='' min={0} max={10} />);
+      const empty = render(<Field defaultValue={null} min={0} max={10} />);
       key(name!);
       expect(input().value).toBe(expected);
       empty.unmount();
     }
 
-    const float = render(<Field defaultValue='0.2' step={0.1} />);
+    const float = render(<Field defaultValue={0.2} step={0.1} />);
     key('ArrowUp');
     expect(input().value).toBe('0.3');
     float.unmount();
 
-    render(<Field defaultValue='5' readOnly />);
+    render(<Field defaultValue={5} readOnly />);
     key('ArrowUp');
     expect(input().value).toBe('5');
     expect(increment()).toBeDisabled();
@@ -114,7 +125,7 @@ describe('NumberInput primitive', () => {
   it('hold repeats after 300 ms every 50 ms and stops at the bound', () => {
     rs.useFakeTimers();
     const onValueChange = rs.fn();
-    render(<Field defaultValue='0' max={3} onValueChange={onValueChange} />);
+    render(<Field defaultValue={0} max={3} onValueChange={onValueChange} />);
     fireEvent.pointerDown(increment(), { button: 0, pointerType: 'mouse' });
     expect(input().value).toBe('1');
     expect(input()).toHaveFocus();
@@ -128,15 +139,15 @@ describe('NumberInput primitive', () => {
     expect(decrement()).toBeEnabled();
     act(() => rs.advanceTimersByTime(500));
     expect(onValueChange.mock.calls.map(call => [call[0], call[1].reason])).toEqual([
-      ['1', 'increment-press'],
-      ['2', 'increment-press'],
-      ['3', 'increment-press'],
+      [1, 'increment-press'],
+      [2, 'increment-press'],
+      [3, 'increment-press'],
     ]);
   });
 
   it('a hold stops on release and on leaving the trigger; a press without spinOnPress steps once', () => {
     rs.useFakeTimers();
-    const { unmount } = render(<Field defaultValue='0' />);
+    const { unmount } = render(<Field defaultValue={0} />);
     fireEvent.pointerDown(increment(), { button: 0, pointerType: 'mouse' });
     act(() => rs.advanceTimersByTime(400));
     fireEvent.pointerUp(document);
@@ -149,7 +160,7 @@ describe('NumberInput primitive', () => {
     expect(input().value).toBe('0');
     unmount();
 
-    render(<Field defaultValue='0' spinOnPress={false} />);
+    render(<Field defaultValue={0} spinOnPress={false} />);
     fireEvent.pointerDown(increment(), { button: 0, pointerType: 'mouse' });
     act(() => rs.advanceTimersByTime(1000));
     expect(input().value).toBe('1');
@@ -158,7 +169,7 @@ describe('NumberInput primitive', () => {
   it('unmount clears the hold timer', () => {
     rs.useFakeTimers();
     const onValueChange = rs.fn();
-    const { unmount } = render(<Field defaultValue='0' onValueChange={onValueChange} />);
+    const { unmount } = render(<Field defaultValue={0} onValueChange={onValueChange} />);
     // jsdom queues a `select` event for the mount caret (setSelectionRange): let it fire first.
     act(() => rs.runOnlyPendingTimers());
     const before = rs.getTimerCount();
@@ -172,7 +183,7 @@ describe('NumberInput primitive', () => {
   });
 
   it('a click with no pointer press (a key or a screen reader) steps once; a mouse press keeps focus', () => {
-    render(<Field defaultValue='0' />);
+    render(<Field defaultValue={0} />);
     fireEvent.click(increment(), { detail: 0 });
     expect(input().value).toBe('1');
     fireEvent.click(increment(), { detail: 1 });
@@ -192,7 +203,7 @@ describe('NumberInput primitive', () => {
   });
 
   it('a touch press neither focuses the input nor prevents the press (no soft keyboard)', () => {
-    render(<Field defaultValue='0' />);
+    render(<Field defaultValue={0} />);
     const down = new PointerEvent('pointerdown', {
       bubbles: true,
       cancelable: true,
@@ -209,7 +220,7 @@ describe('NumberInput primitive', () => {
   });
 
   it('focusInputOnChange={false} steps without moving focus', () => {
-    render(<Field defaultValue='0' focusInputOnChange={false} />);
+    render(<Field defaultValue={0} focusInputOnChange={false} />);
     fireEvent.pointerDown(increment(), { button: 0, pointerType: 'mouse' });
     fireEvent.pointerUp(document);
     expect(input().value).toBe('1');
@@ -219,7 +230,7 @@ describe('NumberInput primitive', () => {
 
   it('beforeinput refuses what cannot become a number (N5)', async () => {
     const user = userEvent.setup();
-    render(<Field defaultValue='' />);
+    render(<Field defaultValue={null} />);
     await user.type(input(), 'a');
     expect(input().value).toBe('');
     await user.type(input(), 'e');
@@ -243,7 +254,7 @@ describe('NumberInput primitive', () => {
 
   it('blur clamps unless allowOverflow (N4), and onValueInvalid reports the overflow', async () => {
     const user = userEvent.setup();
-    const { unmount } = render(<Field defaultValue='' min={0} max={10} />);
+    const { unmount } = render(<Field defaultValue={null} min={0} max={10} />);
     for (const [typed, shown] of [
       ['15', '10'],
       ['-3', '0'],
@@ -261,7 +272,7 @@ describe('NumberInput primitive', () => {
 
     const onValueInvalid = rs.fn();
     const overflow = render(
-      <Field defaultValue='' min={0} max={10} allowOverflow onValueInvalid={onValueInvalid} />,
+      <Field defaultValue={null} min={0} max={10} allowOverflow onValueInvalid={onValueInvalid} />,
     );
     await user.type(input(), '15');
     expect(screen.getByTestId('number-input')).toHaveAttribute('data-invalid', '');
@@ -269,16 +280,16 @@ describe('NumberInput primitive', () => {
     expect(onValueInvalid).not.toHaveBeenCalled();
     await user.tab();
     expect(input().value).toBe('15');
-    expect(onValueInvalid).toHaveBeenCalledWith({
+    expect(onValueInvalid).toHaveBeenCalledWith(15, {
       reason: 'range-overflow',
-      value: '15',
-      valueAsNumber: 15,
+      event: expect.any(FocusEvent),
+      valueAsString: '15',
     });
     // A step out of the range reports it too; the trigger stays enabled.
     onValueInvalid.mockClear();
     overflow.unmount();
     render(
-      <Field defaultValue='10' min={0} max={10} allowOverflow onValueInvalid={onValueInvalid} />,
+      <Field defaultValue={10} min={0} max={10} allowOverflow onValueInvalid={onValueInvalid} />,
     );
     key('ArrowUp');
     expect(input().value).toBe('11');
@@ -288,7 +299,7 @@ describe('NumberInput primitive', () => {
 
   it('clampValueOnBlur={false} keeps an out-of-range value', async () => {
     const user = userEvent.setup();
-    render(<Field defaultValue='' min={0} max={10} clampValueOnBlur={false} />);
+    render(<Field defaultValue={null} min={0} max={10} clampValueOnBlur={false} />);
     await user.type(input(), '15');
     await user.tab();
     expect(input().value).toBe('15');
@@ -299,13 +310,13 @@ describe('NumberInput primitive', () => {
     const log: string[] = [];
     render(
       <Field
-        defaultValue='5'
+        defaultValue={5}
         min={0}
         max={10}
         onFocusChange={focused => log.push(`focus:${focused}`)}
         onValueChange={(value, details) => log.push(`change:${value}:${details.reason}`)}
         onValueCommit={value => log.push(`commit:${value}`)}
-        onValueInvalid={details => log.push(`invalid:${details.reason}`)}
+        onValueInvalid={(_value, details) => log.push(`invalid:${details.reason}`)}
       />,
     );
     await user.click(input());
@@ -319,10 +330,12 @@ describe('NumberInput primitive', () => {
   it('onValueInvalid fires only on leaving the range, not on coming back (N11 oracle bug)', async () => {
     const user = userEvent.setup();
     const log: string[] = [];
-    const onValueInvalid = (details: { reason: string; value: string }) =>
-      log.push(`invalid:${details.reason}:${details.value}`);
+    const onValueInvalid = (
+      _value: number | null,
+      details: { reason: string; valueAsString: string },
+    ) => log.push(`invalid:${details.reason}:${details.valueAsString}`);
     const first = render(
-      <Field defaultValue='5' min={0} max={10} onValueInvalid={onValueInvalid} />,
+      <Field defaultValue={5} min={0} max={10} onValueInvalid={onValueInvalid} />,
     );
     await user.click(input());
     await user.type(input(), '7');
@@ -335,7 +348,7 @@ describe('NumberInput primitive', () => {
     // Same log as the Zag probe (10 → 11 → 12 → 13 → 12 → Home), minus Zag's
     // `invalid:range-underflow:0` on the way back in: a step that stays out reports nothing.
     render(
-      <Field defaultValue='10' min={0} max={10} allowOverflow onValueInvalid={onValueInvalid} />,
+      <Field defaultValue={10} min={0} max={10} allowOverflow onValueInvalid={onValueInvalid} />,
     );
     for (const k of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowDown', 'Home']) key(k);
     expect(input().value).toBe('0');
@@ -343,13 +356,13 @@ describe('NumberInput primitive', () => {
   });
 
   it('the wheel steps only while focused and allowed (N3)', () => {
-    const { unmount } = render(<Field defaultValue='0' />);
+    const { unmount } = render(<Field defaultValue={0} />);
     act(() => input().focus());
     expect(fireEvent.wheel(input(), { deltaY: -100 })).toBe(true);
     expect(input().value).toBe('0');
     unmount();
 
-    render(<Field defaultValue='0' allowMouseWheel />);
+    render(<Field defaultValue={0} allowMouseWheel />);
     expect(fireEvent.wheel(input(), { deltaY: -100 })).toBe(true);
     expect(input().value).toBe('0');
     act(() => input().focus());
@@ -364,14 +377,14 @@ describe('NumberInput primitive', () => {
   });
 
   it('the caret starts at the end, so a label click focuses there (N14)', () => {
-    render(<Field defaultValue='99.99' formatOptions={usd} />);
+    render(<Field defaultValue={99.99} formatOptions={usd} />);
     expect(input().value).toBe('$99.99');
     expect([input().selectionStart, input().selectionEnd]).toEqual([6, 6]);
   });
 
   it('the caret stays put across a reformat (N7)', async () => {
     const user = userEvent.setup();
-    render(<Field defaultValue='1000' formatOptions={usd} step={0.01} />);
+    render(<Field defaultValue={1000} formatOptions={usd} step={0.01} />);
     expect(input().value).toBe('$1,000.00');
     act(() => input().focus());
     const typeAt = async (position: number, text: string) => {
@@ -428,16 +441,17 @@ describe('NumberInput primitive', () => {
   it('Enter commits the formatted text; unparsable text reverts', async () => {
     const user = userEvent.setup();
     const onValueCommit = rs.fn();
-    const { unmount } = render(<Field defaultValue='' onValueCommit={onValueCommit} />);
+    const { unmount } = render(<Field defaultValue={null} onValueCommit={onValueCommit} />);
     await user.type(input(), '05.50{Enter}');
     expect(input().value).toBe('5.5');
-    expect(onValueCommit).toHaveBeenLastCalledWith('5.5', {
-      valueAsNumber: 5.5,
+    expect(onValueCommit).toHaveBeenLastCalledWith(5.5, {
       reason: 'input-commit',
+      event: expect.any(KeyboardEvent),
+      valueAsString: '5.5',
     });
     unmount();
 
-    render(<Field defaultValue='5' formatOptions={usd} min={0} max={10} />);
+    render(<Field defaultValue={5} formatOptions={usd} min={0} max={10} />);
     act(() => input().focus());
     input().select();
     await user.keyboard('-');
@@ -454,7 +468,7 @@ describe('NumberInput primitive', () => {
 
   it('a controlled value with no handler stays; typed text goes back on blur (N11)', async () => {
     const user = userEvent.setup();
-    render(<Field value='999' />);
+    render(<Field value={999} />);
     key('ArrowUp');
     expect(input().value).toBe('999');
     await user.type(input(), '1');
@@ -465,7 +479,7 @@ describe('NumberInput primitive', () => {
 
   it('unparsable text reverts to a controlled value set from outside, not an older one', async () => {
     const user = userEvent.setup();
-    render(<Controlled initial='42' />);
+    render(<Controlled initial={42} />);
     setFromOutside('7');
     expect(input().value).toBe('7');
     act(() => input().focus());
@@ -477,7 +491,7 @@ describe('NumberInput primitive', () => {
 
   it('after a commit that keeps the text, a controlled value shows formatted (Zag)', async () => {
     const user = userEvent.setup();
-    render(<Controlled initial='' />);
+    render(<Controlled initial={null} />);
     await user.type(input(), '12');
     await user.tab();
     expect(input().value).toBe('12');
@@ -487,7 +501,7 @@ describe('NumberInput primitive', () => {
 
   it('an empty value drops aria-valuenow (N13)', async () => {
     const user = userEvent.setup();
-    render(<Field defaultValue='' />);
+    render(<Field defaultValue={null} />);
     expect(input()).not.toHaveAttribute('aria-valuenow');
     expect(increment()).toBeEnabled();
     fireEvent.click(increment(), { detail: 0 });
@@ -503,7 +517,7 @@ describe('NumberInput primitive', () => {
     const onValueChange = rs.fn();
     render(
       <form data-testid='form'>
-        <Field defaultValue='5' name='qty' onValueChange={onValueChange} />
+        <Field defaultValue={5} name='qty' onValueChange={onValueChange} />
       </form>,
     );
     const form = screen.getByTestId('form') as HTMLFormElement;
@@ -515,14 +529,14 @@ describe('NumberInput primitive', () => {
     onValueChange.mockClear();
     act(() => form.reset());
     expect(input().value).toBe('5');
-    expect(onValueChange).toHaveBeenCalledWith('5', expect.objectContaining({ reason: 'reset' }));
+    expect(onValueChange).toHaveBeenCalledWith(5, expect.objectContaining({ reason: 'reset' }));
     expect(new FormData(form).get('qty')).toBe('5');
   });
 
   it('a disabled fieldset disables it', async () => {
     render(
       <fieldset data-testid='fieldset'>
-        <Field defaultValue='5' />
+        <Field defaultValue={5} />
       </fieldset>,
     );
     const fieldset = screen.getByTestId('fieldset') as HTMLFieldSetElement;
@@ -536,7 +550,7 @@ describe('NumberInput primitive', () => {
   });
 
   it('renders Zag’s attributes (N6)', () => {
-    render(<Field defaultValue='0' name='qty' required min={0} max={10} />);
+    render(<Field defaultValue={0} name='qty' required min={0} max={10} />);
     const el = input();
     for (const [name, value] of [
       ['type', 'text'],
@@ -566,7 +580,7 @@ describe('NumberInput primitive', () => {
   it('a format drops the pattern; translations rename the steppers', () => {
     render(
       <Field
-        defaultValue='10%'
+        defaultValue={0.1}
         formatOptions={{ style: 'percent' }}
         translations={{ increment: 'more', decrement: 'less' }}
       />,
@@ -581,7 +595,7 @@ describe('NumberInput primitive', () => {
 
   it('root data-focus follows DOM focus; out of range is data-invalid unless invalid is set (N12)', async () => {
     const user = userEvent.setup();
-    const { unmount } = render(<Field defaultValue='' min={0} max={10} />);
+    const { unmount } = render(<Field defaultValue={null} min={0} max={10} />);
     const root = screen.getByTestId('number-input');
     await user.click(input());
     expect(root).toHaveAttribute('data-focus', '');
@@ -592,22 +606,110 @@ describe('NumberInput primitive', () => {
     expect(root).not.toHaveAttribute('data-invalid');
     unmount();
 
-    const valid = render(<Field defaultValue='50' min={0} max={10} invalid={false} />);
+    const valid = render(<Field defaultValue={50} min={0} max={10} invalid={false} />);
     expect(screen.getByTestId('number-input')).not.toHaveAttribute('data-invalid');
     expect(screen.getByRole('group')).not.toHaveAttribute('aria-invalid');
     valid.unmount();
 
     // Zag's control group takes aria-invalid too (DS WithError).
-    render(<Field defaultValue='5' invalid />);
+    render(<Field defaultValue={5} invalid />);
     expect(screen.getByRole('group')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('group')).toHaveAttribute('data-invalid', '');
   });
 
   it('checkPattern spinbutton gives 0 problems', async () => {
-    for (const props of [{ defaultValue: '5' }, { defaultValue: '3', min: 0, max: 10 }]) {
+    for (const props of [{ defaultValue: 5 }, { defaultValue: 3, min: 0, max: 10 }]) {
       const { unmount } = render(<Field {...props} />);
       await checkPattern(screen.getByTestId('number-input'), 'spinbutton', { act });
       unmount();
     }
+  });
+  describe('the value is a number; the text is internal (R216)', () => {
+    const parent = () => screen.getByTestId('parent').textContent;
+
+    it('a controlled number keeps the typed partial text', async () => {
+      const user = userEvent.setup();
+      render(<Controlled initial={null} />);
+      await user.type(input(), '1.');
+      expect([input().value, parent()]).toEqual(['1.', '1']);
+      await user.clear(input());
+      await user.type(input(), '-');
+      expect([input().value, parent()]).toEqual(['-', 'null']);
+      await user.clear(input());
+      await user.type(input(), '0.0');
+      expect([input().value, parent()]).toEqual(['0.0', '0']);
+      await user.clear(input());
+      await user.paste('12.');
+      expect([input().value, parent()]).toEqual(['12.', '12']);
+    });
+
+    it('typing 1 then . calls onValueChange twice, with the text', async () => {
+      const user = userEvent.setup();
+      const onValueChange = rs.fn();
+      render(<Field defaultValue={null} onValueChange={onValueChange} />);
+      await user.type(input(), '1.');
+      expect(
+        onValueChange.mock.calls.map(([value, details]) => [value, details.valueAsString]),
+      ).toEqual([
+        [1, '1'],
+        [1, '1.'],
+      ]);
+    });
+
+    it('a value set from outside reformats; a typed value the parent ignores goes back', async () => {
+      const user = userEvent.setup();
+      const { unmount } = render(<Controlled initial={3} />);
+      setFromOutside('5');
+      expect(input().value).toBe('5');
+      unmount();
+
+      const ignore = rs.fn();
+      render(<Field value={5} onValueChange={ignore} />);
+      act(() => input().focus());
+      input().select();
+      await user.keyboard('7');
+      expect(ignore).toHaveBeenLastCalledWith(7, expect.objectContaining({ valueAsString: '7' }));
+      await user.tab();
+      expect(input().value).toBe('5');
+    });
+
+    it('onValueInvalid is a notification: the number and a fresh details object', () => {
+      let api: { setValue(value: number): void } | undefined;
+      function Api() {
+        api = useNumberInputState((_state, current) => current);
+        return null;
+      }
+      const onValueInvalid = rs.fn();
+      render(
+        <Root defaultValue={10} min={0} max={10} allowOverflow onValueInvalid={onValueInvalid}>
+          <Input aria-label='Quantity' />
+          <Api />
+        </Root>,
+      );
+      act(() => api?.setValue(11));
+      expect(onValueInvalid).toHaveBeenCalledWith(11, {
+        reason: 'range-overflow',
+        event: undefined,
+        valueAsString: '11',
+      });
+      expect('cancel' in onValueInvalid.mock.calls[0]![1]).toBe(false);
+    });
+
+    it('onFocusChange gets the focus and blur events', () => {
+      const onFocusChange = rs.fn();
+      render(<Field defaultValue={1} onFocusChange={onFocusChange} />);
+      act(() => input().focus());
+      act(() => input().blur());
+      expect(
+        onFocusChange.mock.calls.map(([focused, details]) => [
+          focused,
+          details.event instanceof FocusEvent ? details.event.type : 'not a FocusEvent',
+        ]),
+      ).toEqual([
+        [true, 'focusin'],
+        [false, 'focusout'],
+      ]);
+      expect(onFocusChange.mock.calls[0]![1].event).toBeInstanceOf(FocusEvent);
+    });
   });
 });
