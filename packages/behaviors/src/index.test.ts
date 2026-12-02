@@ -301,6 +301,30 @@ describe('behaviors', () => {
   });
 });
 
+describe('dateRangeInput exports', () => {
+  it('exports the dateRangeInput primitive from the root and its parts from ./react', async () => {
+    const root: Record<string, unknown> = await import('./index');
+    const react: Record<string, unknown> = await import('./react');
+    const primitive = await import('./primitives/dateInput/dateRangeInputPrimitive');
+    const parts: Record<string, unknown> = await import('./primitives/dateInput/DateRangeInput');
+    expect(root.dateRangeInput).toBe(primitive.dateRangeInput);
+    for (const part of [
+      'Root',
+      'Field',
+      'Segment',
+      'Literal',
+      'Separator',
+      'Clear',
+      'Description',
+      'HiddenInput',
+    ]) {
+      expect(react[`DateRangeInput${part}`]).toBe(parts[`DateRangeInput${part}`]);
+      expect(root[`DateRangeInput${part}`]).toBeUndefined();
+    }
+    expect(react.useDateRangeInputState).toBe(parts.useDateRangeInputState);
+  });
+});
+
 describe('calendar exports', () => {
   it('exports the calendar primitive and its model names from the root, its parts from ./react', async () => {
     const root: Record<string, unknown> = await import('./index');
@@ -357,6 +381,12 @@ export type {
   DateInputSegmentType,
   DateInputState,
   DateMatchers,
+  DateRangeInputApi,
+  DateRangeInputChangeDetails,
+  DateRangeInputOptions,
+  DateRangeInputReason,
+  DateRangeInputState,
+  DateRangeInputValue,
   EditableType,
   ISOMonth,
   LayoutItem,

@@ -379,6 +379,15 @@ export {
   timeInput,
 } from './primitives/dateInput/dateInputPrimitive';
 export {
+  type DateRangeInputApi,
+  type DateRangeInputChangeDetails,
+  type DateRangeInputOptions,
+  type DateRangeInputReason,
+  type DateRangeInputState,
+  type DateRangeInputValue,
+  dateRangeInput,
+} from './primitives/dateInput/dateRangeInputPrimitive';
+export {
   type DialogApi,
   type DialogOptions,
   type DialogReason,
