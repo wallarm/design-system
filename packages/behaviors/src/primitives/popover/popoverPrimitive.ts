@@ -8,9 +8,12 @@ import type { MenuReason } from '../menu/menuPrimitive';
 import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
 import type { SelectReason } from '../select/selectPrimitive';
 
+/** Why it opens or closes. `item-press` / `action-press`: a pick or an action inside closed it (a date picker). */
 export type PopoverReason =
   | 'trigger-press'
   | 'close-press'
+  | 'item-press'
+  | 'action-press'
   | 'escape'
   | 'outside-press'
   | 'focus-outside'

@@ -14,6 +14,18 @@ export {
   useAvatarState,
 } from '../primitives/avatar/Avatar';
 export {
+  CalendarDay,
+  CalendarDayTrigger,
+  CalendarGrid,
+  CalendarHeading,
+  CalendarNext,
+  CalendarPrevious,
+  CalendarRoot,
+  CalendarWeek,
+  CalendarWeekday,
+  useCalendarState,
+} from '../primitives/calendar/Calendar';
+export {
   Edge as CanvasEdge,
   Fit as CanvasFit,
   Instructions as CanvasInstructions,

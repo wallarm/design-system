@@ -43,14 +43,15 @@ type CalendarMode = 'single' | 'multiple' | 'range';
 type CalendarRangeValue = [start: ISODate | ISODateTime, end: ISODate | ISODateTime | null];
 
 /**
- * A calendar's value for each mode: an ISO date, a sorted list of them, or a range. `null` when nothing is selected.
+ * A calendar's value for each mode: an ISO date (a local date-time keeps its time), a sorted list
+ * of them, or a range. `null` when nothing is selected.
  * @stable
  */
 type CalendarValue<M extends CalendarMode = CalendarMode> = M extends 'multiple'
   ? ISODate[]
   : M extends 'range'
     ? CalendarRangeValue | null
-    : ISODate | null;
+    : ISODate | ISODateTime | null;
 
 /**
  * Dates a calendar shouldn't let anyone pick, as data or a function: an ISO

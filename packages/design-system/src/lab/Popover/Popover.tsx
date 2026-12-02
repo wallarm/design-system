@@ -3,14 +3,23 @@ import type { ChangeDetails, PopoverReason, PositionOptions } from '@wallarm-org
 import { PopoverRoot } from '@wallarm-org/behaviors/react';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 
-export type PopoverChangeDetails = ChangeDetails<PopoverReason>;
+/** Why it opens or closes. The kernel's `item-press`, `action-press` and `imperative` are not sent here. */
+export type PopoverOpenChangeReason = Exclude<
+  PopoverReason,
+  'item-press' | 'action-press' | 'imperative'
+>;
+export type PopoverOpenChangeDetails = ChangeDetails<PopoverOpenChangeReason>;
+/** @deprecated Use `PopoverOpenChangeDetails` (conventions §4); kept for one step. */
+export type PopoverChangeDetails = PopoverOpenChangeDetails;
+
+type KernelOpenChange = (open: boolean, details: ChangeDetails<PopoverReason>) => void;
 
 export interface PopoverProps extends TestableProps {
   children: ReactNode;
   open?: boolean;
   defaultOpen?: boolean;
   /** Called before the change; `details.cancel()` keeps the current state. */
-  onOpenChange?: (open: boolean, details: PopoverChangeDetails) => void;
+  onOpenChange?: (open: boolean, details: PopoverOpenChangeDetails) => void;
   /** Where the content sits. When given, it replaces the default (8px gutter, 12px offset). */
   positioning?: PositionOptions;
 }
@@ -41,7 +50,7 @@ export const Popover: FC<PopoverProps> = ({
         data-testid={testId}
         open={open}
         defaultOpen={defaultOpen}
-        onOpenChange={onOpenChange}
+        onOpenChange={onOpenChange as KernelOpenChange | undefined}
         positioning={positioning ?? POPOVER_POSITIONING_DEFAULT}
       >
         {children}
