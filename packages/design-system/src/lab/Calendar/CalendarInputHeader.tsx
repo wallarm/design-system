@@ -49,7 +49,6 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
 }) => {
   const { api, mode, readOnly, showTime } = useCalendarContext();
   const value = useCalendarState((_state, instance) => instance.value) ?? null;
-  const testId = useTestId(undefined, testIdProp);
   const singleId = useTestId('input');
   const startId = useTestId('start-input');
   const endId = useTestId('end-input');
@@ -93,7 +92,7 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
       {...rest}
       ref={headerRef}
       data-slot='calendar-input-header'
-      data-testid={testId}
+      data-testid={testIdProp}
       className={cn('flex flex-1 items-center', 'pt-20 pb-4 px-20', className)}
     >
       {mode === 'range' ? (
