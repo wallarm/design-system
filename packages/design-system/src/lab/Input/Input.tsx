@@ -1,16 +1,26 @@
-import type { FC } from 'react';
+import type { FC, InputHTMLAttributes, Ref } from 'react';
+import type { VariantProps } from 'class-variance-authority';
 import { useMergedRef } from '@wallarm-org/behaviors/react';
 import { inputVariants } from '../../components/Input/classes';
-import type { InputProps } from '../../components/Input/Input';
 import { cn } from '../../utils/cn';
+import type { TestableProps } from '../../utils/testId';
 import { definedProps, useField, useFieldControl } from '../Field/FieldContext';
 
-export type { InputProps };
+export type InputSize = NonNullable<VariantProps<typeof inputVariants>['size']>;
+
+export interface InputProps
+  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'>,
+    TestableProps {
+  size?: InputSize;
+  /** The danger look and `aria-invalid`; defaults to the enclosing Field's `invalid` (R56). */
+  invalid?: boolean;
+  ref?: Ref<HTMLInputElement>;
+}
 
 /** DS Input on the lab Field: a native `<input>` with the field's control attrs under its own props. */
 export const Input: FC<InputProps> = ({
   className,
-  error,
+  invalid: invalidProp,
   size = 'default',
   disabled,
   ref,
@@ -19,7 +29,7 @@ export const Input: FC<InputProps> = ({
   // Explicit props win; otherwise the enclosing Field's state applies (R56).
   const field = useField();
   const control = useFieldControl();
-  const invalid = error ?? field?.invalid ?? false;
+  const invalid = invalidProp ?? field?.invalid ?? false;
   const isDisabled = disabled ?? field?.disabled ?? false;
   const mergedRef = useMergedRef<HTMLInputElement>(control?.ref, ref);
 

@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { ComponentProps, FC } from 'react';
 import { fn } from 'storybook/test';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Input as DsInput } from '../../components/Input/Input';
@@ -7,9 +7,9 @@ import { HStack, VStack } from '../../components/Stack';
 import { Input, type InputProps } from './index';
 
 const DESCRIPTION = [
-  'The lab Input (a native `<input>` on the lab Field) above, the DS `Input` story below, in the same state. Story args go to both halves.',
+  'The lab Input (a native `<input>` on the lab Field) above, the DS `Input` story below, in the same state. Story args go to both halves, `invalid` as DS `error`.',
   'Same markup and classes as DS, `aria-invalid` and `aria-disabled` always rendered as `"true"` / `"false"` (R61). There is no text-field primitive: DS Input has no behavior beyond the native element (R62).',
-  'In a lab Field it is the Field’s control part: it takes the control id, the mounted description and error references and the Field’s `invalid` / `disabled` / `readOnly` / `required`, and its own defined props win key by key, so `error={false}` and `disabled={false}` override the Field and `undefined` never erases it (R56). Its own `id` stays, and the `FieldLabel` follows it (Ark leaves `htmlFor` dangling, R57).',
+  'In a lab Field it is the Field’s control part: it takes the control id, the mounted description and error references and the Field’s `invalid` / `disabled` / `readOnly` / `required`, and its own defined props win key by key, so `invalid={false}` and `disabled={false}` override the Field and `undefined` never erases it (R56). Its own `id` stays, and the `FieldLabel` follows it (Ark leaves `htmlFor` dangling, R57).',
 ].join(' ');
 
 const meta = {
@@ -24,7 +24,7 @@ const meta = {
     placeholder: 'Placeholder',
   },
   argTypes: {
-    error: { control: 'boolean' },
+    invalid: { control: 'boolean' },
     disabled: { control: 'boolean' },
   },
 } satisfies Meta<typeof Input>;
@@ -33,9 +33,21 @@ export default meta;
 
 type Story = StoryFn<InputProps>;
 
+type DsArgs = ComponentProps<typeof DsInput>;
+// The lab args for the DS half: `invalid` → `error`.
+const toDs = ({ invalid, ...rest }: InputProps): DsArgs => ({
+  ...rest,
+  ...(invalid === undefined ? {} : { error: invalid }),
+});
+// The DS StoryObj stories' args in the lab API: `error` → `invalid`.
+const toLab = ({ error, ...rest }: DsArgs = {}): InputProps => ({
+  ...(rest as InputProps),
+  ...(error == null ? {} : { invalid: error }),
+});
+
 // The DS StoryFn stories, rendered as components next to the lab version, with the same args.
-const DsStories = DsInputStories as unknown as Record<'Sizes', FC<InputProps>>;
-// The DS StoryObj stories' args; the meta args are the lab's (the same).
+const DsStories = DsInputStories as unknown as Record<'Sizes', FC<DsArgs>>;
+// The DS StoryObj stories' args.
 const {
   Basic: DsBasic,
   Disabled: DsDisabled,
@@ -53,7 +65,7 @@ export const Basic: Story = args => (
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsInput {...args} {...DsBasic.args} />
+      <DsInput {...toDs(args)} {...DsBasic.args} />
     </div>
   </VStack>
 );
@@ -70,7 +82,7 @@ export const Sizes: Story = args => (
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsStories.Sizes {...args} />
+      <DsStories.Sizes {...toDs(args)} />
     </div>
   </VStack>
 );
@@ -84,7 +96,7 @@ export const Focused: Story = args => (
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsInput {...args} />
+      <DsInput {...toDs(args)} />
     </div>
   </VStack>
 );
@@ -94,11 +106,11 @@ export const Disabled: Story = args => (
   <VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <Input {...args} {...DsDisabled.args} />
+      <Input {...args} {...toLab(DsDisabled.args)} />
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsInput {...args} {...DsDisabled.args} />
+      <DsInput {...toDs(args)} {...DsDisabled.args} />
     </div>
   </VStack>
 );
@@ -107,11 +119,11 @@ export const WithValue: Story = args => (
   <VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <Input {...args} {...DsWithValue.args} />
+      <Input {...args} {...toLab(DsWithValue.args)} />
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsInput {...args} {...DsWithValue.args} />
+      <DsInput {...toDs(args)} {...DsWithValue.args} />
     </div>
   </VStack>
 );
@@ -120,11 +132,11 @@ export const WithError: Story = args => (
   <VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <Input {...args} {...DsWithError.args} />
+      <Input {...args} {...toLab(DsWithError.args)} />
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsInput {...args} {...DsWithError.args} />
+      <DsInput {...toDs(args)} {...DsWithError.args} />
     </div>
   </VStack>
 );

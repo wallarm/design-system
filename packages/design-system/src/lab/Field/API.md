@@ -109,7 +109,7 @@ interface FieldActionProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>,
 
 ## Precedence (R56)
 
-`own ?? field`, key by key, and `undefined` never erases the Field's value: `<Input error={false}
+`own ?? field`, key by key, and `undefined` never erases the Field's value: `<Input invalid={false}
 disabled={false}>` in an invalid, disabled Field is valid and enabled; `<Select>` with no
 `disabled` prop in a disabled Field is disabled. Ark spreads `{...field, ...props}`, so
 `disabled={undefined}` erases the Field's value (that is how the DS Select loses a Field's

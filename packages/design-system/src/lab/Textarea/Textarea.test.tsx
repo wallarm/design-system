@@ -8,7 +8,8 @@ import { userEvent } from '@testing-library/user-event';
 import { Textarea as DsTextarea } from '../../components/Textarea';
 import { Field, FieldDescription, FieldLabel } from '../Field';
 import { lookParity } from '../testing/lookParity';
-import { Textarea } from '.';
+import type { Equals } from '../testing/typeEquals';
+import { Textarea, type TextareaProps, type TextareaSize } from '.';
 
 describe('Attribute pass-through', () => {
   it('forwards data-analytics-id to the <textarea>', () => {
@@ -93,12 +94,12 @@ describe('Disabled state', () => {
 });
 
 describe('Error state', () => {
-  it('sets aria-invalid when error is true', () => {
-    render(<Textarea data-testid='textarea' error />);
+  it('sets aria-invalid when invalid is true', () => {
+    render(<Textarea data-testid='textarea' invalid />);
     expect(screen.getByTestId('textarea')).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('does not set aria-invalid when error is false', () => {
+  it('does not set aria-invalid when invalid is false', () => {
     render(<Textarea data-testid='textarea' />);
     expect(screen.getByTestId('textarea')).toHaveAttribute('aria-invalid', 'false');
   });
@@ -192,7 +193,7 @@ describe('Field state', () => {
   it('lets explicit control props win over the Field', () => {
     render(
       <Field invalid disabled>
-        <Textarea error={false} disabled={false} />
+        <Textarea invalid={false} disabled={false} />
       </Field>,
     );
 
@@ -244,13 +245,16 @@ describe('look parity with DS Textarea', () => {
     ['Size small', { size: 'small' }],
     ['Disabled', { disabled: true }],
     ['WithValue', { value: 'Some value...', readOnly: true }],
-    ['WithError', { error: true }],
+    ['WithError', { invalid: true }],
     ['AutoResize', { minRows: 1, maxRows: 5 }],
   ];
   for (const [name, props] of states) {
     it(`matches in ${name}`, async () => {
+      const { invalid, ...rest } = props;
       const lab = <Textarea placeholder='Placeholder' {...props} />;
-      const ark = <DsTextarea placeholder='Placeholder' {...props} />;
+      const ark = (
+        <DsTextarea placeholder='Placeholder' {...rest} error={invalid as boolean | undefined} />
+      );
       expect(await lookParity(lab, ark)).toBe('');
       // lookParity reads slotted elements; the inner <textarea> and the glyph carry no data-slot.
       const look = (container: HTMLElement) =>
@@ -268,4 +272,20 @@ describe('look parity with DS Textarea', () => {
       expect(labLook).toEqual(arkLook);
     });
   }
+});
+
+describe('Props', () => {
+  it('takes invalid, not error (textarea-api #1)', () => {
+    type Pins = [
+      Equals<Extract<keyof TextareaProps, 'error'>, never>,
+      Equals<TextareaProps['invalid'], boolean | undefined>,
+      Equals<TextareaSize, 'default' | 'medium' | 'small' | 'inline-edit'>,
+    ];
+    const pins: Pins = [true, true, true];
+    expect(pins).toHaveLength(3);
+    // Type-only: never rendered, so no unknown `error` attribute reaches the DOM.
+    // @ts-expect-error `error` is gone; it is `invalid`.
+    const withError = () => <Textarea error />;
+    expect(withError).toBeTypeOf('function');
+  });
 });

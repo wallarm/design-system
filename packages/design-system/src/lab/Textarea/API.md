@@ -15,20 +15,21 @@ Field's control attrs. No behavior primitive (R62). No Ark/Zag type or import.
 
 ```ts
 interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className' | 'children'>, TestableProps {
-  error?: boolean;              // default: the Field's invalid
-  size?: 'default' | 'medium' | 'small' | 'inline-edit';
+  size?: TextareaSize;          // 'default' | 'medium' | 'small' | 'inline-edit'
+  invalid?: boolean;            // default: the Field's invalid
   minRows?: number;             // auto-resize floor (default 1 with maxRows)
   maxRows?: number;             // turns auto-resize on; overflow scrolls past it
   ref?: Ref<HTMLTextAreaElement>;
 }
 ```
 
-The DS `TextareaProps` type, unchanged (`components/Textarea/Textarea.tsx`).
+The lab owns the type (R215): DS `error` is `invalid`, `size` is the plain `TextareaSize` union (no
+cva `null`); `className` and `children` stay omitted, as in DS. The cva key `error` stays internal.
 
 ## In a lab Field
 
 As the lab Input (see Input/API.md): the control part (R54), Ark's ids and references (R55),
-`error ?? field.invalid` and `disabled ?? field.disabled` with an own `undefined` never erasing
+`invalid ?? field.invalid` and `disabled ?? field.disabled` with an own `undefined` never erasing
 (R56), an own `id` the label follows (R57), disabled inherited through the Field (R58), nothing
 from a fieldset-mode Field (R59). `ref` is composed with `useAutoResize`'s ref and the Field's
 control ref through two nested behaviors `useMergedRef` calls, so the Field's stable `adopt` never
@@ -52,10 +53,10 @@ Kept from DS:
 - Auto-resize heights match the DS: 38 / 38 / 78 / 118 px for 0 / 1 / 3 / 7 lines with
   `minRows=1 maxRows=5`, `overflow-y: auto` at the cap.
 
-## Migration (today → lab)
+## Migration (`MIGRATION.md` → `textarea-api`)
 
 | Today | Lab |
 | --- | --- |
-| `import { Textarea } from '@wallarm-org/design-system'` | `Textarea` from the lab; props unchanged |
-| reads the DS (Ark) `Field` | reads the lab `Field`; inside a DS Field it takes nothing |
+| `import { Textarea } from '@wallarm-org/design-system'` | `Textarea` from the lab; `error` → `invalid` (#1) |
+| reads the DS (Ark) `Field` | reads the lab `Field`; inside a DS Field it takes nothing (#2) |
 | `data-scope="field" data-part="textarea"` | gone; style on `data-slot` |

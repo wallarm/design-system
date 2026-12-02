@@ -1,4 +1,4 @@
-import { type ChangeEvent, type FC, useState } from 'react';
+import { type ChangeEvent, type ComponentProps, type FC, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   PasswordComplexity,
@@ -14,7 +14,7 @@ import { PasswordInput, type PasswordInputProps } from './index';
 const DESCRIPTION = [
   'The lab PasswordInput (DS behavior on the lab Input and lab Tooltip) above, the DS `PasswordInput` story below, in the same state. `WithRequirements` keeps the DS `PasswordComplexity`.',
   'Same as DS (R63): a `useState` reveal toggle with `tabIndex={-1}`, labelled `Show password` / `Hide password`, its tooltip opening after the pointer rests 400 ms. The DS story text says the toggle is reachable by keyboard; it is not, in either half: Tab from the input skips it. UI SDK’s hide on submit, Caps Lock warning, `aria-pressed` and selection restore are not ported (not in the oracle).',
-  'In a lab Field the input reads the Field as the lab Input does, and the toggle takes the Field’s `disabled`. In `WithError`, as in the DS story, `error` is on the input and the Field is not `invalid`, so `FieldError` is not referenced by the input.',
+  'In a lab Field the input reads the Field as the lab Input does, and the toggle takes the Field’s `disabled`. In `WithError`, as in the DS story, `invalid` (DS `error`) is on the input and the Field is not `invalid`, so `FieldError` is not referenced by the input.',
 ].join(' ');
 
 const meta = {
@@ -25,7 +25,7 @@ const meta = {
     docs: { description: { component: DESCRIPTION } },
   },
   argTypes: {
-    error: { control: 'boolean' },
+    invalid: { control: 'boolean' },
     disabled: { control: 'boolean' },
   },
 } satisfies Meta<typeof PasswordInput>;
@@ -34,10 +34,22 @@ export default meta;
 
 type Story = StoryFn<PasswordInputProps>;
 
+type DsArgs = ComponentProps<typeof DsPasswordInput>;
+// The lab args for the DS half: `invalid` → `error`.
+const toDs = ({ invalid, ...rest }: PasswordInputProps): DsArgs => ({
+  ...rest,
+  ...(invalid === undefined ? {} : { error: invalid }),
+});
+// The DS StoryObj stories' args in the lab API: `error` → `invalid`.
+const toLab = ({ error, ...rest }: DsArgs = {}): PasswordInputProps => ({
+  ...(rest as PasswordInputProps),
+  ...(error == null ? {} : { invalid: error }),
+});
+
 // The DS StoryFn stories, rendered as components next to the lab version.
 const DsStories = DsPasswordInputStories as unknown as Record<
   'WithField' | 'WithError' | 'WithRequirements' | 'Sizes',
-  FC<PasswordInputProps>
+  FC<DsArgs>
 >;
 // The DS StoryObj stories' args.
 const { Basic: DsBasic, Disabled: DsDisabled } = DsPasswordInputStories;
@@ -69,11 +81,11 @@ export const Basic: Story = args => (
   <VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <PasswordInput {...args} {...DsBasic.args} data-testid='password' />
+      <PasswordInput {...args} {...toLab(DsBasic.args)} data-testid='password' />
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsPasswordInput {...args} {...DsBasic.args} />
+      <DsPasswordInput {...toDs(args)} {...DsBasic.args} />
     </div>
   </VStack>
 );
@@ -107,7 +119,7 @@ export const WithError: Story = () => (
           Password
           <FieldIndicator />
         </FieldLabel>
-        <PasswordInput placeholder='Enter' error />
+        <PasswordInput placeholder='Enter' invalid />
         <FieldError>Password is incorrect</FieldError>
       </Field>
     </div>
@@ -165,11 +177,11 @@ export const Disabled: Story = args => (
   <VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <PasswordInput {...args} {...DsDisabled.args} data-testid='password' />
+      <PasswordInput {...args} {...toLab(DsDisabled.args)} data-testid='password' />
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsPasswordInput {...args} {...DsDisabled.args} />
+      <DsPasswordInput {...toDs(args)} {...DsDisabled.args} />
     </div>
   </VStack>
 );

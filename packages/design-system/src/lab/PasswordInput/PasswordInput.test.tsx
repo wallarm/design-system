@@ -7,7 +7,8 @@ import { userEvent } from '@testing-library/user-event';
 import { PasswordInput as DsPasswordInput } from '../../components/PasswordInput';
 import { Field } from '../Field';
 import { lookParity } from '../testing/lookParity';
-import { PasswordInput } from '.';
+import type { Equals } from '../testing/typeEquals';
+import { PasswordInput, type PasswordInputProps } from '.';
 
 const inputOf = (testId: string) =>
   screen.getByTestId(testId).querySelector('input') as HTMLInputElement;
@@ -36,8 +37,8 @@ describe('PasswordInput', () => {
     expect(inputOf('pw').type).toBe('password');
   });
 
-  it('forwards error prop', () => {
-    render(<PasswordInput data-testid='pw' error />);
+  it('forwards invalid prop', () => {
+    render(<PasswordInput data-testid='pw' invalid />);
     expect(inputOf('pw')).toHaveAttribute('aria-invalid', 'true');
   });
 
@@ -161,4 +162,20 @@ describe('look parity with DS PasswordInput', () => {
       ).toBe('');
     });
   }
+});
+
+describe('Props', () => {
+  it('takes invalid, not error (password-input-api #1)', () => {
+    type Pins = [
+      Equals<Extract<keyof PasswordInputProps, 'error'>, never>,
+      Equals<PasswordInputProps['invalid'], boolean | undefined>,
+      Equals<Extract<keyof PasswordInputProps, 'type'>, never>,
+    ];
+    const pins: Pins = [true, true, true];
+    expect(pins).toHaveLength(3);
+    // Type-only: never rendered, so no unknown `error` attribute reaches the DOM.
+    // @ts-expect-error `error` is gone; it is `invalid`.
+    const withError = () => <PasswordInput error />;
+    expect(withError).toBeTypeOf('function');
+  });
 });

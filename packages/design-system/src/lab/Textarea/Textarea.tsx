@@ -1,18 +1,31 @@
-import type { FC, InputEvent } from 'react';
+import type { FC, InputEvent, Ref, TextareaHTMLAttributes } from 'react';
+import type { VariantProps } from 'class-variance-authority';
 import { useMergedRef } from '@wallarm-org/behaviors/react';
 import { inputVariants } from '../../components/Input/classes';
 import { textareaHeightVariants, textareaPaddingVariants } from '../../components/Textarea/classes';
-import type { TextareaProps } from '../../components/Textarea/Textarea';
 import { useAutoResize } from '../../components/Textarea/useAutoResize';
 import { SvgIcon } from '../../icons/SvgIcon';
 import { cn } from '../../utils/cn';
+import type { TestableProps } from '../../utils/testId';
 import { definedProps, useField, useFieldControl } from '../Field/FieldContext';
 
-export type { TextareaProps };
+export type TextareaSize = NonNullable<VariantProps<typeof textareaPaddingVariants>['size']>;
+
+// DS drops `className` and `children` too: the box's classes are fixed and the value is a prop.
+export interface TextareaProps
+  extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className' | 'children'>,
+    TestableProps {
+  size?: TextareaSize;
+  /** The danger look and `aria-invalid`; defaults to the enclosing Field's `invalid` (R56). */
+  invalid?: boolean;
+  minRows?: number;
+  maxRows?: number;
+  ref?: Ref<HTMLTextAreaElement>;
+}
 
 /** DS Textarea on the lab Field: DS markup, `useAutoResize` and the field's control attrs. */
 export const Textarea: FC<TextareaProps> = ({
-  error,
+  invalid: invalidProp,
   disabled,
   size = 'default',
   minRows,
@@ -23,7 +36,7 @@ export const Textarea: FC<TextareaProps> = ({
   // Explicit props win; otherwise the enclosing Field's state applies (R56).
   const field = useField();
   const control = useFieldControl();
-  const invalid = error ?? field?.invalid ?? false;
+  const invalid = invalidProp ?? field?.invalid ?? false;
   const isDisabled = disabled ?? field?.disabled ?? false;
 
   const autoResize = maxRows != null;
