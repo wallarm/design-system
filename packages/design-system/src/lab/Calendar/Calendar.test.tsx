@@ -1317,6 +1317,8 @@ describe('Recon calendar.md §6 P12 and the input header mapping (spec §3.2)', 
     expect(screen.getAllByTestId('cal--end-input--segment-day')).toHaveLength(1);
     expect(screen.getByTestId('cal--start-input')).toHaveAttribute('data-slot', 'date-input');
     expect(screen.queryByTestId('cal--input')).toBeNull();
+    // The header div takes only a consumer's id, never the cascade base.
+    expect(screen.queryByTestId('cal')).toBeNull();
   });
 
   it('e2e "read-only segments not tabbable", on a read-only header with presets (OB-C12 fixed)', async () => {
