@@ -1,0 +1,193 @@
+// Gate (R219): the checkable API_CONVENTIONS.md rules, as a source scan with no TypeScript program
+// (cheap, like noArk.test.ts): keyed details names (§4), no `error` prop (§10), no method-syntax
+// callbacks (§2).
+
+import { describe, expect, it } from '@rstest/core';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative, resolve } from 'node:path';
+
+const LAB = __dirname;
+const BEHAVIORS = resolve(__dirname, '../../../behaviors/src');
+
+// A details name is a state key with a REQUIRED verb, or a verb-less action / notification name.
+// State keys: the §1 keys of every twin (Value, Open, Checked, Expanded, Status, Page, PageSize,
+// Step, Month, Zoom, Crop, Query, Positions, Edges, Selection, Viewport), plus Width (Drawer),
+// Focus (NumberInput) and Highlight (DropdownMenu, Select).
+// Verb-less: Highlight (the ListHighlightDetails aliases of Listbox, Tree, Select), ResizeStart
+// (Drawer), ItemSelect (DropdownMenu, SearchModal), FileReject (FileUpload), LoadChildren (Select).
+const DETAILS_NAME =
+  /^[A-Z][A-Za-z]*?(?:(?:Value|Open|Checked|Expanded|Status|Page|PageSize|Step|Month|Zoom|Crop|Query|Positions|Edges|Selection|Viewport|Width|Focus|Highlight)(?:Change|Commit|Invalid)|Highlight|ResizeStart|ItemSelect|FileReject|LoadChildren)Details$/;
+
+const walk = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const path = join(dir, entry.name);
+    return entry.isDirectory() ? walk(path) : [path];
+  });
+
+const isSource = (path: string) => /\.tsx?$/.test(path) && !/\.test\.tsx?$/.test(path);
+
+/** Type names exported from `<root>/*\/index.ts`. */
+const exportedTypes = (source: string): string[] => {
+  const names: string[] = [];
+  for (const [, typeOnly, body] of source.matchAll(/export\s+(type\s+)?\{([^}]*)\}/g)) {
+    for (const raw of (body ?? '').split(',')) {
+      const spec = raw.trim();
+      if (!spec) continue;
+      const isType = Boolean(typeOnly) || spec.startsWith('type ');
+      const name = spec
+        .replace(/^type\s+/, '')
+        .split(/\s+as\s+/)
+        .pop()
+        ?.trim();
+      if (isType && name) names.push(name);
+    }
+  }
+  for (const [, name] of source.matchAll(/export\s+(?:type|interface)\s+(\w+)/g)) {
+    if (name) names.push(name);
+  }
+  return names;
+};
+
+const unkeyedDetails = (root: string): string[] =>
+  readdirSync(root, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && existsSync(join(root, entry.name, 'index.ts')))
+    .flatMap(entry => {
+      const file = join(root, entry.name, 'index.ts');
+      return exportedTypes(readFileSync(file, 'utf8'))
+        .filter(name => name.endsWith('Details') && !DETAILS_NAME.test(name))
+        .map(name => `${relative(root, file)}: ${name}`);
+    });
+
+const scan = (files: string[], root: string, pattern: RegExp): string[] =>
+  files.flatMap(file =>
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .flatMap((line, i) => (pattern.test(line) ? [`${relative(root, file)}:${i + 1}`] : [])),
+  );
+
+// Only a declared optional prop. `error:` is an object key (Toast's icon map, Field's kernel `ids`
+// options, a story's `argTypes` for its DS half), and stories are skipped.
+const errorProps = (root: string): string[] =>
+  scan(
+    walk(root).filter(path => isSource(path) && !/\.stories\.tsx?$/.test(path)),
+    root,
+    /^\s*error\?:/,
+  );
+
+const methodCallbacks = (roots: string[], base: string): string[] =>
+  scan(
+    roots.flatMap(root => walk(root).filter(isSource)),
+    base,
+    /^\s*on[A-Z]\w*\?\(/,
+  );
+
+const temp = (files: Record<string, string>): string => {
+  const dir = mkdtempSync(join(tmpdir(), 'lab-conventions-'));
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(join(dir, path, '..'), { recursive: true });
+    writeFileSync(join(dir, path), content);
+  }
+  return dir;
+};
+
+describe('conventions scan', () => {
+  it('flags an unkeyed details name and a verb-less value details name', () => {
+    const dir = temp({
+      'Foo/index.ts': "export { Foo, type FooChangeDetails } from './Foo';\n",
+      'Bar/index.ts': "export type { BarValueDetails, BarValueChangeDetails } from './Bar';\n",
+      'Baz/index.ts': "export { type BazOpenChangeDetails as BazCloseDetails } from './Baz';\n",
+    });
+    expect(unkeyedDetails(dir).sort()).toEqual([
+      'Bar/index.ts: BarValueDetails',
+      'Baz/index.ts: BazCloseDetails',
+      'Foo/index.ts: FooChangeDetails',
+    ]);
+  });
+
+  it('accepts every current lab details name and rejects the old ones', () => {
+    for (const name of [
+      'CheckboxCheckedChangeDetails',
+      'DropdownMenuCheckboxItemCheckedChangeDetails',
+      'DrawerResizeStartDetails',
+      'DrawerWidthCommitDetails',
+      'NumberInputValueInvalidDetails',
+      'NumberInputFocusChangeDetails',
+      'ListboxHighlightDetails',
+      'SearchModalItemSelectDetails',
+      'FileUploadFileRejectDetails',
+      'SelectLoadChildrenDetails',
+      'PaginationPageSizeChangeDetails',
+    ]) {
+      expect(DETAILS_NAME.test(name)).toBe(true);
+    }
+    for (const name of [
+      'CheckboxChangeDetails',
+      'CheckboxGroupChangeDetails',
+      'SwitchChangeDetails',
+      'RadioGroupChangeDetails',
+      'SegmentedControlChangeDetails',
+      'SegmentedTabsChangeDetails',
+      'TabsChangeDetails',
+      'TooltipChangeDetails',
+      'AccordionChangeDetails',
+      'ToggleGroupChangeDetails',
+      'ListboxChangeDetails',
+      'SliderChangeDetails',
+      'SliderEndDetails',
+      'DropdownMenuChangeDetails',
+      'DropdownMenuRadioGroupChangeDetails',
+      'PopoverChangeDetails',
+      'SelectChangeDetails',
+      'TreeSelectDetails',
+      'TreeCheckDetails',
+      'TreeExpandDetails',
+      'FooValueDetails',
+    ]) {
+      expect(DETAILS_NAME.test(name)).toBe(false);
+    }
+  });
+
+  it('flags an optional error prop, not an error object key or a story argType', () => {
+    const dir = temp({
+      'Foo/Foo.tsx': 'interface FooProps {\n  error?: boolean;\n}\n',
+      'Bar/Bar.tsx':
+        'const icons = {\n  error: { component: Icon },\n};\nconst ids = {\n  error: () => ids.errorText,\n};\n',
+      'Bar/Bar.stories.tsx': "argTypes: {\n  error: { control: 'boolean' },\n},\n",
+      'Bar/Bar.test.tsx': 'interface P {\n  error?: boolean;\n}\n',
+    });
+    expect(errorProps(dir)).toEqual(['Foo/Foo.tsx:2']);
+  });
+
+  it('flags a method-syntax callback, not a property-syntax one', () => {
+    const dir = temp({
+      'options.ts':
+        'interface FooOptions {\n  onFoo?(x: string): void;\n  onBar?: (x: string) => void;\n}\n',
+    });
+    expect(methodCallbacks([dir], dir)).toEqual(['options.ts:2']);
+  });
+});
+
+describe('conventions gate', () => {
+  it('every exported lab details type is keyed (§4)', () => {
+    expect(unkeyedDetails(LAB)).toEqual([]);
+  });
+
+  it('no lab source declares an error prop (§10)', () => {
+    expect(errorProps(LAB)).toEqual([]);
+  });
+
+  it('no lab, primitive or behavior source declares a method-syntax callback (§2)', () => {
+    // behaviors `src/contract/**` and `src/tests/**` are exempt: adapter-contract fixtures
+    // (adapterContract.ts, tests/togglePrimitive.ts), not primitive options a component exposes.
+    const roots = [LAB, join(BEHAVIORS, 'primitives'), join(BEHAVIORS, 'behaviors')];
+    expect(methodCallbacks(roots, resolve(LAB, '../../..'))).toEqual([]);
+  });
+});

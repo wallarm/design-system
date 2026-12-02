@@ -152,7 +152,8 @@ Per widget:
   - Hidden panels stay in the DOM (`hidden`, empty), so `aria-controls` resolves. Their children
     mount only while selected.
   - `TabsList` takes a name, `ref` and props on the tablist.
-  - New: `activationMode`, root `disabled`, `value: null`. Gone: `onChange`, `lazyMount`,
+  - New: `activationMode`, root `disabled`, `value: null`, `TabsContent keepMounted` (the DS
+    `unmountOnExit={false}`, R207). Gone: `onChange` (now `onValueChange`), `lazyMount`,
     `unmountOnExit`.
   - Kept as in Ark: `TabsButton` and `TabsLineActions` sit inside the tablist (invalid ARIA) and have
     no `data-slot`. The lab stays horizontal only.
@@ -178,7 +179,8 @@ Per widget:
   - The chevron is a `span`; Ark puts a `div` in a `button`.
 - **Checkbox / CheckboxGroup**
   - The input is described by `CheckboxDescription` (new).
-  - Gone: group `maxSelectedValues` and Ark `asChild` on the root.
+  - Gone: group `maxSelectedValues` and Ark `asChild` on the root. Group `readOnly` keeps the DS
+    behavior (R213).
   - In a lab `Field` a single checkbox is the control part (the `FieldLabel` toggles it); in a
     group it takes nothing, and the group takes `disabled` / `invalid` from a fieldset-mode Field
     (Checkbox/API.md → In a lab Field).
@@ -189,8 +191,7 @@ Per widget:
     the first enabled one; arrows on both axes check the radio they reach and wrap; Home and End do
     nothing. The primitive does it, so it works without a `name`.
   - Without `name` nothing is submitted. Ark falls back to its generated id.
-  - Gone: group `form` (put `form` on each item) and `data-focus` / `data-readonly` /
-    `data-required`.
+  - Group `readOnly` and `form` keep the DS behavior (R213). Gone: `data-focus` / `data-required`.
   - Known limit, same as Ark: a named group whose checked radio is disabled has no tab stop in the
     browser.
 - **Switch**
@@ -283,7 +284,7 @@ Per widget:
   - `onOpenChange(open, details)`, `onHighlightChange(value, details)`, radio
     `onValueChange(value, details)`; `positioning` is `PositionOptions`. Gone: `ids`, `onRequestDismiss`
     (no layer event yet), and `id` on the trigger, context trigger, trigger item and content (the
-    kernel owns those ids). `modal` is kept and does nothing: Ark's menu is not modal.
+    kernel owns those ids), and `modal` (it did nothing: Ark's menu is not modal).
   - The DS `ScrollArea` around the items is Ark's, so the content uses the lab `ScrollArea`.
   - It does not nest with Ark overlays, as Popover.
 - **Select** (flat checked against `components/Select`, nested against `components/FilterCascade`,
@@ -376,7 +377,7 @@ Per widget:
   - Not copied from Ark: on a quick click the `WithTooltip` bubble fades out at the page's top-left
     corner (Ark closes it before placing it).
   - In a lab `Field` the thumb is named by the `FieldLabel` and described by the
-    `FieldDescription`, and `Field invalid` repaints it (`error || field.invalid`, as the DS).
+    `FieldDescription`, and `Field invalid` repaints it (`invalid || field.invalid`, the DS rule).
     `SliderInput` is the lab `Input` (Slider/API.md).
 - **Field, Input, Textarea, PasswordInput** (checked side by side by a Playwright probe on 34
   paired stories, the 7 Field stories and every Input, Textarea and PasswordInput story with the
@@ -413,7 +414,7 @@ Per widget:
   N14 (an invalid Field with a `FieldError`), is in no story and pinned by unit tests. The 4
   primitive story checks match. Not probed: touch, paste, a real folder drop, Firefox and Safari)
   - NumberInput: Zag's keys (Alt steps by `smallStep`, no Page keys), hold timing (300 ms, then
-    50 ms), string value and caret (R68); the formats parse to Zag's values without
+    50 ms), the typed text and caret (R68) behind a `number | null` value (R216); the formats parse to Zag's values without
     `@internationalized/number` (R69). Callbacks take `(value, details)` (R67). Not copied: no
     `aria-errormessage` in an invalid Field (N14), the pre-clamp value in `onValueCommit` after a
     clamping blur, `onValueInvalid` on the way back into range, `data-focus` with no focus, and a
@@ -673,6 +674,21 @@ Spec: `docs/superpowers/specs/2026-12-02-behaviors-lab-step12-image-cropper-desi
   `<img>`, a `Blob` or a URL (both decode through an `<img>`) and resolves `Blob | null` at an exact
   output size (R189).
 - `ImageCropperGrid` is the DS file, re-exported (it is Ark-free); it moves into the lab at the swap.
+
+## Conventions (step 13)
+
+Spec: `docs/superpowers/specs/2026-12-02-behaviors-lab-step13-conventions-design.md`.
+
+- Kernel words: `item-press`, `clear-press`, `action-press` (Apply and Cancel), `remove-press`,
+  `step-key`, `trigger-key`, `track-press`, `input-commit`, `range-overflow` / `range-underflow`,
+  `zoom-press` / `fit-press`, `escape`; no synonyms left (R202).
+- `imperative` means a kernel api call only; every user path sends its own word (R203).
+- Restored with DS semantics: CheckboxGroup `readOnly`, RadioGroup `readOnly` / `form`,
+  `TabsContent` / `SegmentedTabsContent` `keepMounted` (R207, R213).
+- NumberInput `value` is `number | null`; the typed text is kernel state (R216).
+- FileUpload rejections carry kernel reasons (`file-type`, `too-many-files`, …), not Zag codes.
+- `conventions.test.ts` fails on an unkeyed details name, an `error?:` prop or a method-syntax
+  callback (R219).
 
 ## Hand-written instead of a behavior
 

@@ -16,10 +16,12 @@ excluded).
 
 Paths below are relative to `packages/design-system/src/lab/`.
 
-**Status.** The violation tables record the survey before step 9b; their file:line references are
-from that survey. The rows for Pagination, Stepper, Avatar, Progress, HoverCard and OTPInput are
-fixed in step 9b: each twin's `API.md` has its final API and `MIGRATION.md` its breaks. The rest
-is the backlog, step 9b spec §6 (F1–F13).
+**Status.** The violation tables record the survey before step 9b. Steps 9b–12 fixed their twins;
+step 13 fixed the rest (spec `2026-12-02-behaviors-lab-step13-conventions-design.md`). What
+remains is additive and listed under §16 Deferred. Each "Violations" heading below keeps one line
+per former row: the component, its recon id (step 13 recon `violations.md`, or the step 9b
+backlog) and the `MIGRATION.md` id that records the fix. `lab/conventions.test.ts` (R219) checks
+§2 property syntax, §4 keyed details names and §10 `invalid`.
 
 ## 0. How decisions were made
 
@@ -50,14 +52,13 @@ than `value` + `pageSizeValue`.
 **UI SDK.** §2 "Keys are `open`, `value` or `checked`. Use another key only for genuinely new
 state". Its Pagination uses `page` / `defaultPage` / `onPageChange` (`core/.../pagination.ts:75-87`).
 
-**Violations.**
+**Violations.** Fixed in step 9b / step 13; see `MIGRATION.md`:
 
-| Where | Today | Fix |
-| --- | --- | --- |
-| `HoverCard/HoverCard.tsx:29-30` | `open` + `onOpenChange`, no `defaultOpen` | add `defaultOpen` (additive) |
-| `DropdownMenu/DropdownMenuRadioGroup.tsx:13-18` | `value` only, no `defaultValue`, `value: string` (no `null`) | add `defaultValue`; type `string \| null` (additive) |
-| `DropdownMenu/DropdownMenuCheckboxItem.tsx:16` | `checked` required (controlled only) | optional + `defaultChecked` (additive, widening) |
-| `Pagination/Pagination.tsx:29` | `count` = number of items, while Stepper `count` (`Stepper/Stepper.tsx:32`) = number of steps | rename to `total` (the kernel and UI SDK name). **Breaking**; 3 consumer call sites (wallarm-cloud-console, plus a worktree copy), all codemod-able |
+- HoverCard `defaultOpen`: fixed in step 9b, `hover-card-api` (not breaking).
+- DropdownMenu radio group and checkbox item triads (DM6): deferred, §16.
+- Pagination `count` → `total`: fixed in step 9b, `pagination-api`.
+- DropdownMenu and Select highlight triads (DM8, SEL8, X8): fixed in step 13, `dropdown-menu-api`,
+  `select-api`.
 
 ## 2. Callback shape: `(value, details)`, always
 
@@ -93,21 +94,21 @@ value gets a details object, even one with only `event`". §3 for `ChangeDetails
 only read as `p.value` / `p.checked` / `{ value }`, rewrite to `(value) => ...`; report the rest
 (handlers passed by name, `p` passed on).
 
-**Violations (all breaking).**
+**Violations.** Fixed in step 9b / step 13; see `MIGRATION.md`:
 
-| Where | Today | Becomes |
-| --- | --- | --- |
-| `Pagination/Pagination.tsx:42` | `onPageChange({ page, pageSize, reason })` | `onPageChange(page, { pageSize, reason, event, cancel })` |
-| `Pagination/Pagination.tsx:43` | `onPageSizeChange({ pageSize, reason })` | `onPageSizeChange(pageSize, details)` |
-| `Stepper/useStepper.ts:30`, `Stepper/Stepper.tsx:80` | `onStepChange({ step, reason })` | `onStepChange(step, details)` (the kernel shape at `Stepper.tsx:35` already) |
-| `Avatar/Avatar.tsx:33` | `onStatusChange({ status, reason })` | `onStatusChange(status, details)` |
-| `HoverCard/HoverCard.tsx:30` | `onOpenChange(open)` | `onOpenChange(open, details)` (additive in practice: an extra arg) |
-| `InputOTP/OTPInput.tsx:38` | `onValueChange({ value, valueAsString, reason })` | `onValueChange(value, details)`; see §6 for `value` |
-| `InputOTP/OTPInput.tsx:40` | `onValueInvalid({ value, index })` | `onValueInvalid(char, { index, event })` |
-| `FileUpload/FileUpload.tsx:45` | `onValueChange(files)` | `onValueChange(files, details)` (extra arg: non-breaking) |
-| `FileUpload/FileUpload.tsx:47` | `onFileReject(rejections)` | `onFileReject(rejections, details)` (extra arg). Name kept: one component, 1 consumer use |
-| `DropdownMenu/DropdownMenuCheckboxItem.tsx:17` | `onCheckedChange(checked)` | `onCheckedChange(checked, details)` (extra arg) |
-| `DropdownMenu/DropdownMenuItem.tsx:16`, `...CheckboxItem.tsx:23`, `...RadioItem.tsx:21` | `onSelect()` | `onSelect(details)` with `event` (extra arg; 108 consumer `onSelect=`, none break) |
+- Pagination `onPageChange` / `onPageSizeChange`: fixed in step 9b, `pagination-api`.
+- Stepper `onStepChange`: fixed in step 9b, `stepper-api`.
+- Avatar `onStatusChange`: fixed in step 9b, `avatar-api`.
+- HoverCard `onOpenChange` details: fixed in step 9b, `hover-card-api`.
+- OTPInput `onValueChange` / `onValueInvalid`: fixed in step 9b, `otp-input-api`.
+- FileUpload `onValueChange` / `onFileReject` details (FU2): fixed in step 13, `file-upload-api`.
+- DropdownMenu checkbox item `onCheckedChange` and item `onSelect` details (DM7): fixed in step 13,
+  `dropdown-menu-api`.
+- Ark-details roots (A2, C2, S2, R2, SEL11, TR4, DM4, DM5): fixed in step 13, `accordion-api`,
+  `checkbox-api`, `switch-api`, `radio-group-api`, `select-api`, `tree-api`, `dropdown-menu-api`.
+- NumberInput property-syntax callbacks and fresh notification details (NI2–NI4): fixed in step
+  13, `number-input-api`.
+- `onHighlight` reason and `onLoadMore(details)` (X5, X6): deferred, §16.
 
 ## 3. Commit callbacks: `on<Key>Commit`
 
@@ -119,10 +120,10 @@ widget that has it. `…End` / `…Complete` are not used for interactions.
 **UI SDK.** §1 "`on<Key>Commit` when the user finishes changing a value: Slider's `onValueCommit`";
 §2 "OTPInput when every slot is filled".
 
-**Violations (breaking).** `Slider/Slider.tsx:27` `onValueChangeEnd` → `onValueCommit`.
-`InputOTP/OTPInput.tsx:39` `onValueComplete({ value, valueAsString })` → `onValueCommit(value,
-details)`. NumberInput already uses `onValueCommit` (kernel `numberInputPrimitive.ts:35`). 0
-consumer uses of either old name.
+**Violations.** Fixed in step 9b / step 13; see `MIGRATION.md`:
+
+- Slider `onValueChangeEnd` (SL1): fixed in step 13, `slider-api` (transform `slider-commit`).
+- OTPInput `onValueComplete`: fixed in step 9b, `otp-input-api`.
 
 ## 4. Details and reason types: one named type per callback
 
@@ -134,17 +135,21 @@ other notification callbacks follow the same pattern with their own verb
 vocabulary as the kernel spells it today (`item-press`, `trigger-press`, `previous-press`,
 `next-press`, `close-press`, `press`, `outside-press`, `escape`, `pointer`, `focus`,
 `input-change`, `paste`, `imperative`, `shortcut`, `clear-press`, `action-press`, `preset-press`,
-`target-missing`, `parent-close`, `zoom-input`, `aspect-ratio-change`, ...), never a
-component-private synonym. `parent-close` is a layer reason: the kernel sends it to an open overlay
-whose logical parent layer closes. `zoom-input` is a zoom set from outside the crop surface, such as
-a slider driving a controlled `zoom`; `zoom-input` and `aspect-ratio-change` keep their UI SDK
-spellings. Renaming a kernel
-reason (e.g. `escape` → UI SDK `escape-key`) is a kernel-wide decision, never a per-component one.
-No inline `{ ... }` details types in props.
+`target-missing`, `parent-close`, `zoom-input`, `aspect-ratio-change`, `remove-press`,
+`trigger-key`, `track-press`, `step-key`, `input-commit`, `range-overflow`, `range-underflow`,
+`zoom-press`, `fit-press`, and the highlight word `close`, ...), never a component-private
+synonym. `escape` is the only dismiss word; specific keys are `<name>-key` (`step-key`,
+`zoom-key`, `move-key`, `delete-key`, `connect-key`, `trigger-key`) (R202). `imperative` is a
+kernel api call with no user event, never a user action (R203). `parent-close` is a layer reason:
+the kernel sends it to an open overlay whose logical parent layer closes. `zoom-input` is a zoom
+set from outside the crop surface, such as a slider driving a controlled `zoom`; `zoom-input` and
+`aspect-ratio-change` keep their UI SDK spellings. Renaming a kernel reason (e.g. `escape` → UI
+SDK `escape-key`) is a kernel-wide decision, never a per-component one. No inline `{ ... }`
+details types in props.
 
 A reason union lists **exactly** the reasons that callback can send through the lab's public API
 today. `imperative` appears only where something public sends it (OTPInput commit when a
-controlled `value` fills the code); it joins the other unions with the controllers (§12).
+controlled `value` fills the code; Canvas viewport on the mount auto-fit, R222); it joins the other unions with the controllers (§12).
 Widening a reason union later is a minor change: document that handlers `switch` on `reason`
 with a `default`. The kernel keeps its wider union; the lab narrows it at the boundary with one
 typed cast per callback.
@@ -159,16 +164,21 @@ callback appears.
 
 **UI SDK.** §2 "it's a named, exported type"; §3 "Export a reason union per callback".
 
-**Violations (type-only).** `Select/Select.tsx:46,61` share `SelectChangeDetails` (`:18`).
-Unkeyed names to rename: `TabsChangeDetails`, `TooltipChangeDetails`,
-`DropdownMenuChangeDetails`, `DropdownMenuRadioGroupChangeDetails`, `AccordionChangeDetails`
-(back to the DS name `AccordionValueChangeDetails`), `CheckboxChangeDetails`,
-`CheckboxGroupChangeDetails`, `SwitchChangeDetails`, `RadioGroupChangeDetails`,
-`ToggleGroupChangeDetails`, `ListboxChangeDetails`, `SegmentedControlChangeDetails`,
-`SliderChangeDetails` / `SliderEndDetails`, `TreeSelectDetails` / `TreeCheckDetails` /
-`TreeExpandDetails`. None of them exports a `…Reason` type yet. Inline details:
-`InputOTP/OTPInput.tsx:39-40`, `FileUpload` (none yet). Only names DS exported need a
-migration (codemod renames type imports); lab-only names are free.
+**Violations.** Fixed in step 9b / step 13; see `MIGRATION.md`:
+
+- Select shared details (SEL1): fixed in step 13, `select-api`.
+- Unkeyed details names and missing `…Reason` types, Tabs (T2), SegmentedTabs (ST2), Tooltip
+  (TT1), Popover alias (P1), DropdownMenu (DM1), Accordion (A1), Checkbox and CheckboxGroup (C1),
+  Switch (S1), RadioGroup (R1), SegmentedControl (SC2), Slider (SL2, SL1), Tree (TR1): fixed in
+  step 13, each in its `<component>-api` "Not breaking" paragraph. ToggleGroup (TG1) and Listbox
+  (L1) have no DS twin, so no ledger section.
+- Kernel reason synonyms (X2, DM2, SEL2, SL3) and `imperative` sent for user actions (X3, SEL3,
+  TR2, SL4): fixed in step 13 in the kernel; the public unions list only what their senders send
+  (X4).
+- NumberInput details and reason exports (NI5): fixed in step 13, `number-input-api`.
+- OTPInput inline details: fixed in step 9b, `otp-input-api`.
+- FileUpload details (FU2) and kernel rejection reasons (FU4): fixed in step 13,
+  `file-upload-api`.
 
 ## 5. `onChange` is the native event, nothing else
 
@@ -181,11 +191,17 @@ event; a same-named callback with a string breaks silently.
 
 **UI SDK.** §10 React: "Omit the element props that clash: `value`, `defaultValue`, `onChange`".
 
-**Violations (breaking).** `Select/SelectSearchInput.tsx:17-18` `value` + `onChange(value:
-string)` → `value` + `onValueChange(value, details)`; `useSelectSearch`'s result
-(`Select/useSelectSearch.ts:32`) is spread into it, so rename `onSearchChange` →
-`onValueChange` there too, or return `{ value, onValueChange }` under a `searchProps` key. 30
-consumer mentions of `SelectSearchInput`; codemod renames the JSX attribute.
+`useSelectSearch` keeps `searchValue` / `onSearchChange` (R205): it is a hook result, not a
+prop of an element with a native `onChange`, so this rule does not apply, and the rename would be
+churn (§0.2). `onValueChange={onSearchChange}` type-checks, since the extra argument is ignored.
+
+**Violations.** Fixed in step 13; see `MIGRATION.md`:
+
+- SelectSearchInput `onChange` (SEL4): `select-api` #4 (transform
+  `select-search-input-onvaluechange`); `useSelectSearch` kept (SEL5, R205).
+- SegmentedControl `onChange` (SC1): `segmented-control-api`.
+- SegmentedTabs `onChange` (ST1): `segmented-tabs-api`.
+- Tabs `onChange` (T1): `tabs-api`.
 
 ## 6. Value types
 
@@ -217,16 +233,15 @@ standard string: dates `YYYY-MM-DD`, times `HH:mm`"; §14 Calendar "values are I
 NumberInput `value?: number | null` (`core/.../number-input.ts:99`); OTPInput `value?: string`
 (`otp-input-api.ts:59`).
 
-**Violations (breaking).**
+**Violations.** Fixed in steps 9b, 11 and 13; see `MIGRATION.md`:
 
-| Where | Today | Becomes | Consumers |
-| --- | --- | --- | --- |
-| `NumberInput/NumberInput.tsx:27` (kernel `numberInputPrimitive.ts:29-36`) | `value: string`, `details.valueAsNumber` | `value: number \| null`; text internal; `details.valueAsString` kept for display | 3 `<NumberInput` |
-| `InputOTP/OTPInput.tsx:20,38` | `value: string[]`, `valueAsString` | `value: string` (cells derived) | 2 (core-auth) + 1 test mock |
-| DS `DateInput` / `DateRangeInput` / `TimeInput` / `Calendar` (step 11) | `DateValue`, `RangeValue`, `DateValue[]`, `onChange` | ISO strings and tuples + `onValueChange` | 4 `<DateInput`, 7 files import `@internationalized/date` helpers |
-
-NumberInput needs a kernel change (the primitive holds the text and exposes the number); flag
-it for the twin's next step rather than this step if the kernel work is not scheduled.
+- NumberInput `number | null` value with internal text (NI1): fixed in step 13,
+  `number-input-api` (transform `number-input-value`).
+- OTPInput `string` value: fixed in step 9b, `otp-input-api`.
+- DateInput, DateRangeInput, TimeInput, Calendar ISO values: fixed in step 11, `date-values`,
+  `date-input-api`, `date-range-input-api`, `time-input-api`, `calendar-api`.
+- Accordion single value `string | null` (A3) and Select single value (SEL11): fixed in step 13,
+  `accordion-api`, `select-api`.
 
 ## 7. Open state and overlays
 
@@ -242,10 +257,13 @@ of them for no behavior gain.
 **UI SDK.** Same triad (§2). It uses flat `side`, `align`, `sideOffset` (§5) and `delay` /
 `closeDelay` (§1). **Not adopted**: consumer cost, no defect.
 
-**Violations.** `HoverCard/HoverCard.tsx:29-30` (§1, §2). `DropdownMenu/DropdownMenu.tsx:22-25`
-`modal` "kept, does nothing" → remove (report-only migration; 0 consumer uses on one line).
-HoverCard has no `positioning` (pinned by design, fine) and no `openDelay` / `closeDelay`
-(pinned; additive later).
+**Violations.** Fixed in step 9b / step 13; see `MIGRATION.md`:
+
+- HoverCard triad and details: fixed in step 9b, `hover-card-api`. Its pinned `positioning` and
+  delays stay pinned (additive later).
+- DropdownMenu `modal` (DM3): fixed in step 13, `dropdown-menu-api` #1 (transform
+  `dropdown-menu-modal-removed`).
+- OverflowTooltip open triad and delays (OT1): deferred, §16.
 
 ## 8. Parts and composition
 
@@ -260,6 +278,7 @@ HoverCard has no `positioning` (pinned by design, fine) and no `openDelay` / `cl
 - A part never takes what it can infer from context (`AccordionContent` takes no `value`).
 - **`asChild` is the only polymorphism.** No `as` prop. `className` / `style` are plain (no
   render-function `className`).
+- Button-derived parts omit DS Button's `as` (R223).
 - Data APIs (`items`) only for collections (Listbox, Tree, Select).
 
 **Why.** `asChild` has 312 consumer uses and is what DS already documents; switching to UI SDK's
@@ -271,13 +290,14 @@ adopted**, rename-only churn on 14 `TabsContent` + 3 `AccordionContent` files). 
 needs its own element is a part"; "Inferable props". React decisions: "`render` is the only way...
 No `as`, no `asChild`" — **not adopted** (consumer cost); the "no `as`" half is.
 
-**Violations.** `Avatar/Avatar.tsx:36-45` `as: 'span' | 'button'` beside `asChild` → drop `as`;
-`as='button'` becomes `asChild` + `<button>` child (breaking; 1 consumer `as=` on Avatar,
-core-frontend `AvatarRow.tsx`, codemod-able; the DS's own FileUploadTrigger / NavRail callers
-move). `OTPInput`, `NumberInput`, `FileUpload` render
-their editable cells internally (R71 wrapper-level analytics): exporting `…Control` parts is the
-composition seam the metrics contract asks for (§"Auto-rendered interactive defaults") — additive,
-defer.
+**Violations.** Fixed in step 9b / step 13; see `MIGRATION.md`:
+
+- Avatar `as`: fixed in step 9b, `avatar-api`.
+- Button-derived parts' `as` (R223): fixed in step 13, `file-upload-api` #3, `select-api` #7,
+  `segmented-tabs-api` #3, `tabs-api` #4.
+- Switch `SwitchControl` → `SwitchIndicator` (S3) and RadioGroup part names (R4): fixed in step
+  13, `switch-api`, `radio-group-api`.
+- `…Control` parts for OTPInput, NumberInput (NI7) and FileUpload (FU5): deferred, §16.
 
 ## 9. Size, variant, color
 
@@ -317,14 +337,18 @@ spelling it one way is the inconsistency consumers hit.
 **UI SDK.** §5 "Form props, matching HTML: `name`, `value`, `form`, `required`, `readOnly`,
 `disabled`. Every form control takes the whole set"; field state `invalid`.
 
-**Violations.**
+**Violations.** Fixed in step 13 (and step 11 for the date fields); see `MIGRATION.md`:
 
-| Where | Fix | Breaking? | Consumers |
-| --- | --- | --- | --- |
-| `Input` (DS `InputProps`, `Input/Input.tsx:13`), `Textarea/Textarea.tsx:15`, `PasswordInput/PasswordInput.tsx:16`, `Slider/Slider.tsx:41`, `NumberInput/NumberInput.tsx:32`, `InputOTP/OTPInput.tsx:49`, `FileUpload/FileUpload.tsx:65` | `error` → `invalid` | yes, attribute rename codemod | `<Input … error` 28, `<Textarea … error` 9, `<NumberInput … error` 2, `<DateInput … error` 2 (DS-side future twins: `DateInput`, `FilterInput`, `TemporalCore`) |
-| `RadioGroup/RadioGroup.tsx:16-31` | add `readOnly`, `form` (API.md says `readOnly` "gone", `form` per item) | no (additive) | — |
-| `Checkbox/CheckboxGroup.tsx:16-27` | add `required`, `readOnly`, `form` | no | — |
-| `SegmentedControl/SegmentedControl.tsx:25-35` | add `invalid`, `required`, `readOnly`, `form` | no | — |
+- `error` → `invalid` (IN1, SL5, NI6, FU1): `input-api`, `textarea-api`, `password-input-api`,
+  `slider-api`, `number-input-api`, `file-upload-api` (transform `error-to-invalid`; OTPInput has
+  its own row in `otp-input-api`, the date fields run the transform in their step 11 ids). The lab owns the Input-family props (IN2).
+- RadioGroup `readOnly` / `form` (R3): restored with DS semantics (R213), `radio-group-api`.
+- CheckboxGroup `readOnly` (C3): restored with DS semantics (R213), `checkbox-api`;
+  `required` / `form` deferred, §16.
+- SegmentedControl `invalid` / `required` / `readOnly` / `form` (SC3): deferred, §16 (no DS
+  oracle, R213).
+- FileUpload `form` (FU3): added in step 13, `file-upload-api` (not breaking).
+- Slider `required` (SL6): exempt (R210): `aria-required` is not allowed on role `slider`.
 
 ## 11. ids, test ids, analytics
 
@@ -345,9 +369,11 @@ parts across roots; the kernel wires them.
 
 **UI SDK.** §4 "The author's value wins for... `id`, `aria-label`..."; §1 "No `dir` prop".
 
-**Violations (breaking, report-only).** `Stepper/Stepper.tsx:23` and `Stepper/useStepper.ts:74`
-keep `ids` (README says `ids` is gone lab-wide). 9 consumer files pass `ids=` (Ark components);
-the migration reports each for manual review.
+**Violations.** Fixed in step 9b / step 13; see `MIGRATION.md`:
+
+- Stepper `ids`: fixed in step 9b, `stepper-api`.
+- `ids` on the Ark-backed twins (C4, S5, TT2, P2, DM9, SEL11): reported by `checkbox-api`,
+  `switch-api`, `tooltip-api`, `popover-api`, `dropdown-menu-api`, `select-api`.
 
 ## 12. Hooks, context and render props
 
@@ -370,9 +396,11 @@ Consumers use none of them (0 uses of `useStepper`, `StepperRootProvider`, `useS
 **UI SDK.** §8 "Component contexts stay internal. No public `use<Component>()` hooks"; §8
 controllers.
 
-**Violations (breaking, 0 consumers).** `Stepper/index.ts:9-18,34` exports `StepperRootProvider`,
-`useStepper`, `useStepperContext`, `useStepperItemContext` → drop (Ark's RootProvider pattern).
-`Pagination/index.ts:2` `usePaginationSizeContext` → drop.
+**Violations.** Fixed in step 9b / step 13; see `MIGRATION.md`:
+
+- Stepper RootProvider and context hooks: fixed in step 9b, `stepper-api`.
+- Pagination `usePaginationSizeContext`: fixed in step 9b, `pagination-api`.
+- Field internals `definedProps` / `FieldControlScope` (FD1): unexported in step 13, `field-api`.
 
 ## 13. Exported types naming
 
@@ -382,10 +410,12 @@ is `<Component>State`. No `Ark*`, no `Ds*` aliases in public names.
 
 **Why / UI SDK.** §7 render state naming; lab already follows it except below.
 
-**Violations.** `Pagination/Pagination.tsx:7-10` imports DS details as `DsPagination…` and
-re-exports widened ones under the DS names: fine internally, but the exported
-`PaginationPageChangeDetails` changes shape with §2 (the details no longer carry `page`) — the
-migration entry for `onPageChange` covers it.
+**Violations.** Fixed in step 9b / step 13; see `MIGRATION.md`:
+
+- Pagination details shape: fixed in step 9b, `pagination-api` #4.
+- Missing part Props exports for DropdownMenu (DM10), Select (SEL10) and Field (FD3): added in
+  step 13, `dropdown-menu-api`, `select-api`, `field-api` (not breaking).
+- FieldAction `type` → `color` and its type (FD2): fixed in step 13, `field-api` #1.
 
 ## 14. Deliberately not adopted from UI SDK
 
@@ -398,37 +428,84 @@ migration entry for `onPageChange` covers it.
 | `delay` | `openDelay` | rename-only churn |
 | controllers, `T extends string` generics on value roots, `source` in details, `dismissible` / `onDismissAttempt`, `pending` actions | — | additive; defer until asked |
 
-## 15. Migration ledger (one `@wallarm-org/migrator` entry each)
+## 15. Migration ledger and transforms
 
-Naming: a component whose swap carries several breaks gets one entry `<component>-api`; a
-cross-component rule gets a rule name.
+Naming (R201): one `@wallarm-org/migrator` entry `<component>-api` per component with breaks;
+`date-values` is the one package-wide id. Rule-wide names (`error-to-invalid`, …) are not ids:
+they are shared migrator transforms, and each `MIGRATION.md` row names the transform it runs.
+The rows themselves live in `MIGRATION.md`; this section is the index.
 
-| id | Component | Change | Codemod |
-| --- | --- | --- | --- |
-| `lab-callback-value-first` | Accordion, Checkbox, CheckboxGroup, RadioGroup, Switch, SegmentedControl, Tabs, SegmentedTabs, Select, Slider, ToggleGroup, Tree | Ark details → `(value, details)` | rewrite inline arrows reading `.value` / `.checked`; report named handlers |
-| `pagination-api` | Pagination | `onPageChange({page,pageSize})` → `(page, {pageSize})`; same for `onPageSizeChange`; `count` → `total`; `type` / `getPageUrl` / `PaginationEllipsis index` / `usePaginationSizeContext` removed; `useClientPagination` returns `total`; root `id` verbatim | rewrite + rename (3 call sites ×2); report the rest |
-| `stepper-api` | Stepper | `onStepChange({step})` → `(step, details)`; `StepperPrevTrigger` / `StepperNextTrigger` → `StepperPrevious` / `StepperNext` (+ `data-slot`, test-id slot); `ids` removed; `StepperRootProvider` / `useStepper*` removed | rewrite (2 call sites ×7 files) + rename; report `ids`, removed exports, `--prev-trigger` strings |
-| `avatar-api` | Avatar | `onStatusChange({status})` → `(status, details)`; `as` removed; button attrs move to the child | rewrite both (1 file, `AvatarRow`) |
-| `progress-api` | Progress | `showLabel` → `showValue`; `value` required; `ProgressColorEnum` unexported; `data-slot` `progress-label` → `progress-value`; Ark markup gone | rename; report the rest |
-| `hover-card-api` | HoverCard | `ids` removed; trigger `value?: string`; Ark DOM attrs gone | remove trigger-only `ids` (+ nested Tooltip `ids`); report the rest |
-| `otp-input-api` | OTPInput | `value: string[]` → `string`; `onValueChange` → `(value, details)`; `onValueComplete` → `onValueCommit`; `onValueInvalid` → `(char, {index,event})`; `error` → `invalid` (`error={false}` deleted); Ark `asChild`/`ids`/`dir` gone | partial rewrite; report state, named handlers, `vi.mock`s (2 core-auth sites + 1 mock) |
-| `number-input-value` | NumberInput | `value` string → `number \| null` | report (3 consumers) |
-| `slider-commit` | Slider | `onValueChangeEnd` → `onValueCommit` | rename |
-| `error-to-invalid` | Input, Textarea, PasswordInput, NumberInput, Slider, FileUpload, DateInput, TimeInput, DateRangeInput | `error` → `invalid` | rename attribute (OTPInput has its own rule in `otp-input-api`) |
-| `select-search-input-onvaluechange` | SelectSearchInput, `useSelectSearch` | `onChange(string)` → `onValueChange` | rename attribute / key |
-| `dropdown-menu-modal-removed` | DropdownMenu | `modal` removed | report-only |
-| `details-type-names` | every lab component with a callback | unkeyed `<C>ChangeDetails` → `<C><Key>ChangeDetails` (§4) | rename type imports of DS-exported names; lab-only names need nothing |
-| `date-values` | DS barrel, package | `@internationalized/date` re-exports → the kernel `date/` helpers (ISO strings); `parseDate` returns an ISO string; the `@internationalized/date` peer dependency dropped | rewrite `today(getLocalTimeZone())`, `new CalendarDate`, `.add` / `.subtract`, `new Time`; report the rest |
-| `date-input-api` | DateInput | ISO value, `onChange` → `onValueChange(value, details)`, `minValue` / `maxValue` → `min` / `max`, `isRequired` → `required`, `placeholderValue` removed, segment emission rules | literals and renames; report the rest |
-| `time-input-api` | TimeInput | as `date-input-api`, value `HH:mm[:ss]` | literals and renames; report the rest |
-| `calendar-api` | Calendar | `type` → `mode`, ISO single / `[start, end \| null]` values, `onValueChange`, `min` / `max`, `month` triad, presets as ISO or names, removed context exports | renames and `[]` literals; report the rest |
-| `date-range-input-api` | DateRangeInput | `{ start, end }` → `[start, end]` ISO tuple, `onValueChange`, removed sub-part exports | report |
-| `format-date-time-api` | FormatDateTime, DS formatters | a date-only string is local midnight; `1 month ago` inside a month | report-only |
-| `inline-edit-date-api` | InlineEdit `Date` / `DateTime` / `Time` | value casts (`dateValueCast.ts`) removed | at the swap (0 consumers) |
-| `image-cropper-api` | ImageCropper | `ImageCropperContext` / `ImageCropperApi` removed → `zoom` triad + `onCropChange` + `cropImage`; `outputSize` → `aspectRatio`; `ImageCropperExportOptions` → `CropImageOptions`; Zag markup gone (root `dir="ltr"` included) | `aspectRatio` from a literal or same-file const; rename the type; report the rest |
+| id | Component | Step |
+| --- | --- | --- |
+| `progress-api` | Progress | 9b |
+| `avatar-api` | Avatar | 9b |
+| `hover-card-api` | HoverCard | 9b |
+| `pagination-api` | Pagination | 9b |
+| `stepper-api` | Stepper | 9b |
+| `otp-input-api` | OTPInput | 9b |
+| `scroll-area-api` | ScrollArea | 10 |
+| `dialog-api` | Dialog | 10 |
+| `drawer-api` | Drawer | 10 |
+| `search-modal-api` | SearchModal | 10 |
+| `toast-api` | Toast | 10 |
+| `tour-api` | Tour | 10 |
+| `date-values` | DS barrel, package | 11 |
+| `format-date-time-api` | FormatDateTime, DS formatters | 11 |
+| `date-input-api` | DateInput | 11 |
+| `time-input-api` | TimeInput | 11 |
+| `calendar-api` | Calendar | 11 |
+| `date-range-input-api` | DateRangeInput | 11 |
+| `image-cropper-api` | ImageCropper | 12 |
+| `checkbox-api` | Checkbox, CheckboxGroup | 13 |
+| `switch-api` | Switch | 13 |
+| `radio-group-api` | RadioGroup | 13 |
+| `segmented-control-api` | SegmentedControl | 13 |
+| `accordion-api` | Accordion | 13 |
+| `segmented-tabs-api` | SegmentedTabs | 13 |
+| `tabs-api` | Tabs | 13 |
+| `tooltip-api` | Tooltip | 13 |
+| `popover-api` | Popover | 13 |
+| `overflow-tooltip-api` | OverflowTooltip (report-only) | 13 |
+| `dropdown-menu-api` | DropdownMenu | 13 |
+| `select-api` | Select, SelectSearchInput, FilterCascade | 13 |
+| `tree-api` | Tree | 13 |
+| `slider-api` | Slider | 13 |
+| `number-input-api` | NumberInput | 13 |
+| `input-api` | Input | 13 |
+| `textarea-api` | Textarea | 13 |
+| `password-input-api` | PasswordInput | 13 |
+| `file-upload-api` | FileUpload | 13 |
+| `field-api` | Field | 13 |
 
-Non-breaking additions (no migration): HoverCard `defaultOpen` and `HoverCardOpenChangeDetails` /
-`…Reason`; Progress rest props on the progressbar, `ProgressSize`; Avatar `AvatarImage id`,
-`AvatarSize`, `AvatarStatus`; DropdownMenuRadioGroup
-`defaultValue` / `null`; DropdownMenuCheckboxItem `defaultChecked`; extra `details` arg on
-HoverCard / FileUpload / DropdownMenu item callbacks; group form props (§10).
+The `inline-edit-date-api` changes (value casts removed, 0 consumers) are DS-internal and sit under
+"At the swap". Listbox, ToggleGroup, Toolbar and Canvas have no DS twin: their renames need no
+migration.
+
+| Transform | Rewrites | Run by |
+| --- | --- | --- |
+| `lab-callback-value-first` | Ark details → `(value, details)`: inline arrows reading `.value` / `.checked` / `{ value }` become the first parameter; named handlers are reported | `checkbox-api`, `switch-api`, `radio-group-api`, `accordion-api`, `select-api` |
+| `error-to-invalid` | the `error` attribute → `invalid`; `error={false}` deleted | `input-api`, `textarea-api`, `password-input-api`, `slider-api`, `number-input-api`, `file-upload-api`, `date-input-api`, `time-input-api`, `date-range-input-api` (`otp-input-api` has its own `error={false}` row) |
+| `slider-commit` | the `onValueChangeEnd` attribute → `onValueCommit` | `slider-api` |
+| `number-input-value` | `value={String(e)}` / `e.toString()` → `value={e}`; an inline handler reading `.valueAsNumber` → the first parameter; reports the rest | `number-input-api` |
+| `select-search-input-onvaluechange` | `SelectSearchInput` `onChange` → `onValueChange`; reports `onClear` | `select-api` |
+| `dropdown-menu-modal-removed` | deletes the DropdownMenu `modal` attribute | `dropdown-menu-api` |
+| `details-type-names` | type imports of a renamed DS-exported details name | none today: every renamed details name was lab-only, and `AccordionValueChangeDetails` keeps the DS name with a new shape (`accordion-api` #3) |
+
+## 16. Deferred (additive)
+
+Additive, so any time and with no migration (R214). Each line names its recon id.
+
+- X5: `onHighlight` details carry a `reason` (Listbox, Tree, Select). The keyed aliases
+  `ListboxHighlightDetails` / `TreeHighlightDetails` / `SelectHighlightDetails` already ship.
+- X6: `onLoadMore(details)` (Listbox, Tree, Select).
+- SEL6: `SelectSearchInput` `defaultValue` (uncontrolled search).
+- SEL7: `SelectCheckboxItem` `defaultChecked` triad.
+- DM6: DropdownMenu radio group `defaultValue` / `null`, checkbox item `defaultChecked`.
+- NI7: NumberInput `…Control` parts.
+- FU5: FileUpload `…Control` parts.
+- OT1: OverflowTooltip open triad, `openDelay` / `closeDelay`, `TestableProps`.
+- C3: CheckboxGroup `required` / `form` (no DS oracle, R213). `required`, when it lands, means "at
+  least one checked" (custom validity on one input while the value is empty), never `required` on
+  every input.
+- SC3: SegmentedControl `invalid` / `required` / `readOnly` / `form` (no DS oracle, R213).
+- Controllers (`create<Name>Controller()`, §12); a DS `Link` twin (`Link type` stays, R209).

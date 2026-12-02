@@ -1,8 +1,9 @@
 # Lab swap migration ledger
 
 Every lab break against DS, one `@wallarm-org/migrator` entry per id (one `<component>-api` id per
-component; rule-wide ids keep rule names). Written at the swap from this file; see
-`API_CONVENTIONS.md` §15. One section per component, one row per break; DS-internal edits for
+component, plus the package-wide `date-values`); rule-wide names such as `error-to-invalid` are
+shared migrator transforms that the rows run, not ids (R201). Written at the swap from this file;
+see `API_CONVENTIONS.md` §15. One section per component, one row per break; DS-internal edits for
 the swap are under "At the swap" at the end.
 
 ## progress-api (Progress)
