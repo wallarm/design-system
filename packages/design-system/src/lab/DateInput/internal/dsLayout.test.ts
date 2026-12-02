@@ -129,6 +129,12 @@ describe('dsSegmentText', () => {
     expect(dsSegmentText(segment({ type: 'year', text: '2', value: 2 }))).toBe('2');
   });
 
+  it('a year without padding zeros, as react-aria `year: numeric` (oracle D7: 20 ↑ → 21)', () => {
+    expect(dsSegmentText(segment({ type: 'year', text: '0021', value: 21 }))).toBe('21');
+    expect(dsSegmentText(segment({ type: 'year', text: '2026', value: 2026 }))).toBe('2026');
+    expect(dsSegmentText(segment({ type: 'year', text: '0', value: null }))).toBe('0');
+  });
+
   it('an upper-case AM/PM; other segments and placeholders unchanged', () => {
     expect(dsSegmentText(segment({ type: 'dayPeriod', text: 'pm', value: 1 }))).toBe('PM');
     expect(dsSegmentText(segment({ type: 'hour', text: '09', value: 9 }))).toBe('09');

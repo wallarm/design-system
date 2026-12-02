@@ -53,14 +53,17 @@ const MONTHS = monthNames('en-US', 'short');
 
 /**
  * The DS segment text (`TemporalSegment.tsx:8-16`, `TemporalSegmentGroup.tsx:88-91`): an English
- * short month whatever the locale (OB-D7 / OB-DI16), a day without its leading zero, an upper-case
- * AM/PM, a time digit being typed padded (`1` → `01`). Placeholders are the kernel's (`dd` / `mm` / `yyyy` lower-cased in the locale, `––`).
+ * short month whatever the locale (OB-D7 / OB-DI16), a day and a year without leading zeros, an
+ * upper-case AM/PM, a time digit being typed padded (`1` → `01`). Placeholders are the kernel's
+ * (`dd` / `mm` / `yyyy` lower-cased in the locale, `––`).
  */
 export function dsSegmentText(segment: DateInputSegmentData): string {
   const { type, text, value, placeholder } = segment;
   if (type === 'month' && value !== null && !placeholder) return MONTHS[value - 1] ?? text;
   if (type === 'day' && !placeholder && text.length === 2 && text[0] === '0') return text.slice(1);
   if (type === 'dayPeriod') return text.toUpperCase();
+  // react-aria formats the year `numeric`: 21, not the kernel's padded 0021 (oracle D7).
+  if (type === 'year' && !placeholder) return text.replace(/^0+(?=\d)/, '');
   // react-aria shows a time digit being typed padded (`01`, `03`); the kernel shows it as typed.
   if ((type === 'hour' || type === 'minute' || type === 'second') && !placeholder) {
     return text.padStart(2, '0');
