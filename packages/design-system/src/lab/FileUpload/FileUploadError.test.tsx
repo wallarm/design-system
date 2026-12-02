@@ -27,9 +27,10 @@ describe('FileUpload — rejections', () => {
     expect(error).toHaveTextContent('policy.txt — Not a .so / .dylib file');
     expect(byTestId('fu--dropzone')).toHaveAttribute('data-invalid');
     expect(byTestId('fu--dropzone')).toHaveAttribute('aria-describedby', error.id);
-    expect(onFileReject).toHaveBeenCalledWith([
-      expect.objectContaining({ errors: ['FILE_INVALID_TYPE'] }),
-    ]);
+    expect(onFileReject).toHaveBeenCalledWith(
+      [expect.objectContaining({ reasons: ['file-type'] })],
+      { reason: 'picker', event: expect.any(Event) },
+    );
   });
 
   it('states size and limit for an oversized file', async () => {
@@ -66,7 +67,7 @@ describe('FileUpload — rejections', () => {
     expect(onFileReject).not.toHaveBeenCalled();
   });
 
-  it('reports duplicates and TOO_MANY_FILES in multiple mode', async () => {
+  it('reports duplicates and too-many-files in multiple mode', async () => {
     const { container } = render(<Rejecting maxFiles={2} />);
     const file = makeFile('a.so');
     pick(container, file);
@@ -85,7 +86,7 @@ describe('FileUpload — rejections', () => {
     const { container } = render(
       <Uploader validate={f => (f.name.startsWith('x') ? ['Missing spe_init export'] : null)}>
         <FileUploadDropzone />
-        <FileUploadError>{(r, code) => `${code}: ${r.file.name}`}</FileUploadError>
+        <FileUploadError>{(r, reason) => `${reason}: ${r.file.name}`}</FileUploadError>
       </Uploader>,
     );
     pick(container, makeFile('x.wasm'));

@@ -3,13 +3,18 @@ export {
   fileUploadItemVariants,
   fileUploadVariants,
 } from '../../components/FileUpload/classes';
-export type {
-  FileUploadErrorCode,
-  FileUploadItemFile,
-  FileUploadRejection,
-} from '../../components/FileUpload/types';
+export type { FileUploadItemFile } from '../../components/FileUpload/types';
 export { useFilePreviewUrl } from '../../components/FileUpload/useFilePreviewUrl';
-export { FileUpload, type FileUploadProps } from './FileUpload';
+export {
+  FileUpload,
+  type FileUploadFileRejectDetails,
+  type FileUploadFileRejectReason,
+  type FileUploadProps,
+  type FileUploadRejection,
+  type FileUploadRejectionReason,
+  type FileUploadValueChangeDetails,
+  type FileUploadValueChangeReason,
+} from './FileUpload';
 export { FileUploadDropzone, type FileUploadDropzoneProps } from './FileUploadDropzone';
 export { FileUploadError, type FileUploadErrorProps } from './FileUploadError';
 export { FileUploadItem, type FileUploadItemProps } from './FileUploadItem';

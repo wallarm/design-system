@@ -414,6 +414,7 @@ export {
 export {
   type FileInputOptions,
   type FileInputReason,
+  type FileInputRejectDetails,
   type FileInputState,
   fileInput,
 } from './primitives/fileInput/fileInputPrimitive';

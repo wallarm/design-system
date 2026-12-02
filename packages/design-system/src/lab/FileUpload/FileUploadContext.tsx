@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { fileInput } from '@wallarm-org/behaviors';
-import type { FileUploadLimits, FileUploadRejection } from '../../components/FileUpload/types';
+import type { FileUploadLimits } from '../../components/FileUpload/types';
+import type { FileUploadRejection } from './FileUpload';
 
 /** The kernel `fileInput` api (open, remove, setFiles, addFiles, clearRejected). */
 export type FileInputApi = ReturnType<(typeof fileInput)['config']['api']>;
@@ -14,7 +15,7 @@ export interface FileUploadRootContextValue {
   single: boolean;
   disabled: boolean;
   readOnly: boolean;
-  /** Own `error` or Field `invalid` (rejections are tracked separately in `rejections`). */
+  /** Own `invalid` or Field `invalid` (rejections are tracked separately in `rejections`). */
   invalid: boolean;
   /** Some `FileUploadItem loading` is mounted — the picker is locked until it finishes. */
   locked: boolean;
@@ -26,10 +27,10 @@ export interface FileUploadRootContextValue {
   accept: string | undefined;
   limits: FileUploadLimits;
   validate?: (file: File) => string[] | null;
-  /** Rejections to display (the kernel's, minus single-mode FILE_EXISTS, plus multi-mode Replace ones). */
+  /** Rejections to display: the kernel's, minus single-mode `file-exists`, plus multi-mode Replace's. */
   rejections: FileUploadRejection[];
-  /** Used by the multi-mode Replace, which validates outside the kernel. */
-  reportRejections: (rejections: FileUploadRejection[]) => void;
+  /** Used by the multi-mode Replace, which validates outside the kernel: reports `picker`. */
+  reportRejections: (rejections: FileUploadRejection[], event?: Event) => void;
   /** Clears the kernel's and the DS's rejections (on delete). */
   clearRejections: () => void;
   /** Sets the accepted files as given, reported and written to the hidden input. */

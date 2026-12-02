@@ -8,7 +8,8 @@ import { useFileUploadRootContext } from './FileUploadContext';
 import { useRequiredFileUploadItemContext } from './FileUploadItemContext';
 import { checkFile } from './lib/checkFile';
 
-export type FileUploadItemReplaceTriggerProps = ButtonProps;
+/** DS Button's props without its `as`: `asChild` is the one polymorphism prop (R223). */
+export type FileUploadItemReplaceTriggerProps = Omit<ButtonProps, 'as'>;
 
 /**
  * Refresh — swap this file for another. Single mode reopens the picker (the new file
@@ -54,7 +55,7 @@ export const FileUploadItemReplaceTrigger: FC<FileUploadItemReplaceTriggerProps>
     if (!picked || !(current instanceof File)) return;
     // The very same file again: nothing to swap.
     if (isSameFile(picked, current) && picked.lastModified === current.lastModified) return;
-    const errors = checkFile(picked, {
+    const reasons = checkFile(picked, {
       acceptList: root.limits.acceptList,
       maxFileSize: root.limits.maxFileSize,
       minFileSize: root.limits.minFileSize,
@@ -62,9 +63,9 @@ export const FileUploadItemReplaceTrigger: FC<FileUploadItemReplaceTriggerProps>
     });
     // Two equal files in the list: Zag would drop one of them, the DS says "Already added".
     if (root.files.some(file => file !== current && isSameFile(file, picked)))
-      errors.push('FILE_EXISTS');
-    if (errors.length) {
-      root.reportRejections([{ file: picked, errors }]);
+      reasons.push('file-exists');
+    if (reasons.length) {
+      root.reportRejections([{ file: picked, reasons }], event.nativeEvent);
       return;
     }
     root.commitFiles(root.files.map(file => (file === current ? picked : file)));

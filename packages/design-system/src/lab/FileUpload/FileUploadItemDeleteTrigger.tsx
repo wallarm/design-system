@@ -6,7 +6,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { useFileUploadRootContext } from './FileUploadContext';
 import { useRequiredFileUploadItemContext } from './FileUploadItemContext';
 
-export type FileUploadItemDeleteTriggerProps = ButtonProps;
+/** DS Button's props without its `as`: `asChild` is the one polymorphism prop (R223). */
+export type FileUploadItemDeleteTriggerProps = Omit<ButtonProps, 'as'>;
 
 const ROW = '[data-slot="file-upload-item"]';
 const PICKER = '[data-slot="file-upload-dropzone"], [data-slot="file-upload-trigger"]';

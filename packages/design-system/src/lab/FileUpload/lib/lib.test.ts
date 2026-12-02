@@ -1,5 +1,6 @@
 // Ported from components/FileUpload/lib/lib.test.ts: the accept and checkFile cases (R74), with
-// checkFile on the lab copy. formatFileSize and formatRejection are the DS's, imported, not copied.
+// checkFile on the lab copy. formatFileSize is the DS's, imported, not copied; formatRejection is a
+// lab copy keyed by kernel reason (R208, formatRejection.test.ts).
 import { describe, expect, it } from '@rstest/core';
 import { toAcceptList, toAcceptString } from '../../../components/FileUpload/lib/accept';
 import { checkFile } from './checkFile';
@@ -38,7 +39,7 @@ describe('checkFile', () => {
   it('guesses the MIME type from the extension when the OS reports none (like Ark)', () => {
     expect(checkFile(file('a.wasm'), { acceptList: ['application/wasm'] })).toEqual([]);
     expect(checkFile(file('a.png'), { acceptList: ['image/*'] })).toEqual([]);
-    expect(checkFile(file('a.txt'), { acceptList: ['image/*'] })).toEqual(['FILE_INVALID_TYPE']);
+    expect(checkFile(file('a.txt'), { acceptList: ['image/*'] })).toEqual(['file-type']);
   });
   it('accepts application/x-moz-file like Ark', () => {
     expect(checkFile(file('a.bin', 20, 'application/x-moz-file'), { acceptList: ['.so'] })).toEqual(
@@ -46,7 +47,7 @@ describe('checkFile', () => {
     );
   });
   it('rejects the wrong type', () => {
-    expect(checkFile(file('a.txt'), { acceptList: ['.so'] })).toEqual(['FILE_INVALID_TYPE']);
+    expect(checkFile(file('a.txt'), { acceptList: ['.so'] })).toEqual(['file-type']);
   });
   it('accepts everything when acceptList is empty', () => {
     expect(checkFile(file('a.anything'), { acceptList: [] })).toEqual([]);
@@ -58,9 +59,9 @@ describe('checkFile', () => {
         maxFileSize: 50,
         validate: () => ['Bad header'],
       }),
-    ).toEqual(['FILE_TOO_LARGE', 'Bad header']);
+    ).toEqual(['file-too-large', 'Bad header']);
     expect(checkFile(file('a.so', 1), { acceptList: [], minFileSize: 5 })).toEqual([
-      'FILE_TOO_SMALL',
+      'file-too-small',
     ]);
   });
 });

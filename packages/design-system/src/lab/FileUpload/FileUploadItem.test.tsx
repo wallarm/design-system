@@ -116,7 +116,10 @@ describe('FileUpload — row actions', () => {
     await waitForRows(2);
     await userEvent.click(screen.getByRole('button', { name: 'Delete a.wasm' }));
     await waitFor(() => expect(names()).toEqual(['b.wasm']));
-    expect(onValueChange).toHaveBeenLastCalledWith([expect.objectContaining({ name: 'b.wasm' })]);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      [expect.objectContaining({ name: 'b.wasm' })],
+      expect.objectContaining({ reason: 'remove-press' }),
+    );
   });
 
   it('Delete composes the consumer onClick and honours preventDefault', async () => {
@@ -204,9 +207,10 @@ describe('FileUpload — row actions', () => {
     });
     expect(names()).toEqual(['a.wasm', 'b.wasm']);
     await waitFor(() =>
-      expect(onFileReject).toHaveBeenLastCalledWith([
-        expect.objectContaining({ errors: ['FILE_INVALID_TYPE'] }),
-      ]),
+      expect(onFileReject).toHaveBeenLastCalledWith(
+        [expect.objectContaining({ reasons: ['file-type'] })],
+        { reason: 'picker', event: expect.any(Event) },
+      ),
     );
   });
 

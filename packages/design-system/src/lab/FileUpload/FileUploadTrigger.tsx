@@ -5,7 +5,8 @@ import { Share } from '../../icons';
 import { useTestId } from '../../utils/testId';
 import { useRequiredFileUploadRootContext } from './FileUploadContext';
 
-export type FileUploadTriggerProps = ButtonProps;
+/** DS Button's props without its `as`: `asChild` is the one polymorphism prop (R223). */
+export type FileUploadTriggerProps = Omit<ButtonProps, 'as'>;
 
 /**
  * "Select file" button — the compact picker for when space is tight. Takes every
@@ -14,7 +15,7 @@ export type FileUploadTriggerProps = ButtonProps;
  * `asChild`: no Button is rendered. The single child element (e.g. `<Avatar asChild>` around a
  * `<button type='button'>`) becomes the trigger and receives `data-slot`, `data-testid`,
  * `aria-describedby`, `disabled` and the kernel trigger props. Button-only props (`variant`,
- * `color`, `size`, `loading`, `fullWidth`, `as`) are ignored. Pass `disabled` / `aria-describedby` here, not on the child — a child value wins the merge.
+ * `color`, `size`, `loading`, `fullWidth`) are ignored; DS Button's `as` is not a prop (R223). Pass `disabled` / `aria-describedby` here, not on the child — a child value wins the merge.
  */
 export const FileUploadTrigger: FC<FileUploadTriggerProps> = ({
   children,
@@ -42,7 +43,7 @@ export const FileUploadTrigger: FC<FileUploadTriggerProps> = ({
 
   if (asChild) {
     // Button-only props must not reach the DOM.
-    const { variant, color, size, loading, fullWidth, as, ref, value, ...rest } = props;
+    const { variant, color, size, loading, fullWidth, ref, value, ...rest } = props;
     return (
       <FileInputTrigger
         {...rest}

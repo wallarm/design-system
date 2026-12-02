@@ -17,6 +17,11 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 
 export type FileInputReason = 'picker' | 'drop' | 'remove-press' | 'reset' | 'imperative';
+/** Why `onReject` fired: a pick, a drop, or an `addFiles` call (`imperative`). A notification. */
+export interface FileInputRejectDetails {
+  reason: 'picker' | 'drop' | 'imperative';
+  event?: Event;
+}
 
 export interface FileInputOptions extends FileRules {
   value?: File[];
@@ -24,7 +29,7 @@ export interface FileInputOptions extends FileRules {
   /** Called before the change; `details.cancel()` keeps the current files. */
   onValueChange?: (files: File[], details: ChangeDetails<FileInputReason>) => void;
   /** A pick or drop rejected some files, each with every reason; after `onValueChange`. */
-  onReject?: (rejections: FileRejection[]) => void;
+  onReject?: (rejections: FileRejection[], details: FileInputRejectDetails) => void;
   disabled?: boolean;
   /** Keeps the files, but nothing picks, drops or removes. */
   readOnly?: boolean;
@@ -33,6 +38,8 @@ export interface FileInputOptions extends FileRules {
   invalid?: boolean;
   /** The hidden input's name, for form submission. */
   name?: string;
+  /** The hidden input's `form`: the id of a form it belongs to outside its own. */
+  form?: string;
   /** Default true. False leaves drops on the dropzone to the browser. */
   allowDrop?: boolean;
 }
@@ -47,6 +54,7 @@ export interface FileInputState {
   required: boolean;
   invalid: boolean;
   name: string | undefined;
+  form: string | undefined;
   /** The hidden input's `accept`. */
   accept: string | undefined;
   maxFiles: number;
@@ -109,6 +117,7 @@ export const fileInput = definePrimitive({
     required: false,
     invalid: false,
     name: undefined,
+    form: undefined,
     accept: undefined,
     maxFiles: 1,
     allowDrop: true,
@@ -119,6 +128,7 @@ export const fileInput = definePrimitive({
     required: options.required ?? false,
     invalid: options.invalid ?? false,
     name: options.name,
+    form: options.form,
     accept: parseAccept(options.accept).join(',') || undefined,
     maxFiles: options.maxFiles ?? 1,
     allowDrop: options.allowDrop ?? true,
@@ -151,7 +161,11 @@ export const fileInput = definePrimitive({
        * Runs `files` through the rules: in single mode (`maxFiles` 1) an accepted file replaces the
        * held one, else they join it; a batch with nothing accepted keeps the files held.
        */
-      addFiles(files: File[], reason: FileInputReason = 'imperative', event?: Event) {
+      addFiles(
+        files: File[],
+        reason: FileInputRejectDetails['reason'] = 'imperative',
+        event?: Event,
+      ) {
         if (inert()) return;
         const { value, maxFiles } = store.get();
         const { accepted, rejected } = validateFiles(files, value, { ...options(), maxFiles });
@@ -159,7 +173,7 @@ export const fileInput = definePrimitive({
         if (accepted.length) {
           change('value', maxFiles <= 1 ? accepted : [...value, ...accepted], { reason, event });
         }
-        if (rejected.length) options().onReject?.(rejected);
+        if (rejected.length) options().onReject?.(rejected, { reason, event });
         // The browser put the whole pick in the input, rejected files included (U4, an oracle bug).
         write();
       },
@@ -221,6 +235,7 @@ export const fileInput = definePrimitive({
         disabled: isInert(state) || undefined,
         required: state.required || undefined,
         name: state.name,
+        form: state.form,
         accept: state.accept,
         multiple: state.maxFiles > 1 || undefined,
         style: VISUALLY_HIDDEN,

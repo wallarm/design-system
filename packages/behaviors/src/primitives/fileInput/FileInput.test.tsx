@@ -5,7 +5,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Equals } from '../../testing/typeEquals';
 import { Dropzone, HiddenInput, Root, Trigger, useFileInputState } from './FileInput';
-import type { FileInputReason } from './fileInputPrimitive';
+import type { FileInputReason, FileInputRejectDetails } from './fileInputPrimitive';
 
 type RootProps = ComponentProps<typeof Root>;
 
@@ -129,7 +129,10 @@ describe('FileInput primitive', () => {
     pick(bad);
     expect(shown()).toEqual(['Remove b.txt']);
     expect(onValueChange).toHaveBeenCalledTimes(2);
-    expect(onReject).toHaveBeenCalledWith([{ file: bad, reasons: ['file-type'] }]);
+    expect(onReject).toHaveBeenCalledWith([{ file: bad, reasons: ['file-type'] }], {
+      reason: 'picker',
+      event: expect.any(Event),
+    });
   });
 
   it('multiple mode appends, and duplicates are file-exists', () => {
@@ -140,7 +143,10 @@ describe('FileInput primitive', () => {
     expect(shown()).toEqual(['Remove a.txt', 'Remove b.txt', 'Remove c.txt']);
     const again = makeFile('a.txt');
     pick(again);
-    expect(onReject).toHaveBeenCalledWith([{ file: again, reasons: ['file-exists'] }]);
+    expect(onReject).toHaveBeenCalledWith([{ file: again, reasons: ['file-exists'] }], {
+      reason: 'picker',
+      event: expect.any(Event),
+    });
     expect(shown()).toHaveLength(3);
   });
 
@@ -151,10 +157,13 @@ describe('FileInput primitive', () => {
     const b = makeFile('b.txt');
     const c = makeFile('c.txt');
     pick(b, c);
-    expect(onReject).toHaveBeenCalledWith([
-      { file: b, reasons: ['too-many-files'] },
-      { file: c, reasons: ['too-many-files'] },
-    ]);
+    expect(onReject).toHaveBeenCalledWith(
+      [
+        { file: b, reasons: ['too-many-files'] },
+        { file: c, reasons: ['too-many-files'] },
+      ],
+      { reason: 'picker', event: expect.any(Event) },
+    );
     expect(shown()).toEqual(['Remove a.txt']);
   });
 
@@ -371,6 +380,23 @@ describe('FileInput primitive', () => {
     expect(onValueChange).toHaveBeenCalledTimes(1);
   });
 
+  it('a rejected drop reports reason drop, a notification with no cancel', () => {
+    const onReject = rs.fn();
+    render(<Upload accept='.txt' onReject={onReject} />);
+    const bad = makeFile('c.exe');
+    fireEvent.drop(dropzone(), { dataTransfer: transfer(bad) });
+    expect(onReject).toHaveBeenCalledWith([{ file: bad, reasons: ['file-type'] }], {
+      reason: 'drop',
+      event: expect.any(Event),
+    });
+    expect(onReject.mock.calls[0]?.[1]).not.toHaveProperty('cancel');
+  });
+
+  it('form reaches the hidden input', () => {
+    render(<Upload form='settings' />);
+    expect(input()).toHaveAttribute('form', 'settings');
+  });
+
   it('invalid marks the dropzone and the trigger', () => {
     render(<Upload invalid />);
     expect(dropzone()).toHaveAttribute('data-invalid', '');
@@ -383,6 +409,14 @@ describe('FileInputReason', () => {
     const exact: Equals<
       FileInputReason,
       'picker' | 'drop' | 'remove-press' | 'reset' | 'imperative'
+    > = true;
+    expect(exact).toBe(true);
+  });
+
+  it('onReject details: picker, drop, or the imperative addFiles', () => {
+    const exact: Equals<
+      FileInputRejectDetails,
+      { reason: 'picker' | 'drop' | 'imperative'; event?: Event }
     > = true;
     expect(exact).toBe(true);
   });

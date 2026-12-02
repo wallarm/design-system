@@ -13,7 +13,13 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { FileRejection, FileRejectionReason } from '@wallarm-org/behaviors';
+import type {
+  ChangeDetails,
+  FileInputReason,
+  FileInputRejectDetails,
+  FileRejection,
+  FileRejectionReason,
+} from '@wallarm-org/behaviors';
 import {
   FileInputHiddenInput,
   FileInputRoot,
@@ -21,11 +27,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 import { fileUploadVariants } from '../../components/FileUpload/classes';
 import { toAcceptList, toAcceptString } from '../../components/FileUpload/lib/accept';
-import type {
-  FileUploadErrorCode,
-  FileUploadLimits,
-  FileUploadRejection,
-} from '../../components/FileUpload/types';
+import type { FileUploadLimits } from '../../components/FileUpload/types';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 import { useField, useFieldControl } from '../Field/FieldContext';
@@ -34,6 +36,32 @@ import {
   type FileUploadRootContextValue,
 } from './FileUploadContext';
 
+/**
+ * Why a file was rejected: the kernel's reasons (R208), or a message returned by `validate()`,
+ * shown verbatim.
+ */
+export type FileUploadRejectionReason = FileRejectionReason;
+
+export interface FileUploadRejection {
+  file: File;
+  reasons: FileUploadRejectionReason[];
+}
+
+/** The kernel's words the lab sends: no part or api changes the files `imperative`ly. */
+export type FileUploadValueChangeReason = Exclude<FileInputReason, 'imperative'>;
+export type FileUploadValueChangeDetails = ChangeDetails<FileUploadValueChangeReason>;
+
+/** A pick (a rejected Replace included, as its success reports `picker`) or a drop. */
+export type FileUploadFileRejectReason = 'picker' | 'drop';
+/** A notification: no `cancel()`. */
+export interface FileUploadFileRejectDetails {
+  reason: FileUploadFileRejectReason;
+  event?: Event;
+}
+
+type KernelValueChange = (files: File[], details: ChangeDetails<FileInputReason>) => void;
+type KernelReject = (rejections: FileRejection[], details: FileInputRejectDetails) => void;
+
 export interface FileUploadProps
   extends Omit<ComponentPropsWithoutRef<'div'>, 'defaultValue' | 'children'>,
     TestableProps {
@@ -41,10 +69,13 @@ export interface FileUploadProps
   value?: File[];
   /** Uncontrolled initial files. */
   defaultValue?: File[];
-  /** Every change to the accepted list — pick, drop, replace, delete (then `[]`). */
-  onValueChange?: (files: File[]) => void;
+  /**
+   * Every change to the accepted list — pick, drop, replace, delete (then `[]`), form reset.
+   * Called before the change; `details.cancel()` keeps the current files.
+   */
+  onValueChange?: (files: File[], details: FileUploadValueChangeDetails) => void;
   /** Files that failed validation (for consumers that also want a toast). */
-  onFileReject?: (rejections: FileUploadRejection[]) => void;
+  onFileReject?: (rejections: FileUploadRejection[], details: FileUploadFileRejectDetails) => void;
   /** Extensions and/or MIME types: `'.so,.dylib'`, `'image/png'`, `['.lua']`. */
   accept?: string | string[];
   /** Default `1`: a new pick replaces the file, and the picker stays visible, with the chosen file shown below it. */
@@ -57,29 +88,19 @@ export interface FileUploadProps
   validate?: (file: File) => string[] | null;
   /** Hidden input name — the files submit with a native form under it. */
   name?: string;
+  /** Hidden input `form`: the id of the form the files submit with, when it is not an ancestor. */
+  form?: string;
   required?: boolean;
   disabled?: boolean;
   /** Hides the picker, Delete and Replace; `FileUploadItemAction` (e.g. Download) stays. */
   readOnly?: boolean;
-  /** Error state; also read from a wrapping lab `Field`. */
-  error?: boolean;
+  /** Invalid state; also read from a wrapping lab `Field`. */
+  invalid?: boolean;
   /** Default `true`. */
   allowDrop?: boolean;
   children?: ReactNode;
   ref?: Ref<HTMLDivElement>;
 }
-
-// R73: the kernel's rejection reasons as the DS codes; a custom `validate` string passes through.
-const CODES: Record<string, FileUploadErrorCode> = {
-  'file-type': 'FILE_INVALID_TYPE',
-  'file-too-large': 'FILE_TOO_LARGE',
-  'file-too-small': 'FILE_TOO_SMALL',
-  'too-many-files': 'TOO_MANY_FILES',
-  'file-exists': 'FILE_EXISTS',
-};
-const toCode = (reason: FileRejectionReason): FileUploadErrorCode => CODES[reason] ?? reason;
-const toRejections = (rejected: FileRejection[]): FileUploadRejection[] =>
-  rejected.map(({ file, reasons }) => ({ file, errors: reasons.map(toCode) }));
 
 /**
  * DS FileUpload on the behaviors `fileInput` primitive: pick with a drop Area
@@ -102,10 +123,11 @@ export const FileUpload: FC<FileUploadProps> = ({
   minFileSize,
   validate,
   name,
+  form,
   required,
   disabled,
   readOnly,
-  error = false,
+  invalid: invalidProp = false,
   allowDrop = true,
   className,
   children,
@@ -124,7 +146,7 @@ export const FileUpload: FC<FileUploadProps> = ({
   const isDisabled = disabled ?? field?.disabled ?? false;
   const isReadOnly = readOnly ?? field?.readOnly ?? false;
   const isRequired = required ?? field?.required ?? false;
-  const invalid = error || Boolean(field?.invalid);
+  const invalid = invalidProp || Boolean(field?.invalid);
   const single = maxFiles <= 1;
   const controlId = control?.attrs.id as string | undefined;
 
@@ -149,24 +171,28 @@ export const FileUpload: FC<FileUploadProps> = ({
     rejections
       .map(r => ({
         file: r.file,
-        errors: single ? r.errors.filter(e => e !== 'FILE_EXISTS') : r.errors,
+        reasons: single ? r.reasons.filter(reason => reason !== 'file-exists') : r.reasons,
       }))
-      .filter(r => r.errors.length > 0);
+      .filter(r => r.reasons.length > 0);
 
-  const handleAccept = (files: File[]) => {
+  // The kernel details, passed through as is: a spread would drop `cancel()`.
+  const handleAccept = (files: File[], details: FileUploadValueChangeDetails) => {
+    onValueChange?.(files, details);
+    if (details.canceled) return;
     setReplaceRejections([]);
     setHeldCount(files.length);
-    onValueChange?.(files);
   };
 
   // The latest held files and api, for the reject callback the kernel calls (set by the provider).
   const linkRef = useRef<RootLink>(null);
 
-  const handleReject = (rejected: FileRejection[]) => {
-    const rejections = toRejections(rejected);
+  const handleReject = (
+    rejections: FileUploadRejection[],
+    details: FileUploadFileRejectDetails,
+  ) => {
     // Single mode: the kernel rejects a re-pick that matches the held file by name, size and type
-    // as FILE_EXISTS (Zag). When it is a newer version (edited, same byte count) take it; the very
-    // same file (same `lastModified`) stays a silent no-op.
+    // as `file-exists` (Zag). When it is a newer version (edited, same byte count) take it; the
+    // very same file (same `lastModified`) stays a silent no-op.
     const [only] = rejections;
     const current = linkRef.current;
     const held = current?.files[0];
@@ -175,15 +201,15 @@ export const FileUpload: FC<FileUploadProps> = ({
       rejections.length === 1 &&
       only &&
       held &&
-      only.errors.length === 1 &&
-      only.errors[0] === 'FILE_EXISTS' &&
+      only.reasons.length === 1 &&
+      only.reasons[0] === 'file-exists' &&
       only.file.lastModified !== held.lastModified
     ) {
       current?.commitFiles([only.file]);
       return;
     }
     const shown = visible(rejections);
-    if (shown.length) onFileReject?.(shown);
+    if (shown.length) onFileReject?.(shown, { reason: details.reason, event: details.event });
   };
 
   // A missed drop must not make the browser open the file and leave the form (zag's
@@ -228,6 +254,7 @@ export const FileUpload: FC<FileUploadProps> = ({
       minSize={minFileSize}
       validate={validate}
       name={name}
+      form={form}
       required={isRequired}
       disabled={isDisabled}
       readOnly={isReadOnly}
@@ -236,8 +263,8 @@ export const FileUpload: FC<FileUploadProps> = ({
       allowDrop={allowDrop && !locked && !atLimit}
       value={value}
       defaultValue={defaultValue}
-      onValueChange={handleAccept}
-      onReject={handleReject}
+      onValueChange={handleAccept as KernelValueChange}
+      onReject={handleReject as KernelReject}
       // The hidden input takes the Field's id, so a FieldLabel click opens the picker.
       ids={controlId === undefined ? undefined : { 'hidden-input': () => controlId }}
       onDragOver={handleDragOver}
@@ -297,7 +324,7 @@ interface FileUploadProviderProps {
   visible: (rejections: FileUploadRejection[]) => FileUploadRejection[];
   replaceRejections: FileUploadRejection[];
   setReplaceRejections: (rejections: FileUploadRejection[]) => void;
-  onFileReject: ((rejections: FileUploadRejection[]) => void) | undefined;
+  onFileReject: FileUploadProps['onFileReject'];
   linkRef: RefObject<RootLink | null>;
   registerLoading: () => () => void;
   describedBy: string | undefined;
@@ -342,9 +369,9 @@ const FileUploadProvider: FC<FileUploadProviderProps> = ({
     linkRef.current = { files, commitFiles };
   });
 
-  const reportRejections = (rejections: FileUploadRejection[]) => {
+  const reportRejections = (rejections: FileUploadRejection[], event?: Event) => {
     setReplaceRejections(rejections);
-    if (rejections.length) onFileReject?.(rejections);
+    if (rejections.length) onFileReject?.(rejections, { reason: 'picker', event });
   };
 
   const clearRejections = () => {
@@ -367,7 +394,7 @@ const FileUploadProvider: FC<FileUploadProviderProps> = ({
       maxFileSize,
       minFileSize,
     } satisfies FileUploadLimits,
-    rejections: [...visible(toRejections(root.rejected)), ...replaceRejections],
+    rejections: [...visible(root.rejected), ...replaceRejections],
     reportRejections,
     clearRejections,
     commitFiles,

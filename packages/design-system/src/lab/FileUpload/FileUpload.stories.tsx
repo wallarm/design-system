@@ -1,6 +1,7 @@
 import { type FC, type FormEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Button } from '../../components/Button';
+import type { FileUploadProps as DsFileUploadProps } from '../../components/FileUpload';
 import * as DsFileUploadStories from '../../components/FileUpload/FileUpload.stories';
 import { formatFileSize } from '../../components/FileUpload/lib';
 import { VStack } from '../../components/Stack';
@@ -21,7 +22,7 @@ import {
 
 const DESCRIPTION = [
   'The lab FileUpload (behaviors `fileInput` primitive: UI SDK mechanics, Zag results, R73) above, the DS `FileUpload` story (Ark) below, in the same state. Story args go to both halves.',
-  'Same parts, props, `data-slot`s and test ids as DS, with the DS logic (upload lock, single-mode replace, page drop guard, multi-mode Replace, focus after Delete) as lab code. Rejections carry the DS codes (`FILE_INVALID_TYPE`, `FILE_TOO_LARGE`, `FILE_TOO_SMALL`, `TOO_MANY_FILES`, `FILE_EXISTS`); `checkFile` runs on the kernel `acceptsFile` (R74). Row tooltips are the lab Tooltip and the lab OverflowTooltip (R75). In a lab Field the hidden input is the control part (the label opens the picker), and the Dropzone is named by the `FieldLabel`.',
+  'Same parts, props, `data-slot`s and test ids as DS, with the DS logic (upload lock, single-mode replace, page drop guard, multi-mode Replace, focus after Delete) as lab code. Rejections carry the kernel reasons (`file-type`, `file-too-large`, `file-too-small`, `too-many-files`, `file-exists`) and show the DS messages (R208); `checkFile` runs on the kernel `acceptsFile` (R74). Row tooltips are the lab Tooltip and the lab OverflowTooltip (R75). In a lab Field the hidden input is the control part (the label opens the picker), and the Dropzone is named by the `FieldLabel`.',
   'Ark / Zag / DS bugs not copied: a pick that is partly rejected stays whole in `input.files`, so a form submits the rejected files (U4; the lab rewrites the hidden input from the accepted list); the OverflowTooltip on a long name ignores the first hover (U7; the lab measures as the tooltip opens, so the first hover counts); the OverflowTooltip measures only its container (the lab checks the trigger and its descendants, as the DS `NestedElements` story promises).',
   'Deliberate differences: files compare by identity (an edited same-name file is a new file); the picker opens in the same task, not a later frame; a drop reads `dataTransfer.files`, not `webkitGetAsEntry`, so a dropped folder is not read (R73); the row tooltip triggers (the lab Tooltip’s) carry `type="button"`, so a row button never submits a form; UI SDK’s item roving, paste and change announcements are not built.',
 ].join(' ');
@@ -60,7 +61,7 @@ const meta = {
     docs: { description: { component: DESCRIPTION } },
   },
   // The DS story args.
-  args: { maxFiles: 1, disabled: false, readOnly: false, error: false },
+  args: { maxFiles: 1, disabled: false, readOnly: false, invalid: false },
   argTypes: {
     value: { control: false },
     defaultValue: { control: false },
@@ -81,8 +82,19 @@ type Story = StoryFn<FileUploadProps>;
 // The DS stories, rendered as components next to the lab version, with the same args.
 const DsStories = DsFileUploadStories as unknown as Record<
   Exclude<keyof typeof DsFileUploadStories, 'default'>,
-  FC<FileUploadProps>
+  FC<DsFileUploadProps>
 >;
+// The lab args for the DS half (file-upload-api #1): `invalid` → `error`; the DS callbacks have
+// other shapes.
+const toDs = ({
+  invalid,
+  onValueChange: _change,
+  onFileReject: _reject,
+  ...rest
+}: FileUploadProps): DsFileUploadProps => ({
+  ...rest,
+  ...(invalid === undefined ? {} : { error: invalid }),
+});
 
 const label = 'text-xs text-text-secondary mb-8';
 // The DS meta's 360px decorator, on each half.
@@ -100,7 +112,7 @@ export const Basic: Story = args => (
     </div>
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.Basic {...args} />
+      <DsStories.Basic {...toDs(args)} />
     </div>
   </VStack>
 );
@@ -117,7 +129,7 @@ export const ButtonTrigger: Story = args => (
     </div>
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.ButtonTrigger {...args} />
+      <DsStories.ButtonTrigger {...toDs(args)} />
     </div>
   </VStack>
 );
@@ -144,7 +156,7 @@ export const InField: Story = args => (
     </div>
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.InField {...args} />
+      <DsStories.InField {...toDs(args)} />
     </div>
   </VStack>
 );
@@ -166,7 +178,7 @@ export const Multiple: Story = args => (
     </div>
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.Multiple {...args} />
+      <DsStories.Multiple {...toDs(args)} />
     </div>
   </VStack>
 );
@@ -183,7 +195,7 @@ export const SingleFileChosen: Story = args => (
     </div>
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.SingleFileChosen {...args} />
+      <DsStories.SingleFileChosen {...toDs(args)} />
     </div>
   </VStack>
 );
@@ -199,7 +211,7 @@ export const WithDescription: Story = args => (
     </div>
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.WithDescription {...args} />
+      <DsStories.WithDescription {...toDs(args)} />
     </div>
   </VStack>
 );
@@ -226,7 +238,7 @@ export const Uploading: Story = args => (
     </div>
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.Uploading {...args} />
+      <DsStories.Uploading {...toDs(args)} />
     </div>
   </VStack>
 );
@@ -244,7 +256,7 @@ export const Validation: Story = args => (
     </div>
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.Validation {...args} />
+      <DsStories.Validation {...toDs(args)} />
     </div>
   </VStack>
 );
@@ -264,7 +276,7 @@ export const Disabled: Story = args => (
     </div>
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.Disabled {...args} />
+      <DsStories.Disabled {...toDs(args)} />
     </div>
   </VStack>
 );
@@ -285,7 +297,7 @@ export const ReadOnly: Story = args => (
     </div>
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.ReadOnly {...args} />
+      <DsStories.ReadOnly {...toDs(args)} />
     </div>
   </VStack>
 );
@@ -330,7 +342,7 @@ export const LongFileName: Story = args => (
     </div>
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.LongFileName {...args} />
+      <DsStories.LongFileName {...toDs(args)} />
     </div>
   </VStack>
 );
@@ -379,7 +391,7 @@ export const FormSubmission: Story = args => {
       </div>
       <div data-testid='ds' className={half}>
         <p className={label}>DS</p>
-        <DsStories.FormSubmission {...args} />
+        <DsStories.FormSubmission {...toDs(args)} />
       </div>
     </VStack>
   );
