@@ -157,8 +157,10 @@ function isAllowedRange(start: ISODate, end: ISODate, rules: RangeRules) {
   if (rules.minDays !== undefined && length < rules.minDays) return false;
   if (rules.maxDays !== undefined && length > rules.maxDays) return false;
   if (rules.allowUnavailable || !rules.unavailable) return true;
+  // `addDays` clamps at 9999-12-31, so the walk stops on `end` rather than past it.
   for (let date = start; date <= end; date = addDays(date, 1)) {
     if (matchesDate(date, rules.unavailable)) return false;
+    if (date === end) break;
   }
   return true;
 }
