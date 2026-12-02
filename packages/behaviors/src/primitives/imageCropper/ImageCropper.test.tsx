@@ -1182,6 +1182,57 @@ describe('imageCropper controlled zoom transaction (R185, R195)', () => {
     expect(lastCrop(onCropChange)).toEqual(cropAt(natural, 1, 2, { x: 200, y: 100 }));
   });
 
+  /** A source change to an image already decoded: `check()` loads it in the request's microtask. */
+  const cachedSwap = async (props: ComponentProps<typeof Owned>) => {
+    const { rerender } = render(<Owned {...props} src='/a.png' />);
+    const image = el('image') as HTMLImageElement;
+    completeImage(image);
+    Object.defineProperty(image, 'currentSrc', { configurable: true, get: () => image.src });
+    (props.onCropChange as ReturnType<typeof rs.fn>).mockClear();
+    await swap(rerender, props);
+  };
+
+  it('cached source change, accepted: one null, then one crop at the reset zoom (R186)', async () => {
+    const onCropChange = rs.fn();
+    const onZoomChange = rs.fn();
+    await cachedSwap({ initial: 2, onCropChange, onZoomChange });
+    expect(onZoomChange).toHaveBeenCalledTimes(1);
+    expect(onCropChange.mock.calls).toEqual([
+      [null, { reason: 'image-load' }],
+      [cropAt(natural, 1, 1, { x: 200, y: 100 }), { reason: 'image-load' }],
+    ]);
+    expect(el('selection').getAttribute('aria-valuetext')).toContain('Zoom 100%.');
+    expect(el('image').style.transform).toBe(transformAt(1));
+  });
+
+  it('cached source change, rejected: one null, then one crop at the old zoom (R186)', async () => {
+    const onCropChange = rs.fn();
+    const onZoomChange = rs.fn();
+    await cachedSwap({ initial: 2, accept: false, onCropChange, onZoomChange });
+    expect(onZoomChange).toHaveBeenCalledWith(1, expect.objectContaining({ reason: 'image-load' }));
+    expect(onCropChange.mock.calls).toEqual([
+      [null, { reason: 'image-load' }],
+      [cropAt(natural, 1, 2, { x: 200, y: 100 }), { reason: 'image-load' }],
+    ]);
+    expect(el('selection').getAttribute('aria-valuetext')).toContain('Zoom 200%.');
+    expect(el('image').style.transform).toBe(transformAt(2));
+  });
+
+  it('a wheel up then down before one commit asks for both and ends at the committed zoom (DS)', () => {
+    const { onCropChange, onZoomChange, crop } = owned();
+    act(() => {
+      el('viewport').dispatchEvent(wheelEvent(-100));
+      el('viewport').dispatchEvent(wheelEvent(100));
+    });
+    expect(onZoomChange.mock.calls.map(([zoom]) => zoom)).toEqual([1.1, 1]);
+    expect(el('selection').getAttribute('aria-valuetext')).toContain('Zoom 100%.');
+    expect(onCropChange.mock.calls.slice(1).map(([, d]) => d.reason)).toEqual(['wheel']);
+    const back = lastCrop(onCropChange) as ImageCropRect;
+    for (const key of ['x', 'y', 'width', 'height'] as const) {
+      expect(back[key]).toBeCloseTo(crop[key]);
+    }
+  });
+
   it('an unmount with a request pending sends nothing afterwards', () => {
     const { onCropChange, unmount } = owned();
     act(() => {

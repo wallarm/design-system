@@ -75,6 +75,17 @@ describe('createChange', () => {
     expect(ctx.store.get().value).toBe('a');
   });
 
+  it('force asks the owner even when the store already holds the value', () => {
+    const onValueChange = rs.fn();
+    const { change } = setup({ value: 'a', onValueChange });
+
+    expect(change('value', 'a', { reason: 'item-press' }, true)).toBe(true);
+    expect(onValueChange).toHaveBeenCalledWith(
+      'a',
+      expect.objectContaining({ reason: 'item-press' }),
+    );
+  });
+
   it('nested change of the same key inside the callback wins', () => {
     const calls: string[] = [];
     const options: Options = {

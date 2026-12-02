@@ -7,7 +7,8 @@ import type { ChangeDetails, PrimitiveContext } from './types';
  * and its option is defined. Returns whether `value` is now in effect: true for a no-op (the store
  * already holds it); false when canceled or superseded by a nested change (a revert included), and
  * for a nested ask of the value an outer change is still committing. Controlled, true means
- * accepted — the parent owns the value.
+ * accepted — the parent owns the value. `force` asks even when the store already holds `value`: a
+ * controlled request that returns to the committed value while an earlier ask is still uncommitted.
  */
 export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
   const { store, options, controlled } = ctx;
@@ -20,11 +21,12 @@ export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
     key: K,
     value: S[K],
     details: { reason: string; event?: Event },
+    force = false,
   ): boolean => {
     if (changing.has(key) && Object.is(changing.get(key), value)) return false;
     const ask = (asked.get(key) ?? 0) + 1;
     asked.set(key, ask);
-    if (Object.is(store.get()[key], value)) return true;
+    if (!force && Object.is(store.get()[key], value)) return true;
 
     let canceled = false;
     const callbackDetails: ChangeDetails = {
