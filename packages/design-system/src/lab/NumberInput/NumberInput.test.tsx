@@ -5,12 +5,24 @@ import type { ReactElement } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import type { NumberInputFocusDetails, NumberInputReason } from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { NumberInput as DsNumberInput } from '../../components/NumberInput';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { Field, FieldDescription, FieldError, FieldLabel } from '../Field';
 import { lookParity } from '../testing/lookParity';
-import { NumberInput } from '.';
+import type { Equals } from '../testing/typeEquals';
+import {
+  NumberInput,
+  type NumberInputFocusChangeDetails,
+  type NumberInputProps,
+  type NumberInputValueChangeDetails,
+  type NumberInputValueChangeReason,
+  type NumberInputValueCommitDetails,
+  type NumberInputValueCommitReason,
+  type NumberInputValueInvalidDetails,
+  type NumberInputValueInvalidReason,
+} from '.';
 
 const currency = { style: 'currency', currency: 'USD' } as const;
 
@@ -64,7 +76,7 @@ describe('Click resolution', () => {
       <NumberInput
         data-testid='number-input'
         data-analytics-id='ITEMS_PER_PAGE'
-        defaultValue='5'
+        defaultValue={5}
       />,
     );
 
@@ -82,7 +94,7 @@ describe('Click resolution', () => {
       <NumberInput
         data-testid='number-input'
         data-analytics-id='ITEMS_PER_PAGE'
-        defaultValue='5'
+        defaultValue={5}
       />,
     );
 
@@ -111,7 +123,7 @@ describe('Persistence', () => {
       <NumberInput
         data-testid='number-input'
         data-analytics-id='ITEMS_PER_PAGE'
-        defaultValue='0'
+        defaultValue={0}
       />,
     );
 
@@ -161,10 +173,10 @@ describe('NumberInput in a Field', () => {
     expect(screen.getByRole('spinbutton')).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('lets an explicit error={false} win over the Field', () => {
+  it('lets an explicit invalid={false} win over the Field', () => {
     render(
       <Field invalid>
-        <NumberInput error={false} />
+        <NumberInput invalid={false} />
       </Field>,
     );
 
@@ -199,11 +211,11 @@ describe('NumberInput in a Field', () => {
     expect(screen.getByRole('button', { name: 'increment value' })).toBeDisabled();
   });
 
-  it('an own error={false} drops the Field error message', async () => {
+  it('an own invalid={false} drops the Field error message', async () => {
     render(
       <Field id='qty' invalid>
         <FieldLabel>Quantity</FieldLabel>
-        <NumberInput error={false} />
+        <NumberInput invalid={false} />
         <FieldError>Required</FieldError>
       </Field>,
     );
@@ -214,7 +226,7 @@ describe('NumberInput in a Field', () => {
   it('a valid Field shows no out-of-range invalid, as Ark (N4, R70)', async () => {
     render(
       <Field>
-        <NumberInput max={10} defaultValue='20' data-testid='number-input' />
+        <NumberInput max={10} defaultValue={20} data-testid='number-input' />
       </Field>,
     );
     expect(screen.getByRole('spinbutton')).not.toHaveAttribute('aria-invalid');
@@ -246,7 +258,7 @@ describe('NumberInput in a Field', () => {
 
 describe('Value', () => {
   it('controlled value with formatOptions shows the formatted text', () => {
-    render(<NumberInput value='1000.5' formatOptions={currency} />);
+    render(<NumberInput value={1000.5} formatOptions={currency} />);
     const input = screen.getByRole('spinbutton');
     expect(input).toHaveValue('$1,000.50');
     expect(input).toHaveAttribute('aria-valuenow', '1000.5');
@@ -257,14 +269,14 @@ describe('Value', () => {
     const calls: unknown[] = [];
     render(
       <NumberInput
-        defaultValue='5'
-        onValueChange={(value, { valueAsNumber, reason }) =>
-          calls.push([value, valueAsNumber, reason])
+        defaultValue={5}
+        onValueChange={(value, { valueAsString, reason }) =>
+          calls.push([value, valueAsString, reason])
         }
       />,
     );
     await userEvent.type(screen.getByRole('spinbutton'), '{ArrowUp}');
-    expect(calls).toEqual([['6', 6, 'step-key']]);
+    expect(calls).toEqual([[6, '6', 'step-key']]);
   });
 
   it('defaults to 0, as DS', () => {
@@ -275,19 +287,24 @@ describe('Value', () => {
 });
 
 describe('look parity with DS NumberInput', () => {
-  const states: [string, Record<string, unknown>][] = [
+  // [name, lab props, DS props]: DS takes the value as text and `error` for `invalid`.
+  const states: [string, Record<string, unknown>, Record<string, unknown>?][] = [
     ['Basic', {}],
     ['Size medium', { size: 'medium' }],
     ['Size small', { size: 'small' }],
     ['Disabled', { disabled: true }],
-    ['WithValue', { value: '999' }],
-    ['WithError', { error: true }],
-    ['currency-formatted value', { defaultValue: '99.99', formatOptions: currency }],
+    ['WithValue', { value: 999 }, { value: '999' }],
+    ['WithError', { invalid: true }, { error: true }],
+    [
+      'currency-formatted value',
+      { defaultValue: 99.99, formatOptions: currency },
+      { defaultValue: '99.99', formatOptions: currency },
+    ],
   ];
-  for (const [name, props] of states) {
+  for (const [name, props, dsProps = props] of states) {
     it(`matches in ${name}`, async () => {
       const lab: ReactElement = <NumberInput {...props} />;
-      const ark: ReactElement = <DsNumberInput {...props} />;
+      const ark: ReactElement = <DsNumberInput {...dsProps} />;
       expect(await lookParity(lab, ark)).toBe('');
     });
   }
@@ -298,9 +315,110 @@ describe('pattern', () => {
     const { container } = render(
       <Field>
         <FieldLabel>Quantity</FieldLabel>
-        <NumberInput min={0} max={10} defaultValue='5' />
+        <NumberInput min={0} max={10} defaultValue={5} />
       </Field>,
     );
     await checkPattern(container, 'spinbutton', { act });
+  });
+});
+
+describe('number-input-api (R216)', () => {
+  it('pins the public props and details', () => {
+    type Pins = [
+      Equals<NumberInputProps['value'], number | null | undefined>,
+      Equals<NumberInputProps['defaultValue'], number | null | undefined>,
+      Equals<
+        NumberInputProps['onValueChange'],
+        ((value: number | null, details: NumberInputValueChangeDetails) => void) | undefined
+      >,
+      Equals<
+        NumberInputProps['onValueCommit'],
+        ((value: number | null, details: NumberInputValueCommitDetails) => void) | undefined
+      >,
+      Equals<
+        NumberInputProps['onValueInvalid'],
+        ((value: number | null, details: NumberInputValueInvalidDetails) => void) | undefined
+      >,
+      Equals<
+        NumberInputProps['onFocusChange'],
+        ((focused: boolean, details: NumberInputFocusChangeDetails) => void) | undefined
+      >,
+      Equals<
+        NumberInputValueChangeReason,
+        | 'input-change'
+        | 'input-commit'
+        | 'step-key'
+        | 'increment-press'
+        | 'decrement-press'
+        | 'wheel'
+        | 'reset'
+      >,
+      Equals<NumberInputValueChangeReason, Exclude<NumberInputReason, 'imperative'>>,
+      Equals<NumberInputValueChangeDetails['reason'], NumberInputValueChangeReason>,
+      Equals<NumberInputValueChangeDetails['valueAsString'], string>,
+      Equals<NumberInputValueCommitReason, 'input-commit'>,
+      Equals<
+        NumberInputValueCommitDetails,
+        { reason: NumberInputValueCommitReason; event?: Event; valueAsString: string }
+      >,
+      Equals<NumberInputValueInvalidReason, 'range-overflow' | 'range-underflow'>,
+      Equals<
+        NumberInputValueInvalidDetails,
+        { reason: NumberInputValueInvalidReason; event?: Event; valueAsString: string }
+      >,
+      Equals<'cancel' extends keyof NumberInputValueCommitDetails ? true : false, false>,
+      Equals<'cancel' extends keyof NumberInputValueInvalidDetails ? true : false, false>,
+      Equals<NumberInputFocusChangeDetails, NumberInputFocusDetails>,
+      Equals<NumberInputFocusChangeDetails, { event: FocusEvent }>,
+      Equals<NumberInputProps['invalid'], boolean | undefined>,
+      Equals<Extract<keyof NumberInputProps, 'error'>, never>,
+    ];
+    const pins: Pins = [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ];
+    expect(pins.every(Boolean)).toBe(true);
+  });
+
+  it('a string value and error are gone', () => {
+    // @ts-expect-error value is a number, not text
+    const text = <NumberInput value='1' />;
+    // @ts-expect-error error → invalid
+    const error = <NumberInput error />;
+    expect([text, error]).toHaveLength(2);
+  });
+
+  it('onValueChange gets the number and the typed text, on every text change', async () => {
+    const calls: unknown[] = [];
+    render(
+      <NumberInput
+        value={null}
+        onValueChange={(value, { valueAsString }) => calls.push([value, valueAsString])}
+      />,
+    );
+    await userEvent.type(screen.getByRole('spinbutton'), '1.');
+    expect(screen.getByRole('spinbutton')).toHaveValue('1.');
+    expect(calls).toEqual([
+      [1, '1'],
+      [1, '1.'],
+    ]);
   });
 });

@@ -450,6 +450,9 @@ export {
 export {
   isNumberInputInvalid,
   type NumberInputChangeDetails,
+  type NumberInputCommitDetails,
+  type NumberInputFocusDetails,
+  type NumberInputInvalidDetails,
   type NumberInputOptions,
   type NumberInputReason,
   type NumberInputState,

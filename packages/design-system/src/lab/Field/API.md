@@ -115,12 +115,12 @@ disabled={false}>` in an invalid, disabled Field is valid and enabled; `<Select>
 `disabled={undefined}` erases the Field's value (that is how the DS Select loses a Field's
 `disabled`): an oracle bug, not copied. `definedProps(props)` is the helper lab controls use.
 Slider keeps DS's `error || field.invalid` (`components/Slider/Slider.tsx:86`), DS's own split, and
-so does FileUpload (`components/FileUpload/FileUpload.tsx`); NumberInput takes `error ?? field.invalid`
-(R70).
+so does FileUpload (`components/FileUpload/FileUpload.tsx`); NumberInput takes
+`invalid ?? field.invalid` (its `invalid` is the DS `error`) (R70).
 
 | Control | Control part | Takes from the Field |
 | --- | --- | --- |
-| NumberInput (R70) | the `input` (`role=spinbutton`); the steppers' `aria-controls` follow its id | the control id, `aria-describedby`, `aria-errormessage` (while the NumberInput is invalid), `required`, `disabled`, `readOnly`; `invalid = error ?? field.invalid` |
+| NumberInput (R70) | the `input` (`role=spinbutton`); the steppers' `aria-controls` follow its id | the control id, `aria-describedby`, `aria-errormessage` (while the NumberInput is invalid), `required`, `disabled`, `readOnly`; `invalid = invalid ?? field.invalid` |
 | FileUpload | the hidden `input type=file` (`aria-hidden`), so a label click opens the picker (canceled while it is blocked) | the control id and `aria-describedby` on the hidden input; the `FieldLabel` names the Dropzone (`aria-labelledby`, while mounted); `disabled`, `readOnly`, `required` own `??` Field; `invalid = error \|\| field.invalid` |
 
 ## Inheritance (R58, Ark's, through React context)

@@ -262,7 +262,7 @@ export const Basic: Story = () => (
 
               <Field>
                 <FieldLabel>Amount</FieldLabel>
-                <NumberInput defaultValue='1000' />
+                <NumberInput defaultValue={1000} />
               </Field>
             </FieldGroup>
           </FieldSet>
@@ -590,13 +590,13 @@ export const NumberInputs: Story = () => (
         <FieldGroup>
           <Field>
             <FieldLabel>Quantity</FieldLabel>
-            <NumberInput defaultValue='1' min={1} max={100} />
+            <NumberInput defaultValue={1} min={1} max={100} />
             <FieldDescription>Choose between 1 and 100 items.</FieldDescription>
           </Field>
           <Field>
             <FieldLabel>Price per unit</FieldLabel>
             <NumberInput
-              defaultValue='99.99'
+              defaultValue={99.99}
               step={0.01}
               formatOptions={{ style: 'currency', currency: 'USD' }}
             />
@@ -604,7 +604,12 @@ export const NumberInputs: Story = () => (
           </Field>
           <Field>
             <FieldLabel>Discount percentage</FieldLabel>
-            <NumberInput defaultValue='10' min={0} max={100} formatOptions={{ style: 'percent' }} />
+            <NumberInput
+              defaultValue={0.1}
+              min={0}
+              max={100}
+              formatOptions={{ style: 'percent' }}
+            />
             <FieldDescription>Apply a discount from 0% to 100%.</FieldDescription>
           </Field>
         </FieldGroup>

@@ -17,16 +17,16 @@ is DS's: a root `div`, the `input`, a control `div` and two stepper `button`s wi
 
 The steppers are named `increment value` / `decrease value` (Zag's), or `translations`.
 
-## Props (R67)
+## Props (R67, R216)
 
 ```ts
 interface NumberInputProps extends Omit<HTMLAttributes<HTMLDivElement>, ...>, TestableProps {
-  value?: string;                    // controlled text, formatted after a step or commit
-  defaultValue?: string;             // default '0', as DS
-  onValueChange?(value: string, details: { valueAsNumber: number; reason; event?; cancel() }): void;
-  onValueCommit?(value: string, details: { valueAsNumber: number; reason }): void;
-  onValueInvalid?(details: { reason: 'rangeOverflow' | 'rangeUnderflow'; value: string; valueAsNumber: number }): void;
-  onFocusChange?(focused: boolean): void;
+  value?: number | null;             // the number; null while empty or partial (`-`)
+  defaultValue?: number | null;      // default 0, as DS's '0'
+  onValueChange?: (value: number | null, details: NumberInputValueChangeDetails) => void;
+  onValueCommit?: (value: number | null, details: NumberInputValueCommitDetails) => void;
+  onValueInvalid?: (value: number | null, details: NumberInputValueInvalidDetails) => void;
+  onFocusChange?: (focused: boolean, details: NumberInputFocusChangeDetails) => void;
   min?, max?, step?, largeStep?, smallStep?: number;
   allowMouseWheel?, allowOverflow?, clampValueOnBlur?, focusInputOnChange?, spinOnPress?: boolean;
   formatOptions?: Intl.NumberFormatOptions;
@@ -35,14 +35,44 @@ interface NumberInputProps extends Omit<HTMLAttributes<HTMLDivElement>, ...>, Te
   inputMode?: 'decimal' | 'numeric' | 'text';
   pattern?, name?, form?: string;
   disabled?, readOnly?, required?: boolean;   // default: the Field's
-  error?: boolean;                   // default: the Field's invalid
+  invalid?: boolean;                 // default: the Field's invalid
   size?: 'default' | 'medium' | 'small' | 'inline-edit';
   ref?: Ref<HTMLDivElement>;
 }
 ```
 
-`reason` is one of `input-change` (typing), `input-commit` (Enter, blur), `step-key` (arrows,
-Home/End), `increment-press`, `decrement-press`, `wheel`, `reset` (form reset), `imperative`.
+```ts
+type NumberInputValueChangeReason =
+  | 'input-change'     // typing
+  | 'input-commit'     // Enter, blur
+  | 'step-key'         // arrows, Home/End
+  | 'increment-press' | 'decrement-press' | 'wheel'
+  | 'reset';           // form reset
+type NumberInputValueChangeDetails = ChangeDetails<NumberInputValueChangeReason> & { valueAsString: string };
+type NumberInputValueCommitReason = 'input-commit';
+interface NumberInputValueCommitDetails { reason: NumberInputValueCommitReason; event?: Event; valueAsString: string }
+type NumberInputValueInvalidReason = 'range-overflow' | 'range-underflow';
+interface NumberInputValueInvalidDetails { reason: NumberInputValueInvalidReason; event?: Event; valueAsString: string }
+interface NumberInputFocusChangeDetails { event: FocusEvent }
+```
+
+No `imperative`: only the kernel api (`increment`, `decrement`, `setValue`) sends it, and the lab
+exposes no api. The commit, invalid and focus details are notifications (fresh objects, no
+`cancel()`).
+
+### The value model (R216)
+
+The value is the number the text reads as: `null` while the field is empty or holds a partial
+number (`-`, `.`). The kernel keeps the text itself, and `details.valueAsString` carries it.
+
+- `onValueChange` fires before every accepted text change, also one that keeps the number: typing
+  `1` then `.` calls `(1, { valueAsString: '1' })`, then `(1, { valueAsString: '1.' })`.
+  `details.cancel()` keeps the current text.
+- A controlled `value` equal to the typed text's number keeps that text, so `1.`, `-`, `0.0` and a
+  pasted `12.` survive a parent that stores the number. Any other value reformats the text (a value
+  set from outside shows formatted).
+- A typed value the parent ignores (it keeps `5`) stays in the input until Enter or blur, which put
+  `5` back, as the string value did.
 
 Dropped Ark props: `ids`, `asChild`, `dir`, `className` (DS omits it too), and the Ark callback
 shapes (`onValueChange({ value, valueAsNumber })` and the rest take the lab shapes above).
@@ -76,7 +106,7 @@ none, and there are no `--input` / `--increment-trigger` test ids. See
 - A stepper press steps once, then repeats after 300 ms every 50 ms while held; it stops at a
   bound, where the stepper goes `disabled`.
 - Typing keeps the raw text; a character that can't make a number (`a`, `e`, `+`, a second `.`)
-  is refused. An empty field has no `aria-valuenow` and `valueAsNumber` NaN.
+  is refused. An empty field has no `aria-valuenow` and the value `null`.
 - The caret keeps its place across a reformat (Zag `getNextCursorPosition`); on mount it sits at
   the end of the text, so a `FieldLabel` click focuses there (N14).
 - The wheel steps only with `allowMouseWheel`, while the input has focus.
@@ -92,7 +122,7 @@ none, and there are no `--input` / `--increment-trigger` test ids. See
   label click focuses it; the steppers' `aria-controls` follow it), `aria-describedby` (the
   mounted `FieldDescription`) and `aria-errormessage` (the mounted `FieldError`, while the
   NumberInput itself is invalid).
-- `invalid = error ?? field.invalid`, `disabled ?? field.disabled`, `readOnly ?? field.readOnly`,
+- `invalid = invalid ?? field.invalid`, `disabled ?? field.disabled`, `readOnly ?? field.readOnly`,
   `required ?? field.required`. In a valid Field `invalid` is `false`, so out of range shows no
   invalid look (as Ark); outside a Field out of range is invalid (Zag).
 
@@ -102,7 +132,7 @@ none, and there are no `--input` / `--increment-trigger` test ids. See
 | --- | --- |
 | In an invalid Field with a mounted `FieldError`, the input has no `aria-errormessage` (N14) | It names the error text |
 | After a clamping blur, `onValueCommit` and `onFocusChange(false)` report the pre-clamp value (42 while the field shows 10) (N11) | They report the clamped value |
-| `onValueInvalid` fires on every out-of-range flip, so also on the way back into range, with a wrong reason (57 + ArrowUp → `rangeUnderflow` at 10; `allowOverflow` 12 + Home → `rangeUnderflow` at 0) (N11) | Fires only on leaving the range. A step that stays out of range reports nothing in both |
+| `onValueInvalid` fires on every out-of-range flip, so also on the way back into range, with a wrong reason (57 + ArrowUp → Zag's `rangeUnderflow` at 10; `allowOverflow` 12 + Home → `rangeUnderflow` at 0) (N11) | Fires only on leaving the range. A step that stays out of range reports nothing in both |
 | `focusInputOnChange={false}`: a stepper click leaves `data-focus` on the root with no DOM focus (N9) | `data-focus` follows DOM focus |
 | `onFocusChange(false)` on Enter, and `onFocusChange(true)` on a stepper press without focus | Follows DOM focus only |
 | `button.click()` on a stepper (a key or a screen reader) does nothing (N9) | Steps once |
@@ -116,15 +146,17 @@ none, and there are no `--input` / `--increment-trigger` test ids. See
 - The wheel does nothing while read-only.
 - A lone `.` in an empty percent field is refused (DS shows `0%`, N8).
 
-## Migration (today → lab)
+## Migration (`MIGRATION.md` → `number-input-api`)
 
 | Today | Lab |
 | --- | --- |
 | `import { NumberInput } from '@wallarm-org/design-system'` | `NumberInput` from the lab; the same props, minus the dropped ones |
-| `onValueChange={({ value, valueAsNumber }) => …}` | `onValueChange={(value, details) => …}`; `details.valueAsNumber`, `details.reason`, `details.cancel()` keeps the old text |
-| `onValueCommit={({ value, valueAsNumber }) => …}` | `onValueCommit={(value, { valueAsNumber, reason }) => …}`; after a clamping blur it gets the clamped value |
-| `onValueInvalid={({ reason, value, valueAsNumber }) => …}` | the same object; fires only on leaving the range |
-| `onFocusChange={({ focused }) => …}` | `onFocusChange={focused => …}`; follows DOM focus |
+| `value` / `defaultValue` text (`'999'`, default `'0'`) | a number or `null` (`999`, default `0`) (#1) |
+| `onValueChange={({ value, valueAsNumber }) => …}` | `onValueChange={(value, details) => …}`: `value` is the number, `details.valueAsString` the text, `details.reason`; `details.cancel()` keeps the old text (#1) |
+| `onValueCommit={({ value, valueAsNumber }) => …}` | `onValueCommit={(value, { reason, event, valueAsString }) => …}`; after a clamping blur it gets the clamped value (#4) |
+| `onValueInvalid={({ reason, value, valueAsNumber }) => …}` | `onValueInvalid={(value, { reason, event, valueAsString }) => …}`, reason `range-overflow` / `range-underflow`; fires only on leaving the range (#3) |
+| `onFocusChange={({ focused }) => …}` | `onFocusChange={(focused, { event }) => …}`; follows DOM focus (#4) |
+| `error` | `invalid` (#2) |
 | `ids`, `asChild`, `dir`, `className` | gone (the kernel owns the ids; style through the root props) |
 | `translations.valueText` | gone (DS sets none) |
 | DS `Field` around it (Ark's) | the lab `Field`: the input takes the control id, the description and, while invalid, the error (R70) |
