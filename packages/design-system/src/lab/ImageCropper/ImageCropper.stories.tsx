@@ -470,7 +470,10 @@ export const Controlled: Story = args => {
       setError(EXPORT_ERROR);
     }
   };
+  // DS `api.reset()` asks `onZoomChange` for the initial zoom; the lock rejects it and Zag keeps
+  // the zoom and the offset, so a locked Reset changes nothing.
   const handleReset = () => {
+    if (locked) return;
     setCropperKey(value => value + 1);
     setZoom(1.5);
   };

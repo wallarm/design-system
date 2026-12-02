@@ -6,12 +6,13 @@
 // image `transform`, the selection rect or the selection ARIA instead, named at each case.
 import { createRef, type ReactNode, StrictMode, useLayoutEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { patternProblems } from '@wallarm-org/behaviors/testing';
 import * as Ds from '../../components/ImageCropper';
 import { Slider, SliderControl, SliderThumb } from '../Slider';
 import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
+import * as LabStories from './ImageCropper.stories';
 import * as LabIndex from './index';
 import {
   type CropImageOptions,
@@ -925,5 +926,28 @@ describe('ImageCropper look and pattern', () => {
       // Copied: Zag handles no Home.
       "div#crop-selection[role=slider]: Home should set the value to its minimum, 0, but it's 100 (APG slider).",
     ]);
+  });
+});
+
+describe('ImageCropper Controlled story', () => {
+  it('Reset is a no-op while zoom is locked, as in DS (Zag rejects the reset zoom)', () => {
+    // A `StoryFn` takes `(args, context)`; the story reads only `args`.
+    const LabControlled = LabStories.Controlled as unknown as () => ReactNode;
+    render(<LabControlled />);
+    const lab = within(screen.getByTestId('lab'));
+    completeImage(lab.getByTestId('cropper--image'));
+    const selection = lab.getByTestId('cropper--selection');
+    key(selection, { key: '+' });
+    key(selection, { key: '+' });
+    const before = selection.getAttribute('aria-valuetext');
+    expect(before).toMatch(/Zoom 170%/);
+    fireEvent.click(lab.getByTestId('cropper-lock-zoom'));
+    fireEvent.click(lab.getByRole('button', { name: 'Reset' }));
+    expect(lab.getByTestId('cropper--selection')).toHaveAttribute('aria-valuetext', before ?? '');
+    fireEvent.click(lab.getByTestId('cropper-lock-zoom'));
+    fireEvent.click(lab.getByRole('button', { name: 'Reset' }));
+    expect(lab.getByTestId('cropper--selection').getAttribute('aria-valuetext')).toMatch(
+      /Zoom 150%/,
+    );
   });
 });

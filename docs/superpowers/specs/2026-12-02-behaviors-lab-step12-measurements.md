@@ -254,6 +254,7 @@ Lab story `behaviors-lab-components-imagecropper--<story>` vs the DS half embedd
 | `+` `+` ArrowLeft, then Reset | `api.reset()` re-centres | remount re-centres: valuetext and image `transform` equal the initial ones | spec §4 row 3 (Reset is a remount) | DS story Reset button |
 | With File Upload: a non-image `.png` picked | alert "This image could not be opened. Choose another file." | same text, Save disabled | equal | DS story `onError` |
 | Controlled: Lock zoom, then `+` on the selection and ArrowRight on the slider | zoom stays 150% | zoom stays 150%, slider 1.5; unlocked ArrowRight → 160% | equal | e2e controlled rows |
+| Controlled: zoom to 170% and pan, Lock zoom, Reset (review round 1, `$SP/step12/probes/review7.mjs`) | stays "X 42, Y 91 … Zoom 170%": Zag `context.set('zoom', initial)` is rejected by the locked `onZoomChange`, `useCropperMachine` restores zoom and offset | stays "X 42, Y 91 … Zoom 170%", slider 1.7: `handleReset` returns while locked; unlocked Reset → "X 33, Y 83 … Zoom 150%" on both | equal | DS story Reset + lock |
 | Geometry: Switch source orientation | portrait viewport | 100×200, "X 0, Y 100 … Zoom 100%" | equal | e2e geometry rows |
 | Console errors, all five | none | none | equal | — |
 
