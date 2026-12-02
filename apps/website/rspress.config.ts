@@ -42,19 +42,25 @@ export default defineConfig({
   // Baked into llms.txt / llms-full.txt and the per-page "For AI agents" hint.
   siteOrigin,
   outDir,
-  title: 'Wallarm Design System',
+  title: 'Wallarm Design',
+  // Same mark as Storybook's tab icon (copied from packages/design-system/.storybook/assets).
+  icon: '/favicon.svg',
   description: 'React components, tokens and AI tooling for Wallarm products',
   llms: true,
   plugins: [cleanSearchIndex()],
   // Example code is noise in search results; headings, prose and prop tables stay.
   search: { codeBlocks: false },
   globalStyles: path.join(dir, 'styles/global.css'),
-  globalUIComponents: [path.join(dir, 'theme/StorybookRedirect.tsx')],
+  globalUIComponents: [
+    path.join(dir, 'theme/StorybookRedirect.tsx'),
+    path.join(dir, 'theme/HeadingLink.tsx'),
+  ],
   markdown: {
     globalComponents: [
       path.join(dir, 'theme/components/StoryPreview.tsx'),
       path.join(dir, 'theme/components/Explorer.tsx'),
       path.join(dir, 'theme/components/TokenTable.tsx'),
+      path.join(dir, 'theme/components/ComponentList.tsx'),
       path.join(dir, 'theme/components/TemplateGallery.tsx'),
       path.join(dir, 'theme/components/SectionOverview.tsx'),
       path.join(dir, 'theme/components/GenUiPlayground.tsx'),

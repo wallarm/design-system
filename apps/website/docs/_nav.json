@@ -1,23 +1,8 @@
 [
   {
-    "text": "Get Started",
+    "text": "Docs",
     "link": "/get-started/",
-    "activeMatch": "^/get-started/"
-  },
-  {
-    "text": "AI",
-    "link": "/ai/",
-    "activeMatch": "^/ai/"
-  },
-  {
-    "text": "Guides",
-    "link": "/guides/",
-    "activeMatch": "^/guides/"
-  },
-  {
-    "text": "Foundations",
-    "link": "/foundations/",
-    "activeMatch": "^/foundations/"
+    "activeMatch": "^/(get-started|guides|foundations|patterns)/|^/ai/(?!generative-ui-playground)"
   },
   {
     "text": "Components",
@@ -25,13 +10,13 @@
     "activeMatch": "^/components/"
   },
   {
-    "text": "Patterns",
-    "link": "/patterns/",
-    "activeMatch": "^/patterns/"
-  },
-  {
     "text": "Templates",
     "link": "/templates/",
     "activeMatch": "^/templates/"
+  },
+  {
+    "text": "Playground",
+    "link": "/ai/generative-ui-playground",
+    "activeMatch": "^/ai/generative-ui-playground"
   }
 ]

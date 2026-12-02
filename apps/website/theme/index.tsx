@@ -3,22 +3,28 @@ import './reactAriaPolyfill';
 import { useLayoutEffect } from 'react';
 import { BrowserOnly, useDark, usePage } from '@rspress/core/runtime';
 import {
-  EditLink as OriginalEditLink,
   Layout as OriginalLayout,
   Search as OriginalSearch,
+  getCustomMDXComponent as originalMDXComponents,
   type RootProps,
 } from '@rspress/core/theme-original';
 import { DateFormatProvider } from '@wallarm-org/design-system/DateFormatProvider';
 import { ThemeProvider, useTheme } from '@wallarm-org/design-system/ThemeProvider';
 import { Toaster } from '@wallarm-org/design-system/Toast';
+import { docParagraph } from './DocParagraph';
+import { DocsOutline } from './DocsOutline';
+import { DocTable } from './DocTable';
+import { InlineCode } from './InlineCode';
 import { NavBrand } from './NavBrand';
 import { SearchSectionsHost } from './SearchSections';
+import { SiteHeader } from './SiteHeader';
 
 export * from '@rspress/core/theme-original';
-export { HomeHero } from './HomeHero';
+// The home page: the landing (theme/landing). ./HomeHero.tsx is the previous hero, kept for
+// reference and no longer mounted.
+export { LandingHero as HomeHero } from './landing/LandingHero';
 
-// The home page is the hero alone, one screen tall: HomeHero draws its own background, and there
-// are no feature cards or footer message.
+// The landing draws the whole home page itself: no stock background, feature cards or footer.
 export const HomeBackground = () => null;
 export const HomeFeature = () => null;
 export const HomeFooter = () => null;
@@ -31,19 +37,9 @@ function ThemeSync() {
   return null;
 }
 
-// Generated pages (gitignored, see apps/website/.gitignore) have no source file to edit; component
-// pages link Source.
-const GENERATED = ['/components/', '/foundations/', '/patterns/', '/templates/'];
-
-const isGenerated = (routePath: string): boolean =>
-  routePath === '/get-started/changelog' ||
-  (GENERATED.some(p => routePath.startsWith(p)) && routePath !== '/foundations/icons');
-
-export function EditLink(props: Parameters<typeof OriginalEditLink>[0]) {
-  const { routePath } = usePage().page;
-  if (isGenerated(routePath)) return null;
-  return <OriginalEditLink {...props} />;
-}
+// No "Edit this page" anywhere: the site's readers are not its editors, and those who edit it
+// know where the sources are.
+export const EditLink = () => null;
 
 export function Root({ children }: RootProps) {
   return (
@@ -55,11 +51,39 @@ export function Root({ children }: RootProps) {
   );
 }
 
+// The right-hand column: the design system's TableOfContents and nothing else. The stock "Edit
+// this page" link that sat under it is not for the site's readers.
+export function Outline() {
+  return <DocsOutline />;
+}
+
 export function Layout(props: Parameters<typeof OriginalLayout>[0]) {
   return <OriginalLayout {...props} navTitle={<NavBrand />} />;
 }
 
-// Stock Search plus the section shortcuts (see SearchSectionsHost).
+export { Sidebar } from './DocsSidebar';
+export { LlmsContainer } from './PageActions';
+
+// Rspress's map of Markdown elements to components, with inline code and tables drawn by the
+// design system.
+export function getCustomMDXComponent() {
+  const base = originalMDXComponents();
+  return {
+    ...base,
+    code: InlineCode,
+    table: DocTable,
+    p: docParagraph(base.p, base.strong),
+  };
+}
+
+// One header for the whole site. The home page mounts its own floating copy (LandingHero).
+export function Nav() {
+  const { pageType } = usePage().page;
+  return pageType === 'home' ? null : <SiteHeader />;
+}
+
+// Stock Search plus the section shortcuts (see SearchSectionsHost). Not on screen while the site
+// header carries the design system's SearchModal; kept for the stock dialog and its tests.
 export function Search() {
   return (
     <>

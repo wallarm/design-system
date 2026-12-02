@@ -172,24 +172,6 @@ body .rp-sidebar-item--active:hover {
     border-radius: var(--radius-6);
 }
 
-/* Guideline pages fold long component lists (scripts/render.ts componentsLine): pulled up to the
-   line it continues, without Rspress's details padding that would indent the summary. */
-.rp-doc details[data-slot='guideline-components'] {
-    margin: calc(-1 * var(--spacing-8)) 0 var(--spacing-16);
-    padding: 0;
-}
-
-[data-slot='guideline-components'] summary {
-    width: fit-content;
-    cursor: pointer;
-    color: var(--color-text-secondary);
-    font-size: var(--text-sm);
-}
-
-[data-slot='guideline-components'] summary:hover {
-    color: var(--color-text-primary);
-}
-
 /* The agents' look demo (components/meet-the-new-agents): the sidebar stays, and the standalone
    page fills the rest of the window, so the doc chrome around it (title, outline, padding) goes. */
 .rp-doc-layout__doc-container:has(.look-demo) {
@@ -210,4 +192,454 @@ body .rp-sidebar-item--active:hover {
     width: 100%;
     height: calc(100vh - var(--rp-nav-height, 64px));
     border: 0;
+}
+
+/* ---- Landing (theme/landing) ----------------------------------------------------------------- */
+/* The header floats over the first screen and gets a page-coloured backdrop as the first screen
+   turns into a card (--landing-p 0..1, set on the header's wrapper by LandingHero). */
+.landing-header {
+    background: color-mix(
+        in oklab,
+        var(--color-bg-page-bg)
+            calc(var(--landing-p, 0) * var(--landing-p, 0) * var(--landing-p, 0) * 100%),
+        transparent
+    );
+}
+
+@keyframes landing-rise {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+}
+
+.landing-rise {
+    animation: landing-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* The edge of a sheet: a touch darker than its faces and shaded by the light (--edge-shade, set
+   per frame by the stage), so the thin slab still reads when it turns side-on. */
+.landing-edge {
+    inset: 0.5px;
+    background: color-mix(in oklab, var(--color-bg-surface-1), var(--color-slate-950) 9%);
+}
+
+/* One soft, wide shadow under the whole sheet instead of a hard card shadow. */
+.landing-shadow {
+    box-shadow:
+        0 24px 48px -12px color-mix(in oklab, var(--color-slate-950) 14%, transparent),
+        0 4px 12px color-mix(in oklab, var(--color-slate-950) 5%, transparent);
+}
+
+/* Light on a face, from the upper left, as three ready-made layers. The stage only changes their
+   opacity (and slides the band), which the compositor does without repainting the sheet.
+   --light-gain turns the white layers down in the dark theme. */
+.landing-shade {
+    background:
+        linear-gradient(
+            135deg,
+            transparent 40%,
+            color-mix(in oklab, var(--color-slate-950) 18%, transparent) 100%
+        ),
+        color-mix(in oklab, var(--color-slate-950) 12%, transparent);
+}
+
+.landing-glow {
+    background: linear-gradient(
+        135deg,
+        color-mix(in oklab, white calc(36% * var(--light-gain, 1)), transparent) 0%,
+        transparent 45%
+    );
+}
+
+.landing-band {
+    left: 20%;
+    width: 60%;
+    background: linear-gradient(
+        105deg,
+        transparent 0%,
+        color-mix(in oklab, white calc(40% * var(--light-gain, 1)), transparent) 50%,
+        transparent 100%
+    );
+}
+
+/* Dark theme: the sheets are dark, so white light reads far stronger; turn it well down. */
+html.rp-dark [data-slot='landing-stage'] {
+    --light-gain: 0.3;
+}
+
+/* Dark theme: a sheet one step lighter than the stage behind it, or dark sheets sink into it. */
+html.rp-dark [data-slot='landing-stage'] [data-face],
+html.rp-dark .landing-back {
+    background: var(--color-bg-surface-2);
+}
+
+/* "When to use" on the back shows only on sheets tall enough for it. */
+.landing-back {
+    container-type: size;
+}
+
+.landing-when {
+    display: none;
+}
+
+@container (min-height: 250px) {
+    .landing-when {
+        display: flex;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landing-rise {
+        animation: none;
+    }
+}
+
+/* The doc layout hugs the left edge of the window: the sidebar starts at the edge, the content
+   follows it, the outline follows the content. Nothing is centred, so nothing shifts between
+   window sizes. Sidebar and outline are the same width. `html:root` because Rspress declares the
+   same variables on :root later in the bundle. */
+html:root {
+    --rp-sidebar-width: 264px;
+    --rp-outline-width: 264px;
+    --rp-sidebar-margin-left: 0px;
+    --rp-outline-margin-right: 0px;
+}
+
+/* The sidebar column: the same 8px of air on its left and right, with the design system's
+   NavPanel rhythm inside (DocsSidebar draws the list). No top padding here: the pinned search
+   field carries its own, so it does not shift when the list starts to scroll. */
+body .rp-doc-layout__sidebar {
+    --rp-sidebar-padding: 0 8px 16px;
+    padding: 0 8px 16px;
+}
+
+/* The outline column: room for a component name on one line, and no breaks inside a word unless
+   a single word is wider than the column. */
+[data-slot='docs-outline'] {
+    padding-inline: 16px 8px;
+}
+
+[data-slot='docs-outline'] [data-slot='table-of-contents'] {
+    width: 100%;
+    max-width: none;
+}
+
+[data-slot='docs-outline'] .line-clamp-2 {
+    overflow-wrap: break-word;
+    word-break: normal;
+}
+
+/* Doc headings: medium weight, like the rest of the system, and no stock "#" to the left on
+   hover (theme/HeadingLink.tsx puts a copy-link button to the right instead). */
+body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(h1, h2, h3, h4, h5, h6) {
+    font-weight: var(--font-weight-medium);
+}
+
+body .rp-doc .rp-header-anchor {
+    display: none;
+}
+
+/* Running text: the system's 14px body style in the primary text colour. The 24px line leaves
+   room for an inline code snippet (12px mono on a 2px pad) without pushing lines apart. */
+body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(p, li, td, th, blockquote) {
+    font-size: var(--text-sm);
+    line-height: 24px;
+    color: var(--color-text-primary);
+}
+
+/* An inline snippet rides the text baseline and never grows the line it sits in. It flows as
+   text: a long one (an import path in a narrow table cell) wraps where it must and keeps its
+   pill on every line, instead of dropping to a line of its own. */
+.rp-doc [data-slot='inline-code-snippet'] {
+    display: inline;
+    vertical-align: baseline;
+    line-height: 16px;
+    overflow-wrap: anywhere;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+}
+
+/* ---- Running text, site-wide ----------------------------------------------------------------
+   The page formatting rules of this site (the written version: .claude/rules/website-pages.md).
+   One idea runs through all of it, proximity: what belongs together sits close, what starts a
+   new thought gets air. Every distance is on the 4px grid:
+
+     4   between list items
+     8   a sub-heading and its block; a paragraph and the list it introduces
+     12  a heading (h3) and its block
+     16  between paragraphs; a heading (h2) and its block; a heading right under a heading
+     24  around a figure: code, table, preview, callout
+     32  above a sub-heading
+     40  above an h3
+     64  above an h2: a new section
+   ------------------------------------------------------------------------------------------- */
+
+/* Emphasis is medium, never bold: the system has no bold weight. */
+body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(strong, b) {
+    font-weight: var(--font-weight-medium);
+}
+
+/* Headings: 32 / 28 / 20 / 16, medium, with line heights tight enough to read as one line of a
+   title rather than a paragraph. */
+body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(h1) {
+    margin: 0 0 16px;
+    font-size: 32px;
+    line-height: 40px;
+}
+
+body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(h2) {
+    margin: 64px 0 16px;
+    font-size: 28px;
+    line-height: 36px;
+}
+
+body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(h3) {
+    margin: 40px 0 12px;
+    font-size: 20px;
+    line-height: 28px;
+}
+
+body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(h4, h5, h6),
+body .rp-doc .doc-subheading {
+    margin: 32px 0 8px;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-primary);
+}
+
+/* A heading owns what follows it: the block right under one gives up its own top margin, and
+   the heading's bottom margin is the whole distance. */
+body .rp-doc :is(h1, h2, h3, h4, h5, h6, .doc-subheading) + * {
+    margin-top: 0;
+}
+
+/* A heading right under a heading is one title in two lines, not two sections. */
+body .rp-doc :is(h1, h2, h3) + :is(h2, h3, h4, h5, h6, .doc-subheading) {
+    margin-top: 16px;
+}
+
+/* Paragraphs. */
+body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(p):not(:where(li p, .doc-subheading)) {
+    margin: 16px 0;
+}
+
+/* A paragraph that introduces a list keeps it close. */
+body .rp-doc p:has(+ :is(ul, ol)) {
+    margin-bottom: 8px;
+}
+
+body .rp-doc p + :is(ul, ol) {
+    margin-top: 8px;
+}
+
+/* Lists: an even 4px between items and a small, quiet dot instead of the heavy stock disc. */
+body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(ul, ol) {
+    margin: 16px 0;
+}
+
+body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(li) {
+    margin: 4px 0;
+}
+
+body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(li > ul, li > ol) {
+    margin: 4px 0;
+}
+
+body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(ul) {
+    padding-left: 20px;
+    list-style: none;
+}
+
+body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(ul > li) {
+    position: relative;
+}
+
+body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(ul > li)::before {
+    content: '';
+    position: absolute;
+    top: 10px;
+    left: -14px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--color-text-secondary);
+}
+
+/* Figures: code blocks, tables, live previews, callouts, the component list. More air than
+   between paragraphs, the same above and below, so a figure reads as one object in the text. */
+body .rp-doc :is(.rp-codeblock, .rp-callout, [data-slot='doc-table'], [data-slot='story-preview']) {
+    margin-block: 24px;
+}
+
+body .rp-doc [data-slot='component-list'] {
+    margin-block: 16px;
+}
+
+/* The actions under the page title belong to the title; the lead paragraph follows after a
+   clear step. */
+body .rp-doc [data-slot='page-actions'] {
+    margin-block: 0 24px;
+}
+
+/* A rule between sections carries its own air; the heading after it does not add more. */
+body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(hr) {
+    margin: 48px 0;
+}
+
+body .rp-doc hr + :is(h2, h3) {
+    margin-top: 0;
+}
+
+/* ---- Code blocks ----------------------------------------------------------------------------
+   The block itself is still Rspress's (highlighted at build time, so it costs the page no
+   script), dressed in the design system's CodeSnippet: same tinted background and no border,
+   mono 12px on a 20px line, and syntax colours from the --color-syntax-* tokens. */
+body .rp-codeblock {
+    --rp-code-font-size: var(--text-xs);
+    --rp-code-block-bg: var(--color-component-code-snippet-bg);
+    --rp-code-block-border: 0;
+    --rp-code-block-shadow: none;
+    --rp-code-title-bg: transparent;
+    border-radius: var(--radius-8);
+}
+
+body .rp-codeblock__content :where(code) {
+    padding: 12px 0;
+    line-height: 20px;
+}
+
+body .rp-codeblock .shiki span.line {
+    padding: 0 16px;
+}
+
+body .rp-codeblock__title {
+    padding: 8px 16px;
+    color: var(--color-text-secondary);
+    border-bottom: 1px solid var(--color-border-primary-light);
+}
+
+/* Shiki's css-variables theme, pointed at the system's syntax tokens (read here, never
+   redefined: the mapping of token to colour lives in the design system's semantic.css). */
+body .rp-codeblock .shiki {
+    --shiki-background: transparent;
+    --shiki-foreground: var(--color-syntax-no-syntax);
+    --shiki-token-keyword: var(--color-syntax-keyword);
+    --shiki-token-constant: var(--color-syntax-constant);
+    --shiki-token-string: var(--color-syntax-string);
+    --shiki-token-string-expression: var(--color-syntax-string);
+    --shiki-token-comment: var(--color-syntax-comment);
+    --shiki-token-function: var(--color-syntax-function);
+    --shiki-token-parameter: var(--color-syntax-variable);
+    --shiki-token-punctuation: var(--color-syntax-punctuation);
+    --shiki-token-link: var(--color-syntax-function);
+}
+
+/* Copy and wrap: the shape and states of a small ghost button, tucked into the corner. */
+body .rp-code-button-group {
+    top: 6px;
+    right: 6px;
+    gap: 2px;
+}
+
+body .rp-code-button-group__button {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-8);
+}
+
+body .rp-code-button-group__button:hover {
+    background-color: var(--color-states-primary-hover);
+}
+
+body .rp-code-button-group__icon {
+    width: 16px;
+    height: 16px;
+    color: var(--color-text-secondary);
+}
+
+/* The artboard a live component sits on: a wide, barely-there dot grid that fills the frame, so
+   the frame reads as a canvas holding the component rather than an empty box. One dot every
+   32px, centred so the grid is even at every edge. */
+.doc-canvas {
+    background-color: var(--color-bg-page-bg);
+    background-image: radial-gradient(
+        circle,
+        color-mix(in oklab, var(--color-text-secondary) 22%, transparent) 1px,
+        transparent 1.5px
+    );
+    background-size: 32px 32px;
+    background-position: center;
+}
+
+/* ---- Callouts -------------------------------------------------------------------------------
+   Still Rspress's block (the design system's Alert cannot hold long rich text yet), dressed as
+   an Alert through tokens: the same surface and border per colour, 12px radius, 12/16 padding,
+   a 14px medium title in the primary text colour and no coloured side bar.
+   note, details -> primary · tip -> success · info, important -> info · warning -> warning ·
+   danger -> destructive. `html:root` and `html.rp-dark` outrank Rspress's own declarations; the
+   tokens themselves switch with the theme. */
+html:root,
+html.rp-dark {
+    --rp-container-note-bg: var(--color-bg-surface-2);
+    --rp-container-note-border: var(--color-border-primary);
+    --rp-container-note-text: var(--color-text-primary);
+    --rp-container-note-code-bg: var(--color-component-code-snippet-bg);
+    --rp-container-details-bg: var(--color-bg-surface-2);
+    --rp-container-details-border: var(--color-border-primary);
+    --rp-container-details-text: var(--color-text-primary);
+    --rp-container-details-code-bg: var(--color-component-code-snippet-bg);
+    --rp-container-tip-bg: var(--color-bg-light-success);
+    --rp-container-tip-border: var(--color-border-success);
+    --rp-container-tip-text: var(--color-text-primary);
+    --rp-container-tip-code-bg: var(--color-component-code-snippet-bg);
+    --rp-container-info-bg: var(--color-bg-light-info);
+    --rp-container-info-border: var(--color-border-info);
+    --rp-container-info-text: var(--color-text-primary);
+    --rp-container-info-code-bg: var(--color-component-code-snippet-bg);
+    --rp-container-important-bg: var(--color-bg-light-info);
+    --rp-container-important-border: var(--color-border-info);
+    --rp-container-important-text: var(--color-text-primary);
+    --rp-container-important-code-bg: var(--color-component-code-snippet-bg);
+    --rp-container-warning-bg: var(--color-bg-light-warning);
+    --rp-container-warning-border: var(--color-border-warning);
+    --rp-container-warning-text: var(--color-text-primary);
+    --rp-container-warning-code-bg: var(--color-component-code-snippet-bg);
+    --rp-container-danger-bg: var(--color-bg-light-danger);
+    --rp-container-danger-border: var(--color-border-danger);
+    --rp-container-danger-text: var(--color-text-primary);
+    --rp-container-danger-code-bg: var(--color-component-code-snippet-bg);
+}
+
+body .rp-callout {
+    padding: 12px 16px;
+    border-radius: var(--radius-12);
+}
+
+body .rp-callout__title {
+    margin-bottom: 4px;
+    font-size: var(--text-sm);
+    line-height: 20px;
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-primary);
+}
+
+body .rp-callout__title::before {
+    content: none;
+}
+
+body .rp-callout__content,
+body .rp-callout__content :where(p, li) {
+    font-size: var(--text-sm);
+    line-height: 20px;
+    color: var(--color-text-primary);
+}
+
+body .rp-callout__content > :first-child {
+    margin-top: 0;
+}
+
+body .rp-callout__content > :last-child {
+    margin-bottom: 0;
 }
