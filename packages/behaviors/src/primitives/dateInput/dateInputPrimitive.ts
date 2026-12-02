@@ -183,7 +183,12 @@ type Settings = Pick<
 const keyOf = (value: string | null) => String(value);
 const present = (flag: unknown) => (flag ? '' : undefined);
 
-function formatOf(kind: Kind, options: Options, userLocale: string | null): Format {
+/** The format a field shows: the options over the locale read on connect (`en-US` before). */
+export function formatOf(
+  kind: Kind,
+  options: Pick<Options, 'locale' | 'granularity' | 'hourCycle'>,
+  userLocale: string | null,
+): Format {
   const locale = options.locale ?? userLocale ?? 'en-US';
   return {
     kind,
@@ -206,7 +211,8 @@ const isPartial = (state: DateInputState) => {
   return typesOf(state.format).some(type => fields[type] !== null);
 };
 
-function layoutFor(options: Options, format: Format) {
+/** The `layout` option resolved for a format, else the locale's. */
+export function layoutFor(options: Pick<Options, 'layout'>, format: Format) {
   const { layout } = options;
   if (!layout) return layoutOf(format);
   return typeof layout === 'function' ? layout(typesOf(format), format) : layout;
@@ -214,9 +220,8 @@ function layoutFor(options: Options, format: Format) {
 
 const descriptionFormatters = new Map<string, Intl.DateTimeFormat>();
 
-function descriptionOf(value: string | null, format: Format) {
-  if (value === null) return '';
-  // Behavior: react-aria useDateField description ("Selected Date: …", recon date-input.md §2.5).
+/** A value as words, like `January 1, 2026` or `10:30 PM`, for a hidden description. */
+export function describeValue(value: string, format: Format): string {
   const date = format.kind === 'date' ? dateOf(value) : '2001-01-01';
   const time = timeParts(format.kind === 'time' ? value : value.slice(11));
   const options: Intl.DateTimeFormatOptions = {
@@ -240,8 +245,14 @@ function descriptionOf(value: string | null, format: Format) {
   const instant = new Date(0);
   instant.setUTCFullYear(year, month - 1, day);
   instant.setUTCHours(time?.hour ?? 0, time?.minute ?? 0, time?.second ?? 0, 0);
+  return formatter.format(instant);
+}
+
+function descriptionOf(value: string | null, format: Format) {
+  if (value === null) return '';
+  // Behavior: react-aria useDateField description ("Selected Date: …", recon date-input.md §2.5).
   const label = format.kind === 'time' ? 'Selected Time' : 'Selected Date';
-  return `${label}: ${formatter.format(instant)}`;
+  return `${label}: ${describeValue(value, format)}`;
 }
 
 // What the options make of the stored fields, per stored state and options object: every part's

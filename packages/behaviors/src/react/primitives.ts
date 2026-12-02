@@ -78,6 +78,17 @@ export {
   useTimeInputState,
 } from '../primitives/dateInput/DateInput';
 export {
+  DateRangeInputClear,
+  DateRangeInputDescription,
+  DateRangeInputField,
+  DateRangeInputHiddenInput,
+  DateRangeInputLiteral,
+  DateRangeInputRoot,
+  DateRangeInputSegment,
+  DateRangeInputSeparator,
+  useDateRangeInputState,
+} from '../primitives/dateInput/DateRangeInput';
+export {
   Backdrop as DialogBackdrop,
   Close as DialogClose,
   Content as DialogContent,

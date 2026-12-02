@@ -43,6 +43,7 @@ Ported files (keep this list current):
 - `src/date/time.ts` and the ported cases of `time.test.ts`, from `packages/core/src/components/date-input/date-input-model.ts` and `packages/core/test/date-input.test.ts`
 - `src/primitives/dateInput/dateInputModel.ts` and the ported cases of `dateInputModel.test.ts`, from `packages/core/src/components/date-input/date-input-model.ts` and `packages/core/test/date-input.test.ts`
 - `src/primitives/dateInput/dateInputPrimitive.ts` (the api and slots) and the api cases of `DateInput.test.tsx`, from `packages/core/src/components/date-input/{date-input-api,date-input-parts,date-input,time-input}.ts` and `packages/core/test/date-input.test.ts`
+- The range rules of `src/primitives/dateInput/dateRangeInputPrimitive.ts`, from `packages/core/src/components/date-picker/date-picker-api.ts`
 - `src/primitives/calendar/calendarModel.ts` and the ported cases of `calendarModel.test.ts`, from `packages/core/src/components/calendar/calendar-model.ts` and `packages/core/test/calendar.test.ts`
 - `src/primitives/calendar/calendarPrimitive.ts` (api and slots, controller dropped) and the api cases of `Calendar.test.tsx`, from `packages/core/src/components/calendar/{calendar-api,calendar}.ts` and `packages/core/test/calendar.test.ts`
 - The `pageLocale`, `bindPageLocale` and `localeOf` additions to `src/text/locale.ts`, from `packages/core/src/foundation/text/locale.ts`
