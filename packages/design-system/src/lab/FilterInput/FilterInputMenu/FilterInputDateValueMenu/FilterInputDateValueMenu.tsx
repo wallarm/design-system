@@ -1,6 +1,7 @@
-import { type FC, type KeyboardEvent, type RefObject, useState } from 'react';
+import { type FC, type KeyboardEvent, type RefObject, useRef, useState } from 'react';
 import type { PositionOptions } from '@wallarm-org/behaviors';
 import { cn } from '../../../../utils/cn';
+import { mergeRefs } from '../../../../utils/mergeRefs';
 import {
   Calendar,
   CalendarApplyButton,
@@ -64,13 +65,20 @@ export const FilterInputDateValueMenu: FC<FilterInputDateValueMenuProps> = ({
   menuRef,
   className,
 }) => {
+  const contentRef = useRef<HTMLDivElement>(null);
   const handleOpenChange = (next: boolean, details: DropdownMenuChangeDetails) => {
-    // Escape is the content's (below), as DS stopped it before Ark's menu saw it. A dismiss from
-    // another FilterInput menu is a hand-off: DS `onRequestDismiss={keepOpenOnMenuHandoff}`.
+    // Escape inside the content is the content's (below), as DS stopped it before Ark's menu saw
+    // it; Escape elsewhere (the FilterInput input) closes, as Ark's dismissable layer. A dismiss
+    // from another FilterInput menu is a hand-off: DS `onRequestDismiss={keepOpenOnMenuHandoff}`.
+    const target = details.event?.target;
+    const ownEscape =
+      details.reason === 'escape' &&
+      target instanceof Node &&
+      contentRef.current?.contains(target) === true;
     const handoff =
       (details.reason === 'outside-press' || details.reason === 'focus-outside') &&
-      isMenuRelated(details.event?.target);
-    if (!next && (details.reason === 'escape' || handoff)) {
+      isMenuRelated(target);
+    if (!next && (ownEscape || handoff)) {
       details.cancel();
       return;
     }
@@ -98,7 +106,7 @@ export const FilterInputDateValueMenu: FC<FilterInputDateValueMenuProps> = ({
       positioning={positioning}
     >
       <DropdownMenuContent
-        ref={menuRef}
+        ref={mergeRefs(menuRef, contentRef)}
         className={cn('w-fit', className)}
         data-filter-input-menu='true'
         onKeyDown={handleKeyDown}

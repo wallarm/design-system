@@ -60,7 +60,9 @@ imported by file path) as DS's `index.ts` does.
   starts: Prev / Next and the arrow keys move from there. A new parsed month remounts the grid on it;
   the pending value lives above, so it stays.
 - **Escape** on the content: `preventDefault`, `stopPropagation`, then `onEscape()` (else
-  `onOpenChange(false)`). The lab menu's own `escape` close is vetoed, so Escape never closes twice.
+  `onOpenChange(false)`). The lab menu's own `escape` close is vetoed for a target inside the
+  content, so Escape never closes twice. Escape elsewhere (focus in the FilterInput input) is the
+  lab menu's: `onOpenChange(false)`, no `onEscape`, as Ark's dismissable layer in DS.
 - **Hand-off.** DS `onRequestDismiss={keepOpenOnMenuHandoff}` becomes an `onOpenChange` veto:
   `details.cancel()` when an `outside-press` / `focus-outside` target is inside another
   `[data-filter-input-menu]` (DS's `isMenuRelated`, inlined: `FilterInput/lib/dom.ts` imports Ark
