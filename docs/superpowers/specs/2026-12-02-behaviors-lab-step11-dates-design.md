@@ -267,6 +267,7 @@ Not breaking: `onOpenChange(open, details)` (extra arg), `defaultMonth`, the inl
 | 4 | `DateRangeProvider`, `useDateRangeContext`, `DateRangeStartValue`, `DateRangeEndValue`, `DateRangeSeparator` (+ Props) removed; with them per-field consumer `data-*` / `aria-*` targets go (analytics wrapper-level; derive per field from the new `details.field`; start/end parts are an additive follow-up) | report | 0 |
 | 5 | a reversed range is invalid (red border) and not emitted; one change per finished segment; a controlled `null` clears a partial; read-only segments reach AT (`aria-readonly`); the U+2069 literal is gone; Clear focuses the first start segment (OB-R11) | report text | 1 file (already validates itself) |
 | 6 | react-aria DOM gone (ids, pressable attrs, "Selected Range" node wording, `aria-label` "day, Start Date, " → kernel wording) | report | 0 |
+| 7 | consumer `id` / `aria-label` / `aria-labelledby` / `aria-describedby` move from the wrapper to the segment group (`data-testid`, `data-*`, events stay) | report selectors on the wrapper; locate by `data-testid` / `getByRole('group', { name })` | 0 |
 
 Not breaking: `name` / `startName` / `endName` / `form` / `required`, new test ids, `granularity` widening.
 
