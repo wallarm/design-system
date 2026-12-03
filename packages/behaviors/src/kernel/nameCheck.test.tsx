@@ -4,6 +4,7 @@ import { render } from '@testing-library/react';
 import { Root as AccordionRoot, Heading, Item, Trigger } from '../react/parts/accordion/Accordion';
 import { Root as FieldRoot, Label } from '../react/parts/field/Field';
 import { Input, Root as NumberInputRoot } from '../react/parts/numberInput/NumberInput';
+import { HiddenInput, Root as SliderRoot } from '../react/parts/slider/Slider';
 
 const UNNAMED =
   '[behaviors] accordion.trigger has no accessible name. Add text, aria-label or aria-labelledby.';
@@ -57,7 +58,9 @@ it('does not warn for asChild aria-label, a later label, or a hidden input', asy
         <Input />
       </NumberInputRoot>
       <label htmlFor='qty'>Quantity</label>
-      <input type='hidden' name='token' />
+      <SliderRoot>
+        <HiddenInput index={0} />
+      </SliderRoot>
       <div aria-hidden='true'>
         <Accordion>
           <Trigger value='a' />
