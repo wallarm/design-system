@@ -387,6 +387,7 @@ export const dialog = definePrimitive({
       },
     };
   },
+  agent: { actions: { setOpen: (api, open: boolean) => api.setOpen(open) }, reveals: false },
   slots: {
     root: {},
     trigger: {

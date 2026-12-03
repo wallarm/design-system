@@ -32,4 +32,26 @@ describe('registry', () => {
     ]);
     expect(copy.elementOf(heard[0]?.ref ?? '')).toBe(screen.getByTestId('digest'));
   });
+
+  it("an agent from a second copy's snapshot lists the checkbox the first copy rendered", async () => {
+    render(
+      <Checkbox.Root data-testid='digest'>
+        <Checkbox.Control />
+        <Checkbox.Label>Send a weekly digest</Checkbox.Label>
+        <Checkbox.Input />
+      </Checkbox.Root>,
+    );
+    // Copy A installs its watchers.
+    cleanups.push(observe(() => undefined));
+    rs.resetModules();
+    const copy: typeof import('./index') = await import('./index');
+    expect(copy.createAgent().snapshot()).toEqual([
+      expect.objectContaining({
+        component: 'checkbox',
+        label: 'Send a weekly digest',
+        testId: 'digest',
+        actions: ['setChecked'],
+      }),
+    ]);
+  });
 });

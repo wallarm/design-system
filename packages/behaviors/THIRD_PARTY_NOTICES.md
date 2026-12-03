@@ -71,6 +71,7 @@ Ported files (keep this list current):
 - `src/kernel/nameCheck.ts`, from `packages/core/src/foundation/text/name-check.ts` (`checkName` only; `nameFrom` skipped, role list and label-for check added, a check a microtask after mount, confirmed a task later before warning)
 - `src/agent/{registry,marks,observe}.ts`, `observe.test.tsx` and `marks.test.tsx`, from `packages/core/src/page/observe/*` and `packages/core/test/{observe,agent-marks}.test.ts` (registry state realm-global)
 - `src/kernel/disabled.ts`, from `packages/core/src/foundation/forms/form.ts` (`fieldsetDisabled`, `isDisabledElement`)
+- `src/agent/agent.ts` and `agent.test.tsx`, from `packages/core/src/page/agent/agent.ts` and `packages/core/test/agent{,-later,-server}.test.ts` (explicit adapters for verb guessing, test-id refs added)
 - `src/primitives/fileInput/fileInputPrimitive.ts`, `src/react/parts/fileInput/FileInput.tsx` and `src/react/parts/fileInput/FileInput.test.tsx`, from `components/file-input/file-input-api.ts`, `components/file-input/file-input.ts` and `components/file-input/file-input-dropzone.ts`
 - `src/primitives/numberInput/numberInputPrimitive.ts`, from `components/number-input/number-input-api.ts` and `components/number-input/number-input.ts`
 - `src/primitives/pagination/paginationRange.ts` and `paginationRange.test.ts`, from `packages/core/src/components/pagination/pagination-range.ts` and `packages/core/test/pagination.test.ts` (the range cases)
