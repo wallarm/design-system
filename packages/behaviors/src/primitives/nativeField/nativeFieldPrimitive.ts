@@ -44,11 +44,18 @@ export const nativeField = definePrimitive({
         bound = el;
         // The value it starts with is not a change; it is the `previous` of the first one.
         ctx.store.set({ value: el.value });
+        // An app that sets the value from code fires no `input`: mirror it before an edit, so the
+        // edit's `previous` is what the element showed.
+        const mirror = () => ctx.store.set({ value: el.value });
+        // Every `input` is an edit, even one back to a value the store missed (an autofill fires no
+        // `beforeinput`), so it is always heard.
         const onInput = (event: Event) => {
-          change('value', el.value, { reason: 'input-change', event });
+          change('value', el.value, { reason: 'input-change', event }, true);
         };
+        el.addEventListener('beforeinput', mirror);
         el.addEventListener('input', onInput);
         return () => {
+          el.removeEventListener('beforeinput', mirror);
           el.removeEventListener('input', onInput);
           if (bound === el) bound = null;
         };
@@ -56,6 +63,8 @@ export const nativeField = definePrimitive({
       getValue: () => bound?.value ?? ctx.store.get().value,
       setValue(value) {
         if (!bound) return false;
+        ctx.store.set({ value: bound.value });
+        if (bound.value === value) return true;
         writeValue(bound, value, { asUser: true });
         // A controlled owner that refused it put its own value back with no `input`: mirror that,
         // so the store holds what the element shows, not the refused value.

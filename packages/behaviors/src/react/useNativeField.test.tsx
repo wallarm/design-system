@@ -4,6 +4,7 @@ import { type ChangeEvent, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createAgent } from '../agent/agent';
+import { observe } from '../agent/observe';
 import type { Instance } from '../kernel/definePrimitive';
 import { watchers } from '../kernel/watchers';
 import { type NativeFieldApi, nativeField } from '../primitives/nativeField/nativeFieldPrimitive';
@@ -40,6 +41,23 @@ function Controlled() {
       <input data-testid='f' value={value} onChange={handleChange} ref={useNativeField()} />
       <output data-testid='state'>{value}</output>
     </>
+  );
+}
+
+// A controlled input the app fills from code, like an async prefill: no `input` event fires.
+let prefill: (value: string) => void = () => undefined;
+function Prefilled() {
+  const [value, setValue] = useState('');
+  prefill = setValue;
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => setValue(event.target.value);
+  return (
+    <input
+      aria-label='Name'
+      data-testid='f'
+      value={value}
+      onChange={handleChange}
+      ref={useNativeField()}
+    />
   );
 }
 
@@ -106,5 +124,65 @@ describe('useNativeField', () => {
     typeInto(screen.getByTestId('f') as HTMLInputElement, 'x');
     expect(change.mock.calls.map(call => call[1])).toEqual(['value']);
     expect(instance?.store.get()).toEqual({ value: 'x' });
+  });
+
+  it('a person who clears a value the app set from code is heard, with that value as previous', async () => {
+    const heard: unknown[][] = [];
+    watchers.change = (_id, key, value, _details, previous) => {
+      heard.push([key, value, previous]);
+    };
+    render(<Prefilled />);
+    await act(async () => undefined);
+    act(() => prefill('john'));
+    const field = screen.getByTestId('f') as HTMLInputElement;
+    // A person's edit: `beforeinput`, then the value, then `input`.
+    fireEvent(
+      field,
+      trustedEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true })),
+    );
+    typeInto(field, '');
+    expect(heard).toEqual([['value', '', 'john']]);
+  });
+
+  it('an edit with no beforeinput, like an autofill, is still heard over a value set from code', async () => {
+    const change = rs.fn();
+    watchers.change = change;
+    render(<Prefilled />);
+    await act(async () => undefined);
+    act(() => prefill('john'));
+    typeInto(screen.getByTestId('f') as HTMLInputElement, '');
+    expect(change.mock.calls.map(call => call[2])).toEqual(['']);
+  });
+
+  it("an agent's setValue back to the value the store last saw is still written and heard", async () => {
+    const heard: unknown[][] = [];
+    const stop = observe(change => heard.push([change.key, change.value, change.previous]), {
+      live: true,
+    });
+    render(<Prefilled />);
+    await act(async () => undefined);
+    act(() => prefill('john'));
+    const outcome = await createAgent().act({
+      steps: [{ ref: 'Name', action: 'setValue', args: [''] }],
+    });
+    stop();
+    expect(outcome.ok, outcome.error?.message).toBe(true);
+    expect((screen.getByTestId('f') as HTMLInputElement).value).toBe('');
+    expect(heard).toEqual([['value', '', 'john']]);
+  });
+
+  it('setValue to the value the element already shows changes nothing', async () => {
+    const change = rs.fn();
+    watchers.change = change;
+    const add = spyAdd();
+    render(<Prefilled />);
+    act(() => prefill('john'));
+    const [instance] = add.mock.calls[0] ?? [];
+    let result = false;
+    act(() => {
+      result = instance?.api.setValue('john') ?? false;
+    });
+    expect(result).toBe(true);
+    expect(change).not.toHaveBeenCalled();
   });
 });
