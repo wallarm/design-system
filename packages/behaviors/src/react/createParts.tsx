@@ -277,7 +277,8 @@ function usePart<O, S, A>(
     if (!el) return;
     const { parts } = instance;
     const current = latest.get();
-    const partKey = typeof current.value === 'string' ? current.value : '';
+    // The root's `value` is an option, not a key (as `ownKey`), so the agent finds it keyless.
+    const partKey = !root && typeof current.value === 'string' ? current.value : '';
     const mapKey = `${slot}:${partKey}`;
     // Upstream `bind`: an entry another connected element of the same key holds stays its.
     if (!parts.get(mapKey)?.el.isConnected)

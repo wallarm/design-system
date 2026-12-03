@@ -163,6 +163,11 @@ const frames = () =>
 // package copies: change it only with a new key.
 const agentClicks = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.agent.clicks@1')] ??=
   new WeakSet<Event>()) as WeakSet<Event>;
+// Ours: how many bridge clicks are dispatching now, per realm, for `isAgentEvent`. A protocol
+// between package copies too.
+const clicking = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.agent.clicking@1')] ??= {
+  depth: 0,
+}) as { depth: number };
 
 /**
  * Whether the bridge made this click: document-level click analytics skip it, so an agent's press
@@ -170,13 +175,20 @@ const agentClicks = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.age
  * @experimental
  */
 function isAgentEvent(event: Event): boolean {
+  // A listener that runs before the mark, like a window capture listener added earlier, reads it
+  // while the bridge's click dispatches.
+  if (clicking.depth > 0 && event.type === 'click') {
+    agentClicks.add(event);
+  }
   return agentClicks.has(event);
 }
 
 /**
- * The event every `act` step that names a component dispatches from that component's element,
- * bubbling and composed, for analytics: `event.target.closest('[data-analytics-id]')` finds the
- * app's own attributes (R267).
+ * The event every `act` step that names a component dispatches from that component's element, or a
+ * press from the button it pressed while that is on the page, bubbling and composed, for
+ * analytics: `event.target.closest('[data-analytics-id]')` finds the app's own attributes (R267,
+ * R277). A press that takes its button off the page, like a menu item's, tells from the component:
+ * its marked click (`isAgentEvent`) names the item.
  * @experimental
  */
 const AGENT_ACTION_EVENT = 'wds:agent-action';
@@ -204,16 +216,18 @@ const spoken = (value: unknown): string =>
       ? JSON.stringify(value)
       : String(value);
 
-// A real click on a button, marked as the agent's before any page listener hears it: the window's
-// capture listener runs first.
+// A real click on a button, marked as the agent's: while it dispatches for `isAgentEvent`, and by the
+// window's capture listener for a listener that reads it later.
 function clickAsAgent(button: HTMLElement) {
   const mark = (event: Event) => {
     agentClicks.add(event);
   };
   window.addEventListener('click', mark, true);
+  clicking.depth++;
   try {
     button.click();
   } finally {
+    clicking.depth--;
     window.removeEventListener('click', mark, true);
   }
 }
@@ -316,12 +330,11 @@ const takes = (entry: Entry, action: string) => Object.hasOwn(entry.agent?.actio
 // Whether a step's action works on a component: press on any, else one `takes` lets an agent call.
 const can = (entry: Entry, action: string) => action === 'press' || takes(entry, action);
 
-// Ours: whether it sets a value or opens, by its adapters (D1), else by its api, like a primitive
-// an app defines without an `agent` key.
+// Ours: whether it sets a value, by its adapters (D1), else by its api, like a primitive an app
+// defines without an `agent` key. Opening is by the adapter only, since `act` opens through it.
 const settable = (entry: Entry, api: Record<string, unknown>) =>
   takes(entry, 'setValue') || typeof api.setValue === 'function';
-const openable = (entry: Entry, api: Record<string, unknown>) =>
-  takes(entry, 'setOpen') || typeof api.setOpen === 'function';
+const openable = (entry: Entry) => takes(entry, 'setOpen');
 
 // Ours: an adapter as a function of its arguments, the way a step calls it: `api` first (R251).
 function adapterOf(entry: Entry, instance: PrimitiveInstance, action: string) {
@@ -580,7 +593,7 @@ function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
   }
   // The items its actions take: the ones on the page, else its data when
   // they're few, and through `query` when they may be many.
-  const opens = openable(entry, api);
+  const opens = openable(entry);
   if (settable(entry, api) || entry.agent?.items) {
     const rendered = opens ? [] : renderedItems(parts);
     const data = rendered.length ? undefined : dataOf(entry, instance);
@@ -1089,12 +1102,21 @@ function createAgent(
         const shut =
           describe(entry, instance, parts).items?.filter(item => !value.includes(item.value)) ?? [];
         for (const item of shut) {
-          const step = {
+          // Ours (R268): a section's marks gate opening it as they gate an open step.
+          const marked = parts
+            .filter(part => !part.key || part.key === String(item.value))
+            .map(part => part.el);
+          const confirm = confirmOf(marked);
+          if (humanOnly(marked) || (confirm && !options.allow && !callerAllow)) {
+            continue;
+          }
+          const step: AgentAction = {
             ref: entry.ref,
             component: entry.component,
             label: entry.label,
             action: 'open',
             args: [item.value],
+            ...(confirm && { confirm }),
           };
           if (!(await allowed(step))) {
             continue;
@@ -1188,7 +1210,7 @@ function createAgent(
 
   // Ours: the component the running step named, and the text of the button it pressed, for its
   // `wds:agent-action` and announcement (R266, R267). Set once found, so a refused step reports too.
-  let resolved: { entry: Entry; pressed?: string } | undefined;
+  let resolved: { entry: Entry; pressed?: string; button?: Element } | undefined;
 
   // Runs one step as the agent, once `allow` lets it, and waits for the page to render it.
   async function perform(ref: string, action: string, input: unknown[], guard?: () => boolean) {
@@ -1278,6 +1300,7 @@ function createAgent(
       );
       run = press.click;
       resolved.pressed = textOrName(press.button);
+      resolved.button = press.button;
     } else {
       // Ours: the step calls the adapter its `agent` key names, with the api first (R251).
       const fn = adapterOf(entry, instance, action);
@@ -1588,7 +1611,7 @@ function createAgent(
   // or changed its component, a polite announcement: a secret's value is left out (R266, R267).
   function tell(
     action: string,
-    { entry, pressed }: NonNullable<typeof resolved>,
+    { entry, pressed, button }: NonNullable<typeof resolved>,
     changes: AgentChange[] | undefined,
     outcome: Pick<AgentActionDetail, 'reason' | 'ok' | 'canceled'>,
   ) {
@@ -1598,8 +1621,10 @@ function createAgent(
       action,
       ...outcome,
     };
-    // One that left the page, like a removed row's, tells from the document.
-    (elementOf(entry.ref) ?? document).dispatchEvent(
+    // A press tells from its button, so the button's own analytics attributes resolve (R277). One
+    // its press took off the page, like a menu item, tells from the component, and one that left
+    // the page, like a removed row's, from the document.
+    (button?.isConnected ? button : (elementOf(entry.ref) ?? document)).dispatchEvent(
       new CustomEvent(AGENT_ACTION_EVENT, { bubbles: true, composed: true, detail }),
     );
     if (options.announce === false || !outcome.ok) {
@@ -1727,7 +1752,7 @@ function createAgent(
         );
         const api = instance.api as Record<string, unknown>;
         const closed = !items.length && !(instance.store.get() as { open?: boolean }).open;
-        if (closed && openable(entry, api) && settable(entry, api)) {
+        if (closed && openable(entry) && settable(entry, api)) {
           component.note = `Its items show while it's open. act's setValue takes an item's label and opens ${entry.ref} to find it.`;
         }
         return [component];
