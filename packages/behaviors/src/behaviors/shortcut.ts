@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // Keyboard shortcuts: whether a key press matches `"mod+k"`, and a document listener for one.
+import { isComposing } from '../kernel/events';
 
 let apple: boolean | undefined;
 
@@ -111,7 +112,7 @@ export function bindShortcut(
   handler: (event: KeyboardEvent) => void,
 ): () => void {
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.repeat || event.defaultPrevented || event.isComposing || !match(event)) return;
+    if (event.repeat || event.defaultPrevented || isComposing(event) || !match(event)) return;
     event.preventDefault();
     handler(event);
   };

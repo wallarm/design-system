@@ -6,6 +6,7 @@ import { scrollToItem } from '../../behaviors/scrollToItem';
 import { changeDetails } from '../../kernel/changeDetails';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { isComposing } from '../../kernel/events';
 import { slotId } from '../../kernel/ids';
 import type { ChangeDetails, SlotDefinition, SlotProps } from '../../kernel/types';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
@@ -411,6 +412,7 @@ export const menu = definePrimitive({
 
     // Ported from UI SDK's `onKeyDown` (menu-api.ts), on an active descendant instead of item focus.
     const keydown = (event: KeyboardEvent, el: HTMLElement) => {
+      if (isComposing(event)) return;
       const target = event.target as HTMLElement;
       // Keys from a submenu bubble through its parent's content. Only the owner handles them.
       if (target !== el && target.closest('[role="menu"]') !== el) return;
@@ -762,7 +764,8 @@ export const menu = definePrimitive({
         // Enter, Space and ArrowDown open on the first item, ArrowUp on the last, as in Ark.
         keydown: (event, ctx) => {
           const at = event.key === 'ArrowUp' ? 'last' : 'first';
-          if (!['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(event.key)) return;
+          if (isComposing(event) || !['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(event.key))
+            return;
           event.preventDefault();
           ctx.api.openOn(at, event);
         },

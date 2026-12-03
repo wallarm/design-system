@@ -281,6 +281,7 @@ export {
   type SlotsOf,
   slotProps,
 } from './kernel/definePrimitive';
+export { type ComposingEvent, isComposing } from './kernel/events';
 export { type Ids, partId } from './kernel/ids';
 export type { FocusableRole, StaticRole } from './kernel/roles';
 export type {

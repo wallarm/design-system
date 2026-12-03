@@ -228,6 +228,15 @@ describe('Command', () => {
     expect(onItemClick).not.toHaveBeenCalled();
   });
 
+  it('Enter with keyCode 229 does not select', async () => {
+    const onItemClick = rs.fn();
+    await mount({ onItemClick });
+    fireEvent.keyDown(input(), { key: 'ArrowDown' });
+    fireEvent.keyDown(input(), { key: 'Enter', keyCode: 229 });
+    expect(onItemClick).not.toHaveBeenCalled();
+    expect(highlighted()).toEqual(['Cloud WAF']);
+  });
+
   it('pointermove highlights without scrolling; pointerenter alone does not', async () => {
     await mount();
     const [, waf, api] = items();

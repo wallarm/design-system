@@ -7,6 +7,7 @@
 // input (here focusing it moves focus to the tab-stop cell). No `dir` (arrows are ltr).
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { isComposing } from '../../kernel/events';
 import type { ChangeDetails } from '../../kernel/types';
 
 /** Typing, Backspace and Delete are all `'input-change'`; `details.event` tells them apart. */
@@ -316,7 +317,7 @@ export const otpInput = definePrimitive({
         store.set({ focusedIndex: -1 });
       },
       keydown(event) {
-        if (event.isComposing || event.keyCode === 229) return;
+        if (isComposing(event)) return;
         if (event.ctrlKey || event.altKey || event.metaKey) return;
         const { focusedIndex } = store.get();
         const active = focusedIndex !== -1;

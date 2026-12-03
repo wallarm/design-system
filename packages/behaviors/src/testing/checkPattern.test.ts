@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from '@rstest/core';
+import { isComposing } from '../kernel/events';
 import { danglingReferences } from './aria';
 import { checkPattern, patternProblems, STRICTER_THAN_APG } from './checkPattern';
 import { popupOf, triggerOf } from './patternContext';
@@ -95,7 +96,10 @@ it('a hand-made vertical menubar passes, its menus opening with ArrowRight', asy
     (open ? fileMenu.querySelector<HTMLElement>('[role=menuitem]')! : file).focus();
   };
   file.addEventListener('keydown', event => event.key === 'ArrowRight' && openMenu(true));
-  fileMenu.addEventListener('keydown', event => event.key === 'Escape' && openMenu(false));
+  fileMenu.addEventListener(
+    'keydown',
+    event => !isComposing(event) && event.key === 'Escape' && openMenu(false),
+  );
   await checkPattern(root, 'menubar');
 });
 
@@ -196,7 +200,7 @@ it('a hand-made slider with fractional steps gets its value back', async () => {
 
 // A combobox whose popup is a grid, like a date picker's: ArrowDown opens it
 // and Escape closes it, with focus on the input throughout.
-function gridCombobox(haspopup: string) {
+function gridCombobox(haspopup: string, { imeAware = true } = {}) {
   const root = render(`
     <div>
       <input role="combobox" aria-label="Date" aria-expanded="false" aria-controls="dates" ${haspopup}>
@@ -205,7 +209,7 @@ function gridCombobox(haspopup: string) {
   const input = root.querySelector('input')!;
   const grid = root.querySelector<HTMLElement>('[role=grid]')!;
   input.addEventListener('keydown', event => {
-    if (event.key !== 'ArrowDown' && event.key !== 'Escape') {
+    if ((imeAware && isComposing(event)) || (event.key !== 'ArrowDown' && event.key !== 'Escape')) {
       return;
     }
     grid.hidden = event.key === 'Escape';
@@ -216,6 +220,15 @@ function gridCombobox(haspopup: string) {
 
 it('a hand-made combobox with a grid popup passes with aria-haspopup naming it', async () => {
   await checkPattern(gridCombobox(`aria-haspopup="grid"`), 'combobox');
+});
+
+it('an IME Enter or Escape that acts fails', async () => {
+  // Safari's final IME keydown (keyCode 229, isComposing false) closes this popup.
+  expect(
+    await patternProblems(gridCombobox(`aria-haspopup="grid"`, { imeAware: false }), 'combobox'),
+  ).toEqual([
+    'input[role=combobox]: Escape with keyCode 229 (IME composing) changed the widget; a composing keydown never acts.',
+  ]);
 });
 
 // A combobox whose listbox holds one cascade level (`levelAttrs` on its group) next to `extra`.
@@ -231,6 +244,7 @@ function cascadeCombobox(levelAttrs: string, extra = '') {
   const input = root.querySelector('input')!;
   const list = root.querySelector<HTMLElement>('[role=listbox]')!;
   input.addEventListener('keydown', event => {
+    if (isComposing(event)) return;
     if (event.key !== 'ArrowDown' && event.key !== 'Escape') {
       return;
     }
@@ -277,6 +291,7 @@ function contentCombobox(dialogAttrs: string, focusIn: boolean) {
     row.setAttribute('aria-expanded', String(shown));
   };
   root.addEventListener('keydown', event => {
+    if (isComposing(event)) return;
     if (event.key === 'Escape' && level.contains(event.target as Node)) {
       showLevel(false);
       input.focus();
@@ -517,6 +532,7 @@ describe('broken markup fails', () => {
     </div>`);
     const box = root.querySelector<HTMLElement>('[role=dialog]')!;
     box.addEventListener('keydown', event => {
+      if (isComposing(event)) return;
       if (event.key === 'Tab') {
         event.preventDefault();
       }
@@ -704,12 +720,14 @@ function popover() {
     opener.setAttribute('aria-expanded', String(open));
   };
   opener.addEventListener('keydown', event => {
+    if (isComposing(event)) return;
     if (event.key === 'Enter') {
       show(true);
       box.querySelector('button')!.focus();
     }
   });
   box.addEventListener('keydown', event => {
+    if (isComposing(event)) return;
     if (event.key === 'Escape') {
       show(false);
       opener.focus();
@@ -746,6 +764,7 @@ function tooltip({ describedby = true, content = 'Copies the link' } = {}) {
     trigger.setAttribute('aria-describedby', 'tip');
   }
   trigger.addEventListener('keydown', event => {
+    if (isComposing(event)) return;
     if (event.key === 'Escape') {
       tip.remove();
       trigger.removeAttribute('aria-describedby');
@@ -896,6 +915,7 @@ it('STRICTER_THAN_APG drops the problems the APG does not require', async () => 
   const box = dialog.querySelector<HTMLElement>('#box')!;
   // Tab wraps by hand, so the dialog is modal; Escape closes it.
   box.addEventListener('keydown', event => {
+    if (isComposing(event)) return;
     if (event.key === 'Escape') {
       box.hidden = true;
     }
@@ -968,6 +988,7 @@ it('Escape is checked after what it schedules, like a close and focus return a f
   const box = root.querySelector<HTMLElement>('#box')!;
   // Tab stays on the one button, the way a modal dialog keeps focus inside.
   box.addEventListener('keydown', event => {
+    if (isComposing(event)) return;
     if (event.key === 'Tab') {
       event.preventDefault();
     }
@@ -1016,6 +1037,7 @@ function spinbuttonFixture({
     Enter: value => value,
   };
   input.addEventListener('keydown', event => {
+    if (isComposing(event)) return;
     const move = moves[event.key];
     if (!move || dead.includes(event.key)) {
       return;

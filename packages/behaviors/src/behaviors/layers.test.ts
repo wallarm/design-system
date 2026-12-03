@@ -94,6 +94,13 @@ describe('layers', () => {
     expect(a.onDismiss).not.toHaveBeenCalled();
   });
 
+  it('an Escape keydown with keyCode 229 does not dismiss', () => {
+    const a = layer();
+    pressEscape({ keyCode: 229 });
+    expect(a.onDismiss).not.toHaveBeenCalled();
+    expect(topLayer()).toBe(a.handle);
+  });
+
   it('mouse outside press dismisses on the next frame after pointerdown, not on click', async () => {
     const a = layer();
     pointer('pointerdown', document.body);
