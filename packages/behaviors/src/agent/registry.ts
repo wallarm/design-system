@@ -79,6 +79,8 @@ type Entry = {
   commits: readonly string[] | undefined;
   // Each of those keys' value before the steps not yet committed, by key.
   started: Map<string, unknown>;
+  // Its place among the components on the page when an agent last listed them.
+  listed?: number;
   // Weak, so an instance a framework made and never mounted, like a render
   // React discarded, can still be collected.
   instance: WeakRef<AnyInstance>;
@@ -130,6 +132,9 @@ const uncommitted = ((globalThis as Record<symbol, unknown>)[
   Symbol.for('wds.agent.uncommitted@1')
 ] ??= new Map()) as Map<Entry, Uncommitted>;
 const retiredLimit = 500;
+// Where each component that left was on the page, from `listed`. Ours: module-local, not in the
+// realm record (R253): what another copy's registry retires sorts by its ref.
+const leftFrom = new WeakMap<AgentComponent, number>();
 // The key of each component whose change the app canceled in the agent's step.
 const canceled = new Map<string, string>();
 // Ours: heard through `wds.cancels@1` (R289), and by every copy's registry, so this copy's agent
@@ -208,6 +213,9 @@ function retire(entry: Entry) {
     if (key === 'value' || state[key] !== '') {
       last[key] = state[key] ?? null;
     }
+  }
+  if (entry.listed !== undefined) {
+    leftFrom.set(last, entry.listed);
   }
   offPage.delete(entry.ref);
   offPage.set(entry.ref, last);
@@ -359,13 +367,21 @@ function componentLabel(all: Bound[]): string | undefined {
   }
 }
 
+// A table's header row holds column titles, not a record.
+const headerRow = (row: Element) =>
+  !!row.closest('thead') ||
+  (row.children.length > 0 &&
+    [...row.children].every(
+      cell => cell.localName === 'th' || cell.getAttribute('role') === 'columnheader',
+    ));
+
 // Text in the component's row that isn't the component's own, its parts' or
 // its label's, like the name beside a member's menu, so an agent knows which
 // row it is.
 function rowOf(parts: Bound[]): string | undefined {
   const el = (parts.find(part => part.slot === 'trigger' || part.slot === 'root') ?? parts[0])?.el;
   const row = el?.closest('li, tr, [role=row], [role=listitem]');
-  if (!row || parts.some(part => part.el.contains(row))) {
+  if (!row || headerRow(row) || parts.some(part => part.el.contains(row))) {
     return;
   }
   const own = parts.flatMap(({ el }) => [el, ...labelElements(el)]);
@@ -572,6 +588,7 @@ export {
   elementsOf,
   entries,
   install,
+  leftFrom,
   listen,
   type ObservedChange,
   offPage,
