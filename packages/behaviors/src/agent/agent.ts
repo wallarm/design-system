@@ -8,14 +8,18 @@
 // Ours: a primitive's `agent` key names its actions as adapters over its api
 // (no verb guessing, D1) and can add readings (`read`, D3); `source` reads
 // `data-review-loc` only (D6); a component carries its root part's
-// `data-testid`. `snapshot` and `query` are here; `act` follows (Task 12).
+// `data-testid`, which also names it in a step (L4-07); every call a step
+// makes goes through those adapters, and every click it makes is marked as the
+// agent's (R275).
 
 import { accessibleName } from '../kernel/accessibleName';
 import type { Instance } from '../kernel/definePrimitive';
-import { DEV } from '../kernel/dev';
+import { closest, DEV } from '../kernel/dev';
 import { fieldsetDisabled, isDisabledElement } from '../kernel/disabled';
+import { withSource } from '../kernel/source';
 import { foldText } from '../text/match';
-import { confirmOf, textOf } from './marks';
+import { guardedActions } from './guard';
+import { confirmOf, isOffLimits, isSecret, textOf } from './marks';
 import {
   type Bound,
   bound,
@@ -75,6 +79,43 @@ type AgentComponent = {
 };
 
 /**
+ * A change a call made, as the component's `on<Key>Change` saw it.
+ * @stable
+ */
+type AgentChange = {
+  component: string;
+  label?: string;
+  key: string;
+  value: unknown;
+};
+
+/**
+ * One step for `act`: a component's ref or label, and one of its `actions` with its arguments.
+ * @stable
+ */
+type AgentStep = { ref: string; action: string; args?: unknown[] };
+
+/**
+ * What `act` resolves to: whether every step ran, the first that failed, what each step did, the
+ * components the steps left open, the ones that came onto the page, and each field's value.
+ * @experimental
+ */
+type AgentOutcome = {
+  ok: boolean;
+  error?: { step: number; message: string };
+  steps: {
+    step: number;
+    ref: string;
+    result?: unknown;
+    changes?: AgentChange[];
+    gone?: string[];
+  }[];
+  open?: AgentComponent[];
+  appeared: AgentComponent[];
+  values: Record<string, unknown>;
+};
+
+/**
  * A step an agent asks to run, resolved to its component, for `allow` to decide.
  * @stable
  */
@@ -97,6 +138,38 @@ type Allow = (step: AgentAction, context: { signal: AbortSignal }) => boolean | 
 
 // State worth showing beside the controlled keys.
 const shown = ['min', 'max', 'step', 'placeholder', 'query', 'multiple', 'required', 'errors'];
+
+// Two frames, so the framework has rendered what a call changed. A hidden tab
+// runs no frames, so a timer stands in there, or an agent driving a
+// background tab would wait forever.
+const frames = () =>
+  new Promise(resolve => {
+    if (document.hidden) {
+      setTimeout(resolve, 32);
+    } else {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    }
+  });
+
+// Ours: every click the bridge makes, per realm, so document-level click analytics can tell an
+// agent's press from a person's (R275; `isAgentEvent` reads it). Its shape is a protocol between
+// package copies: change it only with a new key.
+const agentClicks = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.agent.clicks@1')] ??=
+  new WeakSet<Event>()) as WeakSet<Event>;
+
+// A real click on a button, marked as the agent's before any page listener hears it: the window's
+// capture listener runs first.
+function clickAsAgent(button: HTMLElement) {
+  const mark = (event: Event) => {
+    agentClicks.add(event);
+  };
+  window.addEventListener('click', mark, true);
+  try {
+    button.click();
+  } finally {
+    window.removeEventListener('click', mark, true);
+  }
+}
 
 // An item's value as a key: the component's own, like a list's `itemToValue`, else an object by its
 // contents, since every object reads "[object Object]".
@@ -165,12 +238,70 @@ function dataOf(
   );
 }
 
+// The values of the items a person can't choose, like a disabled option, from the list's data and its elements.
+function disabledItems(entry: Entry, instance: PrimitiveInstance) {
+  const disabled = new Set<string>();
+  dataOf(entry, instance, disabled);
+  const parts = bound(instance);
+  const items = new Set(renderedItems(parts).map(item => item.value));
+  for (const part of parts) {
+    if (
+      items.has(part.key) &&
+      ((part.props as { disabled?: unknown } | undefined)?.disabled === true ||
+        part.el.matches(':disabled') ||
+        part.el.getAttribute('aria-disabled') === 'true')
+    ) {
+      disabled.add(
+        keyFor(instance)((part.props as { value?: unknown } | undefined)?.value ?? part.key),
+      );
+    }
+  }
+  return disabled;
+}
+
 // The api methods an agent may call: the ones its `agent` key names. Ours: adapters, no guessing (D1).
 const actionsOf = (entry: Entry) => Object.keys(entry.agent?.actions ?? {});
 
-// Whether a step's action works on a component: press on any, else one of its adapters (D1).
-const can = (entry: Entry, action: string) =>
-  action === 'press' || Object.hasOwn(entry.agent?.actions ?? {}, action);
+// Whether an agent may call `action`: one of the adapters its `agent` key names. Ours: no
+// synonyms and no verbs (D1, D4).
+const takes = (entry: Entry, action: string) => Object.hasOwn(entry.agent?.actions ?? {}, action);
+
+// Whether a step's action works on a component: press on any, else one `takes` lets an agent call.
+const can = (entry: Entry, action: string) => action === 'press' || takes(entry, action);
+
+// Ours: an adapter as a function of its arguments, the way a step calls it: `api` first (R251).
+function adapterOf(entry: Entry, instance: PrimitiveInstance, action: string) {
+  const adapter = takes(entry, action) ? entry.agent?.actions?.[action] : undefined;
+  return adapter && ((...args: unknown[]) => adapter(instance.api, ...(args as never[])));
+}
+
+// A `set<Key>` step's value, checked against the kind of the option it sets in
+// the primitive's schema, like `setChecked`'s against `checked`, since the api
+// stores what it's given. Text converts where it reads as a number, like "3"
+// for a page, but never as true or false. Without an option, like an app's own
+// `setRating`, the value passes unchecked. Ours: the schema holds kinds only
+// (R249), and a number key also takes a list of numbers, like a slider's thumbs.
+function valueFor(entry: Entry, action: string, value: unknown) {
+  const spec = entry.options?.[`${action.charAt(3).toLowerCase()}${action.slice(4)}`];
+  const kind = typeof spec === 'object' ? spec.kind : spec;
+  const refuse = (expected?: string): never => {
+    const given = JSON.stringify(value) ?? 'nothing';
+    throw new Error(
+      `${action} on ${entry.label ?? entry.component} (${entry.ref}) takes ${expected ? `${expected}, not` : 'no'} ${given}.`,
+    );
+  };
+  if (kind === 'boolean') {
+    return typeof value === 'boolean' ? value : refuse('true or false');
+  }
+  if (kind === 'number') {
+    const numberOf = (given: unknown) => {
+      const number = typeof given === 'string' && given.trim() ? Number(given) : given;
+      return typeof number === 'number' && !Number.isNaN(number) ? number : refuse('a number');
+    };
+    return Array.isArray(value) ? value.map(numberOf) : numberOf(value);
+  }
+  return value;
+}
 
 // A button's text, else its accessible name, like "Close" for an icon-only ×, but
 // not one read from inside `data-agent-hidden`, which never reaches the agent.
@@ -235,6 +366,12 @@ function triggersOf(parts: Bound[]) {
   return triggers.length > 1 ? triggers.map(part => part.el) : [];
 }
 
+// Any key on it is an adapter's, like a web component's generated id.
+function soleTrigger(parts: Bound[]) {
+  const triggers = parts.filter(part => part.slot === 'trigger');
+  return triggers.length === 1 ? triggers[0]?.el : undefined;
+}
+
 // Ours: a fieldset's `disabled` read from the tree too (`fieldsetDisabled`), as a form control's.
 const isOffField = (el: Element) =>
   el.matches(':disabled') ||
@@ -264,6 +401,14 @@ function isComponentDisabled(state: Record<string, unknown>, parts: Bound[]) {
     (fields.length > 0 && fields.every(part => isOffField(part.el)))
   );
 }
+
+// Whether a state value changed, by content for a list's values.
+const differs = (was: unknown, now: unknown) =>
+  !Object.is(was, now) && JSON.stringify(was) !== JSON.stringify(now);
+
+// The key a field's value is under among a component's keys: `checked` for a checkbox, else `value`.
+const fieldKey = (keys: readonly string[]) =>
+  keys.includes('checked') ? 'checked' : keys.includes('value') ? 'value' : undefined;
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -417,15 +562,18 @@ function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
 
 /**
  * The page's components for an AI agent, as methods that are also its
- * tools: `snapshot` lists what's there with its state and `query` finds
- * components and list items, like a select's. Agents never see what's inside
+ * tools: `snapshot` lists what's there with its state, `act` changes it
+ * through each component's api, and `query` finds components and list items,
+ * like a select's. Every change reports the source `"agent"`, and a step on
+ * what `data-agent-confirm` marks waits for `allow`. Agents never see what's inside
  * `data-agent-hidden`, and values inside `data-agent-secret` read
  * `"[redacted]"`. Create it before the page renders: it hears components as
  * they're made.
  *
  * @example
- * const agent = createAgent()
+ * const agent = createAgent({ allow: (step) => (step.confirm ? chat.confirm(step.confirm) : true) })
  * agent.snapshot() // [{ ref: "c1", component: "checkbox", label: "Send a weekly digest", checked: false, actions: ["setChecked"] }]
+ * await agent.act({ steps: [{ ref: "Send a weekly digest", action: "setChecked", args: [true] }, { ref: "Save", action: "press" }] })
  * await agent.query({ text: "digest" })
  * @stable
  */
@@ -443,7 +591,7 @@ function createAgent(
     announce?: boolean;
   } = {},
 ) {
-  // Ours: `allow`, `timeout` (Task 12) and `announce` (Task 16) are read by `act`, which lands later.
+  // Ours: `announce` is read once the bridge announces its changes (Task 16).
   install();
   const scan = () => {
     const found: {
@@ -489,6 +637,14 @@ function createAgent(
     }
     return scanned;
   };
+  // Calls the api as the agent, so its changes report the source `"agent"`, and reads the page again after.
+  const asAgent = <T>(call: () => T) => {
+    try {
+      return withSource('agent', call);
+    } finally {
+      scanned = undefined;
+    }
+  };
   // A component by its ref, or by its label or row text when that names one, like "Visibility" or "Jane Doe".
   // Text matches whole words regardless of case and accents, so "name" finds "Display name" but not
   // "Username", and "region" finds "Région". Labels and rows are page text, which people other than the
@@ -518,6 +674,9 @@ function createAgent(
         const kind = fold(entry.component);
         return kind === needle || kind.endsWith(`-${needle}`);
       }),
+      // Ours: then by a test id on one of its parts, which survives copy changes and names
+      // components whose labels collide or that have none (L4-07).
+      shown.filter(({ parts }) => parts.some(part => part.el.getAttribute('data-testid') === ref)),
     ];
     for (const near of tiers) {
       if (near.length === 1) {
@@ -569,10 +728,798 @@ function createAgent(
     );
   };
 
-  // A list's items: from its data or from the page. Ours: opening a list to read
-  // them, for a step `allow` lets, lands with `act` (Task 12).
-  function listItems(entry: Entry, instance: PrimitiveInstance) {
-    return dataOf(entry, instance) ?? renderedItems(bound(instance));
+  // Every instance's state, shown or not, like a closed dialog's, which a press can open.
+  const capture = () => {
+    const found = live();
+    const shown = new Set(found.map(({ entry }) => entry.ref));
+    // Names and row text too: an action can change the text, like a member's role beside their menu, and a component that leaves still needs its name.
+    const names = new Map(
+      found.map(({ entry }) => [
+        entry.ref,
+        { component: entry.component, label: entry.label, row: entry.row },
+      ]),
+    );
+    const states = new Map<string, Record<string, unknown>>();
+    for (const entry of entries.values()) {
+      const instance = entry.instance.deref();
+      if (instance) {
+        states.set(entry.ref, instance.store.get() as Record<string, unknown>);
+      }
+    }
+    return { shown, states, names };
+  };
+
+  // Refs that left, with their labels while they're few, like a removed member's menu.
+  const named = (before: ReturnType<typeof capture>, refs: string[]) =>
+    refs.length > 10
+      ? refs
+      : refs.map(ref => {
+          const name = before.names.get(ref);
+          const label = [name?.label, name?.row].filter(Boolean).join(', ');
+          return label ? `${ref} ${label}` : ref;
+        });
+
+  // Each field's value, on the page or remembered, so an agent checks its
+  // work without calling `snapshot`. A long page keeps the fields the steps
+  // acted on or changed, then the first others, `limit` in all, and says how
+  // many more there were, so a table of checkboxes doesn't fill the model's context.
+  const values = (before: ReturnType<typeof capture>, touched: Set<string>) => {
+    const fields: { name: string; value: unknown; first: boolean }[] = [];
+    for (const { entry, instance } of live()) {
+      const state = instance.store.get() as Record<string, unknown>;
+      const key = fieldKey(stateKeys(entry, state).filter(key => key in state));
+      if (!key || state.open) {
+        continue;
+      }
+      const was = before.states.get(entry.ref);
+      fields.push({
+        name: `${entry.ref} ${entry.label ?? entry.component}`,
+        value: redact(entry, state[key] ?? null),
+        first: touched.has(entry.ref) || !was || differs(was[key], state[key]),
+      });
+    }
+    for (const component of offPage.values()) {
+      const key = fieldKey(Object.keys(component));
+      if (key) {
+        fields.push({
+          name: `${component.ref} ${component.label ?? component.component}`,
+          value: component[key],
+          first: touched.has(component.ref),
+        });
+      }
+    }
+    const kept = new Set(fields.filter(field => field.first));
+    for (const field of fields) {
+      if (kept.size < limit) {
+        kept.add(field);
+      }
+    }
+    const out: Record<string, unknown> = {};
+    for (const field of fields) {
+      if (kept.has(field)) {
+        out[field.name] = field.value;
+      }
+    }
+    if (fields.length > kept.size) {
+      out.more = fields.length - kept.size;
+    }
+    return out;
+  };
+
+  // What changed since `before`: values, the components that came onto the
+  // page and the refs that left it, so the agent needn't call `snapshot`.
+  function since(before: ReturnType<typeof capture>, skip?: string, listAppeared = true) {
+    const changes: AgentChange[] = [];
+    const after = live();
+    for (const { entry, instance } of after) {
+      const was = before.states.get(entry.ref);
+      if (!was) {
+        continue;
+      }
+      const state = instance.store.get() as Record<string, unknown>;
+      for (const key of stateKeys(entry, state)) {
+        if (differs(was[key], state[key])) {
+          changes.push({
+            component: entry.component,
+            label: entry.label,
+            key,
+            value: redact(entry, state[key]),
+          });
+        }
+      }
+      if (before.shown.has(entry.ref) && entry.row !== before.names.get(entry.ref)?.row) {
+        changes.push({
+          component: entry.component,
+          label: entry.label,
+          key: 'row',
+          value: entry.row,
+        });
+      }
+    }
+    const shownAfter = new Set(after.map(({ entry }) => entry.ref));
+    // A component that changed and then left the page, like a field on a tab the same steps closed, from what it showed when it left.
+    for (const ref of before.shown) {
+      if (shownAfter.has(ref)) {
+        continue;
+      }
+      const was = before.states.get(ref);
+      const name = before.names.get(ref);
+      // A popup that closed and left the page, like a confirm dialog.
+      if (was?.open === true && name) {
+        changes.push({
+          component: name.component,
+          label: name.label,
+          key: 'open',
+          value: false,
+        });
+      }
+      const last = offPage.get(ref);
+      if (!last || !was) {
+        continue;
+      }
+      for (const key of Object.keys(was)) {
+        if (key in last && differs(was[key], last[key])) {
+          changes.push({
+            component: last.component,
+            label: last.label,
+            key,
+            value: last[key],
+          });
+        }
+      }
+    }
+    return {
+      after,
+      changes,
+      appeared: listAppeared
+        ? after
+            .filter(found => found.entry.ref !== skip && !before.shown.has(found.entry.ref))
+            .map(found => describe(found.entry, found.instance, found.parts))
+        : [],
+      gone: named(
+        before,
+        [...before.shown].filter(ref => !shownAfter.has(ref)),
+      ),
+    };
+  }
+
+  // The click for a press: the button by its text, or the component itself.
+  // A closed menu or dialog opens first, since its buttons aren't on the page
+  // yet, once `beforeOpen` lets it. Ours: it opens through its `setOpen` adapter.
+  async function pressing(
+    entry: Entry,
+    instance: PrimitiveInstance,
+    text: string | undefined,
+    beforeOpen: () => Promise<unknown>,
+  ) {
+    const setOpen = adapterOf(entry, instance, 'setOpen');
+    const match = () => {
+      const parts = bound(instance);
+      const open = (instance.store.get() as { open?: boolean }).open === true;
+      const buttons = [...buttonsOf(parts), ...(open ? [] : triggersOf(parts))];
+      // A popup's own button is its trigger, which opens it like a person's click.
+      if (text === undefined) {
+        return {
+          buttons,
+          button: ownButton(parts) ?? (setOpen ? soleTrigger(parts) : undefined),
+        };
+      }
+      // Exact text first, then whole words, like "Delete" for "Delete project". Two that match the same
+      // way are refused, not guessed.
+      const needle = fold(text);
+      const words = wordsOf(text);
+      const exact = buttons.filter(el => fold(textOrName(el)) === needle);
+      const near = buttons.filter(el => words.trim() && wordsOf(textOrName(el)).includes(words));
+      const matches = exact.length ? exact : near;
+      if (matches.length > 1) {
+        throw new Error(
+          `"${text}" names ${matches.length} buttons in ${entry.ref}. Use the whole text of one.`,
+        );
+      }
+      return { buttons, button: matches[0] };
+    };
+    let found = match();
+    let opened = false;
+    const closed = new Set(bound(instance).map(part => part.el));
+    // A refusal returns once what the press opened has left, so the next step
+    // finds the component by its own label again, not its open dialog's title.
+    const close = async () => {
+      asAgent(() => setOpen?.(false));
+      for (
+        let tries = 0;
+        tries < 60 && bound(instance).some(part => !closed.has(part.el));
+        tries++
+      ) {
+        await frames();
+      }
+    };
+    if (
+      !found.button &&
+      text !== undefined &&
+      setOpen &&
+      !(instance.store.get() as { open?: boolean }).open
+    ) {
+      await beforeOpen();
+      opened = true;
+      asAgent(() => setOpen(true));
+      try {
+        for (let tries = 0; tries < 60 && !(found = match()).button; tries++) {
+          await frames();
+        }
+      } finally {
+        if (!found.button) {
+          asAgent(() => setOpen(false));
+        }
+      }
+    }
+    const { buttons, button } = found;
+    if (!button) {
+      throw new Error(
+        `No button "${text}" in ${entry.ref}. Buttons: ${buttons.map(textOrName).join(', ') || 'none'}.`,
+      );
+    }
+    // Ours: a button a disabled fieldset disables, read from the tree too (`fieldsetDisabled`).
+    const refuseDisabled = async () => {
+      if (!isOffField(button) && button.getAttribute('aria-disabled') !== 'true') {
+        return;
+      }
+      if (opened) {
+        await close();
+      }
+      throw new Error(`"${textOrName(button)}" in ${entry.ref} is disabled now.`);
+    };
+    await refuseDisabled();
+    // What was pressed, so a press that opened a dialog and closed it again, like a confirm, still says it happened.
+    const pressed = `Pressed "${textOrName(button)}"`;
+    return {
+      click: () => clickAsAgent(button),
+      button,
+      pressed,
+      opened,
+      close,
+      refuseDisabled,
+    };
+  }
+
+  // The buttons a press can name, like a row menu's Make admin and Remove,
+  // when they're on the page. A closed menu's aren't, and reading them would
+  // open it without a step `allow` decided on, so it says press opens it.
+  function pressable(entry: Entry, instance: PrimitiveInstance) {
+    const texts = buttonsOf(bound(instance)).map(textOrName).filter(Boolean);
+    if (texts.length) {
+      return ` press takes a button's text: ${texts.join(', ')}.`;
+    }
+    return takes(entry, 'setOpen')
+      ? ' press takes the text of a button inside it, and opens it first to find the button.'
+      : '';
+  }
+
+  // Whether `find` names one component now.
+  const shows = (ref: string, action?: string) => {
+    try {
+      find(ref, action);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  // `find`, then inside closed sections, as find in page opens one: each
+  // closed accordion section opens in turn and goes back, and the one section
+  // that shows the component opens again. A name two sections share, like
+  // Deploy failures under Email and under Slack, is refused, not guessed.
+  // Ours: a section opens through the `open` and `setValue` adapters.
+  async function reveal(ref: string, action?: string) {
+    try {
+      return find(ref, action);
+    } catch (missing) {
+      const holders: { entry: Entry; open: () => unknown; section: string }[] = [];
+      for (const { instance, entry, parts } of live()) {
+        const openSection = adapterOf(entry, instance, 'open');
+        const setValue = adapterOf(entry, instance, 'setValue');
+        const value = (instance.store.get() as { value?: unknown }).value;
+        if (!openSection || !setValue || !Array.isArray(value)) {
+          continue;
+        }
+        const shut =
+          describe(entry, instance, parts).items?.filter(item => !value.includes(item.value)) ?? [];
+        for (const item of shut) {
+          const step = {
+            ref: entry.ref,
+            component: entry.component,
+            label: entry.label,
+            action: 'open',
+            args: [item.value],
+          };
+          if (!(await allowed(step))) {
+            continue;
+          }
+          const open = () => asAgent(() => openSection(item.value));
+          open();
+          await frames();
+          if (shows(ref, action)) {
+            holders.push({ entry, open, section: item.label });
+          }
+          asAgent(() => setValue(value));
+          await frames();
+        }
+      }
+      const [first] = holders;
+      if (first && holders.length === 1) {
+        first.open();
+        await frames();
+        return find(ref, action);
+      }
+      if (first) {
+        throw new Error(
+          `"${ref}" is in ${holders.length} closed sections: ${holders.map(holder => holder.section).join(', ')}. Open one first, like { "ref": "${first.entry.ref}", "action": "open", "args": ["${first.section}"] }.`,
+        );
+      }
+      throw missing;
+    }
+  }
+
+  // Waits while a component's work runs, like a button's or a form's save, 15 seconds at most.
+  async function settle(instance: PrimitiveInstance | undefined) {
+    const pending = () =>
+      (instance?.store.get() as { pending?: boolean } | undefined)?.pending === true;
+    for (let waited = 0; pending() && waited < 15000; waited += 50) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    const { error } = (instance?.store.get() ?? {}) as { error?: unknown };
+    return { pending: pending(), error };
+  }
+
+  // The answer of `allow`, or a failed step when it takes longer than
+  // `timeout`, since calls run one at a time and a confirm nobody answers
+  // would hold every later one. Ours: `registerTools`' own `allow` joins it in Task 13.
+  async function allowed(step: AgentAction) {
+    const check = options.allow;
+    if (!check) {
+      return true;
+    }
+    const controller = new AbortController();
+    const wait = options.timeout ?? 300_000;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<'late'>(resolve => {
+      timer = setTimeout(() => resolve('late'), wait);
+    });
+    const answer = async () =>
+      !controller.signal.aborted && (await check(step, { signal: controller.signal }));
+    try {
+      const ok = await Promise.race([answer(), late]);
+      if (typeof ok === 'boolean') {
+        return ok;
+      }
+      controller.abort();
+      throw new Error(
+        `No answer to ${step.action} on ${step.ref} in ${Math.round(wait / 1000)} seconds.`,
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // Runs one step as the agent, once `allow` lets it, and waits for the page to render it.
+  async function perform(ref: string, action: string, input: unknown[], guard?: () => boolean) {
+    // Ours: a copy, which each check below narrows, as upstream reassigns its parameter.
+    let args = input;
+    // Model output, which can leave a field out.
+    if (typeof ref !== 'string' || !ref.trim()) {
+      throw new Error("A step needs a ref: a component's ref from snapshot, or its label.");
+    }
+    if (typeof action !== 'string' || !action) {
+      throw new Error(`A step on "${ref}" needs an action, like "press".`);
+    }
+    const { entry, instance, parts } = await reveal(ref, action);
+    const { actions, disabled } = describe(entry, instance, parts);
+    // A step is asked about before anything it does, and again when finding
+    // its target changed what `allow` would see, like the item a label names
+    // or the confirm on the button a menu opened to show.
+    const asked = new Set<string>();
+    const ask = async (stepArgs: unknown[], targets: Element[], what: string) => {
+      const confirm = confirmOf(targets);
+      const key = JSON.stringify([stepArgs, confirm]);
+      if (asked.has(key)) {
+        return false;
+      }
+      const step: AgentAction = {
+        ref: entry.ref,
+        component: entry.component,
+        label: entry.label,
+        action,
+        args: stepArgs,
+      };
+      if (confirm) {
+        step.confirm = confirm;
+      }
+      if (confirm && !options.allow) {
+        throw new Error(`Needs a person: "${confirm}". Ask them to ${what} themselves.`);
+      }
+      if (!(await allowed(step))) {
+        throw new Error(
+          confirm
+            ? `The person said no to "${confirm}".`
+            : `The app refused ${action} on ${entry.ref}.`,
+        );
+      }
+      asked.add(key);
+      return true;
+    };
+    // The items a list renders only while it's open, as this step saw them when it opened it.
+    let openParts: { key: string; el: HTMLElement }[] = [];
+    // The component's own elements and the items an argument names, which a step's confirm comes
+    // from: each value of a list, or every item for a step like `selectAll`.
+    const targetsOf = (item?: unknown) => {
+      const keys = new Set(
+        (Array.isArray(item) ? item : [item]).map(value =>
+          value !== null && typeof value === 'object' ? keyFor(instance)(value) : String(value),
+        ),
+      );
+      const every = /All$/.test(action);
+      // A part unbound since the step began has no element.
+      const elements: Element[] = [...parts, ...bound(instance), ...openParts]
+        .filter(part => part.el && (!part.key || every || keys.has(part.key)))
+        .map(part => part.el);
+      for (const key of keys) {
+        const el = internalOf(instance)?.elementOf?.(key);
+        if (el) {
+          elements.push(el);
+        }
+      }
+      return [...new Set(elements)];
+    };
+    let refuseBlocked: (() => void) | undefined;
+    let run: () => unknown;
+    let press: Awaited<ReturnType<typeof pressing>> | undefined;
+    if (action === 'press') {
+      if (!actions.includes('press')) {
+        throw new Error(`${entry.component} ${entry.ref} has nothing to press now.`);
+      }
+      const text = args[0] as string | undefined;
+      press = await pressing(entry, instance, text, () =>
+        ask(args, targetsOf(), `press "${text}"`),
+      );
+      run = press.click;
+    } else {
+      // Ours: the step calls the adapter its `agent` key names, with the api first (R251).
+      const fn = adapterOf(entry, instance, action);
+      if (!fn || disabled) {
+        // Ours: an action it doesn't take names the closest one it does.
+        const near = fn ? undefined : closest(action, actions);
+        throw new Error(
+          `${entry.component} ${entry.ref} takes no ${action} now. It takes: ${actions.join(', ') || 'nothing'}.${actions.includes('press') ? pressable(entry, instance) : ''}${near ? ` Did you mean "${near}"?` : ''}`,
+        );
+      }
+      // A number from text, like "90 days" on a slider, since a slider or number field given text would hold no number.
+      const state = instance.store.get() as {
+        value?: unknown;
+        min?: unknown;
+        max?: unknown;
+      };
+      const numeric =
+        typeof state.min === 'number' ||
+        typeof state.max === 'number' ||
+        typeof state.value === 'number';
+      if (action === 'setValue' && numeric && typeof args[0] === 'string') {
+        const number = Number.parseFloat(args[0]);
+        if (Number.isNaN(number)) {
+          throw new Error(`${entry.component} ${entry.ref} takes a number.`);
+        }
+        args = [Array.isArray(state.value) ? [number] : number, ...args.slice(1)];
+      }
+      // The disabled items this step saw while it opened the list, if it did.
+      let whileOpen: Set<string> | undefined;
+      const seeOpen = (found: Set<string>, open: Bound[]) => {
+        whileOpen = found;
+        openParts = open.map(({ key, el }) => ({ key, el }));
+      };
+      const askToOpen = () => ask(args, targetsOf(args[0]), 'make this change');
+      // Whether a label already named the item, so its key isn't keyed again.
+      let named = false;
+      // A value by its item's label, like "Germany (Frankfurt)" or an accordion's "Email", so the agent needn't look up the value first.
+      const label = typeof args[0] === 'string' && fold(args[0]);
+      if (label) {
+        const data = dataOf(entry, instance);
+        const items =
+          action === 'setValue'
+            ? await listItems(entry, instance, askToOpen, seeOpen)
+            : data?.length
+              ? data
+              : renderedItems(bound(instance));
+        if (!items.some(item => item.value === args[0])) {
+          const name = `${entry.label ?? entry.component} (${entry.ref})`;
+          const found = items.filter(item => fold(item.label) === label);
+          if (found.length > 1) {
+            throw new Error(
+              `"${args[0]}" names ${found.length} items in ${name}: ${found.map(item => item.value).join(', ')}. Use a value.`,
+            );
+          }
+          // A closed list refuses text that names none of its items, but a
+          // select's search text isn't an item. The first 20 keep the error short.
+          const [one] = found;
+          if (one) {
+            args = [one.value, ...args.slice(1)];
+            named = true;
+          } else if (items.length && entry.agent?.closed && action !== 'setQuery') {
+            throw new Error(
+              `No item "${args[0]}" in ${name}. Its items: ${items
+                .slice(0, 20)
+                .map(item => item.label)
+                .join(', ')}${items.length > 20 ? ', …' : ''}.`,
+            );
+          }
+        }
+      }
+      // Each label in a list of values, like a multiple combobox's ["Theo Laurent"], the same way.
+      if (
+        action === 'setValue' &&
+        Array.isArray(args[0]) &&
+        args[0].some(value => typeof value === 'string')
+      ) {
+        const items = await listItems(entry, instance, askToOpen, seeOpen);
+        const name = `${entry.label ?? entry.component} (${entry.ref})`;
+        const values = (args[0] as unknown[]).map(value => {
+          if (typeof value !== 'string' || items.some(item => item.value === value)) {
+            return value;
+          }
+          const found = items.filter(item => fold(item.label) === fold(value));
+          if (found.length > 1) {
+            throw new Error(
+              `"${value}" names ${found.length} items in ${name}: ${found.map(item => item.value).join(', ')}. Use a value.`,
+            );
+          }
+          return found[0]?.value ?? value;
+        });
+        args = [values, ...args.slice(1)];
+      }
+      // A closed list refuses values it doesn't have in a list or an object too.
+      const elementOf = internalOf(instance)?.elementOf;
+      if (
+        action === 'setValue' &&
+        entry.agent?.closed &&
+        args[0] != null &&
+        typeof args[0] !== 'string'
+      ) {
+        const known = new Set<string>();
+        dataOf(entry, instance, undefined, known);
+        const items = await listItems(entry, instance, askToOpen, seeOpen);
+        for (const item of items) {
+          known.add(item.value);
+        }
+        const key = keyFor(instance);
+        const unknown = (Array.isArray(args[0]) ? args[0] : [args[0]]).find(
+          value => !known.has(key(value)) && !elementOf?.(key(value)),
+        );
+        if ((items.length || elementOf) && unknown !== undefined) {
+          throw new Error(
+            `No item ${JSON.stringify(unknown)} in ${entry.label ?? entry.component} (${entry.ref}).`,
+          );
+        }
+      }
+      if (/^set[A-Z]/.test(action)) {
+        args = [valueFor(entry, action, args[0]), ...args.slice(1)];
+      }
+      // The api takes a disabled item, which a person can't choose. One already chosen stays, and
+      // an autocomplete's value is text, which a person can still type. Opening names no item.
+      if (
+        entry.component !== 'autocomplete' &&
+        args[0] !== undefined &&
+        ['setValue', 'setChecked', 'select', 'open', 'toggle'].includes(action)
+      ) {
+        const value = (instance.store.get() as Record<string, unknown>)[
+          action === 'setChecked' ? 'checked' : 'value'
+        ];
+        const key = keyFor(instance);
+        const held = (Array.isArray(value) ? value : [value]).map(key);
+        // Options that render only while the list is open are read by opening it, now. Only
+        // a choice opens it: a popup's open() takes a payload, not an item.
+        if (!whileOpen && (action === 'setValue' || action === 'select')) {
+          await listItems(entry, instance, askToOpen, seeOpen);
+        }
+        const chosen = named
+          ? [args[0] as string]
+          : (Array.isArray(args[0]) ? args[0] : [args[0]]).map(key);
+        // Read again once `allow` answers, since an item can turn disabled while the person decides.
+        refuseBlocked = () => {
+          const disabled = new Set([...(whileOpen ?? []), ...disabledItems(entry, instance)]);
+          const blocked = chosen.find(item => {
+            const el = elementOf?.(item);
+            return !held.includes(item) && (disabled.has(item) || (!!el && isDisabledElement(el)));
+          });
+          if (blocked === undefined) {
+            return;
+          }
+          const items = dataOf(entry, instance) ?? renderedItems(bound(instance));
+          const label = items.find(item => item.value === blocked)?.label || blocked;
+          throw new Error(
+            `"${label}" in ${entry.label ?? entry.component} (${entry.ref}) is disabled now.`,
+          );
+        };
+        refuseBlocked();
+      }
+      const called = args;
+      run = () => fn(...called);
+    }
+    // A press asks the button it clicks, and any other step the component's
+    // own elements and the item it names, so a marked change has no unmarked
+    // way around it, like choosing a marked menu item by its value.
+    const targets = () => (press ? [press.button, ...targetsOf()] : targetsOf(args[0]));
+    const askToRun = () =>
+      press
+        ? ask(args, [press.button], `press "${textOrName(press.button)}"`)
+        : ask(args, targets(), 'make this change');
+    try {
+      // What `allow` saw can change while it decides, like a mark the page adds, which asks again.
+      let asking = await askToRun();
+      for (let asked = 1; asking; asked++) {
+        if (asked === 3) {
+          throw new Error(`${entry.ref} kept changing while it was being approved.`);
+        }
+        asking = await askToRun();
+      }
+      if (isOffLimits(targets())) {
+        throw new Error(`${entry.ref} isn't available to agents now.`);
+      }
+      if (
+        !press &&
+        isComponentDisabled(instance.store.get() as Record<string, unknown>, bound(instance))
+      ) {
+        throw new Error(`${entry.component} ${entry.ref} is disabled now.`);
+      }
+      refuseBlocked?.();
+    } catch (refused) {
+      // A popup the press opened to find its button closes again, as it was.
+      if (press?.opened) {
+        await press.close();
+      }
+      throw refused;
+    }
+    // The button can turn disabled while the person decides.
+    await press?.refuseDisabled();
+    if (guard && !guard()) {
+      throw new Error(`The restoration of ${entry.ref} was superseded by a newer change.`);
+    }
+    const secret = entry.secret || (!!press && isSecret([press.button]));
+    const failure = (error: unknown) => (secret ? '[redacted]' : messageOf(error));
+    let result: unknown;
+    try {
+      result = asAgent(run);
+    } catch (error) {
+      if (!secret) {
+        throw error;
+      }
+      throw new Error(
+        `${action} on ${entry.label ?? entry.component} (${entry.ref}) failed: [redacted]`,
+      );
+    }
+    // Some calls settle later, like a popup's `open()`, which resolves once it
+    // closes. One that fails before the step ends fails the step. One that
+    // fails later is the page's, unhandled as if the page had made the call.
+    let rejected: { error: unknown } | undefined;
+    let ended = false;
+    if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
+      (result as PromiseLike<unknown>).then(undefined, (error: unknown) => {
+        if (ended) {
+          throw error;
+        }
+        rejected = { error };
+      });
+      result = 'pending';
+    } else if (secret && typeof result !== 'boolean') {
+      result = redact(entry, result);
+    }
+    await frames();
+    if (!press) {
+      // A component's own work, like a button's action, finishes before the step does.
+      const settled = await settle(instance);
+      ended = true;
+      const failed = rejected ?? (settled.error != null ? { error: settled.error } : undefined);
+      if (failed) {
+        throw new Error(
+          `${action} on ${entry.label ?? entry.component} (${entry.ref}) failed: ${failure(failed.error)}`,
+        );
+      }
+      if (settled.pending) {
+        return { ref: entry.ref, result: `${action} is still running.` };
+      }
+      return { ref: entry.ref, result: result ?? null };
+    }
+    const pressed = press.opened ? `${press.pressed}, after opening ${entry.ref}` : press.pressed;
+    const button = press.button;
+    // A button's action finishes before the step does, and a failed one fails the step.
+    const settled = await settle(
+      [...entries.values()]
+        .map(entry => entry.instance.deref())
+        .find(
+          found => found && bound(found).some(part => part.slot === 'root' && part.el === button),
+        ),
+    );
+    ended = true;
+    if (settled.error != null) {
+      throw new Error(`${pressed}, and its action failed: ${failure(settled.error)}`);
+    }
+    if (settled.pending) {
+      return {
+        ref: entry.ref,
+        result: `${pressed}. Its action is still running.`,
+      };
+    }
+    await frames();
+    const closed = (instance.store.get() as { open?: boolean }).open === false;
+    return {
+      ref: entry.ref,
+      result: result ?? `${pressed}${closed ? `. ${entry.ref} is closed now.` : '.'}`,
+    };
+  }
+
+  // A list's items: from its data, from the page, or, for a step that
+  // `beforeOpen` lets, by opening it for a moment. Ours: through its `setOpen` adapter.
+  async function listItems(
+    entry: Entry,
+    instance: PrimitiveInstance,
+    beforeOpen?: () => Promise<unknown>,
+    whileOpen?: (disabled: Set<string>, parts: Bound[]) => void,
+  ) {
+    const state = instance.store.get() as Record<string, unknown>;
+    const setOpen = adapterOf(entry, instance, 'setOpen');
+    let items = dataOf(entry, instance) ?? renderedItems(bound(instance));
+    // An `agent` key's items are all it has, so opening it shows no more.
+    if (!items.length && !entry.agent?.items && beforeOpen && setOpen && !state.open) {
+      await beforeOpen();
+      asAgent(() => setOpen(true));
+      for (let tries = 0; tries < 60 && !(items = renderedItems(bound(instance))).length; tries++) {
+        await frames();
+      }
+      if (items.length) {
+        whileOpen?.(disabledItems(entry, instance), bound(instance));
+      }
+      asAgent(() => setOpen(false));
+      await frames();
+    }
+    return items;
+  }
+
+  async function act(steps: AgentStep[], guard?: () => boolean): Promise<AgentOutcome> {
+    const before = capture();
+    // What each step did, so a change that a later step undid or took off the page, like a removed row, still shows.
+    const log: AgentOutcome['steps'] = [];
+    const touched = new Set<string>();
+    let error: { step: number; message: string } | undefined;
+    for (const [index, step] of steps.entries()) {
+      try {
+        const prior = capture();
+        const { ref, result } = await perform(step.ref, step.action, step.args ?? [], guard);
+        touched.add(ref);
+        const { changes, gone } = since(prior, ref, false);
+        log.push({
+          step: index,
+          ref,
+          ...(result !== null && result !== true && { result }),
+          ...(changes.length && { changes }),
+          ...(gone.length && { gone }),
+        });
+      } catch (thrown) {
+        error = { step: index, message: messageOf(thrown) };
+        break;
+      }
+    }
+    const { after, appeared } = since(before);
+    // The components the steps acted on that are still open, with what they show now, like an opened menu's buttons.
+    const open = after
+      .filter(
+        ({ entry, instance }) =>
+          touched.has(entry.ref) && (instance.store.get() as { open?: boolean }).open === true,
+      )
+      .map(found => describe(found.entry, found.instance, found.parts));
+    return {
+      ok: !error,
+      ...(error && { error }),
+      steps: log,
+      ...(open.length ? { open } : {}),
+      appeared,
+      values: values(before, touched),
+    };
   }
 
   // Components that match, then how many more there were, when there were.
@@ -606,7 +1553,7 @@ function createAgent(
     if (within) {
       try {
         const { entry, instance, parts } = find(within);
-        const items = listItems(entry, instance);
+        const items = await listItems(entry, instance);
         const component: AgentComponent = withItems(
           describe(entry, instance, parts),
           matching(items, text),
@@ -662,7 +1609,7 @@ function createAgent(
     return next;
   };
 
-  return {
+  const agent = {
     /**
      * Every component on the page, as an agent sees it, then the ones that
      * left it with `offPage: true` and the state they had, like a closed
@@ -681,6 +1628,15 @@ function createAgent(
       const kept = new Set([...open, ...rest]);
       return [...all.filter(component => kept.has(component)), moreOf(all.length - kept.size)];
     },
+    /**
+     * Runs steps in order, as the agent, and reports what they changed
+     * together. A step names its component by ref, or by its label or row
+     * text, whole words regardless of case and accents, so it can reach one
+     * an earlier step brought onto the page, or by a test id on one of its
+     * parts. Stops at the first step that fails, and says which.
+     */
+    act: (input: { steps: AgentStep[] }): Promise<AgentOutcome> =>
+      inTurn(() => act(input.steps ?? [])),
     /**
      * Finds components without listing the page. `text` matches a
      * component's label or row text by whole words, and a list's items, which
@@ -704,6 +1660,8 @@ function createAgent(
         }
       }),
   };
+  guardedActions.set(agent.act, (steps, guard) => inTurn(() => act(steps, guard)));
+  return agent;
 }
 
 /**
@@ -712,4 +1670,13 @@ function createAgent(
  */
 type Agent = ReturnType<typeof createAgent>;
 
-export { type Agent, type AgentAction, type AgentComponent, type Allow, createAgent };
+export {
+  type Agent,
+  type AgentAction,
+  type AgentChange,
+  type AgentComponent,
+  type AgentOutcome,
+  type AgentStep,
+  type Allow,
+  createAgent,
+};

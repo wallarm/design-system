@@ -4,7 +4,10 @@ export { withSource } from '../kernel/source';
 export {
   type Agent,
   type AgentAction,
+  type AgentChange,
   type AgentComponent,
+  type AgentOutcome,
+  type AgentStep,
   type Allow,
   createAgent,
 } from './agent';

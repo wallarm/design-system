@@ -93,6 +93,19 @@ function mountDial(options: DialOptions = {}) {
 }
 
 describe('observe', () => {
+  it("reports an agent's change with the source agent and the ref its snapshot uses", async () => {
+    const changes = listen();
+    const agent = createAgent();
+    render(<Digest />);
+    const [{ ref } = { ref: '' }] = agent.snapshot().filter(component => !component.offPage);
+    await agent.act({
+      steps: [{ ref: 'Send a weekly digest', action: 'setChecked', args: [true] }],
+    });
+    expect(changes).toEqual([
+      expect.objectContaining({ ref, key: 'checked', value: true, source: 'agent' }),
+    ]);
+  });
+
   it("reports a person's change with the component's label, the reason and the source", () => {
     const changes = listen();
     render(<Digest />);

@@ -57,6 +57,9 @@ export const nativeField = definePrimitive({
       setValue(value) {
         if (!bound) return false;
         writeValue(bound, value, { asUser: true });
+        // A controlled owner that refused it put its own value back with no `input`: mirror that,
+        // so the store holds what the element shows, not the refused value.
+        if (bound.value !== value) ctx.store.set({ value: bound.value });
         return bound.value === value;
       },
     };
