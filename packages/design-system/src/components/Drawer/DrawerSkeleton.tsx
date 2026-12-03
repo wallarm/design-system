@@ -45,7 +45,8 @@ const DEFAULT_FOOTER = (
  * The whole panel of a `Drawer` or `Dialog` while its code loads, rendered alone inside the root's
  * content. The title and description are text, so the dialog is named from the first frame and the
  * header does not change when the panel replaces the skeleton. Nothing inside is tabbable: focus
- * stays on the content, which outlives the swap.
+ * stays on the content, which outlives the swap. Its × takes no consumer attributes: the root's
+ * `onOpenChange(false)` reports its click with every other dismissal. See `./ANALYTICS_GAPS.md`.
  */
 export const DrawerSkeleton: FC<DrawerSkeletonProps> = ({
   title,
