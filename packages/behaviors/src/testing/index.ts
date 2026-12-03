@@ -1,5 +1,6 @@
 export { setPlatform } from '../behaviors/shortcut';
 export { accessibleName, hasAccessibleName } from '../kernel/accessibleName';
+export { checkDirection } from './checkDirection';
 export {
   checkPattern,
   type Pattern,
@@ -7,6 +8,8 @@ export {
   patternProblems,
   STRICTER_THAN_APG,
 } from './checkPattern';
+export { checkServer } from './checkServer';
+export { fixture, type PrimitiveFixture } from './fixture';
 export {
   click,
   drag,
