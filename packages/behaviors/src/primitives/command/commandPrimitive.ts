@@ -23,6 +23,7 @@ export type CommandReason =
 export interface CommandOptions {
   /** The search text. */
   query?: string;
+  /** The search text at first, uncontrolled. */
   defaultQuery?: string;
   /** Called before the change; `details.cancel()` keeps the current query. */
   onQueryChange?: (query: string, details: ChangeDetails<CommandReason>) => void;

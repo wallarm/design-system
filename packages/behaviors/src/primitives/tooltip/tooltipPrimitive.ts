@@ -32,10 +32,13 @@ export type TooltipReason =
 
 /** @experimental */
 export interface TooltipOptions {
+  /** Whether it is open; pass it with `onOpenChange` to control it. */
   open?: boolean;
+  /** Whether it starts open, uncontrolled. */
   defaultOpen?: boolean;
   /** Called once the content has finished animating in (`true`), or out and unmounted (`false`). */
   onOpenChangeComplete?: (open: boolean) => void;
+  /** Called before it opens or closes; `details.reason` says why. */
   onOpenChange?: (open: boolean, details: ChangeDetails<TooltipReason>) => void;
   /** Hover time before it opens, in ms. Default 400, as in Ark. */
   openDelay?: number;

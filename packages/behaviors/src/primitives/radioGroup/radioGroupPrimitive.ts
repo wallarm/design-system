@@ -13,6 +13,7 @@ export type RadioGroupReason = 'item-press' | 'list-navigation' | 'reset';
 export interface RadioGroupOptions {
   /** The checked item; `null` checks none (the first enabled radio then takes Tab). */
   value?: string | null;
+  /** The checked item at first, uncontrolled. */
   defaultValue?: string | null;
   /** Called before the change; `details.cancel()` keeps the current value. */
   onValueChange?: (value: string | null, details: ChangeDetails<RadioGroupReason>) => void;

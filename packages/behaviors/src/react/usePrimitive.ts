@@ -1,3 +1,5 @@
+// The React hook that owns a primitive instance: it creates it once, passes it each render's
+// options, and connects it while mounted.
 import { useEffect, useId, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { type Instance, type Primitive, readState } from '../kernel/definePrimitive';
 

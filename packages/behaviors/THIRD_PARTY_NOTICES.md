@@ -135,6 +135,7 @@ Ported files (keep this list current):
 - `src/testing/patternControls.ts`, from `packages/core/src/testing/pattern-controls.ts`; fixes from 64223f12: 0406bb16
 - `src/testing/patternLists.ts`, from `packages/core/src/testing/pattern-lists.ts`; fixes from 64223f12: 203f75c1, 83c18633, 0406bb16
 - `src/testing/patternPopups.ts`, from `packages/core/src/testing/pattern-popups.ts`; fixes from 64223f12: 203f75c1, a63834dc
+- `src/tests/docs/render.ts`, from `apps/docs/lib/page-markdown.ts` (the page skeleton, `rowList` and `firstSentence`) (at `64223f12`)
 - The Behaviors Lab virtualizer story (`packages/design-system/src/lab/primitives/Virtualizer.stories.tsx`, `Ledger`), from `examples/behaviors/react/virtualizer.tsx`
 - The Behaviors Lab canvas examples (`packages/design-system/src/lab/Canvas/examples/`), from `examples/behaviors/react/`, and the lab `Canvas` (`packages/design-system/src/lab/Canvas/`), from `examples/experiments/react/canvas.tsx`
 

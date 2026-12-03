@@ -31,15 +31,19 @@ export interface FileInputRejectDetails {
 
 /** @experimental */
 export interface FileInputOptions extends FileRules {
+  /** The files; pass it with `onValueChange` to control them. */
   value?: File[];
+  /** The files at first, uncontrolled. */
   defaultValue?: File[];
   /** Called before the change; `details.cancel()` keeps the current files. */
   onValueChange?: (files: File[], details: ChangeDetails<FileInputReason>) => void;
   /** A pick or drop rejected some files, each with every reason; after `onValueChange`. */
   onReject?: (rejections: FileRejection[], details: FileInputRejectDetails) => void;
+  /** Disables the trigger and the dropzone; `data-disabled` on the parts. */
   disabled?: boolean;
   /** Keeps the files, but nothing picks, drops or removes. */
   readOnly?: boolean;
+  /** `required` on the hidden input. */
   required?: boolean;
   /** `data-invalid` on the dropzone and the trigger. */
   invalid?: boolean;

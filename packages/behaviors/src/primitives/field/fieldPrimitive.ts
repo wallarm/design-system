@@ -12,10 +12,15 @@ import type { Attrs, Store } from '../../kernel/types';
 
 /** @experimental */
 export interface FieldOptions {
+  /** Disables the control; `data-disabled` on the parts. */
   disabled?: boolean;
+  /** `aria-invalid` on the control, `data-invalid` on the parts; the Error part then describes it. */
   invalid?: boolean;
+  /** `readOnly` on the control; `data-readonly` on the parts. */
   readOnly?: boolean;
+  /** `required` on the control; `data-required` on the parts. */
   required?: boolean;
+  /** Ids to use for the parts instead of generated ones. */
   ids?: Ids<'root' | 'label' | 'description' | 'error' | 'control'>;
 }
 
@@ -287,8 +292,11 @@ export const field = definePrimitive({
 
 /** @experimental */
 export interface FieldSetOptions {
+  /** Disables the fieldset and every control inside. */
   disabled?: boolean;
+  /** `data-invalid` on the parts; the Error part then describes the group. */
   invalid?: boolean;
+  /** Ids to use for the parts instead of generated ones. */
   ids?: Ids<'legend' | 'description' | 'error'>;
 }
 

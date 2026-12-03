@@ -26,7 +26,9 @@ export type HoverCardReason =
 
 /** @experimental */
 export interface HoverCardOptions {
+  /** Whether it is open; pass it with `onOpenChange` to control it. */
   open?: boolean;
+  /** Whether it starts open, uncontrolled. */
   defaultOpen?: boolean;
   /** Called once the content has finished animating in (`true`), or out and unmounted (`false`). */
   onOpenChangeComplete?: (open: boolean) => void;

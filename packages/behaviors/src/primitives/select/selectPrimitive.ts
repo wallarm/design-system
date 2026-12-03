@@ -95,9 +95,11 @@ export interface SelectOptions {
    * ignored), as FilterCascade's.
    */
   parentLabel?: (branch: PathNode) => string;
+  /** Any set of items can be selected; the list stays open on a pick. Default false. */
   multiple?: boolean;
   /** Selected paths, root first; a flat item's path is `[value]`. */
   value?: string[][];
+  /** The selected paths at first, uncontrolled. */
   defaultValue?: string[][];
   /**
    * Called before the change; `details.cancel()` keeps the current value. `details.custom` is the
@@ -114,14 +116,21 @@ export interface SelectOptions {
    * render (undefined included), so pass both or neither.
    */
   custom?: unknown;
+  /** The custom value at first, uncontrolled. */
   defaultCustom?: unknown;
+  /** Whether it is open; pass it with `onOpenChange` to control it. */
   open?: boolean;
+  /** Whether it starts open, uncontrolled. */
   defaultOpen?: boolean;
   /** Called once the content has finished animating in (`true`), or out and unmounted (`false`). */
   onOpenChangeComplete?: (open: boolean) => void;
+  /** Called before it opens or closes; `details.cancel()` keeps it as it is. */
   onOpenChange?: (open: boolean, details: ChangeDetails<SelectReason>) => void;
+  /** The highlighted item; pass it with `onHighlightChange` to control it. */
   highlightedValue?: string | null;
+  /** The item highlighted first, uncontrolled. */
   defaultHighlightedValue?: string | null;
+  /** Called before the highlight moves; `details.cancel()` keeps it. */
   onHighlightChange?: (value: string | null, details: ChangeDetails<SelectHighlightReason>) => void;
   /**
    * A highlight landed (R83): after every one but a pointer's or a canceled one, and after a
@@ -133,6 +142,7 @@ export interface SelectOptions {
   closeOnSelect?: boolean;
   /** Single only: selecting the selected item again clears the value. Default false. */
   deselectable?: boolean;
+  /** Disables the trigger: nothing opens it or changes the value. */
   disabled?: boolean;
   /** Whether the open list's arrows wrap past either end. Default false, as in Zag. */
   loop?: boolean;
@@ -144,8 +154,11 @@ export interface SelectOptions {
   name?: string;
   /** The id of the form the hidden select belongs to, when it sits outside it. */
   form?: string;
+  /** `required` on the hidden select. */
   required?: boolean;
+  /** The hidden select's `autocomplete`. */
   autoComplete?: string;
+  /** `aria-invalid` on the trigger, `data-invalid` on the parts. */
   invalid?: boolean;
   /** Focusable, but nothing opens it or changes the value (Zag `isInteractive`). */
   readOnly?: boolean;

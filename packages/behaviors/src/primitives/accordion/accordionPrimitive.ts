@@ -11,7 +11,9 @@ export type AccordionHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 export interface AccordionOptions {
   /** The open items. */
   value?: string[];
+  /** The items open at first, uncontrolled. */
   defaultValue?: string[];
+  /** Called before items open or close; `details.cancel()` keeps the current value. */
   onValueChange?: (value: string[], details: ChangeDetails<DisclosureReason>) => void;
   /** Items open independently; otherwise opening one closes the other. */
   multiple?: boolean;

@@ -13,7 +13,9 @@ export type SwitchReason = CheckboxReason;
 /** @experimental */
 export interface SwitchOptions
   extends Omit<CheckboxOptions, 'checked' | 'defaultChecked' | 'onCheckedChange'> {
+  /** On or off; pass it with `onCheckedChange` to control it. */
   checked?: boolean;
+  /** On or off at first, uncontrolled. */
   defaultChecked?: boolean;
   /** Called before the change; `details.cancel()` keeps the current state. */
   onCheckedChange?: (checked: boolean, details: ChangeDetails<SwitchReason>) => void;

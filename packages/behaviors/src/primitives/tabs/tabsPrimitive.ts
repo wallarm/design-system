@@ -7,10 +7,21 @@ import type { ChangeDetails } from '../../kernel/types';
 export interface TabsOptions {
   /** The selected tab, the one tab stop; `null` selects none (the first enabled tab then takes Tab). */
   value?: string | null;
+  /** The selected tab at first, uncontrolled. */
   defaultValue?: string | null;
+  /** Called before another tab is selected; `details.cancel()` keeps the current one. */
   onValueChange?: (value: string, details: ChangeDetails<'item-press' | 'list-navigation'>) => void;
+  /**
+   * Which arrows move between tabs, `aria-orientation` and `data-orientation`. Defaults to
+   * horizontal.
+   */
   orientation?: 'horizontal' | 'vertical';
+  /**
+   * `automatic` selects a tab as focus reaches it; `manual` waits for Enter or Space. Defaults to
+   * automatic.
+   */
   activationMode?: 'automatic' | 'manual';
+  /** Whether the arrows wrap at the ends. Defaults to true. */
   loop?: boolean;
 }
 

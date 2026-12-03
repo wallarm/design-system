@@ -63,10 +63,13 @@ export type MenuHighlightReason = 'pointer' | 'keyboard' | 'typeahead' | 'close'
 
 /** @experimental */
 export interface MenuOptions {
+  /** Whether it is open; pass it with `onOpenChange` to control it. */
   open?: boolean;
+  /** Whether it starts open, uncontrolled. */
   defaultOpen?: boolean;
   /** Called once the content has finished animating in (`true`), or out and unmounted (`false`). */
   onOpenChangeComplete?: (open: boolean) => void;
+  /** Called before it opens or closes; `details.cancel()` keeps it as it is. */
   onOpenChange?: (open: boolean, details: ChangeDetails<MenuReason>) => void;
   /** Where the content sits; `autoPosition`'s defaults when not given. */
   positioning?: PositionOptions;
@@ -75,8 +78,11 @@ export interface MenuOptions {
    * (measured: the DS gutter 4 puts the content 4 px below the point).
    */
   anchorPoint?: MenuPoint | null;
+  /** The highlighted item; pass it with `onHighlightChange` to control it. */
   highlightedValue?: string | null;
+  /** The item highlighted first, uncontrolled. */
   defaultHighlightedValue?: string | null;
+  /** Called before the highlight moves; `details.cancel()` keeps it. */
   onHighlightChange?: (value: string | null, details: ChangeDetails<MenuHighlightReason>) => void;
   /**
    * Default true; covers plain items only. An item's own `closeOnSelect` wins, and checkbox and

@@ -1,0 +1,77 @@
+// @rstest-environment node
+
+import { beforeAll, describe, expect, it } from '@rstest/core';
+import { resolve } from 'node:path';
+import * as core from '../../index';
+import { type BehaviorsMetadata, buildMetadata, missingDocs } from './model';
+
+const ROOT = resolve(__dirname, '../../..');
+let meta: BehaviorsMetadata;
+
+beforeAll(async () => {
+  meta = await buildMetadata(ROOT);
+}, 120_000);
+
+const primitive = (name: string) => {
+  const found = meta.primitives.find(p => p.name === name);
+  if (!found) throw new Error(`no ${name}`);
+  return found;
+};
+
+describe('docs model', () => {
+  it('every primitive . exports has a doc with parts and options', () => {
+    const exported = Object.entries(core)
+      .filter(
+        ([, value]) =>
+          typeof value === 'object' && value !== null && 'config' in value && 'create' in value,
+      )
+      .map(([name]) => name)
+      .sort();
+    expect(meta.primitives.map(p => p.name)).toEqual(exported);
+    for (const p of meta.primitives) {
+      expect(p.summary, p.name).not.toBe('');
+      expect(p.parts.length, p.name).toBeGreaterThan(0);
+      for (const option of p.options) expect(option.doc, `${p.name}.${option.name}`).not.toBe('');
+    }
+  });
+
+  // Listbox's item parts show `data-state` (Ark parity), never `data-highlighted`/`data-selected`.
+  it("listbox's item part names its role option and states", () => {
+    const item = primitive('listbox').parts.find(part => part.slot === 'item');
+    expect(item).toMatchObject({
+      component: 'ListboxItem',
+      dataSlot: 'listbox-item',
+      role: 'option',
+    });
+    expect(item?.states).toEqual(expect.arrayContaining(['data-state', 'data-disabled']));
+    expect(primitive('listbox').options.find(o => o.name === 'orientation')?.kind).toBe('string');
+    expect(primitive('listbox').reasons).toEqual(['item-press', 'select-all']);
+  });
+
+  it('stability comes from @stable/@experimental', () => {
+    expect(primitive('popover').stability).toBe('stable');
+    expect(primitive('listbox').stability).toBe('experimental');
+    const announce = meta.behaviors.find(b => b.name === 'announce');
+    expect(announce?.exports.find(e => e.name === 'announce')).toMatchObject({
+      kind: 'function',
+      entry: '.',
+    });
+    for (const b of meta.behaviors)
+      for (const e of b.exports) expect(['stable', 'experimental']).toContain(e.stability);
+  });
+
+  it('carries the agent surface and the list data schemas', () => {
+    expect(primitive('listbox').agent).toEqual({
+      actions: ['setValue'],
+      closed: true,
+      reveals: false,
+      secret: false,
+    });
+    expect(meta.schemas.listData).toBe(core.LIST_DATA_SCHEMA);
+    expect(meta.schemas.menuData).toBe(core.MENU_DATA_SCHEMA);
+  });
+
+  it("missingDocs finds nothing missing in today's tree", () => {
+    expect(missingDocs(ROOT)).toEqual([]);
+  });
+});

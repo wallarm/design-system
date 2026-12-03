@@ -72,13 +72,19 @@ export interface TourStepConfig {
 
 /** @stable */
 export interface TourOptions {
+  /** The steps in order, each with its id, type and target. */
   steps: readonly TourStepConfig[];
+  /** Whether it is open; pass it with `onOpenChange` to control it. */
   open?: boolean;
+  /** Whether it starts open, uncontrolled. */
   defaultOpen?: boolean;
+  /** Called when the tour opens or closes; `details.reason` says why. */
   onOpenChange?: (open: boolean, details: TourOpenChange) => void;
+  /** The current step id; pass it with `onStepChange` to control it. */
   step?: string | null;
   /** The step an open starts at, unless `start(id)` names one. Default: the first. */
   defaultStep?: string;
+  /** Called when the current step changes; `details.reason` says why. */
   onStepChange?: (step: string | null, details: TourStepChange) => void;
   /** Default true. */
   closeOnInteractOutside?: boolean;

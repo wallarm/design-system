@@ -27,9 +27,11 @@ interface ToggleGroupCommon {
 export type ToggleGroupOptions = ToggleGroupCommon &
   (
     | {
+        /** Any set of items can be pressed. Default false. */
         multiple?: false;
         /** The pressed item; `null` presses none. */
         value?: string | null;
+        /** The pressed item at first, uncontrolled. */
         defaultValue?: string | null;
         /** Called before the change; `details.cancel()` keeps the current value. */
         onValueChange?: (value: string | null, details: ChangeDetails<ToggleGroupReason>) => void;
