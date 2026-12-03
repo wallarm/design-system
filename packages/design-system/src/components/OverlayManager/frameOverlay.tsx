@@ -46,6 +46,8 @@ export const frameOverlay = (
         return panel;
       }),
     props => <Skeleton {...props} />,
+    // framed: in development, warns when the skeleton is outside the content or has no title.
+    true,
   );
   const Framed = (props: ErasedProps) => <FramedView frame={frame} part={part} props={props} />;
   Framed.displayName = 'OverlayFrame';

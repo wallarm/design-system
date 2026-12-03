@@ -13,7 +13,13 @@ import {
   DrawerSkeleton,
   DrawerTitle,
 } from '../Drawer';
-import { animateExit, createDeferredLoad, flushLayers } from './__tests__/overlayTestUtils';
+import { Skeleton } from '../Skeleton';
+import {
+  animateExit,
+  createDeferredLoad,
+  flushLayers,
+  stubTabbableLayout,
+} from './__tests__/overlayTestUtils';
 import { defineOverlay, type InternalOverlayDefinition } from './defineOverlay';
 import { OverlayProvider } from './OverlayProvider';
 import type { OverlayDefinition, OverlayFrameProps, OverlayProps } from './types';
@@ -97,6 +103,44 @@ const BreakableSkeleton = ({ name }: EditProps) => {
   if (broken) throw skeletonError;
   return <DrawerSkeleton title={`Edit ${name}`} />;
 };
+
+/** A body whose name field asks for the initial focus, as a form's first field may. */
+const AutofocusBody = ({ name }: EditProps) => (
+  <DrawerBody>
+    <input aria-label='Name' defaultValue={name} data-autofocus data-testid='panel-name' />
+  </DrawerBody>
+);
+
+const AutofocusPanel = (props: EditProps) => (
+  <>
+    <DrawerHeader>
+      <DrawerTitle>Edit {props.name}</DrawerTitle>
+    </DrawerHeader>
+    <AutofocusBody {...props} />
+  </>
+);
+
+/** The header-first variant: the frame renders the header, and the panel is what goes below it. */
+const HeaderFrame = ({ name, controller, children }: OverlayFrameProps<EditProps>) => (
+  <Drawer {...controller.rootProps} data-testid='edit'>
+    <DrawerContent>
+      <DrawerHeader>
+        <DrawerTitle>Edit {name}</DrawerTitle>
+      </DrawerHeader>
+      {children}
+    </DrawerContent>
+  </Drawer>
+);
+
+/** Bars only: below a frame's header, or alone, which leaves the dialog without a title. */
+const BarSkeleton = () => <Skeleton width='100%' height='36px' />;
+
+/** Forgets the content, so the skeleton renders outside the dialog. */
+const ContentlessFrame = ({ controller, children }: OverlayFrameProps<EditProps>) => (
+  <Drawer {...controller.rootProps} data-testid='edit'>
+    {children}
+  </Drawer>
+);
 
 const InnerDialog = ({ controller }: OverlayProps) => (
   <Dialog {...controller.rootProps} data-testid='inner'>
@@ -524,5 +568,189 @@ describe('defineOverlay(load, { frame, skeleton })', () => {
 
     expect(await screen.findByTestId('panel-field')).toBeInTheDocument();
     expect(framed.load).toHaveBeenCalledTimes(1);
+  });
+
+  describe('focus and development checks', () => {
+    beforeEach(() => {
+      stubTabbableLayout();
+    });
+
+    afterEach(() => {
+      rs.useRealTimers();
+    });
+
+    it("moves focus to the panel's close button when it arrives on a cold open", async () => {
+      const user = userEvent.setup();
+      const framed = createFramed();
+      render(
+        <OverlayProvider>
+          <Opener definition={framed.Overlay} onResult={rs.fn()} />
+        </OverlayProvider>,
+      );
+      await user.click(screen.getByTestId('open'));
+      const content = await screen.findByTestId('edit--content');
+      await flushLayers();
+      // Nothing in the skeleton is tabbable, so the trap focused the content.
+      expect(content).toHaveFocus();
+
+      await act(async () => framed.resolve(EditPanel));
+
+      await screen.findByTestId('panel-field');
+      expect(screen.getByTestId('edit--close')).toHaveFocus();
+    });
+
+    it("moves focus to the panel's data-autofocus input and selects its text", async () => {
+      const user = userEvent.setup();
+      const framed = createFramed();
+      render(
+        <OverlayProvider>
+          <Opener definition={framed.Overlay} onResult={rs.fn()} />
+        </OverlayProvider>,
+      );
+      await user.click(screen.getByTestId('open'));
+      await screen.findByTestId('edit--content');
+      await flushLayers();
+
+      await act(async () => framed.resolve(AutofocusPanel));
+
+      const input = await screen.findByTestId<HTMLInputElement>('panel-name');
+      expect(input).toHaveFocus();
+      expect([input.selectionStart, input.selectionEnd]).toEqual([0, 'Jane'.length]);
+    });
+
+    it('lands on the same element as a warm open', async () => {
+      const user = userEvent.setup();
+      const framed = createFramed();
+      render(
+        <OverlayProvider>
+          <Opener definition={framed.Overlay} onResult={rs.fn()} />
+        </OverlayProvider>,
+      );
+      await user.click(screen.getByTestId('open'));
+      await screen.findByTestId('edit--skeleton');
+      await flushLayers();
+      await act(async () => framed.resolve(EditPanel));
+      await screen.findByTestId('panel-field');
+      const coldFocus = document.activeElement?.getAttribute('data-testid');
+      await user.click(screen.getByTestId('panel-save'));
+      await waitFor(() => expect(screen.queryByTestId('edit--content')).toBeNull());
+
+      // Warm: the panel is in the first commit, and the trap picks the initial focus itself.
+      await user.click(screen.getByTestId('open'));
+      await screen.findByTestId('panel-field');
+      await flushLayers();
+      const warmFocus = document.activeElement?.getAttribute('data-testid');
+
+      expect(coldFocus).toBe(warmFocus);
+      expect(warmFocus).toBe('edit--close');
+    });
+
+    it("leaves focus on the frame's × in the header-first variant", async () => {
+      const user = userEvent.setup();
+      const framed = createFramed(HeaderFrame, BarSkeleton);
+      render(
+        <OverlayProvider>
+          <Opener definition={framed.Overlay} onResult={rs.fn()} />
+        </OverlayProvider>,
+      );
+      await user.click(screen.getByTestId('open'));
+      await screen.findByTestId('edit--content');
+      await flushLayers();
+      const close = screen.getByTestId('edit--close');
+      // The frame's × is tabbable, so the trap focused it and not the content.
+      expect(close).toHaveFocus();
+
+      await act(async () => framed.resolve(AutofocusBody));
+
+      await screen.findByTestId('panel-name');
+      expect(close).toHaveFocus();
+    });
+
+    it('warns when the frame renders its skeleton outside the dialog content', async () => {
+      const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const framed = createFramed(ContentlessFrame);
+      render(
+        <OverlayProvider>
+          <Opener definition={framed.Overlay} onResult={rs.fn()} />
+        </OverlayProvider>,
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('open'));
+      });
+      await screen.findByTestId('edit--skeleton');
+      await flushLayers();
+
+      // A second instance of the same definition: its part has warned already.
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('open'));
+      });
+      await waitFor(() => expect(screen.getAllByTestId('edit--skeleton')).toHaveLength(2));
+      await flushLayers();
+
+      // zag warns too, that the dialog has no content node.
+      const overlayWarnings = warn.mock.calls.filter(([message]) =>
+        String(message).startsWith('[OverlayManager]'),
+      );
+      expect(overlayWarnings).toEqual([
+        [
+          "[OverlayManager] A framed overlay renders its skeleton outside DialogContent or DrawerContent: render the frame's children inside the content",
+        ],
+      ]);
+    });
+
+    it('warns when the dialog has no title while its code loads', async () => {
+      const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const user = userEvent.setup();
+      const framed = createFramed(DrawerFrame, BarSkeleton);
+      render(
+        <OverlayProvider>
+          <Opener definition={framed.Overlay} onResult={rs.fn()} />
+        </OverlayProvider>,
+      );
+      await user.click(screen.getByTestId('open'));
+      await screen.findByTestId('edit--content');
+      await flushLayers();
+
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        '[OverlayManager] A framed overlay has no title while its code loads: give the skeleton a DrawerSkeleton title or a Dialog.Title',
+      );
+    });
+
+    it('does not warn about a frame that renders a titled skeleton inside its content', async () => {
+      const warn = rs.spyOn(console, 'warn');
+      const user = userEvent.setup();
+      const framed = createFramed();
+      render(
+        <OverlayProvider>
+          <Opener definition={framed.Overlay} onResult={rs.fn()} />
+        </OverlayProvider>,
+      );
+      await user.click(screen.getByTestId('open'));
+      await screen.findByTestId('edit--skeleton');
+      await flushLayers();
+
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('checks nothing once the skeleton is gone within a frame', async () => {
+      // Frames run only when the test advances them.
+      rs.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+      const warn = rs.spyOn(console, 'warn');
+      const framed = createFramed();
+      const { unmount } = render(
+        <OverlayProvider>
+          <Opener definition={framed.Overlay} onResult={rs.fn()} />
+        </OverlayProvider>,
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('open'));
+      });
+      expect(screen.getByTestId('edit--skeleton')).toBeInTheDocument();
+
+      unmount();
+      rs.advanceTimersToNextFrame();
+
+      expect(warn).not.toHaveBeenCalled();
+    });
   });
 });

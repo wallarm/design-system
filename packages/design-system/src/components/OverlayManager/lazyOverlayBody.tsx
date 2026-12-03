@@ -7,8 +7,10 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
 } from 'react';
+import { getInitialFocus } from '@zag-js/dom-query';
 import { useTestId } from '../../utils/testId';
 import { InstanceErrorBoundary } from './InstanceErrorBoundary';
 import { OverlayInstanceContext, OverlayStoreContext } from './OverlayStoreContext';
@@ -30,14 +32,45 @@ type ErasedBody = ComponentType<Record<string, unknown>>;
 /** As React Aria's live announcer waits: long enough for a screen reader to see the new region. */
 const ANNOUNCE_DELAY_MS = 100;
 
+/** A Dialog's or Drawer's content node, found through the DOM: no Drawer context here. */
+const DIALOG_CONTENT = '[role=dialog],[role=alertdialog]';
+
+/** Framed parts that have warned, by their `getBody`: each warns once. */
+const warnedParts = new WeakSet<object>();
+
+/**
+ * A frame's mistakes, checked a frame after its fallback mounts. zag sets `aria-labelledby` before
+ * it looks for a title, and drops it only a frame after open, so the id must also resolve.
+ */
+const warnAboutFrame = (part: object, content: HTMLElement | null) => {
+  const titleId = content?.getAttribute('aria-labelledby');
+  if ((titleId && document.getElementById(titleId)) || warnedParts.has(part)) return;
+  warnedParts.add(part);
+  const mistake = content
+    ? 'has no title while its code loads: give the skeleton a DrawerSkeleton title or a Dialog.Title'
+    : "renders its skeleton outside DialogContent or DrawerContent: render the frame's children inside the content";
+  // biome-ignore lint/suspicious/noConsole: dev-only misuse warning
+  console.warn(`[OverlayManager] A framed overlay ${mistake}`);
+};
+
+interface LoadingStatusProps {
+  /** Called from a layout effect with the status node, the fallback's first node; may clean up. */
+  onMount: (status: HTMLElement) => (() => void) | undefined;
+}
+
 /**
  * A polite live region that mounts empty and says "Loading" a moment later. Screen readers speak a
  * region's changes, not the text it is created with, and the delay lets the dialog's own
  * announcement go first. No `aria-busy` here: on a live region it would hold the update back.
  */
-const LoadingStatus: FC = () => {
+const LoadingStatus: FC<LoadingStatusProps> = ({ onMount }) => {
   const testId = useTestId('loading');
   const [text, setText] = useState('');
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    if (ref.current) return onMount(ref.current);
+  }, [onMount]);
 
   useEffect(() => {
     const timer = setTimeout(() => setText('Loading'), ANNOUNCE_DELAY_MS);
@@ -45,7 +78,7 @@ const LoadingStatus: FC = () => {
   }, []);
 
   return (
-    <span role='status' className='sr-only' data-testid={testId}>
+    <span ref={ref} role='status' className='sr-only' data-testid={testId}>
       {text}
     </span>
   );
@@ -80,6 +113,8 @@ interface LazyBodyViewProps {
   getBody: () => ErasedBody;
   fallback: ReactNode;
   props: object;
+  /** A framed panel: its frame is checked in development. */
+  framed: boolean;
 }
 
 /**
@@ -87,19 +122,44 @@ interface LazyBodyViewProps {
  * component to module scope, so a closure in the component that `createLazyPart` returns would
  * lose the factory's variables. Everything per call arrives here as a prop.
  */
-const LazyBodyView: FC<LazyBodyViewProps> = ({ getBody, fallback, props }) => {
+const LazyBodyView: FC<LazyBodyViewProps> = ({ getBody, fallback, props, framed }) => {
   // Pinned per mount, above its own Suspense: a failed lazy stays failed here and reaches the
   // boundary, even when the shell re-renders before React retries, instead of loading again. The
   // next open takes the replacement. State on purpose: React Compiler's memo of a plain
   // `getBody()` call behaves the same in tests, but a cache is not a guarantee.
   const [Body] = useState(getBody);
   const [revealed, setRevealed] = useState(false);
+  // The dialog content the fallback was shown in: null after a warm open, which has no fallback,
+  // and when the fallback is outside any dialog.
+  const contentRef = useRef<HTMLElement | null>(null);
   const controller = useContext(OverlayInstanceContext);
   const store = useContext(OverlayStoreContext);
   // Outside a managed overlay there is no instance to read, so the hold never applies.
   const closing = controller !== null && !controller.rootProps.open;
 
-  const handleReveal = () => setRevealed(true);
+  const handleFallbackMount = (status: HTMLElement) => {
+    const content = status.closest<HTMLElement>(DIALOG_CONTENT);
+    contentRef.current = content;
+    if (process.env.NODE_ENV !== 'production' && framed) {
+      const check = requestAnimationFrame(() => warnAboutFrame(getBody, content));
+      return () => cancelAnimationFrame(check);
+    }
+    return undefined;
+  };
+
+  // Nothing in a whole skeleton is tabbable, so zag's trap focused the content, and the trap applies
+  // the initial focus only once. Moves it where a warm open puts it, unless the user moved it, or
+  // zag focused a frame's own × (a header-first frame, or a hand split's shell).
+  const handleReveal = () => {
+    setRevealed(true);
+    const content = contentRef.current;
+    if (!content || document.activeElement !== content) return;
+    const target = getInitialFocus({ root: content });
+    if (!target || target === content) return;
+    target.focus({ preventScroll: true });
+    // As the trap does with a selectable input it focuses.
+    if (target instanceof HTMLInputElement) target.select();
+  };
 
   const handleError = (error: unknown) => {
     // The shell plays its exit over the fallback, and open() resolves undefined.
@@ -133,7 +193,7 @@ const LazyBodyView: FC<LazyBodyViewProps> = ({ getBody, fallback, props }) => {
     <Suspense
       fallback={
         <>
-          <LoadingStatus />
+          <LoadingStatus onMount={handleFallbackMount} />
           {fallback}
         </>
       }
@@ -154,10 +214,12 @@ LazyBodyView.displayName = 'LazyOverlayBodyView';
 /**
  * The machinery of `lazyOverlayBody` and of a framed overlay's panel: one `React.lazy` per call,
  * replaced after a failed load, shown behind `renderFallback(props)` while its code loads.
+ * `framed` checks in development that the frame shows the fallback in a titled dialog content.
  */
 export const createLazyPart = <Props extends object>(
   load: () => Promise<ComponentType<Props>>,
   renderFallback: (props: Props) => ReactNode,
+  framed = false,
 ): LazyOverlayBody<Props> => {
   let loaded: ErasedBody | undefined;
   let loading: Promise<ErasedBody> | undefined;
@@ -196,7 +258,12 @@ export const createLazyPart = <Props extends object>(
 
   // No closures in here: see LazyBodyView.
   const LazyPart = (props: Props) => (
-    <LazyBodyView getBody={getBody} fallback={renderFallback(props)} props={props} />
+    <LazyBodyView
+      getBody={getBody}
+      fallback={renderFallback(props)}
+      props={props}
+      framed={framed}
+    />
   );
   const preload = () =>
     loadOnce().then(

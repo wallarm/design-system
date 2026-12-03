@@ -779,6 +779,20 @@ describe('lazyOverlayBody', () => {
 
     expect(await screen.findByTestId('notice')).toHaveTextContent('No notices yet');
   });
+
+  it("leaves a hand split's placement unchecked: the frame warnings are for framed overlays", async () => {
+    const warn = rs.spyOn(console, 'warn');
+    const notice = createDeferredLoad<typeof NoticeBody>();
+    const Part = lazyOverlayBody(notice.load, { fallback: null });
+    // Outside any dialog, where a framed panel's skeleton would warn a frame later.
+    render(<Part fallback='No notices yet' />);
+    await flushLayers();
+
+    await act(async () => notice.resolve(NoticeBody));
+
+    expect(await screen.findByTestId('notice')).toBeInTheDocument();
+    expect(warn).not.toHaveBeenCalled();
+  });
 });
 
 describe("the stories' split edit drawer", () => {
