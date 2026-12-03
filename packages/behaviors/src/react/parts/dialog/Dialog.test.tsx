@@ -7,6 +7,7 @@ import type { ChangeDetails } from '../../../kernel/types';
 import { type DialogReason, dialog } from '../../../primitives/dialog/dialogPrimitive';
 import { patternProblems } from '../../../testing';
 import { keys, settle } from '../../../testing/input';
+import { captureNameWarnings } from '../../../tests/nameWarnings';
 import { Portal } from '../../Portal';
 import * as MenuParts from '../menu/Menu';
 import * as PopoverParts from '../popover/Popover';
@@ -156,9 +157,13 @@ describe('dialog primitive: ARIA', () => {
   });
 
   it('aria-labelledby only while a title part is bound', async () => {
+    const warnings = captureNameWarnings();
     const { rerender } = render(<Fixture title={false} defaultOpen />);
     expect(content()).not.toHaveAttribute('aria-labelledby');
     expect(content()).not.toHaveAttribute('aria-describedby');
+    expect(await warnings()).toEqual([
+      '[behaviors] dialog.content has no accessible name. Add text, aria-label or aria-labelledby.',
+    ]);
     rerender(<Fixture defaultOpen />);
     expect(content()).toHaveAttribute('aria-labelledby', byId('dialog--title')!.id);
     rerender(<Fixture title={false} defaultOpen />);
@@ -203,7 +208,7 @@ describe('dialog primitive: focus', () => {
     render(
       <Root data-testid='bare' defaultOpen>
         <Positioner>
-          <Content>Text only</Content>
+          <Content aria-label='Bare'>Text only</Content>
         </Positioner>
       </Root>,
     );
@@ -454,7 +459,7 @@ describe('dialog primitive: cascade', () => {
       return (
         <Root data-testid='first' open={step === 'create'}>
           <Positioner>
-            <Content>
+            <Content aria-label='First'>
               <button type='button' onClick={onContinue}>
                 Continue
               </button>
@@ -463,7 +468,7 @@ describe('dialog primitive: cascade', () => {
           {step === 'continue' && (
             <Root data-testid='sibling' open onOpenChange={onSibling}>
               <Positioner>
-                <Content>Sibling body</Content>
+                <Content aria-label='Sibling'>Sibling body</Content>
               </Positioner>
             </Root>
           )}
@@ -495,7 +500,7 @@ describe('dialog primitive: cascade', () => {
         <>
           <Root data-testid='first' open={first} onOpenChange={setFirst}>
             <Positioner>
-              <Content>
+              <Content aria-label='First'>
                 <button type='button' onClick={onContinue}>
                   Continue
                 </button>
@@ -505,7 +510,7 @@ describe('dialog primitive: cascade', () => {
           {next && (
             <Root data-testid='d3' open onOpenChange={onNext}>
               <Positioner>
-                <Content>D3 body</Content>
+                <Content aria-label='Third'>D3 body</Content>
               </Positioner>
             </Root>
           )}
@@ -811,7 +816,7 @@ describe('dialog primitive: non-modal focus return', () => {
       <Root data-testid='drawer' modal={false}>
         <Trigger>Open</Trigger>
         <Positioner>
-          <Content>
+          <Content aria-label='Drawer'>
             <Close>Close</Close>
             Body
           </Content>
@@ -833,14 +838,14 @@ describe('dialog primitive: non-modal focus return', () => {
           <button type='button'>Open</button>
           <Root data-testid='a' open modal={false}>
             <Positioner>
-              <Content>
+              <Content aria-label='A'>
                 <input aria-label='Name' />
               </Content>
             </Positioner>
           </Root>
           <Root data-testid='b' open={isOpen} modal={false}>
             <Positioner>
-              <Content>Body</Content>
+              <Content aria-label='B'>Body</Content>
             </Positioner>
           </Root>
         </>

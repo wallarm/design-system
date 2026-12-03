@@ -40,7 +40,7 @@ describe('arkReach', () => {
 
   for (const [spec, index, first] of [
     ['@wallarm-org/behaviors', 'index.ts', './behaviors/announce'],
-    ['@wallarm-org/behaviors/testing', 'testing/index.ts', './accessibleName'],
+    ['@wallarm-org/behaviors/testing', 'testing/index.ts', '../kernel/accessibleName'],
   ] as const) {
     it(`follows '${spec}' into behaviors src/${index}`, () => {
       const dir = mkdtempSync(join(tmpdir(), 'ark-reach-'));

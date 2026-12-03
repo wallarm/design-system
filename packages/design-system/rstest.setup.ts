@@ -1,16 +1,51 @@
 import { afterEach, expect } from '@rstest/core';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { cleanup } from '@testing-library/react';
+import { collectNameWarnings } from '@wallarm-org/behaviors/testing';
 
 // jest-dom ships a Vitest-only entry (`@testing-library/jest-dom/vitest`), so
 // register its matchers on Rstest's `expect` directly. Their types come from
 // `src/testUtils/rstest-env.d.ts`.
 expect.extend(matchers);
 
+// Lab parts nobody can name fail the test that rendered them (R233): a lab twin that renders the
+// same unnamed element as its DS original is listed here, with the lab test that triggers it.
+// Shrink-only: delete a key once no lab test triggers it.
+const KNOWN_UNNAMED: Record<string, string> = {
+  'command.input':
+    'SearchModal input has only a placeholder, as DS SearchModal (SearchModal.test.tsx > details.cancel() keeps the value > on escape)',
+  'dialog.content':
+    'Drawer/Dialog fixtures with no title, as in DS (Drawer.test.tsx, Dialog.test.tsx; TimeDropdown.test.tsx > Inside a lab Drawer)',
+  'number-input.input':
+    'NumberInput rendered with no label, as DS (NumberInput.test.tsx > Attribute pass-through (wrapper-level))',
+  'popover.content':
+    'Popover/Calendar content with no title, as DS (Popover.test.tsx; Calendar.test.tsx > Attribute pass-through)',
+  'select.trigger':
+    'Select rendered with no label, as DS (Select.test.tsx; Dialog.test.tsx > a lab Select and DropdownMenu in a nested dialog)',
+  'tabs.trigger':
+    'icon-only tab from the ported Ark story, as DS (Tabs.test.tsx > IconsOnly; SegmentedTabs.test.tsx > WithIcons)',
+  'toolbar.item':
+    'icon-only item from the ported DS story (Toolbar.test.tsx > IconOnly: the toolbar passes checkPattern toolbar)',
+  'tooltip.trigger':
+    'icon-only trigger named by nothing, as DS Tooltip (Tooltip.test.tsx > Look parity > Basic)',
+  'tour.content':
+    'Tour step with no title, as DS (Tour.test.tsx > Status table > a function action next() on the last step)',
+  'tree-view.checkbox':
+    'row checkbox with no name of its own, as DS TreeView (TreeView.test.tsx > Checks > the checkbox is a tab stop after its row)',
+};
+// The check runs a task after mount: wait one (with the real timer) before unmounting.
+const drain = collectNameWarnings();
 // Testing Library only auto-registers cleanup when it finds a global `afterEach`
 // at import time; unmount explicitly so the DOM never leaks between tests.
-afterEach(() => {
+const later = globalThis.setTimeout;
+
+afterEach(async () => {
+  await new Promise(resolve => later(resolve));
+  const warnings = drain();
   cleanup();
+  expect(
+    warnings.filter(m => !Object.keys(KNOWN_UNNAMED).some(p => m.startsWith(`[behaviors] ${p} `))),
+  ).toEqual([]);
 });
 
 // Element is absent under `@rstest-environment node` (SSR tests).

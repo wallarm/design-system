@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { groupChecked, toggleAll } from '../../../behaviors/checked';
 import { checkPattern, patternProblems } from '../../../testing';
+import { captureNameWarnings } from '../../../tests/nameWarnings';
 import { Control, Description, GroupRoot, Input, Label, Root, useCheckboxState } from './Checkbox';
 
 type RootProps = ComponentProps<typeof Root>;
@@ -69,6 +70,7 @@ describe('Checkbox primitive', () => {
   });
 
   it('breaking the label (no Label, no text) is reported', async () => {
+    const warnings = captureNameWarnings();
     render(
       <Root data-testid='box'>
         <Control />
@@ -77,6 +79,9 @@ describe('Checkbox primitive', () => {
     );
     const problems = await patternProblems(screen.getByTestId('box'), 'checkbox', { act });
     expect(problems.join('\n')).toMatch(/has no accessible name/);
+    expect(await warnings()).toEqual([
+      '[behaviors] checkbox.input has no accessible name. Add text, aria-label or aria-labelledby.',
+    ]);
   });
 
   it('is a native checkbox inside its label, labelled by Label and described by Description', () => {

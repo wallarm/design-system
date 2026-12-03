@@ -1695,7 +1695,10 @@ describe('Look parity with components/Select (Basic, Multiple, WithSelectInput)'
         expect(await lookParity(story(Lab, props), story(Ark, props), parity)).toBe('');
         await frame();
         await act(() => new Promise(resolve => setTimeout(resolve)));
-        expect(warn.mock.calls).toEqual([]);
+        // The name check's warnings are the setup's (KNOWN_UNNAMED `select.trigger`).
+        expect(warn.mock.calls.filter(([m]) => !/has no accessible name/.test(String(m)))).toEqual(
+          [],
+        );
       } finally {
         warn.mockRestore();
       }
@@ -4021,7 +4024,9 @@ describe('Logical parent close (step 10, R149)', () => {
           <SelectPositioner>
             <SelectContent>
               {items.map(item => (
-                <SelectOption key={item.value} item={item} />
+                <SelectOption key={item.value} item={item}>
+                  <SelectOptionText>{item.label}</SelectOptionText>
+                </SelectOption>
               ))}
             </SelectContent>
           </SelectPositioner>

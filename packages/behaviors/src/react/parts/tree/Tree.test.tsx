@@ -38,7 +38,9 @@ function Nodes({ nodes, off, checks }: { nodes: Node[]; off: string[]; checks: b
     >
       <Row>
         {node.children && <Toggle aria-label='Toggle' data-testid={`${node.value}-toggle`} />}
-        {checks && <Checkbox data-testid={`${node.value}-check`} />}
+        {checks && (
+          <Checkbox data-testid={`${node.value}-check`} aria-label={`Check ${node.value}`} />
+        )}
         {node.value}
       </Row>
       {node.children && (
@@ -490,7 +492,7 @@ describe('Tree primitive', () => {
         <Item value='docs' branch>
           <Row>
             <Toggle aria-label='Toggle' />
-            <Checkbox />
+            <Checkbox aria-label='Check' />
             docs
           </Row>
           <Group>
@@ -610,7 +612,12 @@ describe('Tree primitive', () => {
         element = (
           <Item key={row.item.value} value={row.item.value} data-testid={row.item.value}>
             <Row>
-              {checks && <Checkbox data-testid={`${row.item.value}-check`} />}
+              {checks && (
+                <Checkbox
+                  data-testid={`${row.item.value}-check`}
+                  aria-label={`Check ${row.item.value}`}
+                />
+              )}
               {row.item.label}
               <Counter value={row.item.value} />
             </Row>
@@ -801,7 +808,7 @@ describe('Tree primitive', () => {
               data-testid={f.value}
             >
               <Row>
-                <Checkbox data-testid={`${f.value}-check`} />
+                <Checkbox data-testid={`${f.value}-check`} aria-label={`Check ${f.value}`} />
                 {f.label}
               </Row>
             </Item>
