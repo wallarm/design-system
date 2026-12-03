@@ -267,6 +267,8 @@ const internalOf = (instance: PrimitiveInstance) =>
       internal?: {
         keyOf?: (value: unknown) => string;
         elementOf?: (key: string) => Element | undefined;
+        isBranch?: (key: string) => boolean;
+        items?: () => { element?: Element; disabled?: boolean }[];
       };
     }
   ).internal;
@@ -290,11 +292,15 @@ function fromData(items: unknown, disabled?: Set<string>, key = keyOf, known?: S
         value?: unknown;
         label?: string;
         disabled?: boolean;
+        element?: Element;
       };
       if (entry.type === 'group') {
         entry.items?.forEach(add);
-      } else if (entry.type !== 'separator') {
-        out.push({ value: String(entry.value), label: entry.label ?? '' });
+      } else if (entry.type !== 'separator' && (!entry.element || onPage(entry.element))) {
+        out.push({
+          value: String(entry.value),
+          label: entry.label ?? (entry.element ? nameOf(entry.element) || String(entry.value) : ''),
+        });
         known?.add(key(entry.value));
         if (entry.disabled === true) {
           disabled?.add(key(entry.value));
@@ -349,12 +355,14 @@ function numbered(entry: Entry, instance: PrimitiveInstance) {
   );
 }
 
-// The values of the items a person can't choose, like a disabled option, from the list's data and its elements.
+// The values of the items a person can't choose, like a disabled option, from the list's data
+// and its elements. A hidden item counts too, since its value can still be set, and so does
+// any part with an item's key, like a disabled trigger.
 function disabledItems(entry: Entry, instance: PrimitiveInstance) {
   const disabled = new Set<string>();
   dataOf(entry, instance, disabled);
   const parts = bound(instance);
-  const items = new Set(renderedItems(parts).map(item => item.value));
+  const items = new Set(parts.filter(part => isItem(part, parts)).map(part => part.key));
   for (const part of parts) {
     if (
       items.has(part.key) &&
@@ -436,24 +444,29 @@ const leftPage = () =>
       Number(a.ref.slice(1)) - Number(b.ref.slice(1)),
   );
 
+// An item a person can't reach, like one in a folded column, is left out, but
+// not one in its list's closed content, which opening the list shows. An item
+// with `display: contents` has no box of its own, so its children say.
+const reachable = (el: HTMLElement) =>
+  isShown(el) ||
+  !!el.closest('[hidden]')?.matches('[data-slot$="-content"]') ||
+  (getComputedStyle(el).display === 'contents' &&
+    [...el.children].some(child => isShown(child as HTMLElement)));
+
+// Ours: a tab is a keyed `trigger` with no item of its key (an accordion's trigger has one).
+const isItem = (part: Bound, parts: Bound[]) =>
+  !!part.key &&
+  (part.slot === 'item' ||
+    part.slot === 'tab' ||
+    (part.slot === 'root' && part.el.getAttribute('role') === 'radio') ||
+    (part.slot === 'trigger' &&
+      !parts.some(item => item.key === part.key && (item.slot === 'item' || item.slot === 'tab'))));
+
 // The items on the page, named by their trigger when they have one, like an
 // accordion's sections, else by their text.
 function renderedItems(parts: Bound[]) {
-  const listed = parts.filter(
-    part =>
-      part.key &&
-      (part.slot === 'item' ||
-        part.slot === 'tab' ||
-        (part.slot === 'root' && part.el.getAttribute('role') === 'radio')),
-  );
-  // Ours: a tab is a keyed `trigger` with no item of its key (an accordion's trigger has one).
   // In page order, since React binds a nested tree's rows before their parent's.
-  const items = inDocumentOrder([
-    ...listed,
-    ...parts.filter(
-      part => part.key && part.slot === 'trigger' && !listed.some(item => item.key === part.key),
-    ),
-  ]);
+  const items = inDocumentOrder(parts.filter(part => isItem(part, parts) && reachable(part.el)));
   const nested = items.map(part => part.el);
   return items.map(part => {
     const el =
@@ -486,6 +499,11 @@ const isExiting = (instance: PrimitiveInstance, part: Bound) => {
 };
 const partShown = (instance: PrimitiveInstance, part: Bound) =>
   isShown(part.el) && !isExiting(instance, part);
+
+// An item's own element, like a group's checkbox, lists it only where the
+// checkbox would be listed itself.
+const onPage = (el: Element) =>
+  isShown(el as HTMLElement) && !el.closest('[inert]') && !isOffLimits([el]);
 
 // Inert content takes nothing from a person, like the page behind a modal
 // dialog or a carousel's slide out of view, so it takes nothing from an agent.
@@ -836,8 +854,19 @@ function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
   // they're few, and through `query` when they may be many.
   const opens = openable(entry);
   if (settable(entry, api) || entry.agent?.items) {
-    const rendered = opens ? [] : unnamed(entry, renderedItems(parts));
-    const data = rendered.length ? undefined : dataOf(entry, instance);
+    const listed = dataOf(entry, instance);
+    // An item on the page goes by its data's label, the one `act` takes. Data
+    // of bare values, like an accordion's, names nothing the page doesn't.
+    const labels = new Map(
+      listed?.filter(item => item.label !== item.value).map(item => [item.value, item.label]),
+    );
+    const rendered = opens
+      ? []
+      : unnamed(entry, renderedItems(parts)).map(item => ({
+          ...item,
+          label: labels.get(item.value) || item.label,
+        }));
+    const data = rendered.length ? undefined : listed;
     const items = data ? (data.length <= 10 ? data : []) : rendered;
     if (items.length) {
       out.items = items;
@@ -2193,6 +2222,18 @@ function createAgent(
           `${action} on ${entry.label ?? entry.component} (${entry.ref}) takes one of its items: ${items?.map(item => item.label).join(', ') || 'none'}.`,
         );
       }
+      // An expand or collapse takes one item or panel, and the api would hold a list as one.
+      // Ours: an accordion's open and close are its expand and collapse.
+      if (
+        (/^(expand|collapse|toggle)$/.test(action) ||
+          (/^(open|close)$/.test(action) &&
+            Array.isArray((instance.store.get() as { value?: unknown }).value))) &&
+        Array.isArray(args[0])
+      ) {
+        throw new Error(
+          `${action} on ${entry.label ?? entry.component} (${entry.ref}) takes one item, not a list.`,
+        );
+      }
       // Ours: a plain `type="file"` field stands in for upstream's file input; a step's text is no file.
       if (
         rootOf(parts)?.matches('input[type=file]') &&
@@ -2324,6 +2365,10 @@ function createAgent(
         }
         args = [[args[0]], ...args.slice(1)];
       }
+      // A closed list's other set of its items, like a tree's expanded ones,
+      // takes labels and refuses names it doesn't have, like its value.
+      const ofItems =
+        action === 'setValue' || (!!closed && !!listKey && Array.isArray(state[listKey]));
       // The disabled items this step saw while it opened the list, if it did.
       let whileOpen: Set<string> | undefined;
       const seeOpen = (found: Set<string>, open: Bound[]) => {
@@ -2377,11 +2422,7 @@ function createAgent(
         }
       }
       // Each label in a list of values, like a multiple combobox's ["Theo Laurent"], the same way.
-      if (
-        action === 'setValue' &&
-        Array.isArray(args[0]) &&
-        args[0].some(value => typeof value === 'string')
-      ) {
+      if (ofItems && Array.isArray(args[0]) && args[0].some(value => typeof value === 'string')) {
         const items = await listItems(entry, instance, askToOpen, seeOpen);
         const name = `${entry.label ?? entry.component} (${entry.ref})`;
         const values = (args[0] as unknown[]).map(value => {
@@ -2400,25 +2441,43 @@ function createAgent(
       }
       // A closed list refuses values it doesn't have in a list or an object too.
       const elementOf = internalOf(instance)?.elementOf;
-      if (
-        action === 'setValue' &&
-        entry.agent?.closed &&
-        args[0] != null &&
-        typeof args[0] !== 'string'
-      ) {
+      if (ofItems && closed && args[0] != null && typeof args[0] !== 'string') {
         const known = new Set<string>();
-        dataOf(entry, instance, undefined, known);
+        const data = dataOf(entry, instance, undefined, known);
         const items = await listItems(entry, instance, askToOpen, seeOpen);
         for (const item of items) {
           known.add(item.value);
         }
         const key = keyFor(instance);
+        // An item the set already holds stays, like a checked file the list no
+        // longer shows. A secret one's set isn't the agent's to test names against.
+        // Ours: a value has no such keep (upstream's `holds` came with its combobox, R291).
+        const kept = (value: unknown) =>
+          !entry.secret &&
+          action !== 'setValue' &&
+          [state[listKey as string]].flat().some(held => held != null && key(held) === key(value));
         const unknown = (Array.isArray(args[0]) ? args[0] : [args[0]]).find(
-          value => !known.has(key(value)) && !elementOf?.(key(value)),
+          value => !known.has(key(value)) && !kept(value) && !elementOf?.(key(value)),
         );
-        if ((items.length || elementOf) && unknown !== undefined) {
+        // A tree built from its children knows only the items on the page, not
+        // one in a collapsed branch, so only data tells a name its set lacks.
+        const listed = action === 'setValue' ? items.length || elementOf : data;
+        if (listed && unknown !== undefined) {
           throw wrongGuess(
             `No item ${JSON.stringify(unknown)} in ${entry.label ?? entry.component} (${entry.ref}).`,
+          );
+        }
+        // An item with no children has nothing to expand, as `expand` says.
+        const isBranch = internalOf(instance)?.isBranch;
+        const leaf =
+          action === 'setExpanded' && isBranch
+            ? [args[0]]
+                .flat()
+                .find(value => known.has(key(value)) && !isBranch(key(value)) && !kept(value))
+            : undefined;
+        if (leaf !== undefined) {
+          throw new Error(
+            `setExpanded on ${entry.label ?? entry.component} (${entry.ref}) takes items with children, and ${JSON.stringify(leaf)} has none.`,
           );
         }
       }
@@ -2436,22 +2495,73 @@ function createAgent(
           action === 'setChecked' ? 'checked' : 'value'
         ];
         const key = keyFor(instance);
-        const held = (Array.isArray(value) ? value : [value]).map(key);
+        // Ours: a single toggle group holds one value or none (`null`), not a list of one.
+        const list = (given: unknown) =>
+          Array.isArray(given) ? given : given == null ? [] : [given];
+        const held = list(value).map(key);
+        const chosen = named ? [args[0] as string] : list(args[0]).map(key);
         // Options that render only while the list is open are read by opening it, now. Only
         // a choice opens it: a popup's open() takes a payload, not an item.
         if (!whileOpen && (action === 'setValue' || action === 'select')) {
-          await listItems(entry, instance, askToOpen, seeOpen);
+          await listItems(
+            entry,
+            instance,
+            askToOpen,
+            seeOpen,
+            chosen.filter(item => !held.includes(item)),
+          );
         }
-        const chosen = named
-          ? [args[0] as string]
-          : (Array.isArray(args[0]) ? args[0] : [args[0]]).map(key);
-        // Read again once `allow` answers, since an item can turn disabled while the person decides.
+        // Ours: a group's `multiple` and `deselectable` are its options, not its state.
+        const group = instance.options() as { multiple?: boolean; deselectable?: boolean };
+        // Ours: the groups are `toggle-group` and `checkbox-group` instances.
+        const replaces = action === 'setValue' && /^(toggle|checkbox)-group$/.test(entry.component);
+        if (
+          action === 'setValue' &&
+          entry.component === 'toggle-group' &&
+          (entry.secret || held.length > 0) &&
+          chosen.length === 0 &&
+          !group.multiple &&
+          group.deselectable === false
+        ) {
+          throw new Error(
+            `${entry.label ?? entry.component} (${entry.ref}) keeps one toggle pressed. Choose another instead.`,
+          );
+        }
+        // Read again once `allow` answers, since an item can turn disabled, or the value
+        // change, while the person decides.
         refuseBlocked = () => {
           const disabled = new Set([...(whileOpen ?? []), ...disabledItems(entry, instance)]);
-          const blocked = chosen.find(item => {
-            const el = elementOf?.(item);
-            return !held.includes(item) && (disabled.has(item) || (!!el && isDisabledElement(el)));
-          });
+          // A secret group answers the same whatever it holds, so a disabled choice is refused
+          // whether it's on or not, and so is replacing the value of a group that has one.
+          if (
+            entry.secret &&
+            replaces &&
+            (disabled.size > 0 ||
+              internalOf(instance)
+                ?.items?.()
+                .some(item => item.disabled || (item.element && isDisabledElement(item.element))))
+          ) {
+            throw new Error(
+              `${entry.label ?? entry.component} (${entry.ref}) has a disabled item, so its value can't be replaced. Change its items one at a time.`,
+            );
+          }
+          const now = (instance.store.get() as Record<string, unknown>)[
+            action === 'setChecked' ? 'checked' : 'value'
+          ];
+          const mine = entry.secret ? [] : list(now).map(key);
+          // A person can't release a disabled toggle or checkbox that's on either, except
+          // by pressing another in a toggle group that holds one.
+          const released =
+            replaces &&
+            !(!group.multiple && entry.component === 'toggle-group' && chosen.length > 0)
+              ? mine.filter(item => !chosen.includes(item))
+              : [];
+          const blocked = [...chosen.filter(item => !mine.includes(item)), ...released].find(
+            item => {
+              const el = elementOf?.(item);
+              return disabled.has(item) || (!!el && isDisabledElement(el));
+            },
+          );
           if (blocked === undefined) {
             return;
           }
@@ -2652,8 +2762,20 @@ function createAgent(
       // the step, unless the value already is what it asked for or the app
       // makes a change itself a moment later.
       const turnedDown = goal && sameValue(now, goal.value) ? undefined : refused;
+      // An expand or collapse with nowhere to go, like a leaf's expand or a
+      // panel that can't collapse, moved nothing. One already there did as asked.
+      // Ours: an accordion's open and close, read from its open sections.
+      const sections = (instance.store.get() as { value?: unknown }).value;
+      const expanded =
+        result === false && /^(open|close)$/.test(action) && Array.isArray(sections)
+          ? sections.includes(args[0])
+          : undefined;
+      const stuck = expanded !== undefined && expanded !== (action === 'open');
       // A private component says nothing of what it holds, not even that it stayed.
-      if (!secret && (turnedDown !== undefined || (result === false && moves.test(action)))) {
+      if (
+        !secret &&
+        (turnedDown !== undefined || (result === false && moves.test(action)) || stuck)
+      ) {
         // A page can turn a move down and make it itself a moment later, like
         // a router that owns the page number, so it gets the same second.
         const still = () => {
@@ -2711,16 +2833,28 @@ function createAgent(
     instance: PrimitiveInstance,
     beforeOpen?: () => Promise<unknown>,
     whileOpen?: (disabled: Set<string>, parts: Bound[]) => void,
+    chosen: string[] = [],
   ) {
     const state = instance.store.get() as Record<string, unknown>;
     const setOpen = adapterOf(entry, instance, 'setOpen');
-    let items = dataOf(entry, instance) ?? unnamed(entry, renderedItems(bound(instance)));
+    const known = new Set<string>();
+    const data = dataOf(entry, instance, undefined, known);
+    let items = data ?? unnamed(entry, renderedItems(bound(instance)));
+    // Data says what the items are, not what the page marked on them: a mark,
+    // like `data-agent-confirm`, is on an item's element. So a chosen item
+    // with no element in the page is looked for by opening the list too.
+    const elementOf = internalOf(instance)?.elementOf;
+    const unseen = () =>
+      chosen.some(
+        item =>
+          known.has(item) && !elementOf?.(item) && !bound(instance).some(part => part.key === item),
+      );
     // An `agent` key's items are all it has, so opening it shows no more. Ours: unless it gives
-    // none, like a select whose options render only while it's open.
+    // none, like a select whose options render only while it's open, or a chosen one is unseen,
+    // since our select's data is its `agent` key's items.
     // Only a list with an open state, once a step, like one its app keeps closed.
     if (
-      !items.length &&
-      !entry.agent?.items?.(instance.api, state) &&
+      ((!items.length && !entry.agent?.items?.(instance.api, state)) || unseen()) &&
       beforeOpen &&
       setOpen &&
       state.open === false
@@ -2735,16 +2869,21 @@ function createAgent(
         asAgent(() => setOpen(true));
         let shown = renderedItems(bound(instance));
         const open = () => (instance.store.get() as { open?: boolean }).open;
-        // Items that load can take a while, and a list that didn't open shows none.
-        for (let tries = 0; tries < 60 && !shown.length && (tries < 4 || open()); tries++) {
+        // Items that load can take a while, and a list that didn't open shows none. Ones the
+        // data already lists mount with the list.
+        for (
+          let tries = 0;
+          tries < (data ? 4 : 60) && (!shown.length || unseen()) && (tries < 4 || open());
+          tries++
+        ) {
           await frames();
           shown = renderedItems(bound(instance));
         }
         if (shown.length) {
           whileOpen?.(disabledItems(entry, instance), bound(instance));
         }
-        items = shown;
-        looked.set(instance, shown);
+        items = data ?? shown;
+        looked.set(instance, items);
         asAgent(() => setOpen(false));
       });
       await frames();

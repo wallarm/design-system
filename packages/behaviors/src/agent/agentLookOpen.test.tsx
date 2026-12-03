@@ -264,11 +264,14 @@ describe('agent look open', () => {
     render(<Plan onOpenChange={onOpenChange} />);
     const [found] = (await agent.query({ within: 'Plan' })) as { items: { value: string }[] }[];
     expect(found?.items.map(item => item.value)).toEqual(['free', 'pro']);
+    expect(opens).toEqual([]);
     const outcome = await agent.act({
       steps: [{ ref: 'Plan', action: 'setValue', args: ['Pro'] }],
     });
     expect(outcome.ok, outcome.error?.message).toBe(true);
-    expect(opens).toEqual([]);
+    // Ours: our select's options leave the page while it's closed (upstream's web one keeps them),
+    // so choosing one looks at it once to read its marks (UI SDK b6db62a2), then closes again.
+    expect(opens).toEqual([true, false]);
   });
 
   // Ours, in place of upstream's `, modal` variant (Review Focus 5).

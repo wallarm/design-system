@@ -46,7 +46,7 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
   calendar: { args: { setValue: ['2026-12-03'], setMonth: ['2026-12'] } },
   canvas: { args: { setViewport: [{ x: 0, y: 0, zoom: 1 }], select: [['a']] } },
   checkbox: { args: { setChecked: [true] } },
-  checkboxGroup: { args: { setValue: [['a']] } },
+  checkboxGroup: { args: { setValue: [['a']], setAll: [true] } },
   command: { args: { setQuery: ['a'] } },
   dateInput: { args: { setValue: ['2026-12-03'] } },
   dateRangeInput: { args: { setValue: [['2026-12-01', '2026-12-03']] } },

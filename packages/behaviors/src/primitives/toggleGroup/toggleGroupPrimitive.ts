@@ -101,8 +101,9 @@ export const toggleGroup = definePrimitive({
   }),
   agent: {
     actions: {
+      // After UI SDK 926c640e: each value once.
       setValue: (api, value: string | string[] | null) =>
-        api.selection.set(value === null ? [] : [value].flat()),
+        api.selection.set(value === null ? [] : [...new Set([value].flat())]),
     },
     closed: true,
   },

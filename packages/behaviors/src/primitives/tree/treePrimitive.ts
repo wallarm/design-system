@@ -445,6 +445,9 @@ export const tree = definePrimitive({
       /** Checks exactly `value` (an agent's `setChecked`), reason `item-press`; false when canceled. */
       setChecked: (value: string[], event?: Event) =>
         change('checked', value, { reason: 'item-press', event }),
+      // After UI SDK a14cbce3.
+      /** @internal What the agent bridge reads: whether an item has children to expand. */
+      internal: { isBranch: (key: string) => collection().isBranch(key) },
     };
   },
   agent: {
