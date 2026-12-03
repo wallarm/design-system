@@ -14,6 +14,7 @@
 // and a polite announcement (R266, R267).
 
 import { announce as say } from '../behaviors/announce';
+import { withoutFocus } from '../behaviors/looking';
 import type { Instance } from '../kernel/definePrimitive';
 import { closest, DEV, devWarn } from '../kernel/dev';
 import { fieldsetDisabled, isDisabledElement } from '../kernel/disabled';
@@ -1270,6 +1271,8 @@ function createAgent(
   let resolved: { entry: Entry; pressed?: string; button?: Element } | undefined;
   // The component the step running now is on, and whether it's private.
   let stepped: { entry: Entry; secret: boolean } | undefined;
+  // What each list a step opened showed, so later reads in the step don't open it again.
+  const looked = new Map<PrimitiveInstance, { value: string; label: string }[]>();
 
   // Runs one step as the agent, once `allow` lets it, and waits for the page to render it.
   async function perform(ref: string, action: string, input: unknown[], guard?: () => boolean) {
@@ -1764,22 +1767,36 @@ function createAgent(
     let items = dataOf(entry, instance) ?? unnamed(entry, renderedItems(bound(instance)));
     // An `agent` key's items are all it has, so opening it shows no more. Ours: unless it gives
     // none, like a select whose options render only while it's open.
+    // Only a list with an open state, once a step, like one its app keeps closed.
     if (
       !items.length &&
       !entry.agent?.items?.(instance.api, state) &&
       beforeOpen &&
       setOpen &&
-      !state.open
+      state.open === false
     ) {
+      const seen = looked.get(instance);
+      if (seen) {
+        return seen;
+      }
       await beforeOpen();
-      asAgent(() => setOpen(true));
-      for (let tries = 0; tries < 60 && !(items = renderedItems(bound(instance))).length; tries++) {
-        await frames();
-      }
-      if (items.length) {
-        whileOpen?.(disabledItems(entry, instance), bound(instance));
-      }
-      asAgent(() => setOpen(false));
+      const elements = bound(instance).map(part => part.el);
+      await withoutFocus(elements, async () => {
+        asAgent(() => setOpen(true));
+        let shown = renderedItems(bound(instance));
+        const open = () => (instance.store.get() as { open?: boolean }).open;
+        // Items that load can take a while, and a list that didn't open shows none.
+        for (let tries = 0; tries < 60 && !shown.length && (tries < 4 || open()); tries++) {
+          await frames();
+          shown = renderedItems(bound(instance));
+        }
+        if (shown.length) {
+          whileOpen?.(disabledItems(entry, instance), bound(instance));
+        }
+        items = shown;
+        looked.set(instance, shown);
+        asAgent(() => setOpen(false));
+      });
       await frames();
     }
     return items;
@@ -1829,6 +1846,8 @@ function createAgent(
       // Ours: the step's first change's reason, and whether a change callback canceled (R267).
       resolved = undefined;
       stepped = undefined;
+      // What an earlier step's look found is stale once the page has moved on.
+      looked.clear();
       let reason: string | undefined;
       let canceled = false;
       const unlisten = listen(change => {
