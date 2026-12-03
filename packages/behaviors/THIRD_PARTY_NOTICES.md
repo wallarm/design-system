@@ -28,7 +28,7 @@ Ported files (keep this list current):
 - `src/behaviors/tabbable.ts` and `tabbable.test.ts`, from `packages/core/src/foundation/focus/tabbable.ts` and `packages/core/test/tab-stop.test.ts`; fixes from 64223f12: 4a222ce7 (`skipWhenUnwanted`, with `packages/core/test/scroll-area-tab-stop.test.ts`)
 - The `bindPersistentLayer`, `persistentLayers` and `keep` additions to `src/behaviors/layers.ts`, from `packages/core/src/foundation/platform/layers.ts`
 - `src/behaviors/overlays.ts` and `overlays.test.ts`, from `packages/core/src/page/overlays/overlays.ts` and `packages/core/test/toast.test.ts` (the overlay host cases)
-- `src/behaviors/modal.ts` and `modal.test.ts`, from `packages/core/src/foundation/popups/modal.ts`, `foundation/platform/style.ts` and `foundation/platform/env.ts`
+- `src/behaviors/modal.ts` and `modal.test.ts`, from `packages/core/src/foundation/popups/modal.ts`, `foundation/platform/style.ts` and `foundation/platform/env.ts`; fixes from 64223f12: c8bb0c57 (`--scrollbar-width` only with a gutter, with `packages/core/test/scroll-lock-gutter.test.ts`)
 - `src/behaviors/focusTrap.ts` and `focusTrap.test.ts`, from `packages/core/src/foundation/popups/popup.ts` (the Tab wrap from the trap mode) and `packages/core/test/focus-trap.test.ts` (the radio-group cases); fixes from 64223f12: 8060d16d (Safari's Tab, with `tests/specs/dialog.spec.ts` as a unit case)
 - `src/primitives/scrollArea/scrollAreaModel.ts`, `scrollAreaModel.test.ts` and the view binds in `scrollAreaPrimitive.ts`, from `packages/core/src/components/scroll-area/*` and `packages/core/test/scroll-area.test.ts`; fixes from 64223f12: 4a222ce7 (the viewport's tab stop)
 - `src/behaviors/shortcut.ts` and `shortcut.test.ts`, from `packages/core/src/foundation/platform/platform.ts` and `packages/core/test/shortcuts.test.ts`; fixes from 64223f12: 4c9967d1, ac251ffb
@@ -46,7 +46,7 @@ Ported files (keep this list current):
 - `src/collections/selectionModel.ts`, from `foundation/selection/selection-model.ts` (`createKeySelection` only)
 - `src/collections/treeChecked.ts` and `treeChecked.test.ts`, from `foundation/lists/tree-checked.ts` and `test/tree-checked.test.ts`
 - `src/collections/treeCollection.ts` and `treeCollection.test.ts`, from `foundation/lists/tree-collection.ts` and `test/tree-collection.test.ts`
-- `src/text/locale.ts` and `locale.test.ts`, from `foundation/text/locale.ts` and `test/locale.test.ts`
+- `src/text/locale.ts` and `locale.test.ts`, from `foundation/text/locale.ts` and `test/locale.test.ts`; fixes from 64223f12: c0373e43 (the linear tag split; its token-input half has no counterpart here)
 - `src/date/{plainDate,week,format,parse}.ts` and `{plainDate,week,format,parse}.test.ts`, from `packages/core/src/foundation/date/{plain-date,week,format,parse}.ts` and `packages/core/test/date.test.ts`; fixes from 64223f12: e844918d (`parse`)
 - `src/date/time.ts` and the ported cases of `time.test.ts`, from `packages/core/src/components/date-input/date-input-model.ts` and `packages/core/test/date-input.test.ts`
 - `src/primitives/dateInput/dateInputModel.ts` and the ported cases of `dateInputModel.test.ts`, from `packages/core/src/components/date-input/date-input-model.ts` and `packages/core/test/date-input.test.ts`; 64223f12's e028570f not ported, its case kept as a skipped test (R288)
@@ -57,7 +57,7 @@ Ported files (keep this list current):
 - The `pageLocale`, `bindPageLocale` and `localeOf` additions to `src/text/locale.ts`, from `packages/core/src/foundation/text/locale.ts`
 - `src/kernel/controller.ts` and `controller.test.tsx`, from `packages/core/src/foundation/kernel/controller.ts` and `packages/core/test/controller-swap.test.ts`; `openResult` in `src/primitives/overlay.ts` after `foundation/popups/popup-steps.ts` (`result`, `unopened`, `PopupResult`)
 - `src/text/number.ts` and `number.test.ts`, from `foundation/number/format.ts`, `foundation/number/parse.ts` and `test/number.test.ts` (the format and parse cases); fixes from 64223f12: b67d81d2 (plural forms only; e7f240f2 and e844918d's cases kept as skipped tests, R288)
-- `src/text/match.ts` and `match.test.ts`, from `foundation/text/match.ts` and `test/match.test.ts`
+- `src/text/match.ts` and `match.test.ts`, from `foundation/text/match.ts` and `test/match.test.ts`; fixes from 64223f12: 1b184b44 (a window without events, with `packages/core/test/text-match-window.test.ts`)
 - `src/text/typeahead.ts` and `typeahead.test.ts`, from `foundation/text/typeahead.ts` and `test/typeahead.test.ts`
 - `src/behaviors/safeArea.ts`, from `foundation/popups/safe-area.ts`
 - `src/behaviors/lazyChildren.ts`, from `components/tree/tree-api.ts` (`loadChildren`, lines 566-640)
@@ -89,7 +89,7 @@ Ported files (keep this list current):
 - `src/primitives/avatar/avatarPrimitive.ts` and `src/react/parts/avatar/Avatar.test.tsx`, from `components/avatar/avatar.ts`, `components/avatar/image-status.ts` and `test/avatar.test.ts`, with Zag's status rules: back to loading on a src change, no idle, removal → error without a callback, `src`/`srcset` only, no delay
 - `src/primitives/select/selectPrimitive.ts`, from `components/menu/menu-api.ts` (the content keymap; UI SDK has no select API at `220c1a0`)
 - `src/primitives/field/fieldPrimitive.ts`, from `components/field/field.ts`, `components/field/field-attrs.ts` (`bindFoundControl`) and `components/field/field-set.ts`, with Ark's ids and attributes; fixes from 64223f12: 85b8ff81
-- `src/behaviors/virtualizer.ts` and `virtualizer.test.ts`, from `foundation/lists/virtualizer.ts` and `test/rebuilt-blocks.test.ts` (the createVirtualizer cases), with a `layers` parent for the findable layers
+- `src/behaviors/virtualizer.ts` and `virtualizer.test.ts`, from `foundation/lists/virtualizer.ts` and `test/rebuilt-blocks.test.ts` (the createVirtualizer cases), with a `layers` parent for the findable layers; fixes from 64223f12: 19916579 (a measure moves only the later rows, with `packages/core/test/virtualizer-measure-cost.test.ts`)
 - `src/behaviors/findableRows.ts` and `virtualizer.find.test.ts`, from `foundation/lists/findable-rows.ts` (with `supportsHiddenUntilFound` from `foundation/motion/panel.ts`) and `test/virtualizer-find.test.ts`
 - `src/behaviors/formControl.ts`, from `foundation/forms/control.ts` (`controlSelector`, narrowed, and `findControl`)
 - `src/image/cropImage.ts` and `cropImage.test.ts`, from `packages/core/src/foundation/image/crop.ts` and `packages/core/test/image.test.ts` (rotation, flips, circle, `name`/`File`, `ImageBitmap`/`OffscreenCanvas` dropped; DS `exportCrop` semantics)

@@ -143,7 +143,8 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
   const sizeOf = (index: number) => sizes.get(keyOf(index)) ?? options.estimate(index);
   const startOf = (index: number) => starts[index] ?? 0;
 
-  // ponytail: full `starts[]` rebuild per change; Fenwick tree if 100k measured rows stutter.
+  // ponytail: full `starts[]` rebuild per count change or reset, and a measure moves every later
+  // row (O(rows after it)); Fenwick tree if 100k measured rows stutter.
   function layout() {
     if (!dirty && starts.length === options.count()) return;
     dirty = false;
@@ -304,7 +305,13 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
     const above = !!scroller && startOf(index) + margin() < offset;
     const change = size - sizeOf(index);
     sizes.set(key, size);
-    dirty = true;
+    // Only the rows after this one move, so a measurement reads no keys.
+    if (index < starts.length) {
+      for (let i = index + 1; i < starts.length; i++) {
+        starts[i] = (starts[i] ?? 0) + change;
+      }
+      total += change;
+    }
     if (above && scroller) {
       if (options.horizontal) scroller.scrollLeft += change;
       else scroller.scrollTop += change;

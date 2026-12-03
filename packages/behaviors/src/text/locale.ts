@@ -6,7 +6,9 @@
 function toLocale(tag: string | null | undefined): string | undefined {
   // A POSIX locale's encoding and modifier go, as in `de_DE.UTF-8@euro`.
   try {
-    return Intl.getCanonicalLocales(tag ? tag.replace(/[.@].*$/, '').replaceAll('_', '-') : [])[0];
+    return Intl.getCanonicalLocales(
+      tag ? (tag.split(/[.@]/)[0] ?? '').replaceAll('_', '-') : [],
+    )[0];
   } catch {
     // Intl rejected the tag: no locale.
   }

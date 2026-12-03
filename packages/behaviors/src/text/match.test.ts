@@ -1,5 +1,5 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
-import { afterEach, describe, expect, it } from '@rstest/core';
+import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { createFolder, matchRanges, matchSegments, setMatchLocale } from './match';
 
 afterEach(() => setMatchLocale());
@@ -70,5 +70,21 @@ describe('match ranges', () => {
   it('no query and no match leave the text whole', () => {
     expect(matchRanges('Apple', '  ', 'contains')).toEqual([]);
     expect(matchSegments('Apple', [])).toEqual([{ text: 'Apple', match: false }]);
+  });
+});
+
+describe('a window without events', () => {
+  afterEach(() => {
+    rs.unstubAllGlobals();
+    rs.resetModules();
+  });
+
+  // UI SDK 64223f12 test/text-match-window.test.ts. React Native sets a global `window` with no events.
+  it('text matching works with a global window that has no events', async () => {
+    rs.stubGlobal('window', {});
+    // A fresh copy, as this file's import has already watched the real window.
+    rs.resetModules();
+    const { matchRanges: ranges } = await import('./match');
+    expect(ranges('Settings', 'set', 'startsWith')).toEqual([{ start: 0, end: 3 }]);
   });
 });
