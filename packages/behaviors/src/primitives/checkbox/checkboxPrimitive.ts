@@ -139,7 +139,11 @@ export const checkbox = definePrimitive({
       reset: () => change('checked', initial, { reason: 'reset' }),
     };
   },
-  agent: { actions: { setChecked: (api, checked: CheckedState) => api.setChecked(checked) } },
+  agent: {
+    actions: { setChecked: (api, checked: CheckedState) => api.setChecked(checked) },
+    // After UI SDK cdc84c2c: the value it submits, which the agent leaves out while it's "on".
+    read: state => ({ value: state.formValue }),
+  },
   slots: {
     root: {
       attrs: look,

@@ -512,21 +512,24 @@ function isInert(parts: Bound[]) {
   return shown.length > 0 && shown.every(part => part.el.closest('[inert]'));
 }
 
+// A toast's action and close, which are on the page whenever the toast is,
+// and are its buttons whatever they render as, like an action that's a link.
+// Ours: a toast's close is keyed by its toast; its actions are buttons inside it.
+const toastButtons = (parts: Bound[]) =>
+  parts.filter(part => part.slot === 'close' && part.key).map(part => part.el as HTMLElement);
+
 // Buttons and menu items inside the component's elements, like a dialog's
 // Cancel and Delete or a menu's Remove, visible, not inert and not inside
 // `data-agent-hidden`.
 function buttonsOf(parts: Bound[]) {
-  const found = new Set<HTMLElement>();
-  for (const part of parts) {
-    for (const el of part.el.querySelectorAll<HTMLElement>(
-      'button, [role=button], [role^=menuitem]',
-    )) {
-      if (el.checkVisibility?.(visible) !== false && !el.closest('[inert], [data-agent-hidden]')) {
-        found.add(el);
-      }
-    }
-  }
-  return [...found].sort(documentOrder);
+  const inside = parts.flatMap(part => [
+    ...part.el.querySelectorAll<HTMLElement>('button, [role=button], [role^=menuitem]'),
+  ]);
+  return [...new Set([...toastButtons(parts), ...inside])]
+    .filter(
+      el => el.checkVisibility?.(visible) !== false && !el.closest('[inert], [data-agent-hidden]'),
+    )
+    .sort(documentOrder);
 }
 
 const rootOf = (parts: Bound[]) => parts.find(part => part.slot === 'root' && !part.key)?.el;
@@ -570,10 +573,38 @@ const isOffField = (el: Element) =>
   el.matches(':disabled') ||
   (el.matches('button, input, select, textarea') && fieldsetDisabled(el));
 
+// A person opens a popup from its triggers, so a closed one whose triggers are all disabled stays
+// closed, and so does a disabled tooltip or hover card. Ours: a submenu opens from its parent's
+// `trigger-item`, and a popup's `disabled` is its state's, which the caller reads already.
+function staysClosed(instance: PrimitiveInstance, parts: Bound[]) {
+  if ((instance.store.get() as { open?: unknown }).open !== false) {
+    return false;
+  }
+  const triggers = parts.filter(part => /^(context-)?trigger(-item)?$/.test(part.slot));
+  // A field opens it too, like a combobox's input.
+  const typed = parts.some(part => part.el.matches('input:read-write, textarea:read-write'));
+  return (
+    !typed &&
+    triggers.length > 0 &&
+    triggers.every(
+      part =>
+        (part.props as { disabled?: unknown } | undefined)?.disabled === true ||
+        part.el.matches(':disabled'),
+    )
+  );
+}
+
 // The root part counts a group around the component, like a toggle's in a
 // disabled toggle group. Ours: read from the root's element (`isDisabledElement`),
 // since our parts hold no state of their own.
-function isComponentDisabled(state: Record<string, unknown>, parts: Bound[]) {
+function isComponentDisabled(
+  state: Record<string, unknown>,
+  parts: Bound[],
+  instance: PrimitiveInstance,
+) {
+  if (staysClosed(instance, parts)) {
+    return true;
+  }
   if (state.disabled === true || state.formDisabled === true || state.readOnly === true) {
     return true;
   }
@@ -827,6 +858,11 @@ function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
   if (!('value' in out) && 'value' in state && !settable(entry, api)) {
     out.value = redact(entry, state.value ?? null);
   }
+  // A checkbox or switch submits "on" unless the page names a value, which
+  // says nothing beside `checked`.
+  if ((entry.component === 'checkbox' || entry.component === 'switch') && out.value === 'on') {
+    delete out.value;
+  }
   // The rest only when they say something, like `required: true`. A secret
   // field's search text and errors can repeat its value.
   for (const key of shown) {
@@ -853,7 +889,8 @@ function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
   // The items its actions take: the ones on the page, else its data when
   // they're few, and through `query` when they may be many.
   const opens = openable(entry);
-  if (settable(entry, api) || entry.agent?.items) {
+  // Ours: a command's items are the ones its `run` takes.
+  if (settable(entry, api) || entry.agent?.items || takes(entry, 'run')) {
     const listed = dataOf(entry, instance);
     // An item on the page goes by its data's label, the one `act` takes. Data
     // of bare values, like an accordion's, names nothing the page doesn't.
@@ -916,7 +953,9 @@ function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
   // An open popup's buttons, and a toolbar's, which are on the page whenever it is.
   // Ours: a toolbar's controls are its `item` parts, so it's named by its kind.
   const buttons =
-    state.open === true || entry.component === 'toolbar' ? buttonsOf(parts).map(textOrName) : [];
+    state.open === true || entry.component === 'toolbar' || toastButtons(parts).length
+      ? buttonsOf(parts).map(textOrName)
+      : [];
   if (buttons.length) {
     out.buttons = buttons;
   }
@@ -924,7 +963,7 @@ function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
   if (triggers.length) {
     out.buttons = triggers.map(textOrName);
   }
-  if (isComponentDisabled(state, parts)) {
+  if (isComponentDisabled(state, parts, instance)) {
     out.disabled = true;
   } else {
     out.actions = actionsOf(entry);
@@ -1478,7 +1517,8 @@ function createAgent(
       !found.button &&
       text !== undefined &&
       setOpen &&
-      !(instance.store.get() as { open?: boolean }).open
+      !(instance.store.get() as { open?: boolean }).open &&
+      !staysClosed(instance, bound(instance))
     ) {
       await beforeOpen();
       opened = true;
@@ -1591,7 +1631,7 @@ function createAgent(
       if (
         !entry.agent?.reveals ||
         known?.has(entry.ref) ||
-        isComponentDisabled(instance.store.get() as Record<string, unknown>, parts)
+        isComponentDisabled(instance.store.get() as Record<string, unknown>, parts, instance)
       ) {
         return [];
       }
@@ -2212,6 +2252,26 @@ function createAgent(
           `${entry.component} ${entry.ref} takes no ${action} now. It takes: ${actions.join(', ') || 'nothing'}.${actions.includes('press') ? pressable(entry, instance) : ''}${near ? ` Did you mean "${near}"?` : ''}`,
         );
       }
+      // Command's `run` takes one of its commands. Another component's own `run` takes what it says.
+      const runsCommand = action === 'run' && entry.component === 'command';
+      // A run with no command runs the highlighted one, so it's named here, where its marks are read
+      // and the approved one is the one that runs. Ours: the highlight is the api's, not a value.
+      if (runsCommand && args[0] == null) {
+        const highlighted = (instance.store.get() as { highlighted?: unknown }).highlighted;
+        if (highlighted == null) {
+          throw new Error(
+            `Name the command to run in ${entry.label ?? entry.component} (${entry.ref}).`,
+          );
+        }
+        args = [highlighted, ...args.slice(1)];
+      }
+      // The api reads a list as the command whose value is its text, so only that
+      // text names the command whose marks are read.
+      if (runsCommand && typeof args[0] !== 'string') {
+        throw new Error(
+          `Name one command to run in ${entry.label ?? entry.component} (${entry.ref}), by its value or label.`,
+        );
+      }
       // The api would hold an empty section for an open, close or toggle that names none.
       if (
         /^(open|close|toggle)$/.test(action) &&
@@ -2489,7 +2549,7 @@ function createAgent(
       if (
         entry.component !== 'autocomplete' &&
         args[0] !== undefined &&
-        ['setValue', 'setChecked', 'select', 'open', 'toggle'].includes(action)
+        (['setValue', 'setChecked', 'select', 'open', 'toggle'].includes(action) || runsCommand)
       ) {
         const value = (instance.store.get() as Record<string, unknown>)[
           action === 'setChecked' ? 'checked' : 'value'
@@ -2572,6 +2632,19 @@ function createAgent(
           );
         };
         refuseBlocked();
+        // A command the query or page hides has no element, so none of its marks.
+        const hidden = runsCommand
+          ? chosen.find(
+              item => !elementOf?.(item) && !bound(instance).some(part => part.key === item),
+            )
+          : undefined;
+        if (hidden !== undefined) {
+          const label =
+            (dataOf(entry, instance) ?? []).find(item => item.value === hidden)?.label || hidden;
+          throw new Error(
+            `"${label}" isn't shown in ${entry.label ?? entry.component} (${entry.ref}) now. Set the query or page that shows it, then run it.`,
+          );
+        }
       }
       const called = args;
       run = () => fn(...called);
@@ -2607,7 +2680,11 @@ function createAgent(
       }
       if (
         !press &&
-        isComponentDisabled(instance.store.get() as Record<string, unknown>, bound(instance))
+        isComponentDisabled(
+          instance.store.get() as Record<string, unknown>,
+          bound(instance),
+          instance,
+        )
       ) {
         throw new Error(`${entry.component} ${entry.ref} is disabled now.`);
       }
@@ -3169,6 +3246,26 @@ function createAgent(
     return capped(apart(found), left.size);
   }
 
+  // A closed tooltip on a listed component says what that component's label
+  // or description already says, so the snapshot leaves it out.
+  const echoesTrigger = (item: ReturnType<typeof scan>[number], found: ReturnType<typeof scan>) => {
+    if (
+      item.entry.component !== 'tooltip' ||
+      (item.instance.store.get() as { open?: boolean }).open
+    ) {
+      return false;
+    }
+    const trigger = item.parts.find(part => part.slot === 'trigger')?.el;
+    return (
+      !!trigger &&
+      found.some(
+        other =>
+          other !== item &&
+          other.parts.some(part => part.el === trigger || trigger.contains(part.el)),
+      )
+    );
+  };
+
   // One `act` or `query` at a time, in the order they were called. While a
   // step waits on `allow`, like a confirm the person must answer, another
   // call can't run, so an agent can't press that confirm itself.
@@ -3247,7 +3344,10 @@ function createAgent(
      * component: "closed", closed, note }`, their names.
      */
     snapshot: (): AgentComponent[] => {
-      const shown = scan().map(({ entry, instance, parts }) => describe(entry, instance, parts));
+      const found = scan();
+      const shown = found
+        .filter(item => !echoesTrigger(item, found))
+        .map(({ entry, instance, parts }) => describe(entry, instance, parts));
       const all = apart([...shown, ...leftPage()]);
       const closed = places()
         .filter(place => !place.paged)

@@ -170,6 +170,8 @@ export const fileInput = definePrimitive({
     const inert = () => isInert(store.get());
 
     const api = {
+      /** The files it holds. */
+      getValue: () => store.get().value,
       /** Opens the picker (synchronously, so the user activation holds). */
       open() {
         if (!inert()) input?.click();
@@ -239,8 +241,22 @@ export const fileInput = definePrimitive({
     };
     return api;
   },
-  // A person picks the files: an agent can't hand the page one.
-  agent: {},
+  // A person picks the files: an agent can't hand the page one, only remove one it holds.
+  // After UI SDK 90a50f2d: a step can't pass a `File`, so it names the file.
+  agent: {
+    actions: {
+      remove: (api, name: string) => {
+        const files = api.getValue();
+        const file = files.find(item => item.name === name);
+        if (!file) {
+          throw new Error(
+            `No file ${JSON.stringify(name)}. Its files: ${files.map(item => item.name).join(', ') || 'none'}.`,
+          );
+        }
+        api.remove(file);
+      },
+    },
+  },
   slots: {
     root: { attrs: look },
     // Zag's `hidden-input` part: `data-slot` `file-upload-hidden-input`, as the DS.
