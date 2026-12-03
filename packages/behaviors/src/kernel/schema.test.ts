@@ -1,0 +1,229 @@
+import { describe, expect, it } from '@rstest/core';
+import * as entry from '../index';
+import {
+  type CheckboxOptions,
+  type CheckboxState,
+  checkbox,
+} from '../primitives/checkbox/checkboxPrimitive';
+import { slider } from '../primitives/slider/sliderPrimitive';
+import { tabs } from '../primitives/tabs/tabsPrimitive';
+import { definePrimitive, type Primitive } from './definePrimitive';
+
+// What each primitive kept off the DOM before the schema (its `options` array, plus `ids`), and
+// `controller`: the schema must not let a prop start or stop reaching the DOM (R249).
+const KEPT: Record<string, string[]> = {
+  accordion: ['multiple', 'collapsible', 'headingLevel'],
+  avatar: [],
+  calendar: [
+    'mode',
+    'min',
+    'max',
+    'unavailable',
+    'allowUnavailable',
+    'months',
+    'pageBy',
+    'weekStartsOn',
+    'locale',
+    'timeZone',
+    'today',
+    'fixedWeeks',
+    'showOutsideDays',
+    'readOnly',
+    'disabled',
+    'timed',
+    'picked',
+  ],
+  canvas: ['nodes', 'nodeSize'],
+  checkbox: ['value'],
+  checkboxGroup: [],
+  command: ['autoHighlight', 'loop'],
+  dateInput: [
+    'kind',
+    'granularity',
+    'hourCycle',
+    'locale',
+    'layout',
+    'segmentText',
+    'min',
+    'max',
+    'unavailable',
+    'autoFocus',
+  ],
+  dateRangeInput: ['granularity', 'hourCycle', 'locale', 'layout', 'segmentText', 'autoFocus'],
+  dialog: ['closeOnEscape', 'closeOnOutsidePress', 'initialFocus', 'finalFocus'],
+  field: [],
+  fieldSet: [],
+  fileInput: ['onReject', 'maxSize', 'minSize', 'validate'],
+  hoverCard: ['openDelay', 'closeDelay', 'positioning'],
+  imageCropper: ['aspectRatio', 'minZoom', 'maxZoom', 'requests'],
+  listbox: [
+    'multiple',
+    'deselectable',
+    'loop',
+    'orientation',
+    'items',
+    'onHighlight',
+    'onLoadMore',
+    'status',
+  ],
+  menu: [
+    'positioning',
+    'anchorPoint',
+    'highlightedValue',
+    'defaultHighlightedValue',
+    'onHighlightChange',
+    'closeOnSelect',
+    'closeOnInteractOutside',
+    'loop',
+    'onSelect',
+    'parent',
+  ],
+  numberInput: [
+    'onValueCommit',
+    'onValueInvalid',
+    'onFocusChange',
+    'step',
+    'largeStep',
+    'smallStep',
+    'allowMouseWheel',
+    'clampValueOnBlur',
+    'focusInputOnChange',
+    'spinOnPress',
+  ],
+  otpInput: [
+    'onValueCommit',
+    'onValueInvalid',
+    'pattern',
+    'sanitizeValue',
+    'selectOnFocus',
+    'blurOnComplete',
+    'autoSubmit',
+    'autoFocus',
+  ],
+  pagination: [],
+  popover: ['positioning', 'anchor', 'closeOnEscape', 'closeOnOutsidePress'],
+  radioGroup: ['orientation'],
+  scrollArea: ['tabStop'],
+  select: [
+    'items',
+    'allowParentSelection',
+    'parentLabel',
+    'multiple',
+    'highlightedValue',
+    'defaultHighlightedValue',
+    'onHighlightChange',
+    'onHighlight',
+    'closeOnSelect',
+    'deselectable',
+    'disabled',
+    'loop',
+    'positioning',
+    'onSelect',
+    'loadChildren',
+    'loadAnnouncement',
+    'search',
+    'onLoadMore',
+    'status',
+  ],
+  slider: ['onValueCommit', 'largeStep'],
+  stepper: [],
+  switchPrimitive: ['value'],
+  tabs: ['orientation', 'activationMode', 'loop'],
+  timeInput: [
+    'kind',
+    'granularity',
+    'hourCycle',
+    'locale',
+    'layout',
+    'segmentText',
+    'min',
+    'max',
+    'unavailable',
+    'autoFocus',
+  ],
+  toastRegion: ['store', 'label', 'gap', 'max'],
+  toggleGroup: ['multiple', 'deselectable', 'loop'],
+  toolbar: ['loop'],
+  tooltip: [
+    'openDelay',
+    'closeDelay',
+    'closeOnPointerDown',
+    'closeOnEscape',
+    'closeOnScroll',
+    'interactive',
+    'disabled',
+    'positioning',
+  ],
+  tour: ['steps', 'closeOnInteractOutside', 'closeOnEscape', 'keyboardNavigation'],
+  tree: ['multiple', 'selectable', 'checkStrategy', 'items', 'onHighlight', 'onLoadMore', 'status'],
+};
+
+const isPrimitive = (value: unknown): value is Primitive<unknown, unknown, unknown, unknown> =>
+  typeof value === 'object' && value !== null && 'config' in value && 'create' in value;
+
+describe('option schema', () => {
+  it('each primitive keeps the option names it kept off the DOM', () => {
+    const primitives = Object.entries(entry).filter(([, value]) => isPrimitive(value));
+    expect(primitives.map(([name]) => name).sort()).toEqual(Object.keys(KEPT).sort());
+    for (const [name, value] of primitives) {
+      const primitive = value as Primitive<unknown, unknown, unknown, unknown>;
+      expect([name, primitive.options]).toEqual([
+        name,
+        [...(KEPT[name] ?? []), 'ids', 'controller'],
+      ]);
+      for (const key of primitive.config.controlled ?? []) {
+        expect([name, primitive.options.includes(key)]).toEqual([name, false]);
+      }
+    }
+  });
+
+  it('schema kinds are readable at runtime', () => {
+    expect(tabs.schema.orientation).toBe('string');
+    expect(slider.schema.onValueCommit).toBe('callback');
+    expect(checkbox.schema.checked).toBe('boolean');
+    expect(slider.schema.value).toBe('number');
+  });
+
+  it('a primitive with a concrete api fits the erased primitive type', () => {
+    // Typecheck is the assertion: `AgentSurface` and the config use method syntax. `O` and `S`
+    // stay (the adapter's `Primitive<O, S, unknown, unknown>`): `controlled` has no erased form.
+    const erased: Primitive<CheckboxOptions, CheckboxState, unknown, unknown> = checkbox;
+    expect(erased.name).toBe('checkbox');
+  });
+
+  it('a misspelled option is a type error', () => {
+    const misspelled = definePrimitive({
+      name: 'misspelled',
+      state: (_options: { orientation?: string }) => ({ open: false }),
+      // @ts-expect-error `orientaton` is not an option or a state key
+      options: { orientaton: 'string' },
+      api: () => ({}),
+      slots: { root: {} },
+    });
+    expect(misspelled.schema).toEqual({ orientaton: 'string' });
+  });
+
+  it('the agent surface is typed by the api and state', () => {
+    const typed = definePrimitive({
+      name: 'typed',
+      state: (_options: { open?: boolean }) => ({ open: false }),
+      options: { open: 'boolean' },
+      api: ctx => ({ show: () => ctx.store.set({ open: true }) }),
+      agent: {
+        actions: {
+          show: api => api.show(),
+          // @ts-expect-error the api has no `hide`
+          hide: api => api.hide(),
+        },
+        read: state => ({ open: state.open }),
+        // @ts-expect-error the state has no `expanded`
+        shown: state => state.expanded,
+      },
+      slots: { root: {} },
+    });
+    expect(Object.keys(typed.config.agent?.actions ?? {})).toEqual(['show', 'hide']);
+    const instance = tabs.create({}, 't1');
+    expect(instance.name).toBe('tabs');
+    expect(instance.primitive).toBe(tabs);
+  });
+});

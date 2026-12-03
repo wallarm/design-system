@@ -118,7 +118,7 @@ export const checkbox = definePrimitive({
     formValue: options.value ?? 'on',
   }),
   controlled: ['checked'],
-  options: ['value'],
+  options: { value: 'string', checked: 'boolean' },
   api: ctx => {
     const change = createChange(ctx);
     // What a form reset goes back to: the first render's state (controlled or default).
@@ -221,6 +221,7 @@ export interface CheckboxGroupState {
  */
 export const checkboxGroup = definePrimitive({
   name: 'checkbox-group',
+  options: { value: 'list' },
   state: (options: CheckboxGroupOptions): CheckboxGroupState => ({
     value: options.value ?? options.defaultValue ?? [],
     disabled: false,

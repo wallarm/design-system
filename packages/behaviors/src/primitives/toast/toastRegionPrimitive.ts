@@ -458,7 +458,7 @@ export const toastRegion = definePrimitive({
     described: [],
   }),
   controlled: [],
-  options: ['store', 'label', 'gap', 'max'],
+  options: { store: 'value', label: 'string', gap: 'number', max: 'number' },
   api: (ctx): ToastRegionApi => {
     const region = createRegion(ctx.store, ctx.options);
     ctx.onConnect(region.connect);

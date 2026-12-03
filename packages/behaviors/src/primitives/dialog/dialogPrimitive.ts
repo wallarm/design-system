@@ -162,7 +162,13 @@ export const dialog = definePrimitive({
   },
   sync: options => ({ modal: options.modal ?? true, role: options.role ?? 'dialog' }),
   controlled: ['open'],
-  options: ['closeOnEscape', 'closeOnOutsidePress', 'initialFocus', 'finalFocus'],
+  options: {
+    closeOnEscape: 'boolean',
+    closeOnOutsidePress: 'boolean',
+    initialFocus: 'action',
+    finalFocus: 'action',
+    open: 'boolean',
+  },
   api: (ctx): DialogApi => {
     const change = createChange(ctx);
     const { store } = ctx;

@@ -251,7 +251,14 @@ export const tour = definePrimitive({
   },
   sync: options => ({ keyboardNavigation: options.keyboardNavigation ?? true }),
   controlled: ['open', 'step'],
-  options: ['steps', 'closeOnInteractOutside', 'closeOnEscape', 'keyboardNavigation'],
+  options: {
+    steps: 'value',
+    closeOnInteractOutside: 'boolean',
+    closeOnEscape: 'boolean',
+    keyboardNavigation: 'boolean',
+    open: 'boolean',
+    step: 'string',
+  },
   api: (ctx): TourApi => {
     const change = createChange(ctx);
     const { store } = ctx;

@@ -288,13 +288,17 @@ export { isFocusFromKeyboard, sourceOf } from './kernel/modality';
 export type { FocusableRole, StaticRole } from './kernel/roles';
 export { withSource } from './kernel/source';
 export type {
+  AgentSurface,
   Attrs,
   ChangeDetails,
   ChangeSource,
   CommitDetails,
   Focus,
   ListHighlightDetails,
+  OptionSchema,
   PrimitiveContext,
+  PropKind,
+  PropSpec,
   RoleFocus,
   SlotBehavior,
   SlotDefinition,

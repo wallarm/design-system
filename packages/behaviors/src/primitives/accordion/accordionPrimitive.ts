@@ -131,7 +131,7 @@ export const accordion = definePrimitive({
     level: options.headingLevel ?? 3,
     locked: !options.multiple && !options.collapsible,
   }),
-  options: ['multiple', 'collapsible', 'headingLevel'],
+  options: { multiple: 'boolean', collapsible: 'boolean', headingLevel: 'number', value: 'list' },
   api: ctx => ({
     disclosure: createDisclosure(ctx, {
       key: 'value',

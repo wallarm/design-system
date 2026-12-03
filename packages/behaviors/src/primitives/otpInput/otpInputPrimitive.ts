@@ -182,16 +182,17 @@ export const otpInput = definePrimitive({
     translations: options.translations,
   }),
   controlled: ['value'],
-  options: [
-    'onValueCommit',
-    'onValueInvalid',
-    'pattern',
-    'sanitizeValue',
-    'selectOnFocus',
-    'blurOnComplete',
-    'autoSubmit',
-    'autoFocus',
-  ],
+  options: {
+    onValueCommit: 'callback',
+    onValueInvalid: 'callback',
+    pattern: 'string',
+    sanitizeValue: 'action',
+    selectOnFocus: 'boolean',
+    blurOnComplete: 'boolean',
+    autoSubmit: 'boolean',
+    autoFocus: 'boolean',
+    value: 'list',
+  },
   api: (ctx): OtpInputInternals => {
     const { store, options } = ctx;
     const change = createChange(ctx);

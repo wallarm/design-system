@@ -12,6 +12,7 @@ interface Options {
 
 const context = (options: Options): PrimitiveContext<Options, { value: number }> => ({
   id: 'p1',
+  name: 'test',
   store: createStore({ value: 0 }),
   options: () => options,
   controlled: ['value'],

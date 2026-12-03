@@ -15,6 +15,7 @@ interface State {
 function setup(options: Options) {
   const ctx: PrimitiveContext<Options, State> = {
     id: 'p1',
+    name: 'test',
     store: createStore<State>({ value: 'a' }),
     options: () => options,
     controlled: ['value'],

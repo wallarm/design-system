@@ -154,7 +154,7 @@ export const slider = definePrimitive({
     minStepsBetweenThumbs: options.minStepsBetweenThumbs ?? 0,
   }),
   controlled: ['value'],
-  options: ['onValueCommit', 'largeStep'],
+  options: { onValueCommit: 'callback', largeStep: 'number', value: 'number' },
   api: ctx => {
     const { store } = ctx;
     const change = createChange(ctx);

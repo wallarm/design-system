@@ -331,7 +331,15 @@ export const dateRangeInput = definePrimitive({
   },
   sync: (options, stored) => settingsOf(options, stored),
   controlled: ['value'],
-  options: ['granularity', 'hourCycle', 'locale', 'layout', 'segmentText', 'autoFocus'],
+  options: {
+    granularity: 'string',
+    hourCycle: 'number',
+    locale: 'string',
+    layout: 'value',
+    segmentText: 'action',
+    autoFocus: 'boolean',
+    value: 'value',
+  },
   api: (ctx): DateRangeInputInternals => {
     const { store, options } = ctx;
     const change = createChange(ctx);

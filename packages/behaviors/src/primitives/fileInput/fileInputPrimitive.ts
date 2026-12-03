@@ -145,7 +145,13 @@ export const fileInput = definePrimitive({
     allowDrop: options.allowDrop ?? true,
   }),
   controlled: ['value'],
-  options: ['onReject', 'maxSize', 'minSize', 'validate'],
+  options: {
+    onReject: 'callback',
+    maxSize: 'number',
+    minSize: 'number',
+    validate: 'action',
+    value: 'value',
+  },
   api: ctx => {
     const { store, options } = ctx;
     const change = createChange(ctx);

@@ -385,7 +385,7 @@ const events: string[] = [];
 const noisy = definePrimitive({
   name: 'noisy',
   state: (_options: { stop?: boolean }) => ({}),
-  options: ['stop'],
+  options: { stop: 'boolean' },
   api: ctx => ({ stop: () => ctx.options().stop ?? false }),
   slots: {
     root: {
@@ -741,7 +741,7 @@ describe('createParts reads this render’s options', () => {
     const counted = definePrimitive({
       name: 'counted',
       state: (_options: { mode?: string }) => ({}),
-      options: ['mode'],
+      options: { mode: 'string' },
       api: () => null,
       slots: {
         root: {},

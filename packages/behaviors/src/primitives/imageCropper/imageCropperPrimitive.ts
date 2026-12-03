@@ -187,7 +187,13 @@ export const imageCropper = definePrimitive({
   // Pure: validates and mirrors this render's options; never fires or computes a crop (R195).
   sync: options => limits(options),
   controlled: ['zoom'],
-  options: ['aspectRatio', 'minZoom', 'maxZoom', 'requests'],
+  options: {
+    aspectRatio: 'number',
+    minZoom: 'number',
+    maxZoom: 'number',
+    requests: 'number',
+    zoom: 'number',
+  },
   api: (ctx): ImageCropperApi => {
     const change = createChange(ctx);
     const { store, options } = ctx;

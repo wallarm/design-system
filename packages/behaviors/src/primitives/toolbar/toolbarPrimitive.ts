@@ -36,7 +36,7 @@ export const toolbar = definePrimitive({
     disabled: options.disabled ?? false,
     orientation: options.orientation ?? 'horizontal',
   }),
-  options: ['loop'],
+  options: { loop: 'boolean' },
   api: ctx => ({
     roving: createRovingFocus(ctx, {
       key: 'stop',

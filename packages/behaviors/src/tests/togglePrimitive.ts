@@ -19,7 +19,7 @@ export const toggle = definePrimitive({
   name: 'toggle',
   state: (options: ToggleOptions) => ({ pressed: options.defaultPressed ?? false }),
   controlled: ['pressed'],
-  options: ['activationMode'],
+  options: { activationMode: 'string', pressed: 'boolean' },
   api: ctx => {
     const change = createChange(ctx);
     ctx.onConnect(() => {
