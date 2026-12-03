@@ -18,6 +18,7 @@ import { withoutFocus } from '../behaviors/looking';
 import type { Instance } from '../kernel/definePrimitive';
 import { closest, DEV, devWarn } from '../kernel/dev';
 import { fieldsetDisabled, isDisabledElement } from '../kernel/disabled';
+import { documentOrder, inDocumentOrder } from '../kernel/order';
 import { withSource } from '../kernel/source';
 import { cancels } from '../kernel/watchers';
 import { foldText } from '../text/match';
@@ -33,6 +34,7 @@ import {
   type Entry,
   entries,
   install,
+  leftFrom,
   listen,
   type ObservedChange,
   offPage,
@@ -401,6 +403,15 @@ function valueFor(entry: Entry, action: string, value: unknown) {
 // not one read from inside `data-agent-hidden`, which never reaches the agent.
 const textOrName = (el: Element) => textOf(el) || nameOf(el);
 
+// What left the page in the order it was on the page, since adapters unbind
+// and number components in different orders.
+const leftPage = () =>
+  [...offPage.values()].sort(
+    (a, b) =>
+      (leftFrom.get(a) ?? Infinity) - (leftFrom.get(b) ?? Infinity) ||
+      Number(a.ref.slice(1)) - Number(b.ref.slice(1)),
+  );
+
 // The items on the page, named by their trigger when they have one, like an
 // accordion's sections, else by their text.
 function renderedItems(parts: Bound[]) {
@@ -413,14 +424,12 @@ function renderedItems(parts: Bound[]) {
   );
   // Ours: a tab is a keyed `trigger` with no item of its key (an accordion's trigger has one).
   // In page order, since React binds a nested tree's rows before their parent's.
-  const items = [
+  const items = inDocumentOrder([
     ...listed,
     ...parts.filter(
       part => part.key && part.slot === 'trigger' && !listed.some(item => item.key === part.key),
     ),
-  ].sort((a, b) =>
-    a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
-  );
+  ]);
   const nested = items.map(part => part.el);
   return items.map(part => {
     const el =
@@ -437,6 +446,22 @@ const visible = { visibilityProperty: true, checkVisibilityCSS: true };
 // `hidden` ancestor hides it.
 const isShown = (el: HTMLElement) =>
   (el.checkVisibility?.(visible) ?? !el.closest('[hidden]')) && !el.closest('[aria-hidden="true"]');
+
+// A popup animating out is already closed. Ours (855bc7fd): no `data-ending-style` marks the
+// exit, and `data-state="closed"` is the resting state of parts that show, like a closed
+// accordion item's trigger, so the exit is an overlay's layer, its `content` and the
+// `positioner` and `backdrop` around it, while its overlay reads closed but still mounted
+// (`contentUpdate`). Its trigger stays.
+const layerSlots = new Set(['content', 'positioner', 'backdrop']);
+const isExiting = (instance: PrimitiveInstance, part: Bound) => {
+  if (!layerSlots.has(part.slot)) {
+    return false;
+  }
+  const { open, mounted } = instance.store.get() as { open?: unknown; mounted?: unknown };
+  return open === false && mounted === true;
+};
+const partShown = (instance: PrimitiveInstance, part: Bound) =>
+  isShown(part.el) && !isExiting(instance, part);
 
 // Inert content takes nothing from a person, like the page behind a modal
 // dialog or a carousel's slide out of view, so it takes nothing from an agent.
@@ -459,15 +484,16 @@ function buttonsOf(parts: Bound[]) {
       }
     }
   }
-  return [...found];
+  return [...found].sort(documentOrder);
 }
 
 const rootOf = (parts: Bound[]) => parts.find(part => part.slot === 'root' && !part.key)?.el;
 
-// The button a component is, like a Button's root, which `press` presses with no text.
+// The button a component is, like a Button's root, which `press` presses with
+// no text. A root rendered as a link is one too, like a Button's or an Avatar's.
 function ownButton(parts: Bound[]) {
   const root = rootOf(parts);
-  if (root && (root.tagName === 'BUTTON' || root.getAttribute('role') === 'button')) {
+  if (root?.matches('button, [role="button"], a[href]')) {
     return root;
   }
 }
@@ -476,7 +502,7 @@ function ownButton(parts: Bound[]) {
 // opened from every row, each pressed by its own text, so its click and payload run.
 function triggersOf(parts: Bound[]) {
   const triggers = parts.filter(part => part.slot === 'trigger' && isShown(part.el));
-  return triggers.length > 1 ? triggers.map(part => part.el) : [];
+  return triggers.length > 1 ? triggers.map(part => part.el).sort(documentOrder) : [];
 }
 
 // Any key on it is an adapter's, like a web component's generated id.
@@ -769,12 +795,21 @@ function createAgent(
         parts.length &&
         !entry.offLimits &&
         (entry.agent?.shown?.(instance.store.get()) ?? true) &&
-        parts.some(part => isShown(part.el))
+        parts.some(part => partShown(instance, part))
       ) {
         found.push({ entry, instance, parts });
       }
     }
-    return found;
+    // Ours: shadow roots aren't ours (D7), so `composedOrder` is left out.
+    inDocumentOrder(
+      found.map(({ entry, instance, parts }) => ({
+        entry,
+        el: (parts.find(part => partShown(instance, part)) as Bound).el,
+      })),
+    ).forEach(({ entry }, index) => {
+      entry.listed = index;
+    });
+    return found.sort((a, b) => (a.entry.listed as number) - (b.entry.listed as number));
   };
   // The components on the page for `act` and `query`, read once until the
   // code next waits or the agent calls something: names and rows walk the
@@ -803,7 +838,7 @@ function createAgent(
   // "Username", and "region" finds "Région". Labels and rows are page text, which people other than the
   // user can write, like a display name, so a label that matches exactly doesn't beat another component
   // whose label or row holds the same words: the step is refused with both refs.
-  const find = (ref: string, action?: string) => {
+  const find = (ref: string, action?: string, text?: string) => {
     // `live` first: a component that just came back takes its old ref there.
     const shown = live();
     const byRef = shown.find(({ entry }) => entry.ref === ref);
@@ -841,16 +876,33 @@ function createAgent(
       if (meant.length === 1) {
         return meant[0] as (typeof meant)[number];
       }
-      // An open popup is what the agent means while it's open, like the dialog a row's menu just opened.
+      // An open popup is what the agent means while it's open, like the dialog a row's menu just opened,
+      // but only among labels that match alike: one holding the words doesn't beat the exact one.
+      const exact = meant.filter(({ entry }) => entry.label && fold(entry.label) === needle);
       const open = meant.filter(
         ({ instance }) => (instance.store.get() as { open?: boolean }).open === true,
       );
-      if (open.length === 1) {
+      if (open.length === 1 && (!exact.length || exact.length === meant.length)) {
         return open[0] as (typeof open)[number];
+      }
+      // A Button and the popups it opens are one button on the page. A press is on the
+      // Button, and a press with the text of a button inside a popup is on that popup.
+      const [own, ...others] = meant.filter(({ parts }) => ownButton(parts));
+      if (action === 'press' && own && !others.length) {
+        const el = ownButton(own.parts) as HTMLElement;
+        const popups = meant.filter(found => found !== own);
+        if (popups.every(({ parts }) => soleTrigger(parts) === el)) {
+          if (text === undefined || fold(textOrName(el)) === fold(text)) {
+            return own;
+          }
+          if (popups.length === 1) {
+            return popups[0] as (typeof popups)[number];
+          }
+        }
       }
       if (near.length > 1) {
         throw new Error(
-          `"${ref}" names ${near.length} components: ${near.map(({ entry }) => described(entry)).join(', ')}. Use a ref.`,
+          `"${ref}" names ${near.length} components: ${near.map(({ entry }) => described(entry)).join(', ')}. Use a ref. A page tells them apart with a word in one label the other lacks, like a verb or the row's name.`,
         );
       }
     }
@@ -931,7 +983,7 @@ function createAgent(
         first: touched.has(entry.ref) || !was || differs(was[key], state[key]),
       });
     }
-    for (const component of offPage.values()) {
+    for (const component of leftPage()) {
       const key = fieldKey(Object.keys(component));
       if (key) {
         fields.push({
@@ -1059,17 +1111,19 @@ function createAgent(
       }
       // Exact text first, then whole words, like "Delete" for "Delete project". Two that match the same
       // way are refused, not guessed.
+      const own = ownButton(parts);
+      const all = own && !buttons.includes(own) ? [own, ...buttons] : buttons;
       const needle = fold(text);
       const words = wordsOf(text);
-      const exact = buttons.filter(el => fold(textOrName(el)) === needle);
-      const near = buttons.filter(el => words.trim() && wordsOf(textOrName(el)).includes(words));
+      const exact = all.filter(el => fold(textOrName(el)) === needle);
+      const near = all.filter(el => words.trim() && wordsOf(textOrName(el)).includes(words));
       const matches = exact.length ? exact : near;
       if (matches.length > 1) {
         throw new Error(
           `"${text}" names ${matches.length} buttons in ${entry.ref}. Use the whole text of one.`,
         );
       }
-      return { buttons, button: matches[0] };
+      return { buttons: all, button: matches[0] };
     };
     let found = match();
     let opened = false;
@@ -1148,9 +1202,9 @@ function createAgent(
   }
 
   // Whether `find` names one component now.
-  const shows = (ref: string, action?: string) => {
+  const shows = (ref: string, action?: string, text?: string) => {
     try {
-      find(ref, action);
+      find(ref, action, text);
       return true;
     } catch {
       return false;
@@ -1162,9 +1216,9 @@ function createAgent(
   // that shows the component opens again. A name two sections share, like
   // Deploy failures under Email and under Slack, is refused, not guessed.
   // Ours: a section opens through the `open` and `setValue` adapters.
-  async function reveal(ref: string, action?: string) {
+  async function reveal(ref: string, action?: string, text?: string) {
     try {
-      return find(ref, action);
+      return find(ref, action, text);
     } catch (missing) {
       const holders: { entry: Entry; open: () => unknown; section: string }[] = [];
       for (const { instance, entry, parts } of live()) {
@@ -1204,7 +1258,7 @@ function createAgent(
           const open = () => asAgent(() => openSection(item.value));
           open();
           await frames();
-          if (shows(ref, action)) {
+          if (shows(ref, action, text)) {
             holders.push({ entry, open, section: item.label });
           }
           asAgent(() => setValue(value));
@@ -1215,7 +1269,7 @@ function createAgent(
       if (first && holders.length === 1) {
         first.open();
         await frames();
-        return find(ref, action);
+        return find(ref, action, text);
       }
       if (first) {
         throw new Error(
@@ -1315,7 +1369,11 @@ function createAgent(
     if (typeof action !== 'string' || !action) {
       throw new Error(`A step on "${ref}" needs an action, like "press".`);
     }
-    const { entry, instance, parts } = await reveal(ref, action);
+    const { entry, instance, parts } = await reveal(
+      ref,
+      action,
+      action === 'press' && typeof args[0] === 'string' ? args[0] : undefined,
+    );
     resolved = { entry };
     const { actions, disabled } = describe(entry, instance, parts);
     // A step is asked about before anything it does, and again when finding
@@ -2105,7 +2163,7 @@ function createAgent(
         }
       }
     }
-    for (const component of offPage.values()) {
+    for (const component of leftPage()) {
       if (ofKind(component) && named(component)) {
         found.push(component);
       }
@@ -2190,7 +2248,7 @@ function createAgent(
      */
     snapshot: (): AgentComponent[] => {
       const shown = scan().map(({ entry, instance, parts }) => describe(entry, instance, parts));
-      const all = [...shown, ...offPage.values()];
+      const all = [...shown, ...leftPage()];
       if (all.length <= limit) {
         return all;
       }

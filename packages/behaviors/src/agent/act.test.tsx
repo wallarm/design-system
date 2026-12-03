@@ -12,13 +12,18 @@ import { createChange } from '../kernel/createChange';
 import { definePrimitive } from '../kernel/definePrimitive';
 import type { AgentSurface } from '../kernel/types';
 import { createParts } from '../react/createParts';
+import * as Accordion from '../react/parts/accordion/Accordion';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import * as Dialog from '../react/parts/dialog/Dialog';
+import * as Menu from '../react/parts/menu/Menu';
 import * as NumberInput from '../react/parts/numberInput/NumberInput';
 import * as OtpInput from '../react/parts/otpInput/OTPInput';
+import * as Popover from '../react/parts/popover/Popover';
 import * as Select from '../react/parts/select/Select';
 import * as Slider from '../react/parts/slider/Slider';
+import * as Tabs from '../react/parts/tabs/Tabs';
 import * as Toolbar from '../react/parts/toolbar/Toolbar';
+import * as Tooltip from '../react/parts/tooltip/Tooltip';
 import { useNativeField } from '../react/useNativeField';
 import {
   AGENT_ACTION_EVENT,
@@ -470,16 +475,16 @@ describe('agent', () => {
   });
 });
 
-describe('agent press', () => {
-  // Ours: a button primitive of its own, since the kernel has none yet.
-  const button = definePrimitive({
-    name: 'button',
-    state: () => ({}),
-    api: () => ({}),
-    slots: { root: {} },
-  });
-  const Button = createParts(button, { root: 'button' });
+// Ours: a button primitive of its own, since the kernel has none yet.
+const button = definePrimitive({
+  name: 'button',
+  state: () => ({}),
+  api: () => ({}),
+  slots: { root: {} },
+});
+const Button = createParts(button, { root: 'button' });
 
+describe('agent press', () => {
   it('presses the button a component is, and a button inside an open one', async () => {
     const agent = createAgent();
     const onClick = rs.fn();
@@ -504,6 +509,218 @@ describe('agent press', () => {
       Symbol.for('wds.agent.clicks@1')
     ] as WeakSet<Event>;
     expect(clicks.map(event => marked.has(event))).toEqual([true, false]);
+  });
+
+  it("a press takes a button's own text", async () => {
+    const agent = createAgent();
+    const action = rs.fn();
+    render(<Button.Root onClick={action}>Save settings</Button.Root>);
+    const saved = await agent.act({
+      steps: [{ ref: 'Save settings', action: 'press', args: ['Save settings'] }],
+    });
+    expect(saved).toMatchObject({ ok: true, steps: [{ result: 'Pressed "Save settings".' }] });
+    expect(action).toHaveBeenCalledTimes(1);
+    const missed = await agent.act({
+      steps: [{ ref: 'Save settings', action: 'press', args: ['Publish'] }],
+    });
+    expect(missed).toMatchObject({
+      ok: false,
+      error: { message: expect.stringContaining('Buttons: Save settings.') },
+    });
+    expect(action).toHaveBeenCalledTimes(1);
+  });
+
+  // Ours: `asChild` renders the Button's root as a link.
+  it('a button rendered as a link lists press and takes it', async () => {
+    const agent = createAgent();
+    const onClick = rs.fn((event: { preventDefault(): void }) => event.preventDefault());
+    render(
+      <Button.Root asChild>
+        {/* biome-ignore lint/a11y/useValidAnchor: a Button rendered as a link is what this pins */}
+        <a href='#docs' onClick={onClick}>
+          Get started
+        </a>
+      </Button.Root>,
+    );
+    await settle();
+    expect(agent.snapshot()[0]).toMatchObject({
+      component: 'button',
+      label: 'Get started',
+      actions: ['press'],
+    });
+    const pressed = await agent.act({ steps: [{ ref: 'Get started', action: 'press' }] });
+    expect(pressed).toMatchObject({ ok: true, steps: [{ result: 'Pressed "Get started".' }] });
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  // Ours: `asChild` makes one button the Button's root and both popups' triggers.
+  it('a press by label on a Button that opens a tooltip and a menu presses the Button', async () => {
+    const agent = createAgent();
+    const clicked = rs.fn();
+    render(
+      <Tooltip.Root>
+        <Menu.Root>
+          <Tooltip.Trigger asChild>
+            <Menu.Trigger asChild>
+              <Button.Root aria-label='Account' onClick={clicked} />
+            </Menu.Trigger>
+          </Tooltip.Trigger>
+        </Menu.Root>
+      </Tooltip.Root>,
+    );
+    await settle();
+    const outcome = await agent.act({ steps: [{ ref: 'Account', action: 'press' }] });
+    expect(outcome.ok, outcome.error?.message).toBe(true);
+    expect(clicked).toHaveBeenCalledTimes(1);
+  });
+
+  it('a press with the text of a button in the dialog a Button opens is on the dialog', async () => {
+    const agent = createAgent();
+    const clicked = rs.fn();
+    render(
+      <Dialog.Root>
+        <Dialog.Trigger asChild>
+          <Button.Root>Delete project</Button.Root>
+        </Dialog.Trigger>
+        <Dialog.Positioner>
+          <Dialog.Content aria-label='Delete project'>
+            <button type='button' onClick={clicked}>
+              Delete forever
+            </button>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Dialog.Root>,
+    );
+    await settle();
+    const outcome = await agent.act({
+      steps: [{ ref: 'Delete project', action: 'press', args: ['Delete forever'] }],
+    });
+    expect(outcome.ok, outcome.error?.message).toBe(true);
+    expect(clicked).toHaveBeenCalledTimes(1);
+  });
+
+  // Ours: an open popover stands in for upstream's open collapsible, which we don't have.
+  it("an open component whose label only holds the words doesn't beat the exact label", async () => {
+    const agent = createAgent();
+    const pressed = rs.fn();
+    render(
+      <>
+        <Button.Root onClick={pressed}>System</Button.Root>
+        <Popover.Root defaultOpen>
+          <Popover.Trigger>read live-system.png</Popover.Trigger>
+          <Popover.Positioner>
+            <Popover.Content aria-label='Read live-system.png'>image</Popover.Content>
+          </Popover.Positioner>
+        </Popover.Root>
+      </>,
+    );
+    await settle();
+    const outcome = await agent.act({ steps: [{ ref: 'System', action: 'press' }] });
+    expect(outcome.error?.message).toMatch(/"System" names 2 components/);
+    expect(pressed).not.toHaveBeenCalled();
+    expect(agent.snapshot().find(component => component.component === 'popover')?.open).toBe(true);
+  });
+
+  it("a table's header row adds no row text, so a header button is found by its label", async () => {
+    const agent = createAgent();
+    const pressed: string[] = [];
+    const press = (event: { currentTarget: HTMLElement }) =>
+      pressed.push(event.currentTarget.textContent ?? '');
+    render(
+      <table>
+        <thead>
+          <tr>
+            <th>
+              <Button.Root onClick={press}>Email</Button.Root>
+            </th>
+            <th>
+              <Button.Root onClick={press}>Status</Button.Root>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Row</th>
+            <td>
+              <Button.Root onClick={press}>Edit</Button.Root>
+            </td>
+          </tr>
+        </tbody>
+      </table>,
+    );
+    const rows = Object.fromEntries(
+      agent
+        .snapshot()
+        .filter(component => !component.offPage)
+        .map(component => [component.label, component.row]),
+    );
+    expect(rows).toEqual({ Email: undefined, Status: undefined, Edit: 'Row' });
+    expect(await agent.act({ steps: [{ ref: 'Email', action: 'press' }] })).toMatchObject({
+      ok: true,
+    });
+    expect(pressed).toEqual(['Email']);
+  });
+
+  // Ours (855bc7fd): upstream's `data-ending-style` exit marker is a content part whose overlay is
+  // closed but still mounted. `data-state="closed"` is no marker: closed triggers rest in it.
+  it("an exiting popup's content is not shown, a closed trigger is", async () => {
+    const agent = createAgent();
+    // An exit animation on the closed content (jsdom runs none; `whenExitEnds` reads the name).
+    const style = document.head.appendChild(document.createElement('style'));
+    style.textContent =
+      '[data-testid="details--content"][data-state="closed"] { animation-name: out; }';
+    render(
+      <>
+        <Accordion.Root multiple>
+          <Accordion.Item value='faq'>
+            <Accordion.Heading>
+              <Accordion.Trigger value='faq'>FAQ</Accordion.Trigger>
+            </Accordion.Heading>
+            <Accordion.Content value='faq'>Answers</Accordion.Content>
+          </Accordion.Item>
+        </Accordion.Root>
+        <Tabs.Root defaultValue='general'>
+          <Tabs.List aria-label='Settings'>
+            <Tabs.Trigger value='general'>General</Tabs.Trigger>
+            <Tabs.Trigger value='billing'>Billing</Tabs.Trigger>
+          </Tabs.List>
+        </Tabs.Root>
+        <Tooltip.Root>
+          <Tooltip.Trigger>Help</Tooltip.Trigger>
+        </Tooltip.Root>
+        <Popover.Root defaultOpen data-testid='details'>
+          <Popover.Positioner>
+            <Popover.Content aria-label='Details'>
+              <button type='button'>Inside</button>
+            </Popover.Content>
+          </Popover.Positioner>
+        </Popover.Root>
+      </>,
+    );
+    await settle();
+    const kinds = () =>
+      agent
+        .snapshot()
+        .filter(component => !component.offPage)
+        .map(component => component.component);
+    expect(kinds()).toEqual(['accordion', 'tabs', 'tooltip', 'popover']);
+    const closed = await agent.act({
+      steps: [{ ref: 'Details', action: 'setOpen', args: [false] }],
+    });
+    expect(closed.ok, closed.error?.message).toBe(true);
+    await settle();
+    // Still leaving: the content stays in the page until its animation ends.
+    expect(screen.getByTestId('details--content')).toHaveAttribute('data-state', 'closed');
+    expect(kinds()).toEqual(['accordion', 'tabs', 'tooltip']);
+    const outcome = await agent.act({
+      steps: [
+        { ref: 'FAQ', action: 'open', args: ['faq'] },
+        { ref: 'Settings', action: 'setValue', args: ['billing'] },
+        { ref: 'Help', action: 'press' },
+      ],
+    });
+    expect(outcome.ok, outcome.error?.message).toBe(true);
+    style.remove();
   });
 });
 
@@ -632,7 +849,7 @@ describe('agent act', () => {
       steps: [{ ref: 'resume', action: 'setChecked', args: [true] }],
     });
     expect(outcome.error?.message).toBe(
-      `"resume" names 2 components: ${refs.join(', ')}. Use a ref.`,
+      `"resume" names 2 components: ${refs.join(', ')}. Use a ref. A page tells them apart with a word in one label the other lacks, like a verb or the row's name.`,
     );
   });
 
@@ -660,7 +877,7 @@ describe('agent act', () => {
       steps: [{ ref: 'Jane Doe', action: 'setChecked', args: [true] }],
     });
     expect(outcome.error?.message).toMatch(
-      /"Jane Doe" names 2 components: c\d+ Admin \(Jane Doe jane@acme\.com\), c\d+ Jane Doe\. Use a ref\./,
+      /"Jane Doe" names 2 components: c\d+ Admin \(Jane Doe jane@acme\.com\), c\d+ Jane Doe\. Use a ref\. A page tells them apart with a word in one label the other lacks, like a verb or the row's name\./,
     );
     expect(agent.snapshot().map(component => component.checked)).toEqual([false, false]);
   });
