@@ -7,8 +7,13 @@ The Ark-free behaviors engine behind the Wallarm Design System: framework-free s
 - `.`: layer 1, framework-free (no React).
 - `./react`: layer 2, React parts on layer 1.
 - `./testing`: the testing kit (pattern checks, name warnings).
+- `./agent`: the agent bridge (see below).
 
 Layer rule: a source imports only its own layer or a lower one, type-only imports included. Inside `src` the ranks are `kernel` (0), then `behaviors`, `collections`, `text`, `date` and `image` (1), then `primitives`, `testing` and the root entry (2), then `react` (3). Only `react` imports React, and nothing here imports the design system or the lab. `src/layers.test.ts` enforces it.
+
+## Agent bridge
+
+`@wallarm-org/behaviors/agent` lets an AI agent read and drive the page: `createAgent()` returns `snapshot`, `act` and `query`, `agentTools` and `registerTools` expose them as tools (WebMCP included), `observe` hears every change with its source, and `createHistory(agent)` records changes so `undoSource('agent')` reverts only what the agent did. Every component built on a behaviors primitive joins it on its own, through a realm-global registry, so two copies of the package on one page share it; marks such as `data-agent-confirm`, `data-agent-human`, `data-agent-hidden` and `data-agent-secret` gate or hide parts of the page. DS Ark components are invisible until the swap: only the lab twins (and anything else on behaviors) are listed. The Storybook story `Behaviors Lab/Primitives/Agent playground` tries it on the lab twins.
 
 License: MIT AND Apache-2.0. See [`LICENSE`](./LICENSE) and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) for the code ported from UI SDK.
 
