@@ -14,7 +14,6 @@
 // and a polite announcement (R266, R267).
 
 import { announce as say } from '../behaviors/announce';
-import { accessibleName } from '../kernel/accessibleName';
 import type { Instance } from '../kernel/definePrimitive';
 import { closest, DEV, devWarn } from '../kernel/dev';
 import { fieldsetDisabled, isDisabledElement } from '../kernel/disabled';
@@ -22,7 +21,7 @@ import { withSource } from '../kernel/source';
 import { cancels } from '../kernel/watchers';
 import { foldText } from '../text/match';
 import { guardedActions } from './guard';
-import { confirmOf, humanOnly, isOffLimits, isSecret, textOf } from './marks';
+import { confirmOf, humanOnly, isOffLimits, isSecret, nameOf, textOf } from './marks';
 import { elementOf } from './observe';
 import {
   type Bound,
@@ -372,8 +371,7 @@ function valueFor(entry: Entry, action: string, value: unknown) {
 
 // A button's text, else its accessible name, like "Close" for an icon-only ×, but
 // not one read from inside `data-agent-hidden`, which never reaches the agent.
-const textOrName = (el: Element) =>
-  textOf(el) || (el.querySelector('[data-agent-hidden]') ? '' : accessibleName(el));
+const textOrName = (el: Element) => textOf(el) || nameOf(el);
 
 // The items on the page, named by their trigger when they have one, like an
 // accordion's sections, else by their text.
@@ -399,7 +397,7 @@ function renderedItems(parts: Bound[]) {
   return items.map(part => {
     const el =
       parts.find(other => other.slot === 'trigger' && other.key === part.key)?.el ?? part.el;
-    return { value: part.key, label: textOf(el, nested) || accessibleName(el) };
+    return { value: part.key, label: textOf(el, nested) || nameOf(el) };
   });
 }
 

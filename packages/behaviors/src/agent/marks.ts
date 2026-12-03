@@ -8,6 +8,13 @@
 // difference: the marks change no behavior, style or ARIA, and only the
 // bridge reads them. Ours: `Element.closest` (no shadow DOM crossing, D7), and
 // the misspelled-mark check lives here on `kernel/dev.ts` (`WDS-B050`).
+import {
+  accessibleName,
+  apart,
+  labelElements,
+  namedByContent,
+  roleOf,
+} from '../kernel/accessibleName';
 import { closest, DEV, devWarn } from '../kernel/dev';
 
 const marks = ['data-agent-confirm', 'data-agent-hidden', 'data-agent-human', 'data-agent-secret'];
@@ -34,9 +41,13 @@ const isOffLimits = (elements: Element[]): boolean =>
 const isSecret = (elements: Element[]): boolean =>
   elements.some(el => el.closest('[data-agent-secret]'));
 
-// An element's text as it reads, with its spaces collapsed, and without the text of the
-// elements in `skip`, like a tree branch's child items, of `data-agent-hidden` or of what a
-// screen reader skips, like an item's check mark: "Ada Lovelace", not "✓ Ada Lovelace".
+// Not the page's text: what a field holds, like a textarea's value, and
+// what `hidden` takes off the page.
+const unread = 'input, select, textarea, [hidden]';
+
+// An element's text as it reads, with its spaces collapsed and one between its blocks, and
+// without the text of the elements in `skip`, like a tree branch's child items, of `data-agent-hidden`
+// or of what a screen reader skips, like an item's check mark: "Ada Lovelace", not "✓ Ada Lovelace".
 function textOf(el: Element, skip: Element[] = []): string {
   let text = '';
   const walk = (node: Node) => {
@@ -46,15 +57,75 @@ function textOf(el: Element, skip: Element[] = []): string {
       } else if (
         child instanceof Element &&
         !skip.includes(child) &&
+        !child.matches(unread) &&
         !child.hasAttribute('data-agent-hidden') &&
         child.getAttribute('aria-hidden') !== 'true'
       ) {
+        const before = text;
+        text = '';
         walk(child);
+        // Only where it has text, since asking for its styles costs.
+        const own = text.trim() && apart(child, text) ? ` ${text} ` : text;
+        text = before + own;
       }
     }
   };
   walk(el);
   return text.replace(/\s+/g, ' ').trim();
+}
+
+const namersOf = (el: Element) => {
+  const root = el.getRootNode() as Node & {
+    getElementById?: (id: string) => Element | null;
+  };
+  return (el.getAttribute('aria-labelledby') ?? '')
+    .split(/\s+/)
+    .flatMap(id => (id && root.getElementById?.(id)) || []);
+};
+
+// An element's accessible name without what `data-agent-hidden` keeps from
+// agents, or a `data-agent-secret` source: a heading inside one names nothing,
+// and one that holds some names with its other text.
+function nameOf(el: Element): string {
+  const by = namersOf(el);
+  const labels = labelElements(el);
+  const legend =
+    el.localName === 'fieldset'
+      ? [...el.children].filter(child => child.localName === 'legend').slice(0, 1)
+      : [];
+  const content = namedByContent.has(roleOf(el)) ? [el] : [];
+  const sources = [...by, ...labels, ...legend, ...content];
+  const within = sources.flatMap(source =>
+    [...source.querySelectorAll('[aria-labelledby]')].flatMap(namersOf),
+  );
+  const read = [...sources, ...within];
+  // A source inside a secret region the element isn't in is secret too, like a heading it points to.
+  const marked = (source: Element) => {
+    const region = source.closest('[data-agent-secret]');
+    return source !== el && !!region && (region === source || !region.contains(el));
+  };
+  if (
+    !isOffLimits(read) &&
+    !isSecret(legend) &&
+    !read.some(
+      source => marked(source) || source.querySelector('[data-agent-hidden], [data-agent-secret]'),
+    )
+  ) {
+    return accessibleName(el);
+  }
+  const shown = (elements: Element[]) =>
+    elements
+      .filter(each => !isOffLimits([each]) && !marked(each))
+      .map(each => textOf(each, [...each.querySelectorAll('[data-agent-secret]')]))
+      .join(' ')
+      .trim();
+  return (
+    shown(by) ||
+    el.getAttribute('aria-label')?.trim() ||
+    shown(labels) ||
+    (isSecret(legend) ? '' : shown(legend)) ||
+    shown(content)
+  );
 }
 
 // Elements already checked, per realm, so two copies of the bridge warn once per element. Its shape
@@ -86,4 +157,4 @@ function checkMarks(elements: Element[]): void {
   }
 }
 
-export { checkMarks, confirmOf, humanOnly, isOffLimits, isSecret, textOf };
+export { checkMarks, confirmOf, humanOnly, isOffLimits, isSecret, nameOf, textOf, unread };

@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // An element's accessible name, close to how browsers compute it
 // (https://www.w3.org/TR/accname-1.2/#computation-steps) without layout, so
 // the testing kit, the agent, Dialog and development warnings agree on it.
@@ -79,6 +79,10 @@ function embeddedName(el: Element) {
   if (el.localName === 'img') {
     return el.getAttribute('alt') ?? '';
   }
+  if (el.localName === 'fieldset') {
+    const legend = [...el.children].find(child => child.localName === 'legend');
+    return legend ? contentOf(legend) : '';
+  }
   if (el.localName !== 'svg') {
     return '';
   }
@@ -111,23 +115,49 @@ function nameWithin(el: Element, labelling: boolean, hidden: boolean) {
 // The text an element's content names it with, without its hidden descendants.
 // A hidden element can still name another through aria-labelledby, and then
 // gives all its text, as browsers do.
-function contentOf(el: Element, labelling = false, hidden = isHidden(el)) {
+function contentOf(el: Element, labelling = false, hidden?: boolean): string {
   let text = '';
   for (const node of el.childNodes) {
     if (node.nodeType === Node.TEXT_NODE) {
       text += node.nodeValue;
-    } else if (node.nodeType === Node.ELEMENT_NODE && (hidden || !isHidden(node as Element))) {
-      text += nameWithin(node as Element, labelling, hidden);
+    } else if (node.nodeType === Node.ELEMENT_NODE) {
+      // Asked only here, since it reads computed styles and plain text never needs them.
+      // biome-ignore lint/style/noParameterAssign: upstream's lazy read, kept as ported.
+      hidden ??= isHidden(el);
+      if (!hidden && isHidden(node as Element)) {
+        continue;
+      }
+      const name = nameWithin(node as Element, labelling, hidden);
+      text += apart(node as Element, name) ? ` ${name} ` : name;
     }
   }
   return text;
 }
 
+// Anything but plain inline content, like a flex item or an inline-block,
+// stands apart from its neighbors, as Chromium names it. An empty inline-block
+// doesn't, so an icon between two words leaves them joined.
+function apart(el: Element, name: string): boolean {
+  const display = el.ownerDocument.defaultView?.getComputedStyle(el).display;
+  return !!display && display !== 'inline' && (!display.startsWith('inline') || !!name.trim());
+}
+
 const collapse = (text: string) => text.replace(/\s+/g, ' ').trim();
 
-// Only labelable elements have `labels`. Read only when needed: Chromium walks the page for them.
+// Only labelable elements have `labels`, and a custom element can hold its own
+// value there, like an option of that name. Read only when needed: Chromium
+// walks the page for them.
+function labelElements(el: Element): HTMLLabelElement[] {
+  const labels = (el as { labels?: unknown }).labels;
+  return labels && typeof (labels as NodeList).item === 'function'
+    ? [...(labels as NodeListOf<HTMLLabelElement>)]
+    : [];
+}
+
 const labelsOf = (el: Element) =>
-  [...((el as HTMLInputElement).labels ?? [])].map(label => contentOf(label)).join(' ');
+  labelElements(el)
+    .map(label => contentOf(label))
+    .join(' ');
 
 // Where a name comes from, in the order browsers take them.
 const nameSources = [
@@ -171,4 +201,4 @@ function hasAccessibleName(el: Element) {
   return firstName(el, labelsLast) !== '';
 }
 
-export { accessibleName, hasAccessibleName, namedByContent, roleOf };
+export { accessibleName, apart, hasAccessibleName, labelElements, namedByContent, roleOf };
