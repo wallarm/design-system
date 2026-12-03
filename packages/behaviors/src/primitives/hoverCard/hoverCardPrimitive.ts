@@ -148,6 +148,7 @@ export const hoverCard = definePrimitive({
         const stop = whileOpen(store, () => {
           const own = pushLayer({
             preset: 'popover',
+            owner: 'hover-card',
             element: el,
             parent,
             inside: () => (trigger ? [trigger] : []),

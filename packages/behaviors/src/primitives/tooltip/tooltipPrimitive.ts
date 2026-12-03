@@ -262,6 +262,7 @@ export const tooltip = definePrimitive({
         const stop = whileOpen(store, () => {
           const own = pushLayer({
             preset: 'tooltip',
+            owner: 'tooltip',
             element: el,
             parent,
             inside: () => (trigger ? [trigger] : []),

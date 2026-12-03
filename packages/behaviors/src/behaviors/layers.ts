@@ -16,6 +16,8 @@ export type DismissReason = 'escape' | 'outside-press' | 'focus-outside' | 'pare
 /** @experimental */
 export interface LayerOptions {
   preset: LayerPreset;
+  /** The primitive that opened it, like `'dialog'` or `'menu'`, for `activeLayers()`. */
+  owner?: string;
   /** The layer's content. It gets `--layer-index`. */
   element: HTMLElement;
   /**
@@ -46,6 +48,8 @@ export interface LayerOptions {
 /** @experimental */
 export interface Layer {
   readonly preset: LayerPreset;
+  /** `LayerOptions.owner`. Absent on an older copy's layer. */
+  readonly owner?: string;
   /** Depth in the stack, 0-based. */
   index(): number;
   /** Its element, its `inside()` nodes, and those of every logical descendant. */
@@ -93,10 +97,19 @@ const realm = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.layers@1'
   // Added later: an older copy's record lacks them, so they are created on first use.
   persistent?: Set<Element>;
   exiting?: Set<Element>;
+  /** Layers pushed so far. */
+  pushed?: number;
+  /** The element of the layer removed last, until the task ends. */
+  closed?: HTMLElement;
+  /** Hear every push and remove. */
+  listeners?: Set<() => void>;
 };
 
 const persistent = () => (realm.persistent ??= new Set());
 const exiting = () => (realm.exiting ??= new Set());
+const changed = () => {
+  for (const listener of realm.listeners ?? []) listener();
+};
 
 function parentOf(entry: Entry): Layer | null {
   if (entry.reparented) return entry.reparented.to;
@@ -354,6 +367,7 @@ export function pushLayer(options: LayerOptions): Layer {
   const keptBy = new Map<Entry, Set<Element>>();
   const entry: Entry = {
     preset: options.preset,
+    owner: options.owner,
     options,
     index: () => stack().indexOf(entry),
     contains: node => node !== null && owns(entry, node),
@@ -393,12 +407,56 @@ export function pushLayer(options: LayerOptions): Layer {
         realm.stop?.();
         realm.stop = null;
       }
+      const el = options.element;
+      realm.closed = el;
+      setTimeout(() => {
+        if (realm.closed === el) realm.closed = undefined;
+      });
+      changed();
     },
   };
   realm.layers.push(entry);
+  realm.pushed = (realm.pushed ?? 0) + 1;
   realm.stop ??= listen();
   sync();
+  changed();
   return entry;
+}
+
+/**
+ * The open layers, oldest first, from every copy of the package.
+ * @experimental
+ */
+export function activeLayers(): readonly Layer[] {
+  return [...realm.layers];
+}
+
+/**
+ * How many layers were pushed in this realm so far. Only grows.
+ * @experimental
+ */
+export function layerCount(): number {
+  return realm.pushed ?? 0;
+}
+
+/**
+ * The element of the layer removed last, until the task that removed it ends.
+ * @experimental
+ */
+export function lastClosed(): HTMLElement | undefined {
+  return realm.closed;
+}
+
+/**
+ * Calls `listener` on every push and remove. Returns a function that stops it.
+ * @experimental
+ */
+export function subscribeLayers(listener: () => void): () => void {
+  const listeners = (realm.listeners ??= new Set());
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 /**

@@ -236,6 +236,7 @@ export const dialog = definePrimitive({
 
       const own = pushLayer({
         preset: 'dialog',
+        owner: 'dialog',
         element: el,
         parent,
         inside: () => (trigger ? [trigger] : []),

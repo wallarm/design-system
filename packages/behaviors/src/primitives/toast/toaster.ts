@@ -2,6 +2,7 @@
 // The toast queue: data only, no time or focus. A region runs timers for the toasts it shows.
 // Zag store semantics (the DS oracle): `create` with a present id merges in place, `update` on a
 // missing id creates (O7), `dismiss` closes and removes after REMOVE_DELAY.
+import { overlays } from '../../behaviors/overlays';
 
 /** @stable */
 export interface ToastRecord<C = unknown> {
@@ -149,6 +150,28 @@ export function createToastStore<C>(): ToastStore<C> {
  * @stable
  */
 export function sharedToastStore<C>(): ToastStore<C> {
-  return ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.toaster@1')] ??=
-    createToastStore<unknown>()) as ToastStore<C>;
+  return ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.toaster@1')] ??= registered(
+    createToastStore<unknown>(),
+  )) as ToastStore<C>;
+}
+
+// Each toast is an entry in the shared overlay registry while it is in the store (R274). A
+// connected toast region is the host, so it counts as rendering it.
+function registered(store: ToastStore): ToastStore {
+  const mounted = new Map<string, string>();
+  store.subscribe(() => {
+    const toasts = store.toasts();
+    const present = new Set(toasts.map(toast => toast.id));
+    for (const [id, entry] of mounted) {
+      if (present.has(id)) continue;
+      mounted.delete(id);
+      overlays.unmount(entry);
+    }
+    for (const toast of toasts) {
+      if (!mounted.has(toast.id)) {
+        mounted.set(toast.id, overlays.mount('toaster', toast, overlays.hasHost));
+      }
+    }
+  });
+  return store;
 }

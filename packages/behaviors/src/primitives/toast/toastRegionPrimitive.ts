@@ -5,6 +5,7 @@
 // one-frame mouse ignore are Zag's (the DS oracle), written fresh from its observed behavior.
 import { insideActiveTrap } from '../../behaviors/focusTrap';
 import { bindPersistentLayer } from '../../behaviors/layers';
+import { overlays } from '../../behaviors/overlays';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { Store } from '../../kernel/types';
 import type { ToastRecord, ToastStore } from './toaster';
@@ -286,8 +287,11 @@ function createRegion(
       for (const reason of reasons) timers.pause(reason);
       const offStore = toastStore().subscribe(sync);
       const offState = store.subscribe(paint);
+      // A connected region is the overlay host the shared toaster's entries need (R274).
+      const detach = overlays.attachHost();
       sync();
       return () => {
+        detach();
         offStore();
         offState();
         timers?.dispose();

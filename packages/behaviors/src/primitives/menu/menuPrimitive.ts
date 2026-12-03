@@ -708,6 +708,7 @@ export const menu = definePrimitive({
         const stop = whileOpen(store, () => {
           const own = pushLayer({
             preset: 'popover',
+            owner: 'menu',
             element: el,
             parent: () => parentMenu()?.layer() ?? parent(),
             inside: () => [trigger, triggerItem].filter(el => el !== null),

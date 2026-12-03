@@ -1381,6 +1381,7 @@ export const select = definePrimitive({
         const stop = whileOpen(store, () => {
           const own = pushLayer({
             preset: 'popover',
+            owner: 'select',
             element: el,
             parent,
             // The clear trigger too, as Zag: pressing it clears without closing.

@@ -59,6 +59,7 @@ export {
 } from './behaviors/focusTrap';
 export { createLasso, type Lasso, type LassoDraft, type LassoOptions } from './behaviors/lasso';
 export {
+  activeLayers,
   bindPersistentLayer,
   type DismissReason,
   holdExiting,
@@ -66,10 +67,13 @@ export {
   type Layer,
   type LayerOptions,
   type LayerPreset,
+  lastClosed,
+  layerCount,
   layerOf,
   layerShared,
   persistentLayers,
   pushLayer,
+  subscribeLayers,
   topLayer,
 } from './behaviors/layers';
 export {
@@ -101,6 +105,12 @@ export {
   type MoveReason,
   moveMessage,
 } from './behaviors/move';
+export {
+  createOverlays,
+  type OverlayEntry,
+  type Overlays,
+  overlays,
+} from './behaviors/overlays';
 export { paintStyle } from './behaviors/paintStyle';
 export {
   autoPosition,
