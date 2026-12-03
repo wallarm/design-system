@@ -387,6 +387,12 @@ export const canvas = definePrimitive({
     };
     return api;
   },
+  agent: {
+    actions: {
+      setViewport: (api, viewport: Viewport) => api.setViewport(viewport),
+      select: (api, keys: string[]) => api.select(keys),
+    },
+  },
   slots: {
     root: {
       on: { pointerdown: (event, { el, api }) => api.rootPointerdown(event, el) },

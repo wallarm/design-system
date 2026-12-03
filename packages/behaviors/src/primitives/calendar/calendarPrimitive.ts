@@ -835,6 +835,12 @@ export const calendar = definePrimitive({
       },
     };
   },
+  agent: {
+    actions: {
+      setValue: (api, value: CalendarValue | null) => api.setValue(value, 'imperative'),
+      setMonth: (api, month: ISOMonth) => api.setMonth(month, 'imperative'),
+    },
+  },
   slots: {
     root: {
       attrs: state => ({

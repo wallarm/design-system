@@ -149,6 +149,14 @@ export const pagination = definePrimitive({
       },
     };
   },
+  agent: {
+    actions: {
+      setPage: (api, page: number) => api.setPage(page, 'imperative'),
+      setPageSize: (api, size: number) => api.setPageSize(size, 'imperative'),
+      next: api => api.next(),
+      previous: api => api.previous(),
+    },
+  },
   slots: {
     root: {
       // Zag's page size watch, after the commit (never on mount, and not on a total change).

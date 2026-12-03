@@ -145,6 +145,16 @@ export const accordion = definePrimitive({
       loop: () => true,
     }),
   }),
+  agent: {
+    actions: {
+      setValue: (api, value: string | string[]) =>
+        api.disclosure.set(typeof value === 'string' ? [value] : value),
+      open: (api, value: string) => api.disclosure.open(value),
+      close: (api, value: string) => api.disclosure.close(value),
+    },
+    closed: true,
+    reveals: true,
+  },
   slots: {
     root: {
       attrs: () => ({ 'data-orientation': 'vertical' }),

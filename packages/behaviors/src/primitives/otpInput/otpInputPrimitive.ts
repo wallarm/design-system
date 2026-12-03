@@ -430,6 +430,13 @@ export const otpInput = definePrimitive({
       },
     };
   },
+  agent: {
+    actions: {
+      setValue: (api, value: string | string[]) =>
+        api.setValue(typeof value === 'string' ? [...value] : value),
+    },
+    secret: true,
+  },
   slots: {
     root: {
       attrs: state => ({

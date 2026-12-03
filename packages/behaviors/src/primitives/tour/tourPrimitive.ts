@@ -726,6 +726,14 @@ export const tour = definePrimitive({
       },
     };
   },
+  agent: {
+    actions: {
+      setOpen: (api, open: boolean) => (open ? api.start() : api.dismiss('imperative')),
+      next: api => api.next('imperative'),
+      previous: api => api.previous('imperative'),
+      goto: (api, id: string) => api.goto(id, 'imperative'),
+    },
+  },
   slots: {
     root: {},
     backdrop: {

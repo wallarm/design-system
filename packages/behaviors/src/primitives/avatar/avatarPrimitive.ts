@@ -101,6 +101,7 @@ export const avatar = definePrimitive({
       },
     };
   },
+  agent: { read: state => ({ status: state.status }) },
   slots: {
     root: {},
     image: {

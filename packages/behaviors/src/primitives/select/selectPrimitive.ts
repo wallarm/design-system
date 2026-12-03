@@ -254,6 +254,14 @@ export interface SelectApi {
   layer(): Layer | null;
 }
 
+// The options an agent picks from: the leaves, since a branch opens a level and a content node
+// commits through its level. A lazy branch's leaves come once it loads.
+// ponytail: `allowParentSelection` branches stay out; list them when an agent needs to pick one.
+const leavesOf = (nodes: PathNode[]): PathNode[] =>
+  nodes.flatMap(node =>
+    node.children ? leavesOf(node.children) : node.lazy || node.content ? [] : [node],
+  );
+
 /** Which option a keyboard or click open highlights once the options are in the page. */
 type OpenOn = 'first' | 'last' | 'selected' | null;
 
@@ -1454,6 +1462,30 @@ export const select = definePrimitive({
       isMounted: key => Boolean(items.get(key)?.el.isConnected),
       loadMore,
     };
+  },
+  agent: {
+    actions: {
+      setValue: (api, value: string | string[] | null) => {
+        const index = indexTree(api.tree());
+        const leaves = value === null ? [] : [value].flat();
+        return api.setValue(
+          leaves.map(leaf => pathIn(index, leaf)),
+          'imperative',
+        );
+      },
+      setOpen: (api, open: boolean) => api.setOpen(open, 'imperative'),
+    },
+    closed: true,
+    // None while it has no data, so the bridge opens it to read the options it renders.
+    items: api => {
+      const leaves = leavesOf(api.tree());
+      return leaves.length ? leaves : undefined;
+    },
+    // The value as its leaves' labels (D3); the draft and the highlight stay out.
+    read: (state, api) => {
+      const labels = api.leaves(state.value).map(leaf => leaf.label);
+      return { value: state.multiple ? labels : (labels[0] ?? null) };
+    },
   },
   slots: {
     root: {},

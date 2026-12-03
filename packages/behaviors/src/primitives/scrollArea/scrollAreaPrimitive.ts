@@ -455,6 +455,7 @@ export const scrollArea = definePrimitive({
     ctx.onConnect(() => ctx.onOptions(view.checkTabStop));
     return view;
   },
+  agent: {},
   slots: {
     root: {
       role: 'presentation',

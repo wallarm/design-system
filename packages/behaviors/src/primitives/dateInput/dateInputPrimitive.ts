@@ -580,6 +580,9 @@ function config(name: string, kind: Kind) {
         },
       };
     },
+    agent: {
+      actions: { setValue: (api, value: string | null) => api.setValue(value, 'imperative') },
+    },
     slots: {
       root: {
         role: 'group',

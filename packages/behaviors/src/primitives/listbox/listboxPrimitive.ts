@@ -183,7 +183,22 @@ export const listbox = definePrimitive({
       // Ranges and select-all run over the options the keyboard reaches, so disabled ones are out.
       order: () => roving.keys(),
     });
-    return { roving, selection, paging, size: () => ctx.options().items?.length };
+    return {
+      roving,
+      selection,
+      paging,
+      size: () => ctx.options().items?.length,
+      /** The `items` option: an agent reads them while none are rendered. */
+      data: () => ctx.options().items,
+    };
+  },
+  agent: {
+    actions: {
+      setValue: (api, value: string | string[] | null) =>
+        api.selection.set(value === null ? [] : [value].flat()),
+    },
+    closed: true,
+    items: api => api.data()?.map(item => ({ ...item, label: item.label ?? item.value })),
   },
   slots: {
     root: {

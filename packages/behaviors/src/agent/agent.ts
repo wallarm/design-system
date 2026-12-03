@@ -269,6 +269,13 @@ const takes = (entry: Entry, action: string) => Object.hasOwn(entry.agent?.actio
 // Whether a step's action works on a component: press on any, else one `takes` lets an agent call.
 const can = (entry: Entry, action: string) => action === 'press' || takes(entry, action);
 
+// Ours: whether it sets a value or opens, by its adapters (D1), else by its api, like a primitive
+// an app defines without an `agent` key.
+const settable = (entry: Entry, api: Record<string, unknown>) =>
+  takes(entry, 'setValue') || typeof api.setValue === 'function';
+const openable = (entry: Entry, api: Record<string, unknown>) =>
+  takes(entry, 'setOpen') || typeof api.setOpen === 'function';
+
 // Ours: an adapter as a function of its arguments, the way a step calls it: `api` first (R251).
 function adapterOf(entry: Entry, instance: PrimitiveInstance, action: string) {
   const adapter = takes(entry, action) ? entry.agent?.actions?.[action] : undefined;
@@ -311,12 +318,22 @@ const textOrName = (el: Element) =>
 // The items on the page, named by their trigger when they have one, like an
 // accordion's sections, else by their text.
 function renderedItems(parts: Bound[]) {
-  const items = parts.filter(
+  const listed = parts.filter(
     part =>
       part.key &&
       (part.slot === 'item' ||
         part.slot === 'tab' ||
         (part.slot === 'root' && part.el.getAttribute('role') === 'radio')),
+  );
+  // Ours: a tab is a keyed `trigger` with no item of its key (an accordion's trigger has one).
+  // In page order, since React binds a nested tree's rows before their parent's.
+  const items = [
+    ...listed,
+    ...parts.filter(
+      part => part.key && part.slot === 'trigger' && !listed.some(item => item.key === part.key),
+    ),
+  ].sort((a, b) =>
+    a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
   );
   const nested = items.map(part => part.el);
   return items.map(part => {
@@ -488,7 +505,7 @@ function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
     out[key] = redact(entry, value ?? null);
   }
   // A reading nothing sets, like a progress bar's 2 of `max` 4.
-  if (!('value' in out) && 'value' in state && typeof api.setValue !== 'function') {
+  if (!('value' in out) && 'value' in state && !settable(entry, api)) {
     out.value = redact(entry, state.value ?? null);
   }
   // The rest only when they say something, like `required: true`. A secret
@@ -516,8 +533,8 @@ function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
   }
   // The items its actions take: the ones on the page, else its data when
   // they're few, and through `query` when they may be many.
-  const opens = typeof api.setOpen === 'function';
-  if (typeof api.setValue === 'function' || entry.agent?.items) {
+  const opens = openable(entry, api);
+  if (settable(entry, api) || entry.agent?.items) {
     const rendered = opens ? [] : renderedItems(parts);
     const data = rendered.length ? undefined : dataOf(entry, instance);
     const items = data ? (data.length <= 10 ? data : []) : rendered;
@@ -552,7 +569,7 @@ function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
   } else {
     out.actions = actionsOf(entry);
     // A popup that isn't a list, like a menu or a dialog, opens itself to press one of its buttons.
-    const presses = opens && typeof api.setValue !== 'function';
+    const presses = opens && !settable(entry, api);
     if (buttons.length || presses || (!out.actions.length && ownButton(parts))) {
       out.actions.push('press');
     }
@@ -1485,8 +1502,15 @@ function createAgent(
     const state = instance.store.get() as Record<string, unknown>;
     const setOpen = adapterOf(entry, instance, 'setOpen');
     let items = dataOf(entry, instance) ?? renderedItems(bound(instance));
-    // An `agent` key's items are all it has, so opening it shows no more.
-    if (!items.length && !entry.agent?.items && beforeOpen && setOpen && !state.open) {
+    // An `agent` key's items are all it has, so opening it shows no more. Ours: unless it gives
+    // none, like a select whose options render only while it's open.
+    if (
+      !items.length &&
+      !entry.agent?.items?.(instance.api, state) &&
+      beforeOpen &&
+      setOpen &&
+      !state.open
+    ) {
       await beforeOpen();
       asAgent(() => setOpen(true));
       for (let tries = 0; tries < 60 && !(items = renderedItems(bound(instance))).length; tries++) {
@@ -1579,9 +1603,9 @@ function createAgent(
           describe(entry, instance, parts),
           matching(items, text),
         );
-        const api = instance.api as { setOpen?: unknown; setValue?: unknown };
+        const api = instance.api as Record<string, unknown>;
         const closed = !items.length && !(instance.store.get() as { open?: boolean }).open;
-        if (closed && typeof api.setOpen === 'function' && typeof api.setValue === 'function') {
+        if (closed && openable(entry, api) && settable(entry, api)) {
           component.note = `Its items show while it's open. act's setValue takes an item's label and opens ${entry.ref} to find it.`;
         }
         return [component];

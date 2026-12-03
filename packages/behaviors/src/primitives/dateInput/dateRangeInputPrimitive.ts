@@ -636,6 +636,11 @@ export const dateRangeInput = definePrimitive({
       },
     };
   },
+  agent: {
+    actions: {
+      setValue: (api, value: DateRangeInputValue | null) => api.setValue(value, 'imperative'),
+    },
+  },
   slots: {
     root: {
       role: 'group',

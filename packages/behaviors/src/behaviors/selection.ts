@@ -42,6 +42,11 @@ export interface Selection {
   selectAll(keys: string[], event?: Event): boolean;
   /** The selected keys, as stored: a controlled key no item has is kept, never rewritten. */
   keysOf(): string[];
+  /**
+   * Selects exactly `keys` (single mode keeps the first, or none), as one press would: reason
+   * `item-press`. An agent's `setValue`. False when canceled.
+   */
+  set(keys: readonly string[], event?: Event): boolean;
 }
 
 /**
@@ -114,5 +119,6 @@ export function createSelection<O, S>(
       return added.length ? write([...current, ...added], { reason: 'select-all', event }) : true;
     },
     keysOf,
+    set: (keys, event) => write([...keys], { reason: 'item-press', event }),
   };
 }

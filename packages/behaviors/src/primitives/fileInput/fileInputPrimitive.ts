@@ -239,6 +239,8 @@ export const fileInput = definePrimitive({
     };
     return api;
   },
+  // A person picks the files: an agent can't hand the page one.
+  agent: {},
   slots: {
     root: { attrs: look },
     // Zag's `hidden-input` part: `data-slot` `file-upload-hidden-input`, as the DS.
