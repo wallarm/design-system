@@ -9,6 +9,7 @@ import {
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { DEV } from '../../kernel/dev';
+import { mounted } from '../../kernel/mounted';
 import type { ChangeDetails, Store } from '../../kernel/types';
 import { contentUpdate, presenceUpdate, stopExit, whileOpen } from '../overlay';
 import { SPOTLIGHT_OFFSET, SPOTLIGHT_RADIUS, spotlightPath } from './spotlightPath';
@@ -203,11 +204,6 @@ const placed = (s: TourState, api: { current(): TourStepConfig | null }) =>
     ? { 'data-placement': s.placement, 'data-side': sideOf(s.placement) }
     : { 'data-placement': 'center', 'data-side': undefined };
 
-// A mounted part the content references: set while it is in the DOM.
-const mounted = (store: Store<TourState>, key: 'labelled' | 'described') => {
-  store.set({ [key]: true });
-  return () => store.set({ [key]: false });
-};
 const SCROLL_SETTLE = 100;
 
 /** The step with Zag's defaults: a target and no type is a tooltip, no target a dialog. */

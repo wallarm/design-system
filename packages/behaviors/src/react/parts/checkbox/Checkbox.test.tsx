@@ -105,6 +105,22 @@ describe('Checkbox primitive', () => {
     expect(screen.getByTestId('box--control')).toHaveAttribute('aria-hidden', 'true');
   });
 
+  // Ours (R288a): Ark keeps the reference while any part of the kind is mounted.
+  it('keeps aria-describedby while a second Description stays after the first unmounts', () => {
+    const tree = (both: boolean) => (
+      <Root>
+        <Control />
+        <Label>Accept</Label>
+        {both && <Description>Terms apply</Description>}
+        <Description>See the policy</Description>
+        <Input />
+      </Root>
+    );
+    const { rerender } = render(tree(true));
+    rerender(tree(false));
+    expect(box()).toHaveAttribute('aria-describedby', screen.getByText('See the policy').id);
+  });
+
   it('without Label or Description the input references neither, and is named by its label element', () => {
     render(
       <Root>

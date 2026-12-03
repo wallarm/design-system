@@ -2,6 +2,7 @@ import { type CheckedState, clickOwnInput, nextChecked } from '../../behaviors/c
 import { createSelection } from '../../behaviors/selection';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
+import { mounted } from '../../kernel/mounted';
 import { inDocumentOrder } from '../../kernel/order';
 import { changeSource, createDetails } from '../../kernel/source';
 import type { ChangeDetails, Store } from '../../kernel/types';
@@ -56,12 +57,6 @@ const look = (state: CheckboxState) => ({
   'data-readonly': present(state.readOnly),
   'data-required': present(state.required),
 });
-// A mounted part the input references: set while it's in the DOM.
-const mounted = (store: Store<CheckboxState>, key: 'labelled' | 'described') => {
-  store.set({ [key]: true });
-  return () => store.set({ [key]: false });
-};
-
 /**
  * Keeps the input's `checked` and `indeterminate` on the state: `indeterminate` is a DOM property
  * only, and a click or a form reset changes both before (or without) the state following.

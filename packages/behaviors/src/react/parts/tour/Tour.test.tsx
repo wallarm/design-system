@@ -153,6 +153,17 @@ describe('tour view: content', () => {
     expect(byId('tour--backdrop')).toBe(null);
   });
 
+  // Ours (R288a): Ark keeps the reference while any part of the kind is mounted.
+  it('keeps aria-describedby while a second description stays after the first unmounts', async () => {
+    const more = <Description>More</Description>;
+    const { rerender } = render(<Fixture body={more} />);
+    await start();
+    rerender(<Fixture description={false} body={more} />);
+    await flush();
+    expect(content()).toHaveAttribute('aria-describedby');
+    await press('Escape');
+  });
+
   it('no dangling aria refs without a title or description (O9)', async () => {
     const warnings = captureNameWarnings();
     render(<Fixture title={false} description={false} />);
