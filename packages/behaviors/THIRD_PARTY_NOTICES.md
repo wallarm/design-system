@@ -36,7 +36,7 @@ Ported files (keep this list current):
 - `src/primitives/toast/toastRegionPrimitive.ts` (`naturalHeight`, the ResizeObserver measure and the attention listeners), from `packages/core/src/components/toast/toast-dom.ts` (`naturalHeight`, `watchAttention`) and `packages/core/src/components/toast/toast-api.ts` (`bindToast` measure); fixes from 64223f12: 2087c1e4
 - `src/behaviors/presence.ts` (`whenFinished` and its duration helpers; transitions ignored, `measured` dropped) and `presenceSettle.test.ts`, from `packages/core/src/foundation/motion/presence.ts`
 - `src/primitives/command/commandPrimitive.ts` and its `pressKeepsFocus` item rule, from `packages/core/src/components/command/*` and `foundation/focus/press-keeps-focus.ts`; fixes from 64223f12: cf6c86f4 (`run`)
-- `src/behaviors/spatial.ts`, and the `move` option of `src/behaviors/rovingFocus.ts`, from `packages/core/src/foundation/focus/spatial.ts` and `packages/core/src/foundation/focus/roving-focus.ts`
+- `src/behaviors/spatial.ts`, and the `move` option of `src/behaviors/rovingFocus.ts`, from `packages/core/src/foundation/focus/spatial.ts` and `packages/core/src/foundation/focus/roving-focus.ts`; fixes from 64223f12: 8636bcf7 (hidden items out of the keys' reach, from `packages/core/src/components/tabs/tabs.ts`)
 - The pending-focus rule in `src/behaviors/rovingFocus.ts`, from `packages/core/src/foundation/focus/roving-focus.ts` (`moveTo`, `focusPending`)
 - The data mode of `src/behaviors/rovingFocus.ts` (late focus and "unmount is not removal"), from `packages/core/src/foundation/lists/listbox-engine.ts` (`focusWhenMounted`, `left`)
 - `src/primitives/canvas/canvasPrimitive.ts`, `src/react/parts/canvas/Canvas.tsx` and `src/react/parts/canvas/Canvas.test.tsx`, from `examples/experiments/react/canvas.tsx` (the tests pin its oracle measurements)
@@ -64,7 +64,9 @@ Ported files (keep this list current):
 - `src/behaviors/loadMore.ts` and `loadMore.test.ts`, from `foundation/lists/listbox-search.ts` (`createLoadMore`, lines 227-269) and `test/listbox-rows.test.ts` ("loading more"), with an `accept` filter on `bind`, a re-arm when the count drops, and an optional `last` row key that re-arms a list landing on the asked count
 - `src/behaviors/asyncOptions.ts` and `asyncOptions.test.ts`, from `foundation/lists/async-options.ts` and `test/listbox.test.ts` ("async options"), with the page number advanced only when a page lands (R105); fixes from 64223f12: 91bea177
 - `src/react/useAsyncOptions.ts` and `useAsyncOptions.test.tsx`, from `packages/react/src/async-options.ts` and `packages/react/test/lifecycle.test.tsx` (the `useAsyncOptions` case)
-- `src/primitives/menu/menuPrimitive.ts`, from `components/menu/menu-api.ts`
+- `src/primitives/menu/menuPrimitive.ts`, from `components/menu/menu-api.ts`; fixes from 64223f12: f52f0494 (hidden items out of the keys' reach)
+- `src/react/parts/menu/Menu.test.tsx` (the hidden-item case), from `tests/specs/menu.spec.ts` (at `64223f12`), as a unit case
+- `src/react/parts/tabs/Tabs.test.tsx` (the hidden-tab case), from `tests/specs/tabs.spec.ts` (at `64223f12`), as a unit case
 - `src/behaviors/repeat.ts`, from `foundation/direct-manipulation/repeat.ts` (the pointer hold only)
 - `src/kernel/modality.ts`, `src/kernel/trusted.ts` and `src/kernel/modality.test.ts`, from `packages/core/src/foundation/kernel/{modality,trusted}.ts` (`trackModality` and `modalityOf` skipped) and `packages/core/test/details.test.ts`
 - `src/kernel/source.ts`, `src/kernel/dispatch.ts`, `src/kernel/source.test.ts` and `src/kernel/dispatch.test.ts`, from `packages/core/src/foundation/kernel/details.ts` (`resolveSource`, `withSource`, `createDetails`; the cause kept per realm at `wds.source@1`) and `input-source.ts` (`changeSource`, `createCommit`, `dispatch`; `notify` added), with `packages/core/test/details.test.ts` and `observe.test.ts` ("createCommit fires …"); fixes from 64223f12: d5c6249e

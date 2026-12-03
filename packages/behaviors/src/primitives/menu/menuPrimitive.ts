@@ -361,13 +361,20 @@ export const menu = definePrimitive({
     const openChild = (except?: string) =>
       [...children].find(child => child.key !== except && child.isOpen());
 
-    // Enabled items in document order, as `rovingFocus` orders them.
-    const enabled = () =>
-      [...items]
-        .filter(([, item]) => item.el.isConnected && !item.props().disabled)
+    // Enabled items in document order, as `rovingFocus` orders them. Items the page hides, like
+    // one shown only in some states, are out of the keys' reach. A popup that isn't showing yet
+    // hides them all, so they stay (UI SDK f52f0494).
+    const enabled = () => {
+      const shown = content && rendered(content);
+      return [...items]
+        .filter(
+          ([, item]) =>
+            item.el.isConnected && !item.props().disabled && (!shown || rendered(item.el)),
+        )
         .sort(([, { el: a }], [, { el: b }]) =>
           a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
         );
+    };
 
     // R98: a key move reveals the item; a pointer is already on it.
     const reveal = (value: string | null) => {
@@ -983,3 +990,7 @@ export const menu = definePrimitive({
     },
   },
 });
+
+const rendered = (el: HTMLElement) =>
+  !el.closest('[inert]') &&
+  (el.checkVisibility?.({ visibilityProperty: true }) ?? !el.closest('[hidden]'));
