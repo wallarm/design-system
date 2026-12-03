@@ -22,7 +22,7 @@ import. No state, callbacks or context hooks of its own (API_CONVENTIONS §1–�
 | Part | Element | `data-slot` | test id | Attributes |
 | --- | --- | --- | --- | --- |
 | `ScrollArea` | `div` (`role=presentation`) | `scroll-area` | `{id}` | `data-overflow-x\|y` |
-| `ScrollAreaViewport` | `div`, the scroller (`ref`) | `scroll-area-viewport` | `--viewport` | `data-overflow-*`, `data-at-top\|bottom\|left\|right`, `--scroll-area-overflow-{x,y}-{start,end}`, `tabindex=0` per O2 |
+| `ScrollAreaViewport` | `div`, the scroller (`ref`) | `scroll-area-viewport` | `--viewport` | `data-overflow-*`, `data-at-top\|bottom\|left\|right`, `--scroll-area-overflow-{x,y}-{start,end}`, `tabindex=0` (or `-1` when nothing overflows) per O2 |
 | `ScrollAreaContent` | `div` | `scroll-area-content` | `--content` | `data-overflow-*` |
 | `ScrollAreaScrollbar` | `div` + its thumb `div` | `scroll-area-scrollbar`, `scroll-area-thumb` | `--scrollbar` (both bars), `--thumb` (new) | `data-orientation`, `data-hover`, `data-scrolling`, `data-dragging`, `data-overflow-*`; `--thumb-height\|width` on the bar, `transform` on the thumb |
 | `ScrollAreaCorner` | `div` | `scroll-area-corner` | `--corner` | `data-state`, `data-hover`, `data-overflow-*`; `--corner-width\|height` |
@@ -82,6 +82,11 @@ track press jumps (no paging), no Escape during a drag, wheel over a bar scrolls
 - **O2** `tabindex=0` only when both axes overflow (and a first-render flash): the viewport is a tab
   stop while either axis overflows and nothing inside is focusable (`bindTabStop`); `tabStop={false}`
   (internal) for the Select and DropdownMenu lists. StepMenu's hand `tabindex` becomes redundant.
+  A viewport that overflows on neither axis gets `tabindex=-1` (UI SDK 4a222ce7): the oracle writes
+  none, and Chromium makes one that overflows by under a pixel a tab stop it can't scroll. Side
+  effect: a click on text that can't take focus inside such a viewport focuses the viewport, where
+  DS sends focus to `body`, and the next Tab starts from it. Integer `scroll*` / `client*` sizes
+  can't tell a sub-pixel overflow from none, so every non-scrolling viewport gets the `-1`.
 - **O3** content `min-width: fit-content` always: **copied** (a look change; additive on request).
 - **O4** content growth missed (ResizeObserver on content and root only): the viewport, the
   content's children and child mutations are observed (`Virtualized`).
