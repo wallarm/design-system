@@ -59,12 +59,10 @@ function symbolsOf(locale: string, options: Intl.NumberFormatOptions) {
   const cached = symbolCache.get(key);
   if (cached) return cached;
   const formatter = numberFormatter(locale, options);
-  const parts = [
-    ...formatter.formatToParts(-12345.6),
-    ...formatter.formatToParts(12345.6),
-    // Long currency names differ between one and many.
-    ...formatter.formatToParts(1),
-  ];
+  // Long unit and currency names change with the number, in up to six plural forms (UI SDK
+  // b67d81d2; its map of numbers some locales write as a word alone is left out).
+  const samples = [-12345.6, 12345.6, 0, 1, 2, 3, 5, 11, 21, 22, 1.5, 0.1];
+  const parts = samples.flatMap(sample => formatter.formatToParts(sample));
   const find = (type: string) => parts.find(part => part.type === type)?.value;
   // Formats that show no decimals or no grouping, like percents, yen or `useGrouping: false`,
   // still read the locale's own separators.

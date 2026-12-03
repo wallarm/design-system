@@ -113,6 +113,52 @@ describe('parsing', () => {
     expect(parseNumber('−12', 'en-US')).toBe(-12);
   });
 
+  // UI SDK e844918d. Zag reads the full-width digits but not the full-width period, comma or
+  // minus ("１２．５", "１，２３４" and "－１２" are NaN in Zag), so those stay out (R288).
+  it('reads the full-width digits East Asian input methods commit', () => {
+    expect(parseNumber('１２', 'ja-JP')).toBe(12);
+    expect(parseNumber('１２', 'en-US')).toBe(12);
+    expect(parseNumber('１２３', 'ru')).toBe(123);
+    expect(parseNumber('￥１２', 'ja-JP', { style: 'currency', currency: 'JPY' })).toBe(12);
+  });
+
+  // UI SDK e844918d's other cases: Zag 1.43.3 parses each as NaN, so the lab NumberInput would
+  // take text the DS one refuses (R288, swap backlog).
+  it.skip('reads the full-width period, comma and minus East Asian input methods commit', () => {
+    expect(parseNumber('１２．５', 'ja-JP')).toBe(12.5);
+    expect(parseNumber('１，２３４', 'zh-CN')).toBe(1234);
+    expect(parseNumber('－１２', 'ja-JP')).toBe(-12);
+  });
+
+  // UI SDK e7f240f2. Zag 1.43.3 drops every group separator, reading "1.5,3" as 1.53 and
+  // taking "1.5," while typing, so the lab NumberInput keeps that (R288, swap backlog).
+  it.skip('rejects a group separator after the decimal one', () => {
+    expect(parseNumber('1,234.98,7654', 'en-US')).toBeNaN();
+    expect(parseNumber('1,5.3', 'de-DE')).toBeNaN();
+    expect(isPartialNumber('1.5,', 'en-US')).toBe(false);
+    expect(isPartialNumber('1,234.5', 'en-US')).toBe(true);
+    expect(parseNumber('1 234,5', 'fr-FR')).toBe(1234.5);
+  });
+
+  // UI SDK b67d81d2 (the Arabic and Hebrew word forms skipped, D10). Zag reads them all.
+  it('a long unit or currency name reads back in every plural form', () => {
+    const km = { style: 'unit', unit: 'kilometer', unitDisplay: 'long' } as const;
+    for (const [locale, values] of [
+      ['ru', [1, 2, 5, 21, 50, 1.5]],
+      ['pl', [1, 2, 5, 22, 1.5]],
+    ] as const) {
+      for (const value of values) {
+        expect(parseNumber(formatNumber(value, locale, km), locale, km)).toBe(value);
+      }
+    }
+    const euro = { style: 'currency', currency: 'EUR', currencyDisplay: 'name' } as const;
+    expect(parseNumber(formatNumber(2, 'lt', euro), 'lt', euro)).toBe(2);
+    const days = { style: 'unit', unit: 'day', unitDisplay: 'long' } as const;
+    expect(parseNumber('2 дня', 'ru', days)).toBe(2);
+    expect(parseNumber('5 дней', 'ru', days)).toBe(5);
+    expect(isPartialNumber('5 дней', 'ru', days)).toBe(true);
+  });
+
   it('reads currency, percent and unit text', () => {
     expect(parseNumber('$1,234.50', 'en-US', usd)).toBe(1234.5);
     expect(parseNumber('-$5', 'en-US', usd)).toBe(-5);
