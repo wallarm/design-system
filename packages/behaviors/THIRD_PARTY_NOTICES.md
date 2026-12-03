@@ -22,10 +22,10 @@ Ported files (keep this list current):
 - `src/behaviors/tabbable.ts` and `tabbable.test.ts`, from `packages/core/src/foundation/focus/tabbable.ts` and `packages/core/test/tab-stop.test.ts`
 - The `bindPersistentLayer`, `persistentLayers` and `keep` additions to `src/behaviors/layers.ts`, from `packages/core/src/foundation/platform/layers.ts`
 - `src/behaviors/modal.ts` and `modal.test.ts`, from `packages/core/src/foundation/popups/modal.ts`, `foundation/platform/style.ts` and `foundation/platform/env.ts`
-- `src/behaviors/focusTrap.ts`, the Tab wrap from the trap mode of `packages/core/src/foundation/popups/popup.ts`, and `focusTrap.test.ts`, the radio-group cases from `packages/core/test/focus-trap.test.ts`
+- `src/behaviors/focusTrap.ts` and `focusTrap.test.ts`, from `packages/core/src/foundation/popups/popup.ts` (the Tab wrap from the trap mode) and `packages/core/test/focus-trap.test.ts` (the radio-group cases)
 - `src/primitives/scrollArea/scrollAreaModel.ts`, `scrollAreaModel.test.ts` and the view binds in `scrollAreaPrimitive.ts`, from `packages/core/src/components/scroll-area/*` and `packages/core/test/scroll-area.test.ts`
 - `src/behaviors/shortcut.ts` and `shortcut.test.ts`, from `packages/core/src/foundation/platform/platform.ts` and `packages/core/test/shortcuts.test.ts`
-- `src/primitives/toast/toaster.ts`, `toastTimers.ts` and their tests, from `packages/core/src/components/toast/{toaster,toast-timers}.ts` and `packages/core/test/toast.test.ts`
+- `src/primitives/toast/toaster.ts`, `toastTimers.ts`, `toaster.test.ts` and `toastTimers.test.ts`, from `packages/core/src/components/toast/{toaster,toast-timers}.ts` and `packages/core/test/toast.test.ts`
 - `src/primitives/toast/toastRegionPrimitive.ts` (`naturalHeight`, the ResizeObserver measure and the attention listeners), from `packages/core/src/components/toast/toast-dom.ts` (`naturalHeight`, `watchAttention`) and `packages/core/src/components/toast/toast-api.ts` (`bindToast` measure)
 - `src/primitives/command/commandPrimitive.ts` and its `pressKeepsFocus` item rule, from `packages/core/src/components/command/*` and `foundation/focus/press-keeps-focus.ts`
 - `src/behaviors/spatial.ts`, and the `move` option of `src/behaviors/rovingFocus.ts`, from `packages/core/src/foundation/focus/spatial.ts` and `packages/core/src/foundation/focus/roving-focus.ts`
@@ -39,7 +39,7 @@ Ported files (keep this list current):
 - `src/collections/treeChecked.ts` and `treeChecked.test.ts`, from `foundation/lists/tree-checked.ts` and `test/tree-checked.test.ts`
 - `src/collections/treeCollection.ts` and `treeCollection.test.ts`, from `foundation/lists/tree-collection.ts` and `test/tree-collection.test.ts`
 - `src/text/locale.ts` and `locale.test.ts`, from `foundation/text/locale.ts` and `test/locale.test.ts`
-- `src/date/{plainDate,week,format,parse}.ts` and their tests, from `packages/core/src/foundation/date/{plain-date,week,format,parse}.ts` and `packages/core/test/date.test.ts`
+- `src/date/{plainDate,week,format,parse}.ts` and `{plainDate,week,format,parse}.test.ts`, from `packages/core/src/foundation/date/{plain-date,week,format,parse}.ts` and `packages/core/test/date.test.ts`
 - `src/date/time.ts` and the ported cases of `time.test.ts`, from `packages/core/src/components/date-input/date-input-model.ts` and `packages/core/test/date-input.test.ts`
 - `src/primitives/dateInput/dateInputModel.ts` and the ported cases of `dateInputModel.test.ts`, from `packages/core/src/components/date-input/date-input-model.ts` and `packages/core/test/date-input.test.ts`
 - `src/primitives/dateInput/dateInputPrimitive.ts` (the api and slots) and the api cases of `src/react/parts/dateInput/DateInput.test.tsx`, from `packages/core/src/components/date-input/{date-input-api,date-input-parts,date-input,time-input}.ts` and `packages/core/test/date-input.test.ts`
@@ -72,6 +72,15 @@ Ported files (keep this list current):
 - `src/image/cropImage.ts` and `cropImage.test.ts`, from `packages/core/src/foundation/image/crop.ts` and `packages/core/test/image.test.ts` (rotation, flips, circle, `name`/`File`, `ImageBitmap`/`OffscreenCanvas` dropped; DS `exportCrop` semantics)
 - `src/primitives/imageCropper/imageCropperGeometry.ts` (`fullCrop`, `cropAt`), from `packages/core/src/components/image-cropper/image-cropper-geometry.ts`
 - `src/primitives/imageCropper/imageCropperPrimitive.ts`, `src/react/parts/imageCropper/ImageCropper.tsx` and `src/react/parts/imageCropper/ImageCropper.test.tsx`, from `packages/core/src/components/image-cropper/image-cropper.ts`, `image-cropper-api.ts`, `image-cropper-parts.ts`, `packages/react/src/image-cropper.tsx` and `packages/core/test/image-cropper.test.ts` (frame mode only, with Zag's numbers and ARIA and DS's lifecycle; box mode, rotation, flips, handles and the controller dropped)
+- `src/kernel/accessibleName.ts` and `accessibleName.test.ts`, from `packages/core/src/foundation/text/accessible-name.ts` and `packages/core/test/accessible-name.test.ts`
+- `src/testing/aria.ts`, from `packages/core/src/testing/aria.ts`
+- `src/testing/checkPattern.ts` and `checkPattern.test.ts`, from `packages/core/src/testing/check-pattern.ts` and `packages/core/test/check-pattern.test.ts`
+- `src/testing/composite.ts`, from `packages/core/src/testing/composite.ts`
+- `src/testing/input.ts`, from `packages/core/src/testing/input.ts`
+- `src/testing/patternContext.ts`, from `packages/core/src/testing/pattern-context.ts`
+- `src/testing/patternControls.ts`, from `packages/core/src/testing/pattern-controls.ts`
+- `src/testing/patternLists.ts`, from `packages/core/src/testing/pattern-lists.ts`
+- `src/testing/patternPopups.ts`, from `packages/core/src/testing/pattern-popups.ts`
 - The Behaviors Lab virtualizer story (`packages/design-system/src/lab/primitives/Virtualizer.stories.tsx`, `Ledger`), from `examples/behaviors/react/virtualizer.tsx`
 - The Behaviors Lab canvas examples (`packages/design-system/src/lab/Canvas/examples/`), from `examples/behaviors/react/`, and the lab `Canvas` (`packages/design-system/src/lab/Canvas/`), from `examples/experiments/react/canvas.tsx`
 

@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // The patterns that open over the page: menu (with its menu button),
 // dialog, alert dialog, combobox and tooltip. Each checks the open popup and its
 // trigger, drives its keys, and opens it again when a key closed it.

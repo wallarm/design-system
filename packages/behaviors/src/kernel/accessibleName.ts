@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // An element's accessible name, close to how browsers compute it
 // (https://www.w3.org/TR/accname-1.2/#computation-steps) without layout, so
 // the testing kit, the agent, Dialog and development warnings agree on it.

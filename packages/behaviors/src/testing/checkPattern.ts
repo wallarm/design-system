@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // Checks a rendered widget against its WAI-ARIA pattern, the way a keyboard
 // and screen reader user would meet it: roles, states and references first,
 // then the pattern's keys, pressed from the focused element. Every problem

@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // Moving through a composite widget's items with keys, as the APG patterns
 // describe it: one tab stop, arrows to the next and previous item, Home and
 // End, and typeahead, each checked after its key.
