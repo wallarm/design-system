@@ -27,8 +27,8 @@ const elements = {
 // Annotated: the inferred type names the kernel's unexported `OverlayState`.
 type Slots =
   typeof popover extends Primitive<PopoverOptions, PopoverState, PopoverApi, infer S> ? S : never;
-const parts: Parts<PopoverOptions, typeof elements, Slots> & PartsRoot<PopoverState, PopoverApi> =
-  createParts(popover, elements);
+const parts: Parts<PopoverOptions, typeof elements, Slots, PopoverApi> &
+  PartsRoot<PopoverState, PopoverApi> = createParts(popover, elements);
 
 export const { Root: PopoverRoot, Trigger: PopoverTrigger, Positioner: PopoverPositioner } = parts;
 export const usePopoverState: PartsRoot<PopoverState, PopoverApi>['useRoot'] = parts.useRoot;
