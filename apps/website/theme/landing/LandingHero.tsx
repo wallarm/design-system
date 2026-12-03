@@ -1,10 +1,13 @@
 // Landing prototype: the first screen, after ramp.design. Live DS components ride an arc as paper
 // sheets: endless marquee, drag a sheet to spin it (blank back), drag the background to scrub.
 // Numbers come from a trace of the reference scene (camera z 12 / fov 34, arc, speed, tilt).
-import { useEffect, useRef } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { BrowserOnly } from '@rspress/core/runtime';
+import { AnimatedBackground } from '@wallarm-org/design-system/AnimatedBackground';
 import { SiteHeader } from '../SiteHeader';
+import { play, whoosh } from '../sound';
 import { FACES } from './faces';
+import { LandingAnchors } from './LandingAnchors';
 import { LandingBento } from './LandingBento';
 
 const CAMERA_Z = 12;
@@ -12,9 +15,28 @@ const TAN_HALF_FOV = Math.tan((34 / 2) * (Math.PI / 180));
 const GAP = 2.3; // world units of air between neighbouring sheets, whatever their widths
 const SPEED = 0.95; // world units per second, leftwards (reference: 1.32)
 const SHEET_SCALE = 0.92; // on a wide screen; narrower screens scale the sheets down with them
-const THICKNESS = 4; // px, before SHEET_SCALE
-// Layer offsets through the slab, one per px, centred on 0.
-const EDGE_LAYERS = Array.from({ length: THICKNESS - 1 }, (_, i) => i + 1 - THICKNESS / 2);
+const LEAN = 0.16; // rad: how far a sheet under the pointer tips to face it, at the stage edge
+const LEAN_REACH = 4.5; // world units: how far to the sides of the pointer the lean is felt
+const TIP = 0.0035; // rad per px of a vertical drag on a sheet
+const TIP_MAX = 0.42; // rad: a held sheet tips no further than this
+const THICKNESS = 10; // px, before SHEET_SCALE: a pane of acrylic, not a sheet of paper
+// The body between the two faces, as layers 1px apart, centred on 0. They fill the rounded
+// corners; the straight sides are real walls (see the sheet markup). Each layer takes the color
+// the wall's gradient has at its depth (rim, shade, core: the same stops as .landing-wall), so a
+// corner continues the wall instead of meeting it with a seam.
+const edgeColor = (zPx: number) => {
+  const at = (0.5 - Math.abs(zPx) / THICKNESS) * 100; // % across the thickness, 0 at a face
+  if (at <= 12) return 'var(--acrylic-rim)';
+  if (at < 24) {
+    return `color-mix(in oklab, var(--acrylic-shade) ${Math.round(((at - 12) / 12) * 100)}%, var(--acrylic-rim))`;
+  }
+  return `color-mix(in oklab, var(--acrylic-core) ${Math.round(((at - 24) / 26) * 100)}%, var(--acrylic-shade))`;
+};
+const EDGE_LAYERS = Array.from({ length: THICKNESS - 1 }, (_, i) => {
+  const zPx = i + 1 - THICKNESS / 2;
+  return { zPx, color: edgeColor(zPx) };
+});
+const WALLS = ['left', 'right', 'top', 'bottom'] as const;
 
 // Lighting after the reference scene: a key light from the upper left in front, a soft fill from
 // straight ahead, and ambient. Vectors are unit length, y up, z towards the viewer.
@@ -51,6 +73,9 @@ function yawAt(x: number) {
 interface SheetState {
   spin: number;
   vel: number;
+  /** Tilt on the second axis, top or bottom edge forward, and its speed. */
+  tilt: number;
+  tiltVel: number;
   /** Set by a click: the side the sheet is flipping to. */
   flipTo: number | null;
   /** Position along the row (world units) and where layout wants it. */
@@ -61,6 +86,8 @@ interface SheetState {
   // What was last written to the DOM, so a frame only touches what changed.
   hidden: boolean;
   faded: number;
+  /** Last written shadow opacity. */
+  shadow: number;
   light: number[];
 }
 
@@ -68,6 +95,7 @@ interface SheetState {
 interface SheetDom {
   el: HTMLElement;
   faces: HTMLElement[];
+  shadow: HTMLElement | null;
   /** shade, glow and band of the front, then of the back. */
   lights: HTMLElement[];
 }
@@ -86,12 +114,15 @@ function Stage() {
     const sheets: SheetState[] = FACES.map((_, i) => ({
       spin: 0,
       vel: 0,
+      tilt: 0,
+      tiltVel: 0,
       flipTo: null,
       at: i * 6,
       slot: i * 6,
       width: 480,
       hidden: false,
       faded: -1,
+      shadow: -1,
       light: [-1, -1, -1, -1, -1, -1],
     }));
     const n = sheets.length;
@@ -103,6 +134,7 @@ function Stage() {
       return {
         el,
         faces: [...el.querySelectorAll<HTMLElement>('[data-fade]')],
+        shadow: el.querySelector<HTMLElement>('[data-shadow]'),
         lights: ['front', 'back'].flatMap(side =>
           LIGHT_SLOTS.flatMap(slot => pick(side, slot) ?? []),
         ),
@@ -129,9 +161,13 @@ function Stage() {
       id: number;
       sheet: SheetState | null;
       x: number;
+      y: number;
       t: number;
       moved: number;
     } | null = null;
+    // Where a mouse is over the stage, in world units across and -1..1 down: the sheets near it
+    // lean a little to face it. A finger has no hover, so touch leaves this empty.
+    let hover: { x: number; y: number } | null = null;
 
     // Lays the row out by the sheets' real widths with the same gap between all. Works from
     // cached sizes only: observers below keep them current and mark the layout dirty.
@@ -242,6 +278,16 @@ function Stage() {
         const x = wrap(sheet.at - offset, loop);
         const ax = Math.abs(x);
 
+        // The second axis: a sheet near the pointer leans to face it, top or bottom edge
+        // forward, and a sheet held by the pointer keeps the tilt the hand gave it. A soft
+        // spring carries it there and back, so it overshoots a touch, like something with weight.
+        if (drag?.sheet !== sheet) {
+          const near = hover ? Math.exp(-(((x - hover.x) / LEAN_REACH) ** 2)) : 0;
+          const lean = hover && !reduce ? hover.y * LEAN * near : 0;
+          sheet.tiltVel += ((lean - sheet.tilt) * 38 - sheet.tiltVel * 7.5) * dt;
+          sheet.tilt += sheet.tiltVel * dt;
+        }
+
         // Off to the side of the screen: hide it once and skip all the work.
         const hidden = ax > cull;
         if (hidden !== sheet.hidden) {
@@ -258,7 +304,8 @@ function Stage() {
         const z = Math.max(-4.2, 2.2 - 0.029 * x * x) - 1.85 * (1 - p);
         const yaw = yawAt(x) + rand(i, 1) * 0.05 + sheet.spin + unfold;
         const roll = clamp(x * 0.026, -0.199, 0.199) + rand(i, 2) * 0.03;
-        const pitch = rand(i, 3) * 0.12 + (reduce ? 0 : Math.sin(wobble * 0.9 + i * 1.7) * 0.03);
+        const pitch =
+          rand(i, 3) * 0.12 + sheet.tilt + (reduce ? 0 : Math.sin(wobble * 0.9 + i * 1.7) * 0.03);
         parts.el.style.transform = `translate3d(${(x * unit).toFixed(2)}px,${(-y * unit).toFixed(2)}px,${(z * unit).toFixed(2)}px) rotateX(${(-pitch).toFixed(4)}rad) rotateY(${yaw.toFixed(4)}rad) rotateZ(${(-roll).toFixed(4)}rad) scale(${scale.toFixed(4)})`;
 
         // Fade-in belongs to the faces (opacity on the sheet itself would flatten its 3D) and is
@@ -275,6 +322,15 @@ function Stage() {
         const sy = Math.sin(yaw);
         const front: [number, number, number] = [sy, -Math.sin(pitch) * cy, Math.cos(pitch) * cy];
         const back: [number, number, number] = [-front[0], -front[1], -front[2]];
+
+        // The shadow is a flat layer in the sheet's own plane, so it only reads as a shadow while
+        // the sheet faces the viewer. Seen edge-on it would be a dark smear under the slab: it
+        // fades out before that.
+        const cast = p * clamp((Math.abs(front[2]) - 0.3) / 0.45, 0, 1);
+        if (parts.shadow && Math.abs(cast - sheet.shadow) >= 0.01) {
+          sheet.shadow = cast;
+          parts.shadow.style.opacity = cast.toFixed(2);
+        }
         const frontGlint = glint(front);
         const backGlint = glint(back);
         const values = [
@@ -302,12 +358,27 @@ function Stage() {
       if (e.button !== 0) return;
       const target = (e.target as HTMLElement).closest<HTMLElement>('[data-sheet]');
       const sheet = target ? (sheets[Number(target.dataset.sheet)] ?? null) : null;
-      drag = { id: e.pointerId, sheet, x: e.clientX, t: performance.now(), moved: 0 };
+      drag = {
+        id: e.pointerId,
+        sheet,
+        x: e.clientX,
+        y: e.clientY,
+        t: performance.now(),
+        moved: 0,
+      };
       if (!sheet) scrubVel = 0;
     };
     const onMove = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') {
+        const box = stage.getBoundingClientRect();
+        hover = {
+          x: (e.clientX - box.left - box.width / 2) / unit,
+          y: clamp((e.clientY - box.top - box.height / 2) / (box.height / 2), -1, 1),
+        };
+      }
       if (!drag || e.pointerId !== drag.id) return;
       const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
       const now = performance.now();
       const dt = Math.max(0.001, (now - drag.t) / 1000);
       const wasClick = drag.moved <= 6;
@@ -328,12 +399,17 @@ function Stage() {
         const d = dx * 0.009;
         drag.sheet.spin += d;
         drag.sheet.vel = d / dt;
+        // Up and down tips it on the other axis, far less than it spins, and it springs back.
+        const tip = clamp(drag.sheet.tilt + dy * TIP, -TIP_MAX, TIP_MAX) - drag.sheet.tilt;
+        drag.sheet.tilt += tip;
+        drag.sheet.tiltVel = tip / dt;
       } else {
         const d = -dx / (unit * 1.2);
         offset += d;
         scrubVel = d / dt;
       }
       drag.x = e.clientX;
+      drag.y = e.clientY;
       drag.t = now;
     };
     const onUp = (e: PointerEvent) => {
@@ -344,12 +420,18 @@ function Stage() {
         if (sheet) {
           const side = Math.round((sheet.flipTo ?? sheet.spin) / Math.PI);
           sheet.flipTo = (side + 1) * Math.PI;
+          play('tap');
+          whoosh(0.5, 1);
         }
       } else {
         // A release after a pause is not a fling.
         const paused = performance.now() - drag.t > 80;
-        if (sheet) sheet.vel = paused ? 0 : clamp(sheet.vel, -14, 14);
-        else scrubVel = paused ? 0 : clamp(scrubVel, -30, 30);
+        if (sheet) {
+          sheet.vel = paused ? 0 : clamp(sheet.vel, -14, 14);
+          // A real throw is heard; a nudge is not.
+          if (Math.abs(sheet.vel) > 5) whoosh(Math.abs(sheet.vel) / 14, Math.sign(sheet.vel));
+          sheet.tiltVel = paused ? 0 : clamp(sheet.tiltVel, -3, 3);
+        } else scrubVel = paused ? 0 : clamp(scrubVel, -30, 30);
       }
       drag = null;
     };
@@ -357,7 +439,12 @@ function Stage() {
     stage.addEventListener('pointermove', onMove);
     stage.addEventListener('pointerup', onUp);
     stage.addEventListener('pointercancel', onUp);
+    const onLeave = () => {
+      hover = null;
+    };
+    stage.addEventListener('pointerleave', onLeave);
     return () => {
+      stage.removeEventListener('pointerleave', onLeave);
       cancelAnimationFrame(raf);
       stageObserver.disconnect();
       faceObserver.disconnect();
@@ -396,16 +483,35 @@ function Stage() {
             data-sheet={i}
             className='absolute top-0 left-0 origin-top-left cursor-pointer [transform-style:preserve-3d] will-change-transform'
           >
-            <div className='relative -translate-x-1/2 -translate-y-1/2 [transform-style:preserve-3d]'>
-              {/* The body of the slab: stacked layers between the two faces, so the sheet keeps
-                  an edge when it turns side-on. The last one casts the shadow. */}
-              {EDGE_LAYERS.map(zPx => (
+            <div
+              className='relative -translate-x-1/2 -translate-y-1/2 [transform-style:preserve-3d]'
+              style={{ '--slab': `${THICKNESS}px` } as CSSProperties}
+            >
+              {/* The slab, after frosted acrylic. Four walls close its straight sides: each is a
+                  strip as wide as the slab is thick, turned on edge, with the milky gradient of
+                  a cut acrylic edge (bright at both rims, translucent between). */}
+              {WALLS.map(side => (
+                <div
+                  key={side}
+                  data-fade
+                  aria-hidden='true'
+                  className={`landing-wall landing-wall-${side} absolute opacity-0`}
+                />
+              ))}
+              <div
+                data-shadow
+                aria-hidden='true'
+                className='landing-shadow absolute inset-0 rounded-16 opacity-0'
+                style={{ transform: `translateZ(${-THICKNESS / 2}px)` }}
+              />
+              {/* Layers through the body round the corners the walls leave open. */}
+              {EDGE_LAYERS.map(({ zPx, color }) => (
                 <div
                   key={zPx}
                   data-fade
                   aria-hidden='true'
-                  className={`landing-edge absolute rounded-16 opacity-0 ${zPx === EDGE_LAYERS[0] ? 'landing-shadow' : ''}`}
-                  style={{ transform: `translateZ(${zPx}px)` }}
+                  className='landing-edge absolute rounded-16 opacity-0'
+                  style={{ transform: `translateZ(${zPx}px)`, background: color }}
                 />
               ))}
               <div
@@ -463,21 +569,49 @@ function Stage() {
   );
 }
 
+/**
+ * The design system's pixel AnimatedBackground behind the sheets (the same sweep of dots as on
+ * the sign-in page). It draws on its own canvas with its own loop, so it is mounted only while
+ * the first screen is on screen: scrolled away, it costs nothing. It takes no pointer events,
+ * so dragging the empty space still scrubs the row of sheets above it.
+ */
+function Backdrop() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [onScreen, setOnScreen] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setOnScreen(entry?.isIntersecting ?? true),
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={ref} aria-hidden='true' className='pointer-events-none absolute inset-0'>
+      {onScreen && <AnimatedBackground className='size-full' />}
+    </div>
+  );
+}
+
 // How far the page scrolls while the first screen turns into a card, and how much room the card
 // leaves under itself for the next row, both as a share of the viewport height.
 const SHRINK_SCROLL = 0.35;
 const SHRINK_ROOM = 0.28;
-const HEADER_ROOM = 84;
+const HEADER_ROOM = 72; // the 64px header plus a little air
 
 export function LandingHero() {
   const frameRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
 
-  // On scroll the pinned first screen is clipped down to a rounded card under the header while
-  // the cards below rise to meet it; then they all scroll on as one layout. Only a clip-path and
-  // two transforms change, written straight to three elements: no layout, no style recalculation
-  // of the sheets inside.
+  // On scroll the pinned first screen shrinks to a rounded card under the header while the cards
+  // below rise to meet it; then they all scroll on as one layout.
+  //
+  // The frame is a box with `overflow: hidden` and a radius whose four edges move in. Its content
+  // keeps the size of the whole screen and is shifted back by the same amount, so nothing inside
+  // is ever resized or re-laid out, and the rounded clip is one the compositor does on its own.
   useEffect(() => {
     let raf = 0;
     let lastP = -1;
@@ -489,16 +623,21 @@ export function LandingHero() {
       if (p === lastP) return;
       lastP = p;
       const gutter = vw < 640 ? 16 : 48;
-      const side = Math.max(gutter, (vw - 1344) / 2 + gutter);
-      const bottom = vh * SHRINK_ROOM;
+      const side = p * Math.max(gutter, (vw - 1344) / 2 + gutter);
+      const top = p * HEADER_ROOM;
+      const bottom = p * vh * SHRINK_ROOM;
       const frame = frameRef.current;
-      const inner = innerRef.current;
       if (frame) {
-        frame.style.clipPath = `inset(${(p * HEADER_ROOM).toFixed(1)}px ${(p * side).toFixed(1)}px ${(p * bottom).toFixed(1)}px round ${(p * 28).toFixed(1)}px)`;
+        frame.style.inset = `${top.toFixed(1)}px ${side.toFixed(1)}px ${bottom.toFixed(1)}px`;
+        frame.style.borderRadius = `${(p * 28).toFixed(1)}px`;
       }
-      // Keep the sheets centred in what is left of the frame, a little smaller.
-      if (inner) {
-        inner.style.transform = `translate3d(0,${((-p * (bottom - HEADER_ROOM)) / 2).toFixed(1)}px,0) scale(${(1 - p * 0.14).toFixed(4)})`;
+      // The content stays where it was on screen while the frame's edges close in on it.
+      if (canvasRef.current) {
+        canvasRef.current.style.transform = `translate3d(${(-side).toFixed(1)}px,${(-top).toFixed(1)}px,0)`;
+      }
+      // The sheets stay centred in what is left of the frame, a little smaller.
+      if (innerRef.current) {
+        innerRef.current.style.transform = `translate3d(0,${(-(bottom - top) / 2).toFixed(1)}px,0) scale(${(1 - p * 0.14).toFixed(4)})`;
       }
       headerRef.current?.style.setProperty('--landing-p', p.toFixed(3));
     };
@@ -523,13 +662,21 @@ export function LandingHero() {
       {/* The track is taller than the screen by the shrink distance: the first screen stays
           pinned for exactly that long. */}
       <div style={{ height: `${(1 + SHRINK_SCROLL) * 100}svh` }}>
-        <section data-slot='landing-hero' className='sticky top-0 h-svh w-full overflow-hidden'>
-          <div
-            ref={frameRef}
-            className='absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,var(--color-bg-surface-1)_0%,var(--color-bg-light-primary)_100%)] will-change-[clip-path]'
-          >
-            <div ref={innerRef} className='absolute inset-0 will-change-transform'>
-              <BrowserOnly fallback={null}>{() => <Stage />}</BrowserOnly>
+        <section
+          data-slot='landing-hero'
+          data-anchor='Top'
+          className='sticky top-0 h-svh w-full overflow-hidden'
+        >
+          <div ref={frameRef} className='absolute inset-0 overflow-hidden'>
+            {/* Always the size of the whole screen, whatever the frame around it does. */}
+            <div
+              ref={canvasRef}
+              className='absolute top-0 left-0 h-svh w-screen bg-[radial-gradient(ellipse_at_50%_42%,var(--color-bg-surface-1)_0%,var(--color-bg-light-primary)_100%)] will-change-transform'
+            >
+              <BrowserOnly fallback={null}>{() => <Backdrop />}</BrowserOnly>
+              <div ref={innerRef} className='absolute inset-0 will-change-transform'>
+                <BrowserOnly fallback={null}>{() => <Stage />}</BrowserOnly>
+              </div>
             </div>
           </div>
         </section>
@@ -538,6 +685,7 @@ export function LandingHero() {
       <div style={{ marginTop: `calc(${-SHRINK_ROOM * 100}svh + 16px)` }} className='relative'>
         <LandingBento />
       </div>
+      <LandingAnchors />
     </>
   );
 }

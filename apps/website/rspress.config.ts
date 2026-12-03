@@ -34,6 +34,9 @@ const templates = existsSync(guidelinesPath)
 const define = {
   'import.meta.env.DS_VERSION': JSON.stringify(dsVersion),
   'import.meta.env.TEMPLATES': JSON.stringify(templates),
+  // Where the header's Feedback card posts to (theme/SiteFeedback.tsx). Empty: the button is
+  // hidden on the built site.
+  'import.meta.env.FEEDBACK_ENDPOINT': JSON.stringify(process.env.DOCS_FEEDBACK_ENDPOINT ?? ''),
 };
 
 export default defineConfig({
@@ -47,6 +50,14 @@ export default defineConfig({
   icon: '/favicon.svg',
   description: 'React components, tokens and AI tooling for Wallarm products',
   llms: true,
+  // The bar a narrow screen shows under the header: "Pages" opens this section's page list (the
+  // header's own menu holds the site sections, so this one is not called "Menu" too), and the
+  // outline label is sentence case like the rest of the site.
+  i18nSource: source => ({
+    ...source,
+    menuTitle: { ...source.menuTitle, en: 'Pages' },
+    outlineTitle: { ...source.outlineTitle, en: 'On this page' },
+  }),
   plugins: [cleanSearchIndex()],
   // Example code is noise in search results; headings, prose and prop tables stay.
   search: { codeBlocks: false },

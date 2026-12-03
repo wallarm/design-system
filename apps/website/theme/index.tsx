@@ -17,6 +17,7 @@ import { DocTable } from './DocTable';
 import { InlineCode } from './InlineCode';
 import { NavBrand } from './NavBrand';
 import { SearchSectionsHost } from './SearchSections';
+import { SiteFooter } from './SiteFooter';
 import { SiteHeader } from './SiteHeader';
 
 export * from '@rspress/core/theme-original';
@@ -58,7 +59,7 @@ export function Outline() {
 }
 
 export function Layout(props: Parameters<typeof OriginalLayout>[0]) {
-  return <OriginalLayout {...props} navTitle={<NavBrand />} />;
+  return <OriginalLayout {...props} navTitle={<NavBrand />} bottom={<SiteFooter />} />;
 }
 
 export { Sidebar } from './DocsSidebar';

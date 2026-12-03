@@ -23,6 +23,7 @@ import {
   SearchModalTrigger,
 } from '@wallarm-org/design-system/SearchModal';
 import { Text } from '@wallarm-org/design-system/Text';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@wallarm-org/design-system/Tooltip';
 import nav from '../../docs/_nav.json';
 
 const LIMIT = 30;
@@ -131,14 +132,19 @@ export function LandingSearch() {
 
   return (
     <SearchModal open={open} onOpenChange={setOpen} onQueryChange={setQuery}>
-      <SearchModalTrigger asChild>
-        <Button variant='ghost' color='neutral' size='medium' aria-label='Search'>
-          <SearchIcon />
-          <span className='max-md:hidden'>
-            <Kbd size='xsmall'>{modKey}K</Kbd>
-          </span>
-        </Button>
-      </SearchModalTrigger>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <SearchModalTrigger asChild>
+            <Button variant='ghost' color='neutral' size='medium' aria-label='Search'>
+              <SearchIcon />
+              <span className='max-md:hidden'>
+                <Kbd size='xsmall'>{modKey}K</Kbd>
+              </span>
+            </Button>
+          </SearchModalTrigger>
+        </TooltipTrigger>
+        <TooltipContent>Search</TooltipContent>
+      </Tooltip>
       <SearchModalContent>
         <SearchModalInput placeholder='Search the docs' />
         <SearchModalBody>

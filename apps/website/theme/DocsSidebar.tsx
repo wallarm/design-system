@@ -73,10 +73,10 @@ function Entries({ entries, route, top }: { entries: Entry[]; route: string; top
           {/* A top-level group's label stays pinned while its list scrolls under it. The solid
               backdrop is a wrapper of its own: the label's hover is a translucent overlay, and
               on the label itself it would let the rows underneath show through. The backdrop
-              is 4px taller than the label on each side (and pulled back by as much, so the
-              list keeps its rhythm): pinned, the label's hover never touches the line above. */}
+is 2px taller than the label at the top, exactly the gap between rows, so it never
+              covers the row above: pinned, the label's hover does not touch the line above. */}
           {top ? (
-            <div className='sticky top-(--sidebar-pin) z-1 -my-4 flex flex-col bg-bg-page-bg py-4'>
+            <div className='sticky top-(--sidebar-pin) z-1 -mt-2 flex flex-col bg-bg-page-bg pt-2'>
               <NavPanelGroupLabel>{entry.text}</NavPanelGroupLabel>
             </div>
           ) : (

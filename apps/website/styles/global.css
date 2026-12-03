@@ -217,11 +217,167 @@ body .rp-sidebar-item--active:hover {
     animation: landing-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* The edge of a sheet: a touch darker than its faces and shaded by the light (--edge-shade, set
-   per frame by the stage), so the thin slab still reads when it turns side-on. */
+/* The slab's edge, after frosted acrylic. Across the thickness it reads like a cut pane: a
+   bright line where each face meets the edge (--acrylic-rim), a darker band just inside it
+   (--acrylic-shade), and a lighter middle (--acrylic-core). All three are opaque: the corner
+   layers in LandingHero mix the same colors, so walls and corners match. */
+[data-slot='landing-stage'] {
+    --acrylic-rim: color-mix(in oklab, white 88%, var(--color-slate-300));
+    --acrylic-shade: color-mix(in oklab, var(--color-slate-400) 85%, var(--color-slate-300));
+    --acrylic-core: color-mix(in oklab, var(--color-slate-300) 80%, var(--color-slate-400));
+}
+
+html.rp-dark [data-slot='landing-stage'] {
+    --acrylic-rim: color-mix(in oklab, var(--color-bg-surface-2), white 58%);
+    --acrylic-shade: color-mix(in oklab, var(--color-bg-surface-2), black 45%);
+    --acrylic-core: color-mix(in oklab, var(--color-bg-surface-2), white 26%);
+}
+
+/* A layer of the body: it rounds the corners the walls leave open. Its color is set inline. */
 .landing-edge {
-    inset: 0.5px;
-    background: color-mix(in oklab, var(--color-bg-surface-1), var(--color-slate-950) 9%);
+    inset: 0;
+}
+
+/* A wall: a strip as wide as the slab is thick (--slab), turned 90 degrees about the edge it
+   sits on. It ends where the 16px corner starts to curve. The gradient runs across the
+   thickness: rim, shade, core, shade, rim (keep the stops in step with edgeColor). */
+.landing-wall {
+    background: linear-gradient(
+        var(--wall-dir),
+        var(--acrylic-rim) 0%,
+        var(--acrylic-rim) 12%,
+        var(--acrylic-shade) 24%,
+        var(--acrylic-core) 50%,
+        var(--acrylic-shade) 76%,
+        var(--acrylic-rim) 88%,
+        var(--acrylic-rim) 100%
+    );
+}
+
+.landing-wall-left,
+.landing-wall-right {
+    --wall-dir: to right;
+    top: 16px;
+    bottom: 16px;
+    width: var(--slab);
+}
+
+.landing-wall-top,
+.landing-wall-bottom {
+    --wall-dir: to bottom;
+    left: 16px;
+    right: 16px;
+    height: var(--slab);
+}
+
+.landing-wall-left {
+    left: 0;
+    transform: translateX(-50%) rotateY(90deg);
+}
+
+.landing-wall-right {
+    right: 0;
+    transform: translateX(50%) rotateY(90deg);
+}
+
+.landing-wall-top {
+    top: 0;
+    transform: translateY(-50%) rotateX(90deg);
+}
+
+.landing-wall-bottom {
+    bottom: 0;
+    transform: translateY(50%) rotateX(90deg);
+}
+
+/* The agent drawing sheet: drafting paper (a fine grid) cut into four cells by dashed rules. */
+.landing-blueprint {
+    --blueprint-line: color-mix(in oklab, var(--color-border-primary) 55%, transparent);
+    border-radius: 12px;
+    overflow: hidden;
+    background-image:
+        linear-gradient(var(--blueprint-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--blueprint-line) 1px, transparent 1px);
+    background-size: 20px 20px;
+    background-position: -1px -1px;
+}
+
+.landing-blueprint-cell {
+    padding: 12px 16px;
+}
+
+.landing-blueprint-cell:nth-child(odd) {
+    border-right: 1px dashed var(--color-border-strong-primary);
+}
+
+.landing-blueprint-cell:nth-child(-n + 2) {
+    border-bottom: 1px dashed var(--color-border-strong-primary);
+}
+
+/* The pencil version of the drawing sheet: line art in the text color, construction lines and
+   extension lines in the border color, sizes in mono. */
+.landing-sketch svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    color: var(--color-text-primary);
+}
+
+.landing-sketch :is(path, rect) {
+    vector-effect: non-scaling-stroke;
+}
+
+.landing-sketch text {
+    font-family: var(--font-mono);
+    fill: currentColor;
+}
+
+.landing-sketch .sk-dim {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 0.8;
+}
+
+.landing-sketch .sk-ext {
+    fill: none;
+    stroke: var(--color-border-strong-primary);
+    stroke-width: 0.8;
+    stroke-dasharray: 2 3;
+}
+
+.landing-sketch .sk-guide {
+    fill: none;
+    stroke: var(--color-border-strong-primary);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+}
+
+.landing-sketch .sk-line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+}
+
+.landing-sketch .sk-anchor {
+    fill: var(--color-bg-surface-1);
+    stroke: currentColor;
+    stroke-width: 0.5;
+}
+
+.landing-sketch .sk-hatch {
+    stroke: currentColor;
+    stroke-width: 0.35;
+}
+
+.landing-sketch .sk-fill {
+    stroke: currentColor;
+    stroke-width: 0.6;
+}
+
+.landing-sketch .sk-solid {
+    fill: currentColor;
 }
 
 /* One soft, wide shadow under the whole sheet instead of a hard card shadow. */
@@ -642,4 +798,488 @@ body .rp-callout__content > :first-child {
 
 body .rp-callout__content > :last-child {
     margin-bottom: 0;
+}
+
+/* Header tabs: each link is as wide as its label set in medium, whether or not it is the current
+   one, so switching tabs changes the weight without moving the neighbours. The hidden copy
+   takes no height and is skipped by screen readers. */
+.site-nav-link {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.site-nav-link::after {
+    content: attr(data-text);
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: var(--font-weight-medium);
+    pointer-events: none;
+    user-select: none;
+}
+
+/* ---- The bar under the header on narrow screens ---------------------------------------------
+   Rspress's own (it holds the open/close state of the sidebar and the outline), made quiet:
+   regular 14px in the secondary text colour, no bold, no second "menu" icon and no progress
+   ring. Each side ends in a small chevron drawn here, so both read as "opens a list". */
+body .rp-sidebar-menu {
+    padding: 0 16px;
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-regular, 400);
+    color: var(--color-text-secondary);
+    border-bottom-color: var(--color-border-primary-light);
+}
+
+body .rp-sidebar-menu :is(.rp-sidebar-menu__left, .rp-sidebar-menu__right) {
+    gap: 6px;
+    color: inherit;
+    font: inherit;
+    text-transform: none;
+    cursor: pointer;
+}
+
+body .rp-sidebar-menu :is(.rp-sidebar-menu__left, .rp-sidebar-menu__right):hover {
+    color: var(--color-text-primary);
+}
+
+body .rp-sidebar-menu .rp-sidebar-menu__left svg,
+body .rp-sidebar-menu .rp-sidebar-menu__right svg,
+body .rp-sidebar-menu .rp-progress-circle {
+    display: none;
+}
+
+body .rp-sidebar-menu button:is(.rp-sidebar-menu__left, .rp-sidebar-menu__right)::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    margin: -3px 2px 0 2px;
+    border-right: 1.5px solid currentcolor;
+    border-bottom: 1.5px solid currentcolor;
+    transform: rotate(45deg);
+}
+
+body .rp-sidebar-menu .rp-sidebar-menu__right:disabled::after {
+    content: none;
+}
+
+body .rp-sidebar-menu .rp-sidebar-menu__right__text {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    font-weight: inherit;
+    color: inherit;
+}
+
+/* The footer card: the darkest color we have on a light page, one step lifted on a dark one,
+   so it stays a card in both themes. Neutral, not slate: black with no blue in it. */
+.site-footer-card {
+    background: var(--color-neutral-950);
+    color: var(--color-text-primary);
+}
+
+html.rp-dark .site-footer-card {
+    background: var(--color-bg-surface-2);
+    box-shadow: inset 0 0 0 1px var(--color-border-primary-light);
+}
+
+/* The address of the site as the last thing on the page: set as wide as the card, cut by its
+   bottom edge, with a slow light moving through the letters. The letters are a thin film of white, not a
+   solid color, so the dots behind them show through and the two read as one surface. */
+.site-footer-card {
+    overflow: hidden;
+    container-type: inline-size;
+}
+
+.site-footer-wordmark {
+    height: 10.8cqw;
+    margin-top: 16px;
+    user-select: none;
+}
+
+.site-footer-wordmark span {
+    display: block;
+    font-size: 15.5cqw;
+    font-weight: var(--font-weight-medium);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+    text-align: center;
+    color: transparent;
+    background: linear-gradient(
+        100deg,
+        rgb(255 255 255 / 10%) 0%,
+        rgb(255 255 255 / 10%) 20%,
+        rgb(255 255 255 / 15%) 35%,
+        rgb(255 255 255 / 26%) 50%,
+        rgb(255 255 255 / 15%) 65%,
+        rgb(255 255 255 / 10%) 80%,
+        rgb(255 255 255 / 10%) 100%
+    );
+    background-size: 400% 100%;
+    background-clip: text;
+    animation: site-footer-light 28s linear infinite;
+}
+
+@keyframes site-footer-light {
+    from {
+        background-position: 100% 0;
+    }
+    to {
+        background-position: -33.333% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .site-footer-wordmark span {
+        animation: none;
+        background-position: 50% 0;
+    }
+}
+
+/* Behind everything on the footer card, after the first screen of cloudflare.com: a fine grid of
+   dots that is barely there across the card and catches a soft light rising from the bottom
+   edge, behind the wordmark. Gray, like the rest of the card. */
+.site-footer-card {
+    position: relative;
+    isolation: isolate;
+}
+
+.site-footer-dots {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.site-footer-dots::before,
+.site-footer-dots::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+
+.site-footer-dots::before {
+    background: radial-gradient(
+        ellipse 55% 70% at 50% 100%,
+        rgb(255 255 255 / 8%) 0%,
+        rgb(255 255 255 / 3%) 40%,
+        transparent 72%
+    );
+    animation: site-footer-glow 9s ease-in-out infinite alternate;
+}
+
+.site-footer-dots::after {
+    background-image: radial-gradient(circle, rgb(255 255 255 / 40%) 0.6px, transparent 1.1px);
+    background-size: 8px 8px;
+    background-position: center bottom;
+    mask-image:
+        radial-gradient(
+            ellipse 62% 85% at 50% 100%,
+            rgb(0 0 0 / 50%) 0%,
+            rgb(0 0 0 / 18%) 45%,
+            transparent 78%
+        ),
+        linear-gradient(rgb(0 0 0 / 5%), rgb(0 0 0 / 5%));
+}
+
+@keyframes site-footer-glow {
+    from {
+        opacity: 0.6;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .site-footer-dots::before {
+        animation: none;
+    }
+}
+
+/* Landing statement: the guests' cursors never sit quite still. They sway and bob on two clocks
+   of different length, so the path never visibly repeats. */
+.landing-cursor-sway {
+    animation: landing-cursor-sway 5.3s ease-in-out infinite alternate;
+}
+
+.landing-cursor-bob {
+    animation: landing-cursor-bob 7.1s ease-in-out infinite alternate;
+}
+
+@keyframes landing-cursor-sway {
+    from {
+        transform: translateX(-9px);
+    }
+    to {
+        transform: translateX(10px);
+    }
+}
+
+@keyframes landing-cursor-bob {
+    from {
+        transform: translateY(7px);
+    }
+    to {
+        transform: translateY(-8px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landing-cursor-sway,
+    .landing-cursor-bob {
+        animation: none;
+    }
+}
+
+/* Landing bento: the nameplate. A drafting sheet in the black of the footer: a fine grid with a
+   heavier line every fourth cell, a frame that stops short of its corners, a registration cross on
+   each corner, and dashed guides drawn from the edges of the logo. */
+.landing-nameplate {
+    position: relative;
+    overflow: hidden;
+    background: var(--color-neutral-950);
+}
+
+html.rp-dark .landing-nameplate {
+    background: var(--color-bg-surface-2);
+    box-shadow: inset 0 0 0 1px var(--color-border-primary-light);
+}
+
+.landing-nameplate-sheet,
+.landing-nameplate-clip {
+    position: absolute;
+    inset: 16px;
+}
+
+.landing-nameplate-sheet {
+    --minor: rgb(255 255 255 / 4%);
+    --major: rgb(255 255 255 / 10%);
+    --frame: rgb(255 255 255 / 24%);
+
+    background-image:
+        linear-gradient(var(--major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--major) 1px, transparent 1px),
+        linear-gradient(var(--minor) 1px, transparent 1px),
+        linear-gradient(90deg, var(--minor) 1px, transparent 1px);
+    background-position: center;
+    background-size:
+        48px 48px,
+        48px 48px,
+        12px 12px,
+        12px 12px;
+}
+
+.landing-nameplate-sheet::before,
+.landing-nameplate-sheet::after {
+    position: absolute;
+    content: '';
+}
+
+.landing-nameplate-sheet::before {
+    inset: 0 14px;
+    border-top: 1px solid var(--frame);
+    border-bottom: 1px solid var(--frame);
+}
+
+.landing-nameplate-sheet::after {
+    inset: 14px 0;
+    border-right: 1px solid var(--frame);
+    border-left: 1px solid var(--frame);
+}
+
+.landing-nameplate-sheet span {
+    position: absolute;
+    width: 13px;
+    height: 13px;
+    background:
+        linear-gradient(rgb(255 255 255 / 70%), rgb(255 255 255 / 70%)) center / 100% 1px no-repeat,
+        linear-gradient(rgb(255 255 255 / 70%), rgb(255 255 255 / 70%)) center / 1px 100% no-repeat;
+}
+
+.landing-nameplate-sheet span:nth-child(1) {
+    top: -6px;
+    left: -6px;
+}
+
+.landing-nameplate-sheet span:nth-child(2) {
+    top: -6px;
+    right: -6px;
+}
+
+.landing-nameplate-sheet span:nth-child(3) {
+    bottom: -6px;
+    left: -6px;
+}
+
+.landing-nameplate-sheet span:nth-child(4) {
+    right: -6px;
+    bottom: -6px;
+}
+
+.landing-nameplate-clip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.landing-nameplate-note {
+    position: absolute;
+    color: rgb(255 255 255 / 45%);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+/* The logo and its caption, with the guides that tie them: two verticals on the logo's edges
+   and three horizontals, above, between and below. They run off the sheet. */
+.landing-nameplate-mark {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 12px 0;
+    background: var(--color-neutral-950);
+}
+
+.landing-nameplate-mark::before,
+.landing-nameplate-mark::after {
+    position: absolute;
+    content: '';
+    pointer-events: none;
+}
+
+.landing-nameplate-mark::before {
+    inset: -400px 0;
+    border-right: 1px dashed rgb(255 255 255 / 28%);
+    border-left: 1px dashed rgb(255 255 255 / 28%);
+}
+
+.landing-nameplate-mark::after {
+    inset: 0 -400px;
+    border-top: 1px dashed rgb(255 255 255 / 28%);
+    border-bottom: 1px dashed rgb(255 255 255 / 28%);
+}
+
+html.rp-dark .landing-nameplate-mark {
+    background: var(--color-bg-surface-2);
+}
+
+.landing-nameplate-caption {
+    color: #fff;
+    font-family: var(--font-sans-display);
+    font-size: 24.7px;
+    font-weight: var(--font-weight-medium);
+    line-height: 1;
+    white-space: nowrap;
+}
+
+/* Landing bento: the token chips. Each row drifts on its own, every other one backwards; the
+   row holds its tokens four times over, so a quarter of its width is one full loop. */
+.landing-tokens {
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+.landing-tokens-row {
+    animation: landing-tokens 48s linear infinite;
+}
+
+.landing-tokens-row[data-reverse='true'] {
+    animation-direction: reverse;
+    animation-duration: 60s;
+}
+
+@keyframes landing-tokens {
+    to {
+        transform: translateX(-25%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landing-tokens-row {
+        animation: none;
+    }
+}
+
+/* Landing letter board. A cell is a square as wide as its column; the letter is sized from the
+   board's own width, so the board scales as one piece. Gaps are the same both ways. */
+.landing-board {
+    container-type: inline-size;
+}
+
+.landing-board-cell {
+    display: flex;
+    aspect-ratio: 1;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-border-primary-light);
+    border-radius: 12px;
+    background: var(--color-bg-light-primary);
+    color: var(--color-text-primary);
+    font-family: var(--font-mono);
+    font-size: 4cqw;
+    font-weight: var(--font-weight-medium);
+    line-height: 1;
+    transition:
+        background-color 0.18s ease-out,
+        border-color 0.18s ease-out;
+}
+
+.landing-board-cell:hover {
+    background: var(--color-bg-primary);
+}
+
+/* A turning cell that blinks: a soft tint of the palette, the glyph stays dark. */
+.landing-board-cell[data-hue] {
+    border-color: transparent;
+    color: var(--color-neutral-950);
+}
+
+.landing-board-cell[data-hue='1'] {
+    background: var(--color-w-orange-200);
+}
+
+.landing-board-cell[data-hue='2'] {
+    background: var(--color-blue-200);
+}
+
+.landing-board-cell[data-hue='3'] {
+    background: var(--color-violet-200);
+}
+
+.landing-board-cell[data-hue='4'] {
+    background: var(--color-emerald-200);
+}
+
+.landing-board-cell[data-hue='5'] {
+    background: var(--color-pink-200);
+}
+
+.landing-board-cell[data-hue='6'] {
+    background: var(--color-amber-200);
+}
+
+/* The button that calls the next line is the board's last cell: bottom right, exactly one column wide. */
+.landing-board-next {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: calc((100% - 11 * 12px) / 12);
+    padding: 0;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+}
+
+@media (width < 640px) {
+    .landing-board-cell {
+        border-radius: 6px;
+    }
+
+    .landing-board-next {
+        width: calc((100% - 11 * 6px) / 12);
+    }
 }
