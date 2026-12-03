@@ -12,6 +12,10 @@ import {
   dropdownMenuItemIndicatorClassName,
   dropdownMenuItemVariants,
 } from '../../components/DropdownMenu/classes';
+import {
+  filterCascadeCheckboxItemClassNames,
+  filterCascadeSectionClassNames,
+} from '../../components/FilterCascade/classes';
 import { Check } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
@@ -22,7 +26,7 @@ export interface SelectSectionProps extends HTMLAttributes<HTMLDivElement>, Test
 
 /**
  * Rows at the bottom of the top level that are not part of the path — «Show organization
- * policies» — under a divider. Placed through `SelectLevels footer`. FilterCascadeSection's copy.
+ * policies» — under a divider. Placed through `SelectLevels footer`. FilterCascadeSection's look.
  */
 export const SelectSection: FC<SelectSectionProps> = ({
   className,
@@ -36,11 +40,7 @@ export const SelectSection: FC<SelectSectionProps> = ({
       {...props}
       data-slot='select-section'
       data-testid={testId}
-      className={cn(
-        // The divider is the `DropdownMenuSeparator` line.
-        'flex flex-col gap-1 before:mx-8 before:my-4 before:h-px before:bg-border-primary',
-        className,
-      )}
+      className={cn(filterCascadeSectionClassNames, className)}
     />
   );
 };
@@ -108,9 +108,7 @@ export const SelectCheckboxItem: FC<SelectCheckboxItemProps> = ({
       onKeyDown={handleKeyDown}
       className={cn(
         dropdownMenuItemVariants({ variant: 'default' }),
-        'w-full text-left focus-visible:bg-states-primary-hover',
-        // Figma: a row that is on reads as picked.
-        'data-[state=checked]:bg-states-primary-active',
+        filterCascadeCheckboxItemClassNames,
         className,
       )}
     >

@@ -23,15 +23,16 @@ import {
   dropdownMenuItemVariants,
   dropdownMenuLabelVariants,
 } from '../../components/DropdownMenu/classes';
+import {
+  filterCascadeEmptyClassNames,
+  filterCascadeItemClassNames,
+} from '../../components/FilterCascade/classes';
 import { Check, ChevronRight } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { LevelErrorRow } from '../listStatus';
 import type { SelectDataItem } from './collection';
 import { useSelectContext } from './SelectContext';
-
-// Copies of FilterCascadeItem / FilterCascadeGroupLabel / FilterCascadeEmpty recipes: those files
-// reach Ark through `components/DropdownMenu/index.ts`.
 
 export interface SelectLevelItemState {
   /** The row opens a level, a content one too (a search result never does, as FilterCascade's). */
@@ -65,21 +66,6 @@ const useLevel = (part: string): LevelContextValue => {
   if (!level) throw new Error(`${part} must be rendered inside <SelectLevels>`);
   return level;
 };
-
-/** @internal A copy of FilterCascadeLevel's panel recipe: a level's and a content level's box. */
-export const LEVEL_PANEL = cn(
-  // Figma `select-menu`: the `DropdownMenu` panel, 320px wide.
-  'flex w-320 shrink-0 flex-col gap-1 overflow-y-auto overscroll-none',
-  'max-h-[min(400px,var(--available-height))]',
-  'rounded-12 border border-border-primary-light bg-bg-surface-2 p-8 shadow-md',
-  // Each next level overlaps the previous panel's edge, as nested menus do.
-  'not-first:-ml-4',
-);
-
-const LEVEL_ITEM = cn(
-  dropdownMenuItemVariants({ variant: 'default' }),
-  'items-start gap-4 data-[state=checked]:bg-states-primary-active',
-);
 
 const isMultiple = (state: { multiple: boolean }) => state.multiple;
 
@@ -133,7 +119,11 @@ const LevelRow: FC<LevelRowProps> = ({
       value={node.value}
       disabled={node.disabled}
       data-testid={testId}
-      className={cn(LEVEL_ITEM, className)}
+      className={cn(
+        dropdownMenuItemVariants({ variant: 'default' }),
+        filterCascadeItemClassNames,
+        className,
+      )}
     >
       <span className='flex min-w-0 flex-1 items-start gap-8'>
         {multiple && (
@@ -267,7 +257,7 @@ export const SelectLevelEmpty: FC<SelectLevelEmptyProps> = ({
       {...props}
       data-slot='select-level-empty'
       data-testid={testId}
-      className={cn('px-8 py-10 text-center text-sm text-text-secondary', className)}
+      className={cn(filterCascadeEmptyClassNames, className)}
     >
       {children ?? 'No results'}
     </div>

@@ -8,13 +8,13 @@ import {
 } from 'react';
 import { PATH_SEPARATOR, type PathMatch, type PathNode } from '@wallarm-org/behaviors';
 import { SelectLevel, useSelectLevels, useSelectState } from '@wallarm-org/behaviors/react';
+import { filterCascadePanelClassNames } from '../../components/FilterCascade/classes';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 import { LevelLoading } from '../listStatus';
 import { useDevWarning, type VirtualOptions, VirtualRows } from '../virtual';
 import type { SelectDataItem } from './collection';
 import { useSelectContext } from './SelectContext';
 import {
-  LEVEL_PANEL,
   LevelContext,
   LevelError,
   LevelRow,
@@ -247,7 +247,7 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
             data-testid={panelTestId}
             // R103: the top panel (the search list too) is the scroller that pages.
             data-load-more={depth === 0 && paged ? '' : undefined}
-            className={LEVEL_PANEL}
+            className={filterCascadePanelClassNames}
           >
             {depth === 0 && header && (
               // FilterCascadeSearch's box: the field is the panel's first row, 4px above the rows.

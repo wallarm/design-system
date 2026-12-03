@@ -2,9 +2,9 @@
 
 A new widget (no DS counterpart) on the behaviors `toolbar` primitive: a `role="toolbar"` of mixed
 controls with one tab stop (`createRovingFocus`, the item focused last keeps it), arrows along the
-orientation, Home/End, wrapping by default. Items look 1:1 like `components/Button` (its exported
-`buttonBaseVariants` and its file-private `buttonVariants`, copied); separators 1:1 like
-`components/Separator` (`orientation` part of its file-private recipe, copied). A lab `ToggleGroup`
+orientation, Home/End, wrapping by default. Items look 1:1 like `components/Button` (`buttonBaseVariants`
+and `buttonVariants`, imported from its `classes.ts`); separators 1:1 like `components/Separator`
+(`separatorVariants` from its `classes.ts`, `orientation` only). A lab `ToggleGroup`
 placed inside a `Toolbar` joins the toolbar's roving: its items become toolbar items and the group
 adds no tab stop of its own. No Ark/Zag type or import; flat named exports only.
 
