@@ -3,20 +3,30 @@
 // Ours: React parts stand in for `bind`, plain inputs join through
 // `useNativeField`, a component's state is read back through `snapshot`, and
 // popups are a Dialog (a popover's `agent` key lands later, Task 14).
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, ComponentProps } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { setAnnouncer } from '../behaviors/announce';
+import { createController } from '../kernel/controller';
+import { createChange } from '../kernel/createChange';
 import { definePrimitive } from '../kernel/definePrimitive';
 import type { AgentSurface } from '../kernel/types';
 import { createParts } from '../react/createParts';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import * as Dialog from '../react/parts/dialog/Dialog';
 import * as NumberInput from '../react/parts/numberInput/NumberInput';
+import * as OtpInput from '../react/parts/otpInput/OTPInput';
 import * as Select from '../react/parts/select/Select';
 import * as Slider from '../react/parts/slider/Slider';
 import * as Toolbar from '../react/parts/toolbar/Toolbar';
 import { useNativeField } from '../react/useNativeField';
-import { type Agent, type AgentStep, createAgent } from './index';
+import {
+  AGENT_ACTION_EVENT,
+  type Agent,
+  type AgentActionDetail,
+  type AgentStep,
+  createAgent,
+} from './index';
 import { offPage } from './registry';
 
 afterEach(() => {
@@ -1109,6 +1119,232 @@ describe('a private field', () => {
     expect(read('Password')).toMatchObject({ value: '[redacted]', visible: true });
     expect(read('Plan')).toMatchObject({ open: true });
     expect(JSON.stringify(outcome)).not.toContain('hunter2');
+  });
+});
+
+// Ported from d5c6249e (64223f12): an agent's step is a whole interaction, so what it changed on a
+// key its component commits commits once as the step ends. Ours: React parts stand in for `bind`,
+// a slider's value is its thumbs' values, and the number input's `increment` is a second setValue.
+describe('an agent step commits', () => {
+  type Commit = (value: unknown, details: { reason: string; source: string }) => void;
+
+  function Seats(props: {
+    value?: number[];
+    defaultValue?: number[];
+    onValueCommit?: Commit;
+    onValueChange?: (value: number[]) => void;
+  }) {
+    return (
+      <Slider.Root {...props}>
+        <Slider.Control>
+          <Slider.Thumb index={0} aria-label='Seats' />
+        </Slider.Control>
+      </Slider.Root>
+    );
+  }
+
+  function Price(props: {
+    label?: string;
+    value?: number;
+    defaultValue?: number;
+    onValueCommit?: Commit;
+  }) {
+    const { label = 'Price', ...rest } = props;
+    return (
+      <NumberInput.Root {...rest}>
+        <NumberInput.Input aria-label={label} />
+      </NumberInput.Root>
+    );
+  }
+
+  it("a step's change commits once, like a drag that ended or text typed and left", async () => {
+    const agent = createAgent();
+    const onSeats = rs.fn();
+    const onPrice = rs.fn();
+    render(
+      <>
+        <Seats defaultValue={[70]} onValueCommit={onSeats} />
+        <Price defaultValue={70} onValueCommit={onPrice} />
+      </>,
+    );
+    const heard: unknown[] = [];
+    const unsubscribe = agent.subscribe(change => heard.push([change.label, change.value]));
+    const outcome = await agent.act({
+      steps: [
+        { ref: 'Seats', action: 'setValue', args: [30] },
+        { ref: 'Price', action: 'setValue', args: [30] },
+        { ref: 'Price', action: 'setValue', args: [31] },
+      ],
+    });
+    unsubscribe();
+    expect(outcome.ok).toBe(true);
+    expect(onSeats.mock.calls).toEqual([
+      [[30], expect.objectContaining({ reason: 'imperative', source: 'agent' })],
+    ]);
+    expect(onPrice.mock.calls).toEqual([
+      [30, expect.objectContaining({ reason: 'imperative', source: 'agent' })],
+      [31, expect.objectContaining({ reason: 'imperative', source: 'agent' })],
+    ]);
+    expect(onSeats.mock.calls[0]?.[1]).not.toHaveProperty('cancel');
+    expect(heard).toEqual([
+      ['Seats', [30]],
+      ['Price', 30],
+      ['Price', 31],
+    ]);
+  });
+
+  it("a change that didn't take, or one code makes, commits nothing", async () => {
+    const agent = createAgent();
+    const onValueCommit = rs.fn();
+    const ignore = () => undefined;
+    render(
+      <>
+        <Seats value={[70]} onValueChange={ignore} onValueCommit={onValueCommit} />
+        <Price value={70} onValueCommit={onValueCommit} />
+      </>,
+    );
+    await agent.act({ steps: [{ ref: 'Seats', action: 'setValue', args: [30] }] });
+    await agent.act({ steps: [{ ref: 'Price', action: 'setValue', args: [71] }] });
+    expect(stateOf(agent, 'Seats')?.value).toEqual([70]);
+    expect(stateOf(agent, 'Price')?.value).toBe(70);
+    expect(onValueCommit).not.toHaveBeenCalled();
+  });
+
+  it("what a private field's commit throws reads redacted, and a public field's reads as it is", async () => {
+    const agent = createAgent();
+    const refuse = (label: string) => () => {
+      throw new Error(`${label} 4242 was refused`);
+    };
+    render(
+      <>
+        <div data-agent-secret=''>
+          <Price label='Pin' defaultValue={1} onValueCommit={refuse('Pin')} />
+        </div>
+        <Price label='Seats' defaultValue={1} onValueCommit={refuse('Seats')} />
+      </>,
+    );
+    const set = (ref: string) => agent.act({ steps: [{ ref, action: 'setValue', args: [2] }] });
+    const secret = await set('Pin');
+    expect(secret.error?.message).toMatch(/^The commit of Pin \(c\d+\) failed: \[redacted\]$/);
+    expect(JSON.stringify(secret)).not.toContain('4242');
+    expect(screen.getByRole('spinbutton', { name: 'Pin' })).toHaveValue('2');
+    expect((await set('Seats')).error?.message).toBe('Seats 4242 was refused');
+    expect(stateOf(agent, 'Seats')?.value).toBe(2);
+  });
+
+  it('only the component a step names commits, so a private one its callback mounts and changes commits nothing', async () => {
+    // Ours: the private Limit is on the page from the start, and the callback changes it through
+    // its controller, so its change is the agent's, as upstream's `limit.api.setValue` is.
+    const agent = createAgent();
+    const limit =
+      createController<NonNullable<ComponentProps<typeof NumberInput.Root>['controller']>>();
+    const onLimitCommit = rs.fn(() => {
+      throw new Error('Limit 4242 was refused');
+    });
+    const onValueCommit = rs.fn();
+    const follow = (value: number[]) => limit.setValue((value[0] ?? 0) * 10);
+    render(
+      <>
+        <Seats defaultValue={[1]} onValueChange={follow} onValueCommit={onValueCommit} />
+        <div data-agent-secret=''>
+          <NumberInput.Root defaultValue={1} onValueCommit={onLimitCommit} controller={limit}>
+            <NumberInput.Input aria-label='Limit' />
+          </NumberInput.Root>
+        </div>
+      </>,
+    );
+    const outcome = await agent.act({ steps: [{ ref: 'Seats', action: 'setValue', args: [2] }] });
+    expect(JSON.stringify(outcome)).not.toContain('4242');
+    expect(outcome.ok).toBe(true);
+    expect(screen.getByRole('spinbutton', { name: 'Limit' })).toHaveValue('20');
+    expect(onLimitCommit).not.toHaveBeenCalled();
+    expect(onValueCommit).toHaveBeenCalledTimes(1);
+  });
+
+  it('a step that fails after it moved the value still commits where it landed', async () => {
+    // Ours: a stepper that rounds and then fails stands in for upstream's slider, whose step fails
+    // when a set value lands elsewhere ("took 3, not 2.5"); ours has no such check yet.
+    const rounded = definePrimitive({
+      name: 'rounded',
+      commits: ['value'],
+      state: (options: { defaultValue?: number; onValueCommit?: Commit }) => ({
+        value: options.defaultValue ?? 0,
+      }),
+      options: { onValueCommit: 'callback' },
+      api: ctx => {
+        const change = createChange(ctx);
+        return {
+          setValue(value: number) {
+            const landed = Math.round(value);
+            change('value', landed, { reason: 'imperative' });
+            if (landed !== value) throw new Error(`took ${landed}, not ${value}`);
+          },
+        };
+      },
+      agent: { actions: { setValue: (api, value: number) => api.setValue(value) } },
+      slots: { root: {} },
+    });
+    const Rounded = createParts(rounded, { root: 'div' });
+    const agent = createAgent();
+    const onValueCommit = rs.fn();
+    render(<Rounded.Root aria-label='Seats' defaultValue={12} onValueCommit={onValueCommit} />);
+    const outcome = await agent.act({
+      steps: [{ ref: 'Seats', action: 'setValue', args: [2.5] }],
+    });
+    expect(outcome.error?.message).toMatch(/took 3, not 2\.5/);
+    expect(onValueCommit.mock.calls).toEqual([
+      [3, expect.objectContaining({ reason: 'imperative', source: 'agent' })],
+    ]);
+  });
+
+  // Ours: an OTP input commits itself, once its last cell fills (DS `onValueComplete`), so a step
+  // adds no commit of its own: a code it fills commits once, and one it leaves partial commits none.
+  it('an OTP input a step fills commits once, and one it leaves partial commits nothing', async () => {
+    const agent = createAgent();
+    const onValueCommit = rs.fn();
+    render(
+      <OtpInput.Root count={4} onValueCommit={onValueCommit} aria-label='Code'>
+        <OtpInput.Control>
+          {[0, 1, 2, 3].map(index => (
+            <OtpInput.Input key={index} index={index} aria-label={`Code ${index + 1}`} />
+          ))}
+        </OtpInput.Control>
+        <OtpInput.HiddenInput />
+      </OtpInput.Root>,
+    );
+    const ref = agent.snapshot().find(found => found.component === 'pin-input')?.ref ?? '';
+    await agent.act({ steps: [{ ref, action: 'setValue', args: ['12'] }] });
+    expect(onValueCommit).not.toHaveBeenCalled();
+    const outcome = await agent.act({ steps: [{ ref, action: 'setValue', args: ['1234'] }] });
+    expect(outcome.ok).toBe(true);
+    expect(onValueCommit).toHaveBeenCalledTimes(1);
+    expect(onValueCommit.mock.calls[0]?.[1]).toMatchObject({ source: 'agent' });
+  });
+
+  // Ours (R299): the commit is part of the step, so one that throws fails it before its
+  // `wds:agent-action` and announcement.
+  it('a step whose commit throws reports ok false in wds:agent-action', async () => {
+    const said = rs.fn();
+    setAnnouncer(said);
+    const heard: AgentActionDetail[] = [];
+    const listener = (event: Event) => heard.push((event as CustomEvent<AgentActionDetail>).detail);
+    document.addEventListener(AGENT_ACTION_EVENT, listener);
+    try {
+      const agent = createAgent();
+      const refuse = () => {
+        throw new Error('Seats are locked');
+      };
+      render(<Seats defaultValue={[10]} onValueCommit={refuse} />);
+      const outcome = await agent.act({
+        steps: [{ ref: 'Seats', action: 'setValue', args: [40] }],
+      });
+      expect(outcome.error?.message).toBe('Seats are locked');
+      expect(heard).toEqual([expect.objectContaining({ component: 'slider', ok: false })]);
+      expect(said).not.toHaveBeenCalled();
+    } finally {
+      document.removeEventListener(AGENT_ACTION_EVENT, listener);
+      setAnnouncer(undefined);
+    }
   });
 });
 

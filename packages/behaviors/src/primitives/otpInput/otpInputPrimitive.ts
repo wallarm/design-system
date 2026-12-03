@@ -436,6 +436,7 @@ export const otpInput = definePrimitive({
         api.setValue(typeof value === 'string' ? [...value] : value),
     },
     secret: true,
+    commitsItself: true,
   },
   slots: {
     root: {

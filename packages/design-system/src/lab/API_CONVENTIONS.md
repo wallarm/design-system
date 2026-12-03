@@ -548,6 +548,10 @@ are not scanned and need none: without an `agent` key the bridge offers them no 
 - `items` gives a list's items as data, with collapsed branches, when they aren't rendered;
   `closed: true` refuses a label the list doesn't have; `reveals: true` marks a component whose
   closed items hide other components (accordion, tabs); `secret: true` never shows the value (OTP).
+- A step that changes a key its component commits (a slider's or a number input's `value`) fires
+  `on<Key>Commit` once as the step ends, with `source: 'agent'`; a change that didn't take commits
+  nothing. `commitsItself: true` marks a component that fires its own commit (OTP, once its last
+  cell fills), so a step adds none.
 - An agent change has reason `imperative` where the api takes one, else the pressed part's own
   (`press` for a checkbox, `item-press` for a list's item), with `source: 'agent'`. A reason union
   never gains `agent`.

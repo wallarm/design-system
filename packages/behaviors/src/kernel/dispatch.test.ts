@@ -1,7 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { describe, expect, it, rs } from '@rstest/core';
 import { trustedEvent } from '../testing/input';
-import { createCommit, dispatch, notify } from './dispatch';
+import { commitFrom, createCommit, dispatch, notify } from './dispatch';
 import { currentCause } from './source';
 import { createStore } from './store';
 import type { PrimitiveContext } from './types';
@@ -44,6 +44,25 @@ describe('createCommit', () => {
     });
     expect(onValueCommit.mock.lastCall?.[1]).not.toHaveProperty('cancel');
     expect(cause).toBe('mouse');
+  });
+
+  it('commitFrom fires on<Key>Commit with the given source', () => {
+    let cause: string | undefined;
+    const onValueCommit = rs.fn((_value: number, _details: object) => {
+      cause = currentCause();
+    });
+    const commit = commitFrom(
+      { id: 'p1', name: 'test', options: () => ({ onValueCommit }) },
+      () => 'agent',
+    );
+    commit('value', 5, { reason: 'imperative', event: mouse(), thumb: 0 });
+    expect(onValueCommit).toHaveBeenCalledTimes(1);
+    expect(onValueCommit.mock.lastCall?.[1]).toMatchObject({
+      reason: 'imperative',
+      thumb: 0,
+      source: 'agent',
+    });
+    expect(cause).toBe('agent');
   });
 });
 

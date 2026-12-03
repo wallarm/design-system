@@ -48,6 +48,8 @@ export interface Instance<O, S, A> {
   api: A;
   /** Its bound parts, by `${slot}:${key}` (the key a string `value` prop, else `''`). @experimental */
   parts: Map<string, Part>;
+  /** Its current options. @experimental */
+  options(): O;
   setOptions(options: O): void;
   /** Runs the `onConnect` setups; a no-op while connected. */
   connect(): void;
@@ -169,6 +171,7 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
         store,
         api,
         parts,
+        options: () => options,
         setOptions(next) {
           if (DEV) {
             warnUncontrolled(primitive, store.get(), options, next, warned);

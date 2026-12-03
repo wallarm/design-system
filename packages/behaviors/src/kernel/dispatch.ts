@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
-// The callbacks that aren't a state change: `createCommit` for an interaction
-// that ended, `dispatch` for a cancelable event option, `notify` for the rest.
+// The callbacks that aren't a state change: `createCommit` (or `commitFrom`,
+// its source given) for an interaction that ended, `dispatch` for a cancelable
+// event option, `notify` for the rest.
 // Each passes the source, and runs the callback under it.
 import { trackInput } from './modality';
 import { changeSource, createDetails, withSource } from './source';
@@ -29,15 +30,30 @@ const callbackOf = (ctx: { options(): unknown }, name: string): Callback | undef
  */
 export function createCommit<O, S>(ctx: PrimitiveContext<O, S>) {
   trackInput();
-  return <K extends keyof S & string>(
+  return commitFrom(ctx, changeSource) as <K extends keyof S & string>(
     key: K,
     value: S[K],
     details: { reason: string; event?: Event; [extra: string]: unknown },
+  ) => void;
+}
+
+/**
+ * `createCommit` with its source given and no input tracking, so the agent registry can commit
+ * what an agent's step changed with `source: 'agent'`.
+ * @experimental
+ */
+export function commitFrom(
+  ctx: { id: string; name: string; options(): unknown },
+  source: (reason: string, event?: Event) => ChangeSource,
+) {
+  return (
+    key: string,
+    value: unknown,
+    details: { reason: string; event?: Event; [extra: string]: unknown },
   ): void => {
-    const source = changeSource(details.reason, details.event);
-    const commitDetails = { ...details, source };
+    const commitDetails = { ...details, source: source(details.reason, details.event) };
     const callback = callbackOf(ctx, `on${key.charAt(0).toUpperCase()}${key.slice(1)}Commit`);
-    if (callback) withSource(source, () => callback(value, commitDetails));
+    if (callback) withSource(commitDetails.source, () => callback(value, commitDetails));
     watchers.commit?.(ctx.id, key, value, commitDetails);
   };
 }
