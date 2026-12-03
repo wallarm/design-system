@@ -1,0 +1,33 @@
+import { describe, expect, it } from '@rstest/core';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { parseRecipes } from '../parse-recipes.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const INDEX = path.resolve(__dirname, '../../../src/recipes/index.ts');
+
+describe('parseRecipes', () => {
+  const recipes = parseRecipes(INDEX);
+  const byName = (name: string) => recipes.find(r => r.name === name);
+
+  it('reads a recipe with its variants, defaults and source', () => {
+    const item = byName('menuItemRecipe');
+    expect(item?.kind).toBe('recipe');
+    expect(item?.variants.variant).toEqual(['default', 'brand', 'destructive']);
+    expect(item?.source).toBe('src/components/DropdownMenu/classes.ts');
+    expect(item?.import).toBe('@wallarm-org/design-system/recipes');
+    expect(item?.role).not.toBe('');
+  });
+
+  it('reads a classes string and a util', () => {
+    expect(byName('surfaceClasses')).toMatchObject({ kind: 'classes', variants: {}, defaults: {} });
+    expect(byName('focusRingClasses')?.source).toBe('src/recipes/index.ts');
+    expect(byName('cn')?.kind).toBe('util');
+  });
+
+  it('lists every runtime export, not the VariantProps type', () => {
+    expect(recipes.every(r => r.role.length > 0)).toBe(true);
+    expect(byName('VariantProps')).toBeUndefined();
+    expect(recipes.length).toBe(37);
+  });
+});
