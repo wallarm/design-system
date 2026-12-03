@@ -1,7 +1,15 @@
-import { type ComponentProps, type ReactElement, StrictMode } from 'react';
+import {
+  type ComponentProps,
+  type ReactElement,
+  StrictMode,
+  startTransition,
+  useEffect,
+} from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { hydrateRoot, type Root as ReactRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import {
   type TreeItemData,
   type TreeRow,
@@ -954,5 +962,116 @@ describe('Tree primitive', () => {
       warn.mockRestore();
       add.mockRestore();
     }
+  });
+});
+
+// B19 probes (R294): one case per UI SDK 64223f12 tree fix, titled by its commit subject. Ours has
+// no `current` (aria-current page) option, so 87353eeb has nothing to probe.
+describe('UI SDK 64223f12 tree fixes', () => {
+  function Leaf({ value }: { value: string }) {
+    return (
+      <Item value={value} data-testid={value}>
+        <Row>
+          <Checkbox data-testid={`${value}-check`} aria-label={`Check ${value}`} />
+          {value}
+        </Row>
+      </Item>
+    );
+  }
+  function Rows({ gen, values }: { gen: number; values: string[] }) {
+    return (
+      <Root aria-label='Files' defaultExpanded={['env']}>
+        <Item value='env' branch data-testid='env'>
+          <Row>
+            <Checkbox data-testid='env-check' aria-label='Check env' />
+            env
+          </Row>
+          <Group>
+            {values.map(value => (
+              <Leaf key={`${gen}-${value}`} value={value} />
+            ))}
+          </Group>
+        </Item>
+      </Root>
+    );
+  }
+
+  // 0df3568a, from packages/web/test/tree-rows.test.ts. Nested mode has no aria-posinset (the
+  // groups give the place), so the rows' place shows as the tree's shape: the branch's check
+  // reaches every row, and its mixed state counts each once.
+  it("keep a tree row's place when it is written again as a new element", async () => {
+    const { rerender } = render(<Rows gen={1} values={['a', 'b']} />);
+    rerender(<Rows gen={2} values={['new', 'a', 'b']} />);
+    expect(items().map(el => el.dataset.testid)).toEqual(['env', 'new', 'a', 'b']);
+    await userEvent.click(item('a-check'));
+    expect(checkedOf('env')).toBe('mixed');
+    await userEvent.click(item('env-check'));
+    expect(['new', 'a', 'b'].map(checkedOf)).toEqual(['true', 'true', 'true']);
+    expect(checkedOf('env')).toBe('true');
+  });
+
+  // 6c1ea680, from packages/react/test/tree-hydration.test.tsx. Ours takes an item's parent from
+  // the Item around it (context), not from the parent's props, and renders no aria-level in nested
+  // mode, so the depth shows as the parent the check cascade follows.
+  it("keep a tree item's depth when a render yields inside its branch", async () => {
+    // Longer than React's 5ms time slice, so hydration yields between a branch and its items.
+    function Slow() {
+      const until = performance.now() + 10;
+      while (performance.now() < until) {
+        // Busy: hold the render past the slice.
+      }
+      return null;
+    }
+    let done: () => void = () => undefined;
+    const hydrated = new Promise<void>(resolve => {
+      done = resolve;
+    });
+    function App() {
+      useEffect(() => done(), []);
+      return (
+        <Root aria-label='Files' defaultExpanded={['src', 'components']}>
+          <Item value='src' branch data-testid='src'>
+            <Row>
+              <Checkbox data-testid='src-check' aria-label='Check src' />
+              src
+            </Row>
+            <Group>
+              <Item value='components' branch data-testid='components'>
+                <Row>
+                  <Checkbox data-testid='components-check' aria-label='Check components' />
+                  components
+                </Row>
+                <Group>
+                  <Slow />
+                  <Leaf value='button.tsx' />
+                </Group>
+              </Item>
+            </Group>
+          </Item>
+        </Root>
+      );
+    }
+    const container = document.body.appendChild(document.createElement('div'));
+    container.innerHTML = renderToString(<App />);
+    const errors = rs.spyOn(console, 'error').mockImplementation(() => undefined);
+    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const actEnv = env.IS_REACT_ACT_ENVIRONMENT;
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    let root: ReactRoot | undefined;
+    try {
+      startTransition(() => {
+        root = hydrateRoot(container, <App />);
+      });
+      await hydrated;
+      expect(errors.mock.calls).toEqual([]);
+    } finally {
+      env.IS_REACT_ACT_ENVIRONMENT = actEnv;
+      errors.mockRestore();
+    }
+    await userEvent.click(item('src-check'));
+    expect(checkedOf('button.tsx')).toBe('true');
+    expect(checkedOf('components')).toBe('true');
+    act(() => root?.unmount());
+    container.remove();
   });
 });

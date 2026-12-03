@@ -3,6 +3,7 @@ import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { initialFocus, isFocusable, tabbables } from '../../behaviors/tabbable';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { DEV, devWarn } from '../../kernel/dev';
 import type { ChangeDetails } from '../../kernel/types';
 import type { MenuReason } from '../menu/menuPrimitive';
 import {
@@ -279,7 +280,16 @@ export const popover = definePrimitive({
         'data-state': state.open ? 'open' : 'closed',
         'data-floating-content': '',
       }),
-      bind: (el, ctx) => ctx.api.bindContent(el, () => ctx.props.parentLayer?.() ?? null),
+      bind: (el, ctx) => {
+        // After UI SDK 349836bd: only a form inside nests. Other fields in a popover belong to the
+        // form around it, like any field in place.
+        if (DEV && el.querySelector('form') && el.parentElement?.closest('form'))
+          devWarn(
+            'WDS-B041',
+            '[behaviors] popover: The content renders inside a form, which nests forms. Render it in a Portal to put it elsewhere.',
+          );
+        return ctx.api.bindContent(el, () => ctx.props.parentLayer?.() ?? null);
+      },
       update: contentUpdate,
     },
     close: {

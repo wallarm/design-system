@@ -11,6 +11,7 @@ import { inertOutside, lockScroll } from '../../behaviors/modal';
 import { initialFocus } from '../../behaviors/tabbable';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { DEV, devWarn } from '../../kernel/dev';
 import type { ChangeDetails, Store } from '../../kernel/types';
 import {
   type CloseOptions,
@@ -437,7 +438,15 @@ export const dialog = definePrimitive({
         'data-state': state(s.open),
         style: s.modal ? undefined : { pointerEvents: 'auto' },
       }),
-      bind: (el, ctx) => ctx.api.bindContent(el, () => ctx.props.parentLayer?.() ?? null),
+      bind: (el, ctx) => {
+        // After UI SDK cfd026e5: its fields would submit the form around it.
+        if (DEV && el.parentElement?.closest('form'))
+          devWarn(
+            'WDS-B041',
+            '[behaviors] dialog: The content renders inside a form, so its fields belong to that form and Enter in one can submit it. Render it in a Portal to put it elsewhere.',
+          );
+        return ctx.api.bindContent(el, () => ctx.props.parentLayer?.() ?? null);
+      },
       update: contentUpdate,
     },
     title: {

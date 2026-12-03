@@ -1070,3 +1070,32 @@ describe('dialog primitive: pattern', () => {
     expect(await patternProblems(container, 'dialog')).toEqual([]);
   });
 });
+
+// B19 probes (R294): one case per UI SDK 64223f12 dialog fix, titled by its commit subject. Ours
+// has no async close actions (a Close part only closes), so 29306333 has nothing to probe.
+describe('UI SDK 64223f12 dialog fixes', () => {
+  // cfd026e5, from packages/core/test/popup-in-form.test.ts.
+  it('say why a dialog inside a form warns', () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      render(
+        <form>
+          <Root defaultOpen>
+            <Trigger>Edit</Trigger>
+            <Positioner>
+              <Content>
+                <Title>Edit</Title>
+                <input aria-label='Name' />
+              </Content>
+            </Positioner>
+          </Root>
+        </form>,
+      );
+      const message = warn.mock.calls.map(call => String(call[0])).join('\n');
+      expect(message).toContain('its fields belong to that form');
+      expect(message).not.toContain('nests forms');
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});

@@ -180,3 +180,22 @@ describe('the shared toast store', () => {
     expect(copy.createToastStore()).not.toBe(shared);
   });
 });
+
+// B19 probes (R294): one case per UI SDK 64223f12 toast fix, titled by its commit subject. Ours
+// reads no joined announcement (each toast is its own `role="status"`, as Zag's), so 13e84a2f
+// has nothing to probe.
+describe('UI SDK 64223f12 toast fixes', () => {
+  // ef6d8ce4, from packages/core/test/toast.test.ts. Ours keeps nothing off the store's public
+  // object, so a second copy reads and closes the shared store's toasts through it.
+  it('share toaster internals so a second copy of core finds the shared toast', async () => {
+    const first = sharedToastStore();
+    const id = first.create({ duration: Infinity, content: 'Saved' });
+    rs.resetModules();
+    const second: typeof import('./toaster') = await import('./toaster');
+    const copy = second.sharedToastStore();
+    expect(copy).toBe(first);
+    expect(copy.isVisible(id)).toBe(true);
+    copy.dismiss(id);
+    expect(first.isVisible(id)).toBe(false);
+  });
+});

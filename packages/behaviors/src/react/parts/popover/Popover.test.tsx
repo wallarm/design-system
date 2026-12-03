@@ -445,3 +445,41 @@ describe('popover primitive', () => {
     expect(document.activeElement).not.toBe(trigger());
   });
 });
+
+// B19 probes (R294): one case per UI SDK 64223f12 popover fix, titled by its commit subject.
+describe('UI SDK 64223f12 popover fixes', () => {
+  const nests = (warn: { mock: { calls: unknown[][] } }) =>
+    warn.mock.calls.some(call => String(call[0]).includes('nests forms'));
+
+  // 349836bd's popover half, from packages/core/test/popup-in-form.test.ts: a dev warning when the
+  // content holds a form and renders inside another one. Its command half is in Command.test.tsx.
+  it.each([
+    ['holding a form, warns', true],
+    ['holding only fields, stays quiet', false],
+  ])("keep a popover's command and form from submitting the form around it: %s", (_, warned) => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      render(
+        <form>
+          <Root defaultOpen>
+            <Trigger>Filter</Trigger>
+            <Positioner>
+              <Content aria-label='Filter'>
+                {warned ? (
+                  <form>
+                    <input aria-label='Name' />
+                  </form>
+                ) : (
+                  <input aria-label='Name' />
+                )}
+              </Content>
+            </Positioner>
+          </Root>
+        </form>,
+      );
+      expect(nests(warn)).toBe(warned);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});

@@ -51,6 +51,7 @@ export const DEV_CODES: Readonly<Record<DevCode, string>> = {
   'WDS-B027': '`asChild` needs a single React element child.',
   'WDS-B030': 'A controller method was called before its component attached.',
   'WDS-B040': 'An overlay opened, and no host renders it.',
+  'WDS-B041': "A popup's content renders inside a form.",
   'WDS-B050':
     'A `data-agent-*` attribute is one or two letters off an agent mark, so it does nothing.',
   'WDS-B051': "`registerTools` couldn't register a tool with the browser's WebMCP.",
