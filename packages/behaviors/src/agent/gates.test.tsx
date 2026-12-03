@@ -30,9 +30,19 @@ afterEach(() => {
 });
 
 // A toolbar with one button, which a test marks. Ours: a toolbar item stands in for a Button.
-function Buttons({ text, onClick, ...mark }: { text: string; onClick?: () => void }) {
+function Buttons({
+  text,
+  onClick,
+  label = 'Billing',
+  ...mark
+}: {
+  text: string;
+  onClick?: () => void;
+  label?: string;
+  'data-agent-confirm'?: string;
+}) {
   return (
-    <Toolbar.Root aria-label='Billing'>
+    <Toolbar.Root aria-label={label}>
       <Toolbar.Item data-testid={text} onClick={onClick} {...mark}>
         {text}
       </Toolbar.Item>
@@ -174,6 +184,136 @@ describe('data-agent-confirm', () => {
     });
     expect(late.error?.message).toMatch(/^No answer to press on c\d+ in 0 seconds\.$/);
     expect(signal?.aborted).toBe(true);
+  });
+
+  // Ours: toolbars stand in for upstream's buttons, so a step names the toolbar and its button's text.
+  it("aborting act's signal ends a step waiting on allow, skips the rest and frees the next call", async () => {
+    let signal: AbortSignal | undefined;
+    const agent = createAgent({
+      allow: (_step, context) => {
+        signal = context.signal;
+        return new Promise<boolean>(() => undefined);
+      },
+    });
+    const buy = rs.fn();
+    const save = rs.fn();
+    render(
+      <>
+        <Buttons text='Buy credits' onClick={buy} />
+        <Buttons label='Draft' text='Save' onClick={save} />
+      </>,
+    );
+    const stop = new AbortController();
+    const call = agent.act(
+      {
+        steps: [
+          { ref: 'Billing', action: 'press', args: ['Buy credits'] },
+          { ref: 'Draft', action: 'press', args: ['Save'] },
+        ],
+      },
+      { signal: stop.signal },
+    );
+    await rs.waitFor(() => expect(signal).toBeDefined());
+    stop.abort();
+    expect((await call).error).toEqual({
+      step: 0,
+      message: expect.stringMatching(/^press on c\d+ was cancelled\.$/),
+    });
+    expect(signal?.aborted).toBe(true);
+    expect(buy).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+    expect(await agent.query({ kind: 'toolbar' })).toEqual(expect.any(Array));
+  });
+
+  it('act with a signal that already aborted runs no step', async () => {
+    const agent = createAgent();
+    const onClick = rs.fn();
+    render(<Buttons text='Buy credits' onClick={onClick} />);
+    const result = await agent.act(
+      { steps: [{ ref: 'Billing', action: 'press', args: ['Buy credits'] }] },
+      { signal: AbortSignal.abort() },
+    );
+    expect(result.error).toEqual({ step: 0, message: 'press on Billing was cancelled.' });
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('aborting a call waiting for its turn settles it at once, and it never runs', async () => {
+    let answer: (ok: boolean) => void = () => undefined;
+    let signal: AbortSignal | undefined;
+    const agent = createAgent({
+      allow: (step, context) => {
+        if (!step.confirm) {
+          return true;
+        }
+        signal = context.signal;
+        return new Promise<boolean>(resolve => {
+          answer = resolve;
+        });
+      },
+    });
+    const buy = rs.fn();
+    const save = rs.fn();
+    render(
+      <>
+        <Buttons text='Buy credits' onClick={buy} data-agent-confirm='Charges $20' />
+        <Buttons label='Draft' text='Save' onClick={save} />
+      </>,
+    );
+    const first = agent.act({
+      steps: [{ ref: 'Billing', action: 'press', args: ['Buy credits'] }],
+    });
+    await rs.waitFor(() => expect(signal).toBeDefined());
+    const stop = new AbortController();
+    const second = agent.act(
+      { steps: [{ ref: 'Draft', action: 'press', args: ['Save'] }] },
+      { signal: stop.signal },
+    );
+    stop.abort();
+    expect(await second).toMatchObject({
+      ok: false,
+      error: { step: 0, message: 'press on Draft was cancelled.' },
+      steps: [],
+      values: {},
+    });
+    expect(signal?.aborted).toBe(false);
+    answer(true);
+    expect(await first).toMatchObject({ ok: true });
+    expect(buy).toHaveBeenCalledTimes(1);
+    await agent.query({ kind: 'toolbar' });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("a call cancelled while it waits for its turn rejects when its input can't be read", async () => {
+    let answer: (ok: boolean) => void = () => undefined;
+    let asked = false;
+    const agent = createAgent({
+      allow: () => {
+        asked = true;
+        return new Promise<boolean>(resolve => {
+          answer = resolve;
+        });
+      },
+    });
+    const onClick = rs.fn();
+    render(
+      <>
+        <Buttons text='Buy credits' />
+        <Buttons label='Draft' text='Save' onClick={onClick} />
+      </>,
+    );
+    const first = agent.act({
+      steps: [{ ref: 'Billing', action: 'press', args: ['Buy credits'] }],
+    });
+    await rs.waitFor(() => expect(asked).toBe(true));
+    const stop = new AbortController();
+    // Ours: until `malformed` reads act's input (Task 12, cede51f3), input with no steps is what
+    // can't be read; upstream's is a step holding a BigInt.
+    const second = agent.act({ steps: null } as never, { signal: stop.signal });
+    stop.abort();
+    await expect(second).rejects.toThrow(TypeError);
+    answer(false);
+    await first;
+    expect(onClick).not.toHaveBeenCalled();
   });
 });
 

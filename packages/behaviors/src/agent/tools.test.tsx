@@ -156,6 +156,33 @@ describe('agent', () => {
     remove();
   });
 
+  it("through WebMCP, a refusal by registerTools' allow isn't reported as the person's", async () => {
+    const tools = new Map<string, { execute: Execute }>();
+    Object.assign(document, {
+      modelContext: {
+        registerTool: async (tool: { name: string; execute: Execute }) => {
+          tools.set(tool.name, tool);
+        },
+      },
+    });
+    const agent = createAgent({ allow: () => true });
+    const onClick = rs.fn();
+    render(
+      <Button.Root onClick={onClick} data-agent-confirm='Charges $20'>
+        Buy credits
+      </Button.Root>,
+    );
+    const remove = registerTools(agent, { allow: step => step.action !== 'press' });
+    expect(
+      await tools.get('act')?.execute({ steps: [{ ref: 'Buy credits', action: 'press' }] }),
+    ).toMatchObject({
+      ok: false,
+      error: { message: expect.stringMatching(/^The app refused press on c\d+\.$/) },
+    });
+    expect(onClick).not.toHaveBeenCalled();
+    remove();
+  });
+
   it('through WebMCP, a call the browser cancels stops waiting and frees the next call', async () => {
     const tools = new Map<string, { execute: Execute }>();
     Object.assign(document, {

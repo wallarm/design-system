@@ -1216,9 +1216,13 @@ function createAgent(
   }
 
   // `registerTools`' own `allow`, for the calls the browser's agent makes,
-  // and the signal that agent aborts when it gives a call up.
+  // and the signal of the running `act`, aborted when its caller gives up.
   let callerAllow: Allow | undefined;
   let callerSignal: AbortSignal | undefined;
+
+  // The check that last refused a step, so a refusal by `registerTools`' own
+  // isn't reported as the person's.
+  let refusedBy: Allow | undefined;
 
   // The answer of `allow` and then `registerTools`' own, or a failed step when
   // they take longer than `timeout`, since calls run one at a time and a
@@ -1244,7 +1248,11 @@ function createAgent(
     });
     const answer = async () => {
       for (const check of checks) {
-        if (controller.signal.aborted || !(await check(step, { signal: controller.signal }))) {
+        if (controller.signal.aborted) {
+          return false;
+        }
+        if (!(await check(step, { signal: controller.signal }))) {
+          refusedBy = check;
           return false;
         }
       }
@@ -1318,7 +1326,7 @@ function createAgent(
       }
       if (!(await allowed(step))) {
         throw new Error(
-          confirm
+          confirm && refusedBy === options.allow
             ? `The person said no to "${confirm}".`
             : `The app refused ${action} on ${entry.ref}.`,
         );
@@ -1843,6 +1851,13 @@ function createAgent(
     const touched = new Set<string>();
     let error: { step: number; message: string } | undefined;
     for (const [index, step] of steps.entries()) {
+      if (callerSignal?.aborted) {
+        error = {
+          step: index,
+          message: `${step.action} on ${step.ref} was cancelled.`,
+        };
+        break;
+      }
       // Ours: the step's first change's reason, and whether a change callback canceled (R267).
       resolved = undefined;
       stepped = undefined;
@@ -2004,6 +2019,63 @@ function createAgent(
     return next;
   };
 
+  // What `act` returns for a call cancelled before its turn, with no values,
+  // since reading the page then would show what the running call has. Ours: no
+  // `malformed` yet (Task 12, cede51f3), so input whose steps can't be read throws.
+  const cancelledAct = (input: { steps: AgentStep[] }): AgentOutcome => {
+    const [step] = input.steps as [AgentStep];
+    return {
+      ok: false,
+      error: {
+        step: 0,
+        message: `${step.action} on ${step.ref} was cancelled.`,
+      },
+      steps: [],
+      appeared: [],
+      values: {},
+    };
+  };
+
+  // A call cancelled while it waits for its turn, like behind a confirm the
+  // person hasn't answered, settles at once and never runs.
+  const askingToo = <T>(
+    allow: Allow | undefined,
+    signal: AbortSignal | undefined,
+    run: () => Promise<T>,
+    cancelled?: () => T,
+  ) =>
+    new Promise<T>((resolve, reject) => {
+      const stop = () => {
+        try {
+          resolve((cancelled as () => T)());
+        } catch (error) {
+          reject(error);
+        }
+      };
+      if (cancelled && signal?.aborted) {
+        return stop();
+      }
+      if (cancelled) {
+        signal?.addEventListener('abort', stop, { once: true });
+      }
+      inTurn(async () => {
+        signal?.removeEventListener('abort', stop);
+        if (cancelled && signal?.aborted) {
+          return;
+        }
+        callerAllow = allow;
+        callerSignal = signal;
+        try {
+          resolve(await run());
+        } catch (error) {
+          reject(error);
+        } finally {
+          callerAllow = undefined;
+          callerSignal = undefined;
+        }
+      });
+    });
+
   const agent = {
     /**
      * Every component on the page, as an agent sees it, then the ones that
@@ -2028,10 +2100,20 @@ function createAgent(
      * together. A step names its component by ref, or by its label or row
      * text, whole words regardless of case and accents, so it can reach one
      * an earlier step brought onto the page, or by a test id on one of its
-     * parts. Stops at the first step that fails, and says which.
+     * parts. Stops at the first step that fails, and says which. When `signal`
+     * aborts, a step waiting on `allow` fails as cancelled and later steps
+     * don't run; a call still waiting for its turn settles at once and never runs.
      */
-    act: (input: { steps: AgentStep[] }): Promise<AgentOutcome> =>
-      inTurn(() => act(input.steps ?? [])),
+    act: (
+      input: { steps: AgentStep[] },
+      options?: { signal?: AbortSignal },
+    ): Promise<AgentOutcome> =>
+      askingToo(
+        undefined,
+        options?.signal,
+        () => act(input.steps ?? []),
+        () => cancelledAct(input),
+      ),
     /**
      * Finds components without listing the page. `text` matches a
      * component's label or row text by whole words, and a list's items, which
@@ -2046,27 +2128,28 @@ function createAgent(
      * Calls `listener` with every change to a component, from a person or an
      * agent, with its ref, label, reason, source and value before, until the
      * returned function runs. The same as `observe`: a change an interaction
-     * commits, like a slider's drag, comes once, when it commits.
+     * commits, like a slider's drag, comes once, when it commits. A change to
+     * a component that's hidden, which `snapshot` leaves out, isn't reported,
+     * apart from it opening or closing.
      */
     subscribe: (listener: (change: ObservedChange) => void): (() => void) =>
-      listen(change => {
-        if (!entries.get(change.ref)?.offLimits) {
+      listen((change, parts) => {
+        // Nothing bound yet says nothing about whether it shows, like a
+        // click replayed while the page hydrates.
+        const hidden = parts.length > 0 && !parts.some(part => isShown(part.el));
+        if (!entries.get(change.ref)?.offLimits && (change.key === 'open' || !hidden)) {
           listener(change);
         }
       }),
   };
   guardedActions.set(agent.act, (steps, guard) => inTurn(() => act(steps, guard)));
   allowing.set(agent, (input, allow, signal) =>
-    inTurn(async () => {
-      callerAllow = allow;
-      callerSignal = signal;
-      try {
-        return await act(input.steps ?? []);
-      } finally {
-        callerAllow = undefined;
-        callerSignal = undefined;
-      }
-    }),
+    askingToo(
+      allow,
+      signal,
+      () => act(input.steps ?? []),
+      () => cancelledAct(input),
+    ),
   );
   return agent;
 }
