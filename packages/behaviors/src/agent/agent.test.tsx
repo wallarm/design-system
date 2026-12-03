@@ -410,7 +410,7 @@ describe('agent query', () => {
     const pickers = (await agent.query({ kind: 'picker' })) as AgentComponent[];
     expect(pickers.map(component => component.label)).toEqual(['Region']);
     expect(await agent.query({})).toEqual({
-      error: 'query takes text, within or kind. snapshot lists everything.',
+      error: 'query takes text, within, kind or closed. snapshot lists what is on the page.',
     });
   });
 

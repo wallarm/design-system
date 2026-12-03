@@ -1,16 +1,13 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // A labelled section and a fieldset's legend name the region a component is
 // in, without the text a page keeps from agents. Ours: dialog triggers stand
-// in for upstream's buttons, and until the snapshot carries `section` (Task 12,
-// cede51f3) a region's name is read the way upstream's `sectionsOf` reads it,
-// through `nameOf`; the `A > B` step half of the first test lands with it.
+// in for upstream's buttons.
 
 import type { ReactNode } from 'react';
 import { afterEach, expect, it } from '@rstest/core';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render } from '@testing-library/react';
 import * as Dialog from '../react/parts/dialog/Dialog';
-import { createAgent } from './index';
-import { nameOf } from './marks';
+import { type Agent, createAgent } from './index';
 import { offPage } from './registry';
 
 afterEach(() => {
@@ -18,20 +15,20 @@ afterEach(() => {
   offPage.clear();
 });
 
-const regions = 'fieldset, section';
+// What the snapshot says for each "Delete": the region around it.
+const sections = (agent: Agent) =>
+  agent
+    .snapshot()
+    .filter(entry => entry.label === 'Delete' && !entry.offPage)
+    .map(entry => entry.section);
 
-// What upstream's snapshot says for each "Delete": the name of the region around it.
-const sections = () =>
-  ['Draft', 'Account', 'Card 4242'].flatMap(name => {
-    const trigger = screen.queryByTestId(`delete-${name}`);
-    const region = trigger?.closest(regions);
-    return region ? [nameOf(region).slice(0, 80) || undefined] : [];
-  });
-
-function Delete({ name }: { name: string }) {
+function Delete({ name, onPress }: { name: string; onPress?: (name: string) => void }) {
+  const press = () => onPress?.(name);
   return (
     <Dialog.Root>
-      <Dialog.Trigger data-testid={`delete-${name}`}>Delete</Dialog.Trigger>
+      <Dialog.Trigger data-testid={`delete-${name}`} onClick={press}>
+        Delete
+      </Dialog.Trigger>
     </Dialog.Root>
   );
 }
@@ -50,17 +47,23 @@ it.each([
       </fieldset>
     ),
   ],
-] as const)('%s tells two buttons of one name apart', (_, wrap) => {
+] as const)('%s tells two buttons of one name apart', async (_, wrap) => {
+  const pressed: string[] = [];
+  const onPress = (name: string) => {
+    pressed.push(name);
+  };
   render(
     <div>
       {['Draft', 'Account'].map(name => (
-        <div key={name}>{wrap(name, <Delete name={name} />)}</div>
+        <div key={name}>{wrap(name, <Delete name={name} onPress={onPress} />)}</div>
       ))}
     </div>,
   );
   const agent = createAgent();
-  expect(agent.snapshot().filter(entry => entry.label === 'Delete')).toHaveLength(2);
-  expect(sections()).toEqual(['Draft', 'Account']);
+  expect(sections(agent)).toEqual(['Draft', 'Account']);
+  const outcome = await agent.act({ steps: [{ ref: 'Account > Delete', action: 'press' }] });
+  expect(outcome.error).toBeUndefined();
+  expect(pressed).toEqual(['Account']);
 });
 
 // Two buttons of one name, each in a fieldset whose legend `legend` writes.
@@ -86,7 +89,7 @@ async function twoFieldsets(
   const agent = createAgent();
   expect(agent.snapshot().filter(entry => entry.label === 'Delete')).toHaveLength(2);
   const found = JSON.stringify([agent.snapshot(), await agent.query({ text: 'Delete' })]);
-  return { sections: sections(), found };
+  return { sections: sections(agent), found };
 }
 
 it.each(['data-agent-hidden', 'data-agent-secret'])(

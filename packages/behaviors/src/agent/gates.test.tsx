@@ -306,9 +306,10 @@ describe('data-agent-confirm', () => {
     });
     await rs.waitFor(() => expect(asked).toBe(true));
     const stop = new AbortController();
-    // Ours: until `malformed` reads act's input (Task 12, cede51f3), input with no steps is what
-    // can't be read; upstream's is a step holding a BigInt.
-    const second = agent.act({ steps: null } as never, { signal: stop.signal });
+    const second = agent.act(
+      { steps: [{ ref: 'Save', action: 'press', unexpected: 1n } as never] },
+      { signal: stop.signal },
+    );
     stop.abort();
     await expect(second).rejects.toThrow(TypeError);
     answer(false);
@@ -697,15 +698,21 @@ describe('closed sections', () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it('a confirm-marked section is opened only once allow is asked with its confirm', async () => {
+  // After UI SDK cede51f3: a look never opens a marked section, whatever `allow` answers; a step
+  // that names the section opens it, and asks.
+  it('a confirm-marked section is never opened to look, and a step that names it asks', async () => {
     const onValueChange = rs.fn();
     render(
       <Billing mark={{ 'data-agent-confirm': 'Open billing?' }} onValueChange={onValueChange} />,
     );
     expect((await createAgent().act({ steps: [step] })).ok).toBe(false);
-    expect(onValueChange).not.toHaveBeenCalled();
     const allow = rs.fn(() => true);
-    await createAgent({ allow }).act({ steps: [step] });
+    expect((await createAgent({ allow }).act({ steps: [step] })).ok).toBe(false);
+    expect(allow).not.toHaveBeenCalled();
+    expect(onValueChange).not.toHaveBeenCalled();
+    await createAgent({ allow }).act({
+      steps: [{ ref: 'accordion', action: 'open', args: ['billing'] }],
+    });
     expect(allow).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'open', args: ['billing'], confirm: 'Open billing?' }),
       expect.anything(),

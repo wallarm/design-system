@@ -1,8 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // A set step that waited for a late take lets the change render before the next step. Ours:
-// React checkbox parts stand in for `bind`, the owner's late take is a rerender, and the
-// inert component's refusal is our "takes no … now" until upstream's "is behind what is open"
-// (cede51f3) lands with Task 12.
+// React checkbox parts stand in for `bind`, and the owner's late take is a rerender.
 import { afterEach, expect, it, rs } from '@rstest/core';
 import { cleanup, render, screen } from '@testing-library/react';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
@@ -62,6 +60,6 @@ it('a step after a change its parent takes late waits for the page to render it'
     ],
   });
   await rs.advanceTimersByTimeAsync(2000);
-  expect((await outcome).error?.message).toMatch(/takes no setChecked now/);
+  expect((await outcome).error?.message).toMatch(/is behind what is open/);
   expect((screen.getByTestId('terms') as HTMLInputElement).checked).toBe(false);
 });

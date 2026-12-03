@@ -53,7 +53,7 @@ const regions = () => [
 
 interface ComponentCase {
   name: string;
-  render: () => ReactNode;
+  render: (options?: Record<string, unknown>) => ReactNode;
 }
 
 const componentCases: ComponentCase[] = [
@@ -149,8 +149,8 @@ const componentCases: ComponentCase[] = [
   },
   {
     name: 'slider',
-    render: () => (
-      <Slider.Root defaultValue={[20]}>
+    render: (options = {}) => (
+      <Slider.Root defaultValue={[20]} {...options}>
         <Slider.Control>
           <Slider.Thumb index={0} aria-label='Volume' />
         </Slider.Control>
@@ -207,10 +207,11 @@ const settle = () => act(async () => undefined);
 async function mountCase(
   component: ComponentCase,
   wrap: HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string> = {},
+  options: Record<string, unknown> = {},
 ) {
   const changes: ObservedChange[] = [];
   stops.push(observe(change => changes.push(change)));
-  const view = render(<div {...wrap}>{component.render()}</div>);
+  const view = render(<div {...wrap}>{component.render(options)}</div>);
   await settle();
   return {
     root: view.container,
@@ -350,11 +351,16 @@ describe.each(componentCases)('$name', component => {
     const logged: ObservedChange[] = [];
     stops.push(observe(change => logged.push(change)));
     const agent = createAgent();
-    const mounted = await mountCase(component, { 'data-agent-secret': '' });
+    // A range wide enough for the number below, which a slider's own would refuse.
+    const mounted = await mountCase(
+      component,
+      { 'data-agent-secret': '' },
+      component.name === 'slider' ? { max: 1_000_000 } : {},
+    );
     const [entry = { ref: '', component: '' }] = onPage(agent);
     const told: unknown[] = [];
     const held: string[] = [];
-    for (const value of ['zq7canary', 739146]) {
+    for (const value of ['zq7canary', '2031-07-19', 739146]) {
       const outcome = await agent.act({
         steps: [{ ref: entry.ref, action: 'setValue', args: [value] }],
       });

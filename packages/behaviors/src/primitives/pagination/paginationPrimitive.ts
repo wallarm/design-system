@@ -156,6 +156,8 @@ export const pagination = definePrimitive({
       next: api => api.next(),
       previous: api => api.previous(),
     },
+    // After UI SDK cede51f3: another page can hold what an agent's step names.
+    reveals: true,
   },
   slots: {
     root: {
