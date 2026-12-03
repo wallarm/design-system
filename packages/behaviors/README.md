@@ -1,0 +1,27 @@
+# @wallarm-org/behaviors
+
+The Ark-free behaviors engine behind the Wallarm Design System: framework-free state machines, keyboard and focus behaviors, collections, dates and layers (layer 1), React parts built on them (layer 2), and a testing kit that checks a widget against its WAI-ARIA pattern. The design-system lab builds its component twins on it.
+
+## Entries
+
+- `.`: layer 1, framework-free (no React).
+- `./react`: layer 2, React parts on layer 1.
+- `./testing`: the testing kit (pattern checks, name warnings).
+
+Layer rule: a source imports only its own layer or a lower one, type-only imports included. Inside `src` the ranks are `kernel` (0), then `behaviors`, `collections`, `text`, `date` and `image` (1), then `primitives`, `testing` and the root entry (2), then `react` (3). Only `react` imports React, and nothing here imports the design system or the lab. `src/layers.test.ts` enforces it.
+
+License: MIT AND Apache-2.0. See [`LICENSE`](./LICENSE) and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) for the code ported from UI SDK.
+
+## Publish checklist
+
+The package is `"private": true` and publishes nothing yet. Before the first release:
+
+- [ ] Get the user's go-ahead, a Jira key in the branch and title, and run `/vestige-audit`.
+- [ ] Drop `"private": true`. Add `publishConfig` `{ "access": "public", "registry": "https://registry.npmjs.org/" }` and `repository.directory`.
+- [ ] Add a semantic-release config with `behaviors-v*` tags, cloned from `packages/gen-ui`. The first version is `1.0.0`.
+- [ ] Add scope `releaseRules` so that `feat(behaviors)` bumps neither DS nor MCP. Verify that `release: false` overrides `breaking: true`.
+- [ ] Make `require-migration` skip behaviors-only breaks, which get a behaviors CHANGELOG entry instead. Tie `@stable` removals to that entry.
+- [ ] Set up npm Trusted Publishing (OIDC) for `@wallarm-org/behaviors`.
+- [ ] Wire `pnpm --filter @wallarm-org/behaviors check:packed` into CI before release.
+- [ ] Audit import side effects, then decide on `"sideEffects": false`.
+- [ ] Release order: behaviors is on npm before any DS release that imports it. Then move behaviors from DS `devDependencies` to `dependencies`.

@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Behaviors kernel for the Wallarm Design System",
-  "license": "MIT",
+  "license": "MIT AND Apache-2.0",
   "type": "module",
   "exports": {
     ".": {
@@ -24,6 +24,9 @@
   },
   "files": [
     "dist",
+    "docs",
+    "skills",
+    "LICENSE",
     "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
@@ -35,10 +38,13 @@
     "lint": "biome check",
     "lint:fix": "biome check --fix",
     "compiler:audit": "tsx scripts/compilerAudit.ts",
-    "check:types": "tsx scripts/checkPublicTypes.ts"
+    "check:types": "tsx scripts/checkPublicTypes.ts",
+    "check:packed": "tsx scripts/checkPacked.ts",
+    "prepublishOnly": "prepare-publish",
+    "postpublish": "restore-package"
   },
   "dependencies": {
-    "@floating-ui/dom": "1.8.0"
+    "@floating-ui/dom": "^1.8.0"
   },
   "devDependencies": {
     "@babel/core": "7.29.7",
@@ -52,6 +58,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@wallarm-org/publish-scripts": "workspace:*",
     "@wallarm-org/rstest-config": "workspace:*",
     "@wallarm-org/typescript-config": "workspace:*",
     "babel-plugin-react-compiler": "1.0.0",
@@ -63,8 +70,8 @@
     "typescript": "catalog:"
   },
   "peerDependencies": {
-    "react": "^19.2.3",
-    "react-dom": "^19.2.3"
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "peerDependenciesMeta": {
     "react": {
