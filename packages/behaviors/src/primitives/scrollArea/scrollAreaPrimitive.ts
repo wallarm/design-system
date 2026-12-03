@@ -284,6 +284,9 @@ function createScrollView(
       const stop = bindTabStop(
         el,
         () => tabStop() && (store.get().overflowX || store.get().overflowY),
+        // A viewport that doesn't scroll leaves the tab order (4a222ce7); `tabStop` false keeps
+        // its viewport untouched (active-descendant lists, DS parity).
+        { skipWhenUnwanted: tabStop },
       );
       checkTabStop = stop.check;
       measure();

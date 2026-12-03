@@ -62,17 +62,23 @@ function remaining(animations: Animation[]) {
   return longestLeft;
 }
 
+// A scroll-driven animation runs on its scroller's timeline, so it has no end in time.
+const onClock = (animation: Animation) => !animation.timeline || !('source' in animation.timeline);
+
 /**
  * Calls `done` once every running animation on `el` has finished or been canceled, or after a
  * timeout from the computed durations plus 50 ms, so an infinite or stuck animation cannot block
- * it. Transitions are ignored. Right away when nothing animates. Needs `el.getAnimations`.
+ * it. Transitions and scroll-driven animations are ignored. Right away when nothing animates.
+ * Needs `el.getAnimations`.
  * Returns a cancel.
  * @experimental
  */
 export function whenFinished(el: HTMLElement, done: () => void): () => void {
   let finished = false;
   // Reading animations flushes styles, so animations just triggered are included.
-  const animations = el.getAnimations().filter(animation => !isTransition(animation));
+  const animations = el
+    .getAnimations()
+    .filter(animation => !isTransition(animation) && onClock(animation));
   const finish = () => {
     if (finished) {
       return;

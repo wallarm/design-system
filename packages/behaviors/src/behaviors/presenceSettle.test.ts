@@ -94,6 +94,19 @@ describe('whenFinished', () => {
     expect(stopped).not.toHaveBeenCalled();
   });
 
+  // From f5d0ab3f (`building-blocks.test.ts`, `animateOut`).
+  it("a scroll-driven animation inside doesn't hold the exit", async () => {
+    const scrolling = {
+      finished: new Promise(() => undefined),
+      timeline: { source: document.body },
+      effect: { getComputedTiming: () => ({ endTime: 100_000, localTime: 0 }) },
+    } as unknown as Animation;
+    const done = rs.fn();
+    whenExitEnds(element([scrolling]), done);
+    await rs.advanceTimersByTimeAsync(1000);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
   it('whenExitEnds uses it when getAnimations exists', async () => {
     const done = rs.fn();
     whenExitEnds(element([fake().animation]), done);

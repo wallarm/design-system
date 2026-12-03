@@ -144,10 +144,15 @@ function bindTabStop(
   wanted: () => boolean,
   {
     skipWhenHolding = false,
+    skipWhenUnwanted = false,
   }: {
     // A scroller holding focusable content leaves the tab order with
     // `tabindex="-1"`, since Firefox makes every scroller a stop of its own.
     skipWhenHolding?: boolean;
+    // Chromium makes a scroller that overflows by under a pixel a stop,
+    // though it can't scroll.
+    // Deviation: also a function, read at each check (the scroll area's `tabStop` option).
+    skipWhenUnwanted?: boolean | (() => boolean);
   } = {},
 ) {
   // Binding again, like React's StrictMode does, finds the stop written last time.
@@ -157,7 +162,10 @@ function bindTabStop(
     if (authored) {
       return;
     }
-    const stop = wanted() && !holds ? '0' : skipWhenHolding ? '-1' : null;
+    const want = wanted();
+    const skipUnwanted =
+      typeof skipWhenUnwanted === 'function' ? skipWhenUnwanted() : skipWhenUnwanted;
+    const stop = want && !holds ? '0' : skipWhenHolding || (skipUnwanted && !want) ? '-1' : null;
     if (el.getAttribute('tabindex') === stop) {
       return;
     }
