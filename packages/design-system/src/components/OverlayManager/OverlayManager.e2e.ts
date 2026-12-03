@@ -260,7 +260,7 @@ test.describe('Component: OverlayManager', () => {
       await expect(getEditUserContent(page)).toBeHidden();
     });
 
-    test('Should move focus into the drawer form when it arrives', async ({ page }) => {
+    test("Should move focus to the panel's close button when it arrives", async ({ page }) => {
       await overlayStory.goto(page, 'Whole Skeleton');
       const release = await holdScripts(page);
       await openWholeEditUser(page);
@@ -275,6 +275,25 @@ test.describe('Component: OverlayManager', () => {
       await expect(page.getByTestId('whole-edit-user--close')).toBeFocused();
     });
 
+    test('Should keep the header and the footer in place when the panel replaces the skeleton', async ({
+      page,
+    }) => {
+      await overlayStory.goto(page, 'Whole Skeleton');
+      const release = await holdScripts(page);
+      await openWholeEditUser(page);
+      await expect(getWholeEditUserLoading(page)).toBeAttached();
+      await waitForAnimations(page);
+      const boxOf = (slot: string) => page.getByTestId(`whole-edit-user--${slot}`).boundingBox();
+      const skeletonHeader = await boxOf('skeleton--header');
+      const skeletonFooter = await boxOf('skeleton--footer');
+
+      await release();
+      await expect(page.getByTestId('whole-edit-user-name')).toBeVisible();
+
+      expect(await boxOf('header')).toEqual(skeletonHeader);
+      expect(await boxOf('footer')).toEqual(skeletonFooter);
+    });
+
     test('Should focus the same element on a warm open', async ({ page }) => {
       await overlayStory.goto(page, 'Whole Skeleton');
       await openWholeEditUser(page);
@@ -287,7 +306,9 @@ test.describe('Component: OverlayManager', () => {
 
       await openWholeEditUser(page);
 
-      await expect(getWholeEditUserLoading(page)).toHaveCount(0);
+      // Read once, without retrying: a warm open's first commit has the panel and no status, while
+      // a cold one would show the skeleton first and pass a retrying check once the panel is in.
+      expect(await getWholeEditUserLoading(page).count()).toBe(0);
       await expect(close).toBeFocused();
     });
 

@@ -1053,8 +1053,8 @@ describe('DrawerSkeleton', () => {
 
   it.each(overlays)(
     "%s: names and describes the dialog with the skeleton's title and description",
-    async (_, Overlay) => {
-      render(<Overlay />);
+    async (_, Root) => {
+      render(<Root />);
       // zag links the title and the description a frame after open, if they are rendered by then.
       await flushLayers();
 
@@ -1072,11 +1072,11 @@ describe('DrawerSkeleton', () => {
 
   it.each(overlays)(
     '%s: keeps every element out of the tab order and focuses the content',
-    async (_, Overlay) => {
+    async (_, Root) => {
       // jsdom has no layout, so zag's tabbable check would see nothing as visible: report a width
       // as a browser does, so a tabbable × would take the initial focus here too.
       rs.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100);
-      render(<Overlay />);
+      render(<Root />);
       await flushLayers();
 
       const content = screen.getByTestId('s--content');
@@ -1088,9 +1088,9 @@ describe('DrawerSkeleton', () => {
 
   it.each(overlays)(
     '%s: closes from the × and keeps focus off it on mousedown',
-    async (_, Overlay) => {
+    async (_, Root) => {
       const onOpenChange = rs.fn();
-      render(<Overlay onOpenChange={onOpenChange} />);
+      render(<Root onOpenChange={onOpenChange} />);
       await flushLayers();
       const close = screen.getByTestId('s--skeleton--close');
 

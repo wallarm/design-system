@@ -9,7 +9,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Button } from '../Button';
@@ -284,8 +284,8 @@ const NoticeBody = ({ fallback }: { fallback: string }) => (
 const NoticePart = lazyOverlayBody(async () => NoticeBody, { fallback: null });
 
 /**
- * Opens the stories' split edit drawer, whose form guards itself with useOverlayGuard and saves with
- * close(true).
+ * Opens the stories' header-first edit drawer, whose form guards itself with useOverlayGuard and
+ * saves with close(true).
  */
 const SplitEditUserOpener = ({ onResult }: { onResult: (saved?: boolean) => void }) => {
   const editUser = useOverlay(SplitEditUserOverlay);
@@ -332,9 +332,18 @@ describe('lazyOverlayBody', () => {
           <Opener definition={split.Overlay} onResult={rs.fn()} />
         </OverlayProvider>,
       );
+      // Reads the status in the microtask after it mounts, where no timer can have run yet:
+      // screen readers speak a live region's changes, not what it starts with.
+      let statusAtMount: string | null | undefined;
+      const observer = new MutationObserver(() => {
+        const mounted = screen.queryByTestId('split--loading');
+        if (mounted && statusAtMount === undefined) statusAtMount = mounted.textContent;
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
 
       await user.click(screen.getByTestId('open'));
       const content = await screen.findByTestId('split--content');
+      observer.disconnect();
       // The shell's first commit: the real header, the skeleton and the loading status.
       const title = screen.getByTestId('split--title');
       expect(title).toHaveTextContent('Edit Jane');
@@ -342,8 +351,7 @@ describe('lazyOverlayBody', () => {
       const status = screen.getByTestId('split--loading');
       expect(status).toHaveAttribute('role', 'status');
       expect(status).not.toHaveAttribute('aria-busy');
-      // Empty when it mounts: screen readers speak a live region's changes, not what it starts with.
-      expect(status).toBeEmptyDOMElement();
+      expect(statusAtMount).toBe('');
       expect(screen.queryByTestId('form-field')).toBeNull();
       await flushLayers();
       expect(status).toHaveTextContent('Loading');
@@ -538,7 +546,8 @@ describe('lazyOverlayBody', () => {
 
     await user.click(screen.getByTestId('open'));
 
-    // The overlay's own boundary takes it, as any render error: once, and without an exit.
+    // The overlay's own boundary takes it, as any render error: onError once, open() resolves
+    // undefined, and the shell never commits.
     await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(undefined));
     await flushLayers();
     expect(onError).toHaveBeenCalledExactlyOnceWith(fallbackError);
@@ -836,9 +845,10 @@ describe('lazyOverlayBody', () => {
   });
 });
 
-describe("the stories' split edit drawer", () => {
-  // The story form's first load takes 1.5 s.
-  const loadTimeout = { timeout: 3000 };
+describe("the stories' header-first edit drawer", () => {
+  // These tests are about the guard, not the skeleton: load the form's code once, whose first
+  // load takes 1.5 s, so each open renders the form at once.
+  beforeAll(() => SplitEditUserOverlay.preload(), 5000);
 
   /** Opens the drawer and edits the name once the form is in; returns the spy on `open()`. */
   const openAndEdit = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -849,7 +859,7 @@ describe("the stories' split edit drawer", () => {
       </OverlayProvider>,
     );
     await user.click(screen.getByTestId('open-edit-user'));
-    await user.type(await screen.findByTestId('edit-user-name', {}, loadTimeout), '-Smith');
+    await user.type(await screen.findByTestId('edit-user-name'), '-Smith');
     await flushLayers();
     return onResult;
   };
