@@ -29,7 +29,7 @@ import { stubTabbableLayout } from './__tests__/overlayTestUtils';
 import { defineOverlay } from './defineOverlay';
 import { lazyOverlayBody } from './lazyOverlayBody';
 import { OverlayProvider } from './OverlayProvider';
-import { SplitEditUserOverlay } from './stories/SplitEditUserDrawer';
+import { SplitEditUserOverlay } from './stories/frameOverlays';
 import type { OverlayController, OverlayDefinition, OverlayProps } from './types';
 import { useOverlay } from './useOverlay';
 

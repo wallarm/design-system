@@ -11,13 +11,16 @@ import {
 import { HStack, VStack } from '../Stack';
 import { Text } from '../Text';
 import { OverlayProvider } from './OverlayProvider';
-import { WholeEditUserOverlay, WholeInviteUserOverlay } from './stories/frameOverlays';
+import {
+  SplitEditUserOverlay,
+  WholeEditUserOverlay,
+  WholeInviteUserOverlay,
+} from './stories/frameOverlays';
 import {
   ConfirmDeleteOverlay,
   EditUserOverlay,
   SlowConfirmDeleteOverlay,
 } from './stories/overlays';
-import { SplitEditUserOverlay } from './stories/SplitEditUserDrawer';
 import { useOverlay } from './useOverlay';
 
 const DESCRIPTION = [
