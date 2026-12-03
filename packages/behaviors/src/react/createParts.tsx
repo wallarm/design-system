@@ -59,18 +59,25 @@ export type PartProps<E extends Tag, SlotProps = Record<never, never>> = Omit<
 type BareProps<O> = O & { children?: ReactNode; 'data-testid'?: string };
 
 /**
- * The root takes the primitive's options (and `ids`, overriding generated ids per slot) as props;
- * other parts take their slot's typed inputs (`slotProps`), else an optional `value` (their key).
+ * The root takes the primitive's options (and `ids`, overriding generated ids per slot, and a
+ * `controller` from `createController<A>()`) as props; other parts take their slot's typed inputs
+ * (`slotProps`), else an optional `value` (their key).
  * @stable
  */
-export type Parts<O, E extends Record<string, PartSpec>, Slots = unknown> = {
+export type Parts<O, E extends Record<string, PartSpec>, Slots = unknown, A = unknown> = {
   [K in keyof E & string as Pascal<K>]: ComponentType<
     K extends 'root'
       ? TagOf<E[K]> extends Tag
-        ? PartProps<TagOf<E[K]>, O & { ids?: Ids<keyof E & string> }>
-        : BareProps<O & { ids?: Ids<keyof E & string> }>
+        ? PartProps<TagOf<E[K]>, RootOptions<O, E, A>>
+        : BareProps<RootOptions<O, E, A>>
       : PartProps<TagOf<E[K]> & Tag, InputsOf<Slots, K>>
   >;
+};
+
+type RootOptions<O, E, A> = O & {
+  ids?: Ids<keyof E & string>;
+  /** Drives this instance's api while it's mounted (`createController`). @experimental */
+  controller?: A;
 };
 
 type InputsOf<Slots, K extends string> =
@@ -486,7 +493,7 @@ export function createParts<
   A,
   Slots,
   E extends { [K in keyof Slots]: PartSpec } & Record<string, PartSpec>,
->(primitive: Primitive<O, S, A, Slots>, elements: E): Parts<O, E, Slots> & PartsRoot<S, A> {
+>(primitive: Primitive<O, S, A, Slots>, elements: E): Parts<O, E, Slots, A> & PartsRoot<S, A> {
   const kernel = primitive as unknown as Primitive<O, S, A, unknown>;
   const slots = primitive.config.slots as Record<string, SlotDefinition<S, A>>;
   const HandleContext = createContext<PrimitiveHandle<O, S, A> | undefined>(undefined);
@@ -560,5 +567,5 @@ export function createParts<
     const id = (slot: string, key?: string) => slotId(handle.instance.id, options, slot, key);
     return select(readState(kernel, stored as S, options), handle.api, id);
   }
-  return Object.assign(parts, { useRoot }) as unknown as Parts<O, E, Slots> & PartsRoot<S, A>;
+  return Object.assign(parts, { useRoot }) as unknown as Parts<O, E, Slots, A> & PartsRoot<S, A>;
 }

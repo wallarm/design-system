@@ -157,7 +157,11 @@ export interface DateInputApi {
   focus(type?: EditableType): void;
 }
 
-/** The api the slot handlers reach (the public `DateInputApi` plus their entry points). */
+/**
+ * The api the slot handlers reach (the public `DateInputApi` plus their entry points); exported so
+ * the parts' `controller` prop type can be named.
+ * @experimental
+ */
 export interface DateInputInternals extends DateInputApi {
   segmentEls: Map<EditableType, HTMLElement>;
   order(): HTMLElement[];

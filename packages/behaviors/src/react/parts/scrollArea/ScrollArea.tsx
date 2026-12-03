@@ -26,7 +26,7 @@ type Tag<S> = (S extends { as: infer A } ? A : S) & keyof JSX.IntrinsicElements;
 
 /** @experimental */
 export type ScrollAreaParts<E extends ScrollAreaElements> = Omit<
-  Parts<ScrollAreaOptions, E, ScrollAreaSlots>,
+  Parts<ScrollAreaOptions, E, ScrollAreaSlots, ScrollAreaApi>,
   'Thumb'
 > &
   PartsRoot<ScrollAreaState, ScrollAreaApi> & {

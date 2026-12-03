@@ -17,7 +17,17 @@ import type {
 } from '../../kernel/types';
 import { reportChange } from '../../kernel/watchers';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
-import { contentUpdate, type OverlayState, stopExit, trackPresence, whileOpen } from '../overlay';
+import {
+  type CloseOptions,
+  contentUpdate,
+  type OpenOptions,
+  type OpenResult,
+  type OverlayState,
+  overlayOpen,
+  stopExit,
+  trackPresence,
+  whileOpen,
+} from '../overlay';
 import {
   initialFocus,
   isContextPress,
@@ -108,7 +118,15 @@ export interface MenuApi {
    */
   settled(): Promise<void>;
   /** Opens or closes it through `onOpenChange`; false when canceled. */
-  setOpen(open: boolean, reason?: MenuReason, event?: Event): boolean;
+  setOpen(open: boolean, reason?: MenuReason, event?: Event, close?: CloseOptions): boolean;
+  /**
+   * Opens it with `imperative` and resolves at the next close with its reason, source and
+   * `returnValue`; `payload` is `payload()` until then.
+   * @experimental
+   */
+  open(options?: OpenOptions): Promise<OpenResult<MenuReason>>;
+  /** The payload of the `open()` that opened it, until the close. @experimental */
+  payload(): unknown;
   highlight(value: string | null, reason?: MenuHighlightReason): void;
   /** The open menu's layer: the logical parent of a popup opened from inside it. */
   layer(): Layer | null;
@@ -376,7 +394,12 @@ export const menu = definePrimitive({
       });
     });
 
-    const setOpen = (open: boolean, reason: MenuReason = 'imperative', event?: Event) => {
+    const setOpen = (
+      open: boolean,
+      reason: MenuReason = 'imperative',
+      event?: Event,
+      close?: CloseOptions,
+    ) => {
       // A keyboard or context open the parent ignored must not carry into a later open.
       // ponytail: an open that arrives by the prop alone, after a request the parent ignored, still
       // applies that request's `pending` highlight and `contextPoint`; tag requests if that bites.
@@ -393,7 +416,7 @@ export const menu = definePrimitive({
       // A trigger click that closes focuses the trigger, as Zag `focusTrigger`: Safari and macOS
       // Firefox focus no button on press, so focus would fall to the body.
       restore = open || reason === 'trigger-press' || restoresFocus(reason, event);
-      const done = change('open', open, { reason, event });
+      const done = change('open', open, { reason, event, ...close });
       if (!done) restore = true;
       // Closing one level by key hands the highlight back to its trigger item.
       if (done && !open && (reason === 'escape' || reason === 'arrow-left')) {
@@ -670,6 +693,7 @@ export const menu = definePrimitive({
         safeArea.stop();
       },
       setOpen,
+      ...overlayOpen<MenuReason>(ctx, setOpen),
       highlight,
       settled: presence.settled,
       layer: () => layer,

@@ -3,7 +3,17 @@ import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
-import { contentUpdate, type OverlayState, stopExit, trackPresence, whileOpen } from '../overlay';
+import {
+  type CloseOptions,
+  contentUpdate,
+  type OpenOptions,
+  type OpenResult,
+  type OverlayState,
+  overlayOpen,
+  stopExit,
+  trackPresence,
+  whileOpen,
+} from '../overlay';
 
 /** @experimental */
 export type HoverCardReason =
@@ -47,7 +57,15 @@ export interface HoverCardApi {
    */
   settled(): Promise<void>;
   /** Opens or closes it at once through `onOpenChange`; false when canceled. */
-  setOpen(open: boolean, reason?: HoverCardReason, event?: Event): boolean;
+  setOpen(open: boolean, reason?: HoverCardReason, event?: Event, close?: CloseOptions): boolean;
+  /**
+   * Opens it with `imperative` and resolves at the next close with its reason, source and
+   * `returnValue`; `payload` is `payload()` until then.
+   * @experimental
+   */
+  open(options?: OpenOptions): Promise<OpenResult<HoverCardReason>>;
+  /** The payload of the `open()` that opened it, until the close. @experimental */
+  payload(): unknown;
   /** The open card's layer: the logical parent of a popover or tooltip opened from inside it. */
   layer(): Layer | null;
   /** For the parts: each binds its element, and the returned cleanup unbinds it. */
@@ -106,10 +124,15 @@ export const hoverCard = definePrimitive({
         run();
       }, ms);
     };
-    const setOpen = (open: boolean, reason: HoverCardReason = 'imperative', event?: Event) => {
+    const setOpen = (
+      open: boolean,
+      reason: HoverCardReason = 'imperative',
+      event?: Event,
+      close?: CloseOptions,
+    ) => {
       clear();
       const { mounted, open: was } = store.get();
-      const details = { reason, event, reopen: open && mounted && !was };
+      const details = { reason, event, reopen: open && mounted && !was, ...close };
       return change('open', open, details);
     };
     // Back to `closed` from `opening`: Zag calls `onOpenChange(false)` for a card that never
@@ -145,6 +168,7 @@ export const hoverCard = definePrimitive({
 
     return {
       setOpen,
+      ...overlayOpen<HoverCardReason>(ctx, setOpen),
       settled: presence.settled,
       layer: () => layer,
       bindTrigger: el => {

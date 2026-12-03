@@ -1,5 +1,6 @@
 import { whenExitEnds } from '../behaviors/presence';
-import type { Store } from '../kernel/types';
+import { changeSource } from '../kernel/source';
+import type { ChangeSource, PrimitiveContext, Store } from '../kernel/types';
 
 /** The state an overlay primitive shares: whether it is open, and whether its content is in the page. */
 export interface OverlayState {
@@ -114,3 +115,148 @@ export function presenceUpdate<K extends string>(key: K, settles = false) {
 
 /** A content slot's `update`: the content stays mounted (`mounted`) until its exit animation ends. */
 export const contentUpdate = presenceUpdate('mounted', true);
+
+/**
+ * What an overlay's `open()` resolves with: why and how it closed next (upstream `PopupResult`).
+ * `unmount` when it left the page while open.
+ * @experimental
+ */
+export interface OpenResult<R extends string, V = string> {
+  reason: R | 'unmount';
+  source: ChangeSource;
+  /** What the close passed (`setOpen(false, reason, event, { returnValue })`). */
+  returnValue?: V;
+}
+
+/**
+ * What an overlay's `open()` takes: `payload` is what `api.payload()` returns until the close, and
+ * aborting `signal` closes it (`imperative`); one aborted already opens nothing.
+ * @experimental
+ */
+export interface OpenOptions {
+  payload?: unknown;
+  signal?: AbortSignal;
+}
+
+/**
+ * What a close may carry besides its reason and event: `returnValue` resolves `open()` with it.
+ * @experimental
+ */
+export interface CloseOptions {
+  returnValue?: string;
+}
+
+/** What `openResult` reads of an overlay's context (any overlay's, whatever its other state keys). */
+type OverlayContext = Pick<
+  PrimitiveContext<unknown, OverlayState>,
+  'store' | 'onChange' | 'onConnect'
+>;
+
+/**
+ * The promise `open()` returns (upstream `result` / `unopened`): `show` asks to open, and the
+ * promise resolves with the reason, source and `returnValue` of the next close, at once with
+ * `imperative` when the open is refused or `signal` was aborted already, and with `unmount` when
+ * the instance disconnects while one is pending. Aborting `signal` later calls `hide`. Opens that
+ * overlap share one promise.
+ */
+export function openResult<R extends string>(
+  ctx: OverlayContext,
+  hide: () => void,
+): (show: () => boolean, signal?: AbortSignal) => Promise<OpenResult<R>> {
+  let pending:
+    | { promise: Promise<OpenResult<R>>; resolve: (result: OpenResult<R>) => void }
+    | undefined;
+  // The accepted close the store is closing for; a close the owner made by itself has none.
+  let requested: OpenResult<R> | undefined;
+  const settle = (result: OpenResult<R>) => {
+    const done = pending;
+    pending = undefined;
+    done?.resolve(result);
+  };
+  ctx.onChange((key, value, details) => {
+    if (key !== 'open') return;
+    if (value) {
+      requested = undefined;
+      return;
+    }
+    const { returnValue } = details as { returnValue?: string };
+    requested = {
+      reason: details.reason as R,
+      source: details.source,
+      ...(returnValue !== undefined && { returnValue }),
+    };
+  });
+  ctx.onConnect(() => {
+    let { open } = ctx.store.get();
+    const unsubscribe = ctx.store.subscribe(() => {
+      const next = ctx.store.get().open;
+      if (next === open) return;
+      open = next;
+      if (open) return;
+      // An uncontrolled close tells `onChange` after the store: read its details a microtask later.
+      queueMicrotask(() => {
+        if (ctx.store.get().open) return;
+        settle(requested ?? { reason: 'imperative' as R, source: 'programmatic' });
+        requested = undefined;
+      });
+    });
+    return () => {
+      unsubscribe();
+      settle({ reason: 'unmount', source: 'programmatic' });
+    };
+  });
+  const unopened = () =>
+    Promise.resolve<OpenResult<R>>({
+      reason: 'imperative' as R,
+      source: changeSource('imperative'),
+    });
+  return (show, signal) => {
+    if (signal?.aborted || !show()) return unopened();
+    if (!pending) {
+      let resolve!: (result: OpenResult<R>) => void;
+      const promise = new Promise<OpenResult<R>>(done => {
+        resolve = done;
+      });
+      pending = { promise, resolve };
+    }
+    if (signal) {
+      const abort = () => hide();
+      signal.addEventListener('abort', abort, { once: true });
+      pending.promise.then(() => signal.removeEventListener('abort', abort));
+    }
+    return pending.promise;
+  };
+}
+
+/**
+ * An overlay api's `open(options)` and `payload()` on its `setOpen`: `open` stores the payload for
+ * this open (put back when the open is refused) and opens with `imperative`; the close clears it.
+ * @internal
+ */
+export function overlayOpen<R extends string>(
+  ctx: OverlayContext,
+  setOpen: (open: boolean, reason: 'imperative') => boolean,
+) {
+  const result = openResult<R>(ctx, () => setOpen(false, 'imperative'));
+  let payload: unknown;
+  ctx.onConnect(() => {
+    let { open } = ctx.store.get();
+    return ctx.store.subscribe(() => {
+      const next = ctx.store.get().open;
+      if (next === open) return;
+      open = next;
+      if (!open) payload = undefined;
+    });
+  });
+  return {
+    payload: () => payload,
+    open: ({ payload: next, signal }: OpenOptions = {}) =>
+      result(() => {
+        const before = payload;
+        payload = next;
+        const opened = setOpen(true, 'imperative');
+        if (!opened) payload = before;
+        return opened;
+      }, signal),
+  };
+}

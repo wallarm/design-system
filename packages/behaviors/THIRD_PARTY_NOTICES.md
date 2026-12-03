@@ -49,6 +49,7 @@ Ported files (keep this list current):
 - `src/primitives/calendar/calendarModel.ts` and the ported cases of `calendarModel.test.ts`, from `packages/core/src/components/calendar/calendar-model.ts` and `packages/core/test/calendar.test.ts`
 - `src/primitives/calendar/calendarPrimitive.ts` (api and slots, controller dropped) and the api cases of `src/react/parts/calendar/Calendar.test.tsx`, from `packages/core/src/components/calendar/{calendar-api,calendar}.ts` and `packages/core/test/calendar.test.ts`
 - The `pageLocale`, `bindPageLocale` and `localeOf` additions to `src/text/locale.ts`, from `packages/core/src/foundation/text/locale.ts`
+- `src/kernel/controller.ts` and `controller.test.tsx`, from `packages/core/src/foundation/kernel/controller.ts` and `packages/core/test/controller-swap.test.ts`; `openResult` in `src/primitives/overlay.ts` after `foundation/popups/popup-steps.ts` (`result`, `unopened`, `PopupResult`)
 - `src/text/number.ts` and `number.test.ts`, from `foundation/number/format.ts`, `foundation/number/parse.ts` and `test/number.test.ts` (the format and parse cases)
 - `src/text/match.ts` and `match.test.ts`, from `foundation/text/match.ts` and `test/match.test.ts`
 - `src/text/typeahead.ts` and `typeahead.test.ts`, from `foundation/text/typeahead.ts` and `test/typeahead.test.ts`

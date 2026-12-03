@@ -13,8 +13,12 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, Store } from '../../kernel/types';
 import {
+  type CloseOptions,
   contentUpdate,
+  type OpenOptions,
+  type OpenResult,
   type OverlayState,
+  overlayOpen,
   presenceUpdate,
   stopExit,
   trackPresence,
@@ -75,7 +79,15 @@ export interface DialogApi {
   settled(): Promise<void>;
   isOpen(): boolean;
   /** Opens or closes it through `onOpenChange`; false when canceled. */
-  setOpen(open: boolean, reason?: DialogReason, event?: Event): boolean;
+  setOpen(open: boolean, reason?: DialogReason, event?: Event, close?: CloseOptions): boolean;
+  /**
+   * Opens it with `imperative` and resolves at the next close with its reason, source and
+   * `returnValue`; `payload` is `payload()` until then.
+   * @experimental
+   */
+  open(options?: OpenOptions): Promise<OpenResult<DialogReason>>;
+  /** The payload of the `open()` that opened it, until the close. @experimental */
+  payload(): unknown;
   /** The content's layer while open: the logical parent of an overlay opened inside it. */
   layer(): Layer | null;
   /** For the parts: each binds its element, and the returned cleanup unbinds it. */
@@ -192,8 +204,12 @@ export const dialog = definePrimitive({
     let backdrop: HTMLElement | null = null;
     let positioner: HTMLElement | null = null;
     let layer: Layer | null = null;
-    const setOpen = (open: boolean, reason: DialogReason = 'imperative', event?: Event) =>
-      change('open', open, { reason, event });
+    const setOpen = (
+      open: boolean,
+      reason: DialogReason = 'imperative',
+      event?: Event,
+      close?: CloseOptions,
+    ) => change('open', open, { reason, event, ...close });
     ctx.onConnect(() => {
       let { open } = store.get();
       return store.subscribe(() => {
@@ -327,6 +343,7 @@ export const dialog = definePrimitive({
     return {
       isOpen: () => store.get().open,
       setOpen,
+      ...overlayOpen<DialogReason>(ctx, setOpen),
       settled: presence.settled,
       layer: () => layer,
       bindTrigger: el => {
