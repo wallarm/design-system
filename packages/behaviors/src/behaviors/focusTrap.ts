@@ -126,15 +126,28 @@ export function trapFocus(
       return go((event.shiftKey ? stops[at - 1] : stops[at]) ?? (event.shiftKey ? end : first));
     }
     const next = stops[index + (event.shiftKey ? -1 : 1)];
-    if (!next) return;
-    // From one container to the next (Tour: content, then target), wherever each sits.
-    const boxOf = (el: Element) => boxes.find(box => box.contains(el));
-    // WebKit and Firefox skip a radio group whose checked radio is behind
-    // the trap, so the trap steps into such a group itself.
-    const group = (next as HTMLInputElement).checked ? [] : radioGroup(next);
-    const skipped =
-      group.some(radio => radio.checked) && !group.includes(active as HTMLInputElement);
-    if (skipped || (active && boxOf(active) !== boxOf(next))) go(next);
+    if (next) {
+      // From one container to the next (Tour: content, then target), wherever each sits.
+      const boxOf = (el: Element) => boxes.find(box => box.contains(el));
+      // WebKit and Firefox skip a radio group whose checked radio is behind
+      // the trap, so the trap steps into such a group itself.
+      const group = (next as HTMLInputElement).checked ? [] : radioGroup(next);
+      const skipped =
+        group.some(radio => radio.checked) && !group.includes(active as HTMLInputElement);
+      if (skipped || (active && boxOf(active) !== boxOf(next))) return go(next);
+    }
+    // Safari's default Tab moves only between text fields, so from the last
+    // one it skips the buttons after it and lands on the body.
+    setTimeout(() => {
+      const now = doc.activeElement;
+      if (
+        !released &&
+        top() &&
+        !(now && (within(entry, now) || inPersistentLayer(now) || options.contains?.(now)))
+      ) {
+        ((event.shiftKey ? end : first) ?? boxes[0])?.focus({ preventScroll: true });
+      }
+    });
   };
 
   // Zag's pull-back: focus that lands outside goes back to the last node focused inside.

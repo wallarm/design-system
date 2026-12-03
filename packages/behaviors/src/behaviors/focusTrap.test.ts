@@ -108,6 +108,35 @@ describe('trapFocus', () => {
     expect(tab(byId('first')).defaultPrevented).toBe(false);
   });
 
+  // UI SDK 8060d16d: Safari's default Tab moves only between text fields, so from the last one
+  // it skips the buttons after it and lands on the body, with no focusin to pull it back.
+  it("Tab keeps focus inside where the browser's Tab skips the buttons", async () => {
+    render(`
+      <button id="page">Page</button>
+      <div id="content" tabindex="-1">
+        <button id="first">First</button><input id="field" /><button id="last">Last</button>
+      </div>`);
+    trap(() => [byId('content')]);
+    await frame();
+    byId('field').focus();
+    expect(tab(byId('field')).defaultPrevented).toBe(false);
+    byId('field').blur();
+    expect(document.activeElement).toBe(document.body);
+    await new Promise(resolve => setTimeout(resolve));
+    expect(active()).toBe('first');
+    // Shift+Tab lands on the last stop; a native move that stays inside is left alone.
+    byId('field').focus();
+    tab(byId('field'), true);
+    byId('field').blur();
+    await new Promise(resolve => setTimeout(resolve));
+    expect(active()).toBe('last');
+    byId('field').focus();
+    tab(byId('field'));
+    byId('last').focus();
+    await new Promise(resolve => setTimeout(resolve));
+    expect(active()).toBe('last');
+  });
+
   it('Shift+Tab on the content itself goes to the last stop; no stops keeps focus on it', async () => {
     render(`${DIALOG}<div id="empty" tabindex="-1"><p>Text</p></div>`);
     const release = trap(() => [byId('content')]);

@@ -29,7 +29,7 @@ Ported files (keep this list current):
 - The `bindPersistentLayer`, `persistentLayers` and `keep` additions to `src/behaviors/layers.ts`, from `packages/core/src/foundation/platform/layers.ts`
 - `src/behaviors/overlays.ts` and `overlays.test.ts`, from `packages/core/src/page/overlays/overlays.ts` and `packages/core/test/toast.test.ts` (the overlay host cases)
 - `src/behaviors/modal.ts` and `modal.test.ts`, from `packages/core/src/foundation/popups/modal.ts`, `foundation/platform/style.ts` and `foundation/platform/env.ts`
-- `src/behaviors/focusTrap.ts` and `focusTrap.test.ts`, from `packages/core/src/foundation/popups/popup.ts` (the Tab wrap from the trap mode) and `packages/core/test/focus-trap.test.ts` (the radio-group cases)
+- `src/behaviors/focusTrap.ts` and `focusTrap.test.ts`, from `packages/core/src/foundation/popups/popup.ts` (the Tab wrap from the trap mode) and `packages/core/test/focus-trap.test.ts` (the radio-group cases); fixes from 64223f12: 8060d16d (Safari's Tab, with `tests/specs/dialog.spec.ts` as a unit case)
 - `src/primitives/scrollArea/scrollAreaModel.ts`, `scrollAreaModel.test.ts` and the view binds in `scrollAreaPrimitive.ts`, from `packages/core/src/components/scroll-area/*` and `packages/core/test/scroll-area.test.ts`
 - `src/behaviors/shortcut.ts` and `shortcut.test.ts`, from `packages/core/src/foundation/platform/platform.ts` and `packages/core/test/shortcuts.test.ts`; fixes from 64223f12: 4c9967d1, ac251ffb
 - `src/primitives/toast/toaster.ts`, `toastTimers.ts`, `toaster.test.ts` and `toastTimers.test.ts`, from `packages/core/src/components/toast/{toaster,toast-timers}.ts` and `packages/core/test/toast.test.ts`
