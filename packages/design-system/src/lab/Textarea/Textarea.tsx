@@ -1,6 +1,6 @@
 import type { FC, InputEvent, Ref, TextareaHTMLAttributes } from 'react';
 import type { VariantProps } from 'class-variance-authority';
-import { useMergedRef } from '@wallarm-org/behaviors/react';
+import { useMergedRef, useNativeField } from '@wallarm-org/behaviors/react';
 import { inputVariants } from '../../components/Input/classes';
 import { textareaHeightVariants, textareaPaddingVariants } from '../../components/Textarea/classes';
 import { useAutoResize } from '../../components/Textarea/useAutoResize';
@@ -50,7 +50,10 @@ export const Textarea: FC<TextareaProps> = ({
   );
   const mergedRef = useMergedRef<HTMLTextAreaElement>(
     autoResizeRef,
-    useMergedRef<HTMLTextAreaElement>(control?.ref, ref),
+    useMergedRef<HTMLTextAreaElement>(
+      useNativeField(),
+      useMergedRef<HTMLTextAreaElement>(control?.ref, ref),
+    ),
   );
 
   const handleInput = (event: InputEvent<HTMLTextAreaElement>) => {

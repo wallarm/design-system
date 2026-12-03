@@ -475,6 +475,12 @@ export {
   menu,
 } from './primitives/menu/menuPrimitive';
 export {
+  type NativeFieldApi,
+  type NativeFieldOptions,
+  type NativeFieldState,
+  nativeField,
+} from './primitives/nativeField/nativeFieldPrimitive';
+export {
   isNumberInputInvalid,
   type NumberInputChangeDetails,
   type NumberInputCommitDetails,

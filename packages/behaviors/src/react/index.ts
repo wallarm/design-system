@@ -290,5 +290,6 @@ export {
 export { Slot, type SlotProps } from './Slot';
 export { TestIdProvider, useTestId } from './testId';
 export { useAsyncOptions } from './useAsyncOptions';
+export { useNativeField } from './useNativeField';
 export { type PrimitiveHandle, usePrimitive, useSlotState } from './usePrimitive';
 export { useVirtualizer } from './useVirtualizer';

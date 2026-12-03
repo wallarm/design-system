@@ -1,0 +1,65 @@
+import { createChange } from '../../kernel/createChange';
+import { definePrimitive } from '../../kernel/definePrimitive';
+import { type TextControl, writeValue } from '../../kernel/writeValue';
+
+// A plain `<input>` or `<textarea>` as an instance, so the watchers (and the agent bridge) see it
+// (bridge.md D8). The element owns its value: the store only mirrors it, so `value` is a state key
+// for the changes, values and history the bridge keeps, and the hook never passes it as an option.
+
+/** @experimental */
+export type NativeFieldOptions = Record<never, never>;
+
+/** @experimental */
+export interface NativeFieldState {
+  value: string;
+}
+
+/** @experimental */
+export interface NativeFieldApi {
+  /** Starts mirroring `el`: each `input` reports a `value` change. Returns the unbind. */
+  bind(el: TextControl): () => void;
+  /** The bound element's value, else the last one mirrored. */
+  getValue(): string;
+  /** Writes the value as typing would (`input` fires); whether the element now holds it. */
+  setValue(value: string): boolean;
+}
+
+/**
+ * A native text field (`input`, `textarea`) joined to the kernel, unchanged in markup and behavior.
+ * @experimental
+ */
+export const nativeField = definePrimitive({
+  name: 'native-field',
+  state: (_options: NativeFieldOptions): NativeFieldState => ({ value: '' }),
+  controlled: ['value'],
+  agent: {
+    actions: { setValue: (api: NativeFieldApi, value: string) => api.setValue(String(value)) },
+    read: (_state, api) => ({ value: api.getValue() }),
+  },
+  api: (ctx): NativeFieldApi => {
+    const change = createChange(ctx);
+    let bound: TextControl | null = null;
+    return {
+      bind(el) {
+        bound = el;
+        // The value it starts with is not a change; it is the `previous` of the first one.
+        ctx.store.set({ value: el.value });
+        const onInput = (event: Event) => {
+          change('value', el.value, { reason: 'input-change', event });
+        };
+        el.addEventListener('input', onInput);
+        return () => {
+          el.removeEventListener('input', onInput);
+          if (bound === el) bound = null;
+        };
+      },
+      getValue: () => bound?.value ?? ctx.store.get().value,
+      setValue(value) {
+        if (!bound) return false;
+        writeValue(bound, value, { asUser: true });
+        return bound.value === value;
+      },
+    };
+  },
+  slots: { root: {} },
+});
