@@ -355,7 +355,8 @@ const propsListeners = new WeakMap<HTMLElement, () => void>();
 export const partPropsChanged = (el: HTMLElement): void => propsListeners.get(el)?.();
 
 // A part's `shortcut` prop: runs `run` on its keys while the part is bound, in the layer `el` is in
-// (a trigger's page, an item's menu), and adopts the client's platform into `state.apple`.
+// (a trigger's page, an item's menu), and adopts the client's platform into `state.apple`. A
+// disabled part ignores its keys, as a disabled button ignores clicks (upstream's `if (props.disabled)`).
 export function bindSlotShortcut(
   el: HTMLElement,
   ctx: { readonly props: { shortcut?: string }; store: Store<{ apple: boolean }> },
@@ -367,7 +368,11 @@ export function bindSlotShortcut(
       if (propsListeners.get(el) === listener) propsListeners.delete(el);
     };
   };
-  return bindPartShortcut(() => ctx.props.shortcut, run, { layer: el }, onProps, ctx.store);
+  const guarded: ShortcutHandler = event => {
+    if (el.matches(':disabled') || el.getAttribute('aria-disabled') === 'true') return;
+    run(event);
+  };
+  return bindPartShortcut(() => ctx.props.shortcut, guarded, { layer: el }, onProps, ctx.store);
 }
 
 // A part's `aria-keyshortcuts` for its `shortcut` prop on this platform.
