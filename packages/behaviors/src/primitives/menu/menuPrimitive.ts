@@ -17,7 +17,7 @@ import type {
 } from '../../kernel/types';
 import { reportChange } from '../../kernel/watchers';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
-import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
+import { contentUpdate, type OverlayState, stopExit, trackPresence, whileOpen } from '../overlay';
 import {
   initialFocus,
   isContextPress,
@@ -51,6 +51,8 @@ export type MenuHighlightReason = 'pointer' | 'keyboard' | 'typeahead' | 'close'
 export interface MenuOptions {
   open?: boolean;
   defaultOpen?: boolean;
+  /** Called once the content has finished animating in (`true`), or out and unmounted (`false`). */
+  onOpenChangeComplete?: (open: boolean) => void;
   onOpenChange?: (open: boolean, details: ChangeDetails<MenuReason>) => void;
   /** Where the content sits; `autoPosition`'s defaults when not given. */
   positioning?: PositionOptions;
@@ -100,6 +102,11 @@ export interface MenuState extends OverlayState {
 
 /** @experimental */
 export interface MenuApi {
+  /**
+   * Resolves once the content's enter or exit animation has finished; at once when nothing animates.
+   * @experimental
+   */
+  settled(): Promise<void>;
   /** Opens or closes it through `onOpenChange`; false when canceled. */
   setOpen(open: boolean, reason?: MenuReason, event?: Event): boolean;
   highlight(value: string | null, reason?: MenuHighlightReason): void;
@@ -275,6 +282,7 @@ export const menu = definePrimitive({
     options.highlightedValue === undefined ? {} : { highlighted: options.highlightedValue },
   controlled: ['open'],
   options: {
+    onOpenChangeComplete: 'callback',
     positioning: 'value',
     anchorPoint: 'value',
     highlightedValue: 'string',
@@ -288,6 +296,7 @@ export const menu = definePrimitive({
     open: 'boolean',
   },
   api: (ctx): MenuInternals => {
+    const presence = trackPresence(ctx);
     const change = createChange(ctx);
     const { store, options } = ctx;
     let trigger: HTMLElement | null = null;
@@ -662,6 +671,7 @@ export const menu = definePrimitive({
       },
       setOpen,
       highlight,
+      settled: presence.settled,
       layer: () => layer,
       closeChain,
       select,
@@ -704,6 +714,7 @@ export const menu = definePrimitive({
         });
       },
       bindContent: (el, parent) => {
+        presence.see(el);
         content = el;
         const stop = whileOpen(store, () => {
           const own = pushLayer({

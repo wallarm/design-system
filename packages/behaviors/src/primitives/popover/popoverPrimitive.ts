@@ -5,7 +5,7 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 import type { MenuReason } from '../menu/menuPrimitive';
-import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
+import { contentUpdate, type OverlayState, stopExit, trackPresence, whileOpen } from '../overlay';
 import type { SelectReason } from '../select/selectPrimitive';
 
 /**
@@ -27,6 +27,8 @@ export type PopoverReason =
 export interface PopoverOptions {
   open?: boolean;
   defaultOpen?: boolean;
+  /** Called once the content has finished animating in (`true`), or out and unmounted (`false`). */
+  onOpenChangeComplete?: (open: boolean) => void;
   onOpenChange?: (open: boolean, details: ChangeDetails<PopoverReason>) => void;
   /** Where the content sits; `autoPosition`'s defaults when not given. */
   positioning?: PositionOptions;
@@ -101,6 +103,11 @@ export function restoresFocus(reason: PopoverReason | MenuReason | SelectReason,
 
 /** @stable */
 export interface PopoverApi {
+  /**
+   * Resolves once the content's enter or exit animation has finished; at once when nothing animates.
+   * @experimental
+   */
+  settled(): Promise<void>;
   /** Opens or closes it through `onOpenChange`; false when canceled. */
   setOpen(open: boolean, reason?: PopoverReason, event?: Event): boolean;
   /** The open popover's layer: the logical parent of a popover or tooltip opened from inside it. */
@@ -124,6 +131,7 @@ export const popover = definePrimitive({
     return { open, mounted: open };
   },
   options: {
+    onOpenChangeComplete: 'callback',
     positioning: 'value',
     anchor: 'value',
     closeOnEscape: 'boolean',
@@ -131,6 +139,7 @@ export const popover = definePrimitive({
     open: 'boolean',
   },
   api: (ctx): PopoverApi => {
+    const presence = trackPresence(ctx);
     const change = createChange(ctx);
     const { store } = ctx;
     let trigger: HTMLElement | null = null;
@@ -163,6 +172,7 @@ export const popover = definePrimitive({
     });
     return {
       setOpen,
+      settled: presence.settled,
       layer: () => layer,
       bindTrigger: el => {
         trigger = el;
@@ -178,6 +188,7 @@ export const popover = definePrimitive({
             : () => undefined;
         }),
       bindContent: (el, parent) => {
+        presence.see(el);
         content = el;
         const stop = whileOpen(store, () => {
           const own = pushLayer({

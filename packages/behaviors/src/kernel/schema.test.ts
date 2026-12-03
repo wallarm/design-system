@@ -11,6 +11,7 @@ import { definePrimitive, type Primitive } from './definePrimitive';
 
 // What each primitive kept off the DOM before the schema (its `options` array, plus `ids`), and
 // `controller`: the schema must not let a prop start or stop reaching the DOM (R249).
+// The overlays' `onOpenChangeComplete` (L1-07) is new and stays off the DOM too.
 const KEPT: Record<string, string[]> = {
   accordion: ['multiple', 'collapsible', 'headingLevel'],
   avatar: [],
@@ -50,11 +51,17 @@ const KEPT: Record<string, string[]> = {
     'autoFocus',
   ],
   dateRangeInput: ['granularity', 'hourCycle', 'locale', 'layout', 'segmentText', 'autoFocus'],
-  dialog: ['closeOnEscape', 'closeOnOutsidePress', 'initialFocus', 'finalFocus'],
+  dialog: [
+    'onOpenChangeComplete',
+    'closeOnEscape',
+    'closeOnOutsidePress',
+    'initialFocus',
+    'finalFocus',
+  ],
   field: [],
   fieldSet: [],
   fileInput: ['onReject', 'maxSize', 'minSize', 'validate'],
-  hoverCard: ['openDelay', 'closeDelay', 'positioning'],
+  hoverCard: ['onOpenChangeComplete', 'openDelay', 'closeDelay', 'positioning'],
   imageCropper: ['aspectRatio', 'minZoom', 'maxZoom', 'requests'],
   listbox: [
     'multiple',
@@ -67,6 +74,7 @@ const KEPT: Record<string, string[]> = {
     'status',
   ],
   menu: [
+    'onOpenChangeComplete',
     'positioning',
     'anchorPoint',
     'highlightedValue',
@@ -101,10 +109,17 @@ const KEPT: Record<string, string[]> = {
     'autoFocus',
   ],
   pagination: [],
-  popover: ['positioning', 'anchor', 'closeOnEscape', 'closeOnOutsidePress'],
+  popover: [
+    'onOpenChangeComplete',
+    'positioning',
+    'anchor',
+    'closeOnEscape',
+    'closeOnOutsidePress',
+  ],
   radioGroup: ['orientation'],
   scrollArea: ['tabStop'],
   select: [
+    'onOpenChangeComplete',
     'items',
     'allowParentSelection',
     'parentLabel',
@@ -145,6 +160,7 @@ const KEPT: Record<string, string[]> = {
   toggleGroup: ['multiple', 'deselectable', 'loop'],
   toolbar: ['loop'],
   tooltip: [
+    'onOpenChangeComplete',
     'openDelay',
     'closeDelay',
     'closeOnPointerDown',

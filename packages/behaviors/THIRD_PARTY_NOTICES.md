@@ -28,6 +28,7 @@ Ported files (keep this list current):
 - `src/behaviors/shortcut.ts` and `shortcut.test.ts`, from `packages/core/src/foundation/platform/platform.ts` and `packages/core/test/shortcuts.test.ts`
 - `src/primitives/toast/toaster.ts`, `toastTimers.ts`, `toaster.test.ts` and `toastTimers.test.ts`, from `packages/core/src/components/toast/{toaster,toast-timers}.ts` and `packages/core/test/toast.test.ts`
 - `src/primitives/toast/toastRegionPrimitive.ts` (`naturalHeight`, the ResizeObserver measure and the attention listeners), from `packages/core/src/components/toast/toast-dom.ts` (`naturalHeight`, `watchAttention`) and `packages/core/src/components/toast/toast-api.ts` (`bindToast` measure)
+- `src/behaviors/presence.ts` (`whenFinished` and its duration helpers; transitions ignored, `measured` dropped) and `presenceSettle.test.ts`, from `packages/core/src/foundation/motion/presence.ts`
 - `src/primitives/command/commandPrimitive.ts` and its `pressKeepsFocus` item rule, from `packages/core/src/components/command/*` and `foundation/focus/press-keeps-focus.ts`
 - `src/behaviors/spatial.ts`, and the `move` option of `src/behaviors/rovingFocus.ts`, from `packages/core/src/foundation/focus/spatial.ts` and `packages/core/src/foundation/focus/roving-focus.ts`
 - The pending-focus rule in `src/behaviors/rovingFocus.ts`, from `packages/core/src/foundation/focus/roving-focus.ts` (`moveTo`, `focusPending`)

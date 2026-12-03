@@ -12,7 +12,14 @@ import { initialFocus } from '../../behaviors/tabbable';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, Store } from '../../kernel/types';
-import { contentUpdate, type OverlayState, presenceUpdate, stopExit, whileOpen } from '../overlay';
+import {
+  contentUpdate,
+  type OverlayState,
+  presenceUpdate,
+  stopExit,
+  trackPresence,
+  whileOpen,
+} from '../overlay';
 
 /** @experimental */
 export type DialogReason =
@@ -32,6 +39,8 @@ export type DialogReason =
 export interface DialogOptions {
   open?: boolean;
   defaultOpen?: boolean;
+  /** Called once the content has finished animating in (`true`), or out and unmounted (`false`). */
+  onOpenChangeComplete?: (open: boolean) => void;
   onOpenChange?: (open: boolean, details: ChangeDetails<DialogReason>) => void;
   /** Default true: traps focus, locks the scroll and makes the page inert, one frame after open. */
   modal?: boolean;
@@ -59,6 +68,11 @@ export type DialogState = OverlayState & {
 
 /** @experimental */
 export interface DialogApi {
+  /**
+   * Resolves once the content's enter or exit animation has finished; at once when nothing animates.
+   * @experimental
+   */
+  settled(): Promise<void>;
   isOpen(): boolean;
   /** Opens or closes it through `onOpenChange`; false when canceled. */
   setOpen(open: boolean, reason?: DialogReason, event?: Event): boolean;
@@ -163,6 +177,7 @@ export const dialog = definePrimitive({
   sync: options => ({ modal: options.modal ?? true, role: options.role ?? 'dialog' }),
   controlled: ['open'],
   options: {
+    onOpenChangeComplete: 'callback',
     closeOnEscape: 'boolean',
     closeOnOutsidePress: 'boolean',
     initialFocus: 'action',
@@ -170,6 +185,7 @@ export const dialog = definePrimitive({
     open: 'boolean',
   },
   api: (ctx): DialogApi => {
+    const presence = trackPresence(ctx);
     const change = createChange(ctx);
     const { store } = ctx;
     let trigger: HTMLElement | null = null;
@@ -311,6 +327,7 @@ export const dialog = definePrimitive({
     return {
       isOpen: () => store.get().open,
       setOpen,
+      settled: presence.settled,
       layer: () => layer,
       bindTrigger: el => {
         trigger = el;
@@ -334,6 +351,7 @@ export const dialog = definePrimitive({
         };
       },
       bindContent: (el, parent) => {
+        presence.see(el);
         // A closed content still in the page for its exit: focus landing in it is nobody's focus-outside.
         let exiting: (() => void) | null = null;
         const hold = () => {
