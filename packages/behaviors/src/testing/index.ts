@@ -1,3 +1,4 @@
+export { setPlatform } from '../behaviors/shortcut';
 export { accessibleName, hasAccessibleName } from '../kernel/accessibleName';
 export {
   checkPattern,

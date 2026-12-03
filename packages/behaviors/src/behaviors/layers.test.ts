@@ -5,6 +5,7 @@ import {
   insideExiting,
   type Layer,
   type LayerOptions,
+  layerFlags,
   layerOf,
   layerShared,
   persistentLayers,
@@ -334,6 +335,13 @@ describe('layers', () => {
     a.handle.remove();
     expect(topLayer()).toBeUndefined();
     expect(pressEscape().defaultPrevented).toBe(false);
+  });
+
+  it("layerFlags reads modal and escape from a layer's options", () => {
+    const dialog = layer({ preset: 'dialog', modal: () => true });
+    expect(layerFlags(dialog.handle)).toEqual({ modal: true, takesEscape: true });
+    const popover = layer({ dismissOnEscape: () => false });
+    expect(layerFlags(popover.handle)).toEqual({ modal: false, takesEscape: false });
   });
 
   it('two module instances share one stack', async () => {

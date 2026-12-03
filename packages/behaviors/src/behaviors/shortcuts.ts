@@ -1,0 +1,379 @@
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
+// Keyboard shortcuts for a whole app, scoped to the layers that are open: one key listener, one
+// set per page even when two copies of the package load. A modal dialog pauses the page's
+// shortcuts and keeps its own. From `foundation/shortcuts/{create-shortcuts,shortcut-order,
+// shortcuts}.ts` and `bindPartShortcut` of `shortcut-slot.ts`. Seams: a layer's order is its
+// `index() + 1` (the page is 0), modal and Escape come from `layerFlags`, a duplicate warns
+// `WDS-B060`, and `owner` names who registered a shortcut.
+import { DEV, devWarn } from '../kernel/dev';
+import { isComposing } from '../kernel/events';
+import type { Store } from '../kernel/types';
+import {
+  activeLayers,
+  type Layer,
+  layerFlags,
+  layerOf,
+  persistentLayers,
+  topLayer,
+} from './layers';
+import {
+  adoptPlatform,
+  ariaKeyshortcuts,
+  formatShortcut,
+  hasCommandModifier,
+  isApple,
+  matchedShortcut,
+} from './shortcut';
+
+/**
+ * Runs when a shortcut's keys are pressed. The key press is already marked handled.
+ * @experimental
+ */
+export type ShortcutHandler = (event: KeyboardEvent) => void;
+
+/**
+ * Where and when a registered shortcut runs.
+ * @experimental
+ */
+export type ShortcutOptions = {
+  /**
+   * A named scope, like `"editor"`. The shortcut runs only while `setScope(name, true)` is in effect.
+   * @defaultValue undefined, so it runs in every scope
+   */
+  scope?: string;
+  /**
+   * An element inside a popup, or a function that returns one. The shortcut belongs to that popup:
+   * it runs only while the popup is open, and keeps running while a modal is open above the page.
+   * An element on the page makes it a page shortcut, which a modal pauses. An element in a
+   * persistent layer, like a toast region, keeps it running over every modal.
+   * @defaultValue undefined, a page shortcut
+   */
+  layer?: Element | (() => Element | null | undefined);
+  /**
+   * Whether it runs while focus is in a text field: `true` always, `false` never, and
+   * `"modifier"` only when the keys hold Command, Control or Option.
+   * @defaultValue "modifier"
+   */
+  allowInInput?: boolean | 'modifier';
+  /**
+   * Whether it runs again while the keys are held down, like `j` moving through a list.
+   * @defaultValue false, so it runs once per press
+   */
+  repeat?: boolean;
+  /** Checked each time the keys are pressed, and by `list()`. The shortcut runs only while it returns true. */
+  when?: () => boolean;
+  /** What the shortcut does, for a help screen that lists them. */
+  description?: string;
+  /** Who registered it, like a test id, for `list()`. */
+  owner?: string;
+};
+
+/**
+ * A registered shortcut, as `list()` describes it for a help screen.
+ * @experimental
+ */
+export type ShortcutInfo = {
+  /** The keys it was registered with, like `"mod+k"`. */
+  keys: string;
+  /** The keys formatted for this platform: `⌘K` on Apple platforms and `Ctrl+K` elsewhere. */
+  hint: string;
+  /** The keys as `aria-keyshortcuts` names them, like `"Meta+K"`. */
+  ariaKeyshortcuts: string;
+  /** What it does, from `description`. */
+  description?: string;
+  /** Its named scope, from `scope`. */
+  scope?: string;
+  /** Who registered it, from `owner`. */
+  owner?: string;
+};
+
+/**
+ * Keys like `"mod+k"`, or a function read on every key press, for keys that change. Nothing turns
+ * it off. Several shortcuts for one action go in one string with a space between, like
+ * `"mod+shift+z mod+y"`; hints show the first.
+ * @experimental
+ */
+export type ShortcutKeys = string | (() => string | null | undefined);
+
+/**
+ * A set of keyboard shortcuts, like the shared `shortcuts`.
+ * @experimental
+ */
+export interface Shortcuts {
+  /**
+   * Registers a shortcut, like `register("mod+k", openSearch)`. Keys are `+`-separated: `mod` is
+   * Command on Apple platforms and Control elsewhere. Returns a function that unregisters it.
+   */
+  register(keys: ShortcutKeys, handler: ShortcutHandler, options?: ShortcutOptions): () => void;
+  /** The shortcuts that would run now, oldest first, formatted for this platform. */
+  list(): ShortcutInfo[];
+  /** Turns a named scope on or off. Shortcuts registered with that `scope` run only while it's on. */
+  setScope(name: string, active: boolean): void;
+  /** Whether a named scope is on. */
+  isScopeActive(name: string): boolean;
+  /** Unregisters every shortcut and stops listening. */
+  destroy(): void;
+}
+
+type Entry = {
+  keys: ShortcutKeys;
+  handler: ShortcutHandler;
+  options: ShortcutOptions;
+  id: number;
+};
+
+const keysOf = (entry: Entry) =>
+  (typeof entry.keys === 'function' ? entry.keys() : entry.keys) || undefined;
+
+const orderOf = (layer: Layer) => layer.index() + 1;
+
+/**
+ * Where a shortcut stands among the open layers: the order of the layer it belongs to, 0 for the
+ * page, or null when it belongs to an element that left the page. One in a persistent layer, like
+ * a toast region, stands above every layer, so no modal pauses it.
+ */
+export function shortcutOrder(
+  layer: ShortcutOptions['layer'],
+  find: (el: Element) => { order?: number } | undefined,
+  persistent: (el: Element) => boolean = () => false,
+  inPopup: (el: Element) => boolean = () => false,
+): number | null {
+  if (!layer) return 0;
+  const el = typeof layer === 'function' ? layer() : layer;
+  if (!el || !el.isConnected) return null;
+  if (persistent(el)) return Number.POSITIVE_INFINITY;
+  const open = find(el);
+  if (open) return open.order ?? 0;
+  return inPopup(el) ? null : 0;
+}
+
+/**
+ * Whether a shortcut at `order` may run while the topmost blocking layer, like a modal dialog,
+ * opened at `blocking`. Shortcuts of that layer and of layers opened after it run.
+ */
+export function isShortcutAllowed(order: number | null, blocking: number | undefined): boolean {
+  if (order === null) return false;
+  return blocking === undefined || order >= blocking;
+}
+
+/** Whether a key press happened while typing text, where letters are text. */
+export function isTypingIn(target: EventTarget | null | undefined): boolean {
+  if (!target || !(target as Element).tagName) return false;
+  const el = target as HTMLElement;
+  if (el.isContentEditable) return true;
+  if (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return true;
+  if (el.tagName !== 'INPUT') return false;
+  const type = (el as HTMLInputElement).type;
+  return !/^(button|checkbox|radio|submit|reset|range|color|file|image)$/.test(type);
+}
+
+const findLayer = (el: Element) => {
+  const layer = layerOf(el);
+  return layer && { order: orderOf(layer) };
+};
+const inPersistentLayer = (el: Element) => persistentLayers().some(p => p.contains(el));
+
+// Escape closes the topmost layer first, like an open tooltip, even when the
+// layers started listening after the shortcuts did.
+function escapesLayerAbove(order: number) {
+  const top = topLayer();
+  return !!top && layerFlags(top).takesEscape && orderOf(top) > order;
+}
+
+function topBlocking() {
+  let blocking: number | undefined;
+  for (const layer of activeLayers()) {
+    if (!layerFlags(layer).modal) continue;
+    const order = orderOf(layer);
+    if (blocking === undefined || order > blocking) blocking = order;
+  }
+  return blocking;
+}
+
+// The same keys on every platform, to tell conflicting registrations apart.
+function normalize(keys: string) {
+  return ariaKeyshortcuts(keys, true)
+    .split(' ')
+    .map(one => one.split('+').sort().join('+'));
+}
+
+/**
+ * Creates a set of keyboard shortcuts with one key listener. The page has one, the shared
+ * `shortcuts`, which components and apps register into.
+ * @experimental
+ */
+export function createShortcuts(): Shortcuts {
+  const entries: Entry[] = [];
+  const scopes = new Set<string>();
+  let next = 0;
+  let off: (() => void) | undefined;
+
+  // A shortcut's place among the layers, if it may run at all right now.
+  function runnable(entry: Entry, blocking: number | undefined) {
+    const { scope, when, layer } = entry.options;
+    if (scope !== undefined && !scopes.has(scope)) return null;
+    if (when && !when()) return null;
+    // ponytail: no `inPopup` check (UI SDK's closed-popup-still-in-the-page case); closed lab
+    // contents unmount. Pass one once a primitive keeps closed content mounted (keepMounted, R257a).
+    const order = shortcutOrder(layer, findLayer, inPersistentLayer);
+    return isShortcutAllowed(order, blocking) ? order : null;
+  }
+
+  function onKeydown(event: KeyboardEvent) {
+    if (event.defaultPrevented || isComposing(event)) return;
+    // Read only once some keys match, so typing that matches nothing allocates nothing.
+    let context: { typing: boolean; blocking: number | undefined } | undefined;
+    let best: { entry: Entry; order: number } | undefined;
+    const apple = isApple();
+    for (const entry of entries) {
+      const keys = keysOf(entry);
+      const matched = keys && matchedShortcut(event, keys, apple);
+      if (!matched) continue;
+      context ??= { typing: isTypingIn(event.composedPath()[0]), blocking: topBlocking() };
+      const allow = entry.options.allowInInput ?? 'modifier';
+      if (context.typing && !(allow === 'modifier' ? hasCommandModifier(matched) : allow)) continue;
+      const order = runnable(entry, context.blocking);
+      if (order === null) continue;
+      // The topmost layer's shortcut wins, then the newest registration.
+      if (!best || order > best.order || (order === best.order && entry.id > best.entry.id)) {
+        best = { entry, order };
+      }
+    }
+    if (
+      !best ||
+      (event.repeat && !best.entry.options.repeat) ||
+      (event.key === 'Escape' && escapesLayerAbove(best.order))
+    ) {
+      return;
+    }
+    event.preventDefault();
+    best.entry.handler(event);
+  }
+
+  function listen() {
+    if (off || typeof document === 'undefined') return;
+    document.addEventListener('keydown', onKeydown);
+    off = () => document.removeEventListener('keydown', onKeydown);
+  }
+
+  return {
+    register(keys, handler, options = {}) {
+      // Development builds only, so production skips the scan.
+      const taken =
+        DEV && typeof keys === 'string' && !options.when
+          ? normalize(keys).find(key =>
+              entries.some(
+                entry =>
+                  typeof entry.keys === 'string' &&
+                  normalize(entry.keys).includes(key) &&
+                  entry.options.scope === options.scope &&
+                  entry.options.layer === options.layer &&
+                  !entry.options.when,
+              ),
+            )
+          : undefined;
+      if (taken) {
+        devWarn(
+          'WDS-B060',
+          `The shortcut "${keys}" is registered twice in the same scope. The newest one wins.`,
+        );
+      }
+      const entry = { keys, handler, options, id: next++ };
+      entries.push(entry);
+      listen();
+      return () => {
+        const index = entries.indexOf(entry);
+        if (index !== -1) entries.splice(index, 1);
+        if (!entries.length) {
+          off?.();
+          off = undefined;
+        }
+      };
+    },
+    list() {
+      const blocking = typeof document === 'undefined' ? undefined : topBlocking();
+      const apple = isApple();
+      return entries.flatMap(entry => {
+        const keys = keysOf(entry);
+        if (!keys || runnable(entry, blocking) === null) return [];
+        const { description, scope, owner } = entry.options;
+        return [
+          {
+            keys,
+            hint: formatShortcut(keys, apple),
+            ariaKeyshortcuts: ariaKeyshortcuts(keys, apple),
+            description,
+            scope,
+            owner,
+          },
+        ];
+      });
+    },
+    setScope(name, active) {
+      if (active) scopes.add(name);
+      else scopes.delete(name);
+    },
+    isScopeActive: name => scopes.has(name),
+    destroy() {
+      entries.length = 0;
+      scopes.clear();
+      off?.();
+      off = undefined;
+    },
+  };
+}
+
+// The record is the protocol between package copies: change its shape only with a new key.
+/**
+ * The shared shortcuts every component registers into. One per page, even when two copies of the
+ * package load. It listens only once something registers.
+ * @experimental
+ */
+export const shortcuts: Shortcuts = ((globalThis as Record<symbol, unknown>)[
+  Symbol.for('wds.shortcuts@1')
+] ??= createShortcuts()) as Shortcuts;
+
+/**
+ * Registers a shortcut in the shared `shortcuts`, like `registerShortcut("mod+k", open)`.
+ * Returns a function that unregisters it.
+ * @experimental
+ */
+export function registerShortcut(
+  keys: ShortcutKeys,
+  handler: ShortcutHandler,
+  options?: ShortcutOptions,
+): () => void {
+  return shortcuts.register(keys, handler, options);
+}
+
+// Registers the shortcut a part's props name while they name one, and again whenever they change
+// it (`onProps` from the part's `bind`). A page of triggers without shortcuts then costs a key
+// press nothing.
+export function bindPartShortcut(
+  keys: () => string | null | undefined,
+  handler: ShortcutHandler,
+  options: ShortcutOptions,
+  onProps: (listener: () => void) => () => void,
+  store?: Store<{ apple: boolean }>,
+): () => void {
+  let current: string | undefined;
+  let off: (() => void) | undefined;
+  const update = () => {
+    const next = keys() || undefined;
+    if (next === current) return;
+    off?.();
+    current = next;
+    if (next) {
+      if (store) adoptPlatform(store);
+      off = shortcuts.register(next, handler, options);
+    } else {
+      off = undefined;
+    }
+  };
+  update();
+  const unwatch = onProps(update);
+  return () => {
+    unwatch();
+    off?.();
+  };
+}

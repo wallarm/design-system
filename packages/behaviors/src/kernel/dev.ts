@@ -57,6 +57,7 @@ export const DEV_CODES: Readonly<Record<DevCode, string>> = {
   'WDS-B050':
     'A `data-agent-*` attribute is one or two letters off an agent mark, so it does nothing.',
   'WDS-B051': "`registerTools` couldn't register a tool with the browser's WebMCP.",
+  'WDS-B060': 'A shortcut is registered twice in the same scope; the newest one wins.',
 };
 
 /** A change `__WDS__.changes()` lists. @experimental */
