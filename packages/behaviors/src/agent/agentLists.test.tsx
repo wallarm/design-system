@@ -169,6 +169,69 @@ describe('agent lists', () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
+  it('setValue refuses a list of values holding a disabled option that renders only while open', async () => {
+    const agent = createAgent();
+    const onValueChange = rs.fn();
+    render(
+      <Region
+        multiple
+        rendered={[
+          { value: 'fra', label: 'Frankfurt', disabled: true },
+          { value: 'tyo', label: 'Tokyo' },
+        ]}
+        onValueChange={onValueChange}
+      />,
+    );
+    const outcome = await agent.act({
+      steps: [{ ref: 'Region', action: 'setValue', args: [['fra']] }],
+    });
+    expect(outcome.ok).toBe(false);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('an item enabled after a failed step can be chosen, since disabled items are read anew each step', async () => {
+    const agent = createAgent();
+    const onValueChange = rs.fn();
+    const rendered = (disabled: boolean) => [
+      { value: 'fra', label: 'Frankfurt', disabled },
+      { value: 'tyo', label: 'Tokyo' },
+    ];
+    const { rerender } = render(<Region rendered={rendered(true)} onValueChange={onValueChange} />);
+    const failed = await agent.act({
+      steps: [{ ref: 'Region', action: 'setValue', args: ['Nowhere'] }],
+    });
+    expect(failed.ok).toBe(false);
+    // Ours: the app re-renders the option enabled; upstream also opens the select by hand.
+    rerender(<Region rendered={rendered(false)} onValueChange={onValueChange} />);
+    const outcome = await agent.act({
+      steps: [{ ref: 'Region', action: 'setValue', args: ['Frankfurt'] }],
+    });
+    expect(outcome.error).toBeUndefined();
+    expect(onValueChange).toHaveBeenLastCalledWith([['fra']], expect.anything());
+  });
+
+  it("a select keeps its trigger's name when its popup's search field mounts", () => {
+    const agent = createAgent();
+    const fruit = () => [
+      { value: 'Apple', label: 'Apple' },
+      { value: 'Pear', label: 'Pear' },
+    ];
+    // Ours: our select has no search part, so a plain search field sits in its open content.
+    render(
+      <Select.Root items={fruit} defaultOpen>
+        <Select.Trigger aria-label='Fruit' />
+        <Select.Positioner>
+          <Select.Content>
+            <input aria-label='Search fruit' />
+          </Select.Content>
+        </Select.Positioner>
+      </Select.Root>,
+    );
+    expect(agent.snapshot().find(component => component.component === 'select')?.label).toBe(
+      'Fruit',
+    );
+  });
+
   it("a list whose items show only while it's open is opened for a label only once allow lets the step", async () => {
     const onOpenChange = rs.fn();
     const onValueChange = rs.fn();

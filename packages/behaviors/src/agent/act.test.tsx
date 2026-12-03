@@ -5,7 +5,7 @@
 // popups are a Dialog (a popover's `agent` key lands later, Task 14).
 import type { ChangeEvent } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { definePrimitive } from '../kernel/definePrimitive';
 import type { AgentSurface } from '../kernel/types';
 import { createParts } from '../react/createParts';
@@ -850,6 +850,88 @@ describe('agent act on a popup', () => {
     });
     expect(alone.error?.message).toMatch(/^Needs a person/);
     expect(dialogOpen(agent)).toBe(false);
+  });
+  it('a press on a disabled button in a popup the person opened fails, and leaves it open', async () => {
+    const agent = createAgent();
+    const onClick = rs.fn();
+    render(<Actions onClick={onClick} disabled />);
+    // Ours: the person opens it with a click on its trigger.
+    fireEvent.click(screen.getByTestId('trigger'));
+    await waitFor(() => expect(dialogOpen(agent)).toBe(true));
+    const outcome = await agent.act({
+      steps: [{ ref: 'Tom Becker', action: 'press', args: ['Remove'] }],
+    });
+    expect(outcome.ok).toBe(false);
+    expect(dialogOpen(agent)).toBe(true);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('a press on a button disabled while its confirmation is pending fails, and closes the popup', async () => {
+    let answer: ((allowed: boolean) => void) | undefined;
+    const agent = createAgent({
+      allow: step => !step.confirm || new Promise<boolean>(resolve => (answer = resolve)),
+    });
+    const onClick = rs.fn();
+    render(<Actions onClick={onClick} confirm='Removes Tom from the team' />);
+    const outcome = agent.act({
+      steps: [{ ref: 'Tom Becker', action: 'press', args: ['Remove'] }],
+    });
+    await waitFor(() => expect(answer).toBeDefined());
+    (screen.getByRole('button', { name: 'Remove' }) as HTMLButtonElement).disabled = true;
+    answer?.(true);
+    const result = await outcome;
+    expect(result).toMatchObject({
+      ok: false,
+      error: { message: expect.stringContaining('"Remove"') },
+    });
+    expect(result.error?.message).toContain('disabled');
+    expect(dialogOpen(agent)).toBe(false);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('a refused press returns once the dialog it opened has left the page', async () => {
+    let approve = false;
+    const agent = createAgent({ allow: step => !step.confirm || approve });
+    // Ours: the dialog's content renders only while it's open, as the lab's does.
+    render(
+      <Dialog.Root>
+        <Dialog.Trigger>Delete project</Dialog.Trigger>
+        <Dialog.Positioner>
+          <Dialog.Content>
+            <Dialog.Title>Delete Apollo?</Dialog.Title>
+            <button type='button' data-agent-confirm='Deletes the project'>
+              Delete forever
+            </button>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Dialog.Root>,
+    );
+    const remove = {
+      steps: [{ ref: 'Delete project', action: 'press', args: ['Delete forever'] }],
+    };
+    expect((await agent.act(remove)).error?.message).toBe(
+      'The person said no to "Deletes the project".',
+    );
+    approve = true;
+    expect(await agent.act(remove)).toMatchObject({ ok: true });
+  });
+
+  it("query and a refused step's message read a closed popup without opening it", async () => {
+    const agent = createAgent();
+    const changes: unknown[] = [];
+    const onOpenChange = (open: boolean, details: { source: string }) =>
+      changes.push([open, details.source]);
+    render(<Actions onOpenChange={onOpenChange} />);
+    expect(await agent.query({ within: 'Tom Becker' })).toEqual([
+      expect.objectContaining({ items: [] }),
+    ]);
+    const outcome = await agent.act({
+      steps: [{ ref: 'Tom Becker', action: 'setValue', args: ['x'] }],
+    });
+    expect(outcome.error?.message).toMatch(
+      /press takes the text of a button inside it, and opens it first/,
+    );
+    expect(changes).toEqual([]);
   });
 });
 
