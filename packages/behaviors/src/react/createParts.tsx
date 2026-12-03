@@ -29,6 +29,7 @@ import type {
   SlotView,
   Store,
 } from '../kernel/types';
+import type { Part } from '../kernel/watchers';
 import { mergeProps, useMergedRef } from './mergeProps';
 import { Slot } from './Slot';
 import { TestIdProvider, useTestId } from './testId';
@@ -185,6 +186,24 @@ function eventContext<S, A>(
   };
 }
 
+/** A part's entry in `instance.parts`; `props` reads the latest committed props. Outside the
+ * component, as `eventContext`: React Compiler bails out on object getters. */
+function partRecord(
+  slot: string,
+  key: string,
+  latest: Box<Record<string, unknown>>,
+  el: HTMLElement,
+): Part {
+  return {
+    slot,
+    key,
+    get props() {
+      return latest.get();
+    },
+    el,
+  };
+}
+
 /**
  * Renders one slot of `handle`: kernel attrs and handlers merged with `props`, re-rendering only
  * when its attrs change. `options` are this render's (the root's props, passed down to parts
@@ -244,20 +263,27 @@ function usePart<O, S, A>(
   // A watched value: a change re-renders the part, so `update` runs after its commit.
   const getTracked = () => def.track?.(readState(primitive, store.get(), options));
   useSyncExternalStore(store.subscribe, getTracked, getTracked);
-  // Runs `bind` for the element. One callback per key (not per render, with or without React
-  // Compiler): a new one makes the merged ref swap it, re-running `bind` with the new key.
-  const bindFor = (at: string | undefined) =>
-    bind || update
-      ? (el: HTMLElement | null) => {
-          if (!el) return;
-          bound.set({ el, fresh: true });
-          const cleanup = bind?.(el, context(el, at));
-          return () => {
-            bound.set(null);
-            cleanup?.();
-          };
-        }
-      : undefined;
+  // Records the part in `instance.parts` and runs `bind` for the element. One callback per key
+  // (not per render, with or without React Compiler): a new one makes the merged ref swap it,
+  // re-running `bind` with the new key and moving the part's entry (R252).
+  const bindFor = (at: string | undefined) => (el: HTMLElement | null) => {
+    if (!el) return;
+    const { parts } = instance;
+    const current = latest.get();
+    const partKey = typeof current.value === 'string' ? current.value : '';
+    const mapKey = `${slot}:${partKey}`;
+    // Upstream `bind`: an entry another connected element of the same key holds stays its.
+    if (!parts.get(mapKey)?.el.isConnected)
+      parts.set(mapKey, partRecord(slot, partKey, latest, el));
+    bound.set({ el, fresh: true });
+    const cleanup = bind?.(el, context(el, at));
+    return () => {
+      // Only its own entry, as upstream `owner.parts.get(mapKey) === part`.
+      if (parts.get(mapKey)?.el === el) parts.delete(mapKey);
+      bound.set(null);
+      cleanup?.();
+    };
+  };
   const [binding, setBinding] = useState(() => ({ key, ref: bindFor(key) }));
   if (binding.key !== key) setBinding({ key, ref: bindFor(key) });
   // The rendered tag: the part's, or an `asChild` host element's. A component child's is unknown

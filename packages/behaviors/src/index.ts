@@ -308,6 +308,7 @@ export type {
   SlotView,
   Store,
 } from './kernel/types';
+export type { Part } from './kernel/watchers';
 export {
   type AccordionHeadingLevel,
   type AccordionOptions,

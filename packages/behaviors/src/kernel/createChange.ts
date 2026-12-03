@@ -4,6 +4,7 @@ import { trackInput } from './modality';
 import { checkEvent } from './reasons';
 import { changeSource, createDetails, withSource } from './source';
 import type { ChangeSource, PrimitiveContext } from './types';
+import { afterChange } from './watchers';
 
 /**
  * Returns `change(key, value, details)`: calls `on<Key>Change(value, details)` first, then writes the
@@ -53,6 +54,7 @@ export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
     asked.set(key, ask);
     if (!force && Object.is(store.get()[key], value)) return true;
 
+    const previous = store.get()[key];
     const { reason, event } = details;
     const callbackDetails = createDetails(details, details.source ?? changeSource(reason, event));
     if (DEV) checkEvent(reason, event, ctx.id);
@@ -73,7 +75,9 @@ export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
       if (outer) changing.set(key, outerValue);
       else changing.delete(key);
     }
-    if (accepted && isControlled) requested.set(key, { value, source: callbackDetails.source });
-    return accepted;
+    if (!accepted) return false;
+    afterChange(ctx as PrimitiveContext<unknown, unknown>, key, value, callbackDetails, previous);
+    if (isControlled) requested.set(key, { value, source: callbackDetails.source });
+    return true;
   };
 }

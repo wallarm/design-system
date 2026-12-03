@@ -24,6 +24,7 @@ function setup(
     controlled: ['value'],
     onConnect: () => undefined,
     onOptions: () => () => undefined,
+    onChange: () => () => undefined,
   };
   const disclosure = createDisclosure(ctx, {
     key: 'value',

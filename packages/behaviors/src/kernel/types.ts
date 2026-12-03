@@ -73,6 +73,17 @@ export interface PrimitiveContext<O, S> {
    */
   onOptions(listener: () => void): () => void;
   /**
+   * Calls `listener` after each accepted change of the instance (from `createChange` and
+   * `reportChange`), with its details. Returns the unsubscribe.
+   * @experimental
+   */
+  onChange(listener: (key: string, value: unknown, details: ChangeDetails) => void): () => void;
+  /**
+   * Internal (`afterChange`): tells the `onChange` listeners about an accepted change.
+   * @internal
+   */
+  changed?(key: string, value: unknown, details: ChangeDetails): void;
+  /**
    * Internal (`createChange`): `read` gets each `setOptions` patch before it lands and returns the
    * source of the change that asked for it, which the patch then lands under.
    * @internal

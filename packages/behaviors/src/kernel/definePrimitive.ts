@@ -3,6 +3,7 @@ import { currentCause, withSource } from './source';
 import { createStore } from './store';
 import type {
   AgentSurface,
+  ChangeDetails,
   ChangeSource,
   OptionSchema,
   PrimitiveContext,
@@ -11,6 +12,7 @@ import type {
   SlotProps,
   Store,
 } from './types';
+import { type Part, watchWhileKept } from './watchers';
 
 /** @stable */
 export interface PrimitiveConfig<O, S, A, Slots> {
@@ -43,6 +45,8 @@ export interface Instance<O, S, A> {
   primitive: Primitive<O, S, A, unknown>;
   store: Store<S>;
   api: A;
+  /** Its bound parts, by `${slot}:${key}` (the key a string `value` prop, else `''`). @experimental */
+  parts: Map<string, Part>;
   setOptions(options: O): void;
   /** Runs the `onConnect` setups; a no-op while connected. */
   connect(): void;
@@ -108,7 +112,20 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
       const warned = new Set<string>();
       const optionListeners = new Set<() => void>();
       const syncedReaders: ((synced: Partial<S>) => ChangeSource | undefined)[] = [];
+      const changeListeners = new Set<
+        (key: string, value: unknown, details: ChangeDetails) => void
+      >();
       const store = createStore<S>(readState(primitive, config.state(options), options));
+      const parts = new Map<string, Part>();
+      // First setup: the watchers hear the instance while it's connected (kept, upstream).
+      setups.push(
+        watchWhileKept(() => instance as Instance<unknown, unknown, unknown>, parts, {
+          controlled: controlledKeys(config.controlled, store.get()),
+          commits: config.commits ?? [],
+          agent: config.agent as AgentSurface<unknown, unknown> | undefined,
+          schema,
+        }),
+      );
       const api = config.api({
         id,
         name: config.name,
@@ -130,13 +147,23 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
         syncedSource: read => {
           syncedReaders.push(read);
         },
+        onChange: listener => {
+          changeListeners.add(listener);
+          return () => {
+            changeListeners.delete(listener);
+          };
+        },
+        changed: (key, value, details) => {
+          for (const listener of [...changeListeners]) listener(key, value, details);
+        },
       });
-      return {
+      const instance: Instance<O, S, A> = {
         id,
         name: config.name,
         primitive,
         store,
         api,
+        parts,
         setOptions(next) {
           if (DEV) warnUncontrolled(primitive, store.get(), options, next, warned);
           options = next;
@@ -157,6 +184,7 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
           cleanups = null;
         },
       };
+      return instance;
     },
   };
   return primitive;

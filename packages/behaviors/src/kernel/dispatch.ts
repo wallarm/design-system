@@ -5,6 +5,7 @@
 import { trackInput } from './modality';
 import { changeSource, createDetails, withSource } from './source';
 import type { ChangeSource, PrimitiveContext } from './types';
+import { watchers } from './watchers';
 
 type Callback = (value: unknown, details: unknown) => void;
 
@@ -34,8 +35,10 @@ export function createCommit<O, S>(ctx: PrimitiveContext<O, S>) {
     details: { reason: string; event?: Event; [extra: string]: unknown },
   ): void => {
     const source = changeSource(details.reason, details.event);
+    const commitDetails = { ...details, source };
     const callback = callbackOf(ctx, `on${key.charAt(0).toUpperCase()}${key.slice(1)}Commit`);
-    if (callback) withSource(source, () => callback(value, { ...details, source }));
+    if (callback) withSource(source, () => callback(value, commitDetails));
+    watchers.commit?.(ctx.id, key, value, commitDetails);
   };
 }
 
