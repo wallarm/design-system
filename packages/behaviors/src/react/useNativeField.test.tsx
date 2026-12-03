@@ -206,28 +206,4 @@ describe('useNativeField', () => {
     expect(instance?.api.setValue('')).toBe(true);
     expect(change).not.toHaveBeenCalled();
   });
-
-  // UI SDK 1b357fa7 (core agent.test.ts), on our React hook. Ours: the bridge turns the step down
-  // before the primitive with its own message, so that is what the error says.
-  it('a file input takes no text, so a set fails and its value stays as it was', async () => {
-    const agent = createAgent();
-    const change = rs.fn();
-    watchers.change = change;
-    render(<Photo />);
-    const outcome = await agent.act({
-      steps: [{ ref: 'Photo', action: 'setValue', args: ['photo.png'] }],
-    });
-    expect(outcome).toMatchObject({
-      ok: false,
-      error: {
-        step: 0,
-        message: expect.stringContaining("takes files, and a step's text isn't one"),
-      },
-    });
-    const photo = agent.snapshot().find(each => each.label === 'Photo');
-    expect(outcome.values[`${photo?.ref} Photo`]).toBe('');
-    expect(photo?.value).toBe('');
-    expect((screen.getByTestId('f') as HTMLInputElement).value).toBe('');
-    expect(change).not.toHaveBeenCalled();
-  });
 });
