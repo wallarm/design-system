@@ -1,6 +1,12 @@
 import type { CSSProperties } from 'react';
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, render } from '@testing-library/react';
+import {
+  Dropzone,
+  Root as FileRoot,
+  HiddenInput,
+  Trigger,
+} from '../react/parts/fileInput/FileInput';
 import { Item, ItemInput, Root } from '../react/parts/radioGroup/RadioGroup';
 import { FIXTURES } from '../tests/fixtures';
 import {
@@ -146,7 +152,7 @@ describe('checkComponent', () => {
     });
     expect(messages(report, 'conventions')).toEqual([
       'class "dark:bg-black" on <div>: use a semantic token, not a dark: variant',
-      'inline style "color" on <div>: only CSS variables and geometry go inline',
+      'inline style "color" on <div>: only CSS variables and the styles behaviors writes go inline',
     ]);
     const arbitrary = await check({ className: 'text-[#ff0000] bg-[rgb(0,0,0)]' });
     expect(messages(arbitrary, 'conventions')).toHaveLength(2);
@@ -167,4 +173,34 @@ describe('checkComponent', () => {
     expect(formatReport(report)).toMatch(/^SKIP server: /m);
     expect(formatReport(report)).toMatch(/^SKIP direction: /m);
   });
+
+  it("a FileInput on the kit passes conventions despite the hidden input's inline style", async () => {
+    const report = await checkComponent(
+      extra =>
+        render(
+          <FileRoot data-slot='upload' {...extra}>
+            <Dropzone data-testid='upload--dropzone'>Drop files</Dropzone>
+            <Trigger data-testid='upload--trigger'>Choose</Trigger>
+            <HiddenInput data-testid='upload--input' aria-label='Files' />
+          </FileRoot>,
+        ).container.firstElementChild as Element,
+      { name: 'Upload' },
+    );
+    expect(messages(report, 'conventions')).toEqual([]);
+  });
+
+  // Every primitive's own output, open where its fixture opens (positioners, toasts, the tour).
+  for (const [name, primitive] of Object.entries(FIXTURES)) {
+    it(`the ${name} primitive's own inline styles pass conventions`, async () => {
+      const report = await checkComponent(
+        () => {
+          const { container } = primitive.mount();
+          container.setAttribute('data-slot', name);
+          return container;
+        },
+        { name },
+      );
+      expect(messages(report, 'conventions')).toEqual([]);
+    });
+  }
 });
