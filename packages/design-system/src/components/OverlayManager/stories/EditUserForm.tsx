@@ -3,39 +3,43 @@ import { Button } from '../../Button';
 import { DrawerBody, DrawerFooter, DrawerFooterControls } from '../../Drawer';
 import { Field, FieldLabel } from '../../Field';
 import { Input } from '../../Input';
-import type { OverlayController } from '../types';
+import type { OverlayProps } from '../types';
 import { useOverlay } from '../useOverlay';
-import { ConfirmDeleteOverlay } from './overlays';
+import { useOverlayGuard } from '../useOverlayGuard';
+import { ConfirmDeleteOverlay, UnsavedChangesOverlay } from './overlays';
 
-export interface EditUserFormProps {
+export interface EditUserFormProps extends OverlayProps<boolean> {
   userName: string;
-  controller: OverlayController<boolean>;
-  /** Lifts the dirty flag to the shell, whose `onOpenChange` guards the close. */
-  onDirtyChange: (dirty: boolean) => void;
-  /** The shell's save, which its unsaved-changes guard runs too. */
-  onSave: () => void;
 }
 
 /**
- * Story-only heavy part of the split edit drawer: its body, its footer and the form state. The
- * save lives in the shell, with the guard that runs it too, and Save changes calls it.
+ * Story-only panel of the header-first edit drawer, which closes with `true` once saved: its body,
+ * its footer, the form state and the unsaved-changes guard. Its frame renders the root and the
+ * header.
  */
-export const EditUserForm: FC<EditUserFormProps> = ({
-  userName,
-  controller,
-  onDirtyChange,
-  onSave,
-}) => {
+export const EditUserForm: FC<EditUserFormProps> = ({ userName, controller }) => {
   const confirmDelete = useOverlay(ConfirmDeleteOverlay);
+  const unsavedChanges = useOverlay(UnsavedChangesOverlay);
   const [name, setName] = useState(userName);
 
   const isDirty = name !== userName;
 
-  // Reported from the handler, not from an effect.
   const handleNameChange = (event: ChangeEvent<HTMLInputElement>) => {
     setName(event.target.value);
-    onDirtyChange(event.target.value !== userName);
   };
+
+  // Stands in for the app's save request.
+  const handleSave = () => controller.close(true);
+
+  // Keep editing dismisses the guard: the drawer stays open.
+  const handleConfirmLeave = async () => {
+    const choice = await unsavedChanges.open();
+    if (choice === 'save') handleSave();
+    return choice === 'leave';
+  };
+
+  // Guards Escape, an outside click and the frame's close X while the name is edited.
+  useOverlayGuard({ block: isDirty, confirm: handleConfirmLeave });
 
   const handleDelete = async () => {
     if (await confirmDelete.open({ userName })) controller.close();
@@ -60,7 +64,7 @@ export const EditUserForm: FC<EditUserFormProps> = ({
             Delete user
           </Button>
         </DrawerFooterControls>
-        <Button disabled={!isDirty} onClick={onSave} data-testid='edit-user-save'>
+        <Button disabled={!isDirty} onClick={handleSave} data-testid='edit-user-save'>
           Save changes
         </Button>
       </DrawerFooter>

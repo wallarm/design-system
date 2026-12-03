@@ -28,7 +28,6 @@ import { Skeleton } from '../Skeleton';
 import { defineOverlay } from './defineOverlay';
 import { lazyOverlayBody } from './lazyOverlayBody';
 import { OverlayProvider } from './OverlayProvider';
-import { EditUserForm } from './stories/EditUserForm';
 import { SplitEditUserOverlay } from './stories/SplitEditUserDrawer';
 import type { OverlayController, OverlayDefinition, OverlayProps } from './types';
 import { useOverlay } from './useOverlay';
@@ -265,7 +264,10 @@ const NoticeBody = ({ fallback }: { fallback: string }) => (
 );
 const NoticePart = lazyOverlayBody(async () => NoticeBody, { fallback: null });
 
-/** Opens the stories' split edit drawer, whose shell owns the guard and the save it runs. */
+/**
+ * Opens the stories' split edit drawer, whose form guards itself with useOverlayGuard and saves with
+ * close(true).
+ */
 const SplitEditUserOpener = ({ onResult }: { onResult: (saved?: boolean) => void }) => {
   const editUser = useOverlay(SplitEditUserOverlay);
   const handleClick = async () => onResult(await editUser.open({ userName: 'Jane Cooper' }));
@@ -852,31 +854,5 @@ describe("the stories' split edit drawer", () => {
 
     await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(true));
     await waitFor(() => expect(screen.queryByTestId('edit-user--content')).toBeNull());
-  });
-
-  // The shell's save is a stand-in close(true), so the drawer alone cannot tell it from the form's.
-  it("calls the shell's onSave from the form's Save changes, not controller.close", async () => {
-    const user = userEvent.setup();
-    const onSave = rs.fn();
-    const controller: OverlayController<boolean> = {
-      rootProps: { open: true, onOpenChange: rs.fn(), onExitComplete: rs.fn() },
-      close: rs.fn(),
-    };
-    render(
-      <OverlayProvider>
-        <EditUserForm
-          userName='Jane Cooper'
-          controller={controller}
-          onDirtyChange={rs.fn()}
-          onSave={onSave}
-        />
-      </OverlayProvider>,
-    );
-
-    await user.type(screen.getByTestId('edit-user-name'), '-Smith');
-    await user.click(screen.getByTestId('edit-user-save'));
-
-    expect(onSave).toHaveBeenCalledOnce();
-    expect(controller.close).not.toHaveBeenCalled();
   });
 });
