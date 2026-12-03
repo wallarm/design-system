@@ -10,6 +10,7 @@ import {
   type OverlayController,
   type OverlayDefinition,
   type OverlayFrameProps,
+  type OverlayGuard,
   type OverlayOpenArgs,
   type OverlayPayload,
   type OverlayProps,
@@ -18,6 +19,7 @@ import {
   type OverlayScope,
   type OverlayScopeProps,
   useOverlay,
+  useOverlayGuard,
 } from './index';
 
 type Equal<A, B> =
@@ -150,6 +152,11 @@ export const NoticeOverlay = defineOverlay(async () => NoticeDialog);
 const NotAnOverlay = ({ userId }: { userId: string }) => userId;
 // @ts-expect-error a component without the `controller` prop
 defineOverlay(async () => NotAnOverlay);
+// @ts-expect-error a framed panel without `controller`: the rule holds with a frame too
+defineOverlay(async () => NotAnOverlay, {
+  frame: ({ children }) => children,
+  skeleton: () => null,
+});
 // @ts-expect-error return the component itself, never React.lazy
 defineOverlay(async () => lazy(async () => ({ default: DeleteDialog })));
 // @ts-expect-error a component that takes no props has no `controller` either
@@ -227,6 +234,17 @@ export const CallSites = () => {
   // @ts-expect-error a lazy part is not a definition
   useOverlay(EditBodyPart);
   return handle;
+};
+
+export type GuardTypeCases = [Expect<Equal<Parameters<typeof useOverlayGuard>, [OverlayGuard]>>];
+
+/** In a component inside the overlay, as a panel guards its form. */
+export const GuardCases = (saving: boolean, askToLeave: () => Promise<boolean>) => {
+  useOverlayGuard({ block: true });
+  // A pending save leaves confirm out, so every dismissal is ignored until it ends.
+  useOverlayGuard({ block: saving, confirm: saving ? undefined : askToLeave });
+  // @ts-expect-error confirm resolves true to close, never the guard dialog's choice
+  useOverlayGuard({ block: true, confirm: () => 'leave' });
 };
 
 /** Takes any definition, as a list preloaded once the browser is idle would. */

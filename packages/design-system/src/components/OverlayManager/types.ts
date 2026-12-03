@@ -37,9 +37,10 @@ export interface OverlayGuard {
   /**
    * Called on a blocked dismissal, one at a time; resolving true closes, so `open()` resolves
    * `undefined`. A throw or rejection keeps the overlay open and goes to `onError`. Without it, a
-   * blocked dismissal is ignored.
+   * blocked dismissal is ignored. Declares `undefined`, so that `confirm: saving ? undefined : ask`
+   * compiles under `exactOptionalPropertyTypes`.
    */
-  confirm?: () => boolean | Promise<boolean>;
+  confirm?: (() => boolean | Promise<boolean>) | undefined;
 }
 
 type AllKeys<T> = T extends unknown ? keyof T : never;
