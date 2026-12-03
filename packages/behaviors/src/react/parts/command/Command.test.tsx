@@ -1,0 +1,343 @@
+import { type ComponentProps, type MouseEvent, useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ChangeDetails } from '../../../kernel/types';
+import type { CommandApi, CommandReason } from '../../../primitives/command/commandPrimitive';
+import { checkPattern } from '../../../testing';
+import { Empty, Group, GroupLabel, Input, Item, List, Root, useCommandState } from './Command';
+
+type Row = { value?: string; label: string; disabled?: boolean; href?: string };
+const ROWS: Row[] = [
+  { value: 'scanner', label: 'Scanner' },
+  { value: 'waf', label: 'Cloud WAF' },
+  { value: 'api', label: 'API Security' },
+];
+
+type FixtureProps = ComponentProps<typeof Root> & {
+  rows?: Row[];
+  onItemClick?: (event: MouseEvent) => void;
+  onApi?: (api: CommandApi) => void;
+};
+
+function ApiProbe({ onApi }: { onApi: (api: CommandApi) => void }) {
+  const api = useCommandState((_state, a) => a);
+  if (api) onApi(api);
+  return null;
+}
+
+function Fixture({ rows = ROWS, onItemClick, onApi, ...props }: FixtureProps) {
+  return (
+    <Root data-testid='cmd' {...props}>
+      <Input aria-label='Search' />
+      <List>
+        {rows.map(row =>
+          row.href ? (
+            <Item key={row.label} value={row.value} disabled={row.disabled} asChild>
+              <a href={row.href} onClick={onItemClick}>
+                {row.label}
+              </a>
+            </Item>
+          ) : (
+            <Item key={row.label} value={row.value} disabled={row.disabled} onClick={onItemClick}>
+              {row.label}
+            </Item>
+          ),
+        )}
+        {rows.length ? null : <Empty>No results</Empty>}
+      </List>
+      {onApi ? <ApiProbe onApi={onApi} /> : null}
+    </Root>
+  );
+}
+
+const input = () => screen.getByTestId('cmd--input') as HTMLInputElement;
+const items = () => screen.getAllByRole('option');
+const highlighted = () =>
+  items()
+    .filter(el => el.hasAttribute('data-highlighted'))
+    .map(el => el.textContent);
+const flush = () => act(() => Promise.resolve());
+
+let scrolled: Element[] = [];
+beforeEach(() => {
+  scrolled = [];
+  Element.prototype.scrollIntoView = function (this: Element) {
+    scrolled.push(this);
+  };
+});
+afterEach(() => {
+  delete (Element.prototype as Partial<Element>).scrollIntoView;
+});
+
+async function mount(props: FixtureProps = {}) {
+  const view = render(<Fixture {...props} />);
+  await flush();
+  act(() => input().focus());
+  return view;
+}
+
+describe('Command', () => {
+  it('wires the combobox, listbox and options', async () => {
+    await mount();
+    const field = input();
+    const list = screen.getByRole('listbox');
+    expect(field.getAttribute('role')).toBe('combobox');
+    expect(field.getAttribute('aria-expanded')).toBe('true');
+    expect(field.getAttribute('aria-autocomplete')).toBe('list');
+    expect(field.getAttribute('aria-controls')).toBe(list.id);
+    expect(list.getAttribute('aria-labelledby')).toBe(field.id);
+    const [first] = items();
+    expect(field.getAttribute('aria-activedescendant')).toBe(first?.id);
+    expect(first?.getAttribute('aria-selected')).toBe('true');
+    expect(items()[1]?.getAttribute('aria-selected')).toBe('false');
+    for (const el of items()) expect(el.tabIndex).toBe(-1);
+  });
+
+  it("checkPattern(input, 'combobox') gives 0 problems", async () => {
+    await mount();
+    // Escape is left to the dialog around the list (spec §3.1): the list is always open, so the
+    // checker's "Escape closes the popup" step is exempt here and pinned on SearchModal.
+    await checkPattern(input(), 'combobox', { exempt: ['Escape should close its popup'], act });
+  });
+
+  it('groups are labelled by their mounted label', async () => {
+    render(
+      <Root data-testid='cmd'>
+        <Input aria-label='Search' />
+        <List>
+          <Group data-testid='group'>
+            <GroupLabel data-testid='label'>Pages</GroupLabel>
+            <Item value='a'>A</Item>
+          </Group>
+        </List>
+      </Root>,
+    );
+    await flush();
+    const group = screen.getByTestId('group');
+    expect(group.getAttribute('role')).toBe('group');
+    expect(group.getAttribute('aria-labelledby')).toBe(screen.getByTestId('label').id);
+  });
+
+  it('autoHighlight: the first enabled item on mount and after typing', async () => {
+    await mount({ rows: [{ label: 'Off', value: 'off', disabled: true }, ...ROWS] });
+    expect(highlighted()).toEqual(['Scanner']);
+    await userEvent.keyboard('{ArrowDown}');
+    expect(highlighted()).toEqual(['Cloud WAF']);
+    await userEvent.type(input(), 'c');
+    await flush();
+    expect(input().value).toBe('c');
+    expect(highlighted()).toEqual(['Scanner']);
+  });
+
+  it('autoHighlight=false highlights nothing until an arrow', async () => {
+    await mount({ autoHighlight: false });
+    expect(highlighted()).toEqual([]);
+    expect(input().hasAttribute('aria-activedescendant')).toBe(false);
+    await userEvent.keyboard('{ArrowDown}');
+    expect(highlighted()).toEqual(['Scanner']);
+  });
+
+  it('autoHighlight=false: a highlighted item that becomes disabled or is filtered out loses it', async () => {
+    const view = await mount({ autoHighlight: false });
+    await userEvent.keyboard('{ArrowDown}');
+    expect(highlighted()).toEqual(['Scanner']);
+    const off = ROWS.map(row => (row.value === 'scanner' ? { ...row, disabled: true } : row));
+    view.rerender(<Fixture autoHighlight={false} rows={off} />);
+    await flush();
+    expect(highlighted()).toEqual([]);
+    expect(input().hasAttribute('aria-activedescendant')).toBe(false);
+    view.rerender(<Fixture autoHighlight={false} />);
+    await userEvent.keyboard('{ArrowDown}');
+    expect(highlighted()).toEqual(['Scanner']);
+    view.rerender(<Fixture autoHighlight={false} rows={ROWS.slice(1)} />);
+    await flush();
+    expect(highlighted()).toEqual([]);
+    expect(input().hasAttribute('aria-activedescendant')).toBe(false);
+  });
+
+  it('ArrowDown and ArrowUp wrap and skip disabled items; a keyboard move scrolls into view', async () => {
+    await mount({
+      rows: [ROWS[0] as Row, { value: 'off', label: 'Off', disabled: true }, ROWS[1] as Row],
+    });
+    await userEvent.keyboard('{ArrowDown}');
+    expect(highlighted()).toEqual(['Cloud WAF']);
+    expect(scrolled.at(-1)?.textContent).toBe('Cloud WAF');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(highlighted()).toEqual(['Scanner']);
+    await userEvent.keyboard('{ArrowUp}');
+    expect(highlighted()).toEqual(['Cloud WAF']);
+  });
+
+  it('loop=false stops at the ends', async () => {
+    await mount({ loop: false });
+    await userEvent.keyboard('{ArrowUp}');
+    expect(highlighted()).toEqual(['Scanner']);
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    expect(highlighted()).toEqual(['API Security']);
+  });
+
+  it('arrows do nothing with no items', async () => {
+    await mount({ rows: [] });
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.queryAllByRole('option')).toEqual([]);
+    expect(input().hasAttribute('aria-activedescendant')).toBe(false);
+  });
+
+  it('Escape, PageUp/PageDown, Home/End and Cmd+ArrowDown are left to the input', async () => {
+    const onQueryChange = rs.fn();
+    await mount({ defaultQuery: 'x', onQueryChange });
+    await userEvent.keyboard('{ArrowDown}');
+    for (const init of [
+      { key: 'Escape' },
+      { key: 'PageDown' },
+      { key: 'PageUp' },
+      { key: 'Home' },
+      { key: 'End' },
+      { key: 'ArrowDown', metaKey: true },
+    ]) {
+      const notPrevented = fireEvent.keyDown(input(), init);
+      expect(notPrevented).toBe(true);
+    }
+    expect(highlighted()).toEqual(['Cloud WAF']);
+    expect(input().value).toBe('x');
+    expect(onQueryChange).not.toHaveBeenCalled();
+  });
+
+  it('Enter clicks the highlighted item; a consumer onClick runs', async () => {
+    const onItemClick = rs.fn((event: MouseEvent) => event.currentTarget.textContent);
+    await mount({ onItemClick });
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(onItemClick).toHaveBeenCalledTimes(1);
+    expect(onItemClick.mock.results[0]?.value).toBe('Cloud WAF');
+  });
+
+  it('Enter clicks a highlighted link', async () => {
+    const onItemClick = rs.fn((event: MouseEvent) => event.preventDefault());
+    await mount({ rows: [{ value: 'docs', label: 'Docs', href: '#docs' }], onItemClick });
+    const notPrevented = fireEvent.keyDown(input(), { key: 'Enter' });
+    expect(notPrevented).toBe(false);
+    expect(onItemClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('Enter during composition does nothing', async () => {
+    const onItemClick = rs.fn();
+    await mount({ onItemClick });
+    const notPrevented = fireEvent.keyDown(input(), { key: 'Enter', isComposing: true });
+    expect(notPrevented).toBe(true);
+    expect(onItemClick).not.toHaveBeenCalled();
+  });
+
+  it('pointermove highlights without scrolling; pointerenter alone does not', async () => {
+    await mount();
+    const [, waf, api] = items();
+    fireEvent.pointerEnter(api as HTMLElement);
+    expect(highlighted()).toEqual(['Scanner']);
+    fireEvent.pointerMove(waf as HTMLElement);
+    expect(highlighted()).toEqual(['Cloud WAF']);
+    expect(scrolled).toEqual([]);
+  });
+
+  it('a disabled item takes no pointer highlight', async () => {
+    await mount({ rows: [ROWS[0] as Row, { value: 'off', label: 'Off', disabled: true }] });
+    const off = items()[1] as HTMLElement;
+    expect(off.getAttribute('aria-disabled')).toBe('true');
+    expect(off.hasAttribute('data-disabled')).toBe(true);
+    fireEvent.pointerMove(off);
+    expect(highlighted()).toEqual(['Scanner']);
+  });
+
+  it('pointerdown on an item keeps focus in the input', async () => {
+    await mount();
+    const down = fireEvent.pointerDown(items()[1] as HTMLElement);
+    const mouse = fireEvent.mouseDown(items()[1] as HTMLElement);
+    expect(down).toBe(false);
+    expect(mouse).toBe(false);
+    await userEvent.click(items()[1] as HTMLElement);
+    expect(document.activeElement).toBe(input());
+  });
+
+  it('a click on a disabled link is prevented', async () => {
+    await mount({ rows: [{ value: 'docs', label: 'Docs', href: '#docs', disabled: true }] });
+    expect(fireEvent.click(items()[0] as HTMLElement)).toBe(false);
+  });
+
+  it('items with no value get distinct keys; highlighted() and highlight(key) use them', async () => {
+    let api: CommandApi | undefined;
+    const capture = (next: CommandApi) => {
+      api = next;
+    };
+    await mount({ rows: [{ label: 'One' }, { label: 'Two' }], onApi: capture });
+    const first = api?.highlighted();
+    expect(first).toEqual(expect.any(String));
+    await userEvent.keyboard('{ArrowDown}');
+    const second = api?.highlighted();
+    expect(second).toEqual(expect.any(String));
+    expect(second).not.toBe(first);
+    act(() => api?.highlight(first ?? null));
+    expect(highlighted()).toEqual(['One']);
+    expect(input().getAttribute('aria-activedescendant')).toBe(items()[0]?.id);
+  });
+
+  it('typing calls onQueryChange with input-change; cancel() keeps the query', async () => {
+    const onQueryChange = rs.fn((_query: string, details: ChangeDetails<CommandReason>) =>
+      details.cancel(),
+    );
+    await mount({ onQueryChange });
+    await userEvent.type(input(), 'a');
+    expect(onQueryChange).toHaveBeenCalledWith(
+      'a',
+      expect.objectContaining({ reason: 'input-change' }),
+    );
+    expect(input().value).toBe('');
+  });
+
+  it('a controlled query stays until the parent changes it', async () => {
+    const onQueryChange = rs.fn();
+    const view = await mount({ query: 'sc', onQueryChange });
+    await userEvent.type(input(), 'a');
+    expect(onQueryChange).toHaveBeenCalledWith(
+      'sca',
+      expect.objectContaining({ reason: 'input-change' }),
+    );
+    expect(input().value).toBe('sc');
+    view.rerender(<Fixture query='scan' onQueryChange={onQueryChange} />);
+    expect(input().value).toBe('scan');
+  });
+
+  it('a mirrored query filters the list, and the first match is highlighted', async () => {
+    function Filtered() {
+      const [query, setQuery] = useState('');
+      const rows = ROWS.filter(row => row.label.toLowerCase().includes(query));
+      return <Fixture rows={rows} query={query} onQueryChange={setQuery} />;
+    }
+    render(<Filtered />);
+    await flush();
+    act(() => input().focus());
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    expect(highlighted()).toEqual(['API Security']);
+    await userEvent.type(input(), 'w');
+    await flush();
+    expect(items().map(el => el.textContent)).toEqual(['Cloud WAF']);
+    expect(highlighted()).toEqual(['Cloud WAF']);
+  });
+
+  it('setQuery(q) from the api uses imperative by default', async () => {
+    const onQueryChange = rs.fn();
+    let api: CommandApi | undefined;
+    const capture = (next: CommandApi) => {
+      api = next;
+    };
+    await mount({ onQueryChange, onApi: capture });
+    let accepted: boolean | undefined;
+    act(() => {
+      accepted = api?.setQuery('w');
+    });
+    expect(accepted).toBe(true);
+    expect(onQueryChange).toHaveBeenCalledWith(
+      'w',
+      expect.objectContaining({ reason: 'imperative' }),
+    );
+    expect(input().value).toBe('w');
+  });
+});

@@ -1,0 +1,184 @@
+import { type ComponentProps, createContext, useContext, useId } from 'react';
+import {
+  type SelectInternals,
+  type SelectState,
+  select,
+} from '../../../primitives/select/selectPrimitive';
+import { createParts } from '../../createParts';
+import { type LayerParent, LayerParentContext, useLayerParent } from '../../LayerParentContext';
+
+const parts = createParts(select, {
+  root: null,
+  trigger: 'button',
+  positioner: 'div',
+  content: 'div',
+  item: 'div',
+  'item-text': 'span',
+  'item-indicator': 'div',
+  'item-group': 'div',
+  'item-group-label': 'div',
+  'value-text': 'span',
+  'clear-trigger': 'button',
+  'hidden-select': 'select',
+  'apply-trigger': 'button',
+  'cancel-trigger': 'button',
+  level: 'div',
+  'content-level': 'div',
+  'retry-trigger': 'button',
+});
+const ItemPart = parts.Item;
+const ItemGroupPart = parts.ItemGroup;
+const ItemGroupLabelPart = parts.ItemGroupLabel;
+
+/**
+ * Unstyled Select parts on the behaviors kernel; published from `./react` as `Select<Part>` (see
+ * `react/primitives.ts`). `Root` renders no element; put `Positioner` in a `Portal`.
+ */
+export const { Root, Trigger, Positioner, ClearTrigger } = parts;
+/** Commits the draft and closes; rendering one turns apply mode on (picks edit a draft). */
+export const ApplyTrigger = parts.ApplyTrigger;
+/** Drops the draft and closes. */
+export const CancelTrigger = parts.CancelTrigger;
+/**
+ * A content node's level, `role="dialog"`: arbitrary content (fields, a calendar) that owns its keys
+ * but Escape, and commits through `commitContent` (R76-R79).
+ */
+export const ContentLevel = parts.ContentLevel;
+/** Loads the failed level of branch `parent` again. */
+export const RetryTrigger = parts.RetryTrigger;
+/** `select(state, api)` of the enclosing select Root (e.g. its `value` or `open`). */
+export const useSelectState = parts.useRoot;
+
+export type ContentProps = Omit<ComponentProps<typeof parts.Content>, 'parentLayer'>;
+
+const ownLayer = (_state: unknown, api: { layer: LayerParent }) => api.layer;
+
+/** The listbox. A popup opened from inside it, like a tooltip, nests in its layer. */
+export function Content(props: ContentProps) {
+  const parent = useLayerParent();
+  const layer = parts.useRoot(ownLayer);
+  return (
+    <LayerParentContext value={layer ?? parent}>
+      <parts.Content {...props} parentLayer={parent} />
+    </LayerParentContext>
+  );
+}
+Content.displayName = 'SelectContent';
+
+// The enclosing option, for its ItemText and ItemIndicator.
+const ItemContext = createContext<{ item: string; disabled: boolean; level?: string | null }>({
+  item: '',
+  disabled: false,
+});
+// The enclosing Level's parent; `undefined` outside levels (flat options, search results).
+const LevelContext = createContext<string | null | undefined>(undefined);
+
+/** A `role="option"` (a `treeitem` in a Level); a click or Enter picks it. */
+export function Item(props: Omit<ComponentProps<typeof ItemPart>, 'level'>) {
+  const level = useContext(LevelContext);
+  return (
+    <ItemContext value={{ item: props.value, disabled: Boolean(props.disabled), level }}>
+      <ItemPart {...props} level={level} />
+    </ItemContext>
+  );
+}
+Item.displayName = 'SelectItem';
+
+type ItemPartProps<P> = Omit<P, 'item' | 'disabled' | 'level'>;
+
+/** The option's label, with its option's `data-state`, `data-highlighted` and `data-disabled`. */
+export function ItemText(props: ItemPartProps<ComponentProps<typeof parts.ItemText>>) {
+  return <parts.ItemText {...props} {...useContext(ItemContext)} />;
+}
+ItemText.displayName = 'SelectItemText';
+
+/** Shown only while its option is selected (`hidden` otherwise, as Ark's). */
+export function ItemIndicator(props: ItemPartProps<ComponentProps<typeof parts.ItemIndicator>>) {
+  return <parts.ItemIndicator {...props} {...useContext(ItemContext)} />;
+}
+ItemIndicator.displayName = 'SelectItemIndicator';
+
+/** One level of a cascade, `role="group"`: the top one (`parent` null) or a branch's items. */
+export function Level(props: ComponentProps<typeof parts.Level>) {
+  return (
+    <LevelContext value={props.parent}>
+      <parts.Level {...props} />
+    </LevelContext>
+  );
+}
+Level.displayName = 'SelectLevel';
+
+const openLevels = (state: SelectState, api: SelectInternals) =>
+  api.levels(state.highlighted, state.levelClosed);
+/**
+ * The levels to render: the top one, then one per branch on the highlighted path; a `content` one
+ * for a highlighted content node, rendered as a ContentLevel.
+ */
+export const useSelectLevels = () => parts.useRoot(openLevels) ?? { levels: [] };
+
+// The enclosing ItemGroup's key, which its ItemGroupLabel's id is built from.
+const GroupKey = createContext<string | undefined>(undefined);
+
+/** A `role="group"` of options, labelled by its ItemGroupLabel while one is mounted. */
+export function ItemGroup(props: ComponentProps<typeof ItemGroupPart>) {
+  const own = useId();
+  const key = props.value ?? own;
+  return (
+    <GroupKey value={key}>
+      <ItemGroupPart {...props} value={key} />
+    </GroupKey>
+  );
+}
+ItemGroup.displayName = 'SelectItemGroup';
+
+/** The name of the enclosing ItemGroup. */
+export function ItemGroupLabel(props: ComponentProps<typeof ItemGroupLabelPart>) {
+  const key = useContext(GroupKey);
+  return <ItemGroupLabelPart {...props} value={props.value ?? key} />;
+}
+ItemGroupLabel.displayName = 'SelectItemGroupLabel';
+
+const selectedLeaves = (state: SelectState, api: SelectInternals) => api.leaves(state.value);
+// UI SDK `formatLabels` without `maxLabels`, which is DS Select's (Zag `stringifyItems`) text.
+const formatLabels = (labels: string[]) => labels.join(', ');
+
+/** The selected items' labels (`formatValue`), else `placeholder`; children replace both, as Ark's. */
+export function ValueText({ children, ...props }: ComponentProps<typeof parts.ValueText>) {
+  const leaves = parts.useRoot(selectedLeaves) ?? [];
+  const format = props.formatValue ?? formatLabels;
+  const text = leaves.length ? format(leaves.map(leaf => leaf.label)) : props.placeholder;
+  return <parts.ValueText {...props}>{children ?? text}</parts.ValueText>;
+}
+ValueText.displayName = 'SelectValueText';
+
+const isMultiple = (state: SelectState) => state.multiple;
+
+// Selected by default, so a form reset keeps it selected: every option here is a selected value.
+// Selected now too: React resets the options' selectedness when `multiple` flips, before refs.
+const markSelected = (el: HTMLOptionElement | null) => {
+  if (!el) return;
+  el.defaultSelected = true;
+  el.selected = true;
+};
+
+/**
+ * The form value: a visually hidden `<select>` with one selected option per selected value, or an
+ * empty option while there is none (Ark's), which a single select sends as `name=`.
+ */
+export function HiddenSelect(props: Omit<ComponentProps<typeof parts.HiddenSelect>, 'children'>) {
+  const leaves = parts.useRoot(selectedLeaves) ?? [];
+  const multiple = parts.useRoot(isMultiple);
+  return (
+    <parts.HiddenSelect {...props}>
+      {leaves.length ? null : <option value='' />}
+      {leaves.map(leaf => (
+        // Keyed by `multiple` too: toggling it renders new options, which `markSelected` marks
+        // again (a single select keeps one selected option only).
+        <option key={`${multiple}:${leaf.value}`} value={leaf.value} ref={markSelected}>
+          {leaf.label}
+        </option>
+      ))}
+    </parts.HiddenSelect>
+  );
+}
+HiddenSelect.displayName = 'SelectHiddenSelect';

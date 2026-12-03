@@ -31,7 +31,7 @@ Ported files (keep this list current):
 - `src/behaviors/spatial.ts`, and the `move` option of `src/behaviors/rovingFocus.ts`, from `packages/core/src/foundation/focus/spatial.ts` and `packages/core/src/foundation/focus/roving-focus.ts`
 - The pending-focus rule in `src/behaviors/rovingFocus.ts`, from `packages/core/src/foundation/focus/roving-focus.ts` (`moveTo`, `focusPending`)
 - The data mode of `src/behaviors/rovingFocus.ts` (late focus and "unmount is not removal"), from `packages/core/src/foundation/lists/listbox-engine.ts` (`focusWhenMounted`, `left`)
-- `src/primitives/canvas/canvasPrimitive.ts`, `Canvas.tsx` and `Canvas.test.tsx`, from `examples/experiments/react/canvas.tsx` (the tests pin its oracle measurements)
+- `src/primitives/canvas/canvasPrimitive.ts`, `src/react/parts/canvas/Canvas.tsx` and `src/react/parts/canvas/Canvas.test.tsx`, from `examples/experiments/react/canvas.tsx` (the tests pin its oracle measurements)
 - `src/primitives/canvas/edgePath.ts` and `edgePath.test.ts`, from `examples/experiments/edge-path.ts`
 - `src/collections/collection.ts`, from `packages/core/src/foundation/focus/collection.ts`
 - `src/collections/listboxRange.ts` and `listboxRange.test.ts`, from `foundation/selection/listbox-range.ts` and `test/listbox-range.test.ts`
@@ -42,10 +42,10 @@ Ported files (keep this list current):
 - `src/date/{plainDate,week,format,parse}.ts` and their tests, from `packages/core/src/foundation/date/{plain-date,week,format,parse}.ts` and `packages/core/test/date.test.ts`
 - `src/date/time.ts` and the ported cases of `time.test.ts`, from `packages/core/src/components/date-input/date-input-model.ts` and `packages/core/test/date-input.test.ts`
 - `src/primitives/dateInput/dateInputModel.ts` and the ported cases of `dateInputModel.test.ts`, from `packages/core/src/components/date-input/date-input-model.ts` and `packages/core/test/date-input.test.ts`
-- `src/primitives/dateInput/dateInputPrimitive.ts` (the api and slots) and the api cases of `DateInput.test.tsx`, from `packages/core/src/components/date-input/{date-input-api,date-input-parts,date-input,time-input}.ts` and `packages/core/test/date-input.test.ts`
+- `src/primitives/dateInput/dateInputPrimitive.ts` (the api and slots) and the api cases of `src/react/parts/dateInput/DateInput.test.tsx`, from `packages/core/src/components/date-input/{date-input-api,date-input-parts,date-input,time-input}.ts` and `packages/core/test/date-input.test.ts`
 - The range rules of `src/primitives/dateInput/dateRangeInputPrimitive.ts`, from `packages/core/src/components/date-picker/date-picker-api.ts`
 - `src/primitives/calendar/calendarModel.ts` and the ported cases of `calendarModel.test.ts`, from `packages/core/src/components/calendar/calendar-model.ts` and `packages/core/test/calendar.test.ts`
-- `src/primitives/calendar/calendarPrimitive.ts` (api and slots, controller dropped) and the api cases of `Calendar.test.tsx`, from `packages/core/src/components/calendar/{calendar-api,calendar}.ts` and `packages/core/test/calendar.test.ts`
+- `src/primitives/calendar/calendarPrimitive.ts` (api and slots, controller dropped) and the api cases of `src/react/parts/calendar/Calendar.test.tsx`, from `packages/core/src/components/calendar/{calendar-api,calendar}.ts` and `packages/core/test/calendar.test.ts`
 - The `pageLocale`, `bindPageLocale` and `localeOf` additions to `src/text/locale.ts`, from `packages/core/src/foundation/text/locale.ts`
 - `src/text/number.ts` and `number.test.ts`, from `foundation/number/format.ts`, `foundation/number/parse.ts` and `test/number.test.ts` (the format and parse cases)
 - `src/text/match.ts` and `match.test.ts`, from `foundation/text/match.ts` and `test/match.test.ts`
@@ -58,10 +58,10 @@ Ported files (keep this list current):
 - `src/primitives/menu/menuPrimitive.ts`, from `components/menu/menu-api.ts`
 - `src/behaviors/repeat.ts`, from `foundation/direct-manipulation/repeat.ts` (the pointer hold only)
 - `src/behaviors/files.ts` and `files.test.ts`, from `foundation/forms/files.ts` and `test/files.test.ts` (without folder paths, drag status and file sizes; Zag's results, R73)
-- `src/primitives/fileInput/fileInputPrimitive.ts`, `FileInput.tsx` and `FileInput.test.tsx`, from `components/file-input/file-input-api.ts`, `components/file-input/file-input.ts` and `components/file-input/file-input-dropzone.ts`
+- `src/primitives/fileInput/fileInputPrimitive.ts`, `src/react/parts/fileInput/FileInput.tsx` and `src/react/parts/fileInput/FileInput.test.tsx`, from `components/file-input/file-input-api.ts`, `components/file-input/file-input.ts` and `components/file-input/file-input-dropzone.ts`
 - `src/primitives/numberInput/numberInputPrimitive.ts`, from `components/number-input/number-input-api.ts` and `components/number-input/number-input.ts`
 - `src/primitives/pagination/paginationRange.ts` and `paginationRange.test.ts`, from `packages/core/src/components/pagination/pagination-range.ts` and `packages/core/test/pagination.test.ts` (the range cases)
-- `src/primitives/avatar/avatarPrimitive.ts` and `Avatar.test.tsx`, from `components/avatar/avatar.ts`, `components/avatar/image-status.ts` and `test/avatar.test.ts`, with Zag's status rules: back to loading on a src change, no idle, removal → error without a callback, `src`/`srcset` only, no delay
+- `src/primitives/avatar/avatarPrimitive.ts` and `src/react/parts/avatar/Avatar.test.tsx`, from `components/avatar/avatar.ts`, `components/avatar/image-status.ts` and `test/avatar.test.ts`, with Zag's status rules: back to loading on a src change, no idle, removal → error without a callback, `src`/`srcset` only, no delay
 - `src/primitives/select/selectPrimitive.ts`, from `components/menu/menu-api.ts` (the content keymap; UI SDK has no select API at `220c1a0`)
 - `src/primitives/field/fieldPrimitive.ts`, from `components/field/field.ts`, `components/field/field-attrs.ts` (`bindFoundControl`) and `components/field/field-set.ts`, with Ark's ids and attributes
 - `src/behaviors/virtualizer.ts` and `virtualizer.test.ts`, from `foundation/lists/virtualizer.ts` and `test/rebuilt-blocks.test.ts` (the createVirtualizer cases), with a `layers` parent for the findable layers
@@ -69,7 +69,7 @@ Ported files (keep this list current):
 - `src/behaviors/formControl.ts`, from `foundation/forms/control.ts` (`controlSelector`, narrowed, and `findControl`)
 - `src/image/cropImage.ts` and `cropImage.test.ts`, from `packages/core/src/foundation/image/crop.ts` and `packages/core/test/image.test.ts` (rotation, flips, circle, `name`/`File`, `ImageBitmap`/`OffscreenCanvas` dropped; DS `exportCrop` semantics)
 - `src/primitives/imageCropper/imageCropperGeometry.ts` (`fullCrop`, `cropAt`), from `packages/core/src/components/image-cropper/image-cropper-geometry.ts`
-- `src/primitives/imageCropper/imageCropperPrimitive.ts`, `ImageCropper.tsx` and `ImageCropper.test.tsx`, from `packages/core/src/components/image-cropper/image-cropper.ts`, `image-cropper-api.ts`, `image-cropper-parts.ts`, `packages/react/src/image-cropper.tsx` and `packages/core/test/image-cropper.test.ts` (frame mode only, with Zag's numbers and ARIA and DS's lifecycle; box mode, rotation, flips, handles and the controller dropped)
+- `src/primitives/imageCropper/imageCropperPrimitive.ts`, `src/react/parts/imageCropper/ImageCropper.tsx` and `src/react/parts/imageCropper/ImageCropper.test.tsx`, from `packages/core/src/components/image-cropper/image-cropper.ts`, `image-cropper-api.ts`, `image-cropper-parts.ts`, `packages/react/src/image-cropper.tsx` and `packages/core/test/image-cropper.test.ts` (frame mode only, with Zag's numbers and ARIA and DS's lifecycle; box mode, rotation, flips, handles and the controller dropped)
 - The Behaviors Lab virtualizer story (`packages/design-system/src/lab/primitives/Virtualizer.stories.tsx`, `Ledger`), from `examples/behaviors/react/virtualizer.tsx`
 - The Behaviors Lab canvas examples (`packages/design-system/src/lab/Canvas/examples/`), from `examples/behaviors/react/`, and the lab `Canvas` (`packages/design-system/src/lab/Canvas/`), from `examples/experiments/react/canvas.tsx`
 

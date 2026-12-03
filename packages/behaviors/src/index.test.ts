@@ -109,7 +109,7 @@ describe('behaviors', () => {
     const root: Record<string, unknown> = await import('./index');
     const react: Record<string, unknown> = await import('./react/index');
     const { tabs } = await import('./primitives/tabs/tabsPrimitive');
-    const parts = await import('./primitives/tabs/Tabs');
+    const parts = await import('./react/parts/tabs/Tabs');
     expect(root.tabs).toBe(tabs);
     expect(react.tabs).toBeUndefined();
     for (const part of ['Root', 'List', 'Trigger', 'Content'] as const) {
@@ -117,14 +117,14 @@ describe('behaviors', () => {
       expect(root[`Tabs${part}`]).toBeUndefined();
     }
     const { accordion } = await import('./primitives/accordion/accordionPrimitive');
-    const accordionParts = await import('./primitives/accordion/Accordion');
+    const accordionParts = await import('./react/parts/accordion/Accordion');
     expect(root.accordion).toBe(accordion);
     for (const part of ['Root', 'Item', 'Heading', 'Trigger', 'Indicator', 'Content'] as const) {
       expect(react[`Accordion${part}`]).toBe(accordionParts[part]);
       expect(root[`Accordion${part}`]).toBeUndefined();
     }
     const { popover } = await import('./primitives/popover/popoverPrimitive');
-    const popoverParts = await import('./primitives/popover/Popover');
+    const popoverParts = await import('./react/parts/popover/Popover');
     expect(root.popover).toBe(popover);
     for (const part of ['Root', 'Trigger', 'Positioner', 'Content', 'Close'] as const) {
       expect(react[`Popover${part}`]).toBe(popoverParts[part]);
@@ -132,7 +132,7 @@ describe('behaviors', () => {
     }
     expect(react.usePopoverState).toBe(popoverParts.usePopoverState);
     const { dialog } = await import('./primitives/dialog/dialogPrimitive');
-    const dialogParts = await import('./primitives/dialog/Dialog');
+    const dialogParts = await import('./react/parts/dialog/Dialog');
     expect(root.dialog).toBe(dialog);
     for (const part of [
       'Root',
@@ -150,7 +150,7 @@ describe('behaviors', () => {
     expect(react.useDialogState).toBe(dialogParts.useDialogState);
     expect(react.createDialogParts).toBe(dialogParts.createDialogParts);
     const { scrollArea } = await import('./primitives/scrollArea/scrollAreaPrimitive');
-    const scrollAreaParts = await import('./primitives/scrollArea/ScrollArea');
+    const scrollAreaParts = await import('./react/parts/scrollArea/ScrollArea');
     expect(root.scrollArea).toBe(scrollArea);
     for (const part of ['Root', 'Viewport', 'Content', 'Scrollbar', 'Thumb', 'Corner'] as const) {
       expect(react[`ScrollArea${part}`]).toBe(scrollAreaParts[part]);
@@ -159,7 +159,7 @@ describe('behaviors', () => {
     expect(react.useScrollAreaState).toBe(scrollAreaParts.useScrollAreaState);
     expect(react.createScrollAreaParts).toBe(scrollAreaParts.createScrollAreaParts);
     const { command } = await import('./primitives/command/commandPrimitive');
-    const commandParts = await import('./primitives/command/Command');
+    const commandParts = await import('./react/parts/command/Command');
     expect(root.command).toBe(command);
     for (const part of ['Root', 'Input', 'List', 'Item', 'Group', 'GroupLabel', 'Empty'] as const) {
       expect(react[`Command${part}`]).toBe(commandParts[part]);
@@ -173,7 +173,7 @@ describe('behaviors', () => {
     }
     expect(root.insideExiting).toBe((await import('./behaviors/layers')).insideExiting);
     const { tooltip } = await import('./primitives/tooltip/tooltipPrimitive');
-    const tooltipParts = await import('./primitives/tooltip/Tooltip');
+    const tooltipParts = await import('./react/parts/tooltip/Tooltip');
     expect(root.tooltip).toBe(tooltip);
     for (const part of ['Root', 'Trigger', 'Positioner', 'Content'] as const) {
       expect(react[`Tooltip${part}`]).toBe(tooltipParts[part]);
@@ -183,7 +183,7 @@ describe('behaviors', () => {
     const { LayerParentContext } = await import('./react/LayerParentContext');
     expect(react.LayerParentContext).toBe(LayerParentContext);
     const { checkbox, checkboxGroup } = await import('./primitives/checkbox/checkboxPrimitive');
-    const checkboxParts = await import('./primitives/checkbox/Checkbox');
+    const checkboxParts = await import('./react/parts/checkbox/Checkbox');
     expect(root.checkbox).toBe(checkbox);
     expect(root.checkboxGroup).toBe(checkboxGroup);
     for (const part of ['Root', 'Control', 'Label', 'Description', 'Input', 'GroupRoot'] as const) {
@@ -192,7 +192,7 @@ describe('behaviors', () => {
     }
     expect(react.useCheckboxState).toBe(checkboxParts.useCheckboxState);
     const { switchPrimitive } = await import('./primitives/switch/switchPrimitive');
-    const switchParts = await import('./primitives/switch/Switch');
+    const switchParts = await import('./react/parts/switch/Switch');
     expect(root.switchPrimitive).toBe(switchPrimitive);
     for (const part of ['Root', 'Control', 'Thumb', 'Label', 'Description', 'Input'] as const) {
       expect(react[`Switch${part}`]).toBe(switchParts[part]);
@@ -200,7 +200,7 @@ describe('behaviors', () => {
     }
     expect(react.useSwitchState).toBe(switchParts.useSwitchState);
     const { toggleGroup } = await import('./primitives/toggleGroup/toggleGroupPrimitive');
-    const toggleGroupParts = await import('./primitives/toggleGroup/ToggleGroup');
+    const toggleGroupParts = await import('./react/parts/toggleGroup/ToggleGroup');
     expect(root.toggleGroup).toBe(toggleGroup);
     for (const part of ['Root', 'Item'] as const) {
       expect(react[`ToggleGroup${part}`]).toBe(toggleGroupParts[part]);
@@ -208,7 +208,7 @@ describe('behaviors', () => {
     }
     expect(react.useToggleGroupState).toBe(toggleGroupParts.useToggleGroupState);
     const { toolbar } = await import('./primitives/toolbar/toolbarPrimitive');
-    const toolbarParts = await import('./primitives/toolbar/Toolbar');
+    const toolbarParts = await import('./react/parts/toolbar/Toolbar');
     expect(root.toolbar).toBe(toolbar);
     for (const part of ['Root', 'Item', 'Separator'] as const) {
       expect(react[`Toolbar${part}`]).toBe(toolbarParts[part]);
@@ -216,7 +216,7 @@ describe('behaviors', () => {
     }
     expect(react.useToolbarState).toBe(toolbarParts.useToolbarState);
     const { listbox } = await import('./primitives/listbox/listboxPrimitive');
-    const listboxParts = await import('./primitives/listbox/Listbox');
+    const listboxParts = await import('./react/parts/listbox/Listbox');
     expect(root.listbox).toBe(listbox);
     const listboxNames = ['Root', 'Item', 'ItemText', 'ItemDescription', 'ItemIndicator'] as const;
     for (const part of [...listboxNames, 'Group', 'GroupLabel'] as const) {
@@ -225,7 +225,7 @@ describe('behaviors', () => {
     }
     expect(react.useListboxState).toBe(listboxParts.useListboxState);
     const { tree } = await import('./primitives/tree/treePrimitive');
-    const treeParts = await import('./primitives/tree/Tree');
+    const treeParts = await import('./react/parts/tree/Tree');
     expect(root.tree).toBe(tree);
     for (const part of ['Root', 'Item', 'Row', 'Toggle', 'Group', 'Checkbox'] as const) {
       expect(react[`Tree${part}`]).toBe(treeParts[part]);
@@ -262,7 +262,7 @@ describe('behaviors', () => {
     const { toastRegion } = await import('./primitives/toast/toastRegionPrimitive');
     expect(root.toastRegion).toBe(toastRegion);
     const react: Record<string, unknown> = await import('./react');
-    const parts = await import('./primitives/toast/ToastRegion');
+    const parts = await import('./react/parts/toast/ToastRegion');
     for (const name of [
       'ToastRegion',
       'ToastRoot',
@@ -281,7 +281,7 @@ describe('behaviors', () => {
     const react: Record<string, unknown> = await import('./react');
     const primitive = await import('./primitives/dateInput/dateInputPrimitive');
     const model = await import('./primitives/dateInput/dateInputModel');
-    const parts = await import('./primitives/dateInput/DateInput');
+    const parts = await import('./react/parts/dateInput/DateInput');
     expect(root.dateInput).toBe(primitive.dateInput);
     expect(root.timeInput).toBe(primitive.timeInput);
     expect(root.layoutOf).toBe(model.layoutOf);
@@ -306,7 +306,7 @@ describe('dateRangeInput exports', () => {
     const root: Record<string, unknown> = await import('./index');
     const react: Record<string, unknown> = await import('./react');
     const primitive = await import('./primitives/dateInput/dateRangeInputPrimitive');
-    const parts: Record<string, unknown> = await import('./primitives/dateInput/DateRangeInput');
+    const parts: Record<string, unknown> = await import('./react/parts/dateInput/DateRangeInput');
     expect(root.dateRangeInput).toBe(primitive.dateRangeInput);
     for (const part of [
       'Root',
@@ -331,7 +331,7 @@ describe('calendar exports', () => {
     const react: Record<string, unknown> = await import('./react');
     const primitive = await import('./primitives/calendar/calendarPrimitive');
     const model = await import('./primitives/calendar/calendarModel');
-    const parts: Record<string, unknown> = await import('./primitives/calendar/Calendar');
+    const parts: Record<string, unknown> = await import('./react/parts/calendar/Calendar');
     expect(root.calendar).toBe(primitive.calendar);
     expect(root.isISOMonth).toBe(model.isISOMonth);
     expect(root.monthOf).toBe(model.monthOf);
@@ -364,7 +364,7 @@ describe('calendar exports', () => {
   it('exports imageCropper from the root, its parts from ./react', async () => {
     const root: Record<string, unknown> = await import('./index');
     const react: Record<string, unknown> = await import('./react');
-    const parts: Record<string, unknown> = await import('./primitives/imageCropper/ImageCropper');
+    const parts: Record<string, unknown> = await import('./react/parts/imageCropper/ImageCropper');
     expect(root.imageCropper).toBe(
       (await import('./primitives/imageCropper/imageCropperPrimitive')).imageCropper,
     );
