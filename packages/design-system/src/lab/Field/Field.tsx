@@ -1,6 +1,7 @@
 import { type FC, type HTMLAttributes, type Ref, useId, useState } from 'react';
-import { cva, type VariantProps } from 'class-variance-authority';
+import type { VariantProps } from 'class-variance-authority';
 import { FieldRoot, FieldSetRoot } from '@wallarm-org/behaviors/react';
+import { fieldVariants } from '../../components/Field/classes';
 import { checkContainCheckboxGroup } from '../../components/Field/utils';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
@@ -11,31 +12,6 @@ import {
   type SetPartId,
   useFieldSet,
 } from './FieldContext';
-
-// components/Field/Field.tsx:9-31, verbatim (its dead `data-[invalid=true]` included, R61).
-const fieldVariants = cva(
-  'group/field flex gap-4 w-full min-w-0 data-[invalid=true]:text-text-danger',
-  {
-    variants: {
-      orientation: {
-        vertical: ['flex-col [&>*]:w-full [&>.sr-only]:w-auto'],
-        horizontal: [
-          'flex-row items-center',
-          '[&>[data-slot=field-label]]:flex-auto',
-          'has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px has-[>[data-slot=field-content]]:items-start',
-        ],
-        responsive: [
-          '@md/field-group:flex-row @md/field-group:items-center @md/field-group:[&>*]:w-auto flex-col [&>*]:w-full [&>.sr-only]:w-auto',
-          '@md/field-group:[&>[data-slot=field-label]]:flex-auto',
-          '@md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px',
-        ],
-      },
-    },
-    defaultVariants: {
-      orientation: 'vertical',
-    },
-  },
-);
 
 export interface FieldProps
   extends Omit<HTMLAttributes<HTMLElement>, 'className'>,

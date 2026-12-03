@@ -716,8 +716,7 @@ one a candidate for a behavior:
 | The panel aligner (`PANEL_INSET` 9, a layout effect after every render) copied from `FilterCascadeContent` | lab SelectLevels | a "line up with the opener" layout helper, shared with FilterCascade once it moves onto the engine |
 | The positioner's levels overrides (`overflow-visible rounded-none border-0 bg-transparent shadow-none`, plus `min-w-0 max-w-none`) copied from `FilterCascadeContent` | lab SelectPositioner | the same `classes.ts` |
 | `SearchInput`'s markup (the `InputGroup`, search icon and clear button) redrawn around the lab `Input` (the DS `SearchInput` renders the DS `Input`, which reads Ark's Field) | lab SelectSearchInput | an Ark-free `SearchInput` on the lab Input |
-| `fieldVariants` copied from `components/Field/Field.tsx` (with its dead `data-[invalid=true]`) | lab Field | an Ark-free `Field/classes.ts` |
-| The FieldLabel, FieldDescription, FieldError (icon + `Text`), FieldIndicator, FieldLegend and FieldAction markup and classes, redrawn because the DS parts read Ark's Field (FieldLegend for the legend slot, FieldAction for `type`) | lab Field parts | the same `Field/classes.ts`, with the parts on a Field context the DS can share |
+| The FieldLabel, FieldDescription, FieldError (icon + `Text`), FieldIndicator, FieldLegend and FieldAction markup, redrawn because the DS parts read Ark's Field (FieldLegend for the legend slot, FieldAction for `type`); their classes come from `components/Field/classes.ts` | lab Field parts | the parts on a Field context the DS can share |
 | `OverflowList` redrawn on `useOverflowItems`, its "+N" popover on the lab `Popover` (`OverflowListMore` is on Ark's) | lab SelectInput chips | an overflow-list behavior |
 | Detecting the empty state and branches by `displayName` | lab TreeView | kept from today's component |
 | Marks published to the root (layout effect) for the value text; the dev thumb-count guard | lab Slider | kept from today's component |

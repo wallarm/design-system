@@ -19,7 +19,7 @@ named exports only. Same props as the DS Field; what changes is that every lab c
 
 Redrawn here because the DS part reaches Ark: `Field`, `FieldLabel`, `FieldDescription`,
 `FieldError`, `FieldIndicator`; `FieldLegend` (it needs the legend slot) and `FieldAction` (for
-`type="button"`; its link color is `color`, R209). Their classes are copied verbatim from `components/Field` (see README → Hand-written).
+`type="button"`; its link color is `color`, R209). Their classes are imported from `components/Field/classes.ts`; the markup is redrawn (see README → Hand-written).
 
 For lab controls and custom readers, `index.ts` also exports `useField()` (Ark's
 `useFieldContext()` shape: `disabled`, `invalid`, `readOnly`, `required`, `ids`, plus
