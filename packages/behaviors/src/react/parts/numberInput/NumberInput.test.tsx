@@ -792,3 +792,174 @@ describe('NumberInput primitive', () => {
     });
   });
 });
+
+// B19 probes (R294): each case asserts the fix a UI SDK 64223f12 commit made, adapted to this
+// input's Zag results (R68): steps add without snapping, Enter formats and only blur clamps, and
+// partial text (`-`) reads as no value.
+describe('UI SDK 64223f12 number input fixes', () => {
+  /** Presses Alt+ArrowUp `times` times on the field rendered with `props`, and returns its text. */
+  const altUp = (props: RootProps, times: number) => {
+    const { unmount } = render(<Field {...props} />);
+    for (let i = 0; i < times; i++) key('ArrowUp', { altKey: true });
+    const text = input().value;
+    unmount();
+    return text;
+  };
+
+  // 88e304fe. Zag 1.43.3 formats each step with the field's formatter (`formatValue`) and reads
+  // the value back from that text, so a DS percent or yen field drops a small step the same way.
+  it.skip('keep adding and showing small steps in a percent or yen number input', () => {
+    expect(altUp({ defaultValue: 0.12, formatOptions: { style: 'percent' } }, 2)).toBe('12.2%');
+    expect(
+      altUp({ defaultValue: 100, formatOptions: { style: 'currency', currency: 'JPY' } }, 2),
+    ).toBe('¥100.2');
+  });
+
+  // b8b25ff9. Page Up/Down stay with the input (N1), and the api has no large step, so the
+  // modifier keys carry the case.
+  it('take a large or small step from an empty number input', () => {
+    const from = (init: KeyboardEventInit) => {
+      const { unmount } = render(<Field defaultValue={null} />);
+      key(init.key ?? 'ArrowUp', init);
+      const text = input().value;
+      unmount();
+      return text;
+    };
+    expect(from({ shiftKey: true })).toBe('10');
+    expect(from({ altKey: true })).toBe('0.1');
+    expect(from({ key: 'ArrowDown' })).toBe('-1');
+  });
+
+  // 5a356dc9. Upstream's 1.05 is its snap to the small step's grid; Zag adds without snapping, so
+  // the probe asks for the sum without float noise (Zag's `decimalOp`).
+  it("drop floating point noise from number input's default small step", () => {
+    expect(altUp({ defaultValue: 1, step: 0.7 }, 1)).toBe('1.07');
+    expect(altUp({ defaultValue: 1, step: 1.1 }, 1)).toBe('1.11');
+    expect(altUp({ defaultValue: 1, step: 0.3 }, 3)).toBe('1.09');
+  });
+
+  // 33ce1e0a. Partial text (`-`) reads as no value here (R216), so the probe keeps the cases whose
+  // text reads as a value; the partial one is below.
+  /** Types `text` over 4, then steps up from it while `onValueChange` blurs the field; the text. */
+  const stepBlurring = async (text: string) => {
+    const user = userEvent.setup();
+    const blurOnStep: RootProps['onValueChange'] = (_value, details) => {
+      if (details.reason === 'step-key') input().blur();
+    };
+    const { unmount } = render(<Field defaultValue={4} min={-10} onValueChange={blurOnStep} />);
+    act(() => input().focus());
+    await user.clear(input());
+    if (text) await user.keyboard(text);
+    key('ArrowUp');
+    const shown = input().value;
+    unmount();
+    return shown;
+  };
+
+  it("keep a number input's step when onValueChange blurs the field", async () => {
+    expect(await stepBlurring('')).toBe('1');
+    expect(await stepBlurring('4')).toBe('5');
+  });
+
+  // Fails here: the blur's commit empties `-` and, asked from inside the step's callback, that
+  // inner change wins (createChange). Not ported (R288): Zag 1.43.3's blur writes back its
+  // `formattedValue`, read from the value React rendered before the step, so a DS field loses
+  // the step in all three cases.
+  it.skip("keep a number input's step when onValueChange blurs the field (partial text)", async () => {
+    expect(await stepBlurring('-')).toBe('1');
+  });
+
+  // 0e710429. Enter formats without clamping here (Zag), so blur carries the clamp.
+  it('commit the clamped value from a number input with a controlled value', async () => {
+    const user = userEvent.setup();
+    const onValueCommit = rs.fn();
+    render(<Controlled initial={4} min={1} max={12} onValueCommit={onValueCommit} />);
+    act(() => input().focus());
+    input().select();
+    await user.keyboard('20');
+    await user.tab();
+    expect(screen.getByTestId('parent').textContent).toBe('12');
+    act(() => input().focus());
+    input().select();
+    await user.keyboard('0');
+    await user.tab();
+    expect(input().value).toBe('1');
+    expect(onValueCommit.mock.calls.map(([value, details]) => [value, details.reason])).toEqual([
+      [12, 'input-commit'],
+      [1, 'input-commit'],
+    ]);
+  });
+
+  it('commit the value an onValueChange handler replaced on a number input', async () => {
+    const user = userEvent.setup();
+    let api: { setValue(value: number): void } | undefined;
+    function Api() {
+      api = useNumberInputState((_state, current) => current);
+      return null;
+    }
+    const replace: RootProps['onValueChange'] = value => {
+      if (value === 12) api?.setValue(10);
+    };
+    const onValueCommit = rs.fn();
+    render(
+      <Root defaultValue={4} min={1} max={12} onValueChange={replace} onValueCommit={onValueCommit}>
+        <Input aria-label='Quantity' />
+        <Api />
+      </Root>,
+    );
+    act(() => input().focus());
+    input().select();
+    await user.keyboard('20');
+    await user.tab();
+    expect(input().value).toBe('10');
+    expect(onValueCommit.mock.calls.map(([value]) => value)).toEqual([10]);
+  });
+
+  // bceabfe9 (its React half and its core half, one case each, from packages/react/test/number-input.test.tsx).
+  it('report null when a number input stepped from empty is cleared', () => {
+    const onValueChange = rs.fn();
+    render(<Controlled initial={null} onValueChange={onValueChange} />);
+    act(() => input().focus());
+    key('ArrowUp');
+    expect(input().value).toBe('1');
+    fireEvent.input(input(), { target: { value: '' } });
+    act(() => input().blur());
+    expect(onValueChange.mock.calls.map(([value]) => value)).toEqual([1, null]);
+  });
+
+  it("write a number input's text after a form reset", async () => {
+    const onValueChange = rs.fn();
+    render(
+      <form data-testid='form'>
+        <Controlled initial={5} onValueChange={onValueChange} />
+      </form>,
+    );
+    act(() => input().focus());
+    key('ArrowUp');
+    expect(input().value).toBe('6');
+    act(() => (screen.getByTestId('form') as HTMLFormElement).reset());
+    // The text follows the value the reset leaves, whichever it is.
+    expect(input().value).toBe(screen.getByTestId('parent').textContent);
+  });
+
+  it('typing the text a form reset replaced reports it again', async () => {
+    const user = userEvent.setup();
+    const onValueChange = rs.fn();
+    render(
+      <form data-testid='form'>
+        <Field defaultValue={5} onValueChange={onValueChange} />
+      </form>,
+    );
+    const type = async (text: string) => {
+      act(() => input().focus());
+      input().select();
+      await user.keyboard(text);
+      await user.tab();
+    };
+    await type('7');
+    act(() => (screen.getByTestId('form') as HTMLFormElement).reset());
+    expect(input().value).toBe('5');
+    await type('7');
+    expect(onValueChange.mock.calls.map(([value]) => value)).toEqual([7, 5, 7]);
+  });
+});
