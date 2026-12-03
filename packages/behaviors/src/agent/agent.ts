@@ -2304,6 +2304,14 @@ function createAgent(
           `${entry.label ?? entry.component} (${entry.ref}) takes files, and a step's text isn't one. Leave choosing a file to the person.`,
         );
       }
+      // A secret file input names none of its files, so a step finds none by its name either
+      // (upstream's `unnamed` items). Ours: the name lookup lives in the primitive's `remove`.
+      if (entry.secret && entry.component === 'file-upload' && action === 'remove') {
+        const files = (instance.store.get() as { value?: unknown[] }).value ?? [];
+        throw new Error(
+          `No file ${JSON.stringify(args[0])} in ${entry.label ?? entry.component} (${entry.ref}). Its files: ${files.map(() => '[redacted]').join(', ') || 'none'}.`,
+        );
+      }
       const closed = entry.agent?.closed;
       // A number from text, like "90 days" on a slider, since a slider or number field given text would hold no number.
       const state = instance.store.get() as Record<string, unknown>;

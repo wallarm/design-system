@@ -267,6 +267,34 @@ describe('agent file input', () => {
     expect(JSON.stringify(result)).toContain('a.pdf, b.pdf');
     expect(onValueChange).not.toHaveBeenCalled();
   });
+
+  // Ours: upstream's web case (90a50f2d), on our FileInput inside a secret region.
+  it("a secret file input's files can't be found or listed by name", async () => {
+    const onValueChange = rs.fn();
+    render(
+      <div data-agent-secret=''>
+        <FileInput.Root
+          defaultValue={[a, b]}
+          maxFiles={2}
+          aria-label='Attachments'
+          onValueChange={onValueChange}
+        >
+          <FileInput.Trigger>Browse Files</FileInput.Trigger>
+          <FileInput.HiddenInput />
+        </FileInput.Root>
+      </div>,
+    );
+    await settle();
+    const agent = createAgent();
+    const [entry = { ref: '' }] = listed(agent);
+    const result = await agent.act({
+      steps: [{ ref: entry.ref, action: 'remove', args: ['a.pdf'] }],
+    });
+    expect(result).toMatchObject({ ok: false });
+    expect(result.error?.message).toMatch(/Its files: \[redacted\], \[redacted\]\.$/);
+    expect(JSON.stringify(result)).not.toContain('b.pdf');
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
 });
 
 describe('agent open disabled trigger', () => {
