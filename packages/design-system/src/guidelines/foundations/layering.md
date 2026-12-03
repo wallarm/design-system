@@ -1,7 +1,7 @@
 ---
 title: Layering
 description: Use when an overlay must paint above another one, or when you consider adding a z-index class to app code.
-components: [Drawer, Dialog, DropdownMenu, Select, Popover, HoverCard, Calendar, FilterCascade, Tooltip, Toaster, SearchModal, Tour, SelectionBulkBar, TableActionBar, FeedbackPulse, PageHeader]
+components: [Drawer, Dialog, DropdownMenu, Select, Popover, HoverCard, Calendar, FilterCascade, Tooltip, Toaster, SearchModal, Tour, SelectionBulkBar, TableActionBar, FeedbackPulse, PageHeader, OverlayProvider]
 keywords: [z-index, z, stacking, layer, portal, overlay, modal, nested drawer, dialog over drawer, dropdown in dialog, tooltip above, toast above, sticky header, popper]
 order: 50
 ---
@@ -27,13 +27,13 @@ What does not exist:
 - No z-index token scale and no `z-overlay`, `z-modal`, `z-popover` or `z-toast` utility.
 - No `zIndex` prop on any overlay.
 - No `portal={false}` or container prop on `Drawer`, `Dialog`, `DropdownMenu`, `Select`, `Popover` or `Tooltip`.
-- No `Overlay` export. The backdrop comes from `Drawer` and `Dialog` when `overlay` is `true`.
 - No `Dialog` in the package root. Import it from `@wallarm-org/design-system/Dialog`.
 
 ## Rules
 
 - If an overlay opens from inside another overlay, render it as a React child of the parent's content. Depth comes from the React tree.
 - If you open a `Dialog` from a `Drawer`, put the `Dialog` inside `DrawerContent`. Only a React-ancestor drawer or dialog dismisses the nested one.
+- If you open an overlay with `useOverlay` from `@wallarm-org/design-system/OverlayManager`, it renders beside the app, not inside its opener: it still stacks above, but it neither scales its parent back nor closes with it. Inside a drawer that can close from outside, or one that opens a managed `Drawer` it should scale back, mount `<OverlayProvider closeOnChange={entityId}>` in its `DrawerContent`.
 - If you nest a `Drawer` in a `Drawer`, or a `Dialog` in a `Dialog`, expect the parent to scale back. A `Dialog` over a `Drawer` does not scale the drawer.
 - If a dropdown, select, popover, calendar or tooltip sits in any overlay, use it as-is. It already paints above its host.
 - If your app has its own fixed element (chat widget), keep its z-index below 40. At 40 or higher it paints over the drawer backdrop.
@@ -42,6 +42,7 @@ What does not exist:
 - If chrome you can't change (a framework or docs-site header) sits at z-index 40 or higher, raise `--drawer-overlay-z-index` and `--drawer-positioner-z-index` together on `:root` above it, positioner 10 higher. Keep both under 900.
 - **Never** override `--tooltip-z-index` or `--toast-z-index`, and never change only one of the two drawer variables.
 - **Never** wrap an overlay trigger in `transform`, `filter` or `isolation: isolate` to fix stacking. Overlay content is portaled to `document.body`.
+- **Never** render `Overlay` from `@wallarm-org/design-system/Overlay` yourself. It is the backdrop that `Drawer` and `Dialog` render when `overlay` is `true`.
 - **Never** open `SearchModal` from inside a `Drawer` or `Dialog`. The backdrops cover the search box.
 - **Never** start a `Tour` while a `Drawer` or `Dialog` is open. The drawer ties with or covers the tour.
 - **Never** show `TableActionBar` for a table inside a `Drawer` or `Dialog`. The drawer ties with or covers the bar.
