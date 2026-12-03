@@ -8,7 +8,7 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { isComposing } from '../../kernel/events';
 import { slotId } from '../../kernel/ids';
-import { withSource } from '../../kernel/source';
+import { clickForKey, withSource } from '../../kernel/source';
 import type {
   ChangeDetails,
   PrimitiveContext,
@@ -482,7 +482,7 @@ export const menu = definePrimitive({
       const props = item?.props();
       if (!item || !props || props.disabled) return;
       if (props.submenu) return props.submenu.openOn('first', event);
-      queueMicrotask(() => item.el.click());
+      clickForKey(item.el, event, true);
     };
 
     // Ported from UI SDK's `onKeyDown` (menu-api.ts), on an active descendant instead of item focus.

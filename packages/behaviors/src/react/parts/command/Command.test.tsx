@@ -2,9 +2,11 @@ import { type ComponentProps, type MouseEvent, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { currentCause } from '../../../kernel/source';
 import type { ChangeDetails } from '../../../kernel/types';
 import type { CommandApi, CommandReason } from '../../../primitives/command/commandPrimitive';
 import { checkPattern } from '../../../testing';
+import { trustedEvent } from '../../../testing/input';
 import { Empty, Group, GroupLabel, Input, Item, List, Root, useCommandState } from './Command';
 
 type Row = { value?: string; label: string; disabled?: boolean; href?: string };
@@ -348,5 +350,25 @@ describe('Command', () => {
       expect.objectContaining({ reason: 'imperative' }),
     );
     expect(input().value).toBe('w');
+  });
+});
+
+// A person's key on the focused element (trusted, so its source is `keyboard`).
+function personKey(key: string) {
+  act(() => {
+    (document.activeElement ?? document.body).dispatchEvent(
+      trustedEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })),
+    );
+  });
+}
+
+describe('key source', () => {
+  it("Enter's click runs with the person's keyboard as its cause", async () => {
+    const causes: unknown[] = [];
+    const onItemClick = () => causes.push(currentCause());
+    await mount({ onItemClick });
+    personKey('ArrowDown');
+    personKey('Enter');
+    expect(causes).toEqual(['keyboard']);
   });
 });

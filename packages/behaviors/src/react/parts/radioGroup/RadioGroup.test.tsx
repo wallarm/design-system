@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { checkPattern, patternProblems } from '../../../testing';
+import { trustedEvent } from '../../../testing/input';
 import { TestIdProvider } from '../../testId';
 import {
   Description,
@@ -661,5 +662,28 @@ describe('label with a button inside', () => {
     await userEvent.click(screen.getByText('Radio a'));
     expect((screen.getByRole('radio') as HTMLInputElement).checked).toBe(true);
     expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
+// A person's key on the focused element (trusted, so its source is `keyboard`).
+function personKey(key: string) {
+  act(() => {
+    (document.activeElement ?? document.body).dispatchEvent(
+      trustedEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })),
+    );
+  });
+}
+
+describe('key source', () => {
+  it("itemTabStops: Space on an item reports the person's keyboard, not the input click it makes", () => {
+    const onValueChange = rs.fn();
+    render(<Fixture itemTabStops defaultValue='a' onValueChange={onValueChange} />);
+    const [, second] = screen.getAllByTestId('group--item') as HTMLElement[];
+    act(() => second?.focus());
+    personKey(' ');
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      'b',
+      expect.objectContaining({ reason: 'item-press', source: 'keyboard' }),
+    );
   });
 });
