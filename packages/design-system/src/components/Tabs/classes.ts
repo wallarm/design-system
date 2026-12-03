@@ -59,3 +59,125 @@ export const tabsTriggerVariants = cva(
     },
   },
 );
+
+export const tabsListVariants = cva(
+  [
+    // Layout & positioning
+    'relative flex items-center',
+    // Spacing
+    'px-24 gap-4',
+    // Shadows & borders
+    'border-b-1 border-border-primary-light',
+  ].join(' '),
+  {
+    variants: {
+      size: {
+        medium: '',
+        small: '',
+      },
+    },
+    defaultVariants: {
+      size: 'medium',
+    },
+  },
+);
+
+export const tabsListScrollAreaClassNames = cn(
+  // Overflow & scrolling
+  'overflow-x-auto',
+  // Hide scrollbar
+  '[&::-webkit-scrollbar]:hidden',
+  '[-ms-overflow-style:none]',
+  '[scrollbar-width:none]',
+);
+
+export const tabsListIndicatorVariants = cva(
+  cn(
+    // Positioning
+    'bottom-[-1px]',
+    // Sizing
+    'h-2',
+    'left-(--left)',
+    'w-(--width)',
+  ),
+  {
+    variants: {
+      variant: {
+        default: 'bg-border-strong-brand',
+        grayscale: 'bg-border-strong-primary',
+      },
+    },
+  },
+);
+
+export const tabsScrollButtonVariants = cva(
+  [
+    // Layout & positioning
+    'absolute top-0 bottom-0',
+    // Flexbox
+    'flex items-center justify-center',
+    // Sizing: TABS_SCROLL_BUTTON_WIDTH (constants.ts), literal so Tailwind sees it
+    'w-32',
+    // Colors & backgrounds
+    'bg-white',
+    // Shadows & borders
+    'shadow-[0_-1px_0_0_inset_var(--color-slate-200)]',
+    // Transitions & animations
+    'transition-opacity duration-200',
+    // Interactions
+    'cursor-pointer',
+    // Z-index
+    'z-11',
+  ].join(' '),
+  {
+    variants: {
+      side: {
+        left: [
+          // Layout & positioning
+          'left-0',
+        ].join(' '),
+        right: [
+          // Layout & positioning
+          'right-0',
+        ].join(' '),
+      },
+      visible: {
+        true: [
+          // Visibility
+          'opacity-100',
+          // Interactions
+          'pointer-events-auto',
+        ].join(' '),
+        false: [
+          // Visibility
+          'opacity-0',
+          // Interactions
+          'pointer-events-none',
+        ].join(' '),
+      },
+    },
+  },
+);
+
+export const tabsScrollGradientVariants = cva(
+  cn(
+    // Layout & positioning
+    'absolute top-0 bottom-2',
+    // Sizing
+    'w-8',
+    // Colors & backgrounds
+    'from-white to-transparent bg-gradient-to-r',
+    // Interactions
+    'pointer-events-none',
+    // Z-index
+    'z-10',
+  ),
+  {
+    variants: {
+      side: {
+        left: 'right-[-8px] bg-gradient-to-r',
+        right: 'left-[-8px] bg-gradient-to-l',
+      },
+    },
+  },
+);

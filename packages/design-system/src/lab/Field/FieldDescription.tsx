@@ -3,7 +3,7 @@ import {
   FieldDescription as DescriptionPart,
   FieldSetDescription,
 } from '@wallarm-org/behaviors/react';
-import { cn } from '../../utils/cn';
+import { fieldDescriptionClassNames } from '../../components/Field/classes';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import {
   FieldPartIds,
@@ -31,10 +31,7 @@ export const FieldDescription: FC<FieldDescriptionProps> = ({
     ...props,
     'data-testid': testId,
     'data-slot': 'field-description',
-    className: cn(
-      'text-text-secondary text-sm font-normal leading-normal group-has-[[data-orientation=horizontal]]/field:text-balance',
-      'nth-last-2:-mt-1 last:mt-0 [[data-variant=legend]+&]:mb-16',
-    ),
+    className: fieldDescriptionClassNames,
   };
 
   // DS `(field ?? fieldset)`: the nearest Field first.

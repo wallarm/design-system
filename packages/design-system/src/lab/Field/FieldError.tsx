@@ -1,8 +1,8 @@
 import { type ComponentPropsWithRef, type FC, useContext } from 'react';
 import { FieldError as ErrorPart, FieldSetError } from '@wallarm-org/behaviors/react';
+import { fieldErrorClassNames } from '../../components/Field/classes';
 import { Text } from '../../components/Text';
 import { OctagonAlert } from '../../icons';
-import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import {
   FieldPartIds,
@@ -35,7 +35,7 @@ export const FieldError: FC<FieldErrorProps> = ({
     'data-testid': testId,
     role: 'alert',
     'data-slot': 'field-error',
-    className: cn('flex gap-4 text-text-danger'),
+    className: fieldErrorClassNames,
     children: (
       <>
         <OctagonAlert size='md' className='self-start my-2' />

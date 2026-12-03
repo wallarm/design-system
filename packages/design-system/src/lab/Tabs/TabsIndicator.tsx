@@ -6,28 +6,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import { cva } from 'class-variance-authority';
+import { tabsListIndicatorVariants } from '../../components/Tabs/classes';
 import { cn } from '../../utils/cn';
 import { useTabsContext } from './TabsContext';
-
-const tabsIndicatorVariants = cva(
-  cn(
-    // Positioning
-    'bottom-[-1px]',
-    // Sizing
-    'h-2',
-    'left-(--left)',
-    'w-(--width)',
-  ),
-  {
-    variants: {
-      variant: {
-        default: 'bg-border-strong-brand',
-        grayscale: 'bg-border-strong-primary',
-      },
-    },
-  },
-);
 
 interface Rect {
   x: number;
@@ -131,7 +112,7 @@ export const TabsIndicator: FC<{ className?: string; selected?: string; slot?: s
       data-slot={slot}
       data-orientation='horizontal'
       hidden={empty}
-      className={cn(className ?? tabsIndicatorVariants({ variant }))}
+      className={cn(className ?? tabsListIndicatorVariants({ variant }))}
       style={style}
       onTransitionEnd={handleTransitionEnd}
     />

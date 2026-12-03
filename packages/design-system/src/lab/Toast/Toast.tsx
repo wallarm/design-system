@@ -5,10 +5,10 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { cva } from 'class-variance-authority';
 import type { ToastRecord } from '@wallarm-org/behaviors';
 import { ToastRoot } from '@wallarm-org/behaviors/react';
 import { Loader } from '../../components/Loader';
+import { toastVariants } from '../../components/Toast/classes';
 import { ToastIcon } from '../../components/Toast/ToastIcon';
 import { CircleCheck, Info, OctagonAlert, type SvgIconProps, TriangleAlert } from '../../icons';
 import { cn } from '../../utils/cn';
@@ -18,21 +18,6 @@ import { ToastDescription } from './ToastDescription';
 import { ToastProgress } from './ToastProgress';
 import { ToastTitle } from './ToastTitle';
 import { resolveToastVariant, type ToastContent } from './toasterApi';
-
-const toastVariants = cva(
-  'group relative flex min-w-[256px] max-w-[560px] items-start gap-12 rounded-16 bg-component-toast-bg text-text-primary-alt p-12 pl-16 shadow-lg transition-all',
-  {
-    variants: {
-      variant: {
-        extended: 'flex-col',
-        simple: 'flex-row items-center',
-      },
-    },
-    defaultVariants: {
-      variant: 'simple',
-    },
-  },
-);
 
 const toastIconMap: Record<
   string,

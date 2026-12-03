@@ -1,6 +1,6 @@
 import { type ComponentPropsWithRef, type FC, useContext } from 'react';
 import { FieldSetLegend } from '@wallarm-org/behaviors/react';
-import { cn } from '../../utils/cn';
+import { fieldLegendClassNames } from '../../components/Field/classes';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { FieldSetContext, useConsumerPartId, useFieldSet } from './FieldContext';
 
@@ -23,12 +23,7 @@ export const FieldLegend: FC<FieldLegendProps> = ({
     'data-testid': testId,
     'data-slot': 'field-legend',
     'data-variant': variant,
-    className: cn(
-      'font-medium text-text-primary',
-      'data-[variant=legend]:text-lg',
-      'data-[variant=label]:text-sm',
-      '[&+[data-slot=field-group]]:mt-16',
-    ),
+    className: fieldLegendClassNames,
   };
 
   return fieldSet ? <FieldSetLegend {...own} /> : <legend {...own} id={id} />;

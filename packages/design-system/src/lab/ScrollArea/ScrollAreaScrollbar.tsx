@@ -1,31 +1,18 @@
 import { type ComponentPropsWithRef, type ReactElement, useContext } from 'react';
-import { cva } from 'class-variance-authority';
+import {
+  scrollAreaScrollbarThumbVariants,
+  scrollAreaScrollbarVariants,
+} from '../../components/ScrollArea/classes';
 import { cn } from '../../utils/cn';
 import type { TestableProps } from '../../utils/testId';
 import { ScrollAreaPartsContext } from './ScrollAreaRoot';
 
-// components/ScrollArea/ScrollAreaScrollbar.tsx, then Zag's inline placement and the DS inline
-// `top/bottom/left/right: 4px` as classes.
-const scrollbarVariants = cva(
-  'z-30 bg-transparent rounded-8 transition-opacity overflow-hidden absolute touch-none select-none',
-  {
-    variants: {
-      orientation: {
-        vertical: 'w-4 mr-3 my-auto end-0 top-4 bottom-4',
-        horizontal: 'h-4 mb-3 mx-auto start-0 left-4 right-4 bottom-4',
-      },
-    },
-  },
-);
-
-const thumbVariants = cva('bg-badge-slate-dark-alt opacity-0 transition-opacity', {
-  variants: {
-    orientation: {
-      vertical: 'w-4 h-(--thumb-height)',
-      horizontal: 'h-4 w-(--thumb-width)',
-    },
-  },
-});
+// The DS recipes, plus Zag's inline placement and the DS inline `top/bottom/left/right: 4px` as classes.
+const placement = {
+  vertical: 'absolute touch-none select-none end-0 top-4 bottom-4',
+  horizontal: 'absolute touch-none select-none start-0 left-4 right-4 bottom-4',
+};
+const thumbSize = { vertical: 'h-(--thumb-height)', horizontal: 'w-(--thumb-width)' };
 
 export interface ScrollAreaScrollbarProps
   extends Omit<ComponentPropsWithRef<'div'>, 'children'>,
@@ -45,9 +32,15 @@ export const ScrollAreaScrollbar = ({
     <Scrollbar
       {...props}
       orientation={orientation}
-      className={cn(scrollbarVariants({ orientation }), className)}
+      className={cn(
+        scrollAreaScrollbarVariants({ orientation }),
+        placement[orientation],
+        className,
+      )}
     >
-      <Thumb className={cn(thumbVariants({ orientation }))} />
+      <Thumb
+        className={cn(scrollAreaScrollbarThumbVariants({ orientation }), thumbSize[orientation])}
+      />
     </Scrollbar>
   );
 };

@@ -1,20 +1,11 @@
 import { type ComponentPropsWithRef, type FC, useLayoutEffect, useRef, useState } from 'react';
 import { TabsList as ListPart, useMergedRef } from '@wallarm-org/behaviors/react';
+import { tabsListScrollAreaClassNames, tabsListVariants } from '../../components/Tabs/classes';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { useTabsContext } from './TabsContext';
 import { TabsIndicator } from './TabsIndicator';
 import { TabsListScrollButton } from './TabsListScrollButton';
-
-// Copied from components/Tabs/TabsList/TabsList.tsx (file-private there; its size variants are empty).
-const tabsListClasses = cn(
-  // Layout & positioning
-  'relative flex items-center',
-  // Spacing
-  'px-24 gap-4',
-  // Shadows & borders
-  'border-b-1 border-border-primary-light',
-);
 
 export type TabsListProps = ComponentPropsWithRef<'div'> & TestableProps & { asChild?: boolean };
 
@@ -33,7 +24,7 @@ export const TabsList: FC<TabsListProps> = ({
   const testId = useTestId('list');
   // A consumer's data-testid goes on the tablist with the rest of its props.
   const tablistTestId = useTestId('tablist', ownTestId);
-  const { scrollRef } = useTabsContext();
+  const { scrollRef, size } = useTabsContext();
   const listRef = useRef<HTMLDivElement>(null);
   const mergedRef = useMergedRef<HTMLDivElement>(listRef, ref);
 
@@ -80,22 +71,12 @@ export const TabsList: FC<TabsListProps> = ({
   return (
     <div className={cn('relative')} data-slot='tabs-list' data-testid={testId}>
       {hasOverflow && <TabsListScrollButton direction='left' visible={canScrollLeft} />}
-      <div
-        ref={scrollRef}
-        className={cn(
-          // Overflow & scrolling
-          'overflow-x-auto',
-          // Hide scrollbar
-          '[&::-webkit-scrollbar]:hidden',
-          '[-ms-overflow-style:none]',
-          '[scrollbar-width:none]',
-        )}
-      >
+      <div ref={scrollRef} className={tabsListScrollAreaClassNames}>
         <ListPart
           {...props}
           ref={mergedRef}
           data-testid={tablistTestId}
-          className={cn(tabsListClasses, className)}
+          className={cn(tabsListVariants({ size }), className)}
         >
           {children}
           <TabsIndicator />

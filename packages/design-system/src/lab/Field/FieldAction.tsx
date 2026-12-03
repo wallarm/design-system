@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, FC, Ref } from 'react';
 import { Slot } from '@radix-ui/react-slot';
 import type { VariantProps } from 'class-variance-authority';
+import { fieldActionClassNames } from '../../components/Field/classes';
 import { linkVariants } from '../../components/Link/classes';
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
@@ -28,7 +29,7 @@ export const FieldAction: FC<FieldActionProps> = ({
   const testId = useTestId('action');
   const className = cn(
     linkVariants({ type: color, weight: 'medium', size: 'sm' }),
-    'ml-auto hover:decoration-transparent active:decoration-transparent',
+    fieldActionClassNames,
   );
 
   // asChild: the child's element and its own `type`, if any.
