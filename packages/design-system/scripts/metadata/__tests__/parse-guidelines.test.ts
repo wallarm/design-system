@@ -351,6 +351,35 @@ describe('parseGuidelines', () => {
   });
 });
 
+describe('foundations/custom-components', () => {
+  const source = () =>
+    fs.readFileSync(path.join(GUIDELINES_DIR, 'foundations/custom-components.md'), 'utf-8');
+
+  it('custom-components is a foundation under budget whose recipe names all exist', async () => {
+    const parsed = parseFrontmatter(source());
+    expect(parsed?.data.title).toBe('Custom components');
+    const body = parsed?.body ?? '';
+    expect(countProseWords(body)).toBeLessThanOrEqual(700);
+    const recipes = await import('../../../src/recipes/index.js');
+    const named = new Set(
+      [...body.matchAll(/`([A-Za-z]\w*(?:Recipe|Classes))\b/g)].map(m => m[1] ?? ''),
+    );
+    expect(named.size).toBeGreaterThan(0);
+    for (const name of named) expect(Object.keys(recipes)).toContain(name);
+  });
+
+  it('custom-components has the four foundation sections', () => {
+    const { h1, sections } = splitSections(parseFrontmatter(source())?.body ?? '');
+    expect(h1).toBe('Custom components');
+    expect(sections.map(s => s.heading)).toEqual([
+      'What you use',
+      'Rules',
+      'Examples',
+      'Reference',
+    ]);
+  });
+});
+
 describe('internal components in guidelines', () => {
   it('rejects an internal component in frontmatter "components"', () => {
     expect(() =>
