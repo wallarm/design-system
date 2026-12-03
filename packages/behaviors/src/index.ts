@@ -152,7 +152,24 @@ export {
   type SelectionOptions,
   type SelectionReason,
 } from './behaviors/selection';
-export { bindShortcut, isApple, matchesKey, matchesShortcut } from './behaviors/shortcut';
+export {
+  ariaKeyshortcuts,
+  bindShortcut,
+  formatShortcut,
+  isApple,
+  matchesKey,
+  matchesShortcut,
+} from './behaviors/shortcut';
+export {
+  createShortcuts,
+  registerShortcut,
+  type ShortcutHandler,
+  type ShortcutInfo,
+  type ShortcutKeys,
+  type ShortcutOptions,
+  type Shortcuts,
+  shortcuts,
+} from './behaviors/shortcuts';
 export { nearestInDirection, type SpatialRect, spatialMove } from './behaviors/spatial';
 export {
   bindTabStop,

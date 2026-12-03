@@ -527,3 +527,12 @@ export function topLayer(): Layer | undefined {
 export function layerShared(): Shared {
   return realm.shared;
 }
+
+/**
+ * Whether a layer blocks what lies under it (a modal) and takes Escape, from its options, which
+ * every copy's entry carries. For the shortcut registry.
+ */
+export function layerFlags(layer: Layer): { modal: boolean; takesEscape: boolean } {
+  const { modal, dismissOnEscape } = (layer as Entry).options;
+  return { modal: modal?.() ?? false, takesEscape: dismissOnEscape?.() ?? true };
+}

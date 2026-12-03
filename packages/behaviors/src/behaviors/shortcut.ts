@@ -1,18 +1,49 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
-// Keyboard shortcuts: whether a key press matches `"mod+k"`, and a document listener for one.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
+// Keyboard shortcuts: whether a key press matches `"mod+k"`, how to show it, and a document
+// listener for one. The platform half of `packages/core/src/foundation/platform/platform.ts`.
+// Kept local: `matchesKey` is public, with the B1 guard and the `name` normalization (a lowercase
+// `k` still matches Cyrillic `л` on the K key); `bindShortcut` is ours.
 import { isComposing } from '../kernel/events';
+import type { Store } from '../kernel/types';
+
+let platformOverride: 'apple' | 'other' | undefined;
+
+/**
+ * Overrides platform detection for shortcuts and their labels, like in tests or on the server.
+ * @experimental
+ */
+export function setPlatform(platform: 'apple' | 'other'): void {
+  platformOverride = platform;
+}
 
 let apple: boolean | undefined;
 
 /**
- * Whether this is an Apple platform, where `mod` is Command.
+ * Whether this is an Apple platform, where `mod` is Command. `setPlatform` overrides it.
  * @experimental
  */
 export function isApple(): boolean {
+  if (platformOverride) return platformOverride === 'apple';
   apple ??=
     typeof navigator !== 'undefined' &&
     /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
   return apple;
+}
+
+// What to assume before the client is known. Servers render this, and the
+// first client render matches it, so hydration never sees a mismatch.
+export function initialApple(): boolean {
+  return platformOverride === 'apple';
+}
+
+// Switches shortcut names to the client's platform once an element binds.
+// Servers and the first client render use neutral names, so a microtask lets
+// hydration finish first.
+export function adoptPlatform<State extends { apple: boolean }>(store: Store<State>): void {
+  queueMicrotask(() => {
+    // A cast, since TypeScript can't tell that `apple` alone is a Partial<State>.
+    if (store.get().apple !== isApple()) store.set({ apple: isApple() } as Partial<State>);
+  });
 }
 
 const keyNames: Record<string, string> = {
@@ -48,17 +79,89 @@ const keyNames: Record<string, string> = {
   pagedown: 'PageDown',
 };
 
-// "mod+shift+n" becomes "Meta+Shift+N" on Apple platforms and "Control+Shift+N" elsewhere.
-function ariaKeyshortcuts(shortcut: string, onApple: boolean) {
+function ariaKeys(shortcut: string, onApple: boolean) {
   return shortcut
     .split('+')
     .map(key => {
       const lower = key.toLowerCase();
       if (lower === 'mod') return onApple ? 'Meta' : 'Control';
       if (keyNames[lower]) return keyNames[lower];
-      return key.length === 1 ? key.toUpperCase() : `${key[0]?.toUpperCase()}${key.slice(1)}`;
+      return key.charAt(0).toUpperCase() + key.slice(1);
     })
     .join('+');
+}
+
+function eachShortcut(shortcut: string) {
+  return shortcut.split(/\s+/).filter(Boolean);
+}
+
+/**
+ * "mod+shift+n" becomes "Meta+Shift+N" on Apple platforms and "Control+Shift+N" elsewhere.
+ * Several shortcuts for one action, like "mod+shift+z mod+y", stay apart by a space.
+ * @experimental
+ */
+export function ariaKeyshortcuts(shortcut: string, onApple = isApple()): string {
+  return eachShortcut(shortcut)
+    .map(one => ariaKeys(one, onApple))
+    .join(' ');
+}
+
+const appleGlyphs: Record<string, string> = {
+  Meta: '⌘',
+  Control: '⌃',
+  Alt: '⌥',
+  Shift: '⇧',
+  Backspace: '⌫',
+  Delete: '⌦',
+  Enter: '↩',
+  Escape: '⎋',
+  Tab: '⇥',
+  Space: '␣',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  ArrowLeft: '←',
+  ArrowRight: '→',
+  PageUp: '⇞',
+  PageDown: '⇟',
+  Home: '↖',
+  End: '↘',
+};
+
+// Apple writes modifiers as ⌃⌥⇧⌘, in that order, whatever order the shortcut lists them.
+const appleModifiers = ['Control', 'Alt', 'Shift', 'Meta'];
+const appleRank = (key: string) => {
+  const rank = appleModifiers.indexOf(key);
+  return rank === -1 ? appleModifiers.length : rank;
+};
+
+const names: Record<string, string> = {
+  Control: 'Ctrl',
+  Delete: 'Del',
+  Escape: 'Esc',
+  ArrowUp: 'Up',
+  ArrowDown: 'Down',
+  ArrowLeft: 'Left',
+  ArrowRight: 'Right',
+};
+
+/**
+ * What to show next to an item: "⌘N" on Apple platforms, "Ctrl+N" elsewhere.
+ * The text is wrapped in a left-to-right isolate, so a right-to-left layout
+ * never reorders it into "N⌘". Of several shortcuts for one action, like
+ * "mod+shift+z mod+y", it shows the first.
+ * @experimental
+ */
+export function formatShortcut(shortcut: string, onApple = isApple()): string {
+  const aria = ariaKeys(eachShortcut(shortcut)[0] ?? '', onApple);
+  if (!aria) return '';
+  const keys = aria.split('+');
+  const text = onApple
+    ? keys
+        .sort((a, b) => appleRank(a) - appleRank(b))
+        .map(key => appleGlyphs[key] ?? key)
+        .join('')
+    : keys.map(key => names[key] ?? key).join('+');
+  return `\u2066${text}\u2069`;
 }
 
 /**
@@ -82,22 +185,13 @@ export function matchesKey(event: KeyboardEvent, key: string): boolean {
 }
 
 const parsed = [new Map<string, string[]>(), new Map<string, string[]>()];
+const alternatives = new Map<string, string[]>();
 
-/**
- * Whether a key press matches a shortcut like `"mod+k"`: `mod` is Command on Apple platforms and
- * Control elsewhere, and the modifiers must match exactly. The key matches as `matchesKey`. A
- * symbol matches whether or not the layout needs Shift to type it, like `"?"`.
- * @experimental
- */
-export function matchesShortcut(
-  event: KeyboardEvent,
-  shortcut: string,
-  onApple = isApple(),
-): boolean {
+function matchesKeys(event: KeyboardEvent, shortcut: string, onApple: boolean) {
   const cache = parsed[+onApple] as Map<string, string[]>;
   let keys = cache.get(shortcut);
   if (!keys) {
-    keys = ariaKeyshortcuts(shortcut, onApple).split('+');
+    keys = ariaKeys(shortcut, onApple).split('+');
     cache.set(shortcut, keys);
   }
   const key = keys.at(-1) ?? '';
@@ -112,6 +206,42 @@ export function matchesShortcut(
     event.altKey === keys.includes('Alt') &&
     (symbol || event.shiftKey === shift)
   );
+}
+
+// Which of a shortcut's keys a press matches: "mod+y" of "mod+shift+z mod+y".
+export function matchedShortcut(
+  event: KeyboardEvent,
+  shortcut: string,
+  onApple = isApple(),
+): string | undefined {
+  // Chrome's autofill sends a keydown that isn't a KeyboardEvent, with no key.
+  if (typeof event.key !== 'string') return undefined;
+  let all = alternatives.get(shortcut);
+  if (!all) {
+    all = eachShortcut(shortcut);
+    alternatives.set(shortcut, all);
+  }
+  return all.find(one => matchesKeys(event, one, onApple));
+}
+
+/**
+ * Whether a key press matches a shortcut like `"mod+k"`: `mod` is Command on Apple platforms and
+ * Control elsewhere, and the modifiers must match exactly. The key matches as `matchesKey`. A
+ * symbol matches whether or not the layout needs Shift to type it, like `"?"`. Several shortcuts
+ * with a space between, like `"mod+shift+z mod+y"`, match when any does.
+ * @experimental
+ */
+export function matchesShortcut(
+  event: KeyboardEvent,
+  shortcut: string,
+  onApple = isApple(),
+): boolean {
+  return matchedShortcut(event, shortcut, onApple) !== undefined;
+}
+
+// Whether a shortcut holds Command, Control or Option, so it can't be typing.
+export function hasCommandModifier(keys: string): boolean {
+  return /(^|\+)(Meta|Control|Alt)(\+|$)/.test(ariaKeys(keys, true));
 }
 
 /**
