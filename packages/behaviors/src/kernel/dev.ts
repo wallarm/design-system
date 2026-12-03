@@ -28,7 +28,7 @@ export type DevCode = `WDS-B${number}`;
 /**
  * Every development message's code with its one-line meaning (R260). A code is never reused for
  * another meaning. `B012` (missing required ARIA) and `B013` (missing required part) are reserved
- * for phase 2 (R260a), `B050` (misspelled agent mark) for the agent bridge.
+ * for phase 2 (R260a).
  * @experimental
  */
 export const DEV_CODES: Readonly<Record<DevCode, string>> = {
@@ -49,6 +49,8 @@ export const DEV_CODES: Readonly<Record<DevCode, string>> = {
   'WDS-B027': '`asChild` needs a single React element child.',
   'WDS-B030': 'A controller method was called before its component attached.',
   'WDS-B040': 'An overlay opened, and no host renders it.',
+  'WDS-B050':
+    'A `data-agent-*` attribute is one or two letters off an agent mark, so it does nothing.',
 };
 
 /** A change `__WDS__.changes()` lists. @experimental */

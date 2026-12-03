@@ -167,6 +167,8 @@ function describe(el: Element | null | undefined) {
   return text ? `${selector} "${text}"` : selector;
 }
 
+// A form control or element marked `aria-disabled`.
+export { isDisabledElement } from '../kernel/disabled';
 export {
   accessibleName,
   byId,
@@ -184,7 +186,3 @@ export {
   tabStops,
   withRole,
 };
-
-// A form control or element marked `aria-disabled`.
-export const isDisabledElement = (el: Element) =>
-  el.matches(':disabled') || el.getAttribute('aria-disabled') === 'true';

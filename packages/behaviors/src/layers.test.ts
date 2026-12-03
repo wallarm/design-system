@@ -19,6 +19,7 @@ const RANKS: Record<string, number> = {
   image: 1,
   primitives: 2,
   testing: 2,
+  agent: 2,
   'index.ts': 2,
   react: 3,
 };
@@ -126,14 +127,14 @@ describe('layerProblems', () => {
       'behaviors/a.ts':
         "import { t } from '../testing/t';\nimport { B } from '@wallarm-org/design-system';\nimport { c } from '@wallarm-org/behaviors/react';\n",
       'testing/t.ts': 'export const t = 1;\n',
-      'agent/x.ts': 'export const x = 1;\n',
+      'misc/x.ts': 'export const x = 1;\n',
       'x.d.ts': "declare const y: import('./react/r').R;\n",
     });
     expect(layerProblems(src).sort()).toEqual([
-      'agent/x.ts -> agent/x.ts: no layer',
       'behaviors/a.ts -> @wallarm-org/behaviors/react: self-import',
       'behaviors/a.ts -> @wallarm-org/design-system: imports design-system',
       'behaviors/a.ts -> testing/t.ts: imports testing',
+      'misc/x.ts -> misc/x.ts: no layer',
       'primitives/p/x.ts -> react: react below rank 3',
     ]);
   });
