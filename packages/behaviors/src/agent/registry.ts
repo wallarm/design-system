@@ -432,13 +432,22 @@ function sectionsOf(parts: Bound[]): string[] {
   return names;
 }
 
+// The row a component is on, when it's on one that isn't a header's or its own.
+function rowElementOf(parts: Bound[]): Element | undefined {
+  const el = (parts.find(part => part.slot === 'trigger' || part.slot === 'root') ?? parts[0])?.el;
+  const row = el?.closest('li, tr, [role=row], [role=listitem]');
+  if (!row || headerRow(row) || parts.some(part => part.el.contains(row))) {
+    return;
+  }
+  return row;
+}
+
 // Text in the component's row that isn't the component's own, its parts' or
 // its label's, like the name beside a member's menu, so an agent knows which
 // row it is.
 function rowOf(parts: Bound[]): string | undefined {
-  const el = (parts.find(part => part.slot === 'trigger' || part.slot === 'root') ?? parts[0])?.el;
-  const row = el?.closest('li, tr, [role=row], [role=listitem]');
-  if (!row || headerRow(row) || parts.some(part => part.el.contains(row))) {
+  const row = rowElementOf(parts);
+  if (!row) {
     return;
   }
   const own = parts.flatMap(({ el }) => [el, ...labelElements(el)]);
@@ -455,7 +464,7 @@ function rowOf(parts: Bound[]): string | undefined {
       words.push(text.textContent.trim());
     }
   }
-  return words.join(' ').slice(0, 80) || undefined;
+  return words.join(' ').slice(0, 200) || undefined;
 }
 
 // The keys of a secret component that say how it shows, like a password as text
@@ -655,6 +664,7 @@ export {
   placeOf,
   remember,
   retire,
+  rowElementOf,
   rowOf,
   setterOf,
   shows,

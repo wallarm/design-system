@@ -703,7 +703,8 @@ describe('agent press', () => {
         .snapshot()
         .filter(component => !component.offPage)
         .map(component => component.component);
-    expect(kinds()).toEqual(['accordion', 'tabs', 'tooltip', 'popover']);
+    // After UI SDK 145f4ed5: the closed FAQ section and Billing tab end the snapshot.
+    expect(kinds()).toEqual(['accordion', 'tabs', 'tooltip', 'popover', 'closed']);
     const closed = await agent.act({
       steps: [{ ref: 'Details', action: 'setOpen', args: [false] }],
     });
@@ -711,7 +712,7 @@ describe('agent press', () => {
     await settle();
     // Still leaving: the content stays in the page until its animation ends.
     expect(screen.getByTestId('details--content')).toHaveAttribute('data-state', 'closed');
-    expect(kinds()).toEqual(['accordion', 'tabs', 'tooltip']);
+    expect(kinds()).toEqual(['accordion', 'tabs', 'tooltip', 'closed']);
     const outcome = await agent.act({
       steps: [
         { ref: 'FAQ', action: 'open', args: ['faq'] },
