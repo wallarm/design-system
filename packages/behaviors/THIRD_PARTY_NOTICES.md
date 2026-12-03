@@ -64,6 +64,7 @@ Ported files (keep this list current):
 - `src/kernel/createChange.ts` (the source, `withSource` and the `requested` map), from `packages/core/src/foundation/kernel/change.ts` (`changeFrom`)
 - `src/kernel/watchers.ts` and `src/kernel/watchers.test.tsx`, from `packages/core/src/foundation/kernel/watchers.ts` and `packages/core/test/{agent-later,observe}.test.ts` (connect/disconnect for `whenKept`; realm-global)
 - `src/behaviors/files.ts` and `files.test.ts`, from `foundation/forms/files.ts` and `test/files.test.ts` (without folder paths, drag status and file sizes; Zag's results, R73)
+- `src/kernel/writeValue.ts`, from `packages/core/src/foundation/forms/value.ts` (`writeValue`; the plain write also goes through the prototype setter, R258; `watchValue` and `writeFromScript` skipped) and `form.ts` (`dispatchChange`)
 - `src/kernel/events.ts` and `src/kernel/events.test.ts`, from `packages/core/src/foundation/kernel/events.ts` (`isComposing` only) and `packages/core/test/is-composing.test.ts`
 - `src/kernel/nameCheck.ts`, from `packages/core/src/foundation/text/name-check.ts` (`checkName` only; `nameFrom` skipped, role list and label-for check added, a check a microtask after mount, confirmed a task later before warning)
 - `src/primitives/fileInput/fileInputPrimitive.ts`, `src/react/parts/fileInput/FileInput.tsx` and `src/react/parts/fileInput/FileInput.test.tsx`, from `components/file-input/file-input-api.ts`, `components/file-input/file-input.ts` and `components/file-input/file-input-dropzone.ts`

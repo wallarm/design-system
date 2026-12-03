@@ -319,6 +319,7 @@ export type {
   Store,
 } from './kernel/types';
 export type { Part } from './kernel/watchers';
+export { dispatchChange, type TextControl, writeValue } from './kernel/writeValue';
 export {
   type AccordionHeadingLevel,
   type AccordionOptions,

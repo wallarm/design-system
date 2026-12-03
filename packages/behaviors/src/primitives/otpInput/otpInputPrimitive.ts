@@ -10,6 +10,7 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { createCommit, notify } from '../../kernel/dispatch';
 import { isComposing } from '../../kernel/events';
 import type { ChangeDetails, ChangeSource, CommitDetails } from '../../kernel/types';
+import { writeValue as writeControlValue } from '../../kernel/writeValue';
 
 /**
  * Typing, Backspace and Delete are all `'input-change'`; `details.event` tells them apart.
@@ -136,11 +137,11 @@ function nextChar(current: string, typed: string) {
 }
 const present = (flag: unknown) => (flag ? '' : undefined);
 /**
- * Zag `setElementValue`: the property through the prototype setter (around React's value
- * tracker, so the dispatched `input` event reaches a React `onChange`), then the attribute.
+ * Zag `setElementValue`: the property through the kernel's prototype-setter write (around React's
+ * value tracker, so the dispatched `input` event reaches a React `onChange`), then the attribute.
  */
 function writeValue(el: HTMLInputElement, value: string) {
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, value);
+  writeControlValue(el, value);
   el.setAttribute('value', value);
 }
 
