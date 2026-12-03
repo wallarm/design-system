@@ -1,6 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
-// The hidden-item case is UI SDK's (tests/specs/menu.spec.ts, f52f0494), as a unit case; the
-// rest are ours.
+// The hidden-item case is UI SDK's (tests/specs/menu.spec.ts, f52f0494), as a unit case, and so
+// are the 'UI SDK 64223f12 menu …' probes at the end (B19); the rest are ours.
 import { type ComponentProps, type ReactNode, StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -1706,5 +1706,168 @@ describe('key source', () => {
       'settings',
       expect.objectContaining({ source: 'keyboard' }),
     );
+  });
+});
+
+// B19 probes (R294): one case per UI SDK 64223f12 menu fix, titled by its commit subject.
+describe('UI SDK 64223f12 menu fixes', () => {
+  // fac67bf4, from packages/core/test/submenu-escape-hover.test.ts.
+  it('keep a submenu closed after escape during the hover delay', async () => {
+    const reasons: string[] = [];
+    const onShareChange = (open: boolean, details: { reason: string }) => {
+      reasons.push(`${open} ${details.reason}`);
+    };
+    render(<Nested shareProps={{ onOpenChange: onShareChange }} />);
+    await click(trigger());
+    fakeTimers();
+    fireEvent.pointerMove(item('Share'), at(100, 45));
+    fireEvent.click(item('Share'));
+    await frame();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    wait(400);
+    await frame();
+    expect(reasons).toEqual(['true trigger-press', 'false escape']);
+    expect(level('share')).toBe(null);
+    expect(level('menu')).not.toBe(null);
+  });
+
+  // 358d8456, from tests/specs/menu.enhancements.spec.ts. Our hover open focuses the submenu
+  // (measured on the DS); the case also presses Escape with focus left on the parent, as upstream's.
+  it('close a hover-opened submenu first on escape', async () => {
+    await hoverOpenShare();
+    for (const from of [() => level('share')!, () => level('menu')!]) {
+      act(() => from().focus());
+      fireEvent.keyDown(from(), { key: 'Escape' });
+      await frame();
+      expect(level('share')).toBe(null);
+      expect(level('menu')).not.toBe(null);
+      expect(document.activeElement).toBe(level('menu'));
+      fireEvent.pointerMove(item('Share'), at(100, 45));
+      wait(200);
+      await frame();
+      expect(level('share')).not.toBe(null);
+    }
+    fireEvent.keyDown(level('share')!, { key: 'Escape' });
+    await frame();
+    fireEvent.keyDown(level('menu')!, { key: 'Escape' });
+    await frame();
+    expect(level('menu')).toBe(null);
+  });
+
+  // 0da01a3e is a menubar fix (a top-level menu hover opened); we have no menubar (R292). Its
+  // nearest case here: pressing the trigger item whose submenu hover opened keeps the submenu, as
+  // Zag 1.43.3's open state ignores a trigger item's TRIGGER_CLICK.
+  it('keep focus in a hover-opened menu when its trigger is pressed', async () => {
+    const onShareChange = await hoverOpenShare();
+    onShareChange.mockClear();
+    pointer('pointerdown', item('Share'));
+    pointer('pointerup', item('Share'));
+    fireEvent.click(item('Share'));
+    await frame();
+    expect(onShareChange).not.toHaveBeenCalled();
+    expect(level('share')).not.toBe(null);
+    expect(document.activeElement).toBe(level('share'));
+  });
+
+  // 145936f7, from packages/core/test/busy-click.test.ts (its menu half; the select half is
+  // Task 31's). Our trigger opens on click, as Zag's, and has no press-and-hold to time.
+  it('time a trigger press hold by when the input happened', async () => {
+    render(<Fixture />);
+    const now = performance.now();
+    pointer('pointerdown', trigger());
+    const spy = rs.spyOn(performance, 'now').mockReturnValue(now + 300);
+    pointer('pointerup', trigger());
+    fireEvent.click(trigger());
+    await act(settle);
+    spy.mockRestore();
+    expect(menu()).not.toBe(null);
+  });
+
+  // f8f33019, from packages/react/test/menu-unnamed-radio.test.tsx. Ours has no `name`; the
+  // unnamed group is one without a defaultValue, keyed by a useId the content's remount renews.
+  // Upstream's own case (with defaultValue='light') passes: see 'radio selects one value in its
+  // group'. Skipped by R288: Ark 5's MenuRadioItemGroup has no uncontrolled value at all (its
+  // items read `value` only), so a DS group without `value` checks nothing; keeping the choice
+  // would move the lab further from DS.
+  it.skip("keep an unnamed menu radio group's choice across closes", async () => {
+    render(
+      <Fixture
+        body={
+          <RadioItemGroup>
+            <RadioItem value='light'>Light</RadioItem>
+            <RadioItem value='dark'>Dark</RadioItem>
+          </RadioItemGroup>
+        }
+      />,
+    );
+    const dark = () => screen.getByRole('menuitemradio', { name: 'Dark' });
+    await click(trigger());
+    await click(dark());
+    expect(dark()).toHaveAttribute('aria-checked', 'true');
+    await click(trigger());
+    expect(menu()).toBe(null);
+    await click(trigger());
+    expect(dark()).toHaveAttribute('aria-checked', 'true');
+  });
+
+  // 26a13269, from packages/core/test/menu-lifecycle.test.ts: a stub parent counts its children.
+  it('let go of a destroyed submenu in its parent menu', () => {
+    const children = new Set<unknown>();
+    const parent = {
+      adopt: (child: unknown) => {
+        children.add(child);
+        return () => {
+          children.delete(child);
+        };
+      },
+    } as unknown as ComponentProps<typeof Root>['parent'];
+    for (let round = 0; round < 3; round++) {
+      render(<Root parent={parent} />).unmount();
+    }
+    render(<Root parent={parent} />);
+    expect(children.size).toBe(1);
+  });
+});
+
+describe('UI SDK 64223f12 menu context trigger fixes', () => {
+  beforeEach(stubViewport);
+  afterEach(unstubViewport);
+
+  // 54b7c8d7, from tests/specs/alignment.spec.ts.
+  it('open a context menu at the pointer on control-click', async () => {
+    render(<Context />);
+    fireEvent.contextMenu(area(), { button: 0, ctrlKey: true, clientX: 430, clientY: 364 });
+    await act(settle);
+    expect(menu()).not.toBe(null);
+    expect(position()).toEqual(['430px', '368px']);
+  });
+});
+
+describe('UI SDK 64223f12 menu trigger element', () => {
+  // 2a961bc5, from packages/core/test/menu-trigger-element.test.ts. Skipped by R288: Zag 1.43.3's
+  // trigger is `normalize.button({ type: 'button', … })` with no role or tab stop, so a DS
+  // trigger rendered as a span has none either.
+  it.skip('make a menu trigger rendered as a non-button a button with a tab stop', async () => {
+    render(
+      <Root>
+        <Trigger asChild>
+          <span>Plan: Pro</span>
+        </Trigger>
+        <Portal>
+          <Positioner>
+            <Content>
+              <Item value='upgrade'>Upgrade</Item>
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>,
+    );
+    const span = screen.getByText('Plan: Pro');
+    expect(span).toHaveAttribute('role', 'button');
+    expect(span).toHaveAttribute('tabindex', '0');
+    expect(span).not.toHaveAttribute('type');
+    act(() => span.focus());
+    await keys(document, ['Enter']);
+    expect(menu()).not.toBe(null);
   });
 });
