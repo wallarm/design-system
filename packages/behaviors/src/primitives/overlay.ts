@@ -190,7 +190,7 @@ export interface CloseOptions {
 /** What `openResult` reads of an overlay's context (any overlay's, whatever its other state keys). */
 type OverlayContext = Pick<
   PrimitiveContext<unknown, OverlayState>,
-  'store' | 'onChange' | 'onConnect'
+  'store' | 'onChange' | 'onConnect' | 'onOptions'
 >;
 
 /**
@@ -229,6 +229,11 @@ export function openResult<R extends string>(
   });
   ctx.onConnect(() => {
     let { open } = ctx.store.get();
+    // A controlled close the owner ignored: its next options leave the overlay open, so a close it
+    // makes later by itself never reads the refused request (as `openedBy` forgets).
+    const unlisten = ctx.onOptions(() => {
+      if (ctx.store.get().open) requested = undefined;
+    });
     const unsubscribe = ctx.store.subscribe(() => {
       const next = ctx.store.get().open;
       if (next === open) return;
@@ -243,6 +248,7 @@ export function openResult<R extends string>(
     });
     return () => {
       unsubscribe();
+      unlisten();
       settle({ reason: 'unmount', source: 'programmatic' });
     };
   });
