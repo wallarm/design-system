@@ -136,10 +136,16 @@ const bumpTick = () => {
   for (const listener of tick.listeners) listener();
 };
 
+const fallbackError = new Error('fallback render');
+/** A skeleton that throws when it renders. */
+const ThrowingSkeleton = (): ReactNode => {
+  throw fallbackError;
+};
+
 /** A split drawer with its own body cache, as a fresh module would have. */
-const createSplitDrawer = () => {
+const createSplitDrawer = (fallback: ReactNode = <FormSkeleton />) => {
   const body = createDeferredLoad<FC<EditFormProps>>();
-  const Body = lazyOverlayBody(body.load, { fallback: <FormSkeleton /> });
+  const Body = lazyOverlayBody(body.load, { fallback });
   const SplitDrawer = ({ name, controller }: SplitProps) => {
     const tickValue = useSyncExternalStore(subscribeTick, getTick, getTick);
     return (
@@ -495,6 +501,27 @@ describe('lazyOverlayBody', () => {
     expect(screen.getByTestId('form-skeleton')).toBeInTheDocument();
     fireEvent.animationEnd(content);
     await waitFor(() => expect(screen.queryByTestId('split--content')).toBeNull());
+  });
+
+  it("reports once when a hand split's fallback throws", async () => {
+    rs.spyOn(console, 'error').mockImplementation(() => undefined);
+    const user = userEvent.setup();
+    const onError = rs.fn();
+    const onResult = rs.fn();
+    const split = createSplitDrawer(<ThrowingSkeleton />);
+    render(
+      <OverlayProvider onError={onError}>
+        <Opener definition={split.Overlay} onResult={onResult} />
+      </OverlayProvider>,
+    );
+
+    await user.click(screen.getByTestId('open'));
+
+    // The overlay's own boundary takes it, as any render error: once, and without an exit.
+    await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(undefined));
+    await flushLayers();
+    expect(onError).toHaveBeenCalledExactlyOnceWith(fallbackError);
+    expect(screen.queryByTestId('split--content')).toBeNull();
   });
 
   it.each([

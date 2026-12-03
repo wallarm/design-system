@@ -7,9 +7,11 @@ export {
 export { OverlayProvider } from './OverlayProvider';
 export { OverlayScope, type OverlayScopeProps } from './OverlayScope';
 export type {
+  DefineOverlayOptions,
   OverlayCloseKey,
   OverlayController,
   OverlayDefinition,
+  OverlayFrameProps,
   OverlayOpenArgs,
   OverlayPayload,
   OverlayProps,

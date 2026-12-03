@@ -84,7 +84,7 @@ interface LazyBodyViewProps {
 
 /**
  * At module scope on purpose: React Compiler moves a closure that captures nothing from its
- * component to module scope, so a closure in the component that `lazyOverlayBody` returns would
+ * component to module scope, so a closure in the component that `createLazyPart` returns would
  * lose the factory's variables. Everything per call arrives here as a prop.
  */
 const LazyBodyView: FC<LazyBodyViewProps> = ({ getBody, fallback, props }) => {
@@ -119,6 +119,17 @@ const LazyBodyView: FC<LazyBodyViewProps> = ({ getBody, fallback, props }) => {
   // screen until the instance is removed, and a body that was on screen stays through the exit.
   // The body renders first, so a failed load still throws into the boundary, the only reporter.
   const body = (
+    <>
+      <Body {...props} />
+      <RevealSentinel onReveal={handleReveal} />
+      <HoldWhileClosing active={closing && !revealed} />
+    </>
+  );
+
+  // The boundary sits inside the Suspense, so it handles only the body's own errors: a fallback
+  // that throws goes to the overlay's boundary, as any render error, and is not rendered again.
+  // Outside a managed overlay, a failure goes up to the app's error boundary.
+  return (
     <Suspense
       fallback={
         <>
@@ -127,38 +138,27 @@ const LazyBodyView: FC<LazyBodyViewProps> = ({ getBody, fallback, props }) => {
         </>
       }
     >
-      <Body {...props} />
-      <RevealSentinel onReveal={handleReveal} />
-      <HoldWhileClosing active={closing && !revealed} />
+      {controller ? (
+        <InstanceErrorBoundary fallback={fallback} onError={handleError}>
+          {body}
+        </InstanceErrorBoundary>
+      ) : (
+        body
+      )}
     </Suspense>
-  );
-
-  // Outside a managed overlay, a failure goes up to the app's error boundary.
-  if (!controller) return body;
-  return (
-    <InstanceErrorBoundary fallback={fallback} onError={handleError}>
-      {body}
-    </InstanceErrorBoundary>
   );
 };
 
 LazyBodyView.displayName = 'LazyOverlayBodyView';
 
 /**
- * Splits a managed overlay below its header: the shell (root, content and header) renders at
- * once, and the heavy part below it loads behind `options.fallback`. Call it at module scope, in
- * the shell's module, with a loader that returns the component itself, as `defineOverlay` takes,
- * and render the result inside `DialogContent` or `DrawerContent`, after the header; it takes the
- * body's own props. A body that fails to load or render closes the overlay and reports to the
- * provider's `onError`. After a failed load the next open loads it again.
+ * The machinery of `lazyOverlayBody` and of a framed overlay's panel: one `React.lazy` per call,
+ * replaced after a failed load, shown behind `renderFallback(props)` while its code loads.
  */
-export const lazyOverlayBody = <Props extends object>(
-  load: () => Promise<
-    ComponentType<Props> & { readonly _result?: 'return the component itself, never React.lazy' }
-  >,
-  options: LazyOverlayBodyOptions,
+export const createLazyPart = <Props extends object>(
+  load: () => Promise<ComponentType<Props>>,
+  renderFallback: (props: Props) => ReactNode,
 ): LazyOverlayBody<Props> => {
-  const { fallback } = options;
   let loaded: ErasedBody | undefined;
   let loading: Promise<ErasedBody> | undefined;
 
@@ -196,7 +196,7 @@ export const lazyOverlayBody = <Props extends object>(
 
   // No closures in here: see LazyBodyView.
   const LazyPart = (props: Props) => (
-    <LazyBodyView getBody={getBody} fallback={fallback} props={props} />
+    <LazyBodyView getBody={getBody} fallback={renderFallback(props)} props={props} />
   );
   const preload = () =>
     loadOnce().then(
@@ -204,4 +204,22 @@ export const lazyOverlayBody = <Props extends object>(
       () => undefined,
     );
   return Object.assign(LazyPart, { preload, displayName: 'LazyOverlayBody' });
+};
+
+/**
+ * Splits a managed overlay below its header: the shell (root, content and header) renders at
+ * once, and the heavy part below it loads behind `options.fallback`. Call it at module scope, in
+ * the shell's module, with a loader that returns the component itself, as `defineOverlay` takes,
+ * and render the result inside `DialogContent` or `DrawerContent`, after the header; it takes the
+ * body's own props. A body that fails to load or render closes the overlay and reports to the
+ * provider's `onError`. After a failed load the next open loads it again.
+ */
+export const lazyOverlayBody = <Props extends object>(
+  load: () => Promise<
+    ComponentType<Props> & { readonly _result?: 'return the component itself, never React.lazy' }
+  >,
+  options: LazyOverlayBodyOptions,
+): LazyOverlayBody<Props> => {
+  const { fallback } = options;
+  return createLazyPart<Props>(load, () => fallback);
 };
