@@ -122,11 +122,13 @@ export function createAsyncOptions<Item>(
         if (current.signal.aborted) return;
         controller = undefined;
         page = next;
-        const items = Array.isArray(result) ? result : result.items;
+        // The type rules it out, but a loader that resolves to nothing shouldn't leave the list
+        // loading.
+        const items = Array.isArray(result) ? result : (result?.items ?? []);
         set({
           items: next === 0 ? items : [...state.items, ...items],
           status: 'idle',
-          hasMore: !Array.isArray(result) && !!result.hasMore,
+          hasMore: !Array.isArray(result) && !!result?.hasMore,
         });
       },
       error => {

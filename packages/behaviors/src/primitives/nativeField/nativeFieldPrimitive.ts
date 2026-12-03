@@ -63,6 +63,9 @@ export const nativeField = definePrimitive({
       getValue: () => bound?.value ?? ctx.store.get().value,
       setValue(value) {
         if (!bound) return false;
+        // Code can only empty a file input: the browser throws on any other text (UI SDK
+        // 1b357fa7, R287), so refuse it before the store or the element sees it.
+        if (bound.type === 'file' && value !== '') return false;
         ctx.store.set({ value: bound.value });
         if (bound.value === value) return true;
         writeValue(bound, value, { asUser: true });
