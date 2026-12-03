@@ -131,8 +131,26 @@ describe('lockScroll', () => {
     gutterSupport(true);
     const release = lockScroll();
     expect(root.style.getPropertyValue('scrollbar-gutter')).toBe('');
-    expect(root.style.getPropertyValue('--scrollbar-width')).toBe('0px');
+    expect(root.style.getPropertyValue('--scrollbar-width')).toBe('');
     release();
+  });
+
+  // UI SDK 64223f12 test/scroll-lock-gutter.test.ts (c8bb0c57).
+  it('a page without a scrollbar gutter never gets --scrollbar-width', () => {
+    scrollbar(0);
+    const release = lockScroll();
+    expect(root.style.overflow).toBe('hidden');
+    expect(root.style.getPropertyValue('--scrollbar-width')).toBe('');
+    release();
+    expect(root.getAttribute('style') ?? '').toBe('');
+  });
+
+  it("a classic scrollbar's width is written for fixed elements, and removed on release", () => {
+    scrollbar(15);
+    const release = lockScroll();
+    expect(root.style.getPropertyValue('--scrollbar-width')).toBe('15px');
+    release();
+    expect(root.style.getPropertyValue('--scrollbar-width')).toBe('');
   });
 
   it('measureScrollerEarly: the lock in the same task uses the early reading', () => {

@@ -9,6 +9,25 @@ describe('toLocale', () => {
     expect(toLocale('en-US@posix')).toBe('en-US');
   });
 
+  // After UI SDK c0373e43: a tag of dots before a line break made `/[.@].*$/` retry from every dot.
+  it('a long locale tag parses in linear time', () => {
+    const tag = (length: number) => `en${'.'.repeat(length)}\n`;
+    // The fastest of a few runs, so a loaded CI shard's pause doesn't count.
+    const time = (text: string) => {
+      let best = Number.POSITIVE_INFINITY;
+      for (let run = 0; run < 5; run++) {
+        const start = performance.now();
+        toLocale(text);
+        best = Math.min(best, performance.now() - start);
+      }
+      return Math.max(best, 0.01);
+    };
+    time(tag(1000));
+    const short = time(tag(10_000));
+    const long = time(tag(80_000));
+    expect(long / short).toBeLessThan(20);
+  });
+
   it('returns undefined for nothing or garbage', () => {
     expect(toLocale(undefined)).toBeUndefined();
     expect(toLocale('not a tag!!')).toBeUndefined();
