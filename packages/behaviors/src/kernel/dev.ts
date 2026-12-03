@@ -51,6 +51,7 @@ export const DEV_CODES: Readonly<Record<DevCode, string>> = {
   'WDS-B040': 'An overlay opened, and no host renders it.',
   'WDS-B050':
     'A `data-agent-*` attribute is one or two letters off an agent mark, so it does nothing.',
+  'WDS-B051': "`registerTools` couldn't register a tool with the browser's WebMCP.",
 };
 
 /** A change `__WDS__.changes()` lists. @experimental */
