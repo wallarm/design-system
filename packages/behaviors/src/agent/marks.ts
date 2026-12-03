@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // The marks an app writes on its own elements for the agent bridge: a change
-// a person must make (`data-agent-confirm`), a region agents stay out of
+// a person must make (`data-agent-confirm`), a change only a person may make,
+// whatever `allow` answers (`data-agent-human`, ours), a region agents stay out of
 // (`data-agent-hidden`) and values that never reach the model
 // (`data-agent-secret`). Each covers its element and everything inside it, so
 // one mark on a section covers every control in it. People see no
@@ -9,18 +10,23 @@
 // the misspelled-mark check lives here on `kernel/dev.ts` (`WDS-B050`).
 import { closest, DEV, devWarn } from '../kernel/dev';
 
-const marks = ['data-agent-confirm', 'data-agent-hidden', 'data-agent-secret'];
+const marks = ['data-agent-confirm', 'data-agent-hidden', 'data-agent-human', 'data-agent-secret'];
 
 // Confirm text is page text that reaches the model and the person, so it's
 // cut short, like a label would be.
-function confirmOf(elements: Element[]): string | undefined {
+function confirmOf(elements: Element[], mark = 'data-agent-confirm'): string | undefined {
   for (const el of elements) {
-    const text = el.closest('[data-agent-confirm]')?.getAttribute('data-agent-confirm');
+    const text = el.closest(`[${mark}]`)?.getAttribute(mark);
     if (text != null) {
       return text.trim().slice(0, 200) || 'This needs a person.';
     }
   }
 }
+
+// Ours (R268): what `data-agent-human` says, read like a confirm. A step on it fails whatever
+// `allow` answers, without asking it.
+const humanOnly = (elements: Element[]): string | undefined =>
+  confirmOf(elements, 'data-agent-human');
 
 const isOffLimits = (elements: Element[]): boolean =>
   elements.some(el => el.closest('[data-agent-hidden]'));
@@ -80,4 +86,4 @@ function checkMarks(elements: Element[]): void {
   }
 }
 
-export { checkMarks, confirmOf, isOffLimits, isSecret, textOf };
+export { checkMarks, confirmOf, humanOnly, isOffLimits, isSecret, textOf };

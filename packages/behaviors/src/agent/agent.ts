@@ -22,7 +22,7 @@ import { withSource } from '../kernel/source';
 import { cancels } from '../kernel/watchers';
 import { foldText } from '../text/match';
 import { guardedActions } from './guard';
-import { confirmOf, isOffLimits, isSecret, textOf } from './marks';
+import { confirmOf, humanOnly, isOffLimits, isSecret, textOf } from './marks';
 import { elementOf } from './observe';
 import {
   type Bound,
@@ -69,7 +69,10 @@ type AgentComponent = {
   pending?: boolean;
   /** Why a button's action failed. */
   error?: string;
-  /** What `data-agent-confirm` says it does, when a person must make its change. */
+  /**
+   * What `data-agent-confirm` says it does, when a person must make its change, or what
+   * `data-agent-human` says, when only a person may.
+   */
   confirm?: string;
   /** True for a component that left the page, like a closed tab's field, with the state it had. */
   offPage?: boolean;
@@ -593,7 +596,9 @@ function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
   if (text.length) {
     out.text = text;
   }
-  const confirm = confirmOf(parts.filter(part => !part.key).map(part => part.el));
+  const own = parts.filter(part => !part.key).map(part => part.el);
+  // Ours: a human-only mark says so too, ahead of a confirm.
+  const confirm = humanOnly(own) ?? confirmOf(own);
   if (confirm) {
     out.confirm = confirm;
   }
@@ -1204,6 +1209,11 @@ function createAgent(
     // or the confirm on the button a menu opened to show.
     const asked = new Set<string>();
     const ask = async (stepArgs: unknown[], targets: Element[], what: string) => {
+      // Ours (R268): a human-only mark refuses before `allow` is asked, whatever it would answer.
+      const human = humanOnly(targets);
+      if (human) {
+        throw new Error(`Needs a person: ${human}`);
+      }
       const confirm = confirmOf(targets);
       const key = JSON.stringify([stepArgs, confirm]);
       if (asked.has(key)) {
@@ -1620,8 +1630,11 @@ function createAgent(
       const unlisten = listen(change => {
         reason ??= change.reason;
       }, true);
-      const heardCancel = () => {
+      // Ours: whether the app canceled the step's own component's change, which fails the step.
+      let refused = false;
+      const heardCancel = (id: string) => {
         canceled = true;
+        refused ||= id === resolved?.entry.id;
       };
       cancels.add(heardCancel);
       let changes: AgentChange[] | undefined;
@@ -1629,6 +1642,9 @@ function createAgent(
         const prior = capture();
         const { ref, result } = await perform(step.ref, step.action, step.args ?? [], guard);
         touched.add(ref);
+        if (refused) {
+          throw new Error(`The app refused ${step.action} on ${ref}.`);
+        }
         let gone: string[];
         ({ changes, gone } = since(prior, ref, false));
         log.push({

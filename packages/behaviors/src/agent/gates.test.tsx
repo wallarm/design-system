@@ -1,0 +1,515 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// The marks an app writes for the agent bridge, as `act` and `snapshot` read them:
+// `data-agent-confirm` leaves a change to a person, `data-agent-hidden` keeps a region from
+// agents, and `data-agent-secret` keeps values from the model. Ours: React parts stand in for
+// `bind` (a toolbar's item for a button), plain inputs join through `useNativeField`, the
+// human-only mark `data-agent-human` (R268) refuses whatever `allow` answers, and the app can
+// refuse an agent's dismiss in its change callback. Upstream's shadow-DOM host case is left out
+// (D7: marks don't cross a shadow root).
+import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import * as Checkbox from '../react/parts/checkbox/Checkbox';
+import * as Dialog from '../react/parts/dialog/Dialog';
+import * as Listbox from '../react/parts/listbox/Listbox';
+import * as Select from '../react/parts/select/Select';
+import * as ToggleGroup from '../react/parts/toggleGroup/ToggleGroup';
+import * as Toolbar from '../react/parts/toolbar/Toolbar';
+import * as Tree from '../react/parts/tree/Tree';
+import { useNativeField } from '../react/useNativeField';
+import { AGENT_ACTION_EVENT, type Agent, type AgentActionDetail, createAgent } from './index';
+import { offPage } from './registry';
+
+let cleanups: (() => void)[] = [];
+afterEach(() => {
+  for (const run of cleanups) run();
+  cleanups = [];
+  // Ours: the registry is realm-global, so one test's off-page components would reach the next.
+  cleanup();
+  offPage.clear();
+});
+
+// A toolbar with one button, which a test marks. Ours: a toolbar item stands in for a Button.
+function Buttons({ text, onClick, ...mark }: { text: string; onClick?: () => void }) {
+  return (
+    <Toolbar.Root aria-label='Billing'>
+      <Toolbar.Item data-testid={text} onClick={onClick} {...mark}>
+        {text}
+      </Toolbar.Item>
+    </Toolbar.Root>
+  );
+}
+
+// A plain field joined to the kernel, as an app writes one.
+function Field({ label, type }: { label: string; type?: string }) {
+  return <input data-testid={label} aria-label={label} type={type} ref={useNativeField()} />;
+}
+
+// A checkbox with its label, the way the lab renders one.
+function Terms({ text }: { text: string }) {
+  return (
+    <Checkbox.Root>
+      <Checkbox.Control />
+      <Checkbox.Label>{text}</Checkbox.Label>
+      <Checkbox.Input />
+    </Checkbox.Root>
+  );
+}
+
+// A select with no data, whose options render only while it's open.
+const noData = () => [];
+
+// The components on the page now.
+const onPage = (agent: Agent) => agent.snapshot().filter(component => !component.offPage);
+
+// A field's value as the page shows it, by its test id.
+const fieldValue = (label: string) => (screen.getByTestId(label) as HTMLInputElement).value;
+
+// Every `wds:agent-action` the document hears, until the test ends.
+function agentActions() {
+  const heard: AgentActionDetail[] = [];
+  const listener = (event: Event) => heard.push((event as CustomEvent<AgentActionDetail>).detail);
+  document.addEventListener(AGENT_ACTION_EVENT, listener);
+  cleanups.push(() => document.removeEventListener(AGENT_ACTION_EVENT, listener));
+  return heard;
+}
+
+describe('data-agent-confirm', () => {
+  it('without allow, a marked press fails, says what it does and leaves the click to the person', async () => {
+    const agent = createAgent();
+    const onClick = rs.fn();
+    render(
+      <section data-agent-confirm='Charges $20 to your card for 1,000 credits'>
+        <Buttons text='Buy credits' onClick={onClick} />
+      </section>,
+    );
+    const outcome = await agent.act({
+      steps: [{ ref: 'Billing', action: 'press', args: ['Buy credits'] }],
+    });
+    expect(outcome).toMatchObject({
+      ok: false,
+      error: {
+        step: 0,
+        message:
+          'Needs a person: "Charges $20 to your card for 1,000 credits". Ask them to press "Buy credits" themselves.',
+      },
+    });
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('the snapshot says which component needs a person', () => {
+    const agent = createAgent();
+    // Ours: checkboxes, whose own parts carry the mark, stand in for buttons.
+    render(
+      <>
+        <section data-agent-confirm='Charges $20 to your card'>
+          <Terms text='Buy credits' />
+        </section>
+        <Terms text='Cancel' />
+      </>,
+    );
+    expect(agent.snapshot()).toEqual([
+      expect.objectContaining({ label: 'Buy credits', confirm: 'Charges $20 to your card' }),
+      expect.not.objectContaining({ confirm: expect.anything() }),
+    ]);
+  });
+
+  it('with allow, a marked press waits for the answer and carries what it does', async () => {
+    let answer = true;
+    const allow = rs.fn(async () => answer);
+    const agent = createAgent({ allow });
+    const onClick = rs.fn();
+    render(
+      <section data-agent-confirm='Charges $20 to your card'>
+        <Buttons text='Buy credits' onClick={onClick} />
+      </section>,
+    );
+    const step = { ref: 'Billing', action: 'press', args: ['Buy credits'] };
+    expect(await agent.act({ steps: [step] })).toMatchObject({ ok: true });
+    expect(allow).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'press', confirm: 'Charges $20 to your card' }),
+      { signal: expect.any(AbortSignal) },
+    );
+    expect(onClick).toHaveBeenCalledTimes(1);
+    answer = false;
+    expect(await agent.act({ steps: [step] })).toMatchObject({
+      ok: false,
+      error: { message: 'The person said no to "Charges $20 to your card".' },
+    });
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('a mark on a region covers every control inside it, for any action', async () => {
+    const agent = createAgent();
+    render(
+      <section data-agent-confirm='Changes where invoices go'>
+        <Field label='Billing email' />
+      </section>,
+    );
+    const outcome = await agent.act({
+      steps: [{ ref: 'Billing email', action: 'setValue', args: ['a@b.co'] }],
+    });
+    expect(outcome.error?.message).toBe(
+      'Needs a person: "Changes where invoices go". Ask them to make this change themselves.',
+    );
+    expect(fieldValue('Billing email')).toBe('');
+  });
+
+  it("a step nobody answers fails after the timeout, aborts allow's signal and frees the next call", async () => {
+    let signal: AbortSignal | undefined;
+    const agent = createAgent({
+      timeout: 50,
+      allow: (_step, context) => {
+        signal = context.signal;
+        return new Promise<boolean>(() => undefined);
+      },
+    });
+    render(
+      <section data-agent-confirm='Charges $20'>
+        <Buttons text='Buy credits' />
+      </section>,
+    );
+    const late = await agent.act({
+      steps: [{ ref: 'Billing', action: 'press', args: ['Buy credits'] }],
+    });
+    expect(late.error?.message).toMatch(/^No answer to press on c\d+ in 0 seconds\.$/);
+    expect(signal?.aborted).toBe(true);
+  });
+});
+
+describe('data-agent-confirm on items', () => {
+  it('a listbox step that picks a marked option among others, or every option, needs a person', async () => {
+    const agent = createAgent();
+    const onValueChange = rs.fn();
+    // Ours: our listbox has no selectAll, so only the setValue half.
+    render(
+      <Listbox.Root aria-label='Roles' multiple onValueChange={onValueChange}>
+        <Listbox.Item value='viewer'>
+          <Listbox.ItemText value='viewer'>viewer</Listbox.ItemText>
+        </Listbox.Item>
+        <Listbox.Item value='admin' data-agent-confirm='Grants admin'>
+          <Listbox.ItemText value='admin'>admin</Listbox.ItemText>
+        </Listbox.Item>
+      </Listbox.Root>,
+    );
+    const outcome = await agent.act({
+      steps: [{ ref: 'Roles', action: 'setValue', args: [['viewer', 'admin']] }],
+    });
+    expect(outcome.error?.message).toBe(
+      'Needs a person: "Grants admin". Ask them to make this change themselves.',
+    );
+    const unknown = await agent.act({
+      steps: [{ ref: 'Roles', action: 'setValue', args: [['owner']] }],
+    });
+    expect(unknown.error?.message).toMatch(/^No item "owner" in Roles/);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("a tree's setChecked with a marked row needs a person, and refuses a disabled one", async () => {
+    const agent = createAgent();
+    const onCheckedChange = rs.fn();
+    // Ours: nested rows, so a row can carry the mark.
+    render(
+      <Tree.Root aria-label='Permissions' onCheckedChange={onCheckedChange}>
+        <Tree.Item value='read'>
+          <Tree.Row>read</Tree.Row>
+        </Tree.Item>
+        <Tree.Item value='locked' disabled>
+          <Tree.Row>locked</Tree.Row>
+        </Tree.Item>
+        <Tree.Item value='delete' data-agent-confirm='Grants delete'>
+          <Tree.Row>delete</Tree.Row>
+        </Tree.Item>
+      </Tree.Root>,
+    );
+    const marked = await agent.act({
+      steps: [{ ref: 'Permissions', action: 'setChecked', args: [['read', 'delete']] }],
+    });
+    expect(marked.error?.message).toMatch(/^Needs a person: "Grants delete"/);
+    const disabled = await agent.act({
+      steps: [{ ref: 'Permissions', action: 'setChecked', args: [['locked']] }],
+    });
+    expect(disabled.error?.message).toMatch(/^"locked" in Permissions \(c\d+\) is disabled now\.$/);
+    expect(onCheckedChange).not.toHaveBeenCalled();
+  });
+
+  it("a toggle group's step reads each toggle's own mark and disabled state", async () => {
+    const agent = createAgent();
+    const onValueChange = rs.fn();
+    render(
+      <ToggleGroup.Root aria-label='Format' multiple onValueChange={onValueChange}>
+        <ToggleGroup.Item value='bold'>bold</ToggleGroup.Item>
+        <ToggleGroup.Item value='publish' data-agent-confirm='Publishes the post'>
+          publish
+        </ToggleGroup.Item>
+        <ToggleGroup.Item value='locked' disabled>
+          locked
+        </ToggleGroup.Item>
+      </ToggleGroup.Root>,
+    );
+    const marked = await agent.act({
+      steps: [{ ref: 'Format', action: 'setValue', args: [['bold', 'publish']] }],
+    });
+    expect(marked.error?.message).toMatch(/^Needs a person: "Publishes the post"/);
+    const disabled = await agent.act({
+      steps: [{ ref: 'Format', action: 'setValue', args: [['locked']] }],
+    });
+    expect(disabled.error?.message).toMatch(/^"locked" in Format \(c\d+\) is disabled now\.$/);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('a marked option that renders only while its select is open needs a person', async () => {
+    const agent = createAgent();
+    const onValueChange = rs.fn();
+    render(
+      <Select.Root items={noData} onValueChange={onValueChange}>
+        <Select.Trigger aria-label='Plan' />
+        <Select.Positioner>
+          <Select.Content>
+            <Select.Item value='Free'>
+              <Select.ItemText>Free</Select.ItemText>
+            </Select.Item>
+            <Select.Item value='Pro' data-agent-confirm='Charges $20 a month'>
+              <Select.ItemText>Pro</Select.ItemText>
+            </Select.Item>
+          </Select.Content>
+        </Select.Positioner>
+      </Select.Root>,
+    );
+    const outcome = await agent.act({
+      steps: [{ ref: 'Plan', action: 'setValue', args: ['Pro'] }],
+    });
+    expect(outcome.error?.message).toMatch(/^Needs a person: "Charges \$20 a month"/);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('while allow decides', () => {
+  it('a mark the page adds asks again, and a field disabled meanwhile refuses the step', async () => {
+    render(
+      <section data-testid='section'>
+        <Field label='Billing email' />
+      </section>,
+    );
+    const section = screen.getByTestId('section');
+    const steps: { confirm?: string }[] = [];
+    const marking = createAgent({
+      allow: step => {
+        steps.push(step);
+        section.setAttribute('data-agent-confirm', 'Changes where invoices go');
+        return true;
+      },
+    });
+    await marking.act({
+      steps: [{ ref: 'Billing email', action: 'setValue', args: ['a@example.com'] }],
+    });
+    expect(steps.map(step => step.confirm)).toEqual([undefined, 'Changes where invoices go']);
+    section.removeAttribute('data-agent-confirm');
+    const field = screen.getByTestId('Billing email') as HTMLInputElement;
+    const before = field.value;
+    const disabling = createAgent({ allow: () => !!(field.disabled = true) });
+    const outcome = await disabling.act({
+      steps: [{ ref: 'Billing email', action: 'setValue', args: ['b@example.com'] }],
+    });
+    expect(outcome.error?.message).toMatch(/is disabled now\.$/);
+    expect(field.value).toBe(before);
+  });
+});
+
+describe('data-agent-hidden', () => {
+  it('a component inside is left out of the snapshot, and a step that names it is told so', async () => {
+    const agent = createAgent();
+    render(
+      <>
+        <section data-agent-hidden=''>
+          <Field label='New password' />
+        </section>
+        <Field label='Display name' />
+      </>,
+    );
+    expect(onPage(agent).map(component => component.label)).toEqual(['Display name']);
+    const outcome = await agent.act({
+      steps: [{ ref: 'New password', action: 'setValue', args: ['x'] }],
+    });
+    expect(outcome.error?.message).toBe(
+      `"New password" isn't available to agents here. Ask the person.`,
+    );
+  });
+
+  it("its buttons can't be pressed, and its fields aren't kept after they leave", async () => {
+    const agent = createAgent();
+    const onClick = rs.fn();
+    const { rerender } = render(
+      <>
+        <section data-agent-hidden=''>
+          <Buttons text='Rotate keys' onClick={onClick} />
+        </section>
+        <section data-agent-hidden=''>
+          <Field label='Recovery code' />
+        </section>
+      </>,
+    );
+    rerender(
+      <section data-agent-hidden=''>
+        <Buttons text='Rotate keys' onClick={onClick} />
+      </section>,
+    );
+    expect(onPage(agent)).toEqual([]);
+    expect(agent.snapshot().map(component => component.label)).not.toContain('Recovery code');
+    await agent.act({ steps: [{ ref: 'Billing', action: 'press', args: ['Rotate keys'] }] });
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("a hidden input is left out too, and isn't kept after it leaves", async () => {
+    const agent = createAgent();
+    const { unmount } = render(<Field label='Session token' type='hidden' />);
+    const el = screen.getByTestId('Session token') as HTMLInputElement;
+    // Ours: an app's own write, the way a hidden field gets its value.
+    act(() => {
+      el.value = 'tok_123';
+      fireEvent.input(el);
+    });
+    expect(onPage(agent)).toEqual([]);
+    unmount();
+    expect(JSON.stringify(agent.snapshot())).not.toContain('tok_123');
+  });
+});
+
+describe('data-agent-hidden inside a component', () => {
+  it("text inside a marked element doesn't reach the agent", () => {
+    const agent = createAgent();
+    render(
+      <Dialog.Root defaultOpen modal={false}>
+        <Dialog.Positioner>
+          <Dialog.Content aria-label='Recovery'>
+            <Dialog.Description>
+              Save your codes. <span data-agent-hidden=''>ABCD-1234</span>
+            </Dialog.Description>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Dialog.Root>,
+    );
+    expect(JSON.stringify(agent.snapshot())).not.toContain('ABCD-1234');
+    expect(onPage(agent)[0]?.text).toEqual(['Save your codes.']);
+  });
+});
+
+describe('data-agent-secret', () => {
+  it('the agent sees a value is filled, never what it is, and can still type it', async () => {
+    const agent = createAgent();
+    render(
+      <section data-agent-secret=''>
+        <Field label='Tax ID' />
+      </section>,
+    );
+    expect(onPage(agent)).toEqual([expect.objectContaining({ label: 'Tax ID', value: '' })]);
+    const outcome = await agent.act({
+      steps: [{ ref: 'Tax ID', action: 'setValue', args: ['12-345'] }],
+    });
+    expect(fieldValue('Tax ID')).toBe('12-345');
+    expect(JSON.stringify(outcome)).not.toContain('12-345');
+    expect(outcome.values).toMatchObject({ [`${outcome.steps[0]?.ref} Tax ID`]: '[redacted]' });
+    expect(onPage(agent)[0]?.value).toBe('[redacted]');
+  });
+
+  it('a password field is secret whatever the case of its type', async () => {
+    const agent = createAgent();
+    render(<Field label='Password' type='PassWord' />);
+    await agent.act({ steps: [{ ref: 'Password', action: 'setValue', args: ['hunter2'] }] });
+    expect(onPage(agent)[0]?.value).toBe('[redacted]');
+  });
+
+  it("a password's value never reaches the snapshot, even while shown", async () => {
+    const agent = createAgent();
+    render(<Field label='Password' type='password' />);
+    const el = screen.getByTestId('Password') as HTMLInputElement;
+    await agent.act({ steps: [{ ref: 'Password', action: 'setValue', args: ['swordfish'] }] });
+    // A show-password toggle turns it into a text field; it stays secret.
+    el.type = 'text';
+    expect(el.value).toBe('swordfish');
+    expect(JSON.stringify(agent.snapshot())).not.toContain('swordfish');
+    expect(onPage(agent)[0]?.value).toBe('[redacted]');
+  });
+});
+
+describe('data-agent-human', () => {
+  it('a human-only mark refuses even when allow says yes', async () => {
+    const heard = agentActions();
+    const allow = rs.fn(() => true);
+    const agent = createAgent({ allow });
+    const onClick = rs.fn();
+    render(
+      <div data-agent-human='Hold to delete'>
+        <Buttons text='Delete' onClick={onClick} />
+      </div>,
+    );
+    const outcome = await agent.act({
+      steps: [{ ref: 'Billing', action: 'press', args: ['Delete'] }],
+    });
+    expect(outcome).toMatchObject({
+      ok: false,
+      error: { step: 0, message: 'Needs a person: Hold to delete' },
+    });
+    expect(allow).not.toHaveBeenCalled();
+    expect(onClick).not.toHaveBeenCalled();
+    expect(outcome.steps).toEqual([]);
+    expect(heard).toEqual([
+      {
+        source: 'agent',
+        component: 'toolbar',
+        action: 'press',
+        reason: null,
+        ok: false,
+        canceled: false,
+      },
+    ]);
+  });
+
+  it('the snapshot says so, and an empty mark reads as needing a person', () => {
+    const agent = createAgent();
+    render(
+      <>
+        <div data-agent-human='Hold to delete'>
+          <Terms text='Delete forever' />
+        </div>
+        <div data-agent-human=''>
+          <Terms text='Transfer ownership' />
+        </div>
+      </>,
+    );
+    expect(onPage(agent)).toEqual([
+      expect.objectContaining({ label: 'Delete forever', confirm: 'Hold to delete' }),
+      expect.objectContaining({ label: 'Transfer ownership', confirm: 'This needs a person.' }),
+    ]);
+  });
+});
+
+describe('the app refuses', () => {
+  it("the app can refuse an agent's dismiss", async () => {
+    const agent = createAgent();
+    const onOpenChange = (open: boolean, details: { source: string; cancel(): void }) => {
+      if (!open && details.source === 'agent') {
+        details.cancel();
+      }
+    };
+    render(
+      <Dialog.Root defaultOpen modal={false} onOpenChange={onOpenChange}>
+        <Dialog.Positioner>
+          <Dialog.Content data-testid='invite' aria-label='Invite'>
+            <input aria-label='Email' />
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Dialog.Root>,
+    );
+    const ref = onPage(agent).find(component => component.component === 'dialog')?.ref ?? '';
+    const outcome = await agent.act({ steps: [{ ref, action: 'setOpen', args: [false] }] });
+    expect(outcome).toMatchObject({
+      ok: false,
+      error: { message: `The app refused setOpen on ${ref}.` },
+    });
+    expect(screen.getByTestId('invite')).toBeInTheDocument();
+    // A person's Escape still closes it.
+    fireEvent.keyDown(screen.getByTestId('invite'), { key: 'Escape' });
+    await act(async () => undefined);
+    expect(screen.queryByTestId('invite')).toBeNull();
+  });
+});
