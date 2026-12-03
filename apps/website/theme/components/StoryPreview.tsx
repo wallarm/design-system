@@ -93,7 +93,7 @@ function Preview({ load, name, hideCode = false, fullscreen, children }: StoryPr
   const [view, setView] = useState('preview');
 
   return (
-    <div className='my-16 flex flex-col gap-8'>
+    <div data-slot='story-preview' className='flex flex-col gap-8'>
       <div className='flex items-center justify-between gap-8 empty:hidden'>
         {!hideCode && (
           <SegmentedControl value={view} onChange={setView}>
@@ -117,7 +117,8 @@ function Preview({ load, name, hideCode = false, fullscreen, children }: StoryPr
         <div
           className={cn(
             'rp-not-doc flex min-h-120 rounded-12 border border-border-primary-light',
-            fullscreen ? 'overflow-hidden' : 'items-center justify-center p-24',
+            // A component sits on a dotted artboard; a whole page (fullscreen) fills its frame.
+            fullscreen ? 'overflow-hidden' : 'doc-canvas items-center justify-center p-24',
           )}
         >
           <BrowserOnly fallback={<StoryPlaceholder />}>

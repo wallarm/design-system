@@ -25,7 +25,7 @@ describe('SearchSections', () => {
       sections,
     );
     expect(links).toHaveLength(sections.length);
-    expect(links[1]?.getAttribute('href')).toBe('/design-system/ai/');
+    expect(links[1]?.getAttribute('href')).toBe('/design-system/components/');
   });
 
   it('opens Storybook externally', () => {
@@ -62,7 +62,7 @@ describe('SearchSections', () => {
     const input = document.createElement('input');
     input.className = 'rp-search-panel__input';
     document.body.append(input);
-    const guides = screen.getByRole('link', { name: /^Guides/ });
+    const guides = screen.getByRole('link', { name: /^Templates/ });
     guides.focus();
     act(() => {
       guides.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', bubbles: true }));
@@ -74,7 +74,7 @@ describe('SearchSections', () => {
   it('reports navigation so the dialog can close', () => {
     const onNavigate = rs.fn();
     render(<SearchSections onNavigate={onNavigate} />);
-    fireEvent.click(screen.getByRole('link', { name: /^AI/ }));
+    fireEvent.click(screen.getByRole('link', { name: /^Components/ }));
     expect(onNavigate).toHaveBeenCalledTimes(1);
   });
 });

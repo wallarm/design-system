@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Copyable } from '@wallarm-org/design-system/Copyable';
+import { Table, type TableColumnDef } from '@wallarm-org/design-system/Table';
 
 export interface Token {
   name: string;
@@ -47,39 +48,46 @@ function CopyCell({ text }: { text: string }) {
   );
 }
 
-function Table({ category, tokens }: Omit<TokenTableProps, 'children'>) {
+const columns = (category: string): TableColumnDef<Token>[] => {
+  const plain = { enableSorting: false, enableResizing: false, enableColumnPinning: false };
+  return [
+    {
+      ...plain,
+      id: 'token',
+      header: 'Token',
+      enableHiding: false,
+      cell: ({ row }) => <CopyCell text={row.original.name} />,
+    },
+    {
+      ...plain,
+      id: 'value',
+      header: 'Value',
+      enableHiding: false,
+      cell: ({ row }) => <CopyCell text={row.original.value} />,
+    },
+    {
+      ...plain,
+      id: 'preview',
+      header: 'Preview',
+      enableHiding: false,
+      size: 96,
+      cell: ({ row }) =>
+        isColorToken(row.original.name, row.original.value) ? (
+          <span
+            data-slot='token-swatch'
+            className='inline-block size-24 rounded-4 border border-border-primary-light'
+            style={{ background: swatchColor(category, row.original) }}
+          />
+        ) : null,
+    },
+  ];
+};
+
+/** The design system's Table in its plainest form: no sorting, resizing or column menu. */
+function Tokens({ category, tokens }: Omit<TokenTableProps, 'children'>) {
   return (
-    <div className='rp-not-doc my-16 overflow-x-auto'>
-      <table className='w-full border-collapse text-sm'>
-        <thead>
-          <tr className='border-b border-border-primary-light text-left text-text-secondary'>
-            <th className='p-8'>Token</th>
-            <th className='p-8'>Value</th>
-            <th className='p-8'>Preview</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tokens.map(t => (
-            <tr key={t.name} className='border-b border-border-primary-light'>
-              <td className='p-8'>
-                <CopyCell text={t.name} />
-              </td>
-              <td className='p-8'>
-                <CopyCell text={t.value} />
-              </td>
-              <td className='p-8'>
-                {isColorToken(t.name, t.value) && (
-                  <span
-                    data-slot='token-swatch'
-                    className='inline-block size-24 rounded-4 border border-border-primary-light'
-                    style={{ background: swatchColor(category, t) }}
-                  />
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className='rp-not-doc' data-slot='doc-table'>
+      <Table data={tokens} columns={columns(category)} getRowId={token => token.name} />
     </div>
   );
 }
@@ -88,7 +96,7 @@ function Table({ category, tokens }: Omit<TokenTableProps, 'children'>) {
 export function TokenTable({ category, tokens, children }: TokenTableProps) {
   // Truthy check: a boolean define in builds, a string env var under Rstest.
   if (import.meta.env.SSG_MD) return <>{children}</>;
-  return <Table category={category} tokens={tokens} />;
+  return <Tokens category={category} tokens={tokens} />;
 }
 
 // Rspress injects markdown.globalComponents as default imports.

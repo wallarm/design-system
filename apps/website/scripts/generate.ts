@@ -2,6 +2,7 @@ import type { DesignSystemMetadata, GuidelinesMetadata } from '@wallarm-org/mcp-
 import { execSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { writeDocsSidebar } from './docsSidebar';
 import { findNewComponents } from './newComponents';
 import {
   componentPageResolver,
@@ -104,7 +105,7 @@ writeFileSync(
   ),
 );
 writeFileSync(
-  path.join(docs, 'patterns/_meta.json'),
+  path.join(docs, 'patterns/_section.json'),
   renderGuidelinesMeta(patterns, { before: [OVERVIEW] }),
 );
 writeFileSync(path.join(docs, 'templates/index.mdx'), renderTemplatesIndex());
@@ -120,7 +121,7 @@ writeFileSync(
   ),
 );
 writeFileSync(
-  path.join(docs, 'foundations/_meta.json'),
+  path.join(docs, 'foundations/_section.json'),
   renderGuidelinesMeta(foundations, { before: [OVERVIEW, 'tokens'], after: ['icons'] }),
 );
 copyFileSync(metadataPath, path.join(docs, 'public/components.json'));
@@ -140,6 +141,9 @@ for (const g of [...patterns, ...templates]) {
     JSON.stringify(Object.fromEntries((g.stories ?? []).map(s => [s.name, s.code]))),
   );
 }
+
+// Last: it reads the titles of the pages written above.
+writeDocsSidebar(docs);
 
 process.stdout.write(
   `docs: generated ${pages} component pages, ${newComponents.size} marked new, ${guidelines.length} guidelines\n`,

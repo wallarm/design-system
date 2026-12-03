@@ -34,6 +34,9 @@ const templates = existsSync(guidelinesPath)
 const define = {
   'import.meta.env.DS_VERSION': JSON.stringify(dsVersion),
   'import.meta.env.TEMPLATES': JSON.stringify(templates),
+  // Where the header's Feedback card posts to (theme/SiteFeedback.tsx). Empty: the button is
+  // hidden on the built site.
+  'import.meta.env.FEEDBACK_ENDPOINT': JSON.stringify(process.env.DOCS_FEEDBACK_ENDPOINT ?? ''),
 };
 
 export default defineConfig({
@@ -42,19 +45,33 @@ export default defineConfig({
   // Baked into llms.txt / llms-full.txt and the per-page "For AI agents" hint.
   siteOrigin,
   outDir,
-  title: 'Wallarm Design System',
+  title: 'Wallarm Design',
+  // Same mark as Storybook's tab icon (copied from packages/design-system/.storybook/assets).
+  icon: '/favicon.svg',
   description: 'React components, tokens and AI tooling for Wallarm products',
   llms: true,
+  // The bar a narrow screen shows under the header: "Pages" opens this section's page list (the
+  // header's own menu holds the site sections, so this one is not called "Menu" too), and the
+  // outline label is sentence case like the rest of the site.
+  i18nSource: source => ({
+    ...source,
+    menuTitle: { ...source.menuTitle, en: 'Pages' },
+    outlineTitle: { ...source.outlineTitle, en: 'On this page' },
+  }),
   plugins: [cleanSearchIndex()],
   // Example code is noise in search results; headings, prose and prop tables stay.
   search: { codeBlocks: false },
   globalStyles: path.join(dir, 'styles/global.css'),
-  globalUIComponents: [path.join(dir, 'theme/StorybookRedirect.tsx')],
+  globalUIComponents: [
+    path.join(dir, 'theme/StorybookRedirect.tsx'),
+    path.join(dir, 'theme/HeadingLink.tsx'),
+  ],
   markdown: {
     globalComponents: [
       path.join(dir, 'theme/components/StoryPreview.tsx'),
       path.join(dir, 'theme/components/Explorer.tsx'),
       path.join(dir, 'theme/components/TokenTable.tsx'),
+      path.join(dir, 'theme/components/ComponentList.tsx'),
       path.join(dir, 'theme/components/TemplateGallery.tsx'),
       path.join(dir, 'theme/components/SectionOverview.tsx'),
       path.join(dir, 'theme/components/GenUiPlayground.tsx'),

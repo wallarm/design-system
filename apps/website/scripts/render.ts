@@ -222,7 +222,8 @@ const byCategory = (components: ComponentMetadata[]): [string, ComponentMetadata
     .map(([cat, list]) => [cat, list.sort((a, b) => a.name.localeCompare(b.name))]);
 };
 
-/** A section's landing page (theme SectionOverview); it goes first in the section's `_meta.json`. */
+/** A section's landing page (theme SectionOverview); it goes first in the section's page list
+ * (`_meta.json`, or `_section.json` for the sections under Docs, see docsSidebar.ts). */
 export const OVERVIEW = { type: 'file', name: 'index', label: 'Overview' } as const;
 
 export function renderComponentsMeta(
@@ -306,15 +307,14 @@ const componentLinks = (names: string[], link: (name: string) => string | undefi
     })
     .join(', ');
 
-/** Templates use 25-100 components; past this many the rest fold away, so the preview stays near the top. */
-const COMPONENTS_SHOWN = 8;
-
+/**
+ * The components a guideline uses. On the site this is the `ComponentList` block (a long list
+ * folds behind a "+N more" button; templates use 25-100 components); the Markdown line inside it
+ * is what the .md / llms output keeps.
+ */
 const componentsLine = (names: string[], link: (name: string) => string | undefined): string => {
-  const line = `**Components:** ${componentLinks(names.slice(0, COMPONENTS_SHOWN), link)}`;
-  const rest = names.slice(COMPONENTS_SHOWN);
-  return rest.length
-    ? `${line}\n\n<details data-slot='guideline-components'>\n<summary>+${rest.length} more</summary>\n\n${componentLinks(rest, link)}\n\n</details>`
-    : line;
+  const items = names.map(name => ({ name, href: link(name) }));
+  return `<ComponentList items={${JSON.stringify(items)}}>\n\n**Components:** ${componentLinks(names, link)}\n\n</ComponentList>`;
 };
 
 /** `../foundations/spacing.md#rules` in guideline `patterns/x` → `/foundations/spacing#rules`. */

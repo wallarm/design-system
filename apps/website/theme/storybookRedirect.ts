@@ -1,4 +1,4 @@
-/** The deployed Storybook: a header icon (rspress.config.ts) and a search section (SearchSections). */
+/** The deployed Storybook: a header icon (theme/SiteHeader.tsx) and an item of its phone menu. */
 export const STORYBOOK_URL = 'https://wallarm.github.io/design-system/storybook/';
 
 interface Loc {
