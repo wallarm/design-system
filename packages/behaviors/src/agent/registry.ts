@@ -6,12 +6,13 @@
 // Ours: the registry's state is one realm record (R253), so a second copy of
 // behaviors on the page, whose `install()` finds `watchers.add` already set,
 // reads and writes the same maps.
-import { accessibleName } from '../kernel/accessibleName';
+
+import { labelElements } from '../kernel/accessibleName';
 import type { Instance } from '../kernel/definePrimitive';
 import type { AgentSurface, ChangeSource, PropSpec } from '../kernel/types';
 import { type Part, type WatchedDefinition, watchEarlier, watchers } from '../kernel/watchers';
 import type { AgentComponent } from './agent';
-import { checkMarks, isOffLimits, isSecret, textOf } from './marks';
+import { checkMarks, isOffLimits, isSecret, nameOf, textOf } from './marks';
 
 /**
  * A change a person or an agent made to a component, as `observe` and `agent.subscribe` report it.
@@ -259,7 +260,7 @@ function componentLabel(all: Bound[]): string | undefined {
   }
   // A group's own element names it before its items do.
   const group = keyless('group') ?? keyless('root');
-  const name = group && accessibleName(group);
+  const name = group && nameOf(group);
   if (name) {
     return name;
   }
@@ -271,7 +272,7 @@ function componentLabel(all: Bound[]): string | undefined {
       part.slot === 'input' || (part.slot === 'control' && part.el.matches('input, textarea')),
   )?.el;
   const popup = parts.find(part => part.slot === 'content')?.el;
-  const field = input && !popup?.contains(input) && accessibleName(input);
+  const field = input && !popup?.contains(input) && nameOf(input);
   if (field) {
     return field;
   }
@@ -281,7 +282,7 @@ function componentLabel(all: Bound[]): string | undefined {
     root && (root.tagName === 'BUTTON' || root.getAttribute('role') === 'button')
       ? root
       : undefined;
-  const named = (el: Element | undefined) => (el && accessibleName(el)) || text(el);
+  const named = (el: Element | undefined) => (el && nameOf(el)) || text(el);
   const shown =
     named(first('title')) ?? named(first('heading')) ?? named(first('trigger')) ?? named(button);
   if (shown) {
@@ -291,7 +292,7 @@ function componentLabel(all: Bound[]): string | undefined {
   // its first item, but a slider is by its one thumb.
   const keys = new Set(parts.map(part => part.key).filter(Boolean));
   for (const part of parts) {
-    const name = (!part.key || keys.size === 1) && accessibleName(part.el);
+    const name = (!part.key || keys.size === 1) && nameOf(part.el);
     if (name) {
       return name;
     }
@@ -307,7 +308,7 @@ function rowOf(parts: Bound[]): string | undefined {
   if (!row || parts.some(part => part.el.contains(row))) {
     return;
   }
-  const own = parts.flatMap(({ el }) => [el, ...((el as HTMLInputElement).labels ?? [])]);
+  const own = parts.flatMap(({ el }) => [el, ...labelElements(el)]);
   const words: string[] = [];
   const walker = row.ownerDocument.createTreeWalker(row, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {

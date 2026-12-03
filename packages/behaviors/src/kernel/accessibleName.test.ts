@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 import { afterEach, expect, it, rs } from '@rstest/core';
 import { accessibleName, hasAccessibleName } from './accessibleName';
 
@@ -96,4 +96,55 @@ it('asking whether a button its text names has a name reads no labels', () => {
 it('a button only its label names has a name', () => {
   expect(nameIn(`<label for="target">Save</label><button id="target"></button>`)).toBe('Save');
   expect(hasAccessibleName(document.getElementById('target')!)).toBe(true);
+});
+
+it("children that aren't plain inline read as separate words, inline ones run together", () => {
+  expect(
+    nameIn(
+      `<button id="target" style="display: flex"><span style="display: block">Read</span><span style="display: block">Swedish orders</span></button>`,
+    ),
+  ).toBe('Read Swedish orders');
+  expect(
+    nameIn(
+      `<button id="target"><span style="display: inline-block">Read</span><span style="display: inline-block">Swedish</span></button>`,
+    ),
+  ).toBe('Read Swedish');
+  expect(nameIn(`<button id="target"><b>Hel</b>lo</button>`)).toBe('Hello');
+  expect(
+    nameIn(`<button id="target">Hel<span style="display: inline-block"></span>lo</button>`),
+  ).toBe('Hello');
+  expect(nameIn(`<button id="target">Hel<span style="display: block"></span>lo</button>`)).toBe(
+    'Hel lo',
+  );
+});
+
+it('a label of plain text names without reading styles', () => {
+  document.body.innerHTML = `<span id="label">Category</span><div id="target" role="listbox" aria-labelledby="label"></div>`;
+  const styles = rs.spyOn(window, 'getComputedStyle');
+  expect(accessibleName(document.getElementById('target')!)).toBe('Category');
+  expect(styles).not.toHaveBeenCalled();
+  styles.mockRestore();
+});
+
+it('a hidden label still gives all its text', () => {
+  expect(
+    nameIn(
+      `<span id="label" hidden>Pick <span hidden>a</span> fruit</span><div id="target" role="listbox" aria-labelledby="label"></div>`,
+    ),
+  ).toBe('Pick a fruit');
+});
+
+// Ours (cc2582ec): a fieldset is named by its first legend, as browsers name it.
+it('a fieldset is named by its first legend', () => {
+  expect(
+    nameIn(`<fieldset id="target"><legend>Billing</legend><legend>Other</legend></fieldset>`),
+  ).toBe('Billing');
+});
+
+// Ours (a3bc191b): a custom element can hold its own value in `labels`.
+it('an element whose labels is not the dom label list reads no labels', () => {
+  document.body.innerHTML = `<div id="target" role="group" title="Mixer"></div>`;
+  const el = document.getElementById('target')!;
+  Object.defineProperty(el, 'labels', { value: { a: 'Channel A' } });
+  expect(accessibleName(el)).toBe('Mixer');
 });
