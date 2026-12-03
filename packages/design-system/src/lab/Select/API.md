@@ -294,7 +294,7 @@ const renderPeriodContent = () => (
 ```
 
 - `SelectContentLevel` (`Omit<FormHTMLAttributes, 'onSubmit'> & TestableProps & { toValue }`)
-  renders the kernel `content-level` slot as a `<form>` in a level panel (`LEVEL_PANEL` plus
+  renders the kernel `content-level` slot as a `<form>` in a level panel (`filterCascadePanelClassNames` plus
   `p-8 gap-8`, `data-slot="select-content-level"`, test id `--content-level`). It is inside the
   portalled popup, so it never nests in a page form. Its fields are fenced from an enclosing lab
   Field (`FieldControlScope value={null}`): the Field's control is the Select.

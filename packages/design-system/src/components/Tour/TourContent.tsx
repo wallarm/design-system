@@ -1,29 +1,7 @@
 import { type FC, type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef } from 'react';
 import { Tour as ArkUiTour, useTourContext } from '@ark-ui/react';
-import { cva } from 'class-variance-authority';
 import { useTestId } from '../../utils/testId';
-
-const contentVariants = cva(
-  'relative z-50 flex flex-col overflow-clip focus-visible:outline-none',
-  {
-    variants: {
-      type: {
-        dialog: [
-          'w-[400px]',
-          'items-center',
-          'bg-bg-surface-2 text-text-primary',
-          'border border-border-primary-light rounded-12 shadow-xl',
-        ],
-        tooltip: [
-          'min-w-[256px] max-w-[400px]',
-          'items-start',
-          'bg-component-tooltip-bg text-text-primary-alt',
-          'rounded-16 shadow-md',
-        ],
-      },
-    },
-  },
-);
+import { tourContentVariants } from './classes';
 
 const UNAVAILABLE_DURING_EFFECT = 'ArrowRight';
 
@@ -69,7 +47,7 @@ export const TourContent: FC<TourContentProps> = ({ children }) => {
       data-testid={testId}
       ref={contentRef}
       onKeyDownCapture={handleKeyDownCapture}
-      className={contentVariants({ type })}
+      className={tourContentVariants({ type })}
     >
       {children}
     </ArkUiTour.Content>

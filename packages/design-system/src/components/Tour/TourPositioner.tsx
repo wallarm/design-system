@@ -1,18 +1,9 @@
 import type { FC, ReactNode } from 'react';
 import { Tour as ArkUiTour, useTourContext } from '@ark-ui/react';
-import { cva } from 'class-variance-authority';
 import { useTestId } from '../../utils/testId';
+import { tourPositionerVariants } from './classes';
 
-// zag gives the tooltip-step positioner `isolation: isolate` but no z-index, so it is a
-// z-auto stacking context that traps TourContent's z-50 under the z-40 backdrop.
-export const tourPositionerVariants = cva('focus-visible:outline-none', {
-  variants: {
-    type: {
-      dialog: 'fixed inset-0 z-50 flex items-center justify-center',
-      tooltip: 'z-50',
-    },
-  },
-});
+export { tourPositionerVariants };
 
 interface TourPositionerProps {
   children: ReactNode;

@@ -1,6 +1,10 @@
 import type { FC, MouseEvent, ReactNode } from 'react';
 import type { ListStatus } from '@wallarm-org/behaviors';
 import { Button } from '../components/Button';
+import {
+  filterCascadeErrorClassNames,
+  filterCascadeSkeletonClassNames,
+} from '../components/FilterCascade/classes';
 import { Skeleton } from '../components/Skeleton';
 import { useTestId } from '../utils/testId';
 
@@ -23,7 +27,7 @@ interface LevelStatusProps {
 export const LevelLoading: FC<LevelStatusProps> = ({ slot, 'data-testid': testId }) => (
   <div data-slot={slot} data-testid={testId} className='flex flex-col gap-1'>
     {SKELETON_WIDTHS.map(width => (
-      <div key={width} className='flex items-center gap-8 px-8 py-8'>
+      <div key={width} className={filterCascadeSkeletonClassNames}>
         <Skeleton width='16px' height='16px' rounded='full' />
         <Skeleton width={`${width}%`} height='12px' rounded={4} />
       </div>
@@ -37,11 +41,7 @@ export const LevelErrorRow: FC<LevelStatusProps & { children: ReactNode }> = ({
   children,
   'data-testid': testId,
 }) => (
-  <div
-    data-slot={slot}
-    data-testid={testId}
-    className='flex items-center justify-between gap-8 py-2 pl-8 text-sm text-text-secondary'
-  >
+  <div data-slot={slot} data-testid={testId} className={filterCascadeErrorClassNames}>
     Couldn’t load
     {children}
   </div>

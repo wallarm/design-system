@@ -4,10 +4,10 @@ import {
   useSelectLevels,
   useSelectState,
 } from '@wallarm-org/behaviors/react';
+import { filterCascadePanelClassNames } from '../../components/FilterCascade/classes';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { FieldControlScope } from '../Field/FieldContext';
-import { LEVEL_PANEL } from './SelectLevelParts';
 
 export type SelectContentLevelProps = Omit<FormHTMLAttributes<HTMLFormElement>, 'onSubmit'> &
   TestableProps & {
@@ -46,7 +46,7 @@ export const SelectContentLevel: FC<SelectContentLevelProps> = ({
         onSubmit={handleSubmit}
         data-slot='select-content-level'
         data-testid={testId}
-        className={cn(LEVEL_PANEL, 'gap-8 p-8', className)}
+        className={cn(filterCascadePanelClassNames, 'gap-8 p-8', className)}
       >
         <FieldControlScope value={null}>{children}</FieldControlScope>
       </form>

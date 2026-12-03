@@ -1,6 +1,6 @@
 import { cn } from '../../../utils/cn';
+import { tourSpotlightVariants } from '../classes';
 import { TOUR_SPOTLIGHT_OFFSET } from '../const';
-import { tourSpotlightVariants } from '../TourSpotlight';
 import type { TourStepEffectArgs } from '../types';
 
 const BEACON_CIRCLE_SIZE = 16;

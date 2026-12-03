@@ -13,6 +13,7 @@ import { cn } from '../../utils/cn';
 import { useLayerZIndexRef } from '../../utils/syncLayerZIndex';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { dropdownMenuClassNames } from '../DropdownMenu';
+import { filterCascadePositionerClassNames } from './classes';
 import { PanelSlotsContext, useFilterCascadeContext } from './FilterCascadeContext';
 import { FilterCascadeLevels } from './FilterCascadeLevel';
 import { FilterCascadeSearch } from './FilterCascadeSearch';
@@ -93,11 +94,7 @@ export const FilterCascadeContent: FC<FilterCascadeContentProps> = ({
           data-slot='filter-cascade-content'
           data-testid={testId}
           // The `DropdownMenu` layer and motion; the panels carry the surface themselves.
-          className={cn(
-            dropdownMenuClassNames,
-            'overflow-visible rounded-none border-0 bg-transparent p-0 shadow-none',
-            className,
-          )}
+          className={cn(dropdownMenuClassNames, filterCascadePositionerClassNames, className)}
         >
           <PanelSlotsContext.Provider value={{ header, footer }}>
             <div ref={rowRef} className='flex items-start'>

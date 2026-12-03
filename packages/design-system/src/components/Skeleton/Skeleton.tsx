@@ -1,38 +1,8 @@
 import type { CSSProperties, FC, HTMLAttributes, ReactNode, Ref } from 'react';
-import { cva, type VariantProps } from 'class-variance-authority';
+import type { VariantProps } from 'class-variance-authority';
 import { cn } from '../../utils/cn';
 import type { TestableProps } from '../../utils/testId';
-
-const skeletonVariants = cva(cn('overflow-hidden', 'animate-skeleton'), {
-  variants: {
-    transparent: {
-      true: '',
-      false: 'bg-bg-surface-1',
-    },
-    rounded: {
-      none: 'rounded-none',
-      full: 'rounded-full',
-      2: 'rounded-2',
-      4: 'rounded-4',
-      6: 'rounded-6',
-      8: 'rounded-8',
-      10: 'rounded-10',
-      12: 'rounded-12',
-      16: 'rounded-16',
-      24: 'rounded-24',
-      32: 'rounded-32',
-    },
-    withDimensions: {
-      true: 'w-(--skeleton-width) h-(--skeleton-height)',
-    },
-    withChildren: {
-      true: 'select-none pointer-events-none text-transparent *:invisible',
-    },
-  },
-  defaultVariants: {
-    transparent: true,
-  },
-});
+import { skeletonVariants } from './classes';
 
 type SkeletonVariantsProps = VariantProps<typeof skeletonVariants>;
 

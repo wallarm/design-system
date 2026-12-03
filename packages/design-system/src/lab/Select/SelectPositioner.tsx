@@ -10,6 +10,7 @@ import {
   SelectPositioner as PositionerPart,
   SelectContent,
 } from '@wallarm-org/behaviors/react';
+import { filterCascadePositionerClassNames } from '../../components/FilterCascade/classes';
 import { cn } from '../../utils/cn';
 import { contentClassNames } from '../DropdownMenu/DropdownMenuContent';
 import { usePortalContainer } from '../Popover/usePortalContainer';
@@ -57,9 +58,9 @@ export const SelectPositioner: FC<SelectPositionerProps> = ({
             'max-h-(--available-height)',
             'p-0',
             'origin-(--transform-origin)',
-            // SelectLevels' panels carry the surface (FilterCascadeContent's overrides).
-            hasLevels &&
-              'overflow-visible rounded-none border-0 bg-transparent shadow-none min-w-0 max-w-none',
+            // SelectLevels' panels carry the surface (FilterCascadeContent's overrides), and drop
+            // the flat list's widths.
+            hasLevels && cn(filterCascadePositionerClassNames, 'min-w-0 max-w-none'),
             className,
           )}
         >
