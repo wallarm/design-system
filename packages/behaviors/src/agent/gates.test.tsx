@@ -425,6 +425,41 @@ describe('data-agent-confirm on items', () => {
     expect(outcome.error?.message).toMatch(/^Needs a person: "Charges \$20 a month"/);
     expect(onValueChange).not.toHaveBeenCalled();
   });
+
+  // Ours: a select keeps its value as paths (D3), so the option a step takes out is the path's leaf.
+  it('dropping a marked selected option asks for it, with confirm and human-only marks', async () => {
+    const seen: (string | undefined)[] = [];
+    const agent = createAgent({
+      allow: step => {
+        seen.push(step.confirm);
+        return true;
+      },
+    });
+    const onValueChange = rs.fn();
+    const plan = (mark: Record<string, string>) => (
+      <Select.Root items={noData} defaultValue={[['Pro']]} onValueChange={onValueChange}>
+        <Select.Trigger aria-label='Plan' />
+        <Select.Positioner>
+          <Select.Content>
+            <Select.Item value='Free'>
+              <Select.ItemText>Free</Select.ItemText>
+            </Select.Item>
+            <Select.Item value='Pro' {...mark}>
+              <Select.ItemText>Pro</Select.ItemText>
+            </Select.Item>
+          </Select.Content>
+        </Select.Positioner>
+      </Select.Root>
+    );
+    const { unmount } = render(plan({ 'data-agent-human': 'Only the owner downgrades' }));
+    const human = await agent.act({ steps: [{ ref: 'Plan', action: 'setValue', args: ['Free'] }] });
+    expect(human.error?.message).toBe('Needs a person: Only the owner downgrades');
+    expect(onValueChange).not.toHaveBeenCalled();
+    unmount();
+    render(plan({ 'data-agent-confirm': 'Downgrade' }));
+    await agent.act({ steps: [{ ref: 'Plan', action: 'setValue', args: ['Free'] }] });
+    expect(seen).toContain('Downgrade');
+  });
 });
 
 describe('while allow decides', () => {
