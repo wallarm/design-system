@@ -1,7 +1,8 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // Development checks: stable `WDS-B` codes, the controlled-state checks and the `__WDS__` console
-// view. Ours: one `DEV` flag instead of a `#dev` subpath, so a production build drops the checks by
-// dead-code elimination; warnings print with their code and are never thrown.
+// view. Ours: one `DEV` flag instead of a `#dev` subpath; warnings print with their code and are
+// never thrown. The checks are not folded out of production bundles yet: `DEV` is the result of a
+// call, which a minifier keeps. They drop once C2's `#dev` import lands (phase 2).
 import type { ChangeSource } from './types';
 
 /**
@@ -19,7 +20,8 @@ export function isDev(readEnv: () => string | undefined): boolean {
 }
 
 // Keep the literal `process.env.NODE_ENV`: bundlers (Rsbuild, Vite, webpack) replace only that
-// expression, so a browser dev build gets DEV on and a production build a constant false.
+// expression, so a browser dev build gets DEV on and a production build DEV off (not a folded
+// constant, so the checks' code still ships; see the header).
 export const DEV = isDev(() => process.env.NODE_ENV);
 
 /** A development message's stable code, like `WDS-B020`. @experimental */

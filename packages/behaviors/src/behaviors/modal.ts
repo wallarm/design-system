@@ -278,7 +278,9 @@ export function touchOwner(start: {
 }
 
 // Contains overscroll inside a guarded modal, so reaching the end of a list
-// in it never scrolls the page. In the lowest cascade layer, so any style wins.
+// in it never scrolls the page. In the `wds-behaviors` cascade layer, which is lowest only where
+// the page declares it before its other layers; nothing does yet (C3 ships `layer.css` in phase 2),
+// so today it sits wherever its first injection lands.
 const guardRule =
   '@layer wds-behaviors { [data-scroll-guard], [data-scroll-guard] * { overscroll-behavior: contain } }';
 

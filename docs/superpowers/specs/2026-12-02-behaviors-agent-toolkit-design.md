@@ -19,7 +19,7 @@ The target architecture, as the user set it:
 3. **Finished components**, built on layer 1 or layer 2 plus CSS.
 4. **Agent layer.** It lets an AI agent build components DS lacks, using the conventions and the look of the existing components. It also lets agents operate the UI.
 
-Why: product teams and agents keep needing components DS does not have. Today an agent either hand-rolls ARIA and keyboard handling, or copies DS classes that then drift. UI SDK showed that a behaviors kernel, shipped docs, a skill and an agent bridge make agents both faster and correct. Their benchmark: 69% fewer tool calls and 83% less text read than browser tools. We already have most of that kernel.
+Why: product teams and agents keep needing components DS does not have. Today an agent either hand-rolls ARIA and keyboard handling, or copies DS classes that then drift. UI SDK showed that a behaviors kernel, shipped docs, a skill and an agent bridge make agents both faster and correct. Their benchmark: 88% fewer tool calls and 92% fewer tokens than browser tools. We already have most of that kernel.
 
 ## 2. Mapping to what exists
 
@@ -255,7 +255,7 @@ Phases run in this order. Nothing is pushed or released without the user's go-ah
   - The MCP tool returns the checklist and the exact command for the caller's repo. It never spawns runners or browsers.
   - Real-browser axe (X-06) is optional in tier 2 until phase 4.
 - **L3-01 covers behaviors primitives only** (`get_primitive`, built from `behaviors.json`). DS Ark components get their part reference at the swap.
-- **The UI SDK oracle clone** moves from the session scratchpad to a durable checkout pinned at 220c1a0. The location is the builder's call.
+- **The UI SDK oracle clone** moves from the session scratchpad to a durable checkout pinned at 64223f12 (220c1a0 in its history), see R284. The location is the builder's call.
 
 - **Analytics tells user actions from agent actions** (user, 2026-12-02: "аналитика должна отделять действия юзера от агента").
   - Human actions are unchanged: document-level click capture on `data-analytics-*`.
