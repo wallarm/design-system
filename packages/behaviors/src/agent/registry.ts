@@ -12,7 +12,13 @@ import { labelElements } from '../kernel/accessibleName';
 import type { Instance } from '../kernel/definePrimitive';
 import { commitFrom } from '../kernel/dispatch';
 import type { AgentSurface, ChangeSource, PropSpec } from '../kernel/types';
-import { type Part, type WatchedDefinition, watchEarlier, watchers } from '../kernel/watchers';
+import {
+  cancels,
+  type Part,
+  type WatchedDefinition,
+  watchEarlier,
+  watchers,
+} from '../kernel/watchers';
 import type { AgentComponent } from './agent';
 import { checkMarks, isOffLimits, isSecret, nameOf, textOf } from './marks';
 
@@ -124,6 +130,16 @@ const uncommitted = ((globalThis as Record<symbol, unknown>)[
   Symbol.for('wds.agent.uncommitted@1')
 ] ??= new Map()) as Map<Entry, Uncommitted>;
 const retiredLimit = 500;
+// The key of each component whose change the app canceled in the agent's step.
+const canceled = new Map<string, string>();
+// Ours: heard through `wds.cancels@1` (R289), and by every copy's registry, so this copy's agent
+// hears a cancel in a component another copy made. A source an older kernel leaves out is not an
+// agent's.
+const heardCancel = (id: string, key: string, source?: ChangeSource) => {
+  if (source === 'agent') {
+    canceled.set(id, key);
+  }
+};
 
 function watch(
   instance: AnyInstance,
@@ -518,6 +534,7 @@ function install(): void {
   if (typeof document === 'undefined') {
     return;
   }
+  cancels.add(heardCancel);
   if (watchers.add) {
     return;
   }
@@ -548,6 +565,7 @@ function elementsOf(ref: string): HTMLElement[] {
 export {
   type Bound,
   bound,
+  canceled,
   commitStep,
   componentLabel,
   type Entry,

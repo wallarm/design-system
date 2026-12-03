@@ -505,7 +505,8 @@ describe('the app refuses', () => {
     const outcome = await agent.act({ steps: [{ ref, action: 'setOpen', args: [false] }] });
     expect(outcome).toMatchObject({
       ok: false,
-      error: { message: `The app refused setOpen on ${ref}.` },
+      // After UI SDK 60c23848 / 1eb139e1: a close the app cancels didn't take.
+      error: { message: `setOpen on Invite (${ref}) didn't take: it is still true.` },
     });
     expect(screen.getByTestId('invite')).toBeInTheDocument();
     // A person's Escape still closes it.

@@ -76,7 +76,9 @@ export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
       else changing.delete(key);
     }
     if (!accepted) {
-      if (callbackDetails.canceled) for (const heard of cancels) heard(ctx.id, key);
+      if (callbackDetails.canceled) {
+        for (const heard of cancels) heard(ctx.id, key, callbackDetails.source);
+      }
       return false;
     }
     afterChange(ctx as PrimitiveContext<unknown, unknown>, key, value, callbackDetails, previous);

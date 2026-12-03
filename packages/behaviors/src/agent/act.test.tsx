@@ -136,10 +136,26 @@ describe('agent', () => {
         details.cancel();
       }
     };
-    render(<Terms onCheckedChange={refuse} />);
+    render(
+      <>
+        <Terms onCheckedChange={refuse} />
+        <Terms text='Saved' />
+      </>,
+    );
     const [{ ref } = { ref: '' }] = agent.snapshot();
-    const outcome = await agent.act({ steps: [{ ref, action: 'setChecked', args: [true] }] });
-    expect(outcome.steps[0]?.changes).toBeUndefined();
+    const outcome = await agent.act({
+      steps: [
+        { ref, action: 'setChecked', args: [true] },
+        { ref: 'Saved', action: 'setChecked', args: [true] },
+      ],
+    });
+    expect(outcome.error).toMatchObject({
+      step: 0,
+      message: expect.stringMatching(
+        /^setChecked on Accept the terms \(c\d+\) didn't take: it is still false\./,
+      ),
+    });
+    expect(stateOf(agent, 'Saved')?.checked).toBe(false);
   });
 
   it('allow refuses an action before it runs', async () => {
@@ -369,13 +385,16 @@ describe('agent', () => {
 
   // Ours: Review Focus 5. The owner of a controlled value ignores the agent's change, so the step
   // must not claim it.
-  it('a step on a controlled component its owner never updates reports no change', async () => {
+  it("a step on a controlled component its owner never updates didn't take", async () => {
     const agent = createAgent();
     const ignore = () => undefined;
     render(<Terms checked={false} onCheckedChange={ignore} />);
     const [{ ref } = { ref: '' }] = agent.snapshot();
     const outcome = await agent.act({ steps: [{ ref, action: 'setChecked', args: [true] }] });
-    expect(outcome.ok).toBe(true);
+    // After UI SDK 1eb139e1: a set whose value stays as it was didn't take.
+    expect(outcome.error?.message).toMatch(
+      /^setChecked on Accept the terms \(c\d+\) didn't take: it is still false\./,
+    );
     expect(outcome.steps[0]?.changes).toBeUndefined();
     expect(outcome.values[`${ref} Accept the terms`]).toBe(false);
   });

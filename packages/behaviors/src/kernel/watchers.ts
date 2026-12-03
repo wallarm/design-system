@@ -9,6 +9,7 @@ import { DEV, recordChange } from './dev';
 import type {
   AgentSurface,
   ChangeDetails,
+  ChangeSource,
   CommitDetails,
   PrimitiveContext,
   PropSpec,
@@ -133,12 +134,14 @@ function watchEarlier() {
 }
 
 /**
- * Ours: what hears a change its callback canceled, by the instance's id, so the agent can report a
- * canceled step (R267). A realm record of its own, `wds.cancels@1`, since the watchers' shape is
- * frozen under its key. Empty unless an agent runs.
+ * Ours: what hears a change its callback canceled, by the instance's id, with its key and source,
+ * so the agent can fail and report a canceled step (R267; upstream's `watchers.cancel`). A realm
+ * record of its own, `wds.cancels@1`, since the watchers' shape is frozen under its key (R289): a
+ * listener of an older copy ignores the source, and one here that hears none from an older kernel
+ * reads it as `'programmatic'`. Empty unless an agent runs.
  */
 const cancels = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.cancels@1')] ??=
-  new Set()) as Set<(id: string, key: string) => void>;
+  new Set()) as Set<(id: string, key: string, source: ChangeSource) => void>;
 
 /**
  * What every accepted change runs after it lands: the watchers, then the instance's own
