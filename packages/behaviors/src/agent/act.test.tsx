@@ -399,6 +399,24 @@ describe('agent', () => {
     expect(outcome.values[`${ref} Accept the terms`]).toBe(false);
   });
 
+  // Ours: the owner never updates the controlled value, like a to-do that moves to another list.
+  it('a set whose component unmounts in its change callback takes', async () => {
+    const agent = createAgent();
+    let unmount = () => undefined;
+    const moveAway = () => queueMicrotask(() => unmount());
+    const view = render(
+      <Terms text='Water the plants' checked={false} onCheckedChange={moveAway} />,
+    );
+    unmount = () => {
+      unmount = () => undefined;
+      view.unmount();
+    };
+    const outcome = await agent.act({
+      steps: [{ ref: 'Water the plants', action: 'setChecked', args: [true] }],
+    });
+    expect(outcome.error).toBeUndefined();
+  });
+
   it('a step on a controlled native field its owner never updates reports no change', async () => {
     const agent = createAgent();
     function Frozen() {

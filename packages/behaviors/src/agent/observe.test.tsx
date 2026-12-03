@@ -11,6 +11,7 @@ import { createCommit } from '../kernel/dispatch';
 import { withSource } from '../kernel/source';
 import type { ChangeDetails, CommitDetails } from '../kernel/types';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
+import * as Popover from '../react/parts/popover/Popover';
 import * as Select from '../react/parts/select/Select';
 import * as Slider from '../react/parts/slider/Slider';
 import { useNativeField } from '../react/useNativeField';
@@ -345,5 +346,56 @@ describe('observe', () => {
     clickDigest();
     expect(heard).toHaveBeenCalledTimes(1);
     expect(heard).toHaveBeenCalledWith(changes[0]);
+  });
+
+  it('agent.subscribe leaves out a change to a hidden component, which observe reports', () => {
+    const agent = createAgent();
+    const heard = rs.fn();
+    cleanups.push(agent.subscribe(heard));
+    const changes = listen();
+    render(<Digest />);
+    cleanups.push(() => {
+      document.body.hidden = false;
+    });
+    document.body.hidden = true;
+    clickDigest();
+    expect(heard).not.toHaveBeenCalled();
+    expect(changes).toHaveLength(1);
+    document.body.hidden = false;
+    clickDigest();
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(heard).toHaveBeenCalledWith(changes[1]);
+  });
+
+  // Ours: the dial, connected with no element bound, stands in for upstream's unbound checkbox.
+  it('agent.subscribe hears a component before its element binds', () => {
+    const agent = createAgent();
+    const heard = rs.fn();
+    cleanups.push(agent.subscribe(heard));
+    mountDial().setValue(3);
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  // Ours: a popover inside a hidden region stands in for upstream's hidden collapsible panel.
+  it("agent.subscribe hears a panel open and close while it's hidden", () => {
+    const agent = createAgent();
+    const heard: unknown[] = [];
+    cleanups.push(agent.subscribe(({ key, value }) => heard.push([key, value])));
+    render(
+      <div hidden>
+        <Popover.Root>
+          <Popover.Trigger data-testid='details'>Details</Popover.Trigger>
+          <Popover.Positioner>
+            <Popover.Content aria-label='Details'>More</Popover.Content>
+          </Popover.Positioner>
+        </Popover.Root>
+      </div>,
+    );
+    fireEvent.click(screen.getByTestId('details'));
+    fireEvent.click(screen.getByTestId('details'));
+    expect(heard).toEqual([
+      ['open', true],
+      ['open', false],
+    ]);
   });
 });
