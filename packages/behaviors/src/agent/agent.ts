@@ -401,11 +401,21 @@ function renderedItems(parts: Bound[]) {
   });
 }
 
+// `visibility: hidden` hides an element too. Chrome before 121 names the option `checkVisibilityCSS`.
+const visible = { visibilityProperty: true, checkVisibilityCSS: true };
+
 // Whether an element shows, as far as the browser can tell, and isn't hidden
 // from screen readers, like a decorative avatar. Without `checkVisibility`, a
 // `hidden` ancestor hides it.
 const isShown = (el: HTMLElement) =>
-  (el.checkVisibility?.() ?? !el.closest('[hidden]')) && !el.closest('[aria-hidden="true"]');
+  (el.checkVisibility?.(visible) ?? !el.closest('[hidden]')) && !el.closest('[aria-hidden="true"]');
+
+// Inert content takes nothing from a person, like the page behind a modal
+// dialog or a carousel's slide out of view, so it takes nothing from an agent.
+function isInert(parts: Bound[]) {
+  const shown = parts.filter(part => isShown(part.el));
+  return shown.length > 0 && shown.every(part => part.el.closest('[inert]'));
+}
 
 // Buttons and menu items inside the component's elements, like a dialog's
 // Cancel and Delete or a menu's Remove, visible, not inert and not inside
@@ -416,7 +426,7 @@ function buttonsOf(parts: Bound[]) {
     for (const el of part.el.querySelectorAll<HTMLElement>(
       'button, [role=button], [role^=menuitem]',
     )) {
-      if (el.checkVisibility?.() !== false && !el.closest('[inert], [data-agent-hidden]')) {
+      if (el.checkVisibility?.(visible) !== false && !el.closest('[inert], [data-agent-hidden]')) {
         found.add(el);
       }
     }
@@ -460,7 +470,7 @@ function isComponentDisabled(state: Record<string, unknown>, parts: Bound[]) {
     return true;
   }
   const root = parts.find(part => /^(root|group|set)$/.test(part.slot) && !part.key);
-  if (root && isDisabledElement(root.el)) {
+  if ((root && isDisabledElement(root.el)) || isInert(parts)) {
     return true;
   }
   const button = ownButton(parts);
@@ -1094,7 +1104,12 @@ function createAgent(
         const openSection = adapterOf(entry, instance, 'open');
         const setValue = adapterOf(entry, instance, 'setValue');
         const value = (instance.store.get() as { value?: unknown }).value;
-        if (!openSection || !setValue || !Array.isArray(value)) {
+        if (
+          !openSection ||
+          !setValue ||
+          !Array.isArray(value) ||
+          isComponentDisabled(instance.store.get() as Record<string, unknown>, parts)
+        ) {
           continue;
         }
         const shut =
@@ -1307,6 +1322,16 @@ function createAgent(
         const near = fn ? undefined : closest(action, actions);
         throw new Error(
           `${entry.component} ${entry.ref} takes no ${action} now. It takes: ${actions.join(', ') || 'nothing'}.${actions.includes('press') ? pressable(entry, instance) : ''}${near ? ` Did you mean "${near}"?` : ''}`,
+        );
+      }
+      // Ours: a plain `type="file"` field stands in for upstream's file input; a step's text is no file.
+      if (
+        rootOf(parts)?.matches('input[type=file]') &&
+        action === 'setValue' &&
+        [args[0]].flat().some(value => !(value instanceof File))
+      ) {
+        throw new Error(
+          `${entry.label ?? entry.component} (${entry.ref}) takes files, and a step's text isn't one. Leave choosing a file to the person.`,
         );
       }
       // A number from text, like "90 days" on a slider, since a slider or number field given text would hold no number.
