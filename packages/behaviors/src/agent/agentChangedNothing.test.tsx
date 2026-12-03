@@ -274,6 +274,20 @@ describe('a step that changed nothing', () => {
     expect(heard[0]).toMatchObject({ ok: false, canceled: true });
   });
 
+  // Ours: `canceled` follows the step's outcome, so one the app turns down and makes itself passes.
+  it('a step the app cancels and then makes itself reports ok true and canceled false', async () => {
+    const heard: AgentActionDetail[] = [];
+    const listener = (event: Event) => heard.push((event as CustomEvent<AgentActionDetail>).detail);
+    document.addEventListener(AGENT_ACTION_EVENT, listener);
+    try {
+      render(<RoutedPrice />);
+      await createAgent().act({ steps: [{ ref: 'Price', action: 'increment' }] });
+    } finally {
+      document.removeEventListener(AGENT_ACTION_EVENT, listener);
+    }
+    expect(heard).toEqual([expect.objectContaining({ ok: true, canceled: false })]);
+  });
+
   it('a step that changed nothing reports ok false and canceled false in wds:agent-action', async () => {
     const heard: AgentActionDetail[] = [];
     const listener = (event: Event) => heard.push((event as CustomEvent<AgentActionDetail>).detail);
