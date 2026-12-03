@@ -549,7 +549,7 @@ describe('scrollArea tab stop (O2)', () => {
     expect(viewport()).not.toHaveAttribute('tabstop');
   });
 
-  it('not when nothing overflows', () => {
+  it('not when nothing overflows: out of the tab order, so a browser cannot make it a stop', () => {
     boxes['area--viewport'] = {
       clientHeight: 100,
       scrollHeight: 100,
@@ -557,6 +557,6 @@ describe('scrollArea tab stop (O2)', () => {
       scrollWidth: 100,
     };
     render(<Fixture />);
-    expect(viewport()).not.toHaveAttribute('tabindex');
+    expect(viewport()).toHaveAttribute('tabindex', '-1');
   });
 });

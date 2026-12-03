@@ -72,6 +72,29 @@ describe('bindTabStop (UI SDK tab-stop.test.ts)', () => {
     expect(region.getAttribute('tabindex')).toBe('-1');
     stop();
   });
+
+  // From 4a222ce7 (`scroll-area-tab-stop.test.ts`); the scroll area binds its viewport this way.
+  it("a viewport that doesn't scroll leaves the tab order, so a browser can't make it a stop", () => {
+    const region = render('<div id="region"><p>Line</p></div>');
+    let scrollable = false;
+    const { check, stop } = bindTabStop(region, () => scrollable, { skipWhenUnwanted: true });
+    expect(region.getAttribute('tabindex')).toBe('-1');
+    scrollable = true;
+    check();
+    expect(region.getAttribute('tabindex')).toBe('0');
+    stop();
+  });
+
+  it('skipWhenUnwanted read as a function follows it at each check', () => {
+    const region = render('<div id="region"><p>Line</p></div>');
+    let skip = true;
+    const { check, stop } = bindTabStop(region, () => false, { skipWhenUnwanted: () => skip });
+    expect(region.getAttribute('tabindex')).toBe('-1');
+    skip = false;
+    check();
+    expect(region.hasAttribute('tabindex')).toBe(false);
+    stop();
+  });
 });
 
 describe('tabbables', () => {
