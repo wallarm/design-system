@@ -95,6 +95,18 @@ A closed-target gap is an internal interactive surface that is intentionally not
 
 This contract intentionally does **not** maintain a central per-component list of wrapper-level cases or gaps — it goes stale. The component folder and its tests are the single source of truth for each component's current state.
 
+## Agent Actions
+
+Components built on `@wallarm-org/behaviors` can be driven by an AI agent through the agent bridge (`@wallarm-org/behaviors/agent`). Agent steps report themselves; they never pass for a person's clicks.
+
+- **The event.** Every `act` step that names a component dispatches one `wds:agent-action` (`AGENT_ACTION_EVENT`) from that component's element. It bubbles and is composed, so a document-level listener hears it and `event.target.closest('[data-analytics-id]')` resolves the consumer's own attributes, the same way a click does.
+- **Its `detail`** is exactly `{ source: 'agent', component, action, reason, ok, canceled }` (`AgentActionDetail`). It never carries the step's arguments or values. `reason` is the step's first change's reason, or `null` when nothing changed.
+- **Emitted, not a prop.** The event is something the component emits, like `click`; there is no analytics prop to set, so "no analytics-specific DS props" still holds.
+- **Human input never fires it.** A person's click, key or typing dispatches no `wds:agent-action`.
+- **Agent clicks are marked.** The bridge presses a button with a real `click()`, so document-level click capture also hears it. Skip those clicks with `isAgentEvent(event)` (`@wallarm-org/behaviors/agent`), or every agent press counts as a human click. Do not skip untrusted clicks instead: test clicks (user-event) are untrusted too.
+- **Refused and canceled steps.** A step that `allow`, `data-agent-confirm` or `data-agent-human` refuses still names its component, so it reports `ok: false, canceled: false`. A step whose change callback calls `details.cancel()` reports `ok: false, canceled: true`. A step that names no component dispatches nothing.
+- **The second signal.** Change callbacks receive `details.source === 'agent'` for every change an agent step makes, including what it sets off in other components.
+
 ## Anti-Patterns
 
 - Wrapping a DS component in a parent `<div data-analytics-id="...">` when the actual click target is internal.
@@ -122,6 +134,8 @@ This contract intentionally does **not** maintain a central per-component list o
    - the attr does not get stranded on a non-clickable wrapper
 6. Include a verbatim `data-analytics-props` assertion for every component covered by the audit.
 7. Verify attribute persistence across at least one meaningful state change when the component has transitions or internal state.
+
+8. For components the agent bridge drives, cover agent actions with the behaviors tests: one `wds:agent-action` per step from the component's element with the exact `detail`, none for human input, a marked click (`isAgentEvent`) for an agent press that `captureAnalyticsClicks` skips, and `ok: false` for a refused or canceled step.
 
 Locator hygiene: never query by the same `data-*` attribute you are asserting. Locate the element by `data-testid` (or `getByRole`) — never by `data-slot` — then assert the analytics attribute on it.
 
