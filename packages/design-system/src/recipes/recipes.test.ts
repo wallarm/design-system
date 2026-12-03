@@ -1,0 +1,58 @@
+// The snapshot below is the public recipe API: renaming or removing a name is a breaking change
+// and needs a `@wallarm-org/migrator` migration. Adding a name only updates the snapshot.
+
+import { describe, expect, it } from '@rstest/core';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { arkReach } from '../testUtils/arkReach';
+import * as recipes from './index';
+
+const COMPONENTS = resolve(__dirname, '../components');
+
+const files = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return files(path);
+    return /\.tsx?$/.test(entry.name) && !/\.(test|stories)\./.test(entry.name) ? [path] : [];
+  });
+
+const entries = Object.entries(recipes) as [string, unknown][];
+
+describe('@wallarm-org/design-system/recipes', () => {
+  it('no Ark or Zag is reachable from ./recipes', () => {
+    expect(arkReach([resolve(__dirname, 'index.ts')])).toEqual([]);
+  });
+
+  it('the export names are the public recipe API', () => {
+    expect(Object.keys(recipes).sort()).toMatchSnapshot();
+  });
+
+  it('every …Recipe export is a function and every …Classes export is a string', () => {
+    for (const [name, value] of entries) {
+      if (name.endsWith('Recipe')) expect([name, typeof value]).toEqual([name, 'function']);
+      if (name.endsWith('Classes')) expect([name, typeof value]).toEqual([name, 'string']);
+    }
+  });
+
+  it('recipes return literal classes', () => {
+    for (const [name, value] of entries) {
+      if (name.endsWith('Recipe')) {
+        const out = (value as () => string)();
+        expect([name, typeof out]).toEqual([name, 'string']);
+        expect(out).not.toContain('${');
+        // May be '' (textareaPaddingRecipe, buttonRecipe): their base is empty, variants are opt-in.
+      }
+      if (name.endsWith('Classes')) {
+        expect([name, (value as string).length > 0]).toEqual([name, true]);
+        expect(value).not.toContain('${');
+      }
+    }
+  });
+
+  it('focusRingClasses appears in a scanned component file', () => {
+    const hit = files(COMPONENTS).some(file =>
+      readFileSync(file, 'utf8').includes(recipes.focusRingClasses),
+    );
+    expect(hit).toBe(true);
+  });
+});

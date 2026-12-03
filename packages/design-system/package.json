@@ -69,6 +69,13 @@
       "require": "./dist/utils/*.js",
       "default": "./dist/utils/*.js"
     },
+    "./recipes": {
+      "development": "./src/recipes/index.ts",
+      "types": "./dist/recipes/index.d.ts",
+      "import": "./dist/recipes/index.js",
+      "require": "./dist/recipes/index.js",
+      "default": "./dist/recipes/index.js"
+    },
     "./*": {
       "development": "./src/components/*/index.ts",
       "types": "./dist/components/*/index.d.ts",

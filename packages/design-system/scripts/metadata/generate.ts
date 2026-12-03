@@ -12,6 +12,7 @@ import { parseExamples } from './parse-examples.js';
 import { parseComponentGuide } from './parse-guide.js';
 import { parseGuidelines, resolveStoryRefs } from './parse-guidelines.js';
 import { parseComponentProps } from './parse-props.js';
+import { parseRecipes } from './parse-recipes.js';
 import { parseTokens } from './parse-tokens.js';
 import { parseVariantsForComponent } from './parse-variants.js';
 
@@ -94,6 +95,7 @@ const main = () => {
     components,
     tokens,
     icons,
+    recipes: parseRecipes(path.join(ROOT, 'src/recipes/index.ts')),
   };
 
   // Validate with Zod
@@ -116,6 +118,7 @@ const main = () => {
   );
   console.log(`  Token categories: ${tokens.length}`);
   console.log(`  Icons: ${icons.length}`);
+  console.log(`  Recipes: ${metadata.recipes?.length ?? 0}`);
   console.log(`  Total tokens: ${tokens.reduce((sum, cat) => sum + cat.tokens.length, 0)}`);
 
   // Guidelines: validate, emit guidelines.json, and ship the raw markdown

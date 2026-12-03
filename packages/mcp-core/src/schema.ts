@@ -112,6 +112,22 @@ export const iconMetadataSchema = z.object({
 
 export type IconMetadata = z.infer<typeof iconMetadataSchema>;
 
+/** One export of `@wallarm-org/design-system/recipes`: the DS look without Ark. @experimental */
+export const recipeMetadataSchema = z.object({
+  name: z.string(),
+  kind: z.enum(['recipe', 'classes', 'util']),
+  /** The visual role, from the export's JSDoc. */
+  role: z.string(),
+  /** Variant key → options (empty for `classes` and `util`). */
+  variants: z.record(z.string(), z.array(z.string())),
+  defaults: z.record(z.string(), z.string()),
+  /** Package-relative file the recipe is defined in. */
+  source: z.string(),
+  import: z.literal('@wallarm-org/design-system/recipes'),
+});
+
+export type RecipeMetadata = z.infer<typeof recipeMetadataSchema>;
+
 export const designSystemMetadataSchema = z.object({
   version: z.string(),
   generatedAt: z.string(),
@@ -119,6 +135,8 @@ export const designSystemMetadataSchema = z.object({
   tokens: z.array(tokenCategorySchema),
   /** Icons from `@wallarm-org/design-system/icons`; optional — older DS versions lack it. */
   icons: z.array(iconMetadataSchema).optional(),
+  /** Optional: metadata from a DS build before `./recipes` existed has none. */
+  recipes: z.array(recipeMetadataSchema).optional(),
 });
 
 export type DesignSystemMetadata = z.infer<typeof designSystemMetadataSchema>;
