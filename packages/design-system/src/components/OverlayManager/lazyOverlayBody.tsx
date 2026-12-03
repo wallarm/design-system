@@ -10,11 +10,11 @@ import {
   useRef,
   useState,
 } from 'react';
-import { getInitialFocus } from '@zag-js/dom-query';
+import { getFirstTabbable, getInitialFocus, isFocusable } from '@zag-js/dom-query';
 import { useTestId } from '../../utils/testId';
 import { InstanceErrorBoundary } from './InstanceErrorBoundary';
 import { OverlayInstanceContext, OverlayStoreContext } from './OverlayStoreContext';
-import { reportOverlayError } from './overlayStore';
+import { type OverlayStore, reportOverlayError } from './overlayStore';
 
 export interface LazyOverlayBodyOptions {
   /** Shown in place of the body while its code loads: a skeleton shaped like the body and footer. */
@@ -108,12 +108,28 @@ const HoldWhileClosing: FC<{ active: boolean }> = ({ active }) => {
 
 HoldWhileClosing.displayName = 'LazyOverlayBodyHoldWhileClosing';
 
+/**
+ * Hands a part's failure to the provider's `onError`. Its throw goes to reportError, as the
+ * store's load errors do: from the boundary it would reach the instance's boundary, which drops
+ * the overlay mid-exit and calls onError again.
+ */
+const reportPartError = (store: OverlayStore | null, error: unknown) => {
+  const report = store?.reportError ?? reportOverlayError;
+  try {
+    report(error);
+  } catch (thrown) {
+    reportOverlayError(thrown);
+  }
+};
+
 interface LazyBodyViewProps {
   /** Returns the lazy a new mount pins; the factory replaces it after a failed load. */
   getBody: () => ErasedBody;
+  /** The error each failed lazy rejected with. */
+  failures: WeakMap<ErasedBody, unknown>;
   fallback: ReactNode;
   props: object;
-  /** A framed panel: its frame is checked in development. */
+  /** A framed panel: its frame is checked in development, and its focus handed off. */
   framed: boolean;
 }
 
@@ -122,7 +138,7 @@ interface LazyBodyViewProps {
  * component to module scope, so a closure in the component that `createLazyPart` returns would
  * lose the factory's variables. Everything per call arrives here as a prop.
  */
-const LazyBodyView: FC<LazyBodyViewProps> = ({ getBody, fallback, props, framed }) => {
+const LazyBodyView: FC<LazyBodyViewProps> = ({ getBody, failures, fallback, props, framed }) => {
   // Pinned per mount, above its own Suspense: a failed lazy stays failed here and reaches the
   // boundary, even when the shell re-renders before React retries, instead of loading again. The
   // next open takes the replacement. State on purpose: React Compiler's memo of a plain
@@ -132,10 +148,27 @@ const LazyBodyView: FC<LazyBodyViewProps> = ({ getBody, fallback, props, framed 
   // The dialog content the fallback was shown in: null after a warm open, which has no fallback,
   // and when the fallback is outside any dialog.
   const contentRef = useRef<HTMLElement | null>(null);
+  // Set once this mount has reported: onError is called once per instance.
+  const reportedRef = useRef(false);
   const controller = useContext(OverlayInstanceContext);
   const store = useContext(OverlayStoreContext);
+  const inOverlay = controller !== null;
   // Outside a managed overlay there is no instance to read, so the hold never applies.
-  const closing = controller !== null && !controller.rootProps.open;
+  const closing = inOverlay && !controller.rootProps.open;
+
+  // react-dom 19 holds the commit of a retry, a failed one included, until 300 ms after the
+  // fallback appeared, so the boundary never sees a load that fails mid-exit when the instance is
+  // removed before then. Reports it as the mount goes. A passive cleanup runs only on a real
+  // unmount, and StrictMode replays it while the load is still pending. A render error in that
+  // window is not known here: the next open renders the same code and reports it.
+  useEffect(
+    () => () => {
+      if (!inOverlay || reportedRef.current || !failures.has(Body)) return;
+      reportedRef.current = true;
+      reportPartError(store, failures.get(Body));
+    },
+    [inOverlay, failures, Body, store],
+  );
 
   const handleFallbackMount = (status: HTMLElement) => {
     const content = status.closest<HTMLElement>(DIALOG_CONTENT);
@@ -149,12 +182,15 @@ const LazyBodyView: FC<LazyBodyViewProps> = ({ getBody, fallback, props, framed 
 
   // Nothing in a whole skeleton is tabbable, so zag's trap focused the content, and the trap applies
   // the initial focus only once. Moves it where a warm open puts it, unless the user moved it, or
-  // zag focused a frame's own × (a header-first frame, or a hand split's shell).
+  // zag focused a header-first frame's ×. A framed panel only: a hand split keeps its focus.
   const handleReveal = () => {
     setRevealed(true);
     const content = contentRef.current;
-    if (!content || document.activeElement !== content) return;
-    const target = getInitialFocus({ root: content });
+    if (!framed || !content || document.activeElement !== content) return;
+    const initial = getInitialFocus({ root: content });
+    // As the trap does: a data-autofocus element that cannot take focus, such as a disabled
+    // field, gives way to the first tabbable one.
+    const target = initial && isFocusable(initial) ? initial : getFirstTabbable(content);
     if (!target || target === content) return;
     target.focus({ preventScroll: true });
     // As the trap does with a selectable input it focuses.
@@ -164,15 +200,9 @@ const LazyBodyView: FC<LazyBodyViewProps> = ({ getBody, fallback, props, framed 
   const handleError = (error: unknown) => {
     // The shell plays its exit over the fallback, and open() resolves undefined.
     controller?.close();
-    // Outside the try: React Compiler bails out on `?.` and `??` inside one.
-    const report = store?.reportError ?? reportOverlayError;
-    // As the store's load errors: a throw from onError would reach the instance's boundary,
-    // which drops the overlay mid-exit and calls onError again.
-    try {
-      report(error);
-    } catch (thrown) {
-      reportOverlayError(thrown);
-    }
+    if (reportedRef.current) return;
+    reportedRef.current = true;
+    reportPartError(store, error);
   };
 
   // A body that arrives once its overlay is closing never shows: the hold keeps the fallback on
@@ -214,7 +244,8 @@ LazyBodyView.displayName = 'LazyOverlayBodyView';
 /**
  * The machinery of `lazyOverlayBody` and of a framed overlay's panel: one `React.lazy` per call,
  * replaced after a failed load, shown behind `renderFallback(props)` while its code loads.
- * `framed` checks in development that the frame shows the fallback in a titled dialog content.
+ * `framed` moves focus into the panel when it arrives, and checks in development that the frame
+ * shows the fallback in a titled dialog content.
  */
 export const createLazyPart = <Props extends object>(
   load: () => Promise<ComponentType<Props>>,
@@ -223,6 +254,7 @@ export const createLazyPart = <Props extends object>(
 ): LazyOverlayBody<Props> => {
   let loaded: ErasedBody | undefined;
   let loading: Promise<ErasedBody> | undefined;
+  const failures = new WeakMap<ErasedBody, unknown>();
 
   const loadOnce = (): Promise<ErasedBody> => {
     loading ??= new Promise<ComponentType<Props>>(resolve => resolve(load())).then(
@@ -233,6 +265,7 @@ export const createLazyPart = <Props extends object>(
       (error: unknown) => {
         // React.lazy keeps a rejection forever: the next mount takes a fresh one, which loads again.
         loading = undefined;
+        failures.set(current, error);
         current = createBody();
         throw error;
       },
@@ -260,6 +293,7 @@ export const createLazyPart = <Props extends object>(
   const LazyPart = (props: Props) => (
     <LazyBodyView
       getBody={getBody}
+      failures={failures}
       fallback={renderFallback(props)}
       props={props}
       framed={framed}
@@ -274,12 +308,14 @@ export const createLazyPart = <Props extends object>(
 };
 
 /**
- * Splits a managed overlay below its header: the shell (root, content and header) renders at
- * once, and the heavy part below it loads behind `options.fallback`. Call it at module scope, in
- * the shell's module, with a loader that returns the component itself, as `defineOverlay` takes,
- * and render the result inside `DialogContent` or `DrawerContent`, after the header; it takes the
- * body's own props. A body that fails to load or render closes the overlay and reports to the
- * provider's `onError`. After a failed load the next open loads it again.
+ * Splits a router-owned (controlled) `Dialog` or `Drawer` below its header: the root, the content
+ * and the header render at once, and the heavy part below the header loads behind
+ * `options.fallback`. Call it at module scope with a loader that returns the component itself, as
+ * `defineOverlay` takes, and render the result inside `DialogContent` or `DrawerContent`, after
+ * the header; it takes the body's own props. A part that fails to load or render goes up to the
+ * app's error boundary, and after a failed load the next mount loads it again. Inside a managed
+ * overlay, declare a frame instead (`defineOverlay(load, { frame, skeleton })`): a part that fails
+ * there closes the managed overlay and reports to the provider's `onError`.
  */
 export const lazyOverlayBody = <Props extends object>(
   load: () => Promise<

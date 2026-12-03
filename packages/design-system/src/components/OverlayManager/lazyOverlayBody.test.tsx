@@ -25,6 +25,7 @@ import {
 } from '../Drawer';
 import { Input } from '../Input';
 import { Skeleton } from '../Skeleton';
+import { stubTabbableLayout } from './__tests__/overlayTestUtils';
 import { defineOverlay } from './defineOverlay';
 import { lazyOverlayBody } from './lazyOverlayBody';
 import { OverlayProvider } from './OverlayProvider';
@@ -164,6 +165,24 @@ const createSplitDrawer = (fallback: ReactNode = <FormSkeleton />) => {
     return SplitDrawer;
   });
   return { ...body, Body, Overlay };
+};
+
+/** A hand split without a header: nothing in its shell is tabbable, so the trap focuses the content. */
+const createBareSplit = () => {
+  const body = createDeferredLoad<FC<EditFormProps>>();
+  const Body = lazyOverlayBody(body.load, { fallback: <span data-testid='bare-skeleton' /> });
+  const BareDrawer = ({ name, controller }: SplitProps) => (
+    <Drawer {...controller.rootProps} data-testid='split'>
+      <DrawerContent aria-label={`Edit ${name}`}>
+        <Body name={name} controller={controller} />
+      </DrawerContent>
+    </Drawer>
+  );
+  const Overlay = defineOverlay(async () => {
+    Body.preload();
+    return BareDrawer;
+  });
+  return { ...body, Overlay };
 };
 
 /** The same split, in a centred Dialog. */
@@ -780,6 +799,26 @@ describe('lazyOverlayBody', () => {
     render(<NoticePart fallback='No notices yet' />);
 
     expect(await screen.findByTestId('notice')).toHaveTextContent('No notices yet');
+  });
+
+  it("leaves a hand split's focus where it was when the body arrives: the handoff is a frame's", async () => {
+    stubTabbableLayout();
+    const user = userEvent.setup();
+    const split = createBareSplit();
+    render(
+      <OverlayProvider>
+        <Opener definition={split.Overlay} onResult={rs.fn()} />
+      </OverlayProvider>,
+    );
+    await user.click(screen.getByTestId('open'));
+    const content = await screen.findByTestId('split--content');
+    await flushLayers();
+    expect(content).toHaveFocus();
+
+    await act(async () => split.resolve(EditForm));
+
+    await screen.findByTestId('form-field');
+    expect(content).toHaveFocus();
   });
 
   it("leaves a hand split's placement unchecked: the frame warnings are for framed overlays", async () => {

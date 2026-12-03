@@ -120,6 +120,30 @@ const AutofocusPanel = (props: EditProps) => (
   </>
 );
 
+/** Its field asks for the initial focus but cannot take it yet, as while the panel's data loads. */
+const DisabledAutofocusPanel = ({ name }: EditProps) => (
+  <>
+    <DrawerHeader>
+      <DrawerTitle>Edit {name}</DrawerTitle>
+    </DrawerHeader>
+    <DrawerBody>
+      <input aria-label='Name' disabled data-autofocus data-testid='panel-name' />
+    </DrawerBody>
+  </>
+);
+
+/** Renders a note beside the panel that a click focuses but Tab skips. */
+const NoteFrame = ({ controller, children }: OverlayFrameProps<EditProps>) => (
+  <Drawer {...controller.rootProps} data-testid='edit'>
+    <DrawerContent>
+      {children}
+      <p tabIndex={-1} data-testid='frame-note'>
+        Changes apply to every team
+      </p>
+    </DrawerContent>
+  </Drawer>
+);
+
 /** The header-first variant: the frame renders the header, and the panel is what goes below it. */
 const HeaderFrame = ({ name, controller, children }: OverlayFrameProps<EditProps>) => (
   <Drawer {...controller.rootProps} data-testid='edit'>
@@ -337,6 +361,46 @@ describe('defineOverlay(load, { frame, skeleton })', () => {
     expect(framed.load).toHaveBeenCalledTimes(2);
     await act(async () => framed.resolve(EditPanel));
     expect(await screen.findByTestId('panel-field')).toBeInTheDocument();
+  });
+
+  it("reports a panel that fails mid-exit even when the exit ends inside React's reveal throttle", async () => {
+    rs.spyOn(console, 'error').mockImplementation(() => undefined);
+    animateExit('[data-testid="edit--content"]');
+    const user = userEvent.setup();
+    const onError = rs.fn();
+    const onResult = rs.fn();
+    const framed = createFramed();
+    render(
+      <OverlayProvider onError={onError}>
+        <Opener definition={framed.Overlay} onResult={onResult} />
+      </OverlayProvider>,
+    );
+    await user.click(screen.getByTestId('open'));
+    const content = await screen.findByTestId('edit--content');
+    // A dismissal right after the skeleton appears, as a double click on a cold opener gives.
+    fireEvent.click(screen.getByTestId('edit--skeleton--close'));
+    await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(undefined));
+    // Lets the dismissal's own updates land first: a retry rendered together with other work
+    // commits at once.
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)));
+
+    // Outside act(), as in a browser: react-dom 19 holds the failed retry's commit until 300 ms
+    // after the skeleton appeared, and the exit below ends well before that.
+    const loadError = new Error('panel chunk');
+    const actEnvironment = Reflect.get(globalThis, 'IS_REACT_ACT_ENVIRONMENT');
+    Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', false);
+    try {
+      framed.reject(loadError);
+      await new Promise(resolve => setTimeout(resolve, 20));
+    } finally {
+      Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', actEnvironment);
+    }
+    fireEvent.animationEnd(content);
+    await waitFor(() => expect(screen.queryByTestId('edit--content')).toBeNull());
+    await act(() => new Promise(resolve => setTimeout(resolve, 400)));
+
+    expect(onError).toHaveBeenCalledExactlyOnceWith(loadError);
+    expect(onResult).toHaveBeenCalledTimes(1);
   });
 
   it('reports once and removes the overlay without its exit when the skeleton throws', async () => {
@@ -643,6 +707,55 @@ describe('defineOverlay(load, { frame, skeleton })', () => {
 
       expect(coldFocus).toBe(warmFocus);
       expect(warmFocus).toBe('edit--close');
+    });
+
+    it('skips a data-autofocus field that cannot take focus, as a warm open does', async () => {
+      const user = userEvent.setup();
+      const framed = createFramed();
+      render(
+        <OverlayProvider>
+          <Opener definition={framed.Overlay} onResult={rs.fn()} />
+        </OverlayProvider>,
+      );
+      await user.click(screen.getByTestId('open'));
+      await screen.findByTestId('edit--skeleton');
+      await flushLayers();
+      await act(async () => framed.resolve(DisabledAutofocusPanel));
+      await screen.findByTestId('panel-name');
+      const coldFocus = document.activeElement?.getAttribute('data-testid');
+      await user.click(screen.getByTestId('edit--close'));
+      await waitFor(() => expect(screen.queryByTestId('edit--content')).toBeNull());
+
+      // Warm: the trap passes over the disabled field to the first tabbable element.
+      await user.click(screen.getByTestId('open'));
+      await screen.findByTestId('panel-name');
+      await flushLayers();
+      const warmFocus = document.activeElement?.getAttribute('data-testid');
+
+      expect(coldFocus).toBe(warmFocus);
+      expect(warmFocus).toBe('edit--close');
+    });
+
+    it('leaves focus where the user moved it while the skeleton showed', async () => {
+      const user = userEvent.setup();
+      const framed = createFramed(NoteFrame);
+      render(
+        <OverlayProvider>
+          <Opener definition={framed.Overlay} onResult={rs.fn()} />
+        </OverlayProvider>,
+      );
+      await user.click(screen.getByTestId('open'));
+      const content = await screen.findByTestId('edit--content');
+      await flushLayers();
+      expect(content).toHaveFocus();
+      const note = screen.getByTestId('frame-note');
+      await user.click(note);
+      expect(note).toHaveFocus();
+
+      await act(async () => framed.resolve(EditPanel));
+
+      await screen.findByTestId('panel-field');
+      expect(note).toHaveFocus();
     });
 
     it("leaves focus on the frame's × in the header-first variant", async () => {
