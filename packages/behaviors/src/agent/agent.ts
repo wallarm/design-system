@@ -26,6 +26,7 @@ import { elementOf } from './observe';
 import {
   type Bound,
   bound,
+  canceled,
   commitStep,
   componentLabel,
   type Entry,
@@ -144,6 +145,16 @@ type AgentAction = {
  */
 type Allow = (step: AgentAction, context: { signal: AbortSignal }) => boolean | Promise<boolean>;
 
+// Actions that move a component from where it is. One whose method answers
+// false moved nothing, like an increment at the max, where a clear of an
+// empty field leaves it as the step asked.
+const moves = /^(increment|decrement|next|previous|toggle|insert|remove)([A-Z]|$)/;
+const openAfter: Record<string, boolean> = {
+  open: true,
+  show: true,
+  close: false,
+  hide: false,
+};
 // State worth showing beside the controlled keys.
 const shown = ['min', 'max', 'step', 'placeholder', 'query', 'multiple', 'required', 'errors'];
 
@@ -158,6 +169,9 @@ const frames = () =>
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     }
   });
+
+// The waits, of two frames each, a held change gets before it counts as refused.
+const patience = 30;
 
 // Ours: every click the bridge makes, per realm, so document-level click analytics can tell an
 // agent's press from a person's (R275; `isAgentEvent` reads it). Its shape is a protocol between
@@ -527,6 +541,25 @@ const moreOf = (more: number) => {
 // Text as a name compares: as lists fold typing, so "lodz" finds "Łódź", and ß as
 // "ss", which lists can't do since they keep each character in place for highlighting.
 const fold = (text: string) => foldText(text.replace(/[ßẞ]/g, 'ss'));
+
+const isEmpty = (value: unknown) =>
+  value == null || value === '' || (Array.isArray(value) && !value.length);
+
+// Whether a value could be what a step asked for: a list for a list or for
+// its one item, and text regardless of case, as a field may format it.
+const isPlain = (value: unknown) =>
+  typeof value !== 'object' ||
+  value === null ||
+  (Array.isArray(value) && value.every(item => typeof item !== 'object'));
+const sameValue = (now: unknown, asked: unknown) => {
+  const held = Array.isArray(now) && !Array.isArray(asked) && now.length === 1 ? now[0] : now;
+  return (
+    (isEmpty(held) && isEmpty(asked)) ||
+    (typeof held === 'object' || typeof asked === 'object'
+      ? !differs(held, asked)
+      : fold(String(held).trim()) === fold(String(asked).trim()))
+  );
+};
 
 // Folded text as its words between single spaces, with one at each end, so a match lands on whole words.
 const wordsOf = (text: string) => ` ${fold(text)} `.replace(/[^\p{L}\p{N}]+/gu, ' ');
@@ -1548,7 +1581,23 @@ function createAgent(
     const secret = entry.secret || (!!press && isSecret([press.button]));
     stepped = { entry, secret };
     const failure = (error: unknown) => (secret ? '[redacted]' : messageOf(error));
+    const before = instance.store.get() as Record<string, unknown>;
+    // A set whose value stays as it was, and isn't what the step asked for,
+    // didn't take, like one a controlled component's parent turned down. A clear is a
+    // set to nothing, and an open or close a set of `open`, where that is true or false.
+    const goal = press
+      ? undefined
+      : /^set[A-Z]/.test(action)
+        ? { key: action.charAt(3).toLowerCase() + action.slice(4), value: args[0] }
+        : action === 'clear'
+          ? { key: 'value', value: null }
+          : !args.length && Object.hasOwn(openAfter, action) && typeof before.open === 'boolean'
+            ? { key: 'open', value: openAfter[action] }
+            : undefined;
+    const setKey = goal?.key;
+    const was = setKey ? before[setKey] : undefined;
     let result: unknown;
+    canceled.clear();
     try {
       result = asAgent(run);
     } catch (error) {
@@ -1559,6 +1608,8 @@ function createAgent(
         `${action} on ${entry.label ?? entry.component} (${entry.ref}) failed: [redacted]`,
       );
     }
+    // Read before any wait, while another agent's step can't clear it.
+    const refused = canceled.get(entry.id);
     // Some calls settle later, like a popup's `open()`, which resolves once it
     // closes. One that fails before the step ends fails the step. One that
     // fails later is the page's, unhandled as if the page had made the call.
@@ -1588,6 +1639,87 @@ function createAgent(
       }
       if (settled.pending) {
         return { ref: entry.ref, result: `${action} is still running.` };
+      }
+      // A private value is compared with nothing a step sends, since the outcome
+      // would say what it holds. One that unmounts in the step, like a to-do
+      // that moves to another list, can't be read again, so it isn't a refusal.
+      const stays = () => {
+        const state = instance.store.get() as Record<string, unknown>;
+        return (
+          entries.get(entry.ref) === entry &&
+          !entry.secret &&
+          !!goal &&
+          goal.key in state &&
+          isPlain(goal.value) &&
+          // Nothing compares with any value, like a clear with a file input's files.
+          (isEmpty(goal.value) || isPlain(state[goal.key])) &&
+          !differs(was, state[goal.key]) &&
+          !sameValue(state[goal.key], goal.value)
+        );
+      };
+      // A parent can take a controlled value after work of its own, like a
+      // React action, so one that stays gets about a second before it didn't take.
+      let tries = 0;
+      for (; tries < patience && stays() && !callerSignal?.aborted; tries++) {
+        await frames();
+      }
+      // A late change renders after it takes, like a modal making the page
+      // behind it inert, and the next step must find the page that way.
+      if (tries && !stays()) {
+        await frames();
+      }
+      const { step, min } = instance.store.get() as { step?: unknown; min?: unknown };
+      // One number, or a range slider's, one for each thumb.
+      const numbers = (value: unknown) => {
+        const list = [value].flat();
+        return list.length && list.every(item => typeof item === 'number')
+          ? (list as number[]).sort((a, b) => a - b)
+          : undefined;
+      };
+      const asked = numbers(args[0]);
+      const steps = typeof step === 'number' && asked ? `it moves in steps of ${step}` : '';
+      if (stays()) {
+        const state = instance.store.get() as Record<string, unknown>;
+        // A number off its steps can land back on the one it was on, like 7.4 on a slider at 7.5.
+        const off =
+          !!steps &&
+          asked?.some(value => {
+            const along = (value - (typeof min === 'number' ? min : 0)) / (step as number);
+            return Math.abs(along - Math.round(along)) > 1e-9;
+          });
+        const held = state[setKey as string];
+        throw new Error(
+          `${action} on ${entry.label ?? entry.component} (${entry.ref}) didn't take${isPlain(held) ? `: it is still ${JSON.stringify(redact(entry, held) ?? null)}` : ''}${off ? `, and ${steps}` : ''}.`,
+        );
+      }
+      // Ours: upstream's check that a number the component moved isn't the one asked for (cede51f3)
+      // comes with Task 12.
+      const now = setKey ? (instance.store.get() as Record<string, unknown>)[setKey] : undefined;
+      // A change the app canceled, like a crop or an accordion's item, fails
+      // the step, unless the value already is what it asked for or the app
+      // makes a change itself a moment later.
+      const turnedDown = goal && sameValue(now, goal.value) ? undefined : refused;
+      // A private component says nothing of what it holds, not even that it stayed.
+      if (!secret && (turnedDown !== undefined || (result === false && moves.test(action)))) {
+        // A page can turn a move down and make it itself a moment later, like
+        // a router that owns the page number, so it gets the same second.
+        const still = () => {
+          const state = instance.store.get() as Record<string, unknown>;
+          return (
+            entries.get(entry.ref) === entry &&
+            Object.keys(state).every(key => Object.is(state[key], before[key]))
+          );
+        };
+        for (let tries = 0; tries < patience && still() && !callerSignal?.aborted; tries++) {
+          await frames();
+        }
+        if (still()) {
+          const key =
+            turnedDown ?? stateKeys(entry, before).find(key => key !== 'open' && key in before);
+          throw new Error(
+            `${action} on ${entry.label ?? entry.component} (${entry.ref}) changed nothing${key ? `: it is still ${JSON.stringify(redact(entry, before[key], key) ?? null)}` : ''}.`,
+          );
+        }
       }
       return { ref: entry.ref, result: result ?? null };
     }
@@ -1702,11 +1834,9 @@ function createAgent(
       const unlisten = listen(change => {
         reason ??= change.reason;
       }, true);
-      // Ours: whether the app canceled the step's own component's change, which fails the step.
-      let refused = false;
-      const heardCancel = (id: string) => {
+      // Ours: a change callback that canceled reports it; `perform` fails the step (60c23848).
+      const heardCancel = () => {
         canceled = true;
-        refused ||= id === resolved?.entry.id;
       };
       cancels.add(heardCancel);
       let changes: AgentChange[] | undefined;
@@ -1721,9 +1851,6 @@ function createAgent(
           guard,
         ).finally(() => commitStep(stepped));
         touched.add(ref);
-        if (refused) {
-          throw new Error(`The app refused ${step.action} on ${ref}.`);
-        }
         let gone: string[];
         ({ changes, gone } = since(prior, ref, false));
         log.push({

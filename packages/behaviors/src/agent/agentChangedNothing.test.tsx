@@ -1,0 +1,289 @@
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
+// A step the app cancels, or one that changed nothing, fails (60c23848, 1eb139e1).
+// Ours: React parts stand in for `bind`. Our NumberInput, Popover and FileInput take no
+// `increment`, `close` or `clear` (D1), so: a set of `''` on a `useNativeField` input stands in
+// for an input's clear, `setOpen(false)` for a popover's close, and test-local primitives with
+// those adapters for the number input's increment and the file input's clear.
+import { type ChangeEvent, useState } from 'react';
+import { afterEach, describe, expect, it } from '@rstest/core';
+import { cleanup, render } from '@testing-library/react';
+import { createChange } from '../kernel/createChange';
+import { definePrimitive } from '../kernel/definePrimitive';
+import type { ChangeDetails } from '../kernel/types';
+import { createParts } from '../react/createParts';
+import * as Accordion from '../react/parts/accordion/Accordion';
+import * as Popover from '../react/parts/popover/Popover';
+import { useNativeField } from '../react/useNativeField';
+import { AGENT_ACTION_EVENT, type AgentActionDetail, createAgent } from './index';
+import { offPage } from './registry';
+
+afterEach(() => {
+  cleanup();
+  offPage.clear();
+});
+
+const refusesAgents = (_value: unknown, details: { source: string; cancel: () => void }) => {
+  if (details.source === 'agent') {
+    details.cancel();
+  }
+};
+
+type ValueChange<V> = (value: V, details: ChangeDetails) => void;
+
+// Ours: a number input with `increment` and `decrement` adapters, for UI SDK's number input.
+const counter = definePrimitive({
+  name: 'number-input',
+  options: { onValueChange: 'callback' },
+  controlled: ['value'],
+  state: (options: {
+    value?: number;
+    defaultValue?: number;
+    max?: number;
+    onValueChange?: ValueChange<number>;
+  }) => ({ value: options.value ?? options.defaultValue ?? 0, max: options.max ?? 100 }),
+  api: ctx => {
+    const change = createChange(ctx);
+    const by = (delta: number) => {
+      const { value, max } = ctx.store.get();
+      return value + delta <= max && change('value', value + delta, { reason: 'imperative' });
+    };
+    return {
+      increment: () => by(1),
+      decrement: () => by(-1),
+      setValue: (value: number) => change('value', value, { reason: 'imperative' }),
+    };
+  },
+  agent: {
+    actions: {
+      increment: api => api.increment(),
+      decrement: api => api.decrement(),
+    },
+  },
+  slots: { root: {} },
+});
+const Counter = createParts(counter, { root: 'div' });
+
+// Ours: a file input with a `clear` adapter, for UI SDK's file input.
+const files = definePrimitive({
+  name: 'attachments',
+  options: { onValueChange: 'callback' },
+  controlled: ['value'],
+  state: (options: { defaultValue?: File[]; onValueChange?: ValueChange<File[]> }) => ({
+    value: options.defaultValue ?? [],
+  }),
+  api: ctx => {
+    const change = createChange(ctx);
+    return { clear: () => change('value', [], { reason: 'imperative' }) };
+  },
+  agent: { actions: { clear: api => api.clear() } },
+  slots: { root: {} },
+});
+const Files = createParts(files, { root: 'div' });
+
+// A plain input whose owner keeps its value when the agent changes it.
+function Note({ initial = '', refuses = false }: { initial?: string; refuses?: boolean }) {
+  const ref = useNativeField();
+  const [value, setValue] = useState(initial);
+  const onChange = (event: ChangeEvent<HTMLInputElement>) => {
+    if (!refuses) {
+      setValue(event.target.value);
+    }
+  };
+  return <input aria-label='Note' ref={ref} value={value} onChange={onChange} />;
+}
+
+function Share(props: {
+  text: string;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean, details: { source: string; cancel: () => void }) => void;
+}) {
+  const { text, ...rest } = props;
+  return (
+    <Popover.Root {...rest}>
+      <Popover.Trigger>{text}</Popover.Trigger>
+      <Popover.Positioner>
+        <Popover.Content aria-label={text}>Link</Popover.Content>
+      </Popover.Positioner>
+    </Popover.Root>
+  );
+}
+
+function Faq(props: {
+  defaultValue?: string[];
+  onValueChange?: (value: string[], details: { source: string; cancel: () => void }) => void;
+}) {
+  return (
+    <Accordion.Root {...props}>
+      <Accordion.Item value='refunds'>
+        <Accordion.Heading>
+          <Accordion.Trigger value='refunds'>Refunds</Accordion.Trigger>
+        </Accordion.Heading>
+        <Accordion.Content value='refunds'>Within 30 days.</Accordion.Content>
+      </Accordion.Item>
+    </Accordion.Root>
+  );
+}
+
+// A price whose owner turns an agent's change down and makes it itself a moment later.
+function RoutedPrice() {
+  const [value, setValue] = useState(5);
+  const onValueChange = (next: number, details: ChangeDetails) => {
+    if (details.source === 'agent') {
+      details.cancel();
+      setTimeout(() => setValue(next), 50);
+      return;
+    }
+    setValue(next);
+  };
+  return <Counter.Root aria-label='Price' value={value} onValueChange={onValueChange} />;
+}
+
+const accordionRef = (agent: ReturnType<typeof createAgent>) =>
+  agent.snapshot().find(component => component.component === 'accordion')?.ref ?? '';
+
+describe('a step that changed nothing', () => {
+  it("a clear the app cancels fails, and the step after it doesn't run", async () => {
+    render(
+      <>
+        <Note initial='Draft' refuses />
+        <Counter.Root aria-label='Price' defaultValue={5} />
+      </>,
+    );
+    const agent = createAgent();
+    const outcome = await agent.act({
+      steps: [
+        { ref: 'Note', action: 'setValue', args: [''] },
+        { ref: 'Price', action: 'increment' },
+      ],
+    });
+    expect(outcome.error?.step).toBe(0);
+    expect(outcome.error?.message).toMatch(
+      /setValue on Note \(c\d+\) didn't take: it is still "Draft"\./,
+    );
+    expect(agent.snapshot().find(found => found.label === 'Price')).toMatchObject({ value: 5 });
+  });
+
+  it('a clear of an empty field passes', async () => {
+    render(<Note />);
+    const outcome = await createAgent().act({
+      steps: [{ ref: 'Note', action: 'setValue', args: [''] }],
+    });
+    expect(outcome.ok).toBe(true);
+  });
+
+  it('a clear of files the app cancels fails', async () => {
+    render(
+      <Files.Root
+        aria-label='Resume'
+        defaultValue={[new File(['a'], 'a.pdf')]}
+        onValueChange={refusesAgents}
+      />,
+    );
+    const outcome = await createAgent().act({ steps: [{ ref: 'Resume', action: 'clear' }] });
+    expect(outcome.error?.message).toMatch(/clear on Resume \(c\d+\) didn't take\./);
+  });
+
+  it('a close the app cancels fails, and a close of a closed popover passes', async () => {
+    render(
+      <>
+        <Share text='Share' defaultOpen onOpenChange={refusesAgents} />
+        <Share text='Invite' />
+      </>,
+    );
+    const agent = createAgent();
+    const refused = await agent.act({
+      steps: [{ ref: 'Share', action: 'setOpen', args: [false] }],
+    });
+    expect(refused.error?.message).toMatch(
+      /setOpen on Share \(c\d+\) didn't take: it is still true\./,
+    );
+    expect(agent.snapshot().find(found => found.label === 'Share')).toMatchObject({ open: true });
+    const closed = await agent.act({
+      steps: [{ ref: 'Invite', action: 'setOpen', args: [false] }],
+    });
+    expect(closed.ok).toBe(true);
+  });
+
+  it('an increment the app turns down and makes itself a moment later passes', async () => {
+    render(<RoutedPrice />);
+    const agent = createAgent();
+    const outcome = await agent.act({ steps: [{ ref: 'Price', action: 'increment' }] });
+    expect(outcome.ok).toBe(true);
+    expect(agent.snapshot().find(found => found.label === 'Price')).toMatchObject({ value: 6 });
+  });
+
+  it('an increment at the max fails and says what the field holds', async () => {
+    render(<Counter.Root aria-label='Price' defaultValue={10} max={10} />);
+    const agent = createAgent();
+    const stuck = await agent.act({ steps: [{ ref: 'Price', action: 'increment' }] });
+    expect(stuck.error?.message).toMatch(
+      /increment on Price \(c\d+\) changed nothing: it is still 10\./,
+    );
+    const moved = await agent.act({ steps: [{ ref: 'Price', action: 'decrement' }] });
+    expect(moved.ok).toBe(true);
+    expect(agent.snapshot().find(found => found.label === 'Price')).toMatchObject({ value: 9 });
+  });
+
+  it("a private field's increment at the max says nothing", async () => {
+    render(
+      <div data-agent-secret=''>
+        <Counter.Root aria-label='Limit' defaultValue={10} max={10} />
+      </div>,
+    );
+    const outcome = await createAgent().act({ steps: [{ ref: 'Limit', action: 'increment' }] });
+    expect(outcome.ok).toBe(true);
+    expect(outcome.steps).toEqual([{ step: 0, ref: expect.any(String), result: false }]);
+  });
+
+  it('an open the app cancels fails and says what the accordion holds', async () => {
+    render(<Faq onValueChange={refusesAgents} />);
+    const agent = createAgent();
+    const outcome = await agent.act({
+      steps: [{ ref: accordionRef(agent), action: 'open', args: ['refunds'] }],
+    });
+    expect(outcome.error?.message).toMatch(
+      /open on .+ \(c\d+\) changed nothing: it is still \[\]\./,
+    );
+    expect(agent.snapshot().find(found => found.component === 'accordion')).toMatchObject({
+      value: [],
+    });
+  });
+
+  it('an open of a section that is open already passes', async () => {
+    render(<Faq defaultValue={['refunds']} />);
+    const agent = createAgent();
+    const outcome = await agent.act({
+      steps: [{ ref: accordionRef(agent), action: 'open', args: ['refunds'] }],
+    });
+    expect(outcome.ok).toBe(true);
+  });
+
+  // Ours (R296): the analytics event of a canceled step.
+  it('a canceled step reports ok false and canceled true in wds:agent-action', async () => {
+    const heard: AgentActionDetail[] = [];
+    const listener = (event: Event) => heard.push((event as CustomEvent<AgentActionDetail>).detail);
+    document.addEventListener(AGENT_ACTION_EVENT, listener);
+    try {
+      render(<Faq onValueChange={refusesAgents} />);
+      const agent = createAgent();
+      await agent.act({ steps: [{ ref: accordionRef(agent), action: 'open', args: ['refunds'] }] });
+    } finally {
+      document.removeEventListener(AGENT_ACTION_EVENT, listener);
+    }
+    expect(heard).toHaveLength(1);
+    expect(heard[0]).toMatchObject({ ok: false, canceled: true });
+  });
+
+  it('a step that changed nothing reports ok false and canceled false in wds:agent-action', async () => {
+    const heard: AgentActionDetail[] = [];
+    const listener = (event: Event) => heard.push((event as CustomEvent<AgentActionDetail>).detail);
+    document.addEventListener(AGENT_ACTION_EVENT, listener);
+    try {
+      render(<Counter.Root aria-label='Price' defaultValue={10} max={10} />);
+      await createAgent().act({ steps: [{ ref: 'Price', action: 'increment' }] });
+    } finally {
+      document.removeEventListener(AGENT_ACTION_EVENT, listener);
+    }
+    expect(heard).toEqual([expect.objectContaining({ ok: false, canceled: false })]);
+  });
+});
