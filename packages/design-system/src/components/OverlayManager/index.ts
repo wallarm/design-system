@@ -1,4 +1,9 @@
 export { defineOverlay } from './defineOverlay';
+export {
+  type LazyOverlayBody,
+  type LazyOverlayBodyOptions,
+  lazyOverlayBody,
+} from './lazyOverlayBody';
 export { OverlayProvider } from './OverlayProvider';
 export { OverlayScope, type OverlayScopeProps } from './OverlayScope';
 export type {
