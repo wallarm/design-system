@@ -20,7 +20,7 @@ import {
   watchers,
 } from '../kernel/watchers';
 import type { AgentComponent } from './agent';
-import { checkMarks, isOffLimits, isSecret, nameOf, textOf } from './marks';
+import { checkMarks, isOffLimits, isSecret, nameOf, textOf, unread } from './marks';
 
 /**
  * A change a person or an agent made to a component, as `observe` and `agent.subscribe` report it.
@@ -63,6 +63,11 @@ type Entry = {
   key?: string;
   label?: string;
   row?: string;
+  // The labelled regions around it, outermost first, like a tab's panel and an accordion's section in it.
+  sections?: string[];
+  // Whether an agent has had it on the page. One hidden all along, like a
+  // field in a dialog nobody opened, isn't kept once it leaves.
+  shown?: boolean;
   // A password, card or one-time code, or a field inside `data-agent-secret`,
   // whose value is redacted and isn't kept once it leaves the page.
   secret?: boolean;
@@ -135,6 +140,9 @@ const retiredLimit = 500;
 // Where each component that left was on the page, from `listed`. Ours: module-local, not in the
 // realm record (R253): what another copy's registry retires sorts by its ref.
 const leftFrom = new WeakMap<AgentComponent, number>();
+// The regions each of those was in, for telling look-alikes apart. Ours: module-local beside
+// `leftFrom`, not in the realm record (R253).
+const placeOf = new WeakMap<AgentComponent, string[]>();
 // The key of each component whose change the app canceled in the agent's step.
 const canceled = new Map<string, string>();
 // Ours: heard through `wds.cancels@1` (R289), and by every copy's registry, so this copy's agent
@@ -177,6 +185,8 @@ function retire(entry: Entry) {
   if (byId.get(entry.id) === entry) {
     byId.delete(entry.id);
   }
+  // Ours: one no agent had on the page still takes its ref back, which `observe` reports, as it
+  // did before UI SDK cede51f3; only `keepOffPage` leaves it out of what an agent reads.
   if (!entry.key || entry.secret || entry.offLimits) {
     return;
   }
@@ -191,8 +201,17 @@ function retire(entry: Entry) {
       retired.delete(retired.keys().next().value as string);
     }
   }
+  keepOffPage(entry);
+}
+
+// Lists a component that left the page with the state it had. Ours: no web popup keeps its
+// components in the page (D6), so only `retire` calls it.
+function keepOffPage(entry: Entry, seen = entry.instance.deref()?.store.get()) {
+  if (!entry.key || !entry.shown || entry.secret || entry.offLimits || offPage.has(entry.ref)) {
+    return;
+  }
   // Values and checks are worth keeping. A closed menu's `open: false` isn't.
-  const state = entry.instance.deref()?.store.get() as Record<string, unknown> | undefined;
+  const state = seen as Record<string, unknown> | undefined;
   const keys = stateKeys(entry, state ?? {}).filter(key => key !== 'open');
   if (!state || !keys.length) {
     return;
@@ -213,6 +232,9 @@ function retire(entry: Entry) {
     if (key === 'value' || state[key] !== '') {
       last[key] = state[key] ?? null;
     }
+  }
+  if (entry.sections) {
+    placeOf.set(last, entry.sections);
   }
   if (entry.listed !== undefined) {
     leftFrom.set(last, entry.listed);
@@ -281,7 +303,8 @@ function remember(entry: Entry, parts: Bound[]): void {
   // A hidden input holds what the page keeps from people, like a token.
   entry.offLimits =
     isOffLimits(elements) || elements.every(el => (el as HTMLInputElement).type === 'hidden');
-  entry.key = `${entry.component}|${entry.label}|${entry.row}`;
+  entry.sections = sectionsOf(parts);
+  entry.key = `${entry.component}|${entry.label}|${entry.row}|${entry.sections.join('>')}`;
   if (!first) {
     return;
   }
@@ -301,6 +324,20 @@ function remember(entry: Entry, parts: Bound[]): void {
 
 function bound(instance: AnyInstance): Bound[] {
   return [...(partsOf.get(instance)?.values() ?? [])].filter(part => part.el?.isConnected);
+}
+
+// The parts every step on a component touches: the ones with no key, and
+// one alone in its slot with a key of its own that no value gave it, like
+// the id the web adapter gives a collapsible's trigger.
+function ownParts<Each extends Pick<Bound, 'key' | 'slot' | 'props'>>(parts: Each[]): Each[] {
+  return parts.filter(
+    part =>
+      !part.key ||
+      (part.props?.value == null &&
+        parts.every(
+          other => other === part || (other.slot !== part.slot && other.key !== part.key),
+        )),
+  );
 }
 
 // Ours: the slots are ours (bridge.md §2): a field's `label`, tabs' and accordion items' `trigger`.
@@ -375,6 +412,26 @@ const headerRow = (row: Element) =>
       cell => cell.localName === 'th' || cell.getAttribute('role') === 'columnheader',
     ));
 
+const regions = '[role=tabpanel], [role=region], [role=group], fieldset, section';
+
+// The names of the labelled regions a component is in, so two with one
+// label, like a switch under Email and under Slack, are told apart.
+function sectionsOf(parts: Bound[]): string[] {
+  const own = new Set<Element>(parts.map(part => part.el));
+  const names: string[] = [];
+  let region = (
+    parts.find(part => part.slot === 'trigger' || part.slot === 'root') ?? parts[0]
+  )?.el.parentElement?.closest(regions);
+  while (region) {
+    const name = !own.has(region) && nameOf(region).slice(0, 80);
+    if (name) {
+      names.unshift(name);
+    }
+    region = region.parentElement?.closest(regions);
+  }
+  return names;
+}
+
 // Text in the component's row that isn't the component's own, its parts' or
 // its label's, like the name beside a member's menu, so an agent knows which
 // row it is.
@@ -392,6 +449,7 @@ function rowOf(parts: Bound[]): string | undefined {
     if (
       !own.some(el => el.contains(text)) &&
       !(text.parentElement && isOffLimits([text.parentElement])) &&
+      !text.parentElement?.closest(unread) &&
       text.textContent?.trim()
     ) {
       words.push(text.textContent.trim());
@@ -588,10 +646,13 @@ export {
   elementsOf,
   entries,
   install,
+  keepOffPage,
   leftFrom,
   listen,
   type ObservedChange,
   offPage,
+  ownParts,
+  placeOf,
   remember,
   retire,
   rowOf,

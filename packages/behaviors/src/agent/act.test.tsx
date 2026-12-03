@@ -353,13 +353,13 @@ describe('agent', () => {
     const noRef = await agent.act({ steps: [{ action: 'press' } as unknown as AgentStep] });
     expect(noRef.error).toEqual({
       step: 0,
-      message: "A step needs a ref: a component's ref from snapshot, or its label.",
+      message: "steps[0] needs a ref: a component's ref from snapshot, or its label. No step ran.",
     });
     const noAction = await agent.act({
       steps: [{ ref: 'Accept the terms' } as unknown as AgentStep],
     });
     expect(noAction.error?.message).toBe(
-      'A step on "Accept the terms" needs an action, like "press".',
+      'steps[0], on "Accept the terms", needs an action, like "press". No step ran.',
     );
   });
 
@@ -1191,7 +1191,8 @@ describe('agent act on a popup', () => {
       expect.objectContaining({ items: [] }),
     ]);
     const outcome = await agent.act({
-      steps: [{ ref: 'Tom Becker', action: 'setValue', args: ['x'] }],
+      // After UI SDK cede51f3: a setValue naming a button would be a press now.
+      steps: [{ ref: 'Tom Becker', action: 'setChecked', args: [true] }],
     });
     expect(outcome.error?.message).toMatch(
       /press takes the text of a button inside it, and opens it first/,

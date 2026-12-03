@@ -528,8 +528,8 @@ describe('agent act on sections', () => {
     );
     const step = { ref: 'Deploy failures', action: 'setChecked', args: [true] };
     const refused = await agent.act({ steps: [step] });
-    expect(refused.error?.message).toMatch(
-      /"Deploy failures" is in 2 closed sections: Email, Slack\. Open one first, like \{ "ref": "c\d+", "action": "open", "args": \["Email"\] \}\./,
+    expect(refused.error?.message).toBe(
+      '"Deploy failures" is in 2 closed sections: Email, Slack. Put the one you mean first, like "Email > Deploy failures".',
     );
     // Ours: each section opened and went back, so the value ends where it was.
     expect(onValueChange).toHaveBeenLastCalledWith([], expect.anything());
@@ -743,7 +743,7 @@ describe('agent query', () => {
     ).toEqual(['Region']);
     expect(selects.every(component => component.component === 'select')).toBe(true);
     expect(await agent.query({})).toEqual({
-      error: 'query takes text, within or kind. snapshot lists everything.',
+      error: 'query takes text, within, kind or closed. snapshot lists what is on the page.',
     });
   });
 
