@@ -372,6 +372,9 @@ function adapterOf(entry: Entry, instance: PrimitiveInstance, action: string) {
 // for a page, but never as true or false. Without an option, like an app's own
 // `setRating`, the value passes unchecked. Ours: the schema holds kinds only
 // (R249), and a number key also takes a list of numbers, like a slider's thumbs.
+// Ours: a `useNativeField` input or textarea is our text field.
+const textFields = new Set(['native-field']);
+
 function valueFor(entry: Entry, action: string, value: unknown) {
   const spec = entry.options?.[`${action.charAt(3).toLowerCase()}${action.slice(4)}`];
   const kind = typeof spec === 'object' ? spec.kind : spec;
@@ -482,6 +485,18 @@ function soleTrigger(parts: Bound[]) {
   return triggers.length === 1 ? triggers[0]?.el : undefined;
 }
 
+// Whether a person can type in a field: a text input, or an editor's contenteditable root.
+function isWritable(el: Element) {
+  if (el.matches('[aria-readonly="true"], [aria-disabled="true"]')) {
+    return false;
+  }
+  if (el.matches('input, textarea')) {
+    return !el.matches(':disabled, [readonly]');
+  }
+  const editable = el.closest('[contenteditable]');
+  return !!editable && editable.getAttribute('contenteditable') !== 'false';
+}
+
 // Ours: a fieldset's `disabled` read from the tree too (`fieldsetDisabled`), as a form control's.
 const isOffField = (el: Element) =>
   el.matches(':disabled') ||
@@ -500,6 +515,13 @@ function isComponentDisabled(state: Record<string, unknown>, parts: Bound[]) {
   }
   const button = ownButton(parts);
   if (button && (isDisabledElement(button) || fieldsetDisabled(button))) {
+    return true;
+  }
+  // A text field writes into its own field, which a person can't type in while it's read-only,
+  // even when only the element says so, through a ref or `render`. Ours: a text field's root is
+  // its input or textarea (`useNativeField`), so no `internal.control` reads it.
+  const field = rootOf(parts);
+  if (field?.matches('input, textarea') && !isWritable(field)) {
     return true;
   }
   // A disabled fieldset disables a native root, like a Button's, and every field a component holds,
@@ -1391,22 +1413,95 @@ function createAgent(
           `${entry.label ?? entry.component} (${entry.ref}) takes files, and a step's text isn't one. Leave choosing a file to the person.`,
         );
       }
+      const closed = entry.agent?.closed;
       // A number from text, like "90 days" on a slider, since a slider or number field given text would hold no number.
-      const state = instance.store.get() as {
-        value?: unknown;
-        min?: unknown;
-        max?: unknown;
-      };
+      const state = instance.store.get() as Record<string, unknown>;
+      // Ours: whether a component holds a list is read from the value the agent sees, since a
+      // select keeps its value as paths, a list even when it holds one.
+      const seen = { ...state, ...entry.agent?.read?.(state as never, instance.api) };
       const numeric =
         typeof state.min === 'number' ||
         typeof state.max === 'number' ||
         typeof state.value === 'number';
+      // A person types only text into a field, and no more than its `maxLength`.
+      if (action === 'setValue' && textFields.has(entry.component)) {
+        const name = `${entry.label ?? entry.component} (${entry.ref})`;
+        if (typeof args[0] !== 'string') {
+          throw new Error(
+            `setValue on ${name} takes text, not ${JSON.stringify(args[0]) ?? 'nothing'}.`,
+          );
+        }
+        const control = bound(instance).find(
+          part => part.el instanceof HTMLInputElement || part.el instanceof HTMLTextAreaElement,
+        )?.el as HTMLInputElement | undefined;
+        const most = control?.maxLength ?? -1;
+        if (most >= 0 && args[0].length > most) {
+          throw new Error(
+            `setValue on ${name} takes at most ${most} characters, not ${args[0].length}.`,
+          );
+        }
+      }
       if (action === 'setValue' && numeric && typeof args[0] === 'string') {
         const number = Number.parseFloat(args[0]);
-        if (Number.isNaN(number)) {
+        // Grouped digits, like "1,499.5", would read as their first group.
+        const rest = args[0].trim().replace(/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i, '');
+        if (Number.isNaN(number) || /^[\s,.']*\d/.test(rest)) {
           throw new Error(`${entry.component} ${entry.ref} takes a number.`);
         }
         args = [Array.isArray(state.value) ? [number] : number, ...args.slice(1)];
+      }
+      // A range's api takes one number per thumb, and gives its thumbs any other list as is.
+      if (action === 'setValue' && numeric && Array.isArray(state.value)) {
+        const count = state.value.length;
+        const given = Array.isArray(args[0]) ? args[0] : count === 1 ? [args[0]] : [];
+        if (
+          given.length !== count ||
+          given.some(value => typeof value !== 'number' || !Number.isFinite(value))
+        ) {
+          throw new Error(
+            `setValue on ${entry.label ?? entry.component} (${entry.ref}) takes ${count === 1 ? 'a number' : `a list of ${count} numbers, one for each thumb`}.`,
+          );
+        }
+      }
+      // One number, like a single slider's, takes no object, flag or list.
+      if (
+        action === 'setValue' &&
+        numeric &&
+        !Array.isArray(state.value) &&
+        args[0] !== null &&
+        typeof args[0] !== 'string' &&
+        !(typeof args[0] === 'number' && Number.isFinite(args[0]))
+      ) {
+        throw new Error(
+          `setValue on ${entry.label ?? entry.component} (${entry.ref}) takes a number.`,
+        );
+      }
+      // A component that holds one value, like a radio group, takes no list. Ours: a plain error
+      // until `wrongGuess` (cede51f3) lands.
+      if (action === 'setValue' && closed && Array.isArray(args[0]) && !Array.isArray(seen.value)) {
+        throw new Error(
+          `setValue on ${entry.label ?? entry.component} (${entry.ref}) takes one item, not a list.`,
+        );
+      }
+      // One value for a component that holds a list, like a multiple select's, is a list of one.
+      // Ours: no option reads its own text (R249), so no token input is left out.
+      if (action === 'setValue' && Array.isArray(seen.value) && typeof args[0] === 'string') {
+        args = [[args[0]], ...args.slice(1)];
+      }
+      // Another set of a list, like a tree's checked items or a command's
+      // pages, takes one value as a list of one, and nothing else that isn't
+      // a list. Ours: no option reads text itself (R249), like a layout's "60,40".
+      const listKey =
+        action !== 'setValue' && /^set[A-Z]/.test(action)
+          ? `${action.charAt(3).toLowerCase()}${action.slice(4)}`
+          : undefined;
+      if (listKey && Array.isArray(state[listKey]) && !Array.isArray(args[0])) {
+        if (typeof args[0] !== 'string') {
+          throw new Error(
+            `${action} on ${entry.label ?? entry.component} (${entry.ref}) takes a list, not ${JSON.stringify(args[0]) ?? 'nothing'}.`,
+          );
+        }
+        args = [[args[0]], ...args.slice(1)];
       }
       // The disabled items this step saw while it opened the list, if it did.
       let whileOpen: Set<string> | undefined;
@@ -1418,8 +1513,17 @@ function createAgent(
       // Whether a label already named the item, so its key isn't keyed again.
       let named = false;
       // A value by its item's label, like "Germany (Frankfurt)" or an accordion's "Email", so the agent needn't look up the value first.
-      const label = typeof args[0] === 'string' && fold(args[0]);
-      if (label) {
+      // Empty text names no item of a closed list either, unless one's value is "".
+      const label =
+        typeof args[0] === 'string' &&
+        (args[0] !== '' ||
+          (closed &&
+            !bound(instance).some(
+              part => (part.props as { value?: unknown } | undefined)?.value === '',
+            )))
+          ? fold(args[0])
+          : undefined;
+      if (label !== undefined) {
         const data = dataOf(entry, instance);
         const items =
           action === 'setValue'
@@ -1429,7 +1533,7 @@ function createAgent(
               : unnamed(entry, renderedItems(bound(instance)));
         if (!items.some(item => item.value === args[0])) {
           const name = `${entry.label ?? entry.component} (${entry.ref})`;
-          const found = items.filter(item => fold(item.label) === label);
+          const found = items.filter(item => label && fold(item.label) === label);
           if (found.length > 1) {
             throw new Error(
               `"${args[0]}" names ${found.length} items in ${name}: ${found.map(item => item.value).join(', ')}. Use a value.`,
@@ -1441,7 +1545,7 @@ function createAgent(
           if (one) {
             args = [one.value, ...args.slice(1)];
             named = true;
-          } else if (items.length && entry.agent?.closed && action !== 'setQuery') {
+          } else if (items.length && closed && action !== 'setQuery') {
             throw new Error(
               `No item "${args[0]}" in ${name}. Its items: ${items
                 .slice(0, 20)
