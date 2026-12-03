@@ -20,7 +20,6 @@ import { closest, DEV, devWarn } from '../kernel/dev';
 import { fieldsetDisabled, isDisabledElement } from '../kernel/disabled';
 import { documentOrder, inDocumentOrder } from '../kernel/order';
 import { withSource } from '../kernel/source';
-import { cancels } from '../kernel/watchers';
 import { foldText } from '../text/match';
 import { guardedActions } from './guard';
 import { confirmOf, humanOnly, isOffLimits, isSecret, nameOf, textOf } from './marks';
@@ -220,8 +219,8 @@ const AGENT_ACTION_EVENT = 'wds:agent-action';
 
 /**
  * What a `wds:agent-action` carries: never the step's arguments or values. `reason` is the step's
- * first change's, or null when nothing changed; `ok` is false when the step failed, was refused or
- * a change callback canceled it, and `canceled` is true for the last.
+ * first change's, or null when nothing changed; `ok` is false when the step failed or was refused,
+ * and `canceled` is true when it failed because a change callback canceled its change.
  * @experimental
  */
 type AgentActionDetail = {
@@ -2064,6 +2063,9 @@ function createAgent(
   let resolved: { entry: Entry; pressed?: string; button?: Element } | undefined;
   // The component the step running now is on, and whether it's private.
   let stepped: { entry: Entry; secret: boolean } | undefined;
+  // Ours: whether the app canceled the running step's own change, for its `wds:agent-action`
+  // (R267). Only a step that then fails reports it: one the app makes itself a moment later passes.
+  let turnedDownStep = false;
   // What each list a step opened showed, so later reads in the step don't open it again.
   const looked = new Map<PrimitiveInstance, { value: string; label: string }[]>();
 
@@ -2745,6 +2747,7 @@ function createAgent(
     }
     // Read before any wait, while another agent's step can't clear it.
     const refused = canceled.get(entry.id);
+    turnedDownStep = refused !== undefined;
     // Some calls settle later, like a popup's `open()`, which resolves once it
     // closes. One that fails before the step ends fails the step. One that
     // fails later is the page's, unhandled as if the page had made the call.
@@ -3043,15 +3046,10 @@ function createAgent(
       surveyed = false;
       partial = false;
       let reason: string | undefined;
-      let canceled = false;
+      turnedDownStep = false;
       const unlisten = listen(change => {
         reason ??= change.reason;
       }, true);
-      // Ours: a change callback that canceled reports it; `perform` fails the step (60c23848).
-      const heardCancel = () => {
-        canceled = true;
-      };
-      cancels.add(heardCancel);
       let changes: AgentChange[] | undefined;
       let failed: { thrown: unknown } | undefined;
       try {
@@ -3076,7 +3074,6 @@ function createAgent(
         failed = { thrown };
       } finally {
         unlisten();
-        cancels.delete(heardCancel);
       }
       // Ours: the look that lists what is closed runs once the step stopped listening, so its
       // changes never become the step's `reason`.
@@ -3088,6 +3085,8 @@ function createAgent(
           message: `${messageOf(failed.thrown)}${closed}${index ? ' The steps before this one stay done.' : ''}${rest && !callerSignal?.aborted && !unanswered.has(failed.thrown as Error) ? ` Send it again with the ${rest === 1 ? 'step' : `${rest} steps`} after it, ${rest + 1} steps in one call.` : ''}`,
         };
       }
+      // Ours: canceled only when the step failed after the app canceled its change (60c23848).
+      const canceled = !!failed && turnedDownStep;
       if (resolved) {
         tell(step.action, resolved, changes, {
           reason: changes?.length === 0 ? null : (reason ?? null),
