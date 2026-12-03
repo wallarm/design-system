@@ -7,5 +7,15 @@ export {
   patternProblems,
   STRICTER_THAN_APG,
 } from './checkPattern';
-export { settle, trustedEvent } from './input';
+export {
+  click,
+  drag,
+  hover,
+  keys,
+  nativeKey,
+  settle,
+  trustedEvent,
+  typeText,
+} from './input';
+export { type Mounted, mount } from './mount';
 export { collectNameWarnings } from './nameWarnings';
