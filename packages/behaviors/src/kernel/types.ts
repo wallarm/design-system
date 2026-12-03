@@ -7,6 +7,19 @@ export interface Store<S> {
   subscribe(listener: () => void): () => void;
 }
 
+/**
+ * What caused a change (UI SDK's union): an input kind, a script (`programmatic`) or an agent.
+ * @stable
+ */
+export type ChangeSource =
+  | 'mouse'
+  | 'touch'
+  | 'pen'
+  | 'keyboard'
+  | 'virtual'
+  | 'programmatic'
+  | 'agent';
+
 /** @stable */
 export interface ChangeDetails<R extends string = string> {
   reason: R;
