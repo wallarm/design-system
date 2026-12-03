@@ -861,6 +861,23 @@ describe('UI SDK 64223f12 date input fixes', () => {
     expect(heard).toEqual(['input time', 'change time']);
   });
 
+  // 13a20b7f's setValue half: an agent's or the app's set reaches the form too.
+  it('fire input and change on the form when setValue changes the date', async () => {
+    render(
+      <form data-testid='form'>
+        <DateField name='date' defaultValue='2026-11-12'>
+          <ApiProbe />
+        </DateField>
+      </form>,
+    );
+    const { heard } = heardOn();
+    act(() => {
+      api?.setValue('2026-12-20');
+    });
+    await settle();
+    expect(heard).toEqual(['input date', 'change date']);
+  });
+
   // 13a20b7f's other case.
   it('a form reset fires no change events', async () => {
     const u = user();
