@@ -302,3 +302,135 @@ describe('inertOutside', () => {
     unlock();
   });
 });
+
+// UI SDK `test/scroll-lock-tap.test.ts` (7d2667b0).
+describe('scroll lock tap (UI SDK)', () => {
+  let release: () => void = () => undefined;
+  let button: HTMLButtonElement;
+  let clicks = 0;
+
+  function setup() {
+    rs.spyOn(navigator, 'platform', 'get').mockReturnValue('iPad');
+    const dialog = el(document.body, 'dialog');
+    button = el(dialog, 'button') as HTMLButtonElement;
+    clicks = 0;
+    button.addEventListener('click', () => clicks++);
+    release = lockScroll(document, dialog);
+  }
+
+  afterEach(() => release());
+
+  function touch(type: string, y: number, target: Element = button) {
+    const point = { clientX: 10, clientY: y };
+    const event = Object.assign(
+      new Event(type, { bubbles: true, cancelable: true }),
+      type === 'touchend'
+        ? { touches: [], changedTouches: [point] }
+        : { touches: [point], changedTouches: [point] },
+    );
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  it("on iOS, a tap that wobbles on a modal's button still clicks once", () => {
+    setup();
+    touch('touchstart', 10);
+    expect(touch('touchmove', 12)).toBe(true);
+    expect(touch('touchend', 12)).toBe(true);
+    expect(clicks).toBe(1);
+  });
+
+  it("on iOS, a drag on a modal's button is stopped and doesn't click", () => {
+    setup();
+    touch('touchstart', 10);
+    expect(touch('touchmove', 12)).toBe(true);
+    expect(touch('touchmove', 40)).toBe(true);
+    expect(touch('touchend', 40)).toBe(false);
+    expect(clicks).toBe(0);
+  });
+
+  it("on iOS, a tap that doesn't move is left to the browser", () => {
+    setup();
+    touch('touchstart', 10);
+    expect(touch('touchend', 10)).toBe(false);
+    expect(clicks).toBe(0);
+  });
+
+  it('on iOS, a wobbling tap clicks once with two modals open', () => {
+    setup();
+    const releaseInner = lockScroll(document, button.parentElement as HTMLElement);
+    touch('touchstart', 10);
+    touch('touchmove', 12);
+    expect(touch('touchend', 12)).toBe(true);
+    expect(clicks).toBe(1);
+    releaseInner();
+  });
+
+  it("on iOS, a wobbling tap on an icon in a modal's button still clicks", () => {
+    setup();
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    button.append(icon);
+    touch('touchstart', 10, icon);
+    touch('touchmove', 12, icon);
+    expect(touch('touchend', 12, icon)).toBe(true);
+    expect(clicks).toBe(1);
+  });
+});
+
+// UI SDK `test/modal-page-inert.test.ts` (0c63e51e), through the `inert` attribute: jsdom has no
+// property. Its exit-animation case is left out: our presence writes no `inert` on exit.
+describe('modal page inert (UI SDK)', () => {
+  function page() {
+    const main = el(document.body, 'main');
+    el(main, 'p').setAttribute('aria-live', 'polite');
+    const strip = el(main);
+    const dialog = el();
+    return { strip, dialog };
+  }
+
+  it('an inert the page writes while a modal is open stays after it closes', () => {
+    const { strip, dialog } = page();
+    const release = inertOutside([dialog]);
+    expect(inert(strip)).toBe(true);
+    strip.setAttribute('inert', '');
+    release();
+    expect(inert(strip)).toBe(true);
+  });
+
+  it("the page's inert stays when another modal releases last", () => {
+    const { strip, dialog } = page();
+    const other = el();
+    const first = inertOutside([dialog]);
+    const second = inertOutside([dialog, other]);
+    strip.setAttribute('inert', '');
+    first();
+    second();
+    expect(inert(strip)).toBe(true);
+  });
+
+  it('without a write from the page, the modal gives its inert back', () => {
+    const { strip, dialog } = page();
+    inertOutside([dialog])();
+    expect(inert(strip)).toBe(false);
+  });
+
+  it('an inert the page clears while a modal is open stays cleared', () => {
+    const { strip, dialog } = page();
+    const release = inertOutside([dialog]);
+    strip.removeAttribute('inert');
+    release();
+    expect(inert(strip)).toBe(false);
+  });
+
+  it("a modal doesn't release an element that was inert when it opened", () => {
+    const { strip, dialog } = page();
+    strip.setAttribute('inert', '');
+    const first = inertOutside([dialog]);
+    strip.removeAttribute('inert');
+    const second = inertOutside([dialog]);
+    first();
+    expect(inert(strip)).toBe(true);
+    second();
+    expect(inert(strip)).toBe(false);
+  });
+});
