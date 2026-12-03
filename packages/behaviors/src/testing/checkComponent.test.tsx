@@ -1,0 +1,170 @@
+import type { CSSProperties } from 'react';
+import { afterEach, describe, expect, it } from '@rstest/core';
+import { act, cleanup, render } from '@testing-library/react';
+import { Item, ItemInput, Root } from '../react/parts/radioGroup/RadioGroup';
+import { FIXTURES } from '../tests/fixtures';
+import {
+  type CheckName,
+  type CheckProps,
+  type ComponentSpec,
+  checkComponent,
+  formatReport,
+} from './checkComponent';
+
+const STARS = ['1', '2', '3', '4', '5'];
+
+interface RatingProps extends Partial<CheckProps> {
+  starTestId?: (star: string) => string;
+  unnamedStar?: boolean;
+  analyticsOnWrapper?: boolean;
+  dropTestId?: boolean;
+  className?: string;
+  style?: CSSProperties;
+}
+
+// A small hand-written component on the behaviors radioGroup parts, the kind an agent writes.
+function Rating({
+  starTestId = star => `rating--star-${star}`,
+  unnamedStar,
+  analyticsOnWrapper,
+  dropTestId,
+  className,
+  style,
+  'data-testid': testId,
+  'data-analytics-id': analyticsId,
+}: RatingProps) {
+  const stars = STARS.map(star => (
+    <Item key={star} value={star} data-testid={starTestId(star)}>
+      <ItemInput
+        value={star}
+        aria-label={unnamedStar && star === '1' ? undefined : `${star} stars`}
+      />
+    </Item>
+  ));
+  return (
+    <Root
+      data-slot='rating'
+      aria-label='Rating'
+      orientation='horizontal'
+      defaultValue='3'
+      data-testid={dropTestId ? undefined : testId}
+      data-analytics-id={analyticsOnWrapper ? undefined : analyticsId}
+      className={className}
+      style={style}
+    >
+      {analyticsOnWrapper ? <div data-analytics-id={analyticsId}>{stars}</div> : stars}
+    </Root>
+  );
+}
+
+const spec: ComponentSpec = {
+  name: 'Rating',
+  pattern: 'radio-group',
+  act,
+  primitive: FIXTURES.radioGroup,
+};
+
+function check(props: Omit<RatingProps, keyof CheckProps> = {}, over: Partial<ComponentSpec> = {}) {
+  return checkComponent(
+    extra => render(<Rating {...extra} {...props} />).container.firstElementChild as Element,
+    { ...spec, ...over },
+  );
+}
+
+const messages = (report: Awaited<ReturnType<typeof check>>, name: CheckName) =>
+  report.problems.filter(problem => problem.check === name).map(problem => problem.message);
+
+afterEach(cleanup);
+
+describe('checkComponent', () => {
+  it('a good component passes every check it ran', async () => {
+    const report = await check();
+    expect(report.problems).toEqual([]);
+    expect(report.ok).toBe(true);
+    expect(report.ran).toEqual([
+      'name',
+      'testid',
+      'analytics',
+      'conventions',
+      'pattern',
+      'server',
+      'direction',
+    ]);
+    expect(formatReport(report)).toMatch(/^PASS name: /);
+  });
+
+  it('passes the test id and analytics id derived from the name', async () => {
+    let seen: CheckProps | undefined;
+    await checkComponent(
+      extra => {
+        seen = extra;
+        return render(<Rating {...extra} />).container.firstElementChild as Element;
+      },
+      { name: 'Star Rating' },
+    );
+    expect(seen).toEqual({
+      'data-testid': 'star-rating',
+      'data-analytics-id': 'star-rating-check',
+    });
+  });
+
+  it('an unnamed control fails name', async () => {
+    const report = await check({ unnamedStar: true }, { pattern: undefined });
+    expect(report.ok).toBe(false);
+    expect(messages(report, 'name').join('\n')).toMatch(
+      /<input type="radio"> has no accessible name/,
+    );
+  });
+
+  it('a root without the test id fails testid', async () => {
+    const report = await check({ dropTestId: true });
+    expect(messages(report, 'testid')).toEqual([
+      'the root <div> has no data-testid="rating"; pass it to the root',
+    ]);
+  });
+
+  it("a child test id not prefixed with the root's fails testid", async () => {
+    const good = await check();
+    expect(messages(good, 'testid')).toEqual([]);
+    const report = await check({ starTestId: star => `star-${star}` });
+    expect(messages(report, 'testid')).toContain(
+      'data-testid="star-1" on <label> doesn\'t start with "rating--"',
+    );
+  });
+
+  it('analytics on a wrapper div, not the radio, fails analytics', async () => {
+    const report = await check({ analyticsOnWrapper: true });
+    expect(messages(report, 'analytics')).toEqual([
+      'data-analytics-id is on <div> (wrapper), not on the control',
+    ]);
+  });
+
+  it('a dark: class and an inline color fail conventions', async () => {
+    const report = await check({
+      className: 'p-2 dark:bg-black',
+      style: { color: 'red', width: 10, '--gap': '4px' } as CSSProperties,
+    });
+    expect(messages(report, 'conventions')).toEqual([
+      'class "dark:bg-black" on <div>: use a semantic token, not a dark: variant',
+      'inline style "color" on <div>: only CSS variables and geometry go inline',
+    ]);
+    const arbitrary = await check({ className: 'text-[#ff0000] bg-[rgb(0,0,0)]' });
+    expect(messages(arbitrary, 'conventions')).toHaveLength(2);
+  });
+
+  it('a pattern problem is reported, not thrown', async () => {
+    const report = await check({}, { pattern: 'menu' });
+    expect(report.ok).toBe(false);
+    expect(messages(report, 'pattern').length).toBeGreaterThan(0);
+    expect(formatReport(report)).toMatch(/^FAIL pattern: /m);
+  });
+
+  it('without spec.primitive, server and direction are skipped', async () => {
+    const report = await check({}, { primitive: undefined });
+    expect(report.ok).toBe(true);
+    expect(report.ran).not.toContain('server');
+    expect(report.ran).not.toContain('direction');
+    expect(formatReport(report)).toMatch(/^SKIP server: /m);
+    expect(formatReport(report)).toMatch(/^SKIP direction: /m);
+  });
+});
