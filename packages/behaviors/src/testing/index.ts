@@ -1,5 +1,13 @@
 export { setPlatform } from '../behaviors/shortcut';
 export { accessibleName, hasAccessibleName } from '../kernel/accessibleName';
+export {
+  type CheckName,
+  type CheckProps,
+  type ComponentReport,
+  type ComponentSpec,
+  checkComponent,
+  formatReport,
+} from './checkComponent';
 export { checkDirection } from './checkDirection';
 export {
   checkPattern,
