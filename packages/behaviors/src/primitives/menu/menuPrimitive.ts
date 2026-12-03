@@ -18,6 +18,7 @@ import {
   tabbables,
 } from '../popover/popoverPrimitive';
 
+/** @stable */
 export type MenuReason =
   | 'trigger-press'
   | 'trigger-key'
@@ -33,9 +34,13 @@ export type MenuReason =
   | 'parent-close'
   | 'imperative';
 
-/** `close`: the menu closed, so the highlight went with it. */
+/**
+ * `close`: the menu closed, so the highlight went with it.
+ * @stable
+ */
 export type MenuHighlightReason = 'pointer' | 'keyboard' | 'typeahead' | 'close' | 'imperative';
 
+/** @experimental */
 export interface MenuOptions {
   open?: boolean;
   defaultOpen?: boolean;
@@ -69,8 +74,10 @@ export interface MenuOptions {
   parent?: MenuInternals | null;
 }
 
+/** @experimental */
 export type MenuPoint = { x: number; y: number };
 
+/** @experimental */
 export interface MenuState extends OverlayState {
   highlighted: string | null;
   /** Where a ContextTrigger opened it, until it closes. */
@@ -84,6 +91,7 @@ export interface MenuState extends OverlayState {
   labelled: string[];
 }
 
+/** @experimental */
 export interface MenuApi {
   /** Opens or closes it through `onOpenChange`; false when canceled. */
   setOpen(open: boolean, reason?: MenuReason, event?: Event): boolean;
@@ -247,6 +255,7 @@ function itemSlot<P extends ItemProps>(
 /**
  * Menu: a menu button's popup. Focus stays on the content and `aria-activedescendant` names the
  * highlighted item, as in Ark (Zag); dismissed like the popover; not modal, but Tab is kept inside.
+ * @experimental
  */
 export const menu = definePrimitive({
   name: 'menu',

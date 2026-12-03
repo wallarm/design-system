@@ -5,14 +5,17 @@
 // Unlike UI SDK, `load` returns the children (R39), a second load while one runs
 // is a no-op instead of a cancel, and a failed key reloads only through `retry` (R40).
 
+/** @experimental */
 export type LoadStatus = 'loading' | 'error' | 'ready';
 
+/** @experimental */
 export interface LazyChildrenOptions<T> {
   load: (key: string, details: { signal: AbortSignal }) => T[] | Promise<T[]>;
   /** A status or a result changed. */
   onChange: (key: string, status: LoadStatus) => void;
 }
 
+/** @experimental */
 export interface LazyChildren<T> {
   /** Starts a load unless `key` is loading, loaded or failed (R40); true when one started. */
   load(key: string): boolean;
@@ -27,6 +30,7 @@ export interface LazyChildren<T> {
 const isPromise = <T>(value: T[] | Promise<T[]>): value is Promise<T[]> =>
   typeof (value as Promise<T[]>)?.then === 'function';
 
+/** @experimental */
 export function createLazyChildren<T>(options: LazyChildrenOptions<T>): LazyChildren<T> {
   const statuses = new Map<string, LoadStatus>();
   const results = new Map<string, T[]>();

@@ -246,6 +246,7 @@ const isSecondary = (event: PointerEvent) =>
 // One drag at a time for a component. A press starts one only with the main
 // button, and not from a second finger or pen, while no other runs. A drag cut
 // short, like by the component going away, ends as canceled, so its draft goes back.
+/** @experimental */
 function createDragSession(onDestroy?: (cleanup: () => void) => void) {
   let running: { down: PointerEvent; cancel: () => void } | undefined;
   onDestroy?.(() => running?.cancel());
@@ -306,6 +307,7 @@ function createDragSession(onDestroy?: (cleanup: () => void) => void) {
   return session;
 }
 
+/** @experimental */
 type DragSession = ReturnType<typeof createDragSession>;
 
 /**
@@ -314,7 +316,10 @@ type DragSession = ReturnType<typeof createDragSession>;
  */
 const dragThreshold = 3;
 
-/** Whether a movement from where the press started is a drag. */
+/**
+ * Whether a movement from where the press started is a drag.
+ * @experimental
+ */
 function isDrag(dx: number, dy: number) {
   return Math.abs(dx) >= dragThreshold || Math.abs(dy) >= dragThreshold;
 }

@@ -4,6 +4,7 @@
  * `live` style. It repaints only when the string changed, and first removes what it painted last,
  * so a property the new string drops is cleared. Returns the cleanup, which unsubscribes and removes
  * every property it painted.
+ * @stable
  */
 function paintStyle(
   el: ElementCSSInlineStyle,

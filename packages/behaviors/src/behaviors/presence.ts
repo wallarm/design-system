@@ -1,6 +1,9 @@
 const animationNames = (el: HTMLElement) => getComputedStyle(el).animationName;
 
-/** A running CSS animation on `el` (jsdom and `animation: none`, as under reduced motion, give none). */
+/**
+ * A running CSS animation on `el` (jsdom and `animation: none`, as under reduced motion, give none).
+ * @experimental
+ */
 export function animates(el: HTMLElement): boolean {
   const name = animationNames(el);
   return name !== '' && name !== 'none';
@@ -12,6 +15,7 @@ export function animates(el: HTMLElement): boolean {
  * `display: none`) or with nothing left animating. A close that replaces an open cancels the
  * open keyframes, whose name is no longer current: that is not the end. Returns a cancel.
  * Call it once `el` shows its exit state, so the exit animation is the one running.
+ * @experimental
  */
 export function whenExitEnds(el: HTMLElement, done: () => void): () => void {
   const end = (event: AnimationEvent) => {

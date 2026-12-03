@@ -3,6 +3,7 @@ import { createSelection } from '../../behaviors/selection';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 
+/** @stable */
 export type ToggleGroupReason = 'item-press';
 
 interface ToggleGroupCommon {
@@ -19,7 +20,10 @@ interface ToggleGroupCommon {
   rovingFocus?: boolean;
 }
 
-/** `multiple` absent: one pressed item or none; `multiple`: any set of them. */
+/**
+ * `multiple` absent: one pressed item or none; `multiple`: any set of them.
+ * @experimental
+ */
 export type ToggleGroupOptions = ToggleGroupCommon &
   (
     | {
@@ -41,6 +45,7 @@ export type ToggleGroupOptions = ToggleGroupCommon &
       }
   );
 
+/** @experimental */
 export interface ToggleGroupState {
   value: string | null | string[];
   /** The item holding the tab stop; seeded from the value so the first render has one. */
@@ -59,6 +64,7 @@ const isOff = (state: ToggleGroupState, props: { disabled?: boolean }) =>
 /**
  * Toggle group (as Ark and Radix): `button`s with `aria-pressed` in a `role="group"`, one tab stop
  * and arrows between them, so it nests inside a toolbar. The APG has no pattern of its own for it.
+ * @experimental
  */
 export const toggleGroup = definePrimitive({
   name: 'toggle-group',

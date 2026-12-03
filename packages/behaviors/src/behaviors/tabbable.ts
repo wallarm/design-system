@@ -21,6 +21,7 @@ const candidates = [
 const isAfter = (a: Node, b: Node) =>
   !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
+/** @experimental */
 function isTabbable(el: Element): el is HTMLElement {
   if (!(el instanceof HTMLElement) || el.tabIndex < 0) {
     return false;
@@ -43,6 +44,7 @@ function isTabbable(el: Element): el is HTMLElement {
   return !el.closest('[hidden]') && getComputedStyle(el).visibility !== 'hidden';
 }
 
+/** @experimental */
 function radioGroup(el: Element) {
   if (!(el instanceof HTMLInputElement) || el.type !== 'radio' || !el.name) {
     return [];
@@ -61,7 +63,10 @@ function radioGroup(el: Element) {
   );
 }
 
-/** The elements Tab stops on inside `root`, in document order; one per radio group. */
+/**
+ * The elements Tab stops on inside `root`, in document order; one per radio group.
+ * @experimental
+ */
 function tabbables(root: ParentNode) {
   return Array.from(root.querySelectorAll(candidates)).filter(isTabbable);
 }
@@ -69,6 +74,7 @@ function tabbables(root: ParentNode) {
 // The stops Tab visits before the rest: positive tabindex values, lowest
 // first. One slotted into a custom element orders only within its slot, so it
 // keeps its host's place.
+/** @experimental */
 function positiveTabStops(stops: HTMLElement[], root: Element) {
   const slotted = (el: Element) => {
     for (let node: Element | null = el; node && node !== root; node = node.parentElement) {
@@ -85,6 +91,7 @@ function positiveTabStops(stops: HTMLElement[], root: Element) {
 
 // The first tabbable element after `node` in the document, skipping anything
 // inside `skip`, like the popup that is handing focus back.
+/** @experimental */
 function nextTabbable(node: Node, skip?: Element) {
   const doc = node.ownerDocument ?? document;
   return tabbables(doc.body).find(
@@ -92,6 +99,7 @@ function nextTabbable(node: Node, skip?: Element) {
   );
 }
 
+/** @experimental */
 const focusables =
   'a[href],button,input:not([type="hidden"]),select,textarea,iframe,summary,[contenteditable]:not([contenteditable="false"]),[tabindex]';
 
@@ -129,6 +137,7 @@ function holdsFocusable(el: Element, root = el) {
  * something may have stopped taking focus, so streaming text costs little.
  * Call `check` after anything else `wanted` reads changes. A `tabindex` the
  * author wrote is theirs and stays.
+ * @experimental
  */
 function bindTabStop(
   el: HTMLElement,
@@ -194,6 +203,7 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), [tabindex], iframe, object, embed, area[href], ' +
   "audio[controls], video[controls], [contenteditable]:not([contenteditable='false']), " +
   'details > summary:first-of-type';
+/** @experimental */
 const isFocusable = (el: Element): el is HTMLElement =>
   el instanceof HTMLElement &&
   el.matches(FOCUSABLE) &&
@@ -201,6 +211,7 @@ const isFocusable = (el: Element): el is HTMLElement =>
   (typeof el.checkVisibility !== 'function' || el.checkVisibility());
 
 // Ark's initial focus: an `[autofocus]`/`[data-autofocus]` element, else the first tabbable one, else the content.
+/** @experimental */
 const initialFocus = (content: HTMLElement) =>
   content.querySelector<HTMLElement>('[data-autofocus],[autofocus]') ??
   tabbables(content).find(el => !el.hasAttribute('data-no-autofocus')) ??

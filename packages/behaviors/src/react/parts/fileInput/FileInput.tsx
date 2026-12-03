@@ -10,7 +10,13 @@ const parts = createParts(fileInput, {
   dropzone: 'div',
 });
 
-/** Unstyled FileInput parts on the behaviors kernel; published from `./react` as `FileInput<Part>`. */
+/**
+ * Unstyled FileInput parts on the behaviors kernel; published from `./react` as `FileInput<Part>`.
+ * @stable
+ */
 export const { Root, HiddenInput, Trigger, Dropzone } = parts;
-/** `select(state, api)` of the enclosing FileInput Root (e.g. its `value`, `rejected`). */
+/**
+ * `select(state, api)` of the enclosing FileInput Root (e.g. its `value`, `rejected`).
+ * @stable
+ */
 export const useFileInputState = parts.useRoot;

@@ -4,10 +4,16 @@
 // filter, a count that drops (a new query) re-arms the gate, and the optional `last` makes a new
 // list that lands on the same count with another last row (a new query's page 0) ask again.
 
-/** Where a paged list stands: `loading` while a page loads, `error` when the last one failed. */
+/**
+ * Where a paged list stands: `loading` while a page loads, `error` when the last one failed.
+ * @stable
+ */
 export type ListStatus = 'idle' | 'loading' | 'error';
 
-/** How `createLoadMore` reads the list. Each is read on every call, so props can change without a rebind. */
+/**
+ * How `createLoadMore` reads the list. Each is read on every call, so props can change without a rebind.
+ * @experimental
+ */
 export interface LoadMoreOptions {
   /** How many rows the list shows now, after filtering. */
   count(): number;
@@ -22,6 +28,7 @@ export interface LoadMoreOptions {
   last?(): string | undefined;
 }
 
+/** @experimental */
 export interface LoadMore {
   /**
    * The user reached the end of the list. Calls `onLoadMore` unless the list is loading, or it
@@ -42,6 +49,7 @@ const THRESHOLD = 40;
 /**
  * Gates a list's `onLoadMore` so it runs once per page. Feed it from the highlight landing on the
  * last row (`reached`) and from scrolling (`bind`).
+ * @experimental
  */
 export function createLoadMore({ count, status, onLoadMore, last }: LoadMoreOptions): LoadMore {
   let requestedAt = -1;

@@ -23,8 +23,11 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { DEV } from '../../kernel/dev';
 import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 
+/** @stable */
 export type TreeSelectReason = 'item-press';
+/** @stable */
 export type TreeCheckReason = 'item-press';
+/** @experimental */
 export type TreeExpandReason = DisclosureReason;
 
 /** `onLoadMore` pages the root rows in flat mode (`items`) only; nested mode ignores it. */
@@ -56,7 +59,10 @@ interface TreeCommon extends ListPagingOptions {
   onHighlight?: (value: string, details: ListHighlightDetails) => void;
 }
 
-/** `multiple` absent: one selected item or none; `multiple`: any set, each press toggling its row. */
+/**
+ * `multiple` absent: one selected item or none; `multiple`: any set, each press toggling its row.
+ * @experimental
+ */
 export type TreeOptions = TreeCommon &
   (
     | {
@@ -75,6 +81,7 @@ export type TreeOptions = TreeCommon &
       }
   );
 
+/** @experimental */
 export interface TreeState {
   value: string | null | string[];
   expanded: string[];
@@ -109,7 +116,10 @@ const partProps = slotProps<PartProps>({
   selectable: true,
 });
 
-/** A mounted row as the tree reads it. */
+/**
+ * A mounted row as the tree reads it.
+ * @experimental
+ */
 export interface TreeRowData {
   el: HTMLElement;
   parent: string | null;
@@ -162,6 +172,7 @@ const rowData = (ctx: {
  * pressable row is a tab stop; Enter and Space press it, Right opens and Left closes a branch, and a
  * key a row doesn't take goes on to the rows around it. Optional single or multiple selection and
  * tri-state checks.
+ * @experimental
  */
 export const tree = definePrimitive({
   name: 'tree-view',

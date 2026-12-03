@@ -35,7 +35,10 @@ import { type Box, box, type PrimitiveHandle, usePrimitive } from './usePrimitiv
 
 type Tag = keyof React.JSX.IntrinsicElements;
 
-/** A part's element: a tag, `null` (a root with no element), or a tag with a `data-slot` of its own. */
+/**
+ * A part's element: a tag, `null` (a root with no element), or a tag with a `data-slot` of its own.
+ * @experimental
+ */
 export type PartSpec = Tag | null | { as: Tag; slot: string };
 type TagOf<T> = T extends { as: infer A } ? A : T;
 
@@ -43,6 +46,7 @@ type Pascal<S extends string> = S extends `${infer Head}-${infer Tail}`
   ? `${Capitalize<Head>}${Pascal<Tail>}`
   : Capitalize<S>;
 
+/** @experimental */
 export type PartProps<E extends Tag, SlotProps = Record<never, never>> = Omit<
   ComponentPropsWithRef<E>,
   keyof SlotProps
@@ -55,6 +59,7 @@ type BareProps<O> = O & { children?: ReactNode; 'data-testid'?: string };
 /**
  * The root takes the primitive's options (and `ids`, overriding generated ids per slot) as props;
  * other parts take their slot's typed inputs (`slotProps`), else an optional `value` (their key).
+ * @stable
  */
 export type Parts<O, E extends Record<string, PartSpec>, Slots = unknown> = {
   [K in keyof E & string as Pascal<K>]: ComponentType<
@@ -377,7 +382,10 @@ function usePart<O, S, A>(
   );
 }
 
-/** What `createParts` returns besides the parts: a hook into the nearest `Root`. */
+/**
+ * What `createParts` returns besides the parts: a hook into the nearest `Root`.
+ * @stable
+ */
 export interface PartsRoot<S, A> {
   /**
    * `select(state, api)` of the nearest `Root` above (state is this render's options over the
@@ -394,6 +402,7 @@ const NO_STORE = { subscribe: () => () => undefined, get: () => undefined };
 /**
  * React components for each slot of `primitive`, rendered as the given elements. `Root` owns the
  * instance (its props are the options) and the `data-testid` base; the other parts read both from it.
+ * @stable
  */
 export function createParts<
   O,

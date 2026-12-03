@@ -13,8 +13,12 @@ import type { ChangeDetails, Store } from '../../kernel/types';
 import { contentUpdate, presenceUpdate, stopExit, whileOpen } from '../overlay';
 import { SPOTLIGHT_OFFSET, SPOTLIGHT_RADIUS, spotlightPath } from './spotlightPath';
 
-/** Why the tour closed; the kernel also reports `'started'` on open (the lab drops it). */
+/**
+ * Why the tour closed; the kernel also reports `'started'` on open (the lab drops it).
+ * @experimental
+ */
 export type TourStatus = 'started' | 'completed' | 'skipped' | 'dismissed' | 'not-found';
+/** @experimental */
 export type TourOpenReason =
   | 'imperative'
   | 'close-press'
@@ -23,6 +27,7 @@ export type TourOpenReason =
   | 'outside-press'
   | 'focus-outside'
   | 'target-missing';
+/** @experimental */
 export type TourStepReason =
   | 'next-press'
   | 'previous-press'
@@ -30,13 +35,18 @@ export type TourStepReason =
   | 'action-press'
   | 'imperative';
 // Named *Change, not *Details: the kernel never exports a `TourStepDetails` (DS uses that name for the step config).
+/** @stable */
 export type TourOpenChange = ChangeDetails<TourOpenReason> & {
   status: TourStatus;
   step: string | null;
 };
-/** `index` and `total` count every step in `steps`, wait steps included. */
+/**
+ * `index` and `total` count every step in `steps`, wait steps included.
+ * @experimental
+ */
 export type TourStepChange = ChangeDetails<TourStepReason> & { index: number; total: number };
 
+/** @experimental */
 export interface TourEffectArgs {
   /** Shows the step: until then the previous one stays on screen. */
   show(): void;
@@ -46,6 +56,7 @@ export interface TourEffectArgs {
   target?: () => HTMLElement | null;
 }
 
+/** @stable */
 export interface TourStepConfig {
   id: string;
   /** Default: `tooltip` with a target, else `dialog`. A `wait` step shows nothing. */
@@ -58,6 +69,7 @@ export interface TourStepConfig {
   effect?: (args: TourEffectArgs) => void | (() => void);
 }
 
+/** @stable */
 export interface TourOptions {
   steps: readonly TourStepConfig[];
   open?: boolean;
@@ -78,8 +90,10 @@ export interface TourOptions {
 /**
  * `resolving`: waiting for the target (content hidden); `scrolling`: the 100 ms after
  * `scrollIntoView`; `waiting`: a wait step (nothing shown); `idle`: closed or no step.
+ * @experimental
  */
 export type TourPhase = 'idle' | 'resolving' | 'scrolling' | 'active' | 'waiting';
+/** @stable */
 export type TourState = {
   open: boolean;
   mounted: boolean;
@@ -95,7 +109,10 @@ export type TourState = {
   keyboardNavigation: boolean;
 };
 
-/** What a function action gets: each call reports reason `action-press`. */
+/**
+ * What a function action gets: each call reports reason `action-press`.
+ * @experimental
+ */
 export interface TourActions {
   next(): void;
   previous(): void;
@@ -103,6 +120,7 @@ export interface TourActions {
   skip(): void;
   goto(id: string): void;
 }
+/** @experimental */
 export type TourAction =
   | 'next'
   | 'previous'
@@ -110,6 +128,7 @@ export type TourAction =
   | 'skip'
   | ((actions: TourActions) => void);
 
+/** @stable */
 export interface TourApi {
   /** Opens at `step`, else the controlled `step`, `defaultStep` or the first; a no-op while open. */
   start(step?: string): void;
@@ -209,7 +228,10 @@ function validate(steps: readonly TourStepConfig[]) {
   }
 }
 
-/** Tour: Zag's tour semantics written fresh, with the R159 status and reason fixes. */
+/**
+ * Tour: Zag's tour semantics written fresh, with the R159 status and reason fixes.
+ * @experimental
+ */
 export const tour = definePrimitive({
   name: 'tour',
   state: (options: TourOptions): TourState => {

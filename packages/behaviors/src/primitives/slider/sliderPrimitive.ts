@@ -15,8 +15,10 @@ import {
   thumbBounds,
 } from './sliderValues';
 
+/** @stable */
 export type SliderReason = 'drag' | 'track-press' | 'step-key' | 'input-commit' | 'imperative';
 
+/** @experimental */
 export interface SliderOptions {
   /** One value per thumb, sorted. */
   value?: number[];
@@ -51,6 +53,7 @@ export interface SliderOptions {
   getAriaValueText?: (value: number, index: number) => string;
 }
 
+/** @experimental */
 export interface SliderState {
   value: number[];
   min: number;
@@ -112,6 +115,7 @@ function paintVars(
  * was grabbed; thumbs never cross. LTR only, like the DS. Position: `--slider-thumb-position`
  * on each thumb, `--slider-range-start`/`--slider-range-end` on the range, `--slider-marker-position`
  * on each marker, as percentages along the control.
+ * @experimental
  */
 export const slider = definePrimitive({
   name: 'slider',

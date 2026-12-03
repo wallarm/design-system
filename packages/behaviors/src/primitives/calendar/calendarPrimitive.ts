@@ -47,7 +47,10 @@ import {
   visibleRange,
 } from './calendarModel';
 
-/** Why the value wants to change. */
+/**
+ * Why the value wants to change.
+ * @experimental
+ */
 export type CalendarValueReason =
   | 'item-press'
   | 'preset-press'
@@ -58,7 +61,10 @@ export type CalendarValueReason =
   | 'clear-press'
   | 'imperative';
 
-/** Why the first visible month wants to change. A day press never turns it (outside days have no trigger). */
+/**
+ * Why the first visible month wants to change. A day press never turns it (outside days have no trigger).
+ * @experimental
+ */
 export type CalendarMonthReason =
   | 'previous-press'
   | 'next-press'
@@ -68,9 +74,13 @@ export type CalendarMonthReason =
   | 'input-change'
   | 'imperative';
 
-/** A single date (a date-time keeps its time) or a range; `null` for none. */
+/**
+ * A single date (a date-time keeps its time) or a range; `null` for none.
+ * @stable
+ */
 export type CalendarValue = ModelValue<'single' | 'range'>;
 
+/** @stable */
 export interface CalendarOptions {
   /** One date, or a range from a start to an end. Default `'single'`. */
   mode?: 'single' | 'range';
@@ -119,6 +129,7 @@ export interface CalendarOptions {
   picked?: (value: CalendarValue) => void;
 }
 
+/** @stable */
 export type CalendarState = {
   mode: 'single' | 'range';
   value: CalendarValue | null;
@@ -147,7 +158,10 @@ export type CalendarState = {
   disabled: boolean;
 };
 
-/** A grid's month, its weeks and its labels; the same object until they change. */
+/**
+ * A grid's month, its weeks and its labels; the same object until they change.
+ * @stable
+ */
 export type CalendarGridState = {
   month: ISOMonth;
   weeks: CalendarCell[][];
@@ -159,6 +173,7 @@ export type CalendarGridState = {
   weekdays: string[];
 };
 
+/** @stable */
 export interface CalendarApi {
   /** The value, read for the mode. */
   readonly value: CalendarValue | null;
@@ -184,7 +199,10 @@ export interface CalendarApi {
   dayState(date: ISODate, state?: CalendarState): CalendarDayState;
 }
 
-/** A day's flags: Zag `getDayTableCellState`. */
+/**
+ * A day's flags: Zag `getDayTableCellState`.
+ * @experimental
+ */
 export type CalendarDayState = ReturnType<typeof dayState>;
 
 /** The api the slot handlers reach. */
@@ -456,7 +474,10 @@ function stepDisabled(state: CalendarState, direction: 1 | -1) {
     : state.max !== null && monthOf(state.max) <= addMonthsTo(first, state.months - 1);
 }
 
-/** A calendar grid; `data-slot`s `calendar-*`. */
+/**
+ * A calendar grid; `data-slot`s `calendar-*`.
+ * @experimental
+ */
 export const calendar = definePrimitive({
   name: 'calendar',
   state: (options: Options): CalendarState => {

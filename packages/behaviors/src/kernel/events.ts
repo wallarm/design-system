@@ -1,6 +1,9 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 
-/** A key or input event, from the DOM or React (through `nativeEvent`). */
+/**
+ * A key or input event, from the DOM or React (through `nativeEvent`).
+ * @experimental
+ */
 type ComposingEvent =
   | { isComposing?: boolean; keyCode?: number }
   | { nativeEvent: Event | { isComposing?: boolean; keyCode?: number } };

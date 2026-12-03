@@ -17,7 +17,10 @@ import { LayerParentContext, useLayerParent } from '../../LayerParentContext';
 
 type DialogSlots = (typeof dialog)['config']['slots'];
 
-/** Each part's element; a `{ as, slot }` keeps a styled component's own `data-slot`. */
+/**
+ * Each part's element; a `{ as, slot }` keeps a styled component's own `data-slot`.
+ * @experimental
+ */
 export type DialogElements = { root: null } & {
   [K in Exclude<keyof DialogSlots, 'root'>]: PartSpec;
 };
@@ -29,8 +32,10 @@ type ContentTag<E extends DialogElements> = (E['content'] extends { as: infer A 
   : E['content']) &
   keyof JSX.IntrinsicElements;
 
+/** @experimental */
 export type DialogContentPropsOf<E extends DialogElements> = PartProps<ContentTag<E>>;
 
+/** @experimental */
 export type DialogParts<E extends DialogElements> = Omit<Base<E>, 'Content'> &
   PartsRoot<DialogState, DialogApi> & {
     /** The dialog. An overlay opened inside it nests in its layer. */
@@ -42,6 +47,7 @@ const ownLayer = (_state: unknown, api: { layer: () => Layer | null }) => api.la
 /**
  * Dialog parts on the kernel `dialog` primitive. Only the `Content` wrapper provides the layer to
  * what renders inside it; the Root provides nothing, so an overlay beside the content is no child.
+ * @stable
  */
 export function createDialogParts<E extends DialogElements>(elements: E): DialogParts<E> {
   const parts = createParts(dialog, elements);
@@ -75,9 +81,16 @@ const parts = createDialogParts({
 /**
  * Unstyled Dialog parts on the behaviors kernel; published from `./react` as `Dialog<Part>` (see
  * `react/primitives.ts`). `Root` renders no element; put `Backdrop` and `Positioner` in a `Portal`.
+ * @stable
  */
 export const { Root, Trigger, Backdrop, Positioner, Content, Title, Description, Close } = parts;
-/** `select(state, api)` of the enclosing dialog Root (e.g. its `open`). */
+/**
+ * `select(state, api)` of the enclosing dialog Root (e.g. its `open`).
+ * @experimental
+ */
 export const useDialogState = parts.useRoot;
-/** The default parts' content props. */
+/**
+ * The default parts' content props.
+ * @experimental
+ */
 export type ContentProps = PartProps<'div'>;

@@ -104,6 +104,7 @@ function readFieldNames(locale: string | undefined): Record<DateField, string> {
 
 // Modified: one field's placeholder, the letter `datePattern` repeats for it:
 // "DD", "MM", "YYYY" in English, "TT", "MM", "JJJJ" in German, "ДД", "ММ", "ГГГГ" in Russian.
+/** @experimental */
 function fieldPlaceholder(field: DateField, locale?: string): string {
   return fieldNames(locale)[field].repeat(field === 'year' ? 4 : 2);
 }

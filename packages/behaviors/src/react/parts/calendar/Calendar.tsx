@@ -17,6 +17,7 @@ const parts = createParts(calendar, {
  * Unstyled Calendar parts on the behaviors kernel; published from `./react` as `Calendar<Part>`.
  * Render a `CalendarGrid` per month from `api.gridState(offset)`, a `CalendarDay` per cell and a
  * `CalendarDayTrigger` in each day of the grid's own month (outside days are display-only).
+ * @stable
  */
 export const {
   Root: CalendarRoot,
@@ -29,5 +30,8 @@ export const {
   Day: CalendarDay,
   DayTrigger: CalendarDayTrigger,
 } = parts;
-/** `select(state, api)` of the enclosing Calendar Root (e.g. `api.gridState(0)`, `api.goToToday`). */
+/**
+ * `select(state, api)` of the enclosing Calendar Root (e.g. `api.gridState(0)`, `api.goToToday`).
+ * @stable
+ */
 export const useCalendarState = parts.useRoot;

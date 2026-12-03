@@ -4,8 +4,10 @@ import { createRovingFocus } from '../../behaviors/rovingFocus';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, SlotEventContext } from '../../kernel/types';
 
+/** @stable */
 export type AccordionHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
+/** @experimental */
 export interface AccordionOptions {
   /** The open items. */
   value?: string[];
@@ -21,6 +23,7 @@ export interface AccordionOptions {
   headingLevel?: AccordionHeadingLevel;
 }
 
+/** @experimental */
 export interface AccordionState {
   value: string[];
   /** Roving bookkeeping only: every header stays in the tab order (APG accordion). */
@@ -108,7 +111,10 @@ function contentUpdate(el: HTMLElement, ctx: SlotEventContext<AccordionState, un
   }
 }
 
-/** Accordion (APG): header buttons in headings, each showing or hiding its region. */
+/**
+ * Accordion (APG): header buttons in headings, each showing or hiding its region.
+ * @experimental
+ */
 export const accordion = definePrimitive({
   name: 'accordion',
   state: (options: AccordionOptions): AccordionState => ({

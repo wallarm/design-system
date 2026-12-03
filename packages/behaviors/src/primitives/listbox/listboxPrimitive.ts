@@ -9,11 +9,13 @@ import { createSelection, type SelectionReason } from '../../behaviors/selection
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 
+/** @stable */
 export type ListboxReason = Exclude<SelectionReason, 'list-navigation'>;
 
 /**
  * An option as data, for a list whose options mount late (a virtualized window). `label` is what
  * typeahead matches; it defaults to `value`.
+ * @stable
  */
 export type ListboxItemData = { value: string; label?: string; disabled?: boolean };
 
@@ -35,7 +37,10 @@ interface ListboxCommon extends ListPagingOptions {
   onHighlight?: (value: string, details: ListHighlightDetails) => void;
 }
 
-/** `multiple` absent: one selected option or none; `multiple`: any set, with Shift ranges and Ctrl+A. */
+/**
+ * `multiple` absent: one selected option or none; `multiple`: any set, with Shift ranges and Ctrl+A.
+ * @experimental
+ */
 export type ListboxOptions = ListboxCommon &
   (
     | {
@@ -57,6 +62,7 @@ export type ListboxOptions = ListboxCommon &
       }
   );
 
+/** @experimental */
 export interface ListboxState {
   value: string | null | string[];
   /** The option holding the tab stop; seeded from the value so the first render has one. */
@@ -94,6 +100,7 @@ const isRangeKey = (key: string) => key.startsWith('Arrow') || key === 'Home' ||
 /**
  * Listbox (APG): `role="option"`s in a named `role="listbox"`, one tab stop with arrows and
  * typeahead (no `aria-activedescendant`), single or multiple selection with Shift ranges.
+ * @experimental
  */
 export const listbox = definePrimitive({
   name: 'listbox',

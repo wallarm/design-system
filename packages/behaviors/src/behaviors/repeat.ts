@@ -8,6 +8,7 @@
 /**
  * Makes a press on `el` call `step(pointerdown)` once, then keep calling it while held. Returns the
  * cleanup, which also stops a running hold.
+ * @experimental
  */
 export function holdToRepeat(
   el: HTMLElement,

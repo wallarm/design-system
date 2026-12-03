@@ -5,8 +5,10 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, SlotEventContext, Store } from '../../kernel/types';
 
+/** @stable */
 export type RadioGroupReason = 'item-press' | 'list-navigation' | 'reset';
 
+/** @experimental */
 export interface RadioGroupOptions {
   /** The checked item; `null` checks none (the first enabled radio then takes Tab). */
   value?: string | null;
@@ -37,6 +39,7 @@ export interface RadioGroupOptions {
   itemTabStops?: boolean;
 }
 
+/** @experimental */
 export interface RadioGroupState {
   value: string | null;
   /** The radio holding the tab stop; seeded from the value so the first render has one. */
@@ -91,7 +94,10 @@ const pointer = (field: 'hover' | 'active', on: boolean) => (event: Event, ctx: 
   store.set(field === 'hover' && !on ? { hover: null, active: null } : patch);
 };
 
-/** Radio group: native `input type="radio"`s inside labels, one tab stop, select follows focus; keys as native radios. */
+/**
+ * Radio group: native `input type="radio"`s inside labels, one tab stop, select follows focus; keys as native radios.
+ * @experimental
+ */
 export const radioGroup = definePrimitive({
   name: 'radio-group',
   state: (options: RadioGroupOptions): RadioGroupState => {

@@ -7,6 +7,7 @@
 /**
  * Why a file was rejected: one of the kernel's reasons, or a string your `validate` returned.
  * `file-exists` is Zag's duplicate (the same name, size and type as a held or earlier file).
+ * @stable
  */
 export type FileRejectionReason =
   | 'file-type'
@@ -16,12 +17,16 @@ export type FileRejectionReason =
   | 'file-exists'
   | (string & {});
 
-/** A file that didn't pass, with every reason it failed. */
+/**
+ * A file that didn't pass, with every reason it failed.
+ * @stable
+ */
 export interface FileRejection {
   file: File;
   reasons: FileRejectionReason[];
 }
 
+/** @experimental */
 export interface FileRules {
   /** MIME types (`image/png`), wildcards (`image/*`) and extensions (`.pdf`), comma-separated or a list. */
   accept?: string | string[];
@@ -35,7 +40,10 @@ export interface FileRules {
   validate?: (file: File) => string[] | null;
 }
 
-/** The tokens of an `accept` list: trimmed and lowercased, without empty ones. */
+/**
+ * The tokens of an `accept` list: trimmed and lowercased, without empty ones.
+ * @experimental
+ */
 export function parseAccept(accept: string | string[] | undefined): string[] {
   if (!accept) return [];
   const list = typeof accept === 'string' ? accept.split(',') : accept.flatMap(t => t.split(','));
@@ -70,6 +78,7 @@ const baseType = (mime: string) => mime.replace(/\/.*$/, '');
  * Whether a file matches an `accept` list (Zag `isValidFileType`). Extensions match the name;
  * MIME types match `file.type`, or the type guessed from the extension when it's empty.
  * `application/x-moz-file` (Firefox, mid-drag) always passes. No list accepts everything.
+ * @stable
  */
 export function acceptsFile(
   file: { name: string; type: string },
@@ -95,6 +104,7 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * in Zag's order: type, size, duplicate (of a `held` or an earlier incoming file), `validate`. With
  * `maxFiles` 1 (the default) one file may come and it replaces the held one; above it, a batch that
  * would hold more than `maxFiles` is rejected whole as `too-many-files` (Zag `isFilesWithinRange`).
+ * @experimental
  */
 export function validateFiles(
   incoming: File[],

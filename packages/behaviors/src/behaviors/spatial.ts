@@ -4,7 +4,10 @@
 // anywhere, a ring of actions, a dashboard or a grid whose rows wrap at different widths.
 import type { RovingFocusMoveContext } from './rovingFocus';
 
-/** A box on screen, like `getBoundingClientRect()` returns. */
+/**
+ * A box on screen, like `getBoundingClientRect()` returns.
+ * @experimental
+ */
 type SpatialRect = { left: number; top: number; right: number; bottom: number };
 
 const arrows: Record<string, readonly [number, number]> = {
@@ -18,6 +21,7 @@ const arrows: Record<string, readonly [number, number]> = {
  * The key of the box nearest `from` in a direction, `[1, 0]` for right, or `undefined` when none
  * lies that way. Boxes inside a 45° cone come first, and distance to the side counts double, so a
  * box straight ahead beats a closer one off to the side. Pure, so a test or a server can run it.
+ * @experimental
  */
 function nearestInDirection(
   from: SpatialRect,
@@ -52,6 +56,7 @@ function nearestInDirection(
  * ```ts
  * createRovingFocus(ctx, { key: 'focused', move: spatialMove() })
  * ```
+ * @stable
  */
 function spatialMove(
   options: {

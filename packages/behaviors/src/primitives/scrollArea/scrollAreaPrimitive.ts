@@ -15,11 +15,16 @@ import {
   wheelPixels,
 } from './scrollAreaModel';
 
+/** @experimental */
 export type ScrollAreaOrientation = 'vertical' | 'horizontal';
 
-/** Rendered state: starts `false`/`false` and is measured before the first paint (O7). */
+/**
+ * Rendered state: starts `false`/`false` and is measured before the first paint (O7).
+ * @experimental
+ */
 export type ScrollAreaState = { overflowX: boolean; overflowY: boolean };
 
+/** @experimental */
 export interface ScrollAreaOptions {
   /**
    * Whether the viewport becomes a tab stop while it overflows and holds nothing focusable (O2).
@@ -28,6 +33,7 @@ export interface ScrollAreaOptions {
   tabStop?: boolean;
 }
 
+/** @experimental */
 export interface ScrollAreaApi {
   /** Measures now: overflow, thumbs, corner, edges (Zag `thumb.measure`). */
   measure(): void;
@@ -436,6 +442,7 @@ const orientationProps = slotProps<OrientationProps>({ orientation: true });
  * only rendered state; hover, edges, scrolling, dragging, thumb and corner geometry are written in
  * `bind` without a render, on the viewport, scrollbars, thumbs and corner (never the root). No
  * `dir`: right to left follows the page. No inline layout: the styled parts place the bars.
+ * @experimental
  */
 export const scrollArea = definePrimitive({
   name: 'scroll-area',

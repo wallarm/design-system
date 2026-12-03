@@ -16,13 +16,18 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 
+/** @stable */
 export type FileInputReason = 'picker' | 'drop' | 'remove-press' | 'reset' | 'imperative';
-/** Why `onReject` fired: a pick, a drop, or an `addFiles` call (`imperative`). A notification. */
+/**
+ * Why `onReject` fired: a pick, a drop, or an `addFiles` call (`imperative`). A notification.
+ * @stable
+ */
 export interface FileInputRejectDetails {
   reason: 'picker' | 'drop' | 'imperative';
   event?: Event;
 }
 
+/** @experimental */
 export interface FileInputOptions extends FileRules {
   value?: File[];
   defaultValue?: File[];
@@ -44,6 +49,7 @@ export interface FileInputOptions extends FileRules {
   allowDrop?: boolean;
 }
 
+/** @experimental */
 export interface FileInputState {
   value: File[];
   /** The last pick's or drop's rejections, until the next one or `clearRejected()`. */
@@ -104,7 +110,10 @@ function setInputFiles(input: HTMLInputElement, files: File[]) {
   }
 }
 
-/** File input: pick through a hidden native input, drop on a dropzone, validated by `FileRules`. */
+/**
+ * File input: pick through a hidden native input, drop on a dropzone, validated by `FileRules`.
+ * @stable
+ */
 export const fileInput = definePrimitive({
   // Zag's scope name, so the parts' `data-slot`s are the DS FileUpload's (`file-upload-dropzone`).
   name: 'file-upload',

@@ -8,13 +8,22 @@ import type { PrimitiveContext } from '../kernel/types';
 import { announce } from './announce';
 import { paintStyle } from './paintStyle';
 
-/** Where the canvas sits on screen: its origin's offset from the surface's top left, in CSS pixels, and its scale. */
+/**
+ * Where the canvas sits on screen: its origin's offset from the surface's top left, in CSS pixels, and its scale.
+ * @stable
+ */
 type Viewport = { x: number; y: number; zoom: number };
 
-/** A box on the canvas, in canvas units. */
+/**
+ * A box on the canvas, in canvas units.
+ * @experimental
+ */
 type CanvasRect = { left: number; top: number; right: number; bottom: number };
 
-/** Why the viewport moved. */
+/**
+ * Why the viewport moved.
+ * @stable
+ */
 type ViewportReason =
   | 'wheel'
   | 'drag'
@@ -28,7 +37,10 @@ type ViewportReason =
 
 type ViewportDetails = { reason: ViewportReason; event?: Event };
 
-/** How `createViewport` keeps the viewport. */
+/**
+ * How `createViewport` keeps the viewport.
+ * @experimental
+ */
 type ViewportOptions<State extends object> = {
   /**
    * The state key that holds the `Viewport`. Paint the world with `bindStyle` in its slot's `bind`,
@@ -73,6 +85,7 @@ const spread = ([a, b]: { x: number; y: number }[]) =>
  * `toCanvas` and `toScreen` convert points, `fit` shows a box, `reveal` scrolls the least to bring
  * one into view, which a focused item calls, and `bindFindable` pans to whatever the browser
  * scrolls to, like a find in page match.
+ * @stable
  */
 function createViewport<State extends object>(
   context: Pick<PrimitiveContext<unknown, State>, 'store' | 'onConnect'>,

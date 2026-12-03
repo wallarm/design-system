@@ -12,6 +12,7 @@ import { box } from './usePrimitive';
  * options. Returns values, not getters, so React Compiler re-renders on change (R90). Connect the
  * scroller with `ref={virtualizer.connect}`; call `virtualizer.refresh()` in a layout effect when
  * the rows change without a scroll.
+ * @stable
  */
 export function useVirtualizer(options: VirtualizerOptions): {
   items: readonly VirtualItem[];

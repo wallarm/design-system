@@ -3,6 +3,7 @@ import { isComposing } from '../kernel/events';
 import type { Disclosure } from './disclosure';
 import type { RovingFocus } from './rovingFocus';
 
+/** @experimental */
 export interface TreeNavigationOptions {
   /** The tree's roving focus, keyed by `item.value`: the rendered rows, or its `items` data. */
   roving: RovingFocus;
@@ -12,6 +13,7 @@ export interface TreeNavigationOptions {
   expanded: Disclosure;
 }
 
+/** @experimental */
 export interface TreeNavigation {
   /**
    * Handles a key pressed in a row (APG tree): Right opens a closed branch or moves to its first
@@ -36,6 +38,7 @@ const isBranch = (row: TreeRow) => row.item.children !== undefined;
  * `roving.keydown`) searches every registered row, not `rows()`, so a row kept mounted under a
  * closed branch would match. Register each row with `fallback: row.parent` so a focused row that
  * is removed hands focus to its parent.
+ * @experimental
  */
 export function createTreeNavigation(options: TreeNavigationOptions): TreeNavigation {
   const { roving, expanded } = options;

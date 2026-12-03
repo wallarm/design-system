@@ -14,6 +14,7 @@ import type { ChangeDetails, Store } from '../../kernel/types';
 import { formatNumber, isPartialNumber, parseNumber } from '../../text/number';
 import { clamp, decimalsOf, roundTo } from '../slider/sliderValues';
 
+/** @stable */
 export type NumberInputReason =
   | 'input-change'
   | 'input-commit'
@@ -24,27 +25,38 @@ export type NumberInputReason =
   | 'reset'
   | 'imperative';
 
-/** `valueAsString`: the text the input shows (raw while typing, so `1.` while the value is 1). */
+/**
+ * `valueAsString`: the text the input shows (raw while typing, so `1.` while the value is 1).
+ * @stable
+ */
 export type NumberInputChangeDetails = ChangeDetails<NumberInputReason> & { valueAsString: string };
 
-/** A notification: the value is already set, so no `cancel()`. */
+/**
+ * A notification: the value is already set, so no `cancel()`.
+ * @stable
+ */
 export interface NumberInputCommitDetails {
   reason: NumberInputReason;
   event?: Event;
   valueAsString: string;
 }
 
-/** A notification: the value is already set, so no `cancel()`. */
+/**
+ * A notification: the value is already set, so no `cancel()`.
+ * @experimental
+ */
 export interface NumberInputInvalidDetails {
   reason: 'range-overflow' | 'range-underflow';
   event?: Event;
   valueAsString: string;
 }
 
+/** @stable */
 export interface NumberInputFocusDetails {
   event: FocusEvent;
 }
 
+/** @experimental */
 export interface NumberInputOptions {
   /**
    * The number the text reads as; `null` when it is empty or a partial number (`-`). A value equal
@@ -102,6 +114,7 @@ export interface NumberInputOptions {
   invalid?: boolean;
 }
 
+/** @experimental */
 export interface NumberInputState {
   /** The number `text` reads as (or the controlled value); `null` when empty or partial. */
   value: number | null;
@@ -131,7 +144,10 @@ type Settings = Pick<NumberInputState, 'formatOptions' | 'locale'>;
 
 const present = (flag: unknown) => (flag ? '' : undefined);
 
-/** The number a text reads as: `parseFloat` without a format (Zag), NaN when empty. */
+/**
+ * The number a text reads as: `parseFloat` without a format (Zag), NaN when empty.
+ * @experimental
+ */
 export const numberOf = (value: string, { formatOptions, locale }: Settings) =>
   formatOptions
     ? value === ''
@@ -176,7 +192,10 @@ const canStep = (state: NumberInputState, direction: number) => {
   return direction > 0 ? value < state.max : value > state.min;
 };
 
-/** Out of range is invalid unless the `invalid` option says otherwise (Zag). */
+/**
+ * Out of range is invalid unless the `invalid` option says otherwise (Zag).
+ * @experimental
+ */
 export const isNumberInputInvalid = (state: NumberInputState) =>
   state.invalid ?? outOfRange(state.value, state);
 
@@ -270,6 +289,7 @@ function triggerAttrs(state: NumberInputState, id: (slot: string) => string, dir
 /**
  * Number input (APG spinbutton): a text `input role=spinbutton` with two steppers that aren't Tab
  * stops. Arrows step, Home/End go to the bounds, Enter formats, blur formats and clamps.
+ * @experimental
  */
 export const numberInput = definePrimitive({
   name: 'number-input',

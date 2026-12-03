@@ -9,7 +9,10 @@ import { announce } from './announce';
 import { createDragSession, dragThreshold } from './drag';
 import { paintStyle } from './paintStyle';
 
-/** The rectangle being drawn, relative to the surface, and what it selects so far. */
+/**
+ * The rectangle being drawn, relative to the surface, and what it selects so far.
+ * @stable
+ */
 type LassoDraft = {
   left: number;
   top: number;
@@ -18,7 +21,10 @@ type LassoDraft = {
   keys: string[];
 };
 
-/** How `createLasso` finds items and changes the selection. */
+/**
+ * How `createLasso` finds items and changes the selection.
+ * @experimental
+ */
 type LassoOptions<State extends object> = {
   /**
    * The state key that holds the `LassoDraft` while one is drawn. Start it at `null`. Paint it with
@@ -57,6 +63,7 @@ const touches = (a: Box, b: Box) =>
  *
  * Item boxes are read once, when the drag starts, so drawing measures nothing. UI SDK finds the
  * items by an option `slot`; our kernel has no parts registry, so items join with `bindItem`.
+ * @stable
  */
 function createLasso<State extends object>(
   context: Pick<PrimitiveContext<unknown, State>, 'store' | 'onConnect'>,
@@ -176,7 +183,10 @@ function createLasso<State extends object>(
   return api;
 }
 
-/** What `createLasso` returns. */
+/**
+ * What `createLasso` returns.
+ * @experimental
+ */
 type Lasso = ReturnType<typeof createLasso>;
 
 export { createLasso, type Lasso, type LassoDraft, type LassoOptions };

@@ -13,6 +13,7 @@ import { box } from './usePrimitive';
  * Options loaded for what the user types, latest first. Pass `items`, `status` and `setQuery` to a
  * list with `filter: false`, and `loadMore` as its `onLoadMore`. `load` may be an inline function:
  * the latest one runs. The options are read once.
+ * @stable
  */
 export function useAsyncOptions<Item>(
   load: AsyncOptionsLoad<Item>,

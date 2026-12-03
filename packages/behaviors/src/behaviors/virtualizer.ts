@@ -14,13 +14,20 @@ const load = () => {
  * One row to render: where it starts along the scroller, in pixels, and its size. `found` marks the
  * row find in page matched last, until the next match, until it scrolls away, or until someone
  * presses or types in the list.
+ * @stable
  */
 export type VirtualItem = { index: number; key: string; start: number; size: number; found?: true };
 
-/** Where `scrollToIndex` puts a row. `auto` scrolls only as far as it takes to show it. */
+/**
+ * Where `scrollToIndex` puts a row. `auto` scrolls only as far as it takes to show it.
+ * @experimental
+ */
 export type VirtualAlign = 'auto' | 'start' | 'center' | 'end';
 
-/** How `createVirtualizer` reads the list. */
+/**
+ * How `createVirtualizer` reads the list.
+ * @experimental
+ */
 export interface VirtualizerOptions {
   /** How many rows the list has. Read on every update, so it can grow, like a list that loads more. */
   count: () => number;
@@ -48,7 +55,10 @@ export interface VirtualizerOptions {
   findable?: (index: number) => string | readonly string[];
 }
 
-/** How `connect` reads the scroller. */
+/**
+ * How `connect` reads the scroller.
+ * @experimental
+ */
 export interface VirtualizerConnectOptions {
   /** Keeps rows that aren't rendered findable, through layers around the rows. Needs the `findable` option. */
   findable?: boolean;
@@ -60,6 +70,7 @@ export interface VirtualizerConnectOptions {
   layers?: HTMLElement;
 }
 
+/** @experimental */
 export interface Virtualizer {
   /** The rows to render now, in order. Same array until something changes. */
   items(): readonly VirtualItem[];
@@ -96,6 +107,7 @@ export interface Virtualizer {
  * Renders a long list by rendering only what's in view. Connect it to the scroller once it mounts,
  * render `items()` absolutely positioned inside a box `size()` tall, and measure each rendered row.
  * `items()` keeps its identity until something changes, so it works as a `useSyncExternalStore` snapshot.
+ * @experimental
  */
 export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
   const keyOf = (index: number) => options.key?.(index) ?? String(index);

@@ -8,7 +8,10 @@
  */
 type CheckedState = boolean | 'indeterminate';
 
-/** What a click or Space makes of a checkbox: indeterminate and unchecked check, checked unchecks. */
+/**
+ * What a click or Space makes of a checkbox: indeterminate and unchecked check, checked unchecks.
+ * @experimental
+ */
 function nextChecked(state: CheckedState): boolean {
   return state !== true;
 }
@@ -18,6 +21,7 @@ function nextChecked(state: CheckedState): boolean {
  * unchecked when none is (or `all` is empty), else indeterminate. Keys in
  * `value` outside `all` don't count. Pass only the enabled keys as `all` when
  * disabled ones shouldn't hold the parent back.
+ * @stable
  */
 function groupChecked(all: readonly string[], value: readonly string[]): CheckedState {
   const checked = new Set(value);
@@ -29,6 +33,7 @@ function groupChecked(all: readonly string[], value: readonly string[]): Checked
  * The value after a click on the parent: when all of `all` is checked, takes
  * it out of `value`; otherwise adds what's missing, after what's there.
  * Keys outside `all` stay.
+ * @stable
  */
 function toggleAll(all: readonly string[], value: readonly string[]): string[] {
   if (groupChecked(all, value) === true) {

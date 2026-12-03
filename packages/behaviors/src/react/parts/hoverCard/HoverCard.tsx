@@ -14,16 +14,24 @@ const parts = createParts(hoverCard, {
  * Unstyled HoverCard parts on the behaviors kernel; published from `./react` as `HoverCard<Part>`
  * (see `react/primitives.ts`). `Root` renders no element; put `Positioner` in a `Portal`. The
  * trigger is usually a link: `<Trigger asChild><a href>…</a></Trigger>`.
+ * @stable
  */
 export const { Root, Trigger, Positioner } = parts;
-/** `select(state, api)` of the enclosing hover card Root (e.g. its `open`). */
+/**
+ * `select(state, api)` of the enclosing hover card Root (e.g. its `open`).
+ * @stable
+ */
 export const useHoverCardState = parts.useRoot;
 
+/** @experimental */
 export type ContentProps = Omit<ComponentProps<typeof parts.Content>, 'parentLayer'>;
 
 const ownLayer = (_state: unknown, api: { layer: LayerParent }) => api.layer;
 
-/** The card. A popover or tooltip opened from inside it nests in its layer. */
+/**
+ * The card. A popover or tooltip opened from inside it nests in its layer.
+ * @stable
+ */
 export function Content(props: ContentProps) {
   const parent = useLayerParent();
   const layer = parts.useRoot(ownLayer);

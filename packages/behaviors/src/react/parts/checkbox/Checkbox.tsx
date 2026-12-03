@@ -20,16 +20,22 @@ const group = createParts(checkboxGroup, { root: 'div' });
 /**
  * Unstyled Checkbox parts on the behaviors kernel; published from `./react` as `Checkbox<Part>`
  * and `CheckboxGroupRoot` (see `react/primitives.ts`).
+ * @stable
  */
 export const { Control, Label, Description, Input } = single;
+/** @stable */
 export const GroupRoot = group.Root;
-/** `select(state, api)` of the enclosing checkbox Root (e.g. its `checked`, for an icon). */
+/**
+ * `select(state, api)` of the enclosing checkbox Root (e.g. its `checked`, for an icon).
+ * @stable
+ */
 export const useCheckboxState = single.useRoot;
 
 /**
  * The checkbox label, owning its state. Inside a GroupRoot its `checked` and `name` come from the
  * group, keyed by `value`, and its `disabled`, `invalid` and `readOnly` are ORed with the group's;
  * its own `onCheckedChange` runs first and may cancel.
+ * @stable
  */
 export function Root(props: ComponentProps<typeof single.Root>) {
   const key = props.value ?? 'on';

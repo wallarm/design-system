@@ -14,6 +14,7 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, Store } from '../../kernel/types';
 import { contentUpdate, type OverlayState, presenceUpdate, stopExit, whileOpen } from '../overlay';
 
+/** @experimental */
 export type DialogReason =
   | 'trigger-press'
   | 'close-press'
@@ -27,6 +28,7 @@ export type DialogReason =
   | 'item-press'
   | 'imperative';
 
+/** @stable */
 export interface DialogOptions {
   open?: boolean;
   defaultOpen?: boolean;
@@ -45,6 +47,7 @@ export interface DialogOptions {
   finalFocus?: () => HTMLElement | null;
 }
 
+/** @experimental */
 export type DialogState = OverlayState & {
   labelled: boolean;
   described: boolean;
@@ -54,6 +57,7 @@ export type DialogState = OverlayState & {
   role: 'dialog' | 'alertdialog';
 };
 
+/** @experimental */
 export interface DialogApi {
   isOpen(): boolean;
   /** Opens or closes it through `onOpenChange`; false when canceled. */
@@ -138,7 +142,10 @@ function returnNonModal(
   };
 }
 
-/** Dialog: Zag's dialog machine, on the kernel layers, focus trap and modal helpers (R151). */
+/**
+ * Dialog: Zag's dialog machine, on the kernel layers, focus trap and modal helpers (R151).
+ * @experimental
+ */
 export const dialog = definePrimitive({
   name: 'dialog',
   state: (options: DialogOptions): DialogState => {

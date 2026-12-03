@@ -5,6 +5,7 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
 
+/** @experimental */
 export type HoverCardReason =
   | 'pointer'
   | 'focus'
@@ -13,6 +14,7 @@ export type HoverCardReason =
   | 'parent-close'
   | 'imperative';
 
+/** @experimental */
 export interface HoverCardOptions {
   open?: boolean;
   defaultOpen?: boolean;
@@ -29,11 +31,13 @@ export interface HoverCardOptions {
   positioning?: PositionOptions;
 }
 
+/** @experimental */
 export interface HoverCardState extends OverlayState {
   /** The pointer entered the trigger or the content since it last closed: a blur keeps it open. */
   pointer: boolean;
 }
 
+/** @experimental */
 export interface HoverCardApi {
   /** Opens or closes it at once through `onOpenChange`; false when canceled. */
   setOpen(open: boolean, reason?: HoverCardReason, event?: Event): boolean;
@@ -58,6 +62,7 @@ type ContentProps = { parentLayer?: () => Layer | null };
  * HoverCard: a card a link shows on hover or focus, after a delay, with Ark's (Zag's) timing.
  * Zag's phases: `closed`, `opening` (the open delay runs), `open` and `closing` (the close delay
  * runs; still open). There is no safe area: the close delay covers the gap to the content.
+ * @experimental
  */
 export const hoverCard = definePrimitive({
   name: 'hover-card',

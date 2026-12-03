@@ -13,9 +13,12 @@ import {
   size,
 } from '@floating-ui/dom';
 
+/** @experimental */
 export type Side = 'top' | 'right' | 'bottom' | 'left';
+/** @experimental */
 export type Placement = Side | `${Side}-start` | `${Side}-end`;
 
+/** @stable */
 export interface PositionOptions {
   /** Default `'bottom'`. */
   placement?: Placement;
@@ -35,7 +38,10 @@ export interface PositionOptions {
   onUpdate?: (info: { placement: Placement; reference: ReferenceRect }) => void;
 }
 
-/** floating-ui's `rects.reference`: relative to the floating element's offset parent. */
+/**
+ * floating-ui's `rects.reference`: relative to the floating element's offset parent.
+ * @experimental
+ */
 export type ReferenceRect = { x: number; y: number; width: number; height: number };
 
 const ORIGIN = {
@@ -45,7 +51,10 @@ const ORIGIN = {
   right: (_x: number, y: number, gap: number) => `${-gap}px ${y}px`,
 };
 
-/** A reference with no element of its own, like a point: what `autoPosition` reads of an element. */
+/**
+ * A reference with no element of its own, like a point: what `autoPosition` reads of an element.
+ * @experimental
+ */
 export interface VirtualReference {
   getBoundingClientRect(): Pick<
     DOMRect,
@@ -55,7 +64,10 @@ export interface VirtualReference {
   contextElement?: Element;
 }
 
-/** Positions `floating` against `reference` and follows scroll and resize until the returned stop() runs. */
+/**
+ * Positions `floating` against `reference` and follows scroll and resize until the returned stop() runs.
+ * @experimental
+ */
 export function autoPosition(
   reference: Element | VirtualReference,
   floating: HTMLElement,

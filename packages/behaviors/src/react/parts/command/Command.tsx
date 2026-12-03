@@ -9,9 +9,13 @@ import { createParts, type PartSpec, type Parts, type PartsRoot } from '../../cr
 
 type CommandSlots = (typeof command)['config']['slots'];
 
-/** Each part's element; a `{ as, slot }` keeps a styled component's own `data-slot`. */
+/**
+ * Each part's element; a `{ as, slot }` keeps a styled component's own `data-slot`.
+ * @experimental
+ */
 export type CommandElements = { [K in keyof CommandSlots]: PartSpec };
 
+/** @experimental */
 export type CommandParts<E extends CommandElements> = Parts<CommandOptions, E, CommandSlots> &
   PartsRoot<CommandState, CommandApi>;
 
@@ -20,6 +24,7 @@ type Inner = (props: Record<string, unknown>) => ReactElement;
 /**
  * Command parts on the kernel `command` primitive. An `Item` or `Group` without a `value` gets a
  * key of its own (`useId`), so attributes that name it render in its first pass.
+ * @stable
  */
 export function createCommandParts<E extends CommandElements>(elements: E): CommandParts<E> {
   const parts = createParts(command, elements);
@@ -60,7 +65,13 @@ const parts = createCommandParts({
   empty: 'div',
 });
 
-/** Unstyled Command parts on the behaviors kernel; published from `./react` as `Command<Part>`. */
+/**
+ * Unstyled Command parts on the behaviors kernel; published from `./react` as `Command<Part>`.
+ * @stable
+ */
 export const { Root, Input, List, Item, Group, GroupLabel, Empty } = parts;
-/** `select(state, api)` of the enclosing Command Root (e.g. its `query`). */
+/**
+ * `select(state, api)` of the enclosing Command Root (e.g. its `query`).
+ * @experimental
+ */
 export const useCommandState = parts.useRoot;

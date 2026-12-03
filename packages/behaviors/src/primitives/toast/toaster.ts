@@ -3,6 +3,7 @@
 // Zag store semantics (the DS oracle): `create` with a present id merges in place, `update` on a
 // missing id creates (O7), `dismiss` closes and removes after REMOVE_DELAY.
 
+/** @stable */
 export interface ToastRecord<C = unknown> {
   id: string;
   /** The lab's options object. */
@@ -18,6 +19,7 @@ export interface ToastRecord<C = unknown> {
   timerKey: string;
 }
 
+/** @stable */
 export interface ToastStore<C = unknown> {
   /** Upsert. New ids are `toast:<n>`, newest first. */
   create(input: { id?: string; type?: string; duration: number; content: C }): string;
@@ -32,14 +34,21 @@ export interface ToastStore<C = unknown> {
   subscribe(listener: () => void): () => void;
 }
 
-/** Zag `removeDelay`: how long a closed toast stays for its exit transition. */
+/**
+ * Zag `removeDelay`: how long a closed toast stays for its exit transition.
+ * @stable
+ */
 export const REMOVE_DELAY = 200;
 
-/** Zag's duration for a type when none is given. */
+/**
+ * Zag's duration for a type when none is given.
+ * @stable
+ */
 export function defaultToastDuration(type: string): number {
   return type === 'success' ? 2000 : type === 'loading' ? Infinity : 5000;
 }
 
+/** @stable */
 export function createToastStore<C>(): ToastStore<C> {
   let toasts: readonly ToastRecord<C>[] = [];
   let ids = 0;
@@ -135,7 +144,10 @@ export function createToastStore<C>(): ToastStore<C> {
   return store;
 }
 
-/** The realm default, shared by every copy of the package. */
+/**
+ * The realm default, shared by every copy of the package.
+ * @stable
+ */
 export function sharedToastStore<C>(): ToastStore<C> {
   return ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.toaster@1')] ??=
     createToastStore<unknown>()) as ToastStore<C>;

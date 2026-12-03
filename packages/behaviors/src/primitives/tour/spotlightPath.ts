@@ -1,10 +1,15 @@
-/** The spotlight's gap around the target, as the DS Tour sets it. */
+/**
+ * The spotlight's gap around the target, as the DS Tour sets it.
+ * @experimental
+ */
 export const SPOTLIGHT_OFFSET = 8;
+/** @experimental */
 export const SPOTLIGHT_RADIUS = 8;
 
 /**
  * The backdrop's clip path: the boundary rectangle, then the spotlight's rounded rectangle drawn the
  * other way round, so the nonzero rule cuts it out as a hole (and presses in it reach the page).
+ * @experimental
  */
 export function spotlightPath(
   rect: { x: number; y: number; width: number; height: number },

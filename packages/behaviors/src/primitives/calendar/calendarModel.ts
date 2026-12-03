@@ -92,13 +92,19 @@ function matchesOne(date: ISODate, matcher: DateMatcher) {
   return date > matcher.after;
 }
 
-/** The month a date is in. */
+/**
+ * The month a date is in.
+ * @experimental
+ */
 const monthOf = (date: ISODate): ISOMonth => date.slice(0, 7);
 
 /** The month `months` months after `month`, or before when negative. */
 const addMonthsTo = (month: ISOMonth, months: number) => monthOf(addMonths(`${month}-01`, months));
 
-/** Whether a value is a month, like `"2026-10"`. */
+/**
+ * Whether a value is a month, like `"2026-10"`.
+ * @stable
+ */
 const isISOMonth = (value: unknown): value is ISOMonth =>
   typeof value === 'string' && /^\d{4}-\d{2}$/.test(value) && isISODate(`${value}-01`);
 
@@ -259,7 +265,10 @@ function monthToShow(date: ISODate, first: ISOMonth, count: number): ISOMonth {
 const pageMonth = (first: ISOMonth, months: number, direction: 1 | -1) =>
   addMonthsTo(first, direction * months);
 
-/** A cell of a month grid: its date, and whether it belongs to the months around the grid's. */
+/**
+ * A cell of a month grid: its date, and whether it belongs to the months around the grid's.
+ * @stable
+ */
 type CalendarCell = {
   /** The cell's ISO date. */
   date: ISODate;

@@ -8,11 +8,13 @@
 
 /**
  * Where Shift ranges start, and what they add to.
+ * @experimental
  */
 type RangeAnchor = { key: string; base: readonly string[] };
 
 /**
  * The keys from `from` to `to` in list order, both included, in either direction.
+ * @experimental
  */
 function keysBetween(order: readonly string[], from: string, to: string): string[] {
   const start = order.indexOf(from);
@@ -29,6 +31,7 @@ function keysBetween(order: readonly string[], from: string, to: string): string
  * be chosen. Set the anchor (`{ key, base: selection }`) on every choice made
  * without Shift, so extending a range again replaces the range, not the base,
  * like a file manager.
+ * @experimental
  */
 function rangeSelection(
   order: readonly string[],
@@ -44,6 +47,7 @@ function rangeSelection(
 
 /**
  * The selection with `key` added, or removed when it's there, like Ctrl+Space.
+ * @experimental
  */
 function toggledKeys(selected: readonly string[], key: string): string[] {
   return selected.includes(key) ? selected.filter(item => item !== key) : [...selected, key];
@@ -52,6 +56,7 @@ function toggledKeys(selected: readonly string[], key: string): string[] {
 /**
  * Every key that can be chosen, or none once they all are, like Ctrl+A pressed
  * twice. Keys that can't be chosen keep whatever state they had.
+ * @experimental
  */
 function allToggled(selected: readonly string[], selectable: readonly string[]): string[] {
   const current = new Set(selected);
@@ -64,6 +69,7 @@ function allToggled(selected: readonly string[], selectable: readonly string[]):
 
 /**
  * Whether two key lists hold the same keys in the same order, so an unchanged selection fires no change.
+ * @experimental
  */
 function isSameKeys(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((key, index) => key === b[index]);

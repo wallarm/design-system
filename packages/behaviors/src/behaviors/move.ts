@@ -9,18 +9,30 @@ import { announce } from './announce';
 import { createDragSession, dragThreshold } from './drag';
 import { paintStyle } from './paintStyle';
 
-/** Where an item is, in the units your positions use, usually CSS pixels. */
+/**
+ * Where an item is, in the units your positions use, usually CSS pixels.
+ * @stable
+ */
 type MovePoint = { x: number; y: number };
 
-/** The items a pointer is dragging and how far, kept in state under `MoveOptions.draft`. */
+/**
+ * The items a pointer is dragging and how far, kept in state under `MoveOptions.draft`.
+ * @stable
+ */
 type MoveDraft = { keys: string[]; dx: number; dy: number };
 
-/** Why positions changed: a pointer drag, a keyboard nudge, or a call from code. */
+/**
+ * Why positions changed: a pointer drag, a keyboard nudge, or a call from code.
+ * @stable
+ */
 type MoveReason = 'drag' | 'move-key' | 'imperative';
 
 type MoveDetails = { reason: MoveReason; event?: Event };
 
-/** What happened, for the message screen readers hear. */
+/**
+ * What happened, for the message screen readers hear.
+ * @experimental
+ */
 type MoveMessage = {
   /** The keys that moved. */
   keys: string[];
@@ -30,7 +42,10 @@ type MoveMessage = {
   at: MovePoint;
 };
 
-/** How `createMove` reads and changes positions. */
+/**
+ * How `createMove` reads and changes positions.
+ * @experimental
+ */
 type MoveOptions<State extends object> = {
   /** The state key that holds every item's position, a `Record<string, MovePoint>`. */
   key: keyof State & string;
@@ -66,7 +81,10 @@ type MoveOptions<State extends object> = {
   message?: (message: MoveMessage) => string;
 };
 
-/** The English messages `createMove` announces unless you pass `message`. */
+/**
+ * The English messages `createMove` announces unless you pass `message`.
+ * @experimental
+ */
 function moveMessage({ keys, label, at }: MoveMessage) {
   return `${keys.length > 1 ? `${keys.length} items` : label} moved to ${at.x}, ${at.y}.`;
 }
@@ -97,6 +115,7 @@ const arrows: Record<string, readonly [number, number]> = {
  * While a pointer drags, `style(state, key)` gives the dragged items a `translate` and `--move-x`
  * and `--move-y`, and `dragging(state, key)` says which are moving. The drop commits once, with
  * every moved key, through `set`.
+ * @stable
  */
 function createMove<State extends object>(
   context: Pick<PrimitiveContext<unknown, State>, 'store' | 'onConnect'>,

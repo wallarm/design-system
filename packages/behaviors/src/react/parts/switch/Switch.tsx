@@ -13,7 +13,11 @@ const parts = createParts(switchPrimitive, {
 /**
  * Unstyled Switch parts on the behaviors kernel; published from `./react` as `Switch<Part>` (see
  * `react/primitives.ts`).
+ * @stable
  */
 export const { Root, Control, Thumb, Label, Description, Input } = parts;
-/** `select(state, api)` of the enclosing switch Root (e.g. its `checked`). */
+/**
+ * `select(state, api)` of the enclosing switch Root (e.g. its `checked`).
+ * @stable
+ */
 export const useSwitchState = parts.useRoot;

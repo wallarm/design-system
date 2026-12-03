@@ -17,7 +17,10 @@ import { listbox, menubar, radioGroup, tabs, toolbar, tree } from './patternList
 import { alertdialog, combobox, dialog, menu, tooltip } from './patternPopups';
 import { toggleGroup } from './patternToggleGroup';
 
-/** A WAI-ARIA Authoring Practices pattern, by its APG name. */
+/**
+ * A WAI-ARIA Authoring Practices pattern, by its APG name.
+ * @experimental
+ */
 export type Pattern =
   | 'listbox'
   | 'menu'
@@ -60,6 +63,7 @@ const checks: Partial<Record<Pattern, (context: PatternContext) => Promise<void>
   'toggle-group': toggleGroup,
 };
 
+/** @experimental */
 export interface PatternOptions {
   /** Substrings; a problem containing any of them is dropped. */
   exempt?: readonly string[];
@@ -74,6 +78,7 @@ export interface PatternOptions {
  * Where this checker is stricter than the APG's letter; pass to `exempt` to follow the APG exactly.
  * The Home/End substrings match every pattern's Home/End problem, so exempting them also drops
  * Home/End problems in a menu, menubar and tree, not only in a listbox, tabs and a toolbar.
+ * @experimental
  */
 export const STRICTER_THAN_APG: readonly string[] = [
   'Home should move focus to the first',
@@ -82,7 +87,10 @@ export const STRICTER_THAN_APG: readonly string[] = [
   'has no accessible name; give it aria-label or aria-labelledby (APG tabs)',
 ];
 
-/** Runs the pattern's checks and returns every problem found, minus `options.exempt`. */
+/**
+ * Runs the pattern's checks and returns every problem found, minus `options.exempt`.
+ * @stable
+ */
 export async function patternProblems(
   root: Element,
   pattern: Pattern,
@@ -127,6 +135,7 @@ export async function patternProblems(
  * optional; a modal dialog, one that keeps Tab inside or makes the page
  * inert, needs `aria-modal="true"`; and a tablist needs a name.
  *
+ * @stable
  */
 export async function checkPattern(
   root: Element,

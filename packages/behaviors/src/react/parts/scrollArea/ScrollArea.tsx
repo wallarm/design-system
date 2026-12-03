@@ -16,11 +16,15 @@ import {
 
 type ScrollAreaSlots = (typeof scrollArea)['config']['slots'];
 
-/** Each part's element; a `{ as, slot }` keeps a styled component's own `data-slot`. */
+/**
+ * Each part's element; a `{ as, slot }` keeps a styled component's own `data-slot`.
+ * @experimental
+ */
 export type ScrollAreaElements = { [K in keyof ScrollAreaSlots]: PartSpec };
 
 type Tag<S> = (S extends { as: infer A } ? A : S) & keyof JSX.IntrinsicElements;
 
+/** @experimental */
 export type ScrollAreaParts<E extends ScrollAreaElements> = Omit<
   Parts<ScrollAreaOptions, E, ScrollAreaSlots>,
   'Thumb'
@@ -33,6 +37,7 @@ export type ScrollAreaParts<E extends ScrollAreaElements> = Omit<
 /**
  * ScrollArea parts on the kernel `scrollArea` primitive. `Scrollbar` tells the `Thumb` inside it
  * its orientation (UI SDK's React adapter).
+ * @stable
  */
 export function createScrollAreaParts<E extends ScrollAreaElements>(
   elements: E,
@@ -69,7 +74,11 @@ const parts = createScrollAreaParts({
 /**
  * Unstyled ScrollArea parts on the behaviors kernel; published from `./react` as
  * `ScrollArea<Part>`. Place the scrollbars yourself (the primitive writes no layout).
+ * @stable
  */
 export const { Root, Viewport, Content, Scrollbar, Thumb, Corner } = parts;
-/** `select(state, api)` of the enclosing ScrollArea Root (its `overflowX` / `overflowY`). */
+/**
+ * `select(state, api)` of the enclosing ScrollArea Root (its `overflowX` / `overflowY`).
+ * @experimental
+ */
 export const useScrollAreaState = parts.useRoot;

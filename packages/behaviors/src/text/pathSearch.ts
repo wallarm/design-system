@@ -34,7 +34,10 @@ interface PathMatch {
   ranges: [number, number][];
 }
 
-/** Joins a match's ancestor labels for display, as FilterCascade does. */
+/**
+ * Joins a match's ancestor labels for display, as FilterCascade does.
+ * @stable
+ */
 const PATH_SEPARATOR = ' › ';
 
 /**

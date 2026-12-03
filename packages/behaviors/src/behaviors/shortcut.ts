@@ -4,7 +4,10 @@ import { isComposing } from '../kernel/events';
 
 let apple: boolean | undefined;
 
-/** Whether this is an Apple platform, where `mod` is Command. */
+/**
+ * Whether this is an Apple platform, where `mod` is Command.
+ * @experimental
+ */
 export function isApple(): boolean {
   apple ??=
     typeof navigator !== 'undefined' &&
@@ -63,6 +66,7 @@ function ariaKeyshortcuts(shortcut: string, onApple: boolean) {
  * first, case-insensitively (Caps Lock); only when the typed character is not a Latin letter or
  * digit (another alphabet, Option on a Mac) do they match the physical key, `event.code`. So
  * Cyrillic `л` on the K key matches `k`, while Dvorak keeps its own letters.
+ * @stable
  */
 export function matchesKey(event: KeyboardEvent, key: string): boolean {
   const name = key.length === 1 ? key.toUpperCase() : key;
@@ -80,6 +84,7 @@ const parsed = [new Map<string, string[]>(), new Map<string, string[]>()];
 /**
  * Whether a key press matches a shortcut like `"mod+k"`: `mod` is Command on Apple platforms and
  * Control elsewhere, and the modifiers must match exactly. The key matches as `matchesKey`.
+ * @experimental
  */
 export function matchesShortcut(
   event: KeyboardEvent,
@@ -105,6 +110,7 @@ export function matchesShortcut(
  * Runs `handler` on a document `keydown` (bubble phase) that `match`es, after `preventDefault`.
  * An auto-repeat, a press another listener already handled (`defaultPrevented`) and a press
  * during IME composition are skipped. Returns the unbind.
+ * @stable
  */
 export function bindShortcut(
   doc: Document,

@@ -22,6 +22,7 @@ function userLocale(): string | undefined {
 
 // The language of the page around an element, or of the whole page: the
 // nearest `lang`, read through `toLocale`, else the user's. Undefined on the server.
+/** @experimental */
 function pageLocale(el?: Element): string | undefined {
   if (typeof document === 'undefined') {
     return undefined;
@@ -32,6 +33,7 @@ function pageLocale(el?: Element): string | undefined {
 
 // Reads the page's language once the root is in the document. A root bound
 // before it is attached waits a microtask. Read once: DS never follows `lang` either.
+/** @experimental */
 function bindPageLocale(el: Element, set: (locale: string | null) => void): void {
   const read = () => set(pageLocale(el) ?? null);
   if (el.isConnected) {
@@ -44,6 +46,7 @@ function bindPageLocale(el: Element, set: (locale: string | null) => void): void
 // What a component formats in: its `locale` option, else the page's once
 // `bindPageLocale` reads it. English until then, so the server's markup never
 // depends on the server's own language and the first client render matches it.
+/** @experimental */
 const localeOf = (state: { locale?: string | null; pageLocale?: string | null }): string =>
   state.locale ?? state.pageLocale ?? 'en-US';
 

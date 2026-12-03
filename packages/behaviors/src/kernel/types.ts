@@ -1,11 +1,13 @@
 import type { FocusableRole, StaticRole } from './roles';
 
+/** @stable */
 export interface Store<S> {
   get(): S;
   set(patch: Partial<S>): void;
   subscribe(listener: () => void): () => void;
 }
 
+/** @stable */
 export interface ChangeDetails<R extends string = string> {
   reason: R;
   event?: Event;
@@ -13,7 +15,10 @@ export interface ChangeDetails<R extends string = string> {
   readonly canceled: boolean;
 }
 
-/** What `onHighlight` receives besides the value: where the item is (UI SDK's). */
+/**
+ * What `onHighlight` receives besides the value: where the item is (UI SDK's).
+ * @stable
+ */
 export type ListHighlightDetails = {
   /** The item's place in its list's visible order, for a virtualizer to scroll to; -1 for none. */
   index: number;
@@ -21,6 +26,7 @@ export type ListHighlightDetails = {
   event?: Event;
 };
 
+/** @stable */
 export interface PrimitiveContext<O, S> {
   id: string;
   store: Store<S>;
@@ -40,8 +46,10 @@ export interface PrimitiveContext<O, S> {
   onOptions(listener: () => void): () => void;
 }
 
+/** @stable */
 export type Focus = 'roving' | 'tab-stop' | 'active-descendant' | 'native' | { none: string };
 
+/** @stable */
 export interface SlotView<A, P = Record<string, unknown>> {
   /**
    * The id of a part: `view.id(slot, key)`. Build every id a slot renders or references through it,
@@ -54,6 +62,7 @@ export interface SlotView<A, P = Record<string, unknown>> {
   api: A;
 }
 
+/** @stable */
 export interface SlotEventContext<S, A, P = Record<string, unknown>> extends SlotView<A, P> {
   el: HTMLElement;
   store: Store<S>;
@@ -66,9 +75,15 @@ type SlotHandler<E, S, A, P> = {
 }['handle'];
 
 declare const inputs: unique symbol;
-/** A slot's input prop names, typed as `P` (see `slotProps`). A plain string array leaves them untyped. */
+/**
+ * A slot's input prop names, typed as `P` (see `slotProps`). A plain string array leaves them untyped.
+ * @stable
+ */
 export type SlotProps<P> = readonly string[] & { readonly [inputs]?: P };
-/** The input props `slotProps` declared for a slot definition `D`; `unknown` when untyped. */
+/**
+ * The input props `slotProps` declared for a slot definition `D`; `unknown` when untyped.
+ * @stable
+ */
 export type SlotInputs<D> = D extends { props?: infer L }
   ? L extends { readonly [inputs]?: infer P }
     ? P
@@ -76,7 +91,10 @@ export type SlotInputs<D> = D extends { props?: infer L }
   : unknown;
 type PropsOf<P> = unknown extends P ? Record<string, unknown> : P;
 
-/** A slot's attributes; `style` takes an object of CSS properties (camel case), as React's. */
+/**
+ * A slot's attributes; `style` takes an object of CSS properties (camel case), as React's.
+ * @stable
+ */
 export type Attrs = Record<
   string,
   string | number | boolean | undefined | Readonly<Record<string, string>>
@@ -85,14 +103,17 @@ export type Attrs = Record<
 /**
  * A focusable role must come with `focus` (how the slot takes focus); other roles may omit it.
  * `attrs().role` is checked only at runtime, in development.
+ * @stable
  */
 export type RoleFocus =
   | { role: FocusableRole; focus: Focus }
   | { role?: StaticRole; focus?: Focus };
 
+/** @stable */
 export type SlotDefinition<S, A, Pub = unknown, P = unknown> = SlotBehavior<S, A, Pub, P> &
   RoleFocus;
 
+/** @stable */
 export interface SlotBehavior<S, A, Pub = unknown, P = unknown> {
   /**
    * Part inputs that are not attributes: in `view.props`, never on the DOM. Declare them with

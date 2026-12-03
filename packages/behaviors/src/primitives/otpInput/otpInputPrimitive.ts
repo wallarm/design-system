@@ -10,9 +10,13 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { isComposing } from '../../kernel/events';
 import type { ChangeDetails } from '../../kernel/types';
 
-/** Typing, Backspace and Delete are all `'input-change'`; `details.event` tells them apart. */
+/**
+ * Typing, Backspace and Delete are all `'input-change'`; `details.event` tells them apart.
+ * @experimental
+ */
 export type OtpInputReason = 'input-change' | 'paste' | 'imperative';
 
+/** @stable */
 export interface OtpInputOptions {
   value?: string[];
   defaultValue?: string[];
@@ -60,6 +64,7 @@ export interface OtpInputOptions {
   translations?: { inputLabel?: (index: number, count: number) => string };
 }
 
+/** @experimental */
 export interface OtpInputState {
   value: string[];
   /** The cell focus is on, or going to; -1 when focus is outside. */
@@ -78,6 +83,7 @@ export interface OtpInputState {
   translations: OtpInputOptions['translations'];
 }
 
+/** @experimental */
 export interface OtpInputApi {
   setValue(value: string[]): void;
   /** Zag's: the char goes through the typing rule against the focused cell's char. */
@@ -134,7 +140,10 @@ function writeValue(el: HTMLInputElement, value: string) {
   el.setAttribute('value', value);
 }
 
-/** OTP input on the Zag pin-input model; `data-slot`s are the DS's `pin-input-*`. */
+/**
+ * OTP input on the Zag pin-input model; `data-slot`s are the DS's `pin-input-*`.
+ * @experimental
+ */
 export const otpInput = definePrimitive({
   // Zag's scope name (the `file-upload` precedent), so the root's `data-slot` is the DS's.
   name: 'pin-input',

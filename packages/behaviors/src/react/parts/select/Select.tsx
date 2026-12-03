@@ -33,27 +33,45 @@ const ItemGroupLabelPart = parts.ItemGroupLabel;
 /**
  * Unstyled Select parts on the behaviors kernel; published from `./react` as `Select<Part>` (see
  * `react/primitives.ts`). `Root` renders no element; put `Positioner` in a `Portal`.
+ * @stable
  */
 export const { Root, Trigger, Positioner, ClearTrigger } = parts;
-/** Commits the draft and closes; rendering one turns apply mode on (picks edit a draft). */
+/**
+ * Commits the draft and closes; rendering one turns apply mode on (picks edit a draft).
+ * @stable
+ */
 export const ApplyTrigger = parts.ApplyTrigger;
-/** Drops the draft and closes. */
+/**
+ * Drops the draft and closes.
+ * @stable
+ */
 export const CancelTrigger = parts.CancelTrigger;
 /**
  * A content node's level, `role="dialog"`: arbitrary content (fields, a calendar) that owns its keys
  * but Escape, and commits through `commitContent` (R76-R79).
+ * @stable
  */
 export const ContentLevel = parts.ContentLevel;
-/** Loads the failed level of branch `parent` again. */
+/**
+ * Loads the failed level of branch `parent` again.
+ * @stable
+ */
 export const RetryTrigger = parts.RetryTrigger;
-/** `select(state, api)` of the enclosing select Root (e.g. its `value` or `open`). */
+/**
+ * `select(state, api)` of the enclosing select Root (e.g. its `value` or `open`).
+ * @stable
+ */
 export const useSelectState = parts.useRoot;
 
+/** @experimental */
 export type ContentProps = Omit<ComponentProps<typeof parts.Content>, 'parentLayer'>;
 
 const ownLayer = (_state: unknown, api: { layer: LayerParent }) => api.layer;
 
-/** The listbox. A popup opened from inside it, like a tooltip, nests in its layer. */
+/**
+ * The listbox. A popup opened from inside it, like a tooltip, nests in its layer.
+ * @stable
+ */
 export function Content(props: ContentProps) {
   const parent = useLayerParent();
   const layer = parts.useRoot(ownLayer);
@@ -73,7 +91,10 @@ const ItemContext = createContext<{ item: string; disabled: boolean; level?: str
 // The enclosing Level's parent; `undefined` outside levels (flat options, search results).
 const LevelContext = createContext<string | null | undefined>(undefined);
 
-/** A `role="option"` (a `treeitem` in a Level); a click or Enter picks it. */
+/**
+ * A `role="option"` (a `treeitem` in a Level); a click or Enter picks it.
+ * @stable
+ */
 export function Item(props: Omit<ComponentProps<typeof ItemPart>, 'level'>) {
   const level = useContext(LevelContext);
   return (
@@ -86,19 +107,28 @@ Item.displayName = 'SelectItem';
 
 type ItemPartProps<P> = Omit<P, 'item' | 'disabled' | 'level'>;
 
-/** The option's label, with its option's `data-state`, `data-highlighted` and `data-disabled`. */
+/**
+ * The option's label, with its option's `data-state`, `data-highlighted` and `data-disabled`.
+ * @stable
+ */
 export function ItemText(props: ItemPartProps<ComponentProps<typeof parts.ItemText>>) {
   return <parts.ItemText {...props} {...useContext(ItemContext)} />;
 }
 ItemText.displayName = 'SelectItemText';
 
-/** Shown only while its option is selected (`hidden` otherwise, as Ark's). */
+/**
+ * Shown only while its option is selected (`hidden` otherwise, as Ark's).
+ * @stable
+ */
 export function ItemIndicator(props: ItemPartProps<ComponentProps<typeof parts.ItemIndicator>>) {
   return <parts.ItemIndicator {...props} {...useContext(ItemContext)} />;
 }
 ItemIndicator.displayName = 'SelectItemIndicator';
 
-/** One level of a cascade, `role="group"`: the top one (`parent` null) or a branch's items. */
+/**
+ * One level of a cascade, `role="group"`: the top one (`parent` null) or a branch's items.
+ * @stable
+ */
 export function Level(props: ComponentProps<typeof parts.Level>) {
   return (
     <LevelContext value={props.parent}>
@@ -113,13 +143,17 @@ const openLevels = (state: SelectState, api: SelectInternals) =>
 /**
  * The levels to render: the top one, then one per branch on the highlighted path; a `content` one
  * for a highlighted content node, rendered as a ContentLevel.
+ * @stable
  */
 export const useSelectLevels = () => parts.useRoot(openLevels) ?? { levels: [] };
 
 // The enclosing ItemGroup's key, which its ItemGroupLabel's id is built from.
 const GroupKey = createContext<string | undefined>(undefined);
 
-/** A `role="group"` of options, labelled by its ItemGroupLabel while one is mounted. */
+/**
+ * A `role="group"` of options, labelled by its ItemGroupLabel while one is mounted.
+ * @stable
+ */
 export function ItemGroup(props: ComponentProps<typeof ItemGroupPart>) {
   const own = useId();
   const key = props.value ?? own;
@@ -131,7 +165,10 @@ export function ItemGroup(props: ComponentProps<typeof ItemGroupPart>) {
 }
 ItemGroup.displayName = 'SelectItemGroup';
 
-/** The name of the enclosing ItemGroup. */
+/**
+ * The name of the enclosing ItemGroup.
+ * @stable
+ */
 export function ItemGroupLabel(props: ComponentProps<typeof ItemGroupLabelPart>) {
   const key = useContext(GroupKey);
   return <ItemGroupLabelPart {...props} value={props.value ?? key} />;
@@ -142,7 +179,10 @@ const selectedLeaves = (state: SelectState, api: SelectInternals) => api.leaves(
 // UI SDK `formatLabels` without `maxLabels`, which is DS Select's (Zag `stringifyItems`) text.
 const formatLabels = (labels: string[]) => labels.join(', ');
 
-/** The selected items' labels (`formatValue`), else `placeholder`; children replace both, as Ark's. */
+/**
+ * The selected items' labels (`formatValue`), else `placeholder`; children replace both, as Ark's.
+ * @stable
+ */
 export function ValueText({ children, ...props }: ComponentProps<typeof parts.ValueText>) {
   const leaves = parts.useRoot(selectedLeaves) ?? [];
   const format = props.formatValue ?? formatLabels;
@@ -164,6 +204,7 @@ const markSelected = (el: HTMLOptionElement | null) => {
 /**
  * The form value: a visually hidden `<select>` with one selected option per selected value, or an
  * empty option while there is none (Ark's), which a single select sends as `name=`.
+ * @stable
  */
 export function HiddenSelect(props: Omit<ComponentProps<typeof parts.HiddenSelect>, 'children'>) {
   const leaves = parts.useRoot(selectedLeaves) ?? [];

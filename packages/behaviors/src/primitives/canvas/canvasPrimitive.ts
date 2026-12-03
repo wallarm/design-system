@@ -23,15 +23,24 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, Store } from '../../kernel/types';
 import { edgePath } from './edgePath';
 
-/** An edge from an output port (`node:out`) to an input port (`node:in`). */
+/**
+ * An edge from an output port (`node:out`) to an input port (`node:in`).
+ * @stable
+ */
 export type CanvasEdgeData = { id: string; from: string; to: string };
 
-/** A node: its key, the name screen readers hear, and which ports it has. */
+/**
+ * A node: its key, the name screen readers hear, and which ports it has.
+ * @stable
+ */
 export type CanvasNodeData = { id: string; label: string; inputs: boolean; outputs: boolean };
 
+/** @stable */
 export type CanvasEdgesReason = ConnectReason | 'delete-key' | 'remove-press' | 'imperative';
+/** @stable */
 export type CanvasSelectionReason = 'item-press' | 'escape' | 'lasso' | 'imperative';
 
+/** @experimental */
 export interface CanvasOptions {
   nodes: CanvasNodeData[];
   positions?: Record<string, MovePoint>;
@@ -55,6 +64,7 @@ export interface CanvasOptions {
   nodeSize?: { width: number; height: number };
 }
 
+/** @experimental */
 export interface CanvasState {
   positions: Record<string, MovePoint>;
   edges: CanvasEdgeData[];
@@ -99,6 +109,7 @@ const all =
     for (const cleanup of [...cleanups].reverse()) cleanup();
   };
 
+/** @experimental */
 export const canvas = definePrimitive({
   name: 'canvas',
   options: ['nodes', 'nodeSize'],

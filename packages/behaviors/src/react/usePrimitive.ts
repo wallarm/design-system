@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { type Instance, type Primitive, readState } from '../kernel/definePrimitive';
 
+/** @experimental */
 export interface PrimitiveHandle<O, S, A> {
   primitive: Primitive<O, S, A, unknown>;
   instance: Instance<O, S, A>;
@@ -25,7 +26,10 @@ export function box<T>(value: T): Box<T> {
   };
 }
 
-/** One primitive instance and one handle for the component's lifetime, kept in sync with `options`. */
+/**
+ * One primitive instance and one handle for the component's lifetime, kept in sync with `options`.
+ * @experimental
+ */
 export function usePrimitive<O, S, A>(
   primitive: Primitive<O, S, A, unknown>,
   options: O,
@@ -56,6 +60,7 @@ export function usePrimitive<O, S, A>(
  * (`setOptions` writes controlled values into the store too). Pass the `options` given to
  * `usePrimitive` in this render: the handle alone only has the committed ones, one render behind
  * (the store catches up in the same commit, but this render would show the previous value).
+ * @experimental
  */
 export function useSlotState<O, S, A, T>(
   handle: PrimitiveHandle<O, S, A>,

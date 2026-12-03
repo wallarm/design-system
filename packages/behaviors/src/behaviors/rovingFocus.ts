@@ -13,6 +13,7 @@ import { isComposing } from '../kernel/events';
 import type { ListHighlightDetails, PrimitiveContext } from '../kernel/types';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../text/typeahead';
 
+/** @experimental */
 export interface RovingFocusOptions<S> {
   /** The state field holding the stop key (`string | null`). */
   key: keyof S & string;
@@ -61,7 +62,10 @@ export interface RovingFocusOptions<S> {
   clamped?: (key: string) => void;
 }
 
-/** An item of the data order (`items`). */
+/**
+ * An item of the data order (`items`).
+ * @experimental
+ */
 export interface RovingDatum {
   key: string;
   disabled?: boolean;
@@ -69,7 +73,10 @@ export interface RovingDatum {
   label?: string;
 }
 
-/** What a custom `move` gets besides the event. */
+/**
+ * What a custom `move` gets besides the event.
+ * @experimental
+ */
 export interface RovingFocusMoveContext {
   /** The item focus is on. */
   from: { key: string; el: HTMLElement };
@@ -79,7 +86,10 @@ export interface RovingFocusMoveContext {
   rtl: boolean;
 }
 
-/** What an item registers with: a fresh snapshot, replaced by `update`. */
+/**
+ * What an item registers with: a fresh snapshot, replaced by `update`.
+ * @experimental
+ */
 export interface RovingItem {
   disabled: boolean;
   /** What typeahead matches; defaults to the item's text (`labelOf`). */
@@ -88,6 +98,7 @@ export interface RovingItem {
   fallback?: string;
 }
 
+/** @experimental */
 export interface RovingFocus {
   /**
    * Joins an item from its slot's `bind`; returns the cleanup. Pass a fresh snapshot (a getter is
@@ -133,6 +144,7 @@ interface Entry {
  * One tab stop for a group of items, with arrow keys between them. The stop lives in the store
  * under `options.key` and is computed outside render: on register/unregister/update, on store
  * changes, and before a key press. `tabIndex` only compares keys.
+ * @stable
  */
 export function createRovingFocus<O, S>(
   ctx: PrimitiveContext<O, S>,

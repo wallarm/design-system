@@ -9,12 +9,19 @@
  * result, and `ImageBitmap` / `OffscreenCanvas` sources and encoding.
  */
 
-/** A region of an image, in the image's own pixels (floats). */
+/**
+ * A region of an image, in the image's own pixels (floats).
+ * @stable
+ */
 export type ImageCrop = { x: number; y: number; width: number; height: number };
 
-/** A loaded `<img>` (never re-decoded), an image file, or a URL. */
+/**
+ * A loaded `<img>` (never re-decoded), an image file, or a URL.
+ * @experimental
+ */
 export type ImageSource = HTMLImageElement | Blob | string;
 
+/** @stable */
 export type CropImageOptions = {
   /** Output width in px, a positive integer. Defaults to the crop width, rounded. */
   width?: number;
@@ -59,6 +66,7 @@ const draw = async (
 /**
  * Crops `source` to `crop` and encodes it. Throws (rejects with) a `RangeError` for a crop
  * with no area or a non-finite field, and for an output size that is not a positive integer.
+ * @stable
  */
 export async function cropImage(
   source: ImageSource,

@@ -139,6 +139,7 @@ export function snapFrom(value: number, base: number, top: number, step: number)
  * zag `normalize`, which Ark applies to a controlled and a default value: each value snapped onto
  * the step grid from its lower neighbour (`minStepsBetweenThumbs × step` above it, else `min`) and
  * kept under its upper one, so `1 + 0.1 + 0.1` shows as 1.2.
+ * @stable
  */
 export function normalizeValues(
   values: readonly number[],

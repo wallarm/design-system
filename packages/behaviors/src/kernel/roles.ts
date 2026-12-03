@@ -19,9 +19,13 @@ export const FOCUSABLE_ROLES = [
   'searchbox',
 ] as const;
 
+/** @stable */
 export type FocusableRole = (typeof FOCUSABLE_ROLES)[number];
 
-/** The other WAI-ARIA 1.2 roles: a slot may declare them without `focus`. */
+/**
+ * The other WAI-ARIA 1.2 roles: a slot may declare them without `focus`.
+ * @stable
+ */
 export type StaticRole =
   | 'alert'
   | 'alertdialog'

@@ -11,8 +11,10 @@ import {
 } from './listboxRange';
 
 // Why a selection changed, passed on to the change it asks for.
+/** @experimental */
 type ChangeReason<Reason extends string> = { reason: Reason; event?: Event };
 
+/** @experimental */
 type KeySelection<Reason extends string> = {
   toggle: (key: string, why: ChangeReason<Reason>) => void;
   replace: (key: string, why: ChangeReason<Reason>) => void;
@@ -28,6 +30,7 @@ type KeySelection<Reason extends string> = {
 
 // The model on keys it reads and writes through callbacks. `set` returns
 // whether the change went through, so a refused one moves no anchor.
+/** @experimental */
 function createKeySelection<Reason extends string>(config: {
   keys: () => readonly string[];
   set: (keys: string[], why: ChangeReason<Reason>) => boolean;

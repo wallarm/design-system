@@ -2,10 +2,16 @@
 // Which page numbers a pagination shows, and where the gaps go. Pure, so it runs anywhere: on the
 // server and in any app's own markup. Equal to Zag's `getRange` on every case (the grid test pins it).
 
-/** One entry of a pagination's range: a page number, or a gap before or after the current page's neighbours. */
+/**
+ * One entry of a pagination's range: a page number, or a gap before or after the current page's neighbours.
+ * @experimental
+ */
 export type PaginationRangeItem = number | 'ellipsis-start' | 'ellipsis-end';
 
-/** What `paginationRange()` takes. */
+/**
+ * What `paginationRange()` takes.
+ * @experimental
+ */
 export interface PaginationRangeOptions {
   /** The current page, from 1. Clamped to the range. */
   page: number;
@@ -36,6 +42,7 @@ const clampPage = (page: number, pageCount: number) =>
  * ```ts
  * paginationRange({ page: 5, pageCount: 10 }) // [1, "ellipsis-start", 4, 5, 6, "ellipsis-end", 10]
  * ```
+ * @experimental
  */
 export function paginationRange({
   page,

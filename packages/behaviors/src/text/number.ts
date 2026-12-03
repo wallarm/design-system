@@ -7,7 +7,10 @@
 // format with no decimals are refused.
 const formatters = new Map<string, Intl.NumberFormat>();
 
-/** The `Intl.NumberFormat` for a locale and options, built once and reused, since formatters are slow to build. */
+/**
+ * The `Intl.NumberFormat` for a locale and options, built once and reused, since formatters are slow to build.
+ * @experimental
+ */
 export function numberFormatter(locale: string, options: Intl.NumberFormatOptions = {}) {
   const key = `${locale}|${JSON.stringify(options)}`;
   let formatter = formatters.get(key);
@@ -18,7 +21,10 @@ export function numberFormatter(locale: string, options: Intl.NumberFormatOption
   return formatter;
 }
 
-/** A value as people read it in the locale, like "$1,234.50" or "45%". Empty for a non-finite value. */
+/**
+ * A value as people read it in the locale, like "$1,234.50" or "45%". Empty for a non-finite value.
+ * @experimental
+ */
 export function formatNumber(value: number, locale: string, options?: Intl.NumberFormatOptions) {
   return Number.isFinite(value) ? numberFormatter(locale, options).format(value) : '';
 }
@@ -167,6 +173,7 @@ function symbolsFor(text: string, locale: string, options: Intl.NumberFormatOpti
  * Reads a number typed in a locale's format: its digits, group and decimal separators, minus
  * signs, and currency, percent and unit text. Percent formats divide by 100.
  * NaN when the text is not a number in this locale and format.
+ * @experimental
  */
 export function parseNumber(text: string, locale: string, options?: Intl.NumberFormatOptions) {
   const symbols = symbolsFor(text, locale, options);
@@ -180,7 +187,10 @@ export function parseNumber(text: string, locale: string, options?: Intl.NumberF
   return Number(symbols.percent.format(value));
 }
 
-/** Text that can still become a number while typing (`-`, `1.`, `$1,0`). */
+/**
+ * Text that can still become a number while typing (`-`, `1.`, `$1,0`).
+ * @experimental
+ */
 export function isPartialNumber(
   text: string,
   locale: string,
