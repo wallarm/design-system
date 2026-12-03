@@ -531,6 +531,30 @@ describe('createRovingFocus', () => {
     a.remove();
   });
 
+  it('ArrowDown skips a hidden toolbar button', async () => {
+    render(
+      <Root orientation='vertical'>
+        <Items only={['a', 'b', 'c', 'd']} />
+      </Root>,
+    );
+    button('b').setAttribute('hidden', '');
+    expect(await press('a', '{ArrowDown}')).toBe(button('c'));
+    expect(await press('c', '{ArrowUp}')).toBe(button('a'));
+  });
+
+  it('End, Home and typeahead skip a button inside [inert]', async () => {
+    render(
+      <Root typeahead>
+        <Items only={['a', 'b', 'c', 'd']} />
+      </Root>,
+    );
+    button('a').setAttribute('inert', '');
+    button('d').setAttribute('inert', '');
+    expect(await press('b', '{End}')).toBe(button('c'));
+    expect(await press('c', '{Home}')).toBe(button('b'));
+    expect(await press('b', 'd')).toBe(button('b'));
+  });
+
   describe('typeahead', () => {
     const fruits = ['apple', 'banana', 'blueberry', 'cherry'];
     function Fruits({ disabled = [] }: { disabled?: string[] }) {

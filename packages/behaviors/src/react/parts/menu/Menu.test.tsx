@@ -1,3 +1,6 @@
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
+// The hidden-item case is UI SDK's (tests/specs/menu.spec.ts, f52f0494), as a unit case; the
+// rest are ours.
 import { type ComponentProps, type ReactNode, StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -232,6 +235,34 @@ describe('menu primitive', () => {
     expect(highlighted()).toBe('Log out');
     await keys(document, ['ArrowUp']);
     expect(highlighted()).toBe('Support');
+  });
+
+  it('ArrowDown and ArrowUp skip items the page hides', async () => {
+    render(<Fixture />);
+    await openByKey();
+    item('GitHub').setAttribute('hidden', '');
+    await keys(document, ['ArrowDown']);
+    expect(highlighted()).toBe('Support');
+    await keys(document, ['ArrowUp']);
+    expect(highlighted()).toBe('Settings');
+  });
+
+  it('End and Home skip items inside [inert]', async () => {
+    render(
+      <Fixture
+        body={
+          <div inert>
+            <Item value='hidden-tail'>Archive</Item>
+          </div>
+        }
+      />,
+    );
+    await openByKey();
+    item('Settings').setAttribute('inert', '');
+    await keys(document, ['End']);
+    expect(highlighted()).toBe('Log out');
+    await keys(document, ['Home']);
+    expect(highlighted()).toBe('GitHub');
   });
 
   it('loop wraps past either end', async () => {

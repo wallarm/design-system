@@ -1,3 +1,6 @@
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
+// The hidden-tab case is UI SDK's (tests/specs/tabs.spec.ts, 8636bcf7), as a unit case; the rest
+// are ours.
 import {
   Activity,
   type ComponentProps,
@@ -235,6 +238,14 @@ describe('Tabs primitive', () => {
     expect(await press('a', '{End}')).toBe(tab('c'));
     expect(selected()).toEqual(['Tab c']);
     expect(stops()).toEqual([tab('c')]);
+  });
+
+  it('ArrowRight and ArrowLeft skip tabs the page hides', async () => {
+    render(<Fixture />);
+    tab('b').setAttribute('hidden', '');
+    expect(await press('a', '{ArrowRight}')).toBe(tab('c'));
+    expect(await press('c', '{ArrowLeft}')).toBe(tab('a'));
+    expect(shown()).toEqual(['Panel a']);
   });
 
   it('vertical orientation uses Up/Down', async () => {

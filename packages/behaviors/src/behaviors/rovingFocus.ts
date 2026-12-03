@@ -453,7 +453,11 @@ export function createRovingFocus<O, S>(
       const current = all[at];
       if (!current?.el) return;
       const rtl = getComputedStyle(current.el).direction === 'rtl';
-      const list = all.filter(focusable);
+      // Items the page hides, like one shown only in some states, are out of the keys' reach
+      // (UI SDK 8636bcf7, f52f0494). A data-mode row with no element keeps today's rule.
+      const reachable = (row: Row) =>
+        focusable(row) && (row === current || row.el === undefined || rendered(row.el));
+      const list = all.filter(reachable);
       if (options.move) {
         const mounted = list.filter(
           (row): row is Row & { el: HTMLElement } => row.el !== undefined,
@@ -498,7 +502,7 @@ export function createRovingFocus<O, S>(
       let from = list.indexOf(current);
       if (from === -1) {
         // A disabled item that still got focus: step from its place among the focusable ones.
-        const before = all.slice(0, at).filter(focusable).length;
+        const before = all.slice(0, at).filter(reachable).length;
         from = typeof step === 'number' && step > 0 ? before - 1 : before;
         if (typeof step === 'number' && !loop && (from + step < 0 || from + step >= list.length))
           return;
@@ -530,3 +534,7 @@ export function createRovingFocus<O, S>(
     typing: () => typeahead.active(),
   };
 }
+
+const rendered = (el: HTMLElement) =>
+  !el.closest('[inert]') &&
+  (el.checkVisibility?.({ visibilityProperty: true }) ?? !el.closest('[hidden]'));
