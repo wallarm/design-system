@@ -56,6 +56,7 @@ const usd = { style: 'currency', currency: 'USD' } as const;
 /** Puts the caret at `start` (to `end`), as a click there would. */
 const caret = (start: number, end = start) => input().setSelectionRange(start, end);
 const at = () => [input().selectionStart, input().selectionEnd];
+const cancel = (event: Event) => event.preventDefault();
 
 afterEach(() => {
   rs.useRealTimers();
@@ -379,6 +380,18 @@ describe('NumberInput primitive', () => {
     // Shift takes no large step on the wheel.
     fireEvent.wheel(input(), { deltaY: -100, shiftKey: true });
     expect(input().value).toBe('0');
+  });
+
+  // UI SDK c705ecf3, not ported (R288): Zag 1.43.3 `attachWheelListener` steps on a wheel the page
+  // already canceled, so DS NumberInput does too.
+  it.skip('the wheel steps a focused number input, unless the page canceled the event', () => {
+    render(<Field defaultValue={5} allowMouseWheel />);
+    act(() => input().focus());
+    fireEvent.wheel(input(), { deltaY: -100 });
+    expect(input().value).toBe('6');
+    screen.getByTestId('number-input').addEventListener('wheel', cancel, true);
+    fireEvent.wheel(input(), { deltaY: -100 });
+    expect(input().value).toBe('6');
   });
 
   it('the caret starts at the end, so a label click focuses there (N14)', () => {

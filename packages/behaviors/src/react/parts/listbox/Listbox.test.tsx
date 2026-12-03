@@ -131,6 +131,16 @@ describe('Listbox primitive', () => {
     expect(problems.join('\n')).toMatch(/aria-selected/);
   });
 
+  // UI SDK c1a9a865 (`page-keys.test.ts`); its scroll-picker case has no counterpart here.
+  it("a listbox's page keys move a page, and stop at the ends", async () => {
+    render(<Fixture aria-label='Letter' keys={[...'abcdefghijkl']} />);
+    expect(await keys('a', '{PageDown}')).toBe(option('k'));
+    await userEvent.keyboard('{PageDown}');
+    expect(document.activeElement).toBe(option('l'));
+    await userEvent.keyboard('{PageUp}{PageUp}');
+    expect(document.activeElement).toBe(option('a'));
+  });
+
   it('renders a named listbox of options with selection and state attributes', () => {
     render(<Fixture defaultValue='banana' />);
     const list = screen.getByRole('listbox', { name: 'Fruit' });
