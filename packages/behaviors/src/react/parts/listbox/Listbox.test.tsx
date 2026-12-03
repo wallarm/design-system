@@ -882,3 +882,21 @@ describe('Listbox primitive', () => {
     });
   });
 });
+
+// B19 probe (R294), titled by its UI SDK 64223f12 commit subject.
+describe('UI SDK 64223f12 listbox fixes', () => {
+  // 35162ea9, from packages/react/test/command-empty-announced-once.test.tsx. Ours announces no
+  // result count, so a list a filter empties leaves the saying to the app's empty part.
+  it("read a search with no match once, by the list's empty part", async () => {
+    const announced = rs.fn();
+    setAnnouncer(announced);
+    try {
+      const { rerender } = render(<Fixture />);
+      rerender(<Fixture keys={[]} />);
+      await act(() => new Promise(resolve => setTimeout(resolve, 1500)));
+      expect(announced).not.toHaveBeenCalled();
+    } finally {
+      setAnnouncer(undefined);
+    }
+  });
+});

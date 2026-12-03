@@ -1,4 +1,12 @@
-import { Activity, type ComponentProps, type FormEvent, type ReactNode } from 'react';
+import {
+  Activity,
+  type ChangeEvent,
+  type ComponentProps,
+  type FormEvent,
+  type ReactNode,
+  useState,
+} from 'react';
+import { flushSync } from 'react-dom';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
@@ -3624,3 +3632,150 @@ describe('key source', () => {
     );
   });
 });
+
+// B19 probes (R294): one case per UI SDK 64223f12 select fix, titled by its commit subject.
+// Ours has no search field of its own: the app filters `list` and owns its input (the lab's
+// SelectSearchInput), and a search keeps the highlight while its option shows (Zag's), moving it
+// to the first match only once the search hides it.
+describe('UI SDK 64223f12 select fixes', () => {
+  // 6d432b03, from tests/specs/select.search.spec.ts: results arriving after typing take the
+  // first match once the highlighted option left, and a highlight the arrows moved stays.
+  it("highlight the first match when a searchable select's results arrive", async () => {
+    const onValueChange = rs.fn();
+    const search = <input aria-label='Search' />;
+    const { rerender } = render(<Fixture header={search} onValueChange={onValueChange} />);
+    await openByKey();
+    expect(highlighted()).toBe('React');
+    rerender(
+      <Fixture header={search} onValueChange={onValueChange} list={[ITEMS[1]!, ITEMS[3]!]} />,
+    );
+    await act(settle);
+    expect(highlighted()).toBe('Vue');
+    await press(['Enter']);
+    expect(lastValue(onValueChange)).toEqual([['vue']]);
+    rerender(<Fixture header={search} onValueChange={onValueChange} />);
+    await openByKey();
+    // The open highlights the value, Vue.
+    await press(['ArrowDown']);
+    expect(highlighted()).toBe('Node.js');
+    rerender(
+      <Fixture header={search} onValueChange={onValueChange} list={[ITEMS[4]!, ITEMS[3]!]} />,
+    );
+    await act(settle);
+    expect(highlighted()).toBe('Node.js');
+  });
+
+  // 6d432b03's second half: results arriving after a search with no match. Skipped by R288:
+  // Zag 1.43.3 keeps the highlighted value through a search (collection changes never touch
+  // `highlightedValue`), so a DS list whose results arrive after no match highlights nothing.
+  it.skip('highlight results that arrive after a search with no matches', async () => {
+    const search = <input aria-label='Search' />;
+    const { rerender } = render(<Fixture header={search} />);
+    await openByKey();
+    rerender(<Fixture header={search} list={[]} />);
+    await act(settle);
+    expect(highlighted()).toBe(null);
+    rerender(<Fixture header={search} list={[ITEMS[4]!]} />);
+    await act(settle);
+    expect(highlighted()).toBe('Python');
+  });
+
+  // b1dcc335, from packages/react/test/select-resting-pointer.test.tsx. Skipped by R288: Zag
+  // 1.43.3's item `onPointerMove` highlights on any mouse pointermove (no movement check), so a
+  // DS list scrolled under a resting pointer in WebKit moves its highlight too.
+  it.skip("keep a select's highlight when the list scrolls under a resting pointer", async () => {
+    render(<Fixture />);
+    await click(trigger());
+    const move = (name: string, clientX: number) =>
+      fireEvent.pointerMove(option(name), { ...mouse, clientX, clientY: 30 });
+    move('Node.js', 10);
+    expect(highlighted()).toBe('Node.js');
+    move('Python', 10);
+    expect(highlighted()).toBe('Node.js');
+    move('Python', 11);
+    expect(highlighted()).toBe('Python');
+  });
+
+  // f1f87a34, from packages/react/test/select-search-flush-sync.test.tsx. Ours moves the
+  // highlight only off an option the search hides, so the query hides the highlighted one.
+  it("keep a select search field's text when its onChange flushes a render", async () => {
+    render(<FlushedSearch />);
+    await openByKey();
+    await press(['ArrowDown', 'ArrowDown', 'ArrowDown']);
+    expect(highlighted()).toBe('Python');
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Search' });
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    await act(async () => {
+      setValue.call(input, 'ja');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle();
+    });
+    expect(input.value).toBe('ja');
+    expect(screen.getAllByRole('option').map(el => el.textContent?.replace('✓', ''))).toEqual([
+      'Java',
+      'JavaScript',
+    ]);
+    expect(highlighted()).toBe('Java');
+  });
+
+  // f884ac52, from packages/react/test/select-value-icon-items.test.tsx. Ours has no value icon
+  // part: the lab's icon, like the label, comes from `items()`, which a closed select reads.
+  it("show a select's value icon with items before it opens", () => {
+    const value = <ValueText data-testid='value' />;
+    const { rerender } = render(<Fixture field={value} value={[['vue']]} />);
+    expect(screen.getByTestId('value')).toHaveTextContent('Vue');
+    rerender(<Fixture field={value} value={[]} />);
+    rerender(<Fixture field={value} value={[['java']]} />);
+    expect(screen.getByTestId('value')).toHaveTextContent('Java');
+    expect(listbox()).toBe(null);
+  });
+
+  // 35162ea9, from packages/react/test/command-empty-announced-once.test.tsx. Ours announces no
+  // result count, so the app's empty part (the lab's SelectEmptyState) is the only voice.
+  it("read a search with no match once, by the list's empty part", async () => {
+    const announced = rs.fn();
+    setAnnouncer(announced);
+    try {
+      const search = <input aria-label='Search' />;
+      const { rerender } = render(<Fixture header={search} />);
+      await openByKey();
+      rerender(<Fixture header={search} list={[]} />);
+      await act(() => new Promise(resolve => setTimeout(resolve, 1500)));
+      expect(announced).not.toHaveBeenCalled();
+    } finally {
+      setAnnouncer(undefined);
+    }
+  });
+
+  // 145936f7, from packages/core/test/busy-click.test.ts (its select half). Ours opens on click,
+  // as Zag's, with no press-and-hold to time; the case guards against one: a release that lands
+  // late on the option the press opened under it picks nothing.
+  it('time a trigger press hold by when the input happened', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture onValueChange={onValueChange} />);
+    const init = { bubbles: true, composed: true, ...mouse, clientX: 10, clientY: 10 };
+    trigger().dispatchEvent(new PointerEvent('pointerdown', init));
+    fireEvent.click(trigger());
+    await act(settle);
+    option('React').dispatchEvent(new PointerEvent('pointerup', init));
+    await act(settle);
+    expect(listbox()).not.toBe(null);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+});
+
+// f1f87a34's app: a search field whose onChange renders the filtered list at once.
+function FlushedSearch() {
+  const [query, setQuery] = useState('');
+  const shown = ITEMS.filter(node => node.label?.toLowerCase().includes(query.toLowerCase()));
+  const onChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const next = event.currentTarget.value;
+    flushSync(() => setQuery(next));
+  };
+  return (
+    <Fixture
+      list={shown}
+      header={<input aria-label='Search' value={query} onChange={onChange} />}
+    />
+  );
+}
