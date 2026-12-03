@@ -1,0 +1,79 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+import { describe, expect, it } from '@rstest/core';
+import { trustedEvent } from '../testing/input';
+import { isFocusFromKeyboard, moveFocus, restoreFocus, sourceOf, trackInput } from './modality';
+
+// Stand-ins for DOM events, so the source cases need no real event.
+const event = (type: string, init: Record<string, unknown> = {}) =>
+  ({ type, isTrusted: true, ...init }) as unknown as Event;
+
+describe('source', () => {
+  it('keys are the keyboard, and pointers say which kind they are', () => {
+    expect(sourceOf(event('keydown'))).toBe('keyboard');
+    expect(sourceOf(event('pointerdown', { pointerType: 'mouse', width: 1, height: 1 }))).toBe(
+      'mouse',
+    );
+    expect(sourceOf(event('pointerup', { pointerType: 'touch', width: 20, height: 20 }))).toBe(
+      'touch',
+    );
+    expect(sourceOf(event('pointerdown', { pointerType: 'pen', width: 1, height: 1 }))).toBe('pen');
+  });
+
+  it('a click with no pointer or key behind it is virtual', () => {
+    expect(sourceOf(event('click', { detail: 0 }))).toBe('virtual');
+  });
+
+  it('a pointer with no size and no pressure is made up, so virtual', () => {
+    expect(
+      sourceOf(event('pointerdown', { pointerType: 'touch', width: 0, height: 0, pressure: 0 })),
+    ).toBe('virtual');
+  });
+
+  it('an event a script dispatched is programmatic', () => {
+    expect(sourceOf(event('click', { isTrusted: false, detail: 1 }))).toBe('programmatic');
+  });
+});
+
+describe('modality', () => {
+  const pressKey = () =>
+    document.dispatchEvent(
+      trustedEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true })),
+    );
+
+  it('isFocusFromKeyboard is true after a key and false after a pointer press', async () => {
+    trackInput();
+    // The listeners install in a microtask; a key sent before it would be missed.
+    await Promise.resolve();
+    pressKey();
+    expect(isFocusFromKeyboard()).toBe(true);
+    document.dispatchEvent(
+      trustedEvent(new PointerEvent('pointerdown', { pointerType: 'mouse', bubbles: true })),
+    );
+    expect(isFocusFromKeyboard()).toBe(false);
+  });
+
+  it('restoreFocus and moveFocus never count as keyboard focus', async () => {
+    trackInput();
+    await Promise.resolve();
+    const button = document.createElement('button');
+    document.body.append(button);
+    let fromKeyboard: boolean | undefined;
+    button.addEventListener('focus', () => {
+      fromKeyboard = isFocusFromKeyboard();
+    });
+    pressKey();
+    expect(isFocusFromKeyboard()).toBe(true);
+    restoreFocus(button);
+    expect(fromKeyboard).toBe(false);
+    button.blur();
+    fromKeyboard = undefined;
+    moveFocus(button);
+    expect(fromKeyboard).toBe(false);
+    button.remove();
+  });
+
+  it('trustedEvent marks only the events it is given', () => {
+    expect(sourceOf(trustedEvent(new MouseEvent('click', { detail: 1 })))).not.toBe('programmatic');
+    expect(sourceOf(new MouseEvent('click', { detail: 1 }))).toBe('programmatic');
+  });
+});

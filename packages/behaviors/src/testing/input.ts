@@ -2,6 +2,21 @@
 // The event sequences a browser sends for a person's keys and typing, in the
 // order it sends them. A DOM made for tests has no Tab, so Tab follows tab
 // order here.
+import { trustSent } from '../kernel/trusted';
+
+// The events the testing kit marks as a person's, since a test DOM can't.
+const sent = new WeakSet<Event>();
+trustSent(sent);
+
+/**
+ * Marks `event` as one a person caused, so `sourceOf` reads its input kind rather than
+ * `programmatic`. `keys()` leaves its events untrusted.
+ * @experimental
+ */
+function trustedEvent<E extends Event>(event: E): E {
+  sent.add(event);
+  return event;
+}
 
 const focusable =
   'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable=false])';
@@ -173,4 +188,4 @@ async function keys(doc: Document, names: string[], scope?: Element) {
   }
 }
 
-export { keys, settle };
+export { keys, settle, trustedEvent };

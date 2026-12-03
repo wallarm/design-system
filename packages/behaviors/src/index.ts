@@ -283,10 +283,12 @@ export {
 } from './kernel/definePrimitive';
 export { type ComposingEvent, isComposing } from './kernel/events';
 export { type Ids, partId } from './kernel/ids';
+export { isFocusFromKeyboard, sourceOf } from './kernel/modality';
 export type { FocusableRole, StaticRole } from './kernel/roles';
 export type {
   Attrs,
   ChangeDetails,
+  ChangeSource,
   Focus,
   ListHighlightDetails,
   PrimitiveContext,
