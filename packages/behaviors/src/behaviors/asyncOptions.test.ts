@@ -8,6 +8,27 @@ afterEach(() => {
 });
 
 describe('createAsyncOptions', () => {
+  // UI SDK 91bea177 (packages/core/test/async-options-empty-result.test.ts).
+  test('a loader that resolves to nothing leaves no items and stops loading', async () => {
+    rs.useFakeTimers();
+    const options = createAsyncOptions(() => Promise.resolve(null as unknown as string[]), {
+      debounce: 0,
+    });
+    options.setQuery('pa');
+    await rs.advanceTimersByTimeAsync(10);
+    expect(options.getState()).toMatchObject({ status: 'idle', items: [] });
+  });
+
+  test('a loader that resolves nothing leaves the list idle and empty', async () => {
+    rs.useFakeTimers();
+    const options = createAsyncOptions(() => Promise.resolve(undefined as unknown as string[]), {
+      debounce: 0,
+    });
+    options.setQuery('pa');
+    await rs.advanceTimersByTimeAsync(10);
+    expect(options.getState()).toMatchObject({ status: 'idle', items: [], hasMore: false });
+  });
+
   test('waits for typing to pause and lands only the latest answer', async () => {
     rs.useFakeTimers();
     const calls: string[] = [];

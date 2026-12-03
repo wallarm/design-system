@@ -33,6 +33,10 @@ function Named() {
   return <input aria-label='Display name' ref={useNativeField()} />;
 }
 
+function Photo() {
+  return <input type='file' aria-label='Photo' data-testid='f' ref={useNativeField()} />;
+}
+
 function Controlled() {
   const [value, setValue] = useState('');
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => setValue(event.target.value);
@@ -183,6 +187,47 @@ describe('useNativeField', () => {
       result = instance?.api.setValue('john') ?? false;
     });
     expect(result).toBe(true);
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  // Ours: 1b357fa7 on the api; a file input takes only an empty value from code.
+  it('setValue refuses text on a file input', () => {
+    const change = rs.fn();
+    watchers.change = change;
+    const add = spyAdd();
+    render(<Photo />);
+    const [instance] = add.mock.calls[0] ?? [];
+    let result: boolean | undefined;
+    expect(() => {
+      result = instance?.api.setValue('a.txt');
+    }).not.toThrow();
+    expect(result).toBe(false);
+    expect(instance?.store.get()).toEqual({ value: '' });
+    expect(instance?.api.setValue('')).toBe(true);
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  // UI SDK 1b357fa7 (core agent.test.ts), on our React hook. Ours: the bridge turns the step down
+  // before the primitive with its own message, so that is what the error says.
+  it('a file input takes no text, so a set fails and its value stays as it was', async () => {
+    const agent = createAgent();
+    const change = rs.fn();
+    watchers.change = change;
+    render(<Photo />);
+    const outcome = await agent.act({
+      steps: [{ ref: 'Photo', action: 'setValue', args: ['photo.png'] }],
+    });
+    expect(outcome).toMatchObject({
+      ok: false,
+      error: {
+        step: 0,
+        message: expect.stringContaining("takes files, and a step's text isn't one"),
+      },
+    });
+    const photo = agent.snapshot().find(each => each.label === 'Photo');
+    expect(outcome.values[`${photo?.ref} Photo`]).toBe('');
+    expect(photo?.value).toBe('');
+    expect((screen.getByTestId('f') as HTMLInputElement).value).toBe('');
     expect(change).not.toHaveBeenCalled();
   });
 });
