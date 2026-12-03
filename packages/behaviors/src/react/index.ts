@@ -17,6 +17,7 @@ export {
   type MenuParts,
 } from './ListItems';
 export { mergeProps, mergeRefs, useMergedRef } from './mergeProps';
+export { OverlayHost, type OverlayHostProps } from './OverlayHost';
 export { Portal, type PortalProps } from './Portal';
 export {
   AccordionContent,

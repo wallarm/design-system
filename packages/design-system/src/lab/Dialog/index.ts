@@ -1,3 +1,4 @@
+export { ConfirmHost } from './ConfirmHost';
 export {
   Dialog,
   type DialogOpenChangeDetails,

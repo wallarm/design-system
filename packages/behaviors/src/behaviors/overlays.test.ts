@@ -50,6 +50,19 @@ describe('createOverlays', () => {
     expect(registry.hasHost()).toBe(false);
   });
 
+  it('hasHost() with no type counts every host', () => {
+    const registry = createOverlays();
+    const detach = registry.attachHost('confirm');
+    expect(registry.hasHost()).toBe(true);
+    expect(registry.hasHost('confirm')).toBe(true);
+    expect(registry.hasHost('toaster')).toBe(false);
+    detach();
+    expect(registry.hasHost()).toBe(false);
+    // A host with no type, like an older copy's, renders every type.
+    registry.attachHost();
+    expect(registry.hasHost('toaster')).toBe(true);
+  });
+
   it('a re-import shares overlays', async () => {
     rs.resetModules();
     const copy: typeof import('./overlays') = await import('./overlays');
@@ -89,6 +102,19 @@ describe('the missing host warning', () => {
     registry.mount('toaster', {});
     rs.advanceTimersByTime(1000);
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("a toast region alone doesn't silence a confirm's WDS-B040", () => {
+    const store = sharedToastStore();
+    render(createElement(ToastRegion, { store }));
+    overlays.mount('confirm', {});
+    rs.advanceTimersByTime(1000);
+    expect(warn).toHaveBeenCalledWith(
+      '[behaviors] A confirm opened, but no host renders it. (WDS-B040)',
+    );
+    for (const entry of overlays.entries())
+      if (entry.type === 'confirm') overlays.unmount(entry.id);
+    cleanup();
   });
 
   it('stays quiet when the overlay is gone by then', () => {

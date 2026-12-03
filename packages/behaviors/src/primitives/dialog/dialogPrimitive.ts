@@ -105,6 +105,10 @@ export interface DialogApi {
 }
 
 type ContentProps = { parentLayer?: () => Layer | null };
+type CloseProps = {
+  /** What `open()` resolves with as `returnValue` when this closes it, like `"confirm"`. */
+  value?: string;
+};
 type TriggerProps = {
   /** Keys that press it, like `"mod+k"`, while it's in the page; also its `aria-keyshortcuts`. */
   shortcut?: string;
@@ -476,12 +480,20 @@ export const dialog = definePrimitive({
     },
     close: {
       typeOnButtonHost: true,
-      attrs: () => ({ type: 'button' }),
+      props: slotProps<CloseProps>({ value: 'string' }),
+      // The value stays the button's attribute too, as a plain button's would.
+      attrs: (_s, view) => ({ type: 'button', value: view.props.value }),
       on: {
         click: (event, ctx) => {
           // Zag's close trigger: the press stays with the dialog.
           event.stopPropagation();
-          ctx.api.setOpen(false, 'close-press', event);
+          const { value } = ctx.props;
+          ctx.api.setOpen(
+            false,
+            'close-press',
+            event,
+            value === undefined ? undefined : { returnValue: value },
+          );
         },
       },
     },

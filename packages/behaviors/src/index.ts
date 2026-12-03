@@ -308,7 +308,11 @@ export {
 } from './image/cropImage';
 export { accessibleName, hasAccessibleName } from './kernel/accessibleName';
 export { changeDetails } from './kernel/changeDetails';
-export { createController, isControllerAttached } from './kernel/controller';
+export {
+  type ControllerSubscription,
+  createController,
+  isControllerAttached,
+} from './kernel/controller';
 export { createChange } from './kernel/createChange';
 export {
   definePrimitive,
@@ -446,6 +450,13 @@ export {
   type DateRangeInputValue,
   dateRangeInput,
 } from './primitives/dateInput/dateRangeInputPrimitive';
+export {
+  type ConfirmEntry,
+  type ConfirmOptions,
+  confirm,
+  createAlertDialogController,
+  createConfirm,
+} from './primitives/dialog/confirm';
 export {
   type DialogApi,
   type DialogOptions,

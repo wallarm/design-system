@@ -2,7 +2,7 @@
 // The overlay host: a registry of overlays opened imperatively from anywhere,
 // like `toast()` and `confirm()`, and later sheets. Each framework has one host
 // component that the app mounts once. It renders every entry by its type.
-// Core never renders anything itself. Today the toast region is the only host.
+// Core never renders anything itself. The toast region hosts toasters, `OverlayHost` confirms.
 import { DEV, devWarn } from '../kernel/dev';
 
 /**
@@ -36,10 +36,13 @@ export type Overlays = {
   entries(): readonly OverlayEntry[];
   /** Calls `listener` whenever an overlay is added or removed. Returns a function that stops it. */
   subscribe(listener: () => void): () => void;
-  /** Counts a host that renders this registry. Hosts call it while mounted. Returns a release. */
-  attachHost(): () => void;
-  /** Whether a host is mounted to render the overlays. */
-  hasHost(): boolean;
+  /**
+   * Counts a host that renders this registry's overlays of `type`, or of every type when it names
+   * none. Hosts call it while mounted. Returns a release.
+   */
+  attachHost(type?: string): () => void;
+  /** Whether a host is mounted to render overlays of `type`; with no type, whether any is. */
+  hasHost(type?: string): boolean;
 };
 
 let count = 0;
@@ -53,7 +56,11 @@ export function createOverlays(): Overlays {
   // Replaced on every change, so a framework can compare snapshots by identity.
   let entries: readonly OverlayEntry[] = [];
   const listeners = new Set<() => void>();
-  let hosts = 0;
+  // Hosts by the type they render; `''` renders every type (a host that names none, like an older copy's).
+  const hosts = new Map<string, number>();
+  const hostsOf = (type: string) => hosts.get(type) ?? 0;
+  const hasHost = (type?: string) =>
+    type === undefined ? [...hosts.values()].some(Boolean) : hostsOf('') + hostsOf(type) > 0;
 
   const notify = () => {
     for (const listener of listeners) listener();
@@ -76,7 +83,7 @@ export function createOverlays(): Overlays {
       // A host that mounts in the same task, like during hydration, still counts.
       if (DEV && typeof window !== 'undefined') {
         setTimeout(() => {
-          if (!hosts && !rendered?.() && entries.some(entry => entry.id === id)) {
+          if (!hasHost(type) && !rendered?.() && entries.some(entry => entry.id === id)) {
             devWarn('WDS-B040', `[behaviors] A ${type} opened, but no host renders it.`);
           }
         }, 1000);
@@ -91,17 +98,17 @@ export function createOverlays(): Overlays {
         listeners.delete(listener);
       };
     },
-    attachHost() {
-      hosts++;
+    attachHost(type = '') {
+      hosts.set(type, hostsOf(type) + 1);
       let attached = true;
       return () => {
         if (attached) {
-          hosts--;
+          hosts.set(type, hostsOf(type) - 1);
         }
         attached = false;
       };
     },
-    hasHost: () => hosts > 0,
+    hasHost,
   };
 }
 

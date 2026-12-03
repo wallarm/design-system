@@ -249,7 +249,13 @@ export function openResult<R extends string>(
     return () => {
       unsubscribe();
       unlisten();
-      settle({ reason: 'unmount', source: 'programmatic' });
+      // A close that unmounts it before its microtask (nothing animating, the host drops it at
+      // once) still answers with its own reason and `returnValue`.
+      settle(
+        !ctx.store.get().open && requested
+          ? requested
+          : { reason: 'unmount', source: 'programmatic' },
+      );
     };
   });
   const unopened = () =>

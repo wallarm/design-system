@@ -1325,12 +1325,13 @@ describe('Look parity with components/Dialog', () => {
 });
 
 describe('Public API', () => {
-  it('has a lab story for every DS story', () => {
-    expect(Object.keys(LabStories).sort()).toEqual(Object.keys(DsStories).sort());
+  it('has a lab story for every DS story, plus Confirm', () => {
+    expect(Object.keys(LabStories).sort()).toEqual([...Object.keys(DsStories), 'Confirm'].sort());
   });
 
-  it('exports these values', () => {
+  it('exports these values (plus the lab-only ConfirmHost, L2-06)', () => {
     expect(Object.keys(LabIndex).sort()).toEqual([
+      'ConfirmHost',
       'Dialog',
       'DialogBody',
       'DialogClose',
