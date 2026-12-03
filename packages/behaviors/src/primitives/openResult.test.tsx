@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { afterEach, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { createController } from '../kernel/controller';
@@ -139,4 +140,48 @@ it('a controller opens a dialog rendered elsewhere', async () => {
     dialog.setOpen(false, 'close-press');
   });
   expect(await result).toEqual({ reason: 'close-press', source: 'programmatic' });
+});
+
+// An unsaved-changes guard: the owner ignores a close it is asked for, says so, and closes later.
+let closeOwner: () => void = () => undefined;
+function Guarded() {
+  const [open, setOpen] = useState(false);
+  const [refused, setRefused] = useState(0);
+  closeOwner = () => setOpen(false);
+  const handleOpenChange = (next: boolean) => {
+    if (next) setOpen(true);
+    else setRefused(count => count + 1);
+  };
+  return (
+    <Root open={open} onOpenChange={handleOpenChange}>
+      <Probe />
+      <output data-testid='refused'>{refused}</output>
+      <Portal>
+        <Positioner>
+          <Content data-testid='content'>
+            <Title>Title</Title>
+          </Content>
+        </Positioner>
+      </Portal>
+    </Root>
+  );
+}
+
+it("a close the owner refused does not name the owner's own later close", async () => {
+  render(<Guarded />);
+  let result: ReturnType<DialogApi['open']> | undefined;
+  act(() => {
+    result = dialogApi().open();
+  });
+  await flush();
+  act(() => {
+    document.dispatchEvent(
+      trustedEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+    );
+  });
+  expect(screen.getByTestId('refused')).toHaveTextContent('1');
+  expect(content()).not.toBeNull();
+  act(() => closeOwner());
+  await flush();
+  expect(await result).toEqual({ reason: 'imperative', source: 'programmatic' });
 });
