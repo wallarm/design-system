@@ -69,6 +69,8 @@ function ariaKeyshortcuts(shortcut: string, onApple: boolean) {
  * @stable
  */
 export function matchesKey(event: KeyboardEvent, key: string): boolean {
+  // Chrome's autofill sends a keydown that isn't a KeyboardEvent, with no key.
+  if (typeof event.key !== 'string') return false;
   const name = key.length === 1 ? key.toUpperCase() : key;
   const typed = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   if (name === 'Space') return typed === ' ';
@@ -83,7 +85,8 @@ const parsed = [new Map<string, string[]>(), new Map<string, string[]>()];
 
 /**
  * Whether a key press matches a shortcut like `"mod+k"`: `mod` is Command on Apple platforms and
- * Control elsewhere, and the modifiers must match exactly. The key matches as `matchesKey`.
+ * Control elsewhere, and the modifiers must match exactly. The key matches as `matchesKey`. A
+ * symbol matches whether or not the layout needs Shift to type it, like `"?"`.
  * @experimental
  */
 export function matchesShortcut(
@@ -97,12 +100,17 @@ export function matchesShortcut(
     keys = ariaKeyshortcuts(shortcut, onApple).split('+');
     cache.set(shortcut, keys);
   }
+  const key = keys.at(-1) ?? '';
+  const shift = keys.includes('Shift');
+  // A symbol's Shift is how the layout types it, like "?" on Shift+/ in US.
+  const symbol =
+    !shift && key.length === 1 && !/\d/.test(key) && key.toLowerCase() === key.toUpperCase();
   return (
-    matchesKey(event, keys.at(-1) ?? '') &&
+    matchesKey(event, key) &&
     event.metaKey === keys.includes('Meta') &&
     event.ctrlKey === keys.includes('Control') &&
     event.altKey === keys.includes('Alt') &&
-    event.shiftKey === keys.includes('Shift')
+    (symbol || event.shiftKey === shift)
   );
 }
 

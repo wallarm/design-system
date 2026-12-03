@@ -30,7 +30,7 @@ Ported files (keep this list current):
 - `src/behaviors/modal.ts` and `modal.test.ts`, from `packages/core/src/foundation/popups/modal.ts`, `foundation/platform/style.ts` and `foundation/platform/env.ts`
 - `src/behaviors/focusTrap.ts` and `focusTrap.test.ts`, from `packages/core/src/foundation/popups/popup.ts` (the Tab wrap from the trap mode) and `packages/core/test/focus-trap.test.ts` (the radio-group cases)
 - `src/primitives/scrollArea/scrollAreaModel.ts`, `scrollAreaModel.test.ts` and the view binds in `scrollAreaPrimitive.ts`, from `packages/core/src/components/scroll-area/*` and `packages/core/test/scroll-area.test.ts`
-- `src/behaviors/shortcut.ts` and `shortcut.test.ts`, from `packages/core/src/foundation/platform/platform.ts` and `packages/core/test/shortcuts.test.ts`
+- `src/behaviors/shortcut.ts` and `shortcut.test.ts`, from `packages/core/src/foundation/platform/platform.ts` and `packages/core/test/shortcuts.test.ts`; fixes from 64223f12: 4c9967d1, ac251ffb
 - `src/primitives/toast/toaster.ts`, `toastTimers.ts`, `toaster.test.ts` and `toastTimers.test.ts`, from `packages/core/src/components/toast/{toaster,toast-timers}.ts` and `packages/core/test/toast.test.ts`
 - `src/primitives/toast/toastRegionPrimitive.ts` (`naturalHeight`, the ResizeObserver measure and the attention listeners), from `packages/core/src/components/toast/toast-dom.ts` (`naturalHeight`, `watchAttention`) and `packages/core/src/components/toast/toast-api.ts` (`bindToast` measure); fixes from 64223f12: 2087c1e4
 - `src/behaviors/presence.ts` (`whenFinished` and its duration helpers; transitions ignored, `measured` dropped) and `presenceSettle.test.ts`, from `packages/core/src/foundation/motion/presence.ts`

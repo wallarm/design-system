@@ -23,6 +23,37 @@ function key(init: {
 }
 
 describe('matching shortcuts', () => {
+  it("a keydown with no key, like Chrome's autofill sends, matches nothing", () => {
+    const autofill = new Event('keydown') as KeyboardEvent;
+    expect(matchesShortcut(autofill, 'f6', true)).toBe(false);
+    expect(matchesShortcut(autofill, 'mod+k', false)).toBe(false);
+  });
+
+  it('a symbol matches the character it types, whether or not the layout needs Shift for it', () => {
+    const typed = (init: Parameters<typeof key>[0], shortcut: string) =>
+      matchesShortcut(key(init), shortcut, false);
+    expect(typed({ key: '?', code: 'Slash', shift: true }, '?')).toBe(true);
+    expect(typed({ key: '!', code: 'Digit1', shift: true }, '!')).toBe(true);
+    expect(typed({ key: '!', code: 'Slash' }, '!')).toBe(true);
+    expect(typed({ key: '?', code: 'Slash', shift: true }, 'shift+?')).toBe(true);
+    expect(typed({ key: '!', code: 'Slash' }, 'shift+!')).toBe(false);
+    expect(typed({ key: '?', code: 'Slash', shift: true, ctrl: true }, '?')).toBe(false);
+    expect(typed({ key: 'A', code: 'KeyA', shift: true }, 'a')).toBe(false);
+    expect(typed({ key: 'Ä', code: 'Quote', shift: true }, 'ä')).toBe(false);
+  });
+
+  it('a keydown with no key matches nothing and throws nothing', () => {
+    expect(matchesKey(new Event('keydown') as KeyboardEvent, 'k')).toBe(false);
+    const spy = rs.fn();
+    const unbind = bindShortcut(document, event => matchesShortcut(event, 'mod+k'), spy);
+    try {
+      expect(() => document.dispatchEvent(new Event('keydown'))).not.toThrow();
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      unbind();
+    }
+  });
+
   it('letters match the typed key, case-insensitively', () => {
     expect(matchesShortcut(key({ key: 'n', code: 'KeyN', meta: true }), 'mod+n', true)).toBe(true);
     expect(
