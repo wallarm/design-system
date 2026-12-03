@@ -16,7 +16,7 @@ import { isComposing } from '../../kernel/events';
 import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 import { type PathMatch, type PathNode, pathSearch } from '../../text/pathSearch';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
-import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
+import { contentUpdate, type OverlayState, stopExit, trackPresence, whileOpen } from '../overlay';
 import { initialFocus, restoresFocus, tabbables } from '../popover/popoverPrimitive';
 import {
   type CheckState,
@@ -104,6 +104,8 @@ export interface SelectOptions {
   defaultCustom?: unknown;
   open?: boolean;
   defaultOpen?: boolean;
+  /** Called once the content has finished animating in (`true`), or out and unmounted (`false`). */
+  onOpenChangeComplete?: (open: boolean) => void;
   onOpenChange?: (open: boolean, details: ChangeDetails<SelectReason>) => void;
   highlightedValue?: string | null;
   defaultHighlightedValue?: string | null;
@@ -213,6 +215,11 @@ export interface SelectState extends OverlayState {
 
 /** @experimental */
 export interface SelectApi {
+  /**
+   * Resolves once the content's enter or exit animation has finished; at once when nothing animates.
+   * @experimental
+   */
+  settled(): Promise<void>;
   /** Opens or closes it through `onOpenChange`; false when canceled. */
   setOpen(open: boolean, reason?: SelectReason, event?: Event): boolean;
   /** Sets the value through `onValueChange`; false when canceled. */
@@ -424,6 +431,7 @@ export const select = definePrimitive({
   }),
   controlled: ['open', 'value'],
   options: {
+    onOpenChangeComplete: 'callback',
     items: 'action',
     allowParentSelection: 'boolean',
     parentLabel: 'action',
@@ -447,6 +455,7 @@ export const select = definePrimitive({
     value: 'value',
   },
   api: (ctx): SelectInternals => {
+    const presence = trackPresence(ctx);
     const change = createChange(ctx);
     const { store, options } = ctx;
     let trigger: HTMLElement | null = null;
@@ -1228,6 +1237,7 @@ export const select = definePrimitive({
         setOpen(false, 'action-press', event);
       },
       highlight,
+      settled: presence.settled,
       layer: () => layer,
       leaves: value =>
         value.map(path => {
@@ -1377,6 +1387,7 @@ export const select = definePrimitive({
         });
       },
       bindContent: (el, parent) => {
+        presence.see(el);
         content = el;
         const stop = whileOpen(store, () => {
           const own = pushLayer({

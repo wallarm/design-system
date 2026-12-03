@@ -3,7 +3,7 @@ import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
-import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
+import { contentUpdate, type OverlayState, stopExit, trackPresence, whileOpen } from '../overlay';
 
 /** @experimental */
 export type HoverCardReason =
@@ -18,6 +18,8 @@ export type HoverCardReason =
 export interface HoverCardOptions {
   open?: boolean;
   defaultOpen?: boolean;
+  /** Called once the content has finished animating in (`true`), or out and unmounted (`false`). */
+  onOpenChangeComplete?: (open: boolean) => void;
   /** `reopen` is true for an open while the content still fades out from the last close. */
   onOpenChange?: (
     open: boolean,
@@ -39,6 +41,11 @@ export interface HoverCardState extends OverlayState {
 
 /** @experimental */
 export interface HoverCardApi {
+  /**
+   * Resolves once the content's enter or exit animation has finished; at once when nothing animates.
+   * @experimental
+   */
+  settled(): Promise<void>;
   /** Opens or closes it at once through `onOpenChange`; false when canceled. */
   setOpen(open: boolean, reason?: HoverCardReason, event?: Event): boolean;
   /** The open card's layer: the logical parent of a popover or tooltip opened from inside it. */
@@ -71,8 +78,15 @@ export const hoverCard = definePrimitive({
     return { open, mounted: open, pointer: false };
   },
   controlled: ['open'],
-  options: { openDelay: 'number', closeDelay: 'number', positioning: 'value', open: 'boolean' },
+  options: {
+    onOpenChangeComplete: 'callback',
+    openDelay: 'number',
+    closeDelay: 'number',
+    positioning: 'value',
+    open: 'boolean',
+  },
   api: (ctx): HoverCardApi => {
+    const presence = trackPresence(ctx);
     const change = createChange(ctx);
     const { store } = ctx;
     const options = ctx.options;
@@ -131,6 +145,7 @@ export const hoverCard = definePrimitive({
 
     return {
       setOpen,
+      settled: presence.settled,
       layer: () => layer,
       bindTrigger: el => {
         trigger = el;
@@ -145,6 +160,7 @@ export const hoverCard = definePrimitive({
             : () => undefined,
         ),
       bindContent: (el, parent) => {
+        presence.see(el);
         const stop = whileOpen(store, () => {
           const own = pushLayer({
             preset: 'popover',

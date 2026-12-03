@@ -120,7 +120,7 @@ export {
   type Side,
   type VirtualReference,
 } from './behaviors/position';
-export { animates, whenExitEnds } from './behaviors/presence';
+export { animates, settled, whenExitEnds } from './behaviors/presence';
 export { holdToRepeat } from './behaviors/repeat';
 export {
   createResize,

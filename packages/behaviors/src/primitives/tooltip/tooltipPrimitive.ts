@@ -3,7 +3,7 @@ import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, Store } from '../../kernel/types';
-import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
+import { contentUpdate, type OverlayState, stopExit, trackPresence, whileOpen } from '../overlay';
 
 /** @stable */
 export type TooltipReason =
@@ -24,6 +24,8 @@ export type TooltipReason =
 export interface TooltipOptions {
   open?: boolean;
   defaultOpen?: boolean;
+  /** Called once the content has finished animating in (`true`), or out and unmounted (`false`). */
+  onOpenChangeComplete?: (open: boolean) => void;
   onOpenChange?: (open: boolean, details: ChangeDetails<TooltipReason>) => void;
   /** Hover time before it opens, in ms. Default 400, as in Ark. */
   openDelay?: number;
@@ -51,6 +53,11 @@ export interface TooltipState extends OverlayState {
 
 /** @experimental */
 export interface TooltipApi {
+  /**
+   * Resolves once the content's enter or exit animation has finished; at once when nothing animates.
+   * @experimental
+   */
+  settled(): Promise<void>;
   /** Opens or closes it at once through `onOpenChange`; false when canceled. */
   setOpen(open: boolean, reason?: TooltipReason, event?: Event): boolean;
   /** For the parts: each binds its element, and the returned cleanup unbinds it. */
@@ -156,6 +163,7 @@ export const tooltip = definePrimitive({
   },
   sync,
   options: {
+    onOpenChangeComplete: 'callback',
     openDelay: 'number',
     closeDelay: 'number',
     closeOnPointerDown: 'boolean',
@@ -167,6 +175,7 @@ export const tooltip = definePrimitive({
     open: 'boolean',
   },
   api: (ctx): TooltipApi => {
+    const presence = trackPresence(ctx);
     const change = createChange(ctx);
     const { store } = ctx;
     const options = ctx.options;
@@ -247,6 +256,7 @@ export const tooltip = definePrimitive({
     });
 
     return {
+      settled: presence.settled,
       setOpen,
       bindTrigger: el => {
         trigger = el;
@@ -259,6 +269,7 @@ export const tooltip = definePrimitive({
           trigger ? autoPosition(trigger, el, options().positioning) : () => undefined,
         ),
       bindContent: (el, parent) => {
+        presence.see(el);
         const stop = whileOpen(store, () => {
           const own = pushLayer({
             preset: 'tooltip',
