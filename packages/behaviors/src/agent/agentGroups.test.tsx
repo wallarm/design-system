@@ -563,6 +563,25 @@ describe('agent checkbox group items', () => {
     expect(await act1('Toppings', 'setAll', [false])).toMatchObject({ ok: true });
     expect(values).toEqual([['a', 'b'], []]);
   });
+
+  it("setAll(false) keeps a disabled checkbox's check, which a person can't take off", async () => {
+    const values: string[][] = [];
+    const onValueChange = (value: string[]) => {
+      values.push(value);
+    };
+    render(
+      <Checkbox.GroupRoot
+        aria-label='Toppings'
+        defaultValue={['a', 'c']}
+        onValueChange={onValueChange}
+      >
+        <Box value='a' text='A' />
+        <Box value='c' text='C' disabled />
+      </Checkbox.GroupRoot>,
+    );
+    expect(await act1('Toppings', 'setAll', [false])).toMatchObject({ ok: true });
+    expect(values).toEqual([['c']]);
+  });
 });
 
 describe('agent tree item names', () => {
