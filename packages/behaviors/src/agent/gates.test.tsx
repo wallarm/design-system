@@ -608,6 +608,36 @@ describe('data-agent-secret', () => {
     expect(JSON.stringify(agent.snapshot())).not.toContain('swordfish');
     expect(onPage(agent)[0]?.value).toBe('[redacted]');
   });
+
+  // Ours: upstream 64223f12 reads these with the secret text in.
+  it("text inside a marked element reaches neither a dialog's description nor a row", () => {
+    const agent = createAgent();
+    render(
+      <>
+        <Dialog.Root defaultOpen modal={false}>
+          <Dialog.Positioner>
+            <Dialog.Content aria-label='Your API key'>
+              <Dialog.Description>
+                Copy <span data-agent-secret=''>sk-live-SECRET1</span> now
+              </Dialog.Description>
+            </Dialog.Content>
+          </Dialog.Positioner>
+        </Dialog.Root>
+        <ul>
+          <li>
+            <span data-agent-secret=''>sk-live-SECRET3</span> Key
+            <Checkbox.Root>
+              <Checkbox.Control />
+              <Checkbox.Label>Enabled</Checkbox.Label>
+              <Checkbox.Input />
+            </Checkbox.Root>
+          </li>
+        </ul>
+      </>,
+    );
+    expect(JSON.stringify(agent.snapshot())).not.toContain('sk-live');
+    expect(onPage(agent).find(found => found.label === 'Enabled')?.row).toBe('Key');
+  });
 });
 
 describe('data-agent-human', () => {
