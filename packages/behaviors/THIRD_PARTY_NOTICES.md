@@ -47,7 +47,7 @@ Ported files (keep this list current):
 - `src/collections/treeChecked.ts` and `treeChecked.test.ts`, from `foundation/lists/tree-checked.ts` and `test/tree-checked.test.ts`
 - `src/collections/treeCollection.ts` and `treeCollection.test.ts`, from `foundation/lists/tree-collection.ts` and `test/tree-collection.test.ts`
 - `src/text/locale.ts` and `locale.test.ts`, from `foundation/text/locale.ts` and `test/locale.test.ts`
-- `src/date/{plainDate,week,format,parse}.ts` and `{plainDate,week,format,parse}.test.ts`, from `packages/core/src/foundation/date/{plain-date,week,format,parse}.ts` and `packages/core/test/date.test.ts`
+- `src/date/{plainDate,week,format,parse}.ts` and `{plainDate,week,format,parse}.test.ts`, from `packages/core/src/foundation/date/{plain-date,week,format,parse}.ts` and `packages/core/test/date.test.ts`; fixes from 64223f12: e844918d (`parse`)
 - `src/date/time.ts` and the ported cases of `time.test.ts`, from `packages/core/src/components/date-input/date-input-model.ts` and `packages/core/test/date-input.test.ts`
 - `src/primitives/dateInput/dateInputModel.ts` and the ported cases of `dateInputModel.test.ts`, from `packages/core/src/components/date-input/date-input-model.ts` and `packages/core/test/date-input.test.ts`
 - `src/primitives/dateInput/dateInputPrimitive.ts` (the api and slots) and the api cases of `src/react/parts/dateInput/DateInput.test.tsx`, from `packages/core/src/components/date-input/{date-input-api,date-input-parts,date-input,time-input}.ts` and `packages/core/test/date-input.test.ts`
@@ -56,7 +56,7 @@ Ported files (keep this list current):
 - `src/primitives/calendar/calendarPrimitive.ts` (api and slots, controller dropped) and the api cases of `src/react/parts/calendar/Calendar.test.tsx`, from `packages/core/src/components/calendar/{calendar-api,calendar}.ts` and `packages/core/test/calendar.test.ts`
 - The `pageLocale`, `bindPageLocale` and `localeOf` additions to `src/text/locale.ts`, from `packages/core/src/foundation/text/locale.ts`
 - `src/kernel/controller.ts` and `controller.test.tsx`, from `packages/core/src/foundation/kernel/controller.ts` and `packages/core/test/controller-swap.test.ts`; `openResult` in `src/primitives/overlay.ts` after `foundation/popups/popup-steps.ts` (`result`, `unopened`, `PopupResult`)
-- `src/text/number.ts` and `number.test.ts`, from `foundation/number/format.ts`, `foundation/number/parse.ts` and `test/number.test.ts` (the format and parse cases)
+- `src/text/number.ts` and `number.test.ts`, from `foundation/number/format.ts`, `foundation/number/parse.ts` and `test/number.test.ts` (the format and parse cases); fixes from 64223f12: b67d81d2 (plural forms only; e7f240f2 and e844918d's cases kept as skipped tests, R288)
 - `src/text/match.ts` and `match.test.ts`, from `foundation/text/match.ts` and `test/match.test.ts`
 - `src/text/typeahead.ts` and `typeahead.test.ts`, from `foundation/text/typeahead.ts` and `test/typeahead.test.ts`
 - `src/behaviors/safeArea.ts`, from `foundation/popups/safe-area.ts`
