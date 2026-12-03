@@ -4,7 +4,8 @@
 // hears it), and `data-agent-secret` keeps values from the model. Ours: plain
 // inputs join through `useNativeField`, and the agent reads them through `createAgent`.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import * as ToggleGroup from '../react/parts/toggleGroup/ToggleGroup';
 import { useNativeField } from '../react/useNativeField';
 import { trustedEvent } from '../testing/input';
 import { createAgent } from './agent';
@@ -12,7 +13,9 @@ import { type ObservedChange, observe } from './observe';
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
-  for (const cleanup of cleanups.splice(0)) cleanup();
+  for (const run of cleanups.splice(0)) run();
+  // Ours: the registry is realm-global, so one test's components would reach the next.
+  cleanup();
 });
 
 // An input with a label, which a test puts inside a marked region.
@@ -92,5 +95,83 @@ describe('mark names', () => {
     expect(text).toContain('data-agent-confirm');
     expect(text).toMatch(/\(WDS-B050\)$/);
     warn.mockRestore();
+  });
+});
+
+// Ours: a toggle group stands in for upstream's listbox, whose items carry the marks, and
+// `setValue(null)` for `clear`, which no part of ours takes.
+describe('data-agent-confirm on items', () => {
+  it('a listbox step that takes a marked option out, by setValue or clear, needs a person', async () => {
+    const agent = createAgent();
+    const onValueChange = rs.fn();
+    render(
+      <ToggleGroup.Root
+        aria-label='Roles'
+        multiple
+        defaultValue={['viewer', 'admin']}
+        onValueChange={onValueChange}
+      >
+        <ToggleGroup.Item value='viewer'>viewer</ToggleGroup.Item>
+        <ToggleGroup.Item value='admin' data-agent-confirm='Grants admin'>
+          admin
+        </ToggleGroup.Item>
+      </ToggleGroup.Root>,
+    );
+    for (const step of [
+      { ref: 'Roles', action: 'setValue', args: [['viewer']] },
+      { ref: 'Roles', action: 'setValue', args: [null] },
+    ]) {
+      const outcome = await agent.act({ steps: [step] });
+      expect(outcome.error?.message).toBe(
+        'Needs a person: "Grants admin". Ask them to make this change themselves.',
+      );
+    }
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('replacing one marked option with another shows both warnings to allow', async () => {
+    const seen: (string | undefined)[] = [];
+    const agent = createAgent({
+      allow: step => {
+        seen.push(step.confirm);
+        return step.confirm === 'Grants viewer';
+      },
+    });
+    const onValueChange = rs.fn();
+    render(
+      <ToggleGroup.Root aria-label='Roles' defaultValue='viewer' onValueChange={onValueChange}>
+        <ToggleGroup.Item value='viewer' data-agent-confirm='Grants viewer'>
+          viewer
+        </ToggleGroup.Item>
+        <ToggleGroup.Item value='admin' data-agent-confirm='Grants admin'>
+          admin
+        </ToggleGroup.Item>
+      </ToggleGroup.Root>,
+    );
+    const outcome = await agent.act({
+      steps: [{ ref: 'Roles', action: 'setValue', args: ['admin'] }],
+    });
+    expect(seen).toEqual(['Grants viewer; Grants admin']);
+    expect(outcome.error?.message).toBe('The person said no to "Grants viewer; Grants admin".');
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('a human-only mark on an item the step removes refuses the step', async () => {
+    const agent = createAgent({ allow: () => true });
+    render(
+      <ToggleGroup.Root aria-label='Roles' multiple defaultValue={['admin']}>
+        <ToggleGroup.Item value='viewer'>viewer</ToggleGroup.Item>
+        <ToggleGroup.Item value='admin' data-agent-human='Only an owner removes admin'>
+          admin
+        </ToggleGroup.Item>
+      </ToggleGroup.Root>,
+    );
+    const outcome = await agent.act({
+      steps: [{ ref: 'Roles', action: 'setValue', args: [[]] }],
+    });
+    expect(outcome.error?.message).toContain('Only an owner removes admin');
+    expect(agent.snapshot().find(component => component.label === 'Roles')?.value).toEqual([
+      'admin',
+    ]);
   });
 });
