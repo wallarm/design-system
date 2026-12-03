@@ -2,10 +2,10 @@ import { expect, it, rs } from '@rstest/core';
 import { collectNameWarnings } from './nameWarnings';
 
 const NAME =
-  '[behaviors] tabs.trigger has no accessible name. Add text, aria-label or aria-labelledby.';
-const LABEL = '[behaviors] field.label labels nothing: no element has id "x".';
+  '[behaviors] tabs.trigger has no accessible name. Add text, aria-label or aria-labelledby. (WDS-B010)';
+const LABEL = '[behaviors] field.label labels nothing: no element has id "x". (WDS-B011)';
 const REASON =
-  "[behaviors] r1 reported `escape` with a MouseEvent (`click`), which the reason map doesn't list.";
+  "[behaviors] r1 reported `escape` with a MouseEvent (`click`), which the reason map doesn't list. (WDS-B004)";
 
 // R241: this file lets warnings reach the drain on purpose, and empties it before each test ends.
 it('drains the name, label and reason-map warnings only, from one shared buffer', () => {

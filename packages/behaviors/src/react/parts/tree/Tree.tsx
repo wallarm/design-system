@@ -1,4 +1,5 @@
 import { type ComponentProps, createContext, useContext } from 'react';
+import { devError } from '../../../kernel/dev';
 import { tree } from '../../../primitives/tree/treePrimitive';
 import { createParts } from '../../createParts';
 
@@ -53,7 +54,7 @@ type Own<P> = Omit<P, 'value' | 'branch' | 'disabled' | 'selectable'>;
 
 function useItem(part: string): TreeItemContextValue {
   const item = useContext(ItemContext);
-  if (!item) throw new Error(`[behaviors] Tree${part} must be inside <TreeItem>`);
+  if (!item) throw devError('WDS-B026', `[behaviors] Tree${part} must be inside <TreeItem>`);
   return item;
 }
 

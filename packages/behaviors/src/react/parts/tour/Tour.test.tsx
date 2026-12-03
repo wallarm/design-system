@@ -160,7 +160,7 @@ describe('tour view: content', () => {
     expect(content()).not.toHaveAttribute('aria-labelledby');
     expect(content()).not.toHaveAttribute('aria-describedby');
     expect(await warnings()).toEqual([
-      '[behaviors] tour.content has no accessible name. Add text, aria-label or aria-labelledby.',
+      '[behaviors] tour.content has no accessible name. Add text, aria-label or aria-labelledby. (WDS-B010)',
     ]);
     await press('Escape');
   });

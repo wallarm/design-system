@@ -1,5 +1,5 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
-import { DEV } from './dev';
+import { DEV, devWarn } from './dev';
 import type { PrimitiveContext } from './types';
 
 const attach = Symbol.for('wds.controller.attach@1');
@@ -65,8 +65,8 @@ export function createController<Api extends object>(): Api {
       if (typeof value === 'function') return value.apply(current, args);
       if (DEV && !hasAttached && !warned && !isRead(key)) {
         warned = true;
-        // biome-ignore lint/suspicious/noConsole: dev-only misuse warning
-        console.warn(
+        devWarn(
+          'WDS-B030',
           `[behaviors] ${String(key)}() was called before its component attached and did nothing.`,
         );
       }

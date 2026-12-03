@@ -83,7 +83,7 @@ describe('Switch primitive', () => {
     const problems = await patternProblems(screen.getByTestId('switch'), 'switch', { act });
     expect(problems.join('\n')).toMatch(/has no accessible name/);
     expect(await warnings()).toEqual([
-      '[behaviors] switch.input has no accessible name. Add text, aria-label or aria-labelledby.',
+      '[behaviors] switch.input has no accessible name. Add text, aria-label or aria-labelledby. (WDS-B010)',
     ]);
   });
 

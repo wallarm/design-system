@@ -10,7 +10,7 @@ import { scrollToItem } from '../../behaviors/scrollToItem';
 import { changeDetails } from '../../kernel/changeDetails';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
-import { DEV } from '../../kernel/dev';
+import { DEV, devWarn } from '../../kernel/dev';
 import { dispatch } from '../../kernel/dispatch';
 import { isComposing } from '../../kernel/events';
 import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
@@ -536,8 +536,8 @@ export const select = definePrimitive({
         // ponytail: checked when the tree changes, not when `multiple` flips on an unchanged one.
         if (DEV && options().multiple && !warnedMultiple && hasContent(tree)) {
           warnedMultiple = true;
-          // biome-ignore lint/suspicious/noConsole: dev-only misuse warning
-          console.warn(
+          devWarn(
+            'WDS-B005',
             '[behaviors] select: a content node needs a single select; with `multiple` it renders disabled (R77).',
           );
         }

@@ -163,7 +163,7 @@ describe('field primitive', () => {
     );
     expect(screen.getByText('Email')).toHaveAttribute('for', 'other');
     expect(await warnings()).toEqual([
-      '[behaviors] field.label labels nothing: no element has id "other".',
+      '[behaviors] field.label labels nothing: no element has id "other". (WDS-B011)',
     ]);
   });
 
@@ -271,7 +271,7 @@ describe('field primitive', () => {
     expect(screen.getByRole('textbox', { name: 'Inner' })).toBe(input());
     expect(screen.getByText('Outer')).toHaveAttribute('for', 'x');
     expect(await warnings()).toEqual([
-      '[behaviors] field.label labels nothing: no element has id "x".',
+      '[behaviors] field.label labels nothing: no element has id "x". (WDS-B011)',
     ]);
   });
 

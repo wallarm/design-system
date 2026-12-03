@@ -1,4 +1,4 @@
-import { DEV } from './dev';
+import { DEV, devWarn } from './dev';
 
 /**
  * Every reason the kernel's changes report, with the DOM event classes behind it (`[]`: it never
@@ -93,8 +93,8 @@ export function checkEvent(reason: string, event: Event | undefined, from: strin
   const key = `${reason}:${name}`;
   if (checked.has(key)) return;
   checked.add(key);
-  // biome-ignore lint/suspicious/noConsole: dev-only misuse warning
-  console.warn(
+  devWarn(
+    'WDS-B004',
     `[behaviors] ${from} reported \`${reason}\` with a ${name} (\`${event.type}\`), which the reason map doesn't list.`,
   );
 }

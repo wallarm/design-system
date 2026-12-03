@@ -3,7 +3,7 @@
 // like `toast()` and `confirm()`, and later sheets. Each framework has one host
 // component that the app mounts once. It renders every entry by its type.
 // Core never renders anything itself. Today the toast region is the only host.
-import { DEV } from '../kernel/dev';
+import { DEV, devWarn } from '../kernel/dev';
 
 /**
  * One overlay a host renders.
@@ -77,8 +77,7 @@ export function createOverlays(): Overlays {
       if (DEV && typeof window !== 'undefined') {
         setTimeout(() => {
           if (!hosts && !rendered?.() && entries.some(entry => entry.id === id)) {
-            // biome-ignore lint/suspicious/noConsole: dev-only missing-host warning
-            console.warn(`[behaviors] A ${type} opened, but no host renders it.`);
+            devWarn('WDS-B040', `[behaviors] A ${type} opened, but no host renders it.`);
           }
         }, 1000);
       }

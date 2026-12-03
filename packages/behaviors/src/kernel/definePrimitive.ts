@@ -1,5 +1,5 @@
 import { connectController } from './controller';
-import { DEV } from './dev';
+import { checkBoth, DEV, devWarn, forgetControlled, heardControlled } from './dev';
 import { currentCause, withSource } from './source';
 import { createStore } from './store';
 import type {
@@ -158,6 +158,7 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
           for (const listener of [...changeListeners]) listener(key, value, details);
         },
       };
+      if (DEV) checkBoth(config.name, ctx.controlled, options as object);
       const api = config.api(ctx);
       // Every primitive takes a `controller` option, which drives its api while it's connected.
       connectController(ctx, api);
@@ -169,7 +170,10 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
         api,
         parts,
         setOptions(next) {
-          if (DEV) warnUncontrolled(primitive, store.get(), options, next, warned);
+          if (DEV) {
+            warnUncontrolled(primitive, store.get(), options, next, warned);
+            heardControlled(ctx, next as object);
+          }
           options = next;
           const synced = optionState(primitive, store.get(), next);
           // A controlled value the owner hands back lands under the source of the change that asked
@@ -186,6 +190,7 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
         disconnect() {
           for (const cleanup of cleanups ?? []) cleanup();
           cleanups = null;
+          if (DEV) forgetControlled(ctx);
         },
       };
       return instance;
@@ -221,8 +226,8 @@ function warnUncontrolled<O, S>(
   for (const key of controlledKeys(primitive.config.controlled, stored)) {
     if (before[key] === undefined || after[key] !== undefined || warned.has(key)) continue;
     warned.add(key);
-    // biome-ignore lint/suspicious/noConsole: dev-only misuse warning
-    console.warn(
+    devWarn(
+      'WDS-B001',
       `[behaviors] ${primitive.name}: \`${key}\` is switching from controlled to uncontrolled; ` +
         'it keeps its last value. Pass a defined value for the whole lifetime, or never.',
     );

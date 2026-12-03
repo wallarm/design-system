@@ -6,7 +6,7 @@ import { REMOVE_DELAY, sharedToastStore, type ToastStore } from '../primitives/t
 import { ToastRegion } from '../react/parts/toast/ToastRegion';
 import { createOverlays, overlays } from './overlays';
 
-const WARNING = '[behaviors] A toaster opened, but no host renders it.';
+const WARNING = '[behaviors] A toaster opened, but no host renders it. (WDS-B040)';
 
 describe('createOverlays', () => {
   it('mount returns typed ids and notifies', () => {

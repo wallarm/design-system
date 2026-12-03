@@ -162,7 +162,7 @@ describe('dialog primitive: ARIA', () => {
     expect(content()).not.toHaveAttribute('aria-labelledby');
     expect(content()).not.toHaveAttribute('aria-describedby');
     expect(await warnings()).toEqual([
-      '[behaviors] dialog.content has no accessible name. Add text, aria-label or aria-labelledby.',
+      '[behaviors] dialog.content has no accessible name. Add text, aria-label or aria-labelledby. (WDS-B010)',
     ]);
     rerender(<Fixture defaultOpen />);
     expect(content()).toHaveAttribute('aria-labelledby', byId('dialog--title')!.id);

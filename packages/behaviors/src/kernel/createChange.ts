@@ -1,5 +1,5 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
-import { DEV } from './dev';
+import { DEV, expectControlled } from './dev';
 import { trackInput } from './modality';
 import { checkEvent } from './reasons';
 import { changeSource, createDetails, withSource } from './source';
@@ -77,7 +77,14 @@ export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
     }
     if (!accepted) return false;
     afterChange(ctx as PrimitiveContext<unknown, unknown>, key, value, callbackDetails, previous);
-    if (isControlled) requested.set(key, { value, source: callbackDetails.source });
+    if (isControlled) {
+      requested.set(key, { value, source: callbackDetails.source });
+      if (DEV) {
+        const { name: component } = ctx;
+        const info = { component, key, value, reason, source: callbackDetails.source };
+        expectControlled(ctx, info, () => (options() as Record<string, unknown>)[key]);
+      }
+    }
     return true;
   };
 }

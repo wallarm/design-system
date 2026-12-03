@@ -7,7 +7,7 @@ import { Input, Root as NumberInputRoot } from '../react/parts/numberInput/Numbe
 import { HiddenInput, Root as SliderRoot } from '../react/parts/slider/Slider';
 
 const UNNAMED =
-  '[behaviors] accordion.trigger has no accessible name. Add text, aria-label or aria-labelledby.';
+  '[behaviors] accordion.trigger has no accessible name. Add text, aria-label or aria-labelledby. (WDS-B010)';
 
 // The check runs a microtask after the ref attached, and warns a task later.
 const task = async () => {
@@ -80,7 +80,7 @@ it('warns for a label part that labels nothing', async () => {
   );
   await task();
   expect(warn.mock.calls).toEqual([
-    ['[behaviors] field.label labels nothing: no element has id "missing".'],
+    ['[behaviors] field.label labels nothing: no element has id "missing". (WDS-B011)'],
   ]);
 });
 
