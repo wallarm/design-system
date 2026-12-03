@@ -108,14 +108,14 @@ Ported files (keep this list current):
 - `src/kernel/order.ts`, from `packages/core/src/foundation/kernel/order.ts` (`isAfter`, `documentOrder`, `inDocumentOrder`; `createOrder` skipped) (at `64223f12`)
 - `src/agent/agentPageOrder.test.tsx`, from `packages/core/test/agent-trigger-order.test.ts`, `packages/react/test/agent-nested-page-order.test.tsx`, `packages/web/test/agent-trigger-button.test.ts`, `packages/vue/test/agent-page-order.test.ts` and `packages/solid/test/agent-off-page-order.test.tsx` (React parts stand in for `bind`, Vue, Solid and custom elements; a portal binds a trigger after one it precedes; the collapsible case skipped) (at `64223f12`)
 - `src/agent/agentPlaces.test.tsx`, from `packages/core/test/agent.test.ts` and `packages/web/test/agent-marked-places.test.ts` (React parts stand in for `bind` and the custom elements; a one-item Accordion for the collapsible; a select reads its value as its label) (at `64223f12`)
-- `src/testing/aria.ts`, from `packages/core/src/testing/aria.ts`
-- `src/testing/checkPattern.ts` and `checkPattern.test.ts`, from `packages/core/src/testing/check-pattern.ts` and `packages/core/test/check-pattern.test.ts`
+- `src/testing/aria.ts`, from `packages/core/src/testing/aria.ts`; fixes from 64223f12: 203f75c1, 0406bb16
+- `src/testing/checkPattern.ts` and `checkPattern.test.ts`, from `packages/core/src/testing/check-pattern.ts` and `packages/core/test/check-pattern.test.ts`; fixes from 64223f12: 203f75c1, 83c18633, 0406bb16, a63834dc, b013fba0 (hand-made markup stands in for upstream's primitives; `settle`'s case from `packages/core/test/testing-settle.test.ts`)
 - `src/testing/composite.ts`, from `packages/core/src/testing/composite.ts`
-- `src/testing/input.ts`, from `packages/core/src/testing/input.ts`
+- `src/testing/input.ts`, from `packages/core/src/testing/input.ts`; fixes from 64223f12: b013fba0
 - `src/testing/patternContext.ts`, from `packages/core/src/testing/pattern-context.ts`
-- `src/testing/patternControls.ts`, from `packages/core/src/testing/pattern-controls.ts`
-- `src/testing/patternLists.ts`, from `packages/core/src/testing/pattern-lists.ts`
-- `src/testing/patternPopups.ts`, from `packages/core/src/testing/pattern-popups.ts`
+- `src/testing/patternControls.ts`, from `packages/core/src/testing/pattern-controls.ts`; fixes from 64223f12: 0406bb16
+- `src/testing/patternLists.ts`, from `packages/core/src/testing/pattern-lists.ts`; fixes from 64223f12: 203f75c1, 83c18633, 0406bb16
+- `src/testing/patternPopups.ts`, from `packages/core/src/testing/pattern-popups.ts`; fixes from 64223f12: 203f75c1, a63834dc
 - The Behaviors Lab virtualizer story (`packages/design-system/src/lab/primitives/Virtualizer.stories.tsx`, `Ledger`), from `examples/behaviors/react/virtualizer.tsx`
 - The Behaviors Lab canvas examples (`packages/design-system/src/lab/Canvas/examples/`), from `examples/behaviors/react/`, and the lab `Canvas` (`packages/design-system/src/lab/Canvas/`), from `examples/experiments/react/canvas.tsx`
 

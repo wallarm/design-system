@@ -6,5 +6,5 @@ export {
   patternProblems,
   STRICTER_THAN_APG,
 } from './checkPattern';
-export { trustedEvent } from './input';
+export { settle, trustedEvent } from './input';
 export { collectNameWarnings } from './nameWarnings';
