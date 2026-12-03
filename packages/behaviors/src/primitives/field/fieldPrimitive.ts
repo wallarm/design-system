@@ -43,10 +43,20 @@ export interface FieldApi {
 }
 
 const present = (flag: boolean) => (flag ? '' : undefined);
-// A mounted part the control references: set while it's in the DOM.
+// Mounted parts by store and key. Two parts of a kind share one id (Ark's), so the reference
+// stays while any of them is mounted, as Ark's `getElementById` check keeps it.
+const mountedParts = new WeakMap<object, Map<string, number>>();
+// A mounted part the control references: set while one is in the DOM.
 function mounted<S>(store: Store<S>, key: keyof S & string) {
+  const counts = mountedParts.get(store) ?? new Map<string, number>();
+  mountedParts.set(store, counts);
+  counts.set(key, (counts.get(key) ?? 0) + 1);
   store.set({ [key]: true } as Partial<S>);
-  return () => store.set({ [key]: false } as Partial<S>);
+  return () => {
+    const left = (counts.get(key) ?? 1) - 1;
+    counts.set(key, left);
+    if (!left) store.set({ [key]: false } as Partial<S>);
+  };
 }
 
 /**
@@ -171,7 +181,10 @@ function bindFoundControl(root: HTMLElement, api: FieldApi, store: Store<FieldSt
     sync();
   });
   const tree = new MutationObserver(find);
-  tree.observe(root, { childList: true, subtree: true });
+  // A control can take its role after it arrives, like a select trigger's
+  // button that its custom element binds a moment later. (Upstream also watches `data-slot`, which
+  // our `controlSelector` doesn't read.)
+  tree.observe(root, { childList: true, subtree: true, attributeFilter: ['role'] });
   // An options-only change (`ids`) changes no state: the root's `update` calls this after it.
   const refresh = () => {
     const id = api.id('control');
