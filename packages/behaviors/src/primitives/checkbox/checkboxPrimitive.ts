@@ -246,10 +246,17 @@ export const checkboxGroup = definePrimitive({
     const change = createChange(ctx);
     const initial = ctx.store.get().value;
     return {
+      selection,
       /** An item pressed: toggles its key. */
       press: (key: string, event?: Event) => selection.press(key, event),
       reset: () => change('value', initial, { reason: 'reset' }),
     };
+  },
+  agent: {
+    actions: {
+      setValue: (api, value: string | string[]) =>
+        api.selection.set(typeof value === 'string' ? [value] : value),
+    },
   },
   slots: {
     root: {

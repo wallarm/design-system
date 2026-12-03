@@ -99,6 +99,13 @@ export const toggleGroup = definePrimitive({
       deselect: () => ctx.options().deselectable ?? true,
     }),
   }),
+  agent: {
+    actions: {
+      setValue: (api, value: string | string[] | null) =>
+        api.selection.set(value === null ? [] : [value].flat()),
+    },
+    closed: true,
+  },
   slots: {
     root: {
       role: 'group',

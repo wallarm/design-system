@@ -84,6 +84,13 @@ export const stepper = definePrimitive({
       },
     };
   },
+  agent: {
+    actions: {
+      setStep: (api, step: number) => api.setStep(step, 'imperative'),
+      next: api => api.next(),
+      previous: api => api.previous(),
+    },
+  },
   slots: {
     root: { attrs: () => horizontal },
     list: { attrs: () => horizontal },

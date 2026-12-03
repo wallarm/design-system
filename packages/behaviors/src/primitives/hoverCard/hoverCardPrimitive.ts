@@ -238,6 +238,7 @@ export const hoverCard = definePrimitive({
       },
     };
   },
+  agent: { actions: { setOpen: (api, open: boolean) => api.setOpen(open, 'imperative') } },
   slots: {
     root: {},
     trigger: {

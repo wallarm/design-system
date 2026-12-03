@@ -151,6 +151,10 @@ export const radioGroup = definePrimitive({
       reset: () => change('value', initial, { reason: 'reset' }),
     };
   },
+  agent: {
+    actions: { setValue: (api, value: string) => api.selection.set([value]) },
+    closed: true,
+  },
   slots: {
     root: {
       role: 'radiogroup',

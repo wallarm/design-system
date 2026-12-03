@@ -170,6 +170,7 @@ export const command = definePrimitive({
       },
     };
   },
+  agent: { actions: { setQuery: (api, query: string) => api.setQuery(query, 'imperative') } },
   slots: {
     root: {},
     input: {

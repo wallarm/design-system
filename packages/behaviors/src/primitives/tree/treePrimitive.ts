@@ -442,7 +442,21 @@ export const tree = definePrimitive({
         });
         change('checked', next, { reason: 'item-press', event });
       },
+      /** Checks exactly `value` (an agent's `setChecked`), reason `item-press`; false when canceled. */
+      setChecked: (value: string[], event?: Event) =>
+        change('checked', value, { reason: 'item-press', event }),
     };
+  },
+  agent: {
+    actions: {
+      setValue: (api, value: string | string[] | null) =>
+        api.selection.set(value === null ? [] : [value].flat()),
+      setChecked: (api, value: string[]) => api.setChecked(value),
+      setExpanded: (api, value: string[]) => api.expanded.set(value),
+    },
+    closed: true,
+    // Flat mode's data, collapsed branches included; the nested mode's rows are on the page.
+    items: (_api, state) => state.items,
   },
   slots: {
     root: {

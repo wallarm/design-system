@@ -137,6 +137,12 @@ export interface MenuApi {
 /** What the parts reach besides `MenuApi`; not published from the root. */
 export interface MenuInternals extends MenuApi {
   select(value: string, event?: Event): void;
+  /**
+   * An agent's change to a mounted checkbox or radio item: its `onCheckedChange`, without
+   * `onSelect` and without closing. Reason `item-press`, the item's own (R255). Throws for a key
+   * that is no option on the page; false when disabled or canceled.
+   */
+  setChecked(value: string, checked: boolean): boolean;
   /** Opens from the keyboard with the first or last item highlighted. */
   openOn(at: 'first' | 'last', event?: Event): void;
   keydown(event: KeyboardEvent, content: HTMLElement): void;
@@ -430,6 +436,21 @@ export const menu = definePrimitive({
       options().parent?.closeChain(reason, event);
     };
 
+    // A checkbox or radio item asked to turn `checked`, with its own details (see OptionProps).
+    const check = (item: Registered, value: string, checked: boolean, details: ChangeDetails) => {
+      const checkedDetails = changeDetails('item-press', details.event, details.source);
+      item.onCheckedChange?.(checked, checkedDetails);
+      // A checkbox item's change has no `createChange`: report it as the menu's `checked`.
+      if (item.type === 'checkbox' && !checkedDetails.canceled) {
+        const at = ctx as unknown as PrimitiveContext<unknown, unknown>;
+        reportChange(at, 'checked', { value, checked }, checkedDetails, {
+          value,
+          checked: !checked,
+        });
+      }
+      return !checkedDetails.canceled;
+    };
+
     const select = (value: string, event?: Event) => {
       const item = items.get(value)?.props();
       if (!item || item.disabled) return;
@@ -437,19 +458,7 @@ export const menu = definePrimitive({
       // Item props, not root options, so not `dispatch`: one source for all three callbacks, and
       // the item's and the root's `onSelect` share one details object, so either can cancel.
       withSource(details.source, () => {
-        if (item.type) {
-          const checked = item.type === 'radio' || !item.checked;
-          const checkedDetails = changeDetails('item-press', event, details.source);
-          item.onCheckedChange?.(checked, checkedDetails);
-          // A checkbox item's change has no `createChange`: report it as the menu's `checked`.
-          if (item.type === 'checkbox' && !checkedDetails.canceled) {
-            const at = ctx as unknown as PrimitiveContext<unknown, unknown>;
-            reportChange(at, 'checked', { value, checked }, checkedDetails, {
-              value,
-              checked: !checked,
-            });
-          }
-        }
+        if (item.type) check(item, value, item.type === 'radio' || !item.checked, details);
         item.onSelect?.(details);
         options().onSelect?.(value, details);
       });
@@ -699,6 +708,17 @@ export const menu = definePrimitive({
       layer: () => layer,
       closeChain,
       select,
+      setChecked(value, checked) {
+        const item = items.get(value)?.props();
+        if (!item?.type) {
+          throw new Error(
+            `No checkbox or radio item "${value}" in the open menu. Open it first, then name one of its items.`,
+          );
+        }
+        if (item.disabled || (item.type === 'radio' && !checked)) return false;
+        const details = changeDetails('item-press' as const);
+        return withSource(details.source, () => check(item, value, checked, details));
+      },
       keydown,
       openOn: (at, event) => {
         // Set after: the open subscriber reads it a frame later, and `setOpen` clears it.
@@ -808,6 +828,13 @@ export const menu = definePrimitive({
       },
     };
     return self;
+  },
+  agent: {
+    actions: {
+      setOpen: (api, open: boolean) => api.setOpen(open, 'imperative'),
+      setChecked: (api, item: { value: string; checked: boolean }) =>
+        api.setChecked(item.value, item.checked),
+    },
   },
   slots: {
     root: {},

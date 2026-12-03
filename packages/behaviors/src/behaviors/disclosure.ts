@@ -27,6 +27,8 @@ export interface Disclosure {
   open(key: string | readonly string[], event?: Event, reason?: DisclosureReason): boolean;
   /** Closes `key` (true if already closed); false when canceled or refused (single, not collapsible). */
   close(key: string, event?: Event, reason?: DisclosureReason): boolean;
+  /** Opens exactly `keys` in one change (single mode keeps the last); false when canceled. */
+  set(keys: readonly string[], event?: Event, reason?: DisclosureReason): boolean;
 }
 
 /**
@@ -67,5 +69,7 @@ export function createDisclosure<O, S>(
       isOpen(item) ? close(item, 'trigger-press', event) : open(item, 'trigger-press', event),
     open: (item, event, reason = 'imperative') => open(item, reason, event),
     close: (item, event, reason = 'imperative') => close(item, reason, event),
+    set: (items, event, reason = 'imperative') =>
+      write(options.multiple() ? [...items] : items.slice(-1), reason, event),
   };
 }

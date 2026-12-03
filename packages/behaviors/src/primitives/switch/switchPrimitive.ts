@@ -51,6 +51,8 @@ const look = (state: SwitchState) => ({
 export const switchPrimitive = definePrimitive({
   ...base,
   name: 'switch',
+  // The checkbox's `setChecked`.
+  agent: base.agent,
   slots: {
     ...base.slots,
     thumb: { attrs: state => ({ 'aria-hidden': true, ...look(state) }) },

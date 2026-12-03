@@ -468,6 +468,7 @@ export const toastRegion = definePrimitive({
     ctx.onConnect(region.connect);
     return region;
   },
+  agent: { read: state => ({ toasts: state.toasts.length }) },
   slots: {
     root: {
       role: 'region',

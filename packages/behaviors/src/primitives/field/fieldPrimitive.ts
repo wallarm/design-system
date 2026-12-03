@@ -238,6 +238,7 @@ export const field = definePrimitive({
     };
     return api;
   },
+  agent: { read: state => (state.invalid ? { invalid: true } : {}) },
   slots: {
     root: {
       role: 'group',
@@ -320,6 +321,8 @@ export const fieldSet = definePrimitive({
   }),
   sync: options => ({ disabled: options.disabled ?? false, invalid: options.invalid ?? false }),
   api: () => ({}),
+  // Reported as `field`, the name it shares with Field (its data-slots and DEV messages).
+  agent: {},
   slots: {
     root: {
       attrs: (state, view) => ({

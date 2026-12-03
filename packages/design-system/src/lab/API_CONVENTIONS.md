@@ -527,3 +527,24 @@ Additive, so any time and with no migration (R214). Each line names its recon id
 - Controllers (`create<Name>Controller()`, §12); a DS `Link` twin (`Link type` stays, R209).
 - An author `id` on a part with a kernel id, with the kernel re-deriving the aria references from
   it (§11, R226).
+
+## 17. Agent surface
+
+Every lab twin's primitive declares an `agent` key (`AgentSurface`, `@wallarm-org/behaviors`), so
+an AI agent reads and changes a lab component the way a person does, and nothing a person sees
+changes. `packages/behaviors/src/agent/agentKeys.test.tsx` fails on a `definePrimitive` without one.
+
+- Adapters take UI SDK's verbs (`setValue`, `setOpen`, `setChecked`, `open`, `close`, `next`,
+  `previous`, `goto`, `select`), one `set<Key>` per controlled key an agent may change (history
+  restores through `set<Key>`). `{}` declares that an agent changes nothing, as a file input does,
+  since a person picks its files.
+- An adapter takes the agent's arguments after the api and validates them: it throws a message the
+  model can act on (a menu's `setChecked` on a closed menu says to open it first).
+- `read(state, api)` projects what the model can't read raw, like a select's value as its leaves'
+  labels; state it can't use stays out (a select's draft and highlight).
+- `items` gives a list's items as data, with collapsed branches, when they aren't rendered;
+  `closed: true` refuses a label the list doesn't have; `reveals: true` marks a component whose
+  closed items hide other components (accordion, tabs); `secret: true` never shows the value (OTP).
+- An agent change has reason `imperative` where the api takes one, else the pressed part's own
+  (`press` for a checkbox, `item-press` for a list's item), with `source: 'agent'`. A reason union
+  never gains `agent`.

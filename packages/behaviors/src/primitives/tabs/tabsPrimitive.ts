@@ -53,6 +53,11 @@ export const tabs = definePrimitive({
       followFocus: () => (ctx.options().activationMode ?? 'automatic') === 'automatic',
     }),
   }),
+  agent: {
+    actions: { setValue: (api, value: string) => api.selection.set([value]) },
+    closed: true,
+    reveals: true,
+  },
   slots: {
     root: {
       attrs: state => ({ 'data-orientation': state.orientation }),

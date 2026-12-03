@@ -235,7 +235,13 @@ function bound(instance: AnyInstance): Bound[] {
 }
 
 // Ours: the slots are ours (bridge.md §2): a field's `label`, tabs' and accordion items' `trigger`.
-function componentLabel(parts: Bound[]): string | undefined {
+function componentLabel(all: Bound[]): string | undefined {
+  // Ours: a keyless part inside a keyed one is that item's, like an accordion item's heading
+  // (keyless parts of one slot share one registry entry), so it never names the component.
+  const parts = all.filter(
+    part =>
+      part.key || !all.some(item => item.key && item.el !== part.el && item.el.contains(part.el)),
+  );
   const keyless = (slot: string) => parts.find(part => part.slot === slot && !part.key)?.el;
   // Not when the slot has many keys: an accordion's first trigger names its
   // item, not the accordion. A dialog's one trigger does name it, and so does

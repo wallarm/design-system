@@ -1,0 +1,129 @@
+// Every primitive's `agent` key (§17 of the lab's API conventions): one is declared on each, and
+// each adapter calls an api method the primitive has. Ours, not a port.
+
+import { afterEach, describe, expect, it } from '@rstest/core';
+import { act, cleanup, render } from '@testing-library/react';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import * as behaviors from '../index';
+import type { Primitive } from '../kernel/definePrimitive';
+import * as Field from '../react/parts/field/Field';
+import { createAgent } from './index';
+import { offPage } from './registry';
+
+afterEach(() => {
+  cleanup();
+  offPage.clear();
+});
+
+const primitivesDir = join(__dirname, '../primitives');
+const primitiveFiles = (readdirSync(primitivesDir, { recursive: true }) as string[])
+  .filter(file => file.endsWith('Primitive.ts'))
+  .map(file => join(primitivesDir, file));
+
+// Each `definePrimitive(` call up to the next one: the block a key belongs to.
+const blocks = primitiveFiles.flatMap(file =>
+  readFileSync(file, 'utf8')
+    .split('definePrimitive(')
+    .slice(1)
+    .map(block => ({ file, block })),
+);
+
+type AnyPrimitive = Primitive<unknown, unknown, unknown, unknown>;
+const isPrimitive = (value: unknown): value is AnyPrimitive =>
+  typeof value === 'object' &&
+  value !== null &&
+  'config' in value &&
+  typeof (value as { create?: unknown }).create === 'function';
+const exported = Object.entries(behaviors as Record<string, unknown>).filter(
+  (entry): entry is [string, AnyPrimitive] => isPrimitive(entry[1]),
+);
+
+// What each primitive needs to be created, and a valid argument list for each adapter.
+const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]> }> = {
+  accordion: { args: { setValue: [['a']], open: ['a'], close: ['a'] } },
+  avatar: { args: {} },
+  calendar: { args: { setValue: ['2026-12-03'], setMonth: ['2026-12'] } },
+  canvas: { args: { setViewport: [{ x: 0, y: 0, zoom: 1 }], select: [['a']] } },
+  checkbox: { args: { setChecked: [true] } },
+  checkboxGroup: { args: { setValue: [['a']] } },
+  command: { args: { setQuery: ['a'] } },
+  dateInput: { args: { setValue: ['2026-12-03'] } },
+  dateRangeInput: { args: { setValue: [['2026-12-01', '2026-12-03']] } },
+  dialog: { args: { setOpen: [true] } },
+  field: { args: {} },
+  fieldSet: { args: {} },
+  fileInput: { args: {} },
+  hoverCard: { args: { setOpen: [true] } },
+  imageCropper: { args: { setZoom: [2] } },
+  listbox: { options: { items: [{ value: 'a' }] }, args: { setValue: ['a'] } },
+  menu: { args: { setOpen: [true], setChecked: [{ value: 'a', checked: true }] } },
+  nativeField: { args: { setValue: ['a'] } },
+  numberInput: { args: { setValue: [3] } },
+  otpInput: { args: { setValue: ['1234'] } },
+  pagination: { args: { setPage: [2], setPageSize: [20], next: [], previous: [] } },
+  popover: { args: { setOpen: [true] } },
+  radioGroup: { args: { setValue: ['a'] } },
+  scrollArea: { args: {} },
+  select: {
+    options: { items: () => [{ value: 'a', label: 'A' }] },
+    args: { setValue: ['a'], setOpen: [true] },
+  },
+  slider: { args: { setValue: [5] } },
+  stepper: { args: { setStep: [1], next: [], previous: [] } },
+  switchPrimitive: { args: { setChecked: [true] } },
+  tabs: { args: { setValue: ['a'] } },
+  timeInput: { args: { setValue: ['10:30'] } },
+  toastRegion: { options: { store: behaviors.createToastStore() }, args: {} },
+  toggleGroup: { args: { setValue: ['a'] } },
+  toolbar: { args: {} },
+  tooltip: { args: { setOpen: [true] } },
+  tour: {
+    options: { steps: [{ id: 'a', title: 'A' }] },
+    args: { setOpen: [true], next: [], previous: [], goto: ['a'] },
+  },
+  tree: { args: { setValue: ['a'], setChecked: [['a']], setExpanded: [['a']] } },
+};
+
+describe("a primitive's agent surface", () => {
+  it('every primitive declares an agent surface', () => {
+    // Ours: 34 the plan names, plus the switch, which declares the checkbox's.
+    expect(blocks).toHaveLength(35);
+    const missing = blocks.filter(({ block }) => !/^\s+agent:/m.test(block));
+    expect(missing.map(({ file }) => file)).toEqual([]);
+  });
+
+  it('a fieldset reports the field component', async () => {
+    const agent = createAgent();
+    render(
+      <Field.SetRoot data-testid='notifications'>
+        <Field.SetLegend>Notifications</Field.SetLegend>
+      </Field.SetRoot>,
+    );
+    await act(async () => undefined);
+    expect(agent.snapshot()).toContainEqual(
+      expect.objectContaining({ component: 'field', testId: 'notifications' }),
+    );
+  });
+
+  it('each adapter calls an api method that exists', () => {
+    expect(exported.map(([name]) => name).sort()).toEqual(Object.keys(SAMPLES).sort());
+    for (const [name, primitive] of exported) {
+      const sample = SAMPLES[name] ?? { args: {} };
+      const actions = primitive.config.agent?.actions ?? {};
+      expect([name, Object.keys(actions).sort()]).toEqual([name, Object.keys(sample.args).sort()]);
+      for (const [action, adapter] of Object.entries(actions)) {
+        const instance = primitive.create(sample.options ?? {}, `${name}-${action}`);
+        try {
+          adapter(instance.api, ...((sample.args[action] ?? []) as never[]));
+        } catch (error) {
+          expect([name, action, String(error)]).not.toEqual([
+            name,
+            action,
+            expect.stringMatching(/is not a function/),
+          ]);
+        }
+      }
+    }
+  });
+});

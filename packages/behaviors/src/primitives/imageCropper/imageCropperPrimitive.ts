@@ -543,6 +543,9 @@ export const imageCropper = definePrimitive({
     };
     return api;
   },
+  agent: {
+    actions: { setZoom: (api, zoom: number) => api.requestZoom(zoom, null, 'imperative') },
+  },
   slots: {
     root: {
       role: 'group',
