@@ -1,4 +1,8 @@
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
+// The threshold-capture case is UI SDK's (packages/core/test/drag-session.test.ts, 7bb89c29);
+// the rest are ours.
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+import { userEvent } from '@testing-library/user-event';
 import {
   type BindDragOptions,
   bindDrag,
@@ -232,6 +236,50 @@ describe('createDragSession', () => {
     session.start(el, ev('pointerdown'), { onMove: rs.fn(), onEnd });
     destroy();
     expect(onEnd).toHaveBeenCalledWith(expect.anything(), true);
+  });
+});
+
+describe('a drag that waits for its threshold', () => {
+  it('a drag with a threshold captures the pointer once it starts, so a press that lifts first clicks what was pressed', () => {
+    const drags = createDragSession();
+    const setPointerCapture = rs.fn();
+    el.setPointerCapture = setPointerCapture;
+    const down = ev('pointerdown', { x: 0 });
+    drags.accepts(down);
+    drags.start(el, down, { threshold: 3, onMove: rs.fn(), onEnd: rs.fn() });
+    move(2);
+    expect(setPointerCapture).not.toHaveBeenCalled();
+    move(4);
+    expect(setPointerCapture).toHaveBeenCalledWith(1);
+    up();
+
+    const slide = ev('pointerdown', { id: 2 });
+    drags.accepts(slide);
+    drags.start(el, slide, { onMove: rs.fn(), onEnd: rs.fn() });
+    expect(setPointerCapture).toHaveBeenLastCalledWith(2);
+  });
+
+  it('a press that lifts before the threshold clicks the pressed child button', async () => {
+    // user-event waits on real timers; the file's afterEach wants fake ones back.
+    rs.useRealTimers();
+    const original = HTMLElement.prototype.setPointerCapture;
+    const setPointerCapture = rs.fn();
+    HTMLElement.prototype.setPointerCapture = setPointerCapture;
+    try {
+      const node = document.body.appendChild(document.createElement('div'));
+      const button = node.appendChild(document.createElement('button'));
+      const onClick = rs.fn();
+      button.addEventListener('click', onClick);
+      node.addEventListener('pointerdown', event =>
+        bindDrag(node, event, { threshold: 4, onMove: rs.fn(), onEnd: rs.fn() }),
+      );
+      await userEvent.setup().pointer([{ keys: '[MouseLeft]', target: button }]);
+      expect(setPointerCapture).not.toHaveBeenCalled();
+      expect(onClick).toHaveBeenCalledTimes(1);
+    } finally {
+      HTMLElement.prototype.setPointerCapture = original;
+      rs.useFakeTimers();
+    }
   });
 });
 
