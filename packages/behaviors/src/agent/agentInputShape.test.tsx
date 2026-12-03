@@ -109,7 +109,7 @@ describe('read-only fields', () => {
 });
 
 describe('text fields', () => {
-  // Upstream's number-as-text case comes with cede51f3 (Task 12), which turns a number into text.
+  // Upstream's number-as-text case is `agentPlaces.test.tsx` / `a number is text to a field that holds text`.
   it.each([[null], [{ a: 1 }], [['a', 'b']], [true]])('a text field refuses %j', async value => {
     const agent = createAgent();
     const view = render(<Note tag='input' />);

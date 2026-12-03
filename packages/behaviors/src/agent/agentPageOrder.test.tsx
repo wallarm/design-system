@@ -71,7 +71,7 @@ function Section({ value, children }: { value: string; children: ReactNode }) {
   );
 }
 
-// `agent-nested-page-order.test.tsx`. Ours: upstream's `closed` entry comes with Task 12, so
+// `agent-nested-page-order.test.tsx`. Ours: upstream's `closed` entry comes with Task 13 (145f4ed5), so
 // the order is read from the components' labels.
 it('a snapshot lists a nested component after the one around it', async () => {
   render(
