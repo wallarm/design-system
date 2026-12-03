@@ -1,6 +1,6 @@
 import type { FC, InputHTMLAttributes, Ref } from 'react';
 import type { VariantProps } from 'class-variance-authority';
-import { useMergedRef } from '@wallarm-org/behaviors/react';
+import { useMergedRef, useNativeField } from '@wallarm-org/behaviors/react';
 import { inputVariants } from '../../components/Input/classes';
 import { cn } from '../../utils/cn';
 import type { TestableProps } from '../../utils/testId';
@@ -31,7 +31,10 @@ export const Input: FC<InputProps> = ({
   const control = useFieldControl();
   const invalid = invalidProp ?? field?.invalid ?? false;
   const isDisabled = disabled ?? field?.disabled ?? false;
-  const mergedRef = useMergedRef<HTMLInputElement>(control?.ref, ref);
+  const mergedRef = useMergedRef<HTMLInputElement>(
+    useNativeField(),
+    useMergedRef<HTMLInputElement>(control?.ref, ref),
+  );
 
   return (
     <input

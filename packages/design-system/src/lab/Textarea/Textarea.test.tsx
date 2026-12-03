@@ -9,6 +9,7 @@ import { Textarea as DsTextarea } from '../../components/Textarea';
 import { Field, FieldDescription, FieldLabel } from '../Field';
 import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
+import { watchAdd } from '../testing/watchAdd';
 import { Textarea, type TextareaProps, type TextareaSize } from '.';
 
 describe('Attribute pass-through', () => {
@@ -287,5 +288,25 @@ describe('Props', () => {
     // @ts-expect-error `error` is gone; it is `invalid`.
     const withError = () => <Textarea error />;
     expect(withError).toBeTypeOf('function');
+  });
+});
+
+// The markup before the lab Textarea joined the native field (Task 9): joining adds no attribute.
+const BEFORE_JOIN =
+  '<div class="relative" data-slot="textarea"><textarea data-testid="textarea" placeholder="Note" aria-invalid="false" aria-disabled="false" class="flex w-full px-12 rounded-8 border bg-component-input-bg font-sans text-sm text-text-primary placeholder:text-text-secondary placeholder:text-sm shadow-xs transition-[color,border,box-shadow] focus-visible:outline-none focus-visible:ring-3 disabled:aria-disabled:cursor-not-allowed disabled:aria-disabled:opacity-50 border-border-primary hover:not-disabled:border-component-border-input-hover focus-visible:not-disabled:border-border-strong-primary focus-visible:ring-focus-primary h-36 py-8 [scrollbar-width:thin] min-h-[76px]"></textarea><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" viewBox="0 0 12 12" class="icon-inherit w-12 h-12 absolute bottom-0 right-0 text-icon-secondary pointer-events-none"><path d="M6 8L8 6M8 3L3 8" stroke="currentColor" stroke-linecap="round"></path></svg></div>';
+
+describe('agent bridge', () => {
+  it('the native field joins without changing markup', () => {
+    const { add, restore } = watchAdd();
+    try {
+      const { container } = render(<Textarea data-testid='textarea' placeholder='Note' />);
+      expect(container.innerHTML).toBe(BEFORE_JOIN);
+      expect(add).toHaveBeenCalledTimes(1);
+      const [instance] = add.mock.calls[0] ?? [];
+      expect(instance?.name).toBe('native-field');
+      expect(instance?.parts.get('root:')?.el).toBe(screen.getByTestId('textarea'));
+    } finally {
+      restore();
+    }
   });
 });

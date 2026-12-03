@@ -9,6 +9,7 @@ import { Input as DsInput } from '../../components/Input';
 import * as LabField from '../Field';
 import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
+import { watchAdd } from '../testing/watchAdd';
 import { Input, type InputProps, type InputSize } from '.';
 
 const { Field, FieldDescription, FieldError, FieldLabel } = LabField;
@@ -284,5 +285,25 @@ describe('Props', () => {
     // @ts-expect-error `error` is gone; it is `invalid`.
     const withError = () => <Input error />;
     expect(withError).toBeTypeOf('function');
+  });
+});
+
+// The markup before the lab Input joined the native field (Task 9): joining adds no attribute.
+const BEFORE_JOIN =
+  '<input data-testid="input" placeholder="Name" class="flex w-full px-12 rounded-8 border bg-component-input-bg font-sans text-sm text-text-primary placeholder:text-text-secondary placeholder:text-sm shadow-xs transition-[color,border,box-shadow] focus-visible:outline-none focus-visible:ring-3 disabled:aria-disabled:cursor-not-allowed disabled:aria-disabled:opacity-50 border-border-primary hover:not-disabled:border-component-border-input-hover focus-visible:not-disabled:border-border-strong-primary focus-visible:ring-focus-primary h-36 py-8" aria-invalid="false" aria-disabled="false" data-slot="input">';
+
+describe('agent bridge', () => {
+  it('the native field joins without changing markup', () => {
+    const { add, restore } = watchAdd();
+    try {
+      const { container } = render(<Input data-testid='input' placeholder='Name' />);
+      expect(container.innerHTML).toBe(BEFORE_JOIN);
+      expect(add).toHaveBeenCalledTimes(1);
+      const [instance] = add.mock.calls[0] ?? [];
+      expect(instance?.name).toBe('native-field');
+      expect(instance?.parts.get('root:')?.el).toBe(screen.getByTestId('input'));
+    } finally {
+      restore();
+    }
   });
 });

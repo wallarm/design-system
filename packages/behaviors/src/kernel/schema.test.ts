@@ -86,6 +86,8 @@ const KEPT: Record<string, string[]> = {
     'onSelect',
     'parent',
   ],
+  // New (Task 9): no options of its own, and it renders nothing.
+  nativeField: [],
   numberInput: [
     'onValueCommit',
     'onValueInvalid',
