@@ -80,7 +80,7 @@ describe('Checkbox primitive', () => {
     const problems = await patternProblems(screen.getByTestId('box'), 'checkbox', { act });
     expect(problems.join('\n')).toMatch(/has no accessible name/);
     expect(await warnings()).toEqual([
-      '[behaviors] checkbox.input has no accessible name. Add text, aria-label or aria-labelledby.',
+      '[behaviors] checkbox.input has no accessible name. Add text, aria-label or aria-labelledby. (WDS-B010)',
     ]);
   });
 

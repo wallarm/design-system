@@ -292,6 +292,7 @@ export {
   type SlotsOf,
   slotProps,
 } from './kernel/definePrimitive';
+export { DEV_CODES, type DevChange, type DevCode } from './kernel/dev';
 export { createCommit, dispatch, notify } from './kernel/dispatch';
 export { type ComposingEvent, isComposing } from './kernel/events';
 export { type Ids, partId } from './kernel/ids';

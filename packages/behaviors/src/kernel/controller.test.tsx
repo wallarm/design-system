@@ -177,7 +177,7 @@ it('a method called before its controller attaches warns once in development, an
   controller.select('b');
   controller.select('c');
   expect(warn.mock.calls.map(([message]) => String(message))).toEqual([
-    '[behaviors] select() was called before its component attached and did nothing.',
+    '[behaviors] select() was called before its component attached and did nothing. (WDS-B030)',
   ]);
   const { unmount } = render(<Instance id='warned' controller={controller} />);
   act(() => controller.setValue('b'));

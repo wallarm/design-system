@@ -16,7 +16,7 @@ import {
 } from 'react';
 import type { Primitive } from '../kernel/definePrimitive';
 import { readState } from '../kernel/definePrimitive';
-import { DEV } from '../kernel/dev';
+import { closest, DEV, devError } from '../kernel/dev';
 import { type Ids, slotId } from '../kernel/ids';
 import { checkName } from '../kernel/nameCheck';
 import { slotAttrs } from '../kernel/slotAttrs';
@@ -386,7 +386,8 @@ function usePart<O, S, A>(
     };
   }
   if (DEV && !root && rest.id !== undefined && 'id' in builtIn) {
-    throw new Error(
+    throw devError(
+      'WDS-B022',
       `[behaviors] ${pascal(part.name)}${pascal(slot)}: a consumer \`id\` breaks the ids other parts ` +
         'reference; set it through Root `ids` instead.',
     );
@@ -466,7 +467,7 @@ function inherit(
     const enclosing = scope[slot];
     if (!enclosing) {
       if (DEV && spec.required) {
-        throw new Error(`[behaviors] ${part} must be inside <${name}${pascal(slot)}>.`);
+        throw devError('WDS-B024', `[behaviors] ${part} must be inside <${name}${pascal(slot)}>.`);
       }
       continue;
     }
@@ -508,10 +509,17 @@ export function createParts<
 
   for (const [slot, spec] of Object.entries(elements as Record<string, PartSpec>)) {
     const def = slots[slot];
-    if (!def) throw new Error(`[behaviors] ${primitive.name} has no slot "${slot}".`);
+    if (!def) {
+      const near = closest(slot, Object.keys(slots));
+      const hint = near ? ` Did you mean "${near}"?` : '';
+      throw devError('WDS-B020', `[behaviors] ${primitive.name} has no slot "${slot}".${hint}`);
+    }
     for (const type in def.on) {
       if (DEV && !REACT_EVENTS[type])
-        throw new Error(`[behaviors] ${primitive.name}-${slot}: unknown event "${type}".`);
+        throw devError(
+          'WDS-B021',
+          `[behaviors] ${primitive.name}-${slot}: unknown event "${type}".`,
+        );
     }
     const part: PartConfig<S, A> =
       spec !== null && typeof spec === 'object'
@@ -547,7 +555,8 @@ export function createParts<
       const options = useContext(OptionsContext) as O;
       const scope = useContext(ScopeContext);
       const testId = useTestId(slot, own['data-testid'] as string | undefined);
-      if (!handle) throw new Error(`[behaviors] ${displayName} must be inside <${name}Root>`);
+      if (!handle)
+        throw devError('WDS-B026', `[behaviors] ${displayName} must be inside <${name}Root>`);
       const props = inherit(own, def.props?.specs, scope, name, displayName);
       const element = usePart(handle, part, props, own, testId, options, false);
       if (!provides) return element;

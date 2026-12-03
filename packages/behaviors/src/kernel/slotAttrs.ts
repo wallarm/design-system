@@ -1,4 +1,4 @@
-import { DEV } from './dev';
+import { DEV, type DevCode, devError } from './dev';
 import { FOCUSABLE_ROLES } from './roles';
 import type { Attrs, Focus, SlotDefinition, SlotView } from './types';
 
@@ -19,16 +19,16 @@ export const AUTHOR_OWNED: readonly string[] = [
 const FOCUSABLE: ReadonlySet<string> = new Set(FOCUSABLE_ROLES);
 
 function checkSlot(label: string, focus: Focus | undefined, own: Attrs, role: unknown) {
-  const fail = (message: string) => {
-    throw new Error(`[behaviors] ${label}: ${message}`);
+  const fail = (code: DevCode, message: string) => {
+    throw devError(code, `[behaviors] ${label}: ${message}`);
   };
-  if ('data-slot' in own) fail('attrs may not set data-slot; the kernel produces it.');
+  if ('data-slot' in own) fail('WDS-B023', 'attrs may not set data-slot; the kernel produces it.');
   for (const name in own) {
     if (name === 'data-testid' || name.startsWith('data-analytics-'))
-      fail(`attrs may not set ${name}.`);
+      fail('WDS-B023', `attrs may not set ${name}.`);
   }
   if (typeof role === 'string' && FOCUSABLE.has(role) && focus === undefined) {
-    fail(`role "${role}" is focusable, so the slot must declare focus.`);
+    fail('WDS-B025', `role "${role}" is focusable, so the slot must declare focus.`);
   }
 }
 

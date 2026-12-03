@@ -1,4 +1,5 @@
 import { cloneElement, isValidElement, type ReactElement, type Ref } from 'react';
+import { devError } from '../kernel/dev';
 import { mergeProps, useMergedRef } from './mergeProps';
 
 /** @experimental */
@@ -15,7 +16,7 @@ export interface SlotProps {
 export function Slot({ children, ref, ...slotProps }: SlotProps): ReactElement {
   const child = isValidElement<Record<string, unknown>>(children) ? children : undefined;
   const mergedRef = useMergedRef(ref as Ref<unknown>, child?.props.ref as Ref<unknown>);
-  if (!child) throw new Error('[behaviors] asChild needs a single React element child.');
+  if (!child) throw devError('WDS-B027', '[behaviors] asChild needs a single React element child.');
   return cloneElement(child, { ...mergeProps(slotProps, child.props), ref: mergedRef });
 }
 

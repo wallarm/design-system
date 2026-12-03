@@ -20,7 +20,7 @@ import {
 } from '../../collections/treeCollection';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
-import { DEV } from '../../kernel/dev';
+import { DEV, devWarn } from '../../kernel/dev';
 import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 
 /** @stable */
@@ -307,8 +307,8 @@ export const tree = definePrimitive({
         const flat = store.get().items !== undefined;
         if (DEV && !flat && !warned && ctx.options().onLoadMore) {
           warned = true;
-          // biome-ignore lint/suspicious/noConsole: dev-only misuse warning
-          console.warn(
+          devWarn(
+            'WDS-B005',
             '[behaviors] tree: `onLoadMore` pages flat mode (`items`) only; it is ignored.',
           );
         }

@@ -5,6 +5,7 @@
 // connected (`onConnect`), and the record is realm-global, so two copies of the
 // kernel on one page share it.
 import type { Instance } from './definePrimitive';
+import { DEV, recordChange } from './dev';
 import type {
   AgentSurface,
   ChangeDetails,
@@ -142,6 +143,10 @@ function afterChange(
   details: ChangeDetails,
   previous: unknown,
 ) {
+  if (DEV) {
+    const { name: component, id } = ctx;
+    recordChange({ component, id, key, value, reason: details.reason, source: details.source });
+  }
   watchers.change?.(ctx.id, key, value, details, previous);
   ctx.changed?.(key, value, details);
 }

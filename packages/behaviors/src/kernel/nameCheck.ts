@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // Development warnings for parts nobody can name, and labels that name nothing.
 import { hasAccessibleName, roleOf } from './accessibleName';
+import { type DevCode, devWarn } from './dev';
 
 // Roles a person needs a name to use.
 const NAMED_ROLES = new Set([
@@ -39,15 +40,16 @@ const unnamed = (el: HTMLElement) =>
 
 // What is wrong with `el`'s name or label now.
 function problems(el: HTMLElement, part: string) {
-  const found: string[] = [];
+  const found: [DevCode, string][] = [];
   if (unnamed(el)) {
-    found.push(
+    found.push([
+      'WDS-B010',
       `[behaviors] ${part} has no accessible name. Add text, aria-label or aria-labelledby.`,
-    );
+    ]);
   }
   const htmlFor = el.localName === 'label' ? el.getAttribute('for') : null;
   if (htmlFor && !(el.getRootNode() as Document).getElementById?.(htmlFor)) {
-    found.push(`[behaviors] ${part} labels nothing: no element has id "${htmlFor}".`);
+    found.push(['WDS-B011', `[behaviors] ${part} labels nothing: no element has id "${htmlFor}".`]);
   }
   return found;
 }
@@ -69,8 +71,7 @@ export function checkName(el: HTMLElement, part: string): void {
     if (problems(el, part).length === 0) return;
     later(() => {
       if (!el.isConnected) return;
-      // biome-ignore lint/suspicious/noConsole: dev-only name warning
-      for (const message of problems(el, part)) console.warn(message);
+      for (const [code, message] of problems(el, part)) devWarn(code, message);
     });
   });
 }

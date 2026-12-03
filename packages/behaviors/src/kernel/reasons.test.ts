@@ -50,7 +50,7 @@ describe('checkEvent', () => {
     checkEvent('escape', new MouseEvent('click'), 'dialog');
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(
-      "[behaviors] dialog reported `escape` with a MouseEvent (`click`), which the reason map doesn't list.",
+      "[behaviors] dialog reported `escape` with a MouseEvent (`click`), which the reason map doesn't list. (WDS-B004)",
     );
     warn.mockRestore();
   });
