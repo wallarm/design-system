@@ -1,5 +1,5 @@
 // The agent bridge entry (`@wallarm-org/behaviors/agent`): `createAgent`, `registerTools`,
-// `agentTools`, `observe` and `elementOf`.
+// `agentTools`, `observe`, `elementOf`, and the history: `createHistory` and `stageChanges`.
 
 export { withSource } from '../kernel/source';
 export {
@@ -14,4 +14,13 @@ export {
   createAgent,
   registerTools,
 } from './agent';
+export {
+  createHistory,
+  describeEntry,
+  type History,
+  type HistoryEntry,
+  type HistoryOptions,
+  type StagedChange,
+  stageChanges,
+} from './history';
 export { elementOf, type ObservedChange, observe } from './observe';
