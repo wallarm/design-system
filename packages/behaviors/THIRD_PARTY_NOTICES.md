@@ -3,9 +3,14 @@
 ## UI SDK
 
 Parts of `@wallarm-org/behaviors` are ported from UI SDK
-(https://github.com/vercel-labs/ui, commit `220c1a0`), licensed under the
-Apache License 2.0 (full text below). Each ported file starts with
-`// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.`
+(https://github.com/vercel-labs/ui), licensed under the Apache License 2.0
+(full text below). They were ported at commit `220c1a0`; lines marked
+(at `64223f12`) name files ported or re-synced at commit `64223f12`. Each
+ported file starts with a header naming its commit:
+`// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.` or
+`// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.`
+A line's `fixes from 64223f12: <shas>` names upstream fixes taken into a
+`220c1a0` port, which keeps its `220c1a0` header.
 
 Ported files (keep this list current):
 
