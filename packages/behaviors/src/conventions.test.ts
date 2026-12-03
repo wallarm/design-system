@@ -42,7 +42,14 @@ function scanSources(roots: string[], pattern: RegExp, exempt: string[]): string
 const BARE_COMPOSING =
   /\.isComposing\b|\[\s*['"`]isComposing|\{[^}]*\bisComposing\b[^}]*\}\s*=[^=>]|\b(keyCode|which)\s*[!=]==?\s*229\b|\b229\s*[!=]==?/;
 
-const PORT_HEADER = '// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.';
+/** The UI SDK commits we port from: `220c1a0` first, `64223f12` for ports made or re-synced since. */
+type PortBase = '220c1a0' | '64223f12';
+
+const portHeader = (base: PortBase) =>
+  `// Ported from UI SDK (vercel-labs/ui, ${base}), Apache-2.0; modified.`;
+
+/** Marks a NOTICES line whose files are ported or re-synced at `64223f12`. */
+const AT_HEAD = '(at `64223f12`)';
 
 /** `a/{x,y}.ts` → `a/x.ts`, `a/y.ts` (one brace group). */
 const expandBraces = (token: string): string[] => {
@@ -55,26 +62,30 @@ const expandBraces = (token: string): string[] => {
 /**
  * Where THIRD_PARTY_NOTICES.md and the port headers under `src` disagree. Each line names our files
  * before its first ' from ': a `src/…` token (which sets the line's directory) or a bare file name
- * resolved against that directory; other tokens with a '/' (design-system paths) are ignored.
+ * resolved against that directory; other tokens with a '/' (design-system paths) are ignored. A line
+ * holding `AT_HEAD` wants the `64223f12` header on its files, any other line the `220c1a0` one.
  */
 function noticesProblems(pkgRoot: string): string[] {
-  const named = new Set<string>();
+  const named = new Map<string, Set<PortBase>>();
   for (const line of readFileSync(join(pkgRoot, 'THIRD_PARTY_NOTICES.md'), 'utf8').split('\n')) {
+    const base: PortBase = line.includes(AT_HEAD) ? '64223f12' : '220c1a0';
+    const name = (path: string) => named.set(path, (named.get(path) ?? new Set()).add(base));
     let dir: string | undefined;
     for (const [, token = ''] of (line.split(' from ')[0] ?? '').matchAll(/`([^`]+)`/g)) {
       for (const path of expandBraces(token)) {
         if (!/\.tsx?$/.test(path)) continue;
         if (path.startsWith('src/')) {
-          named.add(path);
+          name(path);
           dir = posix.dirname(path);
-        } else if (!path.includes('/') && dir) named.add(`${dir}/${path}`);
+        } else if (!path.includes('/') && dir) name(`${dir}/${path}`);
       }
     }
   }
   const firstLine = (rel: string) =>
     readFileSync(join(pkgRoot, rel), 'utf8').split('\n', 1)[0] ?? '';
+  const headers = new Set([portHeader('220c1a0'), portHeader('64223f12')]);
   const problems: string[] = [];
-  for (const rel of named) {
+  for (const [rel, bases] of named) {
     let line: string;
     try {
       line = firstLine(rel);
@@ -82,11 +93,15 @@ function noticesProblems(pkgRoot: string): string[] {
       problems.push(`missing: ${rel}`);
       continue;
     }
-    if (line !== PORT_HEADER) problems.push(`no header: ${rel}`);
+    const [base] = bases;
+    if (bases.size > 1) problems.push(`conflicting base: ${rel}`);
+    else if (!headers.has(line)) problems.push(`no header: ${rel}`);
+    else if (base && line !== portHeader(base))
+      problems.push(`wrong header: ${rel} (want ${base})`);
   }
   for (const entry of readdirSync(join(pkgRoot, 'src'), { recursive: true, encoding: 'utf8' })) {
     const rel = `src/${entry.split(sep).join('/')}`;
-    if (/\.tsx?$/.test(rel) && !named.has(rel) && firstLine(rel) === PORT_HEADER) {
+    if (/\.tsx?$/.test(rel) && !named.has(rel) && headers.has(firstLine(rel))) {
       problems.push(`unlisted: ${rel}`);
     }
   }
@@ -190,10 +205,10 @@ describe('noticesProblems', () => {
         mkdirSync(dirname(join(dir, rel)), { recursive: true });
         writeFileSync(join(dir, rel), text);
       };
-      write('src/a/x.ts', `${PORT_HEADER}\n`);
-      write('src/a/x.test.ts', `${PORT_HEADER}\n`);
+      write('src/a/x.ts', `${portHeader('220c1a0')}\n`);
+      write('src/a/x.test.ts', `${portHeader('220c1a0')}\n`);
       write('src/a/y.ts', '// ours\n');
-      write('src/a/z.ts', `${PORT_HEADER}\n`);
+      write('src/a/z.ts', `${portHeader('220c1a0')}\n`);
       write(
         'THIRD_PARTY_NOTICES.md',
         '- `src/a/{x,y}.ts` and `x.test.ts`, from `foo/bar.ts`\n- `src/gone.ts`, from `q.ts`\n',
@@ -205,6 +220,69 @@ describe('noticesProblems', () => {
       ]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  /** `noticesProblems` of a temp package root holding `files` (`THIRD_PARTY_NOTICES.md` among them). */
+  const problemsOf = (files: Record<string, string>): string[] => {
+    const dir = mkdtempSync(join(tmpdir(), 'notices-'));
+    try {
+      for (const [rel, text] of Object.entries(files)) {
+        mkdirSync(dirname(join(dir, rel)), { recursive: true });
+        writeFileSync(join(dir, rel), text);
+      }
+      return noticesProblems(dir);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it('a line at 64223f12 needs the 64223f12 header', () => {
+    expect(
+      problemsOf({
+        'THIRD_PARTY_NOTICES.md': '- `src/a.ts` (at `64223f12`), from x\n',
+        'src/a.ts': `${portHeader('220c1a0')}\n`,
+      }),
+    ).toEqual(['wrong header: src/a.ts (want 64223f12)']);
+  });
+
+  it('a line without the marker needs the 220c1a0 header', () => {
+    expect(
+      problemsOf({
+        'THIRD_PARTY_NOTICES.md': '- `src/b.ts`, from y; fixes from 64223f12: abc1234\n',
+        'src/b.ts': `${portHeader('64223f12')}\n`,
+      }),
+    ).toEqual(['wrong header: src/b.ts (want 220c1a0)']);
+  });
+
+  it('a file with either header that no line names is unlisted', () => {
+    expect(
+      problemsOf({
+        'THIRD_PARTY_NOTICES.md': '',
+        'src/c.ts': `${portHeader('64223f12')}\n`,
+      }),
+    ).toEqual(['unlisted: src/c.ts']);
+  });
+
+  it('a named file without a header has none', () => {
+    expect(
+      problemsOf({
+        'THIRD_PARTY_NOTICES.md': '- `src/d.ts`, from z\n',
+        'src/d.ts': '// ours\n',
+      }),
+    ).toEqual(['no header: src/d.ts']);
+  });
+
+  it('a file named by a marked and an unmarked line has a conflicting base', () => {
+    const marked = '- `src/e.ts` (at `64223f12`), from x';
+    const unmarked = '- The `f` addition to `src/e.ts`, from y';
+    for (const notices of [`${marked}\n${unmarked}\n`, `${unmarked}\n${marked}\n`]) {
+      expect(
+        problemsOf({
+          'THIRD_PARTY_NOTICES.md': notices,
+          'src/e.ts': `${portHeader('64223f12')}\n`,
+        }),
+      ).toEqual(['conflicting base: src/e.ts']);
     }
   });
 });
