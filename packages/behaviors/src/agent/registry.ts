@@ -10,6 +10,7 @@
 import { fieldOf } from '../behaviors/fieldRoot';
 import { labelElements } from '../kernel/accessibleName';
 import type { Instance } from '../kernel/definePrimitive';
+import { commitFrom } from '../kernel/dispatch';
 import type { AgentSurface, ChangeSource, PropSpec } from '../kernel/types';
 import { type Part, type WatchedDefinition, watchEarlier, watchers } from '../kernel/watchers';
 import type { AgentComponent } from './agent';
@@ -110,6 +111,18 @@ const realm = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.agent.reg
   listeners: Map<Listener, boolean>;
 };
 const { entries, byId, retired, offPage, partsOf, listeners } = realm;
+
+type Details = { reason: string; source: ChangeSource };
+
+// What an agent's step changed on a key its component commits, like a
+// slider's value, with no commit since, and the value before the step.
+// Ours: a realm record of its own (R290), keyed by the realm's shared entry (as
+// upstream), not its ref, which a component that comes back can trade, so an
+// agent from a second copy of behaviors commits what the first copy's watchers heard.
+type Uncommitted = Map<string, { details: Details; from: unknown }>;
+const uncommitted = ((globalThis as Record<symbol, unknown>)[
+  Symbol.for('wds.agent.uncommitted@1')
+] ??= new Map()) as Map<Entry, Uncommitted>;
 const retiredLimit = 500;
 
 function watch(
@@ -355,8 +368,6 @@ function rowOf(parts: Bound[]): string | undefined {
   return words.join(' ').slice(0, 80) || undefined;
 }
 
-type Details = { reason: string; source: ChangeSource };
-
 // The keys of a secret component that say how it shows, like a password as text
 // or a list open, not what it holds, so they're never redacted.
 const shows = ['open', 'visible'];
@@ -367,10 +378,18 @@ const shows = ['open', 'visible'];
 // interaction to commit it, so they hear it now.
 function report(id: string, key: string, value: unknown, details: Details, previous: unknown) {
   const entry = byId.get(id);
-  if (!listeners.size || !entry) {
+  if (!entry) {
     return;
   }
   const { source } = details;
+  if (source === 'agent' && entry.commits?.includes(key)) {
+    const changed: Uncommitted = uncommitted.get(entry) ?? new Map();
+    const from = changed.has(key) ? changed.get(key)?.from : previous;
+    uncommitted.set(entry, changed.set(key, { details, from }));
+  }
+  if (!listeners.size) {
+    return;
+  }
   const held = !!entry.commits?.includes(key) && source !== 'programmatic' && source !== 'agent';
   // A person's first step keeps the value before it. A change no person made
   // between steps is reported now, so the commit starts after it.
@@ -385,11 +404,69 @@ function report(id: string, key: string, value: unknown, details: Details, previ
 // call from code makes, was reported as it changed.
 function settle(id: string, key: string, value: unknown, details: Details) {
   const entry = byId.get(id);
+  if (entry) {
+    uncommitted.get(entry)?.delete(key);
+  }
   if (!listeners.size || !entry?.started.has(key)) {
     return;
   }
   send(entry, key, value, details, entry.started.get(key), false);
   entry.started.delete(key);
+}
+
+// Same value, or arrays of the same length holding the same items.
+const sameValue = (a: unknown, b: unknown): boolean =>
+  Object.is(a, b) ||
+  (Array.isArray(a) &&
+    Array.isArray(b) &&
+    a.length === b.length &&
+    a.every((item, index) => Object.is(item, b[index])));
+
+// An agent's step is a whole interaction with its component, like a drag that
+// ended, so a key it changed there commits as the step ends, unless the value
+// is what it was. What a callback changes on another component is code's change.
+// Ours: a component that commits itself (`agent.commitsItself`, an OTP input
+// once its last cell fills) gets no commit of the step's.
+function commitStep(step?: { entry: Entry; secret: boolean }): void {
+  const changed = step && uncommitted.get(step.entry);
+  uncommitted.clear();
+  const instance = step?.entry.instance.deref();
+  // An instance from an older copy of behaviors has no `options()` to commit through.
+  if (!changed || typeof instance?.options !== 'function' || step.entry.agent?.commitsItself) {
+    return;
+  }
+  const { entry, secret } = step;
+  const state = instance.store.get() as Record<string, unknown>;
+  const commit = commitFrom(
+    { id: entry.id, name: entry.component, options: instance.options },
+    () => 'agent',
+  );
+  let failed: { error: unknown } | undefined;
+  for (const [key, { details, from }] of changed) {
+    const { cancel, canceled, source, ...given } = details as Details & {
+      cancel?: unknown;
+      canceled?: unknown;
+    };
+    if (sameValue(state[key], from)) {
+      continue;
+    }
+    try {
+      commit(key, state[key], given);
+    } catch (error) {
+      // What a private field's handler throws can repeat its value.
+      failed ??= {
+        error:
+          secret || entry.secret
+            ? new Error(
+                `The commit of ${entry.label ?? entry.component} (${entry.ref}) failed: [redacted]`,
+              )
+            : error,
+      };
+    }
+  }
+  if (failed) {
+    throw failed.error;
+  }
 }
 
 // A change as a record for the listeners it's for, named the way the agent's
@@ -471,6 +548,7 @@ function elementsOf(ref: string): HTMLElement[] {
 export {
   type Bound,
   bound,
+  commitStep,
   componentLabel,
   type Entry,
   elementsOf,

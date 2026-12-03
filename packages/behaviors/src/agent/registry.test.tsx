@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
+import * as Slider from '../react/parts/slider/Slider';
 import { type ObservedChange, observe } from './observe';
 
 const cleanups: (() => void)[] = [];
@@ -53,5 +54,28 @@ describe('registry', () => {
         actions: ['setChecked'],
       }),
     ]);
+  });
+
+  // Review Focus 2: two copies of behaviors on one page (Module Federation version groups).
+  it("a second copy's agent commits a first copy's slider once", async () => {
+    const onValueCommit = rs.fn();
+    render(
+      <Slider.Root defaultValue={[10]} onValueCommit={onValueCommit}>
+        <Slider.Control>
+          <Slider.Thumb index={0} aria-label='Volume' />
+        </Slider.Control>
+      </Slider.Root>,
+    );
+    // Copy A installs its watchers.
+    cleanups.push(observe(() => undefined));
+    rs.resetModules();
+    const copy: typeof import('./index') = await import('./index');
+    const outcome = await copy
+      .createAgent()
+      .act({ steps: [{ ref: 'Volume', action: 'setValue', args: [40] }] });
+    expect(outcome.ok).toBe(true);
+    expect(onValueCommit).toHaveBeenCalledTimes(1);
+    expect(onValueCommit.mock.calls[0]?.[0]).toEqual([40]);
+    expect(onValueCommit.mock.calls[0]?.[1]).toMatchObject({ source: 'agent' });
   });
 });

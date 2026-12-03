@@ -243,4 +243,9 @@ export interface AgentSurface<S, A> {
   reveals?: boolean;
   /** Its value never reaches the agent (a password). */
   secret?: boolean;
+  /**
+   * It fires its own commit, like an OTP input once its last cell fills, so an agent's step adds
+   * none; others commit what a step changed once, as it ends. @experimental
+   */
+  commitsItself?: boolean;
 }

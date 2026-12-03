@@ -26,6 +26,7 @@ import { elementOf } from './observe';
 import {
   type Bound,
   bound,
+  commitStep,
   componentLabel,
   type Entry,
   entries,
@@ -1234,6 +1235,8 @@ function createAgent(
   // Ours: the component the running step named, and the text of the button it pressed, for its
   // `wds:agent-action` and announcement (R266, R267). Set once found, so a refused step reports too.
   let resolved: { entry: Entry; pressed?: string; button?: Element } | undefined;
+  // The component the step running now is on, and whether it's private.
+  let stepped: { entry: Entry; secret: boolean } | undefined;
 
   // Runs one step as the agent, once `allow` lets it, and waits for the page to render it.
   async function perform(ref: string, action: string, input: unknown[], guard?: () => boolean) {
@@ -1543,6 +1546,7 @@ function createAgent(
       throw new Error(`The restoration of ${entry.ref} was superseded by a newer change.`);
     }
     const secret = entry.secret || (!!press && isSecret([press.button]));
+    stepped = { entry, secret };
     const failure = (error: unknown) => (secret ? '[redacted]' : messageOf(error));
     let result: unknown;
     try {
@@ -1692,6 +1696,7 @@ function createAgent(
     for (const [index, step] of steps.entries()) {
       // Ours: the step's first change's reason, and whether a change callback canceled (R267).
       resolved = undefined;
+      stepped = undefined;
       let reason: string | undefined;
       let canceled = false;
       const unlisten = listen(change => {
@@ -1707,7 +1712,14 @@ function createAgent(
       let changes: AgentChange[] | undefined;
       try {
         const prior = capture();
-        const { ref, result } = await perform(step.ref, step.action, step.args ?? [], guard);
+        // Ours (R299): the commit is part of the step, so one that throws fails it before its
+        // `wds:agent-action` and announcement.
+        const { ref, result } = await perform(
+          step.ref,
+          step.action,
+          step.args ?? [],
+          guard,
+        ).finally(() => commitStep(stepped));
         touched.add(ref);
         if (refused) {
           throw new Error(`The app refused ${step.action} on ${ref}.`);
