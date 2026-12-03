@@ -13,6 +13,7 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { DEV, devWarn } from '../../kernel/dev';
 import { dispatch } from '../../kernel/dispatch';
 import { isComposing } from '../../kernel/events';
+import { clickForKey } from '../../kernel/source';
 import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 import { type PathMatch, type PathNode, pathSearch } from '../../text/pathSearch';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
@@ -858,7 +859,7 @@ export const select = definePrimitive({
         return;
       }
       if (item?.el.isConnected) {
-        queueMicrotask(() => item.el.click());
+        clickForKey(item.el, event, true);
         return;
       }
       // A row a window unmounted is still in the data: pick it there.

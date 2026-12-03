@@ -12,7 +12,7 @@ import type {
   SelectState,
 } from '../../../primitives/select/selectPrimitive';
 import { patternProblems } from '../../../testing';
-import { keys, settle } from '../../../testing/input';
+import { keys, settle, trustedEvent } from '../../../testing/input';
 import type { Equals } from '../../../testing/typeEquals';
 import { type PathNode, pathSearch } from '../../../text/pathSearch';
 import { LayerParentContext } from '../../LayerParentContext';
@@ -3598,6 +3598,29 @@ describe('select primitive, highlight reasons (R221)', () => {
     expect(onHighlightChange).toHaveBeenLastCalledWith(
       null,
       expect.objectContaining({ reason: 'close' }),
+    );
+  });
+});
+
+// A person's key on the focused element (trusted, so its source is `keyboard`).
+function personKey(key: string) {
+  act(() => {
+    (document.activeElement ?? document.body).dispatchEvent(
+      trustedEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })),
+    );
+  });
+}
+
+describe('key source', () => {
+  it("Enter on an option reports the person's keyboard, not the click the select makes for it", async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture onValueChange={onValueChange} />);
+    await openByKey('ArrowDown');
+    personKey('Enter');
+    await act(settle);
+    expect(onValueChange).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ reason: 'item-press', source: 'keyboard' }),
     );
   });
 });

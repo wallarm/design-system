@@ -7,6 +7,7 @@
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { isComposing } from '../../kernel/events';
+import { clickForKey } from '../../kernel/source';
 import type { ChangeDetails } from '../../kernel/types';
 
 /** @experimental */
@@ -165,7 +166,7 @@ export const command = definePrimitive({
           const el = key === null ? undefined : items.get(key)?.el;
           if (!el) return;
           event.preventDefault();
-          el.click();
+          clickForKey(el, event);
         }
       },
     };

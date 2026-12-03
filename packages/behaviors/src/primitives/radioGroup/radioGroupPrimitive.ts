@@ -3,6 +3,7 @@ import { createRovingFocus } from '../../behaviors/rovingFocus';
 import { createSelection } from '../../behaviors/selection';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { clickForKey } from '../../kernel/source';
 import type { ChangeDetails, SlotEventContext, Store } from '../../kernel/types';
 
 /** @stable */
@@ -197,7 +198,7 @@ export const radioGroup = definePrimitive({
           event.preventDefault();
           const input = ctx.el.querySelector('input');
           input?.focus();
-          input?.click();
+          if (input) clickForKey(input, event);
         },
       },
     },

@@ -5,7 +5,7 @@ import { topLayer } from '../../../behaviors/layers';
 import type { ChangeDetails } from '../../../kernel/types';
 import type { MenuHighlightReason, MenuReason } from '../../../primitives/menu/menuPrimitive';
 import { patternProblems } from '../../../testing';
-import { keys, settle } from '../../../testing/input';
+import { keys, settle, trustedEvent } from '../../../testing/input';
 import type { Equals } from '../../../testing/typeEquals';
 import { Portal } from '../../Portal';
 import * as Tooltip from '../tooltip/Tooltip';
@@ -1609,5 +1609,28 @@ describe('MenuReason', () => {
       | 'imperative'
     > = true;
     expect(exact).toBe(true);
+  });
+});
+
+// A person's key on the focused element (trusted, so its source is `keyboard`).
+function personKey(key: string) {
+  act(() => {
+    (document.activeElement ?? document.body).dispatchEvent(
+      trustedEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })),
+    );
+  });
+}
+
+describe('key source', () => {
+  it("Enter on an item reports the person's keyboard, not the click the menu makes for it", async () => {
+    const onSelect = rs.fn();
+    render(<Fixture onSelect={onSelect} />);
+    await openByKey('ArrowDown');
+    personKey('Enter');
+    await act(settle);
+    expect(onSelect).toHaveBeenCalledWith(
+      'settings',
+      expect.objectContaining({ source: 'keyboard' }),
+    );
   });
 });

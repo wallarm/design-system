@@ -84,6 +84,17 @@ export function withSource<T>(source: ChangeSource | undefined, run: () => T): T
 }
 
 /**
+ * Clicks `el` for a person's key, like Enter on a menu item, at once or a microtask `later`, so the
+ * click's changes keep the key's source: a script's `click()` is untrusted.
+ */
+export function clickForKey(el: HTMLElement, event: Event, later = false): void {
+  const source = changeSource('', event);
+  const click = () => withSource(source, () => el.click());
+  if (later) queueMicrotask(click);
+  else click();
+}
+
+/**
  * The details a change callback receives: the `reason`, the `event` and anything else `given`,
  * like which item changed, with how the user caused it, and `cancel()` / `canceled`. A commit's or
  * a notification's are `{ ...given, source }`, since those can't be canceled.
