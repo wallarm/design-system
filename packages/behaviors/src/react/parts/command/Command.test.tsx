@@ -2,6 +2,7 @@ import { type ComponentProps, type MouseEvent, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
 import { currentCause } from '../../../kernel/source';
 import type { ChangeDetails } from '../../../kernel/types';
 import type { CommandApi, CommandReason } from '../../../primitives/command/commandPrimitive';
@@ -370,5 +371,53 @@ describe('key source', () => {
     personKey('ArrowDown');
     personKey('Enter');
     expect(causes).toEqual(['keyboard']);
+  });
+});
+
+// B19 probes (R294): one case per UI SDK 64223f12 command fix, titled by its commit subject. Ours
+// has no controlled highlight (`value`), so bc93b25d has nothing to probe.
+describe('UI SDK 64223f12 command fixes', () => {
+  // 349836bd's command half, from packages/core/test/popup-in-form.test.ts. Skipped (R288): the
+  // DS SearchModal (`SearchModalContent` handleKeyDown) prevents Enter only while an item is
+  // active, so Enter with none submits a form around it there too.
+  it.skip("keep a popover's command and form from submitting the form around it", async () => {
+    // The consumer filters: no row matches 'zzz', so nothing is highlighted.
+    render(
+      <form>
+        <Fixture rows={[]} />
+      </form>,
+    );
+    act(() => input().focus());
+    await userEvent.keyboard('zzz');
+    expect(screen.queryAllByRole('option')).toEqual([]);
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    input().dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
+  });
+
+  // c6d8fea2, from packages/core/test/server-references.test.ts.
+  describe("point a command's search field at its list only while it's in the page", () => {
+    it("a command's search field controls its list in the server's HTML", () => {
+      const html = document.createElement('div');
+      html.innerHTML = renderToString(<Fixture />);
+      const list = html.querySelector('[role="listbox"]') as HTMLElement;
+      expect(html.querySelector('input')?.getAttribute('aria-controls')).toBe(list.id);
+    });
+
+    it("a command's search field controls its list once it binds", async () => {
+      render(<Fixture />);
+      await act(async () => undefined);
+      expect(input()).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
+    });
+
+    it('a command without a list controls nothing once it binds', async () => {
+      render(
+        <Root>
+          <Input aria-label='Search commands' data-testid='bare' />
+        </Root>,
+      );
+      await act(async () => undefined);
+      expect(screen.getByTestId('bare')).not.toHaveAttribute('aria-controls');
+    });
   });
 });

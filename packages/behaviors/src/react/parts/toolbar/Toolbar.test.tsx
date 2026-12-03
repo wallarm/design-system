@@ -402,3 +402,26 @@ describe('Toolbar primitive with a nested toggle group', () => {
     expect(control('B')).toHaveAttribute('aria-pressed', 'true');
   });
 });
+
+// B19 probes (R294): one case per UI SDK 64223f12 toolbar fix, titled by its commit subject.
+describe('UI SDK 64223f12 toolbar fixes', () => {
+  // d6174a54, from tests/specs/toolbar.spec.ts. Ours has no toggle scope a toggle binds into: a
+  // toggle item wrapped by `Item asChild` is the toolbar item, so it stands in for UI SDK's
+  // ToolbarButton rendering a Toggle.
+  it('keep one tab stop for a toolbar button that renders a toggle', async () => {
+    render(
+      <>
+        <Nested />
+        <button type='button'>After</button>
+      </>,
+    );
+    expect(await keys(control('Help'), '{ArrowLeft}')).toBe(control('italic'));
+    await userEvent.keyboard(' ');
+    expect(control('italic')).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(control('italic')).toHaveFocus();
+    expect(stops()).toEqual([control('italic')]);
+  });
+});

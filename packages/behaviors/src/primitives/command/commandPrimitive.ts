@@ -39,6 +39,11 @@ export type CommandState = {
   highlighted: string | null;
   /** @internal Groups whose GroupLabel is mounted, so the group may reference it. */
   labelled: string[];
+  /**
+   * @internal Whether the list is in the page, so the field can point at it. `null` until the
+   * field binds, like on a server, where the list renders after it.
+   */
+  listed: boolean | null;
 };
 
 /** @experimental */
@@ -89,6 +94,7 @@ export const command = definePrimitive({
     query: options.query ?? options.defaultQuery ?? '',
     highlighted: null,
     labelled: [],
+    listed: null,
   }),
   controlled: ['query'],
   options: { autoHighlight: 'boolean', loop: 'boolean', query: 'string' },
@@ -198,7 +204,8 @@ export const command = definePrimitive({
         value: state.query,
         'aria-expanded': true,
         'aria-autocomplete': 'list',
-        'aria-controls': view.id('list'),
+        // After UI SDK c6d8fea2: only while the list is in the page.
+        'aria-controls': state.listed === false ? undefined : view.id('list'),
         'aria-activedescendant':
           state.highlighted === null ? undefined : view.id('item', state.highlighted),
       }),
@@ -207,6 +214,12 @@ export const command = definePrimitive({
           ctx.api.setQuery((event.target as HTMLInputElement).value, 'input-change', event),
         keydown: (event, ctx) => ctx.api.keydown(event),
       },
+      // A list that hasn't bound a microtask after the field isn't there.
+      bind: (_el, { store }) => {
+        queueMicrotask(() => {
+          if (store.get().listed === null) store.set({ listed: false });
+        });
+      },
     },
     list: {
       role: 'listbox',
@@ -214,6 +227,10 @@ export const command = definePrimitive({
         id: view.id('list'),
         'aria-labelledby': view.id('input'),
       }),
+      bind: (_el, { store }) => {
+        store.set({ listed: true });
+        return () => store.set({ listed: false });
+      },
     },
     item: {
       role: 'option',

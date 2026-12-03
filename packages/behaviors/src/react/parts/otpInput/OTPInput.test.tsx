@@ -583,3 +583,61 @@ describe('otpInput primitive', () => {
     expect(hidden()).toHaveAttribute('data-slot', 'pin-input-hidden-input');
   });
 });
+
+// B19 probes (R294): one case per UI SDK 64223f12 OTP fix, titled by its commit subject. UI SDK's
+// OTP input is one text field with a caret; ours is Zag's, one cell per character.
+describe('UI SDK 64223f12 OTP fixes', () => {
+  // 616434e5, from tests/specs/otp-input.kitchen-sink.spec.ts. The caret is the focused cell: a
+  // controlled input edited mid-code keeps focus where an uncontrolled one does.
+  it("keep a controlled OTP input's caret after an edit mid-code", async () => {
+    const user = userEvent.setup();
+    function Following() {
+      const [value, setValue] = useState<string[]>([]);
+      return <Otp count={4} value={value} onValueChange={next => setValue(next)} />;
+    }
+    const steps = async () => {
+      await focus(0);
+      await user.keyboard('4829');
+      await flush();
+      await user.keyboard('{ArrowLeft}{ArrowLeft}{Backspace}');
+      await flush();
+      const deleted = [shown(), focused()];
+      await user.keyboard('7');
+      await flush();
+      return [deleted, [shown(), focused()]];
+    };
+    const own = render(<Otp count={4} />);
+    const uncontrolled = await steps();
+    own.unmount();
+    render(<Following />);
+    expect(await steps()).toEqual(uncontrolled);
+    expect(uncontrolled).toEqual([
+      ['429_', 0],
+      ['729_', 1],
+    ]);
+  });
+
+  // c4f14ac8, from tests/specs/otp-input.kitchen-sink.spec.ts. Skipped (R288): Zag's hidden input
+  // (`getHiddenInputProps`, pin-input 1.43.3) has `maxLength` and no `minLength` or `pattern`, so
+  // a DS OTPInput holding a partial code is valid whether or not the app rewrote it.
+  it.skip('read the otp length flag again when the input already holds the value', async () => {
+    const user = userEvent.setup();
+    function Capitals() {
+      const [value, setValue] = useState<string[]>([]);
+      return (
+        <Otp
+          count={4}
+          type='alphanumeric'
+          value={value}
+          onValueChange={next => setValue(next.map(char => char.toUpperCase()))}
+        />
+      );
+    }
+    render(<Capitals />);
+    await focus(0);
+    await user.keyboard('a7c');
+    await flush();
+    expect(hidden().value).toBe('A7C');
+    expect(hidden().validity.valid).toBe(false);
+  });
+});
