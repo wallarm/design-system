@@ -1,6 +1,7 @@
 import { cloneElement, isValidElement, type ReactElement, type Ref } from 'react';
 import { mergeProps, useMergedRef } from './mergeProps';
 
+/** @experimental */
 export interface SlotProps {
   children: ReactElement;
   [prop: string]: unknown;
@@ -9,6 +10,7 @@ export interface SlotProps {
 /**
  * Renders its only child with the slot's props merged in (`asChild`): the child's handlers run
  * first, classNames concatenate, refs merge (React 19 keeps the child's ref in `props.ref`).
+ * @stable
  */
 export function Slot({ children, ref, ...slotProps }: SlotProps): ReactElement {
   const child = isValidElement<Record<string, unknown>>(children) ? children : undefined;

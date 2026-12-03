@@ -22,8 +22,12 @@ export function indexTree(nodes: PathNode[]): TreeIndex {
 }
 
 const PARENT = '__parent__:';
-/** The key of branch `branch`'s parent option row (R48): never in the tree or its index. */
+/**
+ * The key of branch `branch`'s parent option row (R48): never in the tree or its index.
+ * @experimental
+ */
 export const parentKey = (branch: string) => `${PARENT}${branch}`;
+/** @experimental */
 export const isParentKey = (key: string) => key.startsWith(PARENT);
 /** The branch a parent row stands for; `key` itself for any other key. */
 export const ownerOf = (key: string) => (isParentKey(key) ? key.slice(PARENT.length) : key);

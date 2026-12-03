@@ -10,7 +10,10 @@ import {
   type ViewportSize,
 } from './keyboard';
 
-/** What `bindViewport` reports, in CSS pixels. */
+/**
+ * What `bindViewport` reports, in CSS pixels.
+ * @stable
+ */
 type ViewportState = {
   /** The on-screen keyboard's height while a field has focus, zoomed in or not. 0 without one. */
   keyboard: number;
@@ -118,6 +121,7 @@ function followKeyboard(view: Window, follower: KeyboardFollower) {
  * `--visual-viewport-height` and `--visual-viewport-top`, plus `data-keyboard` while the keyboard
  * covers part of the page. `onChange` hears every change, and once at the start. Returns a cleanup
  * that removes what it wrote.
+ * @stable
  */
 function bindViewport(
   el: HTMLElement,
@@ -193,6 +197,7 @@ const cssLength = ({ percent, px }: { percent: number; px: number }) =>
  * too, like a toolbar centered with `-50%`. An element below the layout viewport stays put, and
  * scrolling the page or a container around `el` measures it again. Returns a cleanup that puts
  * `el`'s own `translate` back.
+ * @stable
  */
 function bindAvoidKeyboard(el: HTMLElement) {
   const view = el.ownerDocument.defaultView;

@@ -3,6 +3,7 @@ import { createSelection } from '../../behaviors/selection';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 
+/** @experimental */
 export interface TabsOptions {
   /** The selected tab, the one tab stop; `null` selects none (the first enabled tab then takes Tab). */
   value?: string | null;
@@ -13,6 +14,7 @@ export interface TabsOptions {
   loop?: boolean;
 }
 
+/** @experimental */
 export interface TabsState {
   value: string | null;
   focused: string | null;
@@ -24,7 +26,10 @@ export interface TabsState {
 
 const present = (flag: unknown) => (flag ? '' : undefined);
 
-/** Tabs (APG): a tablist of tabs with one tab stop, each showing its tabpanel when selected. */
+/**
+ * Tabs (APG): a tablist of tabs with one tab stop, each showing its tabpanel when selected.
+ * @experimental
+ */
 export const tabs = definePrimitive({
   name: 'tabs',
   state: (options: TabsOptions): TabsState => {

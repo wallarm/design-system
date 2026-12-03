@@ -8,6 +8,7 @@ import type { Attrs, Store } from '../../kernel/types';
 // mounted-only references). UI SDK's validity reading, reveal on submit and announcements are
 // not ported: the oracle (DS Field on Ark) has none of them.
 
+/** @experimental */
 export interface FieldOptions {
   disabled?: boolean;
   invalid?: boolean;
@@ -16,6 +17,7 @@ export interface FieldOptions {
   ids?: Ids<'root' | 'label' | 'description' | 'error' | 'control'>;
 }
 
+/** @experimental */
 export interface FieldState {
   disabled: boolean;
   invalid: boolean;
@@ -29,6 +31,7 @@ export interface FieldState {
   controlId: string | null;
 }
 
+/** @experimental */
 export interface FieldApi {
   /** The id of a part, through the committed `ids`; render reads `useFieldState`'s `id` instead. */
   id(slot: string): string;
@@ -45,7 +48,10 @@ function mounted<S>(store: Store<S>, key: keyof S & string) {
   return () => store.set({ [key]: false } as Partial<S>);
 }
 
-/** Ark `getControlProps`: what a control part renders (R55), its own props over it. */
+/**
+ * Ark `getControlProps`: what a control part renders (R55), its own props over it.
+ * @stable
+ */
 export function fieldControlAttrs(state: FieldState, id: (slot: string) => string): Attrs {
   return {
     id: id('control'),
@@ -189,7 +195,10 @@ function bindFoundControl(root: HTMLElement, api: FieldApi, store: Store<FieldSt
   };
 }
 
-/** Field (Ark `Field`): a `role=group` root tying a control to its label, description and error. */
+/**
+ * Field (Ark `Field`): a `role=group` root tying a control to its label, description and error.
+ * @experimental
+ */
 export const field = definePrimitive({
   name: 'field',
   state: (_options: FieldOptions): FieldState => ({
@@ -277,12 +286,14 @@ export const field = definePrimitive({
   },
 });
 
+/** @experimental */
 export interface FieldSetOptions {
   disabled?: boolean;
   invalid?: boolean;
   ids?: Ids<'legend' | 'description' | 'error'>;
 }
 
+/** @experimental */
 export interface FieldSetState {
   disabled: boolean;
   invalid: boolean;
@@ -295,6 +306,7 @@ export interface FieldSetState {
 /**
  * Field set (Ark `Fieldset`): a native `<fieldset>`, so `disabled` disables every native control
  * inside it. `required` and `readOnly` are not options: Ark leaks them onto the `<fieldset>` (R59).
+ * @experimental
  */
 export const fieldSet = definePrimitive({
   // Named `field`, so its data-slots are DS Field's in fieldset mode (`field`, `field-legend`, …).

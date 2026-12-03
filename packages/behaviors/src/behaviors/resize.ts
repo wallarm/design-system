@@ -10,27 +10,45 @@ import { paintStyle } from './paintStyle';
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
-/** Where a box sits and how big it is, in the units your boxes use, usually CSS pixels. */
+/**
+ * Where a box sits and how big it is, in the units your boxes use, usually CSS pixels.
+ * @stable
+ */
 type ResizeBox = { x: number; y: number; width: number; height: number };
 
-/** The edge or corner a handle drags, by compass point, or `move` for the whole box. */
+/**
+ * The edge or corner a handle drags, by compass point, or `move` for the whole box.
+ * @stable
+ */
 type ResizeHandle = 'n' | 'e' | 's' | 'w' | 'ne' | 'nw' | 'se' | 'sw' | 'move';
 
-/** The box a pointer is changing, kept in state under `ResizeOptions.draft`. */
+/**
+ * The box a pointer is changing, kept in state under `ResizeOptions.draft`.
+ * @stable
+ */
 type ResizeDraft = { key: string; handle: ResizeHandle; box: ResizeBox };
 
-/** Why a box changed: a pointer drag, a key on a handle, or a call from code. */
+/**
+ * Why a box changed: a pointer drag, a key on a handle, or a call from code.
+ * @stable
+ */
 type ResizeReason = 'drag' | 'resize-key' | 'imperative';
 
 type ResizeDetails = { reason: ResizeReason; event?: Event };
 
-/** What happened, for the message screen readers hear. */
+/**
+ * What happened, for the message screen readers hear.
+ * @experimental
+ */
 type ResizeMessage = { key: string; label: string; handle: ResizeHandle; box: ResizeBox };
 
 type Area = { left: number; top: number; right: number; bottom: number };
 type Size = { width: number; height: number };
 
-/** How `createResize` reads and changes boxes. */
+/**
+ * How `createResize` reads and changes boxes.
+ * @experimental
+ */
 type ResizeOptions<State extends object> = {
   /** Every box in state, by key, like `(state) => state.boxes` or `(state) => ({ crop: state.crop })`. */
   boxes: (state: State) => Record<string, ResizeBox>;
@@ -70,14 +88,20 @@ type ResizeOptions<State extends object> = {
   message?: (message: ResizeMessage) => string;
 };
 
-/** The English messages `createResize` announces unless you pass `message`. */
+/**
+ * The English messages `createResize` announces unless you pass `message`.
+ * @experimental
+ */
 function resizeMessage({ label, handle, box }: ResizeMessage) {
   return handle === 'move'
     ? `${label} moved to ${box.x}, ${box.y}.`
     : `${label} resized to ${box.width} by ${box.height}.`;
 }
 
-/** The cursor that shows what each handle does. */
+/**
+ * The cursor that shows what each handle does.
+ * @experimental
+ */
 const resizeCursors: Record<ResizeHandle, string> = {
   n: 'ns-resize',
   s: 'ns-resize',
@@ -103,7 +127,10 @@ const fromHandle = (event: Event, handle: ResizeHandle) =>
   event.target instanceof Element &&
   !!event.target.closest('[data-resize-handle]');
 
-/** The limits `resizeBox` keeps a box within. */
+/**
+ * The limits `resizeBox` keeps a box within.
+ * @experimental
+ */
 type ResizeLimits = {
   /** The area the box stays inside. */
   bounds?: Area;
@@ -118,6 +145,7 @@ type ResizeLimits = {
 /**
  * The box a handle makes when its edges move by `dx` and `dy` from `from`, within the limits, as a
  * drag of that handle makes it.
+ * @experimental
  */
 function resizeBox(
   from: ResizeBox,
@@ -205,6 +233,7 @@ function resizeBox(
  * `boxStyle` places the box from state with `left`, `top`, `width` and `height` that read
  * `--resize-x`, `--resize-y`, `--resize-width` and `--resize-height` first, which `style` sets
  * while a pointer drags; `bindStyle` paints both.
+ * @stable
  */
 function createResize<State extends object>(
   context: Pick<PrimitiveContext<unknown, State>, 'store' | 'onConnect'>,
@@ -398,7 +427,10 @@ function createResize<State extends object>(
   return api;
 }
 
-/** What `createResize` returns. */
+/**
+ * What `createResize` returns.
+ * @experimental
+ */
 type Resize = ReturnType<typeof createResize>;
 
 export {

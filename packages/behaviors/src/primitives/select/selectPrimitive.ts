@@ -34,6 +34,7 @@ import {
   type TreeIndex,
 } from './selectLevels';
 
+/** @stable */
 export type SelectReason =
   | 'trigger-press'
   | 'trigger-key'
@@ -55,6 +56,7 @@ export type SelectReason =
 /**
  * `filter`: the search unmounted the highlighted option, so the first visible one took it.
  * `close`: the popup closed, so the highlight went with it.
+ * @stable
  */
 export type SelectHighlightReason =
   | 'pointer'
@@ -64,6 +66,7 @@ export type SelectHighlightReason =
   | 'close'
   | 'imperative';
 
+/** @experimental */
 export interface SelectOptions {
   /**
    * The items as data, in order: what the closed trigger's keys and typeahead walk, and the tree
@@ -159,6 +162,7 @@ export interface SelectOptions {
   status?: ListStatus;
 }
 
+/** @experimental */
 export interface SelectState extends OverlayState {
   value: string[][];
   /** The open path: one entry per open level, the last one the active descendant. */
@@ -206,6 +210,7 @@ export interface SelectState extends OverlayState {
   listStatus: ListStatus | undefined;
 }
 
+/** @experimental */
 export interface SelectApi {
   /** Opens or closes it through `onOpenChange`; false when canceled. */
   setOpen(open: boolean, reason?: SelectReason, event?: Event): boolean;
@@ -359,6 +364,7 @@ const itemPartProps = slotProps<ItemPartProps>({
  * Select: a select-only combobox, as Ark's (Zag's) `select`. The trigger opens a listbox; DOM focus
  * moves into it (or onto a field in it) and `aria-activedescendant` names the highlighted option.
  * The value is a list of paths, flat items being the zero-depth case.
+ * @experimental
  */
 export const select = definePrimitive({
   name: 'select',

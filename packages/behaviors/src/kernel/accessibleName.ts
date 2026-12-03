@@ -157,12 +157,16 @@ function firstName(el: Element, sources: typeof nameSources) {
  * labels, an image's alt, content for roles named by it, or `title` give,
  * with whitespace collapsed. Content counts its images' alt, its icons' names
  * and its elements' own labels.
+ * @experimental
  */
 function accessibleName(el: Element) {
   return firstName(el, nameSources);
 }
 
-/** Whether `el` has an accessible name, reading its labels only when nothing else names it. */
+/**
+ * Whether `el` has an accessible name, reading its labels only when nothing else names it.
+ * @experimental
+ */
 function hasAccessibleName(el: Element) {
   return firstName(el, labelsLast) !== '';
 }

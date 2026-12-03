@@ -9,6 +9,7 @@ import {
   tabbables,
 } from './tabbable';
 
+/** @experimental */
 export interface TrapFocusOptions {
   /** Focus on activation when focus is not already inside a container. Default: initialFocus(containers()[0]). */
   initialFocus?: () => HTMLElement | null;
@@ -46,7 +47,10 @@ const stopsIn = (box: HTMLElement) => (isTabbable(box) ? [box, ...tabbables(box)
 const within = (entry: TrapEntry, node: Node | null) =>
   !!node && entry.containers().some(el => el?.contains(node));
 
-/** True when the node is inside a container of any trap on the `wds.focusTrap@1` stack (Zag `isSafeToOverrideFocus`). */
+/**
+ * True when the node is inside a container of any trap on the `wds.focusTrap@1` stack (Zag `isSafeToOverrideFocus`).
+ * @experimental
+ */
 export function insideActiveTrap(node: Node | null): boolean {
   return realm.traps.some(entry => within(entry, node));
 }
@@ -54,6 +58,7 @@ export function insideActiveTrap(node: Node | null): boolean {
 /**
  * Keeps focus inside `containers` (in Tab order, wrapping at the ends) from one frame after the
  * call until the returned release. Return focus is the caller's job.
+ * @experimental
  */
 export function trapFocus(
   containers: () => readonly (HTMLElement | null)[],

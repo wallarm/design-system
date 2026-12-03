@@ -21,7 +21,10 @@ const parts = createParts(canvas, {
 
 const NodeContext = createContext<string | null>(null);
 
-/** A node; its `Port`s take their key from it. */
+/**
+ * A node; its `Port`s take their key from it.
+ * @stable
+ */
 function Node({ value, ...props }: ComponentProps<typeof parts.Node> & { value: string }) {
   return (
     <NodeContext value={value}>
@@ -31,7 +34,10 @@ function Node({ value, ...props }: ComponentProps<typeof parts.Node> & { value: 
 }
 Node.displayName = 'CanvasNode';
 
-/** A node's input (`in`, on its left) or output (`out`, on its right) port. */
+/**
+ * A node's input (`in`, on its left) or output (`out`, on its right) port.
+ * @stable
+ */
 function Port({
   side,
   ...props
@@ -42,9 +48,15 @@ function Port({
 }
 Port.displayName = 'CanvasPort';
 
-/** Unstyled Canvas parts on the behaviors kernel; published from `./react` as `Canvas<Part>`. */
+/**
+ * Unstyled Canvas parts on the behaviors kernel; published from `./react` as `Canvas<Part>`.
+ * @stable
+ */
 export const { Root, World, Edge, Unlink, Wire, Lasso, ZoomIn, ZoomOut, Fit, Zoom, Instructions } =
   parts;
 export { Node, Port };
-/** `select(state, api)` of the enclosing Canvas Root. */
+/**
+ * `select(state, api)` of the enclosing Canvas Root.
+ * @experimental
+ */
 export const useCanvasState = parts.useRoot;

@@ -13,7 +13,13 @@ const parts = createParts(stepper, {
   next: 'button',
 });
 
-/** Unstyled Stepper parts on the behaviors kernel; published from `./react` as `Stepper<Part>`. */
+/**
+ * Unstyled Stepper parts on the behaviors kernel; published from `./react` as `Stepper<Part>`.
+ * @stable
+ */
 export const { Root, List, Item, Trigger, Indicator, Separator, Content, Previous, Next } = parts;
-/** `select(state, api)` of the enclosing Stepper Root (e.g. `api.current()`); `undefined` outside one. */
+/**
+ * `select(state, api)` of the enclosing Stepper Root (e.g. `api.current()`); `undefined` outside one.
+ * @stable
+ */
 export const useStepperState = parts.useRoot;

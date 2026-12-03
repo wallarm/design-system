@@ -11,7 +11,10 @@ import { createDragSession } from './drag';
 import { paintStyle } from './paintStyle';
 import { nearestInDirection } from './spatial';
 
-/** The connection being drawn: where it starts, the port it would land on, and its loose end in your units. */
+/**
+ * The connection being drawn: where it starts, the port it would land on, and its loose end in your units.
+ * @stable
+ */
 type ConnectDraft = {
   from: string;
   to: string | null;
@@ -20,17 +23,26 @@ type ConnectDraft = {
   keyboard: boolean;
 };
 
-/** Why a connection was made: a pointer let go on a port, or a key. */
+/**
+ * Why a connection was made: a pointer let go on a port, or a key.
+ * @stable
+ */
 type ConnectReason = 'drag' | 'connect-key';
 
-/** What screen readers hear, by step. */
+/**
+ * What screen readers hear, by step.
+ * @experimental
+ */
 type ConnectMessage =
   | { type: 'start'; from: string }
   | { type: 'target'; from: string; to: string }
   | { type: 'connect'; from: string; to: string }
   | { type: 'cancel'; from: string };
 
-/** How `createConnect` makes connections. */
+/**
+ * How `createConnect` makes connections.
+ * @experimental
+ */
 type ConnectOptions<State extends object> = {
   /**
    * The state key that holds the `ConnectDraft` while one is drawn. Start it at `null`. Paint it
@@ -52,7 +64,10 @@ type ConnectOptions<State extends object> = {
   message?: (message: ConnectMessage, label: (key: string) => string) => string;
 };
 
-/** The English messages `createConnect` announces unless you pass `message`. */
+/**
+ * The English messages `createConnect` announces unless you pass `message`.
+ * @stable
+ */
 function connectMessage(message: ConnectMessage, label: (key: string) => string) {
   if (message.type === 'start') {
     return `Connecting from ${label(message.from)}. Arrows choose a port, Enter connects, Escape cancels.`;
@@ -90,6 +105,7 @@ const center = (el: Element) => {
  * `start(port)` begins from the keyboard; send keys to `keydown` while `active()`. Port boxes are
  * read when a connection starts, so dragging measures nothing. UI SDK finds the ports by an option
  * `slot`; our kernel has no parts registry, so ports join with `bindPort`.
+ * @stable
  */
 function createConnect<State extends object>(
   context: Pick<PrimitiveContext<unknown, State>, 'store' | 'onConnect'>,
@@ -283,7 +299,10 @@ function createConnect<State extends object>(
   return api;
 }
 
-/** What `createConnect` returns. */
+/**
+ * What `createConnect` returns.
+ * @experimental
+ */
 type Connect = ReturnType<typeof createConnect>;
 
 export {

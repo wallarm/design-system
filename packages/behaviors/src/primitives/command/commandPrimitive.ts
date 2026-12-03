@@ -9,6 +9,7 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { isComposing } from '../../kernel/events';
 import type { ChangeDetails } from '../../kernel/types';
 
+/** @experimental */
 export type CommandReason =
   | 'input-change'
   | 'clear-press'
@@ -17,6 +18,7 @@ export type CommandReason =
   | 'pointer'
   | 'imperative';
 
+/** @stable */
 export interface CommandOptions {
   /** The search text. */
   query?: string;
@@ -29,6 +31,7 @@ export interface CommandOptions {
   loop?: boolean;
 }
 
+/** @experimental */
 export type CommandState = {
   query: string;
   /** The highlighted item's key, or `null`. */
@@ -37,6 +40,7 @@ export type CommandState = {
   labelled: string[];
 };
 
+/** @experimental */
 export interface CommandApi {
   /** Changes the query (through `onQueryChange`); returns whether it is now in effect. */
   setQuery(query: string, reason?: CommandReason, event?: Event): boolean;
@@ -71,6 +75,7 @@ function holdFocus(event: Event, el: HTMLElement) {
  * while ArrowUp/ArrowDown move a highlight over the mounted, enabled `role="option"`s (wrapping
  * with `loop`) and Enter `.click()`s it, so links and consumer handlers run. Every other key stays
  * with the field: Escape is left to a dialog around it.
+ * @experimental
  */
 export const command = definePrimitive({
   name: 'command',

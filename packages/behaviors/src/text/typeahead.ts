@@ -5,6 +5,7 @@ import { foldText } from './match';
 // don't count there are gone, and so is surrounding space. "Éditer" matches
 // "e". Folding is remembered, since filtering and typeahead fold the same
 // labels on every keystroke.
+/** @experimental */
 const normalize = (text: string): string => foldText(text).trim();
 
 /**
@@ -21,6 +22,7 @@ function isTypeaheadKey(event: KeyboardEvent): boolean {
 // The element's own `hidden` doesn't count: an item the search filtered out
 // keeps its text, so it can match again when the search changes. Its own
 // `aria-hidden` does, like a shortcut part's.
+/** @experimental */
 function textOf(el: Element): string {
   let text = '';
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -83,6 +85,7 @@ type Typeahead = {
   active: () => boolean;
 };
 
+/** @experimental */
 function createTypeahead(timeout = 500): Typeahead {
   let query = '';
   let lastKey = '';

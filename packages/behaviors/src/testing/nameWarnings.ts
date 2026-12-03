@@ -6,6 +6,7 @@ let drain: (() => string[]) | undefined;
 /**
  * Wraps `console.warn` once, still calling the original, and returns a drain that hands back and
  * clears the name and label warnings seen so far. Every call returns the same drain.
+ * @experimental
  */
 export function collectNameWarnings(): () => string[] {
   if (drain) return drain;

@@ -14,7 +14,11 @@ const parts = createParts(radioGroup, {
  * Unstyled RadioGroup parts on the behaviors kernel; published from `./react` as
  * `RadioGroup<Part>` (see `react/primitives.ts`). Every part but Root takes its item's `value`
  * (and `disabled`).
+ * @stable
  */
 export const { Root, Item, ItemControl, ItemText, Description, ItemInput } = parts;
-/** `select(state, api)` of the enclosing RadioGroup Root (e.g. its `value`, for an indicator). */
+/**
+ * `select(state, api)` of the enclosing RadioGroup Root (e.g. its `value`, for an indicator).
+ * @stable
+ */
 export const useRadioGroupState = parts.useRoot;

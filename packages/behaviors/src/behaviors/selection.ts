@@ -2,9 +2,12 @@ import { createKeySelection } from '../collections/selectionModel';
 import { createChange } from '../kernel/createChange';
 import type { PrimitiveContext } from '../kernel/types';
 
+/** @experimental */
 export type SelectionMode = 'single' | 'multiple';
+/** @experimental */
 export type SelectionReason = 'item-press' | 'list-navigation' | 'select-all';
 
+/** @experimental */
 export interface SelectionOptions<S> {
   /** The state key holding `string | null` (single) or `string[]` (multiple). */
   key: keyof S & string;
@@ -19,6 +22,7 @@ export interface SelectionOptions<S> {
   disabled?: (key: string) => boolean;
 }
 
+/** @experimental */
 export interface Selection {
   isSelected(key: string): boolean;
   /**
@@ -43,6 +47,7 @@ export interface Selection {
 /**
  * Single or multiple selection over string keys in one state field, written through
  * `createChange`, so `on<Key>Change(value, details)`, controlled mode and `cancel()` work.
+ * @experimental
  */
 export function createSelection<O, S>(
   ctx: PrimitiveContext<O, S>,

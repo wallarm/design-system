@@ -6,6 +6,7 @@
  * An orientation as the option gives it. A custom element passes its
  * `orientation` attribute as written, so anything but the two values is the
  * default, never an invalid `aria-orientation`.
+ * @experimental
  */
 const orientationOf = (
   value: unknown,
@@ -15,6 +16,7 @@ const orientationOf = (
 // How many items a key moves focus by, or "first" and "last". Undefined for
 // keys the list doesn't handle, including arrows along the other axis. With
 // "both", every arrow works, like radios: Down and the inline end go forward.
+/** @experimental */
 function stepFor(
   key: string,
   orientation: 'horizontal' | 'vertical' | 'both',
@@ -55,6 +57,7 @@ function pageStep(key: string, page: number | undefined): number | undefined {
 
 // The item a radio key moves to: Down and Right go forward, Up and Left back,
 // with Left and Right swapped right to left. Like native radios, both axes work.
+/** @experimental */
 function radioStep(key: string, rtl: boolean): 1 | -1 | undefined {
   if (key === 'ArrowDown' || key === (rtl ? 'ArrowLeft' : 'ArrowRight')) {
     return 1;
@@ -64,7 +67,10 @@ function radioStep(key: string, rtl: boolean): 1 | -1 | undefined {
   }
 }
 
-/** An item of a roving group, as the tab stop decision sees it. */
+/**
+ * An item of a roving group, as the tab stop decision sees it.
+ * @experimental
+ */
 type RovingCandidate = {
   key: string;
   /** Whether it can't be activated. */
@@ -78,6 +84,7 @@ type RovingCandidate = {
 // The item that holds a group's one tab stop: the item focused last, when the
 // group remembers one, else the first preferred item that's enabled, else the
 // first enabled one, else the first that can take focus.
+/** @experimental */
 function rovingStop(
   items: readonly RovingCandidate[],
   remembered: string | null = null,
@@ -91,6 +98,7 @@ function rovingStop(
 }
 
 // The index a step lands on, wrapping or stopping at the ends.
+/** @experimental */
 function moveIndex(
   index: number,
   step: number | 'first' | 'last',
@@ -113,6 +121,7 @@ function moveIndex(
 // Values sorted by where they appear in `order`, like a group's items in
 // document order, so a value reads the same however it was built. Values
 // missing from `order` keep their place at the end.
+/** @experimental */
 function inOrder(values: readonly string[], order: readonly string[]): string[] {
   const rank = new Map(order.map((value, index) => [value, index]));
   const at = (value: string) => rank.get(value) ?? Infinity;

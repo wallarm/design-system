@@ -3,6 +3,7 @@ import { describe, expect, it } from '@rstest/core';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix, relative, resolve, sep } from 'node:path';
+import { resolveImport } from './tests/imports';
 
 const BEHAVIORS_SRC = __dirname;
 const LAB = resolve(__dirname, '../../design-system/src/lab');
@@ -88,6 +89,95 @@ function noticesProblems(pkgRoot: string): string[] {
   return problems.sort();
 }
 
+const stripComments = (code: string) =>
+  code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+
+/** `[exported, original]` for each name of a `{ … }` list, `type ` prefixes and `a as b` aliases included. */
+const listNames = (list: string): [string, string][] =>
+  list
+    .split(',')
+    .map(part => part.trim().replace(/^type\s+/, ''))
+    .filter(Boolean)
+    .map(part => {
+      const [original = '', exported = original] = part.split(/\s+as\s+/);
+      return [exported, original];
+    });
+
+const escapeName = (name: string) => name.replace(/\$/g, '\\$');
+
+/** Where `name` is declared, following `export { … } from`, local aliases and import-then-export bindings. */
+function declarationOf(file: string, name: string): { file: string; index?: number } {
+  const raw = readFileSync(file, 'utf8');
+  const code = stripComments(raw);
+  for (const m of code.matchAll(
+    /\bexport\s+(?:type\s+)?\{([^}]*)\}(?:\s*from\s*['"]([^'"]+)['"])?/g,
+  )) {
+    const hit = listNames(m[1] ?? '').find(([exported]) => exported === name);
+    if (!hit) continue;
+    const [, original] = hit;
+    if (m[2]) {
+      const next = resolveImport(file, m[2]);
+      return next ? declarationOf(next, original) : { file };
+    }
+    for (const imp of code.matchAll(
+      /\bimport\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g,
+    )) {
+      const bound = listNames(imp[1] ?? '').find(([local]) => local === original);
+      const next = bound && resolveImport(file, imp[2] ?? '');
+      if (bound && next) return declarationOf(next, bound[1]);
+    }
+    return declarationAt(file, raw, original);
+  }
+  return declarationAt(file, raw, name);
+}
+
+function declarationAt(file: string, raw: string, name: string): { file: string; index?: number } {
+  const n = escapeName(name);
+  const single = new RegExp(
+    `^(export\\s+)?(declare\\s+)?(async\\s+)?(function\\*?|const|let|class|interface|type|enum)\\s+${n}\\b`,
+    'm',
+  );
+  const destructured = new RegExp(`^export\\s+const\\s*\\{[^}]*\\b${n}\\b[^}]*\\}\\s*=`, 'm');
+  const index = single.exec(raw)?.index ?? destructured.exec(raw)?.index;
+  return { file, index };
+}
+
+/** Whether the `/** … *\/` block that ends right before `index` (whitespace only between) carries a stability tag. */
+const tagged = (raw: string, index: number): boolean => {
+  const before = raw.slice(0, index).trimEnd();
+  if (!before.endsWith('*/')) return false;
+  const doc = before.slice(before.lastIndexOf('/**'));
+  return doc.startsWith('/**') && /@(stable|experimental)\b/.test(doc);
+};
+
+/**
+ * One problem per entry export whose declaration has no `@stable` / `@experimental` TSDoc tag (X-08, R237).
+ * Entries are the `development` targets of `package.json` `exports`; files are relative to `pkgRoot`.
+ */
+function stabilityProblems(pkgRoot: string): string[] {
+  const { exports } = JSON.parse(readFileSync(join(pkgRoot, 'package.json'), 'utf8')) as {
+    exports: Record<string, { development?: string }>;
+  };
+  const problems: string[] = [];
+  for (const [entryKey, target] of Object.entries(exports)) {
+    if (!target.development) continue;
+    const entry = join(pkgRoot, target.development);
+    const code = stripComments(readFileSync(entry, 'utf8'));
+    for (const m of code.matchAll(/\bexport\s+(?:type\s+)?\{([^}]*)\}/g)) {
+      for (const [name] of listNames(m[1] ?? '')) {
+        const found = declarationOf(entry, name);
+        const rel = relative(pkgRoot, found.file).split(sep).join('/');
+        if (found.index === undefined)
+          problems.push(`${entryKey} ${name}: no declaration (${rel})`);
+        else if (!tagged(readFileSync(found.file, 'utf8'), found.index)) {
+          problems.push(`${entryKey} ${name}: untagged (${rel})`);
+        }
+      }
+    }
+  }
+  return problems.sort();
+}
+
 describe('noticesProblems', () => {
   it('flags a missing, an unlisted and a headerless file, and expands braces and bare names', () => {
     const dir = mkdtempSync(join(tmpdir(), 'notices-'));
@@ -115,6 +205,86 @@ describe('noticesProblems', () => {
   });
 });
 
+describe('stabilityProblems', () => {
+  const fixture = (files: Record<string, string>, run: (dir: string) => void) => {
+    const dir = mkdtempSync(join(tmpdir(), 'stability-'));
+    try {
+      for (const [rel, text] of Object.entries(files)) writeFileSync(join(dir, rel), text);
+      run(dir);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const pkg = '{"exports":{".":{"development":"./index.ts"}}}';
+
+  it('follows aliases into a destructured declaration', () => {
+    const files = {
+      'package.json': pkg,
+      'index.ts': "export { Root as XRoot, Item as XItem } from './parts';\n",
+      'parts.ts': "export { Root, Item } from './x';\n",
+      'x.ts': '/** @stable */\nexport const { Root, Item } = make();\n',
+    };
+    fixture(files, dir => expect(stabilityProblems(dir)).toEqual([]));
+    fixture({ ...files, 'x.ts': 'export const { Root, Item } = make();\n' }, dir =>
+      expect(stabilityProblems(dir)).toEqual([
+        '. XItem: untagged (x.ts)',
+        '. XRoot: untagged (x.ts)',
+      ]),
+    );
+  });
+
+  it('reads a function, an interface and a local alias', () => {
+    const files = {
+      'package.json': pkg,
+      'index.ts': "export { f, type I, g } from './a';\n",
+      'a.ts':
+        '/**\n * F.\n * @stable\n */\nexport async function f() {}\n/** @experimental */\nexport interface I {}\n/** @stable */\nconst h = 1;\nexport { h as g };\n',
+    };
+    fixture(files, dir => expect(stabilityProblems(dir)).toEqual([]));
+    fixture(
+      {
+        ...files,
+        'a.ts':
+          '/** F. */\nexport async function f() {}\nexport interface I {}\nconst h = 1;\nexport { h as g };\n',
+      },
+      dir =>
+        expect(stabilityProblems(dir)).toEqual([
+          '. I: untagged (a.ts)',
+          '. f: untagged (a.ts)',
+          '. g: untagged (a.ts)',
+        ]),
+    );
+  });
+
+  it('follows an import-then-export binding', () => {
+    const files = {
+      'package.json': pkg,
+      'index.ts': "export { y } from './b';\n",
+      'b.ts': "import { y } from './c';\nexport { y };\n",
+      'c.ts': '/** @experimental */\nexport function y() {}\n',
+    };
+    fixture(files, dir => expect(stabilityProblems(dir)).toEqual([]));
+    fixture({ ...files, 'c.ts': 'export function y() {}\n' }, dir =>
+      expect(stabilityProblems(dir)).toEqual(['. y: untagged (c.ts)']),
+    );
+  });
+
+  it('reports an untagged type export and a missing declaration', () => {
+    fixture(
+      {
+        'package.json': pkg,
+        'index.ts': "export type { T } from './t';\nexport { gone } from './t';\n",
+        't.ts': '// T.\nexport type T = string;\n',
+      },
+      dir =>
+        expect(stabilityProblems(dir)).toEqual([
+          '. T: untagged (t.ts)',
+          '. gone: no declaration (t.ts)',
+        ]),
+    );
+  });
+});
+
 describe('scanSources', () => {
   it('flags a bare isComposing read and a 229 check', () => {
     const dir = mkdtempSync(join(tmpdir(), 'conventions-'));
@@ -135,5 +305,9 @@ describe('conventions', () => {
 
   it('THIRD_PARTY_NOTICES.md names every ported file, and every named file has the header', () => {
     expect(noticesProblems(resolve(__dirname, '..'))).toEqual([]);
+  });
+
+  it('every public export is tagged @stable or @experimental', () => {
+    expect(stabilityProblems(resolve(__dirname, '..'))).toEqual([]);
   });
 });

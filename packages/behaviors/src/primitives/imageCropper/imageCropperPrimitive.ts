@@ -21,7 +21,9 @@ import {
   zoomAbout,
 } from './imageCropperGeometry';
 
+/** @experimental */
 export type ImageCropperZoomReason = 'wheel' | 'pinch' | 'zoom-key' | 'image-load' | 'imperative';
+/** @experimental */
 export type ImageCropperCropReason =
   | 'image-load'
   | 'image-error'
@@ -34,6 +36,7 @@ export type ImageCropperCropReason =
   | 'aspect-ratio-change'
   | 'imperative';
 
+/** @stable */
 export interface ImageCropperOptions {
   /** The frame's width / height; finite and above 0. Default 1. */
   aspectRatio?: number;
@@ -58,6 +61,7 @@ export interface ImageCropperOptions {
   requests?: number;
 }
 
+/** @experimental */
 export interface ImageCropperState {
   /** The `<img>`'s `src` attribute the state belongs to; `null` before the image binds. */
   src: string | null;
@@ -161,6 +165,7 @@ const scaleOf = (natural: Size, frame: Size) => natural.width / coverSize(natura
  * image pans and zooms under a fixed selection the size of the frame. The state is in source px
  * (R186); the viewport-px paint is derived. Pointer pan and pinch, the wheel and the keys follow
  * R187 / R197; a controlled zoom settles at the commit after each request (R185, R195).
+ * @experimental
  */
 export const imageCropper = definePrimitive({
   name: 'image-cropper',

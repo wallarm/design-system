@@ -9,6 +9,7 @@ import type { ChangeDetails, PrimitiveContext } from './types';
  * for a nested ask of the value an outer change is still committing. Controlled, true means
  * accepted — the parent owns the value. `force` asks even when the store already holds `value`: a
  * controlled request that returns to the committed value while an earlier ask is still uncommitted.
+ * @stable
  */
 export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
   const { store, options, controlled } = ctx;

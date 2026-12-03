@@ -35,14 +35,23 @@ export type DateInputSegmentType =
  */
 export type DateInputGranularity = 'day' | 'hour' | 'minute' | 'second';
 
-/** A segment someone types in. */
+/**
+ * A segment someone types in.
+ * @stable
+ */
 export type EditableType = Exclude<DateInputSegmentType, 'literal' | 'era'>;
+/** @experimental */
 export type Kind = 'date' | 'time';
-/** What each segment holds: a number, AM 0 / PM 1 for `dayPeriod`, or `null` while empty. */
+/**
+ * What each segment holds: a number, AM 0 / PM 1 for `dayPeriod`, or `null` while empty.
+ * @experimental
+ */
 export type Fields = Record<EditableType, number | null>;
+/** @stable */
 export type LayoutItem = { type: DateInputSegmentType; text: string };
 /** The digits typed into a segment that may still take another. */
 export type Buffer = { type: EditableType; text: string } | null;
+/** @stable */
 export type Format = {
   kind: Kind;
   granularity: DateInputGranularity;
@@ -97,7 +106,10 @@ export function typesOf({ kind, granularity, hourCycle }: Shape): EditableType[]
 
 const layouts = new Map<string, LayoutItem[]>();
 
-/** The locale's order and literals for a format, from `Intl` (the default layout). */
+/**
+ * The locale's order and literals for a format, from `Intl` (the default layout).
+ * @stable
+ */
 export function layoutOf(format: Format): LayoutItem[] {
   const key = JSON.stringify(format);
   let layout = layouts.get(key);
@@ -162,7 +174,10 @@ const englishNames: Record<EditableType, string> = {
   dayPeriod: 'AM/PM',
 };
 
-/** A segment's name in the locale, like "month", which names it to assistive technology. */
+/**
+ * A segment's name in the locale, like "month", which names it to assistive technology.
+ * @experimental
+ */
 export function labelOf(type: EditableType, locale: string): string {
   const key = `${locale}|${type}`;
   let name = fieldNames.get(key);

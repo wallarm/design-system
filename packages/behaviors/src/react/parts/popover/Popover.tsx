@@ -14,16 +14,24 @@ const parts = createParts(popover, {
 /**
  * Unstyled Popover parts on the behaviors kernel; published from `./react` as `Popover<Part>` (see
  * `react/primitives.ts`). `Root` renders no element; put `Positioner` in a `Portal`.
+ * @stable
  */
 export const { Root, Trigger, Positioner, Close } = parts;
-/** `select(state, api)` of the enclosing popover Root (e.g. its `open`). */
+/**
+ * `select(state, api)` of the enclosing popover Root (e.g. its `open`).
+ * @experimental
+ */
 export const usePopoverState = parts.useRoot;
 
+/** @experimental */
 export type ContentProps = Omit<ComponentProps<typeof parts.Content>, 'parentLayer'>;
 
 const ownLayer = (_state: unknown, api: { layer: LayerParent }) => api.layer;
 
-/** The dialog. A popover or tooltip opened from inside it nests in its layer. */
+/**
+ * The dialog. A popover or tooltip opened from inside it nests in its layer.
+ * @stable
+ */
 export function Content(props: ContentProps) {
   const parent = useLayerParent();
   const layer = parts.useRoot(ownLayer);

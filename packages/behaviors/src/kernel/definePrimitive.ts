@@ -2,6 +2,7 @@ import { DEV } from './dev';
 import { createStore } from './store';
 import type { PrimitiveContext, SlotDefinition, SlotProps, Store } from './types';
 
+/** @stable */
 export interface PrimitiveConfig<O, S, A, Slots> {
   name: string;
   state(options: O): S;
@@ -14,6 +15,7 @@ export interface PrimitiveConfig<O, S, A, Slots> {
   slots: Slots;
 }
 
+/** @stable */
 export interface Instance<O, S, A> {
   id: string;
   store: Store<S>;
@@ -25,6 +27,7 @@ export interface Instance<O, S, A> {
   disconnect(): void;
 }
 
+/** @stable */
 export interface Primitive<O, S, A, Slots> {
   name: string;
   /** `config.options` plus the kernel's own (`ids`): option props adapters keep off the DOM. */
@@ -33,12 +36,16 @@ export interface Primitive<O, S, A, Slots> {
   create(options: O, id: string): Instance<O, S, A>;
 }
 
-/** Each slot's definition, typed by its declared input props (`P[K]`, `unknown` when untyped). */
+/**
+ * Each slot's definition, typed by its declared input props (`P[K]`, `unknown` when untyped).
+ * @stable
+ */
 export type SlotsOf<S, A, P> = { [K in keyof P]: SlotDefinition<S, A, unknown, P[K]> };
 
 /**
  * Declares a slot's input props: `props: slotProps<{ value: string; disabled?: boolean }>({ value:
  * true, disabled: true })`. The record must list every key, so the runtime list matches the type.
+ * @stable
  */
 export function slotProps<P extends object>(keys: Record<keyof P & string, true>): SlotProps<P> {
   return Object.keys(keys);
@@ -47,6 +54,7 @@ export function slotProps<P extends object>(keys: Record<keyof P & string, true>
 // `Slots` is not a type parameter here: one whose constraint mentions `A` stops TS from inferring
 // `A` (from `api`) into slot callbacks. `P` (each slot's input props) is inferred from the slots
 // through a mapped type instead. Cost: each slot's `Pub` type is `unknown`.
+/** @stable */
 export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
   config: PrimitiveConfig<O, S, A, SlotsOf<S, A, P>>,
 ): Primitive<O, S, A, SlotsOf<S, A, P>> {

@@ -108,6 +108,7 @@ function writeStyle(doc: Document, id: string, css: string) {
 /**
  * Runs work that restyles the whole page once the current frame has painted,
  * so what the interaction shows comes first. Returns a cancel.
+ * @experimental
  */
 export function afterPaint(work: () => void): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -125,6 +126,7 @@ export function afterPaint(work: () => void): () => void {
  * document freezes its scroller and the last release unfreezes it. On iOS,
  * `modal` also gets touch scrolling of its own contained, so a drag never
  * scrolls the page behind it. Returns a release that is safe to call twice.
+ * @experimental
  */
 export function lockScroll(doc: Document = document, modal?: HTMLElement): () => void {
   const token = {};
@@ -145,6 +147,7 @@ export function lockScroll(doc: Document = document, modal?: HTMLElement): () =>
 // The styles that lock a scroller. A classic scrollbar takes up room, so its
 // gutter stays and the page doesn't shift. Overlay scrollbars take none, so
 // nothing is reserved and a short page doesn't gain a gutter.
+/** @experimental */
 export function scrollLockStyles({
   scrollbar,
   gutter,
@@ -187,6 +190,7 @@ const early = new WeakMap<Document, ReturnType<typeof measureScroller>>();
  * Measures the document's scroller for a scroll lock later in the same task.
  * A dialog calls it as it starts to open, before the framework renders it,
  * while layout is still clean, so the read is free.
+ * @experimental
  */
 export function measureScrollerEarly(doc: Document): void {
   if (early.has(doc)) return;
@@ -253,6 +257,7 @@ function insideScroller(el: Element, view: Window) {
  * the finger moves on its own, like a scrolling list, a slider or a text
  * selection. `"page"`: nothing does, so the drag would scroll the page behind
  * the modal, and it's stopped.
+ * @experimental
  */
 export function touchOwner(start: {
   fingers: number;
@@ -365,6 +370,7 @@ function applyInert(keep: Element[]) {
  * layers. Works without portals: siblings along each ancestor path become inert, across shadow
  * roots. `keep` exempts another element later, like a child popup that renders into a container.
  * No `aria-hidden` and no body `pointer-events` (OB-M3).
+ * @experimental
  */
 export function inertOutside(
   keep: HTMLElement[],

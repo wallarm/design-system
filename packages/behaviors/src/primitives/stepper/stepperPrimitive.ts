@@ -2,8 +2,10 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 
+/** @experimental */
 export type StepperReason = 'item-press' | 'previous-press' | 'next-press' | 'imperative';
 
+/** @stable */
 export interface StepperOptions {
   /** How many steps there are. */
   count: number;
@@ -14,12 +16,14 @@ export interface StepperOptions {
   onStepChange?: (step: number, details: ChangeDetails<StepperReason>) => void;
 }
 
+/** @experimental */
 export interface StepperState {
   /** As set: a `count` shrink keeps it (Zag); every read clamps it with `clampStep`. */
   step: number;
   count: number;
 }
 
+/** @experimental */
 export interface StepperApi {
   /** The shown step: `clampStep(step, count)`. */
   current(): number;
@@ -31,7 +35,10 @@ export interface StepperApi {
   reset(): void;
 }
 
-/** The step shown for `step` among `count` steps: within `[0, count - 1]`. */
+/**
+ * The step shown for `step` among `count` steps: within `[0, count - 1]`.
+ * @stable
+ */
 export const clampStep = (step: number, count: number) =>
   Math.min(Math.max(step, 0), Math.max(count - 1, 0));
 
@@ -44,6 +51,7 @@ const horizontal = { 'data-orientation': 'horizontal' } as const;
  * `aria-current="step"` on the shown step, and Previous/Next natively disabled at the ends. There is no
  * keyboard model. The step is stored raw and clamped on read, so after a `count` shrink a press on
  * the shown step still changes it (Zag's quirk).
+ * @experimental
  */
 export const stepper = definePrimitive({
   name: 'stepper',

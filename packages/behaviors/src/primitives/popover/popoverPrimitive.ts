@@ -8,7 +8,10 @@ import type { MenuReason } from '../menu/menuPrimitive';
 import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
 import type { SelectReason } from '../select/selectPrimitive';
 
-/** Why it opens or closes. `item-press` / `action-press`: a pick or an action inside closed it (a date picker). */
+/**
+ * Why it opens or closes. `item-press` / `action-press`: a pick or an action inside closed it (a date picker).
+ * @stable
+ */
 export type PopoverReason =
   | 'trigger-press'
   | 'close-press'
@@ -20,6 +23,7 @@ export type PopoverReason =
   | 'parent-close'
   | 'imperative';
 
+/** @stable */
 export interface PopoverOptions {
   open?: boolean;
   defaultOpen?: boolean;
@@ -34,6 +38,7 @@ export interface PopoverOptions {
   closeOnOutsidePress?: boolean;
 }
 
+/** @stable */
 export type PopoverState = OverlayState;
 
 // Moved to `behaviors/tabbable.ts`; re-exported for the menu and select.
@@ -94,6 +99,7 @@ export function restoresFocus(reason: PopoverReason | MenuReason | SelectReason,
   return true;
 }
 
+/** @stable */
 export interface PopoverApi {
   /** Opens or closes it through `onOpenChange`; false when canceled. */
   setOpen(open: boolean, reason?: PopoverReason, event?: Event): boolean;
@@ -107,7 +113,10 @@ export interface PopoverApi {
 
 type ContentProps = { parentLayer?: () => Layer | null };
 
-/** Popover: a non-modal dialog that a trigger toggles, dismissed like Ark's (Zag's) popover. */
+/**
+ * Popover: a non-modal dialog that a trigger toggles, dismissed like Ark's (Zag's) popover.
+ * @stable
+ */
 export const popover = definePrimitive({
   name: 'popover',
   state: (options: PopoverOptions): PopoverState => {

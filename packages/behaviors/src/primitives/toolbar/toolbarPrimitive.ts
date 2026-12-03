@@ -1,6 +1,7 @@
 import { createRovingFocus } from '../../behaviors/rovingFocus';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 
+/** @experimental */
 export interface ToolbarOptions {
   /** Which arrows move focus, `aria-orientation` and `data-orientation`. Defaults to horizontal. */
   orientation?: 'horizontal' | 'vertical';
@@ -10,6 +11,7 @@ export interface ToolbarOptions {
   disabled?: boolean;
 }
 
+/** @experimental */
 export interface ToolbarState {
   /** The item holding the tab stop: the one focused last, else the first enabled one. */
   stop: string | null;
@@ -25,6 +27,7 @@ const isOff = (state: ToolbarState, props: { disabled?: boolean }) =>
  * APG toolbar: mixed controls (buttons, links, a nested toggle group with `rovingFocus: false`)
  * with one tab stop, arrows along the orientation, Home/End. The stop stays on the item focused
  * last. Items take no `press`: each control acts natively (a button clicks, a link follows).
+ * @experimental
  */
 export const toolbar = definePrimitive({
   name: 'toolbar',

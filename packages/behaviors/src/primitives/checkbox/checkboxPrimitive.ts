@@ -4,9 +4,12 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
 import type { ChangeDetails, Store } from '../../kernel/types';
 
+/** @stable */
 export type CheckboxReason = 'press' | 'reset';
+/** @stable */
 export type CheckboxGroupReason = 'item-press' | 'reset';
 
+/** @experimental */
 export interface CheckboxOptions {
   checked?: CheckedState;
   defaultChecked?: CheckedState;
@@ -23,6 +26,7 @@ export interface CheckboxOptions {
   value?: string;
 }
 
+/** @experimental */
 export interface CheckboxState {
   checked: CheckedState;
   disabled: boolean;
@@ -85,7 +89,10 @@ function bindInput(
   };
 }
 
-/** Checkbox (APG): a native `input type="checkbox"` inside a label, tri-state. */
+/**
+ * Checkbox (APG): a native `input type="checkbox"` inside a label, tri-state.
+ * @experimental
+ */
 export const checkbox = definePrimitive({
   name: 'checkbox',
   state: (options: CheckboxOptions): CheckboxState => ({
@@ -182,6 +189,7 @@ export const checkbox = definePrimitive({
   },
 });
 
+/** @experimental */
 export interface CheckboxGroupOptions {
   /** The checked items' values. */
   value?: string[];
@@ -197,6 +205,7 @@ export interface CheckboxGroupOptions {
   name?: string;
 }
 
+/** @experimental */
 export interface CheckboxGroupState {
   value: string[];
   disabled: boolean;
@@ -208,6 +217,7 @@ export interface CheckboxGroupState {
 /**
  * A group of checkboxes over one `string[]` value (multiple selection). Its items are `checkbox`
  * Roots inside it, keyed by their `value` (see `Checkbox.tsx`).
+ * @experimental
  */
 export const checkboxGroup = definePrimitive({
   name: 'checkbox-group',

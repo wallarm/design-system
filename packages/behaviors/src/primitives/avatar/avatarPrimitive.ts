@@ -3,19 +3,24 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 
+/** @experimental */
 export type AvatarStatus = 'loading' | 'loaded' | 'error';
+/** @experimental */
 export type AvatarReason = 'image-load' | 'image-error';
 
+/** @experimental */
 export interface AvatarOptions {
   /** Called on a change into `loaded` or `error` (Zag's table); never for `loading`, nor on a repeat. */
   onStatusChange?: (status: 'loaded' | 'error', details: ChangeDetails<AvatarReason>) => void;
 }
 
+/** @experimental */
 export interface AvatarState {
   /** Starts `loading`; there is no `idle` (Zag). */
   status: AvatarStatus;
 }
 
+/** @experimental */
 export interface AvatarApi {
   getStatus(): AvatarStatus;
   /** Follows an `<img>`: its status now, its `load`/`error`, and a `src`/`srcset` change. */
@@ -43,6 +48,7 @@ const hasSource = (img: HTMLImageElement) =>
  * never shows the fallback; a `src`/`srcset` change goes back to `loading` and checks again (a
  * removed `src` fires no event); an image leaving the page sets `error` with no callback. The image
  * and the fallback both stay mounted and toggle `hidden` / `data-state`.
+ * @experimental
  */
 export const avatar = definePrimitive({
   name: 'avatar',

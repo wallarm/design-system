@@ -2,14 +2,20 @@
 // A polite and an assertive live region per document, each made on first use, for text that
 // changes without a region of its own, like a canvas zoom key's "Zoom 150%".
 
-/** How urgently a screen reader reads an announcement: `"polite"` waits for a pause, `"assertive"` interrupts. */
+/**
+ * How urgently a screen reader reads an announcement: `"polite"` waits for a pause, `"assertive"` interrupts.
+ * @experimental
+ */
 type AnnouncePriority = 'polite' | 'assertive';
 
 const regions = new WeakMap<Document, Partial<Record<AnnouncePriority, HTMLElement>>>();
 let announcer: ((text: string, priority: AnnouncePriority) => void) | undefined;
 const pending: Partial<Record<AnnouncePriority, ReturnType<typeof setTimeout>>> = {};
 
-/** Replaces how text is announced, like in unit tests. Undefined goes back to the live regions. */
+/**
+ * Replaces how text is announced, like in unit tests. Undefined goes back to the live regions.
+ * @stable
+ */
 function setAnnouncer(announce: ((text: string, priority: AnnouncePriority) => void) | undefined) {
   announcer = announce;
 }
@@ -37,6 +43,7 @@ function regionIn(doc: Document, priority: AnnouncePriority) {
 /**
  * Creates both live regions ahead of time, so the first announcement isn't missed by screen
  * readers that only notice regions present before a change.
+ * @experimental
  */
 function prepareAnnouncements(doc: Document) {
   if (announcer || !doc.body) return;
@@ -47,6 +54,7 @@ function prepareAnnouncements(doc: Document) {
 /**
  * Has screen readers read `text` once they're idle, or at once with `priority: "assertive"`. The
  * same text twice is read twice.
+ * @experimental
  */
 function announce(
   text: string,

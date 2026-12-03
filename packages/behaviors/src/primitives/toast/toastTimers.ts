@@ -4,9 +4,13 @@
 // `timerKey` (type or duration) change restarts a countdown at the full duration (Zag). A loading
 // toast, or a time left that is non-finite or above the setTimeout limit, never arms a timeout (R1).
 
+/** @experimental */
 export type ToastPauseReason = 'hover' | 'focus' | 'page-hidden';
 
-/** What a countdown needs to know about a toast. */
+/**
+ * What a countdown needs to know about a toast.
+ * @experimental
+ */
 export interface TimedToast {
   id: string;
   type?: string;
@@ -19,7 +23,10 @@ const MAX_VISIBLE = 3;
 /** `setTimeout` fires at once above this delay. */
 const MAX_DELAY = 2 ** 31 - 1;
 
-/** Whether a toast stays until dismissed: Zag's `loading` or `Infinity`, plus any delay setTimeout cannot hold. */
+/**
+ * Whether a toast stays until dismissed: Zag's `loading` or `Infinity`, plus any delay setTimeout cannot hold.
+ * @experimental
+ */
 export function toastPersists(toast: { type?: string; duration: number }): boolean {
   return toast.type === 'loading' || !(toast.duration <= MAX_DELAY);
 }
@@ -35,6 +42,7 @@ interface Countdown {
   timer?: ReturnType<typeof setTimeout>;
 }
 
+/** @experimental */
 export function createToastTimers(
   expire: (id: string) => unknown,
   now = () => Date.now(),

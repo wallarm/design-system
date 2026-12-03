@@ -23,14 +23,22 @@ const progressText = (state: TourState, api: TourApi) =>
 /**
  * Unstyled Tour parts on the behaviors kernel; published from `./react` as `Tour<Part>` (see
  * `react/primitives.ts`). `Root` renders no element; put the other parts in a `Portal`.
+ * @stable
  */
 export const { Root, Backdrop, Spotlight, Positioner, Title, Description, Close, Action } = parts;
-/** `select(state, api)` of the enclosing tour Root (e.g. `api.start()`). */
+/**
+ * `select(state, api)` of the enclosing tour Root (e.g. `api.start()`).
+ * @stable
+ */
 export const useTourState = parts.useRoot;
 
+/** @experimental */
 export type ContentProps = PartProps<'div'>;
 
-/** The tour's step. An overlay opened inside it nests in the tour's layer. */
+/**
+ * The tour's step. An overlay opened inside it nests in the tour's layer.
+ * @stable
+ */
 export function Content(props: ContentProps) {
   const parent = useLayerParent();
   const layer = parts.useRoot(ownLayer);
@@ -42,7 +50,10 @@ export function Content(props: ContentProps) {
 }
 Content.displayName = 'TourContent';
 
-/** "N of M" over the steps that show something (O7), unless children replace it. */
+/**
+ * "N of M" over the steps that show something (O7), unless children replace it.
+ * @stable
+ */
 export function Progress({ children, ...props }: PartProps<'div'>) {
   const text = parts.useRoot(progressText);
   return <parts.Progress {...props}>{children ?? text}</parts.Progress>;

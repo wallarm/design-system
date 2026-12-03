@@ -8,7 +8,13 @@ const parts = createParts(otpInput, {
   'hidden-input': 'input',
 });
 
-/** Unstyled OTP input parts on the behaviors kernel; published from `./react` as `OtpInput<Part>`. */
+/**
+ * Unstyled OTP input parts on the behaviors kernel; published from `./react` as `OtpInput<Part>`.
+ * @stable
+ */
 export const { Root, Control, Input, HiddenInput } = parts;
-/** `select(state, api)` of the enclosing OtpInput Root (e.g. its `value`). */
+/**
+ * `select(state, api)` of the enclosing OtpInput Root (e.g. its `value`).
+ * @experimental
+ */
 export const useOtpInputState = parts.useRoot;

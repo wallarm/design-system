@@ -5,6 +5,7 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, Store } from '../../kernel/types';
 import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
 
+/** @stable */
 export type TooltipReason =
   | 'pointer'
   | 'focus'
@@ -19,6 +20,7 @@ export type TooltipReason =
   | 'disabled'
   | 'imperative';
 
+/** @experimental */
 export interface TooltipOptions {
   open?: boolean;
   defaultOpen?: boolean;
@@ -41,11 +43,13 @@ export interface TooltipOptions {
   positioning?: PositionOptions;
 }
 
+/** @experimental */
 export interface TooltipState extends OverlayState {
   disabled: boolean;
   interactive: boolean;
 }
 
+/** @experimental */
 export interface TooltipApi {
   /** Opens or closes it at once through `onOpenChange`; false when canceled. */
   setOpen(open: boolean, reason?: TooltipReason, event?: Event): boolean;
@@ -142,6 +146,7 @@ const pointerEvents = (el: HTMLElement, ctx: { store: Store<TooltipState> }) => 
 /**
  * Tooltip: a description its trigger shows on hover after a delay, or at once on keyboard focus.
  * Timing, dismissal and the warm hand-over between tooltips follow Ark's (Zag's) tooltip.
+ * @experimental
  */
 export const tooltip = definePrimitive({
   name: 'tooltip',

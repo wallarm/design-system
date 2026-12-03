@@ -21,7 +21,10 @@ function attach<T>(ref: Ref<T> | undefined, node: T): Cleanup | undefined {
   return undefined;
 }
 
-/** One ref callback that sets every ref and, on detach, runs each one's cleanup (or sets it to null). */
+/**
+ * One ref callback that sets every ref and, on detach, runs each one's cleanup (or sets it to null).
+ * @experimental
+ */
 export function mergeRefs<T>(...refs: (Ref<T> | undefined)[]): RefCallback<T> {
   return node => {
     const cleanups = refs.map(ref => attach(ref, node));
@@ -36,6 +39,7 @@ export function mergeRefs<T>(...refs: (Ref<T> | undefined)[]): RefCallback<T> {
  * React doesn't detach and re-attach the element (which re-runs a slot's `bind`) on every render.
  * It attaches the refs of the commit it attaches in; a ref that changes later is swapped in a
  * layout effect (the old one's cleanup or `ref(null)`, then the new one).
+ * @stable
  */
 export function useMergedRef<T>(a: Ref<T> | undefined, b: Ref<T> | undefined): RefCallback<T> {
   const [merged] = useState(() => {
@@ -80,6 +84,7 @@ export function useMergedRef<T>(a: Ref<T> | undefined, b: Ref<T> | undefined): R
  * (consumer first), `style` merges with the consumer winning, refs are all set. Other keys keep the
  * built-in value unless it is undefined, except author-owned attributes, `id` and `data-testid`,
  * where the consumer wins.
+ * @experimental
  */
 export function mergeProps(
   builtIn: Record<string, unknown>,

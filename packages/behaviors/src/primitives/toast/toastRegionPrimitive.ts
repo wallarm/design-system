@@ -11,6 +11,7 @@ import type { ToastRecord, ToastStore } from './toaster';
 import { REMOVE_DELAY } from './toaster';
 import { createToastTimers, type ToastPauseReason } from './toastTimers';
 
+/** @experimental */
 export interface ToastRegionOptions {
   store: ToastStore;
   /** The region's name. Default `'Notifications'` (O3). */
@@ -21,6 +22,7 @@ export interface ToastRegionOptions {
   max?: number;
 }
 
+/** @experimental */
 export type ToastRegionState = {
   expanded: boolean;
   paused: boolean;
@@ -31,6 +33,7 @@ export type ToastRegionState = {
   described: readonly string[];
 };
 
+/** @experimental */
 export interface ToastRegionApi {
   /** Dismisses one toast through the store. */
   dismiss(id: string): void;
@@ -443,6 +446,7 @@ const keyed = (store: Store<ToastRegionState>, list: 'titled' | 'described', key
  * every timer (a hidden page pauses too, O2). One `toast` part per toast (`value` = its id): the
  * first `max` render, later ones wait with timers stopped (O6). Stack geometry is written as Zag's
  * CSS variables in `bind`, on the toast and its two `[data-ghost]` children, without a render.
+ * @experimental
  */
 export const toastRegion = definePrimitive({
   name: 'toast',

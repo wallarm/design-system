@@ -16,6 +16,7 @@ const TogglePart = parts.Toggle;
 const GroupPart = parts.Group;
 const CheckboxPart = parts.Checkbox;
 
+/** @experimental */
 export interface TreeItemContextValue {
   value: string;
   branch?: boolean;
@@ -26,12 +27,16 @@ export interface TreeItemContextValue {
 // The enclosing Item: its parts take its key and flags, a nested Item takes it as its parent.
 const ItemContext = createContext<TreeItemContextValue | null>(null);
 
-/** Unstyled Tree parts on the behaviors kernel; published from `./react` as `Tree<Part>`. */
+/**
+ * Unstyled Tree parts on the behaviors kernel; published from `./react` as `Tree<Part>`.
+ * @stable
+ */
 export const { Root } = parts;
 
 /**
  * A `role="treeitem"`: its Row, and for a `branch` a Toggle and a Group of nested Items. Its parent
  * is the Item it's nested in.
+ * @stable
  */
 export function Item(props: Omit<ComponentProps<typeof ItemPart>, 'parent'>) {
   const parent = useContext(ItemContext);
@@ -52,32 +57,50 @@ function useItem(part: string): TreeItemContextValue {
   return item;
 }
 
-/** The item's own row (not its subtree): what it shows, what typeahead matches, where a click presses. */
+/**
+ * The item's own row (not its subtree): what it shows, what typeahead matches, where a click presses.
+ * @stable
+ */
 export function Row(props: Own<ComponentProps<typeof RowPart>>) {
   return <RowPart {...props} {...useItem('Row')} />;
 }
 Row.displayName = 'TreeRow';
 
-/** A `button` (`tabIndex=-1`) opening and closing the item's branch; name it with `aria-label`. */
+/**
+ * A `button` (`tabIndex=-1`) opening and closing the item's branch; name it with `aria-label`.
+ * @stable
+ */
 export function Toggle(props: Own<ComponentProps<typeof TogglePart>>) {
   return <TogglePart {...props} {...useItem('Toggle')} />;
 }
 Toggle.displayName = 'TreeToggle';
 
-/** The `role="group"` of nested Items; `inert` and `data-state="closed"` while the branch is closed. */
+/**
+ * The `role="group"` of nested Items; `inert` and `data-state="closed"` while the branch is closed.
+ * @stable
+ */
 export function Group(props: Own<ComponentProps<typeof GroupPart>>) {
   return <GroupPart {...props} {...useItem('Group')} />;
 }
 Group.displayName = 'TreeGroup';
 
-/** The item's check box (`aria-hidden`; the treeitem carries `aria-checked`), pressed to check. */
+/**
+ * The item's check box (`aria-hidden`; the treeitem carries `aria-checked`), pressed to check.
+ * @stable
+ */
 export function Checkbox(props: Own<ComponentProps<typeof CheckboxPart>>) {
   return <CheckboxPart {...props} {...useItem('Checkbox')} />;
 }
 Checkbox.displayName = 'TreeCheckbox';
 
-/** `select(state, api)` of the enclosing Tree Root (`expanded`, `api.checkedOf(state, key)`, …). */
+/**
+ * `select(state, api)` of the enclosing Tree Root (`expanded`, `api.checkedOf(state, key)`, …).
+ * @stable
+ */
 export const useTreeState = parts.useRoot;
 
-/** The enclosing Item's `value`, `branch`, `disabled` and `selectable`, or `null` outside one. */
+/**
+ * The enclosing Item's `value`, `branch`, `disabled` and `selectable`, or `null` outside one.
+ * @stable
+ */
 export const useTreeItem = () => useContext(ItemContext);

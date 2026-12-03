@@ -52,7 +52,10 @@ import {
   segmentValueText,
 } from './segmentBinding';
 
-/** Why the value wants to change. `item-press` is a time picked from a list beside a field. */
+/**
+ * Why the value wants to change. `item-press` is a time picked from a list beside a field.
+ * @experimental
+ */
 export type DateRangeInputReason =
   | 'input-change'
   | 'step-key'
@@ -62,14 +65,21 @@ export type DateRangeInputReason =
   | 'reset'
   | 'imperative';
 
-/** A range as ISO dates, or dates and times: `[start, end]`, the start not after the end. */
+/**
+ * A range as ISO dates, or dates and times: `[start, end]`, the start not after the end.
+ * @stable
+ */
 export type DateRangeInputValue = [start: string, end: string];
 
-/** `field` is the end whose segment changed; `null` for a clear, a reset or an imperative change. */
+/**
+ * `field` is the end whose segment changed; `null` for a clear, a reset or an imperative change.
+ * @stable
+ */
 export type DateRangeInputChangeDetails = ChangeDetails<DateRangeInputReason> & {
   field: 'start' | 'end' | null;
 };
 
+/** @stable */
 export interface DateRangeInputOptions
   extends Omit<
     DateInputOptions,
@@ -95,6 +105,7 @@ export interface DateRangeInputOptions
 
 type RangeBuffer = (NonNullable<Buffer> & { end: boolean }) | null;
 
+/** @stable */
 export type DateRangeInputState = {
   /** The committed range, or `null` while either end is empty or partial; a reversed edit keeps the last one. */
   value: DateRangeInputValue | null;
@@ -135,6 +146,7 @@ export type DateRangeInputState = {
   form: string | undefined;
 };
 
+/** @stable */
 export interface DateRangeInputApi {
   /** The committed range. */
   readonly value: DateRangeInputValue | null;
@@ -283,7 +295,10 @@ function segmentContext(
 
 const segmentKey = (type: EditableType, end: boolean) => `${sideOf(end)}:${type}`;
 
-/** Two segmented date fields under one root, with one focus order; `data-slot`s `date-range-input-*`. */
+/**
+ * Two segmented date fields under one root, with one focus order; `data-slot`s `date-range-input-*`.
+ * @stable
+ */
 export const dateRangeInput = definePrimitive({
   name: 'date-range-input',
   state: (options: Options): DateRangeInputState => {

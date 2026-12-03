@@ -8,9 +8,12 @@
 // Ark's (Zag's) dismissable layers send them.
 import { isComposing } from '../kernel/events';
 
+/** @experimental */
 export type LayerPreset = 'popover' | 'tooltip' | 'dialog';
+/** @experimental */
 export type DismissReason = 'escape' | 'outside-press' | 'focus-outside' | 'parent-close';
 
+/** @experimental */
 export interface LayerOptions {
   preset: LayerPreset;
   /** The layer's content. It gets `--layer-index`. */
@@ -40,6 +43,7 @@ export interface LayerOptions {
   onDismiss(reason: DismissReason, event?: Event): void;
 }
 
+/** @experimental */
 export interface Layer {
   readonly preset: LayerPreset;
   /** Depth in the stack, 0-based. */
@@ -343,6 +347,7 @@ const depth = (entry: Entry) => {
   return n;
 };
 
+/** @stable */
 export function pushLayer(options: LayerOptions): Layer {
   let removing = false;
   const kept: (() => void)[] = [];
@@ -396,7 +401,10 @@ export function pushLayer(options: LayerOptions): Layer {
   return entry;
 }
 
-/** The top-most registered layer that owns the node, if any. */
+/**
+ * The top-most registered layer that owns the node, if any.
+ * @experimental
+ */
 export function layerOf(node: Node): Layer | undefined {
   return stack()
     .reverse()
@@ -406,6 +414,7 @@ export function layerOf(node: Node): Layer | undefined {
 /**
  * Marks a dialog content as exiting (closed, still mounted): focus landing inside it is
  * focus-outside for no layer. Returns the release.
+ * @stable
  */
 export function holdExiting(el: Element): () => void {
   exiting().add(el);
@@ -414,13 +423,17 @@ export function holdExiting(el: Element): () => void {
   };
 }
 
-/** True when the node is inside a content `holdExiting` marks. */
+/**
+ * True when the node is inside a content `holdExiting` marks.
+ * @experimental
+ */
 export const insideExiting = (node: Node): boolean => inSet(realm.exiting, node);
 
 /**
  * Keeps an element live over every layer, like a toast region over a modal dialog: modal layers
  * don't make it inert, whether they opened before or after, and presses or focus in it never
  * dismiss a layer (Escape still does). Returns a function that undoes it.
+ * @experimental
  */
 export function bindPersistentLayer(el: Element): () => void {
   persistent().add(el);
@@ -436,16 +449,23 @@ export function bindPersistentLayer(el: Element): () => void {
   };
 }
 
-/** The persistent layers in the page, for modal side effects. */
+/**
+ * The persistent layers in the page, for modal side effects.
+ * @experimental
+ */
 export function persistentLayers(): readonly Element[] {
   return [...persistent()].filter(el => el.isConnected);
 }
 
+/** @stable */
 export function topLayer(): Layer | undefined {
   return stack().at(-1);
 }
 
-/** State other behaviors share across package copies, like the tooltip warm delay. */
+/**
+ * State other behaviors share across package copies, like the tooltip warm delay.
+ * @experimental
+ */
 export function layerShared(): Shared {
   return realm.shared;
 }

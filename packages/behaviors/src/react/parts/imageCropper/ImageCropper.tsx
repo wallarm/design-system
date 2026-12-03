@@ -23,6 +23,7 @@ export type ImageCropperRootProps = Omit<ComponentProps<typeof parts.Root>, 'req
  * same event as the owner's `onZoomChange`, so both land in one commit and the transaction settles
  * there, accepted or rejected (R195). A store write would not do: `useSyncExternalStore` renders
  * it in the sync lane, a commit ahead of the owner's continuous-lane wheel or pointer update.
+ * @stable
  */
 export function ImageCropperRoot(props: ImageCropperRootProps) {
   const [requests, setRequests] = useState(0);
@@ -39,6 +40,7 @@ ImageCropperRoot.displayName = 'ImageCropperRoot';
 /**
  * Unstyled ImageCropper parts on the behaviors kernel; published from `./react`. Compose a Frame
  * around the Viewport, with the Image (its `src` a plain attribute) and the Selection inside it.
+ * @stable
  */
 export const {
   Frame: ImageCropperFrame,
@@ -47,5 +49,8 @@ export const {
   Selection: ImageCropperSelection,
   Grid: ImageCropperGrid,
 } = parts;
-/** `select(state, api)` of the enclosing ImageCropper Root (e.g. `api.getCrop()`). */
+/**
+ * `select(state, api)` of the enclosing ImageCropper Root (e.g. `api.getCrop()`).
+ * @experimental
+ */
 export const useImageCropperState = parts.useRoot;

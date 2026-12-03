@@ -32,6 +32,7 @@ const specialCase = /^(tr|az|lt)\b/i;
  * Folds text for matching in one locale: `fold("Łódź")` is `"lodz"` in
  * English, while Swedish keeps `"ä"` apart from `"a"`. The result has the
  * text's length, so indexes into it are indexes into the text.
+ * @experimental
  */
 function createFolder(locale?: string): {
   locale: string | undefined;
@@ -102,7 +103,10 @@ type Folder = ReturnType<typeof createFolder>;
 let folder: Folder | undefined;
 let watching = false;
 
-/** Matches text in another locale than the user's, or in the user's again without one. */
+/**
+ * Matches text in another locale than the user's, or in the user's again without one.
+ * @experimental
+ */
 function setMatchLocale(locale?: string): void {
   folder = createFolder(locale ?? userLocale());
 }
@@ -119,7 +123,10 @@ function userFolder() {
   return (folder = createFolder(userLocale()));
 }
 
-/** Text folded for matching in the user's language: case and accents that don't count there are gone. */
+/**
+ * Text folded for matching in the user's language: case and accents that don't count there are gone.
+ * @experimental
+ */
 const foldText = (text: string): string => userFolder().fold(text);
 
 // How many spaces and line breaks a text starts with, so "startsWith" skips

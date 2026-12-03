@@ -11,6 +11,7 @@
 
 type Point = { x: number; y: number };
 
+/** @experimental */
 interface SafeArea {
   /** Call when the pointer leaves the trigger. `along` is the axis the popup sits on: "x" beside it, "y" above or below. */
   start(point: Point, popup: HTMLElement, along?: 'x' | 'y'): void;
@@ -31,6 +32,7 @@ function inTriangle(p: Point, a: Point, b: Point, c: Point) {
   return !(negative && positive);
 }
 
+/** @experimental */
 function createSafeArea({ restTimeout = 100 }: { restTimeout?: number } = {}): SafeArea {
   let apex: Point | undefined;
   let popup: HTMLElement | undefined;

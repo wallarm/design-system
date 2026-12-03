@@ -13,13 +13,19 @@ const parts = createParts(dateRangeInput, {
   'hidden-input': 'input',
 } as const);
 
-/** A segment: a contenteditable span whose every edit the kernel prevents, so React keeps its text. */
+/**
+ * A segment: a contenteditable span whose every edit the kernel prevents, so React keeps its text.
+ * @stable
+ */
 function Segment(props: ComponentProps<typeof parts.Segment>) {
   return <parts.Segment suppressContentEditableWarning {...props} />;
 }
 Segment.displayName = 'DateRangeInputSegment';
 
-/** Unstyled DateRangeInput parts on the behaviors kernel; published from `./react` as `DateRangeInput<Part>`. */
+/**
+ * Unstyled DateRangeInput parts on the behaviors kernel; published from `./react` as `DateRangeInput<Part>`.
+ * @stable
+ */
 export const {
   Root: DateRangeInputRoot,
   Field: DateRangeInputField,
@@ -30,5 +36,8 @@ export const {
   HiddenInput: DateRangeInputHiddenInput,
 } = parts;
 export { Segment as DateRangeInputSegment };
-/** `select(state, api)` of the enclosing DateRangeInput Root (e.g. its `segments`, `api.clear`). */
+/**
+ * `select(state, api)` of the enclosing DateRangeInput Root (e.g. its `segments`, `api.clear`).
+ * @stable
+ */
 export const useDateRangeInputState = parts.useRoot;

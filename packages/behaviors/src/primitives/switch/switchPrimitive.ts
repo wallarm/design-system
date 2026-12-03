@@ -7,8 +7,10 @@ import {
   checkbox,
 } from '../checkbox/checkboxPrimitive';
 
+/** @stable */
 export type SwitchReason = CheckboxReason;
 
+/** @experimental */
 export interface SwitchOptions
   extends Omit<CheckboxOptions, 'checked' | 'defaultChecked' | 'onCheckedChange'> {
   checked?: boolean;
@@ -17,6 +19,7 @@ export interface SwitchOptions
   onCheckedChange?: (checked: boolean, details: ChangeDetails<SwitchReason>) => void;
 }
 
+/** @experimental */
 export interface SwitchState extends Omit<CheckboxState, 'checked'> {
   checked: boolean;
 }
@@ -43,6 +46,7 @@ const look = (state: SwitchState) => ({
 /**
  * Switch (APG): a native `input type="checkbox" role="switch"` inside a label, on or off. The
  * checkbox primitive with a `thumb` slot and no indeterminate state.
+ * @experimental
  */
 export const switchPrimitive = definePrimitive({
   ...base,

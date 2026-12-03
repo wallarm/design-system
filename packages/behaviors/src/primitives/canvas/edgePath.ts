@@ -1,18 +1,23 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // Edge paths between two points on a canvas: a straight line, right-angle steps with rounded corners,
 // or a curve, each leaving its end along the side it sits on. `mid` is where a label goes.
+/** @experimental */
 type EdgeSide = 'left' | 'right' | 'top' | 'bottom';
 
+/** @experimental */
 type EdgeEnd = { x: number; y: number; side?: EdgeSide };
 
+/** @experimental */
 type EdgeShape = 'straight' | 'step' | 'curve';
 
+/** @experimental */
 type EdgePathOptions = {
   shape?: EdgeShape;
   offset?: number;
   radius?: number;
 };
 
+/** @experimental */
 type EdgePath = { d: string; mid: { x: number; y: number } };
 
 const normals: Record<EdgeSide, readonly [number, number]> = {
@@ -96,6 +101,7 @@ function steps(from: EdgeEnd, to: EdgeEnd, offset: number) {
   });
 }
 
+/** @stable */
 function edgePath(from: EdgeEnd, to: EdgeEnd, options: EdgePathOptions = {}) {
   const shape = options.shape ?? 'curve';
   if (shape === 'straight') {

@@ -1,8 +1,10 @@
 import { createChange } from '../kernel/createChange';
 import type { PrimitiveContext } from '../kernel/types';
 
+/** @stable */
 export type DisclosureReason = 'trigger-press' | 'trigger-key' | 'imperative';
 
+/** @experimental */
 export interface DisclosureOptions<S> {
   /** The state key holding the open keys as `string[]` (single mode keeps at most one). */
   key: keyof S & string;
@@ -12,6 +14,7 @@ export interface DisclosureOptions<S> {
   collapsible: () => boolean;
 }
 
+/** @experimental */
 export interface Disclosure {
   isOpen(key: string): boolean;
   /** A trigger pressed: opens or closes `key`. Returns whether the result is in effect. */
@@ -29,6 +32,7 @@ export interface Disclosure {
 /**
  * A set of open items in one `string[]` state field, written through `createChange`, so
  * `on<Key>Change(value, details)`, controlled mode and `cancel()` work.
+ * @experimental
  */
 export function createDisclosure<O, S>(
   ctx: PrimitiveContext<O, S>,

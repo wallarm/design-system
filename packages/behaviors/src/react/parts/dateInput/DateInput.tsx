@@ -15,18 +15,25 @@ const timeParts = createParts(timeInput, elements);
 
 type SegmentProps = ComponentProps<typeof dateParts.Segment>;
 
-/** A segment: a contenteditable span whose every edit the kernel prevents, so React keeps its text. */
+/**
+ * A segment: a contenteditable span whose every edit the kernel prevents, so React keeps its text.
+ * @stable
+ */
 function DateSegment(props: SegmentProps) {
   return <dateParts.Segment suppressContentEditableWarning {...props} />;
 }
 DateSegment.displayName = 'DateInputSegment';
 
+/** @stable */
 function TimeSegment(props: SegmentProps) {
   return <timeParts.Segment suppressContentEditableWarning {...props} />;
 }
 TimeSegment.displayName = 'TimeInputSegment';
 
-/** Unstyled DateInput parts on the behaviors kernel; published from `./react` as `DateInput<Part>`. */
+/**
+ * Unstyled DateInput parts on the behaviors kernel; published from `./react` as `DateInput<Part>`.
+ * @stable
+ */
 export const {
   Root: DateRoot,
   Literal: DateLiteral,
@@ -34,10 +41,16 @@ export const {
   HiddenInput: DateHiddenInput,
 } = dateParts;
 export { DateSegment };
-/** `select(state, api)` of the enclosing DateInput Root (e.g. its `segments`, `api.clear`). */
+/**
+ * `select(state, api)` of the enclosing DateInput Root (e.g. its `segments`, `api.clear`).
+ * @stable
+ */
 export const useDateInputState = dateParts.useRoot;
 
-/** Unstyled TimeInput parts; published from `./react` as `TimeInput<Part>`. */
+/**
+ * Unstyled TimeInput parts; published from `./react` as `TimeInput<Part>`.
+ * @stable
+ */
 export const {
   Root: TimeRoot,
   Literal: TimeLiteral,
@@ -45,5 +58,8 @@ export const {
   HiddenInput: TimeHiddenInput,
 } = timeParts;
 export { TimeSegment };
-/** `select(state, api)` of the enclosing TimeInput Root. */
+/**
+ * `select(state, api)` of the enclosing TimeInput Root.
+ * @stable
+ */
 export const useTimeInputState = timeParts.useRoot;

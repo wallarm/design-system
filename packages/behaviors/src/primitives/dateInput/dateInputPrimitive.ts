@@ -54,7 +54,10 @@ import {
   segmentValueText,
 } from './segmentBinding';
 
-/** Why the value wants to change. `item-press` is a time picked from a list beside the field. */
+/**
+ * Why the value wants to change. `item-press` is a time picked from a list beside the field.
+ * @experimental
+ */
 export type DateInputReason =
   | 'input-change'
   | 'step-key'
@@ -64,6 +67,7 @@ export type DateInputReason =
   | 'reset'
   | 'imperative';
 
+/** @stable */
 export interface DateInputOptions {
   /** Set by the `dateInput` / `timeInput` factories. */
   kind?: Kind;
@@ -107,6 +111,7 @@ export interface DateInputOptions {
   autoFocus?: boolean;
 }
 
+/** @stable */
 export type DateInputState = {
   /** The committed value, or `null` while empty or partly filled. */
   value: string | null;
@@ -138,6 +143,7 @@ export type DateInputState = {
   form: string | undefined;
 };
 
+/** @stable */
 export interface DateInputApi {
   /** The committed value. */
   readonly value: string | null;
@@ -625,7 +631,13 @@ function config(name: string, kind: Kind) {
   });
 }
 
-/** A date, or a date and time, in segments; `data-slot`s `date-input-*`. */
+/**
+ * A date, or a date and time, in segments; `data-slot`s `date-input-*`.
+ * @stable
+ */
 export const dateInput = config('date-input', 'date');
-/** A time in segments; the same api as `dateInput`; `data-slot`s `time-input-*`. */
+/**
+ * A time in segments; the same api as `dateInput`; `data-slot`s `time-input-*`.
+ * @stable
+ */
 export const timeInput = config('time-input', 'time');

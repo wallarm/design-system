@@ -3,6 +3,7 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 import { paginationRange } from './paginationRange';
 
+/** @experimental */
 export type PaginationReason =
   | 'item-press'
   | 'previous-press'
@@ -10,9 +11,13 @@ export type PaginationReason =
   | 'page-size-reset'
   | 'imperative';
 
-/** One entry of the shown range (Zag's shape): a page, or a gap. */
+/**
+ * One entry of the shown range (Zag's shape): a page, or a gap.
+ * @stable
+ */
 export type PaginationEntry = { type: 'page'; value: number } | { type: 'ellipsis' };
 
+/** @stable */
 export interface PaginationOptions {
   /** The current page, from 1. Shown as given: an out-of-range page marks no item current (Zag). */
   page?: number;
@@ -35,6 +40,7 @@ export interface PaginationOptions {
   boundaries?: number;
 }
 
+/** @experimental */
 export interface PaginationState {
   page: number;
   pageSize: number;
@@ -43,6 +49,7 @@ export interface PaginationState {
   boundaries: number;
 }
 
+/** @experimental */
 export interface PaginationApi {
   getPage(): number;
   /** `ceil(total / pageSize)`; 0 when there are no items. */
@@ -82,6 +89,7 @@ export function paginationEntries(state: PaginationState): PaginationEntry[] {
  * Pagination (as Zag): a `nav` of page buttons and Previous/Next steps, every one a native tab
  * stop, with no keyboard model of its own. The page is never clamped for display; steps are guarded
  * and clamped; a page size change resets an out-of-range page to 1 after its commit.
+ * @experimental
  */
 export const pagination = definePrimitive({
   name: 'pagination',

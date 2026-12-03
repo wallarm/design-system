@@ -7,10 +7,16 @@
 // `loadMore` retries a failed page 0 even when `hasMore` is false.
 import type { ListStatus } from './loadMore';
 
-/** Whether options are loading, loaded or failed. */
+/**
+ * Whether options are loading, loaded or failed.
+ * @experimental
+ */
 export type AsyncOptionsStatus = ListStatus;
 
-/** What async options hold. */
+/**
+ * What async options hold.
+ * @experimental
+ */
 export interface AsyncOptionsState<Item> {
   /** The text the items are for, or are loading for. */
   query: string;
@@ -24,7 +30,10 @@ export interface AsyncOptionsState<Item> {
   hasMore: boolean;
 }
 
-/** What `load` receives besides the text. */
+/**
+ * What `load` receives besides the text.
+ * @experimental
+ */
 export interface AsyncOptionsContext {
   /** Aborted when a newer load replaces this one. Pass it to `fetch`. */
   signal: AbortSignal;
@@ -32,7 +41,10 @@ export interface AsyncOptionsContext {
   page: number;
 }
 
-/** The options `createAsyncOptions` takes. */
+/**
+ * The options `createAsyncOptions` takes.
+ * @experimental
+ */
 export interface AsyncOptionsOptions {
   /** Milliseconds typing must pause before a load starts. Defaults to 200. */
   debounce?: number;
@@ -42,12 +54,16 @@ export interface AsyncOptionsOptions {
   immediate?: boolean;
 }
 
-/** Loads the items for a text: an array, or `{ items, hasMore }` for pages. */
+/**
+ * Loads the items for a text: an array, or `{ items, hasMore }` for pages.
+ * @stable
+ */
 export type AsyncOptionsLoad<Item> = (
   query: string,
   context: AsyncOptionsContext,
 ) => Promise<Item[] | { items: Item[]; hasMore?: boolean }>;
 
+/** @experimental */
 export interface AsyncOptions<Item> {
   /** The current items, text and status. A new object after each change. */
   getState(): AsyncOptionsState<Item>;
@@ -63,7 +79,10 @@ export interface AsyncOptions<Item> {
   cancel(): void;
 }
 
-/** Loads options for a text, latest first. */
+/**
+ * Loads options for a text, latest first.
+ * @experimental
+ */
 export function createAsyncOptions<Item>(
   load: AsyncOptionsLoad<Item>,
   { debounce = 200, query = '', immediate = false }: AsyncOptionsOptions = {},

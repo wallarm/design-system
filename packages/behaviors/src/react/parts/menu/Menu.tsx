@@ -26,16 +26,22 @@ const ItemGroupLabelPart = parts.ItemGroupLabel;
 /**
  * Unstyled Menu parts on the behaviors kernel; published from `./react` as `Menu<Part>` (see
  * `react/primitives.ts`). `Root` renders no element; put `Positioner` in a `Portal`.
+ * @stable
  */
 export const { Trigger, ContextTrigger, Positioner, Item, Separator } = parts;
 /**
  * A submenu's opener, the first part inside a nested Root: a `menuitem` of the parent menu with
  * `aria-haspopup="menu"`. Hover opens it after 200 ms; ArrowRight, Enter and Space open it on the first item.
+ * @stable
  */
 export const TriggerItem = parts.TriggerItem;
-/** `select(state, api)` of the enclosing menu Root (e.g. its `open` or `highlighted`). */
+/**
+ * `select(state, api)` of the enclosing menu Root (e.g. its `open` or `highlighted`).
+ * @stable
+ */
 export const useMenuState = parts.useRoot;
 
+/** @experimental */
 export type ContentProps = Omit<ComponentProps<typeof parts.Content>, 'parentLayer'>;
 
 const ownLayer = (_state: unknown, api: { layer: LayerParent }) => api.layer;
@@ -47,14 +53,20 @@ export const MenuParentContext = createContext<MenuInternals | null>(null);
 
 const RootPart = parts.Root;
 
-/** The menu. Inside another menu's Content it is a submenu, opened by its TriggerItem. */
+/**
+ * The menu. Inside another menu's Content it is a submenu, opened by its TriggerItem.
+ * @stable
+ */
 export function Root(props: ComponentProps<typeof RootPart>) {
   const parent = useContext(MenuParentContext);
   return <RootPart parent={parent} {...props} />;
 }
 Root.displayName = 'MenuRoot';
 
-/** The menu. A popup opened from inside it, like a tooltip, nests in its layer. */
+/**
+ * The menu. A popup opened from inside it, like a tooltip, nests in its layer.
+ * @stable
+ */
 export function Content(props: ContentProps) {
   const parent = useLayerParent();
   const layer = parts.useRoot(ownLayer);
@@ -72,7 +84,10 @@ Content.displayName = 'MenuContent';
 // The enclosing ItemGroup's key, which its ItemGroupLabel's id is built from.
 const GroupKey = createContext<string | undefined>(undefined);
 
-/** A `role="group"` of items, labelled by its ItemGroupLabel. */
+/**
+ * A `role="group"` of items, labelled by its ItemGroupLabel.
+ * @stable
+ */
 export function ItemGroup(props: ComponentProps<typeof ItemGroupPart>) {
   const own = useId();
   const key = props.value ?? own;
@@ -84,7 +99,10 @@ export function ItemGroup(props: ComponentProps<typeof ItemGroupPart>) {
 }
 ItemGroup.displayName = 'MenuItemGroup';
 
-/** The name of the enclosing ItemGroup. */
+/**
+ * The name of the enclosing ItemGroup.
+ * @stable
+ */
 export function ItemGroupLabel(props: ComponentProps<typeof ItemGroupLabelPart>) {
   const key = useContext(GroupKey);
   return <ItemGroupLabelPart {...props} value={props.value ?? key} />;
@@ -98,6 +116,7 @@ const Radio = createContext<{ value: string | null; set(value: string): void } |
 
 type OptionPartProps = ComponentProps<typeof parts.CheckboxItem>;
 
+/** @experimental */
 export type CheckboxItemProps = Omit<OptionPartProps, 'checked' | 'onCheckedChange'> & {
   checked?: boolean;
   defaultChecked?: boolean;
@@ -109,6 +128,7 @@ export type CheckboxItemProps = Omit<OptionPartProps, 'checked' | 'onCheckedChan
  * A `menuitemcheckbox`; selecting it toggles `checked` and, by default, keeps the menu open.
  * Uncontrolled, its value lives in its own menu's store: in a submenu it is lost when the root
  * closes, since the submenu's Root unmounts with the root's content. Control `checked` there.
+ * @stable
  */
 export function CheckboxItem({
   checked,
@@ -132,6 +152,7 @@ export function CheckboxItem({
 }
 CheckboxItem.displayName = 'MenuCheckboxItem';
 
+/** @experimental */
 export type RadioItemGroupProps = Omit<
   ComponentProps<typeof ItemGroupPart>,
   'value' | 'defaultValue'
@@ -147,6 +168,7 @@ export type RadioItemGroupProps = Omit<
  * keep its value when the menu reopens: item values are unique in a menu, so the default names
  * the group across the content's remounts. In a submenu an uncontrolled value is lost when the
  * root closes, since the submenu's Root unmounts with the root's content; control `value` there.
+ * @stable
  */
 export function RadioItemGroup({
   value,
@@ -174,12 +196,16 @@ export function RadioItemGroup({
 }
 RadioItemGroup.displayName = 'MenuRadioItemGroup';
 
+/** @experimental */
 export type RadioItemProps = Omit<
   ComponentProps<typeof parts.RadioItem>,
   'checked' | 'onCheckedChange'
 >;
 
-/** A `menuitemradio`, checked while its group's value is its own; keeps the menu open by default. */
+/**
+ * A `menuitemradio`, checked while its group's value is its own; keeps the menu open by default.
+ * @stable
+ */
 export function RadioItem(props: RadioItemProps) {
   const group = useContext(Radio);
   const checked = group?.value === props.value;
@@ -192,7 +218,10 @@ export function RadioItem(props: RadioItemProps) {
 }
 RadioItem.displayName = 'MenuRadioItem';
 
-/** Shown only while its checkbox or radio item is checked (`hidden` otherwise, as Ark's). */
+/**
+ * Shown only while its checkbox or radio item is checked (`hidden` otherwise, as Ark's).
+ * @stable
+ */
 export function ItemIndicator(
   props: Omit<ComponentProps<typeof parts.ItemIndicator>, 'checked' | 'item' | 'disabled'>,
 ) {
