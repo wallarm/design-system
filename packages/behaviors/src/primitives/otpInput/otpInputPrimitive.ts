@@ -151,6 +151,7 @@ function writeValue(el: HTMLInputElement, value: string) {
 export const otpInput = definePrimitive({
   // Zag's scope name (the `file-upload` precedent), so the root's `data-slot` is the DS's.
   name: 'pin-input',
+  commits: ['value'],
   state: (options: OtpInputOptions): OtpInputState => ({
     value: fill(options.value ?? options.defaultValue ?? [], options.count ?? 6),
     focusedIndex: -1,

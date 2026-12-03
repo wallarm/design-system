@@ -128,6 +128,7 @@ function paintVars(
  */
 export const slider = definePrimitive({
   name: 'slider',
+  commits: ['value'],
   state: (options: SliderOptions): SliderState => ({
     value: options.value ?? options.defaultValue ?? [options.min ?? 0],
     min: 0,

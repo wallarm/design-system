@@ -9,7 +9,13 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { isComposing } from '../../kernel/events';
 import { slotId } from '../../kernel/ids';
 import { withSource } from '../../kernel/source';
-import type { ChangeDetails, SlotDefinition, SlotProps } from '../../kernel/types';
+import type {
+  ChangeDetails,
+  PrimitiveContext,
+  SlotDefinition,
+  SlotProps,
+} from '../../kernel/types';
+import { reportChange } from '../../kernel/watchers';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
 import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
 import {
@@ -400,10 +406,17 @@ export const menu = definePrimitive({
       // the item's and the root's `onSelect` share one details object, so either can cancel.
       withSource(details.source, () => {
         if (item.type) {
-          item.onCheckedChange?.(
-            item.type === 'radio' || !item.checked,
-            changeDetails('item-press', event, details.source),
-          );
+          const checked = item.type === 'radio' || !item.checked;
+          const checkedDetails = changeDetails('item-press', event, details.source);
+          item.onCheckedChange?.(checked, checkedDetails);
+          // A checkbox item's change has no `createChange`: report it as the menu's `checked`.
+          if (item.type === 'checkbox' && !checkedDetails.canceled) {
+            const at = ctx as unknown as PrimitiveContext<unknown, unknown>;
+            reportChange(at, 'checked', { value, checked }, checkedDetails, {
+              value,
+              checked: !checked,
+            });
+          }
         }
         item.onSelect?.(details);
         options().onSelect?.(value, details);

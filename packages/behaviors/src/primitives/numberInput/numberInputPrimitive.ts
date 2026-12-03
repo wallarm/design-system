@@ -294,6 +294,7 @@ function triggerAttrs(state: NumberInputState, id: (slot: string) => string, dir
  */
 export const numberInput = definePrimitive({
   name: 'number-input',
+  commits: ['value'],
   state: (options: NumberInputOptions): NumberInputState => {
     const first = options.value !== undefined ? options.value : options.defaultValue;
     const text = first == null ? '' : textOf(first, settingsOf(options));

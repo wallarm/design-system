@@ -21,6 +21,7 @@ function setup(options: Options) {
     controlled: ['value'],
     onConnect: () => undefined,
     onOptions: () => () => undefined,
+    onChange: () => () => undefined,
   };
   return { ctx, change: createChange(ctx) };
 }
