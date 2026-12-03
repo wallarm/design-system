@@ -196,10 +196,16 @@ describe('conventions gate', () => {
     expect(errorProps(LAB)).toEqual([]);
   });
 
-  it('no lab, primitive or behavior source declares a method-syntax callback (§2)', () => {
+  it('no lab, primitive, React part or behavior source declares a method-syntax callback (§2)', () => {
     // behaviors `src/contract/**` and `src/tests/**` are exempt: adapter-contract fixtures
     // (adapterContract.ts, tests/togglePrimitive.ts), not primitive options a component exposes.
-    const roots = [LAB, join(BEHAVIORS, 'primitives'), join(BEHAVIORS, 'behaviors')];
+    // `react` holds the React parts moved out of `primitives` (R230).
+    const roots = [
+      LAB,
+      join(BEHAVIORS, 'primitives'),
+      join(BEHAVIORS, 'behaviors'),
+      join(BEHAVIORS, 'react'),
+    ];
     expect(methodCallbacks(roots, resolve(LAB, '../../..'))).toEqual([]);
   });
 });

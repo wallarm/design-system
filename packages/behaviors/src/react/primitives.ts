@@ -6,13 +6,13 @@ export {
   Item as AccordionItem,
   Root as AccordionRoot,
   Trigger as AccordionTrigger,
-} from '../primitives/accordion/Accordion';
+} from './parts/accordion/Accordion';
 export {
   Fallback as AvatarFallback,
   Image as AvatarImage,
   Root as AvatarRoot,
   useAvatarState,
-} from '../primitives/avatar/Avatar';
+} from './parts/avatar/Avatar';
 export {
   CalendarDay,
   CalendarDayTrigger,
@@ -24,7 +24,7 @@ export {
   CalendarWeek,
   CalendarWeekday,
   useCalendarState,
-} from '../primitives/calendar/Calendar';
+} from './parts/calendar/Calendar';
 export {
   Edge as CanvasEdge,
   Fit as CanvasFit,
@@ -40,7 +40,7 @@ export {
   Zoom as CanvasZoom,
   ZoomIn as CanvasZoomIn,
   ZoomOut as CanvasZoomOut,
-} from '../primitives/canvas/Canvas';
+} from './parts/canvas/Canvas';
 export {
   Control as CheckboxControl,
   Description as CheckboxDescription,
@@ -49,7 +49,7 @@ export {
   Label as CheckboxLabel,
   Root as CheckboxRoot,
   useCheckboxState,
-} from '../primitives/checkbox/Checkbox';
+} from './parts/checkbox/Checkbox';
 export {
   type CommandElements,
   type CommandParts,
@@ -62,7 +62,7 @@ export {
   List as CommandList,
   Root as CommandRoot,
   useCommandState,
-} from '../primitives/command/Command';
+} from './parts/command/Command';
 export {
   DateDescription as DateInputDescription,
   DateHiddenInput as DateInputHiddenInput,
@@ -76,7 +76,7 @@ export {
   TimeSegment as TimeInputSegment,
   useDateInputState,
   useTimeInputState,
-} from '../primitives/dateInput/DateInput';
+} from './parts/dateInput/DateInput';
 export {
   DateRangeInputClear,
   DateRangeInputDescription,
@@ -87,7 +87,7 @@ export {
   DateRangeInputSegment,
   DateRangeInputSeparator,
   useDateRangeInputState,
-} from '../primitives/dateInput/DateRangeInput';
+} from './parts/dateInput/DateRangeInput';
 export {
   Backdrop as DialogBackdrop,
   Close as DialogClose,
@@ -103,7 +103,7 @@ export {
   Title as DialogTitle,
   Trigger as DialogTrigger,
   useDialogState,
-} from '../primitives/dialog/Dialog';
+} from './parts/dialog/Dialog';
 export {
   Description as FieldDescription,
   ErrorText as FieldError,
@@ -115,14 +115,14 @@ export {
   SetRoot as FieldSetRoot,
   useFieldSetState,
   useFieldState,
-} from '../primitives/field/Field';
+} from './parts/field/Field';
 export {
   Dropzone as FileInputDropzone,
   HiddenInput as FileInputHiddenInput,
   Root as FileInputRoot,
   Trigger as FileInputTrigger,
   useFileInputState,
-} from '../primitives/fileInput/FileInput';
+} from './parts/fileInput/FileInput';
 export {
   Content as HoverCardContent,
   type ContentProps as HoverCardContentProps,
@@ -130,7 +130,7 @@ export {
   Root as HoverCardRoot,
   Trigger as HoverCardTrigger,
   useHoverCardState,
-} from '../primitives/hoverCard/HoverCard';
+} from './parts/hoverCard/HoverCard';
 export {
   ImageCropperFrame,
   ImageCropperGrid,
@@ -139,7 +139,7 @@ export {
   ImageCropperSelection,
   ImageCropperViewport,
   useImageCropperState,
-} from '../primitives/imageCropper/ImageCropper';
+} from './parts/imageCropper/ImageCropper';
 export {
   Group as ListboxGroup,
   GroupLabel as ListboxGroupLabel,
@@ -149,7 +149,7 @@ export {
   ItemText as ListboxItemText,
   Root as ListboxRoot,
   useListboxState,
-} from '../primitives/listbox/Listbox';
+} from './parts/listbox/Listbox';
 export {
   CheckboxItem as MenuCheckboxItem,
   type CheckboxItemProps as MenuCheckboxItemProps,
@@ -170,7 +170,7 @@ export {
   Trigger as MenuTrigger,
   TriggerItem as MenuTriggerItem,
   useMenuState,
-} from '../primitives/menu/Menu';
+} from './parts/menu/Menu';
 export {
   Control as NumberInputControl,
   DecrementTrigger as NumberInputDecrementTrigger,
@@ -178,14 +178,14 @@ export {
   Input as NumberInputInput,
   Root as NumberInputRoot,
   useNumberInputState,
-} from '../primitives/numberInput/NumberInput';
+} from './parts/numberInput/NumberInput';
 export {
   Control as OtpInputControl,
   HiddenInput as OtpInputHiddenInput,
   Input as OtpInputInput,
   Root as OtpInputRoot,
   useOtpInputState,
-} from '../primitives/otpInput/OTPInput';
+} from './parts/otpInput/OTPInput';
 export {
   Ellipsis as PaginationEllipsis,
   Item as PaginationItem,
@@ -195,7 +195,7 @@ export {
   Previous as PaginationPrevious,
   Root as PaginationRoot,
   usePaginationState,
-} from '../primitives/pagination/Pagination';
+} from './parts/pagination/Pagination';
 export {
   Close as PopoverClose,
   Content as PopoverContent,
@@ -204,7 +204,7 @@ export {
   Root as PopoverRoot,
   Trigger as PopoverTrigger,
   usePopoverState,
-} from '../primitives/popover/Popover';
+} from './parts/popover/Popover';
 export {
   Description as RadioGroupDescription,
   Item as RadioGroupItem,
@@ -213,7 +213,7 @@ export {
   ItemText as RadioGroupItemText,
   Root as RadioGroupRoot,
   useRadioGroupState,
-} from '../primitives/radioGroup/RadioGroup';
+} from './parts/radioGroup/RadioGroup';
 export {
   Content as ScrollAreaContent,
   Corner as ScrollAreaCorner,
@@ -225,7 +225,7 @@ export {
   Thumb as ScrollAreaThumb,
   useScrollAreaState,
   Viewport as ScrollAreaViewport,
-} from '../primitives/scrollArea/ScrollArea';
+} from './parts/scrollArea/ScrollArea';
 export {
   ApplyTrigger as SelectApplyTrigger,
   CancelTrigger as SelectCancelTrigger,
@@ -247,7 +247,7 @@ export {
   useSelectLevels,
   useSelectState,
   ValueText as SelectValueText,
-} from '../primitives/select/Select';
+} from './parts/select/Select';
 export {
   Control as SliderControl,
   HiddenInput as SliderHiddenInput,
@@ -257,7 +257,7 @@ export {
   Thumb as SliderThumb,
   Track as SliderTrack,
   useSliderState,
-} from '../primitives/slider/Slider';
+} from './parts/slider/Slider';
 export {
   Content as StepperContent,
   Indicator as StepperIndicator,
@@ -269,7 +269,7 @@ export {
   Separator as StepperSeparator,
   Trigger as StepperTrigger,
   useStepperState,
-} from '../primitives/stepper/Stepper';
+} from './parts/stepper/Stepper';
 export {
   Control as SwitchControl,
   Description as SwitchDescription,
@@ -278,13 +278,13 @@ export {
   Root as SwitchRoot,
   Thumb as SwitchThumb,
   useSwitchState,
-} from '../primitives/switch/Switch';
+} from './parts/switch/Switch';
 export {
   Content as TabsContent,
   List as TabsList,
   Root as TabsRoot,
   Trigger as TabsTrigger,
-} from '../primitives/tabs/Tabs';
+} from './parts/tabs/Tabs';
 export {
   ToastClose,
   type ToastCloseProps,
@@ -295,18 +295,18 @@ export {
   type ToastRootProps,
   ToastTitle,
   useToastRegionState,
-} from '../primitives/toast/ToastRegion';
+} from './parts/toast/ToastRegion';
 export {
   Item as ToggleGroupItem,
   Root as ToggleGroupRoot,
   useToggleGroupState,
-} from '../primitives/toggleGroup/ToggleGroup';
+} from './parts/toggleGroup/ToggleGroup';
 export {
   Item as ToolbarItem,
   Root as ToolbarRoot,
   Separator as ToolbarSeparator,
   useToolbarState,
-} from '../primitives/toolbar/Toolbar';
+} from './parts/toolbar/Toolbar';
 export {
   Content as TooltipContent,
   type ContentProps as TooltipContentProps,
@@ -314,7 +314,7 @@ export {
   Root as TooltipRoot,
   Trigger as TooltipTrigger,
   useTooltipState,
-} from '../primitives/tooltip/Tooltip';
+} from './parts/tooltip/Tooltip';
 export {
   Action as TourAction,
   Backdrop as TourBackdrop,
@@ -328,7 +328,7 @@ export {
   Spotlight as TourSpotlight,
   Title as TourTitle,
   useTourState,
-} from '../primitives/tour/Tour';
+} from './parts/tour/Tour';
 export {
   Checkbox as TreeCheckbox,
   Group as TreeGroup,
@@ -339,4 +339,4 @@ export {
   type TreeItemContextValue,
   useTreeItem,
   useTreeState,
-} from '../primitives/tree/Tree';
+} from './parts/tree/Tree';

@@ -1,0 +1,171 @@
+// Gate (X-01, R229): each source imports only its own layer or lower ones. Type-only imports
+// count: they are erased at runtime but still couple the public types.
+import { describe, expect, it } from '@rstest/core';
+import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { importsOf, resolveImport } from './tests/imports';
+
+const BEHAVIORS_SRC = __dirname;
+const LAB = resolve(__dirname, '../../design-system/src/lab');
+
+/** R229 ranks by top-level directory of `src`; the root `index.ts` sits with the primitives. */
+const RANKS: Record<string, number> = {
+  kernel: 0,
+  behaviors: 1,
+  collections: 1,
+  text: 1,
+  date: 1,
+  image: 1,
+  primitives: 2,
+  testing: 2,
+  'index.ts': 2,
+  react: 3,
+};
+
+const files = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return files(path);
+    return /\.tsx?$/.test(entry.name) ? [path] : [];
+  });
+
+const top = (rel: string) => rel.split(sep)[0] ?? '';
+const posix = (rel: string) => rel.split(sep).join('/');
+
+/** Every layer problem under `src`, as `from -> to: reason`. */
+const layerProblems = (src: string): string[] => {
+  const problems: string[] = [];
+  for (const file of files(src)) {
+    const from = relative(src, file);
+    // Exempt (R229): tests, ambient declarations, test-only helpers and the adapter contract.
+    if (/\.test\./.test(from) || from.endsWith('.d.ts') || /^(tests|contract)$/.test(top(from)))
+      continue;
+    const rank = RANKS[top(from)];
+    if (rank === undefined) {
+      problems.push(`${posix(from)} -> ${posix(from)}: no layer`);
+      continue;
+    }
+    for (const { spec } of importsOf(file)) {
+      const problem = (to: string, reason: string) =>
+        problems.push(`${posix(from)} -> ${to}: ${reason}`);
+      if (!spec.startsWith('.')) {
+        if (/^@wallarm-org\/design-system(\/|$)/.test(spec)) problem(spec, 'imports design-system');
+        else if (/^@wallarm-org\/behaviors(\/|$)/.test(spec)) problem(spec, 'self-import');
+        else if (/^react(-dom)?(\/|$)/.test(spec) && rank < 3) problem(spec, 'react below rank 3');
+        continue;
+      }
+      const raw = relative(src, resolve(dirname(file), spec));
+      if (raw.startsWith('..')) {
+        problem(posix(raw), 'leaves src');
+        continue;
+      }
+      const target = resolveImport(file, spec);
+      if (!target) continue;
+      const to = relative(src, target);
+      const toRank = RANKS[top(to)];
+      if (top(to) === 'testing' && top(from) !== 'testing') problem(posix(to), 'imports testing');
+      else if (toRank === undefined) problem(posix(to), 'no layer');
+      else if (toRank > rank) problem(posix(to), 'higher layer');
+    }
+  }
+  return problems;
+};
+
+/** Lab files that reach behaviors `src` by a relative path instead of the package entries. */
+const labRelativeImports = (lab: string, behaviorsSrc: string): string[] =>
+  files(lab).flatMap(file =>
+    importsOf(file).flatMap(({ spec }) => {
+      const target = resolveImport(file, spec);
+      const to = target && relative(behaviorsSrc, target);
+      return to && !to.startsWith('..') ? [`${posix(relative(lab, file))} -> ${posix(to)}`] : [];
+    }),
+  );
+
+const temp = (tree: Record<string, string>): string => {
+  const dir = mkdtempSync(join(tmpdir(), 'layers-'));
+  for (const [path, code] of Object.entries(tree)) {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), code);
+  }
+  return dir;
+};
+
+/** Known problems (problem → reason). Shrink-only: each key must still be produced. */
+const ALLOWED: Record<string, string> = {};
+
+describe('layerProblems', () => {
+  it('flags an upward import', () => {
+    const src = temp({
+      'kernel/a.ts': "import { b } from '../behaviors/b';\n",
+      'behaviors/b.ts': 'export const b = 1;\n',
+    });
+    expect(layerProblems(src)).toEqual(['kernel/a.ts -> behaviors/b.ts: higher layer']);
+  });
+
+  it('flags a type-only upward import', () => {
+    const src = temp({
+      'primitives/p/pPrimitive.ts': "import type { X } from '../../react/x';\n",
+      'react/x.ts': 'export type X = 1;\n',
+    });
+    expect(layerProblems(src)).toEqual(['primitives/p/pPrimitive.ts -> react/x.ts: higher layer']);
+  });
+
+  it('allows lateral and downward imports', () => {
+    const src = temp({
+      'behaviors/a.ts': "export { t } from '../text/t';\nimport { k } from '../kernel/k';\n",
+      'text/t.ts': 'export const t = 1;\n',
+      'kernel/k.ts': 'export const k = 1;\n',
+    });
+    expect(layerProblems(src)).toEqual([]);
+  });
+
+  it('flags react below rank 3, testing from production code, design-system, self-imports and unranked dirs', () => {
+    const src = temp({
+      'primitives/p/x.ts': "import { useState } from 'react';\n",
+      'behaviors/a.ts':
+        "import { t } from '../testing/t';\nimport { B } from '@wallarm-org/design-system';\nimport { c } from '@wallarm-org/behaviors/react';\n",
+      'testing/t.ts': 'export const t = 1;\n',
+      'agent/x.ts': 'export const x = 1;\n',
+      'x.d.ts': "declare const y: import('./react/r').R;\n",
+    });
+    expect(layerProblems(src).sort()).toEqual([
+      'agent/x.ts -> agent/x.ts: no layer',
+      'behaviors/a.ts -> @wallarm-org/behaviors/react: self-import',
+      'behaviors/a.ts -> @wallarm-org/design-system: imports design-system',
+      'behaviors/a.ts -> testing/t.ts: imports testing',
+      'primitives/p/x.ts -> react: react below rank 3',
+    ]);
+  });
+
+  it('flags an import that leaves src', () => {
+    const src = temp({ 'kernel/a.ts': "import { x } from '../../x';\n" });
+    expect(layerProblems(src)).toEqual(['kernel/a.ts -> ../x: leaves src']);
+  });
+
+  it('flags a lab file reaching behaviors src by a relative path', () => {
+    const root = temp({
+      'ds/lab/a.tsx': "import { k } from '../../behaviors/src/kernel/k';\n",
+      'behaviors/src/kernel/k.ts': 'export const k = 1;\n',
+    });
+    expect(labRelativeImports(join(root, 'ds/lab'), join(root, 'behaviors/src'))).toEqual([
+      'a.tsx -> kernel/k.ts',
+    ]);
+  });
+});
+
+describe('layer gate', () => {
+  const problems = layerProblems(BEHAVIORS_SRC);
+
+  it('behaviors src has no layer problems beyond ALLOWED', () => {
+    expect(problems.filter(p => !(p in ALLOWED))).toEqual([]);
+  });
+
+  it('every ALLOWED entry is still produced (shrink-only)', () => {
+    expect(Object.keys(ALLOWED).filter(p => !problems.includes(p))).toEqual([]);
+  });
+
+  it('no lab file reaches behaviors src by a relative path', () => {
+    expect(labRelativeImports(LAB, BEHAVIORS_SRC)).toEqual([]);
+  });
+});

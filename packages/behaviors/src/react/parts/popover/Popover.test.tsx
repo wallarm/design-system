@@ -1,0 +1,447 @@
+import { type ComponentProps, type ReactNode, StrictMode } from 'react';
+import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { pushLayer, topLayer } from '../../../behaviors/layers';
+import type { PopoverApi } from '../../../primitives/popover/popoverPrimitive';
+import { patternProblems } from '../../../testing';
+import { keys, settle } from '../../../testing/input';
+import { LayerParentContext } from '../../LayerParentContext';
+import { Portal } from '../../Portal';
+import { Close, Content, Positioner, Root, Trigger, usePopoverState } from './Popover';
+
+type FixtureProps = ComponentProps<typeof Root> & { body?: ReactNode };
+
+const BODY = (
+  <>
+    <p>Text</p>
+    <button type='button'>One</button>
+    <button type='button'>Two</button>
+  </>
+);
+
+// The DS Popover `Basic` story's shape: a portaled dialog with buttons, and a page around the trigger.
+function Fixture({ body = BODY, children, ...props }: FixtureProps) {
+  return (
+    <>
+      <button type='button'>before</button>
+      <Root data-testid='popover' {...props}>
+        <Trigger>Open</Trigger>
+        <Portal>
+          <Positioner>
+            <Content aria-label='Details'>
+              {body}
+              {children}
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>
+      <button type='button'>after</button>
+    </>
+  );
+}
+
+const trigger = () => screen.getByRole('button', { name: 'Open' });
+const dialog = () => screen.queryByRole('dialog');
+const button = (name: string) => screen.getByRole('button', { name });
+const frame = () => act(() => new Promise(resolve => requestAnimationFrame(resolve)));
+
+function mouse(type: string, target: Element, button = 0) {
+  target.dispatchEvent(
+    new PointerEvent(type, { bubbles: true, composed: true, pointerType: 'mouse', button }),
+  );
+}
+// A mouse press outside: Ark dismisses a frame after pointerdown, once the press moved focus.
+async function pressOutside(target: Element, button = 0) {
+  mouse('pointerdown', target, button);
+  if (target instanceof HTMLElement && target.matches('button')) target.focus();
+  mouse('pointerup', target, button);
+  fireEvent.click(target);
+  await act(settle);
+}
+
+async function openByClick() {
+  fireEvent.click(trigger());
+  await act(settle);
+}
+
+afterEach(() => {
+  document.head.querySelector('style[data-test]')?.remove();
+});
+
+describe('popover primitive', () => {
+  it('trigger click toggles open', async () => {
+    render(<Fixture />);
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger()).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(trigger()).not.toHaveAttribute('aria-controls');
+    expect(dialog()).toBe(null);
+    await openByClick();
+    expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+    expect(trigger()).toHaveAttribute('data-state', 'open');
+    const content = dialog()!;
+    expect(trigger()).toHaveAttribute('aria-controls', content.id);
+    expect(content).toHaveAttribute('data-state', 'open');
+    expect(content).toHaveAttribute('data-floating-content');
+    expect(content).toHaveAttribute('tabindex', '-1');
+    expect(content).toHaveAttribute('data-testid', 'popover--content');
+    // Portaled: positioner, then the body.
+    expect(content.parentElement?.parentElement).toBe(document.body);
+    fireEvent.click(trigger());
+    await act(settle);
+    expect(dialog()).toBe(null);
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('controlled open + onOpenChange(open, details)', async () => {
+    const onOpenChange = rs.fn();
+    const { rerender } = render(<Fixture open={false} onOpenChange={onOpenChange} />);
+    await openByClick();
+    expect(onOpenChange).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({ reason: 'trigger-press' }),
+    );
+    expect(dialog()).toBe(null);
+    rerender(<Fixture open onOpenChange={onOpenChange} />);
+    await act(settle);
+    expect(dialog()).not.toBe(null);
+    // Opened by its parent, focus still moves in, as Ark's controlled open does.
+    expect(document.activeElement).toBe(button('One'));
+    await keys(document, ['Escape']);
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'escape' }),
+    );
+    expect(dialog()).not.toBe(null);
+    rerender(<Fixture open={false} onOpenChange={onOpenChange} />);
+    await act(settle);
+    expect(dialog()).toBe(null);
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it('details.cancel() keeps it closed', async () => {
+    const onOpenChange = rs.fn((_open: boolean, details: { cancel(): void }) => details.cancel());
+    render(<Fixture onOpenChange={onOpenChange} />);
+    await openByClick();
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(dialog()).toBe(null);
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('Escape closes and focuses trigger', async () => {
+    const onOpenChange = rs.fn();
+    render(<Fixture onOpenChange={onOpenChange} />);
+    await openByClick();
+    await keys(document, ['Escape']);
+    expect(dialog()).toBe(null);
+    expect(document.activeElement).toBe(trigger());
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'escape' }),
+    );
+  });
+
+  it('closeOnEscape false keeps it open', async () => {
+    render(<Fixture closeOnEscape={false} />);
+    await openByClick();
+    await keys(document, ['Escape']);
+    expect(dialog()).not.toBe(null);
+  });
+
+  it('outside press closes and focuses trigger', async () => {
+    const onOpenChange = rs.fn();
+    render(<Fixture onOpenChange={onOpenChange} />);
+    await openByClick();
+    await pressOutside(document.body);
+    expect(dialog()).toBe(null);
+    expect(document.activeElement).toBe(trigger());
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'outside-press' }),
+    );
+  });
+
+  it('an outside press on a focusable element leaves focus there, as Ark does', async () => {
+    render(<Fixture />);
+    await openByClick();
+    await pressOutside(button('before'));
+    expect(dialog()).toBe(null);
+    expect(document.activeElement).toBe(button('before'));
+  });
+
+  it('a right press outside closes without moving focus back, as Ark does', async () => {
+    render(<Fixture />);
+    await openByClick();
+    act(() => button('One').focus());
+    await pressOutside(document.body, 2);
+    expect(dialog()).toBe(null);
+    expect(document.activeElement).not.toBe(trigger());
+  });
+
+  it('closeOnOutsidePress false keeps it open on an outside press and outside focus', async () => {
+    render(<Fixture closeOnOutsidePress={false} />);
+    await openByClick();
+    await pressOutside(document.body);
+    expect(dialog()).not.toBe(null);
+    act(() => button('after').focus());
+    await act(settle);
+    expect(dialog()).not.toBe(null);
+  });
+
+  it('a press inside the content keeps it open', async () => {
+    render(<Fixture />);
+    await openByClick();
+    await pressOutside(screen.getByText('Text'));
+    expect(dialog()).not.toBe(null);
+  });
+
+  it('focus moves into content on open: the first tabbable element', async () => {
+    render(<Fixture />);
+    act(() => trigger().focus());
+    await keys(document, ['Enter']);
+    expect(document.activeElement).toBe(button('One'));
+  });
+
+  it('focus moves onto the content when it holds no tabbable element', async () => {
+    render(<Fixture body={<p>Only text</p>} />);
+    await openByClick();
+    expect(document.activeElement).toBe(dialog());
+  });
+
+  it('an [autofocus] element takes focus on open', async () => {
+    render(
+      <Fixture
+        body={
+          <>
+            <button type='button'>One</button>
+            <input aria-label='Name' data-autofocus='' />
+          </>
+        }
+      />,
+    );
+    await openByClick();
+    expect(document.activeElement).toBe(screen.getByRole('textbox'));
+  });
+
+  it('defaultOpen opens at mount and moves no focus, as Ark does', async () => {
+    render(<Fixture defaultOpen />);
+    await act(settle);
+    expect(dialog()).not.toBe(null);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('Tab past the last element goes to the one after the trigger and closes it', async () => {
+    const onOpenChange = rs.fn();
+    render(<Fixture onOpenChange={onOpenChange} />);
+    await openByClick();
+    await keys(document, ['Tab']);
+    expect(document.activeElement).toBe(button('Two'));
+    await keys(document, ['Tab']);
+    expect(document.activeElement).toBe(button('after'));
+    expect(dialog()).toBe(null);
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'focus-outside' }),
+    );
+  });
+
+  it('Shift+Tab from the first element goes to the trigger and keeps it open; Tab goes back in', async () => {
+    render(<Fixture />);
+    await openByClick();
+    await keys(document, ['Shift+Tab']);
+    expect(document.activeElement).toBe(trigger());
+    expect(dialog()).not.toBe(null);
+    await keys(document, ['Tab']);
+    expect(document.activeElement).toBe(button('One'));
+    await keys(document, ['Shift+Tab', 'Shift+Tab']);
+    expect(document.activeElement).toBe(button('before'));
+    expect(dialog()).toBe(null);
+  });
+
+  it('Tab from a content with no tabbable element goes to the one after the trigger', async () => {
+    render(<Fixture body={<p>Only text</p>} />);
+    await openByClick();
+    await keys(document, ['Tab']);
+    expect(document.activeElement).toBe(button('after'));
+    expect(dialog()).toBe(null);
+  });
+
+  it('Close closes and focuses trigger', async () => {
+    const onOpenChange = rs.fn();
+    render(
+      <Fixture onOpenChange={onOpenChange}>
+        <Close>Dismiss</Close>
+      </Fixture>,
+    );
+    await openByClick();
+    expect(button('Dismiss')).toHaveAttribute('type', 'button');
+    fireEvent.click(button('Dismiss'));
+    await act(settle);
+    expect(dialog()).toBe(null);
+    expect(document.activeElement).toBe(trigger());
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'close-press' }),
+    );
+  });
+
+  it('a close by a pick or an action inside (item-press, action-press) focuses the trigger', async () => {
+    let api: PopoverApi | undefined;
+    function Probe() {
+      api = usePopoverState((_state, instance) => instance);
+      return null;
+    }
+    const onOpenChange = rs.fn();
+    render(
+      <Fixture onOpenChange={onOpenChange}>
+        <Probe />
+      </Fixture>,
+    );
+    for (const reason of ['item-press', 'action-press'] as const) {
+      await openByClick();
+      expect(document.activeElement).not.toBe(trigger());
+      act(() => {
+        api?.setOpen(false, reason);
+      });
+      await act(settle);
+      expect(dialog()).toBe(null);
+      expect(document.activeElement).toBe(trigger());
+      expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason }));
+    }
+  });
+
+  it('content stays mounted until exit animation ends', async () => {
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.dataset.test = '';
+    sheet.textContent = '[role=dialog][data-state="closed"] { animation-name: fade-out; }';
+    render(<Fixture />);
+    await openByClick();
+    await keys(document, ['Escape']);
+    const content = dialog()!;
+    expect(content).toHaveAttribute('data-state', 'closed');
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger()).toHaveAttribute('aria-controls', content.id);
+    // Leaving, it is no layer: a second Escape has nothing to close.
+    expect(topLayer()).toBe(undefined);
+    fireEvent.animationEnd(content);
+    expect(dialog()).toBe(null);
+    expect(trigger()).not.toHaveAttribute('aria-controls');
+  });
+
+  it('reopening while it leaves keeps the same content and drops the exit', async () => {
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.dataset.test = '';
+    sheet.textContent = '[role=dialog][data-state="closed"] { animation-name: fade-out; }';
+    render(<Fixture />);
+    await openByClick();
+    await keys(document, ['Escape']);
+    const content = dialog()!;
+    await openByClick();
+    expect(dialog()).toBe(content);
+    expect(content).toHaveAttribute('data-state', 'open');
+    expect(topLayer()).not.toBe(undefined);
+    fireEvent.animationEnd(content);
+    expect(dialog()).toBe(content);
+  });
+
+  it('unmount while open removes the layer', async () => {
+    const { unmount } = render(<Fixture />);
+    await openByClick();
+    expect(topLayer()).not.toBe(undefined);
+    unmount();
+    expect(topLayer()).toBe(undefined);
+  });
+
+  it('pushes its layer and sets --layer-index on the content', async () => {
+    render(<Fixture />);
+    await openByClick();
+    expect(dialog()!.style.getPropertyValue('--layer-index')).toBe('0');
+  });
+
+  it('a nested popover is a logical child: a press in it keeps the outer one, Escape closes it first', async () => {
+    render(
+      <StrictMode>
+        <Fixture>
+          <Root>
+            <Trigger>Inner</Trigger>
+            <Portal>
+              <Positioner>
+                <Content aria-label='Inner details'>
+                  <button type='button'>Deep</button>
+                </Content>
+              </Positioner>
+            </Portal>
+          </Root>
+        </Fixture>
+      </StrictMode>,
+    );
+    await openByClick();
+    fireEvent.click(button('Inner'));
+    await act(settle);
+    const inner = screen.getByRole('dialog', { name: 'Inner details' });
+    expect(inner.style.getPropertyValue('--layer-index')).toBe('1');
+    // The inner content is portaled to the body, outside the outer content's DOM.
+    expect(screen.getByRole('dialog', { name: 'Details' }).contains(inner)).toBe(false);
+    await pressOutside(button('Deep'));
+    expect(screen.getAllByRole('dialog')).toHaveLength(2);
+    await keys(document, ['Escape']);
+    expect(screen.getAllByRole('dialog').map(el => el.getAttribute('aria-label'))).toEqual([
+      'Details',
+    ]);
+    expect(document.activeElement).toBe(button('Inner'));
+    await keys(document, ['Escape']);
+    expect(dialog()).toBe(null);
+  });
+
+  it('positions the positioner while open', async () => {
+    render(<Fixture />);
+    await openByClick();
+    await frame();
+    const positioner = dialog()!.parentElement!;
+    expect(positioner).toHaveAttribute('data-side', 'bottom');
+    expect(dialog()).toHaveAttribute('data-side', 'bottom');
+    expect(positioner.style.position).toBe('absolute');
+  });
+
+  it('measures the anchor instead of the trigger when one is given (a date picker control)', async () => {
+    const anchor = document.createElement('div');
+    document.body.append(anchor);
+    const measured = rs.spyOn(anchor, 'getBoundingClientRect');
+    render(<Fixture anchor={anchor} />);
+    const fromTrigger = rs.spyOn(trigger(), 'getBoundingClientRect');
+    await openByClick();
+    await frame();
+    expect(measured).toHaveBeenCalled();
+    expect(fromTrigger).not.toHaveBeenCalled();
+    anchor.remove();
+  });
+
+  it("checkPattern(root, 'dialog') gives 0 problems", async () => {
+    const { container } = render(<Fixture />);
+    act(() => trigger().focus());
+    await keys(document, ['Enter']);
+    expect(await patternProblems(container, 'dialog')).toEqual([]);
+  });
+
+  it('closes with parent-close, once, when its logical parent layer is removed', async () => {
+    const parent = pushLayer({
+      preset: 'dialog',
+      element: document.body.appendChild(document.createElement('div')),
+      onDismiss: () => undefined,
+    });
+    const onOpenChange = rs.fn();
+    render(
+      <LayerParentContext value={() => parent}>
+        <Fixture defaultOpen onOpenChange={onOpenChange} />
+      </LayerParentContext>,
+    );
+    await frame();
+    act(() => parent.remove());
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: 'parent-close' }),
+    );
+    await frame();
+    expect(document.activeElement).not.toBe(trigger());
+  });
+});
