@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
+import { createAgent } from '../../../agent';
 import { groupChecked, toggleAll } from '../../../behaviors/checked';
 import { checkPattern, patternProblems } from '../../../testing';
 import { captureNameWarnings } from '../../../tests/nameWarnings';
@@ -593,5 +594,59 @@ describe('label with a button inside', () => {
     await userEvent.click(screen.getByText('Accept'));
     expect(box(/Accept/).checked).toBe(true);
     expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
+// B19 probes (R294): one case per UI SDK 64223f12 checkbox fix, titled by its commit subject.
+describe('UI SDK 64223f12 checkbox fixes', () => {
+  // c81d2023, from packages/react/test/checkbox-group-value-order.test.tsx. Skipped (R288): Ark's
+  // `useCheckboxGroup` keeps press order (`addValue` is `value.concat(val)`) and reads a given
+  // value as is, so a DS group's value doesn't follow its checkboxes' order either.
+  it.skip("keep a checkbox group's value in its checkboxes' order", () => {
+    render(
+      <GroupRoot aria-label='Letters' value={['b', 'a']} onValueChange={() => undefined}>
+        <Root value='a'>
+          <Label>A</Label>
+          <Input />
+        </Root>
+        <Root value='b'>
+          <Label>B</Label>
+          <Input />
+        </Root>
+      </GroupRoot>,
+    );
+    const group = createAgent()
+      .snapshot()
+      .find(entry => entry.label === 'Letters');
+    expect(group?.value).toEqual(['a', 'b']);
+  });
+
+  // 091efbe7, from packages/web/test/checkbox-group.test.ts: a checkbox that leaves its group in
+  // the render that changes the group's value throws nothing, and the rest follow the value.
+  it('ignore a group change on a checkbox taken out of it', async () => {
+    function Toppings({ cheese, value }: { cheese: boolean; value: string[] }) {
+      return (
+        <GroupRoot aria-label='Toppings' value={value}>
+          {cheese && (
+            <Root value='cheese'>
+              <Label>Cheese</Label>
+              <Input />
+            </Root>
+          )}
+          <Root value='olives'>
+            <Label>Olives</Label>
+            <Input />
+          </Root>
+        </GroupRoot>
+      );
+    }
+    const { rerender } = render(<Toppings cheese value={['cheese']} />);
+    expect(() => rerender(<Toppings cheese={false} value={['olives']} />)).not.toThrow();
+    await act(async () => undefined);
+    expect(box('Olives').checked).toBe(true);
+    const group = createAgent()
+      .snapshot()
+      .find(entry => entry.label === 'Toppings');
+    expect(group?.value).toEqual(['olives']);
   });
 });

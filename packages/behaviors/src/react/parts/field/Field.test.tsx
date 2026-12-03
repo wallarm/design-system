@@ -413,3 +413,95 @@ describe('fieldSet primitive', () => {
     expect(danglingRefs()).toEqual([]);
   });
 });
+
+// B19 probes (R294): one case per UI SDK 64223f12 field fix, titled by its commit subject. Ours
+// keeps Ark's DOM: one description id and one error id per field, and no focus state (Ark's field
+// tracks none), so f57c90a8 (`data-focused` at bind) has nothing to probe.
+describe('UI SDK 64223f12 field fixes', () => {
+  // The idrefs of `attr` on `el`, as the texts they name.
+  const named = (el: Element, attr: string) =>
+    (el.getAttribute(attr) ?? '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .map(id => document.getElementById(id)?.textContent);
+
+  // 79d05d19, from tests/specs/web-lifecycle.spec.ts: a button that takes its control role after
+  // it arrives (a select trigger a custom element binds a moment later) is found and labelled.
+  it("find a field's control when it takes its role after it arrives", async () => {
+    render(
+      <Root>
+        <Label>Office</Label>
+        <button type='button' data-testid='trigger' />
+      </Root>,
+    );
+    await act(async () => undefined);
+    const trigger = screen.getByTestId('trigger');
+    act(() => trigger.setAttribute('role', 'combobox'));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Office' })).toBe(trigger));
+    // jsdom moves no focus on a label click; the label's `for` is what moves it in a browser.
+    expect(screen.getByText('Office')).toHaveAttribute('for', trigger.id);
+  });
+
+  // 81943edd, from packages/react/test/field-description-ids.test.tsx. Skipped (R288): Ark's
+  // `getHelperTextProps` gives every description the one `helperTextId`, and the control's
+  // `aria-describedby` names only it, so DS fields and field sets share the id too.
+  it.skip('give each description an id of its own', async () => {
+    render(
+      <>
+        <Root>
+          <Description>First</Description>
+          <input />
+          <Description>Second</Description>
+        </Root>
+        <SetRoot data-testid='set'>
+          <SetLegend>Address</SetLegend>
+          <SetDescription>Third</SetDescription>
+          <SetDescription>Fourth</SetDescription>
+        </SetRoot>
+      </>,
+    );
+    await act(async () => undefined);
+    const ids = [...document.querySelectorAll('p')].map(el => el.id);
+    expect(new Set(ids).size).toBe(4);
+    expect(named(input(), 'aria-describedby')).toEqual(['First', 'Second']);
+    expect(named(screen.getByTestId('set'), 'aria-describedby')).toEqual(['Third', 'Fourth']);
+  });
+
+  // e154eadf, from packages/react/test/field-error-ids.test.tsx and form-ssr.test.tsx: the first
+  // error shown has the id the control names (ours names errors by `aria-errormessage`, Ark's).
+  it('give the first shown field error the id its control names', async () => {
+    const { rerender } = render(
+      <Root invalid>
+        <input />
+        <ErrorText>A</ErrorText>
+        <ErrorText>B</ErrorText>
+      </Root>,
+    );
+    await act(async () => undefined);
+    expect(named(input(), 'aria-errormessage')).toEqual(['A']);
+    rerender(
+      <Root invalid>
+        <input />
+        <ErrorText>B</ErrorText>
+      </Root>,
+    );
+    await act(async () => undefined);
+    expect(named(input(), 'aria-errormessage')).toEqual(['B']);
+    expect(danglingRefs()).toEqual([]);
+  });
+
+  // e154eadf's other half. Skipped (R288): Ark's `getErrorTextProps` gives every error the one
+  // `errorTextId`, so two DS errors share an id too.
+  it.skip('errors keep their own ids as they flip', async () => {
+    render(
+      <Root invalid>
+        <input />
+        <ErrorText>A</ErrorText>
+        <ErrorText>B</ErrorText>
+      </Root>,
+    );
+    await act(async () => undefined);
+    const ids = [screen.getByText('A').id, screen.getByText('B').id];
+    expect(new Set(ids).size).toBe(2);
+  });
+});
