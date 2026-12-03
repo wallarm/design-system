@@ -104,6 +104,7 @@ describe('lab Field', () => {
     render(
       <Field data-testid='x'>
         <FieldLabel data-testid='own'>Name</FieldLabel>
+        <input />
         <FieldAction>Edit</FieldAction>
         <FieldIndicator />
         <FieldDescription>Hint</FieldDescription>

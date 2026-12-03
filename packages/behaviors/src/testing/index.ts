@@ -1,4 +1,4 @@
-export { accessibleName, hasAccessibleName } from './accessibleName';
+export { accessibleName, hasAccessibleName } from '../kernel/accessibleName';
 export {
   checkPattern,
   type Pattern,
@@ -6,3 +6,4 @@ export {
   patternProblems,
   STRICTER_THAN_APG,
 } from './checkPattern';
+export { collectNameWarnings } from './nameWarnings';

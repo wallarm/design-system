@@ -18,6 +18,7 @@ import type { Primitive } from '../kernel/definePrimitive';
 import { readState } from '../kernel/definePrimitive';
 import { DEV } from '../kernel/dev';
 import { type Ids, slotId } from '../kernel/ids';
+import { checkName } from '../kernel/nameCheck';
 import { slotAttrs } from '../kernel/slotAttrs';
 import type {
   Attrs,
@@ -265,11 +266,22 @@ function usePart<O, S, A>(
       : undefined
     : (part.tag ?? undefined);
   const host = asChild && ownTag === undefined ? boundTag : ownTag;
+  // DEV: warns when the bound element is a control nobody can name (always called, same hook order).
+  const [nameRef] = useState(() =>
+    DEV
+      ? (el: HTMLElement | null) => {
+          if (el) checkName(el, `${part.name}.${slot}`);
+        }
+      : undefined,
+  );
   const ref = useMergedRef(
     binding.ref,
     useMergedRef(
-      asChild && ownTag === undefined ? recordTag : undefined,
-      rest.ref as Ref<HTMLElement> | undefined,
+      nameRef,
+      useMergedRef(
+        asChild && ownTag === undefined ? recordTag : undefined,
+        rest.ref as Ref<HTMLElement> | undefined,
+      ),
     ),
   );
 

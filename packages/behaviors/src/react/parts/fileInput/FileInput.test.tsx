@@ -291,7 +291,7 @@ describe('FileInput primitive', () => {
   it('a click on the hidden input does not reach the dropzone', () => {
     render(
       <Root data-testid='fi'>
-        <Dropzone>
+        <Dropzone aria-label='Drop files'>
           <HiddenInput />
         </Dropzone>
       </Root>,

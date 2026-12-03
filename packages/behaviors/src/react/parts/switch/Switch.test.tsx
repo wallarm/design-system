@@ -6,6 +6,7 @@ import { renderToString } from 'react-dom/server';
 import type { ChangeDetails } from '../../../kernel/types';
 import type { SwitchReason } from '../../../primitives/switch/switchPrimitive';
 import { checkPattern, patternProblems } from '../../../testing';
+import { captureNameWarnings } from '../../../tests/nameWarnings';
 import { Control, Description, Input, Label, Root, Thumb, useSwitchState } from './Switch';
 
 type RootProps = ComponentProps<typeof Root>;
@@ -72,6 +73,7 @@ describe('Switch primitive', () => {
   });
 
   it('breaking the label (no Label, no text) is reported', async () => {
+    const warnings = captureNameWarnings();
     render(
       <Root data-testid='switch'>
         <Control />
@@ -80,6 +82,9 @@ describe('Switch primitive', () => {
     );
     const problems = await patternProblems(screen.getByTestId('switch'), 'switch', { act });
     expect(problems.join('\n')).toMatch(/has no accessible name/);
+    expect(await warnings()).toEqual([
+      '[behaviors] switch.input has no accessible name. Add text, aria-label or aria-labelledby.',
+    ]);
   });
 
   it('is a native checkbox with role switch inside its label, labelled by Label and described by Description', () => {

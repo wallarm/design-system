@@ -10,6 +10,7 @@ import type {
 } from '../../../primitives/tour/tourPrimitive';
 import { patternProblems } from '../../../testing';
 import { keys, settle } from '../../../testing/input';
+import { captureNameWarnings } from '../../../tests/nameWarnings';
 import { Portal } from '../../Portal';
 import * as TooltipParts from '../tooltip/Tooltip';
 import {
@@ -153,10 +154,14 @@ describe('tour view: content', () => {
   });
 
   it('no dangling aria refs without a title or description (O9)', async () => {
+    const warnings = captureNameWarnings();
     render(<Fixture title={false} description={false} />);
     await start();
     expect(content()).not.toHaveAttribute('aria-labelledby');
     expect(content()).not.toHaveAttribute('aria-describedby');
+    expect(await warnings()).toEqual([
+      '[behaviors] tour.content has no accessible name. Add text, aria-label or aria-labelledby.',
+    ]);
     await press('Escape');
   });
 

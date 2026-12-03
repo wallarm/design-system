@@ -90,7 +90,9 @@ function Example({ shown = edges, ...options }: Props) {
           <Wire />
         </svg>
         {shown.map(edge => (
-          <Unlink key={edge.id} value={edge.id} />
+          <Unlink key={edge.id} value={edge.id}>
+            ×
+          </Unlink>
         ))}
         {nodes.map(node => (
           <Node key={node.id} value={node.id}>

@@ -438,8 +438,10 @@ describe('Value boundary', () => {
     expect(screen.getAllByTestId('cal--day').some(el => el.hasAttribute('data-selected'))).toBe(
       false,
     );
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(String(warn.mock.calls[0]?.[0])).toContain('value "2026-13-45" is not an ISO date');
+    // The name check's warnings are the setup's (KNOWN_UNNAMED `popover.content`).
+    const calls = warn.mock.calls.filter(([m]) => !/has no accessible name/.test(String(m)));
+    expect(calls).toHaveLength(1);
+    expect(String(calls[0]?.[0])).toContain('value "2026-13-45" is not an ISO date');
     warn.mockRestore();
   });
 });

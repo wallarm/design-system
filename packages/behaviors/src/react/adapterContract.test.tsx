@@ -22,6 +22,7 @@ function Fixture({ fixture, props }: { fixture: ContractFixture; props: Contract
   if (fixture === 'toggle') {
     tree = (
       <Toggle.Root
+        aria-label='Toggle'
         {...attrs}
         data-testid={testId}
         pressed={props.pressed}

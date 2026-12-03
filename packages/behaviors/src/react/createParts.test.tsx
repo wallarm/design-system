@@ -91,7 +91,7 @@ describe('createParts', () => {
     expect(root).toHaveAttribute('data-slot', 'toggle');
     expect(root).toHaveAttribute('aria-pressed', 'false');
     // Options are not DOM attributes.
-    render(<Root defaultPressed data-testid='d' />);
+    render(<Root defaultPressed data-testid='d' aria-label='Italic' />);
     expect(screen.getByTestId('d')).not.toHaveAttribute('defaultpressed');
   });
 

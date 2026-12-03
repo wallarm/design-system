@@ -2,6 +2,7 @@ import { type ComponentProps, type Ref, useState } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { fieldControlAttrs } from '../../../primitives/field/fieldPrimitive';
+import { captureNameWarnings } from '../../../tests/nameWarnings';
 import {
   Description,
   ErrorText,
@@ -152,7 +153,8 @@ describe('field primitive', () => {
     expect(screen.getByRole('textbox', { name: 'Email' })).toBe(input());
   });
 
-  it("a label's own htmlFor wins over the control id (Ark mergeProps)", () => {
+  it("a label's own htmlFor wins over the control id (Ark mergeProps)", async () => {
+    const warnings = captureNameWarnings();
     render(
       <Root ids={ARK}>
         <Label htmlFor='other'>Email</Label>
@@ -160,6 +162,9 @@ describe('field primitive', () => {
       </Root>,
     );
     expect(screen.getByText('Email')).toHaveAttribute('for', 'other');
+    expect(await warnings()).toEqual([
+      '[behaviors] field.label labels nothing: no element has id "other".',
+    ]);
   });
 
   it('with a control part, the root writes nothing to the DOM', async () => {
@@ -252,6 +257,7 @@ describe('field primitive', () => {
   });
 
   it("a nested field's control is not the outer field's", async () => {
+    const warnings = captureNameWarnings();
     render(
       <Root ids={ARK}>
         <Label>Outer</Label>
@@ -264,6 +270,9 @@ describe('field primitive', () => {
     await waitFor(() => expect(input().id).toBe('inner'));
     expect(screen.getByRole('textbox', { name: 'Inner' })).toBe(input());
     expect(screen.getByText('Outer')).toHaveAttribute('for', 'x');
+    expect(await warnings()).toEqual([
+      '[behaviors] field.label labels nothing: no element has id "x".',
+    ]);
   });
 
   it('an ids-only change re-syncs a control part and a found control, so nothing dangles', async () => {
