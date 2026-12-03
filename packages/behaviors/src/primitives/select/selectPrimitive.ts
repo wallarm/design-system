@@ -16,7 +16,17 @@ import { isComposing } from '../../kernel/events';
 import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 import { type PathMatch, type PathNode, pathSearch } from '../../text/pathSearch';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
-import { contentUpdate, type OverlayState, stopExit, trackPresence, whileOpen } from '../overlay';
+import {
+  type CloseOptions,
+  contentUpdate,
+  type OpenOptions,
+  type OpenResult,
+  type OverlayState,
+  overlayOpen,
+  stopExit,
+  trackPresence,
+  whileOpen,
+} from '../overlay';
 import { initialFocus, restoresFocus, tabbables } from '../popover/popoverPrimitive';
 import {
   type CheckState,
@@ -221,7 +231,15 @@ export interface SelectApi {
    */
   settled(): Promise<void>;
   /** Opens or closes it through `onOpenChange`; false when canceled. */
-  setOpen(open: boolean, reason?: SelectReason, event?: Event): boolean;
+  setOpen(open: boolean, reason?: SelectReason, event?: Event, close?: CloseOptions): boolean;
+  /**
+   * Opens it with `imperative` and resolves at the next close with its reason, source and
+   * `returnValue`; `payload` is `payload()` until then.
+   * @experimental
+   */
+  open(options?: OpenOptions): Promise<OpenResult<SelectReason>>;
+  /** The payload of the `open()` that opened it, until the close. @experimental */
+  payload(): unknown;
   /** Sets the value through `onValueChange`; false when canceled. */
   setValue(value: string[][], reason?: SelectReason, event?: Event): boolean;
   /** Picks item `value` as a click does: toggles it, and closes when `closeOnSelect`. */
@@ -694,12 +712,17 @@ export const select = definePrimitive({
       if (!hover && store.get().open) scrollToHighlight();
     };
 
-    const setOpen = (open: boolean, reason: SelectReason = 'imperative', event?: Event) => {
+    const setOpen = (
+      open: boolean,
+      reason: SelectReason = 'imperative',
+      event?: Event,
+      close?: CloseOptions,
+    ) => {
       pending = null;
       // A trigger click that closes leaves the focus where the press put it (Zag's open
       // `TRIGGER.CLICK` has no `focusTriggerEl`): the trigger, or a chip in it.
       restore = open || restoresFocus(reason, event);
-      const done = change('open', open, { reason, event });
+      const done = change('open', open, { reason, event, ...close });
       if (!done) restore = true;
       return done;
     };
@@ -1229,6 +1252,7 @@ export const select = definePrimitive({
 
     return {
       setOpen,
+      ...overlayOpen<SelectReason>(ctx, setOpen),
       setValue,
       select,
       clear,

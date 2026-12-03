@@ -1,3 +1,4 @@
+import { connectController } from './controller';
 import { DEV } from './dev';
 import { currentCause, withSource } from './source';
 import { createStore } from './store';
@@ -126,7 +127,7 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
           schema,
         }),
       );
-      const api = config.api({
+      const ctx: PrimitiveContext<O, S> = {
         id,
         name: config.name,
         store,
@@ -156,7 +157,10 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
         changed: (key, value, details) => {
           for (const listener of [...changeListeners]) listener(key, value, details);
         },
-      });
+      };
+      const api = config.api(ctx);
+      // Every primitive takes a `controller` option, which drives its api while it's connected.
+      connectController(ctx, api);
       const instance: Instance<O, S, A> = {
         id,
         name: config.name,

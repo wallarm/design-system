@@ -25,7 +25,7 @@ export type DialogElements = { root: null } & {
   [K in Exclude<keyof DialogSlots, 'root'>]: PartSpec;
 };
 
-type Base<E extends DialogElements> = Parts<DialogOptions, E, DialogSlots>;
+type Base<E extends DialogElements> = Parts<DialogOptions, E, DialogSlots, DialogApi>;
 
 type ContentTag<E extends DialogElements> = (E['content'] extends { as: infer A }
   ? A

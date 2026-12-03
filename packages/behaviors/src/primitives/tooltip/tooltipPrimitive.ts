@@ -3,7 +3,17 @@ import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, Store } from '../../kernel/types';
-import { contentUpdate, type OverlayState, stopExit, trackPresence, whileOpen } from '../overlay';
+import {
+  type CloseOptions,
+  contentUpdate,
+  type OpenOptions,
+  type OpenResult,
+  type OverlayState,
+  overlayOpen,
+  stopExit,
+  trackPresence,
+  whileOpen,
+} from '../overlay';
 
 /** @stable */
 export type TooltipReason =
@@ -59,7 +69,15 @@ export interface TooltipApi {
    */
   settled(): Promise<void>;
   /** Opens or closes it at once through `onOpenChange`; false when canceled. */
-  setOpen(open: boolean, reason?: TooltipReason, event?: Event): boolean;
+  setOpen(open: boolean, reason?: TooltipReason, event?: Event, close?: CloseOptions): boolean;
+  /**
+   * Opens it with `imperative` and resolves at the next close with its reason, source and
+   * `returnValue`; `payload` is `payload()` until then.
+   * @experimental
+   */
+  open(options?: OpenOptions): Promise<OpenResult<TooltipReason>>;
+  /** The payload of the `open()` that opened it, until the close. @experimental */
+  payload(): unknown;
   /** For the parts: each binds its element, and the returned cleanup unbinds it. */
   bindTrigger(el: HTMLElement): () => void;
   bindPositioner(el: HTMLElement): () => void;
@@ -190,9 +208,14 @@ export const tooltip = definePrimitive({
       clearTimeout(timer);
       phase = null;
     };
-    const setOpen = (open: boolean, reason: TooltipReason = 'imperative', event?: Event) => {
+    const setOpen = (
+      open: boolean,
+      reason: TooltipReason = 'imperative',
+      event?: Event,
+      close?: CloseOptions,
+    ) => {
       clear();
-      return change('open', open, { reason, event });
+      return change('open', open, { reason, event, ...close });
     };
     const after = (next: 'opening' | 'closing', ms: number, run: () => void) => {
       clear();
@@ -258,6 +281,7 @@ export const tooltip = definePrimitive({
     return {
       settled: presence.settled,
       setOpen,
+      ...overlayOpen<TooltipReason>(ctx, setOpen),
       bindTrigger: el => {
         trigger = el;
         return () => {

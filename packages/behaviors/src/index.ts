@@ -282,6 +282,7 @@ export {
 } from './image/cropImage';
 export { accessibleName, hasAccessibleName } from './kernel/accessibleName';
 export { changeDetails } from './kernel/changeDetails';
+export { createController, isControllerAttached } from './kernel/controller';
 export { createChange } from './kernel/createChange';
 export {
   definePrimitive,
@@ -402,6 +403,7 @@ export {
 } from './primitives/dateInput/dateInputModel';
 export {
   type DateInputApi,
+  type DateInputInternals,
   type DateInputOptions,
   type DateInputReason,
   type DateInputState,
@@ -490,6 +492,7 @@ export {
   type OtpInputState,
   otpInput,
 } from './primitives/otpInput/otpInputPrimitive';
+export type { CloseOptions, OpenOptions, OpenResult } from './primitives/overlay';
 export {
   type PaginationApi,
   type PaginationEntry,
