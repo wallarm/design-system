@@ -93,6 +93,7 @@ it('a snapshot lists a nested component after the one around it', async () => {
   expect(snapshot.map(component => component.label ?? component.component)).toEqual([
     'Help topics',
     'Shipping regions',
+    'closed',
   ]);
 });
 

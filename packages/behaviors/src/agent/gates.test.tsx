@@ -182,7 +182,9 @@ describe('data-agent-confirm', () => {
     const late = await agent.act({
       steps: [{ ref: 'Billing', action: 'press', args: ['Buy credits'] }],
     });
-    expect(late.error?.message).toMatch(/^No answer to press on c\d+ in 0 seconds\.$/);
+    expect(late.error?.message).toMatch(
+      /^No answer to press on c\d+ in 50 ms, so it didn't run\. The page asks before an agent's step and nobody answered: tell the person what you could and couldn't do before trying again\.$/,
+    );
     expect(signal?.aborted).toBe(true);
   });
 

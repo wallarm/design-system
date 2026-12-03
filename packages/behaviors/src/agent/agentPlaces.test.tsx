@@ -9,8 +9,11 @@ import { type ReactNode, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { setAnnouncer } from '../behaviors/announce';
+import { definePrimitive } from '../kernel/definePrimitive';
+import { createParts } from '../react/createParts';
 import * as Accordion from '../react/parts/accordion/Accordion';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
+import { ErrorText, Root as FieldRoot, Label } from '../react/parts/field/Field';
 import * as Menu from '../react/parts/menu/Menu';
 import * as NumberInput from '../react/parts/numberInput/NumberInput';
 import * as Pagination from '../react/parts/pagination/Pagination';
@@ -65,9 +68,44 @@ function Saved({ id, text, saved }: { id: string; text: string; saved: Record<st
 }
 
 // A plain field joined to the kernel, as an app writes one.
-function Field({ label, defaultValue }: { label: string; defaultValue?: string }) {
+function Field({
+  label,
+  defaultValue,
+  type,
+}: {
+  label: string;
+  defaultValue?: string;
+  type?: string;
+}) {
   const ref = useNativeField();
-  return <input aria-label={label} ref={ref} defaultValue={defaultValue} />;
+  return <input aria-label={label} ref={ref} defaultValue={defaultValue} type={type} />;
+}
+
+// Ours: a button primitive of its own, since the kernel has none yet.
+const button = definePrimitive({
+  name: 'button',
+  state: () => ({}),
+  api: () => ({}),
+  slots: { root: {} },
+});
+const Button = createParts(button, { root: 'button' });
+
+// The members tab's rows: each a member's name and role, a checkbox and, when removable, a Remove button.
+function Members({ count, removable }: { count: number; removable?: boolean }) {
+  return (
+    <ul>
+      {Array.from({ length: count }, (_, at) => at + 1).map(index => (
+        <li key={index}>
+          {`Member ${index} Admin`}
+          <Checkbox.Root>
+            <Checkbox.Control />
+            <Checkbox.Input aria-label='Select' />
+          </Checkbox.Root>
+          {removable && <Button.Root>Remove</Button.Root>}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 type Settings = {
@@ -117,11 +155,15 @@ function SettingsPage({
   disabledTab,
   multiple,
   held,
+  members = 0,
+  removable,
 }: {
   page: Settings;
   disabledTab?: string;
   multiple?: boolean;
   held?: boolean;
+  members?: number;
+  removable?: boolean;
 }) {
   const [tab, setTab] = useState('general');
   const select = (value: string) => {
@@ -154,7 +196,12 @@ function SettingsPage({
         {tab === 'general' && <Saved id='public' text='Public project' saved={page.saved} />}
       </Tabs.Content>
       <Tabs.Content value='members'>
-        {tab === 'members' && <Saved id='invite' text='Invite only' saved={page.saved} />}
+        {tab === 'members' && (
+          <>
+            <Saved id='invite' text='Invite only' saved={page.saved} />
+            <Members count={members} removable={removable} />
+          </>
+        )}
       </Tabs.Content>
       <Tabs.Content value='notifications'>
         {tab === 'notifications' && <Channels multiple={multiple} page={page} />}
@@ -163,7 +210,15 @@ function SettingsPage({
   );
 }
 
-function mountSettings(options: { disabledTab?: string; multiple?: boolean; held?: boolean } = {}) {
+function mountSettings(
+  options: {
+    disabledTab?: string;
+    multiple?: boolean;
+    held?: boolean;
+    members?: number;
+    removable?: boolean;
+  } = {},
+) {
   const page: Settings = { saved: {}, moves: [] };
   render(<SettingsPage page={page} {...options} />);
   return {
@@ -736,6 +791,41 @@ describe('agent rows', () => {
   });
 });
 
+describe('agent rows, pressed', () => {
+  it("a row's text is whole on its first component and brief on the next, and a press with the row's name and a button's text is on that button", async () => {
+    const agent = createAgent();
+    const about =
+      '1042 Walnut standing desk, 160 by 80 cm, oiled finish, shipped from Leeds on 2026-12-04 by freight, assembly and removal of the old desk included, $912';
+    const pressed: string[] = [];
+    const onNotes = () => pressed.push('Notes (2)');
+    const onRefund = () => pressed.push('Refund 1042');
+    render(
+      <ul>
+        <li>
+          {about}
+          <Button.Root onClick={onNotes}>Notes (2)</Button.Root>
+          <Button.Root onClick={onRefund}>Refund 1042</Button.Root>
+        </li>
+      </ul>,
+    );
+    const shown = agent.snapshot().filter(component => !component.offPage);
+    expect(shown.map(component => component.row)).toEqual([
+      `${about} Refund 1042`,
+      `${about} Notes (2)`.slice(0, 80),
+    ]);
+    expect(
+      await agent.act({ steps: [{ ref: '1042', action: 'press', args: ['Notes'] }] }),
+    ).toMatchObject({ ok: true });
+    expect(pressed).toEqual(['Notes (2)']);
+    const both = await agent.act({ steps: [{ ref: '1042', action: 'press' }] });
+    expect(both.error?.message).toContain('"1042" names 2 components');
+    expect(await agent.act({ steps: [{ ref: 'Refund 1042', action: 'press' }] })).toMatchObject({
+      ok: true,
+    });
+    expect(pressed).toEqual(['Notes (2)', 'Refund 1042']);
+  });
+});
+
 describe('agent act behind a closed tab or section', () => {
   it('a step finds its component on another tab, selects the tab and says what came with it', async () => {
     const agent = createAgent();
@@ -906,6 +996,169 @@ describe('agent act behind a closed tab or section', () => {
     } finally {
       Reflect.deleteProperty(document, 'modelContext');
     }
+  });
+
+  it('a name with its tab or section in front and no > finds the component there', async () => {
+    const agent = createAgent();
+    const { tab, saved, moves, channels } = mountSettings();
+    expect(await agent.act({ steps: [check('Members invite only')] })).toMatchObject({ ok: true });
+    expect(tab()).toBe('members');
+    expect(await agent.act({ steps: [check('Slack deploy failures')] })).toMatchObject({
+      ok: true,
+    });
+    expect(channels()).toEqual(['slack']);
+    const looks = moves.length;
+    expect(await agent.act({ steps: [check('Slack Deploy failures', false)] })).toMatchObject({
+      ok: true,
+    });
+    expect(saved).toEqual({ invite: true, 'slack-deploys': false });
+    expect(moves.slice(looks)).toEqual([]);
+    const missing = await agent.act({ steps: [check('Billing deploy failures')] });
+    expect(missing.error?.message).toContain('No component "Billing deploy failures" on the page.');
+  });
+
+  it('snapshot ends by naming the closed tabs and sections, which act reaches', async () => {
+    const agent = createAgent();
+    mountSettings();
+    expect(agent.snapshot().at(-1)).toMatchObject({
+      ref: 'closed',
+      component: 'closed',
+      closed: ['Members', 'Notifications'],
+      actions: [],
+    });
+    await agent.act({ steps: [{ ref: 'Notifications', action: 'press' }] });
+    expect(agent.snapshot().at(-1)?.closed).toEqual(['General', 'Members', 'Email', 'Slack']);
+  });
+
+  it('snapshot has no closed entry on a page with nothing closed', () => {
+    const agent = createAgent();
+    render(<Switch text='Accept the terms' />);
+    expect(agent.snapshot().map(component => component.ref)).not.toContain('closed');
+  });
+
+  it('a closed query whose look nobody answers says so and leaves the page as it was', async () => {
+    const agent = createAgent({
+      timeout: 50,
+      allow: () => new Promise<boolean>(() => undefined),
+    });
+    const { tab } = mountSettings();
+    expect(await agent.query({ closed: true })).toEqual({
+      error: expect.stringMatching(
+        /^No answer to setValue on c\d+ in 50 ms, so it didn't run\. The page asks before an agent's step and nobody answered: tell the person what you could and couldn't do before trying again\. What is closed wasn't read\.$/,
+      ),
+    });
+    expect(tab()).toBe('general');
+    // The next call isn't held up.
+    expect(await agent.query({ text: 'Public project' })).toMatchObject([
+      { label: 'Public project' },
+    ]);
+  });
+
+  it("a wrong guess still fails as a step when the look for what is closed isn't answered", async () => {
+    const agent = createAgent({
+      timeout: 50,
+      allow: step => (step.args[0] === 'members' ? new Promise<boolean>(() => undefined) : true),
+    });
+    const { tab } = mountSettings();
+    const outcome = await agent.act({
+      steps: [{ ref: 'Settings', action: 'setValue', args: ['Billing'] }],
+    });
+    expect(outcome.ok).toBe(false);
+    expect(outcome.error?.message).toMatch(
+      /^No item "Billing" in Settings \(c\d+\)\. Its items: General, Members, Notifications\./,
+    );
+    expect(tab()).toBe('general');
+  });
+
+  it("a browser agent's call that is cancelled or throws gets an error it can read", async () => {
+    const agent = createAgent();
+    const { tab } = mountSettings();
+    const tools = new Map<string, { execute: (input: object, context?: object) => unknown }>();
+    const registerTool = async (tool: {
+      name: string;
+      execute: (input: object, context?: object) => unknown;
+    }) => {
+      tools.set(tool.name, tool);
+    };
+    Object.assign(document, { modelContext: { registerTool } });
+    try {
+      const remove = registerTools(agent, {
+        allow: step => (step.args[0] === 'members' ? new Promise<boolean>(() => undefined) : true),
+      });
+      const stop = new AbortController();
+      const cancelled = tools.get('query')?.execute({ closed: true }, { signal: stop.signal });
+      await Promise.resolve();
+      stop.abort();
+      expect(await cancelled).toEqual({
+        error: expect.stringMatching(
+          /^setValue on c\d+ was cancelled\. What is closed wasn't read\.$/,
+        ),
+      });
+      expect(tab()).toBe('general');
+      // A value JSON can't hold makes the call itself throw.
+      expect(
+        await tools.get('act')?.execute({
+          steps: [{ ref: 'Public project', action: 'press', extra: 1n }],
+        }),
+      ).toEqual({ ok: false, error: { step: 0, message: expect.any(String) } });
+      remove();
+    } finally {
+      Reflect.deleteProperty(document, 'modelContext');
+    }
+  });
+
+  it('a listing of the whole page shows three rows of each closed place and counts the rest, and text finds them all', async () => {
+    const agent = createAgent();
+    mountSettings({ members: 5 });
+    const rows = (components: unknown) =>
+      (components as AgentComponent[]).flatMap(({ row, section }) =>
+        section === 'Members' && row ? row : [],
+      );
+    const listed = (await agent.query({ closed: true })) as AgentComponent[];
+    expect(rows(listed)).toEqual(['Member 1 Admin', 'Member 2 Admin', 'Member 3 Admin']);
+    expect(listed.at(-1)).toMatchObject({ ref: 'more', more: 2 });
+    expect(rows(await agent.query({ text: 'Member', closed: true }))).toEqual([
+      'Member 1 Admin',
+      'Member 2 Admin',
+      'Member 3 Admin',
+      'Member 4 Admin',
+      'Member 5 Admin',
+    ]);
+  });
+
+  it('a listing of one kind shows every row of a closed place', async () => {
+    const agent = createAgent();
+    mountSettings({ members: 5 });
+    const listed = (await agent.query({ kind: 'checkbox', closed: true })) as AgentComponent[];
+    const rows = listed.flatMap(({ section, row }) => (section === 'Members' && row ? row : []));
+    expect(new Set(rows).size).toBe(5);
+    expect(listed.at(-1)).not.toMatchObject({ ref: 'more' });
+  });
+
+  it("two controls on one row count as one of a closed place's three rows", async () => {
+    const agent = createAgent();
+    mountSettings({ members: 5, removable: true });
+    const listed = (await agent.query({ closed: true })) as AgentComponent[];
+    const rows = (label: string) =>
+      listed.flatMap(component =>
+        component.label === label && component.row?.includes('Member') ? component.row : [],
+      );
+    expect(rows('Remove')).toEqual(['Member 1 Admin', 'Member 2 Admin', 'Member 3 Admin']);
+    expect(rows('Select').filter(row => row.endsWith('Remove'))).toEqual([
+      'Member 1 Admin Remove',
+      'Member 2 Admin Remove',
+      'Member 3 Admin Remove',
+    ]);
+    expect(listed.at(-1)).toMatchObject({ ref: 'more', more: 2 });
+  });
+
+  it('a long list of what left the page stops at ten and counts the rest', async () => {
+    const agent = createAgent();
+    mountSettings({ members: 12 });
+    await agent.act({ steps: [{ ref: 'Members', action: 'press' }] });
+    const outcome = await agent.act({ steps: [{ ref: 'General', action: 'press' }] });
+    expect(outcome.steps[0]?.gone).toHaveLength(11);
+    expect(outcome.steps[0]?.gone?.at(-1)).toBe('and 3 more');
   });
 
   it('a set with no value, or a call with no steps, fails', async () => {
@@ -1375,6 +1628,78 @@ describe('agent act behind a closed tab or section', () => {
     expect(page()).toBe('Order 2');
     expect(outcome.error?.step).toBe(1);
     expect(outcome.error?.message).not.toContain('Behind what is closed');
+  });
+
+  it('a press that names a button and no component presses it in the popup that is open', async () => {
+    const agent = createAgent();
+    const saved: Record<string, boolean> = {};
+    const pressed: string[] = [];
+    const onClick = (text: string) => pressed.push(text);
+    render(
+      <>
+        <div inert>
+          <Orders saved={saved} />
+        </div>
+        <RowActions texts={['Cancel', 'Apply']} onClick={onClick} />
+      </>,
+    );
+    await settle();
+    const outcome = await agent.act({ steps: [{ ref: 'Apply', action: 'press' }] });
+    expect(outcome).toMatchObject({ ok: true, steps: [{ result: 'Pressed "Apply".' }] });
+    expect(pressed).toEqual(['Apply']);
+    const missing = await agent.act({ steps: [{ ref: 'Discard', action: 'press' }] });
+    expect(missing.error?.message).toContain('No component "Discard"');
+  });
+
+  it('an open popover says its own text beside its buttons, up to a limit', async () => {
+    const agent = createAgent();
+    render(
+      <Popover.Root defaultOpen>
+        <Popover.Positioner>
+          <Popover.Content aria-label='Order details' data-testid='details'>
+            <p>Ships in two days.</p>
+            <ul>
+              <li>Gift wrap included</li>
+            </ul>
+            <button type='button'>Close</button>
+          </Popover.Content>
+        </Popover.Positioner>
+      </Popover.Root>,
+    );
+    await settle();
+    const shown = () => agent.snapshot().find(component => component.label === 'Order details');
+    expect(shown()).toMatchObject({
+      text: ['Ships in two days. Gift wrap included'],
+      buttons: ['Close'],
+    });
+    const said = screen.getByTestId('details').querySelector('p') as HTMLElement;
+    said.textContent = 'word '.repeat(400);
+    expect(shown()?.text?.[0]).toHaveLength(1501);
+  });
+
+  // Ours: a Field around a password input stands in for upstream's password input.
+  it("an open popover's text leaves out what a private field or region inside it says", async () => {
+    const agent = createAgent();
+    render(
+      <Popover.Root defaultOpen>
+        <Popover.Positioner>
+          <Popover.Content aria-label='Reset password'>
+            <p>Choose a new password.</p>
+            <div data-agent-secret>
+              <p>Recovery code 4821</p>
+            </div>
+            <FieldRoot invalid>
+              <Label>New password</Label>
+              <Field label='New password' type='password' />
+              <ErrorText>hunter2 is too short</ErrorText>
+            </FieldRoot>
+          </Popover.Content>
+        </Popover.Positioner>
+      </Popover.Root>,
+    );
+    await settle();
+    const shown = agent.snapshot().find(component => component.label === 'Reset password');
+    expect(shown?.text).toEqual(['Choose a new password.']);
   });
 
   it('a name the page lacks under an open modal says what is open over it, with its buttons', async () => {

@@ -10,6 +10,7 @@ import type { AgentSurface } from '../kernel/types';
 import { checkbox } from '../primitives/checkbox/checkboxPrimitive';
 import { createParts } from '../react/createParts';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
+import { DateRoot, DateSegment } from '../react/parts/dateInput/DateInput';
 import * as Dialog from '../react/parts/dialog/Dialog';
 import * as NumberInput from '../react/parts/numberInput/NumberInput';
 import * as Slider from '../react/parts/slider/Slider';
@@ -51,6 +52,7 @@ function Field(props: {
   type?: string;
   autoComplete?: string;
   defaultValue?: string;
+  placeholder?: string;
 }) {
   const { tag = 'input', label, ...rest } = props;
   const ref = useNativeField();
@@ -206,6 +208,34 @@ describe('agent', () => {
     expect(password()).toHaveLength(1);
     unmount();
     expect(password()).toEqual([]);
+  });
+
+  it("an empty field lists its placeholder, and a filled one doesn't", async () => {
+    const agent = createAgent();
+    render(<Field label='Invite' placeholder='Name or email' />);
+    const field = () => agent.snapshot().find(component => component.label === 'Invite');
+    expect(field()).toMatchObject({ placeholder: 'Name or email' });
+    await agent.act({
+      steps: [{ ref: 'Invite', action: 'setValue', args: ['jane@example.com'] }],
+    });
+    expect(field()).toMatchObject({ value: 'jane@example.com' });
+    expect(field()).not.toHaveProperty('placeholder');
+  });
+
+  // Ours: a segment is a span; `asChild` renders one as an input with the placeholder upstream's has.
+  it("an empty date field's segment dashes aren't its placeholder", () => {
+    const agent = createAgent();
+    render(
+      <DateRoot aria-label='Due' data-testid='due'>
+        <DateSegment asChild type='day'>
+          <input placeholder='––' />
+        </DateSegment>
+      </DateRoot>,
+    );
+    const due = agent.snapshot().find(component => component.label === 'Due');
+    expect(screen.getByTestId('due').querySelector('input')?.placeholder).toBe('––');
+    expect(due).toBeDefined();
+    expect(due).not.toHaveProperty('placeholder');
   });
 
   it("a toolbar's buttons are pressed by their text", () => {

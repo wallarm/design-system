@@ -324,6 +324,23 @@ describe('stageChanges', () => {
     expect([fieldValue('PIN'), fieldValue('Name')]).toEqual(['9999', '']);
   });
 
+  it("finds a control by ref past the snapshot's limit", async () => {
+    const agent = createAgent();
+    const labels = Array.from({ length: 120 }, (_, i) => `Field ${i}`);
+    render(
+      <div>
+        {labels.map(label => (
+          <Field key={label} label={label} />
+        ))}
+      </div>,
+    );
+    const found = await agent.query({ text: 'Field 119' });
+    const ref = Array.isArray(found) ? (found[0]?.ref ?? '') : '';
+    const staged = await stageChanges(agent, [{ ref, value: 'Ada' }]);
+    expect(staged.applied).toHaveLength(1);
+    expect(fieldValue('Field 119')).toBe('Ada');
+  });
+
   it('puts values on through the bridge and reverts them', async () => {
     const agent = createAgent();
     render(
