@@ -108,6 +108,18 @@ describe('agent', () => {
     expect(shown[0]?.actions).not.toContain('focus');
   });
 
+  it("a root's string value is its option, not a part key, so the root keeps its test id and label", () => {
+    const agent = createAgent();
+    render(
+      <Checkbox.Root value='yes' data-testid='terms-yes'>
+        <Checkbox.Control />
+        <Checkbox.Label>Accept the terms</Checkbox.Label>
+        <Checkbox.Input />
+      </Checkbox.Root>,
+    );
+    expect(agent.snapshot()[0]).toMatchObject({ testId: 'terms-yes', label: 'Accept the terms' });
+  });
+
   it('a disabled component takes no actions, and a call says what it takes', () => {
     const agent = createAgent();
     render(<Terms disabled />);
@@ -634,6 +646,18 @@ describe("a primitive's agent key", () => {
     const agent = createAgent();
     const [{ items } = { items: [] }] = agent.snapshot();
     expect(items).toEqual(steps);
+  });
+
+  it('a closed popup with an api setOpen but no setOpen adapter offers no press (D1)', () => {
+    const rowMenu = definePrimitive({
+      name: 'row-menu',
+      state: () => ({ open: false }),
+      api: ({ store }) => ({ setOpen: (open: boolean) => store.set({ open }) }),
+      slots: { root: {} },
+    });
+    const RowMenu = createParts(rowMenu, { root: 'div' });
+    render(<RowMenu.Root aria-label='Row menu' />);
+    expect(createAgent().snapshot()[0]?.actions).toEqual([]);
   });
 
   it('its actions are the only ones an agent sees and takes', () => {

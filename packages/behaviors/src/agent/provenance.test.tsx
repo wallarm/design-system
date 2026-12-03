@@ -181,6 +181,36 @@ describe('wds:agent-action', () => {
     expect(clicks).toEqual([true, false]);
   });
 
+  it('a window capture listener registered before the agent still reads the click as marked', async () => {
+    const clicks: boolean[] = [];
+    const onClick = (event: Event) => clicks.push(isAgentEvent(event));
+    window.addEventListener('click', onClick, true);
+    cleanups.push(() => window.removeEventListener('click', onClick, true));
+    const agent = createAgent();
+    render(
+      <Toolbar.Root aria-label='Format'>
+        <Toolbar.Item>Bold</Toolbar.Item>
+      </Toolbar.Root>,
+    );
+    await agent.act({ steps: [{ ref: 'Format', action: 'press', args: ['Bold'] }] });
+    expect(clicks).toEqual([true]);
+  });
+
+  it('a listener that reads the click only after it, like a batched flush, still reads it as marked', async () => {
+    const later: Event[] = [];
+    const keep = (event: Event) => later.push(event);
+    document.addEventListener('click', keep);
+    cleanups.push(() => document.removeEventListener('click', keep));
+    const agent = createAgent();
+    render(
+      <Toolbar.Root aria-label='Format'>
+        <Toolbar.Item>Bold</Toolbar.Item>
+      </Toolbar.Root>,
+    );
+    await agent.act({ steps: [{ ref: 'Format', action: 'press', args: ['Bold'] }] });
+    expect(later.map(isAgentEvent)).toEqual([true]);
+  });
+
   it("open's promise reports the agent", async () => {
     const agent = createAgent();
     const controller = createController<PopoverApi>();
@@ -207,6 +237,55 @@ describe('wds:agent-action', () => {
         .closest('[data-analytics-id]')
         ?.getAttribute('data-analytics-id'),
     ).toBe('terms');
+  });
+
+  it('a press reports from the pressed button, so its own data-analytics-id resolves', async () => {
+    const heard = agentActions();
+    const agent = createAgent();
+    render(
+      <Toolbar.Root aria-label='Format' data-analytics-id='FORMAT'>
+        <Toolbar.Item data-analytics-id='FORMAT_BOLD'>Bold</Toolbar.Item>
+      </Toolbar.Root>,
+    );
+    await agent.act({ steps: [{ ref: 'Format', action: 'press', args: ['Bold'] }] });
+    expect(
+      (heard[0]?.target as Element)
+        .closest('[data-analytics-id]')
+        ?.getAttribute('data-analytics-id'),
+    ).toBe('FORMAT_BOLD');
+  });
+
+  it('a press whose button left the page with it reports from the component, and its marked click names the item', async () => {
+    const heard = agentActions();
+    const clicked: string[] = [];
+    const onClick = (event: Event) => {
+      const id = (event.target as Element)
+        .closest('[data-analytics-id]')
+        ?.getAttribute('data-analytics-id');
+      if (isAgentEvent(event) && id) clicked.push(id);
+    };
+    document.addEventListener('click', onClick);
+    cleanups.push(() => document.removeEventListener('click', onClick));
+    const agent = createAgent();
+    render(
+      <Menu.Root>
+        <Menu.Trigger data-analytics-id='OPEN_MENU'>Actions</Menu.Trigger>
+        <Menu.Positioner>
+          <Menu.Content>
+            <Menu.Item value='save' data-analytics-id='MENU_ITEM_SAVE'>
+              Save
+            </Menu.Item>
+          </Menu.Content>
+        </Menu.Positioner>
+      </Menu.Root>,
+    );
+    await agent.act({ steps: [{ ref: 'Actions', action: 'press', args: ['Save'] }] });
+    expect(
+      heard.map(event =>
+        (event.target as Element).closest('[data-analytics-id]')?.getAttribute('data-analytics-id'),
+      ),
+    ).toEqual(['OPEN_MENU']);
+    expect(clicked).toEqual(['MENU_ITEM_SAVE']);
   });
 
   it('a canceled step reports canceled', async () => {

@@ -8,6 +8,7 @@
 // (D7: marks don't cross a shadow root).
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import * as Accordion from '../react/parts/accordion/Accordion';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import * as Dialog from '../react/parts/dialog/Dialog';
 import * as Listbox from '../react/parts/listbox/Listbox';
@@ -511,5 +512,62 @@ describe('the app refuses', () => {
     fireEvent.keyDown(screen.getByTestId('invite'), { key: 'Escape' });
     await act(async () => undefined);
     expect(screen.queryByTestId('invite')).toBeNull();
+  });
+});
+
+// A closed section holding a checkbox, inside a region the app marks.
+function Billing(props: {
+  mark: Record<string, string>;
+  onValueChange: (value: string[]) => void;
+}) {
+  return (
+    <div {...props.mark}>
+      <Accordion.Root multiple onValueChange={props.onValueChange}>
+        <Accordion.Item value='billing'>
+          <Accordion.Heading>
+            <Accordion.Trigger value='billing'>Billing</Accordion.Trigger>
+          </Accordion.Heading>
+          <Accordion.Content value='billing'>
+            <Checkbox.Root data-testid='auto-renew'>
+              <Checkbox.Control />
+              <Checkbox.Label>Auto-renew</Checkbox.Label>
+              <Checkbox.Input />
+            </Checkbox.Root>
+          </Accordion.Content>
+        </Accordion.Item>
+      </Accordion.Root>
+    </div>
+  );
+}
+
+describe('closed sections', () => {
+  const step = { ref: 'Auto-renew', action: 'setChecked', args: [true] };
+
+  it('a human-only section is never opened to find a component', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <Billing
+        mark={{ 'data-agent-human': 'Only a person opens billing' }}
+        onValueChange={onValueChange}
+      />,
+    );
+    const outcome = await createAgent({ allow: () => true }).act({ steps: [step] });
+    expect(outcome.ok).toBe(false);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('a confirm-marked section is opened only once allow is asked with its confirm', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <Billing mark={{ 'data-agent-confirm': 'Open billing?' }} onValueChange={onValueChange} />,
+    );
+    expect((await createAgent().act({ steps: [step] })).ok).toBe(false);
+    expect(onValueChange).not.toHaveBeenCalled();
+    const allow = rs.fn(() => true);
+    await createAgent({ allow }).act({ steps: [step] });
+    expect(allow).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'open', args: ['billing'], confirm: 'Open billing?' }),
+      expect.anything(),
+    );
   });
 });
