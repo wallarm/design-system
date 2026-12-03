@@ -7,6 +7,7 @@
 // behaviors on the page, whose `install()` finds `watchers.add` already set,
 // reads and writes the same maps.
 
+import { fieldOf } from '../behaviors/fieldRoot';
 import { labelElements } from '../kernel/accessibleName';
 import type { Instance } from '../kernel/definePrimitive';
 import type { AgentSurface, ChangeSource, PropSpec } from '../kernel/types';
@@ -190,6 +191,37 @@ function retire(entry: Entry) {
 // Fields a browser tool stops seeing when they close, so the bridge doesn't keep them either.
 const secret = /\b(password|current-password|new-password|one-time-code|cc-[a-z-]+)\b/i;
 
+const secretControl = (el: Element): boolean =>
+  secret.test(`${el.getAttribute('type')} ${el.getAttribute('autocomplete')}`);
+
+// A field's error text describes its control, so a secret control keeps it
+// secret too, even where the control isn't one of the field's parts, like a
+// plain input a field finds or a password input whose text shows.
+function holdsSecret(field: Entry, parts: Bound[]): boolean {
+  const root = parts.find(part => part.slot === 'root')?.el;
+  const own = (el: Element) => fieldOf(el) === root;
+  if (!root) {
+    return false;
+  }
+  if (
+    Array.from(root.querySelectorAll('input, textarea, select')).some(
+      el => own(el) && (secretControl(el) || isSecret([el])),
+    )
+  ) {
+    return true;
+  }
+  for (const other of entries.values()) {
+    const instance = other !== field && other.secret && other.instance.deref();
+    const parts = instance ? partsOf.get(instance)?.values() : undefined;
+    for (const { el } of parts ?? []) {
+      if (el && root.contains(el) && own(el)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 const stateKeys = (entry: Entry, state: Record<string, unknown>): readonly string[] =>
   entry.controlled ?? ['open', 'value', 'checked'].filter(key => key in state);
 
@@ -206,9 +238,8 @@ function remember(entry: Entry, parts: Bound[]): void {
   entry.row = rowOf(parts);
   entry.secret ||=
     isSecret(elements) ||
-    parts.some(({ el }) =>
-      secret.test(`${el.getAttribute('type')} ${el.getAttribute('autocomplete')}`),
-    );
+    parts.some(({ el }) => secretControl(el)) ||
+    (entry.component === 'field' && holdsSecret(entry, parts));
   // A region can turn off-limits and back, like a panel an app locks while it's busy.
   // A hidden input holds what the page keeps from people, like a token.
   entry.offLimits =
