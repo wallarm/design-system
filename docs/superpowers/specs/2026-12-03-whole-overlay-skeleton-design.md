@@ -2,6 +2,15 @@
 
 Status: design, 2026-12-03. The user chose the approach. After a builder check and two adversarial reviews (spec consistency and code feasibility), the answers are folded in below.
 
+Implemented 2026-12-03 on `feat/overlay-whole-skeleton`. Where the build differs from the text below, the build is right:
+
+- **The reveal throttle.** react-dom 19.3 holds a shown fallback at least 300 ms. React 18.3, the Claude Design canvas, holds nothing for a framed cold open: it throttles only a reveal that leaves another boundary suspended (measured: a 30 ms load shows the panel at ~38 ms on 18.3, at ~310 ms on 19.3).
+- **A failure mid-exit.** React 19 holds a failed retry's commit too, so an exit that ended inside the 300 ms dropped the report. The part records each failed lazy's error and reports it from a passive cleanup when the mount goes without having reported. A render error in that window is reported by the next open, which renders the same code.
+- **A skeleton that throws** reports once in either order of the part's boundary and its Suspense: react-dom skips a boundary that already captured. The order matters for the exit only (see section 2).
+- **The focus handoff** runs for framed panels only, and passes over a `data-autofocus` element that cannot take focus to the first tabbable one, as zag's trap does.
+- **Nested providers.** A keyed provider closes its overlays past the guard; without a key, a guard's `confirm` runs on zag's cascade (see section 3).
+- **`useOverlayGuard`** keeps its entry in `useRef`: React Compiler rejects a write to a value from `useState`. `OverlayGuard.confirm` declares `undefined`, for `exactOptionalPropertyTypes`.
+
 It extends the overlay manager spec, `docs/superpowers/specs/2026-11-17-overlay-manager-design.md` (below: "the spec"). The parts it touches most are Skeleton while loading, Close guards, Lifecycle and Concurrency.
 
 Paths are under `packages/design-system/src/` unless marked otherwise.
@@ -141,7 +150,7 @@ Any of these makes the work a failure even if it functions:
   - **Title and description ids** are `dialog:${rootId}:title` and `dialog:${rootId}:description`. A `Dialog.Title` rendered later under the same root gets the same id.
   - **The `rendered` flags** (`aria-labelledby` and `aria-describedby`) are set once, a frame after open.
   - **Dismissal.** Every user dismissal (Escape, an outside press, a focus moving outside, a close trigger) ends in `onOpenChange(false)` on a controlled root.
-- **React:** a Suspense fallback that has been shown stays at least 300 ms on react-dom 19.3 (500 ms on React 18.3, the Claude Design canvas). The throttle also delays the panel's commit, not only its paint.
+- **React:** a Suspense fallback that has been shown stays at least 300 ms on react-dom 19.3. The throttle also delays the panel's commit, not only its paint. React 18.3, the Claude Design canvas, throttles only a reveal that leaves another boundary suspended, so there the panel shows as soon as its code arrives (as built; this line first said 500 ms).
 - **React Compiler pitfalls:**
   - A `try` without `catch` makes the compiler skip the function, and so does `?.` or `??` inside a `try`. Use `.then(onOk, onError)`.
   - `compiler:audit` ignores stories and docs; check those with the reference compiler.
@@ -188,7 +197,7 @@ In `OverlayManager/lazyOverlayBody.tsx` (`LazyBodyView`), on `feat/overlay-manag
 
 - **No reveal after closing starts.** Inside a managed overlay, a part whose instance starts closing (`controller.rootProps.open` turns `false`) before the part has been revealed is never revealed. The fallback stays until the instance is removed.
 - **No swap back.** A part already on screen when the close starts stays on screen.
-- **`onError` once per instance, also mid-exit.** It is still called exactly once per instance for a failed load or render, also when the failure lands mid-exit (the spec's settle-table row "A split overlay's heavy part fails to load or render"). It is never called after the instance is removed.
+- **`onError` once per instance, also mid-exit.** It is still called exactly once per instance for a failed load or render, also when the failure lands mid-exit (the spec's settle-table row "A split overlay's heavy part fails to load or render"). It is never called after the instance is removed. (As built: on React 19, a failed load whose commit the removal would discard is reported as the instance is removed, from the part's unmount; a render error in that window waits for the next open. See Status.)
 - **Outside a managed overlay nothing changes.** There is no instance context to read.
 
 **Mechanism.** It is verified in jsdom on React 19.3.0 and 18.3.1 (`hold.cjs`, `hold18.cjs`), and React Compiler 1.0.0 compiles it without a bailout. A builder may use another mechanism only if it meets every rule above, including the race below.
@@ -297,7 +306,7 @@ export const EditUserOverlay = defineOverlay(
 
 **A frame or skeleton that throws.** It follows the row "Overlay throws while rendering": `onError` once, removed without its exit.
 
-- The part's boundary handles only the panel's own errors. It must not re-render a skeleton that threw, which would report a second time.
+- The part's boundary handles only the panel's own errors. It must not re-render a skeleton that threw: it would render the skeleton again and close the overlay with the exit instead of removing it. (As built: react-dom 19.3 and 18.3 report once in either order, since a boundary that already captured is skipped.)
 - For example, place the skeleton fallback outside the part's boundary.
 
 **Focus handoff on a cold open.** Nothing in the skeleton is tabbable, so zag's trap focuses the content node, and it applies initial focus only once.
@@ -308,6 +317,7 @@ export const EditUserOverlay = defineOverlay(
   - `select()` a selectable input, as the trap does.
 - Find the content node through the DOM only, never through a Drawer context: `closest('[role=dialog],[role=alertdialog]')` from a node the fallback renders inside the content, such as `LoadingStatus`'s span.
 - If focus has left the content node, the user moved it, so leave it.
+- As built: only a framed panel hands focus off, so a hand split keeps its focus (the anti-goal), and a `data-autofocus` element that cannot take focus gives way to the first tabbable one, as the trap does on a warm open.
 - Check in the browser that cold and warm opens land on the same element.
 
 **Data.** No new API.
@@ -344,7 +354,7 @@ interface OverlayGuard {
   /** While true, a user dismissal does not close by itself. */
   block: boolean;
   /** Called on a blocked dismissal, one at a time; resolving true closes, so open() resolves undefined. */
-  confirm?: () => boolean | Promise<boolean>;
+  confirm?: (() => boolean | Promise<boolean>) | undefined;
 }
 
 declare function useOverlayGuard(guard: OverlayGuard): void;
@@ -390,6 +400,8 @@ useOverlayGuard({
 **Hook or override, not both.** The override wraps `onOpenChange` on the root. Its "leave" branch calls `controller.rootProps.onOpenChange(false)`, which the hook's guard would then block. An override that coexists with a hook would have to leave with `controller.close()`; the docs simply say to use one.
 
 **Nested providers.** When a drawer that holds a nested provider closes, zag also dismisses the managed overlays inside it (`keepOpenUnlessAncestorCloses`), through `onOpenChange(false)`. A blocking guard ignores that, as today's override does, and the overlay goes when the nested provider unmounts. Document this.
+
+As built, that holds only for a guard without `confirm`, and only without a key. A provider keyed on the value that drives the drawer's `open` closes its overlays on the key change first, past the guard and with their exit. Without a key, a guard with `confirm` runs it over the closing drawer, and the overlay goes, unanswered, when the provider unmounts. The docs say to key the provider (`closeOnChange={open ? 'open' : null}` for a boolean).
 
 **Testing.** A guarded overlay, and any framed panel, is tested inside a real `OverlayProvider`, opened through `useOverlay`. The controller-literal advice in `usage.md`:475 stays for unguarded, unframed overlays.
 
@@ -603,7 +615,7 @@ Made by the designer (Claude), open to override:
 
 **Cold opens.**
 
-- The skeleton stays at least ~300 ms (500 ms on the React 18 canvas), even when the code arrives in 30 ms.
+- On React 19 the skeleton stays at least ~300 ms, even when the code arrives in 30 ms. React 18, the canvas, shows the panel as soon as its code arrives.
 - At 4x CPU, the swap lands mid-entrance:
   - opacity goes from about 0.93 to 0.97;
   - a Drawer is still moving 3–7 px;

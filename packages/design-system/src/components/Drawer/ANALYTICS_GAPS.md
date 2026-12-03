@@ -1,9 +1,9 @@
 # Drawer — Analytics Gaps
 
 Per [`docs/metrics/contract.md`](../../../../../docs/metrics/contract.md) (Closed-Target Gaps). It
-records the interactive targets of the Drawer family that a consumer cannot put
-`data-analytics-id` / `data-analytics-props` (or any `data-*` / `aria-*` / `ref`) on, with the
-workaround, the owner and the next decision point. The `/Dialog` parts are the same components
+records the gaps this folder declares, not every closed target of the Drawer family: interactive
+targets that a consumer cannot put `data-analytics-id` / `data-analytics-props` (or any `data-*` /
+`aria-*` / `ref`) on, with the workaround, the owner and the next decision point. The `/Dialog` parts are the same components
 (`DialogSkeleton` is `DrawerSkeleton`, `DialogClose` is `DrawerClose`), so it covers both.
 
 The panel's own × is not a gap: `DrawerHeader` adds its automatic `DrawerClose` only when none is

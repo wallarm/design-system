@@ -11,7 +11,11 @@ import type {
 
 export interface InternalOverlayDefinition<Payload = unknown, Result = unknown>
   extends OverlayDefinition<Payload, Result> {
-  /** Cached per definition; the cache clears on rejection so the next call retries. */
+  /**
+   * Cached per definition; the cache clears on rejection so the next call retries. A framed
+   * definition's resolves the frame at once and never rejects: its panel loads, and loads again
+   * after a failure, through the part's own cache.
+   */
   load: () => Promise<ErasedOverlayComponent>;
 }
 
