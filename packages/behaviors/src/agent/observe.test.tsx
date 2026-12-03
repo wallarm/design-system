@@ -11,6 +11,7 @@ import { createCommit } from '../kernel/dispatch';
 import { withSource } from '../kernel/source';
 import type { ChangeDetails, CommitDetails } from '../kernel/types';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
+import * as Select from '../react/parts/select/Select';
 import * as Slider from '../react/parts/slider/Slider';
 import { useNativeField } from '../react/useNativeField';
 import { trustedEvent } from '../testing/input';
@@ -22,6 +23,11 @@ const cleanups: (() => void)[] = [];
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
+
+const plans = () => [
+  { value: 'free', label: 'Free' },
+  { value: 'pro', label: 'Pro' },
+];
 
 function listen(live?: boolean) {
   const changes: ObservedChange[] = [];
@@ -149,6 +155,34 @@ describe('observe', () => {
     expect(changes).toEqual([
       expect.objectContaining({ label: 'Password', key: 'value', value: '[redacted]' }),
     ]);
+  });
+
+  // Ours: the agent's `redact` (3930e19a) applied to `observe` too.
+  it("a secret list's open isn't redacted, and what it holds still is", async () => {
+    const changes = listen();
+    render(
+      <div data-agent-secret=''>
+        <Select.Root items={plans}>
+          <Select.Trigger aria-label='Plan' />
+          <Select.Positioner>
+            <Select.Content />
+          </Select.Positioner>
+        </Select.Root>
+      </div>,
+    );
+    createAgent().snapshot();
+    await createAgent().act({
+      steps: [
+        { ref: 'Plan', action: 'setOpen', args: [true] },
+        { ref: 'Plan', action: 'setValue', args: ['free'] },
+      ],
+    });
+    expect(changes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ label: 'Plan', key: 'open', value: true, previous: false }),
+        expect.objectContaining({ label: 'Plan', key: 'value', value: '[redacted]' }),
+      ]),
+    );
   });
 
   it('stops when the returned function runs', () => {

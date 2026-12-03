@@ -36,6 +36,7 @@ import {
   remember,
   retire,
   rowOf,
+  shows,
   stateKeys,
 } from './registry';
 
@@ -282,6 +283,13 @@ function fromData(items: unknown, disabled?: Set<string>, key = keyOf, known?: S
   return out;
 }
 
+// A file input's items are the files it holds, so a secret one names none of
+// them, the way its value reads "[redacted]". Ours: our file input's name is `file-upload`.
+const unnamed = (entry: Entry, items: { value: string; label: string }[]) =>
+  entry.secret && entry.component === 'file-upload'
+    ? items.map(item => ({ ...item, label: '[redacted]' }))
+    : items;
+
 // A component's items as data, from its state's `items` unless its `agent` key says where they are.
 function dataOf(
   entry: Entry,
@@ -290,12 +298,13 @@ function dataOf(
   known?: Set<string>,
 ) {
   const state = instance.store.get();
-  return fromData(
+  const items = fromData(
     entry.agent?.items?.(instance.api, state) ?? (state as { items?: unknown }).items,
     disabled,
     keyFor(instance),
     known,
   );
+  return items && unnamed(entry, items);
 }
 
 // The values of the items a person can't choose, like a disabled option, from the list's data and its elements.
@@ -526,8 +535,9 @@ const described = (entry: Entry) =>
   [entry.ref, entry.label, entry.row && `(${entry.row})`].filter(Boolean).join(' ');
 
 // A password, card or one-time code, or a field inside `data-agent-secret`, shows only whether it's filled, never what it holds.
-const redact = (entry: Entry, value: unknown) =>
-  entry.secret && value !== '' && value != null ? '[redacted]' : value;
+// How it shows, like a password as text or a list open, isn't what it holds.
+const redact = (entry: Entry, value: unknown, key = 'value') =>
+  entry.secret && !shows.includes(key) && value !== '' && value != null ? '[redacted]' : value;
 
 // Ours: `data-review-loc` only (D6).
 function sourceOf(parts: Bound[]) {
@@ -565,12 +575,12 @@ function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
   }
   for (const key of stateKeys(entry, state)) {
     if (key in state) {
-      out[key] = redact(entry, state[key] ?? null);
+      out[key] = redact(entry, state[key] ?? null, key);
     }
   }
   // Ours: what the `agent` key reads, like a native field's value from its element (D3).
   for (const [key, value] of Object.entries(entry.agent?.read?.(state, instance.api) ?? {})) {
-    out[key] = redact(entry, value ?? null);
+    out[key] = redact(entry, value ?? null, key);
   }
   // A reading nothing sets, like a progress bar's 2 of `max` 4.
   if (!('value' in out) && 'value' in state && !settable(entry, api)) {
@@ -603,7 +613,7 @@ function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
   // they're few, and through `query` when they may be many.
   const opens = openable(entry);
   if (settable(entry, api) || entry.agent?.items) {
-    const rendered = opens ? [] : renderedItems(parts);
+    const rendered = opens ? [] : unnamed(entry, renderedItems(parts));
     const data = rendered.length ? undefined : dataOf(entry, instance);
     const items = data ? (data.length <= 10 ? data : []) : rendered;
     if (items.length) {
@@ -860,7 +870,7 @@ function createAgent(
       const was = before.states.get(entry.ref);
       fields.push({
         name: `${entry.ref} ${entry.label ?? entry.component}`,
-        value: redact(entry, state[key] ?? null),
+        value: redact(entry, state[key] ?? null, key),
         first: touched.has(entry.ref) || !was || differs(was[key], state[key]),
       });
     }
@@ -909,7 +919,7 @@ function createAgent(
             component: entry.component,
             label: entry.label,
             key,
-            value: redact(entry, state[key]),
+            value: redact(entry, state[key], key),
           });
         }
       }
@@ -1369,7 +1379,7 @@ function createAgent(
             ? await listItems(entry, instance, askToOpen, seeOpen)
             : data?.length
               ? data
-              : renderedItems(bound(instance));
+              : unnamed(entry, renderedItems(bound(instance)));
         if (!items.some(item => item.value === args[0])) {
           const name = `${entry.label ?? entry.component} (${entry.ref})`;
           const found = items.filter(item => fold(item.label) === label);
@@ -1615,7 +1625,7 @@ function createAgent(
   ) {
     const state = instance.store.get() as Record<string, unknown>;
     const setOpen = adapterOf(entry, instance, 'setOpen');
-    let items = dataOf(entry, instance) ?? renderedItems(bound(instance));
+    let items = dataOf(entry, instance) ?? unnamed(entry, renderedItems(bound(instance)));
     // An `agent` key's items are all it has, so opening it shows no more. Ours: unless it gives
     // none, like a select whose options render only while it's open.
     if (
@@ -1809,7 +1819,10 @@ function createAgent(
         found.push(component);
       } else if (text) {
         // A list whose items match, from its data or the page, without opening it.
-        const items = matching(dataOf(entry, instance) ?? renderedItems(parts), text);
+        const items = matching(
+          dataOf(entry, instance) ?? unnamed(entry, renderedItems(parts)),
+          text,
+        );
         if (items.length) {
           found.push(withItems(component, items));
         }
