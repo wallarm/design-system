@@ -453,7 +453,7 @@ export const otpInput = definePrimitive({
     control: {},
     input: {
       focus: 'native',
-      props: slotProps<{ index: number }>({ index: true }),
+      props: slotProps<{ index: number }>({ index: 'number' }),
       attrs: (state, view) => {
         const { index } = view.props;
         const current = cellValues(state);

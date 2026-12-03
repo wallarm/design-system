@@ -141,6 +141,17 @@ const domName = (name: string) =>
 const kebab = (name: string) =>
   name.startsWith('--') ? name : name.replace(/[A-Z]/g, char => `-${char.toLowerCase()}`);
 
+/** A slot's attrs as its host element takes them, as `createParts` adjusts them. */
+function hostAttrs<S, A>(def: SlotDefinition<S, A>, read: Attrs, host: string): Attrs {
+  const attrs = { ...read };
+  if (attrs.disabled && !DISABLEABLE.has(host)) {
+    attrs['aria-disabled'] = 'true';
+    delete attrs.disabled;
+  }
+  if (def.typeOnButtonHost && host !== 'button') delete attrs.type;
+  return attrs;
+}
+
 function writeAttrs(el: HTMLElement, next: Attrs, last: Attrs) {
   for (const name in last) {
     if (next[name] === undefined) {
@@ -424,12 +435,7 @@ function mount<O, S, A>(
         const now = state();
         const shows = def.present?.(now, view()) !== false;
         entry.shows = shows;
-        const attrs = { ...read() };
-        if (attrs.disabled && !DISABLEABLE.has(host)) {
-          attrs['aria-disabled'] = 'true';
-          delete attrs.disabled;
-        }
-        if (def.typeOnButtonHost && host !== 'button') delete attrs.type;
+        const attrs = hostAttrs(def, read(), host);
         const json = JSON.stringify(attrs);
         const changed = json !== lastJson;
         writeAttrs(el, attrs, last);
@@ -549,4 +555,4 @@ function mount<O, S, A>(
   return view;
 }
 
-export { mount };
+export { domName, hostAttrs, kebab, mount };
