@@ -574,6 +574,7 @@ export const tour = definePrimitive({
       // Page-level: no logical parent, so no parent-close ever reaches it (R159).
       layer ??= pushLayer({
         preset: 'dialog',
+        owner: 'tour',
         element: content,
         parent: null,
         modal: () => false,

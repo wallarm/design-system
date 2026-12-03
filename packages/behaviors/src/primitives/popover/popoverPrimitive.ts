@@ -182,6 +182,7 @@ export const popover = definePrimitive({
         const stop = whileOpen(store, () => {
           const own = pushLayer({
             preset: 'popover',
+            owner: 'popover',
             element: el,
             parent,
             inside: () => (trigger ? [trigger] : []),
