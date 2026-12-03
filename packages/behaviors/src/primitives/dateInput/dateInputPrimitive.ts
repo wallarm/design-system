@@ -18,6 +18,7 @@ import { dateOf, type HourCycle, hourCycleOf, timeParts } from '../../date/time'
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
+import { dispatchChange } from '../../kernel/writeValue';
 import { userLocale } from '../../text/locale';
 import {
   type Buffer,
@@ -377,6 +378,9 @@ function config(name: string, kind: Kind) {
       const { store, options } = ctx;
       const change = createChange(ctx);
       const segmentEls = new Map<EditableType, HTMLElement>();
+      // After UI SDK 13a20b7f: the element that takes part in the form hears a user's change.
+      let hiddenEl: HTMLInputElement | undefined;
+      const formElement = () => hiddenEl;
       /** The state with this commit's options over it (the store holds them after `setOptions`). */
       const read = (): DateInputState => ({
         ...store.get(),
@@ -411,9 +415,12 @@ function config(name: string, kind: Kind) {
           store.set({ fields, buffer: null, fieldsFor: keyOf(current) });
           return;
         }
-        if (next !== current) change('value', next, { reason, event });
+        const changed = next !== current && change('value', next, { reason, event });
         // A value the parent turned down (or a canceled change) leaves these fields behind.
         store.set({ fields, buffer: null, fieldsFor: keyOf(next) });
+        if (changed) {
+          dispatchChange(formElement());
+        }
       };
       /** Closes what's being typed, fitting an impossible day to its month (blur only). */
       const finish = (event: Event | undefined, constrain: boolean) => {
@@ -429,9 +436,13 @@ function config(name: string, kind: Kind) {
       const setValue = (value: string | null, reason: DateInputReason, event?: Event) => {
         const next = value === null ? null : normalizeValue(value, shape());
         if (value !== null && next === null) return false;
-        const accepted = next === currentOf(read()) || change('value', next, { reason, event });
+        const same = next === currentOf(read());
+        const changed = same || change('value', next, { reason, event });
         store.set({ fields: emptyFields(), fieldsFor: '', buffer: null });
-        return accepted;
+        if (!same && changed && reason !== 'reset') {
+          dispatchChange(formElement());
+        }
+        return changed;
       };
       const step = (type: EditableType, delta: number, event: Event, round?: boolean) => {
         const state = read();
@@ -541,11 +552,18 @@ function config(name: string, kind: Kind) {
           };
         },
         bindHidden(el) {
+          hiddenEl = el;
+          const release = () => {
+            if (hiddenEl === el) hiddenEl = undefined;
+          };
           const { form } = el;
-          if (!form) return () => undefined;
+          if (!form) return release;
           const reset = (event: Event) => setValue(options().defaultValue ?? null, 'reset', event);
           form.addEventListener('reset', reset);
-          return () => form.removeEventListener('reset', reset);
+          return () => {
+            release();
+            form.removeEventListener('reset', reset);
+          };
         },
         focusSegment(type) {
           const { buffer } = store.get();

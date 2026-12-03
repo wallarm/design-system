@@ -720,3 +720,78 @@ describe('calendar today (OB-C6 fix)', () => {
     expect(trigger('2026-01-05')).toHaveAttribute('data-today', '');
   });
 });
+
+// B19 probes (R294): each case asserts the fix a UI SDK 64223f12 commit made, adapted to this
+// calendar (no controller, no `multiple` mode, no month or year selects: the header's label is the
+// grid's `yearLabel`).
+describe('UI SDK 64223f12 calendar fixes', () => {
+  // Chromium and Firefox focus a cell with a tabindex on mousedown, unless it's prevented.
+  const chromiumPress = (el: HTMLElement) => {
+    fireEvent.pointerDown(el);
+    if (fireEvent.mouseDown(el) && el.hasAttribute('tabindex')) act(() => el.focus());
+    fireEvent.pointerUp(el);
+    fireEvent.click(el, { detail: 1 });
+  };
+  const safariPress = (el: HTMLElement) => {
+    fireEvent.pointerDown(el);
+    fireEvent.pointerUp(el);
+    fireEvent.click(el, { detail: 1 });
+  };
+
+  // 0410825d. Zag 1.43.3 `getDayTableCellTriggerProps` gives a day past min or max
+  // `tabIndex: -1` and prevents no mousedown, so Chromium focuses a DS day there too (R288).
+  it.skip('keep focus off days past min and max on press', async () => {
+    for (const press of [chromiumPress, safariPress]) {
+      const { unmount } = render(<Cal defaultMonth='2026-07' min='2026-07-10' max='2026-07-25' />);
+      expect(trigger('2026-07-05')).not.toHaveAttribute('tabindex');
+      expect(trigger('2026-07-28')).not.toHaveAttribute('tabindex');
+      await focusDay('2026-07-16');
+      press(trigger('2026-07-05'));
+      press(trigger('2026-07-28'));
+      await tick();
+      expect(active()).toBe('2026-07-16');
+      expect(trigger('2026-07-16')).toHaveAttribute('tabindex', '0');
+      unmount();
+    }
+  });
+
+  // 0410825d's other case, which holds today.
+  it('an unavailable day still takes focus from a press', async () => {
+    render(<Cal defaultMonth='2026-07' unavailable={['2026-07-05' as ISODate]} />);
+    expect(trigger('2026-07-05')).toHaveAttribute('tabindex', '-1');
+    await focusDay('2026-07-16');
+    chromiumPress(trigger('2026-07-05'));
+    expect(active()).toBe('2026-07-05');
+  });
+
+  // c52e8ad5. No year select here: the grid's `yearLabel` formats through `setUTCFullYear`.
+  it('label years below 100 as themselves in the year select', () => {
+    render(<Cal defaultMonth='0050-06' />);
+    expect(api?.gridState(0)?.yearLabel).toBe('50');
+  });
+
+  // 82280139. No `multiple` mode or controller; the api's setValue carries the case.
+  it("keep a calendar or date picker's value when setValue gets text that isn't a date", () => {
+    const set = (value: unknown) => {
+      let accepted: boolean | undefined;
+      act(() => {
+        accepted = api?.setValue(value as CalendarValue);
+      });
+      return accepted;
+    };
+    const onValueChange = rs.fn();
+    const { unmount } = render(
+      <Cal defaultValue={'2026-10-20' as ISODate} onValueChange={onValueChange} />,
+    );
+    for (const text of ['25/12/2026', '2026-02-30', 'tomorrow']) {
+      expect(set(text)).toBe(false);
+    }
+    expect([api?.value, onValueChange.mock.calls]).toEqual(['2026-10-20', []]);
+    expect(set(null)).toBe(true);
+    unmount();
+
+    render(<Cal mode='range' defaultValue={['2026-10-20', '2026-10-22'] as CalendarValue} />);
+    expect(set(['2026-10-21'])).toBe(false);
+    expect(api?.value).toEqual(['2026-10-20', '2026-10-22']);
+  });
+});

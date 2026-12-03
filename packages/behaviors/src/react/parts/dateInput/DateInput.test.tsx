@@ -808,3 +808,75 @@ describe('emission edges', () => {
     expect(calls(onValueChange)).toEqual([['2026-11-02', 'input-change']]);
   });
 });
+
+// B19 probes (R294): each case asserts the fix a UI SDK 64223f12 commit made. 01e2e3dc (a native
+// label focuses the first segment) has no probe: only a form-associated element has a native
+// label, and here the root is a `div` and the form control a hidden input, neither labelable.
+describe('UI SDK 64223f12 date input fixes', () => {
+  /** A form that records the `input` and `change` events it hears, by the target's name. */
+  const heardOn = () => {
+    const form = screen.getByTestId('form') as HTMLFormElement;
+    const heard: string[] = [];
+    for (const type of ['input', 'change']) {
+      form.addEventListener(type, event => {
+        heard.push(`${type} ${(event.target as HTMLInputElement).name}`);
+      });
+    }
+    return { form, heard };
+  };
+  const settle = () => act(() => Promise.resolve());
+
+  // 13a20b7f.
+  it('fire input and change on the form when a user changes a date or time input', async () => {
+    const u = user();
+    const { unmount } = render(
+      <form data-testid='form'>
+        <DateField name='date' defaultValue='2026-11-12' />
+      </form>,
+    );
+    let { form, heard } = heardOn();
+    await u.click(seg('month'));
+    await u.keyboard('{ArrowUp}');
+    await settle();
+    expect(new FormData(form).get('date')).toBe('2026-12-12');
+    expect(heard).toEqual(['input date', 'change date']);
+    heard.length = 0;
+    await u.click(seg('day'));
+    await u.keyboard('15');
+    await settle();
+    expect(new FormData(form).get('date')).toBe('2026-12-15');
+    expect(heard).toEqual(['input date', 'change date']);
+    unmount();
+
+    render(
+      <form data-testid='form'>
+        <TimeField name='time' defaultValue='09:30' />
+      </form>,
+    );
+    ({ form, heard } = heardOn());
+    await u.click(seg('hour'));
+    await u.keyboard('{ArrowUp}');
+    await settle();
+    expect(new FormData(form).get('time')).toBe('10:30');
+    expect(heard).toEqual(['input time', 'change time']);
+  });
+
+  // 13a20b7f's other case.
+  it('a form reset fires no change events', async () => {
+    const u = user();
+    render(
+      <form data-testid='form'>
+        <DateField name='date' defaultValue='2026-11-12' />
+      </form>,
+    );
+    const { form, heard } = heardOn();
+    await u.click(seg('month'));
+    await u.keyboard('{ArrowUp}');
+    await settle();
+    heard.length = 0;
+    act(() => form.reset());
+    await settle();
+    expect(new FormData(form).get('date')).toBe('2026-11-12');
+    expect(heard).toEqual([]);
+  });
+});
