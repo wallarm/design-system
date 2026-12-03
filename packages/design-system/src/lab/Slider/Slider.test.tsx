@@ -4,9 +4,11 @@
 // Ark-only `aria-labelledby=""` override (for a Zag fallback id that dangles) becomes "no
 // aria-labelledby without a label". The rest pins the lab API, look parity with all 14
 // components/Slider stories, the lab Field wiring, the input and value readouts, and the pattern check.
+
 import { type ComponentProps, createRef, type FC, type ReactElement, type Ref } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import type { ChangeSource } from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { Field, FieldDescription, FieldError, FieldLabel } from '../../components/Field';
 import * as ArkStories from '../../components/Slider/Slider.stories';
@@ -829,7 +831,10 @@ describe('Slider — lab API', () => {
       Equals<SliderValueChangeReason, 'drag' | 'track-press' | 'step-key' | 'input-commit'>,
       Equals<SliderValueChangeDetails['reason'], SliderValueChangeReason>,
       Equals<SliderValueCommitReason, SliderValueChangeReason>,
-      Equals<SliderValueCommitDetails, { reason: SliderValueCommitReason; event?: Event }>,
+      Equals<
+        SliderValueCommitDetails,
+        { reason: SliderValueCommitReason; event?: Event; source: ChangeSource; thumb: number }
+      >,
       Equals<'cancel' extends keyof SliderValueCommitDetails ? true : false, false>,
       Equals<
         SliderProps['getAriaValueText'],
@@ -902,8 +907,9 @@ describe('Slider — lab API', () => {
     render(<Single data-testid='s' onValueChange={onValueChange} onValueCommit={onValueCommit} />);
     fireEvent.keyDown(getThumbs()[0] as HTMLElement, { key: 'ArrowRight' });
     const details = onValueCommit.mock.calls[0]?.[1];
-    expect(Object.keys(details).sort()).toEqual(['event', 'reason']);
+    expect(Object.keys(details).sort()).toEqual(['event', 'reason', 'source', 'thumb']);
     expect(details.reason).toBe('step-key');
+    expect(details.thumb).toBe(0);
     expect(details).not.toBe(onValueChange.mock.calls[0]?.[1]);
   });
 

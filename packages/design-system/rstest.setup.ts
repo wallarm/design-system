@@ -33,6 +33,7 @@ const KNOWN_UNNAMED: Record<string, string> = {
   'tree-view.checkbox':
     'row checkbox with no name of its own, as DS TreeView (TreeView.test.tsx > Checks > the checkbox is a tab stop after its row)',
 };
+// A change whose event its reason doesn't list fails the test too (the same drain).
 // The check runs a task after mount: wait one (with the real timer) before unmounting.
 const drain = collectNameWarnings();
 // Testing Library only auto-registers cleanup when it finds a global `afterEach`

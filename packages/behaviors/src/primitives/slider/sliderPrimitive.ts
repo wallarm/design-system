@@ -1,7 +1,8 @@
 import { type BindDragOptions, createDragSession } from '../../behaviors/drag';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
-import type { ChangeDetails, Store } from '../../kernel/types';
+import { createCommit } from '../../kernel/dispatch';
+import type { ChangeDetails, CommitDetails, Store } from '../../kernel/types';
 import {
   closestThumb,
   fractionAlong,
@@ -18,6 +19,14 @@ import {
 /** @stable */
 export type SliderReason = 'drag' | 'track-press' | 'step-key' | 'input-commit' | 'imperative';
 
+/**
+ * What `onValueCommit` gets besides the value: `thumb` is the index of the thumb that moved.
+ * @stable
+ */
+export interface SliderCommitDetails extends CommitDetails<SliderReason> {
+  thumb: number;
+}
+
 /** @experimental */
 export interface SliderOptions {
   /** One value per thumb, sorted. */
@@ -30,7 +39,7 @@ export interface SliderOptions {
    * When a gesture ends: on release, and after every handled keydown, even one that changed
    * nothing (as Ark). Gets the value the gesture asked for last.
    */
-  onValueCommit?: (value: number[], details: { reason: SliderReason; event?: Event }) => void;
+  onValueCommit?: (value: number[], details: SliderCommitDetails) => void;
   /** Defaults to 0. */
   min?: number;
   /** Defaults to 100. */
@@ -149,6 +158,7 @@ export const slider = definePrimitive({
   api: ctx => {
     const { store } = ctx;
     const change = createChange(ctx);
+    const commit = createCommit(ctx);
     const thumbs = new Map<number, HTMLElement>();
     let control: HTMLElement | null = null;
     // Unmounting cancels the drag silently; any other cancel ends it like a release (below).
@@ -199,10 +209,10 @@ export const slider = definePrimitive({
     const set = (next: number[], reason: SliderReason, event?: Event) => {
       if (change('value', next, { reason, event })) asked = next;
     };
-    const end = (reason: SliderReason, event?: Event) => {
+    const end = (thumb: number, reason: SliderReason, event?: Event) => {
       const value = asked ?? store.get().value;
       asked = null;
-      ctx.options().onValueCommit?.(value, { reason, event });
+      commit('value', value, { reason, event, thumb });
     };
 
     /**
@@ -265,7 +275,7 @@ export const slider = definePrimitive({
             asked = null;
             return;
           }
-          end(moved ? 'drag' : reason, up);
+          end(index, moved ? 'drag' : reason, up);
         },
       };
       session.start(el, event, options);
@@ -283,7 +293,7 @@ export const slider = definePrimitive({
     ) => {
       if (locked(store.get())) return;
       set(moveThumb(store.get().value, index, value, range()), reason, event);
-      end(reason, event);
+      end(index, reason, event);
     };
     const accepts = (event: PointerEvent) =>
       session.accepts(event) && !locked(store.get()) && control !== null;
@@ -336,7 +346,7 @@ export const slider = definePrimitive({
         if (target === null) return;
         event.preventDefault();
         set(moveThumb(state.value, index, target, range()), 'step-key', event);
-        end('step-key', event);
+        end(index, 'step-key', event);
       },
       /** Sets the whole value, snapped and sorted. */
       setValue(value: number[]) {

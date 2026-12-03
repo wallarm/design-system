@@ -1,6 +1,7 @@
 import { DEV } from './dev';
+import { currentCause, withSource } from './source';
 import { createStore } from './store';
-import type { PrimitiveContext, SlotDefinition, SlotProps, Store } from './types';
+import type { ChangeSource, PrimitiveContext, SlotDefinition, SlotProps, Store } from './types';
 
 /** @stable */
 export interface PrimitiveConfig<O, S, A, Slots> {
@@ -69,6 +70,7 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
       let cleanups: (() => void)[] | null = null;
       const warned = new Set<string>();
       const optionListeners = new Set<() => void>();
+      const syncedReaders: ((synced: Partial<S>) => ChangeSource | undefined)[] = [];
       const store = createStore<S>(readState(primitive, config.state(options), options));
       const api = config.api({
         id,
@@ -87,6 +89,9 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
             optionListeners.delete(listener);
           };
         },
+        syncedSource: read => {
+          syncedReaders.push(read);
+        },
       });
       return {
         id,
@@ -95,7 +100,12 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
         setOptions(next) {
           if (DEV) warnUncontrolled(primitive, store.get(), options, next, warned);
           options = next;
-          store.set(optionState(primitive, store.get(), next));
+          const synced = optionState(primitive, store.get(), next);
+          // A controlled value the owner hands back lands under the source of the change that asked
+          // for it, so what it sets off (a submenu's parent-close) reports that source too.
+          let source: ChangeSource | undefined;
+          for (const read of syncedReaders) source = read(synced) ?? source;
+          withSource(source ?? currentCause(), () => store.set(synced));
           for (const listener of [...optionListeners]) listener();
         },
         connect() {

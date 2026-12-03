@@ -281,14 +281,17 @@ export {
   type SlotsOf,
   slotProps,
 } from './kernel/definePrimitive';
+export { createCommit, dispatch, notify } from './kernel/dispatch';
 export { type ComposingEvent, isComposing } from './kernel/events';
 export { type Ids, partId } from './kernel/ids';
 export { isFocusFromKeyboard, sourceOf } from './kernel/modality';
 export type { FocusableRole, StaticRole } from './kernel/roles';
+export { withSource } from './kernel/source';
 export type {
   Attrs,
   ChangeDetails,
   ChangeSource,
+  CommitDetails,
   Focus,
   ListHighlightDetails,
   PrimitiveContext,
@@ -514,6 +517,7 @@ export {
   select,
 } from './primitives/select/selectPrimitive';
 export {
+  type SliderCommitDetails,
   type SliderOptions,
   type SliderReason,
   type SliderState,

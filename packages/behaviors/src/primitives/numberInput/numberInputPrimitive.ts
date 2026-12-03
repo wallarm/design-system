@@ -9,8 +9,9 @@
 import { holdToRepeat } from '../../behaviors/repeat';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
+import { createCommit, notify } from '../../kernel/dispatch';
 import { isComposing } from '../../kernel/events';
-import type { ChangeDetails, Store } from '../../kernel/types';
+import type { ChangeDetails, ChangeSource, CommitDetails, Store } from '../../kernel/types';
 import { formatNumber, isPartialNumber, parseNumber } from '../../text/number';
 import { clamp, decimalsOf, roundTo } from '../slider/sliderValues';
 
@@ -35,9 +36,7 @@ export type NumberInputChangeDetails = ChangeDetails<NumberInputReason> & { valu
  * A notification: the value is already set, so no `cancel()`.
  * @stable
  */
-export interface NumberInputCommitDetails {
-  reason: NumberInputReason;
-  event?: Event;
+export interface NumberInputCommitDetails extends CommitDetails<NumberInputReason> {
   valueAsString: string;
 }
 
@@ -48,12 +47,14 @@ export interface NumberInputCommitDetails {
 export interface NumberInputInvalidDetails {
   reason: 'range-overflow' | 'range-underflow';
   event?: Event;
+  source: ChangeSource;
   valueAsString: string;
 }
 
 /** @stable */
 export interface NumberInputFocusDetails {
   event: FocusEvent;
+  source: ChangeSource;
 }
 
 /** @experimental */
@@ -352,6 +353,7 @@ export const numberInput = definePrimitive({
   api: ctx => {
     const { store, options } = ctx;
     const change = createChange(ctx);
+    const commitValue = createCommit(ctx);
     // What a form reset goes back to: the first render's text (controlled or default), as Zag.
     const initial = store.get().text;
     // The last text that read as a number (or was empty): what unparsable text reverts to.
@@ -393,7 +395,7 @@ export const numberInput = definePrimitive({
       const state = store.get();
       const number = asNumber(text);
       if (!outOfRange(number, state)) return;
-      options().onValueInvalid?.(parsedText(text), {
+      notify(ctx, 'onValueInvalid', parsedText(text), {
         reason: orZero(number) > state.max ? 'range-overflow' : 'range-underflow',
         event,
         valueAsString: text,
@@ -453,9 +455,9 @@ export const numberInput = definePrimitive({
       if (text !== state.text || (seeded && unformatted(text)))
         set(text, 'input-commit', event, true);
       show(selection);
-      if (blur) options().onFocusChange?.(false, { event: event as FocusEvent });
+      if (blur) notify(ctx, 'onFocusChange', false, { event: event as FocusEvent });
       if (blur && !clamps && outOfRange(asNumber(text), state)) invalidCheck(text, event);
-      options().onValueCommit?.(parsedText(text), {
+      commitValue('value', parsedText(text), {
         reason: 'input-commit',
         event,
         valueAsString: text,
@@ -567,7 +569,7 @@ export const numberInput = definePrimitive({
       },
       focusChange(focused: boolean, event: Event) {
         store.set({ focused });
-        if (focused) options().onFocusChange?.(true, { event: event as FocusEvent });
+        if (focused) notify(ctx, 'onFocusChange', true, { event: event as FocusEvent });
         else commit(event, true);
       },
       spin,

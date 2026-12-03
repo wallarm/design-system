@@ -4,9 +4,11 @@
 // notification (R196), the type pins (R132), the exports, look parity and the slider pattern.
 // DS cases that read Zag CSS variables (`--crop-x`, `--image-zoom`, `--image-offset-x`) assert the
 // image `transform`, the selection rect or the selection ARIA instead, named at each case.
+
 import { createRef, type ReactNode, StrictMode, useLayoutEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ChangeSource } from '@wallarm-org/behaviors';
 import { patternProblems } from '@wallarm-org/behaviors/testing';
 import * as Ds from '../../components/ImageCropper';
 import { Slider, SliderControl, SliderThumb } from '../Slider';
@@ -252,7 +254,10 @@ describe('ImageCropper (DS unit cases, ported)', () => {
     onCropChange.mockClear();
     rerender(<Cropper onCropChange={onCropChange} src='/portrait.png' />);
     await flush();
-    expect(onCropChange).toHaveBeenCalledWith(null, { reason: 'image-load' });
+    expect(onCropChange).toHaveBeenCalledWith(null, {
+      reason: 'image-load',
+      source: 'programmatic',
+    });
     expect(byId()).toHaveAttribute('aria-busy', 'true');
     // Replaces the `--crop-x` reset: no transform until loaded, then zoom 1 again.
     expect(byId('image').style.transform).toBe('');
@@ -756,7 +761,10 @@ describe('ImageCropper cached image (R196)', () => {
     );
     expect(seenInCommit[0]).toBe(1);
     expect(onCropChange).toHaveBeenCalledTimes(1);
-    expect(onCropChange).toHaveBeenCalledWith(FULL, { reason: 'image-load' });
+    expect(onCropChange).toHaveBeenCalledWith(FULL, {
+      reason: 'image-load',
+      source: 'programmatic',
+    });
   });
 });
 
@@ -787,7 +795,7 @@ describe('ImageCropper types (R132)', () => {
       >,
       Equals<
         ImageCropperCropChangeDetails,
-        { reason: ImageCropperCropChangeReason; event?: Event }
+        { reason: ImageCropperCropChangeReason; event?: Event; source: ChangeSource }
       >,
       Equals<ImageCropperZoomChangeDetails['reason'], ImageCropperZoomChangeReason>,
       Equals<ImageCropperCrop, { x: number; y: number; width: number; height: number }>,

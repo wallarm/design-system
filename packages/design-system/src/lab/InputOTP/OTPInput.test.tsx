@@ -7,6 +7,7 @@ import { createRef, isValidElement, useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { trustedEvent } from '@wallarm-org/behaviors/testing';
 import * as DsIndex from '../../components/InputOTP';
 import * as DsStories from '../../components/InputOTP/OTPInput.stories';
 import { Field, FieldDescription, FieldLabel } from '../Field';
@@ -390,7 +391,32 @@ describe('callbacks (R142)', () => {
     await user.click(cell(0));
     await user.keyboard('AB');
     const details = onValueCommit.mock.calls[0]?.[1] as OTPInputValueCommitDetails;
-    expect(Object.keys(details).sort()).toEqual(['event', 'reason']);
+    expect(Object.keys(details).sort()).toEqual(['event', 'reason', 'source']);
+  });
+
+  it('onValueCommit details carry the source', async () => {
+    const user = userEvent.setup();
+    const onValueCommit = rs.fn();
+    renderOtp({ ...META, count: 2, groupSize: 0, onValueCommit });
+    await user.click(cell(0));
+    await user.keyboard('A');
+    await flush();
+    // The last cell filled by a person's key: trusted, unlike user-event's.
+    const last = cell(1);
+    act(() => {
+      last.dispatchEvent(trustedEvent(new KeyboardEvent('keydown', { key: 'B', bubbles: true })));
+      last.value = 'B';
+      last.dispatchEvent(
+        trustedEvent(
+          new InputEvent('input', { data: 'B', inputType: 'insertText', bubbles: true }),
+        ),
+      );
+    });
+    expect(onValueCommit).toHaveBeenCalledWith('AB', {
+      reason: 'input-change',
+      event: expect.any(Event),
+      source: 'keyboard',
+    });
   });
 
   it('a paste that fills the code commits as paste', async () => {
@@ -492,7 +518,10 @@ describe('callbacks (R142)', () => {
     await flush();
     expect(shown()).toBe('123456');
     expect(onValueCommit).toHaveBeenCalledTimes(1);
-    expect(onValueCommit).toHaveBeenCalledWith('123456', { reason: 'imperative' });
+    expect(onValueCommit).toHaveBeenCalledWith('123456', {
+      reason: 'imperative',
+      source: 'programmatic',
+    });
     expect((onValueCommit.mock.calls[0]?.[1] as OTPInputValueCommitDetails).event).toBeUndefined();
   });
 
@@ -634,9 +663,12 @@ describe('Public API (otp-input-api)', () => {
       Equals<OTPInputValueChangeReason, 'input-change' | 'paste'>,
       Equals<OTPInputValueCommitReason, 'input-change' | 'paste' | 'imperative'>,
       Equals<OTPInputValueChangeDetails['reason'], OTPInputValueChangeReason>,
-      Equals<keyof OTPInputValueChangeDetails, 'reason' | 'event' | 'cancel' | 'canceled'>,
-      Equals<keyof OTPInputValueCommitDetails, 'reason' | 'event'>,
-      Equals<keyof OTPInputValueInvalidDetails, 'index' | 'event'>,
+      Equals<
+        keyof OTPInputValueChangeDetails,
+        'reason' | 'event' | 'source' | 'cancel' | 'canceled'
+      >,
+      Equals<keyof OTPInputValueCommitDetails, 'reason' | 'event' | 'source'>,
+      Equals<keyof OTPInputValueInvalidDetails, 'index' | 'event' | 'source'>,
       Equals<P['translations'], OTPInputTranslations | undefined>,
     ];
     const pins: Pins = [

@@ -1,4 +1,9 @@
-import type { ChangeDetails, PrimitiveContext } from './types';
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+import { DEV } from './dev';
+import { trackInput } from './modality';
+import { checkEvent } from './reasons';
+import { changeSource, createDetails, withSource } from './source';
+import type { ChangeSource, PrimitiveContext } from './types';
 
 /**
  * Returns `change(key, value, details)`: calls `on<Key>Change(value, details)` first, then writes the
@@ -9,19 +14,38 @@ import type { ChangeDetails, PrimitiveContext } from './types';
  * for a nested ask of the value an outer change is still committing. Controlled, true means
  * accepted — the parent owns the value. `force` asks even when the store already holds `value`: a
  * controlled request that returns to the committed value while an earlier ask is still uncommitted.
+ *
+ * The details carry `source` (from the reason, the event and the change running now, or as given),
+ * and the callback and the store write run under it, so what they set off reports it too. A
+ * controlled value the owner hands back through `setOptions` lands under it as well. Input tracking
+ * starts as it is made, so the first change already knows the key or pointer behind it.
  * @stable
  */
 export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
   const { store, options, controlled } = ctx;
+  trackInput();
+  // What each controlled key was last asked for, and by whom, until the owner's next options.
+  const requested = new Map<string, { value: unknown; source: ChangeSource }>();
   // How many changes each key was asked for, so a change asked from inside its callback stands.
   const asked = new Map<string, number>();
   // The value each key is changing to while its callback runs.
   const changing = new Map<string, unknown>();
 
+  // A controlled key's next options report the source of the change that asked for them.
+  ctx.syncedSource?.(synced => {
+    let source: ChangeSource | undefined;
+    for (const [key, entry] of requested) {
+      if (!(key in synced)) continue;
+      if (Object.is((synced as Record<string, unknown>)[key], entry.value)) source = entry.source;
+      requested.delete(key);
+    }
+    return source;
+  });
+
   return <K extends keyof S & string>(
     key: K,
     value: S[K],
-    details: { reason: string; event?: Event },
+    details: { reason: string; event?: Event; source?: ChangeSource; [extra: string]: unknown },
     force = false,
   ): boolean => {
     if (changing.has(key) && Object.is(changing.get(key), value)) return false;
@@ -29,16 +53,9 @@ export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
     asked.set(key, ask);
     if (!force && Object.is(store.get()[key], value)) return true;
 
-    let canceled = false;
-    const callbackDetails: ChangeDetails = {
-      ...details,
-      cancel() {
-        canceled = true;
-      },
-      get canceled() {
-        return canceled;
-      },
-    };
+    const { reason, event } = details;
+    const callbackDetails = createDetails(details, details.source ?? changeSource(reason, event));
+    if (DEV) checkEvent(reason, event, ctx.id);
     const current = options() as Record<string, unknown>;
     const isControlled = controlled.includes(key) && current[key] !== undefined;
     const outer = changing.has(key);
@@ -46,14 +63,17 @@ export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
     changing.set(key, value);
     let accepted = false;
     try {
-      const callback = current[`on${key.charAt(0).toUpperCase()}${key.slice(1)}Change`];
-      if (typeof callback === 'function') callback(value, callbackDetails);
-      accepted = !canceled && asked.get(key) === ask;
-      if (accepted && !isControlled) store.set({ [key]: value } as unknown as Partial<S>);
+      withSource(callbackDetails.source, () => {
+        const callback = current[`on${key.charAt(0).toUpperCase()}${key.slice(1)}Change`];
+        if (typeof callback === 'function') callback(value, callbackDetails);
+        accepted = !callbackDetails.canceled && asked.get(key) === ask;
+        if (accepted && !isControlled) store.set({ [key]: value } as unknown as Partial<S>);
+      });
     } finally {
       if (outer) changing.set(key, outerValue);
       else changing.delete(key);
     }
+    if (accepted && isControlled) requested.set(key, { value, source: callbackDetails.source });
     return accepted;
   };
 }

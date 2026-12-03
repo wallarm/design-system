@@ -7,6 +7,7 @@ import {
   type ReactElement,
   type Ref,
 } from 'react';
+import type { ChangeSource } from '@wallarm-org/behaviors';
 import { AvatarRoot, Slot } from '@wallarm-org/behaviors/react';
 import { AvatarContent } from '../../components/Avatar/AvatarContent';
 import { AvatarSizeProvider } from '../../components/Avatar/AvatarContext';
@@ -24,6 +25,8 @@ export interface AvatarStatusChangeDetails {
   reason: AvatarStatusChangeReason;
   /** The img load/error event; undefined when the status was known at bind (cached, no src). */
   event?: Event;
+  /** How the user caused it, like `keyboard`; `programmatic` for a script, `agent` for an agent. */
+  source: ChangeSource;
 }
 
 export interface AvatarProps extends HTMLAttributes<HTMLElement>, TestableProps {
@@ -76,11 +79,16 @@ export const Avatar: FC<AvatarProps> = ({
         Object.entries({ disabled, type, name, value, form }).filter(([, v]) => v !== undefined),
       )
     : {};
-  // Notification details: a fresh { reason, event }, never the kernel's cancelable object.
+  // Notification details: a fresh { reason, event, source }, never the kernel's cancelable object.
   const handleStatusChange = (
     status: Exclude<AvatarStatus, 'loading'>,
     details: AvatarStatusChangeDetails,
-  ) => onStatusChange?.(status, { reason: details.reason, event: details.event });
+  ) =>
+    onStatusChange?.(status, {
+      reason: details.reason,
+      event: details.event,
+      source: details.source,
+    });
 
   const rootProps = {
     // Before the spread, so a data-slot passed in (FileUploadTrigger, NavRail) wins.

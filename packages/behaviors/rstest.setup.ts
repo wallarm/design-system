@@ -5,7 +5,8 @@ import { collectNameWarnings } from './src/testing/nameWarnings';
 
 expect.extend(matchers);
 
-// A part nobody can name fails the test that rendered it (a test expecting the warning spies it).
+// A part nobody can name, or a change whose event its reason doesn't list (`kernel/reasons.ts`),
+// fails the test that rendered it (a test expecting the warning spies it).
 // The check runs a task after mount: wait one (with the real timer) before unmounting.
 const drain = collectNameWarnings();
 const later = globalThis.setTimeout;

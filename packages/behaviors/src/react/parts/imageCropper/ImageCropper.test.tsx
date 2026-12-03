@@ -128,6 +128,7 @@ describe('imageCropper primitive (UI SDK frame-mode cases, Zag numbers)', () => 
     expect(onCropChange).toHaveBeenCalledTimes(1);
     expect(onCropChange).toHaveBeenCalledWith(fullCrop(natural, 1), {
       reason: 'image-load',
+      source: 'programmatic',
       event: expect.any(Event),
     });
     expect(onCropChange.mock.calls[0]?.[0]).toEqual({ x: 100, y: 0, width: 200, height: 200 });
@@ -290,7 +291,10 @@ describe('imageCropper cached image (R196)', () => {
     const onCropChange = rs.fn();
     render(<Cropper onCropChange={onCropChange} />);
     expect(onCropChange).toHaveBeenCalledTimes(1);
-    expect(onCropChange).toHaveBeenCalledWith(fullCrop(natural, 1), { reason: 'image-load' });
+    expect(onCropChange).toHaveBeenCalledWith(fullCrop(natural, 1), {
+      reason: 'image-load',
+      source: 'programmatic',
+    });
     expect(el()).not.toHaveAttribute('aria-busy');
     expect(el('image')).toHaveAttribute('data-state', 'loaded');
   });
@@ -325,7 +329,10 @@ describe('imageCropper cached image (R196)', () => {
     expect(onCropChange).not.toHaveBeenCalled();
     await flush();
     expect(onCropChange).toHaveBeenCalledTimes(1);
-    expect(onCropChange).toHaveBeenCalledWith(fullCrop(natural, 1), { reason: 'image-load' });
+    expect(onCropChange).toHaveBeenCalledWith(fullCrop(natural, 1), {
+      reason: 'image-load',
+      source: 'programmatic',
+    });
   });
 
   it('waits for the load event when currentSrc is another URL', async () => {
@@ -474,6 +481,7 @@ describe('imageCropper source change (OB-IC11, OB-IC16)', () => {
     completeImage(el('image'));
     expect(onCropChange).toHaveBeenLastCalledWith(fullCrop(natural, 1), {
       reason: 'image-load',
+      source: 'programmatic',
       event: expect.any(Event),
     });
     expect(onZoomChange).toHaveBeenCalledTimes(1);
@@ -494,6 +502,7 @@ describe('imageCropper source change (OB-IC11, OB-IC16)', () => {
     fireEvent.error(el('image'));
     expect(onCropChange).toHaveBeenLastCalledWith(null, {
       reason: 'image-error',
+      source: 'programmatic',
       event: expect.any(Event),
     });
     expect(onCropChange).toHaveBeenCalledTimes(3);
@@ -527,7 +536,10 @@ describe('imageCropper requestZoom', () => {
     expect(onZoomChange).toHaveBeenCalledWith(2, expect.objectContaining({ reason: 'wheel' }));
     expect(instance.api.getZoom()).toBe(2);
     expect(instance.api.getCrop()).toEqual(anchored);
-    expect(onCropChange).toHaveBeenCalledWith(anchored, { reason: 'wheel' });
+    expect(onCropChange).toHaveBeenCalledWith(anchored, {
+      reason: 'wheel',
+      source: 'programmatic',
+    });
   });
 
   it('cancel() moves nothing; an unchanged request asks nothing', () => {
@@ -623,7 +635,11 @@ describe('imageCropper wheel (Zag numbers, OB-IC3)', () => {
     expect(onZoomChange).toHaveBeenCalledWith(1.1, expect.objectContaining({ reason: 'wheel' }));
     const anchor = sourceUnder({ x: 25, y: 25 }, crop, 1);
     const next = zoomAbout(crop, natural, 1, 1.1, anchor);
-    expect(onCropChange).toHaveBeenLastCalledWith(next, { reason: 'wheel', event: e });
+    expect(onCropChange).toHaveBeenLastCalledWith(next, {
+      reason: 'wheel',
+      event: e,
+      source: 'programmatic',
+    });
     const after = sourceUnder({ x: 25, y: 25 }, next, 1.1);
     expect(after.x).toBeCloseTo(anchor.x, 9);
     expect(after.y).toBeCloseTo(anchor.y, 9);
@@ -706,6 +722,7 @@ describe('imageCropper keys (UI SDK frame-mode cases, Zag numbers)', () => {
     expect(xs.slice(1).map((x, i) => (x - (xs[i] ?? 0)) / (s / 2))).toEqual([-1, -10, -50, -50]);
     expect(onCropChange.mock.lastCall?.[1]).toEqual({
       reason: 'step-key',
+      source: 'programmatic',
       event: expect.any(Event),
     });
     expect(key({ key: 'ArrowRight', altKey: true })).toBe(false);
@@ -774,7 +791,11 @@ describe('imageCropper pan (R187)', () => {
     expect(el('selection')).toHaveAttribute('data-panning');
     follow('pointermove', { x: 60, y: 50 });
     expect(lastCrop(onCropChange)).toEqual({ ...crop, x: crop.x - (40 * s) / 1 });
-    expect(onCropChange.mock.lastCall?.[1]).toEqual({ reason: 'drag', event: expect.any(Event) });
+    expect(onCropChange.mock.lastCall?.[1]).toEqual({
+      reason: 'drag',
+      event: expect.any(Event),
+      source: 'programmatic',
+    });
     follow('pointermove', { x: 160, y: 50 });
     expect(lastCrop(onCropChange).x).toBe(0);
     follow('pointerup', { x: 160, y: 50 });
@@ -871,7 +892,11 @@ describe('imageCropper pinch (R187, Zag curve)', () => {
       s,
     );
     expect(lastCrop(onCropChange)).toEqual(expected);
-    expect(onCropChange.mock.lastCall?.[1]).toEqual({ reason: 'pinch', event: expect.any(Event) });
+    expect(onCropChange.mock.lastCall?.[1]).toEqual({
+      reason: 'pinch',
+      event: expect.any(Event),
+      source: 'programmatic',
+    });
   });
 
   it('clamps the scale to [0.5, 2] before squaring', () => {
@@ -1030,7 +1055,11 @@ describe('imageCropper controlled zoom transaction (R185, R195)', () => {
     expect(onZoomChange).toHaveBeenCalledTimes(1);
     expect(el('image').style.transform).toBe(expected);
     expect(onCropChange).toHaveBeenCalledTimes(2);
-    expect(onCropChange).toHaveBeenLastCalledWith(expectedCrop, { reason: 'wheel', event: e });
+    expect(onCropChange).toHaveBeenLastCalledWith(expectedCrop, {
+      reason: 'wheel',
+      event: e,
+      source: 'programmatic',
+    });
   });
 
   it('a rejected wheel moves nothing and asks once', () => {
@@ -1098,7 +1127,10 @@ describe('imageCropper controlled zoom transaction (R185, R195)', () => {
     follow('pointermove', { x: 99, y: 50 });
     fireEvent.click(screen.getByTestId('slider'));
     const zoomed = lastCrop(onCropChange);
-    expect(onCropChange.mock.lastCall?.[1]).toEqual({ reason: 'zoom-input' });
+    expect(onCropChange.mock.lastCall?.[1]).toEqual({
+      reason: 'zoom-input',
+      source: 'programmatic',
+    });
     follow('pointermove', { x: 97, y: 50 });
     expect(lastCrop(onCropChange)).toEqual(panBy(zoomed, natural, { x: -2, y: 0 }, s, 1.5));
     rerender(
@@ -1110,7 +1142,10 @@ describe('imageCropper controlled zoom transaction (R185, R195)', () => {
       />,
     );
     const aspected = lastCrop(onCropChange);
-    expect(onCropChange.mock.lastCall?.[1]).toEqual({ reason: 'aspect-ratio-change' });
+    expect(onCropChange.mock.lastCall?.[1]).toEqual({
+      reason: 'aspect-ratio-change',
+      source: 'programmatic',
+    });
     follow('pointermove', { x: 96, y: 50 });
     expect(lastCrop(onCropChange)).toEqual(panBy(aspected, natural, { x: -1, y: 0 }, s, 1.5));
     follow('pointerup');
@@ -1122,7 +1157,10 @@ describe('imageCropper controlled zoom transaction (R185, R195)', () => {
     fireEvent.click(screen.getByTestId('slider'));
     const expected = zoomAbout(crop, natural, 1, 1.1, centre(crop));
     expect(onCropChange).toHaveBeenCalledTimes(2);
-    expect(onCropChange).toHaveBeenLastCalledWith(expected, { reason: 'zoom-input' });
+    expect(onCropChange).toHaveBeenLastCalledWith(expected, {
+      reason: 'zoom-input',
+      source: 'programmatic',
+    });
     expect(el('image').style.transform).toBe(transformAt(1.1));
   });
 
@@ -1135,6 +1173,7 @@ describe('imageCropper controlled zoom transaction (R185, R195)', () => {
     expect(onCropChange).toHaveBeenCalledTimes(2);
     expect(onCropChange).toHaveBeenLastCalledWith(zoomAbout(crop, natural, 1, 1.1, centre(crop)), {
       reason: 'zoom-input',
+      source: 'programmatic',
     });
   });
 
@@ -1151,11 +1190,15 @@ describe('imageCropper controlled zoom transaction (R185, R195)', () => {
     rerender(ui(1.5, 1));
     expect(onCropChange).toHaveBeenCalledTimes(2);
     const zoomed = zoomAbout(crop, natural, 1, 1.5, centre(crop));
-    expect(onCropChange).toHaveBeenLastCalledWith(zoomed, { reason: 'zoom-input' });
+    expect(onCropChange).toHaveBeenLastCalledWith(zoomed, {
+      reason: 'zoom-input',
+      source: 'programmatic',
+    });
     rerender(ui(1.5, 2));
     expect(onCropChange).toHaveBeenCalledTimes(3);
     expect(onCropChange).toHaveBeenLastCalledWith(cropAt(natural, 2, 1.5, centre(zoomed)), {
       reason: 'aspect-ratio-change',
+      source: 'programmatic',
     });
     expect(el('selection').getAttribute('aria-valuetext')).toContain('Zoom 150%.');
   });
@@ -1173,6 +1216,7 @@ describe('imageCropper controlled zoom transaction (R185, R195)', () => {
     expect(onCropChange).toHaveBeenCalledTimes(2);
     expect(onCropChange).toHaveBeenLastCalledWith(cropAt(natural, 2, 2, centre(crop)), {
       reason: 'aspect-ratio-change',
+      source: 'programmatic',
     });
     expect(onZoomChange).not.toHaveBeenCalled();
   });
@@ -1196,7 +1240,7 @@ describe('imageCropper controlled zoom transaction (R185, R195)', () => {
     fireEvent.click(screen.getByTestId('slider'));
     expect(onCropChange).toHaveBeenLastCalledWith(
       zoomAbout(panned, natural, 1, 1.1, centre(panned)),
-      { reason: 'zoom-input' },
+      { reason: 'zoom-input', source: 'programmatic' },
     );
   });
 
@@ -1226,7 +1270,9 @@ describe('imageCropper controlled zoom transaction (R185, R195)', () => {
     completeImage(el('image'));
     onCropChange.mockClear();
     await swap(rerender, props);
-    expect(onCropChange.mock.calls).toEqual([[null, { reason: 'image-load' }]]);
+    expect(onCropChange.mock.calls).toEqual([
+      [null, { reason: 'image-load', source: 'programmatic' }],
+    ]);
     expect(onZoomChange).toHaveBeenCalledTimes(1);
     expect(onZoomChange).toHaveBeenCalledWith(1, expect.objectContaining({ reason: 'image-load' }));
     completeImage(el('image'));
@@ -1234,6 +1280,7 @@ describe('imageCropper controlled zoom transaction (R185, R195)', () => {
     expect(lastCrop(onCropChange)).toEqual(cropAt(natural, 1, 1, { x: 200, y: 100 }));
     expect(onCropChange.mock.lastCall?.[1]).toEqual({
       reason: 'image-load',
+      source: 'programmatic',
       event: expect.any(Event),
     });
   });
@@ -1246,7 +1293,9 @@ describe('imageCropper controlled zoom transaction (R185, R195)', () => {
     completeImage(el('image'));
     onCropChange.mockClear();
     await swap(rerender, props);
-    expect(onCropChange.mock.calls).toEqual([[null, { reason: 'image-load' }]]);
+    expect(onCropChange.mock.calls).toEqual([
+      [null, { reason: 'image-load', source: 'programmatic' }],
+    ]);
     expect(onZoomChange).toHaveBeenCalledWith(1, expect.objectContaining({ reason: 'image-load' }));
     completeImage(el('image'));
     expect(onCropChange).toHaveBeenCalledTimes(2);
@@ -1269,8 +1318,8 @@ describe('imageCropper controlled zoom transaction (R185, R195)', () => {
     await cachedSwap({ initial: 2, onCropChange, onZoomChange });
     expect(onZoomChange).toHaveBeenCalledTimes(1);
     expect(onCropChange.mock.calls).toEqual([
-      [null, { reason: 'image-load' }],
-      [cropAt(natural, 1, 1, { x: 200, y: 100 }), { reason: 'image-load' }],
+      [null, { reason: 'image-load', source: 'programmatic' }],
+      [cropAt(natural, 1, 1, { x: 200, y: 100 }), { reason: 'image-load', source: 'programmatic' }],
     ]);
     expect(el('selection').getAttribute('aria-valuetext')).toContain('Zoom 100%.');
     expect(el('image').style.transform).toBe(transformAt(1));
@@ -1282,8 +1331,8 @@ describe('imageCropper controlled zoom transaction (R185, R195)', () => {
     await cachedSwap({ initial: 2, accept: false, onCropChange, onZoomChange });
     expect(onZoomChange).toHaveBeenCalledWith(1, expect.objectContaining({ reason: 'image-load' }));
     expect(onCropChange.mock.calls).toEqual([
-      [null, { reason: 'image-load' }],
-      [cropAt(natural, 1, 2, { x: 200, y: 100 }), { reason: 'image-load' }],
+      [null, { reason: 'image-load', source: 'programmatic' }],
+      [cropAt(natural, 1, 2, { x: 200, y: 100 }), { reason: 'image-load', source: 'programmatic' }],
     ]);
     expect(el('selection').getAttribute('aria-valuetext')).toContain('Zoom 200%.');
     expect(el('image').style.transform).toBe(transformAt(2));

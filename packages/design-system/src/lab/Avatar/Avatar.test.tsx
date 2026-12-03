@@ -1,10 +1,12 @@
 // The DS Avatar suites (Avatar.test, .a11y, .testid, .analytics, .upload and AgentItem.test), ported
 // onto the lab parts, plus the lab-only cases: the status callback (R139, notification details), the
 // asChild merge order (D3), the type pins (R132), and look parity with `hidden` compared (R130).
+
 import { createRef, type FC, StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ChangeSource } from '@wallarm-org/behaviors';
 import { AgentAvatar } from '../../components/AgentAvatar';
 import { AgentGlyph } from '../../components/AgentGlyph';
 import * as DsIndex from '../../components/Avatar';
@@ -138,6 +140,18 @@ describe('Avatar', () => {
       expect.objectContaining({ reason: 'image-load' }),
     );
     expect(onStatusChange.mock.lastCall?.[1].event).toBeInstanceOf(Event);
+  });
+
+  it('onStatusChange details carry the source', async () => {
+    const onStatusChange = rs.fn();
+    renderAvatar({ src: '/me.png', name: 'Ada Lovelace', onStatusChange });
+    fireEvent.load(screen.getByTestId('av--image'));
+    await waitFor(() => expect(onStatusChange).toHaveBeenCalled());
+    expect(onStatusChange).toHaveBeenLastCalledWith('loaded', {
+      reason: 'image-load',
+      event: expect.any(Event),
+      source: 'programmatic',
+    });
   });
 
   it('falls back when the photo fails', async () => {
@@ -1372,7 +1386,10 @@ describe('Public API parity with components/Avatar', () => {
       Equals<AvatarSize, 'sm' | 'md' | 'lg' | 'xl'>,
       Equals<AvatarStatus, 'loading' | 'loaded' | 'error'>,
       Equals<AvatarStatusChangeReason, 'image-load' | 'image-error'>,
-      Equals<AvatarStatusChangeDetails, { reason: AvatarStatusChangeReason; event?: Event }>,
+      Equals<
+        AvatarStatusChangeDetails,
+        { reason: AvatarStatusChangeReason; event?: Event; source: ChangeSource }
+      >,
       Equals<
         Parameters<NonNullable<AvatarProps['onStatusChange']>>,
         ['loaded' | 'error', AvatarStatusChangeDetails]

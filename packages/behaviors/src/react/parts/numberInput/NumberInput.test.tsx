@@ -286,6 +286,7 @@ describe('NumberInput primitive', () => {
     expect(input().value).toBe('15');
     expect(onValueInvalid).toHaveBeenCalledWith(15, {
       reason: 'range-overflow',
+      source: 'keyboard',
       event: expect.any(FocusEvent),
       valueAsString: '15',
     });
@@ -450,6 +451,7 @@ describe('NumberInput primitive', () => {
     expect(input().value).toBe('5.5');
     expect(onValueCommit).toHaveBeenLastCalledWith(5.5, {
       reason: 'input-commit',
+      source: 'programmatic',
       event: expect.any(KeyboardEvent),
       valueAsString: '5.5',
     });
@@ -752,6 +754,7 @@ describe('NumberInput primitive', () => {
       act(() => api?.setValue(11));
       expect(onValueInvalid).toHaveBeenCalledWith(11, {
         reason: 'range-overflow',
+        source: 'programmatic',
         event: undefined,
         valueAsString: '11',
       });

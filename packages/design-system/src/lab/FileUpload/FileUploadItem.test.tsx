@@ -209,7 +209,7 @@ describe('FileUpload — row actions', () => {
     await waitFor(() =>
       expect(onFileReject).toHaveBeenLastCalledWith(
         [expect.objectContaining({ reasons: ['file-type'] })],
-        { reason: 'picker', event: expect.any(Event) },
+        { reason: 'picker', event: expect.any(Event), source: 'programmatic' },
       ),
     );
   });

@@ -1,11 +1,12 @@
-// The name check's warnings (`kernel/nameCheck.ts`), collected so a test setup can fail on them.
-const NAME_WARNING = /^\[behaviors\] \S+ (has no accessible name\.|labels nothing: )/;
+// The name check's warnings (`kernel/nameCheck.ts`) and the reason map's (`kernel/reasons.ts`),
+// collected so a test setup can fail on them.
+const NAME_WARNING = /^\[behaviors\] \S+ (has no accessible name\.|labels nothing: |reported `)/;
 
 let drain: (() => string[]) | undefined;
 
 /**
  * Wraps `console.warn` once, still calling the original, and returns a drain that hands back and
- * clears the name and label warnings seen so far. Every call returns the same drain.
+ * clears the name, label and reason-map warnings seen so far. Every call returns the same drain.
  * @experimental
  */
 export function collectNameWarnings(): () => string[] {

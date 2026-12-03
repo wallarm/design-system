@@ -1,18 +1,15 @@
-import type { ChangeDetails } from './types';
+import { changeSource, createDetails } from './source';
+import type { ChangeDetails, ChangeSource } from './types';
 
-/** Cancelable change details: pass the object through as is, since a spread drops `cancel()`. */
-// Outside any component: React Compiler bails out on object getters.
-/** @stable */
-export function changeDetails<R extends string>(reason: R, event?: Event): ChangeDetails<R> {
-  let canceled = false;
-  return {
-    reason,
-    event,
-    cancel() {
-      canceled = true;
-    },
-    get canceled() {
-      return canceled;
-    },
-  };
+/**
+ * Cancelable change details: pass the object through as is, since a spread drops `cancel()`.
+ * `source` defaults to the one the reason, the event and the running change give.
+ * @stable
+ */
+export function changeDetails<R extends string>(
+  reason: R,
+  event?: Event,
+  source: ChangeSource = changeSource(reason, event),
+): ChangeDetails<R> {
+  return createDetails({ reason, event }, source);
 }

@@ -4,9 +4,11 @@ import { collectNameWarnings } from './nameWarnings';
 const NAME =
   '[behaviors] tabs.trigger has no accessible name. Add text, aria-label or aria-labelledby.';
 const LABEL = '[behaviors] field.label labels nothing: no element has id "x".';
+const REASON =
+  "[behaviors] r1 reported `escape` with a MouseEvent (`click`), which the reason map doesn't list.";
 
 // R241: this file lets warnings reach the drain on purpose, and empties it before each test ends.
-it('drains the name and label warnings only, from one shared buffer', () => {
+it('drains the name, label and reason-map warnings only, from one shared buffer', () => {
   const drain = collectNameWarnings();
   expect(collectNameWarnings()).toBe(drain);
   // biome-ignore lint/suspicious/noConsole: the drain reads console.warn
@@ -15,7 +17,9 @@ it('drains the name and label warnings only, from one shared buffer', () => {
   console.warn('[behaviors] something else');
   // biome-ignore lint/suspicious/noConsole: the drain reads console.warn
   console.warn(LABEL);
-  expect(drain()).toEqual([NAME, LABEL]);
+  // biome-ignore lint/suspicious/noConsole: the drain reads console.warn
+  console.warn(REASON);
+  expect(drain()).toEqual([NAME, LABEL, REASON]);
   expect(drain()).toEqual([]);
 });
 

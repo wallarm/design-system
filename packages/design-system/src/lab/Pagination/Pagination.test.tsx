@@ -1001,7 +1001,12 @@ describe('Public API (pagination-api)', () => {
 
 describe('useClientPagination (lab-owned)', () => {
   const data = Array.from({ length: 45 }, (_, i) => i + 1);
-  const details = { reason: 'item-press', cancel: () => undefined, canceled: false } as const;
+  const details = {
+    reason: 'item-press',
+    source: 'mouse',
+    cancel: () => undefined,
+    canceled: false,
+  } as const;
 
   it('returns total, the first page and its slice', () => {
     const { result } = renderHook(() => useClientPagination(data));

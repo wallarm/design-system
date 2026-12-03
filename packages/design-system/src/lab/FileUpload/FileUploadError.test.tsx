@@ -29,7 +29,7 @@ describe('FileUpload — rejections', () => {
     expect(byTestId('fu--dropzone')).toHaveAttribute('aria-describedby', error.id);
     expect(onFileReject).toHaveBeenCalledWith(
       [expect.objectContaining({ reasons: ['file-type'] })],
-      { reason: 'picker', event: expect.any(Event) },
+      { reason: 'picker', event: expect.any(Event), source: 'programmatic' },
     );
   });
 

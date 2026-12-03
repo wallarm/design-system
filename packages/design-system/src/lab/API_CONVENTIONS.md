@@ -63,17 +63,23 @@ state". Its Pagination uses `page` / `defaultPage` / `onPageChange` (`core/.../p
 ## 2. Callback shape: `(value, details)`, always
 
 **Rule.** Every state callback is `on<Key>Change(next, details)`. The new value comes first, bare;
-`details` is the kernel `ChangeDetails<Reason>` (`reason`, `event?`, `cancel()`, `canceled`) plus
+`details` is the kernel `ChangeDetails<Reason>` (`reason`, `event?`, `source`, `cancel()`,
+`canceled`) plus
 named extra keys (`pageSize`, `valueAsNumber`, `index`, ...). No callback receives only an object,
 and none receives only the value with no details. Action handlers (`onSelect`) get
 `(details)` with at least `event`.
 
-Notification callbacks get `(value, { reason, event?, ...extra })` with **no** `cancel()` /
+Notification callbacks get `(value, { reason, event?, source, ...extra })` with **no** `cancel()` /
 `canceled`: read-only state (Avatar `onStatusChange`), commits (`onValueCommit`) and rejected
 input (`onValueInvalid(char, { index, event? })`). A veto there either means nothing or leaves the
-UI wrong (a loaded photo kept hidden). The lab wrapper builds a fresh `{ reason, event }` object
-for these; for cancelable callbacks it passes the kernel's details object through **as is**
+UI wrong (a loaded photo kept hidden). The lab wrapper builds a fresh `{ reason, event, source }`
+object for these; for cancelable callbacks it passes the kernel's details object through **as is**
 (`cancel()` / `canceled` close over kernel state, so a spread copy breaks the veto).
+
+`source` says how the user caused it (`mouse`, `touch`, `pen`, `keyboard`, `virtual`,
+`programmatic`, `agent`; UI SDK's union), for analytics and focus choices, never for behavior. Every
+exported `…Details` type carries it (gate: `conventions.test.ts`). Keep the source after an
+`await`: wrap the later change in `withSource(details.source, …)` (`@wallarm-org/behaviors`).
 
 All callback props use property syntax (`onX?: (value, details) => void`), never method syntax
 (`onX?(…)`), so `strictFunctionTypes` checks handlers contravariantly.
@@ -140,7 +146,8 @@ vocabulary as the kernel spells it today (`item-press`, `trigger-press`, `previo
 `zoom-press`, `fit-press`, and the highlight word `close`, ...), never a component-private
 synonym. `escape` is the only dismiss word; specific keys are `<name>-key` (`step-key`,
 `zoom-key`, `move-key`, `delete-key`, `connect-key`, `trigger-key`) (R202). `imperative` is a
-kernel api call with no user event, never a user action (R203). `parent-close` is a layer reason:
+kernel api call with no user event, never a user action (R203). `source` is not part of the
+reason; never encode `agent` into a reason (R203). `parent-close` is a layer reason:
 the kernel sends it to an open overlay whose logical parent layer closes. `zoom-input` is a zoom
 set from outside the crop surface, such as a slider driving a controlled `zoom`; `zoom-input` and
 `aspect-ratio-change` keep their UI SDK spellings. Renaming a kernel reason (e.g. `escape` → UI
@@ -434,7 +441,7 @@ is `<Component>State`. No `Ark*`, no `Ds*` aliases in public names.
 | `data-open` / `data-checked` presence attrs | `data-state` | DS CSS and look parity key on it |
 | `TabsTab`, `TabsPanel`, `AccordionPanel` | `TabsTrigger`, `TabsContent`, `AccordionContent` | rename-only churn |
 | `delay` | `openDelay` | rename-only churn |
-| controllers, `T extends string` generics on value roots, `source` in details, `dismissible` / `onDismissAttempt`, `pending` actions | — | additive; defer until asked |
+| controllers, `T extends string` generics on value roots, `dismissible` / `onDismissAttempt`, `pending` actions | — | additive; defer until asked |
 
 ## 15. Migration ledger and transforms
 

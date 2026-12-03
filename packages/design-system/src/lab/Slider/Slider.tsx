@@ -1,7 +1,9 @@
 import { type FC, type ReactNode, type Ref, useState } from 'react';
 import {
   type ChangeDetails,
+  type ChangeSource,
   normalizeSliderValues,
+  type SliderCommitDetails,
   type SliderReason,
 } from '@wallarm-org/behaviors';
 import { SliderRoot, useMergedRef } from '@wallarm-org/behaviors/react';
@@ -21,13 +23,14 @@ export type SliderValueCommitReason = SliderValueChangeReason;
 export interface SliderValueCommitDetails {
   reason: SliderValueCommitReason;
   event?: Event;
+  /** How the user caused it, like `keyboard`; `programmatic` for a script, `agent` for an agent. */
+  source: ChangeSource;
+  /** The index of the thumb that moved. */
+  thumb: number;
 }
 
 type KernelValueChange = (value: number[], details: ChangeDetails<SliderReason>) => void;
-type KernelValueCommit = (
-  value: number[],
-  details: { reason: SliderReason; event?: Event },
-) => void;
+type KernelValueCommit = (value: number[], details: SliderCommitDetails) => void;
 
 export interface SliderProps extends TestableProps {
   /** One entry per thumb: `[n]` single, `[low, high]` range. */

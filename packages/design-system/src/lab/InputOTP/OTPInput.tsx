@@ -1,5 +1,5 @@
 import type { ComponentProps, FC, ReactNode, Ref } from 'react';
-import type { ChangeDetails, OtpInputOptions } from '@wallarm-org/behaviors';
+import type { ChangeDetails, ChangeSource, OtpInputOptions } from '@wallarm-org/behaviors';
 import {
   OtpInputControl,
   OtpInputHiddenInput,
@@ -29,12 +29,16 @@ export type OTPInputValueCommitReason = 'input-change' | 'paste' | 'imperative';
 export interface OTPInputValueCommitDetails {
   reason: OTPInputValueCommitReason;
   event?: Event;
+  /** How the user caused it, like `keyboard`; `programmatic` for a script, `agent` for an agent. */
+  source: ChangeSource;
 }
 
 export interface OTPInputValueInvalidDetails {
   /** The focused cell. */
   index: number;
   event?: Event;
+  /** How the user caused it, like `keyboard`; `programmatic` for a script, `agent` for an agent. */
+  source: ChangeSource;
 }
 
 export interface OTPInputTranslations {
@@ -153,7 +157,11 @@ export const OTPInput: FC<OTPInputProps> = ({
   const handleValueChange: OtpInputOptions['onValueChange'] = (_cells, details) =>
     onValueChange?.(details.valueAsString, details as OTPInputValueChangeDetails);
   const handleValueCommit: OtpInputOptions['onValueCommit'] = (_cells, details) =>
-    onValueCommit?.(details.valueAsString, { reason: details.reason, event: details.event });
+    onValueCommit?.(details.valueAsString, {
+      reason: details.reason,
+      event: details.event,
+      source: details.source,
+    });
 
   // groupSize 0: one group, no separator. The last group is short when count % groupSize ≠ 0.
   const size = groupSize > 0 ? groupSize : count;
