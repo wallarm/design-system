@@ -74,6 +74,7 @@ import {
   OverlayProvider,
   type OverlayProps,
   useOverlay,
+  useOverlayGuard,
 } from '@wallarm-org/design-system/OverlayManager';
 import { useToast } from '@wallarm-org/design-system/Toast';
 
@@ -85,10 +86,8 @@ interface DeleteUserDialogProps extends OverlayProps<boolean> {
 export const DeleteUserDialog = ({ userId, userName, controller }: DeleteUserDialogProps) => {
   const deleteUser = useDeleteUser(); // the app's mutation hook
   const toast = useToast();
-  // Ignore close requests while the request runs.
-  const handleOpenChange = (open: boolean) => {
-    if (!deleteUser.isPending) controller.rootProps.onOpenChange(open);
-  };
+  // Ignore close requests (Escape, outside click, the close X) while the request runs.
+  useOverlayGuard({ block: deleteUser.isPending });
   // Close only on success; on failure it stays open. The success toast lives here too: a forced
   // close (navigation) resolves open() with undefined even when the request then succeeds.
   const handleConfirm = async () => {
@@ -103,7 +102,7 @@ export const DeleteUserDialog = ({ userId, userName, controller }: DeleteUserDia
     toast.create({ type: 'default', title: 'User deleted' });
   };
   return (
-    <Dialog {...controller.rootProps} onOpenChange={handleOpenChange} width={400}>
+    <Dialog {...controller.rootProps} width={400}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Delete user?</DialogTitle>

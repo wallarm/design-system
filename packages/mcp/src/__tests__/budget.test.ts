@@ -71,6 +71,12 @@ describe.skipIf(!hasRealMetadata)('response budget (real metadata)', () => {
     }
   });
 
+  it('serves the OverlayManager usage doc on one page', () => {
+    const c = metadata.components.find(x => x.name === 'OverlayManager');
+    expect(c).toBeDefined();
+    expect(formatComponent(c!, { section: 'docs/usage' })).not.toContain('Page 1/');
+  });
+
   it('every token category stays under the limit', () => {
     for (const category of metadata.tokens) {
       for (const text of allPages(page =>
@@ -128,9 +134,27 @@ describe.skipIf(!hasRealMetadata)('response budget (real metadata)', () => {
     expect(searchComponents(metadata, 'notification center')[0]?.name).toBe('NotificationCenter');
   });
 
-  it.each(['useOverlay', 'defineOverlay', 'OverlayProvider', 'dialog manager', 'drawer manager'])(
-    '"%s" finds OverlayManager first',
-    query => expect(searchComponents(metadata, query)[0]?.name).toBe('OverlayManager'),
+  it.each([
+    'useOverlay',
+    'defineOverlay',
+    'OverlayProvider',
+    'dialog manager',
+    'drawer manager',
+    'overlay guard',
+    'unsaved changes guard',
+  ])('"%s" finds OverlayManager first', query =>
+    expect(searchComponents(metadata, query)[0]?.name).toBe('OverlayManager'),
+  );
+
+  it.each(['overlay skeleton', 'drawer skeleton', 'dialog skeleton'])(
+    '"%s" finds Drawer, Dialog and OverlayManager first',
+    query =>
+      expect(
+        searchComponents(metadata, query)
+          .slice(0, 3)
+          .map(c => c.name)
+          .sort(),
+      ).toEqual(['Dialog', 'Drawer', 'OverlayManager']),
   );
 
   it('"overlay" still finds the Overlay backdrop first', () =>
