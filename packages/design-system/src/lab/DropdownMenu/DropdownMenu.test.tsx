@@ -6,11 +6,20 @@ import type { ComponentProps, ReactElement, Ref } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type ChangeDetails, type PositionOptions, topLayer } from '@wallarm-org/behaviors';
+import {
+  type ChangeDetails,
+  type MenuData,
+  type PositionOptions,
+  topLayer,
+} from '@wallarm-org/behaviors';
+import { MenuItems } from '@wallarm-org/behaviors/react';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { Button } from '../../components/Button';
 import * as Ark from '../../components/DropdownMenu';
-import { dropdownMenuClassNames } from '../../components/DropdownMenu/classes';
+import {
+  dropdownMenuClassNames,
+  dropdownMenuItemVariants,
+} from '../../components/DropdownMenu/classes';
 import { Kbd, KbdGroup } from '../../components/Kbd';
 import { CirclePlus, Earth, LayoutTemplate, Plus } from '../../icons';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
@@ -31,6 +40,7 @@ import {
   DropdownMenuContextTrigger,
   type DropdownMenuContextTriggerProps,
   type DropdownMenuFooterProps,
+  DropdownMenuGroup,
   type DropdownMenuGroupProps,
   type DropdownMenuHighlightChangeDetails,
   type DropdownMenuHighlightChangeReason,
@@ -44,6 +54,7 @@ import {
   type DropdownMenuItemProps,
   type DropdownMenuItemSelectDetails,
   type DropdownMenuItemTextProps,
+  DropdownMenuLabel,
   type DropdownMenuOpenChangeDetails,
   type DropdownMenuOpenChangeReason,
   type DropdownMenuProps,
@@ -53,6 +64,7 @@ import {
   type DropdownMenuRadioGroupValueChangeReason,
   DropdownMenuRadioItem,
   type DropdownMenuRadioItemProps,
+  DropdownMenuSeparator,
   type DropdownMenuShortcutProps,
   DropdownMenuTrigger,
   DropdownMenuTriggerItem,
@@ -1358,6 +1370,127 @@ describe('Logical parent close (step 10, R149)', () => {
     expect(onOpenChange).toHaveBeenCalledWith(
       false,
       expect.objectContaining({ reason: 'parent-close' }),
+    );
+  });
+});
+
+describe('Data (L2-02, R329)', () => {
+  const parts = {
+    Item: DropdownMenuItem,
+    Group: DropdownMenuGroup,
+    GroupLabel: DropdownMenuLabel,
+    Separator: DropdownMenuSeparator,
+    CheckboxItem: DropdownMenuCheckboxItem,
+    RadioGroup: DropdownMenuRadioGroup,
+    RadioItem: DropdownMenuRadioItem,
+    TriggerItem: DropdownMenuTriggerItem,
+    Root: DropdownMenu,
+    Content: DropdownMenuContent,
+  };
+  const destructive = (entry: MenuData[number]) =>
+    typeof entry === 'object' && 'destructive' in entry && entry.destructive
+      ? { variant: 'destructive' }
+      : {};
+
+  const menu = (
+    checked: boolean | undefined,
+    onCheckedChange?: (value: string, checked: boolean) => void,
+  ) => {
+    const items: MenuData = [
+      {
+        type: 'group',
+        label: 'File',
+        items: ['open', { value: 'delete', label: 'Delete', destructive: true, shortcut: 'Mod+D' }],
+      },
+      { type: 'separator' },
+      { type: 'checkbox', value: 'wrap', label: 'Wrap' },
+      { type: 'checkbox', value: 'bold', label: 'Bold', checked },
+      {
+        type: 'radio-group',
+        name: 'sort',
+        label: 'Sort',
+        defaultValue: 'name',
+        items: [
+          { value: 'name', label: 'Name' },
+          { value: 'date', label: 'Date' },
+        ],
+      },
+      { type: 'submenu', label: 'Share', items: ['email'] },
+    ];
+    return (
+      <DropdownMenu defaultOpen data-testid='data-menu'>
+        <DropdownMenuTrigger>Open</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <MenuItems
+            items={items}
+            parts={parts}
+            itemProps={destructive}
+            onCheckedChange={onCheckedChange}
+          />
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  };
+
+  it('MenuItems renders data with the lab parts', async () => {
+    const onCheckedChange = rs.fn();
+    const view = render(menu(false, onCheckedChange));
+    await frame();
+    // The group and the radio group.
+    const [group, radioGroup] = screen.getAllByRole('group');
+    expect(group).toContainElement(screen.getByRole('menuitem', { name: 'open' }));
+    expect(radioGroup).toContainElement(screen.getByRole('menuitemradio', { name: 'Name' }));
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveClass(
+      ...dropdownMenuItemVariants({ variant: 'destructive', inset: false }).split(' '),
+    );
+    expect(screen.getByRole('separator')).toBeInTheDocument();
+
+    // The uncontrolled checkbox toggles.
+    const wrap = screen.getByRole('menuitemcheckbox', { name: 'Wrap' });
+    expect(wrap).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(wrap);
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Wrap' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(onCheckedChange).toHaveBeenLastCalledWith('wrap', true);
+
+    // A controlled one toggles through onCheckedChange.
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Bold' }));
+    expect(onCheckedChange).toHaveBeenLastCalledWith('bold', true);
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Bold' })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+    view.rerender(menu(true, onCheckedChange));
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Bold' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+
+    // The radio group.
+    expect(screen.getByRole('menuitemradio', { name: 'Name' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Date' }));
+    expect(screen.getByRole('menuitemradio', { name: 'Date' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+
+    // The submenu.
+    const share = screen.getByRole('menuitem', { name: 'Share' });
+    expect(share).toHaveAttribute('aria-haspopup', 'menu');
+    await userEvent.click(share);
+    await frame();
+    expect(await screen.findByRole('menuitem', { name: 'email' })).toBeInTheDocument();
+
+    const attributes = [...document.querySelectorAll('[role^="menu"], [role="group"]')].flatMap(
+      el => el.getAttributeNames(),
+    );
+    expect(attributes.filter(name => /^(name|destructive|shortcut|keywords)$/.test(name))).toEqual(
+      [],
     );
   });
 });

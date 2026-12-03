@@ -204,6 +204,15 @@ export {
   toggledKeys,
 } from './collections/listboxRange';
 export {
+  LIST_DATA_SCHEMA,
+  type ListData,
+  type ListItemData,
+  listDataProblems,
+  MENU_DATA_SCHEMA,
+  type MenuData,
+  menuDataProblems,
+} from './collections/listData';
+export {
   type ChangeReason,
   createKeySelection,
   type KeySelection,
