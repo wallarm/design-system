@@ -1,5 +1,6 @@
 import { type FC, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import { confirm } from '@wallarm-org/behaviors';
 import { Button } from '../../components/Button';
 import { DIALOG_SIZES } from '../../components/Dialog/constants';
 import * as ArkStories from '../../components/Dialog/Dialog.stories';
@@ -41,6 +42,7 @@ import {
 } from '../Select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../Tabs';
 import {
+  ConfirmHost,
   Dialog,
   DialogBody,
   DialogClose,
@@ -692,6 +694,35 @@ export const Controlled: Story = () => {
         <p className={label}>Ark</p>
         <Ark.Controlled />
       </div>
+    </VStack>
+  );
+};
+
+/**
+ * Lab only: `await confirm({ … })` from `@wallarm-org/behaviors` asks through the `ConfirmHost`
+ * mounted once near the root, and resolves `true` for the agreeing button. `requiresHuman` refuses
+ * an agent's press on it.
+ */
+export const Confirm: Story = () => {
+  const [answer, setAnswer] = useState('Not asked yet');
+  const handleDelete = async () => {
+    const agreed = await confirm({
+      title: 'Delete project?',
+      description: 'Its rules and history are removed for good.',
+      confirmLabel: 'Delete',
+      tone: 'destructive',
+      requiresHuman: true,
+    });
+    setAnswer(agreed ? 'Deleted' : 'Kept');
+  };
+
+  return (
+    <VStack gap={16}>
+      <ConfirmHost data-testid='confirm-dialog' />
+      <Button variant='outline' color='neutral' data-testid='delete' onClick={handleDelete}>
+        Delete project
+      </Button>
+      <Text data-testid='answer'>{answer}</Text>
     </VStack>
   );
 };

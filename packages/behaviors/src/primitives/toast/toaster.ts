@@ -169,7 +169,10 @@ function registered(store: ToastStore): ToastStore {
     }
     for (const toast of toasts) {
       if (!mounted.has(toast.id)) {
-        mounted.set(toast.id, overlays.mount('toaster', toast, overlays.hasHost));
+        mounted.set(
+          toast.id,
+          overlays.mount('toaster', toast, () => overlays.hasHost('toaster')),
+        );
       }
     }
   });

@@ -4,7 +4,9 @@
 import { Activity } from 'react';
 import { afterEach, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
+import type { DialogApi } from '../primitives/dialog/dialogPrimitive';
 import { createParts } from '../react/createParts';
+import * as Dialog from '../react/parts/dialog/Dialog';
 import { createController, isControllerAttached } from './controller';
 import { definePrimitive } from './definePrimitive';
 
@@ -194,4 +196,42 @@ it("a controller that isn't attached is never taken for a promise, a ref or a Re
   expect(controller.$$typeof).toBeUndefined();
   expect(controller.constructor).toBeUndefined();
   expect(await Promise.resolve(controller)).toBe(controller);
+});
+
+// After UI SDK 2433a836, on a dialog: our apis have no `subscribe`, so the controller forwards to the
+// attached instance's store.
+it("a controller's subscribers hear its instance attach, change and leave, and the next one too", () => {
+  const controller = createController<DialogApi>();
+  const listener = rs.fn();
+  const calls = () => listener.mock.calls.length;
+  const stop = controller.subscribe(listener);
+  const dialog = (id: string) => (
+    <Dialog.Root controller={controller}>
+      <Dialog.Content data-testid={id} aria-label={id} />
+    </Dialog.Root>
+  );
+  const first = render(dialog('first'));
+  expect(calls()).toBe(1);
+  act(() => {
+    controller.setOpen(true);
+  });
+  expect(calls()).toBeGreaterThan(1);
+  expect(controller.isOpen()).toBe(true);
+  const beforeLeave = calls();
+  first.unmount();
+  expect(calls()).toBe(beforeLeave + 1);
+  expect(controller.isOpen()).toBeUndefined();
+  const second = render(dialog('second'));
+  expect(calls()).toBe(beforeLeave + 2);
+  act(() => {
+    controller.setOpen(true);
+  });
+  const stopped = calls();
+  expect(stopped).toBeGreaterThan(beforeLeave + 2);
+  stop();
+  act(() => {
+    controller.setOpen(false);
+  });
+  expect(calls()).toBe(stopped);
+  second.unmount();
 });

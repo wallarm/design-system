@@ -15,10 +15,15 @@ export function isControllerAttached(controller: unknown): boolean {
   return !!(controller as { [attached]?: boolean } | undefined)?.[attached];
 }
 
-// Hands an instance's api to a controller. Hidden behind a symbol, so the
-// controller's public surface is only its methods.
-function attachController(controller: unknown, api: unknown) {
-  (controller as { [attach]?: (api: unknown) => void } | undefined)?.[attach]?.(api);
+type Subscribe = (listener: () => void) => () => void;
+
+// Hands an instance's api to a controller, with what its `subscribe` listens to (ours: the store,
+// when the api has no `subscribe`). Hidden behind a symbol, so the controller's public surface is
+// only its methods.
+function attachController(controller: unknown, api: unknown, subscribe?: Subscribe) {
+  (controller as { [attach]?: (api: unknown, subscribe?: Subscribe) => void } | undefined)?.[
+    attach
+  ]?.(api, subscribe);
 }
 
 // Takes an instance's api back from a controller, if it's still the one attached.
@@ -39,6 +44,19 @@ const methodName = (key: PropertyKey) =>
 const isRead = (key: PropertyKey) => typeof key === 'string' && /^(is|get|has|can)[A-Z]/.test(key);
 
 /**
+ * What every controller has besides its api's methods.
+ * @experimental
+ */
+export interface ControllerSubscription {
+  /**
+   * Calls `listener` whenever the attached instance changes, and when an instance attaches or
+   * leaves. Kept across instances, so one added before anything attaches hears it attach.
+   * Returns a function that stops it.
+   */
+  subscribe(listener: () => void): () => void;
+}
+
+/**
  * A handle created outside any component and passed as the `controller` option.
  * Calls go to the instance it is attached to. Before it attaches, and once that
  * instance is gone, its methods do nothing and return undefined. Development
@@ -48,8 +66,9 @@ const isRead = (key: PropertyKey) => typeof key === 'string' && /^(is|get|has|ca
  * controller never hands it out.
  * @experimental
  */
-export function createController<Api extends object>(): Api {
+export function createController<Api extends object>(): Api & ControllerSubscription {
   let current: Api | undefined;
+  let currentSubscribe: Subscribe | undefined;
   let hasAttached = false;
   // One function per method, kept across reads, which calls the method of
   // whichever instance is attached when it's called.
@@ -81,21 +100,48 @@ export function createController<Api extends object>(): Api {
   };
   const isMember = (key: PropertyKey) =>
     key !== 'internal' && !!current && Object.hasOwn(current, key);
+
+  // Listeners stay with the controller, so one added before an instance
+  // attaches hears it attach, and keeps hearing whichever instance has it.
+  const listeners = new Map<() => void, (() => void) | undefined>();
+  const listen = (listener: () => void) => currentSubscribe?.(listener);
+  const relisten = () =>
+    listeners.forEach((stop, listener) => {
+      stop?.();
+      listeners.set(listener, listen(listener));
+      listener();
+    });
+  function subscribe(listener: () => void) {
+    if (!listeners.has(listener)) listeners.set(listener, listen(listener));
+    return () => {
+      listeners.get(listener)?.();
+      listeners.delete(listener);
+    };
+  }
   // A target without a prototype, so a framework's proxy never asks `has` before anything attaches.
-  return new Proxy(Object.create(null) as Api, {
+  return new Proxy(Object.create(null) as Api & ControllerSubscription, {
     get(_, key) {
       if (key === attach) {
-        return (api: Api) => {
+        return (api: Api, given?: Subscribe) => {
           current = api;
+          // An older copy passes no `subscribe`: the api's own, if it has one.
+          const own = (api as { subscribe?: unknown }).subscribe;
+          currentSubscribe =
+            given ?? (typeof own === 'function' ? (own.bind(api) as Subscribe) : undefined);
           if (DEV) hasAttached = true;
+          relisten();
         };
       }
       if (key === attached) return current !== undefined;
       if (key === detach) {
         return (api: Api) => {
-          if (current === api) current = undefined;
+          if (current !== api) return;
+          current = undefined;
+          currentSubscribe = undefined;
+          relisten();
         };
       }
+      if (key === 'subscribe') return subscribe;
       return memberOf(key);
     },
     has: (_, key) => isMember(key),
@@ -113,15 +159,18 @@ export function createController<Api extends object>(): Api {
  * @internal
  */
 export function connectController(
-  ctx: Pick<PrimitiveContext<unknown, unknown>, 'options' | 'onConnect' | 'onOptions'>,
+  ctx: Pick<PrimitiveContext<unknown, unknown>, 'options' | 'onConnect' | 'onOptions' | 'store'>,
   api: unknown,
 ) {
+  // C8: the api's own `subscribe`, else the instance's store.
+  const own = (api as { subscribe?: unknown } | null)?.subscribe;
+  const subscribe = typeof own === 'function' ? (own.bind(api) as Subscribe) : ctx.store.subscribe;
   const controllerOf = () => (ctx.options() as { controller?: unknown } | undefined)?.controller;
   let current = controllerOf();
   let kept = false;
   ctx.onConnect(() => {
     kept = true;
-    attachController(current, api);
+    attachController(current, api, subscribe);
     return () => {
       kept = false;
       detachController(current, api);
@@ -135,6 +184,6 @@ export function connectController(
     // Swapped for another, the old controller lets go, unless another instance has it now.
     detachController(current, api);
     current = controller;
-    if (kept) attachController(controller, api);
+    if (kept) attachController(controller, api, subscribe);
   });
 }

@@ -525,6 +525,7 @@ Additive, so any time and with no migration (R214). Each line names its recon id
   every input.
 - SC3: SegmentedControl `invalid` / `required` / `readOnly` / `form` (no DS oracle, R213).
 - Controllers (`create<Name>Controller()`, §12); a DS `Link` twin (`Link type` stays, R209).
+- L2-06: `confirm()` renders through `ConfirmHost`; no lab controller is exported.
 - An author `id` on a part with a kernel id, with the kernel re-deriving the aria references from
   it (§11, R226).
 
@@ -561,3 +562,4 @@ are not scanned and need none: without an `agent` key the bridge offers them no 
 - An agent change has reason `imperative` where the api takes one, else the pressed part's own
   (`press` for a checkbox, `item-press` for a list's item), with `source: 'agent'`. A reason union
   never gains `agent`.
+- `requiresHuman` marks the agreeing button `data-agent-human`, so an agent step on it is refused.

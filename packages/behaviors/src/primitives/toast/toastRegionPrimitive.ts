@@ -288,7 +288,7 @@ function createRegion(
       const offStore = toastStore().subscribe(sync);
       const offState = store.subscribe(paint);
       // A connected region is the overlay host the shared toaster's entries need (R274).
-      const detach = overlays.attachHost();
+      const detach = overlays.attachHost('toaster');
       sync();
       return () => {
         detach();
