@@ -40,10 +40,13 @@ export type PopoverReason =
 
 /** @stable */
 export interface PopoverOptions {
+  /** Whether it is open; pass it with `onOpenChange` to control it. */
   open?: boolean;
+  /** Whether it starts open, uncontrolled. */
   defaultOpen?: boolean;
   /** Called once the content has finished animating in (`true`), or out and unmounted (`false`). */
   onOpenChangeComplete?: (open: boolean) => void;
+  /** Called before it opens or closes; `details.cancel()` keeps it as it is. */
   onOpenChange?: (open: boolean, details: ChangeDetails<PopoverReason>) => void;
   /** Where the content sits; `autoPosition`'s defaults when not given. */
   positioning?: PositionOptions;

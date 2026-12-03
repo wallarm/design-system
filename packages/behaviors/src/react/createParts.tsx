@@ -494,6 +494,19 @@ interface PrimitiveScope {
 
 const scopes = new WeakMap<object, PrimitiveScope>();
 
+/** A generated part: its slot, component name and `data-slot`. @internal */
+export interface PartInfo {
+  slot: string;
+  displayName: string;
+  dataSlot: string;
+}
+
+/**
+ * Every part `createParts` made for a primitive, by primitive (all its part sets), for the docs
+ * generator's part reference. Written once per `createParts` call, at module load. @internal
+ */
+export const PARTS_INFO = new WeakMap<object, PartInfo[]>();
+
 /** `primitive`'s contexts, made on first use. Internal: read by `usePart`/`useNearest`. */
 function scopeOf(primitive: object): PrimitiveScope {
   let scope = scopes.get(primitive);
@@ -649,6 +662,14 @@ export function createParts<
         ? { name: primitive.name, slot, def, tag: spec.as, dataSlot: spec.slot }
         : { name: primitive.name, slot, def, tag: spec };
     const displayName = `${name}${pascal(slot)}`;
+    const info = PARTS_INFO.get(primitive) ?? [];
+    if (!info.some(known => known.displayName === displayName))
+      info.push({
+        slot,
+        displayName,
+        dataSlot: part.dataSlot ?? (slot === 'root' ? primitive.name : `${primitive.name}-${slot}`),
+      });
+    PARTS_INFO.set(primitive, info);
 
     const Root = (props: Record<string, unknown>) => {
       const handle = usePrimitive(kernel, props as O);

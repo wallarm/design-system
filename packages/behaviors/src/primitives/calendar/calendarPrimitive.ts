@@ -86,6 +86,7 @@ export interface CalendarOptions {
   mode?: 'single' | 'range';
   /** Pass it to control the value. A range is `[start, null]` while its end is being picked. */
   value?: CalendarValue | null;
+  /** The value at first, uncontrolled. */
   defaultValue?: CalendarValue | null;
   /** After every pick, a range's start too. `details.cancel()` keeps the value. */
   onValueChange?: (
@@ -94,9 +95,13 @@ export interface CalendarOptions {
   ) => void;
   /** The first visible month. Default: the value's, else today's, once connected. */
   month?: ISOMonth;
+  /** The first visible month at first, uncontrolled. */
   defaultMonth?: ISOMonth;
+  /** Called before the visible month changes; `details.cancel()` keeps it. */
   onMonthChange?: (month: ISOMonth, details: ChangeDetails<CalendarMonthReason>) => void;
+  /** The earliest date that can be picked. */
   min?: ISODate;
+  /** The latest date that can be picked. */
   max?: ISODate;
   /** Dates that can't be picked; they stay focusable. */
   unavailable?: DateMatchers;
@@ -118,7 +123,9 @@ export interface CalendarOptions {
   fixedWeeks?: boolean;
   /** Days of the months around show at the outer edges. Default true. */
   showOutsideDays?: boolean;
+  /** Dates stay focusable and the months turn, but nothing picks a date. */
   readOnly?: boolean;
+  /** Disables every date and the month buttons. */
   disabled?: boolean;
   /**
    * Single mode: a date-only write (a pick, a preset, `setValue`) gets a time, the value's,

@@ -42,23 +42,34 @@ export type CanvasSelectionReason = 'item-press' | 'escape' | 'lasso' | 'imperat
 
 /** @experimental */
 export interface CanvasOptions {
+  /** The nodes to draw, each with its key, label and ports. */
   nodes: CanvasNodeData[];
+  /** Node positions by key; pass it with `onPositionsChange` to control them. */
   positions?: Record<string, MovePoint>;
+  /** Node positions at first, uncontrolled. */
   defaultPositions?: Record<string, MovePoint>;
+  /** Called before nodes move (a drag drop or a move key); `details.cancel()` keeps them. */
   onPositionsChange?: (
     positions: Record<string, MovePoint>,
     details: ChangeDetails<MoveReason>,
   ) => void;
+  /** The connections between ports; pass it with `onEdgesChange` to control them. */
   edges?: CanvasEdgeData[];
+  /** The connections at first, uncontrolled. */
   defaultEdges?: CanvasEdgeData[];
+  /** Called before a connection is made or removed; `details.cancel()` keeps the edges. */
   onEdgesChange?: (edges: CanvasEdgeData[], details: ChangeDetails<CanvasEdgesReason>) => void;
   /** The selected node keys (UI SDK's `selected`). */
   selection?: string[];
+  /** The selected node keys at first, uncontrolled. */
   defaultSelection?: string[];
+  /** Called before the selection changes; `details.cancel()` keeps it. */
   onSelectionChange?: (selection: string[], details: ChangeDetails<CanvasSelectionReason>) => void;
   /** The viewport. With neither this nor `defaultViewport`, every node is fitted a frame after mounting (UI SDK's only mode). */
   viewport?: Viewport;
+  /** The viewport at first, uncontrolled. */
   defaultViewport?: Viewport;
+  /** Called before the viewport pans or zooms; `details.cancel()` keeps it. */
   onViewportChange?: (viewport: Viewport, details: ChangeDetails<ViewportReason>) => void;
   /** Defaults to 140 × 48. */
   nodeSize?: { width: number; height: number };
@@ -109,7 +120,11 @@ const all =
     for (const cleanup of [...cleanups].reverse()) cleanup();
   };
 
-/** @experimental */
+/**
+ * Canvas (a node editor): nodes moved by pointer or arrow keys on a world that pans and zooms,
+ * wired port to port, and selected by a press or a lasso.
+ * @experimental
+ */
 export const canvas = definePrimitive({
   name: 'canvas',
   options: {

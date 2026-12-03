@@ -30,9 +30,11 @@ export interface PaginationOptions {
   ) => void;
   /** How many items there are. Defaults to 1; 0 gives no pages. */
   total?: number;
+  /** Items per page; pass it with `onPageSizeChange` to control it. */
   pageSize?: number;
   /** Defaults to 10. */
   defaultPageSize?: number;
+  /** Called before the page size changes; `details.cancel()` keeps it. */
   onPageSizeChange?: (pageSize: number, details: ChangeDetails<PaginationReason>) => void;
   /** Pages shown on each side of the current one. Defaults to 1. */
   siblings?: number;

@@ -14,16 +14,21 @@ export type CheckboxGroupReason = 'item-press' | 'reset';
 
 /** @experimental */
 export interface CheckboxOptions {
+  /** Checked, unchecked or `indeterminate`; pass it with `onCheckedChange` to control it. */
   checked?: CheckedState;
+  /** The checked state at first, uncontrolled. */
   defaultChecked?: CheckedState;
   /** Called before the change; `details.cancel()` keeps the current state. */
   onCheckedChange?: (checked: CheckedState, details: ChangeDetails<CheckboxReason>) => void;
+  /** Disables the input; `data-disabled` on the parts. */
   disabled?: boolean;
+  /** `required` on the input; `data-required` on the parts. */
   required?: boolean;
   /** `aria-invalid` on the input, `data-invalid` on the parts. */
   invalid?: boolean;
   /** Blocks a press and keeps focus; `data-readonly` on the parts, nothing on the input (Zag). */
   readOnly?: boolean;
+  /** The input's `name`: what a form submits it as. */
   name?: string;
   /** Sent as `name=value` while checked. Defaults to "on". Inside a group, the item's key. */
   value?: string;
@@ -202,7 +207,9 @@ type ItemCallback = (checked: CheckedState, details: ChangeDetails<CheckboxReaso
 export interface CheckboxGroupOptions {
   /** The checked items' values. */
   value?: string[];
+  /** The checked items at first, uncontrolled. */
   defaultValue?: string[];
+  /** Called before an item is checked or unchecked; `details.cancel()` keeps the current value. */
   onValueChange?: (value: string[], details: ChangeDetails<CheckboxGroupReason>) => void;
   /** Disables every item. */
   disabled?: boolean;

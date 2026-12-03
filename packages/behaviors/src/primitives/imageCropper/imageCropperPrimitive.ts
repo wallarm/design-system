@@ -45,6 +45,7 @@ export interface ImageCropperOptions {
   zoom?: number;
   /** Default 1, clamped. */
   defaultZoom?: number;
+  /** Called before the zoom changes; `details.cancel()` keeps it. */
   onZoomChange?: (zoom: number, details: ChangeDetails<ImageCropperZoomReason>) => void;
   /** Default 1; `1 <= minZoom <= maxZoom`, both finite, else `RangeError` (DS). */
   minZoom?: number;

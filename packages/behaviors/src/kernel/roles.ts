@@ -1,3 +1,4 @@
+// The ARIA roles slots declare: which take focus, and which are static.
 /** Roles whose element takes focus: a slot declaring one must declare `focus` (type and dev check). */
 export const FOCUSABLE_ROLES = [
   'tab',

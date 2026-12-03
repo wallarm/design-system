@@ -97,6 +97,7 @@ export interface NumberInputOptions {
   focusInputOnChange?: boolean;
   /** Holding a stepper repeats. Defaults to true. */
   spinOnPress?: boolean;
+  /** How the value shows in the input (`Intl.NumberFormat` options). */
   formatOptions?: Intl.NumberFormatOptions;
   /** Defaults to `en-US`. */
   locale?: string;
@@ -106,10 +107,15 @@ export interface NumberInputOptions {
   inputMode?: 'decimal' | 'numeric' | 'text';
   /** Defaults to Zag's `-?[0-9]*(.[0-9]+)?`; dropped with `formatOptions`. */
   pattern?: string;
+  /** The input's `name`: what a form submits it as. */
   name?: string;
+  /** The id of the form the input belongs to, when it sits outside it. */
   form?: string;
+  /** Disables the input and the steppers. */
   disabled?: boolean;
+  /** The input stays focusable, but nothing changes the value. */
   readOnly?: boolean;
+  /** `required` on the input. */
   required?: boolean;
   /** Undefined lets the range decide (out of range is invalid), as Zag. */
   invalid?: boolean;

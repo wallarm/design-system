@@ -103,8 +103,11 @@ export interface DateInputOptions {
   name?: string;
   /** The id of the form it belongs to, when it isn't inside it. */
   form?: string;
+  /** Required in a form: `aria-required` on the segments, `required` on the hidden input. */
   required?: boolean;
+  /** The segments stay focusable, but nothing changes the value. */
   readOnly?: boolean;
+  /** Disables every segment and button. */
   disabled?: boolean;
   /** Invalid whatever the value; out of range is invalid too. */
   invalid?: boolean;

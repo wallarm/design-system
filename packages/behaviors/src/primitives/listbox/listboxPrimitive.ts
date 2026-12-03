@@ -44,9 +44,11 @@ interface ListboxCommon extends ListPagingOptions {
 export type ListboxOptions = ListboxCommon &
   (
     | {
+        /** Any set of options can be selected, with Shift ranges and Ctrl+A. Default false. */
         multiple?: false;
         /** The selected option; `null` selects none. */
         value?: string | null;
+        /** The selected option at first, uncontrolled. */
         defaultValue?: string | null;
         /** Called before the change; `details.cancel()` keeps the current value. */
         onValueChange?: (value: string | null, details: ChangeDetails<ListboxReason>) => void;

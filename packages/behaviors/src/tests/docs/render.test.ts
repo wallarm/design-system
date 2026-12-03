@@ -1,0 +1,46 @@
+// @rstest-environment node
+
+import { beforeAll, describe, expect, it } from '@rstest/core';
+import { resolve } from 'node:path';
+import { type BehaviorsMetadata, buildMetadata } from './model';
+import { renderBehavior, renderLlms, renderPrimitive, renderReadme } from './render';
+
+let meta: BehaviorsMetadata;
+
+beforeAll(async () => {
+  meta = await buildMetadata(resolve(__dirname, '../../..'));
+}, 120_000);
+
+const bytes = (text: string) => Buffer.byteLength(text);
+
+describe('docs render', () => {
+  it('llms.txt stays under 30 000 bytes and links every page', () => {
+    const llms = renderLlms(meta);
+    expect(bytes(llms)).toBeLessThanOrEqual(30_000);
+    for (const p of meta.primitives) expect(llms).toContain(`](primitives/${p.name}.md)`);
+    for (const b of meta.behaviors) expect(llms).toContain(`](behaviors/${b.name}.md)`);
+  });
+
+  it('each page stays under 15 000 bytes', () => {
+    for (const p of meta.primitives)
+      expect(bytes(renderPrimitive(p)), p.name).toBeLessThanOrEqual(15_000);
+    for (const b of meta.behaviors)
+      expect(bytes(renderBehavior(b)), b.name).toBeLessThanOrEqual(15_000);
+  });
+
+  it('README links the skill at ../skills/wallarm-ui/SKILL.md', () => {
+    expect(renderReadme(meta)).toContain('](../skills/wallarm-ui/SKILL.md)');
+  });
+
+  it('a primitive page lists its import, parts, options and reasons', () => {
+    const page = renderPrimitive(
+      meta.primitives.find(p => p.name === 'listbox') ?? meta.primitives[0]!,
+    );
+    expect(page).toContain("import { listbox } from '@wallarm-org/behaviors';");
+    expect(page).toContain(
+      '- `ListboxItem`: `data-slot="listbox-item"`; role `option`; states `data-disabled`, `data-state`',
+    );
+    expect(page).toContain('- `orientation` (`string`): Which arrows move focus');
+    expect(page).toContain('## Reasons\n\n`item-press`, `select-all`.');
+  });
+});

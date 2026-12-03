@@ -1,4 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Typeahead: typed characters, collected while typing goes on, find the next item whose label
+// starts with them.
 import { foldText } from './match';
 
 // Comparable form of a label in the user's language: case and accents that

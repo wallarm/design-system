@@ -13,6 +13,7 @@ export interface StepperOptions {
   step?: number;
   /** Defaults to 0. */
   defaultStep?: number;
+  /** Called before the step changes; `details.cancel()` keeps it. */
   onStepChange?: (step: number, details: ChangeDetails<StepperReason>) => void;
 }
 

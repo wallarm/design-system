@@ -14,6 +14,7 @@ import { createToastTimers, type ToastPauseReason } from './toastTimers';
 
 /** @experimental */
 export interface ToastRegionOptions {
+  /** The toasts to show: a `createToastStore()` store (`toaster` is the shared one). */
   store: ToastStore;
   /** The region's name. Default `'Notifications'` (O3). */
   label?: string;

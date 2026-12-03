@@ -38,11 +38,15 @@ interface TreeCommon extends ListPagingOptions {
   disabled?: boolean;
   /** The open branches, by item value. */
   expanded?: string[];
+  /** The open branches at first, uncontrolled. */
   defaultExpanded?: string[];
+  /** Called before a branch opens or closes; `details.cancel()` keeps the current value. */
   onExpandedChange?: (value: string[], details: ChangeDetails<TreeExpandReason>) => void;
   /** The checked items, as `checkStrategy` reports them (rows with a Checkbox show them). */
   checked?: string[];
+  /** The checked items at first, uncontrolled. */
   defaultChecked?: string[];
+  /** Called before a check changes; `details.cancel()` keeps the current value. */
   onCheckedChange?: (value: string[], details: ChangeDetails<TreeCheckReason>) => void;
   /** How checks cascade and what `checked` lists. Defaults to `'leaf'`. */
   checkStrategy?: TreeCheckStrategy;
@@ -66,9 +70,11 @@ interface TreeCommon extends ListPagingOptions {
 export type TreeOptions = TreeCommon &
   (
     | {
+        /** Any set of items can be selected, each press toggling its row. Default false. */
         multiple?: false;
         /** The selected item; `null` selects none. */
         value?: string | null;
+        /** The selected item at first, uncontrolled. */
         defaultValue?: string | null;
         /** Called before the change; `details.cancel()` keeps the current value. */
         onValueChange?: (value: string | null, details: ChangeDetails<TreeSelectReason>) => void;

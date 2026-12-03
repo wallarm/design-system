@@ -20,7 +20,9 @@ export type OtpInputReason = 'input-change' | 'paste' | 'imperative';
 
 /** @stable */
 export interface OtpInputOptions {
+  /** One string per cell; pass it with `onValueChange` to control it. */
   value?: string[];
+  /** The cells at first, uncontrolled. */
   defaultValue?: string[];
   /** Called before the change; `details.cancel()` keeps the current value. */
   onValueChange?: (
@@ -54,18 +56,27 @@ export interface OtpInputOptions {
   otp?: boolean;
   /** Each unfocused cell's placeholder. Default `'○'`. */
   placeholder?: string;
+  /** Focusing a cell selects its character. */
   selectOnFocus?: boolean;
+  /** The focused cell blurs once every cell is filled. */
   blurOnComplete?: boolean;
   /** Submits the form when the value completes. */
   autoSubmit?: boolean;
+  /** Focuses the first cell on mount. */
   autoFocus?: boolean;
+  /** Disables every cell. */
   disabled?: boolean;
+  /** The cells stay focusable, but nothing changes the value. */
   readOnly?: boolean;
+  /** `required` on the hidden input. */
   required?: boolean;
+  /** `aria-invalid` on the cells, `data-invalid` on the parts. */
   invalid?: boolean;
   /** The hidden input's name; Enter on a complete value submits only when set. */
   name?: string;
+  /** The id of the form the hidden input belongs to, when it sits outside it. */
   form?: string;
+  /** The cells' names: `inputLabel(index, count)` names each one. */
   translations?: { inputLabel?: (index: number, count: number) => string };
 }
 
