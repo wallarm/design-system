@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ChangeSource } from '../../../kernel/types';
 import type {
   FileInputReason,
   FileInputRejectDetails,
@@ -134,6 +135,7 @@ describe('FileInput primitive', () => {
     expect(onValueChange).toHaveBeenCalledTimes(2);
     expect(onReject).toHaveBeenCalledWith([{ file: bad, reasons: ['file-type'] }], {
       reason: 'picker',
+      source: 'programmatic',
       event: expect.any(Event),
     });
   });
@@ -148,6 +150,7 @@ describe('FileInput primitive', () => {
     pick(again);
     expect(onReject).toHaveBeenCalledWith([{ file: again, reasons: ['file-exists'] }], {
       reason: 'picker',
+      source: 'programmatic',
       event: expect.any(Event),
     });
     expect(shown()).toHaveLength(3);
@@ -165,7 +168,7 @@ describe('FileInput primitive', () => {
         { file: b, reasons: ['too-many-files'] },
         { file: c, reasons: ['too-many-files'] },
       ],
-      { reason: 'picker', event: expect.any(Event) },
+      { reason: 'picker', event: expect.any(Event), source: 'programmatic' },
     );
     expect(shown()).toEqual(['Remove a.txt']);
   });
@@ -390,6 +393,7 @@ describe('FileInput primitive', () => {
     fireEvent.drop(dropzone(), { dataTransfer: transfer(bad) });
     expect(onReject).toHaveBeenCalledWith([{ file: bad, reasons: ['file-type'] }], {
       reason: 'drop',
+      source: 'programmatic',
       event: expect.any(Event),
     });
     expect(onReject.mock.calls[0]?.[1]).not.toHaveProperty('cancel');
@@ -419,7 +423,7 @@ describe('FileInputReason', () => {
   it('onReject details: picker, drop, or the imperative addFiles', () => {
     const exact: Equals<
       FileInputRejectDetails,
-      { reason: 'picker' | 'drop' | 'imperative'; event?: Event }
+      { reason: 'picker' | 'drop' | 'imperative'; event?: Event; source: ChangeSource }
     > = true;
     expect(exact).toBe(true);
   });

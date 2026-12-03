@@ -2,6 +2,7 @@ import type { FC, HTMLAttributes, Ref } from 'react';
 import type { VariantProps } from 'class-variance-authority';
 import type {
   ChangeDetails,
+  ChangeSource,
   NumberInputChangeDetails,
   NumberInputCommitDetails,
   NumberInputReason,
@@ -37,6 +38,8 @@ export type NumberInputValueCommitReason = Extract<NumberInputValueChangeReason,
 export interface NumberInputValueCommitDetails {
   reason: NumberInputValueCommitReason;
   event?: Event;
+  /** How the user caused it, like `keyboard`; `programmatic` for a script, `agent` for an agent. */
+  source: ChangeSource;
   valueAsString: string;
 }
 export type NumberInputValueInvalidReason = 'range-overflow' | 'range-underflow';
@@ -44,10 +47,14 @@ export type NumberInputValueInvalidReason = 'range-overflow' | 'range-underflow'
 export interface NumberInputValueInvalidDetails {
   reason: NumberInputValueInvalidReason;
   event?: Event;
+  /** How the user caused it, like `keyboard`; `programmatic` for a script, `agent` for an agent. */
+  source: ChangeSource;
   valueAsString: string;
 }
 export interface NumberInputFocusChangeDetails {
   event: FocusEvent;
+  /** How the user caused it, like `keyboard`; `programmatic` for a script, `agent` for an agent. */
+  source: ChangeSource;
 }
 
 type KernelValueChange = (value: number | null, details: NumberInputChangeDetails) => void;

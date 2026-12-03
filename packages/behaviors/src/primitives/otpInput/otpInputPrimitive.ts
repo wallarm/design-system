@@ -7,8 +7,9 @@
 // input (here focusing it moves focus to the tab-stop cell). No `dir` (arrows are ltr).
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { createCommit, notify } from '../../kernel/dispatch';
 import { isComposing } from '../../kernel/events';
-import type { ChangeDetails } from '../../kernel/types';
+import type { ChangeDetails, ChangeSource, CommitDetails } from '../../kernel/types';
 
 /**
  * Typing, Backspace and Delete are all `'input-change'`; `details.event` tells them apart.
@@ -31,10 +32,13 @@ export interface OtpInputOptions {
    */
   onValueCommit?: (
     value: string[],
-    details: { valueAsString: string; reason: OtpInputReason; event?: Event },
+    details: CommitDetails<OtpInputReason> & { valueAsString: string },
   ) => void;
   /** A typed or pasted string failed `type` / `pattern`; `index` is the focused cell. */
-  onValueInvalid?: (value: string, details: { index: number; event?: Event }) => void;
+  onValueInvalid?: (
+    value: string,
+    details: { index: number; event?: Event; source: ChangeSource },
+  ) => void;
   /** Number of cells. Default 6. */
   count?: number;
   /** Default `'numeric'`. Ignored when `pattern` is set. */
@@ -191,6 +195,7 @@ export const otpInput = definePrimitive({
   api: (ctx): OtpInputInternals => {
     const { store, options } = ctx;
     const change = createChange(ctx);
+    const commitValue = createCommit(ctx);
     const cells = new Map<number, HTMLInputElement>();
     let hidden: HTMLInputElement | null = null;
     const value = () => cellValues(store.get());
@@ -225,7 +230,7 @@ export const otpInput = definePrimitive({
     };
     const focusedValue = () => value()[store.get().focusedIndex] ?? '';
     const invalid = (text: string, event: Event) =>
-      options().onValueInvalid?.(text, { index: store.get().focusedIndex, event });
+      notify(ctx, 'onValueInvalid', text, { index: store.get().focusedIndex, event });
     /** Zag `clearFocusedValue`: the focused cell's char goes, later ones shift left. */
     const spliceFocused = (reason: OtpInputReason, event?: Event) => {
       const { focusedIndex } = store.get();
@@ -280,7 +285,7 @@ export const otpInput = definePrimitive({
         complete = !complete;
         if (!complete) return;
         const { reason, event } = cause ?? { reason: 'imperative' as const };
-        options().onValueCommit?.(current, { valueAsString: current.join(''), reason, event });
+        commitValue('value', current, { valueAsString: current.join(''), reason, event });
         if (options().blurOnComplete) {
           requestAnimationFrame(() => cells.get(store.get().focusedIndex)?.blur());
         }

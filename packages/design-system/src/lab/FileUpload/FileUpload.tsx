@@ -15,11 +15,13 @@ import {
 } from 'react';
 import type {
   ChangeDetails,
+  ChangeSource,
   FileInputReason,
   FileInputRejectDetails,
   FileRejection,
   FileRejectionReason,
 } from '@wallarm-org/behaviors';
+import { notify } from '@wallarm-org/behaviors';
 import {
   FileInputHiddenInput,
   FileInputRoot,
@@ -57,6 +59,8 @@ export type FileUploadFileRejectReason = 'picker' | 'drop';
 export interface FileUploadFileRejectDetails {
   reason: FileUploadFileRejectReason;
   event?: Event;
+  /** How the user caused it, like `keyboard`; `programmatic` for a script, `agent` for an agent. */
+  source: ChangeSource;
 }
 
 type KernelValueChange = (files: File[], details: ChangeDetails<FileInputReason>) => void;
@@ -209,7 +213,13 @@ export const FileUpload: FC<FileUploadProps> = ({
       return;
     }
     const shown = visible(rejections);
-    if (shown.length) onFileReject?.(shown, { reason: details.reason, event: details.event });
+    if (shown.length) {
+      onFileReject?.(shown, {
+        reason: details.reason,
+        event: details.event,
+        source: details.source,
+      });
+    }
   };
 
   // A missed drop must not make the browser open the file and leave the form (zag's
@@ -371,7 +381,12 @@ const FileUploadProvider: FC<FileUploadProviderProps> = ({
 
   const reportRejections = (rejections: FileUploadRejection[], event?: Event) => {
     setReplaceRejections(rejections);
-    if (rejections.length) onFileReject?.(rejections, { reason: 'picker', event });
+    if (rejections.length) {
+      notify({ options: () => ({ onFileReject }) }, 'onFileReject', rejections, {
+        reason: 'picker',
+        event,
+      });
+    }
   };
 
   const clearRejections = () => {

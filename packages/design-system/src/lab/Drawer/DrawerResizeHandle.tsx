@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import { cva } from 'class-variance-authority';
+import { notify } from '@wallarm-org/behaviors';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
@@ -91,7 +92,9 @@ function drag(
     cancelAnimationFrame(frame);
     apply();
     stop();
-    latest.current?.onWidthCommit?.(accepted, { reason: 'drag', event });
+    const resize = latest.current;
+    if (resize)
+      notify({ options: () => resize }, 'onWidthCommit', accepted, { reason: 'drag', event });
   };
   document.addEventListener('mousemove', move);
   document.addEventListener('mouseup', up);

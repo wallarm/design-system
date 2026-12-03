@@ -24,8 +24,21 @@ export type ChangeSource =
 export interface ChangeDetails<R extends string = string> {
   reason: R;
   event?: Event;
+  /** How the user caused it, like `keyboard`, or `agent`; for analytics and focus choices, never behavior. */
+  readonly source: ChangeSource;
   cancel(): void;
   readonly canceled: boolean;
+}
+
+/**
+ * What an `on<Key>Commit` callback receives after the value: why and how the interaction that
+ * ended changed it. Commits can't be canceled.
+ * @stable
+ */
+export interface CommitDetails<R extends string = string> {
+  reason: R;
+  event?: Event;
+  readonly source: ChangeSource;
 }
 
 /**
@@ -57,6 +70,12 @@ export interface PrimitiveContext<O, S> {
    * no state change triggers. Returns the unsubscribe; subscribe in `onConnect`.
    */
   onOptions(listener: () => void): () => void;
+  /**
+   * Internal (`createChange`): `read` gets each `setOptions` patch before it lands and returns the
+   * source of the change that asked for it, which the patch then lands under.
+   * @internal
+   */
+  syncedSource?(read: (synced: Partial<S>) => ChangeSource | undefined): void;
 }
 
 /** @stable */

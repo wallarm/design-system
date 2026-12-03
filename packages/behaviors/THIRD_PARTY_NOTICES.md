@@ -58,6 +58,8 @@ Ported files (keep this list current):
 - `src/primitives/menu/menuPrimitive.ts`, from `components/menu/menu-api.ts`
 - `src/behaviors/repeat.ts`, from `foundation/direct-manipulation/repeat.ts` (the pointer hold only)
 - `src/kernel/modality.ts`, `src/kernel/trusted.ts` and `src/kernel/modality.test.ts`, from `packages/core/src/foundation/kernel/{modality,trusted}.ts` (`trackModality` and `modalityOf` skipped) and `packages/core/test/details.test.ts`
+- `src/kernel/source.ts`, `src/kernel/dispatch.ts`, `src/kernel/source.test.ts` and `src/kernel/dispatch.test.ts`, from `packages/core/src/foundation/kernel/details.ts` (`resolveSource`, `withSource`, `createDetails`) and `input-source.ts` (`changeSource`, `createCommit`, `dispatch`; `notify` added), with `packages/core/test/details.test.ts` and `observe.test.ts` ("createCommit fires …")
+- `src/kernel/createChange.ts` (the source, `withSource` and the `requested` map), from `packages/core/src/foundation/kernel/change.ts` (`changeFrom`)
 - `src/behaviors/files.ts` and `files.test.ts`, from `foundation/forms/files.ts` and `test/files.test.ts` (without folder paths, drag status and file sizes; Zag's results, R73)
 - `src/kernel/events.ts` and `src/kernel/events.test.ts`, from `packages/core/src/foundation/kernel/events.ts` (`isComposing` only) and `packages/core/test/is-composing.test.ts`
 - `src/kernel/nameCheck.ts`, from `packages/core/src/foundation/text/name-check.ts` (`checkName` only; `nameFrom` skipped, role list and label-for check added, a check a microtask after mount, confirmed a task later before warning)

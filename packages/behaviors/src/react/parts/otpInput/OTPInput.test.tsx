@@ -166,6 +166,7 @@ describe('otpInput primitive', () => {
     expect(onValueChange.mock.calls[0]?.[0]).toEqual(['1', '2', '3', '4', '', '']);
     expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({
       reason: 'paste',
+      source: 'programmatic',
       valueAsString: '1234',
     });
   });
@@ -220,6 +221,7 @@ describe('otpInput primitive', () => {
     expect(onValueCommit).toHaveBeenCalledWith(['1', '2', '3', '4', '5', '7'], {
       valueAsString: '123457',
       reason: 'input-change',
+      source: 'programmatic',
       event: expect.any(InputEvent),
     });
     await user.keyboard('{Backspace}');
@@ -231,6 +233,7 @@ describe('otpInput primitive', () => {
     expect(onValueCommit.mock.calls[1]?.[1]).toMatchObject({
       valueAsString: '123458',
       reason: 'input-change',
+      source: 'programmatic',
     });
   });
 
@@ -245,6 +248,7 @@ describe('otpInput primitive', () => {
     expect(onValueCommit.mock.calls[0]?.[1]).toEqual({
       valueAsString: '123456',
       reason: 'paste',
+      source: 'programmatic',
       event: expect.objectContaining({ type: 'paste' }),
     });
   });
@@ -259,6 +263,7 @@ describe('otpInput primitive', () => {
     expect(onValueCommit).toHaveBeenCalledWith(['1', '2', '3', '4', '5', '6'], {
       valueAsString: '123456',
       reason: 'imperative',
+      source: 'programmatic',
     });
   });
 

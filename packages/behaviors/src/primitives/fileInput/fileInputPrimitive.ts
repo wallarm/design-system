@@ -14,7 +14,8 @@ import {
 import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
-import type { ChangeDetails } from '../../kernel/types';
+import { notify } from '../../kernel/dispatch';
+import type { ChangeDetails, ChangeSource } from '../../kernel/types';
 
 /** @stable */
 export type FileInputReason = 'picker' | 'drop' | 'remove-press' | 'reset' | 'imperative';
@@ -25,6 +26,7 @@ export type FileInputReason = 'picker' | 'drop' | 'remove-press' | 'reset' | 'im
 export interface FileInputRejectDetails {
   reason: 'picker' | 'drop' | 'imperative';
   event?: Event;
+  source: ChangeSource;
 }
 
 /** @experimental */
@@ -182,7 +184,7 @@ export const fileInput = definePrimitive({
         if (accepted.length) {
           change('value', maxFiles <= 1 ? accepted : [...value, ...accepted], { reason, event });
         }
-        if (rejected.length) options().onReject?.(rejected, { reason, event });
+        if (rejected.length) notify(ctx, 'onReject', rejected, { reason, event });
         // The browser put the whole pick in the input, rejected files included (U4, an oracle bug).
         write();
       },

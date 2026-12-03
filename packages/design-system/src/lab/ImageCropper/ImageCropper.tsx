@@ -7,7 +7,12 @@ import {
   useLayoutEffect,
   useState,
 } from 'react';
-import type { ChangeDetails, ImageCrop, ImageCropperOptions } from '@wallarm-org/behaviors';
+import type {
+  ChangeDetails,
+  ChangeSource,
+  ImageCrop,
+  ImageCropperOptions,
+} from '@wallarm-org/behaviors';
 import { ImageCropperRoot } from '@wallarm-org/behaviors/react';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
@@ -28,7 +33,11 @@ export type ImageCropperCropChangeReason =
   | 'zoom-input'
   | 'aspect-ratio-change';
 /** A notification: no `cancel()`. */
-export type ImageCropperCropChangeDetails = { reason: ImageCropperCropChangeReason; event?: Event };
+export type ImageCropperCropChangeDetails = {
+  reason: ImageCropperCropChangeReason;
+  event?: Event;
+  source: ChangeSource;
+};
 
 export interface ImageCropperProps
   extends Omit<HTMLAttributes<HTMLDivElement>, 'defaultValue'>,

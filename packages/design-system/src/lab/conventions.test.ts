@@ -1,6 +1,6 @@
 // Gate (R219): the checkable API_CONVENTIONS.md rules, as a source scan with no TypeScript program
-// (cheap, like noArk.test.ts): keyed details names (§4), no `error` prop (§10), no method-syntax
-// callbacks (§2).
+// (cheap, like noArk.test.ts): keyed details names (§4), details that carry `source` (§2), no
+// `error` prop (§10), no method-syntax callbacks (§2).
 
 import { describe, expect, it } from '@rstest/core';
 import {
@@ -101,6 +101,51 @@ const methodCallbacks = (roots: string[], base: string): string[] =>
     /^\s*on[A-Z]\w*\?\(/,
   );
 
+/** A declaration's text from `start`: to the brace that closes it, or the `;` outside braces. */
+const declaration = (source: string, start: number): string => {
+  let depth = 0;
+  for (let i = start; i < source.length; i++) {
+    const char = source[i];
+    if (char === '{') depth++;
+    else if (char === '}' && --depth === 0 && /^export\s+interface/.test(source.slice(start))) {
+      return source.slice(start, i + 1);
+    } else if (char === ';' && depth === 0) return source.slice(start, i + 1);
+  }
+  return source.slice(start);
+};
+
+// Details that are no change's or notification's: what a loader gets, and two details-only DOM
+// callbacks whose `event` already says how (agent toolkit Task 1 ruling).
+const SOURCELESS_DETAILS = new Set([
+  'SelectLoadChildrenDetails',
+  'DrawerResizeStartDetails',
+  'SearchModalItemSelectDetails',
+]);
+
+/** Exported lab `…Details` types that neither build on the kernel's details nor carry `source`. */
+const sourcelessDetails = (root: string): string[] => {
+  const bodies = new Map<string, { body: string; at: string }>();
+  for (const file of walk(root).filter(isSource)) {
+    const source = readFileSync(file, 'utf8');
+    for (const match of source.matchAll(/export\s+(?:type|interface)\s+(\w+Details)\b/g)) {
+      const name = match[1] ?? '';
+      bodies.set(name, { body: declaration(source, match.index ?? 0), at: relative(root, file) });
+    }
+  }
+  const carries = (name: string): boolean => {
+    const body = bodies.get(name)?.body ?? '';
+    if (/\b(?:ChangeDetails|CommitDetails)<|\bListHighlightDetails\b|\bsource\b/.test(body)) {
+      return true;
+    }
+    // An alias of another lab details type carries what that one does.
+    const alias = /=\s*(\w+Details)\s*;\s*$/.exec(body)?.[1];
+    return alias !== undefined && alias !== name && carries(alias);
+  };
+  return [...bodies]
+    .filter(([name]) => !SOURCELESS_DETAILS.has(name) && !carries(name))
+    .map(([name, { at }]) => `${at}: ${name}`);
+};
+
 const temp = (files: Record<string, string>): string => {
   const dir = mkdtempSync(join(tmpdir(), 'lab-conventions-'));
   for (const [path, content] of Object.entries(files)) {
@@ -167,6 +212,18 @@ describe('conventions scan', () => {
     }
   });
 
+  it('flags a details type without source, not one built on the kernel details or an alias', () => {
+    const dir = temp({
+      'A/A.tsx': [
+        'export interface ACommitDetails {\n  reason: string;\n  event?: Event;\n}',
+        'export type AValueChangeDetails = ChangeDetails<string>;',
+        'export type BValueChangeDetails = AValueChangeDetails;',
+        'export type ACropChangeDetails = {\n  reason: string;\n  source: ChangeSource;\n};',
+      ].join('\n'),
+    });
+    expect(sourcelessDetails(dir)).toEqual(['A/A.tsx: ACommitDetails']);
+  });
+
   it('flags an optional error prop, not an error object key or a story argType', () => {
     const dir = temp({
       'Foo/Foo.tsx': 'interface FooProps {\n  error?: boolean;\n}\n',
@@ -190,6 +247,10 @@ describe('conventions scan', () => {
 describe('conventions gate', () => {
   it('every exported lab details type is keyed (§4)', () => {
     expect(unkeyedDetails(LAB)).toEqual([]);
+  });
+
+  it('every exported details type carries source (§2)', () => {
+    expect(sourcelessDetails(LAB)).toEqual([]);
   });
 
   it('no lab source declares an error prop (§10)', () => {

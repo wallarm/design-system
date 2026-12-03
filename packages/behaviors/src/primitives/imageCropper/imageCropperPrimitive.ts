@@ -2,7 +2,8 @@
 import type { ImageCrop } from '../../image/cropImage';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
-import type { ChangeDetails } from '../../kernel/types';
+import { notify as notifyCallback } from '../../kernel/dispatch';
+import type { ChangeDetails, ChangeSource } from '../../kernel/types';
 import { imageStatus } from '../avatar/avatarPrimitive';
 import {
   coverSize,
@@ -52,7 +53,7 @@ export interface ImageCropperOptions {
   /** A notification (no `cancel`): once per loaded src, including in the mount commit for a cached image (R196). */
   onCropChange?: (
     crop: ImageCrop | null,
-    details: { reason: ImageCropperCropReason; event?: Event },
+    details: { reason: ImageCropperCropReason; event?: Event; source: ChangeSource },
   ) => void;
   /**
    * @internal The kernel React root's request counter (R195): bumped with every controlled zoom
@@ -191,7 +192,7 @@ export const imageCropper = definePrimitive({
     const change = createChange(ctx);
     const { store, options } = ctx;
     const notify = (crop: ImageCrop | null, reason: ImageCropperCropReason, event?: Event) =>
-      options().onCropChange?.(crop, event ? { reason, event } : { reason });
+      notifyCallback(ctx, 'onCropChange', crop, event ? { reason, event } : { reason });
     // The controlled zoom transaction (R185): a request waits here for the commit after it, and
     // the next request before that commit builds on it, so back-to-back events compound (DS).
     let pending: {

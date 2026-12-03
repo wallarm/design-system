@@ -2,7 +2,12 @@
 
 import { describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { ChangeDetails, FileInputReason, FileRejectionReason } from '@wallarm-org/behaviors';
+import type {
+  ChangeDetails,
+  ChangeSource,
+  FileInputReason,
+  FileRejectionReason,
+} from '@wallarm-org/behaviors';
 import * as Ds from '../../components/FileUpload';
 import { Field, FieldDescription, FieldLabel } from '../Field';
 import { lookParity } from '../testing/lookParity';
@@ -132,7 +137,7 @@ describe('file-upload-api', () => {
       true satisfies Equals<Lab.FileUploadFileRejectReason, 'picker' | 'drop'>,
       true satisfies Equals<
         Lab.FileUploadFileRejectDetails,
-        { reason: Lab.FileUploadFileRejectReason; event?: Event }
+        { reason: Lab.FileUploadFileRejectReason; event?: Event; source: ChangeSource }
       >,
       true satisfies Equals<
         Lab.FileUploadProps['onFileReject'],
@@ -186,12 +191,16 @@ describe('file-upload-api', () => {
     pick(container, makeFile('bad.txt'));
     await waitFor(() => expect(onFileReject).toHaveBeenCalledTimes(1));
     const picked = onFileReject.mock.calls[0]?.[1];
-    expect(Object.keys(picked).sort()).toEqual(['event', 'reason']);
+    expect(Object.keys(picked).sort()).toEqual(['event', 'reason', 'source']);
     expect(picked.reason).toBe('picker');
     expect(picked.event).toBeInstanceOf(Event);
     drop(screen.getByTestId('fu--dropzone'), makeFile('bad.txt'));
     await waitFor(() => expect(onFileReject).toHaveBeenCalledTimes(2));
-    expect(onFileReject.mock.calls[1]?.[1]).toEqual({ reason: 'drop', event: expect.any(Event) });
+    expect(onFileReject.mock.calls[1]?.[1]).toEqual({
+      reason: 'drop',
+      event: expect.any(Event),
+      source: 'programmatic',
+    });
   });
 
   it('a rejected multi-mode Replace reports picker and the change event', async () => {
@@ -214,7 +223,7 @@ describe('file-upload-api', () => {
     });
     const [rejections, details] = onFileReject.mock.lastCall ?? [];
     expect(rejections).toEqual([expect.objectContaining({ reasons: ['file-type'] })]);
-    expect(Object.keys(details).sort()).toEqual(['event', 'reason']);
+    expect(Object.keys(details).sort()).toEqual(['event', 'reason', 'source']);
     expect(details.reason).toBe('picker');
     expect(details.event.type).toBe('change');
   });

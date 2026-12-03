@@ -1,11 +1,16 @@
 // The lab NumberInput against DS NumberInput on Ark: every components/NumberInput/NumberInput.test.tsx
 // scenario (wrapper-level analytics, R71), the Field wiring (R70), look parity and the spinbutton
 // pattern (R72).
+
 import type { ReactElement } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { NumberInputFocusDetails, NumberInputReason } from '@wallarm-org/behaviors';
+import type {
+  ChangeSource,
+  NumberInputFocusDetails,
+  NumberInputReason,
+} from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { NumberInput as DsNumberInput } from '../../components/NumberInput';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
@@ -359,17 +364,27 @@ describe('number-input-api (R216)', () => {
       Equals<NumberInputValueCommitReason, 'input-commit'>,
       Equals<
         NumberInputValueCommitDetails,
-        { reason: NumberInputValueCommitReason; event?: Event; valueAsString: string }
+        {
+          reason: NumberInputValueCommitReason;
+          event?: Event;
+          source: ChangeSource;
+          valueAsString: string;
+        }
       >,
       Equals<NumberInputValueInvalidReason, 'range-overflow' | 'range-underflow'>,
       Equals<
         NumberInputValueInvalidDetails,
-        { reason: NumberInputValueInvalidReason; event?: Event; valueAsString: string }
+        {
+          reason: NumberInputValueInvalidReason;
+          event?: Event;
+          source: ChangeSource;
+          valueAsString: string;
+        }
       >,
       Equals<'cancel' extends keyof NumberInputValueCommitDetails ? true : false, false>,
       Equals<'cancel' extends keyof NumberInputValueInvalidDetails ? true : false, false>,
       Equals<NumberInputFocusChangeDetails, NumberInputFocusDetails>,
-      Equals<NumberInputFocusChangeDetails, { event: FocusEvent }>,
+      Equals<NumberInputFocusChangeDetails, { event: FocusEvent; source: ChangeSource }>,
       Equals<NumberInputProps['invalid'], boolean | undefined>,
       Equals<Extract<keyof NumberInputProps, 'error'>, never>,
     ];
@@ -432,6 +447,7 @@ describe('number-input-api (R216)', () => {
     expect(onValueCommit).toHaveBeenCalledWith(5, {
       reason: 'input-commit',
       event: expect.any(KeyboardEvent),
+      source: 'programmatic',
       valueAsString: '$5.00',
     });
   });
@@ -446,6 +462,7 @@ describe('number-input-api (R216)', () => {
     expect(onValueInvalid).toHaveBeenCalledWith(11, {
       reason: 'range-overflow',
       event: expect.any(KeyboardEvent),
+      source: 'programmatic',
       valueAsString: '11',
     });
   });
@@ -456,8 +473,8 @@ describe('number-input-api (R216)', () => {
     await userEvent.click(screen.getByRole('spinbutton'));
     await userEvent.tab();
     expect(onFocusChange.mock.calls).toEqual([
-      [true, { event: expect.any(FocusEvent) }],
-      [false, { event: expect.any(FocusEvent) }],
+      [true, { event: expect.any(FocusEvent), source: 'mouse' }],
+      [false, { event: expect.any(FocusEvent), source: 'keyboard' }],
     ]);
   });
 

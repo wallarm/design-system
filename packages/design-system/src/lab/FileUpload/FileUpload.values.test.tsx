@@ -113,6 +113,7 @@ describe('FileUpload — multi-mode Replace with a copy of another listed file',
     expect(onFileReject).toHaveBeenLastCalledWith([{ file: copyOfB, reasons: ['file-exists'] }], {
       reason: 'picker',
       event: expect.any(Event),
+      source: 'programmatic',
     });
   });
 });

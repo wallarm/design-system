@@ -8,6 +8,7 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { isComposing } from '../../kernel/events';
 import { slotId } from '../../kernel/ids';
+import { withSource } from '../../kernel/source';
 import type { ChangeDetails, SlotDefinition, SlotProps } from '../../kernel/types';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
 import { contentUpdate, type OverlayState, stopExit, whileOpen } from '../overlay';
@@ -393,15 +394,19 @@ export const menu = definePrimitive({
     const select = (value: string, event?: Event) => {
       const item = items.get(value)?.props();
       if (!item || item.disabled) return;
-      if (item.type) {
-        item.onCheckedChange?.(
-          item.type === 'radio' || !item.checked,
-          changeDetails('item-press', event),
-        );
-      }
       const details = changeDetails('item-press' as const, event);
-      item.onSelect?.(details);
-      options().onSelect?.(value, details);
+      // Item props, not root options, so not `dispatch`: one source for all three callbacks, and
+      // the item's and the root's `onSelect` share one details object, so either can cancel.
+      withSource(details.source, () => {
+        if (item.type) {
+          item.onCheckedChange?.(
+            item.type === 'radio' || !item.checked,
+            changeDetails('item-press', event, details.source),
+          );
+        }
+        item.onSelect?.(details);
+        options().onSelect?.(value, details);
+      });
       const close = item.closeOnSelect ?? (item.type ? false : (options().closeOnSelect ?? true));
       if (!details.canceled && close) {
         closeChain('item-press', event);

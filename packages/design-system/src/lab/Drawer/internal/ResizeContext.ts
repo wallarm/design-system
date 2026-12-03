@@ -1,9 +1,14 @@
 import { createContext, useContext } from 'react';
+import type { ChangeSource } from '@wallarm-org/behaviors';
 import type { DrawerWidthApi } from './drawerWidth.primitive';
 
 export type DrawerWidthCommitReason = 'drag';
 /** A notification: no `cancel()` (API conventions §2). */
-export type DrawerWidthCommitDetails = { reason: DrawerWidthCommitReason; event?: Event };
+export type DrawerWidthCommitDetails = {
+  reason: DrawerWidthCommitReason;
+  event?: Event;
+  source: ChangeSource;
+};
 
 /** What the lab Drawer's content and resize handle read from its root. */
 export interface ResizeContextValue {

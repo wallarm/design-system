@@ -10,10 +10,12 @@
 // - "focus inside an exiting dialog layer" (`:553`, a fake `[data-scope=dialog]` node) → a content
 //   the kernel holds as exiting (`holdExiting`, R152).
 // Drawer.e2e.ts backdrop retry (`:201-214`) is not ported: the lab listens from open (R151).
+
 import { type FC, type ReactElement, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import type { ChangeSource } from '@wallarm-org/behaviors';
 import { holdExiting } from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { AgentItem, AvatarContent, AvatarName } from '../../components/Avatar';
@@ -1686,7 +1688,7 @@ describe('Public API', () => {
         [number, DrawerWidthCommitDetails]
       >,
       Equals<DrawerWidthCommitReason, 'drag'>,
-      Equals<DrawerWidthCommitDetails, { reason: 'drag'; event?: Event }>,
+      Equals<DrawerWidthCommitDetails, { reason: 'drag'; event?: Event; source: ChangeSource }>,
       Equals<
         Parameters<NonNullable<DrawerResizeHandleProps['onResizeStart']>>,
         [DrawerResizeStartDetails]

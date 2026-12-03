@@ -11,6 +11,7 @@ import { changeDetails } from '../../kernel/changeDetails';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { DEV } from '../../kernel/dev';
+import { dispatch } from '../../kernel/dispatch';
 import { isComposing } from '../../kernel/events';
 import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 import { type PathMatch, type PathNode, pathSearch } from '../../text/pathSearch';
@@ -726,9 +727,7 @@ export const select = definePrimitive({
       const branch = isBranch(value) && !(item?.el.isConnected && item.props().level === undefined);
       // A branch only opens, unless it can be picked (Zag `canSelectItem`).
       if (branch && !picksBranch()) return highlight(value, pressed, false);
-      const details = changeDetails<SelectReason>('item-press', event);
-      options().onSelect?.(value, details);
-      if (details.canceled) return;
+      if (dispatch(ctx, 'onSelect', value, { reason: 'item-press', event })) return;
       const { draft, multiple } = store.get();
       const now = shown(store.get());
       // A parent row stands for its branch: it picks the branch's path (R48).
