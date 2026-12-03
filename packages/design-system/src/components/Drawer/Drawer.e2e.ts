@@ -22,6 +22,7 @@ const drawerStory = createStoryHelper('overlay-drawer', [
   'With Nested Select',
   'With Nested Dialog',
   'Exit Complete',
+  'Skeleton',
 ] as const);
 
 const getDrawerContent = (page: Page) => page.getByTestId('drawer--content');

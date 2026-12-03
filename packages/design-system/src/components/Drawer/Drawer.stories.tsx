@@ -46,6 +46,7 @@ import { DrawerFooter } from './DrawerFooter';
 import { DrawerFooterControls } from './DrawerFooterControls';
 import { DrawerHeader } from './DrawerHeader';
 import { DrawerResizeHandle } from './DrawerResizeHandle';
+import { DrawerSkeleton } from './DrawerSkeleton';
 import { DrawerTitle } from './DrawerTitle';
 import { DrawerTrigger } from './DrawerTrigger';
 
@@ -66,6 +67,7 @@ const meta = {
     DrawerFooter,
     DrawerClose,
     DrawerResizeHandle,
+    DrawerSkeleton,
   },
   parameters: {
     layout: 'centered',
@@ -697,6 +699,30 @@ export const ExitComplete: StoryFn<DrawerProps> = () => {
       </Drawer>
       <Text data-testid='exit-count'>Exits finished: {exits}</Text>
     </VStack>
+  );
+};
+
+/**
+ * `DrawerSkeleton` fills the content while the panel's code loads, until the panel replaces it.
+ * The title is text, so the drawer is named at once, and nothing inside takes focus: the × closes
+ * it by mouse, Escape by keyboard.
+ */
+export const Skeleton: StoryFn<DrawerProps> = () => {
+  const [open, setOpen] = useState(false);
+  const handleOpen = () => setOpen(true);
+
+  return (
+    <>
+      <Button variant='outline' color='neutral' onClick={handleOpen} data-testid='open-drawer'>
+        Open Drawer
+      </Button>
+
+      <Drawer open={open} onOpenChange={setOpen} data-testid='drawer'>
+        <DrawerContent>
+          <DrawerSkeleton title='Edit user' description='Jane Cooper' />
+        </DrawerContent>
+      </Drawer>
+    </>
   );
 };
 

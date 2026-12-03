@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { createRef, type ReactNode, useEffect, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import {
   act,
@@ -9,8 +9,9 @@ import {
   waitForElementToBeRemoved,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { getTabbables } from '@zag-js/dom-query';
 import { Button } from '../Button';
-import { Dialog, DialogBody, DialogContent } from '../Dialog';
+import { Dialog, DialogBody, DialogContent, DialogSkeleton } from '../Dialog';
 import { Overlay } from '../Overlay';
 import { drawerPositionerVariants } from './classes';
 import { Drawer } from './Drawer';
@@ -22,6 +23,7 @@ import { DrawerFooter } from './DrawerFooter';
 import { DrawerHeader } from './DrawerHeader';
 import { DrawerResizeHandle } from './DrawerResizeHandle';
 import { keepOpenUnlessAncestorCloses } from './DrawerRoot';
+import { DrawerSkeleton } from './DrawerSkeleton';
 import { DrawerTitle } from './DrawerTitle';
 import { DrawerTrigger } from './DrawerTrigger';
 
@@ -1009,5 +1011,137 @@ describe('Exit complete', () => {
     setTimeout(() => setCount(5));
     await waitFor(() => expect(calls).toEqual([5]));
     observer.disconnect();
+  });
+});
+
+// What a frame shows while its panel's code loads: an open root whose content holds only the skeleton.
+describe('DrawerSkeleton', () => {
+  afterEach(() => {
+    rs.restoreAllMocks();
+  });
+
+  interface OpenSkeletonProps {
+    onOpenChange?: (open: boolean) => void;
+  }
+
+  const DrawerWithSkeleton = ({ onOpenChange }: OpenSkeletonProps) => (
+    <Drawer open onOpenChange={onOpenChange} data-testid='s'>
+      <DrawerContent>
+        <DrawerSkeleton title='Edit user' description='Jane Cooper' />
+      </DrawerContent>
+    </Drawer>
+  );
+
+  const DialogWithSkeleton = ({ onOpenChange }: OpenSkeletonProps) => (
+    <Dialog open onOpenChange={onOpenChange} data-testid='s'>
+      <DialogContent>
+        <DialogSkeleton title='Edit user' description='Jane Cooper' />
+      </DialogContent>
+    </Dialog>
+  );
+
+  const overlays = [
+    ['Drawer', DrawerWithSkeleton],
+    ['Dialog', DialogWithSkeleton],
+  ] as const;
+
+  const inDrawer = (skeleton: ReactNode) => (
+    <Drawer open data-testid='s'>
+      <DrawerContent>{skeleton}</DrawerContent>
+    </Drawer>
+  );
+
+  it.each(overlays)(
+    "%s: names and describes the dialog with the skeleton's title and description",
+    async (_, Overlay) => {
+      render(<Overlay />);
+      // zag links the title and the description a frame after open, if they are rendered by then.
+      await flushLayers();
+
+      const content = screen.getByTestId('s--content');
+      const labelledBy = content.getAttribute('aria-labelledby');
+      const describedBy = content.getAttribute('aria-describedby');
+      expect(labelledBy ? document.getElementById(labelledBy) : null).toHaveTextContent(
+        'Edit user',
+      );
+      expect(describedBy ? document.getElementById(describedBy) : null).toHaveTextContent(
+        'Jane Cooper',
+      );
+    },
+  );
+
+  it.each(overlays)(
+    '%s: keeps every element out of the tab order and focuses the content',
+    async (_, Overlay) => {
+      // jsdom has no layout, so zag's tabbable check would see nothing as visible: report a width
+      // as a browser does, so a tabbable × would take the initial focus here too.
+      rs.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100);
+      render(<Overlay />);
+      await flushLayers();
+
+      const content = screen.getByTestId('s--content');
+      expect(document.activeElement).toBe(content);
+      expect(screen.getByTestId('s--skeleton--close')).toHaveAttribute('tabindex', '-1');
+      expect(getTabbables(content)).toEqual([]);
+    },
+  );
+
+  it.each(overlays)(
+    '%s: closes from the × and keeps focus off it on mousedown',
+    async (_, Overlay) => {
+      const onOpenChange = rs.fn();
+      render(<Overlay onOpenChange={onOpenChange} />);
+      await flushLayers();
+      const close = screen.getByTestId('s--skeleton--close');
+
+      // fireEvent returns false when a handler prevented the default: a press does not focus the ×.
+      expect(fireEvent.mouseDown(close)).toBe(false);
+      fireEvent.click(close);
+
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    },
+  );
+
+  it('renders two default rows and two footer bars, the slots, and no footer for null', () => {
+    const { rerender } = render(inDrawer(<DrawerSkeleton title='Edit user' />));
+
+    const rows = Array.from(screen.getByTestId('s--skeleton--body').children);
+    expect(rows).toHaveLength(2);
+    for (const row of rows) expect(row).toHaveAttribute('aria-hidden', 'true');
+    const footerBars = Array.from(screen.getByTestId('s--skeleton--footer').children);
+    expect(footerBars).toHaveLength(1);
+    expect(footerBars[0]).toHaveAttribute('aria-hidden', 'true');
+    expect(footerBars[0]?.children).toHaveLength(2);
+
+    rerender(
+      inDrawer(
+        <DrawerSkeleton title='Edit user' footer={<div data-testid='footer-slot' />}>
+          <div data-testid='body-slot' />
+        </DrawerSkeleton>,
+      ),
+    );
+    expect(Array.from(screen.getByTestId('s--skeleton--body').children)).toEqual([
+      screen.getByTestId('body-slot'),
+    ]);
+    expect(Array.from(screen.getByTestId('s--skeleton--footer').children)).toEqual([
+      screen.getByTestId('footer-slot'),
+    ]);
+
+    rerender(inDrawer(<DrawerSkeleton title='Edit user' footer={null} />));
+    expect(screen.queryByTestId('s--skeleton--footer')).toBeNull();
+  });
+
+  it('sets data-slot and the test id on its root and forwards ref', () => {
+    const ref = createRef<HTMLDivElement>();
+    const { rerender } = render(inDrawer(<DrawerSkeleton ref={ref} title='Edit user' />));
+
+    const root = screen.getByTestId('s--skeleton');
+    expect(root).toHaveAttribute('data-slot', 'drawer-skeleton');
+    expect(ref.current).toBe(root);
+    // Its parts sit under its own id, apart from the panel's `s--header` that replaces it.
+    expect(root).toContainElement(screen.getByTestId('s--skeleton--header'));
+
+    rerender(inDrawer(<DrawerSkeleton data-testid='loading' title='Edit user' />));
+    expect(screen.getByTestId('loading')).toContainElement(screen.getByTestId('loading--header'));
   });
 });

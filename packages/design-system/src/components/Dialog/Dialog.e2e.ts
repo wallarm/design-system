@@ -19,6 +19,7 @@ const dialogStory = createStoryHelper('overlay-dialog', [
   'With Nested Select',
   'With Nested Calendar',
   'With Nested Drawer',
+  'Skeleton',
 ] as const);
 
 const getDialogContent = (page: Page) => page.getByTestId('dialog--content');

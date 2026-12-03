@@ -34,6 +34,8 @@ import {
   SelectOptionText,
   SelectPositioner,
 } from '../Select';
+// Aliased: the story below is named `Skeleton`.
+import { Skeleton as SkeletonBar } from '../Skeleton';
 import { HStack, VStack } from '../Stack';
 import { Switch, SwitchControl, SwitchLabel } from '../Switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../Tabs';
@@ -47,6 +49,7 @@ import { DialogDescription } from './DialogDescription';
 import { DialogFooter } from './DialogFooter';
 import { DialogFooterControls } from './DialogFooterControls';
 import { DialogHeader } from './DialogHeader';
+import { DialogSkeleton } from './DialogSkeleton';
 import { DialogTitle } from './DialogTitle';
 import { DialogTrigger } from './DialogTrigger';
 
@@ -68,6 +71,7 @@ const meta = {
     DialogFooter,
     DialogFooterControls,
     DialogClose,
+    DialogSkeleton,
   },
   parameters: {
     layout: 'centered',
@@ -701,6 +705,41 @@ export const Controlled: StoryFn<DialogProps> = () => {
               Save Changes
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+};
+
+/**
+ * `DialogSkeleton` while the dialog's code loads, with a `footer` that mirrors the panel's Cancel
+ * and Confirm so the dialog does not shift when the panel arrives; `null` children drop the body
+ * rows a confirmation does not have.
+ */
+export const Skeleton: StoryFn<DialogProps> = () => {
+  const [open, setOpen] = useState(false);
+  const handleOpen = () => setOpen(true);
+
+  return (
+    <>
+      <Button variant='outline' color='neutral' onClick={handleOpen} data-testid='open-dialog'>
+        Open Dialog
+      </Button>
+
+      <Dialog open={open} onOpenChange={setOpen} data-testid='dialog'>
+        <DialogContent>
+          <DialogSkeleton
+            title='Apply the new rules?'
+            description='They start filtering traffic as soon as you confirm.'
+            footer={
+              <>
+                <SkeletonBar width='80px' height='36px' rounded={8} />
+                <SkeletonBar width='84px' height='36px' rounded={8} />
+              </>
+            }
+          >
+            {null}
+          </DialogSkeleton>
         </DialogContent>
       </Dialog>
     </>
