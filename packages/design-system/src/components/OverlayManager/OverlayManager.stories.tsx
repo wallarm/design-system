@@ -25,7 +25,7 @@ import { useOverlay } from './useOverlay';
 
 const DESCRIPTION = [
   'Opens the same `Dialog` or `Drawer` from any row, menu or drawer: describe it once with `defineOverlay`, mount one `OverlayProvider` in the root route of each app and remote, and await `useOverlay(definition).open(payload)` for the value the overlay passes to `controller.close`.',
-  'The overlay takes `OverlayProps` and spreads `controller.rootProps` onto its single root; for a dialog that only one control opens, a plain controlled `Dialog` is simpler.',
+  'The overlay takes `OverlayProps` and spreads `controller.rootProps` onto its single root. A heavy one passes `{ frame, skeleton }` to `defineOverlay`: the frame renders that root at once with a `DrawerSkeleton` or `DialogSkeleton` inside, and the loaded panel, which renders no root, takes its place. `useOverlayGuard` guards dismissal from any component inside. For a dialog that only one control opens, a plain controlled `Dialog` is simpler.',
 ].join(' ');
 
 const meta = {

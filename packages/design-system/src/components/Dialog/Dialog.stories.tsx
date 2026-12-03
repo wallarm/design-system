@@ -712,9 +712,12 @@ export const Controlled: StoryFn<DialogProps> = () => {
 };
 
 /**
- * `DialogSkeleton` while the dialog's code loads, with a `footer` that mirrors the panel's Cancel
- * and Confirm so the dialog does not shift when the panel arrives; `null` children drop the body
- * rows a confirmation does not have.
+ * `DialogSkeleton` while a form dialog's code loads: the two default field rows stand for its
+ * Email and Name fields, and the `footer` mirrors its Cancel and Invite buttons, so the dialog
+ * keeps its height, to within a pixel, when the form arrives. Render it as a framed overlay's
+ * `skeleton` (`defineOverlay(load, { frame, skeleton })`, see OverlayManager's Whole Skeleton
+ * Dialog), which swaps the form in and moves focus to it. A small confirm stays whole instead and
+ * preloads.
  */
 export const Skeleton: StoryFn<DialogProps> = () => {
   const [open, setOpen] = useState(false);
@@ -729,17 +732,15 @@ export const Skeleton: StoryFn<DialogProps> = () => {
       <Dialog open={open} onOpenChange={setOpen} data-testid='dialog'>
         <DialogContent>
           <DialogSkeleton
-            title='Apply the new rules?'
-            description='They start filtering traffic as soon as you confirm.'
+            title='Invite user'
+            description='Platform team'
             footer={
               <>
                 <SkeletonBar width='80px' height='36px' rounded={8} />
-                <SkeletonBar width='84px' height='36px' rounded={8} />
+                <SkeletonBar width='68px' height='36px' rounded={8} />
               </>
             }
-          >
-            {null}
-          </DialogSkeleton>
+          />
         </DialogContent>
       </Dialog>
     </>

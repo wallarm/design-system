@@ -705,7 +705,9 @@ export const ExitComplete: StoryFn<DrawerProps> = () => {
 /**
  * `DrawerSkeleton` fills the content while the panel's code loads, until the panel replaces it.
  * The title is text, so the drawer is named at once, and nothing inside takes focus: the × closes
- * it by mouse, Escape by keyboard.
+ * it by mouse, Escape by keyboard. Render it as a framed overlay's `skeleton`
+ * (`defineOverlay(load, { frame, skeleton })`, see OverlayManager's Whole Skeleton), which swaps
+ * the panel in and moves focus to it; a swap written by hand leaves focus on the content.
  */
 export const Skeleton: StoryFn<DrawerProps> = () => {
   const [open, setOpen] = useState(false);
