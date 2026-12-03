@@ -24,10 +24,22 @@ export const importsOf = (file: string): { spec: string; typeOnly: boolean }[] =
   return found;
 };
 
-/** The file a relative specifier points at, or `undefined` for a bare or unresolvable one. */
+/**
+ * The file a relative specifier points at, or `undefined` for a bare or unresolvable one. A `.js`,
+ * `.jsx` or `.mjs` specifier also maps to its `.ts`/`.tsx` source, as Bundler resolution does.
+ */
 export const resolveImport = (from: string, spec: string): string | undefined => {
   if (!spec.startsWith('.')) return undefined;
   const base = resolve(dirname(from), spec);
-  const candidates = [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`];
+  const source = base.replace(/\.(m?js|jsx)$/, '');
+  const candidates = [
+    base,
+    `${base}.ts`,
+    `${base}.tsx`,
+    `${base}/index.ts`,
+    `${base}/index.tsx`,
+    `${source}.ts`,
+    `${source}.tsx`,
+  ];
   return candidates.find(c => existsSync(c) && statSync(c).isFile());
 };

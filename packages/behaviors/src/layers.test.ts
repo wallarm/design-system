@@ -138,6 +138,14 @@ describe('layerProblems', () => {
     ]);
   });
 
+  it('resolves a .js specifier to its .ts source', () => {
+    const src = temp({
+      'kernel/a.ts': "import { r } from '../react/r.js';\n",
+      'react/r.ts': 'export const r = 1;\n',
+    });
+    expect(layerProblems(src)).toEqual(['kernel/a.ts -> react/r.ts: higher layer']);
+  });
+
   it('flags an import that leaves src', () => {
     const src = temp({ 'kernel/a.ts': "import { x } from '../../x';\n" });
     expect(layerProblems(src)).toEqual(['kernel/a.ts -> ../x: leaves src']);
@@ -145,11 +153,14 @@ describe('layerProblems', () => {
 
   it('flags a lab file reaching behaviors src by a relative path', () => {
     const root = temp({
-      'ds/lab/a.tsx': "import { k } from '../../behaviors/src/kernel/k';\n",
+      'ds/lab/a.tsx':
+        "import { k } from '../../behaviors/src/kernel/k';\nimport { j } from '../../behaviors/src/kernel/j.js';\n",
+      'behaviors/src/kernel/j.ts': 'export const j = 1;\n',
       'behaviors/src/kernel/k.ts': 'export const k = 1;\n',
     });
     expect(labRelativeImports(join(root, 'ds/lab'), join(root, 'behaviors/src'))).toEqual([
       'a.tsx -> kernel/k.ts',
+      'a.tsx -> kernel/j.ts',
     ]);
   });
 });
