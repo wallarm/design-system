@@ -357,6 +357,10 @@ function rowOf(parts: Bound[]): string | undefined {
 
 type Details = { reason: string; source: ChangeSource };
 
+// The keys of a secret component that say how it shows, like a password as text
+// or a list open, not what it holds, so they're never redacted.
+const shows = ['open', 'visible'];
+
 // A change the kernel reports. Live listeners hear every step. Settled ones
 // hear a person's steps on a key the component commits at its commit instead.
 // A change no person made, like a value set from code or by an agent, has no
@@ -407,13 +411,15 @@ function send(
   if (parts.length) {
     remember(entry, parts);
   }
+  // Ours: how a secret component shows, like a list open, isn't what it holds (as the agent's `redact`).
+  const hidden = entry.secret && !shows.includes(key);
   const change: ObservedChange = {
     ref: entry.ref,
     component: entry.component,
     id: entry.id,
     key,
-    value: entry.secret ? '[redacted]' : value,
-    previous: entry.secret ? '[redacted]' : previous,
+    value: hidden ? '[redacted]' : value,
+    previous: hidden ? '[redacted]' : previous,
     reason: details.reason,
     source: details.source,
   };
@@ -477,5 +483,6 @@ export {
   retire,
   rowOf,
   setterOf,
+  shows,
   stateKeys,
 };

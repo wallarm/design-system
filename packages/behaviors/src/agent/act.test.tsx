@@ -12,6 +12,7 @@ import { createParts } from '../react/createParts';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import * as Dialog from '../react/parts/dialog/Dialog';
 import * as NumberInput from '../react/parts/numberInput/NumberInput';
+import * as Select from '../react/parts/select/Select';
 import * as Slider from '../react/parts/slider/Slider';
 import * as Toolbar from '../react/parts/toolbar/Toolbar';
 import { useNativeField } from '../react/useNativeField';
@@ -1052,6 +1053,62 @@ describe("a primitive's agent key", () => {
     const outcome = await agent.act({ steps: [{ ref: 'Size', action: 'setValue', args: [42] }] });
     expect(outcome.ok).toBe(true);
     expect(agent.snapshot()[0]).toMatchObject({ value: 42 });
+  });
+});
+
+// Ours: no password-input part, so a primitive with `visible` stands in for UI SDK's Password Input.
+describe('a private field', () => {
+  const password = definePrimitive({
+    name: 'password-input',
+    state: () => ({ value: 'hunter2', visible: false }),
+    controlled: ['value', 'visible'],
+    api: ({ store }) => ({ setVisible: (visible: boolean) => store.set({ visible }) }),
+    agent: {
+      secret: true,
+      actions: { setVisible: (api, visible: boolean) => api.setVisible(visible) },
+    },
+    slots: { root: {} },
+  });
+  const Password = createParts(password, { root: 'div' });
+  const plans = () => [
+    { value: 'free', label: 'Free' },
+    { value: 'pro', label: 'Pro' },
+  ];
+
+  it("how a private field shows isn't redacted: a password's visible and a list's open", async () => {
+    const agent = createAgent();
+    render(
+      <>
+        <Password.Root aria-label='Password' />
+        <div data-agent-secret=''>
+          <Select.Root items={plans}>
+            <Select.Trigger aria-label='Plan' />
+            <Select.Positioner>
+              <Select.Content />
+            </Select.Positioner>
+          </Select.Root>
+        </div>
+      </>,
+    );
+    const read = (label: string) => agent.snapshot().find(component => component.label === label);
+    expect(read('Password')).toMatchObject({ value: '[redacted]', visible: false });
+    expect(read('Plan')).toMatchObject({ open: false });
+    const outcome = await agent.act({
+      steps: [
+        { ref: 'Password', action: 'setVisible', args: [true] },
+        { ref: 'Plan', action: 'setOpen', args: [true] },
+      ],
+    });
+    expect(outcome).toMatchObject({
+      ok: true,
+      steps: [
+        { changes: [{ key: 'visible', value: true }] },
+        { changes: [{ key: 'open', value: true }] },
+      ],
+    });
+    expect(read('Password')).toMatchObject({ value: '[redacted]', visible: true });
+    expect(read('Plan')).toMatchObject({ open: true });
+    expect(JSON.stringify(outcome)).not.toContain('hunter2');
   });
 });
 
