@@ -2664,7 +2664,11 @@ function createAgent(
         return args[0];
       }
       const current = (instance.store.get() as { value?: unknown }).value;
-      return [args[0], current].flat().filter(value => value !== undefined && value !== null);
+      // Ours: a select keeps its value as paths (D3), and its items key by the path's leaf.
+      return [args[0], current]
+        .flat()
+        .map(value => (Array.isArray(value) ? value.at(-1) : value))
+        .filter(value => value !== undefined && value !== null);
     };
     // A press asks the button it clicks, and any other step the component's
     // own elements and the item it names, so a marked change has no unmarked
