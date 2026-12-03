@@ -346,6 +346,34 @@ export function registerShortcut(
   return shortcuts.register(keys, handler, options);
 }
 
+// The `onProps` seam (R304): `bindSlotShortcut` (from a slot's `bind`) keeps its updater here, and
+// the slot's `update(el)`, which runs after every commit, calls `partPropsChanged(el)`.
+// ponytail: one updater per element; two shortcut slots on one element (asChild) would need a Set,
+// but two overlay triggers on one element already fail WDS-B022 (both set an id).
+const propsListeners = new WeakMap<HTMLElement, () => void>();
+
+export const partPropsChanged = (el: HTMLElement): void => propsListeners.get(el)?.();
+
+// A part's `shortcut` prop: runs `run` on its keys while the part is bound, in the layer `el` is in
+// (a trigger's page, an item's menu), and adopts the client's platform into `state.apple`.
+export function bindSlotShortcut(
+  el: HTMLElement,
+  ctx: { readonly props: { shortcut?: string }; store: Store<{ apple: boolean }> },
+  run: ShortcutHandler,
+): () => void {
+  const onProps = (listener: () => void) => {
+    propsListeners.set(el, listener);
+    return () => {
+      if (propsListeners.get(el) === listener) propsListeners.delete(el);
+    };
+  };
+  return bindPartShortcut(() => ctx.props.shortcut, run, { layer: el }, onProps, ctx.store);
+}
+
+// A part's `aria-keyshortcuts` for its `shortcut` prop on this platform.
+export const shortcutAttr = (shortcut: string | undefined, apple: boolean): string | undefined =>
+  shortcut ? ariaKeyshortcuts(shortcut, apple) : undefined;
+
 // Registers the shortcut a part's props name while they name one, and again whenever they change
 // it (`onProps` from the part's `bind`). A page of triggers without shortcuts then costs a key
 // press nothing.

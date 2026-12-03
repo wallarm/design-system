@@ -1,5 +1,7 @@
 import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
+import { initialApple } from '../../behaviors/shortcut';
+import { bindSlotShortcut, partPropsChanged, shortcutAttr } from '../../behaviors/shortcuts';
 import { initialFocus, isFocusable, tabbables } from '../../behaviors/tabbable';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
@@ -54,7 +56,10 @@ export interface PopoverOptions {
 }
 
 /** @stable */
-export type PopoverState = OverlayState;
+export type PopoverState = OverlayState & {
+  /** Whether a trigger's `aria-keyshortcuts` names Apple keys: the client's, once one binds. */
+  apple: boolean;
+};
 
 // Moved to `behaviors/tabbable.ts`; re-exported for the menu and select.
 export { initialFocus, isFocusable, tabbables };
@@ -140,6 +145,10 @@ export interface PopoverApi {
 }
 
 type ContentProps = { parentLayer?: () => Layer | null };
+type TriggerProps = {
+  /** Keys that press it, like `"mod+k"`, while it's in the page; also its `aria-keyshortcuts`. */
+  shortcut?: string;
+};
 
 /**
  * Popover: a non-modal dialog that a trigger toggles, dismissed like Ark's (Zag's) popover.
@@ -149,7 +158,7 @@ export const popover = definePrimitive({
   name: 'popover',
   state: (options: PopoverOptions): PopoverState => {
     const open = options.open ?? options.defaultOpen ?? false;
-    return { open, mounted: open };
+    return { open, mounted: open, apple: initialApple() };
   },
   options: {
     onOpenChangeComplete: 'callback',
@@ -252,6 +261,7 @@ export const popover = definePrimitive({
   slots: {
     root: {},
     trigger: {
+      props: slotProps<TriggerProps>({ shortcut: 'string' }),
       attrs: (state, view) => ({
         type: 'button',
         id: view.id('trigger'),
@@ -260,11 +270,23 @@ export const popover = definePrimitive({
         // Only while the content is in the page, as Ark's trigger.
         'aria-controls': state.open || state.mounted ? view.id('content') : undefined,
         'data-state': state.open ? 'open' : 'closed',
+        'aria-keyshortcuts': shortcutAttr(view.props.shortcut, state.apple),
       }),
       press: (ctx, event) => {
         ctx.api.setOpen(!ctx.store.get().open, 'trigger-press', event);
       },
-      bind: (el, ctx) => ctx.api.bindTrigger(el),
+      bind: (el, ctx) => {
+        const unbind = ctx.api.bindTrigger(el);
+        // Its keys press it, so they toggle it too.
+        const offShortcut = bindSlotShortcut(el, ctx, event =>
+          ctx.api.setOpen(!ctx.store.get().open, 'trigger-press', event),
+        );
+        return () => {
+          offShortcut();
+          unbind();
+        };
+      },
+      update: partPropsChanged,
     },
     positioner: {
       present: state => state.open || state.mounted,

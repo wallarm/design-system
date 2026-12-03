@@ -142,6 +142,7 @@ function renderMenu(items: MenuData, props: MenuItemsProps): ReactNode[] {
             value={item.value}
             disabled={item.disabled}
             closeOnSelect={item.closeOnSelect}
+            shortcut={item.shortcut}
           >
             {item.label}
           </Item>

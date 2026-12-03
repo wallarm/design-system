@@ -3,6 +3,8 @@ import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layer
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createSafeArea } from '../../behaviors/safeArea';
 import { scrollToItem } from '../../behaviors/scrollToItem';
+import { initialApple } from '../../behaviors/shortcut';
+import { bindSlotShortcut, partPropsChanged, shortcutAttr } from '../../behaviors/shortcuts';
 import { changeDetails } from '../../kernel/changeDetails';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
@@ -110,6 +112,8 @@ export interface MenuState extends OverlayState {
   kept: Record<string, boolean | string>;
   /** @internal Keys of the groups whose label is mounted. */
   labelled: string[];
+  /** Whether `aria-keyshortcuts` names Apple keys: the client's, once a part with keys binds. */
+  apple: boolean;
 }
 
 /** @experimental */
@@ -191,6 +195,8 @@ type ItemProps = {
   /** Default true for a plain item (or the root's); false for a checkbox or radio item, as in the DS. */
   closeOnSelect?: boolean;
   onSelect?: (details: ChangeDetails<'item-press'>) => void;
+  /** Keys that select it, like `"mod+d"`, while its menu is open; also its `aria-keyshortcuts`. */
+  shortcut?: string;
 };
 const itemKeys = {
   value: true,
@@ -198,6 +204,7 @@ const itemKeys = {
   valueText: true,
   closeOnSelect: true,
   onSelect: true,
+  shortcut: 'string',
 } as const;
 /** A checkbox or radio item: the parent owns `checked`; selecting asks `onCheckedChange`. */
 type OptionProps = ItemProps & {
@@ -217,6 +224,10 @@ type Registered = ItemProps &
     submenu?: MenuInternals;
   };
 type ContentProps = { parentLayer?: () => Layer | null };
+type TriggerProps = {
+  /** Keys that open it on its first item, like `"mod+m"`, or close it; also its `aria-keyshortcuts`. */
+  shortcut?: string;
+};
 
 const present = (flag: unknown) => (flag ? '' : undefined);
 
@@ -272,6 +283,7 @@ function itemSlot<P extends ItemProps>(
         'data-disabled': present(disabled),
         'data-highlighted': present(state.highlighted === value),
         'data-value': value,
+        'aria-keyshortcuts': shortcutAttr(own(view).shortcut, state.apple),
       };
     },
     on: {
@@ -288,7 +300,16 @@ function itemSlot<P extends ItemProps>(
       },
       click: (event, ctx) => ctx.api.select(own(ctx).value, event),
     },
-    bind: (el, ctx) => ctx.api.registerItem(own(ctx).value, el, () => ({ ...own(ctx), type })),
+    bind: (el, ctx) => {
+      const unregister = ctx.api.registerItem(own(ctx).value, el, () => ({ ...own(ctx), type }));
+      // Its keys select it while its menu is open: the item's layer is the menu's content.
+      const offShortcut = bindSlotShortcut(el, ctx, event => ctx.api.select(own(ctx).value, event));
+      return () => {
+        offShortcut();
+        unregister();
+      };
+    },
+    update: partPropsChanged,
   };
 }
 
@@ -302,7 +323,15 @@ export const menu = definePrimitive({
   state: (options: MenuOptions): MenuState => {
     const open = options.open ?? options.defaultOpen ?? false;
     const highlighted = options.highlightedValue ?? options.defaultHighlightedValue ?? null;
-    return { open, mounted: open, highlighted, contextPoint: null, kept: {}, labelled: [] };
+    return {
+      open,
+      mounted: open,
+      highlighted,
+      contextPoint: null,
+      kept: {},
+      labelled: [],
+      apple: initialApple(),
+    };
   },
   sync: options =>
     options.highlightedValue === undefined ? {} : { highlighted: options.highlightedValue },
@@ -853,6 +882,7 @@ export const menu = definePrimitive({
   slots: {
     root: {},
     trigger: {
+      props: slotProps<TriggerProps>({ shortcut: 'string' }),
       attrs: (state, view) => ({
         type: 'button',
         id: view.id('trigger'),
@@ -861,6 +891,7 @@ export const menu = definePrimitive({
         // Only while the content is in the page, as Ark's trigger.
         'aria-controls': state.open || state.mounted ? view.id('content') : undefined,
         'data-state': state.open ? 'open' : 'closed',
+        'aria-keyshortcuts': shortcutAttr(view.props.shortcut, state.apple),
       }),
       press: (ctx, event) => {
         ctx.api.setOpen(!ctx.store.get().open, 'trigger-press', event);
@@ -875,7 +906,19 @@ export const menu = definePrimitive({
           ctx.api.openOn(at, event);
         },
       },
-      bind: (el, ctx) => ctx.api.bindTrigger(el),
+      bind: (el, ctx) => {
+        const unbind = ctx.api.bindTrigger(el);
+        // Opens on the first item, as a key on the trigger does, or closes it (upstream's).
+        const offShortcut = bindSlotShortcut(el, ctx, event => {
+          if (ctx.store.get().open) ctx.api.setOpen(false, 'trigger-press', event);
+          else ctx.api.openOn('first', event);
+        });
+        return () => {
+          offShortcut();
+          unbind();
+        };
+      },
+      update: partPropsChanged,
     },
     positioner: {
       present: state => state.open || state.mounted,
