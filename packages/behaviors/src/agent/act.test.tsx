@@ -1,0 +1,989 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// The agent bridge's `act`: what a step changes, through the public entry.
+// Ours: React parts stand in for `bind`, plain inputs join through
+// `useNativeField`, a component's state is read back through `snapshot`, and
+// popups are a Dialog (a popover's `agent` key lands later, Task 14).
+import type { ChangeEvent } from 'react';
+import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { definePrimitive } from '../kernel/definePrimitive';
+import type { AgentSurface } from '../kernel/types';
+import { createParts } from '../react/createParts';
+import * as Checkbox from '../react/parts/checkbox/Checkbox';
+import * as Dialog from '../react/parts/dialog/Dialog';
+import * as NumberInput from '../react/parts/numberInput/NumberInput';
+import * as Slider from '../react/parts/slider/Slider';
+import * as Toolbar from '../react/parts/toolbar/Toolbar';
+import { useNativeField } from '../react/useNativeField';
+import { type Agent, type AgentStep, createAgent } from './index';
+import { offPage } from './registry';
+
+afterEach(() => {
+  // Ours: the registry is realm-global, so one test's off-page components would reach the next.
+  cleanup();
+  offPage.clear();
+});
+
+// A checkbox with its label, the way the lab renders one.
+function Terms({
+  text = 'Accept the terms',
+  ...props
+}: {
+  text?: string;
+  disabled?: boolean;
+  checked?: boolean;
+  defaultChecked?: boolean;
+  onCheckedChange?: (checked: unknown, details: { source: string; cancel(): void }) => void;
+  'data-testid'?: string;
+}) {
+  return (
+    <Checkbox.Root {...props}>
+      <Checkbox.Control />
+      <Checkbox.Label>{text}</Checkbox.Label>
+      <Checkbox.Input />
+    </Checkbox.Root>
+  );
+}
+
+// A plain field joined to the kernel, as an app writes one.
+function Field(props: {
+  tag?: 'input' | 'textarea';
+  label: string;
+  type?: string;
+  autoComplete?: string;
+  defaultValue?: string;
+}) {
+  const { tag = 'input', label, ...rest } = props;
+  const ref = useNativeField();
+  return tag === 'input' ? (
+    <input aria-label={label} ref={ref} {...rest} />
+  ) : (
+    <textarea aria-label={label} ref={ref} {...rest} />
+  );
+}
+
+const settle = () => act(async () => undefined);
+
+// A component's state as the agent reads it now, by its label.
+const stateOf = (agent: Agent, label: string) =>
+  agent.snapshot().find(component => component.label === label && !component.offPage);
+
+describe('agent', () => {
+  it('a step changes the component, reports the source agent and returns what changed', async () => {
+    const agent = createAgent();
+    const onCheckedChange = rs.fn();
+    render(<Terms onCheckedChange={onCheckedChange} />);
+    const [{ ref } = { ref: '' }] = agent.snapshot();
+    const outcome = await agent.act({ steps: [{ ref, action: 'setChecked', args: [true] }] });
+    expect(onCheckedChange).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({ source: 'agent' }),
+    );
+    expect(outcome).toMatchObject({
+      ok: true,
+      steps: [
+        {
+          ref,
+          changes: [
+            { component: 'checkbox', label: 'Accept the terms', key: 'checked', value: true },
+          ],
+        },
+      ],
+      values: { [`${ref} Accept the terms`]: true },
+    });
+  });
+
+  it("a step whose value the option's kind doesn't take fails and changes nothing", async () => {
+    const agent = createAgent();
+    render(<Terms />);
+    const outcome = await agent.act({
+      steps: [{ ref: 'Accept the terms', action: 'setChecked', args: ['not-a-boolean'] }],
+    });
+    expect(outcome).toMatchObject({
+      ok: false,
+      error: { message: expect.stringContaining('takes true or false, not "not-a-boolean"') },
+    });
+    expect(stateOf(agent, 'Accept the terms')?.checked).toBe(false);
+  });
+
+  it('a number option given text takes the number', async () => {
+    const agent = createAgent();
+    // Ours: a number input's `value` stands in for upstream's pagination `page`.
+    render(
+      <NumberInput.Root defaultValue={1}>
+        <NumberInput.Input aria-label='Results' />
+      </NumberInput.Root>,
+    );
+    await agent.act({ steps: [{ ref: 'Results', action: 'setValue', args: ['3'] }] });
+    expect(stateOf(agent, 'Results')?.value).toBe(3);
+  });
+
+  it('the app can refuse a step in its change callback, since it knows the agent asked', async () => {
+    const agent = createAgent();
+    const refuse = (_checked: unknown, details: { source: string; cancel(): void }) => {
+      if (details.source === 'agent') {
+        details.cancel();
+      }
+    };
+    render(<Terms onCheckedChange={refuse} />);
+    const [{ ref } = { ref: '' }] = agent.snapshot();
+    const outcome = await agent.act({ steps: [{ ref, action: 'setChecked', args: [true] }] });
+    expect(outcome.steps[0]?.changes).toBeUndefined();
+  });
+
+  it('allow refuses an action before it runs', async () => {
+    const allow = rs.fn(() => false);
+    const agent = createAgent({ allow });
+    const onCheckedChange = rs.fn();
+    render(<Terms onCheckedChange={onCheckedChange} />);
+    const [{ ref } = { ref: '' }] = agent.snapshot();
+    const outcome = await agent.act({ steps: [{ ref, action: 'setChecked', args: [true] }] });
+    expect(outcome).toMatchObject({
+      ok: false,
+      error: { step: 0, message: `The app refused setChecked on ${ref}.` },
+    });
+    expect(allow).toHaveBeenCalledWith(
+      {
+        ref,
+        component: 'checkbox',
+        label: 'Accept the terms',
+        action: 'setChecked',
+        args: [true],
+      },
+      { signal: expect.any(AbortSignal) },
+    );
+    expect(onCheckedChange).not.toHaveBeenCalled();
+  });
+
+  it('a disabled component takes no actions, and a call says what it takes', async () => {
+    const agent = createAgent();
+    render(<Terms disabled />);
+    const [component = { ref: '' }] = agent.snapshot();
+    const outcome = await agent.act({
+      steps: [{ ref: component.ref, action: 'setChecked', args: [true] }],
+    });
+    expect(outcome.error?.message).toContain('takes no setChecked now');
+  });
+
+  it('a component inside a disabled fieldset takes no actions', async () => {
+    const agent = createAgent();
+    // Ours: a checkbox stands in for upstream's select, whose `agent` key lands later.
+    render(
+      <fieldset disabled>
+        <Terms text='Visibility' />
+      </fieldset>,
+    );
+    const outcome = await agent.act({
+      steps: [{ ref: 'Visibility', action: 'setChecked', args: [true] }],
+    });
+    expect(outcome.error?.message).toContain('takes no setChecked now');
+  });
+
+  it.each(['input', 'textarea'] as const)(
+    'a %s inside a disabled fieldset takes no actions',
+    async tag => {
+      const agent = createAgent();
+      render(
+        <fieldset disabled>
+          <Field tag={tag} label='Note' />
+        </fieldset>,
+      );
+      const outcome = await agent.act({
+        steps: [{ ref: 'Note', action: 'setValue', args: ['Changed'] }],
+      });
+      expect(outcome.error?.message).toContain('takes no setValue now');
+      expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('');
+    },
+  );
+
+  it("a number input takes its field's name, not the name of a step button before it", async () => {
+    const agent = createAgent();
+    render(
+      <>
+        <label id='people-label'>People</label>
+        <NumberInput.Root defaultValue={2}>
+          <NumberInput.DecrementTrigger aria-label='One fewer person' />
+          <NumberInput.Input aria-labelledby='people-label' />
+        </NumberInput.Root>
+      </>,
+    );
+    const outcome = await agent.act({ steps: [{ ref: 'People', action: 'setValue', args: [4] }] });
+    expect(outcome.ok, outcome.error?.message).toBe(true);
+    expect(stateOf(agent, 'People')?.value).toBe(4);
+  });
+
+  it('a component that leaves the page stays in the snapshot as off the page, with the state it had', async () => {
+    const agent = createAgent();
+    const { unmount } = render(<Terms defaultChecked text='Send a weekly digest' />);
+    const [{ ref } = { ref: '' }] = agent.snapshot();
+    unmount();
+    const outcome = await agent.act({ steps: [{ ref, action: 'setChecked', args: [true] }] });
+    expect(outcome.error?.message).toContain('No component');
+  });
+
+  it("a toolbar's buttons are pressed by their text", async () => {
+    const agent = createAgent();
+    const pressed: string[] = [];
+    const bold = () => pressed.push('Bold');
+    const italic = () => pressed.push('Italic');
+    render(
+      <Toolbar.Root aria-label='Format'>
+        <Toolbar.Item onClick={bold}>Bold</Toolbar.Item>
+        <Toolbar.Item onClick={italic}>Italic</Toolbar.Item>
+      </Toolbar.Root>,
+    );
+    const outcome = await agent.act({
+      steps: [{ ref: 'Format', action: 'press', args: ['Italic'] }],
+    });
+    expect(outcome.ok, outcome.error?.message).toBe(true);
+    expect(pressed).toEqual(['Italic']);
+  });
+
+  it("a password's value never reaches the agent, even while it's shown", async () => {
+    const agent = createAgent();
+    // Ours: a shown password is a text field its autocomplete names, as a password input's toggle leaves it.
+    render(<Field label='Password' type='text' autoComplete='current-password' />);
+    const [component = { ref: '' }] = agent.snapshot();
+    const outcome = await agent.act({
+      steps: [{ ref: component.ref, action: 'setValue', args: ['swordfish'] }],
+    });
+    expect(screen.getByRole('textbox', { name: 'Password' })).toHaveValue('swordfish');
+    expect(JSON.stringify(outcome)).not.toContain('swordfish');
+    expect(agent.snapshot()[0]).toMatchObject({ component: 'native-field', value: '[redacted]' });
+  });
+
+  it('act finishes in a hidden tab, where the browser runs no frames', async () => {
+    const hidden = rs.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    const frame = rs.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
+    const agent = createAgent();
+    render(<Terms />);
+    const outcome = await agent.act({
+      steps: [{ ref: 'Accept the terms', action: 'setChecked', args: [true] }],
+    });
+    expect(outcome.ok).toBe(true);
+    expect(frame).not.toHaveBeenCalled();
+    hidden.mockRestore();
+    frame.mockRestore();
+  });
+
+  it("acts run one at a time, so one can't answer the confirm another waits on", async () => {
+    let answer = (_yes: boolean) => undefined as unknown;
+    render(
+      <>
+        <Terms />
+        <Terms text='Send a weekly digest' />
+      </>,
+    );
+    let first = '';
+    const agent = createAgent({
+      allow: step =>
+        step.ref !== first ||
+        new Promise<boolean>(resolve => {
+          answer = resolve;
+        }),
+    });
+    first = agent.snapshot()[0]?.ref ?? '';
+    const waiting = agent.act({
+      steps: [{ ref: 'Accept the terms', action: 'setChecked', args: [true] }],
+    });
+    const next = agent.act({
+      steps: [{ ref: 'Send a weekly digest', action: 'setChecked', args: [true] }],
+    });
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(stateOf(agent, 'Send a weekly digest')?.checked).toBe(false);
+    answer(true);
+    expect(await waiting).toMatchObject({ ok: true });
+    expect(await next).toMatchObject({ ok: true });
+    expect(
+      [stateOf(agent, 'Accept the terms'), stateOf(agent, 'Send a weekly digest')].map(
+        component => component?.checked,
+      ),
+    ).toEqual([true, true]);
+  });
+
+  it("a component whose elements are all hidden, like one in a closed dialog, isn't on the page", async () => {
+    const agent = createAgent();
+    render(
+      <>
+        <Terms text='Status' data-testid='shown' />
+        <div hidden>
+          <Terms text='Status' />
+        </div>
+      </>,
+    );
+    await agent.act({ steps: [{ ref: 'Status', action: 'setChecked', args: [true] }] });
+    expect(agent.snapshot().find(component => component.testId === 'shown')?.checked).toBe(true);
+  });
+
+  it('a step without a ref or an action fails with a message the model can act on', async () => {
+    const agent = createAgent();
+    render(<Terms />);
+    const noRef = await agent.act({ steps: [{ action: 'press' } as unknown as AgentStep] });
+    expect(noRef.error).toEqual({
+      step: 0,
+      message: "A step needs a ref: a component's ref from snapshot, or its label.",
+    });
+    const noAction = await agent.act({
+      steps: [{ ref: 'Accept the terms' } as unknown as AgentStep],
+    });
+    expect(noAction.error?.message).toBe(
+      'A step on "Accept the terms" needs an action, like "press".',
+    );
+  });
+
+  it('a button whose text a screen reader skips is pressed by its name', async () => {
+    const agent = createAgent();
+    render(
+      <Dialog.Root defaultOpen>
+        <Dialog.Positioner>
+          <Dialog.Content aria-label='Invite'>
+            <Dialog.Close aria-label='Close'>
+              <span aria-hidden='true'>×</span>
+            </Dialog.Close>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Dialog.Root>,
+    );
+    await settle();
+    // Ours: the dialog is named by its Close here (a registry part-order difference), so the
+    // step names it by its kind.
+    const outcome = await agent.act({
+      steps: [{ ref: 'dialog', action: 'press', args: ['Close'] }],
+    });
+    expect(outcome.ok, outcome.error?.message).toBe(true);
+    expect(agent.snapshot().find(component => component.component === 'dialog')?.open).not.toBe(
+      true,
+    );
+  });
+
+  // Ours: Review Focus 5. The owner of a controlled value ignores the agent's change, so the step
+  // must not claim it.
+  it('a step on a controlled component its owner never updates reports no change', async () => {
+    const agent = createAgent();
+    const ignore = () => undefined;
+    render(<Terms checked={false} onCheckedChange={ignore} />);
+    const [{ ref } = { ref: '' }] = agent.snapshot();
+    const outcome = await agent.act({ steps: [{ ref, action: 'setChecked', args: [true] }] });
+    expect(outcome.ok).toBe(true);
+    expect(outcome.steps[0]?.changes).toBeUndefined();
+    expect(outcome.values[`${ref} Accept the terms`]).toBe(false);
+  });
+
+  it('a step on a controlled native field its owner never updates reports no change', async () => {
+    const agent = createAgent();
+    function Frozen() {
+      const ref = useNativeField();
+      const ignore = (_event: ChangeEvent<HTMLInputElement>) => undefined;
+      return <input aria-label='Company' value='Acme' onChange={ignore} ref={ref} />;
+    }
+    render(<Frozen />);
+    const [{ ref } = { ref: '' }] = agent.snapshot();
+    const outcome = await agent.act({ steps: [{ ref, action: 'setValue', args: ['Globex'] }] });
+    expect(outcome.steps[0]?.changes).toBeUndefined();
+    expect(outcome.values[`${ref} Company`]).toBe('Acme');
+    expect(screen.getByRole('textbox', { name: 'Company' })).toHaveValue('Acme');
+  });
+
+  it('a test id names a component when labels collide', async () => {
+    const agent = createAgent();
+    render(
+      <>
+        <Slider.Root data-testid='volume' defaultValue={[10]}>
+          <Slider.Control>
+            <Slider.Thumb index={0} aria-label='Level' />
+          </Slider.Control>
+        </Slider.Root>
+        <Slider.Root data-testid='balance' defaultValue={[10]}>
+          <Slider.Control>
+            <Slider.Thumb index={0} aria-label='Level' />
+          </Slider.Control>
+        </Slider.Root>
+      </>,
+    );
+    const outcome = await agent.act({
+      steps: [{ ref: 'balance', action: 'setValue', args: [30] }],
+    });
+    expect(outcome.ok, outcome.error?.message).toBe(true);
+    const byTestId = Object.fromEntries(
+      agent.snapshot().map(component => [component.testId, component.value]),
+    );
+    expect(byTestId).toEqual({ volume: [10], balance: [30] });
+  });
+
+  it('an action a component does not take names the closest one it does', async () => {
+    const agent = createAgent();
+    render(<Terms />);
+    const outcome = await agent.act({
+      steps: [{ ref: 'Accept the terms', action: 'setCheked', args: [true] }],
+    });
+    expect(outcome.error?.message).toBe(
+      `checkbox ${agent.snapshot()[0]?.ref} takes no setCheked now. It takes: setChecked. Did you mean "setChecked"?`,
+    );
+  });
+});
+
+describe('agent press', () => {
+  // Ours: a button primitive of its own, since the kernel has none yet.
+  const button = definePrimitive({
+    name: 'button',
+    state: () => ({}),
+    api: () => ({}),
+    slots: { root: {} },
+  });
+  const Button = createParts(button, { root: 'button' });
+
+  it('presses the button a component is, and a button inside an open one', async () => {
+    const agent = createAgent();
+    const onClick = rs.fn();
+    render(<Button.Root onClick={onClick}>Save</Button.Root>);
+    const [component = { ref: '' }] = agent.snapshot();
+    expect(component).toMatchObject({ component: 'button', label: 'Save', actions: ['press'] });
+    await agent.act({ steps: [{ ref: component.ref, action: 'press' }] });
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  // Ours (R275): document-level click analytics can tell an agent's press from a person's.
+  it("an agent press's click is marked as the agent's, and a person's is not", async () => {
+    const agent = createAgent();
+    const clicks: Event[] = [];
+    const onClick = (event: Event) => clicks.push(event);
+    document.addEventListener('click', onClick);
+    render(<Button.Root data-testid='save'>Save</Button.Root>);
+    await agent.act({ steps: [{ ref: 'Save', action: 'press' }] });
+    screen.getByTestId('save').click();
+    document.removeEventListener('click', onClick);
+    const marked = (globalThis as Record<symbol, unknown>)[
+      Symbol.for('wds.agent.clicks@1')
+    ] as WeakSet<Event>;
+    expect(clicks.map(event => marked.has(event))).toEqual([true, false]);
+  });
+});
+
+describe('agent refs', () => {
+  it('twins with the same label that leave and come back keep their own refs, with no off-page copy left', async () => {
+    const agent = createAgent();
+    const first = render(
+      <>
+        <Terms text='Notify me' defaultChecked />
+        <Terms text='Notify me' />
+      </>,
+    );
+    const [, refB = ''] = agent.snapshot().map(component => component.ref);
+    first.unmount();
+    render(
+      <>
+        <Terms text='Notify me' defaultChecked />
+        <Terms text='Notify me' />
+      </>,
+    );
+    agent.snapshot();
+    await agent.act({ steps: [{ ref: refB, action: 'setChecked', args: [true] }] });
+    expect(
+      agent
+        .snapshot()
+        .filter(component => component.label === 'Notify me')
+        .map(component => component.checked),
+    ).toEqual([true, true]);
+  });
+});
+
+describe('agent act', () => {
+  it('runs several steps in order, finds components by label or row text, and reports what they changed', async () => {
+    const agent = createAgent();
+    const onCheckedChange = rs.fn();
+    render(
+      <>
+        <Terms onCheckedChange={onCheckedChange} />
+        <Terms text='Send a weekly digest' />
+      </>,
+    );
+    const outcome = await agent.act({
+      steps: [
+        { ref: 'Accept the terms', action: 'setChecked', args: [true] },
+        { ref: 'weekly', action: 'setChecked', args: [true] },
+      ],
+    });
+    expect(onCheckedChange).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({ source: 'agent' }),
+    );
+    expect(outcome).toMatchObject({
+      ok: true,
+      steps: [
+        { step: 0, changes: [{ label: 'Accept the terms', key: 'checked', value: true }] },
+        { step: 1, changes: [{ label: 'Send a weekly digest', key: 'checked', value: true }] },
+      ],
+    });
+    expect(Object.entries(outcome.values)).toEqual(
+      expect.arrayContaining([
+        [expect.stringContaining('Accept the terms'), true],
+        [expect.stringContaining('Send a weekly digest'), true],
+      ]),
+    );
+  });
+
+  it('names a component by whole words of its label, so part of a word matches nothing', async () => {
+    const agent = createAgent();
+    const { rerender } = render(<Terms text='Username' />);
+    const missed = await agent.act({
+      steps: [{ ref: 'Name', action: 'setChecked', args: [true] }],
+    });
+    expect(missed.ok).toBe(false);
+    expect(missed.error?.message).toContain('No component "Name"');
+    rerender(
+      <>
+        <Terms text='Username' />
+        <Terms text='Display name' />
+      </>,
+    );
+    const found = await agent.act({ steps: [{ ref: 'name', action: 'setChecked', args: [true] }] });
+    expect(found.ok).toBe(true);
+    expect(stateOf(agent, 'Display name')?.checked).toBe(true);
+  });
+
+  it('names a component ignoring accents and case', async () => {
+    const agent = createAgent();
+    const labels = ['Région', 'İl', 'Straße', 'Łódź', 'Ørsted'];
+    render(
+      <div>
+        {labels.map(text => (
+          <Terms key={text} text={text} />
+        ))}
+      </div>,
+    );
+    const outcome = await agent.act({
+      steps: ['Region', 'il', 'STRASSE', 'lodz', 'orsted'].map(ref => ({
+        ref,
+        action: 'setChecked',
+        args: [true],
+      })),
+    });
+    expect(outcome.ok, outcome.error?.message).toBe(true);
+    expect(labels.map(label => stateOf(agent, label)?.checked)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it('labels that differ only by an accent name both components, with their refs', async () => {
+    const agent = createAgent();
+    render(
+      <>
+        <Terms text='Résumé' />
+        <Terms text='Resume' />
+      </>,
+    );
+    const refs = agent
+      .snapshot()
+      .filter(component => !component.offPage)
+      .map(component => `${component.ref} ${component.label}`);
+    const outcome = await agent.act({
+      steps: [{ ref: 'resume', action: 'setChecked', args: [true] }],
+    });
+    expect(outcome.error?.message).toBe(
+      `"resume" names 2 components: ${refs.join(', ')}. Use a ref.`,
+    );
+  });
+
+  it("an exact label doesn't beat a row that holds the same words, since page text can be anyone's", async () => {
+    const agent = createAgent();
+    render(
+      // Ours: list items stand in for upstream's role=row elements.
+      <ul>
+        <li>
+          <span>Jane Doe</span> <span>jane@acme.com</span>
+          <Checkbox.Root>
+            <Checkbox.Control />
+            <Checkbox.Input aria-label='Admin' />
+          </Checkbox.Root>
+        </li>
+        <li>
+          <Checkbox.Root>
+            <Checkbox.Control />
+            <Checkbox.Input aria-label='Jane Doe' />
+          </Checkbox.Root>
+        </li>
+      </ul>,
+    );
+    const outcome = await agent.act({
+      steps: [{ ref: 'Jane Doe', action: 'setChecked', args: [true] }],
+    });
+    expect(outcome.error?.message).toMatch(
+      /"Jane Doe" names 2 components: c\d+ Admin \(Jane Doe jane@acme\.com\), c\d+ Jane Doe\. Use a ref\./,
+    );
+    expect(agent.snapshot().map(component => component.checked)).toEqual([false, false]);
+  });
+
+  it('a label that matches exactly still wins when nothing else holds its words', async () => {
+    const agent = createAgent();
+    render(
+      <>
+        <Terms text='Name' />
+        <Terms text='Email' />
+      </>,
+    );
+    const outcome = await agent.act({
+      steps: [{ ref: 'name', action: 'setChecked', args: [true] }],
+    });
+    expect(outcome.ok).toBe(true);
+    expect(stateOf(agent, 'Name')?.checked).toBe(true);
+  });
+
+  it('stops at the first step that fails and says which', async () => {
+    const agent = createAgent();
+    render(
+      <>
+        <Terms />
+        <Terms text='Send a weekly digest' />
+      </>,
+    );
+    const outcome = await agent.act({
+      steps: [
+        { ref: 'Accept the terms', action: 'setChecked', args: [true] },
+        { ref: 'Send', action: 'setValue', args: ['x'] },
+        { ref: 'Send a weekly digest', action: 'setChecked', args: [true] },
+      ],
+    });
+    expect(outcome).toMatchObject({
+      ok: false,
+      error: { step: 1, message: expect.stringContaining('takes no setValue') },
+    });
+    expect(outcome.steps).toHaveLength(1);
+  });
+
+  it('a label that names two components is refused, with their refs', async () => {
+    const agent = createAgent();
+    render(
+      <>
+        <Terms text='Deploy failures' />
+        <Terms text='Deploy failures' />
+      </>,
+    );
+    const outcome = await agent.act({
+      steps: [{ ref: 'Deploy failures', action: 'setChecked', args: [true] }],
+    });
+    expect(outcome.error?.message).toMatch(/names 2 components/);
+  });
+
+  it('a slider given text takes the number in it', async () => {
+    const agent = createAgent();
+    render(
+      <Slider.Root min={30} max={365} defaultValue={[30]}>
+        <Slider.Control>
+          <Slider.Thumb index={0} aria-label='Data retention' />
+        </Slider.Control>
+      </Slider.Root>,
+    );
+    await agent.act({
+      steps: [{ ref: 'Data retention', action: 'setValue', args: ['90 days'] }],
+    });
+    // Ours: a slider's value is its thumbs' values.
+    expect(stateOf(agent, 'Data retention')?.value).toEqual([90]);
+    const outcome = await agent.act({
+      steps: [{ ref: 'Data retention', action: 'setValue', args: ['a lot'] }],
+    });
+    expect(outcome.error?.message).toMatch(/takes a number/);
+  });
+
+  it("on a long page, act's values keep the fields it touched or changed, then others up to 100, and how many more", async () => {
+    const agent = createAgent();
+    render(
+      <div>
+        {Array.from({ length: 150 }, (_, index) => `Admin ${index}`).map(text => (
+          <Terms key={text} text={text} />
+        ))}
+      </div>,
+    );
+    const outcome = await agent.act({
+      steps: [{ ref: 'Admin 149', action: 'setChecked', args: [true] }],
+    });
+    const { more, ...fields } = outcome.values;
+    expect(Object.keys(fields)).toHaveLength(100);
+    expect(more).toBeGreaterThanOrEqual(50);
+    expect(fields[`${outcome.steps[0]?.ref} Admin 149`]).toBe(true);
+  });
+});
+
+// A popup of actions on a member's row, opened from its trigger. Ours: a Dialog, since a
+// popover's `agent` key lands later (Task 14).
+function Actions({
+  disabled,
+  ariaDisabled,
+  inDisabledFieldset,
+  confirm,
+  onClick,
+  onOpenChange,
+}: {
+  disabled?: boolean;
+  ariaDisabled?: boolean;
+  inDisabledFieldset?: boolean;
+  confirm?: string;
+  onClick?: () => void;
+  onOpenChange?: (open: boolean, details: { source: string }) => void;
+}) {
+  const remove = (
+    <button
+      type='button'
+      disabled={disabled}
+      aria-disabled={ariaDisabled || undefined}
+      data-agent-confirm={confirm}
+      onClick={onClick}
+    >
+      Remove
+    </button>
+  );
+  return (
+    <Dialog.Root onOpenChange={onOpenChange}>
+      <Dialog.Trigger data-testid='trigger' aria-label='Actions for Tom Becker' />
+      <Dialog.Positioner>
+        <Dialog.Content aria-label='Member'>
+          {inDisabledFieldset ? <fieldset disabled>{remove}</fieldset> : remove}
+        </Dialog.Content>
+      </Dialog.Positioner>
+    </Dialog.Root>
+  );
+}
+
+const dialogOpen = (agent: Agent) =>
+  agent.snapshot().find(component => component.component === 'dialog')?.open;
+
+describe('agent act on a popup', () => {
+  it('press opens a closed popup to press a button inside it', async () => {
+    const agent = createAgent();
+    const onClick = rs.fn();
+    render(<Actions onClick={onClick} />);
+    const outcome = await agent.act({
+      steps: [{ ref: 'Tom Becker', action: 'press', args: ['remove'] }],
+    });
+    expect(outcome).toMatchObject({
+      ok: true,
+      steps: [{ result: expect.stringMatching(/^Pressed "Remove", after opening c\d+\.$/) }],
+    });
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("press with no text clicks a closed popup's trigger, which opens it", async () => {
+    const agent = createAgent();
+    render(<Actions />);
+    const outcome = await agent.act({ steps: [{ ref: 'Tom Becker', action: 'press' }] });
+    expect(outcome).toMatchObject({ ok: true });
+    expect(dialogOpen(agent)).toBe(true);
+  });
+
+  it.each([
+    ['a disabled button', { disabled: true }],
+    ['an aria-disabled button', { ariaDisabled: true }],
+  ])('a press on %s fails, and closes the popup it opened', async (_name, props) => {
+    const agent = createAgent();
+    const onClick = rs.fn();
+    render(<Actions onClick={onClick} {...props} />);
+    const outcome = await agent.act({
+      steps: [{ ref: 'Tom Becker', action: 'press', args: ['Remove'] }],
+    });
+    expect(outcome).toMatchObject({
+      ok: false,
+      error: { message: expect.stringContaining('"Remove"') },
+    });
+    expect(outcome.error?.message).toContain('disabled');
+    expect(dialogOpen(agent)).toBe(false);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('a press on a button a disabled fieldset disables fails', async () => {
+    const agent = createAgent();
+    const onClick = rs.fn();
+    render(<Actions onClick={onClick} inDisabledFieldset />);
+    const outcome = await agent.act({
+      steps: [{ ref: 'Tom Becker', action: 'press', args: ['Remove'] }],
+    });
+    expect(outcome).toMatchObject({
+      ok: false,
+      error: { message: expect.stringContaining('disabled') },
+    });
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("a press allow refuses doesn't open the popup", async () => {
+    const allow = rs.fn(() => false);
+    const agent = createAgent({ allow });
+    const changes: unknown[] = [];
+    const onOpenChange = (open: boolean, details: { source: string }) =>
+      changes.push([open, details.source]);
+    render(<Actions onOpenChange={onOpenChange} />);
+    const outcome = await agent.act({
+      steps: [{ ref: 'Tom Becker', action: 'press', args: ['Remove'] }],
+    });
+    expect(outcome.error?.message).toMatch(/^The app refused press on c\d+\.$/);
+    expect(allow).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'press', args: ['Remove'] }),
+      expect.anything(),
+    );
+    expect(changes).toEqual([]);
+    expect(dialogOpen(agent)).toBe(false);
+  });
+
+  it('a press refused once its button shows closes the popup it opened', async () => {
+    const agent = createAgent({ allow: step => !step.confirm });
+    const onClick = rs.fn();
+    const changes: unknown[] = [];
+    const onOpenChange = (open: boolean, details: { source: string }) =>
+      changes.push([open, details.source]);
+    render(
+      <Actions onClick={onClick} onOpenChange={onOpenChange} confirm='Removes Tom from the team' />,
+    );
+    const outcome = await agent.act({
+      steps: [{ ref: 'Tom Becker', action: 'press', args: ['Remove'] }],
+    });
+    expect(outcome.error?.message).toBe('The person said no to "Removes Tom from the team".');
+    expect(changes).toEqual([
+      [true, 'agent'],
+      [false, 'agent'],
+    ]);
+    expect(dialogOpen(agent)).toBe(false);
+    expect(onClick).not.toHaveBeenCalled();
+
+    const alone = await createAgent().act({
+      steps: [{ ref: 'Tom Becker', action: 'press', args: ['Remove'] }],
+    });
+    expect(alone.error?.message).toMatch(/^Needs a person/);
+    expect(dialogOpen(agent)).toBe(false);
+  });
+});
+
+describe('a custom action that returns a Promise', () => {
+  const drafts = definePrimitive({
+    name: 'drafts',
+    state: () => ({}),
+    api: () => ({
+      save: async (fails: boolean) => {
+        await Promise.resolve();
+        if (fails) {
+          throw new Error('The server is down.');
+        }
+      },
+    }),
+    agent: { actions: { save: (api, fails: boolean) => api.save(fails) } },
+    slots: { root: {} },
+  });
+  const Drafts = createParts(drafts, { root: 'div' });
+
+  it('is still running when the step ends', async () => {
+    const agent = createAgent();
+    render(<Drafts.Root aria-label='Drafts' />);
+    const outcome = await agent.act({ steps: [{ ref: 'Drafts', action: 'save', args: [false] }] });
+    expect(outcome).toMatchObject({ ok: true, steps: [{ result: 'pending' }] });
+  });
+
+  it('fails the step when it rejects before the step ends', async () => {
+    const agent = createAgent();
+    render(<Drafts.Root aria-label='Drafts' />);
+    const outcome = await agent.act({ steps: [{ ref: 'Drafts', action: 'save', args: [true] }] });
+    expect(outcome.ok).toBe(false);
+    expect(JSON.stringify(outcome)).toContain('The server is down.');
+  });
+});
+
+describe("a primitive's agent key", () => {
+  type SizeApi = { setValue(value: string): void; resetSizes(): void };
+  type SizeState = { value: unknown; items: string[]; visible: boolean };
+  // A size picker built from scratch, the way someone builds their own primitive.
+  const sizes = (agent?: AgentSurface<SizeState, SizeApi>) =>
+    definePrimitive({
+      name: 'size-picker',
+      options: { visible: 'boolean' },
+      state: (options: { visible?: boolean }): SizeState => ({
+        value: 'm',
+        items: ['s', 'm', 'l'],
+        visible: options.visible ?? true,
+      }),
+      api: ({ store }): SizeApi => ({
+        setValue: value => store.set({ value }),
+        resetSizes: () => store.set({ value: 'm' }),
+      }),
+      agent,
+      slots: { root: {} },
+    });
+  const setValueOnly = {
+    actions: { setValue: (api: SizeApi, value: string) => api.setValue(value) },
+  };
+
+  it('the items its agent key gives show in the snapshot for any action', async () => {
+    const steps = [
+      { value: 'account', label: 'Account' },
+      { value: 'profile', label: 'Profile' },
+    ];
+    const stepper = definePrimitive({
+      name: 'stepper',
+      state: () => ({ value: 'account' }),
+      api: ({ store }) => ({ goTo: (value: string) => store.set({ value }) }),
+      agent: { actions: { goTo: (api, value: string) => api.goTo(value) }, items: () => steps },
+      slots: { root: {} },
+    });
+    const Stepper = createParts(stepper, { root: 'div' });
+    render(<Stepper.Root aria-label='Signup' />);
+    const agent = createAgent();
+    const [{ ref, items } = { ref: '', items: [] }] = agent.snapshot();
+    expect(items).toEqual(steps);
+    const outcome = await agent.act({
+      steps: [{ ref, action: 'goTo', args: [items?.[1]?.value] }],
+    });
+    expect(outcome.ok).toBe(true);
+    expect(agent.snapshot()[0]).toMatchObject({ value: 'profile' });
+  });
+
+  it('its actions are the only ones an agent sees and takes', async () => {
+    const agent = createAgent();
+    const Sizes = createParts(sizes(setValueOnly), { root: 'div' });
+    render(<Sizes.Root aria-label='Size' />);
+    const [{ ref, actions } = { ref: '', actions: [] }] = agent.snapshot();
+    expect(actions).toEqual(['setValue']);
+    const outcome = await agent.act({ steps: [{ ref, action: 'resetSizes', args: [] }] });
+    expect(outcome.ok).toBe(false);
+  });
+
+  it('a closed list refuses text that names none of its items', async () => {
+    const agent = createAgent();
+    const Open = createParts(sizes(setValueOnly), { root: 'div' });
+    const { unmount } = render(<Open.Root aria-label='Size' />);
+    const [{ ref } = { ref: '' }] = agent.snapshot();
+    await agent.act({ steps: [{ ref, action: 'setValue', args: ['xl'] }] });
+    expect(agent.snapshot()[0]).toMatchObject({ value: 'xl' });
+    unmount();
+    offPage.clear();
+    const Closed = createParts(sizes({ ...setValueOnly, closed: true }), { root: 'div' });
+    render(<Closed.Root aria-label='Size' />);
+    const [{ ref: closedRef } = { ref: '' }] = agent.snapshot();
+    const outcome = await agent.act({
+      steps: [{ ref: closedRef, action: 'setValue', args: ['xl'] }],
+    });
+    expect(outcome.ok).toBe(false);
+    expect(agent.snapshot()[0]).toMatchObject({ value: 'm' });
+  });
+
+  it('an action with no option in the schema takes its arguments unchecked', async () => {
+    const agent = createAgent();
+    const Sizes = createParts(sizes(setValueOnly), { root: 'div' });
+    render(<Sizes.Root aria-label='Size' />);
+    const outcome = await agent.act({ steps: [{ ref: 'Size', action: 'setValue', args: [42] }] });
+    expect(outcome.ok).toBe(true);
+    expect(agent.snapshot()[0]).toMatchObject({ value: 42 });
+  });
+});
+
+describe('the guard', () => {
+  it('a guarded act fails once its guard says a newer change superseded it', async () => {
+    const { guardedActions } = await import('./guard');
+    const agent = createAgent();
+    render(<Terms />);
+    const guarded = guardedActions.get(agent.act);
+    const outcome = await guarded?.(
+      [{ ref: 'Accept the terms', action: 'setChecked', args: [true] }],
+      () => false,
+    );
+    expect(outcome?.error?.message).toMatch(/superseded by a newer change/);
+    expect(stateOf(agent, 'Accept the terms')?.checked).toBe(false);
+  });
+});

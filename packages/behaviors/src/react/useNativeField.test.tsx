@@ -3,6 +3,7 @@
 import { type ChangeEvent, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { createAgent } from '../agent/agent';
 import type { Instance } from '../kernel/definePrimitive';
 import { watchers } from '../kernel/watchers';
 import { type NativeFieldApi, nativeField } from '../primitives/nativeField/nativeFieldPrimitive';
@@ -25,6 +26,10 @@ function spyAdd() {
 
 function Plain() {
   return <input data-testid='f' ref={useNativeField()} />;
+}
+
+function Named() {
+  return <input aria-label='Display name' ref={useNativeField()} />;
 }
 
 function Controlled() {
@@ -78,6 +83,17 @@ describe('useNativeField', () => {
     expect(instance?.parts.get('root:')?.el).toBe(screen.getByTestId('f'));
     unmount();
     expect(instance?.parts.size).toBe(0);
+  });
+
+  it('act setValue lists one change with key value', async () => {
+    const agent = createAgent();
+    render(<Named />);
+    const outcome = await agent.act({
+      steps: [{ ref: 'Display name', action: 'setValue', args: ['Ada'] }],
+    });
+    expect(outcome.steps[0]?.changes).toEqual([
+      { component: 'native-field', label: 'Display name', key: 'value', value: 'Ada' },
+    ]);
   });
 
   it('value is a state key, so a store write is a change', () => {

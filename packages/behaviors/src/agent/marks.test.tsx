@@ -2,11 +2,12 @@
 // The marks an app writes for the agent bridge, as `observe` reads them:
 // `data-agent-hidden` keeps a region from agents (the app's own `observe` still
 // hears it), and `data-agent-secret` keeps values from the model. Ours: plain
-// inputs join through `useNativeField`; the agent halves land with `createAgent`.
+// inputs join through `useNativeField`, and the agent reads them through `createAgent`.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useNativeField } from '../react/useNativeField';
 import { trustedEvent } from '../testing/input';
+import { createAgent } from './agent';
 import { type ObservedChange, observe } from './observe';
 
 const cleanups: (() => void)[] = [];
@@ -36,8 +37,10 @@ function logged() {
 }
 
 describe('data-agent-hidden', () => {
-  // The agent half (`agent.subscribe` hears nothing) lands in Task 12.
   it("the agent doesn't hear its changes, and the app's observe does", async () => {
+    const agent = createAgent();
+    const heard: ObservedChange[] = [];
+    cleanups.push(agent.subscribe(change => heard.push(change)));
     const changes = logged();
     render(
       <section data-agent-hidden=''>
@@ -45,6 +48,7 @@ describe('data-agent-hidden', () => {
       </section>,
     );
     await typeInto('Recovery email', 'me@example.com');
+    expect(heard).toEqual([]);
     expect(changes).toEqual([
       expect.objectContaining({ label: 'Recovery email', value: 'me@example.com' }),
     ]);
