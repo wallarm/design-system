@@ -7,6 +7,7 @@
 // of the read-only case (a native field has no `required` state).
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { cleanup, render } from '@testing-library/react';
+import { watchers } from '../kernel/watchers';
 import * as NumberInput from '../react/parts/numberInput/NumberInput';
 import * as RadioGroup from '../react/parts/radioGroup/RadioGroup';
 import * as Select from '../react/parts/select/Select';
@@ -16,7 +17,9 @@ import { useNativeField } from '../react/useNativeField';
 import { type Agent, createAgent } from './index';
 import { offPage } from './registry';
 
+const savedChange = watchers.change;
 afterEach(() => {
+  watchers.change = savedChange;
   cleanup();
   offPage.clear();
 });
@@ -45,6 +48,10 @@ function Note({
     readOnly,
   };
   return tag === 'input' ? <input ref={ref} {...props} /> : <textarea ref={ref} {...props} />;
+}
+
+function Photo() {
+  return <input type='file' aria-label='Photo' data-testid='photo' ref={useNativeField()} />;
 }
 
 function Volume({
@@ -132,6 +139,27 @@ describe('text fields', () => {
       expect((view.getByTestId('note') as HTMLInputElement).value).toBe('Short');
     },
   );
+  // Upstream's `a file input takes no text` (core agent.test.ts, 1b357fa7). Ours: the bridge turns
+  // the step down before the primitive with its own message.
+  it('a file input takes no text, so a set fails and its value stays as it was', async () => {
+    const agent = createAgent();
+    const change = rs.fn();
+    watchers.change = change;
+    const view = render(<Photo />);
+    const outcome = await setValue(agent, 'Photo', 'photo.png');
+    expect(outcome).toMatchObject({
+      ok: false,
+      error: {
+        step: 0,
+        message: expect.stringContaining("takes files, and a step's text isn't one"),
+      },
+    });
+    const photo = stateOf(agent, 'Photo');
+    expect(outcome.values[`${photo?.ref} Photo`]).toBe('');
+    expect(photo?.value).toBe('');
+    expect((view.getByTestId('photo') as HTMLInputElement).value).toBe('');
+    expect(change).not.toHaveBeenCalled();
+  });
 });
 
 describe('numbers', () => {
