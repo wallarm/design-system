@@ -126,7 +126,10 @@ Ported files (keep this list current):
 - `src/testing/aria.ts`, from `packages/core/src/testing/aria.ts`; fixes from 64223f12: 203f75c1, 0406bb16
 - `src/testing/checkPattern.ts` and `checkPattern.test.ts`, from `packages/core/src/testing/check-pattern.ts` and `packages/core/test/check-pattern.test.ts`; fixes from 64223f12: 203f75c1, 83c18633, 0406bb16, a63834dc, b013fba0 (hand-made markup stands in for upstream's primitives; `settle`'s case from `packages/core/test/testing-settle.test.ts`)
 - `src/testing/composite.ts`, from `packages/core/src/testing/composite.ts`
-- `src/testing/input.ts`, from `packages/core/src/testing/input.ts`; fixes from 64223f12: b013fba0
+- `src/testing/input.ts`, from `packages/core/src/testing/input.ts` (re-synced: `click`, `hover`, `drag`, `nativeKey`, events marked trusted; `type` exported as `typeText`; our `trustedEvent`) (at `64223f12`)
+- `src/testing/markup.ts`, from `packages/core/src/testing/markup.ts` (at `64223f12`)
+- `src/testing/schema.ts`, from `packages/core/src/testing/schema.ts` (slot props read from a slot's `props` list and `specs`; a prop declared without a kind parses as a boolean or a string; a list splits on commas or spaces) (at `64223f12`)
+- `src/testing/mount.ts` and `mount.test.ts`, from `packages/core/src/testing/mount.ts`, `packages/core/test/testing-kit.test.ts` (its mount and input cases), `packages/core/test/testing-settle.test.ts`, `packages/core/test/mount-announcements.test.ts` and `packages/core/test/mounted-open-focus.test.ts` (slots render from their definitions the way `createParts` does, with React's attribute and `onChange` semantics; parts land in `instance.parts` and the instance connects, so the agent sees a mount; changes carry their details; `asAgent`; the sortable cases and two dialog-only cases skipped) (at `64223f12`)
 - `src/testing/patternContext.ts`, from `packages/core/src/testing/pattern-context.ts`
 - `src/testing/patternControls.ts`, from `packages/core/src/testing/pattern-controls.ts`; fixes from 64223f12: 0406bb16
 - `src/testing/patternLists.ts`, from `packages/core/src/testing/pattern-lists.ts`; fixes from 64223f12: 203f75c1, 83c18633, 0406bb16
