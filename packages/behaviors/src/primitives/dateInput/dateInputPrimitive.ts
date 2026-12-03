@@ -636,7 +636,7 @@ function config(name: string, kind: Kind) {
         bind: (el, ctx) => ctx.api.bindSegment(el, ctx.props.type),
       },
       literal: {
-        props: slotProps<{ index?: number }>({ index: true }),
+        props: slotProps<{ index?: number }>({ index: 'number' }),
         attrs: () => ({ 'aria-hidden': 'true' }),
       },
       description: {

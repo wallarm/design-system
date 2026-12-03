@@ -43,7 +43,7 @@ export const clampStep = (step: number, count: number) =>
   Math.min(Math.max(step, 0), Math.max(count - 1, 0));
 
 const present = (flag: boolean) => (flag ? '' : undefined);
-const index = slotProps<{ index: number }>({ index: true });
+const index = slotProps<{ index: number }>({ index: 'number' });
 const horizontal = { 'data-orientation': 'horizontal' } as const;
 
 /**

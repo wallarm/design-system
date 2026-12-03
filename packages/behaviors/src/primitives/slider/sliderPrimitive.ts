@@ -393,7 +393,7 @@ export const slider = definePrimitive({
     thumb: {
       role: 'slider',
       focus: 'tab-stop',
-      props: slotProps<{ index: number }>({ index: true }),
+      props: slotProps<{ index: number }>({ index: 'number' }),
       attrs: (state, view) => {
         const index = view.props.index;
         const value = state.value[index] ?? state.min;
@@ -458,7 +458,7 @@ export const slider = definePrimitive({
         })),
     },
     'hidden-input': {
-      props: slotProps<{ index: number }>({ index: true }),
+      props: slotProps<{ index: number }>({ index: 'number' }),
       attrs: (state, view) => ({
         type: 'hidden',
         value: String(state.value[view.props.index] ?? state.min),

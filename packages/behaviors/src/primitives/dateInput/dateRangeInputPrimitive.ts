@@ -694,7 +694,7 @@ export const dateRangeInput = definePrimitive({
       bind: (el, ctx) => ctx.api.bindSegment(el, ctx.props.type, ctx.props.end ?? false),
     },
     literal: {
-      props: slotProps<{ index?: number; end?: boolean }>({ index: true, end: true }),
+      props: slotProps<{ index?: number; end?: boolean }>({ index: 'number', end: true }),
       attrs: () => ({ 'aria-hidden': 'true' }),
     },
     separator: {
