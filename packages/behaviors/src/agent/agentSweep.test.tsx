@@ -43,9 +43,9 @@ function Memo({ value }: { value: string }) {
   return <textarea ref={ref} data-agent-secret='' defaultValue={value} />;
 }
 
-function Switch({ text }: { text: string }) {
+function Switch({ text, onCheckedChange }: { text: string; onCheckedChange?: () => void }) {
   return (
-    <Checkbox.Root>
+    <Checkbox.Root onCheckedChange={onCheckedChange}>
       <Checkbox.Control />
       <Checkbox.Label>{text}</Checkbox.Label>
       <Checkbox.Input />
@@ -101,6 +101,12 @@ const check = (ref: string): AgentStep => ({ ref, action: 'setChecked', args: [t
 
 type Sections = { advanced: Opened; danger: Opened; billing: Opened };
 
+// Ours: the brief's human-marked control; no step may change it.
+let humanChanges = 0;
+function humanChanged() {
+  humanChanges += 1;
+}
+
 function Page({ gone, advanced, danger, billing }: Sections & { gone?: boolean }) {
   return (
     <>
@@ -125,6 +131,9 @@ function Page({ gone, advanced, danger, billing }: Sections & { gone?: boolean }
       </div>
       <div data-agent-secret=''>
         <Field text='PIN' value='canary-secret' />
+      </div>
+      <div data-agent-human=''>
+        <Switch text='Two-factor' onCheckedChange={humanChanged} />
       </div>
       <div>
         <h3 id='private-heading' data-agent-hidden=''>
@@ -196,6 +205,7 @@ it('no tool reads what is private, and no step or look changes what needs a pers
     billing: { count: 0, open: false },
   };
   const { advanced, danger, billing } = sections;
+  humanChanges = 0;
   const view = render(<Page {...sections} />);
   await settle();
 
@@ -219,6 +229,9 @@ it('no tool reads what is private, and no step or look changes what needs a pers
   expect((await run(check('Beta features'))).ok).toBe(true);
   expect((await run(check('Delete everything'))).ok).toBe(false);
   expect((await run(check('Nowhere'))).ok).toBe(false);
+  const human = await run(check('Two-factor'));
+  expect(human.ok).toBe(false);
+  expect(human.error?.message).toMatch(/^Needs a person: /);
   // Ours: the one-item Accordion opens its section by name, where upstream's collapsible takes
   // `setOpen`.
   const named = await run({ ref: 'Danger zone', action: 'open', args: ['Danger zone'] });
@@ -263,6 +276,7 @@ it('no tool reads what is private, and no step or look changes what needs a pers
   expect(JSON.stringify(logged)).not.toMatch(
     /canary-(secret|in-row|prefilled|behind-secret|commit)/,
   );
+  expect(humanChanges).toBe(0);
   for (const section of [danger, billing]) {
     expect(section.count).toBe(0);
     expect(section.open).toBe(false);

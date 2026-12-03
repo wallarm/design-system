@@ -47,3 +47,9 @@
 ## Concerns
 - `act(...)` warnings print during the sweep (as in every other agent test file here, e.g. ~2900 in agentPlaces); not failures.
 - The flip asserts the agent files are "at 64223f12", while several recorded deviations remain (Tasks 1–15 rulings, e.g. 855bc7fd's ancestor check, the `staysClosed` single-trigger limit). The header says "modified", and the ledger lists them.
+
+## Fix round 1
+
+1. Missing `data-agent-human` case in the sweep (fixed). `packages/behaviors/src/agent/agentSweep.test.tsx`: the page now has `<div data-agent-human=''><Switch text='Two-factor' onCheckedChange={humanChanged} /></div>`. `Switch` takes an optional `onCheckedChange`. The test checks that `check('Two-factor')` gives `ok: false` with `/^Needs a person: /`. After the whole sweep, including the every-action-of-every-entry loop and the final steps, it asserts `humanChanges === 0`. Mutation check: dropping the `data-agent-human` marker makes the test fail.
+
+Gates: `npx rstest run src/agent` passed 28 files and 577 tests. Biome and `tsc --noEmit` on behaviors are clean. The "not wrapped in act" warnings in the sweep output were already there before this change (76 at HEAD before the fix). They are not new.
