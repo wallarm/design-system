@@ -1,4 +1,5 @@
 import type { TreeRow } from '../collections/treeCollection';
+import { isComposing } from '../kernel/events';
 import type { Disclosure } from './disclosure';
 import type { RovingFocus } from './rovingFocus';
 
@@ -96,7 +97,7 @@ export function createTreeNavigation(options: TreeNavigationOptions): TreeNaviga
   return {
     keydown(event) {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-      if (event.isComposing) return;
+      if (isComposing(event)) return;
       const key = roving.keyOf(event.target);
       if (key === undefined) return;
       const result = handle(event, key);

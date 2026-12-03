@@ -9,6 +9,7 @@
 import { holdToRepeat } from '../../behaviors/repeat';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
+import { isComposing } from '../../kernel/events';
 import type { ChangeDetails, Store } from '../../kernel/types';
 import { formatNumber, isPartialNumber, parseNumber } from '../../text/number';
 import { clamp, decimalsOf, roundTo } from '../slider/sliderValues';
@@ -481,7 +482,7 @@ export const numberInput = definePrimitive({
           if (changed || reformat) show();
         });
         const onBeforeInput = (event: InputEvent) => {
-          if (event.isComposing || !event.inputType.startsWith('insert')) return;
+          if (isComposing(event) || !event.inputType.startsWith('insert')) return;
           const data = event.data ?? event.dataTransfer?.getData('text/plain') ?? null;
           if (data === null) return;
           const start = el.selectionStart ?? el.value.length;
@@ -519,7 +520,7 @@ export const numberInput = definePrimitive({
       typed: (el: HTMLInputElement, event: Event) => set(el.value, 'input-change', event),
       keydown(event: KeyboardEvent, el: HTMLInputElement) {
         const state = store.get();
-        if (event.defaultPrevented || state.readOnly || event.isComposing) return;
+        if (event.defaultPrevented || state.readOnly || isComposing(event)) return;
         const modified = event.ctrlKey || event.metaKey || event.altKey;
         const { step, largeStep, smallStep } = steps();
         switch (event.key) {

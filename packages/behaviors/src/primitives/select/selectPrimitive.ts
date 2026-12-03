@@ -11,6 +11,7 @@ import { changeDetails } from '../../kernel/changeDetails';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { DEV } from '../../kernel/dev';
+import { isComposing } from '../../kernel/events';
 import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 import { type PathMatch, type PathNode, pathSearch } from '../../text/pathSearch';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
@@ -1269,7 +1270,7 @@ export const select = definePrimitive({
         // highlighted. On the level itself, as the layer refused the key and so prevented it,
         // which skips the content's handler; a popup inside it is a layer of its own and takes it.
         const onKey = (event: KeyboardEvent) => {
-          if (event.key !== 'Escape' || event.isComposing) return;
+          if (event.key !== 'Escape' || isComposing(event)) return;
           event.preventDefault();
           event.stopPropagation();
           content?.focus({ preventScroll: true });

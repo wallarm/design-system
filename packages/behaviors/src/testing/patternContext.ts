@@ -50,6 +50,18 @@ const widgetRoles = new Set([
   'treeitem',
 ]);
 
+// The state attributes a composing Enter or Escape must leave as they are.
+const imeWatched = [
+  'aria-expanded',
+  'aria-selected',
+  'aria-checked',
+  'aria-pressed',
+  'aria-valuenow',
+  'aria-activedescendant',
+  'open',
+  'hidden',
+];
+
 /** Runs a key press or focus move and what it schedules, like React Testing Library's `act`. */
 type Act = (fn: () => Promise<void>) => Promise<void>;
 
@@ -75,8 +87,49 @@ function createContext(root: Element, act: Act = fn => fn()) {
     }
   }
 
+  // What a key could change: focus, and the state attributes and values in the watched scopes.
+  function snapshot() {
+    const state: unknown[] = [doc.activeElement];
+    for (const scope of watched) {
+      for (const el of [scope, ...scope.querySelectorAll('*')]) {
+        state.push(el, ...imeWatched.map(name => el.getAttribute(name)));
+        if (el instanceof HTMLInputElement) state.push(el.value);
+      }
+    }
+    return state;
+  }
+
+  // Safari's final IME keydown (keyCode 229, isComposing false) for Enter or
+  // Escape belongs to the input method; the widget leaves it alone (R243).
+  async function checkComposingKey(key: string) {
+    const target = doc.activeElement;
+    if (!target) return;
+    const before = snapshot();
+    await act(async () => {
+      const event = new KeyboardEvent('keydown', {
+        key,
+        code: key,
+        keyCode: 229,
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+      });
+      if (event.keyCode !== 229) Object.defineProperty(event, 'keyCode', { value: 229 });
+      target.dispatchEvent(event);
+      await settle();
+    });
+    const after = snapshot();
+    if (after.length !== before.length || after.some((value, i) => value !== before[i])) {
+      problem(
+        target,
+        `${key} with keyCode 229 (IME composing) changed the widget; a composing keydown never acts.`,
+      );
+    }
+  }
+
   /** Presses a key on the focused element, then checks focus wasn't lost or hidden. */
   async function press(key: string) {
+    if (key === 'Enter' || key === 'Escape') await checkComposingKey(key);
     const before = doc.activeElement;
     await act(() => keys(doc, [key]));
     const after = doc.activeElement;

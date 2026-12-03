@@ -9,6 +9,7 @@ import {
   rovingStop,
   stepFor,
 } from '../collections/collection';
+import { isComposing } from '../kernel/events';
 import type { ListHighlightDetails, PrimitiveContext } from '../kernel/types';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../text/typeahead';
 
@@ -431,7 +432,7 @@ export function createRovingFocus<O, S>(
       if (event.defaultPrevented || event.altKey) return;
       // UI SDK bails only on Alt: Ctrl and ⌘ keys go to a custom `move`, which decides.
       if (!options.move && (event.ctrlKey || event.metaKey)) return;
-      if (event.isComposing) return;
+      if (isComposing(event)) return;
       recompute();
       const all = rows();
       // `event.currentTarget` is React's root here. Only the item itself: keys typed in a

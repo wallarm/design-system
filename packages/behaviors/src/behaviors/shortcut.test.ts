@@ -155,6 +155,13 @@ describe('bindShortcut', () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
+  it('a matching keydown with keyCode 229 does not run the shortcut', () => {
+    const handler = rs.fn();
+    unbinds.push(bindShortcut(document, event => matchesKey(event, 'k'), handler));
+    press({ keyCode: 229 });
+    expect(handler).not.toHaveBeenCalled();
+  });
+
   it('the unbind removes the listener', () => {
     const handler = rs.fn();
     bindShortcut(document, () => true, handler)();

@@ -6,6 +6,7 @@
 // when a consumer needs it.
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { isComposing } from '../../kernel/events';
 import type { ChangeDetails } from '../../kernel/types';
 
 export type CommandReason =
@@ -154,7 +155,7 @@ export const command = definePrimitive({
           if (event.metaKey || event.ctrlKey || event.altKey) return;
           event.preventDefault();
           move(event.key === 'ArrowDown' ? 1 : -1);
-        } else if (event.key === 'Enter' && !event.isComposing) {
+        } else if (event.key === 'Enter' && !isComposing(event)) {
           const key = store.get().highlighted;
           const el = key === null ? undefined : items.get(key)?.el;
           if (!el) return;

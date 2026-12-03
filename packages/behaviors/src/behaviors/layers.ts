@@ -6,6 +6,7 @@
 // popup portaled elsewhere still counts as inside the one that opened it.
 // Escape, outside presses and outside focus go to the right layer, the way
 // Ark's (Zag's) dismissable layers send them.
+import { isComposing } from '../kernel/events';
 
 export type LayerPreset = 'popover' | 'tooltip' | 'dialog';
 export type DismissReason = 'escape' | 'outside-press' | 'focus-outside' | 'parent-close';
@@ -287,7 +288,7 @@ function listen() {
   // The top layer that takes Escape gets it. A tooltip that doesn't passes it on;
   // a popover that doesn't keeps it. The key is marked handled but not stopped.
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+    if (event.key !== 'Escape' || event.defaultPrevented || isComposing(event)) return;
     for (const entry of stack().reverse()) {
       const takes = entry.options.dismissOnEscape?.() ?? true;
       if (!takes && entry.preset === 'tooltip') continue;
