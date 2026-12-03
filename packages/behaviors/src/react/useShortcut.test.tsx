@@ -234,6 +234,34 @@ describe('trigger shortcuts', () => {
     expect(screen.getByTestId('m')).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('a disabled trigger ignores its shortcut', () => {
+    render(
+      <>
+        <Dialog.Root>
+          <Dialog.Trigger shortcut='mod+k' disabled data-testid='d'>
+            Search
+          </Dialog.Trigger>
+        </Dialog.Root>
+        <Popover.Root>
+          <Popover.Trigger shortcut='mod+p' disabled data-testid='p'>
+            More
+          </Popover.Trigger>
+        </Popover.Root>
+        <Menu.Root>
+          <Menu.Trigger shortcut='mod+m' aria-disabled='true' data-testid='m'>
+            Actions
+          </Menu.Trigger>
+        </Menu.Root>
+      </>,
+    );
+    press({ key: 'k', ctrlKey: true });
+    press({ key: 'p', ctrlKey: true });
+    press({ key: 'm', ctrlKey: true });
+    for (const id of ['d', 'p', 'm']) {
+      expect(screen.getByTestId(id)).toHaveAttribute('aria-expanded', 'false');
+    }
+  });
+
   function MenuFixture({ onSelect, data }: { onSelect: (value: string) => void; data?: boolean }) {
     return (
       <Menu.Root onSelect={onSelect}>
