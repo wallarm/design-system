@@ -491,6 +491,8 @@ function rowOf(parts: Bound[]): string | undefined {
     if (
       !own.some(el => el.contains(text)) &&
       !(text.parentElement && isOffLimits([text.parentElement])) &&
+      // Ours: nor text a `data-agent-secret` inside the row marks, which upstream reads.
+      !row.contains(text.parentElement?.closest('[data-agent-secret]') ?? null) &&
       !text.parentElement?.closest(unread) &&
       text.textContent?.trim()
     ) {

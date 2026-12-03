@@ -921,7 +921,15 @@ function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
   }
   const text = parts
     .filter(part => /title|description|error/.test(part.slot))
-    .map(part => (entry.secret && /error/.test(part.slot) ? '[redacted]' : textOf(part.el)))
+    .map(part =>
+      entry.secret && /error/.test(part.slot)
+        ? '[redacted]'
+        : // Ours: without the text of a `data-agent-secret` inside, as the open content reads.
+          textOf(part.el, [
+            ...part.el.querySelectorAll('[data-agent-secret]'),
+            ...secretsIn(part.el),
+          ]),
+    )
     .filter(Boolean);
   // What an open dialog or popover says beside its title, like the notes
   // in a details dialog, without its buttons, which `buttons` lists.
