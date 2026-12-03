@@ -530,9 +530,12 @@ Additive, so any time and with no migration (R214). Each line names its recon id
 
 ## 17. Agent surface
 
-Every lab twin's primitive declares an `agent` key (`AgentSurface`, `@wallarm-org/behaviors`), so
-an AI agent reads and changes a lab component the way a person does, and nothing a person sees
-changes. `packages/behaviors/src/agent/agentKeys.test.tsx` fails on a `definePrimitive` without one.
+Every behaviors primitive a lab twin renders (`packages/behaviors/src/primitives/**/*Primitive.ts`)
+declares an `agent` key (`AgentSurface`, `@wallarm-org/behaviors`), so an AI agent reads and
+changes a lab component the way a person does, and nothing a person sees changes.
+`packages/behaviors/src/agent/agentKeys.test.tsx` fails on a `definePrimitive` there without one.
+Lab-local `*.primitive.ts` files (the Drawer's internal `drawerWidth`, the Canvas story examples)
+are not scanned and need none: without an `agent` key the bridge offers them no actions (D1).
 
 - Adapters take UI SDK's verbs (`setValue`, `setOpen`, `setChecked`, `open`, `close`, `next`,
   `previous`, `goto`, `select`), one `set<Key>` per controlled key an agent may change (history
