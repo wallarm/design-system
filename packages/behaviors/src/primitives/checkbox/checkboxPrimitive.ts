@@ -2,6 +2,8 @@ import { type CheckedState, clickOwnInput, nextChecked } from '../../behaviors/c
 import { createSelection } from '../../behaviors/selection';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
+import { inDocumentOrder } from '../../kernel/order';
+import { changeSource, createDetails } from '../../kernel/source';
 import type { ChangeDetails, Store } from '../../kernel/types';
 
 /** @stable */
@@ -195,6 +197,8 @@ export const checkbox = definePrimitive({
   },
 });
 
+type ItemCallback = (checked: CheckedState, details: ChangeDetails<CheckboxReason>) => void;
+
 /** @experimental */
 export interface CheckboxGroupOptions {
   /** The checked items' values. */
@@ -245,18 +249,73 @@ export const checkboxGroup = definePrimitive({
     const selection = createSelection(ctx, { key: 'value', mode: () => 'multiple' });
     const change = createChange(ctx);
     const initial = ctx.store.get().value;
+    // After UI SDK 362a853e, 9827083a, 1f548040, 78a66e3a.
+    // The checkboxes in the group, by value: their Roots register them (see `Checkbox.tsx`). An
+    // item's element is its input, which its label names; a Root is a `label`, which names nothing.
+    const children = new Map<string, { el: HTMLElement; own?: ItemCallback }>();
+    const items = () =>
+      inDocumentOrder([...children].map(([value, { el }]) => ({ value, el }))).map(
+        ({ value, el }) => ({
+          value,
+          element: el.querySelector('input') ?? el,
+          disabled: el.hasAttribute('data-disabled'),
+        }),
+      );
+    // An agent presses as a person would, so each checkbox it changes hears first through its own
+    // `onCheckedChange` and can cancel, as the checkbox's own press lets it.
+    const heard = (next: string[]) => {
+      const current = ctx.store.get().value;
+      const changed = [
+        ...next.filter(key => !current.includes(key)),
+        ...current.filter(key => !next.includes(key)),
+      ];
+      return changed.every(key => {
+        const own = children.get(key)?.own;
+        if (!own) return true;
+        const details = createDetails({ reason: 'press' as const }, changeSource('press'));
+        own(next.includes(key), details);
+        return !details.canceled;
+      });
+    };
+    const agentSet = (next: string[]) => heard(next) && selection.set(next);
     return {
       selection,
       /** An item pressed: toggles its key. */
       press: (key: string, event?: Event) => selection.press(key, event),
       reset: () => change('value', initial, { reason: 'reset' }),
+      /** @internal What the agent bridge and the checkbox Roots reach. */
+      internal: {
+        items,
+        agentSet,
+        /** Checks or unchecks every enabled checkbox; disabled ones keep their state. */
+        setAll(checked: boolean) {
+          if (ctx.store.get().disabled) return false;
+          const current = ctx.store.get().value;
+          const all = items();
+          const next = checked
+            ? [...new Set([...current, ...all.flatMap(item => (item.disabled ? [] : item.value))])]
+            : current.filter(value => all.some(item => item.disabled && item.value === value));
+          return agentSet(next);
+        },
+        /** A checkbox Root joins the group by its value, with its own `onCheckedChange`. */
+        register(value: string, el: HTMLElement, own?: ItemCallback) {
+          const child = { el, own };
+          children.set(value, child);
+          return () => {
+            if (children.get(value) === child) children.delete(value);
+          };
+        },
+      },
     };
   },
   agent: {
     actions: {
       setValue: (api, value: string | string[]) =>
-        api.selection.set(typeof value === 'string' ? [value] : value),
+        api.internal.agentSet(typeof value === 'string' ? [value] : value),
+      setAll: (api, checked: boolean) => api.internal.setAll(checked),
     },
+    closed: true,
+    items: api => api.internal.items(),
   },
   slots: {
     root: {

@@ -3,7 +3,7 @@
 // accordion, listbox, radio group, toggle group, menu, popover and pagination. Ours: React parts
 // stand in for `bind`, a component's state is read back through `snapshot` or its callbacks, and
 // item values are strings, so the object-valued cases are left out.
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render } from '@testing-library/react';
 import * as Accordion from '../react/parts/accordion/Accordion';
@@ -482,6 +482,100 @@ describe('agent lists', () => {
     );
     await agent.act({ steps: [{ ref: 'Results', action: 'setPage', args: ['3'] }] });
     expect(onPageChange).toHaveBeenCalledWith(3, expect.objectContaining({ reason: 'imperative' }));
+  });
+
+  // UI SDK 357fa1ce. Ours: a listbox's `items` data stands in for upstream's ticket-list agent key.
+  it('an item on the page goes by the label its agent key gives, which act takes', async () => {
+    const tickets = [
+      { value: 't1', label: 'Fix the login form' },
+      { value: 't2', label: 'Update the docs' },
+    ];
+    const onValueChange = rs.fn();
+    render(
+      <Listbox.Root aria-label='Tickets' items={tickets} onValueChange={onValueChange}>
+        {tickets.map(({ value, label }, index) => (
+          <Listbox.Item key={value} value={value}>
+            <span>T-{index + 1}</span> <p>{label}</p>
+          </Listbox.Item>
+        ))}
+      </Listbox.Root>,
+    );
+    await settle();
+    const agent = createAgent();
+    const [{ ref, items } = { ref: '', items: [] }] = agent.snapshot();
+    expect(items).toEqual(tickets);
+    const outcome = await agent.act({
+      steps: [{ ref, action: 'setValue', args: [items?.[1]?.label] }],
+    });
+    expect(outcome.ok).toBe(true);
+    expect(onValueChange).toHaveBeenLastCalledWith('t2', expect.anything());
+  });
+});
+
+// A closed select of plans, its options in the page only while it's open, "Pro" marked; with
+// `late`, the options after the first mount a moment after it opens.
+function Plans({ late, onValueChange }: { late?: boolean; onValueChange?: () => void }) {
+  return (
+    <Select.Root
+      items={() => [
+        { value: 'free', label: 'Free' },
+        { value: 'pro', label: 'Pro' },
+      ]}
+      onValueChange={onValueChange}
+    >
+      <Select.Trigger aria-label='Plan' />
+      <Select.Positioner>
+        <Select.Content>
+          <Select.Item value='free'>
+            <Select.ItemText>Free</Select.ItemText>
+          </Select.Item>
+          <LateItem late={late} />
+        </Select.Content>
+      </Select.Positioner>
+    </Select.Root>
+  );
+}
+
+function LateItem({ late }: { late?: boolean }) {
+  const [shown, setShown] = useState(!late);
+  useEffect(() => {
+    if (shown) return;
+    const timer = setTimeout(() => setShown(true), 30);
+    return () => clearTimeout(timer);
+  }, [shown]);
+  return shown ? (
+    <Select.Item value='pro' data-agent-confirm='Charges $20 a month'>
+      <Select.ItemText>Pro</Select.ItemText>
+    </Select.Item>
+  ) : null;
+}
+
+describe('agent marks on options shown only while open', () => {
+  // UI SDK b6db62a2.
+  it("a select with items data still reads the mark on an option that renders while it's open", async () => {
+    const onValueChange = rs.fn();
+    render(<Plans onValueChange={onValueChange} />);
+    const agent = createAgent();
+    const marked = await agent.act({
+      steps: [{ ref: 'Plan', action: 'setValue', args: ['Pro'] }],
+    });
+    expect(marked.error?.message).toMatch(/^Needs a person: "Charges \$20 a month"/);
+    expect(onValueChange).not.toHaveBeenCalled();
+    const free = await agent.act({ steps: [{ ref: 'Plan', action: 'setValue', args: ['Free'] }] });
+    expect(free.ok, free.error?.message).toBe(true);
+    expect(onValueChange).toHaveBeenLastCalledWith([['free']], expect.anything());
+    expect(stateOf(agent, 'Plan')).toMatchObject({ value: 'Free', open: false });
+  });
+
+  // UI SDK 87f4ecea. Ours: on a select, as we have no combobox (R292).
+  it('a marked one that mounts after the list opens still needs a person', async () => {
+    const onValueChange = rs.fn();
+    render(<Plans late onValueChange={onValueChange} />);
+    const outcome = await createAgent().act({
+      steps: [{ ref: 'Plan', action: 'setValue', args: ['Pro'] }],
+    });
+    expect(outcome.error?.message).toMatch(/^Needs a person: "Charges \$20 a month"/);
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 });
 

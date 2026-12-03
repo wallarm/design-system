@@ -7,6 +7,7 @@ import {
   checkboxGroup,
 } from '../../../primitives/checkbox/checkboxPrimitive';
 import { createParts } from '../../createParts';
+import { useMergedRef } from '../../mergeProps';
 
 const single = createParts(checkbox, {
   root: 'label',
@@ -37,7 +38,7 @@ export const useCheckboxState = single.useRoot;
  * its own `onCheckedChange` runs first and may cancel.
  * @stable
  */
-export function Root(props: ComponentProps<typeof single.Root>) {
+export function Root({ ref, ...props }: ComponentProps<typeof single.Root>) {
   const key = props.value ?? 'on';
   const item = group.useRoot((state, api) => ({
     checked: state.value.includes(key),
@@ -46,8 +47,18 @@ export function Root(props: ComponentProps<typeof single.Root>) {
     readOnly: state.readOnly,
     name: state.name,
     press: api.press,
+    register: api.internal.register,
   }));
-  if (!item) return <single.Root {...props} />;
+  // After UI SDK 362a853e, 78a66e3a. Inside a group the Root joins it by its value, so an agent
+  // reads it as one of the group's items and an agent's change to the group runs its own
+  // `onCheckedChange` first.
+  const register = item?.register;
+  const own = props.onCheckedChange;
+  const joins = register
+    ? (el: HTMLLabelElement | null) => (el ? register(key, el, own) : undefined)
+    : undefined;
+  const joined = useMergedRef(ref, joins);
+  if (!item) return <single.Root {...props} ref={ref} />;
 
   const handleCheckedChange = (checked: CheckedState, details: ChangeDetails<CheckboxReason>) => {
     props.onCheckedChange?.(checked, details);
@@ -57,6 +68,7 @@ export function Root(props: ComponentProps<typeof single.Root>) {
   return (
     <single.Root
       {...props}
+      ref={joined}
       checked={item.checked}
       name={item.name}
       disabled={item.disabled || props.disabled}
