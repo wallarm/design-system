@@ -329,6 +329,22 @@ describe('typing (parity: react-aria useDateSegment onInput, recon date-input.md
     expect(typePeriod(emptyFields(), 'x', 'en-US')).toBeUndefined();
     expect(typePeriod(emptyFields(), '1', 'en-US')).toBeUndefined();
   });
+
+  it('where both local names start with P, p picks AM and a picks nothing, as react-aria does', () => {
+    // react-aria useDateSegment: `startsWith(am, key)` first, then pm (probed on DS TimeInput).
+    for (const locale of ['ms-MY', 'lt-LT', 'lv-LV']) {
+      expect(typePeriod(fields({ dayPeriod: 1 }), 'p', locale)?.dayPeriod).toBe(0);
+      expect(typePeriod(fields({ dayPeriod: 1 }), 'a', locale)).toBeUndefined();
+    }
+  });
+
+  // UI SDK e028570f, not ported (R288): DS TimeInput keeps react-aria's rule above.
+  it.skip('P chooses PM and A chooses AM where both local names start with P', () => {
+    for (const locale of ['ms-MY', 'lt-LT', 'lv-LV']) {
+      expect(typePeriod(fields({ dayPeriod: 0 }), 'p', locale)?.dayPeriod).toBe(1);
+      expect(typePeriod(fields({ dayPeriod: 1 }), 'a', locale)?.dayPeriod).toBe(0);
+    }
+  });
 });
 
 describe('arrows, pages, Home and End (parity: react-stately IncompleteDate.cycle)', () => {

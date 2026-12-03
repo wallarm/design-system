@@ -195,6 +195,27 @@ describe('otpInput primitive', () => {
     );
   });
 
+  // UI SDK a2dfb9e4, not ported (R288): Zag 1.43.3 `isValidValue` tests `numeric` as /^[0-9]+$/,
+  // so DS OTPInput refuses "٤٨٢" pasted. Upstream's spaced case is left out: our paste keeps
+  // Zag's whole-or-nothing rule ('12 34' is refused above).
+  it.skip("reads another script's digits as plain ones", async () => {
+    const pasted = async (text: string, props: RootProps = {}) => {
+      const view = render(<Otp {...props} />);
+      await focus(0);
+      paste(0, text);
+      await frame();
+      await flush();
+      const value = hidden().value;
+      view.unmount();
+      return value;
+    };
+    expect(await pasted('٤٨٢٩١٣')).toBe('482913');
+    expect(await pasted('४८२')).toBe('482');
+    expect(await pasted('A٤', { type: 'alphanumeric' })).toBe('A4');
+    expect(await pasted('٤٨٢', { pattern: '[٠-٩]' })).toBe('٤٨٢');
+    expect(await pasted('Your code is ٤٨٢٩١٣')).toBe('');
+  });
+
   it('runs sanitizeValue on a paste before validating it', async () => {
     render(<Otp sanitizeValue={value => value.replace(/\s/g, '')} />);
     await focus(0);
