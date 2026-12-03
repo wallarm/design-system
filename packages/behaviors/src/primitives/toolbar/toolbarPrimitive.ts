@@ -44,6 +44,8 @@ export const toolbar = definePrimitive({
       loop: () => ctx.options().loop ?? true,
     }),
   }),
+  // Nothing to set: an agent presses its controls.
+  agent: {},
   slots: {
     root: {
       role: 'toolbar',

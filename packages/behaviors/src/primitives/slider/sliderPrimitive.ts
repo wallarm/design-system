@@ -357,6 +357,12 @@ export const slider = definePrimitive({
       },
     };
   },
+  agent: {
+    actions: {
+      setValue: (api, value: number | number[]) =>
+        api.setValue(Array.isArray(value) ? value : [value]),
+    },
+  },
   slots: {
     root: {
       attrs: state => ({ ...flags(state), 'data-invalid': present(state.invalid) }),

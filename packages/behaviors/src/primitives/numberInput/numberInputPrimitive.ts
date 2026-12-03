@@ -612,6 +612,7 @@ export const numberInput = definePrimitive({
       return (options().spinOnPress ?? true) && canStep(store.get(), direction);
     }
   },
+  agent: { actions: { setValue: (api, value: number | string) => api.setValue(value) } },
   slots: {
     root: {
       attrs: state => ({

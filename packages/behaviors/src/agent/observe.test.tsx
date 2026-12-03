@@ -14,6 +14,7 @@ import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import * as Slider from '../react/parts/slider/Slider';
 import { useNativeField } from '../react/useNativeField';
 import { trustedEvent } from '../testing/input';
+import { createAgent } from './agent';
 import { type ObservedChange, observe } from './observe';
 import { entries } from './registry';
 
@@ -273,10 +274,29 @@ describe('observe', () => {
     expect(checkboxes()).toBe(0);
     rerender(tree('visible'));
     expect(checkboxes()).toBe(1);
+    // The snapshot names it by its old ref before any change does.
+    // Earlier tests' components follow with offPage.
+    const onPage = createAgent()
+      .snapshot()
+      .filter(component => !component.offPage);
+    expect(onPage).toEqual([
+      expect.objectContaining({ ref: changes[0]?.ref, label: 'Send a weekly digest' }),
+    ]);
     clickDigest();
     expect(changes).toHaveLength(2);
     expect(changes[0]?.ref).toMatch(/^c\d+$/);
     expect(changes[1]?.ref).toBe(changes[0]?.ref);
     expect(checkboxes()).toBe(1);
+  });
+
+  it('agent.subscribe hears the same changes', () => {
+    const agent = createAgent();
+    const heard = rs.fn();
+    cleanups.push(agent.subscribe(heard));
+    const changes = listen();
+    render(<Digest />);
+    clickDigest();
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(heard).toHaveBeenCalledWith(changes[0]);
   });
 });

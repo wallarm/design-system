@@ -129,9 +129,15 @@ export const checkbox = definePrimitive({
         if (!disabled && !readOnly)
           change('checked', nextChecked(checked), { reason: 'press', event });
       },
+      /** Sets it as a press would (reason `press`); whether that state is now in effect. */
+      setChecked(checked: CheckedState, event?: Event) {
+        const { disabled, readOnly } = ctx.store.get();
+        return !disabled && !readOnly && change('checked', checked, { reason: 'press', event });
+      },
       reset: () => change('checked', initial, { reason: 'reset' }),
     };
   },
+  agent: { actions: { setChecked: (api, checked: CheckedState) => api.setChecked(checked) } },
   slots: {
     root: {
       attrs: look,

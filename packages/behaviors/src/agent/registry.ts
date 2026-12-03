@@ -10,6 +10,7 @@ import { accessibleName } from '../kernel/accessibleName';
 import type { Instance } from '../kernel/definePrimitive';
 import type { AgentSurface, ChangeSource, PropSpec } from '../kernel/types';
 import { type Part, type WatchedDefinition, watchEarlier, watchers } from '../kernel/watchers';
+import type { AgentComponent } from './agent';
 import { checkMarks, isOffLimits, isSecret, textOf } from './marks';
 
 /**
@@ -41,18 +42,6 @@ type ObservedChange = {
   reason: string;
   /** Who changed it: `"mouse"`, `"touch"`, `"pen"`, `"keyboard"`, `"virtual"`, `"programmatic"` or `"agent"`. */
   source: ChangeSource;
-};
-
-// A component as the agent's `snapshot` lists it. Ours: the fields `retire` writes; the agent
-// (Task 11) owns the full type.
-type AgentComponent = {
-  ref: string;
-  component: string;
-  label?: string;
-  row?: string;
-  offPage?: boolean;
-  actions: string[];
-  [key: string]: unknown;
 };
 
 type AnyInstance = Instance<unknown, unknown, unknown>;
@@ -436,7 +425,6 @@ function elementsOf(ref: string): HTMLElement[] {
 }
 
 export {
-  type AgentComponent,
   type Bound,
   bound,
   componentLabel,
