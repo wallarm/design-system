@@ -66,6 +66,14 @@ describe('source', () => {
     ).toBe('keyboard');
   });
 
+  it("a second copy's withSource reaches the first copy's changes", async () => {
+    rs.resetModules();
+    const copy: typeof import('./source') = await import('./source');
+    expect(copy.withSource).not.toBe(withSource);
+    copy.withSource('agent', () => expect(changeSource('drag')).toBe('agent'));
+    expect(currentCause()).toBeUndefined();
+  });
+
   it('an agent cause wins over every event', () => {
     expect(withSource('agent', () => changeSource('trigger-press', event('keydown')))).toBe(
       'agent',

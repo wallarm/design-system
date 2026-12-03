@@ -21,12 +21,16 @@ export const PROGRAMMATIC_REASONS: ReadonlySet<string> = new Set([
 ]);
 
 // The source of the change being dispatched, for changes it causes in turn,
-// like a submenu closing because its parent did.
-let cause: ChangeSource | undefined;
+// like a submenu closing because its parent did. Ours: one per realm, so an agent's `withSource`
+// from one copy of behaviors reaches the components another copy made. Its shape is a protocol
+// between package copies: change it only with a new key.
+const realm = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.source@1')] ??= {
+  cause: undefined,
+}) as { cause: ChangeSource | undefined };
 
 /** The source of the change running now, if any: what a change without an event inherits. */
 export function currentCause(): ChangeSource | undefined {
-  return cause;
+  return realm.cause;
 }
 
 /**
@@ -35,6 +39,7 @@ export function currentCause(): ChangeSource | undefined {
  * when the reason doesn't settle it, since reading it installs input tracking.
  */
 export function resolveSource(reason: string, eventSource?: () => ChangeSource): ChangeSource {
+  const { cause } = realm;
   // An agent's call, and every change it causes, reports the agent.
   if (cause === 'agent') {
     return cause;
@@ -69,12 +74,12 @@ export const changeSource = (reason: string, event?: Event): ChangeSource =>
  * @experimental
  */
 export function withSource<T>(source: ChangeSource | undefined, run: () => T): T {
-  const outer = cause;
-  cause = source;
+  const outer = realm.cause;
+  realm.cause = source;
   try {
     return run();
   } finally {
-    cause = outer;
+    realm.cause = outer;
   }
 }
 
