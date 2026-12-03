@@ -459,10 +459,14 @@ export const numberInput = definePrimitive({
       show(selection);
       if (blur) notify(ctx, 'onFocusChange', false, { event: event as FocusEvent });
       if (blur && !clamps && outOfRange(asNumber(text), state)) invalidCheck(text, event);
-      commitValue('value', parsedText(text), {
+      // A controlled value arrives after this event, so its commit reports the text just asked
+      // for; an uncontrolled one reports what the store holds, the value an `onValueChange` handler
+      // replaced it with included (UI SDK 0e710429).
+      const committed = options().value === undefined ? store.get().text : text;
+      commitValue('value', parsedText(committed), {
         reason: 'input-commit',
         event,
-        valueAsString: text,
+        valueAsString: committed,
       });
     };
 
