@@ -37,7 +37,7 @@ export const tabs = definePrimitive({
     return { value, focused: null, stop: value, orientation: 'horizontal' };
   },
   sync: options => ({ orientation: options.orientation ?? 'horizontal' }),
-  options: ['orientation', 'activationMode', 'loop'],
+  options: { orientation: 'string', activationMode: 'string', loop: 'boolean', value: 'string' },
   api: ctx => ({
     roving: createRovingFocus(ctx, {
       key: 'stop',

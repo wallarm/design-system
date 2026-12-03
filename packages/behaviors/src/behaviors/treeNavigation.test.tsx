@@ -23,7 +23,7 @@ const tree = definePrimitive({
     stop: null as string | null,
     expanded: options.expanded ?? ([] as string[]),
   }),
-  options: ['items'],
+  options: { items: 'value' },
   api: ctx => {
     const roving = createRovingFocus(ctx, {
       key: 'stop',

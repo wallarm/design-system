@@ -1,7 +1,16 @@
 import { DEV } from './dev';
 import { currentCause, withSource } from './source';
 import { createStore } from './store';
-import type { ChangeSource, PrimitiveContext, SlotDefinition, SlotProps, Store } from './types';
+import type {
+  AgentSurface,
+  ChangeSource,
+  OptionSchema,
+  PrimitiveContext,
+  PropSpec,
+  SlotDefinition,
+  SlotProps,
+  Store,
+} from './types';
 
 /** @stable */
 export interface PrimitiveConfig<O, S, A, Slots> {
@@ -10,8 +19,17 @@ export interface PrimitiveConfig<O, S, A, Slots> {
   /** What options impose on state at render; `stored` lets it hand back an equal stored value. */
   sync?(options: O, stored: S): Partial<S>;
   controlled?: (keyof S & string)[];
-  /** Option props that are neither state keys nor `default<Key>`/`on<Key>Change`; adapters keep them off the DOM. */
-  options?: readonly (keyof O & string)[];
+  /**
+   * Options by name with their kinds (`orientation: 'string'`, `onValueCommit: 'callback'`), and
+   * the controlled state keys with theirs (`checked: 'boolean'`). Adapters keep the options that
+   * are not controlled keys off the DOM (`default<Key>`/`on<Key>Change` are filtered anyway).
+   * @experimental
+   */
+  options?: OptionSchema<O, S>;
+  /** State keys whose changes end in a commit (`on<Key>Commit`). @experimental */
+  commits?: (keyof S & string)[];
+  /** What an agent may read and do with it. @experimental */
+  agent?: AgentSurface<S, A>;
   api(ctx: PrimitiveContext<O, S>): A;
   slots: Slots;
 }
@@ -19,6 +37,10 @@ export interface PrimitiveConfig<O, S, A, Slots> {
 /** @stable */
 export interface Instance<O, S, A> {
   id: string;
+  /** The primitive's `name`. @experimental */
+  name: string;
+  /** The primitive it was created from. @experimental */
+  primitive: Primitive<O, S, A, unknown>;
   store: Store<S>;
   api: A;
   setOptions(options: O): void;
@@ -31,8 +53,13 @@ export interface Instance<O, S, A> {
 /** @stable */
 export interface Primitive<O, S, A, Slots> {
   name: string;
-  /** `config.options` plus the kernel's own (`ids`): option props adapters keep off the DOM. */
+  /**
+   * The schema's keys that are not controlled state keys, plus the kernel's own (`ids`,
+   * `controller`): option props adapters keep off the DOM.
+   */
   options: readonly string[];
+  /** `config.options`: every option and controlled state key with its kind. @experimental */
+  schema: Readonly<Record<string, PropSpec>>;
   config: PrimitiveConfig<O, S, A, Slots>;
   create(options: O, id: string): Instance<O, S, A>;
 }
@@ -48,8 +75,14 @@ export type SlotsOf<S, A, P> = { [K in keyof P]: SlotDefinition<S, A, unknown, P
  * true, disabled: true })`. The record must list every key, so the runtime list matches the type.
  * @stable
  */
-export function slotProps<P extends object>(keys: Record<keyof P & string, true>): SlotProps<P> {
-  return Object.keys(keys);
+export function slotProps<P extends object>(
+  keys: Record<keyof P & string, true | PropSpec>,
+): SlotProps<P> {
+  const specs = Object.entries(keys).filter(
+    (entry): entry is [string, PropSpec] => entry[1] !== true,
+  );
+  const names = Object.keys(keys);
+  return specs.length ? Object.assign(names, { specs: Object.fromEntries(specs) }) : names;
 }
 
 // `Slots` is not a type parameter here: one whose constraint mentions `A` stops TS from inferring
@@ -60,9 +93,13 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
   config: PrimitiveConfig<O, S, A, SlotsOf<S, A, P>>,
 ): Primitive<O, S, A, SlotsOf<S, A, P>> {
   type Self = Primitive<O, S, A, SlotsOf<S, A, P>>;
+  const schema = (config.options ?? {}) as Readonly<Record<string, PropSpec>>;
+  // `controlled` when given, else the default keys: a schema names only those the state has.
+  const controlled: readonly string[] = config.controlled ?? DEFAULT_CONTROLLED;
   const primitive: Self = {
     name: config.name,
-    options: [...(config.options ?? []), 'ids'],
+    options: [...Object.keys(schema).filter(key => !controlled.includes(key)), 'ids', 'controller'],
+    schema,
     config,
     create(initialOptions, id) {
       let options = initialOptions;
@@ -74,6 +111,7 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
       const store = createStore<S>(readState(primitive, config.state(options), options));
       const api = config.api({
         id,
+        name: config.name,
         store,
         options: () => options,
         controlled: controlledKeys(config.controlled, store.get()),
@@ -95,6 +133,8 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
       });
       return {
         id,
+        name: config.name,
+        primitive,
         store,
         api,
         setOptions(next) {

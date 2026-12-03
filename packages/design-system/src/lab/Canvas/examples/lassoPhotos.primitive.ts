@@ -23,7 +23,7 @@ export interface PhotosOptions {
  */
 export const photos = definePrimitive({
   name: 'photos',
-  options: ['locked'],
+  options: { locked: 'list' },
   state: (_options: PhotosOptions): PhotosState => ({ selected: [], lasso: null }),
   api: ctx => {
     const change = createChange(ctx);

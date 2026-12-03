@@ -356,18 +356,19 @@ function config(name: string, kind: Kind) {
     },
     sync: (options, stored) => settingsOf(kind, options, stored),
     controlled: ['value'],
-    options: [
-      'kind',
-      'granularity',
-      'hourCycle',
-      'locale',
-      'layout',
-      'segmentText',
-      'min',
-      'max',
-      'unavailable',
-      'autoFocus',
-    ],
+    options: {
+      kind: 'string',
+      granularity: 'string',
+      hourCycle: 'number',
+      locale: 'string',
+      layout: 'value',
+      segmentText: 'action',
+      min: 'string',
+      max: 'string',
+      unavailable: 'action',
+      autoFocus: 'boolean',
+      value: 'string',
+    },
     api: (ctx): DateInputInternals => {
       const { store, options } = ctx;
       const change = createChange(ctx);

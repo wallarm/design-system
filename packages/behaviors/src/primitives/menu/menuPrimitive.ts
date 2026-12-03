@@ -268,18 +268,19 @@ export const menu = definePrimitive({
   sync: options =>
     options.highlightedValue === undefined ? {} : { highlighted: options.highlightedValue },
   controlled: ['open'],
-  options: [
-    'positioning',
-    'anchorPoint',
-    'highlightedValue',
-    'defaultHighlightedValue',
-    'onHighlightChange',
-    'closeOnSelect',
-    'closeOnInteractOutside',
-    'loop',
-    'onSelect',
-    'parent',
-  ],
+  options: {
+    positioning: 'value',
+    anchorPoint: 'value',
+    highlightedValue: 'string',
+    defaultHighlightedValue: 'string',
+    onHighlightChange: 'callback',
+    closeOnSelect: 'boolean',
+    closeOnInteractOutside: 'boolean',
+    loop: 'boolean',
+    onSelect: 'callback',
+    parent: 'value',
+    open: 'boolean',
+  },
   api: (ctx): MenuInternals => {
     const change = createChange(ctx);
     const { store, options } = ctx;

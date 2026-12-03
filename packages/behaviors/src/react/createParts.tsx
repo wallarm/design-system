@@ -22,6 +22,7 @@ import { checkName } from '../kernel/nameCheck';
 import { slotAttrs } from '../kernel/slotAttrs';
 import type {
   Attrs,
+  PropSpec,
   SlotDefinition,
   SlotEventContext,
   SlotInputs,
@@ -396,6 +397,55 @@ export interface PartsRoot<S, A> {
   useRoot<T>(select: (state: S, api: A, id: SlotView<A>['id']) => T): T | undefined;
 }
 
+/**
+ * The slots some part's prop spec names in `from` (`'item'`, `'group.id'` → `group`): only their
+ * parts provide their props to the parts inside. Internal: exported for tests.
+ */
+export function partScopeSlots<O, S, A, Slots>(primitive: Primitive<O, S, A, Slots>): string[] {
+  const slots = Object.values(primitive.config.slots as Record<string, SlotDefinition<S, A>>);
+  const named = slots.flatMap(def =>
+    Object.values(def.props?.specs ?? {}).flatMap(spec =>
+      typeof spec === 'object' ? [spec.from.split('.')[0] as string] : [],
+    ),
+  );
+  return [...new Set(named)];
+}
+
+/** The props of the enclosing parts of the scope slots, by slot. */
+type Scope = Readonly<Record<string, Record<string, unknown>>>;
+
+/**
+ * `props` with each prop left out taken from the enclosing part its spec names: `from: 'item'`
+ * reads the item's prop of the same name, `from: 'group.id'` the group's `id`. In development, a
+ * part outside the slot of a `required` spec throws.
+ */
+function inherit(
+  props: Record<string, unknown>,
+  specs: Readonly<Record<string, PropSpec>> | undefined,
+  scope: Scope,
+  name: string,
+  part: string,
+) {
+  let resolved = props;
+  for (const [prop, spec] of Object.entries(specs ?? {})) {
+    if (typeof spec !== 'object') continue;
+    const [slot = '', from = prop] = spec.from.split('.');
+    const enclosing = scope[slot];
+    if (!enclosing) {
+      if (DEV && spec.required) {
+        throw new Error(`[behaviors] ${part} must be inside <${name}${pascal(slot)}>.`);
+      }
+      continue;
+    }
+    if (resolved[prop] === undefined && enclosing[from] !== undefined) {
+      resolved = { ...resolved, [prop]: enclosing[from] };
+    }
+  }
+  return resolved;
+}
+
+const NO_SCOPE: Scope = {};
+
 // What `useRoot` subscribes to outside a Root.
 const NO_STORE = { subscribe: () => () => undefined, get: () => undefined };
 
@@ -418,6 +468,9 @@ export function createParts<
   const OptionsContext = createContext<O | undefined>(undefined);
   const name = pascal(primitive.name);
   const optionKeys = primitive.options;
+  // Each scope slot's part provides its props, merged with the enclosing ones (R250).
+  const scopeSlots = partScopeSlots(primitive);
+  const ScopeContext = createContext<Scope>(NO_SCOPE);
   const parts: Record<string, ComponentType<Record<string, unknown>>> = {};
 
   for (const [slot, spec] of Object.entries(elements as Record<string, PartSpec>)) {
@@ -455,12 +508,17 @@ export function createParts<
         </HandleContext>
       );
     };
-    const Part = (props: Record<string, unknown>) => {
+    const provides = scopeSlots.includes(slot);
+    const Part = (own: Record<string, unknown>) => {
       const handle = useContext(HandleContext);
       const options = useContext(OptionsContext) as O;
-      const testId = useTestId(slot, props['data-testid'] as string | undefined);
+      const scope = useContext(ScopeContext);
+      const testId = useTestId(slot, own['data-testid'] as string | undefined);
       if (!handle) throw new Error(`[behaviors] ${displayName} must be inside <${name}Root>`);
-      return usePart(handle, part, props, props, testId, options, false);
+      const props = inherit(own, def.props?.specs, scope, name, displayName);
+      const element = usePart(handle, part, props, own, testId, options, false);
+      if (!provides) return element;
+      return <ScopeContext value={{ ...scope, [slot]: props }}>{element}</ScopeContext>;
     };
 
     const Component: ComponentType<Record<string, unknown>> = slot === 'root' ? Root : Part;

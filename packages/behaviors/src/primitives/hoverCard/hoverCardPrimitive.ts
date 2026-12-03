@@ -71,7 +71,7 @@ export const hoverCard = definePrimitive({
     return { open, mounted: open, pointer: false };
   },
   controlled: ['open'],
-  options: ['openDelay', 'closeDelay', 'positioning'],
+  options: { openDelay: 'number', closeDelay: 'number', positioning: 'value', open: 'boolean' },
   api: (ctx): HoverCardApi => {
     const change = createChange(ctx);
     const { store } = ctx;

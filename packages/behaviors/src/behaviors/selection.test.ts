@@ -21,6 +21,7 @@ function setup(
 ) {
   const ctx: PrimitiveContext<Options, State> = {
     id: 's1',
+    name: 'test',
     store: createStore<State>({ value: initial }),
     options: () => options,
     controlled: ['value'],

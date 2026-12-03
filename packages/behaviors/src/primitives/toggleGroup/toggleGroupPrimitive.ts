@@ -83,7 +83,7 @@ export const toggleGroup = definePrimitive({
     orientation: options.orientation ?? 'horizontal',
     rovingFocus: options.rovingFocus ?? true,
   }),
-  options: ['multiple', 'deselectable', 'loop'],
+  options: { multiple: 'boolean', deselectable: 'boolean', loop: 'boolean', value: 'value' },
   api: ctx => ({
     roving: createRovingFocus(ctx, {
       key: 'stop',

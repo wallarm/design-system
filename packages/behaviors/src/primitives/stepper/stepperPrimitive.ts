@@ -61,6 +61,7 @@ export const stepper = definePrimitive({
   }),
   sync: options => ({ count: options.count }),
   controlled: ['step'],
+  options: { step: 'number' },
   api: (ctx): StepperApi => {
     const change = createChange(ctx);
     const { store } = ctx;

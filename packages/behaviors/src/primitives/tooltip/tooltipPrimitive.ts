@@ -155,16 +155,17 @@ export const tooltip = definePrimitive({
     return { open, mounted: open, ...sync(options) };
   },
   sync,
-  options: [
-    'openDelay',
-    'closeDelay',
-    'closeOnPointerDown',
-    'closeOnEscape',
-    'closeOnScroll',
-    'interactive',
-    'disabled',
-    'positioning',
-  ],
+  options: {
+    openDelay: 'number',
+    closeDelay: 'number',
+    closeOnPointerDown: 'boolean',
+    closeOnEscape: 'boolean',
+    closeOnScroll: 'boolean',
+    interactive: 'boolean',
+    disabled: 'boolean',
+    positioning: 'value',
+    open: 'boolean',
+  },
   api: (ctx): TooltipApi => {
     const change = createChange(ctx);
     const { store } = ctx;

@@ -123,7 +123,13 @@ export const popover = definePrimitive({
     const open = options.open ?? options.defaultOpen ?? false;
     return { open, mounted: open };
   },
-  options: ['positioning', 'anchor', 'closeOnEscape', 'closeOnOutsidePress'],
+  options: {
+    positioning: 'value',
+    anchor: 'value',
+    closeOnEscape: 'boolean',
+    closeOnOutsidePress: 'boolean',
+    open: 'boolean',
+  },
   api: (ctx): PopoverApi => {
     const change = createChange(ctx);
     const { store } = ctx;

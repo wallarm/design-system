@@ -55,6 +55,8 @@ export type ListHighlightDetails = {
 /** @stable */
 export interface PrimitiveContext<O, S> {
   id: string;
+  /** The primitive's `name`, for diagnostics and the changes it reports. */
+  name: string;
   store: Store<S>;
   /** Committed options; attrs needing this render's value should read synced store state. */
   options(): O;
@@ -109,9 +111,13 @@ type SlotHandler<E, S, A, P> = {
 declare const inputs: unique symbol;
 /**
  * A slot's input prop names, typed as `P` (see `slotProps`). A plain string array leaves them untyped.
+ * `specs` holds the props declared with a kind rather than `true`, like an inherited one.
  * @stable
  */
-export type SlotProps<P> = readonly string[] & { readonly [inputs]?: P };
+export type SlotProps<P> = readonly string[] & {
+  readonly [inputs]?: P;
+  readonly specs?: Readonly<Record<string, PropSpec>>;
+};
 /**
  * The input props `slotProps` declared for a slot definition `D`; `unknown` when untyped.
  * @stable
@@ -172,4 +178,58 @@ export interface SlotBehavior<S, A, Pub = unknown, P = unknown> {
    * `<a>` gets none, as with Ark). A component child keeps it until it binds; its element decides.
    */
   typeOnButtonHost?: boolean;
+}
+
+/**
+ * The kind of value an option or a slot prop takes (UI SDK's), which `valueFor` reads to check an
+ * agent's `set<Key>` argument: `string`, `number`, `boolean`, `list` (strings), `value` (any other
+ * value), `callback` (a function the component calls), `action` (a function whose return value
+ * matters, like `validate`), `id` (a string made unique when left out) and `key` (a list item's value).
+ * @experimental
+ */
+export type PropKind =
+  | 'string'
+  | 'number'
+  | 'boolean'
+  | 'list'
+  | 'value'
+  | 'callback'
+  | 'action'
+  | 'id'
+  | 'key';
+
+/**
+ * An option or slot prop's kind. With `from`, a part nested in a part of that slot takes the prop
+ * from it when it's left out: `'item'` takes the prop of the same name, like a trigger's `value`
+ * from its item, and `'group.id'` names the parent's prop. With `required`, a part left outside
+ * that slot throws in development.
+ * @experimental
+ */
+export type PropSpec = PropKind | { kind: PropKind; from: string; required?: boolean };
+
+/**
+ * A primitive's options by name with their kinds: the options it keeps off the DOM and the state
+ * keys options control (`checked: 'boolean'`), whose kinds check an agent's `set<Key>` argument.
+ * @experimental
+ */
+export type OptionSchema<O, S> = { readonly [K in (keyof O | keyof S) & string]?: PropSpec };
+
+/**
+ * What a primitive tells an agent: the actions it takes (`api` first, then the agent's arguments),
+ * what it reads beside the controlled state, its items, whether it shows, and how it hides.
+ * Method syntax keeps the params bivariant, so a primitive with a concrete `A` still fits
+ * `Primitive<O, S, unknown, unknown>`.
+ * @experimental
+ */
+export interface AgentSurface<S, A> {
+  actions?: Record<string, { bivarianceHack(api: A, ...args: never[]): unknown }['bivarianceHack']>;
+  read?(state: S, api: A): Record<string, unknown>;
+  items?(api: A, state: S): unknown;
+  shown?(state: S): boolean;
+  /** Closed by default: the agent opens it before acting inside. */
+  closed?: boolean;
+  /** Opening it reveals other components (an overlay's content). */
+  reveals?: boolean;
+  /** Its value never reaches the agent (a password). */
+  secret?: boolean;
 }

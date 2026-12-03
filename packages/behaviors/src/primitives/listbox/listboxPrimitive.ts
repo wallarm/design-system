@@ -122,16 +122,17 @@ export const listbox = definePrimitive({
     multiple: options.multiple ?? false,
     listStatus: options.status,
   }),
-  options: [
-    'multiple',
-    'deselectable',
-    'loop',
-    'orientation',
-    'items',
-    'onHighlight',
-    'onLoadMore',
-    'status',
-  ],
+  options: {
+    multiple: 'boolean',
+    deselectable: 'boolean',
+    loop: 'boolean',
+    orientation: 'string',
+    items: 'value',
+    onHighlight: 'callback',
+    onLoadMore: 'callback',
+    status: 'string',
+    value: 'value',
+  },
   api: ctx => {
     // `items` as the roving data, rebuilt only when they or the Root's `disabled` change.
     let data: { from: readonly ListboxItemData[]; off: boolean; to: RovingDatum[] } | undefined;

@@ -112,7 +112,14 @@ const all =
 /** @experimental */
 export const canvas = definePrimitive({
   name: 'canvas',
-  options: ['nodes', 'nodeSize'],
+  options: {
+    nodes: 'value',
+    nodeSize: 'value',
+    positions: 'value',
+    edges: 'value',
+    selection: 'list',
+    viewport: 'value',
+  },
   state: (options: CanvasOptions): CanvasState => ({
     positions: options.positions ?? options.defaultPositions ?? {},
     edges: options.edges ?? options.defaultEdges ?? [],

@@ -85,7 +85,7 @@ export const command = definePrimitive({
     labelled: [],
   }),
   controlled: ['query'],
-  options: ['autoHighlight', 'loop'],
+  options: { autoHighlight: 'boolean', loop: 'boolean', query: 'string' },
   api: (ctx): CommandApi => {
     const { store } = ctx;
     const change = createChange(ctx);

@@ -106,6 +106,7 @@ export const pagination = definePrimitive({
     boundaries: options.boundaries ?? 1,
   }),
   controlled: ['page', 'pageSize'],
+  options: { page: 'number', pageSize: 'number' },
   api: (ctx): PaginationApi => {
     const change = createChange(ctx);
     const { store } = ctx;

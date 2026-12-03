@@ -23,7 +23,12 @@ const list = definePrimitive({
     stop: null as string | null,
     value: options.defaultValue ?? null,
   }),
-  options: ['orientation', 'loop', 'skipDisabled', 'typeahead'],
+  options: {
+    orientation: 'string',
+    loop: 'boolean',
+    skipDisabled: 'boolean',
+    typeahead: 'boolean',
+  },
   api: ctx => ({
     roving: createRovingFocus(ctx, {
       key: 'stop',
@@ -659,7 +664,7 @@ describe('createRovingFocus', () => {
     const paged = definePrimitive({
       name: 'paged',
       state: (_options: PageOptions) => ({ stop: null as string | null }),
-      options: ['onPage'],
+      options: { onPage: 'callback' },
       api: ctx => ({
         roving: createRovingFocus(ctx, {
           key: 'stop',
@@ -832,7 +837,7 @@ describe('createRovingFocus', () => {
     const data = definePrimitive({
       name: 'data',
       state: (_options: DataOptions) => ({ stop: null as string | null }),
-      options: ['items', 'page', 'onReveal'],
+      options: { items: 'value', page: 'number', onReveal: 'callback' },
       api: ctx => ({
         roving: createRovingFocus(ctx, {
           key: 'stop',

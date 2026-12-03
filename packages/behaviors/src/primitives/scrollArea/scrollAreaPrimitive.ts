@@ -448,7 +448,7 @@ export const scrollArea = definePrimitive({
   name: 'scroll-area',
   state: (_options: ScrollAreaOptions): ScrollAreaState => ({ overflowX: false, overflowY: false }),
   controlled: [],
-  options: ['tabStop'],
+  options: { tabStop: 'boolean' },
   api: (ctx): ScrollAreaApi => {
     const view = createScrollView(ctx.store, () => ctx.options().tabStop ?? true);
     // A `tabStop` change asks the viewport's tab stop again.

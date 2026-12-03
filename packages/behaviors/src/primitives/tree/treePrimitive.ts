@@ -201,15 +201,18 @@ export const tree = definePrimitive({
     listStatus: options.status,
   }),
   controlled: ['value', 'expanded', 'checked'],
-  options: [
-    'multiple',
-    'selectable',
-    'checkStrategy',
-    'items',
-    'onHighlight',
-    'onLoadMore',
-    'status',
-  ],
+  options: {
+    multiple: 'boolean',
+    selectable: 'boolean',
+    checkStrategy: 'string',
+    items: 'value',
+    onHighlight: 'callback',
+    onLoadMore: 'callback',
+    status: 'string',
+    value: 'value',
+    expanded: 'list',
+    checked: 'list',
+  },
   api: ctx => {
     const { store } = ctx;
     // The mounted rows, for checks (the tree's shape, nested mode) and presses.

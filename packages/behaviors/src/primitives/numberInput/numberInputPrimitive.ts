@@ -338,18 +338,19 @@ export const numberInput = definePrimitive({
     translations: options.translations,
   }),
   controlled: ['value'],
-  options: [
-    'onValueCommit',
-    'onValueInvalid',
-    'onFocusChange',
-    'step',
-    'largeStep',
-    'smallStep',
-    'allowMouseWheel',
-    'clampValueOnBlur',
-    'focusInputOnChange',
-    'spinOnPress',
-  ],
+  options: {
+    onValueCommit: 'callback',
+    onValueInvalid: 'callback',
+    onFocusChange: 'callback',
+    step: 'number',
+    largeStep: 'number',
+    smallStep: 'number',
+    allowMouseWheel: 'boolean',
+    clampValueOnBlur: 'boolean',
+    focusInputOnChange: 'boolean',
+    spinOnPress: 'boolean',
+    value: 'number',
+  },
   api: ctx => {
     const { store, options } = ctx;
     const change = createChange(ctx);

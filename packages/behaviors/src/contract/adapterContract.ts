@@ -24,7 +24,7 @@ export const contractToggle = definePrimitive({
   name: 'contract-toggle',
   state: (options: ContractToggleOptions) => ({ pressed: options.defaultPressed ?? false }),
   controlled: ['pressed'],
-  options: ['mode'],
+  options: { mode: 'string', pressed: 'boolean' },
   api: ctx => {
     const change = createChange(ctx);
     ctx.onConnect(() => {
@@ -58,7 +58,7 @@ export interface ContractListOptions {
 export const contractList = definePrimitive({
   name: 'contract-list',
   state: (_options: ContractListOptions) => ({ stop: null as string | null }),
-  options: ['loop'],
+  options: { loop: 'boolean' },
   api: ctx => ({
     roving: createRovingFocus(ctx, {
       key: 'stop',

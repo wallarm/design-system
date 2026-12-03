@@ -29,8 +29,8 @@ export interface FrameOptions {
  */
 export const frame = definePrimitive({
   name: 'frame',
-  // UI SDK's `options: { defaultBox: 'value' }`: one box under `boxes.frame`, so not `default<Key>`.
-  options: ['defaultBox'],
+  // UI SDK's: one box under `boxes.frame`, so not `default<Key>`.
+  options: { defaultBox: 'value' },
   state: (options: FrameOptions): FrameState => ({
     boxes: { frame: options.defaultBox },
     draft: null,

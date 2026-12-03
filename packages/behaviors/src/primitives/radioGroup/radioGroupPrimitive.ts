@@ -130,7 +130,7 @@ export const radioGroup = definePrimitive({
     orientation: options.orientation ?? 'vertical',
     itemTabStops: options.itemTabStops ?? false,
   }),
-  options: ['orientation'],
+  options: { orientation: 'string', value: 'string' },
   api: ctx => {
     const change = createChange(ctx);
     // What a form reset goes back to: the first render's value (controlled or default).
