@@ -48,7 +48,7 @@ A confirmation dialog asks one question about one action, then runs that action 
 - While the request runs, pass `loading={pending}` to confirm (it also disables it; do not add `disabled={pending}`) and ignore close requests. Close only on success; on failure keep it open with an error toast.
 - If the dialog closes, reset the type-to-confirm input to `''`. Match the entity name exactly, case-sensitive.
 - If a plain dialog opens from a `Drawer`, render it inside `DrawerContent`. A managed one opens beside the app, or through an `OverlayProvider` in a drawer that closes from outside. See [Layering](../foundations/layering.md).
-- To guard unsaved changes, intercept `onOpenChange(false)` on the `Drawer`. One handler covers the close X, `Escape` and outside click.
+- To guard unsaved changes, call `useOverlayGuard` in a managed overlay, or intercept `onOpenChange(false)` on a plain `Drawer`.
 - **Never** open a confirmation from a toast or from another confirmation.
 - Use one controlled `open` state per dialog, set by the control that starts the action. If several places open it, use a managed overlay (below).
 
@@ -74,6 +74,7 @@ import {
   OverlayProvider,
   type OverlayProps,
   useOverlay,
+  useOverlayGuard,
 } from '@wallarm-org/design-system/OverlayManager';
 import { useToast } from '@wallarm-org/design-system/Toast';
 
@@ -85,10 +86,8 @@ interface DeleteUserDialogProps extends OverlayProps<boolean> {
 export const DeleteUserDialog = ({ userId, userName, controller }: DeleteUserDialogProps) => {
   const deleteUser = useDeleteUser(); // the app's mutation hook
   const toast = useToast();
-  // Ignore close requests while the request runs.
-  const handleOpenChange = (open: boolean) => {
-    if (!deleteUser.isPending) controller.rootProps.onOpenChange(open);
-  };
+  // Ignore close requests (Escape, outside click, the close X) while the request runs.
+  useOverlayGuard({ block: deleteUser.isPending });
   // Close only on success; on failure it stays open. The success toast lives here too: a forced
   // close (navigation) resolves open() with undefined even when the request then succeeds.
   const handleConfirm = async () => {
@@ -103,7 +102,7 @@ export const DeleteUserDialog = ({ userId, userName, controller }: DeleteUserDia
     toast.create({ type: 'default', title: 'User deleted' });
   };
   return (
-    <Dialog {...controller.rootProps} onOpenChange={handleOpenChange} width={400}>
+    <Dialog {...controller.rootProps} width={400}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Delete user?</DialogTitle>

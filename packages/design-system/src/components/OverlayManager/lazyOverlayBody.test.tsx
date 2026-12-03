@@ -9,7 +9,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Button } from '../Button';
@@ -25,11 +25,11 @@ import {
 } from '../Drawer';
 import { Input } from '../Input';
 import { Skeleton } from '../Skeleton';
+import { stubTabbableLayout } from './__tests__/overlayTestUtils';
 import { defineOverlay } from './defineOverlay';
 import { lazyOverlayBody } from './lazyOverlayBody';
 import { OverlayProvider } from './OverlayProvider';
-import { EditUserForm } from './stories/EditUserForm';
-import { SplitEditUserOverlay } from './stories/SplitEditUserDrawer';
+import { SplitEditUserOverlay } from './stories/frameOverlays';
 import type { OverlayController, OverlayDefinition, OverlayProps } from './types';
 import { useOverlay } from './useOverlay';
 
@@ -136,10 +136,16 @@ const bumpTick = () => {
   for (const listener of tick.listeners) listener();
 };
 
+const fallbackError = new Error('fallback render');
+/** A skeleton that throws when it renders. */
+const ThrowingSkeleton = (): ReactNode => {
+  throw fallbackError;
+};
+
 /** A split drawer with its own body cache, as a fresh module would have. */
-const createSplitDrawer = () => {
+const createSplitDrawer = (fallback: ReactNode = <FormSkeleton />) => {
   const body = createDeferredLoad<FC<EditFormProps>>();
-  const Body = lazyOverlayBody(body.load, { fallback: <FormSkeleton /> });
+  const Body = lazyOverlayBody(body.load, { fallback });
   const SplitDrawer = ({ name, controller }: SplitProps) => {
     const tickValue = useSyncExternalStore(subscribeTick, getTick, getTick);
     return (
@@ -159,6 +165,24 @@ const createSplitDrawer = () => {
     return SplitDrawer;
   });
   return { ...body, Body, Overlay };
+};
+
+/** A hand split without a header: nothing in its shell is tabbable, so the trap focuses the content. */
+const createBareSplit = () => {
+  const body = createDeferredLoad<FC<EditFormProps>>();
+  const Body = lazyOverlayBody(body.load, { fallback: <span data-testid='bare-skeleton' /> });
+  const BareDrawer = ({ name, controller }: SplitProps) => (
+    <Drawer {...controller.rootProps} data-testid='split'>
+      <DrawerContent aria-label={`Edit ${name}`}>
+        <Body name={name} controller={controller} />
+      </DrawerContent>
+    </Drawer>
+  );
+  const Overlay = defineOverlay(async () => {
+    Body.preload();
+    return BareDrawer;
+  });
+  return { ...body, Overlay };
 };
 
 /** The same split, in a centred Dialog. */
@@ -259,7 +283,10 @@ const NoticeBody = ({ fallback }: { fallback: string }) => (
 );
 const NoticePart = lazyOverlayBody(async () => NoticeBody, { fallback: null });
 
-/** Opens the stories' split edit drawer, whose shell owns the guard and the save it runs. */
+/**
+ * Opens the stories' header-first edit drawer, whose form guards itself with useOverlayGuard and
+ * saves with close(true).
+ */
 const SplitEditUserOpener = ({ onResult }: { onResult: (saved?: boolean) => void }) => {
   const editUser = useOverlay(SplitEditUserOverlay);
   const handleClick = async () => onResult(await editUser.open({ userName: 'Jane Cooper' }));
@@ -305,9 +332,18 @@ describe('lazyOverlayBody', () => {
           <Opener definition={split.Overlay} onResult={rs.fn()} />
         </OverlayProvider>,
       );
+      // Reads the status in the microtask after it mounts, where no timer can have run yet:
+      // screen readers speak a live region's changes, not what it starts with.
+      let statusAtMount: string | null | undefined;
+      const observer = new MutationObserver(() => {
+        const mounted = screen.queryByTestId('split--loading');
+        if (mounted && statusAtMount === undefined) statusAtMount = mounted.textContent;
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
 
       await user.click(screen.getByTestId('open'));
       const content = await screen.findByTestId('split--content');
+      observer.disconnect();
       // The shell's first commit: the real header, the skeleton and the loading status.
       const title = screen.getByTestId('split--title');
       expect(title).toHaveTextContent('Edit Jane');
@@ -315,8 +351,7 @@ describe('lazyOverlayBody', () => {
       const status = screen.getByTestId('split--loading');
       expect(status).toHaveAttribute('role', 'status');
       expect(status).not.toHaveAttribute('aria-busy');
-      // Empty when it mounts: screen readers speak a live region's changes, not what it starts with.
-      expect(status).toBeEmptyDOMElement();
+      expect(statusAtMount).toBe('');
       expect(screen.queryByTestId('form-field')).toBeNull();
       await flushLayers();
       expect(status).toHaveTextContent('Loading');
@@ -495,6 +530,28 @@ describe('lazyOverlayBody', () => {
     expect(screen.getByTestId('form-skeleton')).toBeInTheDocument();
     fireEvent.animationEnd(content);
     await waitFor(() => expect(screen.queryByTestId('split--content')).toBeNull());
+  });
+
+  it("reports once when a hand split's fallback throws", async () => {
+    rs.spyOn(console, 'error').mockImplementation(() => undefined);
+    const user = userEvent.setup();
+    const onError = rs.fn();
+    const onResult = rs.fn();
+    const split = createSplitDrawer(<ThrowingSkeleton />);
+    render(
+      <OverlayProvider onError={onError}>
+        <Opener definition={split.Overlay} onResult={onResult} />
+      </OverlayProvider>,
+    );
+
+    await user.click(screen.getByTestId('open'));
+
+    // The overlay's own boundary takes it, as any render error: onError once, open() resolves
+    // undefined, and the shell never commits.
+    await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(undefined));
+    await flushLayers();
+    expect(onError).toHaveBeenCalledExactlyOnceWith(fallbackError);
+    expect(screen.queryByTestId('split--content')).toBeNull();
   });
 
   it.each([
@@ -752,11 +809,46 @@ describe('lazyOverlayBody', () => {
 
     expect(await screen.findByTestId('notice')).toHaveTextContent('No notices yet');
   });
+
+  it("leaves a hand split's focus where it was when the body arrives: the handoff is a frame's", async () => {
+    stubTabbableLayout();
+    const user = userEvent.setup();
+    const split = createBareSplit();
+    render(
+      <OverlayProvider>
+        <Opener definition={split.Overlay} onResult={rs.fn()} />
+      </OverlayProvider>,
+    );
+    await user.click(screen.getByTestId('open'));
+    const content = await screen.findByTestId('split--content');
+    await flushLayers();
+    expect(content).toHaveFocus();
+
+    await act(async () => split.resolve(EditForm));
+
+    await screen.findByTestId('form-field');
+    expect(content).toHaveFocus();
+  });
+
+  it("leaves a hand split's placement unchecked: the frame warnings are for framed overlays", async () => {
+    const warn = rs.spyOn(console, 'warn');
+    const notice = createDeferredLoad<typeof NoticeBody>();
+    const Part = lazyOverlayBody(notice.load, { fallback: null });
+    // Outside any dialog, where a framed panel's skeleton would warn a frame later.
+    render(<Part fallback='No notices yet' />);
+    await flushLayers();
+
+    await act(async () => notice.resolve(NoticeBody));
+
+    expect(await screen.findByTestId('notice')).toBeInTheDocument();
+    expect(warn).not.toHaveBeenCalled();
+  });
 });
 
-describe("the stories' split edit drawer", () => {
-  // The story form's first load takes 1.5 s.
-  const loadTimeout = { timeout: 3000 };
+describe("the stories' header-first edit drawer", () => {
+  // These tests are about the guard, not the skeleton: load the form's code once, whose first
+  // load takes 1.5 s, so each open renders the form at once.
+  beforeAll(() => SplitEditUserOverlay.preload(), 5000);
 
   /** Opens the drawer and edits the name once the form is in; returns the spy on `open()`. */
   const openAndEdit = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -767,7 +859,7 @@ describe("the stories' split edit drawer", () => {
       </OverlayProvider>,
     );
     await user.click(screen.getByTestId('open-edit-user'));
-    await user.type(await screen.findByTestId('edit-user-name', {}, loadTimeout), '-Smith');
+    await user.type(await screen.findByTestId('edit-user-name'), '-Smith');
     await flushLayers();
     return onResult;
   };
@@ -811,31 +903,5 @@ describe("the stories' split edit drawer", () => {
 
     await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(true));
     await waitFor(() => expect(screen.queryByTestId('edit-user--content')).toBeNull());
-  });
-
-  // The shell's save is a stand-in close(true), so the drawer alone cannot tell it from the form's.
-  it("calls the shell's onSave from the form's Save changes, not controller.close", async () => {
-    const user = userEvent.setup();
-    const onSave = rs.fn();
-    const controller: OverlayController<boolean> = {
-      rootProps: { open: true, onOpenChange: rs.fn(), onExitComplete: rs.fn() },
-      close: rs.fn(),
-    };
-    render(
-      <OverlayProvider>
-        <EditUserForm
-          userName='Jane Cooper'
-          controller={controller}
-          onDirtyChange={rs.fn()}
-          onSave={onSave}
-        />
-      </OverlayProvider>,
-    );
-
-    await user.type(screen.getByTestId('edit-user-name'), '-Smith');
-    await user.click(screen.getByTestId('edit-user-save'));
-
-    expect(onSave).toHaveBeenCalledOnce();
-    expect(controller.close).not.toHaveBeenCalled();
   });
 });

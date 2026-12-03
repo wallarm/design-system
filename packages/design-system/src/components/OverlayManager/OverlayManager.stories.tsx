@@ -12,16 +12,20 @@ import { HStack, VStack } from '../Stack';
 import { Text } from '../Text';
 import { OverlayProvider } from './OverlayProvider';
 import {
+  SplitEditUserOverlay,
+  WholeEditUserOverlay,
+  WholeInviteUserOverlay,
+} from './stories/frameOverlays';
+import {
   ConfirmDeleteOverlay,
   EditUserOverlay,
   SlowConfirmDeleteOverlay,
 } from './stories/overlays';
-import { SplitEditUserOverlay } from './stories/SplitEditUserDrawer';
 import { useOverlay } from './useOverlay';
 
 const DESCRIPTION = [
   'Opens the same `Dialog` or `Drawer` from any row, menu or drawer: describe it once with `defineOverlay`, mount one `OverlayProvider` in the root route of each app and remote, and await `useOverlay(definition).open(payload)` for the value the overlay passes to `controller.close`.',
-  'The overlay takes `OverlayProps` and spreads `controller.rootProps` onto its single root; for a dialog that only one control opens, a plain controlled `Dialog` is simpler.',
+  'The overlay takes `OverlayProps` and spreads `controller.rootProps` onto its single root. A heavy one passes `{ frame, skeleton }` to `defineOverlay`: the frame renders that root at once with a `DrawerSkeleton` or `DialogSkeleton` inside, and the loaded panel, which renders no root, takes its place. `useOverlayGuard` guards dismissal from any component inside. For a dialog that only one control opens, a plain controlled `Dialog` is simpler.',
 ].join(' ');
 
 const meta = {
@@ -158,10 +162,71 @@ export const LazyLoading: StoryFn<typeof meta> = () => {
 };
 
 /**
- * A heavy overlay can show its real frame at once. Its light shell, the root with its guard and the
- * header, ships with the opener; the form below the header loads behind a skeleton that
- * `lazyOverlayBody` renders and announces. Here the form's first load takes 1.5 s. The code then
- * stays cached, so reload the page to see the skeleton again.
+ * A heavy overlay opens at once as a skeleton of its whole panel: `defineOverlay(load, { frame,
+ * skeleton })` renders the frame's `Drawer` with `DrawerSkeleton` inside, and the panel (header,
+ * body, footer and its `useOverlayGuard`) takes its place when the code arrives. Here the first
+ * load takes 1.5 s; reload the page to see the skeleton again.
+ */
+export const WholeSkeleton: StoryFn<typeof meta> = () => {
+  const editUser = useOverlay(WholeEditUserOverlay);
+  const [result, setResult] = useState('none yet');
+
+  const handleOpen = async () => {
+    const saved = await editUser.open({
+      userName: 'Jane Cooper',
+      userEmail: 'jane.cooper@example.com',
+    });
+    setResult(saved ? 'saved' : 'closed');
+  };
+
+  return (
+    <VStack gap={12} align='start'>
+      <Button
+        variant='outline'
+        color='neutral'
+        onClick={handleOpen}
+        data-testid='open-whole-edit-user'
+      >
+        Edit Jane Cooper
+      </Button>
+      <Text data-testid='result'>Result: {result}</Text>
+    </VStack>
+  );
+};
+
+/**
+ * A dialog with a form is heavy enough to frame too: `DialogSkeleton` holds its title, description,
+ * field rows and footer in place until the panel arrives. A small confirm stays whole and preloads
+ * on hover instead, as in Lazy Loading.
+ */
+export const WholeSkeletonDialog: StoryFn<typeof meta> = () => {
+  const inviteUser = useOverlay(WholeInviteUserOverlay);
+  const [result, setResult] = useState('none yet');
+
+  const handleOpen = async () => {
+    const invited = await inviteUser.open({ teamName: 'Platform team' });
+    setResult(invited ? 'invited' : 'closed');
+  };
+
+  return (
+    <VStack gap={12} align='start'>
+      <Button
+        variant='outline'
+        color='neutral'
+        onClick={handleOpen}
+        data-testid='open-whole-invite-user'
+      >
+        Invite a user
+      </Button>
+      <Text data-testid='result'>Result: {result}</Text>
+    </VStack>
+  );
+};
+
+/**
+ * The header-first variant: the frame also renders the header, so the drawer opens with its title
+ * and close button, and only the form below it (body, footer and its guard) loads behind a
+ * skeleton. Here the form's first load takes 1.5 s; reload the page to see the skeleton again.
  */
 export const SkeletonWhileLoading: StoryFn<typeof meta> = () => {
   const editUser = useOverlay(SplitEditUserOverlay);
@@ -189,7 +254,7 @@ export const StackedOverlays: StoryFn<typeof meta> = () => {
 };
 
 /**
- * The drawer intercepts `onOpenChange(false)` and opens a managed guard before it closes. Its save
+ * `useOverlayGuard` in the drawer opens a managed confirm before a dirty form closes. Its save
  * request takes 800 ms, and the drawer ignores close requests until it ends. `open()` resolves
  * with the saved name, or `undefined` when the drawer closes without saving.
  */

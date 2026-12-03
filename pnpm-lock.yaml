@@ -549,6 +549,9 @@ importers:
       '@zag-js/dismissable':
         specifier: 1.43.3
         version: 1.43.3
+      '@zag-js/dom-query':
+        specifier: 1.43.3
+        version: 1.43.3
       '@zag-js/file-utils':
         specifier: 1.43.3
         version: 1.43.3

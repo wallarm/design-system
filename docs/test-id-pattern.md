@@ -103,6 +103,7 @@ Slot name = sub-component suffix in kebab-case, without the parent prefix.
 | `AlertIcon`      | `icon`        | `login-error--icon`           |
 | `DialogHeader`   | `header`      | `confirm-dialog--header`      |
 | `DialogFooterControls` | `footer-controls` | `confirm-dialog--footer-controls` |
+| `DrawerSkeleton`, `DialogSkeleton` | `skeleton` | `edit-user--skeleton` |
 | `SelectSearchInput` | `search-input` | `country-select--search-input` |
 
 ## When `data-testid` is not passed
@@ -136,6 +137,7 @@ All compound components support `data-testid` cascading. Most receive it via the
 |-----------|--------|-----|
 | Toast | `toast.id` (automatic) | Data-driven, no JSX props |
 | Managed overlay (OverlayManager) | `data-testid` on the overlay's own `Dialog`/`Drawer` root | `open()` has no call-site JSX, so no id can cascade from the caller; the overlay sets `data-testid` on its own root |
+| Parts inside `DrawerSkeleton` / `DialogSkeleton` | The skeleton's own id, `{id}--skeleton` | Its header, ×, body and footer get `edit-user--skeleton--header`, `--skeleton--close`, `--skeleton--body` and `--skeleton--footer`, so a test can tell them from the panel's `edit-user--header` and `edit-user--close` that replace them |
 
 ## Adding TestId to a new compound component
 

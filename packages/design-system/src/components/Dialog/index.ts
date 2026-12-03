@@ -7,5 +7,6 @@ export { DialogFooter } from './DialogFooter';
 export { DialogFooterControls } from './DialogFooterControls';
 export { DialogHeader } from './DialogHeader';
 export { DialogPositioner } from './DialogPositioner';
+export { DialogSkeleton, type DialogSkeletonProps } from './DialogSkeleton';
 export { DialogTitle } from './DialogTitle';
 export { DialogTrigger } from './DialogTrigger';

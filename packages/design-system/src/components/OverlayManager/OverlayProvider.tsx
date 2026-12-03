@@ -4,11 +4,17 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
 import { InstanceErrorBoundary } from './InstanceErrorBoundary';
-import { OverlayInstanceContext, OverlayStoreContext } from './OverlayStoreContext';
+import {
+  type GuardEntry,
+  OverlayGuardContext,
+  OverlayInstanceContext,
+  OverlayStoreContext,
+} from './OverlayStoreContext';
 import {
   createOverlayStore,
   type OverlayInstance,
@@ -28,9 +34,56 @@ interface OverlayInstanceViewProps {
  */
 const OverlayInstanceView: FC<OverlayInstanceViewProps> = ({ store, instance }) => {
   const { id, Component, payload, open } = instance;
+  // useOverlayGuard's entries, in the order they registered: the last one guards.
+  const guardsRef = useRef<GuardEntry[]>([]);
+  // Set while a guard's confirm runs: the dismissals that come meanwhile are ignored.
+  const confirmingRef = useRef(false);
 
+  const handleRegisterGuard = (entry: GuardEntry) => {
+    if (process.env.NODE_ENV !== 'production' && guardsRef.current.length > 0) {
+      // biome-ignore lint/suspicious/noConsole: dev-only misuse warning
+      console.warn(
+        '[OverlayManager] Two useOverlayGuard calls are active in one overlay: only the last one registered guards it. Keep one guard per overlay.',
+      );
+    }
+    guardsRef.current = [...guardsRef.current, entry];
+    return () => {
+      guardsRef.current = guardsRef.current.filter(other => other !== entry);
+    };
+  };
+
+  // As the store's load errors: a throw from onError goes to reportError, not to an unhandled
+  // rejection.
+  const reportConfirmError = (error: unknown) => {
+    try {
+      store.reportError(error);
+    } catch (thrown) {
+      reportOverlayError(thrown);
+    }
+  };
+
+  // Every user dismissal ends here (Escape, an outside press, the ×, DialogClose, DrawerClose and
+  // the overlay's own rootProps.onOpenChange(false)), so the guard sees each one. close() does not.
   const handleOpenChange = (next: boolean) => {
-    if (!next) store.close(id);
+    if (next) return;
+    const guard = guardsRef.current.at(-1)?.current;
+    if (!guard?.block) {
+      store.close(id);
+      return;
+    }
+    const { confirm } = guard;
+    if (!confirm || confirmingRef.current) return;
+    confirmingRef.current = true;
+    new Promise<boolean>(resolve => resolve(confirm())).then(
+      ok => {
+        confirmingRef.current = false;
+        if (ok) store.close(id);
+      },
+      (error: unknown) => {
+        confirmingRef.current = false;
+        reportConfirmError(error);
+      },
+    );
   };
   const handleExitComplete = () => store.remove(id);
   const handleClose = (result?: unknown) => store.close(id, result);
@@ -44,9 +97,11 @@ const OverlayInstanceView: FC<OverlayInstanceViewProps> = ({ store, instance }) 
   return (
     <InstanceErrorBoundary onError={handleError}>
       <OverlayInstanceContext.Provider value={controller}>
-        <Suspense fallback={null}>
-          <Component {...payload} controller={controller} />
-        </Suspense>
+        <OverlayGuardContext.Provider value={handleRegisterGuard}>
+          <Suspense fallback={null}>
+            <Component {...payload} controller={controller} />
+          </Suspense>
+        </OverlayGuardContext.Provider>
       </OverlayInstanceContext.Provider>
     </InstanceErrorBoundary>
   );

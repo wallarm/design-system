@@ -3,11 +3,14 @@
 // It imports from the public entry, so every type it names is pinned as exported.
 import { type ComponentProps, createElement, lazy } from 'react';
 import {
+  type DefineOverlayOptions,
   defineOverlay,
   type LazyOverlayBody,
   lazyOverlayBody,
   type OverlayController,
   type OverlayDefinition,
+  type OverlayFrameProps,
+  type OverlayGuard,
   type OverlayOpenArgs,
   type OverlayPayload,
   type OverlayProps,
@@ -16,6 +19,7 @@ import {
   type OverlayScope,
   type OverlayScopeProps,
   useOverlay,
+  useOverlayGuard,
 } from './index';
 
 type Equal<A, B> =
@@ -82,14 +86,77 @@ export type DefinitionCases = [
   // The helpers also take a definition, as a column builder that imports it would write them.
   Expect<Equal<OverlayPayload<typeof DeleteOverlay>, { userId: string; userName: string }>>,
   Expect<Equal<OverlayResult<typeof DeleteOverlay>, boolean>>,
-  // The loader is the only argument: the component check sits on its return type, so a wrong
-  // component fails with the rule, not with an argument count.
-  Expect<Equal<Parameters<typeof defineOverlay>['length'], 1>>,
+  // The loader, then the optional frame and skeleton: the component check sits on the loader's
+  // return type, so a wrong component fails with the rule, not with an argument count.
+  Expect<Equal<Parameters<typeof defineOverlay>['length'], 1 | 2>>,
 ];
+
+// A framed overlay: Props come from the loader alone, and type an inline frame and skeleton.
+export const FramedDeleteOverlay = defineOverlay(async () => DeleteDialog, {
+  frame: props => true satisfies Expect<Equal<typeof props, OverlayFrameProps<DeleteProps>>>,
+  skeleton: props => true satisfies Expect<Equal<typeof props, DeleteProps>>,
+});
+// A discriminated-union payload without `children` takes a frame, and its skeleton narrows it.
+export const FramedPolicyOverlay = defineOverlay(async () => (_: PolicyProps) => null, {
+  frame: ({ children }) => children,
+  skeleton: props => (props.mode === 'edit' ? props.policyId : null),
+});
+
+interface NoticeProps extends OverlayProps {
+  children: string;
+}
+const NoticeDialog = (_: NoticeProps) => null;
+type NoticeModeProps = OverlayProps &
+  ({ mode: 'text'; text: string } | { mode: 'slot'; children: string });
+const NoticeModeDialog = (_: NoticeModeProps) => null;
+
+export type FrameCases = [
+  Expect<
+    Equal<
+      typeof FramedDeleteOverlay,
+      OverlayDefinition<{ userId: string; userName: string }, boolean>
+    >
+  >,
+  Expect<
+    Equal<
+      OverlayPayload<typeof FramedPolicyOverlay>,
+      { mode: 'create' } | { mode: 'edit'; policyId: string }
+    >
+  >,
+  // The options of an overlay with `children` name the rule, which tsc prints.
+  Expect<
+    Equal<
+      DefineOverlayOptions<NoticeProps>,
+      { readonly '~error': 'a framed overlay reserves children for the frame' }
+    >
+  >,
+];
+
+defineOverlay(async () => DeleteDialog, {
+  // @ts-expect-error the frame needs a prop the overlay does not have
+  frame: (_: OverlayFrameProps<DeleteProps & { teamId: string }>) => null,
+  skeleton: () => null,
+});
+defineOverlay(async () => DeleteDialog, {
+  frame: ({ children }) => children,
+  // @ts-expect-error the skeleton asks for a prop the overlay does not have
+  skeleton: (_: { teamId: string }) => null,
+});
+// @ts-expect-error a framed overlay reserves children for the frame
+defineOverlay(async () => NoticeDialog, { frame: () => null, skeleton: () => null });
+// @ts-expect-error even when only one member of a union payload has it
+defineOverlay(async () => NoticeModeDialog, { frame: () => null, skeleton: () => null });
+// Without a frame, children is a prop like any other.
+export const NoticeOverlay = defineOverlay(async () => NoticeDialog);
 
 const NotAnOverlay = ({ userId }: { userId: string }) => userId;
 // @ts-expect-error a component without the `controller` prop
 defineOverlay(async () => NotAnOverlay);
+// @ts-expect-error a framed panel without `controller`: the rule holds with a frame too
+defineOverlay(async () => NotAnOverlay, {
+  frame: ({ children }) => children,
+  skeleton: () => null,
+});
 // @ts-expect-error return the component itself, never React.lazy
 defineOverlay(async () => lazy(async () => ({ default: DeleteDialog })));
 // @ts-expect-error a component that takes no props has no `controller` either
@@ -167,6 +234,17 @@ export const CallSites = () => {
   // @ts-expect-error a lazy part is not a definition
   useOverlay(EditBodyPart);
   return handle;
+};
+
+export type GuardTypeCases = [Expect<Equal<Parameters<typeof useOverlayGuard>, [OverlayGuard]>>];
+
+/** In a component inside the overlay, as a panel guards its form. */
+export const GuardCases = (saving: boolean, askToLeave: () => Promise<boolean>) => {
+  useOverlayGuard({ block: true });
+  // A pending save leaves confirm out, so every dismissal is ignored until it ends.
+  useOverlayGuard({ block: saving, confirm: saving ? undefined : askToLeave });
+  // @ts-expect-error confirm resolves true to close, never the guard dialog's choice
+  useOverlayGuard({ block: true, confirm: () => 'leave' });
 };
 
 /** Takes any definition, as a list preloaded once the browser is idle would. */

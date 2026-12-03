@@ -34,6 +34,8 @@ import {
   SelectOptionText,
   SelectPositioner,
 } from '../Select';
+// Aliased: the story below is named `Skeleton`.
+import { Skeleton as SkeletonBar } from '../Skeleton';
 import { HStack, VStack } from '../Stack';
 import { Switch, SwitchControl, SwitchLabel } from '../Switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../Tabs';
@@ -47,6 +49,7 @@ import { DialogDescription } from './DialogDescription';
 import { DialogFooter } from './DialogFooter';
 import { DialogFooterControls } from './DialogFooterControls';
 import { DialogHeader } from './DialogHeader';
+import { DialogSkeleton } from './DialogSkeleton';
 import { DialogTitle } from './DialogTitle';
 import { DialogTrigger } from './DialogTrigger';
 
@@ -68,6 +71,7 @@ const meta = {
     DialogFooter,
     DialogFooterControls,
     DialogClose,
+    DialogSkeleton,
   },
   parameters: {
     layout: 'centered',
@@ -701,6 +705,42 @@ export const Controlled: StoryFn<DialogProps> = () => {
               Save Changes
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+};
+
+/**
+ * `DialogSkeleton` while a form dialog's code loads: the two default field rows stand for its
+ * Email and Name fields, and the `footer` mirrors its Cancel and Invite buttons, so the dialog
+ * keeps its height, to within a pixel, when the form arrives. Render it as a framed overlay's
+ * `skeleton` (`defineOverlay(load, { frame, skeleton })`, see OverlayManager's Whole Skeleton
+ * Dialog), which swaps the form in and moves focus to it. A small confirm stays whole instead and
+ * preloads.
+ */
+export const Skeleton: StoryFn<DialogProps> = () => {
+  const [open, setOpen] = useState(false);
+  const handleOpen = () => setOpen(true);
+
+  return (
+    <>
+      <Button variant='outline' color='neutral' onClick={handleOpen} data-testid='open-dialog'>
+        Open Dialog
+      </Button>
+
+      <Dialog open={open} onOpenChange={setOpen} data-testid='dialog'>
+        <DialogContent>
+          <DialogSkeleton
+            title='Invite user'
+            description='Platform team'
+            footer={
+              <>
+                <SkeletonBar width='80px' height='36px' rounded={8} />
+                <SkeletonBar width='68px' height='36px' rounded={8} />
+              </>
+            }
+          />
         </DialogContent>
       </Dialog>
     </>

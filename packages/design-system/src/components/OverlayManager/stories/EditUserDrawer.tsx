@@ -13,6 +13,7 @@ import { Field, FieldLabel } from '../../Field';
 import { Input } from '../../Input';
 import type { OverlayProps } from '../types';
 import { useOverlay } from '../useOverlay';
+import { useOverlayGuard } from '../useOverlayGuard';
 import { ConfirmDeleteOverlay, UnsavedChangesOverlay } from './overlays';
 
 interface EditUserDrawerProps extends OverlayProps<string> {
@@ -21,15 +22,14 @@ interface EditUserDrawerProps extends OverlayProps<string> {
 
 /**
  * Story-only overlay that closes with the saved name. It opens two more from inside: the delete
- * confirm, and a guard that stands between a dirty form and `onOpenChange(false)`. Both stack above
- * it in the same provider.
+ * confirm, and the unsaved-changes guard that `useOverlayGuard` runs before a dirty form closes.
+ * Both stack above it in the same provider.
  */
 export const EditUserDrawer: FC<EditUserDrawerProps> = ({ userName, controller }) => {
   const confirmDelete = useOverlay(ConfirmDeleteOverlay);
   const unsavedChanges = useOverlay(UnsavedChangesOverlay);
   const [name, setName] = useState(userName);
   const [saving, setSaving] = useState(false);
-  const [guarding, setGuarding] = useState(false);
 
   const isDirty = name !== userName;
 
@@ -44,29 +44,24 @@ export const EditUserDrawer: FC<EditUserDrawerProps> = ({ userName, controller }
     controller.close(name);
   };
 
-  // One handler covers Escape, an outside click and the close X; it ignores them while the save
-  // runs. `guarding` ignores a second Escape before the guard is on screen or while its save runs.
-  // Keep editing dismisses the guard: the drawer stays open.
-  const handleOpenChange = async (open: boolean) => {
-    if (saving) return;
-    if (open || !isDirty) {
-      controller.rootProps.onOpenChange(open);
-      return;
-    }
-    if (guarding) return;
-    setGuarding(true);
+  // Keep editing dismisses the guard: the drawer stays open. Save changes runs the save, which
+  // closes the drawer itself.
+  const handleConfirmLeave = async () => {
     const choice = await unsavedChanges.open();
     if (choice === 'save') await handleSave();
-    if (choice === 'leave') controller.close();
-    setGuarding(false);
+    return choice === 'leave';
   };
+
+  // Escape, an outside click and the close X ask while the form is dirty, and do nothing while the
+  // save runs. The hook runs one confirm at a time, so a second Escape is ignored until it ends.
+  useOverlayGuard({ block: isDirty || saving, confirm: saving ? undefined : handleConfirmLeave });
 
   const handleDelete = async () => {
     if (await confirmDelete.open({ userName })) controller.close();
   };
 
   return (
-    <Drawer {...controller.rootProps} onOpenChange={handleOpenChange} data-testid='edit-user'>
+    <Drawer {...controller.rootProps} data-testid='edit-user'>
       <DrawerContent>
         <DrawerHeader>
           <DrawerTitle>Edit user</DrawerTitle>

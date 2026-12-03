@@ -8,6 +8,8 @@ const overlayStory = createStoryHelper('overlay-overlaymanager', [
   'Skeleton While Loading',
   'Stacked Overlays',
   'Unsaved Changes Guard',
+  'Whole Skeleton',
+  'Whole Skeleton Dialog',
 ] as const);
 
 const getConfirmContent = (page: Page) => page.getByTestId('confirm-delete--content');
@@ -15,6 +17,8 @@ const getEditUserContent = (page: Page) => page.getByTestId('edit-user--content'
 const getGuardContent = (page: Page) => page.getByTestId('unsaved-changes--content');
 const getResult = (page: Page) => page.getByTestId('result');
 const getLoading = (page: Page) => page.getByTestId('edit-user--loading');
+const getWholeEditUserContent = (page: Page) => page.getByTestId('whole-edit-user--content');
+const getWholeEditUserLoading = (page: Page) => page.getByTestId('whole-edit-user--loading');
 
 const openConfirm = async (page: Page) => {
   await page.getByTestId('open-confirm').click();
@@ -24,6 +28,11 @@ const openConfirm = async (page: Page) => {
 const openEditUser = async (page: Page) => {
   await page.getByTestId('open-edit-user').click();
   await expect(getEditUserContent(page)).toBeVisible();
+};
+
+const openWholeEditUser = async (page: Page) => {
+  await page.getByTestId('open-whole-edit-user').click();
+  await expect(getWholeEditUserContent(page)).toBeVisible();
 };
 
 /**
@@ -81,6 +90,27 @@ test.describe('Component: OverlayManager', () => {
       await page.getByTestId('edit-user-delete').click();
       await expect(getConfirmContent(page)).toBeVisible();
       await expect(page).toHaveScreenshot({ animations: 'disabled' });
+    });
+
+    test('Should render the whole skeleton while the drawer loads', async ({ page }) => {
+      await overlayStory.goto(page, 'Whole Skeleton');
+      const release = await holdScripts(page);
+      await openWholeEditUser(page);
+      await expect(getWholeEditUserLoading(page)).toBeAttached();
+
+      await expect(page).toHaveScreenshot({ animations: 'disabled' });
+      await release();
+    });
+
+    test('Should render the whole skeleton while the dialog loads', async ({ page }) => {
+      await overlayStory.goto(page, 'Whole Skeleton Dialog');
+      const release = await holdScripts(page);
+      await page.getByTestId('open-whole-invite-user').click();
+      await expect(page.getByTestId('whole-invite-user--content')).toBeVisible();
+      await expect(page.getByTestId('whole-invite-user--loading')).toBeAttached();
+
+      await expect(page).toHaveScreenshot({ animations: 'disabled' });
+      await release();
     });
   });
 
@@ -229,6 +259,95 @@ test.describe('Component: OverlayManager', () => {
       await expect(getGuardContent(page)).toBeHidden();
       await expect(getEditUserContent(page)).toBeHidden();
     });
+
+    test("Should move focus to the panel's close button when it arrives", async ({ page }) => {
+      await overlayStory.goto(page, 'Whole Skeleton');
+      const release = await holdScripts(page);
+      await openWholeEditUser(page);
+      await expect(getWholeEditUserLoading(page)).toBeAttached();
+      // Nothing in the skeleton is tabbable, so the drawer focuses its content.
+      await expect(getWholeEditUserContent(page)).toBeFocused();
+
+      await release();
+      await expect(page.getByTestId('whole-edit-user-name')).toBeVisible();
+
+      // Where a warm open puts it: the panel's first tabbable element, its close X.
+      await expect(page.getByTestId('whole-edit-user--close')).toBeFocused();
+    });
+
+    test('Should keep the header and the footer in place when the panel replaces the skeleton', async ({
+      page,
+    }) => {
+      await overlayStory.goto(page, 'Whole Skeleton');
+      const release = await holdScripts(page);
+      await openWholeEditUser(page);
+      await expect(getWholeEditUserLoading(page)).toBeAttached();
+      await waitForAnimations(page);
+      const boxOf = (slot: string) => page.getByTestId(`whole-edit-user--${slot}`).boundingBox();
+      const skeletonHeader = await boxOf('skeleton--header');
+      const skeletonFooter = await boxOf('skeleton--footer');
+
+      await release();
+      await expect(page.getByTestId('whole-edit-user-name')).toBeVisible();
+
+      expect(await boxOf('header')).toEqual(skeletonHeader);
+      expect(await boxOf('footer')).toEqual(skeletonFooter);
+    });
+
+    test('Should focus the same element on a warm open', async ({ page }) => {
+      await overlayStory.goto(page, 'Whole Skeleton');
+      await openWholeEditUser(page);
+      const close = page.getByTestId('whole-edit-user--close');
+      // The first open loads the panel behind the skeleton.
+      await expect(page.getByTestId('whole-edit-user-name')).toBeVisible();
+      await expect(close).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(getWholeEditUserContent(page)).toBeHidden();
+
+      await openWholeEditUser(page);
+
+      // Read once, without retrying: a warm open's first commit has the panel and no status, while
+      // a cold one would show the skeleton first and pass a retrying check once the panel is in.
+      expect(await getWholeEditUserLoading(page).count()).toBe(0);
+      await expect(close).toBeFocused();
+    });
+
+    test('Should close with Escape while the whole skeleton shows', async ({ page }) => {
+      await overlayStory.goto(page, 'Whole Skeleton');
+      const release = await holdScripts(page);
+      await openWholeEditUser(page);
+      await expect(getWholeEditUserLoading(page)).toBeAttached();
+      // zag listens for Escape once focus is inside the drawer.
+      await expect(getWholeEditUserContent(page)).toBeFocused();
+
+      await page.keyboard.press('Escape');
+
+      await expect(getWholeEditUserContent(page)).toBeHidden();
+      await expect(getResult(page)).toHaveText('Result: closed');
+      await expect(page.getByTestId('open-whole-edit-user')).toBeFocused();
+      await release();
+    });
+
+    test('Should ask before closing the framed drawer with unsaved changes', async ({ page }) => {
+      await overlayStory.goto(page, 'Whole Skeleton');
+      await openWholeEditUser(page);
+      // Waits for the panel: the frame is on screen before it.
+      await page.getByTestId('whole-edit-user-name').fill('Jane Cooper-Smith');
+
+      await page.keyboard.press('Escape');
+      await expect(getGuardContent(page)).toBeVisible();
+
+      await page.getByTestId('unsaved-changes-keep').click();
+      await expect(getGuardContent(page)).toBeHidden();
+      await expect(getWholeEditUserContent(page)).toHaveAttribute('data-state', 'open');
+
+      await page.keyboard.press('Escape');
+      await expect(getGuardContent(page)).toBeVisible();
+
+      await page.getByTestId('unsaved-changes-leave').click();
+      await expect(getWholeEditUserContent(page)).toBeHidden();
+      await expect(getResult(page)).toHaveText('Result: closed');
+    });
   });
 
   test.describe('Accessibility', () => {
@@ -249,6 +368,42 @@ test.describe('Component: OverlayManager', () => {
       // A busy live region would hold the announcement back.
       await expect(page.getByRole('status')).not.toHaveAttribute('aria-busy', 'true');
       await release();
+    });
+
+    test('Should name the drawer and announce the load during the whole skeleton', async ({
+      page,
+    }) => {
+      await overlayStory.goto(page, 'Whole Skeleton');
+      const release = await holdScripts(page);
+      await openWholeEditUser(page);
+
+      await expect(getWholeEditUserContent(page)).toMatchAriaSnapshot(`
+        - dialog "Edit user":
+          - status: Loading
+          - heading "Edit user" [level=2]
+          - text: Jane Cooper
+      `);
+      // A busy live region would hold the announcement back.
+      await expect(page.getByRole('status')).not.toHaveAttribute('aria-busy', 'true');
+      await release();
+    });
+
+    test("Should keep the drawer's name after the panel arrives", async ({ page }) => {
+      await overlayStory.goto(page, 'Whole Skeleton');
+      const release = await holdScripts(page);
+      await openWholeEditUser(page);
+      await expect(page.getByRole('dialog', { name: 'Edit user' })).toBeVisible();
+
+      await release();
+      await expect(page.getByTestId('whole-edit-user-name')).toBeVisible();
+
+      await expect(getWholeEditUserContent(page)).toMatchAriaSnapshot(`
+        - dialog "Edit user":
+          - heading "Edit user" [level=2]
+          - text: Jane Cooper
+          - group:
+            - textbox "Name"
+      `);
     });
 
     test('Should return focus to the trigger via Escape', async ({ page }) => {

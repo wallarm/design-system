@@ -30,6 +30,19 @@ export interface OverlayProps<Result = void> {
   controller: OverlayController<Result>;
 }
 
+/** What `useOverlayGuard` takes. */
+export interface OverlayGuard {
+  /** While true, a user dismissal does not close by itself. */
+  block: boolean;
+  /**
+   * Called on a blocked dismissal, one at a time; resolving true closes, so `open()` resolves
+   * `undefined`. A throw or rejection keeps the overlay open and goes to `onError`. Without it, a
+   * blocked dismissal is ignored. Declares `undefined`, so that `confirm: saving ? undefined : ask`
+   * compiles under `exactOptionalPropertyTypes`.
+   */
+  confirm?: (() => boolean | Promise<boolean>) | undefined;
+}
+
 type AllKeys<T> = T extends unknown ? keyof T : never;
 
 /**
@@ -73,6 +86,26 @@ export type OverlayComponentCheck<Props> = [Props] extends [OverlayProps<never> 
   : {
       readonly '~error': 'an overlay component takes OverlayProps<Result> (the controller prop) and no key prop';
     };
+
+/** The props of a framed overlay's `frame`: the overlay's props, and the panel or its skeleton. */
+export type OverlayFrameProps<Props> = Props & { children: ReactNode };
+
+/**
+ * The second argument of `defineOverlay`. `children` is the frame's slot, so a framed overlay's
+ * props may not have one, in any member of a union.
+ */
+export type DefineOverlayOptions<Props> =
+  'children' extends AllKeys<Props>
+    ? { readonly '~error': 'a framed overlay reserves children for the frame' }
+    : {
+        /**
+         * Eager. The overlay's one root and its content; spreads `controller.rootProps` onto the
+         * root and renders `children` inside DialogContent or DrawerContent.
+         */
+        frame: ComponentType<OverlayFrameProps<Props>>;
+        /** Eager. Rendered as the frame's `children` while the panel's code loads. */
+        skeleton: ComponentType<Props>;
+      };
 
 /**
  * What `defineOverlay` returns: pass it to `useOverlay`. `OverlayDefinition<unknown, unknown>`
