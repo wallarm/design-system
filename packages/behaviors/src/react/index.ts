@@ -4,6 +4,8 @@ export {
   type PartSpec,
   type Parts,
   type PartsRoot,
+  useNearest,
+  usePart,
 } from './createParts';
 export { type LayerParent, LayerParentContext, useLayerParent } from './LayerParentContext';
 export { mergeProps, mergeRefs, useMergedRef } from './mergeProps';

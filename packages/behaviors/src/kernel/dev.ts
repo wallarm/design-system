@@ -49,6 +49,7 @@ export const DEV_CODES: Readonly<Record<DevCode, string>> = {
   'WDS-B025': 'A slot with a focusable role declares no `focus`.',
   'WDS-B026': 'A part is outside its Root or the part it belongs to.',
   'WDS-B027': '`asChild` needs a single React element child.',
+  'WDS-B028': "A hand-written part sets a role other than its slot's.",
   'WDS-B030': 'A controller method was called before its component attached.',
   'WDS-B040': 'An overlay opened, and no host renders it.',
   'WDS-B041': "A popup's content renders inside a form.",
