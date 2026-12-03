@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // The patterns built from single controls: disclosure, accordion, switch,
 // checkbox, slider and spinbutton. Each checks every control in the root, then presses
 // its keys and presses them again to put the state back.

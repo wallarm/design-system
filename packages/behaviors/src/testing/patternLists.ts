@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // The composite patterns whose items sit in one list: listbox, tabs, radio
 // group, toolbar, menubar and tree view. Each checks its roles and states,
 // then drives its keys from the tab stop and puts focus back where it was.

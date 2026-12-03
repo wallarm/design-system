@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // Reading the DOM the way assistive technology does, for `checkPattern`:
 // roles, names, tab stops, id references, direction, and what a person can't
 // reach. Approximations a test DOM can answer without layout.

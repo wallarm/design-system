@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // The event sequences a browser sends for a person's keys and typing, in the
 // order it sends them. A DOM made for tests has no Tab, so Tab follows tab
 // order here.

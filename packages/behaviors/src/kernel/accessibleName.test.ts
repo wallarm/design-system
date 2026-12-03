@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { afterEach, expect, it, rs } from '@rstest/core';
 import { accessibleName, hasAccessibleName } from './accessibleName';
 

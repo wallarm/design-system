@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // What every pattern check shares: the problems found so far, keys pressed
 // the way a person presses them and checked after each one, and the static
 // rules several patterns hold, like names, orientation and owned roles.
