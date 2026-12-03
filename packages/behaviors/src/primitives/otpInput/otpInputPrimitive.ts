@@ -435,6 +435,9 @@ export const otpInput = definePrimitive({
       setValue: (api, value: string | string[]) =>
         api.setValue(typeof value === 'string' ? [...value] : value),
     },
+    // The code as text, as a person reads it, so a step's text isn't taken as a list of one cell.
+    // After UI SDK 2b4ed26a.
+    read: state => ({ value: state.value.join('') }),
     secret: true,
     commitsItself: true,
   },
