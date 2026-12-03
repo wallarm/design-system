@@ -83,6 +83,12 @@ type ItemProps = {
   index?: number;
 };
 const itemProps = slotProps<ItemProps>({ value: true, disabled: true, index: true });
+// An option's text, description and indicator take its `value` when they leave it out (R301).
+const insideItem = slotProps<Omit<ItemProps, 'value'> & { value?: string }>({
+  value: { kind: 'string', from: 'item' },
+  disabled: true,
+  index: true,
+});
 
 const present = (flag: unknown) => (flag ? '' : undefined);
 const keysOf = (value: ListboxState['value']) =>
@@ -91,7 +97,7 @@ const isOff = (state: ListboxState, props: { disabled?: boolean }) =>
   state.disabled || Boolean(props.disabled);
 const isOn = (state: ListboxState, key: string) => keysOf(state.value).includes(key);
 // What an option's text, description and indicator repeat of it (as Ark's item parts).
-const look = (state: ListboxState, key: string, props: ItemProps) => ({
+const look = (state: ListboxState, key: string, props: { disabled?: boolean }) => ({
   'data-state': isOn(state, key) ? 'checked' : 'unchecked',
   'data-disabled': present(isOff(state, props)),
 });
@@ -269,15 +275,15 @@ export const listbox = definePrimitive({
         ctx.api.roving.update(String(ctx.key), { disabled: isOff(ctx.store.get(), ctx.props) }),
     },
     'item-text': {
-      props: itemProps,
+      props: insideItem,
       attrs: (state, view) => look(state, String(view.key), view.props),
     },
     'item-description': {
-      props: itemProps,
+      props: insideItem,
       attrs: (state, view) => look(state, String(view.key), view.props),
     },
     'item-indicator': {
-      props: itemProps,
+      props: insideItem,
       attrs: (state, view) => {
         const on = isOn(state, String(view.key));
         return {

@@ -1,6 +1,7 @@
 import {
   type ComponentPropsWithRef,
   type ComponentType,
+  type Context,
   createContext,
   type ElementType,
   isValidElement,
@@ -16,7 +17,7 @@ import {
 } from 'react';
 import type { Primitive } from '../kernel/definePrimitive';
 import { readState } from '../kernel/definePrimitive';
-import { closest, DEV, devError } from '../kernel/dev';
+import { closest, DEV, devError, devWarn } from '../kernel/dev';
 import { type Ids, slotId } from '../kernel/ids';
 import { checkName } from '../kernel/nameCheck';
 import { slotAttrs } from '../kernel/slotAttrs';
@@ -216,7 +217,7 @@ function partRecord(
  * when its attrs change. `options` are this render's (the root's props, passed down to parts
  * through context), so a part never renders the previous render's options.
  */
-function usePart<O, S, A>(
+function useSlot<O, S, A>(
   handle: PrimitiveHandle<O, S, A>,
   part: PartConfig<S, A>,
   props: Record<string, unknown>,
@@ -481,6 +482,113 @@ function inherit(
 
 const NO_SCOPE: Scope = {};
 
+// One context set serves every handle type of a primitive; readers cast back to theirs.
+type AnyHandle = PrimitiveHandle<unknown, unknown, unknown>;
+
+/** The contexts every Root of one primitive provides, whichever part set it comes from (R301). */
+interface PrimitiveScope {
+  Handle: Context<AnyHandle | undefined>;
+  Options: Context<unknown>;
+  Scope: Context<Scope>;
+}
+
+const scopes = new WeakMap<object, PrimitiveScope>();
+
+/** `primitive`'s contexts, made on first use. Internal: read by `usePart`/`useNearest`. */
+function scopeOf(primitive: object): PrimitiveScope {
+  let scope = scopes.get(primitive);
+  if (!scope) {
+    scope = {
+      Handle: createContext<AnyHandle | undefined>(undefined),
+      Options: createContext<unknown>(undefined),
+      Scope: createContext<Scope>(NO_SCOPE),
+    };
+    scopes.set(primitive, scope);
+  }
+  return scope;
+}
+
+/**
+ * The nearest instance of `primitive` above (its Root's, from any part set or `usePart`), or
+ * `undefined` outside one: a hand-written part reads and calls its api.
+ * @experimental
+ */
+export function useNearest<O, S, A>(
+  primitive: Primitive<O, S, A, unknown>,
+): PrimitiveHandle<O, S, A> | undefined {
+  return useContext(scopeOf(primitive).Handle) as PrimitiveHandle<O, S, A> | undefined;
+}
+
+/**
+ * Renders one part written by hand: `slot`'s attributes and handlers merged into `props`, as the
+ * generated part of that slot renders them. `target` is the primitive (its nearest instance, else
+ * `WDS-B026`) or a `usePrimitive` handle, whose instance the parts inside then find. `slotProps`
+ * are the slot's inputs (`value`, `disabled`); left-out inherited ones come from the enclosing part.
+ * @experimental
+ */
+export function usePart<O, S, A, T extends Tag = 'div'>(
+  target: Primitive<O, S, A, unknown> | PrimitiveHandle<O, S, A>,
+  slot: string,
+  slotProps: Record<string, unknown> = {},
+  props: PartProps<T> = {} as PartProps<T>,
+  tag: T = 'div' as T,
+): ReactElement | null {
+  const given = 'instance' in target ? target : undefined;
+  const primitive = given ? given.primitive : (target as Primitive<O, S, A, unknown>);
+  const context = scopeOf(primitive);
+  const nearest = useContext(context.Handle);
+  const nearestOptions = useContext(context.Options);
+  const around = useContext(context.Scope);
+  const own = props as Record<string, unknown>;
+  const derivedTestId = useTestId(slot, own['data-testid'] as string | undefined);
+  const name = pascal(primitive.name);
+  const handle = (given ?? nearest) as PrimitiveHandle<O, S, A> | undefined;
+  if (!handle)
+    throw devError('WDS-B026', `[behaviors] ${name}${pascal(slot)} must be inside <${name}Root>`);
+  const def = (primitive.config.slots as Record<string, SlotDefinition<S, A>>)[slot];
+  if (!def) {
+    const near = closest(slot, Object.keys(primitive.config.slots as object));
+    const hint = near ? ` Did you mean "${near}"?` : '';
+    throw devError('WDS-B020', `[behaviors] ${primitive.name} has no slot "${slot}".${hint}`);
+  }
+  const root = slot === 'root';
+  // A handle given directly starts a new instance's scope; the nearest one continues its own.
+  const fresh = handle !== nearest;
+  const scope = fresh ? NO_SCOPE : around;
+  const options = (fresh ? handle.options() : nearestOptions) as O;
+  const testId = root ? (own['data-testid'] as string | undefined) : derivedTestId;
+  const inherited = inherit(slotProps, def.props?.specs, scope, name, `${name}${pascal(slot)}`);
+  if (DEV && own.role !== undefined && def.role !== undefined && own.role !== def.role)
+    warnRole(`${name}${pascal(slot)}`, String(own.role), def.role);
+  const part: PartConfig<S, A> = { name: primitive.name, slot, def, tag };
+  const element = useSlot(handle, part, inherited, own, testId, options, root);
+  const provides = partScopeSlots(primitive).includes(slot);
+  if (!fresh && !provides) return element;
+  const inner = provides ? { ...scope, [slot]: inherited } : scope;
+  const scoped = <context.Scope value={inner}>{element}</context.Scope>;
+  if (!fresh) return scoped;
+  return (
+    <context.Handle value={handle as unknown as AnyHandle}>
+      <context.Options value={options}>
+        {root ? <TestIdProvider value={testId}>{scoped}</TestIdProvider> : scoped}
+      </context.Options>
+    </context.Handle>
+  );
+}
+
+// Each `part:role` warned about, so a re-rendering part warns once.
+const roleWarned = new Set<string>();
+function warnRole(part: string, role: string, slotRole: string) {
+  const key = `${part}:${role}`;
+  if (roleWarned.has(key)) return;
+  roleWarned.add(key);
+  devWarn(
+    'WDS-B028',
+    `[behaviors] ${part}: \`role="${role}"\` replaces the slot's \`role="${slotRole}"\`, so its ` +
+      'keyboard and ARIA no longer match what it says it is.',
+  );
+}
+
 // What `useRoot` subscribes to outside a Root.
 const NO_STORE = { subscribe: () => () => undefined, get: () => undefined };
 
@@ -505,8 +613,22 @@ export function createParts<
   const optionKeys = primitive.options;
   // Each scope slot's part provides its props, merged with the enclosing ones (R250).
   const scopeSlots = partScopeSlots(primitive);
-  const ScopeContext = createContext<Scope>(NO_SCOPE);
+  // Shared with every part set of this primitive and `usePart`: a hand-written item's scope
+  // reaches the generated parts inside it.
+  const shared = scopeOf(primitive);
+  const ScopeContext = shared.Scope;
   const parts: Record<string, ComponentType<Record<string, unknown>>> = {};
+  // This part set's Root, else the nearest Root of the primitive (another set's, or a `usePart`
+  // root): a part set's own Root wins, so two sets of one primitive stay apart.
+  function useOwner() {
+    const own = useContext(HandleContext);
+    const ownOptions = useContext(OptionsContext) as O;
+    const nearest = useContext(shared.Handle) as PrimitiveHandle<O, S, A> | undefined;
+    const nearestOptions = useContext(shared.Options) as O;
+    return own
+      ? { handle: own, options: ownOptions }
+      : { handle: nearest, options: nearestOptions };
+  }
 
   for (const [slot, spec] of Object.entries(elements as Record<string, PartSpec>)) {
     const def = slots[slot];
@@ -541,25 +663,31 @@ export function createParts<
       const same = shallowEqual(options, optionProps);
       if (!same) setOptions(optionProps);
       const testId = props['data-testid'] as string | undefined;
-      const element = usePart(handle, part, props, domProps, testId, optionProps as O, true);
+      const element = useSlot(handle, part, props, domProps, testId, optionProps as O, true);
+      const current = (same ? options : optionProps) as O;
       return (
         <HandleContext value={handle}>
-          <OptionsContext value={(same ? options : optionProps) as O}>
-            <TestIdProvider value={testId}>{element}</TestIdProvider>
+          <OptionsContext value={current}>
+            <shared.Handle value={handle as unknown as AnyHandle}>
+              <shared.Options value={current}>
+                <ScopeContext value={NO_SCOPE}>
+                  <TestIdProvider value={testId}>{element}</TestIdProvider>
+                </ScopeContext>
+              </shared.Options>
+            </shared.Handle>
           </OptionsContext>
         </HandleContext>
       );
     };
     const provides = scopeSlots.includes(slot);
     const Part = (own: Record<string, unknown>) => {
-      const handle = useContext(HandleContext);
-      const options = useContext(OptionsContext) as O;
+      const { handle, options } = useOwner();
       const scope = useContext(ScopeContext);
       const testId = useTestId(slot, own['data-testid'] as string | undefined);
       if (!handle)
         throw devError('WDS-B026', `[behaviors] ${displayName} must be inside <${name}Root>`);
       const props = inherit(own, def.props?.specs, scope, name, displayName);
-      const element = usePart(handle, part, props, own, testId, options, false);
+      const element = useSlot(handle, part, props, own, testId, options, false);
       if (!provides) return element;
       return <ScopeContext value={{ ...scope, [slot]: props }}>{element}</ScopeContext>;
     };
@@ -569,8 +697,7 @@ export function createParts<
     parts[pascal(slot)] = Component;
   }
   function useRoot<T>(select: (state: S, api: A, id: SlotView<A>['id']) => T): T | undefined {
-    const handle = useContext(HandleContext);
-    const options = useContext(OptionsContext) as O;
+    const { handle, options } = useOwner();
     const store = handle?.instance.store ?? NO_STORE;
     const stored = useSyncExternalStore(store.subscribe, store.get, store.get);
     if (!handle) return undefined;
