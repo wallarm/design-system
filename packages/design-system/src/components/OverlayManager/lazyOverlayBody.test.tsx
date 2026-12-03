@@ -2,6 +2,7 @@ import {
   type ChangeEvent,
   Component,
   type FC,
+  Fragment,
   type ReactNode,
   StrictMode,
   useEffect,
@@ -496,7 +497,10 @@ describe('lazyOverlayBody', () => {
     await waitFor(() => expect(screen.queryByTestId('split--content')).toBeNull());
   });
 
-  it('keeps the exit and reports once when the body fails after a dismissal', async () => {
+  it.each([
+    ['keeps the exit and reports once when the body fails after a dismissal', Fragment],
+    ['reports once under StrictMode when the body fails after a dismissal', StrictMode],
+  ])('%s', async (_, Mode) => {
     rs.spyOn(console, 'error').mockImplementation(() => undefined);
     animateExit('[data-testid="split--content"]');
     const user = userEvent.setup();
@@ -504,9 +508,11 @@ describe('lazyOverlayBody', () => {
     const onResult = rs.fn();
     const split = createSplitDrawer();
     render(
-      <OverlayProvider onError={onError}>
-        <Opener definition={split.Overlay} onResult={onResult} />
-      </OverlayProvider>,
+      <Mode>
+        <OverlayProvider onError={onError}>
+          <Opener definition={split.Overlay} onResult={onResult} />
+        </OverlayProvider>
+      </Mode>,
     );
     await user.click(screen.getByTestId('open'));
     const content = await screen.findByTestId('split--content');
@@ -525,6 +531,91 @@ describe('lazyOverlayBody', () => {
     fireEvent.animationEnd(content);
     await waitFor(() => expect(screen.queryByTestId('split--content')).toBeNull());
     expect(onResult).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports once when the load rejects and the overlay is dismissed before React retries', async () => {
+    rs.spyOn(console, 'error').mockImplementation(() => undefined);
+    animateExit('[data-testid="split--content"]');
+    const user = userEvent.setup();
+    const onError = rs.fn();
+    const onResult = rs.fn();
+    const split = createSplitDrawer();
+    render(
+      <OverlayProvider onError={onError}>
+        <Opener definition={split.Overlay} onResult={onResult} />
+      </OverlayProvider>,
+    );
+    await user.click(screen.getByTestId('open'));
+    const content = await screen.findByTestId('split--content');
+    await flushLayers();
+
+    // The rejection reaches React a few microtasks later, so the dismissal lands before the retry.
+    const loadError = new Error('body chunk');
+    await act(async () => {
+      split.reject(loadError);
+      fireEvent.keyDown(content, { key: 'Escape' });
+    });
+    await flushLayers();
+
+    expect(onError).toHaveBeenCalledExactlyOnceWith(loadError);
+    expect(onResult).toHaveBeenCalledExactlyOnceWith(undefined);
+  });
+
+  it('keeps the skeleton when the body arrives after a dismissal', async () => {
+    animateExit('[data-testid="split--content"]');
+    const user = userEvent.setup();
+    const onError = rs.fn();
+    const onResult = rs.fn();
+    const split = createSplitDrawer();
+    render(
+      <OverlayProvider onError={onError}>
+        <Opener definition={split.Overlay} onResult={onResult} />
+      </OverlayProvider>,
+    );
+    await user.click(screen.getByTestId('open'));
+    const content = await screen.findByTestId('split--content');
+    await flushLayers();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(undefined));
+
+    await act(async () => split.resolve(EditForm));
+    await flushLayers();
+
+    // The exit plays over the skeleton: a closing overlay never shows a body that was not on screen.
+    expect(screen.queryByTestId('form-field')).toBeNull();
+    expect(screen.getByTestId('form-skeleton')).toBeInTheDocument();
+    expect(content).toHaveAttribute('data-state', 'closed');
+    fireEvent.animationEnd(content);
+    await waitFor(() => expect(screen.queryByTestId('split--content')).toBeNull());
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('keeps a body that was on screen when the close started', async () => {
+    animateExit('[data-testid="split--content"]');
+    const user = userEvent.setup();
+    const onResult = rs.fn();
+    const split = createSplitDrawer();
+    render(
+      <OverlayProvider>
+        <Opener definition={split.Overlay} onResult={onResult} />
+      </OverlayProvider>,
+    );
+    await user.click(screen.getByTestId('open'));
+    const content = await screen.findByTestId('split--content');
+    await act(async () => split.resolve(EditForm));
+    await screen.findByTestId('form-field');
+    await flushLayers();
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(onResult).toHaveBeenCalledExactlyOnceWith(undefined));
+    await flushLayers();
+
+    // No swap back to the skeleton during the exit.
+    expect(content).toHaveAttribute('data-state', 'closed');
+    expect(screen.getByTestId('form-field')).toBeVisible();
+    expect(screen.queryByTestId('form-skeleton')).toBeNull();
+    fireEvent.animationEnd(content);
+    await waitFor(() => expect(screen.queryByTestId('split--content')).toBeNull());
   });
 
   it('sends a throw from onError to reportError and still plays the exit when the body fails', async () => {

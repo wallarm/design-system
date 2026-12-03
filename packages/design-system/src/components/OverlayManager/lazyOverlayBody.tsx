@@ -6,6 +6,7 @@ import {
   Suspense,
   useContext,
   useEffect,
+  useLayoutEffect,
   useState,
 } from 'react';
 import { useTestId } from '../../utils/testId';
@@ -52,6 +53,28 @@ const LoadingStatus: FC = () => {
 
 LoadingStatus.displayName = 'LazyOverlayBodyLoadingStatus';
 
+/** Commits with the body, never with the fallback: calls `onReveal` before the body is painted. */
+const RevealSentinel: FC<{ onReveal: () => void }> = ({ onReveal }) => {
+  useLayoutEffect(() => {
+    onReveal();
+  }, [onReveal]);
+  return null;
+};
+
+RevealSentinel.displayName = 'LazyOverlayBodyRevealSentinel';
+
+/**
+ * While `active`, keeps its Suspense on the fallback for good. The promise is created per mount,
+ * never module-wide, so React's listeners on it go with the part.
+ */
+const HoldWhileClosing: FC<{ active: boolean }> = ({ active }) => {
+  const [never] = useState(() => new Promise<never>(() => undefined));
+  if (active) throw never;
+  return null;
+};
+
+HoldWhileClosing.displayName = 'LazyOverlayBodyHoldWhileClosing';
+
 interface LazyBodyViewProps {
   /** Returns the lazy a new mount pins; the factory replaces it after a failed load. */
   getBody: () => ErasedBody;
@@ -70,8 +93,13 @@ const LazyBodyView: FC<LazyBodyViewProps> = ({ getBody, fallback, props }) => {
   // next open takes the replacement. State on purpose: React Compiler's memo of a plain
   // `getBody()` call behaves the same in tests, but a cache is not a guarantee.
   const [Body] = useState(getBody);
+  const [revealed, setRevealed] = useState(false);
   const controller = useContext(OverlayInstanceContext);
   const store = useContext(OverlayStoreContext);
+  // Outside a managed overlay there is no instance to read, so the hold never applies.
+  const closing = controller !== null && !controller.rootProps.open;
+
+  const handleReveal = () => setRevealed(true);
 
   const handleError = (error: unknown) => {
     // The shell plays its exit over the fallback, and open() resolves undefined.
@@ -87,6 +115,9 @@ const LazyBodyView: FC<LazyBodyViewProps> = ({ getBody, fallback, props }) => {
     }
   };
 
+  // A body that arrives once its overlay is closing never shows: the hold keeps the fallback on
+  // screen until the instance is removed, and a body that was on screen stays through the exit.
+  // The body renders first, so a failed load still throws into the boundary, the only reporter.
   const body = (
     <Suspense
       fallback={
@@ -97,6 +128,8 @@ const LazyBodyView: FC<LazyBodyViewProps> = ({ getBody, fallback, props }) => {
       }
     >
       <Body {...props} />
+      <RevealSentinel onReveal={handleReveal} />
+      <HoldWhileClosing active={closing && !revealed} />
     </Suspense>
   );
 
