@@ -44,13 +44,18 @@ function isUndisplayed(el: Element | null, known = new Map<Element, boolean>()):
 }
 
 /**
- * Every element in `scope` with one of `roles`, in page order, leaving out what isn't rendered. With
- * `displayed` false it keeps what styles hide, like a collapsed tree branch's group, for structure checks.
+ * Every element in `scope` with one of `roles`, in page order, leaving out what isn't rendered or is
+ * hidden from screen readers, like a form's hidden native input. With `displayed` false it keeps what
+ * styles hide, like a collapsed tree branch's group, for structure checks.
  */
 function withRole(scope: Element, roles: string[], { displayed = true } = {}) {
   const known = new Map<Element, boolean>();
   return [...scope.querySelectorAll('*')].filter(
-    el => roles.includes(roleOf(el)) && !isGone(el) && (!displayed || !isUndisplayed(el, known)),
+    el =>
+      roles.includes(roleOf(el)) &&
+      !isGone(el) &&
+      !isUnreachable(el) &&
+      (!displayed || !isUndisplayed(el, known)),
   );
 }
 
@@ -63,6 +68,9 @@ const checkedOf = (el: Element) =>
   el instanceof HTMLInputElement && !el.hasAttribute('aria-checked')
     ? String(el.checked)
     : (el.getAttribute('aria-checked') ?? '');
+
+// `aria-readonly` says a control keeps its state: it takes focus, never a change.
+const isReadOnly = (el: Element) => el.getAttribute('aria-readonly') === 'true';
 
 function isTabStop(el: Element, known: Map<Element, boolean>) {
   if (!el.matches(focusable) || isGone(el)) {
@@ -179,6 +187,7 @@ export {
   hasBoolean,
   ids,
   isGone,
+  isReadOnly,
   isRtl,
   isUndisplayed,
   isUnreachable,
