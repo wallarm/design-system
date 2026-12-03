@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // The registry the agent bridge and `observe` share: every component on the
 // page with a ref that stays stable while it's there, its accessible name and
 // row text read from its elements, and every change that goes through, settled

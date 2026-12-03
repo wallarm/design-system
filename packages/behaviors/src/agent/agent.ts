@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // The agent bridge: every live component on the page, read and driven through
 // its own api, so an AI agent operates the UI without a screenshot, a page
 // snapshot or a click. It shares `observe`'s registry, which hears instances

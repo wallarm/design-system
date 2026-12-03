@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 import type { AgentStep, createAgent } from './agent';
 
 // Keying the original act method preserves the guard through object spreads and reactive proxies.

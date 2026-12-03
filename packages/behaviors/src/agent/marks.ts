@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // The marks an app writes on its own elements for the agent bridge: a change
 // a person must make (`data-agent-confirm`), a change only a person may make,
 // whatever `allow` answers (`data-agent-human`, ours), a region agents stay out of

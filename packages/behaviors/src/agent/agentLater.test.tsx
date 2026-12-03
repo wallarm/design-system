@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // An agent created after the page rendered, like one a chat panel loads on
 // demand. Its own file, so nothing created an agent before the components.
 // Ours: a React checkbox stands in for `bind`.

@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // `observe`: every change that goes through, from a person or an agent, named
 // the way the agent's snapshot names the component. Ours: React parts stand in
 // for `bind`, and a dial primitive is connected the way an adapter connects it.
