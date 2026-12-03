@@ -12,6 +12,7 @@ import { initialFocus } from '../../behaviors/tabbable';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { DEV, devWarn } from '../../kernel/dev';
+import { mounted } from '../../kernel/mounted';
 import type { ChangeDetails, Store } from '../../kernel/types';
 import {
   type CloseOptions,
@@ -102,12 +103,6 @@ export interface DialogApi {
 type ContentProps = { parentLayer?: () => Layer | null };
 
 const state = (open: boolean) => (open ? 'open' : 'closed');
-
-// A mounted part the content references: set while it's in the DOM.
-const mounted = (store: Store<DialogState>, key: 'labelled' | 'described') => {
-  store.set({ [key]: true });
-  return () => store.set({ [key]: false });
-};
 
 /** Window capture, so it hears a key before the layers' document listener closes the dialog. */
 function listen(win: Window, listeners: Record<string, (event: Event) => void>) {

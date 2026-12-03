@@ -3,6 +3,7 @@ import { fieldRoots, holdRoot } from '../../behaviors/fieldRoot';
 import { findControl } from '../../behaviors/formControl';
 import { definePrimitive } from '../../kernel/definePrimitive';
 import { type Ids, slotId } from '../../kernel/ids';
+import { mounted } from '../../kernel/mounted';
 import type { Attrs, Store } from '../../kernel/types';
 
 // A field ties a control to its label, description and error, with Ark's DOM (ids, attributes,
@@ -43,22 +44,6 @@ export interface FieldApi {
 }
 
 const present = (flag: boolean) => (flag ? '' : undefined);
-// Mounted parts by store and key. Two parts of a kind share one id (Ark's), so the reference
-// stays while any of them is mounted, as Ark's `getElementById` check keeps it.
-const mountedParts = new WeakMap<object, Map<string, number>>();
-// A mounted part the control references: set while one is in the DOM.
-function mounted<S>(store: Store<S>, key: keyof S & string) {
-  const counts = mountedParts.get(store) ?? new Map<string, number>();
-  mountedParts.set(store, counts);
-  counts.set(key, (counts.get(key) ?? 0) + 1);
-  store.set({ [key]: true } as Partial<S>);
-  return () => {
-    const left = (counts.get(key) ?? 1) - 1;
-    counts.set(key, left);
-    if (!left) store.set({ [key]: false } as Partial<S>);
-  };
-}
-
 /**
  * Ark `getControlProps`: what a control part renders (R55), its own props over it.
  * @stable

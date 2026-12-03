@@ -156,6 +156,14 @@ describe('dialog primitive: ARIA', () => {
     expect(el).not.toHaveAttribute('data-part');
   });
 
+  // Ours (R288a): Ark keeps the reference while any part of the kind is mounted.
+  it('keeps aria-describedby while a second description stays after the first unmounts', () => {
+    const more = <Description>More</Description>;
+    const { rerender } = render(<Fixture description body={more} defaultOpen />);
+    rerender(<Fixture body={more} defaultOpen />);
+    expect(content()).toHaveAttribute('aria-describedby', byId('dialog--description')!.id);
+  });
+
   it('aria-labelledby only while a title part is bound', async () => {
     const warnings = captureNameWarnings();
     const { rerender } = render(<Fixture title={false} defaultOpen />);
