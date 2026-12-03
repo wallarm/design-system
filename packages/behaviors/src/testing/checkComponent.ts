@@ -3,6 +3,7 @@
 // land, the conventions rules, and, with a primitive fixture, the server and
 // direction checks. It renders through the caller, so it needs no framework.
 import { hasAccessibleName, roleOf } from '../kernel/accessibleName';
+import { isKitStyle } from '../kernel/kitStyles';
 import { FOCUSABLE_ROLES } from '../kernel/roles';
 import { type Pattern, type PatternOptions, patternProblems } from './checkPattern';
 import type { PrimitiveFixture } from './fixture';
@@ -78,9 +79,6 @@ const CONTAINER: Partial<Record<Pattern, string>> = {
   'toggle-group': 'group',
 };
 
-// Inline styles a component may set: geometry it measures, and CSS variables.
-const GEOMETRY = new Set(['width', 'height', 'transform', 'top', 'left', 'right', 'bottom']);
-
 const kebab = (name: string) =>
   name
     .trim()
@@ -147,9 +145,9 @@ function conventions(root: Element) {
     const style = (el as HTMLElement).style;
     if (!style) continue;
     for (const property of Array.from(style)) {
-      if (!property.startsWith('--') && !GEOMETRY.has(property)) {
+      if (!isKitStyle(property)) {
         problems.push(
-          `inline style "${property}" on ${tag(el)}: only CSS variables and geometry go inline`,
+          `inline style "${property}" on ${tag(el)}: only CSS variables and the styles behaviors writes go inline`,
         );
       }
     }
@@ -173,8 +171,8 @@ async function caught(run: () => unknown): Promise<string[]> {
  * and runs every check that applies: `name`, `testid` (the root has `data-testid` = the kebab
  * name, every inner test id starts with it and `--`), `analytics` (`data-analytics-id` lands on
  * the control, or on the composite's container), `conventions` (no `dark:` class, no arbitrary
- * color, no inline style but CSS variables and geometry, a `data-slot` on the root), `pattern`
- * (with `spec.pattern`), and `server` and `direction` (with `spec.primitive`). It reports every
+ * color, no inline style but CSS variables, geometry and the styles behaviors writes on its parts
+ * — `kernel/kitStyles.ts` — and a `data-slot` on the root), `pattern` (with `spec.pattern`), and `server` and `direction` (with `spec.primitive`). It reports every
  * problem instead of throwing.
  *
  * @example
