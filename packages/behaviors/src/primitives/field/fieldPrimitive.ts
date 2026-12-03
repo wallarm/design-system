@@ -1,4 +1,5 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+import { fieldRoots, holdRoot } from '../../behaviors/fieldRoot';
 import { findControl } from '../../behaviors/formControl';
 import { definePrimitive } from '../../kernel/definePrimitive';
 import { type Ids, slotId } from '../../kernel/ids';
@@ -67,8 +68,7 @@ export function fieldControlAttrs(state: FieldState, id: (slot: string) => strin
   };
 }
 
-// Bound field roots, so a control inside a nested field is that field's; each with its re-sync.
-const fieldRoots = new WeakMap<Element, () => void>();
+// Bound field roots (`fieldRoot.ts`), so a control inside a nested field is that field's.
 const ownControl = (root: HTMLElement) => (el: HTMLElement) => {
   for (let node = el.parentElement; node; node = node.parentElement) {
     if (fieldRoots.has(node)) return node === root;
@@ -250,9 +250,9 @@ export const field = definePrimitive({
       }),
       bind: (el, ctx) => {
         const { refresh, unbind } = bindFoundControl(el, ctx.api, ctx.store);
-        fieldRoots.set(el, refresh);
+        const release = holdRoot(el, refresh);
         return () => {
-          fieldRoots.delete(el);
+          release();
           unbind();
         };
       },
