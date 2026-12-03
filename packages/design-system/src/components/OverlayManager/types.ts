@@ -30,6 +30,18 @@ export interface OverlayProps<Result = void> {
   controller: OverlayController<Result>;
 }
 
+/** What `useOverlayGuard` takes. */
+export interface OverlayGuard {
+  /** While true, a user dismissal does not close by itself. */
+  block: boolean;
+  /**
+   * Called on a blocked dismissal, one at a time; resolving true closes, so `open()` resolves
+   * `undefined`. A throw or rejection keeps the overlay open and goes to `onError`. Without it, a
+   * blocked dismissal is ignored.
+   */
+  confirm?: () => boolean | Promise<boolean>;
+}
+
 type AllKeys<T> = T extends unknown ? keyof T : never;
 
 /**

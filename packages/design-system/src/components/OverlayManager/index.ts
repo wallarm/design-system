@@ -12,6 +12,7 @@ export type {
   OverlayController,
   OverlayDefinition,
   OverlayFrameProps,
+  OverlayGuard,
   OverlayOpenArgs,
   OverlayPayload,
   OverlayProps,
@@ -20,3 +21,4 @@ export type {
   OverlayRootProps,
 } from './types';
 export { type UseOverlayReturn, useOverlay } from './useOverlay';
+export { useOverlayGuard } from './useOverlayGuard';
