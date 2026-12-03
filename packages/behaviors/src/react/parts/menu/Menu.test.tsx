@@ -123,6 +123,49 @@ describe('menu primitive', () => {
     expect(bare).not.toHaveAttribute('aria-labelledby');
   });
 
+  // UI SDK e23306f7 (`packages/react/test/author-attributes.test.tsx`), not ported (R288): Zag menu
+  // 1.43.3 points the content's aria-labelledby at its trigger whatever aria-label it is given.
+  it.skip("a menu's content takes the label it's given over its trigger's name", async () => {
+    render(
+      <Root defaultOpen>
+        <Trigger aria-label='More'>⋯</Trigger>
+        <Portal>
+          <Positioner>
+            <Content data-testid='content' aria-label='Row actions'>
+              <Item value='copy'>Copy</Item>
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>,
+    );
+    await act(settle);
+    const content = screen.getByTestId('content');
+    expect(content).toHaveAttribute('aria-label', 'Row actions');
+    expect(content).not.toHaveAttribute('aria-labelledby');
+  });
+
+  it("content with its own aria-label keeps its trigger's aria-labelledby, as DS (Zag menu 1.43.3)", async () => {
+    render(
+      <Root defaultOpen>
+        <Trigger aria-label='More'>⋯</Trigger>
+        <Portal>
+          <Positioner>
+            <Content data-testid='content' aria-label='Row actions'>
+              <Item value='copy'>Copy</Item>
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>,
+    );
+    await act(settle);
+    const content = screen.getByTestId('content');
+    expect(content).toHaveAttribute('aria-label', 'Row actions');
+    expect(content).toHaveAttribute(
+      'aria-labelledby',
+      screen.getByRole('button', { name: 'More' }).id,
+    );
+  });
+
   it('trigger click toggles, with no highlight', async () => {
     render(<Fixture />);
     expect(trigger()).toHaveAttribute('aria-haspopup', 'menu');

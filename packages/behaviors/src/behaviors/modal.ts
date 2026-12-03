@@ -16,7 +16,10 @@ const shared = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.modal@1'
   holders: WeakMap<Document, Set<object>>;
   thaw: WeakMap<Document, () => void>;
   inert: WeakMap<Element, number>;
+  watches?: WeakMap<Element, () => boolean>;
 };
+// A copy of this module from before the watch shares counts without it.
+const watches = (shared.watches ??= new WeakMap());
 
 function on<K extends keyof DocumentEventMap>(
   doc: Document,
@@ -279,6 +282,9 @@ export function touchOwner(start: {
 const guardRule =
   '@layer wds-behaviors { [data-scroll-guard], [data-scroll-guard] * { overscroll-behavior: contain } }';
 
+// How far, in CSS pixels, a finger can move and still tap.
+const tapSlop = 8;
+
 // iOS ignores `overflow: hidden` while its toolbar is collapsed, and scrolls
 // the page behind a modal. Overscroll inside the modal is contained, and a
 // drag that would move the page is stopped. Never `position: fixed` on the
@@ -291,11 +297,18 @@ function guardTouch(modal: HTMLElement) {
   if (marked) modal.setAttribute('data-scroll-guard', '');
 
   let owner: ReturnType<typeof touchOwner> = 'browser';
+  let start = { x: 0, y: 0 };
+  let stopped = false;
+  let tap = true;
   const offStart = on(
     doc,
     'touchstart',
     event => {
       const target = event.target instanceof Element ? event.target : null;
+      const touch = event.touches[0];
+      start = { x: touch?.clientX ?? 0, y: touch?.clientY ?? 0 };
+      stopped = false;
+      tap = true;
       owner = touchOwner({
         fingers: event.touches.length,
         zoomed: (view.visualViewport?.scale ?? 1) !== 1,
@@ -310,13 +323,50 @@ function guardTouch(modal: HTMLElement) {
     doc,
     'touchmove',
     event => {
-      if (owner === 'page' && event.cancelable) event.preventDefault();
+      const touch = event.touches[0];
+      if (!touch || Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > tapSlop) {
+        tap = false;
+      }
+      if (owner === 'page' && event.cancelable) {
+        event.preventDefault();
+        stopped = true;
+      }
+    },
+    { passive: false },
+  );
+  // Safari drops the click of a tap whose move was stopped, so a finger that
+  // wobbles on a button gets its click here, and Safari's own is held back.
+  // Its first move has to be stopped, since that decides whether the page pans.
+  const offEnd = on(
+    doc,
+    'touchend',
+    event => {
+      const target = event.target;
+      if (
+        event.defaultPrevented ||
+        !stopped ||
+        !tap ||
+        !event.cancelable ||
+        !(target instanceof view.Element)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      target.closest<HTMLElement>('input, textarea, select, [contenteditable]')?.focus();
+      if (target instanceof view.HTMLElement) {
+        target.click();
+      } else {
+        target.dispatchEvent(
+          new view.MouseEvent('click', { bubbles: true, cancelable: true, composed: true }),
+        );
+      }
     },
     { passive: false },
   );
   return () => {
     offStart();
     offMove();
+    offEnd();
     if (marked) modal.removeAttribute('data-scroll-guard');
   };
 }
@@ -348,8 +398,14 @@ function applyInert(keep: Element[]) {
         const count =
           shared.inert.get(sibling) ??
           (sibling.hasAttribute('inert') ? Number.POSITIVE_INFINITY : 0);
-        if (count === 0) sibling.setAttribute('inert', '');
-        if (count !== Number.POSITIVE_INFINITY) shared.inert.set(sibling, count + 1);
+        if (count === Number.POSITIVE_INFINITY) continue;
+        if (count === 0) {
+          watches.get(sibling)?.();
+          watches.delete(sibling);
+          sibling.setAttribute('inert', '');
+        }
+        if (!watches.has(sibling)) watchInert(sibling);
+        shared.inert.set(sibling, count + 1);
         changed.push(sibling);
       }
     }
@@ -359,13 +415,36 @@ function applyInert(keep: Element[]) {
       const count = shared.inert.get(el);
       if (count === undefined) continue;
       if (count <= 1) {
-        el.removeAttribute('inert');
+        const wrote = watches.get(el)?.();
+        watches.delete(el);
+        if (!wrote) el.removeAttribute('inert');
         shared.inert.delete(el);
       } else {
         shared.inert.set(el, count - 1);
       }
     }
   };
+}
+
+// An `inert` the page writes while a modal holds the element is the page's to
+// keep. A removal in between falls back to giving it back, since an older copy
+// of this module sharing the counts writes the same way the page does.
+function watchInert(el: HTMLElement) {
+  const Observer = el.ownerDocument.defaultView?.MutationObserver;
+  if (!Observer) return;
+  let wrote = false;
+  let removed = false;
+  const note = (records: MutationRecord[]) => {
+    wrote ||= records.length > 0;
+    removed ||= records.some(record => record.oldValue === null);
+  };
+  const observer = new Observer(note);
+  observer.observe(el, { attributeFilter: ['inert'], attributeOldValue: true });
+  watches.set(el, () => {
+    note(observer.takeRecords());
+    observer.disconnect();
+    return wrote && !removed && el.hasAttribute('inert');
+  });
 }
 
 /**

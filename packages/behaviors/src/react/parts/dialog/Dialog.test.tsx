@@ -336,6 +336,16 @@ describe('dialog primitive: freeze', () => {
     pageClean();
   });
 
+  it('a modal keeps an inert the page writes while it is open', async () => {
+    render(<Fixture />);
+    await open();
+    const outside = button('before').closest('[inert]')!;
+    outside.setAttribute('inert', '');
+    await pressEscape();
+    expect(outside.hasAttribute('inert')).toBe(true);
+    outside.removeAttribute('inert');
+  });
+
   it('nested D2: both freezes hold until both close', async () => {
     render(<Fixture body={<Inner />} />);
     await open();
