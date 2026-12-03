@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // The agent bridge's `act`: what a step changes, through the public entry.
 // Ours: React parts stand in for `bind`, plain inputs join through
 // `useNativeField`, a component's state is read back through `snapshot`, and

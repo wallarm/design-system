@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // `registerTools` and `agentTools`: the agent's three methods as WebMCP tools
 // (the `registerTools` tests of `agent.test.ts` and the two WebMCP tests of
 // `agent-marks.test.ts`). Ours: React parts stand in for `bind`, and state is

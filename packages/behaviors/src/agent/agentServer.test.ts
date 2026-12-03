@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // @rstest-environment node
 // On a server, where client modules run too, the agent keeps nothing: a
 // server renders each page once and never binds, so nothing would ever leave.

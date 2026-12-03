@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // The marks an app writes for the agent bridge, as `act` and `snapshot` read them:
 // `data-agent-confirm` leaves a change to a person, `data-agent-hidden` keeps a region from
 // agents, and `data-agent-secret` keeps values from the model. Ours: React parts stand in for

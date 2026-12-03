@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // Every change to a behaviors component on the page, from a person or an agent,
 // with the component's name, the reason and the source, for logs, analytics,
 // audit trails and replays, settled once per commit or step by step. Opt in:

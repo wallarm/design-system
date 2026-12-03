@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // Hears changes through `observe` and puts values back through the agent
 // bridge, so it wires to no control. A change made after seeking back drops
 // the entries after it, like undo in an editor.
