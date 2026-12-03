@@ -20,14 +20,17 @@ import { closest, DEV, devWarn } from '../kernel/dev';
 const marks = ['data-agent-confirm', 'data-agent-hidden', 'data-agent-human', 'data-agent-secret'];
 
 // Confirm text is page text that reaches the model and the person, so it's
-// cut short, like a label would be.
+// cut short, like a label would be. Every distinct mark a step touches is
+// shown, so approving one warning never approves another unseen.
 function confirmOf(elements: Element[], mark = 'data-agent-confirm'): string | undefined {
+  const texts = new Set<string>();
   for (const el of elements) {
     const text = el.closest(`[${mark}]`)?.getAttribute(mark);
     if (text != null) {
-      return text.trim().slice(0, 200) || 'This needs a person.';
+      texts.add(text.trim().slice(0, 200) || 'This needs a person.');
     }
   }
+  return texts.size ? [...texts].join('; ') : undefined;
 }
 
 // Ours (R268): what `data-agent-human` says, read like a confirm. A step on it fails whatever
