@@ -19,9 +19,11 @@ import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
 import {
   type CloseOptions,
   contentUpdate,
+  keepsFocus,
   type OpenOptions,
   type OpenResult,
   type OverlayState,
+  openedBy,
   overlayOpen,
   stopExit,
   trackPresence,
@@ -495,6 +497,7 @@ export const select = definePrimitive({
     const typeahead = createTypeahead(350);
     // Whether the close under way gives focus back to the trigger.
     let restore = true;
+    const opener = openedBy(ctx);
     let pending: OpenOn = null;
     // Mounted apply parts; apply mode is on while there is one.
     let applies = 0;
@@ -729,7 +732,7 @@ export const select = definePrimitive({
       pending = null;
       // A trigger click that closes leaves the focus where the press put it (Zag's open
       // `TRIGGER.CLICK` has no `focusTriggerEl`): the trigger, or a chip in it.
-      restore = open || restoresFocus(reason, event);
+      restore = open || (restoresFocus(reason, event) && !keepsFocus(content, reason, event));
       const done = change('open', open, { reason, event, ...close });
       if (!done) restore = true;
       return done;
@@ -1232,7 +1235,10 @@ export const select = definePrimitive({
         // A frame later, once the content and its options are in the page, as in Ark.
         requestAnimationFrame(() => {
           if (!store.get().open) return;
-          if (content && !content.contains(document.activeElement)) focusIn(content);
+          // Not when an agent opened it: the person's focus stays where it was (R265).
+          if (content && !content.contains(document.activeElement) && opener() !== 'agent') {
+            focusIn(content);
+          }
           // The first list's keys: the top level, the flat items or the search results.
           const list = dataMode() ? order(levelOf(null)) : enabled().map(([key]) => key);
           // The first item on a selected path takes that whole path, so its levels open.

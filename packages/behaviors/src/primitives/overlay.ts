@@ -9,6 +9,47 @@ export interface OverlayState {
   mounted: boolean;
 }
 
+/**
+ * The source of the change that opened the overlay, while it is still open (R265): a non-modal
+ * overlay an agent opened leaves the person's focus where it was. It records only an accepted
+ * `open` true, and forgets it once `open` turns false, and when the owner's next options leave
+ * `open` false (an ignored controlled open), so a later open through the `open` prop never reads a
+ * stale `'agent'`.
+ * @internal
+ */
+export function openedBy(
+  ctx: Pick<
+    PrimitiveContext<unknown, OverlayState>,
+    'store' | 'onChange' | 'onConnect' | 'onOptions'
+  >,
+): () => ChangeSource | undefined {
+  let source: ChangeSource | undefined;
+  ctx.onChange((key, value, details) => {
+    if (key === 'open' && value === true) source = details.source;
+  });
+  ctx.onConnect(() => {
+    const forget = () => {
+      if (!ctx.store.get().open) source = undefined;
+    };
+    const unsubscribe = ctx.store.subscribe(forget);
+    const unlisten = ctx.onOptions(forget);
+    return () => {
+      unsubscribe();
+      unlisten();
+    };
+  });
+  return () => source;
+}
+
+/**
+ * Whether a close leaves focus where it is instead of giving it back: an agent's close while the
+ * person's focus is outside the content (R265).
+ * @internal
+ */
+export const keepsFocus = (content: HTMLElement | null, reason: string, event?: Event) =>
+  changeSource(reason, event) === 'agent' &&
+  !content?.contains(content.ownerDocument.activeElement);
+
 /** Runs `start` while the overlay is open; the returned cleanup stops it and listening. */
 export function whileOpen(store: Store<OverlayState>, start: () => () => void) {
   let stop = store.get().open ? start() : null;

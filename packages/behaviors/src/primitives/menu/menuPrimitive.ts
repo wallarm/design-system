@@ -20,9 +20,11 @@ import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
 import {
   type CloseOptions,
   contentUpdate,
+  keepsFocus,
   type OpenOptions,
   type OpenResult,
   type OverlayState,
+  openedBy,
   overlayOpen,
   stopExit,
   trackPresence,
@@ -330,6 +332,7 @@ export const menu = definePrimitive({
     const typeahead = createTypeahead(350);
     // Whether the close under way gives focus back to the trigger.
     let restore = true;
+    const opener = openedBy(ctx);
     // The item a keyboard open highlights once the items are in the page.
     let pending: 'first' | 'last' | null = null;
     let contextTrigger: HTMLElement | null = null;
@@ -421,7 +424,10 @@ export const menu = definePrimitive({
       }
       // A trigger click that closes focuses the trigger, as Zag `focusTrigger`: Safari and macOS
       // Firefox focus no button on press, so focus would fall to the body.
-      restore = open || reason === 'trigger-press' || restoresFocus(reason, event);
+      restore =
+        open ||
+        ((reason === 'trigger-press' || restoresFocus(reason, event)) &&
+          !keepsFocus(content, reason, event));
       const done = change('open', open, { reason, event, ...close });
       if (!done) restore = true;
       // Closing one level by key hands the highlight back to its trigger item.
@@ -595,7 +601,8 @@ export const menu = definePrimitive({
           }
           // Zag `focusMenu`: the first tabbable (a search input), else the content; never away
           // from focus already inside. Items take no tab stop, so they are never picked.
-          if (content && !content.contains(document.activeElement)) {
+          // Not when an agent opened it: the person's focus stays where it was (R265).
+          if (content && !content.contains(document.activeElement) && opener() !== 'agent') {
             initialFocus(content).focus({ preventScroll: true });
           }
           const list = enabled();

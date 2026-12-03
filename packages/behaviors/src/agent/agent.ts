@@ -10,16 +10,20 @@
 // `data-review-loc` only (D6); a component carries its root part's
 // `data-testid`, which also names it in a step (L4-07); every call a step
 // makes goes through those adapters, and every click it makes is marked as the
-// agent's (R275).
+// agent's (R275), and each step tells the page with a `wds:agent-action` event
+// and a polite announcement (R266, R267).
 
+import { announce as say } from '../behaviors/announce';
 import { accessibleName } from '../kernel/accessibleName';
 import type { Instance } from '../kernel/definePrimitive';
 import { closest, DEV, devWarn } from '../kernel/dev';
 import { fieldsetDisabled, isDisabledElement } from '../kernel/disabled';
 import { withSource } from '../kernel/source';
+import { cancels } from '../kernel/watchers';
 import { foldText } from '../text/match';
 import { guardedActions } from './guard';
 import { confirmOf, isOffLimits, isSecret, textOf } from './marks';
+import { elementOf } from './observe';
 import {
   type Bound,
   bound,
@@ -156,6 +160,46 @@ const frames = () =>
 // package copies: change it only with a new key.
 const agentClicks = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.agent.clicks@1')] ??=
   new WeakSet<Event>()) as WeakSet<Event>;
+
+/**
+ * Whether the bridge made this click: document-level click analytics skip it, so an agent's press
+ * never counts as a person's (R275). Reads every copy's marks on the page.
+ * @experimental
+ */
+function isAgentEvent(event: Event): boolean {
+  return agentClicks.has(event);
+}
+
+/**
+ * The event every `act` step that names a component dispatches from that component's element,
+ * bubbling and composed, for analytics: `event.target.closest('[data-analytics-id]')` finds the
+ * app's own attributes (R267).
+ * @experimental
+ */
+const AGENT_ACTION_EVENT = 'wds:agent-action';
+
+/**
+ * What a `wds:agent-action` carries: never the step's arguments or values. `reason` is the step's
+ * first change's, or null when nothing changed; `ok` is false when the step failed, was refused or
+ * a change callback canceled it, and `canceled` is true for the last.
+ * @experimental
+ */
+type AgentActionDetail = {
+  source: 'agent';
+  component: string;
+  action: string;
+  reason: string | null;
+  ok: boolean;
+  canceled: boolean;
+};
+
+// A value as an announcement reads it, like "Germany, France".
+const spoken = (value: unknown): string =>
+  Array.isArray(value)
+    ? value.map(spoken).join(', ')
+    : value !== null && typeof value === 'object'
+      ? JSON.stringify(value)
+      : String(value);
 
 // A real click on a button, marked as the agent's before any page listener hears it: the window's
 // capture listener runs first.
@@ -608,7 +652,6 @@ function createAgent(
     announce?: boolean;
   } = {},
 ) {
-  // Ours: `announce` is read once the bridge announces its changes (Task 16).
   install();
   const scan = () => {
     const found: {
@@ -1138,6 +1181,10 @@ function createAgent(
     }
   }
 
+  // Ours: the component the running step named, and the text of the button it pressed, for its
+  // `wds:agent-action` and announcement (R266, R267). Set once found, so a refused step reports too.
+  let resolved: { entry: Entry; pressed?: string } | undefined;
+
   // Runs one step as the agent, once `allow` lets it, and waits for the page to render it.
   async function perform(ref: string, action: string, input: unknown[], guard?: () => boolean) {
     // Ours: a copy, which each check below narrows, as upstream reassigns its parameter.
@@ -1150,6 +1197,7 @@ function createAgent(
       throw new Error(`A step on "${ref}" needs an action, like "press".`);
     }
     const { entry, instance, parts } = await reveal(ref, action);
+    resolved = { entry };
     const { actions, disabled } = describe(entry, instance, parts);
     // A step is asked about before anything it does, and again when finding
     // its target changed what `allow` would see, like the item a label names
@@ -1219,6 +1267,7 @@ function createAgent(
         ask(args, targetsOf(), `press "${text}"`),
       );
       run = press.click;
+      resolved.pressed = textOrName(press.button);
     } else {
       // Ours: the step calls the adapter its `agent` key names, with the api first (R251).
       const fn = adapterOf(entry, instance, action);
@@ -1525,6 +1574,38 @@ function createAgent(
     return items;
   }
 
+  // A step's `wds:agent-action` from its component's element, and, for one that pressed a button
+  // or changed its component, a polite announcement: a secret's value is left out (R266, R267).
+  function tell(
+    action: string,
+    { entry, pressed }: NonNullable<typeof resolved>,
+    changes: AgentChange[] | undefined,
+    outcome: Pick<AgentActionDetail, 'reason' | 'ok' | 'canceled'>,
+  ) {
+    const detail: AgentActionDetail = {
+      source: 'agent',
+      component: entry.component,
+      action,
+      ...outcome,
+    };
+    // One that left the page, like a removed row's, tells from the document.
+    (elementOf(entry.ref) ?? document).dispatchEvent(
+      new CustomEvent(AGENT_ACTION_EVENT, { bubbles: true, composed: true, detail }),
+    );
+    if (options.announce === false || !outcome.ok) {
+      return;
+    }
+    const label = entry.label ?? entry.component;
+    const own = changes?.find(
+      change => change.component === entry.component && change.label === entry.label,
+    );
+    if (pressed !== undefined) {
+      say(`Agent pressed ${pressed}`);
+    } else if (own) {
+      say(entry.secret ? `Agent set ${label}` : `Agent set ${label} to ${spoken(own.value)}`);
+    }
+  }
+
   async function act(steps: AgentStep[], guard?: () => boolean): Promise<AgentOutcome> {
     const before = capture();
     // What each step did, so a change that a later step undid or took off the page, like a removed row, still shows.
@@ -1532,11 +1613,24 @@ function createAgent(
     const touched = new Set<string>();
     let error: { step: number; message: string } | undefined;
     for (const [index, step] of steps.entries()) {
+      // Ours: the step's first change's reason, and whether a change callback canceled (R267).
+      resolved = undefined;
+      let reason: string | undefined;
+      let canceled = false;
+      const unlisten = listen(change => {
+        reason ??= change.reason;
+      }, true);
+      const heardCancel = () => {
+        canceled = true;
+      };
+      cancels.add(heardCancel);
+      let changes: AgentChange[] | undefined;
       try {
         const prior = capture();
         const { ref, result } = await perform(step.ref, step.action, step.args ?? [], guard);
         touched.add(ref);
-        const { changes, gone } = since(prior, ref, false);
+        let gone: string[];
+        ({ changes, gone } = since(prior, ref, false));
         log.push({
           step: index,
           ref,
@@ -1546,6 +1640,18 @@ function createAgent(
         });
       } catch (thrown) {
         error = { step: index, message: messageOf(thrown) };
+      } finally {
+        unlisten();
+        cancels.delete(heardCancel);
+      }
+      if (resolved) {
+        tell(step.action, resolved, changes, {
+          reason: changes?.length === 0 ? null : (reason ?? null),
+          ok: !error && !canceled,
+          canceled,
+        });
+      }
+      if (error) {
         break;
       }
     }
@@ -1842,8 +1948,10 @@ const agentTools = [
 ];
 
 export {
+  AGENT_ACTION_EVENT,
   type Agent,
   type AgentAction,
+  type AgentActionDetail,
   type AgentChange,
   type AgentComponent,
   type AgentOutcome,
@@ -1851,5 +1959,6 @@ export {
   type Allow,
   agentTools,
   createAgent,
+  isAgentEvent,
   registerTools,
 };

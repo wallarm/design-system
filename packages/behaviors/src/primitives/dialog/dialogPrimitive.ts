@@ -18,6 +18,7 @@ import {
   type OpenOptions,
   type OpenResult,
   type OverlayState,
+  openedBy,
   overlayOpen,
   presenceUpdate,
   stopExit,
@@ -204,6 +205,7 @@ export const dialog = definePrimitive({
     let backdrop: HTMLElement | null = null;
     let positioner: HTMLElement | null = null;
     let layer: Layer | null = null;
+    const opener = openedBy(ctx);
     const setOpen = (
       open: boolean,
       reason: DialogReason = 'imperative',
@@ -303,7 +305,9 @@ export const dialog = definePrimitive({
         if (released) return;
         if (!modal) {
           focusedBefore = doc.activeElement;
-          if (!el.contains(doc.activeElement)) {
+          // Not when an agent opened it: the person's focus stays where it was (R265). A modal
+          // one still takes it, as the page behind it is inert.
+          if (!el.contains(doc.activeElement) && opener() !== 'agent') {
             (first() ?? initialFocus(el)).focus({ preventScroll: true });
           }
           return;

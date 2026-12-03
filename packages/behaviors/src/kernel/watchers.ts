@@ -133,6 +133,14 @@ function watchEarlier() {
 }
 
 /**
+ * Ours: what hears a change its callback canceled, by the instance's id, so the agent can report a
+ * canceled step (R267). A realm record of its own, `wds.cancels@1`, since the watchers' shape is
+ * frozen under its key. Empty unless an agent runs.
+ */
+const cancels = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.cancels@1')] ??=
+  new Set()) as Set<(id: string, key: string) => void>;
+
+/**
  * What every accepted change runs after it lands: the watchers, then the instance's own
  * `onChange` listeners. `createChange` and `reportChange` both end here.
  */
@@ -153,4 +161,11 @@ function afterChange(
 
 // `reportChange`: a change that does not go through `createChange`, like a menu checkbox item's,
 // runs the same tail.
-export { afterChange, afterChange as reportChange, watchEarlier, watchers, watchWhileKept };
+export {
+  afterChange,
+  afterChange as reportChange,
+  cancels,
+  watchEarlier,
+  watchers,
+  watchWhileKept,
+};

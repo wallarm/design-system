@@ -8,9 +8,11 @@ import type { MenuReason } from '../menu/menuPrimitive';
 import {
   type CloseOptions,
   contentUpdate,
+  keepsFocus,
   type OpenOptions,
   type OpenResult,
   type OverlayState,
+  openedBy,
   overlayOpen,
   stopExit,
   trackPresence,
@@ -165,13 +167,14 @@ export const popover = definePrimitive({
     let layer: Layer | null = null;
     // Whether the close under way gives focus back to the trigger.
     let restore = true;
+    const opener = openedBy(ctx);
     const setOpen = (
       open: boolean,
       reason: PopoverReason = 'imperative',
       event?: Event,
       close?: CloseOptions,
     ) => {
-      restore = open || restoresFocus(reason, event);
+      restore = open || (restoresFocus(reason, event) && !keepsFocus(content, reason, event));
       const done = change('open', open, { reason, event, ...close });
       if (!done) restore = true;
       return done;
@@ -188,7 +191,9 @@ export const popover = definePrimitive({
         // A frame later, once the content is in the page or the focus that closed it has moved, as in Ark.
         requestAnimationFrame(() => {
           if (store.get().open !== open) return;
-          if (open && content) initialFocus(content).focus({ preventScroll: true });
+          if (open && content && opener() !== 'agent') {
+            initialFocus(content).focus({ preventScroll: true });
+          }
           if (!open && back) trigger?.focus({ preventScroll: true });
         });
       });
