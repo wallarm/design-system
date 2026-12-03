@@ -395,16 +395,33 @@ function componentLabel(all: Bound[]): string | undefined {
       ? root
       : undefined;
   const named = (el: Element | undefined) => (el && nameOf(el)) || text(el);
+  // Ours: a tab is a keyed `trigger` with no item of its key, and one tab names its tab, not its
+  // tabs, which the parts' own names below reach first (6776fc26's single tab).
+  const trigger = first('trigger');
+  const tab = parts.some(
+    part =>
+      part.el === trigger &&
+      part.key &&
+      !parts.some(other => other.key === part.key && other.slot === 'item'),
+  );
   const shown =
-    named(first('title')) ?? named(first('heading')) ?? named(first('trigger')) ?? named(button);
+    named(first('title')) ??
+    named(first('heading')) ??
+    (tab ? undefined : named(trigger)) ??
+    named(button);
   if (shown) {
     return shown;
   }
   // Then any part's own name, keyless first, so an accordion isn't named by
   // its first item, but a slider is by its one thumb.
   const keys = new Set(parts.map(part => part.key).filter(Boolean));
-  for (const part of parts) {
-    const name = (!part.key || keys.size === 1) && nameOf(part.el);
+  const keyed = keys.size === 1 ? parts.filter(part => part.key) : [];
+  for (const part of [...parts.filter(part => !part.key), ...keyed]) {
+    // A part inside the popup, like a dialog's Close, has a name of its own.
+    if (popup !== part.el && popup?.contains(part.el)) {
+      continue;
+    }
+    const name = nameOf(part.el);
     if (name) {
       return name;
     }
@@ -441,8 +458,17 @@ function sectionsOf(parts: Bound[]): string[] {
 
 // The row a component is on, when it's on one that isn't a header's or its own.
 function rowElementOf(parts: Bound[]): Element | undefined {
-  const el = (parts.find(part => part.slot === 'trigger' || part.slot === 'root') ?? parts[0])?.el;
-  const row = el?.closest('li, tr, [role=row], [role=listitem]');
+  const around = (part: Bound | undefined) =>
+    part?.el?.closest('li, tr, [role=row], [role=listitem]');
+  const triggers = parts.filter(part => part.slot === 'trigger');
+  // A popup the rows share, like one delete dialog, is on the row it opened
+  // from, and on none while closed, so a step naming a row never reaches it.
+  let row = around(parts.find(part => part.slot === 'trigger' || part.slot === 'root') ?? parts[0]);
+  if (new Set(triggers.map(part => part.key)).size > 1) {
+    const open = triggers.filter(part => part.el.hasAttribute('data-open'));
+    const rows = new Set((open.length ? open : triggers).map(around));
+    row = rows.size === 1 ? [...rows][0] : undefined;
+  }
   if (!row || headerRow(row) || parts.some(part => part.el.contains(row))) {
     return;
   }

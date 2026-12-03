@@ -538,10 +538,12 @@ Lab-local `*.primitive.ts` files (the Drawer's internal `drawerWidth`, the Canva
 are not scanned and need none: without an `agent` key the bridge offers them no actions (D1).
 
 - Adapters take UI SDK's verbs (`setValue`, `setOpen`, `setChecked`, `open`, `close`, `next`,
-  `previous`, `goto`, `select`, and `setAll` on a checkbox group, which checks or unchecks every
-  enabled checkbox), one `set<Key>` per controlled key an agent may change (history
-  restores through `set<Key>`). `{}` declares that an agent changes nothing, as a file input does,
-  since a person picks its files.
+  `previous`, `goto`, `select`, `setAll` on a checkbox group, which checks or unchecks every
+  enabled checkbox, `run` on a command, which clicks one command the page shows, and `remove` on a
+  file input), one `set<Key>` per controlled key an agent may change (history
+  restores through `set<Key>`). `{}` declares that an agent changes nothing. A file input takes
+  only `remove(name)`, one file it holds by its name, and never adds files, since a person picks
+  them.
 - An adapter takes the agent's arguments after the api and validates them: it throws a message the
   model can act on (a menu's `setChecked` on a closed menu says to open it first).
 - `read(state, api)` projects what the model can't read raw, like a select's value as its leaves'

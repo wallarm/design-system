@@ -49,6 +49,11 @@ export interface CommandApi {
   highlight(key: string | null): void;
   /** The highlighted item's key. */
   highlighted(): string | null;
+  /**
+   * Clicks the item with this key, else the highlighted one, as Enter does; returns whether there
+   * was one on the page. @experimental
+   */
+  run(value?: string): boolean;
   /** @internal */
   register(key: string, el: HTMLElement, disabled: boolean): () => void;
   /** @internal */
@@ -139,6 +144,12 @@ export const command = definePrimitive({
       setQuery,
       highlight: key => highlight(key === null || items.has(key) ? key : null),
       highlighted: () => store.get().highlighted,
+      // After UI SDK cf6c86f4: a plain click, so the agent's own click marks its source.
+      run(value) {
+        const el = items.get(value ?? store.get().highlighted ?? '')?.el;
+        el?.click();
+        return !!el;
+      },
       register(key, el, disabled) {
         items.set(key, { el, disabled });
         settle();
@@ -171,7 +182,12 @@ export const command = definePrimitive({
       },
     };
   },
-  agent: { actions: { setQuery: (api, query: string) => api.setQuery(query, 'imperative') } },
+  agent: {
+    actions: {
+      run: (api, item: string) => api.run(item),
+      setQuery: (api, query: string) => api.setQuery(query, 'imperative'),
+    },
+  },
   slots: {
     root: {},
     input: {

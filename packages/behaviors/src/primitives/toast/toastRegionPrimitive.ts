@@ -468,7 +468,11 @@ export const toastRegion = definePrimitive({
     ctx.onConnect(region.connect);
     return region;
   },
-  agent: { read: state => ({ toasts: state.toasts.length }) },
+  // After UI SDK 2087c1e4: an empty region is no component to an agent.
+  agent: {
+    read: state => ({ toasts: state.toasts.length }),
+    shown: state => state.toasts.length > 0,
+  },
   slots: {
     root: {
       role: 'region',
