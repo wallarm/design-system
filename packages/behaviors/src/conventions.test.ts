@@ -35,8 +35,12 @@ function scanSources(roots: string[], pattern: RegExp, exempt: string[]): string
   return found;
 }
 
-/** A composition check outside `isComposing` misses Safari's final IME keydown (L1-16). */
-const BARE_COMPOSING = /\.isComposing\b|keyCode\s*===?\s*229/;
+/**
+ * A composition check outside `isComposing` misses Safari's final IME keydown (L1-16): a property
+ * read (dot, bracket or one-line destructuring) or a 229 comparison either way round.
+ */
+const BARE_COMPOSING =
+  /\.isComposing\b|\[\s*['"`]isComposing|\{[^}]*\bisComposing\b[^}]*\}\s*=[^=>]|\b(keyCode|which)\s*[!=]==?\s*229\b|\b229\s*[!=]==?/;
 
 const PORT_HEADER = '// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.';
 
@@ -142,11 +146,11 @@ function declarationAt(file: string, raw: string, name: string): { file: string;
   return { file, index };
 }
 
-/** Whether the `/** … *\/` block that ends right before `index` (whitespace only between) carries a stability tag. */
+/** Whether the comment that ends right before `index` (whitespace only between) is a `/** … *\/` block with a stability tag. */
 const tagged = (raw: string, index: number): boolean => {
   const before = raw.slice(0, index).trimEnd();
   if (!before.endsWith('*/')) return false;
-  const doc = before.slice(before.lastIndexOf('/**'));
+  const doc = before.slice(before.lastIndexOf('/*'));
   return doc.startsWith('/**') && /@(stable|experimental)\b/.test(doc);
 };
 
@@ -269,6 +273,17 @@ describe('stabilityProblems', () => {
     );
   });
 
+  it('does not credit an earlier doc block across a plain comment', () => {
+    fixture(
+      {
+        'package.json': pkg,
+        'index.ts': "export { f } from './a';\n",
+        'a.ts': '/** @stable */\nfunction g() {}\n/* internal */\nexport function f() {}\n',
+      },
+      dir => expect(stabilityProblems(dir)).toEqual(['. f: untagged (a.ts)']),
+    );
+  });
+
   it('reports an untagged type export and a missing declaration', () => {
     fixture(
       {
@@ -290,17 +305,42 @@ describe('scanSources', () => {
     const dir = mkdtempSync(join(tmpdir(), 'conventions-'));
     writeFileSync(
       join(dir, 'a.ts'),
-      'if (e.isComposing) return;\nif (e.keyCode === 229) return;\n',
+      [
+        'if (e.isComposing) return;',
+        'if (e.keyCode === 229) return;',
+        'if (e.keyCode !== 229) return;',
+        'const { isComposing: c } = e;',
+        'if (e.which == 229) return;',
+        "if (e['isComposing']) return;",
+        'if (229 === e.keyCode) return;',
+        "import { isComposing } from './events';",
+        'if (isComposing(e)) return;',
+        '',
+      ].join('\n'),
     );
     writeFileSync(join(dir, 'a.test.ts'), 'e.isComposing;\n');
-    expect(scanSources([dir], BARE_COMPOSING, [])).toEqual(['a.ts:1', 'a.ts:2']);
+    expect(scanSources([dir], BARE_COMPOSING, [])).toEqual([
+      'a.ts:1',
+      'a.ts:2',
+      'a.ts:3',
+      'a.ts:4',
+      'a.ts:5',
+      'a.ts:6',
+      'a.ts:7',
+    ]);
     expect(scanSources([dir], BARE_COMPOSING, ['a.ts'])).toEqual([]);
   });
 });
 
 describe('conventions', () => {
-  it('no bare composition check outside kernel/events.ts', () => {
-    expect(scanSources([BEHAVIORS_SRC, LAB], BARE_COMPOSING, ['kernel/events.ts'])).toEqual([]);
+  it('no bare composition check outside kernel/events.ts and the IME test harness', () => {
+    // testing/patternContext.ts fakes Safari's 229 keydown for the IME pattern check.
+    expect(
+      scanSources([BEHAVIORS_SRC, LAB], BARE_COMPOSING, [
+        'kernel/events.ts',
+        'testing/patternContext.ts',
+      ]),
+    ).toEqual([]);
   });
 
   it('THIRD_PARTY_NOTICES.md names every ported file, and every named file has the header', () => {
