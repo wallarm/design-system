@@ -1554,7 +1554,7 @@ export const select = definePrimitive({
         disabled: true,
         valueText: true,
         level: true,
-        index: true,
+        index: 'number',
       }),
       attrs: (state, { id, props, api }) => {
         const check = api.checked(shown(state), state.multiple, props.value);

@@ -82,12 +82,12 @@ type ItemProps = {
   /** The option's place in `items`: sets `aria-posinset` and `aria-setsize`. */
   index?: number;
 };
-const itemProps = slotProps<ItemProps>({ value: true, disabled: true, index: true });
+const itemProps = slotProps<ItemProps>({ value: true, disabled: true, index: 'number' });
 // An option's text, description and indicator take its `value` when they leave it out (R301).
 const insideItem = slotProps<Omit<ItemProps, 'value'> & { value?: string }>({
   value: { kind: 'string', from: 'item' },
   disabled: true,
-  index: true,
+  index: 'number',
 });
 
 const present = (flag: unknown) => (flag ? '' : undefined);

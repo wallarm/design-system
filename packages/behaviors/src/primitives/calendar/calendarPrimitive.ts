@@ -890,7 +890,7 @@ export const calendar = definePrimitive({
     },
     weekday: {
       role: 'columnheader',
-      props: slotProps<{ index: number }>({ index: true }),
+      props: slotProps<{ index: number }>({ index: 'number' }),
       attrs: (state, view) => ({
         scope: 'col',
         'aria-label': weekdayNames(localeOf(state), 'long', state.weekStartsOn)[view.props.index],
