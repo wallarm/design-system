@@ -6,7 +6,7 @@ The Ark-free behaviors engine behind the Wallarm Design System: framework-free s
 
 - `.`: layer 1, framework-free (no React).
 - `./react`: layer 2, React parts on layer 1.
-- `./testing`: the testing kit (pattern checks, name warnings).
+- `./testing`: the testing kit (pattern checks, name warnings, leak checks).
 - `./agent`: the agent bridge (see below).
 - `./layer.css`: import it first in the app's global stylesheet (`@import '@wallarm-org/behaviors/layer.css';`). It declares the `wds-behaviors` cascade layer before every other layer, so any app style wins over the rules behaviors adds at runtime, and server-rendered markup has those rules before it hydrates.
 
@@ -14,7 +14,7 @@ Only `.css` files have import side effects (`"sideEffects": ["*.css"]`); `src/te
 
 Layer rule: a source imports only its own layer or a lower one, type-only imports included. Inside `src` the ranks are `kernel` (0), then `behaviors`, `collections`, `text`, `date` and `image` (1), then `primitives`, `testing` and the root entry (2), then `react` (3). Only `react` imports React, and nothing here imports the design system or the lab. `src/layers.test.ts` enforces it.
 
-`size-budget.json` holds the gzipped size of every entry and of each component's parts, peers left out; `pnpm --filter @wallarm-org/behaviors size` fails when one grows past it.
+`size-budget.json` holds the gzipped size of every entry and of each component's parts, React and Floating UI left out; `pnpm --filter @wallarm-org/behaviors size` fails when one grows past it.
 
 ## Agent bridge
 
@@ -35,7 +35,7 @@ UI SDK's `benchmarks/agent` gives a live model one task on a settings screen and
 The package ships its docs (`docs/llms.txt` first) and the `wallarm-ui` skill, which builds a component the design system lacks on these primitives and the DS recipes, makes it agent-ready and checks it.
 
 1. Install the skill: `npx skills@latest add wallarm/design-system --skill wallarm-ui`. Or point the agent at the copy matching the installed version, `node_modules/@wallarm-org/behaviors/skills/wallarm-ui/SKILL.md`.
-2. Wire the DS MCP in `.mcp.json` under the key `@wallarm-org/mcp` (`npx -y @wallarm-org/mcp`), for the design system's components, guidelines and tokens.
+2. Wire the DS MCP in `.mcp.json` under the key `@wallarm-org/mcp` (`npx -y @wallarm-org/mcp`), for the design system's components, guidelines and tokens, what each component's tests guarantee, and token contrast.
 3. Add this to the repo's `AGENTS.md` (or `CLAUDE.md`):
 
 ```md

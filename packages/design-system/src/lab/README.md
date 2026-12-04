@@ -737,6 +737,20 @@ Plan: `docs/superpowers/plans/2026-12-03-agent-toolkit-phase3-input-family.md`; 
   Backlog rows: "FilterInput twin on tokenInput + triggerMenu", "ChatInput `/` and `@` on
   triggerMenu".
 
+## Better than UI SDK (agent toolkit phase 4)
+
+Plan: `docs/superpowers/plans/2026-12-03-agent-toolkit-phase4-better-than.md`.
+
+- **Checked against DS in a browser**: `lab:a11y` (above) and the DS e2e scenarios ported as
+  `<Name>.scenarios.test.tsx`. `leaks.test.tsx` opens and closes every overlay twin 200 times;
+  `agentView.test.tsx` checks that an agent can reach what it lists in every story.
+- **New on the twins**, off by default: `dismissible` / `onDismissAttempt` on Dialog, Drawer and
+  Popover, and an async `action` on a Dialog's or Drawer's close part (`API_CONVENTIONS.md` §7).
+- **Compositions** (`Recipes/`): AttackLog, RuleTable, IncidentTimeline and FilterBuilder. The MCP
+  server serves them as `get_example({ component: 'compositions', example: 'AttackLog' })`.
+- **Size**: `pnpm --filter @wallarm-org/design-system size:twins` compares each twin with its DS
+  component; it only reports.
+
 ## Hand-written instead of a behavior
 
 Several widgets repeat the same code, which makes each one a candidate for a behavior:

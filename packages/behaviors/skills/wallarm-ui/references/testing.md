@@ -56,7 +56,7 @@ it('Rating passes checkComponent', async () => {
 });
 ```
 
-In the design-system repo, `pnpm check:component <path>` runs the tests that call `checkComponent`, `compiler:audit` and Biome in one command, and exits non-zero when one fails.
+In the design-system repo, `pnpm check:component <path>` runs the tests that call `checkComponent`, `compiler:audit`, Biome and axe in one command, and exits non-zero when one fails. The axe step opens the component's stories in a real browser, so it needs Storybook running: without it the step prints SKIP and nothing was checked. In another repo, run axe on the page with the tool the project has.
 
 ## Test a primitive
 
@@ -89,6 +89,10 @@ it('renders on the server and works in both directions', async () => {
 - `view.announced` holds what screen readers heard. Call `await settle()` (imported from the same entry) before reading delayed work. Always `unmount`.
 - `view.rerender({ disabled: false })` is a parent's next render. Test each option a parent may change later, disabled to enabled above all: Tab and the arrows must work after it.
 - `checkPattern(element, pattern)` checks roles, names, states, id references and the pattern's keys, and throws one error listing every problem. Open a menu or dialog before checking it, and give a menu safe items: its check presses Enter on one.
+
+## Leaks
+
+A component that listens to the page, like an overlay or a drag, gives everything back when it closes. `trackLeaks()` counts listeners, animation frames, observers and open layers; open and close it many times, then expect `leaked(before, after)` to be `[]`. [Testing](../../../docs/guides/testing.md#leaks) has the helper.
 
 ## Break it on purpose
 

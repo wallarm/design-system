@@ -9,6 +9,7 @@ A behavior is one job a component does — one tab stop with arrow keys, a selec
 | Open items (accordion, tree) | `createDisclosure(ctx, { key, multiple, collapsible })` | trigger `press` |
 | Escape, outside press, nesting, `--layer-index` | `pushLayer({ preset, element, onDismiss })` | content `bind` while open |
 | Stay mounted until the exit animation ends | `whenExitEnds(el, done)` | content `bind`, after a close |
+| A panel that animates open and shut, and that find in page can open | `bindPanel(el, panel)` | panel `bind`, `hiddenAttrs` in `attrs` ([example](define-a-primitive.md#a-panel-that-opens-and-closes)) |
 | Focus kept inside a modal | `trapFocus`, `inertOutside`, `lockScroll` | content `bind` while open |
 | Positioning next to a trigger | `autoPosition` | positioner `bind` |
 | A highlight over options, filtered by a query | `createListbox(ctx, { key, query, filter })` | option `bind`, `attrs`, `present`; the focused element's `keydown` |

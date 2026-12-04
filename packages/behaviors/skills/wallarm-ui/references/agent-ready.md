@@ -37,6 +37,9 @@ The full page is [Agents](../../../docs/guides/agents.md) (`node_modules/@wallar
    | `secret: true` | Its value must never reach a model, like a PIN. |
    | `commitsItself: true` | It fires its own commit, like an OTP input when its last cell fills. |
 
+6. **An agent may propose what a person decides.** For a choice a person should see first, like a theme or a layout, give the primitive a `preview` action ([`createPreview`](../../../docs/behaviors/preview.md)): the agent shows an option on the real control, and the value changes only when the person keeps it.
+7. **Unsaved work survives an agent.** An agent closing a dialog is a dismissal, so `dismissible={false}` refuses it and `onDismissAttempt` hears `source: 'agent'`.
+
 ## Connect the bridge
 
 Create the bridge once, in the browser, before the page renders:

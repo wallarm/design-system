@@ -20,6 +20,7 @@ Pick the WAI-ARIA pattern from the Authoring Practices and write down its roles,
 - **Controls that stop applying.** A control that may hold focus while it can't act is `aria-disabled`, not `disabled`: `disabled` drops focus to the page.
 - **Keys with no APG rule.** Pick one, and say which in your report.
 - **What an agent may call.** Which api methods are actions a person takes? They go in `agent.actions`.
+- **Work that takes time or can be lost.** A button whose handler returns a Promise [waits for it](customize-a-behavior.md#wait-for-a-handler), and an overlay holding unsaved work [refuses to be dismissed](customize-a-behavior.md#refuse-a-dismissal).
 
 The rating below is an APG radio group: one tab stop, arrows move and select (selection follows focus), Home and End go to the ends, and an agent may `setValue`. As in any radio group, a person can't clear it; a parent can, with `value={0}`. It isn't the `radioGroup` primitive, since its value is a number and every star up to the checked one is filled, where a `radioGroup` item only knows whether it's checked itself.
 
@@ -178,7 +179,7 @@ export function Rating({ max = 5, className, 'data-testid': testId, ...props }: 
 
 ## 5. Check It
 
-`checkComponent` renders the component through your function with a `data-testid` and a `data-analytics-id` and checks where they land, its names, its conventions, its WAI-ARIA pattern, and, with a `fixture` of the primitive, its server render and right-to-left keys. Add your own tests for what the spec decided ([Testing](testing.md)), then break each behavior once to see a test fail. In the design-system repo, finish with `pnpm check:component <path>`.
+`checkComponent` renders the component through your function with a `data-testid` and a `data-analytics-id` and checks where they land, its names, its conventions, its WAI-ARIA pattern, and, with a `fixture` of the primitive, its server render and right-to-left keys. Add your own tests for what the spec decided ([Testing](testing.md)), then break each behavior once to see a test fail. In the design-system repo, finish with `pnpm check:component <path>`: with Storybook running, it also runs axe on the component's stories.
 
 ```tsx title="Rating.test.tsx"
 import { expect, it } from '@rstest/core';

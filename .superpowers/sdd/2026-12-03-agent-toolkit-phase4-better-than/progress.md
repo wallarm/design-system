@@ -242,3 +242,39 @@ Minors: packages/behaviors/src/behaviors/indicator.ts:90: the TSDoc example, whi
 Task 25 notes (implementer):
   Size: no budget changed.
   Rulings: Ruling: `labStory` renders a story whole when it has no DS copy, and the test renders stories through it — the DS copies throw (Progress Values) and log errors that aren't the lab's — cost if wrong: one line | Ruling: an item's `aria-label`, also the one on a radio's input, now names it before its text — the agent listed icon-only segments as "" or by their badge, and refused them — cost if wrong: two lines in `renderedItems` | Ruling: both of upstream's rules and the `console.error` check run in one test per story — each needs the story rendered, and 542 tests take 27 s — cost if wrong: split it | Ruling: animation frames are timeouts in that test — the agent waits for frames, which took 90 s — cost if wrong: two lines | Ruling: an agent told that a canceled switch didn't take is right (`primitives/Tabs VetoChange`), and so are four Accordion stories that title every section the same, as DS — exempt — cost if wrong: new titles | Ruling: the lab Textarea `WithFooter` story has one named menu button where DS nests a button in a button — `lab:a11y` accepts the difference — cost if wrong: revert the story | Ruling: the ToggleGroup stories' repeated labels changed ("Small Active") — lab-only stories, no DS copy — cost if wrong: four labels
+
+Task 25: complete (commits e7d34ad..ac4f927, review clean; rounds 0)
+Rulings: Ruling: `labStory` renders a story whole when it has no DS copy, and the test renders every story through it — the DS copies throw (Progress Values) and log errors that aren't the lab's — cost if wrong: one line | Ruling: an item's `aria-label`, also the one on a radio's input, now names it before its text — the agent listed icon-only segments as an empty string or by their badge, and refused them — cost if wrong: two lines in `renderedItems` | Ruling: both of upstream's rules and the console.error check run in one test per story — each needs the story rendered — cost if wrong: split it | Ruling: animation frames are timeouts in that test — the agent waits for frames, and the file took 90 s instead of 27 s — cost if wrong: two lines | Ruling: `primitives/Tabs VetoChange` and four Accordion stories are exempt — an agent is rightly told a canceled switch didn't take, and the Accordion stories give every section the same title, as DS does — cost if wrong: new titles | Ruling: the lab Textarea `WithFooter` story has one named menu button where DS nests a button in a button, and lab:a11y accepts the difference — the nested button logged an error — cost if wrong: revert the story | Ruling: the repeated labels in the ToggleGroup stories changed ("Small Active") — they are lab-only stories with no DS copy — cost if wrong: four labels
+Minors: packages/design-system/src/lab/agentView.test.tsx:108: an exempt story is only checked with `expect(found).not.toEqual(none)`, so any failure satisfies it. A new `console.error` or an unreachable label in the 5 exempt stories goes unseen, though each exemption's reason covers only `untaken`. Still assert `unreached` and `errors` are empty there, and require only `untaken` to be non-empty. | packages/design-system/src/lab/SegmentedTabs/SegmentedTabs.stories.tsx:150 (WithIcons): the icon-only `vue` tab got an `aria-label`, but the `svelte` tab beside it (icon plus NumericBadge) is still named only "1" for an agent and a screen reader. The test passes because "1" is unique. Add `aria-label='Svelte'`.
+
+Task 26 notes (implementer):
+  Size: no package code changed.
+  Rulings: Ruling: the `bindPanel` example is in `define-a-primitive.md`, which the brief doesn't list — `compose-behaviors.md` has 430 bytes left under its page budget, and gets a table row that links there — cost if wrong: move one section | Ruling: dismissal and async buttons are one section each in `customize-a-behavior.md`, and `build-a-component.md` links to them — its last two snippets must stay the rating and its test — cost if wrong: move two sections | Ruling: the root `CLAUDE.md` is unchanged — it doesn't name the `check:component` tiers — cost if wrong: one clause
+
+## Backlog (phase 4 exit)
+
+Phase 3's exit rows that this phase didn't take stay open in its ledger: Select scroll arrows, `setAnchor`, the R334 pipeline merge, the FilterInput and ChatInput twins, multi-value filter tokens, the stick-to-bottom count.
+
+From R353:
+
+- C22: resizable (L2-12, R363), navigation menu, carousel, rating, waterfall.
+- C9: close with reason `anchor-hidden` (R306).
+- L1-23 popup presets (also the rest of L4-04), L1-22 storage, L2-09 button.
+- CodeEditor TextEditorAdapter lands with its twin (the rest of L1-21).
+- Real-browser rerun of the DS specs and screenshots per twin (R364, the rest of L3-06).
+- C25 is dropped: no design asked for it.
+
+From the tasks:
+
+- Swap: the overlay fixes DS parity skips, 9dca5e21, 07fc806f, 359cbf39, ddee2a45 and 28f70b21 (Task 18), and the return-focus titles under R288 and R357 (Task 6).
+- Swap: form reset as upstream has it, for InputOTP and for a controlled value with a default (Task 22).
+- Swap: the lab PasswordInput takes `hideOnLeave` (Task 23, L2-10).
+- R361: a sleep kernel and features loaded on demand, once a size or count budget fails (Task 21).
+- `reads` for the parts inside an item and for groups (Task 21).
+- Mounting 1000 listbox options takes about 7 s in jsdom (Task 21).
+- The history can't put back a single `Select`: its value is paths, which `setValue` refuses (Task 8).
+- `filterCodec`'s `toText` puts no space between two adjacent filters, so they paste back as one wrong filter (Task 15).
+- A controlled lab Slider passes `value` and `defaultValue` and logs WDS-B003 (Task 13).
+- The `lab/Listbox` test "a match renders its row with data-found, until a press in the list" is flaky: WDS-B010 from a row just rendered (Tasks 3 and 18).
+- The rest of each MATRIX row marked "partial (phase 4)": L1-12, L1-17, L1-40, L1-41, L2-08, L2-14, X-12, X-13.
+- The reviewers' open minors are the `Minors:` lines above.
