@@ -56,7 +56,7 @@ import { createParts } from '@wallarm-org/behaviors/react';
 
 `createParts(primitive, { root: 'div', item: 'button' })` returns `Root` and one part per slot, typed from the primitive: the Root takes the options as props, each other part its slot's props. Write a part of your own with `usePart` only when it renders something the slot can't, like a list from data; `useNearest(primitive)` reads the nearest instance. The component only renders: no key handlers, focus moves, ARIA or `data-slot` in it. Then:
 
-- the root takes `data-testid`, and each part gets `{testId}--{slot}` (plus its key when repeated);
+- the root takes `data-testid`, and each part gets `{testId}--{slot}`; repeated parts all derive the same one, so pass each its key yourself (`{testId}--star-3`);
 - every other prop spreads onto the root or the real interactive part, never filtered;
 - the class strings come from the recipes, in one `classes.ts` ([styles.md](styles.md)).
 
