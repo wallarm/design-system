@@ -1,0 +1,389 @@
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
+// Ours: the slot helpers of `foundation/lists/listbox-parts.ts` and `listbox-popup.ts` that
+// autocomplete needs, as plain slot definitions for our `definePrimitive` (`attrs`, `bind`, `props`
+// through `slotProps`; no `live`, `keys`, `roles` or `connect`). Ids come from `view.id`. A flag a
+// part keeps while bound is a store write in `bind` and its cleanup (`flagWhileBound`,
+// `keyWhileBound`). Not ported here: the form root and hidden inputs (C10, a later step), the item
+// indicator, the arrow (R338), the content's sheet and positioning (each primitive wires our
+// overlay), `warnIfUnnamed` (the kernel's `checkName` warns for every unnamed combobox) and
+// `stashContent` (web components).
+// Parts the listbox components share: item registration, groups and their
+// labels, separators, the empty and status messages of a filtered list, and the
+// list inside a popup.
+import type { AsyncOptionsStatus } from '../behaviors/asyncOptions';
+import { labelElements } from '../kernel/accessibleName';
+import { slotProps } from '../kernel/definePrimitive';
+import type { SlotDefinition, Store } from '../kernel/types';
+import type { ItemMeta, Listbox, ListEmptyState, ListStatusState } from './listboxEngine';
+import type { ListData } from './listData';
+
+// What a control keeps for its form.
+type FormState = {
+  disabled: boolean;
+  formDisabled: boolean;
+  readOnly: boolean;
+  required: boolean;
+};
+
+// Disabled by itself or by a `<fieldset>` (upstream `forms/form` `isDisabled`).
+const isDisabled = (state: { disabled: boolean; formDisabled: boolean }): boolean =>
+  state.disabled || state.formDisabled;
+
+// Disabled or read-only: nothing can be cleared or removed.
+const isLocked = (state: Omit<FormState, 'required'>): boolean =>
+  isDisabled(state) || state.readOnly;
+
+// The form state every part of the control reflects.
+const formAttrs = (state: FormState) => ({
+  'data-disabled': isDisabled(state) ? '' : undefined,
+  'data-readonly': state.readOnly ? '' : undefined,
+  'data-required': state.required ? '' : undefined,
+});
+
+// An item's place among all items, for virtualized lists that render only some.
+function positionAttrs(index: number | undefined, listbox: Listbox) {
+  if (index === undefined) {
+    return {};
+  }
+  return {
+    'aria-posinset': String(index + 1),
+    'aria-setsize': String(listbox.entries().length),
+  };
+}
+
+// The props an item registers with.
+type ItemProps = {
+  value: string;
+  label?: string;
+  keywords?: string[];
+  disabled?: boolean;
+  group?: string;
+  index?: number;
+};
+
+// What a list with an input needs from its component for the shared parts:
+// the engine, the latest props of an item, the text it filters by, and
+// whether nothing matches.
+type OptionListApi = {
+  listbox: Listbox;
+  internal: {
+    itemProps: (key: string) => ItemMeta | undefined;
+    filterQuery: () => string;
+    isEmpty: (state: never) => boolean;
+    itemCount: () => number;
+  };
+};
+
+type OptionListState = {
+  items: ListData | undefined;
+  status: AsyncOptionsStatus;
+  query: string;
+};
+
+// Registers an item with the listbox, reading its latest props live, so a
+// changed label or disabled state applies at once.
+function registerItem(
+  el: HTMLElement,
+  {
+    api,
+    key,
+    props,
+  }: {
+    api: Pick<OptionListApi, 'listbox'> & {
+      internal: Pick<OptionListApi['internal'], 'itemProps'>;
+    };
+    key: string;
+    props: ItemMeta;
+  },
+): () => void {
+  return api.listbox.register(key, el, () => {
+    const latest = api.internal.itemProps(key) ?? props;
+    return {
+      value: latest.value,
+      label: latest.label,
+      keywords: latest.keywords,
+      disabled: latest.disabled,
+      group: latest.group,
+      index: latest.index,
+    };
+  });
+}
+
+type GroupLabelsState = { groupLabels: readonly string[] };
+
+// A group is named by its label only while one is in the page, so an
+// unlabeled group points at no missing id.
+const groupLabelledBy = (
+  state: GroupLabelsState,
+  id: (slot: string, key?: string) => string,
+  group: string,
+) => (state.groupLabels.includes(group) ? id('group-label', group) : undefined);
+
+// Ours (`keyWhileBound`): a key in a state list while its part is bound.
+function keyWhileBound<K extends string>(
+  store: Store<Record<K, readonly string[]>>,
+  name: K,
+  key: string,
+) {
+  store.set({ [name]: [...store.get()[name], key] } as unknown as Record<K, readonly string[]>);
+  return () =>
+    store.set({ [name]: store.get()[name].filter(item => item !== key) } as unknown as Record<
+      K,
+      readonly string[]
+    >);
+}
+
+// Ours (`flagWhileBound`): a state flag that's true while its part is bound.
+function flagWhileBound<K extends string>(store: Store<Record<K, boolean>>, name: K) {
+  store.set({ [name]: true } as Record<K, boolean>);
+  return () => store.set({ [name]: false } as Record<K, boolean>);
+}
+
+// A group of items, named by its label, and hidden while none of its items match.
+function optionGroupPart<
+  State extends GroupLabelsState,
+  Api extends { listbox: Listbox },
+>(): SlotDefinition<State, Api, unknown, { id?: string }> {
+  return {
+    // Its id is made for it, and names the group its items and label are in.
+    props: slotProps<{ id?: string }>({ id: 'id' }),
+    role: 'group',
+    attrs: (state, view) => {
+      const key = String(view.key);
+      return {
+        'aria-labelledby': groupLabelledBy(state, view.id, key),
+        hidden: view.api.listbox.groupMatches(key) ? undefined : true,
+      };
+    },
+  };
+}
+
+function groupLabelPart<State extends GroupLabelsState, Api>(): SlotDefinition<
+  State,
+  Api,
+  unknown,
+  { id?: string; group?: string }
+> {
+  return {
+    // Its group is the one it's inside, which every renderer fills in. The
+    // group's id keys it too, so labels of two groups are two parts.
+    props: slotProps<{ id?: string; group?: string }>({
+      id: { kind: 'string', from: 'group.id', required: true },
+      group: { kind: 'string', from: 'group.id', required: true },
+    }),
+    attrs: (_state, view) => ({ id: view.id('group-label', String(view.props.group)) }),
+    bind: (_el, { store, props }) =>
+      keyWhileBound(
+        store as unknown as Store<{ groupLabels: readonly string[] }>,
+        'groupLabels',
+        String(props.group),
+      ),
+  };
+}
+
+// A listbox may only hold options and groups, so separators are hidden from
+// assistive technology. Composed separators hide while the list is filtered.
+function optionSeparatorPart<
+  State extends OptionListState,
+  Api extends OptionListApi,
+>(): SlotDefinition<State, Api> {
+  return {
+    role: 'none',
+    attrs: (state, view) => ({
+      'aria-hidden': 'true',
+      hidden: view.api.internal.filterQuery() && !state.items ? true : undefined,
+    }),
+  };
+}
+
+// Shown while no item matches. It stays in the page, so its message is announced when it appears.
+function emptyPart<State extends OptionListState, Api extends OptionListApi>(): SlotDefinition<
+  State,
+  Api,
+  ListEmptyState
+> {
+  const isEmpty = (state: State, api: Api) =>
+    (api.internal.isEmpty as (state: State) => boolean)(state);
+  return {
+    state: (state, view) => ({
+      loading: state.status === 'loading',
+      empty: isEmpty(state, view.api),
+      query: state.query,
+    }),
+    role: 'status',
+    attrs: (state, view) => ({
+      'aria-live': 'polite',
+      'aria-atomic': 'true',
+      'data-empty': isEmpty(state, view.api) ? '' : undefined,
+      'data-loading': state.status === 'loading' ? '' : undefined,
+    }),
+  };
+}
+
+// A polite live region for loading and result counts. Its content is yours.
+function statusPart<State extends OptionListState, Api extends OptionListApi>(): SlotDefinition<
+  State,
+  Api,
+  ListStatusState
+> {
+  return {
+    state: (state, view) => ({
+      status: state.status,
+      loading: state.status === 'loading',
+      count: view.api.internal.itemCount(),
+    }),
+    role: 'status',
+    attrs: state => ({
+      'aria-live': 'polite',
+      'aria-atomic': 'true',
+      'data-loading': state.status === 'loading' ? '' : undefined,
+    }),
+  };
+}
+
+type FieldState = FormState & { open: boolean };
+
+// What the field and the button that opens the list show.
+const inputState = (state: FieldState) => ({
+  open: state.open,
+  disabled: isDisabled(state),
+  readOnly: state.readOnly,
+  required: state.required,
+});
+
+// The id of the element the field controls: the list part's, or the content's.
+const listId = (state: { listed: boolean }, id: (slot: string) => string): string =>
+  id(state.listed ? 'list' : 'content');
+
+// Ours, until the field name port (`collections/fieldName.ts`, a later step) replaces these: how
+// the field is named when no label part names it. A list labelled by the input itself would be
+// named by the text typed in it.
+type FieldName = { labelledBy: string } | { label: string } | null;
+
+function fieldNameOf(el: HTMLElement, labelId: string): FieldName {
+  const labelledBy = el.getAttribute('aria-labelledby');
+  if (labelledBy && labelledBy !== labelId) {
+    return { labelledBy };
+  }
+  const labels = labelElements(el)
+    .map(label => label.id)
+    .filter(Boolean);
+  if (labels.length) {
+    return { labelledBy: labels.join(' ') };
+  }
+  const label = el.getAttribute('aria-label');
+  return label ? { label } : null;
+}
+
+// A microtask later, like the flags parts set when they bind.
+function bindFieldName(el: HTMLElement, store: Store<{ fieldName: FieldName }>, labelId: string) {
+  queueMicrotask(() => {
+    const next = fieldNameOf(el, labelId);
+    if (JSON.stringify(next) !== JSON.stringify(store.get().fieldName)) {
+      store.set({ fieldName: next });
+    }
+  });
+}
+
+type ListNameState = { labeled: boolean; fieldName: FieldName };
+
+// The label names the list, or else what names the field.
+function listName(state: ListNameState, id: (slot: string) => string) {
+  const named = state.labeled ? null : state.fieldName;
+  return {
+    'aria-labelledby': state.labeled
+      ? id('label')
+      : named && 'label' in named
+        ? undefined
+        : (named?.labelledBy ?? id('input')),
+    'aria-label': named && 'label' in named ? named.label : undefined,
+  };
+}
+
+// The listbox inside the content, when the content holds more than the list.
+function listPart<
+  State extends ListNameState & { listed: boolean; status: AsyncOptionsStatus },
+  Api,
+>(): SlotDefinition<State, Api> {
+  return {
+    role: 'listbox',
+    attrs: (state, view) => ({
+      id: view.id('list'),
+      ...listName(state, view.id),
+      'aria-busy': state.status === 'loading' ? 'true' : undefined,
+    }),
+    bind: (_el, { store }) =>
+      flagWhileBound(store as unknown as Store<{ listed: boolean }>, 'listed'),
+  };
+}
+
+// Upstream `forms/form`: the text fields that keep Enter from submitting a form with no button.
+const blocksImplicitSubmission = new Set([
+  'text',
+  'search',
+  'url',
+  'tel',
+  'email',
+  'password',
+  'date',
+  'month',
+  'week',
+  'time',
+  'datetime-local',
+  'number',
+]);
+
+const defaultButton = (form: HTMLFormElement) =>
+  Array.from(
+    (form.getRootNode() as ParentNode).querySelectorAll<HTMLButtonElement | HTMLInputElement>(
+      'button, input[type=submit], input[type=image]',
+    ),
+  ).find(el => el.form === form && (el.type === 'submit' || el.type === 'image'));
+
+// Submits the form the way Enter in it would: it clicks the default button, or
+// submits a form without one when nothing else claims Enter (upstream `forms/form`; ours: no
+// date segments to leave out).
+function submitImplicitly(form: HTMLFormElement | null | undefined): void {
+  if (!form) {
+    return;
+  }
+  const button = defaultButton(form);
+  if (button) {
+    if (!button.disabled) {
+      button.click();
+    }
+    return;
+  }
+  const blocking = Array.from(form.elements).filter(
+    el => el instanceof HTMLInputElement && blocksImplicitSubmission.has(el.type),
+  );
+  if (blocking.length <= 1) {
+    form.requestSubmit();
+  }
+}
+
+export {
+  bindFieldName,
+  emptyPart,
+  type FieldName,
+  type FormState,
+  flagWhileBound,
+  formAttrs,
+  groupLabelledBy,
+  groupLabelPart,
+  type ItemProps,
+  inputState,
+  isDisabled,
+  isLocked,
+  keyWhileBound,
+  type ListNameState,
+  listId,
+  listName,
+  listPart,
+  optionGroupPart,
+  optionSeparatorPart,
+  positionAttrs,
+  registerItem,
+  statusPart,
+  submitImplicitly,
+};

@@ -14,6 +14,27 @@ import { definePrimitive, type Primitive } from './definePrimitive';
 // The overlays' `onOpenChangeComplete` (L1-07) is new and stays off the DOM too.
 const KEPT: Record<string, string[]> = {
   accordion: ['multiple', 'collapsible', 'headingLevel'],
+  autocomplete: [
+    'onOpenChangeComplete',
+    'onSubmit',
+    'items',
+    'emptyItems',
+    'filter',
+    'inlineComplete',
+    'autoHighlight',
+    'openOnFocus',
+    'submitOnSelect',
+    'status',
+    'onHighlight',
+    'onLoadMore',
+    'announcement',
+    'loop',
+    'disabled',
+    'readOnly',
+    'required',
+    'name',
+    'form',
+  ],
   avatar: [],
   calendar: [
     'mode',

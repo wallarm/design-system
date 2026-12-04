@@ -3,6 +3,7 @@
 // coverage matrix (R308, R309). Outside the build, like all of `src/tests`.
 import {
   accordion,
+  autocomplete,
   avatar,
   calendar,
   canvas,
@@ -50,6 +51,11 @@ export const FIXTURES: Record<string, PrimitiveFixture> = {
     accordion,
     { defaultValue: ['a'] },
     '<root><item value="a"><heading><trigger value="a">A</trigger></heading><content value="a">A panel</content></item><item value="b"><heading><trigger value="b">B</trigger></heading><content value="b">B panel</content></item></root>',
+  ),
+  autocomplete: fixture(
+    autocomplete,
+    {},
+    '<root><input aria-label="City"></input><content><list><item value="a">A</item></list></content></root>',
   ),
   avatar: fixture(
     avatar,

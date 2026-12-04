@@ -30,6 +30,14 @@ export function isApple(): boolean {
   return apple;
 }
 
+/**
+ * Whether this is Android, whose keyboards compose every word (upstream `platform/env.ts`).
+ * @internal
+ */
+export function isAndroid(): boolean {
+  return typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+}
+
 // What to assume before the client is known. Servers render this, and the
 // first client render matches it, so hydration never sees a mismatch.
 export function initialApple(): boolean {
