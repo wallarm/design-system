@@ -15,13 +15,16 @@ src/
 │   ├── format.ts             # Compact props tables, union collapsing, RESPONSE_LIMIT pagination
 │   ├── search-component.ts   # search_component tool: word-based search with scoring + ALIASES map, weak-match cut, searchExamples (matching stories across components)
 │   ├── get-component.ts      # get_component tool (getComponentText, also ds://components/{name}): overview (inlines the guide's Best practices, lists the lead story, then the guide-featured examples) and sections (props, subcomponents, examples, guide, guide/<id>, docs/<Name>, a sub-component); a sub-component name resolves to its owner
-│   ├── get-example.ts        # get_example tool: one example's code, fuzzy name match
+│   ├── get-example.ts        # get_example tool: one example's code, fuzzy name match; `compositions` with behaviors
+│   ├── get-guarantees.ts     # get_component_guarantees: test titles of a component or a behaviors primitive
+│   ├── check-contrast.ts     # check_contrast: WCAG contrast of tokens, utilities or hex
 │   ├── search-token.ts       # search_token tool: token search by name, utility, value, or category; tokenUtilities()
 │   ├── search-icon.ts        # search_icon tool: icon search by name words, ICON_ALIASES and category
 │   ├── get-token-category.ts # get_token_category tool: full category details as markdown
 │   ├── guidelines.ts         # list_guidelines / get_guideline tools (incl. the `stories` section), server instructions, related guidelines
-│   ├── search-primitive.ts   # search_primitive: behaviors primitives + the list-data / menu-data schemas
+│   ├── search-primitive.ts   # search_primitive: behaviors primitives, behaviors + the list-data / menu-data schemas
 │   ├── get-primitive.ts      # get_primitive: overview, sections (parts, options, api, agent, example), schemas
+│   ├── get-behavior.ts       # get_behavior: a behavior's exports with signatures
 │   ├── behaviors-guide.ts    # get_behaviors_guide: behaviors guides and wallarm-ui skill pages
 │   ├── get-recipe.ts         # get_recipe: DS recipes from components.json recipes[]
 │   └── check-component.ts    # check_component: checklist, checkComponent test, the command (runs nothing)
@@ -29,9 +32,9 @@ src/
 │   ├── components.ts     # ds://components resource: markdown table of all components
 │   └── tokens.ts         # ds://tokens resource: all design tokens by category
 └── __tests__/
-    ├── fixtures/components.json  # Minimal test fixture (Button, Alert, Badge)
+    ├── fixtures/components.json  # Minimal test fixture (Button, Alert, Badge, Popover; two compositions)
     ├── fixtures/guidelines.json  # Minimal guidelines fixture (one foundation, one pattern)
-    ├── fixtures/behaviors.json   # Trimmed behaviors.json (listbox, menu, tabs, toolbar; two guides; both schemas)
+    ├── fixtures/behaviors.json   # Trimmed behaviors.json (listbox, menu, tabs, tokenInput, toolbar; the layers behavior; two guides; both schemas)
     ├── fixtures/skills/          # Minimal wallarm-ui skill, laid out like the bundled snapshot
     ├── behaviors.test.ts         # Behaviors tools, loadBehaviors, and the server over InMemoryTransport
     ├── budget.test.ts            # Every component × every mode/example/page under RESPONSE_LIMIT, and every behaviors tool on the real design-system and behaviors dists (skipped when not built)

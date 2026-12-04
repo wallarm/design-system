@@ -1,0 +1,48 @@
+import { describe, expect, it } from '@rstest/core';
+import path from 'path';
+import { parseCompositions } from '../parse-compositions.js';
+
+const SRC = path.resolve(import.meta.dirname, '../../../src');
+
+describe('parseCompositions', () => {
+  const compositions = parseCompositions(SRC);
+  const byName = (name: string) => compositions.find(c => c.name === name);
+
+  it('reads each composition of the lab with its description', () => {
+    expect(compositions.map(c => c.name)).toEqual([
+      'AttackLog',
+      'FilterBuilder',
+      'IncidentTimeline',
+      'RuleTable',
+    ]);
+    expect(byName('AttackLog')?.description).toMatch(/^Use for a stream that keeps growing/);
+  });
+
+  it('the code has what the story needs: public imports and its own declarations', () => {
+    const code = byName('AttackLog')?.code ?? '';
+    expect(code).toContain("from '@wallarm-org/design-system/recipes';");
+    expect(code).toContain("from '@wallarm-org/design-system/icons';");
+    expect(code).toContain("from '@wallarm-org/behaviors/react';");
+    expect(code).toContain('const eventAt = ');
+    expect(code).toContain('// Stands in for');
+    expect(code).toContain('export const AttackLog = () => {');
+    for (const c of compositions)
+      for (const text of [c.code, ...c.files.map(f => f.code)]) {
+        expect(text).not.toMatch(/from '\.\.|StoryFn|\bmeta\b|storybook|Behaviors Lab/);
+      }
+  });
+
+  it('keeps a comment written above a declaration', () => {
+    expect(byName('FilterBuilder')?.code).toContain('// The menu asks for the operator');
+  });
+
+  it('ships the files beside the story', () => {
+    expect(byName('AttackLog')?.files).toEqual([]);
+    expect(byName('RuleTable')?.code).toContain("from './ruleTable.primitive';");
+    const [file, ...rest] = byName('RuleTable')?.files ?? [];
+    expect(rest).toEqual([]);
+    expect(file?.path).toBe('ruleTable.primitive.ts');
+    expect(file?.code).toContain('export const ruleTable = definePrimitive({');
+    expect(file?.code).toContain("from '@wallarm-org/behaviors';");
+  });
+});

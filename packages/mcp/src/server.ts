@@ -6,9 +6,12 @@ import { getComponentListContent } from './resources/components';
 import { getTokensContent } from './resources/tokens';
 import { getBehaviorsGuideText } from './tools/behaviors-guide';
 import { checkComponentText } from './tools/check-component';
+import { contrastText } from './tools/check-contrast';
 import { paginate } from './tools/format';
+import { getBehaviorText } from './tools/get-behavior';
 import { findSubComponentOwner, getComponent, getComponentText } from './tools/get-component';
 import { getExampleText } from './tools/get-example';
+import { getGuaranteesText } from './tools/get-guarantees';
 import { getPrimitiveText, PRIMITIVE_SECTIONS } from './tools/get-primitive';
 import { getRecipeText } from './tools/get-recipe';
 import { formatTokenCategory, getTokenCategory } from './tools/get-token-category';
@@ -20,8 +23,11 @@ import {
 } from './tools/guidelines';
 import { formatSearchResults, searchComponents } from './tools/search-component';
 import { formatIconResults } from './tools/search-icon';
-import { searchPrimitives } from './tools/search-primitive';
+import { resultName, searchPrimitives } from './tools/search-primitive';
 import { searchTokens } from './tools/search-token';
+
+const COMPOSITIONS_HINT =
+  " `component: 'compositions'` has whole components built on @wallarm-org/behaviors and DS recipes (a live log, a table with cell selection, a filter builder, a timeline), each with its files.";
 
 export interface ServerOptions {
   args?: string[];
@@ -138,8 +144,7 @@ export async function createServer(options: ServerOptions): Promise<McpServer> {
   server.registerTool(
     'get_example',
     {
-      description:
-        'Use when you want working code for one usage of a component — copy the pattern instead of guessing composition. Example names come from the `get_component` overview; close names are matched, and a miss lists every example.',
+      description: `Use when you want working code for one usage of a component — copy the pattern instead of guessing composition. Example names come from the \`get_component\` overview; close names are matched, and a miss lists every example.${behaviors ? COMPOSITIONS_HINT : ''}`,
       inputSchema: {
         component: z.string().describe('Component name, e.g. "Table", "LineChart"'),
         example: z
@@ -152,10 +157,38 @@ export async function createServer(options: ServerOptions): Promise<McpServer> {
       annotations: READ_ONLY,
     },
     async ({ component: name, example, page }) => {
+      // Compositions import behaviors, so they are offered only with it (R366).
+      if (behaviors && name.toLowerCase() === 'compositions') {
+        const compositions = { name: 'compositions', examples: metadata.compositions ?? [] };
+        return { content: [{ type: 'text', text: getExampleText(compositions, example, page) }] };
+      }
       const component =
         getComponent(metadata, name) ?? findSubComponentOwner(metadata, name)?.component;
       if (!component) return notFound(name);
       return { content: [{ type: 'text', text: getExampleText(component, example, page) }] };
+    },
+  );
+
+  server.registerTool(
+    'get_component_guarantees',
+    {
+      description:
+        'Use before adding your own handling of focus, keys or dismissal, or when unsure what a component does by itself — lists what its tests check, by their titles.',
+      inputSchema: {
+        name: z
+          .string()
+          .describe(
+            behaviors
+              ? 'Component or behaviors primitive, e.g. "Popover", "tokenInput"'
+              : 'Component name, e.g. "Popover"',
+          ),
+        page: z.number().int().min(1).optional().describe('Page of a paginated response, from 1'),
+      },
+      annotations: READ_ONLY,
+    },
+    async ({ name, page }) => {
+      const text = getGuaranteesText(metadata, behaviors?.metadata, name, page);
+      return text ? { content: [{ type: 'text', text }] } : notFound(name);
     },
   );
 
@@ -239,6 +272,25 @@ export async function createServer(options: ServerOptions): Promise<McpServer> {
     },
     async ({ query }) => ({
       content: [{ type: 'text', text: formatIconResults(metadata, query) }],
+    }),
+  );
+
+  server.registerTool(
+    'check_contrast',
+    {
+      description:
+        'Use when you pair a text or icon color with a background yourself — returns the WCAG contrast ratio and whether it passes AA for text (4.5; icons and text from 24px need 3). A half-transparent background is put on the default surface first. Check both themes.',
+      inputSchema: {
+        foreground: z
+          .string()
+          .describe('Token, Tailwind class or hex, e.g. "text-text-warning", "#bb4d00"'),
+        background: z.string().describe('The same, e.g. "bg-bg-surface-2"'),
+        theme: z.enum(['light', 'dark']).optional().describe('Defaults to light'),
+      },
+      annotations: READ_ONLY,
+    },
+    async ({ foreground, background, theme }) => ({
+      content: [{ type: 'text', text: contrastText(metadata, foreground, background, theme) }],
     }),
   );
 
@@ -334,7 +386,7 @@ export async function createServer(options: ServerOptions): Promise<McpServer> {
       'search_primitive',
       {
         description:
-          'Use when the DS has no component for what you need (a stepper, a rating, a transfer list) — finds the @wallarm-org/behaviors primitive to build it on. Word-based search over primitive names, part names and summaries; also lists the `list-data` and `menu-data` JSON Schemas.',
+          'Use when the DS has no component for what you need (a stepper, a rating, a transfer list) — finds the @wallarm-org/behaviors primitive to build it on, or the behaviors (drag, roving focus, virtual lists) to build your own from. Word-based search over names, part or export names and summaries; also lists the `list-data` and `menu-data` JSON Schemas.',
         inputSchema: {
           query: z.string().describe('What you need, e.g. "tab list", "combobox", "date input"'),
         },
@@ -345,7 +397,9 @@ export async function createServer(options: ServerOptions): Promise<McpServer> {
           const results = searchPrimitives(b.metadata, query).slice(0, 10);
           return results.length === 0
             ? `No primitives found for "${query}". Read \`ds://behaviors\` for the list.`
-            : results.map(r => `- **${r.name}** — ${r.summary}`).join('\n');
+            : results
+                .map(r => `- **${r.name}**${r.kind ? ' (get_behavior)' : ''} — ${r.summary}`)
+                .join('\n');
         }),
     );
 
@@ -365,6 +419,22 @@ export async function createServer(options: ServerOptions): Promise<McpServer> {
       },
       async ({ name, section, page }) =>
         behaviorsText(b => getPrimitiveText(b.metadata, name, section, page)),
+    );
+
+    server.registerTool(
+      'get_behavior',
+      {
+        description:
+          'Use before calling a behavior (`createRovingFocus`, `useVirtualizer`, `shortcuts`) — returns its exports with their signatures and the entry they are imported from.',
+        inputSchema: {
+          name: z
+            .string()
+            .describe('Behavior name from search_primitive, e.g. "layers", or one of its exports'),
+          page: z.number().int().min(1).optional().describe('Page of a paginated response, from 1'),
+        },
+        annotations: READ_ONLY,
+      },
+      async ({ name, page }) => behaviorsText(b => getBehaviorText(b.metadata, name, page)),
     );
 
     server.registerTool(

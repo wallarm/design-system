@@ -592,6 +592,79 @@
       }
     },
     {
+      "name": "tokenInput",
+      "summary": "Token input: a text field with atomic tokens, like mentions and files.",
+      "stability": "experimental",
+      "options": [
+        {
+          "name": "value",
+          "kind": "value",
+          "doc": "The value. Pass it to control the input."
+        },
+        {
+          "name": "defaultValue",
+          "doc": "The value at first, when uncontrolled. A form reset returns to it."
+        }
+      ],
+      "api": [
+        {
+          "name": "getValue",
+          "doc": "The value: text and tokens."
+        },
+        {
+          "name": "setValue",
+          "doc": "Replaces the value as one undoable step. Returns false when canceled or nothing changed. Throws on a value that isn't text and tokens."
+        }
+      ],
+      "reasons": [
+        "cut",
+        "drop",
+        "imperative",
+        "input-change",
+        "item-press",
+        "paste",
+        "redo",
+        "remove-press",
+        "reset",
+        "restore",
+        "undo"
+      ],
+      "parts": [
+        {
+          "slot": "root",
+          "component": "TokenInputRoot",
+          "dataSlot": "token-input",
+          "states": [],
+          "vars": []
+        },
+        {
+          "slot": "editor",
+          "component": "TokenInputEditor",
+          "dataSlot": "token-input-editor",
+          "role": "textbox",
+          "states": [
+            "data-announcer",
+            "data-disabled",
+            "data-empty",
+            "data-readonly",
+            "data-selected",
+            "data-token-id",
+            "data-token-index",
+            "data-token-type",
+            "data-ui-sentinel"
+          ],
+          "vars": []
+        }
+      ],
+      "agent": {
+        "actions": ["setValue", "insert", "removeToken", "clear"],
+        "closed": false,
+        "reveals": false,
+        "secret": false
+      },
+      "guarantees": ["Enter calls onSubmit with the value"]
+    },
+    {
       "name": "toolbar",
       "summary": "APG toolbar: mixed controls (buttons, links, a nested toggle group with `rovingFocus: false`) with one tab stop, arrows along the orientation, Home/End. The stop stays on the item focused last. Items take no `press`: each control acts natively (a button clicks, a link follows).",
       "stability": "experimental",
@@ -703,6 +776,47 @@
           "doc": "The report as one line per check: `PASS|FAIL|SKIP <check>: …`.",
           "stability": "experimental",
           "entry": "./testing"
+        }
+      ]
+    },
+    {
+      "name": "layers",
+      "file": "src/behaviors/layers.ts",
+      "summary": "Only `bindPersistentLayer`, `persistentLayers` and `keep` are UI SDK's (`platform/layers.ts`); the rest is the kernel's own, after Zag's dismissable layers. Every open overlay is a layer on one stack, shared by every copy of this package on the page. Layers nest through a logical parent, not the DOM, so a popup portaled elsewhere still counts as inside the one that opened it. Escape, outside presses and outside focus go to the right layer, the way Ark's (Zag's) dismissable layers send them.",
+      "exports": [
+        {
+          "name": "activeLayers",
+          "kind": "function",
+          "signature": "function activeLayers(): readonly Layer[]",
+          "doc": "The open layers, oldest first, from every copy of the package.",
+          "stability": "experimental",
+          "entry": "."
+        },
+        {
+          "name": "Layer",
+          "kind": "interface",
+          "signature": "interface Layer",
+          "members": [
+            {
+              "signature": "readonly preset: LayerPreset",
+              "doc": ""
+            },
+            {
+              "signature": "readonly owner?: string",
+              "doc": "`LayerOptions.owner`. Absent on an older copy's layer."
+            }
+          ],
+          "doc": "",
+          "stability": "experimental",
+          "entry": "."
+        },
+        {
+          "name": "LayerPreset",
+          "kind": "type",
+          "signature": "type LayerPreset = 'popover' | 'tooltip' | 'dialog';",
+          "doc": "",
+          "stability": "experimental",
+          "entry": "."
         }
       ]
     }

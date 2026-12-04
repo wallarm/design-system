@@ -7,6 +7,7 @@ import { behaviorsIndex, loadBehaviors } from '../behaviors';
 import { getBehaviorsGuideText } from '../tools/behaviors-guide';
 import { checkComponentText } from '../tools/check-component';
 import { paginate, RESPONSE_LIMIT } from '../tools/format';
+import { getBehaviorText } from '../tools/get-behavior';
 import {
   componentSections,
   exampleEntries,
@@ -15,6 +16,7 @@ import {
   getComponent,
 } from '../tools/get-component';
 import { getExampleText } from '../tools/get-example';
+import { getGuaranteesText } from '../tools/get-guarantees';
 import { getPrimitiveText, PRIMITIVE_SECTIONS } from '../tools/get-primitive';
 import { getRecipeText } from '../tools/get-recipe';
 import { formatTokenCategory } from '../tools/get-token-category';
@@ -76,6 +78,19 @@ describe.skipIf(!hasRealMetadata)('response budget (real metadata)', () => {
       expect(c).toBeDefined();
       expect(formatComponent(c!, {})).not.toContain('Page 1/');
     }
+  });
+
+  it('every list of guarantees and every composition stays under the limit', () => {
+    for (const c of metadata.components)
+      for (const text of allPages(
+        page => getGuaranteesText(metadata, undefined, c.name, page) ?? '',
+      ))
+        expect(text.length).toBeLessThanOrEqual(RESPONSE_LIMIT);
+    const compositions = { name: 'compositions', examples: metadata.compositions ?? [] };
+    expect(compositions.examples.length).toBeGreaterThan(0);
+    for (const { name } of compositions.examples)
+      for (const text of allPages(page => getExampleText(compositions, name, page)))
+        expect(text.length).toBeLessThanOrEqual(RESPONSE_LIMIT);
   });
 
   it('every token category stays under the limit', () => {
@@ -198,6 +213,7 @@ describe.skipIf(!hasRealMetadata)('response budget (real metadata)', () => {
 });
 
 const REAL_BEHAVIORS = path.resolve(__dirname, '../../../behaviors/dist/metadata/behaviors.json');
+const noComponents = { version: '0.0.0', generatedAt: '', components: [], tokens: [] };
 const hasRealBehaviors = fs.existsSync(REAL_BEHAVIORS);
 
 // Runs against the built behaviors package (`pnpm --filter @wallarm-org/behaviors build`).
@@ -215,6 +231,9 @@ describe.skipIf(!hasRealBehaviors)('response budget (real behaviors metadata)', 
     for (const p of metadata.primitives)
       for (const section of [undefined, ...PRIMITIVE_SECTIONS])
         under(page => getPrimitiveText(metadata, p.name, section, page));
+    for (const p of metadata.primitives)
+      under(page => getGuaranteesText(noComponents, metadata, p.name, page) ?? '');
+    for (const b of metadata.behaviors) under(page => getBehaviorText(metadata, b.name, page));
     for (const name of ['list-data', 'menu-data']) {
       under(page => getPrimitiveText(metadata, name, 'schema', page));
       expect(getPrimitiveText(metadata, name, 'schema')).not.toContain('Page 1/');

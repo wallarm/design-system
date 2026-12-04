@@ -15,6 +15,8 @@ import { behaviorsIndex, loadBehaviors } from '../behaviors';
 import { createServer } from '../server';
 import { getBehaviorsGuideText } from '../tools/behaviors-guide';
 import { checkComponentText } from '../tools/check-component';
+import { getBehaviorText } from '../tools/get-behavior';
+import { getGuaranteesText } from '../tools/get-guarantees';
 import { getPrimitiveText } from '../tools/get-primitive';
 import { getRecipeText } from '../tools/get-recipe';
 import { BEHAVIORS_ROUTING } from '../tools/guidelines';
@@ -41,6 +43,14 @@ describe('search_primitive', () => {
   it('lists the two data schemas by name', () => {
     expect(searchPrimitives(metadata, 'menu data')[0]?.name).toBe('menu-data');
     expect(searchPrimitives(metadata, 'list data').map(r => r.name)).toContain('list-data');
+  });
+
+  it('finds behaviors, by name and by what they export', () => {
+    expect(searchPrimitives(metadata, 'layers')[0]).toMatchObject({
+      name: 'layers',
+      kind: 'behavior',
+    });
+    expect(searchPrimitives(metadata, 'layer preset').map(r => r.name)).toContain('layers');
   });
 
   it('finds nothing for an unrelated query', () => {
@@ -83,6 +93,41 @@ describe('get_primitive', () => {
 
   it('a primitive has no schema section', () => {
     expect(getPrimitiveText(metadata, 'tabs', 'schema')).toContain('list-data');
+  });
+});
+
+describe('get_behavior', () => {
+  it("lists a behavior's exports with their signatures", () => {
+    const text = getBehaviorText(metadata, 'layers');
+    expect(text).toContain("type LayerPreset = 'popover' | 'tooltip' | 'dialog'");
+    expect(text).toContain("from '@wallarm-org/behaviors'");
+    expect(text).toContain('`readonly preset: LayerPreset`');
+  });
+
+  it('finds the behavior of an export', () => {
+    expect(getBehaviorText(metadata, 'activeLayers')).toBe(getBehaviorText(metadata, 'Layers'));
+  });
+
+  it('an unknown name suggests close ones', () => {
+    expect(getBehaviorText(metadata, 'layer stack')).toMatch(/not found[\s\S]*layers/);
+  });
+
+  it('get_primitive points at a behavior of that name', () => {
+    expect(getPrimitiveText(metadata, 'layers')).toContain('`layers` (get_behavior)');
+  });
+});
+
+describe('get_component_guarantees', () => {
+  it("lists a primitive's, and both when a component shares its name", () => {
+    const text = getGuaranteesText(ds, metadata, 'tokenInput');
+    expect(text).toContain('- Enter calls onSubmit with the value');
+    const primitives = [
+      ...metadata.primitives,
+      { ...metadata.primitives[0]!, name: 'popover', guarantees: ['focus returns'] },
+    ];
+    const both = getGuaranteesText(ds, { ...metadata, primitives }, 'popover');
+    expect(both).toContain('Should close popover via Escape key');
+    expect(both).toContain('- focus returns');
   });
 });
 
@@ -228,6 +273,7 @@ describe('loadBehaviors', () => {
     expect(text).toContain('`build-a-component`');
     expect(text).toContain('`list-data`');
     expect(text).toContain('`menu-data`');
+    expect(text).toContain('`layers`');
   });
 
   it('the instructions sentence names every behaviors tool', () => {
@@ -268,9 +314,12 @@ describe('server', () => {
         'search_component',
         'search_primitive',
         'get_primitive',
+        'get_behavior',
         'get_behaviors_guide',
+        'get_component_guarantees',
         'get_recipe',
         'check_component',
+        'check_contrast',
       ]),
     );
     expect(client.getInstructions()).toContain(BEHAVIORS_ROUTING);
@@ -287,6 +336,19 @@ describe('server', () => {
       arguments: { query: 'Button' },
     });
     expect((search.content as { text: string }[])[0]?.text).toContain('Button');
+
+    const ask = async (name: string, args: Record<string, string>) =>
+      ((await client.callTool({ name, arguments: args })).content as { text: string }[])[0]?.text;
+    const example = await ask('get_example', { component: 'compositions', example: 'RuleTable' });
+    expect(example).toContain("from './ruleTable.primitive';");
+    expect(example).toContain('### ruleTable.primitive.ts\n\n```ts\nimport { definePrimitive }');
+    expect(await ask('get_example', { component: 'Compositions', example: 'x' })).toContain(
+      '`AttackLog`, `RuleTable`',
+    );
+    expect(await ask('get_component_guarantees', { name: 'tokenInput' })).toContain('Enter calls');
+    expect(await ask('search_primitive', { query: 'layers' })).toContain(
+      '**layers** (get_behavior)',
+    );
 
     const resource = await client.readResource({ uri: 'ds://behaviors' });
     expect((resource.contents[0] as { text: string }).text).toContain('`listbox`');
@@ -311,14 +373,24 @@ describe('server', () => {
 
     const tools = (await client.listTools()).tools.map(t => t.name);
     expect(tools).toContain('get_recipe');
+    expect(tools).toContain('check_contrast');
+    expect(tools).toContain('get_component_guarantees');
     for (const tool of [
       'search_primitive',
       'get_primitive',
+      'get_behavior',
       'get_behaviors_guide',
       'check_component',
     ])
       expect(tools).not.toContain(tool);
     expect(client.getInstructions()).not.toContain('@wallarm-org/behaviors');
+    const example = await client.callTool({
+      name: 'get_example',
+      arguments: { component: 'compositions', example: 'AttackLog' },
+    });
+    expect((example.content as { text: string }[])[0]?.text).toContain(
+      'Component "compositions" not found.',
+    );
     const resources = (await client.listResources()).resources.map(r => r.uri);
     expect(resources).not.toContain('ds://behaviors');
 

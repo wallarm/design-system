@@ -35,13 +35,31 @@
           "description": "Show loading state",
           "defaultValue": "false"
         },
-        { "name": "disabled", "type": "boolean", "required": false },
-        { "name": "fullWidth", "type": "boolean", "required": false }
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "fullWidth",
+          "type": "boolean",
+          "required": false
+        }
       ],
       "variants": [
-        { "name": "variant", "options": ["primary", "outline", "ghost", "secondary"] },
-        { "name": "color", "options": ["brand", "neutral", "neutral-alt", "destructive"] },
-        { "name": "size", "options": ["small", "medium", "large"], "defaultValue": "large" }
+        {
+          "name": "variant",
+          "options": ["primary", "outline", "ghost", "secondary"]
+        },
+        {
+          "name": "color",
+          "options": ["brand", "neutral", "neutral-alt", "destructive"]
+        },
+        {
+          "name": "size",
+          "options": ["small", "medium", "large"],
+          "defaultValue": "large"
+        }
       ],
       "subComponents": [],
       "examples": [
@@ -92,11 +110,23 @@
       "subComponents": [
         {
           "name": "AlertIcon",
-          "props": [{ "name": "color", "type": "AlertColor", "required": false }]
+          "props": [
+            {
+              "name": "color",
+              "type": "AlertColor",
+              "required": false
+            }
+          ]
         },
         {
           "name": "AlertClose",
-          "props": [{ "name": "color", "type": "AlertColor", "required": false }]
+          "props": [
+            {
+              "name": "color",
+              "type": "AlertColor",
+              "required": false
+            }
+          ]
         },
         {
           "name": "AlertTitle",
@@ -115,15 +145,40 @@
       "description": "Badge component for status labels and tags.",
       "importPath": "@wallarm-org/design-system/Badge",
       "props": [
-        { "name": "variant", "type": "'default' | 'dotted'", "required": false },
-        { "name": "size", "type": "'medium' | 'large'", "required": false },
-        { "name": "color", "type": "BadgeColor", "required": false }
+        {
+          "name": "variant",
+          "type": "'default' | 'dotted'",
+          "required": false
+        },
+        {
+          "name": "size",
+          "type": "'medium' | 'large'",
+          "required": false
+        },
+        {
+          "name": "color",
+          "type": "BadgeColor",
+          "required": false
+        }
       ],
       "variants": [
-        { "name": "variant", "options": ["default", "dotted"], "defaultValue": "default" },
-        { "name": "size", "options": ["medium", "large"] },
-        { "name": "type", "options": ["solid", "secondary", "outline", "text", "text-color"] },
-        { "name": "color", "options": [] }
+        {
+          "name": "variant",
+          "options": ["default", "dotted"],
+          "defaultValue": "default"
+        },
+        {
+          "name": "size",
+          "options": ["medium", "large"]
+        },
+        {
+          "name": "type",
+          "options": ["solid", "secondary", "outline", "text", "text-color"]
+        },
+        {
+          "name": "color",
+          "options": []
+        }
       ],
       "subComponents": [],
       "examples": [
@@ -132,6 +187,20 @@
           "code": "({ ...args }) => <Badge {...args}>Badge</Badge>"
         }
       ]
+    },
+    {
+      "name": "Popover",
+      "importPath": "@wallarm-org/design-system/Popover",
+      "props": [],
+      "variants": [],
+      "subComponents": [
+        {
+          "name": "PopoverContent",
+          "props": []
+        }
+      ],
+      "examples": [],
+      "guarantees": ["Should open popover via click", "Should close popover via Escape key"]
     }
   ],
   "tokens": [
@@ -139,18 +208,104 @@
       "name": "colors-primary",
       "description": "Primary brand colors",
       "tokens": [
-        { "name": "--color-slate-50", "value": "#f8fafc" },
-        { "name": "--color-slate-900", "value": "#0f172b" },
-        { "name": "--color-w-orange-500", "value": "#ff6633" }
+        {
+          "name": "--color-slate-50",
+          "value": "#f8fafc"
+        },
+        {
+          "name": "--color-slate-900",
+          "value": "#0f172b"
+        },
+        {
+          "name": "--color-w-orange-500",
+          "value": "#ff6633"
+        }
       ]
     },
     {
       "name": "spacing",
       "description": "Spacing scale values",
       "tokens": [
-        { "name": "--spacing-4", "value": "4px" },
-        { "name": "--spacing-8", "value": "8px" },
-        { "name": "--spacing-16", "value": "16px" }
+        {
+          "name": "--spacing-4",
+          "value": "4px"
+        },
+        {
+          "name": "--spacing-8",
+          "value": "8px"
+        },
+        {
+          "name": "--spacing-16",
+          "value": "16px"
+        }
+      ]
+    },
+    {
+      "name": "colors-other",
+      "tokens": [
+        {
+          "name": "--color-white",
+          "value": "#ffffff"
+        }
+      ]
+    },
+    {
+      "name": "colors-secondary",
+      "tokens": [
+        {
+          "name": "--color-w-orange-300",
+          "value": "#ffa985"
+        },
+        {
+          "name": "--color-amber-300",
+          "value": "#ffd230"
+        },
+        {
+          "name": "--color-amber-700",
+          "value": "#bb4d00"
+        }
+      ]
+    },
+    {
+      "name": "semantic",
+      "tokens": [
+        {
+          "name": "--color-text-primary",
+          "value": "var(--color-slate-900)"
+        },
+        {
+          "name": "--color-text-warning",
+          "value": "var(--color-amber-700)"
+        },
+        {
+          "name": "--color-bg-surface-2",
+          "value": "var(--color-white)"
+        },
+        {
+          "name": "--color-states-brand-active",
+          "value": "--alpha(var(--color-w-orange-500) / 12%)"
+        }
+      ]
+    },
+    {
+      "name": "semantic-dark",
+      "tokens": [
+        {
+          "name": "--color-text-primary",
+          "value": "var(--color-slate-50)"
+        },
+        {
+          "name": "--color-text-warning",
+          "value": "var(--color-amber-300)"
+        },
+        {
+          "name": "--color-bg-surface-2",
+          "value": "#141829"
+        },
+        {
+          "name": "--color-states-brand-active",
+          "value": "--alpha(var(--color-w-orange-300) / 12%)"
+        }
       ]
     }
   ],
@@ -184,6 +339,25 @@
       "defaults": {},
       "source": "src/utils/cn.ts",
       "import": "@wallarm-org/design-system/recipes"
+    }
+  ],
+  "compositions": [
+    {
+      "name": "AttackLog",
+      "description": "Use for a stream that keeps growing.",
+      "code": "import { useVirtualizer } from '@wallarm-org/behaviors/react';\n\nexport const AttackLog = () => null;",
+      "files": []
+    },
+    {
+      "name": "RuleTable",
+      "description": "Use when people take values out of a table in blocks.",
+      "code": "import { RuleTableRoot } from './ruleTable.primitive';\n\nexport const RuleTable = () => <RuleTableRoot rows={[]} />;",
+      "files": [
+        {
+          "path": "ruleTable.primitive.ts",
+          "code": "import { definePrimitive } from '@wallarm-org/behaviors';\n\nexport const ruleTable = definePrimitive({ name: 'rule-table' });"
+        }
+      ]
     }
   ]
 }
