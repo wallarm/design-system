@@ -42,6 +42,7 @@ import type {
   Store,
 } from '../../kernel/types';
 import { textFieldAdapter } from '../../text/caret';
+import { fuzzyFilter } from '../../text/fuzzy';
 import type { TextEditorAdapter, TextRect, TokenInsert } from '../../text/textEditor';
 import {
   contentUpdate,
@@ -124,8 +125,12 @@ export type TriggerDefinition = TriggerRule & {
   type?: string;
   /** Suggestions as data, or a loader given the query and an AbortSignal. Without them, the composed items show. */
   items?: TriggerMenuData | TriggerItemsLoader;
-  /** How typing narrows data items. Loaded items aren't filtered. Defaults to `"contains"`. */
-  filter?: ListFilter;
+  /**
+   * How typing narrows data items: `"contains"`, `"startsWith"`, `"fuzzy"`, a function of the item
+   * and the query that returns a score or a boolean, or `false`. Loaded items aren't filtered.
+   * Defaults to `"contains"`.
+   */
+  filter?: ListFilter | 'fuzzy';
   /** What replaces the trigger and query. Defaults to a token where the editor takes tokens, else the trigger, the label and a space. */
   insert?: (
     item: TriggerMenuDataItem,
@@ -315,6 +320,10 @@ export interface TriggerMenuApi {
 
 type ItemMeta = TriggerMenuItemProps & { group?: string };
 type TextProps = { text?: boolean };
+type ListProps = {
+  /** Props for each data item's part, e.g. a `className`. Read by renderers. */
+  itemProps?: (item: TriggerMenuDataItem | string) => Record<string, unknown>;
+};
 type ContentProps = {
   side?: 'top' | 'right' | 'bottom' | 'left';
   align?: 'start' | 'center' | 'end';
@@ -447,17 +456,20 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
     return !!level?.item && !argumentOf(level)?.items;
   };
 
+  // Ours: `'fuzzy'` is the fuzzy scorer and scores rank, as in combobox and autocomplete.
+  const filter = (): ListFilter => {
+    const level = levels.current();
+    const own = (level && rules()[level.rule]?.filter) ?? 'contains';
+    return isLoader(levelItems()) ? false : own === 'fuzzy' ? fuzzyFilter : own;
+  };
+
   const listbox: Listbox = createFilteredListbox({
     store,
     focus: 'virtual',
     items: () => store.get().items,
     toKey,
-    filter: () => {
-      const level = levels.current();
-      return isLoader(levelItems())
-        ? false
-        : ((level && rules()[level.rule]?.filter) ?? 'contains');
-    },
+    filter,
+    rank: () => typeof filter() === 'function',
     query: () => store.get().query,
     loop: () => options().loop ?? true,
     active: () => store.get().open,
@@ -1327,6 +1339,7 @@ export const triggerMenu = definePrimitive({
       },
     },
     list: {
+      props: slotProps<ListProps>({ itemProps: true }),
       role: 'listbox',
       state: contentState,
       attrs: (state, view) => ({

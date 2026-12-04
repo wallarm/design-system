@@ -11,6 +11,7 @@ import {
   cleanListData,
   cleanMenuData,
   type ListData,
+  type ListItemData,
   type MenuData,
 } from '../collections/listData';
 
@@ -54,7 +55,10 @@ function useWarnProblems(items: unknown, problems: string[]) {
   }, [items, problems]);
 }
 
-function renderList(items: ListData, parts: ListParts): ReactNode[] {
+/** Props for a data item's part, e.g. a recipe's `className`. @experimental */
+export type ListItemProps = (entry: ListItemData | string) => Record<string, unknown>;
+
+function renderList(items: ListData, parts: ListParts, itemProps?: ListItemProps): ReactNode[] {
   const Item = parts.Item as Loose;
   const Group = parts.Group as Loose;
   const GroupLabel = parts.GroupLabel as Loose;
@@ -62,7 +66,7 @@ function renderList(items: ListData, parts: ListParts): ReactNode[] {
   return items.map((entry, index) => {
     if (typeof entry === 'string') {
       return (
-        <Item key={entry} value={entry}>
+        <Item {...itemProps?.(entry)} key={entry} value={entry}>
           {entry}
         </Item>
       );
@@ -75,17 +79,14 @@ function renderList(items: ListData, parts: ListParts): ReactNode[] {
       return (
         <Group key={`group-${entry.label ?? index}`}>
           {entry.label && <GroupLabel>{entry.label}</GroupLabel>}
-          {renderList(entry.items, parts)}
+          {renderList(entry.items, parts, itemProps)}
         </Group>
       );
     }
-    const { value, label, disabled } = entry as {
-      value: string;
-      label: string;
-      disabled?: boolean;
-    };
+    const item = entry as ListItemData;
+    const { value, label, disabled } = item;
     return (
-      <Item key={value} value={value} disabled={disabled}>
+      <Item {...itemProps?.(item)} key={value} value={value} disabled={disabled}>
         {label}
       </Item>
     );
@@ -98,10 +99,18 @@ function renderList(items: ListData, parts: ListParts): ReactNode[] {
  * its options. Bad entries (see `listDataProblems`) render nothing; DEV warns `WDS-B006`.
  * @experimental
  */
-export function ListItems({ items, parts }: { items: ListData; parts: ListParts }): ReactNode {
+export function ListItems({
+  items,
+  parts,
+  itemProps,
+}: {
+  items: ListData;
+  parts: ListParts;
+  itemProps?: ListItemProps;
+}): ReactNode {
   const clean = cleanListData(items);
   useWarnProblems(items, clean.problems);
-  return renderList(clean.items, parts);
+  return renderList(clean.items, parts, itemProps);
 }
 
 /** @experimental */

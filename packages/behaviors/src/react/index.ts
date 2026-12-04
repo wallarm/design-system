@@ -9,6 +9,7 @@ export {
 } from './createParts';
 export { type LayerParent, LayerParentContext, useLayerParent } from './LayerParentContext';
 export {
+  type ListItemProps,
   ListItems,
   type ListPart,
   type ListParts,
