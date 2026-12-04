@@ -269,6 +269,8 @@ const internalOf = (instance: PrimitiveInstance) =>
         elementOf?: (key: string) => Element | undefined;
         isBranch?: (key: string) => boolean;
         items?: () => { element?: Element; disabled?: boolean }[];
+        allowCustomValue?: () => boolean;
+        options?: () => { emptyItems?: unknown };
       };
     }
   ).internal;
@@ -280,10 +282,17 @@ function fromData(items: unknown, disabled?: Set<string>, key = keyOf, known?: S
     return;
   }
   const out: { value: string; label: string }[] = [];
+  // An item known before, like one a list also shows while its query is empty, is listed once.
+  const listed = new Set(known);
+  const push = (value: unknown, label: string) => {
+    if (!listed.has(key(value))) {
+      out.push({ value: String(value), label });
+      known?.add(key(value));
+    }
+  };
   const add = (item: unknown) => {
     if (typeof item === 'string') {
-      out.push({ value: item, label: item });
-      known?.add(key(item));
+      push(item, item);
     } else if (item && typeof item === 'object') {
       const entry = item as {
         type?: string;
@@ -297,11 +306,10 @@ function fromData(items: unknown, disabled?: Set<string>, key = keyOf, known?: S
       if (entry.type === 'group') {
         entry.items?.forEach(add);
       } else if (entry.type !== 'separator' && (!entry.element || onPage(entry.element))) {
-        out.push({
-          value: String(entry.value),
-          label: entry.label ?? (entry.element ? nameOf(entry.element) || String(entry.value) : ''),
-        });
-        known?.add(key(entry.value));
+        push(
+          entry.value,
+          entry.label ?? (entry.element ? nameOf(entry.element) || String(entry.value) : ''),
+        );
         if (entry.disabled === true) {
           disabled?.add(key(entry.value));
         }
@@ -321,21 +329,26 @@ const unnamed = (entry: Entry, items: { value: string; label: string }[]) =>
     ? items.map(item => ({ ...item, label: '[redacted]' }))
     : items;
 
-// A component's items as data, from its state's `items` unless its `agent` key says where they are.
+// A component's items as data, from its state's `items` unless its `agent` key says where they
+// are, then the ones a list shows while its query is empty, like recent choices.
 function dataOf(
   entry: Entry,
   instance: PrimitiveInstance,
   disabled?: Set<string>,
-  known?: Set<string>,
+  known = new Set<string>(),
 ) {
   const state = instance.store.get();
+  const key = keyFor(instance);
   const items = fromData(
     entry.agent?.items?.(instance.api, state) ?? (state as { items?: unknown }).items,
     disabled,
-    keyFor(instance),
+    key,
     known,
   );
-  return items && unnamed(entry, items);
+  const empty =
+    items && fromData(internalOf(instance)?.options?.().emptyItems, disabled, key, known);
+  const all = empty ? [...items, ...empty] : items;
+  return all && unnamed(entry, all);
 }
 
 // Whether a list's values are numbers, like a select of project ids, from
@@ -2323,7 +2336,16 @@ function createAgent(
           `No file ${JSON.stringify(args[0])} in ${entry.label ?? entry.component} (${entry.ref}). Its files: ${files.map(() => '[redacted]').join(', ') || 'none'}.`,
         );
       }
-      const closed = entry.agent?.closed;
+      // A combobox with `allowCustomValue` takes text that isn't an item.
+      const closed = entry.agent?.closed && !internalOf(instance)?.allowCustomValue?.();
+      const opens = 'setOpen' in (instance.api as object);
+      // A value it already holds stays, like a chip whose item the list no longer shows.
+      const holds = (value: unknown) => {
+        const key = keyFor(instance);
+        return [(instance.store.get() as { value?: unknown }).value]
+          .flat()
+          .some(held => held != null && key(held) === key(value));
+      };
       // A number from text, like "90 days" on a slider, since a slider or number field given text would hold no number.
       const state = instance.store.get() as Record<string, unknown>;
       // Ours: whether a component holds a list is read from the value the agent sees, since a
@@ -2484,18 +2506,26 @@ function createAgent(
               `"${args[0]}" names ${found.length} items in ${name}: ${found.map(item => item.value).join(', ')}. Use a value.`,
             );
           }
-          // A closed list refuses text that names none of its items, but a
-          // select's search text isn't an item. The first 20 keep the error short.
+          // A closed list refuses text that names none of its items, but a select's
+          // search text isn't an item. Data with no items, or a popup that opened
+          // and showed none, is a list with none. The first 20 keep the error short.
           const [one] = found;
           if (one) {
             args = [one.value, ...args.slice(1)];
             named = true;
-          } else if (items.length && closed && action !== 'setQuery') {
+          } else if (
+            (items.length || data || opens) &&
+            closed &&
+            action !== 'setQuery' &&
+            (entry.secret || !holds(args[0]))
+          ) {
             throw wrongGuess(
-              `No item "${args[0]}" in ${name}. Its items: ${items
-                .slice(0, 20)
-                .map(item => item.label)
-                .join(', ')}${items.length > 20 ? ', …' : ''}.`,
+              `No item "${args[0]}" in ${name}. Its items: ${
+                items
+                  .slice(0, 20)
+                  .map(item => item.label)
+                  .join(', ') || 'none'
+              }${items.length > 20 ? ', …' : ''}.`,
             );
           }
         }
@@ -2530,17 +2560,21 @@ function createAgent(
         const key = keyFor(instance);
         // An item the set already holds stays, like a checked file the list no
         // longer shows. A secret one's set isn't the agent's to test names against.
-        // Ours: a value has no such keep (upstream's `holds` came with its combobox, R291).
+        // A value it holds stays too (`holds`, 75c3588f).
         const kept = (value: unknown) =>
           !entry.secret &&
-          action !== 'setValue' &&
-          [state[listKey as string]].flat().some(held => held != null && key(held) === key(value));
+          (action === 'setValue'
+            ? holds(value)
+            : [state[listKey as string]]
+                .flat()
+                .some(held => held != null && key(held) === key(value)));
         const unknown = (Array.isArray(args[0]) ? args[0] : [args[0]]).find(
           value => !known.has(key(value)) && !kept(value) && !elementOf?.(key(value)),
         );
         // A tree built from its children knows only the items on the page, not
-        // one in a collapsed branch, so only data tells a name its set lacks.
-        const listed = action === 'setValue' ? items.length || elementOf : data;
+        // one in a collapsed branch, so only data tells a name its set lacks. Data
+        // with no items, or a popup that opened and showed none, is a list with none.
+        const listed = action === 'setValue' ? items.length || elementOf || data || opens : data;
         if (listed && unknown !== undefined) {
           throw wrongGuess(
             `No item ${JSON.stringify(unknown)} in ${entry.label ?? entry.component} (${entry.ref}).`,
@@ -2955,7 +2989,7 @@ function createAgent(
     // since our select's data is its `agent` key's items.
     // Only a list with an open state, once a step, like one its app keeps closed.
     if (
-      ((!items.length && !entry.agent?.items?.(instance.api, state)) || unseen()) &&
+      ((!data && !items.length && !entry.agent?.items?.(instance.api, state)) || unseen()) &&
       beforeOpen &&
       setOpen &&
       state.open === false

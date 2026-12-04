@@ -48,6 +48,10 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
   canvas: { args: { setViewport: [{ x: 0, y: 0, zoom: 1 }], select: [['a']] } },
   checkbox: { args: { setChecked: [true] } },
   checkboxGroup: { args: { setValue: [['a']], setAll: [true] } },
+  combobox: {
+    options: { items: ['a'] },
+    args: { setValue: ['a'], setOpen: [true], setQuery: ['a'], clear: [] },
+  },
   command: { args: { run: ['a'], setQuery: ['a'] } },
   dateInput: { args: { setValue: ['2026-12-03'] } },
   dateRangeInput: { args: { setValue: [['2026-12-01', '2026-12-03']] } },
@@ -88,8 +92,8 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
 
 describe("a primitive's agent surface", () => {
   it('every primitive declares an agent surface', () => {
-    // Ours: 34 the plan names, the switch, which declares the checkbox's, and autocomplete.
-    expect(blocks).toHaveLength(36);
+    // Ours: 34 the plan names, the switch, which declares the checkbox's, autocomplete and combobox.
+    expect(blocks).toHaveLength(37);
     const missing = blocks.filter(({ block }) => !/^\s+agent:/m.test(block));
     expect(missing.map(({ file }) => file)).toEqual([]);
   });

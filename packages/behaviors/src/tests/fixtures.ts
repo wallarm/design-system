@@ -9,6 +9,7 @@ import {
   canvas,
   checkbox,
   checkboxGroup,
+  combobox,
   command,
   createToastStore,
   dateInput,
@@ -82,6 +83,11 @@ export const FIXTURES: Record<string, PrimitiveFixture> = {
     checkboxGroup,
     { defaultValue: ['a'] },
     '<root aria-label="Toppings"></root>',
+  ),
+  combobox: fixture(
+    combobox,
+    { items: ['a', 'b'] },
+    '<root><input aria-label="Plan"></input><content><list></list></content></root>',
   ),
   command: fixture(
     command,

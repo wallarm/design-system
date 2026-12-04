@@ -435,6 +435,15 @@ export {
   checkboxGroup,
 } from './primitives/checkbox/checkboxPrimitive';
 export {
+  type ComboboxApi,
+  type ComboboxOpenChangeReason,
+  type ComboboxOptions,
+  type ComboboxQueryChangeReason,
+  type ComboboxState,
+  type ComboboxValueChangeReason,
+  combobox,
+} from './primitives/combobox/comboboxPrimitive';
+export {
   type CommandApi,
   type CommandOptions,
   type CommandReason,

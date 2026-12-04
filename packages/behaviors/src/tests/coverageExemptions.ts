@@ -13,6 +13,7 @@ const NOT_HORIZONTAL = 'not horizontal';
 export const PRIMITIVE_EXEMPTIONS: Record<string, { check: Check; why: string }[]> = {
   accordion: [{ check: 'direction', why: NOT_HORIZONTAL }],
   autocomplete: [{ check: 'direction', why: NOT_HORIZONTAL }],
+  combobox: [{ check: 'direction', why: NOT_HORIZONTAL }],
   avatar: [
     { check: 'pattern', why: 'an image and its fallback: no APG pattern' },
     { check: 'direction', why: NOT_HORIZONTAL },

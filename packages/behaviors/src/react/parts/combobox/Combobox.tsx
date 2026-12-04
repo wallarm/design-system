@@ -1,0 +1,90 @@
+import { type ReactElement, useId } from 'react';
+import {
+  type ComboboxApi,
+  type ComboboxOptions,
+  type ComboboxState,
+  combobox,
+} from '../../../primitives/combobox/comboboxPrimitive';
+import { createParts, type PartSpec, type Parts, type PartsRoot } from '../../createParts';
+
+type ComboboxSlots = (typeof combobox)['config']['slots'];
+
+/**
+ * Each part's element; a `{ as, slot }` keeps a styled component's own `data-slot`.
+ * @experimental
+ */
+export type ComboboxElements = { [K in keyof ComboboxSlots]: PartSpec };
+
+/** @experimental */
+export type ComboboxParts<E extends ComboboxElements> = Parts<ComboboxOptions, E, ComboboxSlots> &
+  PartsRoot<ComboboxState, ComboboxApi>;
+
+type Inner = (props: Record<string, unknown>) => ReactElement;
+
+/**
+ * Combobox parts on the kernel `combobox` primitive. A `Group` without an `id` gets one of its own
+ * (`useId`), which its items and its `GroupLabel` take.
+ * @experimental
+ */
+export function createComboboxParts<E extends ComboboxElements>(elements: E): ComboboxParts<E> {
+  const parts = createParts(combobox, elements);
+  const GroupPart = parts.Group as unknown as Inner;
+  function Group(props: Record<string, unknown> & { id?: string }) {
+    const own = useId();
+    return <GroupPart {...props} id={props.id ?? own} />;
+  }
+  Group.displayName = parts.Group.displayName;
+  return Object.assign({}, parts, { Group }) as unknown as ComboboxParts<E>;
+}
+
+const parts = createComboboxParts({
+  root: 'div',
+  label: 'label',
+  input: 'input',
+  trigger: 'button',
+  clear: 'button',
+  content: 'div',
+  list: 'div',
+  item: 'div',
+  'item-indicator': 'span',
+  group: 'div',
+  'group-label': 'div',
+  separator: 'div',
+  empty: 'div',
+  status: 'div',
+  create: 'div',
+  value: 'span',
+  'form-input': 'input',
+  'value-input': 'input',
+});
+
+/**
+ * Unstyled Combobox parts on the behaviors kernel; published from `./react` as `Combobox<Part>`.
+ * Put `Content` in a `Portal` when it must leave the root's box.
+ * @experimental
+ */
+export const {
+  Root,
+  Label,
+  Input,
+  Trigger,
+  Clear,
+  Content,
+  List,
+  Item,
+  ItemIndicator,
+  Group,
+  GroupLabel,
+  Separator,
+  Empty,
+  Status,
+  Create,
+  Value,
+  FormInput,
+  ValueInput,
+} = parts;
+/**
+ * `select(state, api)` of the enclosing Combobox Root (e.g. its `value` or `query`).
+ * @experimental
+ */
+export const useComboboxState = parts.useRoot;
