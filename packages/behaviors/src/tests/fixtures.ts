@@ -37,6 +37,7 @@ import {
   timeInput,
   toastRegion,
   toggleGroup,
+  tokenInput,
   toolbar,
   tooltip,
   tour,
@@ -220,6 +221,12 @@ export const FIXTURES: Record<string, PrimitiveFixture> = {
     HORIZONTAL,
   ),
   toastRegion: fixture(toastRegion, { store: createToastStore() }, '<root></root>'),
+  tokenInput: fixture(
+    tokenInput,
+    { defaultValue: ['Ask Ada'] },
+    '<root><editor aria-label="Prompt"></editor><form-input></form-input></root>',
+    HORIZONTAL,
+  ),
   toggleGroup: fixture(
     toggleGroup,
     { multiple: true, defaultValue: ['b'] },

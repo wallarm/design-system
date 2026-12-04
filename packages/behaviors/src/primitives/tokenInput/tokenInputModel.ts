@@ -1,8 +1,8 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
-// TokenInput's value as plain data: strings and atomic tokens, with offsets
-// where a token counts as one, the codec that turns a value into text and
-// back, and edits by range. Pure, so the round trip and every edit rule are
-// unit tested.
+// TokenInput's value as plain data. Ours: that sentence ends here, for llms.txt's budget;
+// upstream's goes on: strings and atomic tokens, with offsets where a token
+// counts as one, the codec that turns a value into text and back, and edits by
+// range. Pure, so the round trip and every edit rule are unit tested.
 import type { TextRange, Token } from '../../text/textEditor';
 
 /**
@@ -37,6 +37,10 @@ const reserveId = (id: string) => {
   }
 };
 
+/**
+ * Whether a value's segment is a token rather than text.
+ * @experimental
+ */
 const isToken = (segment: string | Token | undefined): segment is Token =>
   typeof segment === 'object' && segment !== null;
 

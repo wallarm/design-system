@@ -13,6 +13,8 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   'clear-press': ['MouseEvent', 'KeyboardEvent'],
   close: [],
   'close-press': ['MouseEvent', 'KeyboardEvent', 'SubmitEvent'],
+  // Ours: a token input's cut is the `cut` event, or the `deleteByCut` beforeinput (upstream: the first).
+  cut: ['ClipboardEvent', 'InputEvent'],
   'content-commit': ['MouseEvent', 'KeyboardEvent', 'SubmitEvent'],
   'context-menu': ['MouseEvent'],
   'decrement-press': ['MouseEvent'],
@@ -50,6 +52,7 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   'pointer-leave': ['PointerEvent'],
   'preset-press': ['MouseEvent', 'KeyboardEvent'],
   press: ['MouseEvent', 'KeyboardEvent'],
+  redo: ['KeyboardEvent', 'InputEvent'],
   'previous-press': ['MouseEvent', 'KeyboardEvent'],
   'remove-press': ['MouseEvent', 'KeyboardEvent'],
   // The form's `reset` event (UI SDK's reset carries none).
@@ -70,6 +73,7 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   'trigger-key': ['KeyboardEvent'],
   'trigger-press': ['MouseEvent', 'KeyboardEvent', 'TouchEvent'],
   typeahead: ['KeyboardEvent'],
+  undo: ['KeyboardEvent', 'InputEvent'],
   unmount: [],
   wheel: ['WheelEvent'],
   'window-blur': ['FocusEvent'],

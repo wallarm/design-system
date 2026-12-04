@@ -97,6 +97,16 @@ export const PRIMITIVE_EXEMPTIONS: Record<string, { check: Check; why: string }[
     { check: 'pattern', why: 'a live region: no APG pattern' },
     { check: 'direction', why: NOT_HORIZONTAL },
   ],
+  tokenInput: [
+    {
+      check: 'direction',
+      why: 'arrows move the native caret, which the text direction already mirrors; only crossing a token is ours, pinned in tokenInput.test.ts',
+    },
+    {
+      check: 'pattern',
+      why: 'a rich text field: no APG pattern; its combobox side is checked with the trigger menu (Task 20)',
+    },
+  ],
   tooltip: [{ check: 'direction', why: NOT_HORIZONTAL }],
   tour: [
     { check: 'server', why: 'parts read the `steps` option for the shown step while they render' },

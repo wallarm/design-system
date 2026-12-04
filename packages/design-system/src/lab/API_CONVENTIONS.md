@@ -542,7 +542,7 @@ are not scanned and need none: without an `agent` key the bridge offers them no 
   `previous`, `goto`, `select`, `setAll` on a checkbox group, which checks or unchecks every
   enabled checkbox, `run` on a command, which clicks one command the page shows, `setValue` on an
   autocomplete, which writes the text, `setQuery` on a combobox, which writes the text and filters,
-  and `remove` on a file input), one `set<Key>` per controlled key an agent may change (history
+  `insert(text or token)` and `removeToken(id)` on a token input, and `remove` on a file input), one `set<Key>` per controlled key an agent may change (history
   restores through `set<Key>`). `{}` declares that an agent changes nothing. A file input takes
   only `remove(name)`, one file it holds by its name, and never adds files, since a person picks
   them.

@@ -668,6 +668,25 @@ export {
   toggleGroup,
 } from './primitives/toggleGroup/toggleGroupPrimitive';
 export {
+  defaultCodec,
+  isToken,
+  type TokenCodec,
+  type TokenInputValue,
+  toText,
+} from './primitives/tokenInput/tokenInputModel';
+export {
+  type TokenDeletion,
+  type TokenInputApi,
+  type TokenInputEditorState,
+  type TokenInputOptions,
+  type TokenInputState,
+  type TokenInputSubmitDetails,
+  type TokenInputTokenState,
+  type TokenInputValueChangeDetails,
+  type TokenInputValueChangeReason,
+  tokenInput,
+} from './primitives/tokenInput/tokenInputPrimitive';
+export {
   type ToolbarOptions,
   type ToolbarState,
   toolbar,
