@@ -34,6 +34,8 @@ export async function subscribeToDigest() {
 }
 ```
 
+Where an agent answers with generated UI (`@wallarm-org/gen-ui`), `gateActions({ actions, onAction, allow })` asks the same `allow` before an action reaches the app.
+
 `registerTools(agent, { allow })` also registers the three tools with the browser's own agent through WebMCP (`document.modelContext`), where the browser has it; `allow` is required there, since that agent isn't one you wrote.
 
 The page's keyboard shortcuts are known only at runtime, so no documentation or MCP server lists them. Pass `shortcuts.list()` to the model with the snapshot when it should name them to a person ("press ⌘K"): each entry has its `hint` and `description` — see [Platform](platform.md).
@@ -80,7 +82,7 @@ A misspelled mark warns `WDS-B050` in development. A confirm that only a person 
 
 ## Provenance and Analytics
 
-Every change an agent makes carries `details.source === 'agent'` into `on<Key>Change`, `on<Key>Commit`, controllers and `observe`. Agent changes are announced politely, and a popup an agent opens doesn't take the person's focus.
+Every change an agent makes carries `details.source === 'agent'` into `on<Key>Change`, `on<Key>Commit`, controllers and `observe`. Agent changes are announced politely, and a popup an agent opens doesn't take the person's focus. An agent closing a dialog counts as dismissing it: `dismissible={false}` [refuses it](customize-a-behavior.md#refuse-a-dismissal).
 
 For analytics, every `act` step dispatches `wds:agent-action` (`AGENT_ACTION_EVENT`) from the component's element, bubbling and composed. Its detail is `{ source: 'agent', component, action, reason, ok, canceled }` — never the step's arguments or values — and `event.target.closest('[data-analytics-id]')` finds the app's own analytics attributes. A press the bridge makes is a real click, so document-level click capture must skip it with `isAgentEvent(event)`; otherwise an agent's press counts as a person's:
 

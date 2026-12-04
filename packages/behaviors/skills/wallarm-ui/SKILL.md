@@ -11,7 +11,7 @@ The Wallarm Design System (DS, `@wallarm-org/design-system`) is the look and the
 ## Read first
 
 - `node_modules/@wallarm-org/behaviors/docs/llms.txt` is the index of the behaviors docs. Read it first, then only the pages your task needs, like `docs/primitives/listbox.md` or `docs/guides/build-a-component.md`. Don't read the whole `docs/` folder.
-- For DS components, ask the DS MCP (`@wallarm-org/mcp`): `search_component`, then `get_component`, and `list_guidelines` / `get_guideline` for patterns and foundations. Without the MCP, read `node_modules/@wallarm-org/design-system/dist/guidelines/rules.md` and the guidelines next to it.
+- For DS components, ask the DS MCP (`@wallarm-org/mcp`): `search_component`, then `get_component`, and `list_guidelines` / `get_guideline` for patterns and foundations. `get_component_guarantees` lists what a component's tests promise. Without the MCP, read `node_modules/@wallarm-org/design-system/dist/guidelines/rules.md` and the guidelines next to it.
 - Don't read compiled JavaScript in `dist/*.js`, even to debug. The docs and the `.d.ts` types are the API; when they don't answer, write a small test that tries it.
 - In the design-system repo itself, `docs/` exists after `pnpm --filter @wallarm-org/behaviors build`; without it, read the TSDoc in `packages/behaviors/src/**` and the hand-written `packages/behaviors/guides/`.
 
@@ -48,7 +48,7 @@ Every path ends the same way:
 ## When you're done
 
 1. **Typecheck** with the project's command. If the root `tsconfig.json` has `"files": []` and `references`, `npx tsc --noEmit` checks nothing: run `npx tsc -b` or `npx tsc --noEmit -p <app config>`.
-2. **Write and run tests** ([references/testing.md](references/testing.md)). A new component gets a `checkComponent` test; every interface gets the agent test from [references/agent-ready.md](references/agent-ready.md). In the design-system repo, `pnpm check:component <path>` runs them with `compiler:audit` and Biome.
+2. **Write and run tests** ([references/testing.md](references/testing.md)). A new component gets a `checkComponent` test; every interface gets the agent test from [references/agent-ready.md](references/agent-ready.md). In the design-system repo, `pnpm check:component <path>` runs them with `compiler:audit`, Biome and, when Storybook runs, axe.
 3. **Break it on purpose** for a new component: remove each key behavior once, confirm a test fails, restore it. Report how many breaks the tests caught.
 4. **Read every comment in your diff.** Delete it unless it names a browser quirk, an APG rule or a trade-off.
 5. **Report** each command you ran with its exit code, anything you couldn't check, and anything the docs or types got wrong or left out.

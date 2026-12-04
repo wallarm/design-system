@@ -25,7 +25,7 @@ Development checks are imported from `#dev` (`package.json` `imports`): the `dev
 
 ## Size budgets
 
-`size` gzips one production bundle per entry and per `react/parts` folder (peers left out) and fails when one is more than 3 % over `size-budget.json`. When the growth is on purpose, run `size --update` and commit the file. `pnpm --filter @wallarm-org/design-system size:twins` compares each lab twin with its DS component; it only reports.
+`size` gzips one production bundle per entry and per `react/parts` folder (React and Floating UI left out) and fails when one is more than 3 % over `size-budget.json`. When the growth is on purpose, run `size --update` and commit the file. `pnpm --filter @wallarm-org/design-system size:twins` compares each lab twin with its DS component; it only reports.
 
 ## Gates
 

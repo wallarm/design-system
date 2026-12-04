@@ -175,6 +175,42 @@ describe('the wallarm-ui skill', () => {
     );
   });
 
+  it('the skill names the phase 4 behaviors and its links resolve', () => {
+    const named: Record<string, string[]> = {
+      'references/patterns.md': [
+        'createGridFocus',
+        'createCellRange',
+        'createPreview',
+        'bindPanel',
+        'useAction',
+        'dismissible',
+        'inputHints',
+      ],
+      'references/agent-ready.md': ['preview', 'gateActions'],
+      'references/testing.md': ['trackLeaks', 'axe'],
+    };
+    for (const [rel, names] of Object.entries(named)) {
+      for (const name of names) expect(text(rel), `${rel}: ${name}`).toContain(name);
+    }
+    const linked = linksOf(text('references/patterns.md')).map(target =>
+      relative(DOCS, resolve(join(SKILL, 'references'), target))
+        .split(sep)
+        .join('/'),
+    );
+    expect(linked.filter(page => !generated.has(page))).toEqual([]);
+    expect(linked).toEqual(
+      expect.arrayContaining([
+        'behaviors/gridFocus.md',
+        'behaviors/cellRange.md',
+        'behaviors/preview.md',
+        'behaviors/panel.md',
+        'behaviors/useAction.md',
+        'guides/customize-a-behavior.md',
+        'guides/forms.md',
+      ]),
+    );
+  });
+
   it('styles.md names the offline guideline path next to the MCP route', () => {
     expect(text('references/styles.md')).toContain(GUIDELINE);
     expect(text('references/styles.md')).toContain("get_guideline({ slug: 'custom-components' })");

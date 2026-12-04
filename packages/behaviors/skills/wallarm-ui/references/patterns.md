@@ -33,17 +33,37 @@ A chat box or a query field that brings back what was sent before takes [`create
 
 Build your own file control on [`validateFiles`](../../../docs/behaviors/files.md): `validate(file, { accepted })` sees the files accepted before it, `dragStatus(types, rules)` says whether a drag looks acceptable, and `formatFileSize` writes a size in the person's language.
 
+## What a field holds
+
+Spread [`inputHints(kind)`](../../../docs/guides/forms.md#say-what-a-field-holds) on an input: the phone's keys, autofill and spelling marks for an `email`, an `ip`, a `cidr`, a `regex` or an `api-token`, whose value agents read as `"[redacted]"`.
+
+## A panel that opens and closes
+
+Use `accordion` for sections, with `findable` when closed text should turn up in the browser's find in page. For a panel of your own, call [`bindPanel`](../../../docs/behaviors/panel.md) from its slot's `bind`: it waits for the exit animation and moves focus out of a closing panel. [Define a Primitive](../../../docs/guides/define-a-primitive.md#a-panel-that-opens-and-closes) has one to copy.
+
 ## An indicator that slides
 
 An underline or a pill that moves to the selected tab is one element placed by [`bindIndicator`](../../../docs/behaviors/indicator.md), called from its slot's `bind`. It measures without a render and follows size and `dir` changes. `write` sets the box as styles; animate them in CSS, except under `prefers-reduced-motion`.
 
 ## A button that waits
 
-A button whose handler returns a Promise uses `useAction(handler)` from `@wallarm-org/behaviors/react`: spread its `props` on the button. It's pending until the Promise settles, further presses wait, and `error` is why it failed. In a dialog, `DialogClose` takes `action`: the dialog closes once it resolves and stays open when it fails.
+A button whose handler returns a Promise uses [`useAction(handler)`](../../../docs/behaviors/useAction.md) from `@wallarm-org/behaviors/react`: spread its `props` on the button. It's pending until the Promise settles, further presses wait, and `error` is why it failed. In a dialog, `DialogClose` takes `action`: the dialog closes once it resolves and stays open when it fails.
+
+## An overlay with unsaved work
+
+`dismissible={false}` on a dialog or popover refuses Escape, an outside press and an agent's close. Ask "Discard changes?" in `onDismissAttempt` ([Refuse a Dismissal](../../../docs/guides/customize-a-behavior.md#refuse-a-dismissal)).
+
+## An option tried before it's chosen
+
+A theme, a layout or a generated variant a person looks at first uses [`createPreview`](../../../docs/behaviors/preview.md): the page renders `preview ?? value`, Enter or a click keeps it, and Escape puts the page back.
 
 ## A log that grows
 
 A chat streaming a reply, a build log or a terminal follows its end while the reader is there: [`createStickToBottom`](../../../docs/behaviors/stickToBottom.md), connected to the scroller (`useStickToBottom` in React: its `ref` on the scroller). Scrolling up stops following; show "Jump to latest" while it isn't (`get().following`, the hook's `state.following`) and call `scrollToBottom`.
+
+## A grid of cells
+
+A table people move through by cell uses [`createGridFocus`](../../../docs/behaviors/gridFocus.md), and [`createCellRange`](../../../docs/behaviors/cellRange.md) to select a rectangle and copy it as a spreadsheet does. Both work by index, so they reach rows a virtualizer hasn't rendered. Compose Behaviors has a grid with both. For a few choices in two dimensions, use the next pattern.
 
 ## Grid arrows with `createRovingFocus` and `move`
 

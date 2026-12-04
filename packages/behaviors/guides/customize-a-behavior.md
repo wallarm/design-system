@@ -11,6 +11,8 @@ Every behavior comes with rules of its own: roving focus decides which keys move
 | Reuse your version in other components | [A function around the behavior](#extend-a-behavior) |
 | Change a behavior other than roving focus | [The same places, by behavior](#other-behaviors) |
 | Stop a change from outside | [The change callback](#refuse-a-change) |
+| Keep a dialog with unsaved work open | [`dismissible`](#refuse-a-dismissal) |
+| Make a button wait for its handler | [`useAction`](#wait-for-a-handler) |
 | Take a key from outside the component | [Your own event handler](#handle-an-event-first) |
 
 Don't fork a behavior's code into your primitive: the fork stops getting fixes, and the agent bridge, the testing kit and other copies of the package on the page no longer agree with it.
@@ -142,6 +144,74 @@ export function Plan({ saving }: { saving: boolean }) {
 ```
 
 `details.reason` says why the change came (`item-press`, `list-navigation`), and `details.source` who made it — refuse only an agent's change with `details.source === 'agent'`.
+
+## Refuse a Dismissal
+
+`dismissible={false}` on a dialog or popover refuses Escape, an outside press, focus leaving and an agent's close. `onDismissAttempt` hears who tried, so the app can ask. The trigger, a Close part and the app's own `open` still close it. A Close part's `action` runs first: the dialog closes once its Promise resolves, and stays open when it fails.
+
+```tsx title="EditRule.tsx"
+import { type ReactNode, useState } from 'react';
+import {
+  DialogClose,
+  DialogContent,
+  DialogPositioner,
+  DialogRoot,
+  DialogTitle,
+  DialogTrigger,
+} from '@wallarm-org/behaviors/react';
+
+interface EditRuleProps {
+  dirty: boolean;
+  onSave: () => Promise<void>;
+  children: ReactNode;
+}
+
+export function EditRule({ dirty, onSave, children }: EditRuleProps) {
+  const [asking, setAsking] = useState(false);
+  const handleDismissAttempt = () => setAsking(true);
+  const handleOpenChange = () => setAsking(false);
+  return (
+    <DialogRoot
+      dismissible={!dirty}
+      onDismissAttempt={handleDismissAttempt}
+      onOpenChange={handleOpenChange}
+    >
+      <DialogTrigger>Edit rule</DialogTrigger>
+      <DialogPositioner>
+        <DialogContent>
+          <DialogTitle>Edit rule</DialogTitle>
+          {children}
+          {asking && <p role='alert'>Save your changes, or discard them.</p>}
+          <DialogClose>Discard</DialogClose>
+          <DialogClose action={onSave}>Save</DialogClose>
+        </DialogContent>
+      </DialogPositioner>
+    </DialogRoot>
+  );
+}
+```
+
+For an overlay inside another, set it on both: closing the outer one closes the inner one with it.
+
+## Wait for a Handler
+
+Outside a dialog, `useAction` gives any button the same wait. Further presses do nothing until the Promise settles, and `error` is why the last one failed:
+
+```tsx title="BlockButton.tsx"
+import { useAction } from '@wallarm-org/behaviors/react';
+
+export function BlockButton({ onBlock }: { onBlock: () => Promise<void> }) {
+  const { pending, error, props } = useAction(onBlock);
+  return (
+    <>
+      <button type='button' {...props}>
+        {pending ? 'Blocking…' : 'Block IP'}
+      </button>
+      {error !== undefined && <p role='alert'>The IP wasn't blocked. Try again.</p>}
+    </>
+  );
+}
+```
 
 ## Handle an Event First
 

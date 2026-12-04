@@ -134,6 +134,95 @@ What each piece does:
 - `keydown` returns the star focus moved to, and the rating selects it: in a radio group selection follows focus.
 - `bind` registers each star with roving focus and returns the cleanup; `update` refreshes it after each commit, like when `disabled` changes.
 
+## A Panel That Opens and Closes
+
+`bindPanel` runs a panel's enter and exit animations, keeps it in the page until the exit ends, and moves focus out of a panel closing around it. A findable panel also stays in the page while closed, so the browser's find in page can match its text and open it:
+
+```ts title="more.ts"
+import {
+  bindPanel,
+  type ChangeDetails,
+  createChange,
+  definePrimitive,
+  hiddenAttrs,
+} from '@wallarm-org/behaviors';
+
+export type MoreReason = 'trigger-press' | 'find-in-page';
+
+export interface MoreOptions {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean, details: ChangeDetails<MoreReason>) => void;
+}
+
+export const more = definePrimitive({
+  name: 'more',
+  state: (options: MoreOptions) => {
+    const open = options.open ?? options.defaultOpen ?? false;
+    // `shown` outlives `open`, until the exit animation ends.
+    return { open, shown: open };
+  },
+  options: { open: 'boolean' },
+  api: ctx => {
+    const change = createChange(ctx);
+    // A panel open from the start doesn't animate, and a match in it shows at once.
+    let opening: 'mount' | 'instant' | 'animate' = 'mount';
+    ctx.onConnect(() =>
+      ctx.store.subscribe(() => {
+        const { open, shown } = ctx.store.get();
+        if (open && !shown) ctx.store.set({ shown: true });
+      }),
+    );
+    const setOpen = (open: boolean, reason: MoreReason, event?: Event) => {
+      opening = reason === 'find-in-page' ? 'instant' : 'animate';
+      return change('open', open, { reason, event });
+    };
+    const bind = (el: HTMLElement) => {
+      const cleanup = bindPanel(el, {
+        size: (panel, height) => panel.style.setProperty('--more-height', height),
+        isOpen: () => ctx.store.get().open,
+        isExiting: () => !ctx.store.get().open && ctx.store.get().shown,
+        isFindable: () => true,
+        opening: () => opening,
+        reveal: event => setOpen(true, 'find-in-page', event),
+        trigger: () => [...ctx.parts()].find(part => part.slot === 'trigger')?.el,
+        subscribe: ctx.store.subscribe,
+        settled: () => undefined,
+        exited: () => ctx.store.set({ shown: false }),
+      });
+      opening = 'animate';
+      return cleanup;
+    };
+    return { setOpen, bind };
+  },
+  agent: { actions: { setOpen: (api, open: boolean) => api.setOpen(open, 'trigger-press') } },
+  slots: {
+    root: {},
+    trigger: {
+      role: 'button',
+      focus: 'native',
+      attrs: (state, view) => ({
+        type: 'button',
+        'aria-expanded': state.open,
+        'aria-controls': view.id('panel'),
+      }),
+      press: ({ api, store }, event) => api.setOpen(!store.get().open, 'trigger-press', event),
+    },
+    panel: {
+      attrs: (state, view) => ({
+        id: view.id('panel'),
+        ...hiddenAttrs(state.open || state.shown, true),
+        'data-open': state.open ? '' : undefined,
+        'data-closed': state.open ? undefined : '',
+      }),
+      bind: (el, { api }) => api.bind(el),
+    },
+  },
+});
+```
+
+The panel needs `overflow: hidden`, `height: var(--more-height)` and a height transition, and `height: 0` under `data-starting-style` and `data-ending-style`. For sections that open one at a time, render `accordion` with `findable`.
+
 ## Naming
 
 - The primitive's `name` is kebab case (`'rating'`, `'toggle-group'`); its parts get `data-slot="rating-star"` from it.
