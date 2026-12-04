@@ -19,11 +19,12 @@ import { isApple } from '../behaviors/shortcut';
 import { slotProps } from '../kernel/definePrimitive';
 import type { PrimitiveContext, SlotDefinition, Store } from '../kernel/types';
 import { fuzzyFilter } from '../text/fuzzy';
+import { bindFieldName, type FieldName } from './fieldName';
 import type { Listbox, ListFilter } from './listboxEngine';
 import { createFilteredListbox } from './listboxFilter';
 import { listStep } from './listboxKeyboard';
 import { keepListing, type Listing } from './listboxListing';
-import { bindFieldName, type FieldName, positionAttrs, registerItem } from './listboxParts';
+import { positionAttrs, registerItem } from './listboxParts';
 import { announceResults, type ListAnnouncement, matchMode } from './listboxSearch';
 import type { ListData } from './listData';
 
@@ -403,7 +404,7 @@ function fieldPart<State extends AutocompleteCoreState, Api extends CoreApi>() {
       keydown: (event, { api }) => api.internal.onInputKeyDown(event),
     },
     bind(el, { api, id, store }) {
-      bindFieldName(el, store as unknown as Store<{ fieldName: FieldName }>, `${id}-label`);
+      bindFieldName(el, store as unknown as Store<{ fieldName: FieldName }>, id('label'));
       // The DOM property, since an input's value attribute stops applying once someone types.
       // Only new text is written: typing stores the query before the text, and
       // a write in between would put the old text back with the caret at the end.

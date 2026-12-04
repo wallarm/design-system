@@ -11,9 +11,9 @@
 // labels, separators, the empty and status messages of a filtered list, and the
 // list inside a popup.
 import type { AsyncOptionsStatus } from '../behaviors/asyncOptions';
-import { labelElements } from '../kernel/accessibleName';
 import { slotProps } from '../kernel/definePrimitive';
 import type { SlotDefinition, Store } from '../kernel/types';
+import { type ListNameState, listName } from './fieldName';
 import type { ItemMeta, Listbox, ListEmptyState, ListStatusState } from './listboxEngine';
 import type { ListData } from './listData';
 
@@ -255,54 +255,9 @@ const inputState = (state: FieldState) => ({
 const listId = (state: { listed: boolean }, id: (slot: string) => string): string =>
   id(state.listed ? 'list' : 'content');
 
-// Ours, until the field name port (`collections/fieldName.ts`, a later step) replaces these: how
-// the field is named when no label part names it. A list labelled by the input itself would be
-// named by the text typed in it.
-type FieldName = { labelledBy: string } | { label: string } | null;
-
-function fieldNameOf(el: HTMLElement, labelId: string): FieldName {
-  const labelledBy = el.getAttribute('aria-labelledby');
-  if (labelledBy && labelledBy !== labelId) {
-    return { labelledBy };
-  }
-  const labels = labelElements(el)
-    .map(label => label.id)
-    .filter(Boolean);
-  if (labels.length) {
-    return { labelledBy: labels.join(' ') };
-  }
-  const label = el.getAttribute('aria-label');
-  return label ? { label } : null;
-}
-
-// A microtask later, like the flags parts set when they bind.
-function bindFieldName(el: HTMLElement, store: Store<{ fieldName: FieldName }>, labelId: string) {
-  queueMicrotask(() => {
-    const next = fieldNameOf(el, labelId);
-    if (JSON.stringify(next) !== JSON.stringify(store.get().fieldName)) {
-      store.set({ fieldName: next });
-    }
-  });
-}
-
-type ListNameState = { labeled: boolean; fieldName: FieldName };
-
-// The label names the list, or else what names the field.
-function listName(state: ListNameState, id: (slot: string) => string) {
-  const named = state.labeled ? null : state.fieldName;
-  return {
-    'aria-labelledby': state.labeled
-      ? id('label')
-      : named && 'label' in named
-        ? undefined
-        : (named?.labelledBy ?? id('input')),
-    'aria-label': named && 'label' in named ? named.label : undefined,
-  };
-}
-
 // The listbox inside the content, when the content holds more than the list.
 function listPart<
-  State extends ListNameState & { listed: boolean; status: AsyncOptionsStatus },
+  State extends ListNameState & { labeled: boolean; listed: boolean; status: AsyncOptionsStatus },
   Api,
 >(): SlotDefinition<State, Api> {
   return {
@@ -363,9 +318,7 @@ function submitImplicitly(form: HTMLFormElement | null | undefined): void {
 }
 
 export {
-  bindFieldName,
   emptyPart,
-  type FieldName,
   type FormState,
   flagWhileBound,
   formAttrs,
@@ -376,9 +329,7 @@ export {
   isDisabled,
   isLocked,
   keyWhileBound,
-  type ListNameState,
   listId,
-  listName,
   listPart,
   optionGroupPart,
   optionSeparatorPart,

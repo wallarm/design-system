@@ -24,6 +24,7 @@ import {
   type SearchFilter,
 } from '../../collections/autocompleteCore';
 import { composingInput, endComposition } from '../../collections/composition';
+import { listName } from '../../collections/fieldName';
 import { highlightFromCode, type Listbox } from '../../collections/listboxEngine';
 import { listKeyDown } from '../../collections/listboxKeyboard';
 import { noListing } from '../../collections/listboxListing';
@@ -36,7 +37,6 @@ import {
   isDisabled,
   isLocked,
   listId,
-  listName,
   listPart,
   optionGroupPart,
   optionSeparatorPart,
