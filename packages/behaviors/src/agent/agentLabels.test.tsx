@@ -8,9 +8,10 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { definePrimitive } from '../kernel/definePrimitive';
 import { createParts } from '../react/createParts';
 import * as Listbox from '../react/parts/listbox/Listbox';
+import * as RadioGroup from '../react/parts/radioGroup/RadioGroup';
 import * as Slider from '../react/parts/slider/Slider';
 import { trustedEvent } from '../testing/input';
-import { createAgent } from './index';
+import { type AgentOutcome, createAgent } from './index';
 import { type ObservedChange, observe } from './observe';
 import { offPage } from './registry';
 
@@ -171,4 +172,34 @@ it('a component whose element has a labels option is still named in the snapshot
   await settle();
   const snapshot = createAgent().snapshot();
   expect(snapshot.map(entry => entry.label)).toContain('Mixer');
+});
+
+// Ours: an icon's `aria-label` sits on a radio's input, and beats the badge beside it.
+it("an item's aria-label names it, wherever the part that takes it is", async () => {
+  const agent = createAgent();
+  render(
+    <RadioGroup.Root aria-label='Panel' defaultValue='user'>
+      {['user', 'settings'].map(value => (
+        <RadioGroup.Item key={value} value={value}>
+          <span>1</span>
+          <RadioGroup.ItemControl value={value} />
+          <RadioGroup.ItemInput value={value} aria-label={`The ${value}`} />
+        </RadioGroup.Item>
+      ))}
+    </RadioGroup.Root>,
+  );
+  await settle();
+  const [group] = agent.snapshot().filter(({ offPage }) => !offPage);
+  expect(group?.items).toEqual([
+    { value: 'user', label: 'The user' },
+    { value: 'settings', label: 'The settings' },
+  ]);
+  let outcome: AgentOutcome | undefined;
+  await act(async () => {
+    outcome = await agent.act({
+      steps: [{ ref: 'Panel', action: 'setValue', args: ['The settings'] }],
+    });
+  });
+  expect(outcome?.error).toBeUndefined();
+  expect(screen.getByRole<HTMLInputElement>('radio', { name: 'The settings' }).checked).toBe(true);
 });

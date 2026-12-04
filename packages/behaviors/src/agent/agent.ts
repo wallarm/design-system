@@ -490,7 +490,8 @@ const isItem = (part: Bound, parts: Bound[]) =>
       !parts.some(item => item.key === part.key && (item.slot === 'item' || item.slot === 'tab'))));
 
 // The items on the page, named by their trigger when they have one, like an
-// accordion's sections, else by their text.
+// accordion's sections, else by their text. Ours: an `aria-label` comes first, as for a screen
+// reader; a radio's is on its input.
 function renderedItems(parts: Bound[]) {
   // In page order, since React binds a nested tree's rows before their parent's.
   const items = inDocumentOrder(parts.filter(part => isItem(part, parts) && reachable(part.el)));
@@ -498,7 +499,9 @@ function renderedItems(parts: Bound[]) {
   return items.map(part => {
     const el =
       parts.find(other => other.slot === 'trigger' && other.key === part.key)?.el ?? part.el;
-    return { value: part.key, label: textOf(el, nested) || nameOf(el) };
+    const input = parts.find(other => other.slot === 'item-input' && other.key === part.key)?.el;
+    const named = (input ?? el).getAttribute('aria-label')?.trim();
+    return { value: part.key, label: named || textOf(el, nested) || nameOf(el) };
   });
 }
 
