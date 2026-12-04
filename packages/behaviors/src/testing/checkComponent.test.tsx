@@ -1,12 +1,14 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactElement } from 'react';
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, render } from '@testing-library/react';
+import { listbox } from '../primitives/listbox/listboxPrimitive';
 import {
   Dropzone,
   Root as FileRoot,
   HiddenInput,
   Trigger,
 } from '../react/parts/fileInput/FileInput';
+import { Item as ListboxItem, Root as ListboxRoot } from '../react/parts/listbox/Listbox';
 import { Item, ItemInput, Root } from '../react/parts/radioGroup/RadioGroup';
 import { FIXTURES } from '../tests/fixtures';
 import {
@@ -16,6 +18,7 @@ import {
   checkComponent,
   formatReport,
 } from './checkComponent';
+import { fixture } from './fixture';
 
 const STARS = ['1', '2', '3', '4', '5'];
 
@@ -189,6 +192,71 @@ describe('checkComponent', () => {
     expect(messages(report, 'analytics')).toEqual([
       'data-analytics-id is on <div> (wrapper), not on the control',
     ]);
+  });
+
+  it('analytics may sit on a splitter, or on the root of a composite or of several controls', async () => {
+    const analyticsOf = async (markup: (extra: CheckProps) => ReactElement) => {
+      const report = await checkComponent(
+        extra => render(markup(extra)).container.firstElementChild as Element,
+        { name: 'Part' },
+      );
+      cleanup();
+      return messages(report, 'analytics');
+    };
+    const wrapper = ['data-analytics-id is on <div> (wrapper), not on the control'];
+    const button = <button type='button'>Move</button>;
+
+    expect(
+      await analyticsOf(extra => (
+        <div>
+          <div role='separator' tabIndex={0} aria-valuenow={40} {...extra} />
+        </div>
+      )),
+    ).toEqual([]);
+    expect(await analyticsOf(extra => <div role='separator' {...extra} />)).toEqual(wrapper);
+    expect(
+      await analyticsOf(extra => (
+        <ListboxRoot aria-label='Size' {...extra}>
+          <ListboxItem value='s'>S</ListboxItem>
+        </ListboxRoot>
+      )),
+    ).toEqual([]);
+    expect(
+      await analyticsOf(extra => (
+        <div role='group' {...extra}>
+          {button}
+          {button}
+        </div>
+      )),
+    ).toEqual([]);
+    expect(
+      await analyticsOf(extra => (
+        <div role='group' {...extra}>
+          {button}
+        </div>
+      )),
+    ).toEqual(wrapper);
+    // A popup's list isn't the trigger people press.
+    expect(
+      await analyticsOf(extra => (
+        <div>
+          {button}
+          <div role='listbox' {...extra} />
+        </div>
+      )),
+    ).toEqual(wrapper);
+  });
+
+  it('a primitive with no horizontal keys skips direction', async () => {
+    const report = await check(
+      {},
+      {
+        primitive: fixture(listbox, {}, '<root aria-label="Size"><item value="s">S</item></root>'),
+      },
+    );
+    expect(report.problems).toEqual([]);
+    expect(report.ran).toContain('server');
+    expect(formatReport(report)).toMatch(/^SKIP direction: no horizontal keys/m);
   });
 
   it('a dark: class and an inline color fail conventions', async () => {

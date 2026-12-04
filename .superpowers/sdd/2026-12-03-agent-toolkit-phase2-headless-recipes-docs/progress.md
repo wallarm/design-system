@@ -168,3 +168,18 @@ Gaps and fixes:
 - R4-4 does `createChange` call back for the value it already holds -> no; its TSDoc and define-a-primitive.md say so (createChange.test.ts already pins it).
 - R4-5 behavior pages printed interfaces empty -> the docs model carries each interface's members with their TSDoc, and every behavior page lists them (render.test.ts).
 Re-run from freshly packed tarballs ($SCRATCH/round4-verify): the guide's files as published with its own test, plus the agent's tests: tsc 0, rstest 12/12. check:packed green.
+
+Task 21, unseen-component round (fresh agents, $SCRATCH/exit-unseen-transfer and exit-unseen-splitter): both built and verified; exit criterion still OPEN (8 real gaps found and fixed).
+Verified: tsc 0; rstest 10/10 and 9/9; headless Chromium: DS look in light and dark, mouse and keyboard work, hydration and axe clean (but for the harness page's missing h1).
+Gaps and fixes:
+- U1 `checkComponent` ran `direction` for a fixture with no horizontal keys -> skipped, and the report says why.
+- U2 a focusable separator counted as a wrapper for `analytics` -> it's a control.
+- U3 a composite's root passed `analytics` only with `spec.pattern` -> passes without it.
+- U4 a component of several controls had no place for the attribute -> its `role="group"` root; a group around one control still fails. SKILL.md and both testing pages say so.
+- U5 no classes for an `aria-disabled` button -> styles.md and the custom-components guideline (hover measured in Chromium).
+- U6 SKILL.md and the MCP called a stepper and a splitter missing from DS -> removed; patterns.md names DS `Stepper`.
+- U7 collection.md said its exports aren't public -> removed.
+- U8 `PointerSample` didn't say which coordinates -> viewport.
+Polish also fixed: reading direction in a handler of your own, two shipped listboxes for a transfer list. Left: no in-flow list panel recipe, no window-splitter pattern.
+Known ceiling of U4: a group around a field and its buttons passes too.
+Re-run with the new build and no `exempt`: every check that ran passes for both.

@@ -62,9 +62,9 @@ Open a menu, dialog or tooltip before checking it, and give a menu safe items: i
 
 - `name` — every control has an accessible name;
 - `testid` — the root has `data-testid` set to the kebab name and every inner test id starts with it and `--`, no two elements share one and every control has one;
-- `analytics` — `data-analytics-id` lands on the control, or on a composite's container;
+- `analytics` — `data-analytics-id` lands on the control, on a composite's container, or on a `role="group"` root of several controls;
 - `conventions` — no `dark:` class, no arbitrary or palette color, no inline style but CSS variables, geometry and what behaviors writes itself, and a `data-slot` on the root;
-- `pattern` with `spec.pattern`; `server` and `direction` with `spec.primitive` (a `fixture(primitive, options, markup, keys)`).
+- `pattern` with `spec.pattern`; `server` and `direction` with `spec.primitive` (a `fixture(primitive, options, markup, keys)`). Leave out `keys` when it answers no horizontal keys: `direction` is then skipped.
 
 It reports instead of throwing: `report.ok`, `report.problems` and `formatReport(report)`, one `PASS|FAIL|SKIP <check>` line each. [Build a Component](build-a-component.md) ends with a full example. In the design-system repo, `pnpm check:component <path>` runs these tests, `compiler:audit`, Biome and, when Storybook runs, axe on the component's stories in a real browser. An axe step marked SKIP checked nothing: its line says what is missing.
 

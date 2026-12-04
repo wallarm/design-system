@@ -386,7 +386,7 @@ export async function createServer(options: ServerOptions): Promise<McpServer> {
       'search_primitive',
       {
         description:
-          'Use when the DS has no component for what you need (a stepper, a rating, a transfer list) — finds the @wallarm-org/behaviors primitive to build it on, or the behaviors (drag, roving focus, virtual lists) to build your own from. Word-based search over names, part or export names and summaries; also lists the `list-data` and `menu-data` JSON Schemas.',
+          'Use when the DS has no component for what you need (a rating, a transfer list) — finds the @wallarm-org/behaviors primitive to build it on, or the behaviors (drag, roving focus, virtual lists) to build your own from. Word-based search over names, part or export names and summaries; also lists the `list-data` and `menu-data` JSON Schemas.',
         inputSchema: {
           query: z.string().describe('What you need, e.g. "tab list", "combobox", "date input"'),
         },

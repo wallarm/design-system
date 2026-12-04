@@ -162,7 +162,7 @@ bind: (el, ctx) => {
 
 ## Two groups of the same kind
 
-Two lists side by side, like a transfer list, need two `createRovingFocus` groups, each with its own state key and its own option slot (`available`, `chosen`). Build both slots from one function so they stay alike, and keep each group on the api by side.
+Two lists side by side, like a transfer list, are two `ListboxRoot`s controlled from your primitive's state. When no shipped list fits, write two `createRovingFocus` groups, each with its own state key and its own option slot (`available`, `chosen`). Build both slots from one function so they stay alike, and keep each group on the api by side.
 
 ## Focus into a field from a grid
 
@@ -179,4 +179,4 @@ export type TransferValueChangeReason = 'item-press' | 'list-navigation' | 'move
 
 ## Stepper
 
-A stepper is a list of buttons, each a native tab stop, and the current step has `aria-current="step"`. Don't use radio or tab roles for it. Behaviors ships one: render the `stepper` primitive's parts before writing your own.
+A stepper is a list of buttons, each a native tab stop, and the current step has `aria-current="step"`. Don't use radio or tab roles for it. DS ships `Stepper`, and behaviors a `stepper` primitive: use them before writing your own.

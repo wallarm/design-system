@@ -77,7 +77,7 @@ Follow [agent-ready.md](agent-ready.md), then [testing.md](testing.md). The `che
 - Import only the package entries: `@wallarm-org/behaviors`, `/react`, `/testing`, `/agent`, and `@wallarm-org/design-system/recipes`. Never a `src/` or `dist/` path.
 - Key collection parts by a string `value` or `id`, never an index. Composite keys, like a grid cell's, join ids with a separator ids can't contain.
 - Expose state as ARIA and `data-*` attributes, never inline styles.
-- No direction provider: the behaviors read the direction from the element when a key is pressed.
+- No direction provider: the behaviors read the direction from the element when a key is pressed. A keydown or drag of your own reads `getComputedStyle(el).direction`.
 
 ## When you're done
 

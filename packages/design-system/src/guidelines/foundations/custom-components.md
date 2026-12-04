@@ -49,6 +49,7 @@ Recipes by role, from `@wallarm-org/design-system/recipes`. Colors, radius, spac
 - State attributes:
   - Recipes style state through attributes, so put them on the element the recipe styles: `data-state` (`open`, `closed`, `checked`), `data-side`, `data-highlighted`, `data-disabled`, `data-invalid` or `aria-invalid`, `data-selected`, `data-placeholder`, `data-orientation`, `data-focus-visible`.
   - Buttons style a native `disabled`, inputs `disabled` with `aria-disabled`, menu rows `data-disabled`.
+  - An `aria-disabled` button needs its own classes: `aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:before:hidden`, and `aria-disabled:bg-transparent!` when `ghost`.
   - Behaviors parts set these already. Set them yourself only on markup you own.
   - `data-slot` is a CSS hook. Tests locate elements by `data-testid`.
 - Contrast:

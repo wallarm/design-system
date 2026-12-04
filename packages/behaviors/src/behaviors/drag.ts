@@ -2,7 +2,7 @@
 // Pointer gestures that sliders and canvases share: following one pointer until it lifts.
 
 /**
- * Where the pointer is, and how far it moved since the last report. The same object every report, so read it, don't keep it.
+ * Where the pointer is in the viewport (`clientX`, `clientY`), and how far it moved since the last report. The same object every report, so read it, don't keep it.
  * @stable
  */
 type PointerSample = {
