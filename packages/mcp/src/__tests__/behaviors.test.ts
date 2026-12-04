@@ -115,6 +115,27 @@ describe('get_recipe', () => {
     expect(text).toContain('`inset`');
   });
 
+  it('the sample call turns no boolean variant on that has no default', () => {
+    const recipes = [
+      {
+        name: 'buttonBaseRecipe',
+        kind: 'recipe' as const,
+        role: 'Button',
+        source: 'ButtonBase',
+        variants: {
+          size: ['small', 'medium'],
+          loading: ['true'],
+          fullWidth: ['true', 'false'],
+          color: [],
+        },
+        defaults: {},
+      },
+    ];
+    expect(getRecipeText(recipes, 'buttonBaseRecipe')).toContain(
+      "buttonBaseRecipe({ size: 'small', fullWidth: 'false' })",
+    );
+  });
+
   it('no name lists recipes by role', () => {
     const text = getRecipeText(ds.recipes);
     expect(text).toContain('**menuPanelClasses** (classes) — Panel of a dropdown menu');
