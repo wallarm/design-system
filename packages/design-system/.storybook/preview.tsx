@@ -1,4 +1,4 @@
-import { type FC, useEffect, useState } from 'react';
+import { type FC, useEffect, useLayoutEffect, useState } from 'react';
 import './react-aria-polyfill';
 import { withThemeByDataAttribute } from '@storybook/addon-themes';
 import type { Decorator, Preview } from 'storybook-react-rsbuild';
@@ -26,6 +26,22 @@ const SingletonToaster: FC = () => {
 };
 
 const isDev = process.env.NODE_ENV === 'development';
+// The Behaviors Lab (src/lab), under `storybook:lab` only: its stories also run right to left.
+const isLab = process.env.STORYBOOK_LAB === '1';
+
+const Direction: FC<{ dir: string }> = ({ dir }) => {
+  useLayoutEffect(() => {
+    document.documentElement.dir = dir;
+  }, [dir]);
+  return null;
+};
+
+const withDirection: Decorator = (Story, { globals }) => (
+  <>
+    <Direction dir={globals.dir ?? 'ltr'} />
+    <Story />
+  </>
+);
 
 const preview: Preview = {
   parameters: {
@@ -124,6 +140,21 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    ...(isLab && {
+      dir: {
+        name: 'Direction',
+        description: 'Text direction of the page',
+        defaultValue: 'ltr',
+        toolbar: {
+          icon: 'transfer',
+          items: [
+            { value: 'ltr', title: 'Left to right' },
+            { value: 'rtl', title: 'Right to left' },
+          ],
+          dynamicTitle: true,
+        },
+      },
+    }),
   },
   tags: ['autodocs'],
 };
@@ -150,6 +181,7 @@ export const decorators: Decorator[] = [
       </ThemeProvider>
     );
   },
+  ...(isLab ? [withDirection] : []),
 ];
 
 export default preview;

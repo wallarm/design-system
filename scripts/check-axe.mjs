@@ -27,7 +27,9 @@ export async function openStorybook() {
   try {
     const response = await fetch(`${url}/index.json`, { signal: AbortSignal.timeout(30_000) });
     index = await response.json();
-  } catch {}
+  } catch {
+    // No index: reported next.
+  }
   if (!index?.entries) throw new Error(`no Storybook at ${url}`);
   try {
     return { browser: await chromium.launch(), url, index };
@@ -43,16 +45,19 @@ export async function axeViolations(page) {
     rules: Object.fromEntries(PAGE_RULES.map(id => [id, { enabled: false }])),
     resultTypes: ['violations'],
   };
-  return page.evaluate(async ([context, options]) => {
-    const { violations } = await window.axe.run(context, options);
-    return violations.flatMap(({ id, nodes }) =>
-      nodes.map(({ target }) => ({ id, target: target.join(' ') })),
-    );
-  }, [{ exclude: DS_COPY }, options]);
+  return page.evaluate(
+    async ([context, options]) => {
+      const { violations } = await window.axe.run(context, options);
+      return violations.flatMap(({ id, nodes }) =>
+        nodes.map(({ target }) => ({ id, target: target.join(' ') })),
+      );
+    },
+    [{ exclude: DS_COPY }, options],
+  );
 }
 
 /** Opens a story and waits until it rendered and its `play` ended. Throws when it fails to. */
-async function openStory(page, url, id) {
+export async function openStory(page, url, id) {
   await page.goto(`${url}/iframe.html?viewMode=story&id=${id}`);
   const phase = await page.waitForFunction(() => {
     if (document.body.matches('.sb-show-errordisplay, .sb-show-nopreview')) return 'errored';
