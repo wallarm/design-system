@@ -79,6 +79,7 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
   switchPrimitive: { args: { setChecked: [true] } },
   tabs: { args: { setValue: ['a'] } },
   timeInput: { args: { setValue: ['10:30'] } },
+  tokenInput: { args: { setValue: [['a']], insert: ['b'], removeToken: ['t1'], clear: [] } },
   toastRegion: { options: { store: behaviors.createToastStore() }, args: {} },
   toggleGroup: { args: { setValue: ['a'] } },
   toolbar: { args: {} },
@@ -92,8 +93,8 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
 
 describe("a primitive's agent surface", () => {
   it('every primitive declares an agent surface', () => {
-    // Ours: 34 the plan names, the switch, which declares the checkbox's, autocomplete and combobox.
-    expect(blocks).toHaveLength(37);
+    // Ours: 34 the plan names, the switch, which declares the checkbox's, autocomplete, combobox and token input.
+    expect(blocks).toHaveLength(38);
     const missing = blocks.filter(({ block }) => !/^\s+agent:/m.test(block));
     expect(missing.map(({ file }) => file)).toEqual([]);
   });
