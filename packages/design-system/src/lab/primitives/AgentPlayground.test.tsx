@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { typeText } from '@wallarm-org/behaviors/testing';
 import { Playground as PlaygroundStory } from './AgentPlayground.stories';
 
 const Playground = PlaygroundStory as unknown as FC;
@@ -56,5 +57,21 @@ describe('Agent playground', () => {
   it('the dialog starts closed', () => {
     render(<Playground />);
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('typing / in the chat box lists agent commands, and sel narrows them to the select', async () => {
+    render(<Playground />);
+    (screen.getByTestId('agent-chat--input') as HTMLTextAreaElement).focus();
+    await act(() => typeText(document, '/'));
+    await act(() => new Promise(resolve => setTimeout(resolve, 250)));
+    expect(screen.getByRole('listbox')).toBeVisible();
+    await act(() => typeText(document, 'sel'));
+    // The menu loads commands 150 ms after the last key.
+    await act(() => new Promise(resolve => setTimeout(resolve, 250)));
+    const options = within(screen.getByRole('listbox'))
+      .getAllByRole('option')
+      .map(option => option.textContent);
+    expect(options).toContain('Role — setValue');
+    expect(options.every(text => !text?.includes('Accept the terms'))).toBe(true);
   });
 });
