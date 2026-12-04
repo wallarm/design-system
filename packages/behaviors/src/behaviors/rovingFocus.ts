@@ -221,7 +221,10 @@ export function createRovingFocus<O, S>(
         key: datum.key,
         el: entry?.el,
         disabled: Boolean(datum.disabled),
-        label: datum.label ?? entry?.item.label,
+        // Read when typeahead asks: a datum's label may walk its option's text.
+        get label() {
+          return datum.label ?? entry?.item.label;
+        },
       };
     });
   };

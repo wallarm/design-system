@@ -75,6 +75,7 @@ function captureAnalyticsClicks() {
 }
 afterEach(() => {
   for (const listener of listeners.splice(0)) document.removeEventListener('click', listener, true);
+  rs.restoreAllMocks();
 });
 
 describe('Listbox primitive', () => {
@@ -141,6 +142,17 @@ describe('Listbox primitive', () => {
     expect(document.activeElement).toBe(option('l'));
     await userEvent.keyboard('{PageUp}{PageUp}');
     expect(document.activeElement).toBe(option('a'));
+  });
+
+  it("arrows and Shift+arrows don't read the options' text, only typeahead does", async () => {
+    render(<Fixture selectionMode='multiple' />);
+    await act(async () => undefined);
+    const walk = rs.spyOn(document, 'createTreeWalker');
+    await keys('apple', '{ArrowDown}{Shift>}{ArrowDown}{/Shift}{End}');
+    expect(walk).not.toHaveBeenCalled();
+    await userEvent.keyboard('b');
+    expect(walk).toHaveBeenCalled();
+    expect(document.activeElement).toBe(option('banana'));
   });
 
   it('renders a named listbox of options with selection and state attributes', () => {
