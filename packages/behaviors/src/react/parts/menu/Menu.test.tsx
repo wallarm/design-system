@@ -352,6 +352,22 @@ describe('menu primitive', () => {
     expect(highlighted()).toBe('Log out');
   });
 
+  it('typeahead matches the text and valueText an item has now, as Zag reads them live', async () => {
+    const { rerender } = render(<Fixture body={<Item value='hidden'>Show hidden</Item>} />);
+    await openByKey();
+    rerender(<Fixture body={<Item value='hidden'>Hide hidden</Item>} />);
+    press('h');
+    expect(highlighted()).toBe('Hide hidden');
+  });
+
+  it('typeahead matches a valueText changed while open', async () => {
+    const { rerender } = render(<Fixture logoutProps={{ valueText: 'Show' }} />);
+    await openByKey();
+    rerender(<Fixture logoutProps={{ valueText: 'Hide' }} />);
+    press('h');
+    expect(highlighted()).toBe('Log out');
+  });
+
   it('typeahead waits 350 ms (measured): a 340 ms pause extends the query, 350 ms resets it', async () => {
     render(<Fixture />);
     await openByKey();

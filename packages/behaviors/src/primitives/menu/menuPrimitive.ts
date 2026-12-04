@@ -604,6 +604,8 @@ export const menu = definePrimitive({
         return activate(event);
       }
       event.preventDefault();
+      // Labels read live, as Zag's: an item's text or valueText may change while open.
+      for (const key of items.keys()) listbox.labelOf(key);
       const found = listbox.search(event.key, store.get().highlighted)?.key;
       if (found !== undefined) highlight(found, 'typeahead');
     };
