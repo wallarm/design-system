@@ -17,6 +17,8 @@ export const DEV_CODES: Readonly<Record<DevCode, string>> = {
   'WDS-B004': "A change's event is not one its reason lists.",
   'WDS-B005': 'An option is ignored in the mode the component is in.',
   'WDS-B006': 'List or menu data has entries that cannot render; they are left out.',
+  'WDS-B007':
+    'Two items of one list share a value; arrow keys skip one and choosing it picks the other.',
   'WDS-B010': 'A control has no accessible name.',
   'WDS-B011': 'A label names no element.',
   'WDS-B020': 'A part was made for a slot the primitive does not have.',

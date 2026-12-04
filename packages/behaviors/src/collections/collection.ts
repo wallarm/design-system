@@ -128,6 +128,27 @@ function inOrder(values: readonly string[], order: readonly string[]): string[] 
   return [...values].sort((a, b) => at(a) - at(b));
 }
 
+// The scroll position that brings a span into a viewport along one axis, or
+// the current one when it's already in view. The span stays `before` and
+// `after` clear of the edges, like scroll-padding.
+/** @experimental */
+function scrollToShow(
+  scroll: number,
+  viewport: number,
+  start: number,
+  size: number,
+  before = 0,
+  after = 0,
+): number {
+  if (start - before < scroll) {
+    return Math.max(0, start - before);
+  }
+  if (start + size + after > scroll + viewport) {
+    return Math.max(0, start + size + after - viewport);
+  }
+  return scroll;
+}
+
 export {
   inOrder,
   moveIndex,
@@ -136,5 +157,6 @@ export {
   type RovingCandidate,
   radioStep,
   rovingStop,
+  scrollToShow,
   stepFor,
 };

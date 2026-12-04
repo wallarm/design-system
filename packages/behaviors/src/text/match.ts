@@ -250,6 +250,7 @@ function matchSegments(text: string, ranges: MatchRange[]): MatchSegment[] {
 export {
   createFolder,
   foldText,
+  leadingSpaces,
   type MatchRange,
   type MatchSegment,
   matchRanges,
