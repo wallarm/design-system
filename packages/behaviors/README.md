@@ -14,6 +14,8 @@ Only `.css` files have import side effects (`"sideEffects": ["*.css"]`); `src/te
 
 Layer rule: a source imports only its own layer or a lower one, type-only imports included. Inside `src` the ranks are `kernel` (0), then `behaviors`, `collections`, `text`, `date` and `image` (1), then `primitives`, `testing` and the root entry (2), then `react` (3). Only `react` imports React, and nothing here imports the design system or the lab. `src/layers.test.ts` enforces it.
 
+`size-budget.json` holds the gzipped size of every entry and of each component's parts, peers left out; `pnpm --filter @wallarm-org/behaviors size` fails when one grows past it.
+
 ## Agent bridge
 
 `@wallarm-org/behaviors/agent` lets an AI agent read and drive the page: `createAgent()` returns `snapshot`, `act` and `query`, `agentTools` and `registerTools` expose them as tools (WebMCP included), `observe` hears every change with its source, and `createHistory(agent)` records changes so `undoSource('agent')` reverts only what the agent did. Every component built on a behaviors primitive joins it on its own, through a realm-global registry, so two copies of the package on one page share it; marks such as `data-agent-confirm`, `data-agent-human`, `data-agent-hidden` and `data-agent-secret` gate or hide parts of the page. DS Ark components are invisible until the swap: only the lab twins (and anything else on behaviors) are listed. The Storybook story `Behaviors Lab/Primitives/Agent playground` tries it on the lab twins.

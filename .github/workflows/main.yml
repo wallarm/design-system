@@ -264,9 +264,9 @@ jobs:
             turbo-typecheck-${{ runner.os }}-
 
       # Behaviors package gates ride the cheapest slot (test:harness is a few node --test files)
-      - name: Behaviors build, public types and compiler audit
+      - name: Behaviors build, public types, compiler audit and size budgets
         if: matrix.check == 'test:harness'
-        run: pnpm --filter @wallarm-org/behaviors build && pnpm --filter @wallarm-org/behaviors check:types && pnpm --filter @wallarm-org/behaviors compiler:audit
+        run: pnpm --filter @wallarm-org/behaviors build && pnpm --filter @wallarm-org/behaviors check:types && pnpm --filter @wallarm-org/behaviors compiler:audit && pnpm --filter @wallarm-org/behaviors size && pnpm --filter @wallarm-org/design-system size:twins
 
       - name: Run ${{ matrix.check }}
         env:

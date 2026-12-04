@@ -59,6 +59,7 @@
     "compiler:audit": "tsx scripts/compilerAudit.ts",
     "check:types": "tsx scripts/checkPublicTypes.ts",
     "check:packed": "tsx scripts/checkPacked.ts",
+    "size": "tsx scripts/size.ts",
     "docs:check": "tsx scripts/docs.ts --check",
     "prepublishOnly": "prepare-publish",
     "postpublish": "restore-package",
