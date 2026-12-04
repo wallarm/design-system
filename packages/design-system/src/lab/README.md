@@ -693,6 +693,29 @@ Spec: `docs/superpowers/specs/2026-12-02-behaviors-lab-step13-conventions-design
 - `conventions.test.ts` fails on an unkeyed details name, an `error?:` prop or a method-syntax
   callback (R219).
 
+## Input family (agent toolkit phase 3)
+
+Plan: `docs/superpowers/plans/2026-12-03-agent-toolkit-phase3-input-family.md`; spec:
+`docs/superpowers/specs/2026-12-02-behaviors-agent-toolkit-design.md`.
+
+- **Stories** (`primitives/`, styled with the DS recipes, R345): Combobox (Single, CreateOption,
+  Multiple, Virtualized, Levels), Autocomplete (Basic, InlineComplete, Fuzzy), TokenInput (Mentions,
+  Submit, Filters), TriggerMenu (Textarea, InTokenInput), StickToBottom (BuildLog), and the Agent
+  playground's `/` command menu fed by `agentCommands`. They are behaviors primitives, not twins.
+- **One engine under four twins** (L1-18): the lab Command (SearchModal), Listbox, DropdownMenu and
+  Select now move their highlight through the behaviors listbox engine (`createListboxEngine`;
+  `oneEngine.test.ts` in behaviors fails if one stops importing it). Parity runs, with no lab test
+  edited: command against `src/lab` (2606 passed, SearchModal included); listbox against `src/lab` (2606 passed, Listbox and
+  `virtual.test` included); menu against DropdownMenu; select against `src/lab/Select` and
+  `src/lab/FilterInput` (217 passed) and `src/lab` (2606 passed). Listbox keeps its roving focus
+  (R348); Select keeps its own highlight pipeline, fed by the engine (R334).
+- **No new twin, a §8-exit exception (R342).** DS FilterInput is the counterpart of token input
+  and the trigger menu, DS ChatInput of the trigger menu; each twin is a lab step of its own with an
+  Ark measurements spec. `FilterInput/filterTokensFit.test.ts` round-trips DS `Condition` literals
+  through filter tokens under DS `FieldMetadata`. Combobox and autocomplete have no DS counterpart.
+  Backlog rows: "FilterInput twin on tokenInput + triggerMenu", "ChatInput `/` and `@` on
+  triggerMenu".
+
 ## Hand-written instead of a behavior
 
 Several widgets repeat the same code, which makes each one a candidate for a behavior:

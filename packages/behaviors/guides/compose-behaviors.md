@@ -11,6 +11,8 @@ A behavior is one job a component does — one tab stop with arrow keys, a selec
 | Stay mounted until the exit animation ends | `whenExitEnds(el, done)` | content `bind`, after a close |
 | Focus kept inside a modal | `trapFocus`, `inertOutside`, `lockScroll` | content `bind` while open |
 | Positioning next to a trigger | `autoPosition` | positioner `bind` |
+| A highlight over options, filtered by a query | `createListbox(ctx, { key, query, filter })` | option `bind`, `attrs`, `present`; the focused element's `keydown` |
+| Following a growing log to its end | `createStickToBottom(options)` | `connect(el)` in the scroller's `bind` |
 
 The [behavior pages](../behaviors/) list every option.
 
@@ -165,6 +167,89 @@ How the pieces meet:
 - **Layers own dismissal.** `pushLayer` decides whether Escape, an outside press or focus leaving belongs to this layer or to one nested in it — a menu opened from inside the list closes first. The trigger counts as inside, so pressing it toggles instead of dismissing and reopening.
 - **Presence.** `mounted` outlives `open`: the content renders while `data-state="closed"` runs its exit animation, and `whenExitEnds` unmounts it after. Under reduced motion or in jsdom nothing animates, and it unmounts at once.
 - **Agents.** `closed: true` tells the agent bridge to open the picker before acting inside, and `reveals: true` that opening it shows other components.
+
+## A Filtered List
+
+`createListbox` is the engine under combobox, autocomplete, command, the trigger menu, menu and select: a highlight that the arrows, Home, End and PageUp/PageDown move over options, filtered and ranked by a query. With `focus: 'virtual'` focus stays in the field and `aria-activedescendant` names the highlighted option. Choosing is yours. This primitive is a field over a list of fruit:
+
+```ts title="fruitSearch.ts"
+import {
+  createChange,
+  createListbox,
+  definePrimitive,
+  type ListboxBehavior,
+  slotProps,
+} from '@wallarm-org/behaviors';
+
+export interface FruitSearchState {
+  query: string;
+  highlighted: string | null;
+  chosen: string | null;
+}
+
+interface FruitSearchApi {
+  search: (query: string) => void;
+  choose: (key: string, event?: Event) => void;
+  listbox: ListboxBehavior<FruitSearchState>;
+}
+
+export const fruitSearch = definePrimitive({
+  name: 'fruit-search',
+  state: (): FruitSearchState => ({ query: '', highlighted: null, chosen: null }),
+  api: (ctx): FruitSearchApi => {
+    const change = createChange(ctx);
+    return {
+      search: query => ctx.store.set({ query }),
+      choose: (key, event) => change('chosen', key, { reason: 'item-press', event }),
+      listbox: createListbox(ctx, {
+        key: 'highlighted',
+        focus: 'virtual',
+        query: () => ctx.store.get().query,
+        filter: () => 'contains',
+      }),
+    };
+  },
+  slots: {
+    input: {
+      role: 'combobox',
+      focus: 'native',
+      attrs: (state, { api }) => ({
+        'aria-activedescendant': api.listbox.activeId(state),
+        'aria-autocomplete': 'list',
+      }),
+      on: {
+        input: (event, { api }) => api.search((event.target as HTMLInputElement).value),
+        keydown(event, { api, store }) {
+          const { highlighted } = store.get();
+          if (event.key === 'Enter' && highlighted !== null) api.choose(highlighted, event);
+          else api.listbox.keydown(event);
+        },
+      },
+    },
+    list: { role: 'listbox' },
+    option: {
+      role: 'option',
+      focus: 'active-descendant',
+      props: slotProps<{ value: string; label?: string; disabled?: boolean }>({
+        value: true,
+        label: true,
+        disabled: 'boolean',
+      }),
+      present: (_state, view) => view.api.listbox.shows(view),
+      attrs: (state, view) => view.api.listbox.attrs(state, view),
+      on: {
+        click: (event, { api, key }) => api.choose(key ?? '', event),
+        pointermove: (event, { api, key }) => api.listbox.highlight(key ?? null, { event }),
+      },
+      bind: (el, ctx) => ctx.api.listbox.bind(el, ctx),
+    },
+  },
+});
+```
+
+- **Mounted or data.** Options here register as they mount. Pass `items: () => data` instead and the list knows options that aren't mounted, so End reaches the last of 10 000 rows a virtualizer hasn't rendered, and `aria-activedescendant` names it once its row binds.
+- **Filtering.** `filter` is `'contains'`, `'startsWith'`, `false` (keep all) or a function of the item and the query; a function that returns a number, like `fuzzyFilter`, also ranks data items best first. A hidden option's `present` is false, so it leaves the page.
+- **Reuse first.** For a field with a list, render `combobox` (a chosen value) or `autocomplete` (the text is the value) before composing your own.
 
 ## Pick a Behavior Before Writing One
 

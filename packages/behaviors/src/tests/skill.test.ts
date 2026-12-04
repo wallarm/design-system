@@ -142,6 +142,39 @@ describe('the wallarm-ui skill', () => {
     }
   });
 
+  it('patterns names every input-family primitive and its links resolve', () => {
+    const md = text('references/patterns.md');
+    for (const name of [
+      'combobox',
+      'autocomplete',
+      'tokenInput',
+      'triggerMenu',
+      'createListbox',
+      'createStickToBottom',
+      'agentCommands',
+    ]) {
+      expect(md, name).toContain(name);
+    }
+    // The pages the build writes under `docs/`, by their path there.
+    const linked = linksOf(md).map(target =>
+      relative(DOCS, resolve(join(SKILL, 'references'), target))
+        .split(sep)
+        .join('/'),
+    );
+    expect(linked.filter(page => !generated.has(page))).toEqual([]);
+    expect(linked).toEqual(
+      expect.arrayContaining([
+        'primitives/combobox.md',
+        'primitives/autocomplete.md',
+        'primitives/tokenInput.md',
+        'primitives/triggerMenu.md',
+        'behaviors/listbox.md',
+        'behaviors/stickToBottom.md',
+        'behaviors/commands.md',
+      ]),
+    );
+  });
+
   it('styles.md names the offline guideline path next to the MCP route', () => {
     expect(text('references/styles.md')).toContain(GUIDELINE);
     expect(text('references/styles.md')).toContain("get_guideline({ slug: 'custom-components' })");
