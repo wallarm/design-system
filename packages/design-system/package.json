@@ -99,6 +99,7 @@
     "compiler:audit": "tsx scripts/compiler-audit.ts",
     "check:no-lab": "tsx scripts/check-no-lab.ts",
     "size:twins": "tsx scripts/size-twins.ts",
+    "lab:a11y": "tsx scripts/lab-a11y.ts",
     "generate:grammars": "lezer-generator src/components/CodeEditor/engine/languages/http/http.grammar -o src/components/CodeEditor/engine/languages/http/parser.ts --typeScript",
     "publish:local": "pnpm build && yalc publish --push",
     "lint": "biome check",
