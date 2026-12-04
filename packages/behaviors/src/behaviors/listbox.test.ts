@@ -2,8 +2,8 @@
 // From packages/core/test/{create-listbox,listbox-keyboard,listbox-virtual-focus}.test.ts.
 // Ours: the `picker` primitive is defined through our `definePrimitive` and rendered with `mount`;
 // its option slot is `item`, so ids read `p-item-apple` (`optionId`). The select and combobox
-// key cases drive the picker (Select keeps its own highlight pipeline, R334; Combobox lands in
-// Task 9, with "Ctrl+N opens a closed list"), and the virtual-focus cases a picker whose list is
+// key cases drive the picker (Select keeps its own highlight pipeline, R334; "Ctrl+N opens a
+// closed list" is in combobox.test.ts), and the virtual-focus cases a picker whose list is
 // the tab stop, in place of upstream's Listbox `virtualFocus` (our Listbox keeps roving focus, R348).
 import { afterEach, describe, expect, rstest, test } from '@rstest/core';
 import type { ListFilter } from '../collections/listboxEngine';
