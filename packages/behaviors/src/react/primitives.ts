@@ -355,6 +355,17 @@ export {
   useToggleGroupState,
 } from './parts/toggleGroup/ToggleGroup';
 export {
+  createTokenInputParts,
+  Editor as TokenInputEditor,
+  FormInput as TokenInputFormInput,
+  Root as TokenInputRoot,
+  Token as TokenInputToken,
+  type TokenInputElements,
+  type TokenInputParts,
+  TokenRemove as TokenInputTokenRemove,
+  useTokenInputState,
+} from './parts/tokenInput/TokenInput';
+export {
   Item as ToolbarItem,
   Root as ToolbarRoot,
   Separator as ToolbarSeparator,
