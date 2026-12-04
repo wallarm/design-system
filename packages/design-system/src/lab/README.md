@@ -68,6 +68,8 @@ src/lab/
                                   counterpart, no look parity, no checkPattern); behavior checked against UI SDK
   Canvas/examples/                UI SDK canvas examples, one story each (`Behaviors Lab/Canvas/<Example>`), with a small
                                   per-example primitive in `<example>.primitive.ts`
+  Recipes/<Name>/                 whole screens' parts on behaviors and DS recipes (an attack log, a rule table…), written
+                                  to be copied into an app: no DS component, no lab import; `compositions.test.tsx`
   testing/                        lookParity (class + state-attribute diff against the DS component), typeEquals
 ```
 
