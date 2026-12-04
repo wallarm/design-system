@@ -402,10 +402,17 @@ export const menu = definePrimitive({
 
     // R334: the engine orders the items and finds the keys' targets; it never writes, focuses or
     // scrolls (its store write is a no-op), so `highlight` below stays the only writer.
+    // Where the keys start from. Zag 1.43.3 `getElements` lists only `:not([data-disabled])` items,
+    // so a highlight on one that turned disabled counts as none: the arrows start from either end
+    // and typeahead from the top.
+    const from = () => {
+      const { highlighted } = store.get();
+      return highlighted !== null && items.get(highlighted)?.props().disabled ? null : highlighted;
+    };
     const listbox = createListboxEngine(
       {
         store: {
-          get: () => ({ highlighted: store.get().highlighted }),
+          get: () => ({ highlighted: from() }),
           set: () => {
             // R334: `highlight` writes the menu's own state.
           },
@@ -606,7 +613,7 @@ export const menu = definePrimitive({
       event.preventDefault();
       // Labels read live, as Zag's: an item's text or valueText may change while open.
       for (const key of items.keys()) listbox.labelOf(key);
-      const found = listbox.search(event.key, store.get().highlighted)?.key;
+      const found = listbox.search(event.key, from())?.key;
       if (found !== undefined) highlight(found, 'typeahead');
     };
 
