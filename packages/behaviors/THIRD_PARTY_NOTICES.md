@@ -142,6 +142,8 @@ Ported files (keep this list current):
 - `guides/build-a-component.md` (at `64223f12`), from `packages/core/skills/ui-sdk/references/create-component.md` (the read-first list and the spec checklist) and `apps/docs/content/docs/core/build-a-component.mdx`
 - `guides/testing.md` (at `64223f12`), from `packages/core/skills/ui-sdk/references/testing.md` (the tool table, break it on purpose and the jsdom section)
 - `guides/agents.md` (at `64223f12`), from `apps/docs/content/docs/agents/connect-an-agent/{index,your-components}.mdx` (the bridge and the marks)
+- `skills/wallarm-ui/SKILL.md` (at `64223f12`), from `packages/core/skills/ui-sdk/SKILL.md` (onto DS, behaviors and the DS recipes; the header follows the front matter)
+- `skills/wallarm-ui/references/{build-from-ds,create-component,styles,agent-ready,testing,patterns,report-a-bug}.md` (at `64223f12`), from `packages/core/skills/ui-sdk/references/{build-interface,create-component,styles,agent-ready,testing,patterns,report-a-bug}.md` (build-from-ds goes through the DS MCP; patterns keeps the shapes our behaviors support; bugs go to `wallarm/design-system`)
 - The Behaviors Lab virtualizer story (`packages/design-system/src/lab/primitives/Virtualizer.stories.tsx`, `Ledger`), from `examples/behaviors/react/virtualizer.tsx`
 - The Behaviors Lab canvas examples (`packages/design-system/src/lab/Canvas/examples/`), from `examples/behaviors/react/`, and the lab `Canvas` (`packages/design-system/src/lab/Canvas/`), from `examples/experiments/react/canvas.tsx`
 

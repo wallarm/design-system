@@ -1,0 +1,137 @@
+<!-- // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified. -->
+# Test it
+
+`@wallarm-org/behaviors/testing` checks keyboard behavior, focus, ARIA, names, test ids, analytics attributes, server output and reading direction. The full page is [Testing](../../../docs/guides/testing.md) (`node_modules/@wallarm-org/behaviors/docs/guides/testing.md`).
+
+Test what you built, not what is already tested: for an interface, check that the right components are wired with names, values and callbacks; for a new component, check every key and state.
+
+Wiring includes what a person does with the keyboard: press Space on every switch or checkbox you placed, not just one, and check that closing a dialog or menu returns focus where it should. Press each button in every dialog, Cancel as well as the confirming one. Submit each required field empty. Assert every button's name in the page's own markup, and assert that state attributes you don't set, like `aria-disabled`, are absent. Tests that pass on a broken page don't count.
+
+## Which tool for what
+
+| You built | Test with |
+| --- | --- |
+| An interface from DS components | Testing Library for what you wired (names, values, callbacks, what submits). DS components are tested already: don't run `checkPattern` on them. |
+| A component on a behaviors primitive | Testing Library for what the spec decided, then `checkComponent`, then the [agent test](agent-ready.md#prove-it-with-a-test). |
+| A primitive of your own | `mount` with `keys`, `typeText`, `click`, `hover` and `drag`; then `checkPattern`, `checkServer` and `checkDirection`. |
+| Anything with popups, layout or focus moving between fields | Also a real browser. |
+
+## Check a component
+
+`checkComponent(render, spec)` is the one call a component on behaviors owes. It renders through your function with a `data-testid` and a `data-analytics-id`, and reports, without throwing:
+
+- `name`: every control has an accessible name;
+- `testid`: the root's test id is the kebab name, and every inner one starts with it and `--`;
+- `analytics`: `data-analytics-id` lands on the control, or a composite's container;
+- `conventions`: no `dark:` class, no arbitrary color, no inline style beyond what behaviors writes, a `data-slot` on the root;
+- `pattern` with `spec.pattern`; `server` and `direction` with `spec.primitive`, a `fixture(primitive, options, markup, keys)`.
+
+```tsx
+import { expect, it } from '@rstest/core';
+import { act, render } from '@testing-library/react';
+import { checkComponent, fixture, formatReport } from '@wallarm-org/behaviors/testing';
+import { Rating } from './Rating';
+import { rating } from './ratingPrimitive';
+
+const stars = '<star value="1">1</star><star value="2">2</star><star value="3">3</star>';
+
+it('Rating passes checkComponent', async () => {
+  const report = await checkComponent(
+    extra =>
+      render(<Rating aria-label='Rating' defaultValue={3} {...extra} />).container
+        .firstElementChild as Element,
+    {
+      name: 'Rating',
+      pattern: 'radio-group',
+      act,
+      primitive: fixture(rating, { defaultValue: 2 }, `<root aria-label="Rating">${stars}</root>`, [
+        'ArrowRight',
+        'ArrowLeft',
+        'Home',
+        'End',
+      ]),
+    },
+  );
+  expect(formatReport(report)).not.toMatch(/^FAIL/m);
+});
+```
+
+In the design-system repo, `pnpm check:component <path>` runs the tests that call `checkComponent`, `compiler:audit` and Biome in one command, and exits non-zero when one fails.
+
+## Test a primitive
+
+```ts
+import { expect, it } from '@rstest/core';
+import { checkDirection, checkServer, mount } from '@wallarm-org/behaviors/testing';
+import { rating } from './ratingPrimitive';
+
+const markup = '<root aria-label="Rating"><star value="1">1</star><star value="2">2</star></root>';
+
+it('arrows move and select', async () => {
+  const view = mount(rating, {}, markup);
+  try {
+    await view.keys('Tab', 'ArrowRight');
+    expect(view.state.value).toBe(2);
+    expect(view.changes.at(-1)).toMatchObject({ details: { source: 'keyboard' } });
+  } finally {
+    view.unmount();
+  }
+});
+
+it('renders on the server and works in both directions', async () => {
+  checkServer(rating, {}, markup);
+  await checkDirection(rating, {}, markup);
+});
+```
+
+- In `mount`'s markup, tags named after slots become parts and their attributes become part props. `view.part('star', '2')` finds one by slot and key.
+- Focus a field before `typeText`. `keys` takes `Tab`, `Shift+Tab`, `Space` and combinations.
+- `view.announced` holds what screen readers heard. Call `await view.settle()` before reading delayed work. Always `unmount`.
+- `checkPattern(element, pattern)` checks roles, names, states, id references and the pattern's keys, and throws one error listing every problem. Open a menu or dialog before checking it, and give a menu safe items: its check presses Enter on one.
+
+## Make development warnings fail
+
+Development builds warn with a code (`WDS-B…`) when a part has no name or a change's event doesn't fit its reason. Drain them in the test setup and assert none are left:
+
+```ts
+import { afterEach, expect } from '@rstest/core';
+import { cleanup } from '@testing-library/react';
+import { collectNameWarnings } from '@wallarm-org/behaviors/testing';
+
+const drain = collectNameWarnings();
+const later = globalThis.setTimeout;
+
+afterEach(async () => {
+  await new Promise(resolve => later(resolve));
+  const warnings = drain();
+  cleanup();
+  expect(warnings).toEqual([]);
+});
+```
+
+## Break it on purpose
+
+For each key behavior of a new component, break it (return early, skip a `register`, drop an attribute), run the tests, confirm one fails, then restore the file. A test that still passes is testing nothing. Report how many breaks your tests caught. When a page uses the component, break the page too, like a Back button that no longer moves focus, or the component's name.
+
+For a composite widget, test both arrow directions, that exactly one item is tabbable, Space and Enter, and every state attribute you set, like `aria-current` or `aria-disabled`.
+
+## jsdom
+
+`mount` fills what jsdom lacks itself. A test that renders parts with React needs these in the setup before anything opens:
+
+```ts
+Element.prototype.getAnimations ??= () => [];
+Element.prototype.scrollIntoView ??= () => undefined;
+Element.prototype.checkVisibility ??= () => true;
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+```
+
+Some state arrives a moment after a render or an event, like an icon button's name from its tooltip, or focus moving into a menu that opened on a press: wait with `await settle()` from `@wallarm-org/behaviors/testing` (inside `act` in React), or query with `findByRole`. Pin the platform for shortcut labels with `setPlatform('apple' | 'other')`.
+
+## A real browser
+
+Check what jsdom can't show: placement, layout, scrolling, a key that moves focus so the next typed character lands in another field, typeahead timing. A browser tool's "type" may insert text without key events, so press real keys to test keyboard handling. Tab through the whole interface once and confirm every control is reachable and named. Measure contrast there too ([styles.md](styles.md#color)).

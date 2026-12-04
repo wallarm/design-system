@@ -108,6 +108,7 @@ New compound component workflow: `component-architect` → `design-system` → `
 | `/metrics-audit` | Audit a component against the analytics-readiness contract |
 | `/storybook-docs` | Write or level up a component's Storybook Overview page |
 | `/claude-design-sync` | Build and manually sync the released design system to Claude Design |
+| `/wallarm-ui` | Build a component DS lacks on @wallarm-org/behaviors + DS recipes, make it agent-ready and check it (shipped skill, packages/behaviors/skills) |
 | `/vestige-audit` | Remove docs/configs/scripts the branch made obsolete — required before `gh pr create` (enforced by a hook in `.claude/settings.json`) |
 
 ## 🔧 Key Configuration Files

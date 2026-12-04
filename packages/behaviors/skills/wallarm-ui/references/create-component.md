@@ -1,0 +1,84 @@
+<!-- // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified. -->
+# Build a component on @wallarm-org/behaviors
+
+A component DS doesn't have is one primitive, written once with `definePrimitive`, rendered with `createParts` from `@wallarm-org/behaviors/react`, and styled with the DS recipes. It gets the same keyboard handling, focus, server rendering, right-to-left layout and agent support as the components behaviors already ships.
+
+## Read first
+
+1. **Does DS have it, or most of it?** `search_component` on the DS MCP. A DS component, or one composed from DS components, beats a new one.
+2. **Does behaviors have the primitive?** `node_modules/@wallarm-org/behaviors/docs/llms.txt` lists every primitive and behavior. A primitive's page, like `docs/primitives/listbox.md`, lists its parts, `data-slot`s, state attributes, options and reasons. If one covers part of what you build, render its parts or compose its behaviors rather than rewriting them.
+3. **The guides**, in this order: [Build a Component](../../../docs/guides/build-a-component.md) (the whole path on a rating, the template to copy), [Define a Primitive](../../../docs/guides/define-a-primitive.md) (each piece of `definePrimitive`), [Compose Behaviors](../../../docs/guides/compose-behaviors.md) (which behavior does which job), and, if anything opens, [Overlays from Other Code](../../../docs/guides/overlays-from-other-code.md). [Customize a Behavior](../../../docs/guides/customize-a-behavior.md) changes one rule of an existing primitive without forking it.
+4. **The types.** Every export has TSDoc in `node_modules/@wallarm-org/behaviors/dist/**/*.d.ts`. Don't read `dist/*.js`.
+
+### Probe what the docs don't say
+
+Write a throwaway test that renders the part in jsdom, fires events, and logs the DOM and the callbacks' arguments, then delete it. This is how to learn whether a part hides when it's empty, which reason a change reports, or where focus goes. Wait a tick after mounting (`await act(() => new Promise(r => setTimeout(r, 0)))`), and stub what jsdom lacks first ([testing.md](testing.md#jsdom)).
+
+## 1. Write the spec before any code
+
+Pick the WAI-ARIA pattern from the Authoring Practices and write down its roles, states and keys. Then decide each of these in writing, since they're where components go wrong:
+
+- **Focus on Tab and on open.** Is the group one tab stop? Where does focus land when it opens?
+- **Selection and focus.** Does selection follow focus (radio group, single-select listbox), or do arrows only move focus and Space selects (multi-select listbox, grid)?
+- **Escape.** Who owns it? Inside a popup, the popup closes on it. A field that clears on Escape claims it only when there's something to clear.
+- **Parts that leave.** When the focused part unmounts, where does focus go? A roving item's `fallback` names it ([patterns.md](patterns.md#parts-that-leave)).
+- **Pick the pattern.** [patterns.md](patterns.md) has the roles for common shapes: a set of choices in two dimensions is a `grid`; a stepper is buttons with `aria-current="step"`.
+- **Controls that stop applying.** A control that may hold focus while it can't act is `aria-disabled`, not `disabled`: `disabled` drops focus to the page.
+- **Keys with no APG rule**, like Enter to move items between lists. Pick one, and say which in your report.
+- **What an agent may call.** Which api methods are actions a person takes, like `rate` or `moveToTarget`? They go in `agent.actions`.
+
+## 2. Write the primitive
+
+```ts
+import { type ChangeDetails, createChange, definePrimitive, slotProps } from '@wallarm-org/behaviors';
+```
+
+- **Options:** controlled keys as `<key>`, `default<Key>` and `on<Key>Change(value, details: ChangeDetails<Reason>)`, with `controlled: ['<key>']` and the option schema in `options` (`'string'`, `'number'`, `'boolean'`…).
+- **State:** `state(options)` reads the default; `sync(options)` copies render-time options into state, or they're silently ignored.
+- **Changes:** `api` builds `change` with `createChange(ctx)`, and every change a person sees goes through it with a reason. Reasons are one named union per callback (`RatingReason`); reuse the shared words (`item-press`, `list-navigation`, `trigger-press`, `escape`, `outside-press`) before inventing one.
+- **Slots:** each slot declares its `role`, and a focusable role its `focus`. `attrs` returns ARIA and `data-*` (pure, server safe), `press` handles activation, `on` other events, `bind` anything that touches the DOM (return a cleanup). Slot props are declared with `slotProps<{ value: string }>({ value: true })`. A `press` on a part that isn't a button hears only clicks: handle Space and Enter in `on.keydown`.
+- **Every element gets its `data-slot` from a slot.** The React part never sets one by hand. A wrapper, like a row of buttons, gets a slot of its own.
+- **Agents:** end with `agent: { actions: { … } }`, the api methods an agent may call, each an adapter over `api` ([agent-ready.md](agent-ready.md)).
+
+## 3. Use the behaviors, don't rewrite them
+
+`createRovingFocus` for one tab stop and arrows (its `move` option for grids and boards, `spatialMove()` for free layouts), `createSelection` and `createKeySelection`, `createDisclosure`, `createTypeahead` with `isTypeaheadKey`, `createTreeNavigation`, `createVirtualizer`, `createLoadMore` and `createAsyncOptions` for long or remote lists, `pushLayer`, `whenExitEnds`, `trapFocus` and `autoPosition` for anything that opens, `createMove`, `createResize`, `createLasso` and `bindDrag` for direct manipulation, `holdToRepeat` for steppers, `announce` for text a screen reader must hear, `createShortcuts` for keyboard shortcuts. The table in [Compose Behaviors](../../../docs/guides/compose-behaviors.md) maps jobs to them, and each has a page under `docs/behaviors/`.
+
+### A new behavior
+
+When the same interaction repeats across several components, write it once as a behavior shaped like ours: a `create<Thing>(ctx, options)` function that returns what `api` and the slots need, and binds to elements through a slot's `bind` with a cleanup. Read two of ours first and copy their shape: options in, an object of methods out, no React. Give it its own tests with `mount`.
+
+## 4. Render it
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+```
+
+`createParts(primitive, { root: 'div', item: 'button' })` returns `Root` and one part per slot, typed from the primitive: the Root takes the options as props, each other part its slot's props. Write a part of your own with `usePart` only when it renders something the slot can't, like a list from data; `useNearest(primitive)` reads the nearest instance. The component only renders: no key handlers, focus moves, ARIA or `data-slot` in it. Then:
+
+- the root takes `data-testid`, and each part gets `{testId}--{slot}` (plus its key when repeated);
+- every other prop spreads onto the root or the real interactive part, never filtered;
+- the class strings come from the recipes, in one `classes.ts` ([styles.md](styles.md)).
+
+## 5. Compose what exists
+
+- **Render a primitive inside yours, controlled from your state.** For a picker that opens in a popover, your primitive owns `open`; the popover parts render with `open={state.open}`, and their `onOpenChange` forwards `reason`, `event` and `source` into your `change`.
+- **Wrap a part and add behavior from outside.** For an input that clears on Escape, render the input part inside a root slot of yours that hears keydown as it bubbles, and change it through its controller ([Controllers](../../../docs/guides/controllers.md)). Check `event.target` so only the part you mean counts.
+- **A field.** A control of your own joins `Field` labels, descriptions and errors through [Forms](../../../docs/guides/forms.md).
+
+Never bind a slot of yours to an element another primitive already binds.
+
+## 6. Make it agent-ready and test it
+
+Follow [agent-ready.md](agent-ready.md), then [testing.md](testing.md). The `checkComponent` test and the break-it-on-purpose check are not optional for a new component.
+
+## Rules
+
+- Import only the package entries: `@wallarm-org/behaviors`, `/react`, `/testing`, `/agent`, and `@wallarm-org/design-system/recipes`. Never a `src/` or `dist/` path.
+- Key collection parts by a string `value` or `id`, never an index. Composite keys, like a grid cell's, join ids with a separator ids can't contain.
+- Expose state as ARIA and `data-*` attributes, never inline styles.
+- No direction provider: the behaviors read the direction from the element when a key is pressed.
+
+## When you're done
+
+Besides SKILL.md's checklist, say in your report what you needed that only `dist/*.js` or a `src/` path had, and any behavior you wrote yourself that one of ours should have covered.

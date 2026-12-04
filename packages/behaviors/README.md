@@ -15,6 +15,25 @@ Layer rule: a source imports only its own layer or a lower one, type-only import
 
 `@wallarm-org/behaviors/agent` lets an AI agent read and drive the page: `createAgent()` returns `snapshot`, `act` and `query`, `agentTools` and `registerTools` expose them as tools (WebMCP included), `observe` hears every change with its source, and `createHistory(agent)` records changes so `undoSource('agent')` reverts only what the agent did. Every component built on a behaviors primitive joins it on its own, through a realm-global registry, so two copies of the package on one page share it; marks such as `data-agent-confirm`, `data-agent-human`, `data-agent-hidden` and `data-agent-secret` gate or hide parts of the page. DS Ark components are invisible until the swap: only the lab twins (and anything else on behaviors) are listed. The Storybook story `Behaviors Lab/Primitives/Agent playground` tries it on the lab twins.
 
+## Agent setup in a consumer repo
+
+The package ships its docs (`docs/llms.txt` first) and the `wallarm-ui` skill, which builds a component the design system lacks on these primitives and the DS recipes, makes it agent-ready and checks it.
+
+1. Install the skill: `npx skills@latest add wallarm/design-system --skill wallarm-ui`. Or point the agent at the copy matching the installed version, `node_modules/@wallarm-org/behaviors/skills/wallarm-ui/SKILL.md`.
+2. Wire the DS MCP in `.mcp.json` under the key `@wallarm-org/mcp` (`npx -y @wallarm-org/mcp`), for the design system's components, guidelines and tokens.
+3. Add this to the repo's `AGENTS.md` (or `CLAUDE.md`):
+
+```md
+## UI
+
+Before building UI, follow the wallarm-ui skill if it's installed, and read
+`node_modules/@wallarm-org/behaviors/docs/llms.txt`. For design-system components,
+use the `@wallarm-org/mcp` tools. Build a component the design system lacks on
+`@wallarm-org/behaviors` and style it with `@wallarm-org/design-system/recipes`.
+```
+
+In this repo the skill is linked at `.claude/skills/wallarm-ui` (`/wallarm-ui`).
+
 License: MIT AND Apache-2.0. See [`LICENSE`](./LICENSE) and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) for the code ported from UI SDK.
 
 ## Publish checklist
