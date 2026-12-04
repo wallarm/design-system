@@ -10,6 +10,8 @@ additions).
 [`API_CONVENTIONS.md`](./API_CONVENTIONS.md) holds the public API rules every twin follows;
 [`MIGRATION.md`](./MIGRATION.md) is the swap-time migration ledger.
 
+The agent guide is the `wallarm-ui` skill: [`packages/behaviors/skills/wallarm-ui/SKILL.md`](../../../behaviors/skills/wallarm-ui/SKILL.md).
+
 ## Run it
 
 ```sh
@@ -693,8 +695,7 @@ Spec: `docs/superpowers/specs/2026-12-02-behaviors-lab-step13-conventions-design
 
 ## Hand-written instead of a behavior
 
-These are inputs for the v1.5 agent guide. Several widgets repeat the same code, which makes each
-one a candidate for a behavior:
+Several widgets repeat the same code, which makes each one a candidate for a behavior:
 
 | Hand-written code | Where | Behavior that would replace it |
 | --- | --- | --- |

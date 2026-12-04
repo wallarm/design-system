@@ -251,9 +251,11 @@ export const useComponentNameContext = () => {
 };
 ```
 
-## Step 5: Use Ark UI for Accessible Primitives
+## Step 5: Pick the Primitive Source
 
-For interactive components (dialogs, menus, selects, tabs, etc.), use [Ark UI](https://ark-ui.com/) as the foundation:
+New DS components are built on `@wallarm-org/behaviors` and DS recipes once behaviors is published (see `packages/behaviors/README.md` → Publish checklist); until then they stay on Ark. Existing DS components stay on Ark until the swap; don't migrate them piecemeal. A component built outside `src/components` (the lab or a consumer repo) uses behaviors and recipes now, following the `wallarm-ui` skill. The skill: [`packages/behaviors/skills/wallarm-ui/SKILL.md`](../../behaviors/skills/wallarm-ui/SKILL.md).
+
+Once behaviors is in DS `dependencies`, build on its primitives (`@wallarm-org/behaviors/react`) and the recipes in `src/recipes`. Until then, for interactive components (dialogs, menus, selects, tabs, etc.), use [Ark UI](https://ark-ui.com/) as the foundation:
 
 ```tsx
 import { Tabs as ArkTabs } from '@ark-ui/react/tabs';
@@ -461,7 +463,7 @@ describe('parseValue', () => {
 | `cva()`          | `class-variance-authority`     | Define component variants       |
 | `Slot`           | `@radix-ui/react-slot`        | Render as child element         |
 | `useControlled`  | `../../hooks/useControlled`    | Controlled/uncontrolled state   |
-| `mergeProps`     | `@ark-ui/react/utils`         | Merge props from Ark UI context |
+| `mergeProps`     | `@ark-ui/react/utils`         | Merge props from Ark UI context (Ark components only) |
 
 ## Quick Reference: Design Tokens
 

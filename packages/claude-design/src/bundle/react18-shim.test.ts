@@ -1,7 +1,9 @@
 import type { Ref } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { createRequire } from 'node:module';
 import { createReact18Window } from '../harness/react18';
 import { createJsxRuntime, createReactModule } from './react18-shim';
+import { aliasMap } from './rslib-build';
 
 const windows: ReturnType<typeof createReact18Window>[] = [];
 function setup() {
@@ -149,4 +151,11 @@ it('cleans up the detached element when a callback ref is shared by keyed siblin
   expect(window.document.getElementById('b')).toBe(survivor);
   ReactDOM.flushSync(() => root.unmount());
   expect(calls).toEqual(['attach a', 'attach b', 'cleanup a', 'cleanup b']);
+});
+
+it('react/compiler-runtime resolves to react-compiler-runtime in the canvas build', () => {
+  const runtime = createRequire(import.meta.url).resolve('react-compiler-runtime');
+  const alias = aliasMap('/runtime');
+  expect(alias['react/compiler-runtime$']).toBe(runtime);
+  expect(alias['react-compiler-runtime$']).toBe(runtime);
 });

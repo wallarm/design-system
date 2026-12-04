@@ -1,13 +1,14 @@
 /**
- * Fails when the Behaviors Lab reaches the published build: `dist/lab` exists, or a
- * built file imports `@wallarm-org/behaviors` (a devDependency only the lab uses).
+ * Fails when the Behaviors Lab reaches the published build: `dist/lab` exists, a built file
+ * imports lab code, or a built file imports `@wallarm-org/behaviors` while it is still a
+ * devDependency (it moves to `dependencies` once published).
  *
  * Usage: pnpm build && pnpm check:no-lab
  */
 
-import { globSync } from 'glob';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { noLabProblems } from './noLabProblems';
 
 const DIST = path.resolve(import.meta.dirname, '../dist');
 
@@ -16,10 +17,8 @@ if (!existsSync(DIST)) {
   process.exit(1);
 }
 
-const hits = globSync('**/*.{js,d.ts}', { cwd: DIST })
-  .filter(rel => readFileSync(path.join(DIST, rel), 'utf8').includes('@wallarm-org/behaviors'))
-  .map(rel => `dist/${rel} imports @wallarm-org/behaviors`);
-if (existsSync(path.join(DIST, 'lab'))) hits.unshift('dist/lab exists');
+const pkg = JSON.parse(readFileSync(path.resolve(import.meta.dirname, '../package.json'), 'utf8'));
+const hits = noLabProblems(DIST, pkg);
 
 if (hits.length > 0) {
   process.stderr.write(`check:no-lab: the lab leaked into dist:\n${hits.join('\n')}\n`);

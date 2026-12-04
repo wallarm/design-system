@@ -21,6 +21,23 @@ const domExports = [
   'version',
 ];
 
+/** Module aliases of the canvas build; `runtimeDir` holds the generated runtime modules. */
+export function aliasMap(runtimeDir: string): Record<string, string> {
+  // The compiler's React 18 target imports this package from the DS sources, and
+  // behaviors' published build imports React 19's `react/compiler-runtime`; both resolve here.
+  const compilerRuntime = require.resolve('react-compiler-runtime');
+  return {
+    react$: resolve(runtimeDir, 'react.js'),
+    'react-dom$': resolve(runtimeDir, 'react-dom.js'),
+    'react-dom/client$': resolve(runtimeDir, 'react-dom.js'),
+    'react/jsx-runtime$': resolve(runtimeDir, 'jsx.js'),
+    'react/jsx-dev-runtime$': resolve(runtimeDir, 'jsx.js'),
+    'react/compiler-runtime$': compilerRuntime,
+    'react-compiler-runtime$': compilerRuntime,
+    'canvas-component-bridge$': resolve(runtimeDir, 'bridge.js'),
+  };
+}
+
 async function runtimeAliases(): Promise<Record<string, string>> {
   const reactExports = Object.keys(require('react18') as Record<string, unknown>).filter(
     key => key !== 'default',
@@ -49,16 +66,7 @@ async function runtimeAliases(): Promise<Record<string, string>> {
   await Promise.all(
     Object.entries(files).map(([name, code]) => writeFile(resolve(runtimeDir, `${name}.js`), code)),
   );
-  return {
-    react$: resolve(runtimeDir, 'react.js'),
-    'react-dom$': resolve(runtimeDir, 'react-dom.js'),
-    'react-dom/client$': resolve(runtimeDir, 'react-dom.js'),
-    'react/jsx-runtime$': resolve(runtimeDir, 'jsx.js'),
-    'react/jsx-dev-runtime$': resolve(runtimeDir, 'jsx.js'),
-    // The compiler's React 18 target imports this package from the DS sources; resolve it here.
-    'react-compiler-runtime$': require.resolve('react-compiler-runtime'),
-    'canvas-component-bridge$': resolve(runtimeDir, 'bridge.js'),
-  };
+  return aliasMap(runtimeDir);
 }
 
 export type CanvasBuildOptions = {

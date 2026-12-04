@@ -34,6 +34,14 @@ use the `@wallarm-org/mcp` tools. Build a component the design system lacks on
 
 In this repo the skill is linked at `.claude/skills/wallarm-ui` (`/wallarm-ui`).
 
+## Module Federation
+
+core-frontend shares the design system across its Module Federation containers by version group (`sharedDesignSystem`). Once DS depends on behaviors, behaviors joins the same `sharedDesignSystem` version group as DS, so each group loads one copy. When two groups put two copies on one page, the realm records (`Symbol.for('wds.*@1')`: the agent registry, the layer stack, the shortcuts registry) keep them consistent: both copies read and write the same records, so a modal from one copy pauses the other copy's page shortcuts and the agent sees both. A record's shape changes only with a new key.
+
+## Release order
+
+Behaviors is on npm before any DS release that imports it; then DS moves it from `devDependencies` to `dependencies`. Until then `pnpm check:no-lab` fails a DS build whose `dist` imports behaviors. New DS components follow the rule in the design-system repo's `.claude/rules/component-development.md`; anything built outside DS follows the [`wallarm-ui` skill](./skills/wallarm-ui/SKILL.md).
+
 License: MIT AND Apache-2.0. See [`LICENSE`](./LICENSE) and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) for the code ported from UI SDK.
 
 ## Publish checklist
