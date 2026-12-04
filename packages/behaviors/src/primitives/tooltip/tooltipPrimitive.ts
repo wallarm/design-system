@@ -217,7 +217,8 @@ export const tooltip = definePrimitive({
       event?: Event,
       close?: CloseOptions,
     ) => {
-      clear();
+      // Already open, it still closes once its delay ends, as Zag's and UI SDK's (a07c1cc8).
+      if (!(open && change.to('open'))) clear();
       return change('open', open, { reason, event, ...close });
     };
     const after = (next: 'opening' | 'closing', ms: number, run: () => void) => {
@@ -284,7 +285,11 @@ export const tooltip = definePrimitive({
     return {
       settled: presence.settled,
       setOpen,
-      ...overlayOpen<TooltipReason>(ctx, setOpen),
+      // `open()` keeps an open one the pointer already left.
+      ...overlayOpen<TooltipReason>(ctx, (open, reason) => {
+        clear();
+        return setOpen(open, reason);
+      }),
       bindTrigger: el => {
         trigger = el;
         return () => {

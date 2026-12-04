@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from '@rstest/core';
-import { autoPosition } from './position';
+import { autoPosition, resolvePlacement } from './position';
 
 const settle = () => new Promise(resolve => setTimeout(resolve));
 
@@ -49,6 +49,18 @@ describe('autoPosition', () => {
       expect(el.getAttribute('data-side')).toBe('bottom');
       expect(el.getAttribute('data-align')).toBe('center');
     }
+  });
+
+  it('an inline side follows the direction', async () => {
+    expect(resolvePlacement('inline-start-end', false)).toBe('left-end');
+    expect(resolvePlacement('inline-start', true)).toBe('right');
+    expect(resolvePlacement('bottom-start', true)).toBe('bottom-start');
+
+    floating.style.direction = 'rtl';
+    stop = autoPosition(reference, floating, { placement: 'inline-end-start' });
+    await settle();
+    expect(content.getAttribute('data-side')).toBe('left');
+    expect(content.getAttribute('data-placement')).toBe('left-start');
   });
 
   it('writes data-align from the placement', async () => {

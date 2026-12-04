@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import type { ChangeDetails, PositionOptions } from '@wallarm-org/behaviors';
+import type { ChangeDetails, Placement, PositionOptions } from '@wallarm-org/behaviors';
 
 /** Why the tour closed. No callback reports a start (T3): run that code where `open` turns true. */
 export type TourStatus = 'completed' | 'skipped' | 'dismissed' | 'not-found';
@@ -68,7 +68,7 @@ export interface TourStep {
   title?: ReactNode;
   description?: ReactNode;
   /** Tooltip steps: where the step sits by its target. Default `bottom`, gutter 10. */
-  positioning?: Pick<PositionOptions, 'placement' | 'offset' | 'gutter' | 'flip'>;
+  positioning?: Pick<PositionOptions, 'offset' | 'gutter' | 'flip'> & { placement?: Placement };
   /** Default true. */
   backdrop?: boolean;
   /** The spotlight shape. Default `rect`. */

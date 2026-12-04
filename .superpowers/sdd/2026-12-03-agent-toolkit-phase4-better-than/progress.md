@@ -152,3 +152,28 @@ Minors: packages/mcp/src/tools/check-contrast.ts:94: the ratio is rounded for di
 Task 17 notes (implementer):
   Size: no behaviors code changed.
   Rulings: Ruling: `GenUiAction` gains an optional `confirm`, passed on as `GateStep.confirm` — without it the documented policy (`step.confirm ? ask : true`) lets every generated action through unasked — cost if wrong: one optional field | Ruling: gen-ui `rootDir` moves to `tsconfig.build.json` — the brief's Rating fixture lives outside `src`, and typecheck covers tests — cost if wrong: two lines | Ruling: the `conventions` gate runs on `guarded(entry)`, the other `checkComponent` checks on the component inside it — an entry takes data, so a test id and analytics id reach nothing — cost if wrong: one filter | Ruling: the `signal` given to `allow` never aborts — a press in generated UI has no caller that gives up — cost if wrong: one option
+
+Task 17: complete (commits 65a331e..a026217, review clean; rounds 1)
+  Rulings: Ruling: `GenUiAction` gains an optional `confirm`, passed on as `GateStep.confirm` — without it the documented policy (`step.confirm ? ask : true`) lets every generated action through unasked — cost if wrong: one optional field | Ruling: gen-ui `rootDir: src` moves to `tsconfig.build.json` — the brief's Rating fixture lives outside `src`, and typecheck covers tests — cost if wrong: two lines | Ruling: the `conventions` gate runs on `guarded(entry)`, the other `checkComponent` checks on the component inside it — an entry takes data, so a test id and analytics id reach nothing — cost if wrong: one filter | Ruling: the `signal` given to `allow` never aborts — a press in generated UI has no caller that gives up — cost if wrong: one option
+  Minors: packages/gen-ui/src/tests/Gate.test.tsx:73-81: the new test for params that can't be copied doesn't silence the console.warn it triggers, so a stack trace lands in the test output. The existing 'a throwing allow refuses' tests do the same.
+
+Task 18 notes (implementer):
+  Probes (skips by R288, swap backlog):
+  | Commit | Where | Probe | Outcome |
+  | --- | --- | --- | --- |
+  | 9dca5e21 | dialog | fail | skip: the DS backdrop takes presses until its exit ends (checked in Storybook) |
+  | 57240688 | dialog | pass |  |
+  | 708ac1d5 | popover | fail | fixed: `own.sync()` in popover, menu, select, hover card |
+  | 08e15380 | dialog | pass |  |
+  | af0d8464 | dialog | fail | fixed in the focus trap: DS selects too |
+  | 07fc806f | dialog | pass before af0d8464, fail after | skip: Zag selects an expanded combobox's text |
+  | f29cbc41 | popover, select | pass | ours hears Escape on the document, capturing, as Zag, so a field inside can't take it first |
+  | 359cbf39 | popover | fail | skip: Zag dismisses on `focusin` outside only |
+  | a07c1cc8 | popover, menu, hover card | fail | fixed: `change.to`; tooltip too |
+  | 553401b2 | menu | pass |  |
+  | ddee2a45 | hover card | fail | skip: Zag closes on a leave whatever has focus; ours has no shared card |
+  | 28f70b21 | hover card | fail | skip: Zag's hover cards don't know each other |
+  | e1ccd556 | popover | pass |  |
+  Size: `size` passes, budgets unchanged.
+  Rulings: Ruling: `change.to(key)` on `createChange` is upstream's `changingTo` — popover, menu and select all need it, and only `createChange` knows it — cost if wrong: one method | Ruling: a modal dialog selects every input it focuses, an expanded combobox too — that is Zag's `tryFocus` (checked on DS Dialog), so 07fc806f is skipped; a popover and a non-modal drawer select nothing, as DS — cost if wrong: one condition in focusTrap | Ruling: nested overlays open at mount get their parent's layer index (708ac1d5) with `own.sync()`, as the dialog already does — the outermost sat on top of what it opened, a broken state (R288 b) — cost if wrong: four lines | Ruling: an inline side follows the floating element's direction, as UI SDK and floating-ui's alignment — cost if wrong: one argument | Ruling: a lab Tour step keeps physical placements only — a Tour test hands lab steps to DS, and twin assertions stay unedited — cost if wrong: one type | Ruling: Tooltip got a07c1cc8 too, though the brief names no tooltip — it had the hover card's bug — cost if wrong: one condition
+  Not ours: `lab/Listbox` "a match renders its row with data-found…" fails on most runs, with this task reverted too (2 of 2).

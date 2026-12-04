@@ -1090,6 +1090,72 @@ describe('dialog primitive: pattern', () => {
 // B19 probes (R294): one case per UI SDK 64223f12 dialog fix, titled by its commit subject.
 // 29306333 (the other Close parts are disabled while a close action runs) is in "actions" below.
 describe('UI SDK 64223f12 dialog fixes', () => {
+  // 9dca5e21, from packages/core/test/create-popup.test.ts; jsdom hits no elements, so the backdrop
+  // must let pointers through. Skipped by R288: the DS backdrop (Zag's has no `pointer-events`)
+  // takes every press until its exit ends, however the dialog closed.
+  it.skip('let presses through a dialog closing without a backdrop press', async () => {
+    animateExit('[data-state="closed"]');
+    render(<Fixture />);
+    await open();
+    await pressEscape();
+    const backdrop = byId('dialog--backdrop')!;
+    expect(backdrop).toHaveAttribute('data-state', 'closed');
+    expect(getComputedStyle(backdrop).pointerEvents).toBe('none');
+  });
+
+  // 57240688, from tests/specs/dialog.spec.ts. `--layer-index` is what the z-index is made of.
+  it('show a nested popup above one shown in the same commit', async () => {
+    render(<Fixture defaultOpen body={<Inner defaultOpen />} />);
+    await flush();
+    const index = (id: string) => content(id)!.style.getPropertyValue('--layer-index');
+    expect([index('dialog'), index('d2')]).toEqual(['0', '1']);
+    expect(document.activeElement).toBe(button('Close inner'));
+    await pressEscape();
+    expect(content('d2')).toBe(null);
+    expect(content()).not.toBe(null);
+  });
+
+  // 08e15380, from tests/specs/dialog.spec.ts.
+  it('follow a set initialFocus when touch opens a popup', async () => {
+    render(<Fixture initialFocus={() => button('Two')} />);
+    const trigger = byId('dialog--trigger')!;
+    const touch = { pointerType: 'touch' };
+    fireEvent.pointerDown(trigger, touch);
+    fireEvent.pointerUp(trigger, touch);
+    fireEvent.click(trigger, touch);
+    await flush();
+    expect(document.activeElement).toBe(button('Two'));
+  });
+
+  // af0d8464, from packages/core/test/dialog-select-initial-text.test.ts. Only the modal dialog,
+  // as Zag's focus trap does: a DS popover or non-modal drawer leaves the caret alone.
+  it("select a filled text field's text when a popup focuses it", async () => {
+    render(
+      <Fixture
+        initialFocus={() => screen.getByRole('textbox')}
+        body={<input aria-label='Name' defaultValue='Spam filter' />}
+      />,
+    );
+    await open();
+    const input = screen.getByRole<HTMLInputElement>('textbox');
+    expect(document.activeElement).toBe(input);
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 11]);
+  });
+
+  // 07fc806f, from the same file. Skipped by R288: Zag's trap selects whatever `aria-expanded` says.
+  it.skip("keep a sheet combobox's typed text unselected when its popup focuses it", async () => {
+    render(
+      <Fixture
+        initialFocus={() => screen.getByRole('combobox')}
+        body={<input role='combobox' aria-expanded='true' aria-label='City' defaultValue='den' />}
+      />,
+    );
+    await open();
+    const input = screen.getByRole<HTMLInputElement>('combobox');
+    expect(document.activeElement).toBe(input);
+    expect(input.selectionStart).toBe(input.selectionEnd);
+  });
+
   // cfd026e5, from packages/core/test/popup-in-form.test.ts.
   it('say why a dialog inside a form warns', () => {
     const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);

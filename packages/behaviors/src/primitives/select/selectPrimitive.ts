@@ -816,6 +816,8 @@ export const select = definePrimitive({
       event?: Event,
       close?: CloseOptions,
     ) => {
+      // For the state it has or is changing to, like a view writing `open` back, nothing else moves.
+      if (open === change.to('open')) return change('open', open, { reason, event, ...close });
       pending = null;
       // A trigger click that closes leaves the focus where the press put it (Zag's open
       // `TRIGGER.CLICK` has no `focusTriggerEl`): the trigger, or a chip in it.
@@ -1532,6 +1534,8 @@ export const select = definePrimitive({
             onDismiss: (reason: DismissReason, event) => setOpen(false, reason, event),
           });
           layer = own;
+          // Children that bound first in this commit find their parent only now.
+          own.sync();
           const unreturn = returns.bind(own);
           // R103: only the scroller marked as the top list's pages, never a deeper panel.
           const unbind = loadMore.bind(el, target => target.matches('[data-load-more]'));

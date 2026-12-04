@@ -486,6 +486,8 @@ export const menu = definePrimitive({
       event?: Event,
       close?: CloseOptions,
     ) => {
+      // For the state it has or is changing to, like a view writing `open` back, nothing else moves.
+      if (open === change.to('open')) return change('open', open, { reason, event, ...close });
       // A keyboard or context open the parent ignored must not carry into a later open.
       // ponytail: an open that arrives by the prop alone, after a request the parent ignored, still
       // applies that request's `pending` highlight and `contextPoint`; tag requests if that bites.
@@ -866,6 +868,8 @@ export const menu = definePrimitive({
             },
           });
           layer = own;
+          // Children that bound first in this commit find their parent only now.
+          own.sync();
           const unreturn = returns.bind(own);
           return () => {
             own.remove();

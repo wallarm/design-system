@@ -6,6 +6,7 @@ import {
   type Placement,
   type PositionOptions,
   type ReferenceRect,
+  resolvePlacement,
 } from '../../behaviors/position';
 import { createReturnFocus } from '../../behaviors/returnFocus';
 import { createChange } from '../../kernel/createChange';
@@ -529,7 +530,8 @@ export const tour = definePrimitive({
       const el = step?.target?.() ?? null;
       const untrap = trapFocus(() => [box, el], { contains: node => !!layer?.contains(node) });
       rect = null;
-      store.set({ placement: step?.positioning?.placement ?? 'bottom' });
+      const rtl = getComputedStyle(box).direction === 'rtl';
+      store.set({ placement: resolvePlacement(step?.positioning?.placement ?? 'bottom', rtl) });
       let unplace = () => undefined as void;
       if (step?.type === 'tooltip' && el && positioner) {
         const floating = positioner;

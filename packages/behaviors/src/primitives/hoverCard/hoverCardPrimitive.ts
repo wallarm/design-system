@@ -132,7 +132,8 @@ export const hoverCard = definePrimitive({
       event?: Event,
       close?: CloseOptions,
     ) => {
-      clear();
+      // Already open, it still closes once its delay ends, as Zag's and UI SDK's (a07c1cc8).
+      if (!(open && change.to('open'))) clear();
       const { mounted, open: was } = store.get();
       const details = { reason, event, reopen: open && mounted && !was, ...close };
       return change('open', open, details);
@@ -170,7 +171,11 @@ export const hoverCard = definePrimitive({
 
     return {
       setOpen,
-      ...overlayOpen<HoverCardReason>(ctx, setOpen),
+      // `open()` keeps an open one the pointer already left.
+      ...overlayOpen<HoverCardReason>(ctx, (open, reason) => {
+        clear();
+        return setOpen(open, reason);
+      }),
       settled: presence.settled,
       layer: () => layer,
       bindTrigger: el => {
@@ -205,6 +210,8 @@ export const hoverCard = definePrimitive({
             },
           });
           layer = own;
+          // Children that bound first in this commit find their parent only now.
+          own.sync();
           return () => {
             own.remove();
             if (layer === own) layer = null;

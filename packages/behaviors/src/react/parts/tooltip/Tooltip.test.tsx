@@ -2,6 +2,8 @@ import type { ComponentProps, ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { layerShared, pushLayer, topLayer } from '../../../behaviors/layers';
+import { createController } from '../../../kernel/controller';
+import type { TooltipApi } from '../../../primitives/tooltip/tooltipPrimitive';
 import { patternProblems } from '../../../testing';
 import { keys, settle } from '../../../testing/input';
 import { LayerParentContext } from '../../LayerParentContext';
@@ -137,6 +139,23 @@ describe('tooltip primitive', () => {
     wait(1000);
     expect(tooltip()).toHaveAttribute('data-state', 'open');
     expect(onOpenChange).toHaveBeenCalledTimes(1);
+  });
+
+  // UI SDK a07c1cc8: `setOpen(true)` asks for the state it has; `open()` still keeps it.
+  it('setOpen(true) while it waits to close does not keep it open, open() does', () => {
+    const controller = createController<TooltipApi>();
+    render(<Fixture controller={controller} />);
+    for (const keep of [false, true]) {
+      hover(trigger());
+      wait(400);
+      leave(trigger());
+      act(() => {
+        if (keep) controller.open();
+        else controller.setOpen(true);
+      });
+      wait(1000);
+      expect(tooltip() !== null).toBe(keep);
+    }
   });
 
   it('stays mounted until its exit animation ends', () => {
