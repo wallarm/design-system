@@ -1,7 +1,7 @@
 // A plain `<input>` or `<textarea>` joins the watchers (and so the agent bridge) through
 // `useNativeField`, with no change to its markup.
 import { type ChangeEvent, useState } from 'react';
-import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createAgent } from '../agent/agent';
 import { observe } from '../agent/observe';
@@ -35,6 +35,14 @@ function Named() {
 
 function Photo() {
   return <input type='file' aria-label='Photo' data-testid='f' ref={useNativeField()} />;
+}
+
+function Email() {
+  return <input type='email' data-testid='f' ref={useNativeField()} />;
+}
+
+function Short() {
+  return <input maxLength={2} data-testid='f' ref={useNativeField()} />;
 }
 
 function Controlled() {
@@ -205,5 +213,99 @@ describe('useNativeField', () => {
     expect(instance?.store.get()).toEqual({ value: '' });
     expect(instance?.api.setValue('')).toBe(true);
     expect(change).not.toHaveBeenCalled();
+  });
+
+  it('clear empties the field as typing would', () => {
+    const add = spyAdd();
+    render(<Controlled />);
+    const [instance] = add.mock.calls[0] ?? [];
+    act(() => {
+      instance?.api.setValue('Acme');
+    });
+    let result: boolean | undefined;
+    act(() => {
+      result = instance?.api.clear();
+    });
+    expect(result).toBe(true);
+    expect(screen.getByTestId('state')).toHaveTextContent('');
+    expect(screen.getByTestId('f')).toHaveValue('');
+  });
+});
+
+// jsdom has no `execCommand`. This one edits the focused field's selection, as a browser does.
+describe('useNativeField, undoable writes', () => {
+  const execCommand = rs.fn((command: string, _ui?: boolean, text = '') => {
+    const el = document.activeElement as HTMLInputElement;
+    el.setRangeText(command === 'delete' ? '' : text, el.selectionStart ?? 0, el.selectionEnd ?? 0);
+    // A browser marks the event of an `execCommand` edit as trusted.
+    el.dispatchEvent(trustedEvent(new InputEvent('input', { bubbles: true, composed: true })));
+    return true;
+  });
+  beforeEach(() => {
+    execCommand.mockClear();
+    Object.assign(document, { execCommand });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'execCommand');
+  });
+
+  it('setValue on the focused field goes through execCommand, so Cmd+Z undoes it', () => {
+    const change = rs.fn();
+    watchers.change = change;
+    const add = spyAdd();
+    render(<Controlled />);
+    const field = screen.getByTestId('f') as HTMLInputElement;
+    const [instance] = add.mock.calls[0] ?? [];
+    act(() => field.focus());
+    act(() => {
+      instance?.api.setValue('Acme');
+    });
+    expect(execCommand).toHaveBeenLastCalledWith('insertText', false, 'Acme');
+    expect(screen.getByTestId('state')).toHaveTextContent('Acme');
+    // Code wrote it, though the browser's event is trusted.
+    expect(change.mock.calls.map(call => call[3].source)).toEqual(['programmatic']);
+    act(() => {
+      instance?.api.clear();
+    });
+    expect(execCommand).toHaveBeenLastCalledWith('delete', false);
+    expect(field).toHaveValue('');
+  });
+
+  it('setValue on another field leaves activeElement alone', () => {
+    const add = spyAdd();
+    render(
+      <>
+        <Plain />
+        <button type='button' data-testid='b' />
+      </>,
+    );
+    const [instance] = add.mock.calls[0] ?? [];
+    const button = screen.getByTestId('b');
+    act(() => button.focus());
+    act(() => {
+      instance?.api.setValue('Acme');
+    });
+    expect(document.activeElement).toBe(button);
+    expect(execCommand).not.toHaveBeenCalled();
+    expect(screen.getByTestId('f')).toHaveValue('Acme');
+  });
+
+  it('setValue on a focused email field takes the value', () => {
+    const add = spyAdd();
+    render(<Email />);
+    const field = screen.getByTestId('f');
+    const [instance] = add.mock.calls[0] ?? [];
+    act(() => field.focus());
+    expect(instance?.api.setValue('a@b.co')).toBe(true);
+    expect(field).toHaveValue('a@b.co');
+  });
+
+  it('setValue past the maxlength is written whole, not cut as typing is', () => {
+    const add = spyAdd();
+    render(<Short />);
+    const [instance] = add.mock.calls[0] ?? [];
+    act(() => screen.getByTestId('f').focus());
+    expect(instance?.api.setValue('Acme')).toBe(true);
+    expect(execCommand).not.toHaveBeenCalled();
   });
 });

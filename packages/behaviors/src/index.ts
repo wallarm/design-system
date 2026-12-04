@@ -76,7 +76,12 @@ export {
   type TrapFocusOptions,
   trapFocus,
 } from './behaviors/focusTrap';
-export { afterReset, watchFieldsets } from './behaviors/form';
+export {
+  afterReset,
+  hideOnLeave,
+  setComponentValidity,
+  watchFieldsets,
+} from './behaviors/form';
 export {
   createGridFocus,
   type GridCell,
@@ -571,6 +576,7 @@ export {
   fieldControlAttrs,
   fieldSet,
 } from './primitives/field/fieldPrimitive';
+export type { FieldValidity } from './primitives/field/fieldValidity';
 export {
   type FileInputOptions,
   type FileInputReason,

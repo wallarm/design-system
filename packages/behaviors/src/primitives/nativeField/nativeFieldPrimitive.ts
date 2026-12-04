@@ -1,6 +1,8 @@
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
+import { currentCause } from '../../kernel/source';
 import { type TextControl, writeValue } from '../../kernel/writeValue';
+import { insertText } from '../../text/caret';
 
 // A plain `<input>` or `<textarea>` as an instance, so the watchers (and the agent bridge) see it
 // (bridge.md D8). The element owns its value: the store only mirrors it, so `value` is a state key
@@ -20,9 +22,23 @@ export interface NativeFieldApi {
   bind(el: TextControl): () => void;
   /** The bound element's value, else the last one mirrored. */
   getValue(): string;
-  /** Writes the value as typing would (`input` fires); whether the element now holds it. */
+  /**
+   * Writes the value as typing would (`input` fires); whether the element now holds it. In the field
+   * that has focus it is one edit the person can undo.
+   */
   setValue(value: string): boolean;
+  /** Empties the field, as `setValue('')`; whether it is now empty. */
+  clear(): boolean;
 }
+
+// Whether `value` can go in as one native edit, which Cmd+Z undoes. Only in the field that already
+// has focus, since the edit focuses its field, and the person's focus stays theirs (R265). An email,
+// number or date field has no selection to replace (`null`), and an edit past `maxlength` is cut.
+const editable = (el: TextControl, value: string) =>
+  (el.getRootNode() as Document).activeElement === el &&
+  el.selectionStart !== null &&
+  typeof el.ownerDocument.execCommand === 'function' &&
+  (el.maxLength < 0 || value.length <= el.maxLength);
 
 /**
  * A native text field (`input`, `textarea`) joined to the kernel, unchanged in markup and behavior.
@@ -39,7 +55,9 @@ export const nativeField = definePrimitive({
   api: (ctx): NativeFieldApi => {
     const change = createChange(ctx);
     let bound: TextControl | null = null;
-    return {
+    // Set while `setValue` writes: the browser marks the `input` of its own edit as a person's.
+    let writing = false;
+    const api: NativeFieldApi = {
       bind(el) {
         bound = el;
         // The value it starts with is not a change; it is the `previous` of the first one.
@@ -50,7 +68,8 @@ export const nativeField = definePrimitive({
         // Every `input` is an edit, even one back to a value the store missed (an autofill fires no
         // `beforeinput`), so it is always heard.
         const onInput = (event: Event) => {
-          change('value', el.value, { reason: 'input-change', event }, true);
+          const source = writing ? { source: currentCause() ?? ('programmatic' as const) } : {};
+          change('value', el.value, { reason: 'input-change', event, ...source }, true);
         };
         el.addEventListener('beforeinput', mirror);
         el.addEventListener('input', onInput);
@@ -68,13 +87,22 @@ export const nativeField = definePrimitive({
         if (bound.type === 'file' && value !== '') return false;
         ctx.store.set({ value: bound.value });
         if (bound.value === value) return true;
-        writeValue(bound, value, { asUser: true });
+        writing = true;
+        try {
+          if (editable(bound, value)) {
+            insertText(bound, { start: 0, end: bound.value.length }, value);
+          } else writeValue(bound, value, { asUser: true });
+        } finally {
+          writing = false;
+        }
         // A controlled owner that refused it put its own value back with no `input`: mirror that,
         // so the store holds what the element shows, not the refused value.
         if (bound.value !== value) ctx.store.set({ value: bound.value });
         return bound.value === value;
       },
+      clear: () => api.setValue(''),
     };
+    return api;
   },
   slots: { root: {} },
 });

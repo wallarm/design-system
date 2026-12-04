@@ -30,7 +30,73 @@ export function EmailField({ error }: { error?: string }) {
 
 - `invalid` sets `aria-invalid` on the control and `data-invalid` on every part; the error part then describes the control. Keep validation in your form library: the field shows its result.
 - Every part gets `data-disabled`, `data-invalid`, `data-required` and `data-readonly`, so a recipe styles the label, the description and the control from the same state.
-- `useNativeField()` returns a stable ref callback that joins the input to the kernel (the `nativeField` primitive) without changing its markup or behavior: an agent can now read and fill it, and `observe` reports its changes with their source.
+- `useNativeField()` returns a stable ref callback that joins the input to the kernel (the `nativeField` primitive) without changing its markup or behavior: an agent can now read and fill it, and `observe` reports its changes with their source. Text written into the field a person is in is one edit, which Cmd+Z (Ctrl+Z) undoes.
+
+## The Browser's Own Validation
+
+Once a submit finds a native control invalid, the field's state holds the browser's message in `validity`, in the user's language. It follows the control from then on, and is `null` before that and after a form reset. The field only reads it: your component shows the message and marks the control.
+
+```tsx title="WebsiteField.tsx"
+import { FieldError, FieldLabel, FieldRoot, useFieldState } from '@wallarm-org/behaviors/react';
+
+function WebsiteInput() {
+  const error = useFieldState((state, _api, id) =>
+    state.validity?.valid === false ? { id: id('error'), message: state.validity.message } : null,
+  );
+  return (
+    <>
+      <input
+        type='url'
+        name='website'
+        required
+        aria-invalid={error ? true : undefined}
+        aria-errormessage={error?.id}
+      />
+      {error && <FieldError>{error.message}</FieldError>}
+    </>
+  );
+}
+
+export function WebsiteField() {
+  return (
+    <FieldRoot>
+      <FieldLabel>Website</FieldLabel>
+      <WebsiteInput />
+    </FieldRoot>
+  );
+}
+```
+
+A control with a check of its own, like text that isn't a date, calls `setComponentValidity(input, message)`. It blocks the submit and reaches the field like any native problem, and an empty message gives the input back the one your app had set.
+
+## A Password the Person Can Show
+
+A shown password is plain text, which browsers offer to autofill and keep in the page's history. `hideOnLeave(el, hide)` hides it when its form submits or resets and when the page goes away:
+
+```tsx title="PasswordField.tsx"
+import { useState } from 'react';
+import { hideOnLeave } from '@wallarm-org/behaviors';
+
+export function PasswordField() {
+  const [visible, setVisible] = useState(false);
+  const [leave] = useState(() => (el: HTMLInputElement | null) => {
+    if (el) return hideOnLeave(el, () => setVisible(false));
+  });
+  return (
+    <>
+      <input
+        type={visible ? 'text' : 'password'}
+        aria-label='Password'
+        autoComplete='current-password'
+        ref={leave}
+      />
+      <button type='button' aria-pressed={visible} onClick={() => setVisible(!visible)}>
+        Show password
+      </button>
+    </>
+  );
+}
+```
 
 ## Say What a Field Holds
 

@@ -5,10 +5,12 @@ import { definePrimitive } from '../../kernel/definePrimitive';
 import { type Ids, slotId } from '../../kernel/ids';
 import { mounted } from '../../kernel/mounted';
 import type { Attrs, Store } from '../../kernel/types';
+import { bindValidity, type FieldValidity } from './fieldValidity';
 
 // A field ties a control to its label, description and error, with Ark's DOM (ids, attributes,
-// mounted-only references). UI SDK's validity reading, reveal on submit and announcements are
-// not ported: the oracle (DS Field on Ark) has none of them.
+// mounted-only references). The browser's validation is in the state only (`validity`): it writes
+// no attribute and takes no focus, and UI SDK's announcements are not ported, since the oracle (DS
+// Field on Ark) has none of them.
 
 /** @experimental */
 export interface FieldOptions {
@@ -36,6 +38,12 @@ export interface FieldState {
   errored: boolean;
   /** The control's own id (R57), which the label names; else null: the control id is `id('control')`. */
   controlId: string | null;
+  /**
+   * The browser's own validation, once a submit (or `reportValidity()`) found a control invalid, for
+   * an error part to show; `null` before that and after a form reset. It changes no attribute:
+   * `invalid` stays the app's.
+   */
+  validity: FieldValidity | null;
 }
 
 /** @experimental */
@@ -213,6 +221,7 @@ export const field = definePrimitive({
     described: false,
     errored: false,
     controlId: null,
+    validity: null,
   }),
   sync: options => ({
     disabled: options.disabled ?? false,
@@ -254,7 +263,15 @@ export const field = definePrimitive({
       bind: (el, ctx) => {
         const { refresh, unbind } = bindFoundControl(el, ctx.api, ctx.store);
         const release = holdRoot(el, refresh);
+        const { store } = ctx;
+        const unvalidate = bindValidity(el, ownControl(el), !!store.get().validity, next => {
+          const now = store.get().validity;
+          if (now?.valid !== next?.valid || now?.message !== next?.message) {
+            store.set({ validity: next });
+          }
+        });
         return () => {
+          unvalidate();
           release();
           unbind();
         };

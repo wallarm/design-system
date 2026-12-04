@@ -1,6 +1,7 @@
 import { type ComponentProps, type Ref, useState } from 'react';
 import { describe, expect, it } from '@rstest/core';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { setComponentValidity } from '../../../behaviors/form';
 import { fieldControlAttrs } from '../../../primitives/field/fieldPrimitive';
 import { captureNameWarnings } from '../../../tests/nameWarnings';
 import {
@@ -38,6 +39,16 @@ function Control(props: ComponentProps<'input'>) {
   );
 }
 
+// What the field read from the browser's own validation.
+function NativeMessage() {
+  const validity = useFieldState(state => state.validity);
+  return (
+    <output data-testid='message'>
+      {validity ? `${validity.valid} ${validity.message}` : 'null'}
+    </output>
+  );
+}
+
 const input = () => screen.getByRole('textbox') as HTMLInputElement;
 // Every idref on the page names an element.
 function danglingRefs() {
@@ -53,6 +64,59 @@ function danglingRefs() {
 }
 
 describe('field primitive', () => {
+  it("a field shows the browser's message when its control is invalid", async () => {
+    render(
+      <form data-testid='form'>
+        <Root>
+          <input required data-testid='control' />
+          <NativeMessage />
+        </Root>
+      </form>,
+    );
+    const form = screen.getByTestId('form') as HTMLFormElement;
+    const control = screen.getByTestId('control') as HTMLInputElement;
+    const message = () => screen.getByTestId('message').textContent;
+    // Not before a submit finds it invalid.
+    expect(message()).toBe('null');
+    act(() => {
+      form.checkValidity();
+    });
+    expect(control.validationMessage).not.toBe('');
+    expect(message()).toBe(`false ${control.validationMessage}`);
+    // It follows the control from then on; the field's own `invalid` stays the app's.
+    expect(control).not.toHaveAttribute('aria-invalid');
+    await act(async () => {
+      fireEvent.input(control, { target: { value: 'x' } });
+    });
+    expect(message()).toBe('true ');
+    await act(async () => setComponentValidity(control, 'Taken.'));
+    expect(message()).toBe('false Taken.');
+    await act(async () => {
+      control.disabled = true;
+    });
+    expect(message()).toBe('true ');
+    await act(async () => {
+      form.reset();
+      await new Promise(resolve => setTimeout(resolve));
+    });
+    expect(message()).toBe('null');
+  });
+
+  it("a field leaves a nested field's control to that field", () => {
+    render(
+      <Root>
+        <Root>
+          <input required data-testid='control' />
+        </Root>
+        <NativeMessage />
+      </Root>,
+    );
+    act(() => {
+      (screen.getByTestId('control') as HTMLInputElement).checkValidity();
+    });
+    expect(screen.getByTestId('message')).toHaveTextContent('null');
+  });
+
   it('a label names the control part and a description describes it', () => {
     render(
       <Root ids={ARK}>
