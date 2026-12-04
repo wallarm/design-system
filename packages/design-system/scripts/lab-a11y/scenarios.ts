@@ -86,11 +86,100 @@ const CARD_OPEN = 600;
 const CARD_CLOSE = 300;
 const TOOLTIP_OPEN = 400;
 
+// 1×1 opaque PNG, which the browser can decode.
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPwztkOAAJ0AW9BSzkTAAAAAElFTkSuQmCC',
+  'base64',
+);
+
+// Colors in a cropped image, as `[red, green, blue, alpha]`.
+const RED = [255, 0, 0, 255];
+const GREEN = [0, 255, 0, 255];
+const BLUE = [0, 0, 255, 255];
+
+const boxOf = async (locator: Locator) => {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error(`${locator} has no box`);
+  return box;
+};
+
+/** The lab ImageCropper of a story, once its image has loaded. */
+const openCropper = async ({ page, expect, goto }: ScenarioArgs, story: string) => {
+  await goto(story);
+  const part = (id: string) => page.getByTestId('lab').getByTestId(`cropper${id}`);
+  const ready = () => expect(part('-save')).toBeEnabled();
+  await ready();
+  return {
+    part,
+    ready,
+    selection: part('--selection'),
+    thumb: part('-zoom--thumb'),
+    /** Drags the image by its center. */
+    drag: async (dx: number, dy: number) => {
+      const box = await boxOf(part('--selection'));
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y + dy, { steps: 5 });
+      await page.mouse.up();
+    },
+    /** Saves the crop and reads the image: its size, and the middle of three of its quarters. */
+    save: async () => {
+      await part('-save').click();
+      return part('-result').evaluate(async node => {
+        const image = node as HTMLImageElement;
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Canvas is unavailable');
+        context.drawImage(image, 0, 0);
+        const [topLeft, topRight, bottomLeft] = [
+          [0.25, 0.25],
+          [0.75, 0.25],
+          [0.25, 0.75],
+        ].map(([x = 0, y = 0]) => [
+          ...context.getImageData(Math.floor(canvas.width * x), Math.floor(canvas.height * y), 1, 1)
+            .data,
+        ]);
+        return { width: canvas.width, height: canvas.height, topLeft, topRight, bottomLeft };
+      });
+    },
+  };
+};
+
 /**
  * The DS e2e scenarios only a real browser can run (layout, scrolling, hit testing), on the lab
  * stories: by twin, then by DS title. `lab:a11y` runs them.
  */
 export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
+  Avatar: {
+    'Should show the picked photo when a file is chosen': async ({ page, expect, goto }) => {
+      await goto('Click To Upload');
+      const lab = page.getByTestId('lab');
+      await lab
+        .getByTestId('avatar-upload--hidden-input')
+        .setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PNG });
+      await expect(lab.getByTestId('avatar-upload--trigger--image')).toHaveAttribute(
+        'data-state',
+        'visible',
+      );
+      await expect(lab.getByTestId('avatar-upload--trigger--fallback')).toBeHidden();
+    },
+    'Should return to the fallback when remove button is clicked': async ({
+      page,
+      expect,
+      goto,
+    }) => {
+      await goto('With Actions');
+      const lab = page.getByTestId('lab');
+      await expect(lab.getByTestId('avatar--image')).toHaveAttribute('data-state', 'visible');
+      await lab.getByTestId('avatar-remove').click();
+      await expect(lab.getByTestId('avatar--fallback')).toBeVisible();
+    },
+  },
   Dialog: {
     'Should not push the dialog back when a drawer opens inside it': notPushedBack(
       'dialog',
@@ -306,6 +395,160 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
       await expect(card).toBeVisible();
     },
   },
+  ImageCropper: {
+    'Should export the centered landscape crop at exact dimensions without stretching':
+      async args => {
+        const { expect } = args;
+        const { part, save } = await openCropper(args, 'Geometry');
+        const image = await boxOf(part('--image'));
+        expect(image.width / image.height).toBeCloseTo(2);
+        expect(await save()).toEqual({
+          width: 64,
+          height: 64,
+          topLeft: GREEN,
+          topRight: BLUE,
+          bottomLeft: GREEN,
+        });
+      },
+    'Should export the moved region when the image is dragged': async args => {
+      const { drag, save } = await openCropper(args, 'Geometry');
+      await drag(40, 0);
+      args.expect(await save()).toMatchObject({ topLeft: RED, topRight: GREEN });
+    },
+    'Should export the zoomed region without empty margins when dragged past the image edge':
+      async args => {
+        const { page, expect } = args;
+        const { thumb, drag, save } = await openCropper(args, 'Geometry');
+        await thumb.focus();
+        await page.keyboard.press('End');
+        await expect(thumb).toHaveAttribute('aria-valuenow', '4');
+        await drag(500, 200);
+        expect(await save()).toMatchObject({ topLeft: RED, topRight: RED, bottomLeft: RED });
+      },
+    'Should reset transforms and preserve portrait proportions when the source changes':
+      async args => {
+        const { page, expect } = args;
+        const { part, ready, thumb, save } = await openCropper(args, 'Geometry');
+        await thumb.focus();
+        await page.keyboard.press('End');
+        await expect(thumb).toHaveAttribute('aria-valuenow', '4');
+        await part('-replace').click();
+        await ready();
+        await expect(thumb).toHaveAttribute('aria-valuenow', '1');
+        const image = await boxOf(part('--image'));
+        expect(image.width / image.height).toBeCloseTo(0.5);
+        expect(await save()).toMatchObject({ topLeft: GREEN, bottomLeft: BLUE });
+      },
+    'Should upscale a crop to the requested output dimensions': async args => {
+      const { save } = await openCropper(args, 'Avatar');
+      args.expect(await save()).toMatchObject({ width: 256, height: 256 });
+    },
+    'Should export a rectangular file with the requested aspect ratio': async args => {
+      const { save } = await openCropper(args, 'Landscape');
+      args.expect(await save()).toMatchObject({ width: 320, height: 180 });
+    },
+    'Should recover from an unreadable file and crop a new local image': async args => {
+      const { page, expect } = args;
+      const { part, ready, save } = await openCropper(args, 'With File Upload');
+      const alert = page.getByTestId('lab').getByRole('alert');
+      const input = part('-upload--hidden-input');
+      await input.setInputFiles({
+        name: 'broken.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from('not an image'),
+      });
+      await expect(alert).toContainText('could not be opened');
+      await expect(part('-save')).toBeDisabled();
+
+      const png = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 80;
+        canvas.height = 40;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Canvas is unavailable');
+        context.fillStyle = '#800080';
+        context.fillRect(0, 0, 80, 40);
+        return canvas.toDataURL('image/png').replace(/^.*,/, '');
+      });
+      await input.setInputFiles({
+        name: 'purple.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from(png, 'base64'),
+      });
+      await ready();
+      await expect(alert).toHaveCount(0);
+      expect(await save()).toMatchObject({
+        width: 256,
+        height: 256,
+        topLeft: [128, 0, 128, 255],
+      });
+    },
+    'Should keep the output aspect ratio when the viewport shrinks': async args => {
+      const { page, expect } = args;
+      const { ready, selection, save } = await openCropper(args, 'Landscape');
+      await page.setViewportSize({ width: 240, height: 600 });
+      await ready();
+      await expect(async () => {
+        const frame = await boxOf(selection);
+        expect(frame.width).toBeLessThan(240);
+        expect(frame.width / frame.height).toBeCloseTo(320 / 180, 1);
+      }).toPass();
+      expect(await save()).toMatchObject({ width: 320, height: 180 });
+    },
+    'Should focus the crop on click and move the image with arrow keys': async args => {
+      const { expect } = args;
+      const { selection, save } = await openCropper(args, 'Geometry');
+      await selection.click();
+      await expect(selection).toBeFocused();
+      await expect(selection).toHaveAccessibleName('Crop image');
+      for (let step = 0; step < 4; step += 1) await selection.press('Shift+ArrowRight');
+      expect(await save()).toMatchObject({ topLeft: RED, topRight: GREEN });
+    },
+    'Should announce the changed image position when panned with the keyboard': async args => {
+      const { expect } = args;
+      const { selection } = await openCropper(args, 'Geometry');
+      await selection.focus();
+      const initial = await selection.getAttribute('aria-valuetext');
+      expect(initial).toBeTruthy();
+      await selection.press('Shift+ArrowRight');
+      await expect(selection).not.toHaveAttribute('aria-valuetext', initial ?? '');
+    },
+    'Should synchronize controlled zoom with keyboard input': async args => {
+      const { page, expect } = args;
+      const { selection, thumb } = await openCropper(args, 'Controlled');
+      await expect(thumb).toHaveAccessibleName('Zoom image');
+      await expect(thumb).toHaveAttribute('aria-valuenow', '1.5');
+      await thumb.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(thumb).toHaveAttribute('aria-valuenow', '1.6');
+      await selection.focus();
+      await page.keyboard.press('+');
+      await expect(thumb).toHaveAttribute('aria-valuenow', '1.7');
+    },
+    'Should preserve the controlled zoom and position when the consumer rejects changes':
+      async args => {
+        const { page, expect } = args;
+        const { part, selection, thumb } = await openCropper(args, 'Controlled');
+        const before = await boxOf(part('--image'));
+        await part('-lock-zoom').click();
+        await thumb.focus();
+        await thumb.press('Home');
+        await selection.focus();
+        await page.keyboard.press('+');
+        const frame = await boxOf(part('--frame'));
+        await page.mouse.move(frame.x + frame.width * 0.75, frame.y + frame.height * 0.25);
+        await page.mouse.wheel(0, -100);
+        // A rejected change must not hide behind a pending React update.
+        await page.evaluate(
+          () =>
+            new Promise<void>(resolve =>
+              requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+            ),
+        );
+        await expect(thumb).toHaveAttribute('aria-valuenow', '1.5');
+        expect(await boxOf(part('--image'))).toEqual(before);
+      },
+  },
   Slider: {
     'Should jump the nearest thumb when a tick label is clicked': async ({
       page,
@@ -319,6 +562,16 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
       await lab.getByText('High', { exact: true }).click();
       await expect(thumb).toHaveAttribute('aria-valuenow', '100');
       await expect(thumb).toHaveAttribute('aria-valuetext', 'High');
+    },
+  },
+  Stepper: {
+    'Should not show focus ring via mouse click': async ({ page, expect, goto }) => {
+      await goto('Basic');
+      const step = page.getByTestId('lab').getByTestId('stepper--item-1--trigger');
+      await step.click();
+      await expect(step).toHaveAttribute('aria-current', 'step');
+      await expect(step).toBeFocused();
+      await expect(step).toHaveCSS('box-shadow', 'none');
     },
   },
   Toast: {
