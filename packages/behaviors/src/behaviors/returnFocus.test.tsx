@@ -732,4 +732,74 @@ describe('in React', () => {
       expect(document.activeElement).toBe(screen.getByTestId('note'));
     },
   );
+
+  it.each(['a person', 'the agent'])(
+    "a modal dialog an agent opened, closed by %s, gives focus back to the person's field",
+    async who => {
+      render(
+        <>
+          <input data-testid='note' aria-label='Note' />
+          <Dialog.Root data-testid='rename'>
+            <Dialog.Trigger>Rename</Dialog.Trigger>
+            <Portal>
+              <Dialog.Positioner>
+                <Dialog.Content aria-label='Rename'>
+                  <button type='button'>OK</button>
+                </Dialog.Content>
+              </Dialog.Positioner>
+            </Portal>
+          </Dialog.Root>
+        </>,
+      );
+      await act(settle);
+      const agent = createAgent();
+      const setOpen = (open: boolean) =>
+        act(() => agent.act({ steps: [{ ref: 'Rename', action: 'setOpen', args: [open] }] }));
+      act(() => screen.getByTestId('note').focus());
+      await setOpen(true);
+      await act(settle);
+      expect(screen.getByTestId('rename--content')).toContainElement(
+        document.activeElement as HTMLElement,
+      );
+      if (who === 'a person') await user('Escape');
+      else await setOpen(false);
+      await act(settle);
+      expect(screen.queryByTestId('rename--content')).toBeNull();
+      expect(document.activeElement).toBe(screen.getByTestId('note'));
+    },
+  );
+
+  it('a modal dialog an agent opened while nothing had focus gives it to its trigger', async () => {
+    render(
+      <Dialog.Root data-testid='rename'>
+        <Dialog.Trigger>Rename</Dialog.Trigger>
+        <Dialog.Positioner>
+          <Dialog.Content aria-label='Rename'>
+            <button type='button'>OK</button>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Dialog.Root>,
+    );
+    await act(settle);
+    await act(() =>
+      createAgent().act({ steps: [{ ref: 'Rename', action: 'setOpen', args: [true] }] }),
+    );
+    await act(settle);
+    await user('Escape');
+    expect(document.activeElement).toBe(screen.getByTestId('rename--trigger'));
+  });
+
+  it('a non-modal dialog whose initial focus is a field outside that has it leaves it there', async () => {
+    const view = mount(
+      dialog,
+      { modal: false, initialFocus: () => document.querySelector('input') },
+      '<root><input aria-label="Search"><positioner><content aria-label="Results"><button>One</button></content></positioner></root>',
+    );
+    const search = document.querySelector('input') as HTMLInputElement;
+    search.focus();
+    view.api.setOpen(true);
+    await settle();
+    expect(document.activeElement).toBe(search);
+    view.unmount();
+  });
 });

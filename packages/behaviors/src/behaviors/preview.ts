@@ -162,11 +162,12 @@ function createPreview<State extends object>(
         },
       });
     },
-    /** Enter or Space keeps the preview, or chooses `key`; Escape puts the page back. Returns whether it handled the key. */
+    /** Enter or Space chooses `key`, the option it was pressed on, and ends the preview; Escape puts the page back. Returns whether it handled the key. */
     keydown(event: KeyboardEvent, key: string) {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        api.choose(current() ?? key, { event });
+        // Ours: upstream's `current() ?? key` would choose what an agent previews, whichever was pressed.
+        api.choose(key, { event });
         return true;
       }
       if (event.key === 'Escape' && current()) {

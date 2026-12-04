@@ -118,7 +118,7 @@ export function trackClicks(send: (name: string, data: Record<string, unknown>) 
 
 ## An Agent Proposes, a Person Decides
 
-`createPreview` keeps an option being tried in its own state key beside the value: the page renders `preview ?? value`. Give the primitive a `preview` action, and an agent shows an option on the real control without choosing it. The form keeps the committed value and the history records nothing, until a person presses Enter or clicks the option. Escape, or focus leaving the group, puts the page back.
+`createPreview` keeps an option being tried in its own state key beside the value: the page renders `preview ?? value`. Give the primitive a `preview` action, and an agent shows an option on the real control without choosing it. The form keeps the committed value and the history records nothing, until a person clicks an option or presses Enter on it. Escape, or focus leaving the group, puts the page back.
 
 ```ts title="density.ts"
 import { createChange, createPreview, definePrimitive, slotProps } from '@wallarm-org/behaviors';

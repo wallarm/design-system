@@ -259,8 +259,10 @@ export const dialog = definePrimitive({
     let content: HTMLElement | null = null;
     // What was focused when the trap activated.
     let focusedBefore: Element | null = null;
+    // What had focus when an agent opened it: the person's, which it returns to before the trigger (R358).
+    let interrupted: Element | null = null;
     const returns = createReturnFocus({
-      trigger: () => [trigger, focusedBefore].find(focusable),
+      trigger: () => [interrupted, trigger, focusedBefore].find(focusable),
       content: () => content,
       finalFocus: () => ctx.options().finalFocus?.(),
     });
@@ -333,6 +335,7 @@ export const dialog = definePrimitive({
       let parentClosed = false;
       let keyboard = false;
       focusedBefore = null;
+      interrupted = null;
       returns.opened();
       const reopened = () => store.get().open && el.isConnected;
       const unlisten = listen(doc.defaultView ?? window, {
@@ -400,6 +403,7 @@ export const dialog = definePrimitive({
             contains: node => own.contains(node),
             onActivate: active => {
               focusedBefore = active;
+              if (opener() === 'agent' && active !== doc.body) interrupted = active;
             },
           })
         : null;

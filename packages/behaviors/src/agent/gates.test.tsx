@@ -783,6 +783,21 @@ describe('unsaved work', () => {
     expect(attempt).toHaveBeenCalledTimes(1);
   });
 
+  it("an agent can't close a modal dialog through the trigger behind it", async () => {
+    const agent = createAgent();
+    const onOpenChange = rs.fn();
+    render(<EditRule onDismissAttempt={rs.fn()} onOpenChange={onOpenChange} />);
+    const press = () => agent.act({ steps: [{ ref: 'dialog', action: 'press' }] });
+    expect((await press()).ok).toBe(true);
+    expect(screen.getByTestId('dialog--content')).toBeInTheDocument();
+    const pressed = await press();
+    expect(pressed.ok).toBe(false);
+    expect(pressed.error?.message).toMatch(
+      /^Name the button to press in .* Buttons: Save, Delete\.$/,
+    );
+    expect(onOpenChange.mock.calls).toEqual([[true]]);
+  });
+
   it('a refused press closes the non-dismissible dialog it opened, and reports no attempt', async () => {
     const agent = createAgent({ allow: step => !step.confirm });
     const attempt = rs.fn();
