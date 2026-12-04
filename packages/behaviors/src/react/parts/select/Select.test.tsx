@@ -3779,3 +3779,65 @@ function FlushedSearch() {
     />
   );
 }
+
+describe('select on the listbox engine', () => {
+  const kept: { api?: SelectInternals; path?: string } = {};
+  const keepApi = (state: SelectState, api: SelectInternals) => {
+    kept.api = api;
+    return state.highlighted.join('/');
+  };
+  function Keep() {
+    kept.path = useSelectState(keepApi);
+    return null;
+  }
+  const keysOf = (level: string | null) =>
+    kept.api
+      ?.levelListbox(level)
+      .entries()
+      .map(entry => entry.key);
+
+  it('each open level moves through its own engine', async () => {
+    render(<NestedFixture field={<Keep />} />);
+    await openRegion();
+    await press(['ArrowRight']);
+    expect(active()).toBe('Amsterdam');
+    const top = kept.api?.levelListbox(null);
+    const europe = kept.api?.levelListbox('europe');
+    expect(top).toBeDefined();
+    expect(top).not.toBe(europe);
+    expect(keysOf(null)).toEqual(['europe', 'us', 'singapore']);
+    expect(keysOf('europe')).toEqual(['amsterdam', 'frankfurt']);
+    expect(kept.path).toBe('europe/amsterdam');
+    await press(['ArrowDown']);
+    expect(active()).toBe('Frankfurt');
+    // Only level 2 moved: the top level keeps Europe on the open path.
+    expect(kept.path).toBe('europe/frankfurt');
+  });
+
+  it('an unmounting highlighted item calls no onHighlightChange and moves no focus', async () => {
+    const onHighlightChange = rs.fn();
+    const onHighlight = rs.fn();
+    const view = render(
+      <WindowFixture onHighlightChange={onHighlightChange} onHighlight={onHighlight} />,
+    );
+    await openByKey();
+    await press(['ArrowDown']);
+    expect(activeKey()).toBe('item-1');
+    onHighlightChange.mockClear();
+    onHighlight.mockClear();
+    const focused = document.activeElement;
+    view.rerender(
+      <WindowFixture
+        onHighlightChange={onHighlightChange}
+        onHighlight={onHighlight}
+        rows={MANY.slice(500, 510)}
+      />,
+    );
+    await act(settle);
+    expect(activeKey()).toBe('item-1');
+    expect(onHighlightChange).not.toHaveBeenCalled();
+    expect(onHighlight).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(focused);
+    expect(focused).toBe(listbox());
+  });
+});
