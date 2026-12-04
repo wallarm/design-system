@@ -406,6 +406,26 @@ const isScroller = (el: HTMLElement) =>
 const onPath = (state: SelectState, value: string, level: string | null | undefined) =>
   level === undefined ? state.highlighted.at(-1) === value : state.highlighted.includes(value);
 
+// What an option's attributes read besides its own props and ids.
+const itemReads = (
+  state: SelectState,
+  { props, api }: { props: ItemProps; api: SelectInternals },
+) => {
+  const inLevel = props.level !== undefined;
+  return {
+    check: api.checked(shown(state), state.multiple, props.value),
+    // By its node in `items()`.
+    disabled: api.isDisabled(props.value),
+    highlighted: onPath(state, props.value, props.level),
+    branch: inLevel && api.isBranch(props.value),
+    // A content row opens a dialog level (R76, R80), closed by Escape while still highlighted.
+    content: inLevel && api.isContent(props.value),
+    closed: state.levelClosed === props.value,
+    load: api.status(props.value),
+    size: props.index === undefined ? undefined : api.rows(props.level).length,
+  };
+};
+
 type ItemPartProps = { item: string; disabled?: boolean; level?: string | null };
 // An option's own parts (text, indicator) carry its state, as Zag's; `off` is its disabled.
 const itemPartAttrs = (
@@ -1667,29 +1687,27 @@ export const select = definePrimitive({
         level: true,
         index: 'number',
       }),
-      attrs: (state, { id, props, api }) => {
-        const check = api.checked(shown(state), state.multiple, props.value);
-        // Disabled by its prop or by its node in `items()`.
-        const disabled = props.disabled || api.isDisabled(props.value);
+      attrs: (state, view) => {
+        const { id, props } = view;
+        const { check, highlighted, branch, content, closed, load, size, ...own } = itemReads(
+          state,
+          view,
+        );
+        const disabled = props.disabled || own.disabled;
         const inLevel = props.level !== undefined;
-        const highlighted = onPath(state, props.value, props.level);
         // A leaf gets no `aria-expanded`: Zag's `false` says it could expand, a bug not copied.
-        const branch = inLevel && api.isBranch(props.value);
-        // A content row opens a dialog level (R76, R80), closed by Escape while still highlighted.
-        const content = inLevel && api.isContent(props.value);
         const opens = branch || content;
-        const load = api.status(props.value);
         return {
           role: inLevel ? 'treeitem' : 'option',
           id: id('item', props.value),
           'aria-selected': check === 'checked',
           'aria-disabled': disabled ? 'true' : undefined,
           'aria-haspopup': branch ? 'menu' : content ? 'dialog' : undefined,
-          'aria-expanded': opens ? highlighted && state.levelClosed !== props.value : undefined,
+          'aria-expanded': opens ? highlighted && !closed : undefined,
           'aria-controls': opens ? id('level', props.value) : undefined,
           // UI SDK `positionAttrs`: only for an item given its place in `rows()`.
           'aria-posinset': props.index === undefined ? undefined : props.index + 1,
-          'aria-setsize': props.index === undefined ? undefined : api.rows(props.level).length,
+          'aria-setsize': size,
           'data-state': check,
           'data-disabled': present(disabled),
           'data-highlighted': present(highlighted),
@@ -1702,6 +1720,7 @@ export const select = definePrimitive({
           'data-failed': present(load === 'error'),
         };
       },
+      reads: (state, view) => Object.values(itemReads(state, view)).join(),
       on: {
         // Mouse only, as Zag; leaving keeps the highlight (DS `persistFocus`, measured). In a
         // level a leaf keeps its parent highlighted (measured), and only a branch or a content row

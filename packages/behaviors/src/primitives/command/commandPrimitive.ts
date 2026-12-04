@@ -261,6 +261,7 @@ export const command = definePrimitive({
           'data-disabled': present(view.props.disabled),
         };
       },
+      reads: (state, view) => String(state.highlighted === view.key),
       on: {
         pointerdown: (event, ctx) => holdFocus(event, ctx.el),
         mousedown: (event, ctx) => holdFocus(event, ctx.el),

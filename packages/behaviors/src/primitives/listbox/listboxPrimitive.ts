@@ -290,6 +290,15 @@ export const listbox = definePrimitive({
           disabled: off || undefined,
         };
       },
+      reads: (state, { api, key, props }) => {
+        const own = String(key);
+        return [
+          state.disabled,
+          isOn(state, own),
+          api.roving.tabIndex(state.stop, own, isOff(state, props)),
+          props.index === undefined ? '' : api.size(),
+        ].join();
+      },
       press: (ctx, event) => {
         if (isOff(ctx.store.get(), ctx.props)) return;
         const modifiers = event as Partial<MouseEvent> | undefined;
