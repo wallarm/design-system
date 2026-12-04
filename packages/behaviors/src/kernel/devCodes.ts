@@ -34,6 +34,7 @@ export const DEV_CODES: Readonly<Record<DevCode, string>> = {
   'WDS-B028': "A hand-written part sets a role other than its slot's.",
   'WDS-B029': "A part can't take focus the way its slot says.",
   'WDS-B030': 'A controller method was called before its component attached.',
+  'WDS-B031': "An action failed; its error is in the part's state.",
   'WDS-B040': 'An overlay opened, and no host renders it.',
   'WDS-B041': "A popup's content renders inside a form.",
   'WDS-B050':

@@ -901,6 +901,40 @@ describe('details.cancel() keeps it open, uncontrolled (Review Focus 4)', () => 
   }
 });
 
+describe("A close part's action", () => {
+  it.each([
+    ['Dialog', Dialog, DialogContent, false],
+    ['Dialog asChild', Dialog, DialogContent, true],
+    ['Drawer', Drawer, DrawerContent, false],
+  ] as const)(
+    '%s waits for it, stays open when it fails and closes when it resolves',
+    async (_name, Root, Content, asChild) => {
+      const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const onActionError = rs.fn();
+      const answers = [Promise.reject('offline'), Promise.resolve()];
+      render(
+        <Root defaultOpen onActionError={onActionError} data-testid='panel'>
+          <Content aria-label='Rule'>
+            <DialogClose asChild={asChild} action={() => answers.shift()}>
+              {asChild ? <button type='button'>Save</button> : undefined}
+            </DialogClose>
+          </Content>
+        </Root>,
+      );
+      const close = screen.getByTestId('panel--close');
+      fireEvent.click(close);
+      expect(close).toHaveAttribute('data-pending');
+      await act(async () => undefined);
+      expect(onActionError.mock.calls).toEqual([['offline']]);
+      expect(close).not.toHaveAttribute('data-pending');
+      fireEvent.click(close);
+      await act(async () => undefined);
+      expect(screen.queryByTestId('panel--content')).toBeNull();
+      warn.mockRestore();
+    },
+  );
+});
+
 describe('Test ids and slots', () => {
   it('a consumer data-testid on DialogContent wins over --content (O1)', async () => {
     render(
@@ -1368,6 +1402,7 @@ describe('Public API', () => {
         | 'id'
         | 'dismissible'
         | 'onDismissAttempt'
+        | 'onActionError'
       >,
       Equals<Pick<DialogProps, Kept>, Pick<DsProps, Kept>>,
       Equals<DialogProps['defaultOpen'], boolean | undefined>,

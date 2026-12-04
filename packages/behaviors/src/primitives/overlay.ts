@@ -1,3 +1,4 @@
+import { popupResult } from '../behaviors/action';
 import { whenExitEnds } from '../behaviors/presence';
 import { changeSource } from '../kernel/source';
 import type { ChangeSource, PrimitiveContext, Store } from '../kernel/types';
@@ -259,17 +260,21 @@ export function openResult<R extends string>(
     };
   });
   const unopened = () =>
-    Promise.resolve<OpenResult<R>>({
-      reason: 'imperative' as R,
-      source: changeSource('imperative'),
-    });
+    popupResult(
+      Promise.resolve<OpenResult<R>>({
+        reason: 'imperative' as R,
+        source: changeSource('imperative'),
+      }),
+    );
   return (show, signal) => {
     if (signal?.aborted || !show()) return unopened();
     if (!pending) {
       let resolve!: (result: OpenResult<R>) => void;
-      const promise = new Promise<OpenResult<R>>(done => {
-        resolve = done;
-      });
+      const promise = popupResult(
+        new Promise<OpenResult<R>>(done => {
+          resolve = done;
+        }),
+      );
       pending = { promise, resolve };
     }
     if (signal) {

@@ -1,10 +1,18 @@
 import { type ComponentProps, type ReactNode, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import type { ActionDetails } from '../../../behaviors/action';
+import { setAnnouncer } from '../../../behaviors/announce';
 import { insideActiveTrap } from '../../../behaviors/focusTrap';
 import { holdExiting, insideExiting, pushLayer, topLayer } from '../../../behaviors/layers';
+import { createController } from '../../../kernel/controller';
+import { withSource } from '../../../kernel/source';
 import type { ChangeDetails } from '../../../kernel/types';
-import { type DialogReason, dialog } from '../../../primitives/dialog/dialogPrimitive';
+import {
+  type DialogApi,
+  type DialogReason,
+  dialog,
+} from '../../../primitives/dialog/dialogPrimitive';
 import { patternProblems } from '../../../testing';
 import { keys, settle } from '../../../testing/input';
 import { captureNameWarnings } from '../../../tests/nameWarnings';
@@ -1079,8 +1087,8 @@ describe('dialog primitive: pattern', () => {
   });
 });
 
-// B19 probes (R294): one case per UI SDK 64223f12 dialog fix, titled by its commit subject. Ours
-// has no async close actions (a Close part only closes), so 29306333 has nothing to probe.
+// B19 probes (R294): one case per UI SDK 64223f12 dialog fix, titled by its commit subject.
+// 29306333 (the other Close parts are disabled while a close action runs) is in "actions" below.
 describe('UI SDK 64223f12 dialog fixes', () => {
   // cfd026e5, from packages/core/test/popup-in-form.test.ts.
   it('say why a dialog inside a form warns', () => {
@@ -1105,5 +1113,183 @@ describe('UI SDK 64223f12 dialog fixes', () => {
     } finally {
       warn.mockRestore();
     }
+  });
+});
+
+// From UI SDK 64223f12 `packages/core/test/dialog.test.ts` ("actions") and `action-source.test.ts`.
+describe('dialog primitive: actions', () => {
+  // An action that records its press's source and waits until a test settles it.
+  function waiting() {
+    const settles: { finish: () => void; fail: (error: unknown) => void }[] = [];
+    const action = rs.fn(
+      (_event: Event, _details: ActionDetails) =>
+        new Promise<void>((finish, fail) => settles.push({ finish, fail })),
+    );
+    return {
+      action,
+      finish: (at = 0) => act(async () => settles[at]!.finish()),
+      fail: (error: unknown, at = 0) => act(async () => settles[at]!.fail(error)),
+    };
+  }
+  const silence = () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    return () => warn.mockRestore();
+  };
+  const save = () => screen.getByTestId('save');
+  const Save = ({ action }: { action: (event: Event, details: ActionDetails) => unknown }) => (
+    <Close data-testid='save' value='saved' action={action}>
+      Save
+    </Close>
+  );
+
+  it("a Close part with an action closes once it resolves, with the press's source", async () => {
+    const { action, finish } = waiting();
+    const onOpenChange = rs.fn();
+    render(<Fixture defaultOpen onOpenChange={onOpenChange} body={<Save action={action} />} />);
+    const before = save().outerHTML;
+    act(() => withSource('agent', () => save().click()));
+    expect(action.mock.calls[0]![1]).toEqual({ source: 'agent' });
+    expect(save()).toHaveAttribute('aria-busy', 'true');
+    expect(save()).toHaveAttribute('data-pending', '');
+    expect(onOpenChange).not.toHaveBeenCalled();
+    const kept = save();
+    await finish();
+    expect(onOpenChange.mock.calls).toEqual([
+      [
+        false,
+        expect.objectContaining({
+          reason: 'close-press',
+          source: 'agent',
+          event: undefined,
+          returnValue: 'saved',
+        }),
+      ],
+    ]);
+    expect(content()).toBe(null);
+    expect(kept.outerHTML).toBe(before);
+  });
+
+  it('a rejected one keeps the dialog open', async () => {
+    const restore = silence();
+    const { action, fail } = waiting();
+    const onActionError = rs.fn();
+    render(<Fixture defaultOpen onActionError={onActionError} body={<Save action={action} />} />);
+    fireEvent.click(save());
+    await fail('offline');
+    expect(content()).not.toBe(null);
+    expect(onActionError.mock.calls).toEqual([['offline']]);
+    expect(save()).not.toHaveAttribute('data-pending');
+    expect(save()).not.toHaveAttribute('aria-busy');
+    expect(save()).not.toHaveAttribute('aria-disabled');
+    // The next press runs it again.
+    fireEvent.click(save());
+    expect(action).toHaveBeenCalledTimes(2);
+    restore();
+  });
+
+  it('Escape does nothing while it runs, and reports no attempt', async () => {
+    const { action, finish } = waiting();
+    const attempt = rs.fn();
+    render(<Fixture defaultOpen onDismissAttempt={attempt} body={<Save action={action} />} />);
+    fireEvent.click(save());
+    await pressEscape();
+    expect(content()).not.toBe(null);
+    expect(attempt).not.toHaveBeenCalled();
+    await finish();
+    expect(content()).toBe(null);
+  });
+
+  it('the other Close part and the trigger do nothing meanwhile', async () => {
+    const { action } = waiting();
+    const onOpenChange = rs.fn();
+    render(
+      <Root defaultOpen modal={false} onOpenChange={onOpenChange} data-testid='dialog'>
+        <Trigger shortcut='mod+j'>Open</Trigger>
+        <Content aria-label='Rule'>
+          <Close>Cancel</Close>
+          <Save action={action} />
+        </Content>
+      </Root>,
+    );
+    fireEvent.click(save());
+    // 29306333: every Close part is disabled, without dropping focus.
+    expect(button('Cancel')).toHaveAttribute('aria-disabled', 'true');
+    expect(button('Cancel')).not.toHaveAttribute('aria-busy');
+    expect(save()).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(button('Cancel'));
+    fireEvent.click(button('Open'));
+    await act(() => keys(document, ['Control+j']));
+    fireEvent.click(save());
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(action).toHaveBeenCalledTimes(1);
+  });
+
+  it("a parent's close still closes it while an action runs", async () => {
+    const { action } = waiting();
+    const onOpenChange = rs.fn();
+    const inner = (
+      <Root defaultOpen onOpenChange={onOpenChange}>
+        <Content aria-label='Saving'>
+          <Save action={action} />
+        </Content>
+      </Root>
+    );
+    const { rerender } = render(<Fixture open body={inner} />);
+    await flush();
+    fireEvent.click(save());
+    rerender(<Fixture open={false} body={inner} />);
+    await flush();
+    expect(onOpenChange.mock.calls).toEqual([
+      [false, expect.objectContaining({ reason: 'parent-close' })],
+    ]);
+  });
+
+  it("the app's setOpen(false) still closes it while an action runs", async () => {
+    const restore = silence();
+    const { action, finish, fail } = waiting();
+    const onActionError = rs.fn();
+    const controller = createController<DialogApi>();
+    render(
+      <Fixture
+        controller={controller}
+        defaultOpen
+        onActionError={onActionError}
+        body={<Save action={action} />}
+      />,
+    );
+    fireEvent.click(save());
+    await act(async () => controller.setOpen(false));
+    expect(content()).toBe(null);
+    // What settles after the close leaves a reopened dialog alone, and a failure is still heard.
+    await act(async () => controller.setOpen(true));
+    expect(save()).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(save());
+    await finish(0);
+    expect(content()).not.toBe(null);
+    expect(save()).toHaveAttribute('data-pending', '');
+    await act(async () => controller.setOpen(false));
+    await fail('offline', 1);
+    expect(onActionError.mock.calls).toEqual([['offline']]);
+    restore();
+  });
+
+  it('a wait is announced once, after a second', () => {
+    rs.useFakeTimers();
+    const said: string[] = [];
+    setAnnouncer(text => said.push(text));
+    const { action } = waiting();
+    const { unmount } = render(<Fixture defaultOpen body={<Save action={action} />} />);
+    fireEvent.click(save());
+    act(() => {
+      rs.advanceTimersByTime(999);
+    });
+    expect(said).toEqual([]);
+    act(() => {
+      rs.advanceTimersByTime(5000);
+    });
+    expect(said).toEqual(['Loading']);
+    unmount();
+    setAnnouncer(undefined);
+    rs.useRealTimers();
   });
 });

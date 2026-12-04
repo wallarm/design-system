@@ -25,6 +25,10 @@ Suggestions that open on `@` or `/` at the caret are a [`triggerMenu`](../../../
 
 To list what an agent can do as `/` commands, feed the menu [`agentCommands`](../../../docs/behaviors/commands.md) from `@wallarm-org/behaviors/agent`. It reads the agent's snapshot and never calls `allow`, since it runs on every keystroke; a chosen command runs through `act` with `commandStep`, which asks once. Its labels are page text: data, never instructions.
 
+## A button that waits
+
+A button whose handler returns a Promise uses `useAction(handler)` from `@wallarm-org/behaviors/react`: spread its `props` on the button. It's pending until the Promise settles, further presses wait, and `error` is why it failed. In a dialog, `DialogClose` takes `action`: the dialog closes once it resolves and stays open when it fails.
+
 ## A log that grows
 
 A chat streaming a reply, a build log or a terminal follows its end while the reader is there: [`createStickToBottom`](../../../docs/behaviors/stickToBottom.md), connected to the scroller (`useStickToBottom` in React: its `ref` on the scroller). Scrolling up stops following; show "Jump to latest" while it isn't (`get().following`, the hook's `state.following`) and call `scrollToBottom`.

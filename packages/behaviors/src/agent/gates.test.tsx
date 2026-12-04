@@ -18,6 +18,7 @@ import * as Select from '../react/parts/select/Select';
 import * as ToggleGroup from '../react/parts/toggleGroup/ToggleGroup';
 import * as Toolbar from '../react/parts/toolbar/Toolbar';
 import * as Tree from '../react/parts/tree/Tree';
+import { useAction } from '../react/useAction';
 import { useNativeField } from '../react/useNativeField';
 import { AGENT_ACTION_EVENT, type Agent, type AgentActionDetail, createAgent } from './index';
 import { offPage } from './registry';
@@ -798,6 +799,53 @@ describe('unsaved work', () => {
     await agent.act({ steps: [{ ref: 'dialog', action: 'press', args: ['Archive'] }] });
     expect(onOpenChange.mock.calls.map(([open]) => open)).toEqual([true, false, true, false]);
     expect(attempt).not.toHaveBeenCalled();
+  });
+});
+
+// A save that takes a moment, then fails when told to.
+const saving = async (fails: boolean) => {
+  await new Promise(resolve => setTimeout(resolve, 120));
+  if (fails) throw new Error('Offline');
+};
+
+function SaveButton({ fails }: { fails: boolean }) {
+  const { props } = useAction(() => saving(fails));
+  return (
+    <Toolbar.Root aria-label='Rule'>
+      <Toolbar.Item data-testid='save' {...props}>
+        Save
+      </Toolbar.Item>
+    </Toolbar.Root>
+  );
+}
+
+const SaveDialog = ({ fails }: { fails: boolean }) => (
+  <Dialog.Root defaultOpen>
+    <Dialog.Content aria-label='Rule'>
+      <Dialog.Close data-testid='save' action={() => saving(fails)}>
+        Save
+      </Dialog.Close>
+    </Dialog.Content>
+  </Dialog.Root>
+);
+
+describe('async actions', () => {
+  it.each([
+    ['a useAction button', SaveButton],
+    ['a Close part', SaveDialog],
+  ])("an agent's press waits for the action and fails when it rejects: %s", async (_name, Save) => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const agent = createAgent();
+    const press = { steps: [{ ref: 'Rule', action: 'press', args: ['Save'] }] };
+    const { rerender } = render(<Save fails />);
+    const failed = await agent.act(press);
+    expect(failed.ok).toBe(false);
+    expect(failed.error?.message).toContain('its action failed: Offline');
+    rerender(<Save fails={false} />);
+    const saved = await agent.act(press);
+    expect(saved.ok, saved.error?.message).toBe(true);
+    expect(screen.queryByTestId('save')?.hasAttribute('data-pending') ?? false).toBe(false);
+    warn.mockRestore();
   });
 });
 

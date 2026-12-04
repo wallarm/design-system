@@ -38,6 +38,7 @@ interface DialogProps extends TestableProps {
   closeOnInteractOutside?: boolean;                              // default true; kernel closeOnOutsidePress
   dismissible?: boolean;                                         // default true; false: only triggers, close parts and code close it
   onDismissAttempt?: (details: DismissAttemptDetails) => void;   // a refused Escape, outside press or agent's close
+  onActionError?: (error: unknown) => void;                      // a close part's `action` failed; it stays open
   width?: number | string;                                       // default 560; reactive (O2)
   id?: string;                                                   // seeds `${id}-trigger|content|title|description`
 }
@@ -47,7 +48,8 @@ Parts (each exports `<Part>Props`): `DialogTrigger` (button props, `asChild`, `v
 no `id`, the root `id` seeds it), `DialogContent` (div props, `ref`, `asChild`, no `id`),
 `DialogHeader`, `DialogTitle` (`h2`, no `id`), `DialogDescription` (no `id`), `DialogBody` (`ref`
 on the scroll viewport; `className` and rest on the area root), `DialogFooter`,
-`DialogFooterControls` (`placement`), `DialogClose` (`asChild`, `value?: string`). The inner parts
+`DialogFooterControls` (`placement`), `DialogClose` (`asChild`, `value?: string`,
+`action?: (event, details) => unknown`). The inner parts
 are the panel core parts re-exported (DS precedent: its Dialog parts are the Drawer ones), so their
 `displayName` is `Panel…`.
 

@@ -14,6 +14,7 @@
 // and a polite announcement (R266, R267).
 
 import { DEV, devWarn } from '#dev';
+import { actionErrors } from '../behaviors/action';
 import { announce as say } from '../behaviors/announce';
 import { withoutFocus } from '../behaviors/looking';
 import { closest } from '../kernel/closest';
@@ -2024,14 +2025,16 @@ function createAgent(
   }
 
   // Waits while a component's work runs, like a button's or a form's save, 15 seconds at most.
-  async function settle(instance: PrimitiveInstance | undefined) {
+  // Ours: or the pressed `button`'s action (`useAction`, a dialog's Close part), by its `data-pending`.
+  async function settle(instance: PrimitiveInstance | undefined, button?: Element) {
     const pending = () =>
-      (instance?.store.get() as { pending?: boolean } | undefined)?.pending === true;
+      (instance?.store.get() as { pending?: boolean } | undefined)?.pending === true ||
+      (!!button?.isConnected && button.hasAttribute('data-pending'));
     for (let waited = 0; pending() && waited < 15000; waited += 50) {
       await new Promise(resolve => setTimeout(resolve, 50));
     }
     const { error } = (instance?.store.get() ?? {}) as { error?: unknown };
-    return { pending: pending(), error };
+    return { pending: pending(), error: error ?? (button && actionErrors.get(button)) };
   }
 
   // `registerTools`' own `allow`, for the calls the browser's agent makes,
@@ -2794,6 +2797,8 @@ function createAgent(
     const was = setKey ? before[setKey] : undefined;
     let result: unknown;
     canceled.clear();
+    // An error of an earlier press isn't this one's.
+    if (press) actionErrors.delete(press.button);
     try {
       result = asAgent(run);
     } catch (error) {
@@ -2959,6 +2964,7 @@ function createAgent(
         .find(
           found => found && bound(found).some(part => part.slot === 'root' && part.el === button),
         ),
+      button,
     );
     ended = true;
     if (settled.error != null) {
