@@ -1,6 +1,14 @@
 // Gates on source conventions that a type or a lint rule can't see.
 import { describe, expect, it } from '@rstest/core';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { resolveImport } from './tests/imports';
@@ -59,11 +67,24 @@ const expandBraces = (token: string): string[] => {
   return (group[1] ?? '').split(',').map(part => `${head}${part}${tail}`);
 };
 
+/** The files a port can be: TS, and since R328 Markdown and CSS, with the header wrapped in their comment. */
+const PORTABLE = /\.(tsx?|md|css)$/;
+const ROOTS = ['src', 'guides', 'skills'];
+
+/** The port header `rel` must start with: `// …` in TS, `<!-- // … -->` in `.md`, `/* … *\/` in `.css`. */
+const headerFor = (rel: string, base: PortBase) => {
+  const header = portHeader(base);
+  if (rel.endsWith('.md')) return `<!-- ${header} -->`;
+  if (rel.endsWith('.css')) return `/* ${header.slice(3)} */`;
+  return header;
+};
+
 /**
- * Where THIRD_PARTY_NOTICES.md and the port headers under `src` disagree. Each line names our files
- * before its first ' from ': a `src/…` token (which sets the line's directory) or a bare file name
- * resolved against that directory; other tokens with a '/' (design-system paths) are ignored. A line
- * holding `AT_HEAD` wants the `64223f12` header on its files, any other line the `220c1a0` one.
+ * Where THIRD_PARTY_NOTICES.md and the port headers under `src`, `guides` and `skills` disagree.
+ * Each line names our files before its first ' from ': a token under one of those roots (which
+ * sets the line's directory) or a bare file name resolved against that directory; other tokens
+ * with a '/' (design-system paths) are ignored. A line holding `AT_HEAD` wants the `64223f12`
+ * header on its files, any other line the `220c1a0` one, in the file's own comment form (R328).
  */
 function noticesProblems(pkgRoot: string): string[] {
   const named = new Map<string, Set<PortBase>>();
@@ -73,8 +94,8 @@ function noticesProblems(pkgRoot: string): string[] {
     let dir: string | undefined;
     for (const [, token = ''] of (line.split(' from ')[0] ?? '').matchAll(/`([^`]+)`/g)) {
       for (const path of expandBraces(token)) {
-        if (!/\.tsx?$/.test(path)) continue;
-        if (path.startsWith('src/')) {
+        if (!PORTABLE.test(path)) continue;
+        if (ROOTS.some(root => path.startsWith(`${root}/`))) {
           name(path);
           dir = posix.dirname(path);
         } else if (!path.includes('/') && dir) name(`${dir}/${path}`);
@@ -83,7 +104,8 @@ function noticesProblems(pkgRoot: string): string[] {
   }
   const firstLine = (rel: string) =>
     readFileSync(join(pkgRoot, rel), 'utf8').split('\n', 1)[0] ?? '';
-  const headers = new Set([portHeader('220c1a0'), portHeader('64223f12')]);
+  const hasHeader = (rel: string, line: string) =>
+    line === headerFor(rel, '220c1a0') || line === headerFor(rel, '64223f12');
   const problems: string[] = [];
   for (const [rel, bases] of named) {
     let line: string;
@@ -95,14 +117,17 @@ function noticesProblems(pkgRoot: string): string[] {
     }
     const [base] = bases;
     if (bases.size > 1) problems.push(`conflicting base: ${rel}`);
-    else if (!headers.has(line)) problems.push(`no header: ${rel}`);
-    else if (base && line !== portHeader(base))
+    else if (!hasHeader(rel, line)) problems.push(`no header: ${rel}`);
+    else if (base && line !== headerFor(rel, base))
       problems.push(`wrong header: ${rel} (want ${base})`);
   }
-  for (const entry of readdirSync(join(pkgRoot, 'src'), { recursive: true, encoding: 'utf8' })) {
-    const rel = `src/${entry.split(sep).join('/')}`;
-    if (/\.tsx?$/.test(rel) && !named.has(rel) && headers.has(firstLine(rel))) {
-      problems.push(`unlisted: ${rel}`);
+  for (const root of ROOTS) {
+    if (!existsSync(join(pkgRoot, root))) continue;
+    for (const entry of readdirSync(join(pkgRoot, root), { recursive: true, encoding: 'utf8' })) {
+      const rel = `${root}/${entry.split(sep).join('/')}`;
+      if (PORTABLE.test(rel) && !named.has(rel) && hasHeader(rel, firstLine(rel))) {
+        problems.push(`unlisted: ${rel}`);
+      }
     }
   }
   return problems.sort();
@@ -271,6 +296,42 @@ describe('noticesProblems', () => {
         'src/d.ts': '// ours\n',
       }),
     ).toEqual(['no header: src/d.ts']);
+  });
+
+  it('a guides/x.md listed in NOTICES with an HTML-comment header passes', () => {
+    expect(
+      problemsOf({
+        'THIRD_PARTY_NOTICES.md': '- `guides/x.md` (at `64223f12`), from y\n',
+        'guides/x.md': `<!-- ${portHeader('64223f12')} -->\n# X\n`,
+      }),
+    ).toEqual([]);
+  });
+
+  it('a guides/x.md listed in NOTICES without the header fails (no header)', () => {
+    expect(
+      problemsOf({
+        'THIRD_PARTY_NOTICES.md': '- `guides/x.md` (at `64223f12`), from y\n',
+        'guides/x.md': `${portHeader('64223f12')}\n# X\n`,
+      }),
+    ).toEqual(['no header: guides/x.md']);
+  });
+
+  it('a .css port with a CSS-comment header passes', () => {
+    expect(
+      problemsOf({
+        'THIRD_PARTY_NOTICES.md': '- `src/layer.css` (at `64223f12`), from y\n',
+        'src/layer.css': `/* ${portHeader('64223f12').slice(3)} */\n`,
+      }),
+    ).toEqual([]);
+  });
+
+  it('an unlisted skills/**/*.md with a header is reported unlisted', () => {
+    expect(
+      problemsOf({
+        'THIRD_PARTY_NOTICES.md': '',
+        'skills/wallarm-ui/references/a.md': `<!-- ${portHeader('64223f12')} -->\n`,
+      }),
+    ).toEqual(['unlisted: skills/wallarm-ui/references/a.md']);
   });
 
   it('a file named by a marked and an unmarked line has a conflicting base', () => {
