@@ -1,7 +1,6 @@
 export type {
-  Attribute,
-  AttributeCatalog,
-  AttributeGrow,
+  BehaviorDoc,
+  BehaviorsMetadata,
   ComponentDoc,
   ComponentGuide,
   ComponentMetadata,
@@ -13,6 +12,7 @@ export type {
   GuidelineStory,
   GuidelinesMetadata,
   IconMetadata,
+  PrimitiveDoc,
   PropMetadata,
   RecipeMetadata,
   SubComponentMetadata,
@@ -21,9 +21,9 @@ export type {
   VariantMetadata,
 } from './schema';
 export {
-  attributeCatalogSchema,
-  attributeGrowSchema,
-  attributeSchema,
+  behaviorDocSchema,
+  behaviorPartSchema,
+  behaviorsMetadataSchema,
   componentDocSchema,
   componentGuideSchema,
   componentMetadataSchema,
@@ -35,6 +35,7 @@ export {
   guidelineStorySchema,
   guidelinesMetadataSchema,
   iconMetadataSchema,
+  primitiveDocSchema,
   propMetadataSchema,
   recipeMetadataSchema,
   subComponentMetadataSchema,

@@ -18,6 +18,10 @@ export default defineConfig({
     copy: [
       { from: '../design-system/dist/metadata/components.json', to: 'metadata/' },
       { from: '../design-system/dist/metadata/guidelines.json', to: 'metadata/' },
+      // Behaviors snapshot, its wallarm-ui skill and the notices for its Apache-2.0 ported text.
+      { from: '../behaviors/dist/metadata/behaviors.json', to: 'metadata/' },
+      { from: '../behaviors/skills/wallarm-ui', to: 'metadata/skills/wallarm-ui' },
+      { from: '../behaviors/THIRD_PARTY_NOTICES.md', to: 'metadata/' },
     ],
   },
   source: {

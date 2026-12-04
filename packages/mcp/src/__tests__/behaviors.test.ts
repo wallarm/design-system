@@ -1,0 +1,274 @@
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { describe, expect, it } from '@rstest/core';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import {
+  type BehaviorsMetadata,
+  behaviorsMetadataSchema,
+  type DesignSystemMetadata,
+} from '@wallarm-org/mcp-core';
+import { behaviorsIndex, loadBehaviors } from '../behaviors';
+import { createServer } from '../server';
+import { getBehaviorsGuideText } from '../tools/behaviors-guide';
+import { checkComponentText } from '../tools/check-component';
+import { getPrimitiveText } from '../tools/get-primitive';
+import { getRecipeText } from '../tools/get-recipe';
+import { BEHAVIORS_ROUTING } from '../tools/guidelines';
+import { searchPrimitives } from '../tools/search-primitive';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const BEHAVIORS_FIXTURE = path.join(__dirname, 'fixtures/behaviors.json');
+const COMPONENTS_FIXTURE = path.join(__dirname, 'fixtures/components.json');
+const metadata: BehaviorsMetadata = behaviorsMetadataSchema.parse(
+  JSON.parse(fs.readFileSync(BEHAVIORS_FIXTURE, 'utf-8')),
+);
+const ds: DesignSystemMetadata = JSON.parse(fs.readFileSync(COMPONENTS_FIXTURE, 'utf-8'));
+const noInstalled = async () => undefined;
+const skill = [
+  { topic: 'skill', title: 'Build Wallarm UI', text: 'Read references/testing.md.' },
+  { topic: 'skill/testing', title: 'Testing', text: 'Call `checkComponent` from a test.' },
+];
+
+describe('search_primitive', () => {
+  it('search_primitive finds tabs from "tab list"', () => {
+    expect(searchPrimitives(metadata, 'tab list')[0]?.name).toBe('tabs');
+  });
+
+  it('lists the two data schemas by name', () => {
+    expect(searchPrimitives(metadata, 'menu data')[0]?.name).toBe('menu-data');
+    expect(searchPrimitives(metadata, 'list data').map(r => r.name)).toContain('list-data');
+  });
+
+  it('finds nothing for an unrelated query', () => {
+    expect(searchPrimitives(metadata, 'zzzz')).toEqual([]);
+  });
+});
+
+describe('get_primitive', () => {
+  it('get_primitive listbox parts lists option states', () => {
+    const text = getPrimitiveText(metadata, 'listbox', 'parts');
+    expect(text).toContain('`ListboxItem`: `data-slot="listbox-item"`; role `option`');
+    expect(text).toMatch(/ListboxItem`.*states `data-disabled`, `data-state`/);
+    expect(text).not.toContain('## Options');
+  });
+
+  it('the overview has the summary, imports and every section', () => {
+    const text = getPrimitiveText(metadata, 'Listbox');
+    expect(text).toContain("import { listbox } from '@wallarm-org/behaviors';");
+    expect(text).toContain("from '@wallarm-org/behaviors/react';");
+    for (const heading of ['## Parts', '## Options', '## API', '## Agent'])
+      expect(text).toContain(heading);
+  });
+
+  it('agent and options sections', () => {
+    expect(getPrimitiveText(metadata, 'listbox', 'agent')).toContain('`setValue`');
+    expect(getPrimitiveText(metadata, 'listbox', 'options')).toContain('`deselectable`');
+  });
+
+  it('get_primitive menu-data schema returns MENU_DATA_SCHEMA with its $id', () => {
+    const text = getPrimitiveText(metadata, 'menu-data', 'schema');
+    const json = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+    expect(json).toEqual(metadata.schemas.menuData);
+    expect(json.$id).toBe('https://wallarm.github.io/design-system/schemas/menu-data.json');
+    expect(getPrimitiveText(metadata, 'list-data')).toContain('list-data.json');
+  });
+
+  it('an unknown name suggests close ones', () => {
+    expect(getPrimitiveText(metadata, 'tablist')).toMatch(/not found[\s\S]*tabs/);
+  });
+
+  it('a primitive has no schema section', () => {
+    expect(getPrimitiveText(metadata, 'tabs', 'schema')).toContain('list-data');
+  });
+});
+
+describe('get_behaviors_guide', () => {
+  it('no topic lists guides and the skill pages', () => {
+    const text = getBehaviorsGuideText(metadata.guides, skill);
+    expect(text).toContain('`build-a-component`');
+    expect(text).toContain('`skill`');
+    expect(text).toContain('`skill/testing`');
+  });
+
+  it('returns a guide and a skill reference', () => {
+    expect(getBehaviorsGuideText(metadata.guides, skill, 'testing')).toContain('# Testing');
+    expect(getBehaviorsGuideText(metadata.guides, skill, 'skill/testing')).toContain(
+      'checkComponent',
+    );
+  });
+
+  it('an unknown topic lists the topics', () => {
+    expect(getBehaviorsGuideText(metadata.guides, skill, 'nope')).toMatch(
+      /not found[\s\S]*build-a-component/,
+    );
+  });
+});
+
+describe('get_recipe', () => {
+  it('get_recipe menuItemRecipe lists its variants', () => {
+    const text = getRecipeText(ds.recipes, 'menuItemRecipe');
+    expect(text).toContain("import { menuItemRecipe } from '@wallarm-org/design-system/recipes';");
+    expect(text).toContain('`variant`: `default`, `brand`, `destructive`');
+    expect(text).toContain('`inset`');
+  });
+
+  it('no name lists recipes by role', () => {
+    const text = getRecipeText(ds.recipes);
+    expect(text).toContain('**menuPanelClasses** (classes) — Panel of a dropdown menu');
+    expect(text).toContain('**cn**');
+  });
+
+  it('a design system without recipes says so', () => {
+    expect(getRecipeText(undefined, 'menuItemRecipe')).toContain('no recipes');
+  });
+});
+
+describe('check_component', () => {
+  it('check_component names the command for each repo and spawns nothing', () => {
+    const ds = checkComponentText(
+      'packages/design-system/src/lab/Rating/Rating.tsx',
+      'design-system',
+    );
+    expect(ds).toContain('pnpm check:component packages/design-system/src/lab/Rating/Rating.tsx');
+    const consumer = checkComponentText('src/components/Rating/Rating.tsx', 'consumer');
+    expect(consumer).toContain('npx rstest run src/components/Rating/Rating.test.tsx');
+    for (const text of [ds, consumer]) {
+      expect(text).toContain("import { Rating } from './Rating';");
+      expect(text).toContain("name: 'Rating'");
+      expect(text).toContain('checkComponent(');
+      expect(text).toContain('data-testid');
+    }
+  });
+
+  it('a directory or an index file names the folder', () => {
+    expect(checkComponentText('src/Star-Rating/', 'consumer')).toContain(
+      'npx rstest run src/Star-Rating/StarRating.test.tsx',
+    );
+    expect(checkComponentText('src/StarRating/index.ts', 'consumer')).toContain(
+      "name: 'StarRating'",
+    );
+  });
+});
+
+describe('loadBehaviors', () => {
+  it('finds behaviors in node_modules and reads the skill next to the package', async () => {
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-beh-'));
+    const pkg = path.join(cwd, 'node_modules/@wallarm-org/behaviors');
+    fs.mkdirSync(path.join(pkg, 'dist/metadata'), { recursive: true });
+    fs.copyFileSync(BEHAVIORS_FIXTURE, path.join(pkg, 'dist/metadata/behaviors.json'));
+    fs.cpSync(path.join(__dirname, 'fixtures/skills'), path.join(pkg, 'skills'), {
+      recursive: true,
+    });
+    const loaded = await loadBehaviors(['node'], {
+      cwd,
+      bundledPath: '/nonexistent',
+      resolveInstalled: noInstalled,
+    });
+    expect(loaded?.source.kind).toBe('installed');
+    expect(loaded?.skill.map(s => s.topic)).toEqual(['skill', 'skill/testing']);
+    expect(loaded?.skill[0]?.text).not.toContain('Ported from');
+    expect(loaded?.skill[0]?.text).not.toContain('name: wallarm-ui');
+    fs.rmSync(cwd, { recursive: true });
+  });
+
+  it('takes --behaviors-path and returns null when nothing is found', async () => {
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-none-'));
+    const opts = { cwd, bundledPath: '/nonexistent', resolveInstalled: noInstalled };
+    expect(await loadBehaviors(['node'], opts)).toBeNull();
+    const loaded = await loadBehaviors(['node', '--behaviors-path', BEHAVIORS_FIXTURE], opts);
+    expect(loaded?.source).toEqual({ kind: 'installed', path: BEHAVIORS_FIXTURE });
+    fs.rmSync(cwd, { recursive: true });
+  });
+
+  it('skips an invalid file with a warning', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-bad-'));
+    const bad = path.join(dir, 'behaviors.json');
+    fs.writeFileSync(bad, '{"version": 1}');
+    const warnings: string[] = [];
+    const loaded = await loadBehaviors(['node', '--behaviors-path', bad], {
+      cwd: dir,
+      bundledPath: BEHAVIORS_FIXTURE,
+      resolveInstalled: noInstalled,
+      warn: m => warnings.push(m),
+    });
+    expect(loaded?.source.kind).toBe('bundled');
+    expect(warnings.join()).toContain(bad);
+    fs.rmSync(dir, { recursive: true });
+  });
+
+  it('the index names primitives, guide topics and both schemas', () => {
+    const text = behaviorsIndex({ metadata, skill });
+    expect(text).toContain('`listbox`');
+    expect(text).toContain('`build-a-component`');
+    expect(text).toContain('`list-data`');
+    expect(text).toContain('`menu-data`');
+  });
+
+  it('the instructions sentence names every behaviors tool', () => {
+    expect(BEHAVIORS_ROUTING).toBe(
+      'For a component the DS lacks, build it with @wallarm-org/behaviors and DS recipes: read get_behaviors_guide (the wallarm-ui skill), get_primitive and get_recipe, and verify with check_component.',
+    );
+  });
+});
+
+describe('server', () => {
+  it("primitive tools answer from the bundled snapshot when behaviors isn't installed", async () => {
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-ds-only-'));
+    const dsDir = path.join(cwd, 'node_modules/@wallarm-org/design-system/dist/metadata');
+    fs.mkdirSync(dsDir, { recursive: true });
+    fs.copyFileSync(COMPONENTS_FIXTURE, path.join(dsDir, 'components.json'));
+
+    const loaded = await loadBehaviors(['node'], {
+      cwd,
+      bundledPath: BEHAVIORS_FIXTURE,
+      resolveInstalled: noInstalled,
+    });
+    expect(loaded?.source.kind).toBe('bundled');
+
+    const server = await createServer({
+      args: ['node'],
+      bundledRules: '# Rules',
+      log: () => undefined,
+      metadata: { cwd, bundledPath: '/nonexistent', resolveInstalled: noInstalled },
+      behaviors: { cwd, bundledPath: BEHAVIORS_FIXTURE, resolveInstalled: noInstalled },
+    });
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: 'test', version: '0' });
+    await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
+
+    const tools = (await client.listTools()).tools.map(t => t.name);
+    expect(tools).toEqual(
+      expect.arrayContaining([
+        'search_component',
+        'search_primitive',
+        'get_primitive',
+        'get_behaviors_guide',
+        'get_recipe',
+        'check_component',
+      ]),
+    );
+    expect(client.getInstructions()).toContain(BEHAVIORS_ROUTING);
+
+    const result = await client.callTool({ name: 'get_primitive', arguments: { name: 'listbox' } });
+    const text = (result.content as { text: string }[])[0]?.text ?? '';
+    expect(text.trimEnd()).toMatch(
+      /Source: bundled @wallarm-org\/behaviors snapshot v0\.0\.0[^\n]*$/,
+    );
+    expect(text.trimEnd().split('\n').at(-1)).toMatch(/^Source: bundled/);
+
+    const search = await client.callTool({
+      name: 'search_component',
+      arguments: { query: 'Button' },
+    });
+    expect((search.content as { text: string }[])[0]?.text).toContain('Button');
+
+    const resource = await client.readResource({ uri: 'ds://behaviors' });
+    expect((resource.contents[0] as { text: string }).text).toContain('`listbox`');
+
+    await client.close();
+    fs.rmSync(cwd, { recursive: true });
+  });
+});
