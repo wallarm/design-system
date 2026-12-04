@@ -72,6 +72,24 @@ It reports instead of throwing: `report.ok`, `report.problems` and `formatReport
 
 A test that still passes with the behavior removed tests nothing. For each key behavior of a new component, break it — return early from a handler, skip a `register`, drop an attribute — run the tests, confirm one fails, then restore the file. Report how many breaks your tests caught. For a composite, test both arrow directions, that exactly one item is tabbable, Space and Enter, and every state attribute you set.
 
+## Leaks
+
+`trackLeaks()` counts the window and document listeners, animation frames, observers and open layers a component holds; `leaked(before, after)` lists what grew, like `['window keydown: +1']`. Run a few warm-up cycles first, since some listeners are shared and set up once. With fake timers, start it after them.
+
+```ts
+import { leaked, trackLeaks } from '@wallarm-org/behaviors/testing';
+
+export function leaksOf(openAndClose: () => void) {
+  const track = trackLeaks();
+  openAndClose();
+  const before = track.read();
+  for (let i = 0; i < 200; i++) openAndClose();
+  const leaks = leaked(before, track.read());
+  track.restore();
+  return leaks;
+}
+```
+
 ## Development Warnings
 
 Development builds warn with a code (`WDS-B…`, listed in `DEV_CODES`) when a part has no name, a change's event isn't one its reason lists, or an api is called before it can act. `collectNameWarnings()` returns a drain of the name and reason warnings; the setup file below fails a test that left any.
