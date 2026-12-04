@@ -2,7 +2,7 @@
 // The text-match case from packages/react/test/combobox-text-match.test.tsx (title upstream's),
 // on RTL's render; ours: the pattern check, the test-id cascade, the analytics attributes and the
 // chips, and the item text, icon and select-all parts.
-import { type ComponentProps, StrictMode } from 'react';
+import { type ComponentProps, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { offPage } from '../../../agent/registry';
@@ -243,6 +243,81 @@ describe('Combobox parts', () => {
       await act(async () => all.click());
       expect(changes).toEqual([['1', '2', '3']]);
       expect(all.getAttribute('aria-checked')).toBe('true');
+    });
+  });
+
+  describe('virtualized', () => {
+    const items = Array.from({ length: 10_000 }, (_, i) => ({
+      value: `v${i}`,
+      label: `Item ${i}`,
+    }));
+    const indexes: (number | undefined)[] = [];
+    const values: (string | null)[] = [];
+    function onHighlight(value: string | null, details: { index?: number }) {
+      values.push(value);
+      indexes.push(details.index);
+    }
+    function Virtual() {
+      const [start, setStart] = useState(0);
+      // Moves the window to the 20 rows ending at the last highlighted index, as a virtualizer would.
+      const reveal = () => setStart(Math.max(0, (indexes.at(-1) ?? 0) - 19));
+      return (
+        <>
+          <button type='button' data-testid='reveal' onClick={reveal} />
+          <Root data-testid='combobox' items={items} onHighlight={onHighlight}>
+            <Input aria-label='Item' />
+            <Content>
+              <List>
+                {items.slice(start, start + 20).map((item, offset) => (
+                  <Item
+                    key={item.value}
+                    value={item.value}
+                    index={start + offset}
+                    data-testid={`row-${item.value}`}
+                  >
+                    {item.label}
+                  </Item>
+                ))}
+              </List>
+            </Content>
+          </Root>
+        </>
+      );
+    }
+    const press = (key: string) =>
+      act(async () => {
+        field().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      });
+
+    it('End reaches an unmounted last item and names it only once it mounts', async () => {
+      values.length = 0;
+      indexes.length = 0;
+      render(<Virtual />);
+      await act(async () => undefined);
+      await act(async () => field().focus());
+      await press('ArrowDown');
+      await press('End');
+      expect(values.at(-1)).toBe('v9999');
+      expect(indexes.at(-1)).toBe(9999);
+      await act(async () => undefined);
+      expect(screen.queryByTestId('row-v9999')).toBeNull();
+      expect(field().getAttribute('aria-activedescendant')).toBeNull();
+      await act(async () => screen.getByTestId('reveal').click());
+      await act(async () => undefined);
+      expect(field().getAttribute('aria-activedescendant')).toBe(
+        screen.getByTestId('row-v9999').id,
+      );
+    });
+
+    it('PageDown from the first item highlights the tenth after it', async () => {
+      values.length = 0;
+      render(<Virtual />);
+      await act(async () => undefined);
+      await act(async () => field().focus());
+      await press('ArrowDown');
+      expect(values.at(-1)).toBe('v0');
+      await press('PageDown');
+      expect(values.at(-1)).toBe('v10');
     });
   });
 });
