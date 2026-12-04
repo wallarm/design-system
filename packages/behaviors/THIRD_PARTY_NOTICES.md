@@ -46,6 +46,7 @@ Ported files (keep this list current):
 - `src/primitives/canvas/edgePath.ts` and `edgePath.test.ts`, from `examples/experiments/edge-path.ts`
 - `src/collections/collection.ts`, from `packages/core/src/foundation/focus/collection.ts`; from 64223f12: `scrollToShow` (unchanged since 220c1a0, taken for the listbox engine)
 - `src/collections/listboxEngine.ts`, `listboxFilter.ts`, `listboxKeys.ts`, `listboxListing.ts` and `listboxEngine.test.ts`, from `packages/core/src/foundation/lists/{listbox-engine,listbox,listbox-keys,listbox-listing}.ts` and the cases of 2d5c7c32, a71389a2, 01de054e, 08027a8b and 437655d7 (string values, nested groups, `typeaheadTimeout`, `noFiltering` here; `deriveState` as a store subscription; ids through `partId`) (at `64223f12`)
+- `src/collections/listboxKeyboard.ts`, `src/behaviors/listbox.ts` and `listbox.test.ts`, from `packages/core/src/foundation/lists/{listbox-keyboard,listbox-behavior}.ts` and `test/{create-listbox,listbox-keyboard,listbox-virtual-focus}.test.ts` (string values; the tests' picker through `definePrimitive` and `mount`, upstream's select, combobox and Listbox key cases on it) (at `64223f12`)
 - `src/collections/listboxRange.ts` and `listboxRange.test.ts`, from `foundation/selection/listbox-range.ts` and `test/listbox-range.test.ts`
 - `src/collections/selectionModel.ts`, from `foundation/selection/selection-model.ts` (`createKeySelection` only)
 - `src/collections/treeChecked.ts` and `treeChecked.test.ts`, from `foundation/lists/tree-checked.ts` and `test/tree-checked.test.ts`

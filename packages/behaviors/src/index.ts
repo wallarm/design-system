@@ -83,6 +83,12 @@ export {
   type LoadStatus,
 } from './behaviors/lazyChildren';
 export {
+  createListbox,
+  type ListboxBehavior,
+  type ListboxBehaviorOptions,
+  type ListboxOption,
+} from './behaviors/listbox';
+export {
   createLoadMore,
   type ListStatus,
   type LoadMore,
@@ -213,6 +219,7 @@ export {
   rovingStop,
   stepFor,
 } from './collections/collection';
+export type { ListFilter } from './collections/listboxEngine';
 export {
   allToggled,
   isSameKeys,
