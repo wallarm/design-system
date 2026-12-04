@@ -1,4 +1,4 @@
-import { clickOwnInput } from '../../behaviors/checked';
+import { labelInput } from '../../behaviors/checked';
 import { createRovingFocus } from '../../behaviors/rovingFocus';
 import { createSelection } from '../../behaviors/selection';
 import { createChange } from '../../kernel/createChange';
@@ -195,7 +195,7 @@ export const radioGroup = definePrimitive({
         pointerleave: pointer('hover', false),
         pointerdown: pointer('active', true),
         pointerup: pointer('active', false),
-        click: (event, ctx) => clickOwnInput(event, ctx.el),
+        click: (_event, ctx) => labelInput(ctx.el, ctx.id('item-input', ctx.key)),
         keydown: (event, ctx) => {
           const { key } = event as KeyboardEvent;
           if (event.target !== ctx.el || (key !== ' ' && key !== 'Enter')) return;
@@ -207,6 +207,8 @@ export const radioGroup = definePrimitive({
           if (input) clickForKey(input, event);
         },
       },
+      bind: (el, ctx) => labelInput(el, ctx.id('item-input', ctx.key)),
+      update: (el, ctx) => labelInput(el, ctx.id('item-input', ctx.key)),
     },
     'item-control': {
       props: itemProps,

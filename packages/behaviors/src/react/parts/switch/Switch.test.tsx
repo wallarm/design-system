@@ -399,5 +399,6 @@ describe('label with a button inside', () => {
     await userEvent.click(screen.getByText('Wi-Fi'));
     expect(control(/Wi-Fi/).checked).toBe(true);
     expect(onClick).not.toHaveBeenCalled();
+    expect(screen.getByRole('button')).toHaveAccessibleName('info');
   });
 });

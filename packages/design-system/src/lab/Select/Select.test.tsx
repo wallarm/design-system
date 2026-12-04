@@ -1359,6 +1359,12 @@ describe('In the lab Field', () => {
     }
   });
 
+  it('the open list has the FieldLabel as its name, as the trigger has', async () => {
+    render(<InField />);
+    await userEvent.click(screen.getByTestId('trigger'));
+    expect(screen.getByRole('listbox')).toHaveAttribute('aria-labelledby', 'field::fw::label');
+  });
+
   it('an invalid, required Field: the trigger is invalid, required and names the error', () => {
     const { container } = render(<InField field={{ invalid: true, required: true }} error />);
     const trigger = screen.getByTestId('trigger');

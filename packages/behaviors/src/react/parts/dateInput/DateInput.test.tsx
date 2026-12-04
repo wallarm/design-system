@@ -553,6 +553,8 @@ describe('date input (oracle rows and named fixes)', () => {
     expect(document.getElementById(id as string)).toHaveTextContent(
       'Selected Date: November 2, 2026',
     );
+    // Out of the reading order, where the segments already say the date.
+    expect(document.getElementById(id as string)).not.toBeVisible();
     expect(root()).toHaveAttribute('aria-describedby', id as string);
     expect(seg('day')).not.toHaveAttribute('aria-describedby');
     unmount();

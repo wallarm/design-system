@@ -16,7 +16,7 @@ div[data-slot=date-input][data-testid=T]        wrapper: className, style, data-
                                                 aria-disabled, data-readonly="true", ref; opacity-0 under the overlay
         span[role=spinbutton][data-segment][data-placeholder]   T--segment-<day|month|year|hour|minute|second|day-period>
         span[aria-hidden]                       literals
-        span                                    "Selected Date: January 1, 2026" (visually hidden, while a value exists)
+        span                                    "Selected Date: January 1, 2026" (`hidden`, while a value exists)
         input[type=hidden]                      name, form, the ISO value
       div[data-slot=time-dropdown][role=listbox][aria-label="Time selection"]   T--time-dropdown; showTimeDropdown
                                                 with time segments, while open; lab ScrollArea (no tab stop) inside

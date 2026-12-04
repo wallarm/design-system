@@ -45,20 +45,16 @@ function toggleAll(all: readonly string[], value: readonly string[]): string[] {
 }
 
 /**
- * A label's click handler for a native input inside it. A label activates its first labelable
- * descendant, so a button in the label text before the input (an info tooltip) would take the
- * click: send a click on the label's own content to the input instead. `htmlFor` would do it too,
- * but would tie the input's id to the kernel's and break a consumer `id`.
+ * Ties a label to the native input inside it. A label without `for` labels its first labelable
+ * descendant, so a button in its text before the input (an info tooltip) would take the click, and
+ * the text as its name. Only then is `for` set, and `id` on an input with no id of its own. Call it
+ * after each commit, and on a click, before the label passes it on: either may be new since.
  */
-function clickOwnInput(event: Event, label: HTMLElement): void {
+function labelInput(label: HTMLElement, id: string): void {
   const input = label.querySelector('input');
-  const control = (label as HTMLLabelElement).control;
-  if (!input || !control || control === input) return;
-  const target = event.target as Node;
-  // A click on the button itself, or the one the label already sent on, or the input's own.
-  if (control.contains(target) || input.contains(target)) return;
-  event.preventDefault();
-  input.click();
+  if (!input || !(label instanceof HTMLLabelElement) || label.control === input) return;
+  input.id ||= id;
+  label.htmlFor = input.id;
 }
 
-export { type CheckedState, clickOwnInput, groupChecked, nextChecked, toggleAll };
+export { type CheckedState, groupChecked, labelInput, nextChecked, toggleAll };

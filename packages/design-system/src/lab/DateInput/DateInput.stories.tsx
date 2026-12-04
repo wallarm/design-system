@@ -35,8 +35,7 @@ const meta = {
   // Basic's lab field: a date-time with the TimeDropdown (focus any segment to open it); the DS
   // half keeps its defaults.
   args: {
-    granularity: 'minute',
-    showTimeDropdown: true,
+    granularity: 'day',
     invalid: false,
     disabled: false,
     readOnly: false,

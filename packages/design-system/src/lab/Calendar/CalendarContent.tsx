@@ -27,6 +27,7 @@ export const CalendarContent: FC<CalendarContentProps> = ({ ref, children, class
       <PopoverPositioner>
         <PopoverContent
           ref={merged}
+          aria-label='Calendar'
           data-testid={testId}
           className={cn(
             'flex bg-bg-surface-2 rounded-12 shadow-md',
