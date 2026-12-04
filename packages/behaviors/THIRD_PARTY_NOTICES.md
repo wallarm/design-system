@@ -162,6 +162,8 @@ Ported files (keep this list current):
 - `guides/agents.md` (at `64223f12`), from `apps/docs/content/docs/agents/connect-an-agent/{index,your-components}.mdx` (the bridge and the marks)
 - `skills/wallarm-ui/SKILL.md` (at `64223f12`), from `packages/core/skills/ui-sdk/SKILL.md` (onto DS, behaviors and the DS recipes; the header follows the front matter)
 - `skills/wallarm-ui/references/{build-from-ds,create-component,styles,agent-ready,testing,patterns,report-a-bug}.md` (at `64223f12`), from `packages/core/skills/ui-sdk/references/{build-interface,create-component,styles,agent-ready,testing,patterns,report-a-bug}.md` (build-from-ds goes through the DS MCP; patterns keeps the shapes our behaviors support; bugs go to `wallarm/design-system`)
+- `src/text/caret.ts`, `textEditor.ts` and `caret.test.ts`, from `foundation/text/caret.ts`, `foundation/text/text-editor.ts` (types only), `test/caret-composition.test.ts` and `test/text-field-stopped-input.test.ts` (`activeElement` inlined; `text-field-shadow-root.test.ts` skipped, D12) (at `64223f12`)
+- `src/kernel/undoStack.ts` and `undoStack.test.ts`, from `foundation/kernel/undo-stack.ts` and `test/rebuilt-blocks.test.ts` (the undo case) (at `64223f12`)
 - The Behaviors Lab virtualizer story (`packages/design-system/src/lab/primitives/Virtualizer.stories.tsx`, `Ledger`), from `examples/behaviors/react/virtualizer.tsx`
 - The Behaviors Lab canvas examples (`packages/design-system/src/lab/Canvas/examples/`), from `examples/behaviors/react/`, and the lab `Canvas` (`packages/design-system/src/lab/Canvas/`), from `examples/experiments/react/canvas.tsx`
 
