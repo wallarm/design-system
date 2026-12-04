@@ -870,6 +870,9 @@ importers:
       '@types/react':
         specifier: 19.3.0
         version: 19.3.0
+      '@wallarm-org/behaviors':
+        specifier: workspace:*
+        version: link:../behaviors
       '@wallarm-org/design-system':
         specifier: workspace:*
         version: link:../design-system

@@ -86,6 +86,7 @@
     "@types/node": "catalog:",
     "@types/prismjs": "1.26.6",
     "@types/react": "catalog:",
+    "@wallarm-org/behaviors": "workspace:*",
     "@wallarm-org/design-system": "workspace:*",
     "@wallarm-org/publish-scripts": "workspace:*",
     "@wallarm-org/rstest-config": "workspace:*",
