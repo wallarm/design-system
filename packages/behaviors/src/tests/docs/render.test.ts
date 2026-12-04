@@ -19,6 +19,8 @@ describe('docs render', () => {
     expect(bytes(llms)).toBeLessThanOrEqual(30_000);
     for (const p of meta.primitives) expect(llms).toContain(`](primitives/${p.name}.md)`);
     for (const b of meta.behaviors) expect(llms).toContain(`](behaviors/${b.name}.md)`);
+    for (const g of meta.guides) expect(llms).toContain(`](guides/${g.topic}.md)`);
+    expect(llms).toContain('- [Build a Component](guides/build-a-component.md): A component the');
   });
 
   it('each page stays under 15 000 bytes', () => {
@@ -30,6 +32,11 @@ describe('docs render', () => {
 
   it('README links the skill at ../skills/wallarm-ui/SKILL.md', () => {
     expect(renderReadme(meta)).toContain('](../skills/wallarm-ui/SKILL.md)');
+  });
+
+  it('README lists every guide', () => {
+    for (const g of meta.guides)
+      expect(renderReadme(meta)).toContain(`- [${g.title}](guides/${g.topic}.md)`);
   });
 
   it('a primitive page lists its import, parts, options and reasons', () => {

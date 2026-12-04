@@ -71,6 +71,15 @@ describe('docs model', () => {
     expect(meta.schemas.menuData).toBe(core.MENU_DATA_SCHEMA);
   });
 
+  it('guides are the guides/*.md files: topic, title, and the text without its header', () => {
+    expect(meta.guides.map(g => g.topic)).toContain('build-a-component');
+    const guide = meta.guides.find(g => g.topic === 'build-a-component');
+    expect(guide?.title).toBe('Build a Component');
+    // The port comment and the title are left out; the text starts at the first paragraph.
+    expect(guide?.text).toMatch(/^A component the design system doesn't have/);
+    expect(guide?.text).toContain('checkComponent(');
+  });
+
   it("missingDocs finds nothing missing in today's tree", () => {
     expect(missingDocs(ROOT)).toEqual([]);
   });

@@ -1,0 +1,146 @@
+<!-- // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified. -->
+# Define a Primitive
+
+A primitive is a component's behavior with no markup and no styles: its state, the changes it makes and why, the keys it answers, and the ARIA and `data-*` attributes of each part. `definePrimitive` writes it once; `createParts` (from `@wallarm-org/behaviors/react`) renders it, and the testing kit's `mount` renders it with no framework at all.
+
+Every primitive is the same three things, the triad:
+
+- **State** — `state(options)` builds it, `sync(options)` keeps option-driven fields current, `controlled` names the keys a parent may own.
+- **Api** — `api(ctx)` returns the methods parts and apps call. Every change a person can see goes through `createChange`.
+- **Slots** — one per part: its role, attributes, presses, events and DOM work.
+
+This guide builds a star rating. [Compose Behaviors](compose-behaviors.md) adds more behaviors to one primitive, and [Build a Component](build-a-component.md) renders and checks this one.
+
+## State and Options
+
+Options follow one naming rule: a controlled key `value` comes with `defaultValue` and `onValueChange(value, details)`. Options that only shape behavior, like `disabled`, are copied into state by `sync`, so attributes read state alone (that's what keeps a server render right).
+
+`options` lists every option and controlled key with its kind (`'string'`, `'number'`, `'boolean'`, `'list'`, `'value'`, `'callback'`, `'action'`, `'id'`, `'key'`). Adapters keep these off the DOM, and the agent bridge checks an agent's `setValue` argument against the kind.
+
+## Changes and Reasons
+
+`createChange(ctx)` returns `change(key, value, details)`. It calls `on<Key>Change(value, details)` first and writes the store only when the key is uncontrolled and the callback didn't `details.cancel()`. `details.reason` says why (`'item-press'`, `'list-navigation'`), and `details.source` says how: `'mouse'`, `'touch'`, `'pen'`, `'keyboard'`, `'virtual'`, `'programmatic'` or `'agent'`. Pass the `event`, and the kernel works the source out. Reasons are part of the API: declare them as a union and keep them stable.
+
+## Slots
+
+- **`role` and `focus`.** A focusable role (`radio`, `option`, `tab`, `button`…) must say how it takes focus: `'roving'`, `'tab-stop'`, `'active-descendant'`, `'native'` or `{ none: 'why' }`. TypeScript enforces it. Put the role on the slot, never in `attrs`.
+- **`attrs(state, view)`.** ARIA and `data-*`, read from state and `view.props` only: pure and server safe.
+- **`press(ctx, event)`.** Activation: a click, and Enter or Space on a button.
+- **`on`.** Other events, like `keydown`, as `(event, ctx) => …`.
+- **`bind(el, ctx)` / `update(el, ctx)`.** DOM work: register with a behavior, observe, listen. Return a cleanup from `bind`.
+- **`props`.** A part's inputs that aren't attributes, declared with `slotProps<{ value: string }>({ value: true })`. `view.key` is the part's `value`.
+- **`present(state, view)`.** Whether the part renders at all.
+
+## Agents
+
+`agent: { actions }` names what an AI agent may do with the component, each an adapter over `api`. Add `read` for extra state it may read, `closed: true` when it opens before an agent acts inside, and `secret: true` when its value must never reach a model. See [Agents](agents.md).
+
+## The Rating
+
+```ts title="ratingPrimitive.ts"
+import {
+  type ChangeDetails,
+  createChange,
+  createRovingFocus,
+  definePrimitive,
+  slotProps,
+} from '@wallarm-org/behaviors';
+
+export type RatingReason = 'item-press' | 'list-navigation';
+
+export interface RatingOptions {
+  /** The rating, 1 to the number of stars; 0 for none. */
+  value?: number;
+  defaultValue?: number;
+  disabled?: boolean;
+  onValueChange?: (value: number, details: ChangeDetails<RatingReason>) => void;
+}
+
+export interface RatingState {
+  value: number;
+  /** The star holding the tab stop. */
+  stop: string | null;
+  disabled: boolean;
+}
+
+const starOf = (value: number) => (value > 0 ? String(value) : null);
+
+/** A star rating: an APG radio group of stars, one tab stop, selection follows focus. */
+export const rating = definePrimitive({
+  name: 'rating',
+  state: (options: RatingOptions): RatingState => {
+    const value = options.value ?? options.defaultValue ?? 0;
+    return { value, stop: starOf(value), disabled: false };
+  },
+  sync: options => ({ disabled: options.disabled ?? false }),
+  controlled: ['value'],
+  options: { value: 'number', disabled: 'boolean' },
+  api: ctx => {
+    const change = createChange(ctx);
+    return {
+      set: (value: number, reason: RatingReason = 'item-press', event?: Event) =>
+        !ctx.store.get().disabled && change('value', value, { reason, event }),
+      roving: createRovingFocus(ctx, {
+        key: 'stop',
+        orientation: () => 'both', // APG radio group: all four arrows
+        loop: () => true,
+        preferred: state => starOf(state.value),
+      }),
+    };
+  },
+  agent: { actions: { setValue: (api, value: number) => api.set(value) } },
+  slots: {
+    root: {
+      role: 'radiogroup',
+      attrs: state => ({
+        'aria-disabled': state.disabled || undefined,
+        'data-disabled': state.disabled ? '' : undefined,
+      }),
+    },
+    star: {
+      role: 'radio',
+      focus: 'roving',
+      props: slotProps<{ value: string }>({ value: true }),
+      attrs: (state, view) => {
+        const star = Number(view.key);
+        return {
+          type: 'button',
+          'aria-checked': state.value === star,
+          tabIndex: view.api.roving.tabIndex(state.stop, String(view.key), state.disabled),
+          'data-state': state.value >= star ? 'on' : 'off',
+        };
+      },
+      press: (ctx, event) => ctx.api.set(Number(ctx.key), 'item-press', event),
+      on: {
+        keydown: (event, ctx) => {
+          const to = ctx.api.roving.keydown(event);
+          if (to) ctx.api.set(Number(to), 'list-navigation', event);
+        },
+      },
+      bind: (el, ctx) =>
+        ctx.api.roving.register(String(ctx.key), el, { disabled: ctx.store.get().disabled }),
+      update: (_el, ctx) =>
+        ctx.api.roving.update(String(ctx.key), { disabled: ctx.store.get().disabled }),
+    },
+  },
+});
+```
+
+What each piece does:
+
+- `controlled: ['value']` with `options.value` makes the rating controlled; without it `defaultValue` seeds an uncontrolled store.
+- `createRovingFocus` gives the stars one tab stop and arrow keys. It keeps the stop in `state.stop`, and `tabIndex()` is pure, so `attrs` can call it.
+- `keydown` returns the star focus moved to, and the rating selects it: in a radio group selection follows focus.
+- `bind` registers each star with roving focus and returns the cleanup; `update` refreshes it after each commit.
+
+## Naming
+
+- The primitive's `name` is kebab case (`'rating'`, `'toggle-group'`); its parts get `data-slot="rating-star"` from it.
+- Reason strings are kebab case and come from the shared vocabulary where one fits: `item-press`, `list-navigation`, `trigger-press`, `escape`, `outside-press`, `imperative`.
+- Api methods an agent calls are verbs (`setValue`, `open`, `press`).
+
+## Next
+
+- [Compose Behaviors](compose-behaviors.md): selection, layers and presence on one primitive.
+- [Customize a Behavior](customize-a-behavior.md): change a rule, add a key, refuse a change.
+- [Build a Component](build-a-component.md): render this rating, style it, check it.

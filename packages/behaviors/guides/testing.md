@@ -1,0 +1,112 @@
+<!-- // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified. -->
+# Testing
+
+`@wallarm-org/behaviors/testing` tests a primitive with no framework, drives it with a person's input in the order a browser sends it, and holds it to its WAI-ARIA pattern, the server and right-to-left text. Every helper reports every problem it finds, not the first.
+
+| You built | Test with |
+| --- | --- |
+| A primitive | `mount` with `keys`, `typeText`, `click`, `hover`, `drag`; then `checkPattern`, `checkServer` and `checkDirection` |
+| A component on a primitive | Testing Library for what you wired, then `checkComponent` (names, test ids, analytics, conventions, pattern, server, direction in one call) |
+| An interface from existing parts | Testing Library for names, values and callbacks. The parts are tested already: don't run `checkPattern` on them |
+| Popups, layout, focus moving between fields | Also a real browser |
+
+## Test a Primitive
+
+`mount(primitive, options, markup)` renders the primitive's slots from markup: each tag named after a slot becomes that part, and its attributes are the part's props. It's wired the way `createParts` wires it — attributes, handlers, presses, presence, `bind`/`update` — and the instance connects, so the agent bridge sees it too.
+
+```ts title="toggleGroup.test.ts"
+import { expect, it } from '@rstest/core';
+import { toggleGroup } from '@wallarm-org/behaviors';
+import { checkDirection, checkPattern, checkServer, mount } from '@wallarm-org/behaviors/testing';
+
+const markup =
+  '<root aria-label="Format"><item value="b">Bold</item><item value="i">Italic</item></root>';
+
+it('arrows move between items and Space presses one', async () => {
+  const view = mount(toggleGroup, { multiple: true }, markup);
+  try {
+    await view.keys('Tab', 'ArrowRight', 'Space');
+    expect(view.state.value).toEqual(['i']);
+    expect(view.changes.at(-1)).toMatchObject({
+      key: 'value',
+      details: { reason: 'item-press', source: 'keyboard' },
+    });
+    await checkPattern(view.container, 'toggle-group');
+  } finally {
+    view.unmount();
+  }
+});
+
+it('renders on the server and follows the reading direction', async () => {
+  checkServer(toggleGroup, { multiple: true }, markup);
+  await checkDirection(toggleGroup, { multiple: true }, markup);
+});
+```
+
+- `view.part('item', 'i')` finds a part by slot and key; `view.state`, `view.api`, `view.changes` (each with `details.reason` and `details.source`) and `view.announced` (what a screen reader heard) read the result.
+- `view.keys('Tab', 'Shift+Tab', 'Space', 'ArrowDown')` presses keys on the focused element; Tab follows tab order. Focus a field before `view.typeText('…')`.
+- `view.asAgent(run)` runs `run` as an agent: its changes report `source: 'agent'`.
+- `view.rerender(options)` renders again with new options, like a parent's next render. Always `unmount`.
+- `checkServer` creates the primitive with no DOM, clock or randomness and renders every part's attributes from state alone; it returns the markup. `checkDirection` checks that in right-to-left text ArrowLeft does what ArrowRight does in left-to-right, with only `dir` on the page.
+
+## Check a Pattern
+
+`checkPattern(element, pattern)` checks roles, required states, names and id references, one tab stop per composite, then drives the pattern's keys from the focused element: arrows by `aria-orientation` (swapped right to left), Home and End, typeahead, Escape, Enter and Space. After every key, focus must not fall to the body or into `aria-hidden` or `inert` content. Patterns are the APG's names: `listbox`, `menu`, `menubar`, `tabs`, `radio-group`, `toolbar`, `tree`, `dialog`, `alertdialog`, `disclosure`, `accordion`, `combobox`, `slider`, `spinbutton`, `switch`, `checkbox`, `tooltip`, `toggle-group` and more.
+
+Open a menu, dialog or tooltip before checking it, and give a menu safe items: its check presses Enter on one. It is stricter than the APG in a few places (Home and End are required in a listbox, tabs and a toolbar); pass `exempt: STRICTER_THAN_APG` to follow the APG's letter. `patternProblems` returns the list instead of throwing.
+
+## Check a Component
+
+`checkComponent(render, spec)` is the one call a component outside the design system owes. It renders through your `render(extra)` — spread `extra` on the component and return its root — so it needs no framework or runner, and checks:
+
+- `name` — every control has an accessible name;
+- `testid` — the root has `data-testid` set to the kebab name and every inner test id starts with it and `--`;
+- `analytics` — `data-analytics-id` lands on the control, or on a composite's container;
+- `conventions` — no `dark:` class, no arbitrary color, no inline style but CSS variables, geometry and what behaviors writes itself, and a `data-slot` on the root;
+- `pattern` with `spec.pattern`; `server` and `direction` with `spec.primitive` (a `fixture(primitive, options, markup, keys)`).
+
+It reports instead of throwing: `report.ok`, `report.problems` and `formatReport(report)`, one `PASS|FAIL|SKIP <check>` line each. [Build a Component](build-a-component.md) ends with a full example. From the repo, `pnpm check:component <path>` runs these tests, `compiler:audit` and Biome in one command.
+
+## Break It on Purpose
+
+A test that still passes with the behavior removed tests nothing. For each key behavior of a new component, break it — return early from a handler, skip a `register`, drop an attribute — run the tests, confirm one fails, then restore the file. Report how many breaks your tests caught. For a composite, test both arrow directions, that exactly one item is tabbable, Space and Enter, and every state attribute you set.
+
+## Development Warnings
+
+Development builds warn with a code (`WDS-B…`, listed in `DEV_CODES`) when a part has no name, a change's event isn't one its reason lists, or an api is called before it can act. Make them fail tests: `collectNameWarnings()` returns a drain of the name and reason warnings, and the package's own setup asserts it is empty after each test:
+
+```ts title="setup.ts"
+import { afterEach, expect } from '@rstest/core';
+import { cleanup } from '@testing-library/react';
+import { collectNameWarnings } from '@wallarm-org/behaviors/testing';
+
+const drain = collectNameWarnings();
+const later = globalThis.setTimeout;
+
+afterEach(async () => {
+  // The name check runs a task after mount: wait one before unmounting.
+  await new Promise(resolve => later(resolve));
+  const warnings = drain();
+  cleanup();
+  expect(warnings).toEqual([]);
+});
+```
+
+## jsdom
+
+`mount` fills what jsdom lacks itself (animations, visibility, hit testing, popovers). A test that renders parts with React needs the same before anything opens:
+
+```ts title="jsdom.ts"
+Element.prototype.getAnimations ??= () => [];
+Element.prototype.scrollIntoView ??= () => undefined;
+Element.prototype.checkVisibility ??= () => true;
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+```
+
+Some state arrives a moment after a render or an event, like an icon button's name from its tooltip, or focus moving into a menu that opened on a press: wait with `await settle()` from `@wallarm-org/behaviors/testing` (inside `act` in React), or query with `findByRole`. Pin the platform for shortcut labels with `setPlatform('apple' | 'other')`.
+
+Check in a real browser what jsdom can't show: placement, layout, scrolling, a key that moves focus so the next typed character lands in another field. Tab through the whole interface once and confirm every control is reachable and named.
