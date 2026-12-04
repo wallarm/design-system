@@ -1,9 +1,11 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // A search field over a list (UI SDK `components/command`): focus stays in the field, the arrows
 // move a highlight named by `aria-activedescendant`, and Enter clicks the highlighted item.
+// The highlight runs on the shared listbox engine (L1-18), as upstream's does.
 // ponytail: keyboard, ARIA, highlight and query only. UI SDK's filter/ranking, data `items`,
 // pages, pending commands and the controller are skipped (DS filters in the consumer); add each
 // when a consumer needs it.
+import { createListboxEngine, type Listbox, noFiltering } from '../../collections/listboxEngine';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { isComposing } from '../../kernel/events';
@@ -68,6 +70,15 @@ export interface CommandApi {
   keydown(event: KeyboardEvent): void;
 }
 
+/**
+ * The api with the listbox engine behind its highlight.
+ * @internal
+ */
+export interface CommandInternals extends CommandApi {
+  /** @internal */
+  listbox: Listbox;
+}
+
 type ItemProps = { value?: string; disabled?: boolean };
 
 const present = (flag: unknown) => (flag ? '' : undefined);
@@ -99,20 +110,29 @@ export const command = definePrimitive({
   }),
   controlled: ['query'],
   options: { autoHighlight: 'boolean', loop: 'boolean', query: 'string' },
-  api: (ctx): CommandApi => {
+  api: (ctx): CommandInternals => {
     const { store } = ctx;
     const change = createChange(ctx);
-    const items = new Map<string, { el: HTMLElement; disabled: boolean }>();
-    // The mounted items in document order, read at event time (never during render).
-    const enabled = () =>
-      [...items]
-        .filter(([, item]) => !item.disabled)
-        .sort(([, a], [, b]) =>
-          a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
-        )
-        .map(([key]) => key);
+    // Ours: each item's own disabled flag, read live by the engine; upstream reads its props.
+    const off = new Map<string, boolean>();
+    const listbox = createListboxEngine(
+      {
+        store,
+        focus: 'virtual',
+        items: () => undefined,
+        toKey: String,
+        filter: () => false,
+        query: () => '',
+        loop: () => ctx.options().loop ?? true,
+        skipDisabled: true,
+        active: () => true,
+        // Ours: only a keyboard move scrolls, below; a pointer highlight never does (SM-B13).
+        keepInView: () => false,
+      },
+      noFiltering,
+    );
     const highlight = (key: string | null) => {
-      if (store.get().highlighted !== key) store.set({ highlighted: key });
+      if (store.get().highlighted !== key) listbox.highlight(key);
     };
     // After the list or the query changed: the first enabled item, or (without autoHighlight) the
     // current one while it is still there. One pass per tick, after the commit's binds.
@@ -122,25 +142,11 @@ export const command = definePrimitive({
       settling = true;
       queueMicrotask(() => {
         settling = false;
-        const keys = enabled();
         const current = store.get().highlighted;
-        if (ctx.options().autoHighlight ?? true) highlight(keys[0] ?? null);
-        else if (current !== null && !keys.includes(current)) highlight(null);
+        if (ctx.options().autoHighlight ?? true) highlight(listbox.firstEnabled() ?? null);
+        else if (current !== null && !listbox.entries().some(e => e.key === current && !e.disabled))
+          highlight(null);
       });
-    };
-    const move = (step: 1 | -1) => {
-      const keys = enabled();
-      if (!keys.length) return;
-      const at = keys.indexOf(store.get().highlighted ?? '');
-      const last = keys.length - 1;
-      let next = at < 0 ? (step > 0 ? 0 : last) : at + step;
-      if (next < 0 || next > last) {
-        if (!(ctx.options().loop ?? true)) return;
-        next = next < 0 ? last : 0;
-      }
-      const key = keys[next] as string;
-      highlight(key);
-      items.get(key)?.el.scrollIntoView?.({ block: 'nearest' });
     };
     const setQuery = (query: string, reason: CommandReason = 'imperative', event?: Event) => {
       const accepted = change('query', query, { reason, event });
@@ -148,29 +154,34 @@ export const command = definePrimitive({
       return accepted;
     };
     return {
+      listbox,
       setQuery,
-      highlight: key => highlight(key === null || items.has(key) ? key : null),
+      highlight: key => highlight(key === null || listbox.element(key) ? key : null),
       highlighted: () => store.get().highlighted,
       // After UI SDK cf6c86f4: a plain click, so the agent's own click marks its source.
       run(value) {
-        const el = items.get(value ?? store.get().highlighted ?? '')?.el;
+        const el = listbox.element(value ?? store.get().highlighted ?? '');
         el?.click();
         return !!el;
       },
       register(key, el, disabled) {
-        items.set(key, { el, disabled });
+        off.set(key, disabled);
+        const leave = listbox.register(key, el, () => ({
+          value: key,
+          disabled: off.get(key) ?? false,
+        }));
         settle();
         return () => {
-          if (items.get(key)?.el !== el) return;
-          items.delete(key);
+          if (listbox.element(key) !== el) return;
+          leave();
+          off.delete(key);
           if (store.get().highlighted === key) highlight(null);
           settle();
         };
       },
       setDisabled(key, disabled) {
-        const item = items.get(key);
-        if (!item || item.disabled === disabled) return;
-        item.disabled = disabled;
+        if (!listbox.element(key) || off.get(key) === disabled) return;
+        off.set(key, disabled);
         settle();
       },
       keydown(event) {
@@ -178,10 +189,12 @@ export const command = definePrimitive({
           // Cmd/Ctrl/Alt+Arrow stay with the caret.
           if (event.metaKey || event.ctrlKey || event.altKey) return;
           event.preventDefault();
-          move(event.key === 'ArrowDown' ? 1 : -1);
+          listbox.move(event.key === 'ArrowDown' ? 1 : -1, event);
+          const key = store.get().highlighted;
+          if (key !== null) listbox.element(key)?.scrollIntoView?.({ block: 'nearest' });
         } else if (event.key === 'Enter' && !isComposing(event)) {
           const key = store.get().highlighted;
-          const el = key === null ? undefined : items.get(key)?.el;
+          const el = key === null ? undefined : listbox.element(key);
           if (!el) return;
           event.preventDefault();
           clickForKey(el, event);

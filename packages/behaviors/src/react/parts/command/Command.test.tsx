@@ -5,9 +5,15 @@ import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { currentCause } from '../../../kernel/source';
 import type { ChangeDetails } from '../../../kernel/types';
-import type { CommandApi, CommandReason } from '../../../primitives/command/commandPrimitive';
+import {
+  type CommandApi,
+  type CommandInternals,
+  type CommandReason,
+  command,
+} from '../../../primitives/command/commandPrimitive';
 import { checkPattern } from '../../../testing';
 import { trustedEvent } from '../../../testing/input';
+import { mount as mountMarkup } from '../../../testing/mount';
 import { Empty, Group, GroupLabel, Input, Item, List, Root, useCommandState } from './Command';
 
 type Row = { value?: string; label: string; disabled?: boolean; href?: string };
@@ -419,5 +425,49 @@ describe('UI SDK 64223f12 command fixes', () => {
       await act(async () => undefined);
       expect(screen.getByTestId('bare')).not.toHaveAttribute('aria-controls');
     });
+  });
+});
+
+// L1-18: the highlight runs on the shared listbox engine.
+describe('Command on the listbox engine', () => {
+  const views: { unmount: () => void }[] = [];
+  afterEach(() => {
+    for (const view of views.splice(0)) view.unmount();
+  });
+  const markup =
+    '<root><input aria-label="Search commands"></input><list><item value="copy">Copy</item><item value="paste">Paste</item></list></root>';
+
+  it('the highlight comes from the shared engine', async () => {
+    const view = mountMarkup(command, {}, markup);
+    views.push(view);
+    await flush();
+    expect((view.api as CommandInternals).listbox.entries().map(e => e.key)).toEqual([
+      'copy',
+      'paste',
+    ]);
+  });
+
+  it('an item that mounts later is reachable by ArrowDown', async () => {
+    const view = await mount();
+    const late = { value: 'late', label: 'Late' };
+    view.rerender(<Fixture rows={[...ROWS, late]} />);
+    await flush();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    expect(highlighted()).toEqual(['Late']);
+    expect(input().getAttribute('aria-activedescendant')).toBe(
+      screen.getByRole('option', { name: 'Late' }).id,
+    );
+  });
+
+  it('setDisabled after mount takes the item out of ArrowDown', async () => {
+    const view = mountMarkup(command, {}, markup);
+    views.push(view);
+    await flush();
+    const field = view.part('input') as HTMLElement;
+    field.focus();
+    expect(view.state.highlighted).toBe('copy');
+    view.api.setDisabled('paste', true);
+    await view.keys('ArrowDown');
+    expect(view.state.highlighted).toBe('copy');
   });
 });
