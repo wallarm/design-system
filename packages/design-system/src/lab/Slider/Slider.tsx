@@ -14,8 +14,11 @@ import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { useField, useFieldControl } from '../Field/FieldContext';
 import { SliderContextProvider } from './SliderContext';
 
-/** What a user action sends; the kernel's `imperative` (its api `setValue`) is not exposed. */
-export type SliderValueChangeReason = Exclude<SliderReason, 'imperative'>;
+/**
+ * What a user action sends; the kernel's `imperative` (its api `setValue`) is not exposed. A form
+ * reset also calls `onValueChange`, with `reset`, as DS.
+ */
+export type SliderValueChangeReason = Exclude<SliderReason, 'imperative' | 'reset'>;
 export type SliderValueChangeDetails = ChangeDetails<SliderValueChangeReason>;
 export type SliderValueCommitReason = SliderValueChangeReason;
 

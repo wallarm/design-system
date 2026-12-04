@@ -12,7 +12,9 @@
 // can complete inline, with the rest of the first match selected after the
 // caret, and it takes part in forms as the text field it is. It's built on
 // the listbox engine Combobox uses.
+
 import type { AsyncOptionsStatus } from '../../behaviors/asyncOptions';
+import { afterReset, watchFieldsets } from '../../behaviors/form';
 import { type DismissReason, pushLayer } from '../../behaviors/layers';
 import { autoPosition } from '../../behaviors/position';
 import {
@@ -52,7 +54,6 @@ import {
 import type { ListData } from '../../collections/listData';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
-import { fieldsetDisabled } from '../../kernel/disabled';
 import { isComposing } from '../../kernel/events';
 import { restoreFocus } from '../../kernel/modality';
 import type {
@@ -617,8 +618,7 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
       if (event.target !== el.form || options().value !== undefined) {
         return;
       }
-      // After the browser reset the field (upstream `afterReset`).
-      setTimeout(() => {
+      afterReset(event, () => {
         setValue(store.get().initial, 'reset', { event });
         if (el.value !== store.get().value) {
           el.value = store.get().value;
@@ -629,23 +629,11 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
     return () => doc.removeEventListener('reset', onReset, { capture: true });
   }
 
-  // Ours (upstream `watchFieldsets`): a disabled `<fieldset>` around the field disables it.
+  // A disabled `<fieldset>` around the field disables it.
   function bindFieldset(el: HTMLElement) {
-    const sync = () => {
-      const formDisabled = fieldsetDisabled(el);
-      if (store.get().formDisabled !== formDisabled) {
-        store.set({ formDisabled });
-      }
-    };
-    sync();
-    const fieldset = el.closest('fieldset');
-    if (!fieldset || typeof MutationObserver === 'undefined') {
-      return () => store.set({ formDisabled: false });
-    }
-    const observer = new MutationObserver(sync);
-    observer.observe(fieldset, { attributes: true, attributeFilter: ['disabled'] });
+    const unwatch = watchFieldsets(el, formDisabled => store.set({ formDisabled }));
     return () => {
-      observer.disconnect();
+      unwatch();
       store.set({ formDisabled: false });
     };
   }

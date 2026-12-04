@@ -5,6 +5,7 @@
 
 import { DEV, devWarn } from '#dev';
 import { announce } from '../../behaviors/announce';
+import { watchFieldsets } from '../../behaviors/form';
 import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
 import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
 import { createLazyChildren, type LoadStatus } from '../../behaviors/lazyChildren';
@@ -1504,18 +1505,13 @@ export const select = definePrimitive({
         // No `defaultPrevented` check, as Zag: the listeners' order decides it, so it says nothing.
         const onReset = (event: Event) => setValue(initial, 'reset', event, initialCustom);
         form?.addEventListener('reset', onReset);
-        const fieldset = el.closest('fieldset');
-        const observer = new MutationObserver(() =>
-          store.set({ fieldsetDisabled: Boolean(fieldset?.disabled) }),
+        const unwatchFieldsets = watchFieldsets(el, fieldsetDisabled =>
+          store.set({ fieldsetDisabled }),
         );
-        if (fieldset) {
-          store.set({ fieldsetDisabled: fieldset.disabled });
-          observer.observe(fieldset, { attributes: true, attributeFilter: ['disabled'] });
-        }
         return () => {
           el.removeEventListener('focus', onFocus);
           form?.removeEventListener('reset', onReset);
-          observer.disconnect();
+          unwatchFieldsets();
           store.set({ fieldsetDisabled: false });
         };
       },

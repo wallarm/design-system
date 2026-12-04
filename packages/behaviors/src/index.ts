@@ -76,6 +76,7 @@ export {
   type TrapFocusOptions,
   trapFocus,
 } from './behaviors/focusTrap';
+export { afterReset, watchFieldsets } from './behaviors/form';
 export {
   createGridFocus,
   type GridCell,

@@ -12,13 +12,14 @@
 // TokenInput: a text field with atomic tokens, like mentions, files and
 // commands in an AI prompt. The value is text and tokens in memory, and one
 // codec turns it into text at every boundary: the clipboard, forms and drafts.
+
 import { announce } from '../../behaviors/announce';
+import { afterReset, watchFieldsets } from '../../behaviors/form';
 import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
 import { writeStyle } from '../../behaviors/modal';
 import { isDisabled } from '../../collections/listboxParts';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
-import { fieldsetDisabled } from '../../kernel/disabled';
 import type { ChangeDetails, PrimitiveContext } from '../../kernel/types';
 import { createUndoStack, type UndoStackOptions } from '../../kernel/undoStack';
 import { textDiff } from '../../text/caret';
@@ -1019,30 +1020,19 @@ export const tokenInput = definePrimitive({
         // The browser focuses an invalid required control to show its message; focus goes on to the editor.
         const onFocus = () => api.focus();
         el.addEventListener('focus', onFocus);
-        // After the browser reset the form (upstream `afterReset`).
         const doc = el.ownerDocument;
         const onReset = (event: Event) => {
           if (event.target !== input.form) return;
-          setTimeout(() => {
-            if (!event.defaultPrevented) api.internal.reset();
-          });
+          afterReset(event, () => api.internal.reset());
         };
         doc.addEventListener('reset', onReset, { capture: true });
-        // A disabled `<fieldset>` around it disables the input (upstream `watchFieldsets`).
-        const syncFieldset = () => api.internal.setFormDisabled(fieldsetDisabled(el));
-        syncFieldset();
-        const fieldset = el.closest('fieldset');
-        const observer =
-          fieldset && typeof MutationObserver !== 'undefined'
-            ? new MutationObserver(syncFieldset)
-            : undefined;
-        if (fieldset)
-          observer?.observe(fieldset, { attributes: true, attributeFilter: ['disabled'] });
+        // A disabled `<fieldset>` around it disables the input.
+        const unwatchFieldsets = watchFieldsets(el, api.internal.setFormDisabled);
         return () => {
           off();
           el.removeEventListener('focus', onFocus);
           doc.removeEventListener('reset', onReset, { capture: true });
-          observer?.disconnect();
+          unwatchFieldsets();
           api.internal.setFormDisabled(false);
         };
       },

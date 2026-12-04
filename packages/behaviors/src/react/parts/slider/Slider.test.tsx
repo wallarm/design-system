@@ -986,7 +986,7 @@ describe('SliderReason', () => {
   it('lists exactly the words its senders send', () => {
     const exact: Equals<
       SliderReason,
-      'drag' | 'track-press' | 'step-key' | 'input-commit' | 'imperative'
+      'drag' | 'track-press' | 'step-key' | 'input-commit' | 'reset' | 'imperative'
     > = true;
     expect(exact).toBe(true);
   });

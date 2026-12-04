@@ -934,6 +934,36 @@ describe('Slider — lab API', () => {
     ]);
   });
 
+  it('a form reset goes back to the first value inside the event, and a disabled fieldset disables it, as DS', async () => {
+    const onValueChange = rs.fn();
+    for (const props of [{ defaultValue: [40] }, { value: [40] }]) {
+      onValueChange.mockClear();
+      const { unmount } = render(
+        <form data-testid='form'>
+          <fieldset data-testid='fieldset'>
+            <Single {...props} onValueChange={onValueChange} />
+          </fieldset>
+        </form>,
+      );
+      const [thumb] = getThumbs();
+      fireEvent.keyDown(thumb as HTMLElement, { key: 'ArrowRight' });
+      act(() => {
+        (screen.getByTestId('form') as HTMLFormElement).reset();
+        // The controlled one never moved, so it has nothing to report.
+        expect(onValueChange.mock.calls.map(([value]) => value)).toEqual(
+          'value' in props ? [[41]] : [[41], [40]],
+        );
+      });
+      expect(values()).toEqual([40]);
+      await act(async () => {
+        (screen.getByTestId('fieldset') as HTMLFieldSetElement).disabled = true;
+      });
+      expect(thumb).toHaveAttribute('aria-disabled', 'true');
+      expect(thumb).not.toHaveAttribute('tabindex');
+      unmount();
+    }
+  });
+
   it('passes checkPattern slider (minus the keys Ark leaves out)', async () => {
     // Ark ignores ArrowUp/ArrowDown on a horizontal slider.
     const ARK_KEYS = ['ArrowUp should raise', 'ArrowDown should lower'];
