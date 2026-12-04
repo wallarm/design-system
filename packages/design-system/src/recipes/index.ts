@@ -1,9 +1,11 @@
 // `@wallarm-org/design-system/recipes`: the DS look as plain class strings and cva recipes, with
 // no Ark or Zag behind them, so an app (or an agent) can build a missing component on
-// `@wallarm-org/behaviors` and still look like the DS. Aliases only, plus `focusRingClasses`.
+// `@wallarm-org/behaviors` and still look like the DS. Aliases only, plus `focusRingClasses` and `cn`.
 // The names are public API: `recipes.test.ts` snapshots them, and `parse-recipes.ts` reads the
 // one-line JSDoc of each export as its visual role (keep one `const` per export, JSDoc first line).
 
+import { type ClassArray, clsx } from 'clsx';
+import { extendTailwindMerge } from 'tailwind-merge';
 import { badgeVariants } from '../components/Badge/classes';
 import { buttonVariants } from '../components/Button/classes';
 import { buttonBaseVariants } from '../components/ButtonBase/classes';
@@ -45,7 +47,6 @@ import { tagVariants } from '../components/Tag/classes';
 import { textareaHeightVariants, textareaPaddingVariants } from '../components/Textarea/classes';
 import { tooltipContentVariants } from '../components/Tooltip/classes';
 import { treeViewRowVariants } from '../components/TreeView/classes';
-import { cn as dsCn } from '../utils/cn';
 
 /** Floating surface of a popover, hover card or listbox panel. @experimental */
 export const surfaceClasses = popoverSurfaceClassNames;
@@ -126,7 +127,16 @@ export const treeRowRecipe = treeViewRowVariants;
 /** Keyboard focus ring for an app-built control (see the focus guideline). @experimental */
 export const focusRingClasses =
   'outline-none focus-visible:ring-3 focus-visible:ring-focus-primary';
+// tailwind-merge doesn't know the DS radius steps and `icon-*`. `utils/cn` stays without them: DS
+// components rely on it as it is.
+const merge = extendTailwindMerge<'icon'>({
+  extend: {
+    theme: { radius: [(value: string) => /^\d+$/.test(value)] },
+    classGroups: { icon: [{ icon: [() => true] }] },
+  },
+});
+
 /** Merges class names with Tailwind conflict resolution (clsx + tailwind-merge). @experimental */
-export const cn = dsCn;
+export const cn = (...inputs: ClassArray): string => merge(clsx(inputs));
 /** Variant props of a recipe: `VariantProps<typeof menuItemRecipe>`. @experimental */
 export type { VariantProps } from 'class-variance-authority';

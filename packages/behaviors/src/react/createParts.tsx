@@ -40,7 +40,7 @@ import { type Box, box, type PrimitiveHandle, usePrimitive } from './usePrimitiv
 type Tag = keyof React.JSX.IntrinsicElements;
 
 /**
- * A part's element: a tag, `null` (a root with no element), or a tag with a `data-slot` of its own.
+ * A part's element: a tag, `null` (a root with no element, which an agent finds only through its other parts), or a tag with a `data-slot` of its own.
  * @experimental
  */
 export type PartSpec = Tag | null | { as: Tag; slot: string };

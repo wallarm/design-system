@@ -20,7 +20,7 @@ Pick the WAI-ARIA pattern from the Authoring Practices and write down its roles,
 
 - **Focus on Tab and on open.** Is the group one tab stop? Where does focus land when it opens?
 - **Selection and focus.** Does selection follow focus (radio group, single-select listbox), or do arrows only move focus and Space selects (multi-select listbox, grid)?
-- **Escape.** Who owns it? Inside a popup, the popup closes on it. A field that clears on Escape claims it only when there's something to clear.
+- **Escape.** Who owns it? Inside a popup, the popup closes on it. A field that clears on Escape claims it only while there's something to clear, with a layer: `pushLayer({ preset: 'tooltip', element: input, onDismiss })`, removed after. `preventDefault` can't: the popup hears the key first.
 - **Parts that leave.** When the focused part unmounts, where does focus go? A roving item's `fallback` names it ([patterns.md](patterns.md#parts-that-leave)).
 - **Pick the pattern.** [patterns.md](patterns.md) has the roles for common shapes: a set of choices in two dimensions is a `grid`; a stepper is buttons with `aria-current="step"`.
 - **Controls that stop applying.** A control that may hold focus while it can't act is `aria-disabled`, not `disabled`: `disabled` drops focus to the page.
@@ -33,7 +33,7 @@ Pick the WAI-ARIA pattern from the Authoring Practices and write down its roles,
 import { type ChangeDetails, createChange, definePrimitive, slotProps } from '@wallarm-org/behaviors';
 ```
 
-- **Options:** controlled keys as `<key>`, `default<Key>` and `on<Key>Change(value, details: ChangeDetails<Reason>)`, with the option schema in `options` (`'string'`, `'number'`, `'boolean'`…). `open`, `value` and `checked` are controlled keys by default; any other key needs `controlled: ['<key>']`, which replaces that default.
+- **Options:** controlled keys as `<key>`, `default<Key>` and `on<Key>Change(value, details: ChangeDetails<Reason>)`, with the option schema in `options` (`'string'`, `'number'`, `'boolean'`…). Under `exactOptionalPropertyTypes`, an option your component forwards is `value?: T | undefined`. `open`, `value` and `checked` are controlled keys by default; any other key needs `controlled: ['<key>']`, which replaces that default.
 - **State:** `state(options)` reads the default; `sync(options)` copies render-time options into state, or they're silently ignored.
 - **Changes:** `api` builds `change` with `createChange(ctx)`, and every change a person sees goes through it with a reason. Reasons are one named union per callback (`RatingReason`); reuse the shared words (`item-press`, `list-navigation`, `trigger-press`, `escape`, `outside-press`) before inventing one.
 - **Slots:** each slot declares its `role`, and a focusable role its `focus`. `attrs` returns ARIA and `data-*` (pure, server safe), `press` handles activation, `on` other events, `bind` anything that touches the DOM (return a cleanup). Slot props are declared with `slotProps<{ value: string }>({ value: true })`. A `press` on a part that isn't a button hears only clicks: handle Space and Enter in `on.keydown`.
@@ -56,13 +56,14 @@ import { createParts } from '@wallarm-org/behaviors/react';
 
 `createParts(primitive, { root: 'div', item: 'button' })` returns `Root` and one part per slot, typed from the primitive: the Root takes the options as props, each other part its slot's props. Write a part of your own with `usePart` only when it renders something the slot can't, like a list from data; `useNearest(primitive)` reads the nearest instance. The component only renders: no key handlers, focus moves, ARIA or `data-slot` in it. Then:
 
+- the root is an element with a role and the component's name: with `root: null`, an agent can't find it while its other parts aren't rendered;
 - the root takes `data-testid`, and each part gets `{testId}--{slot}`; repeated parts all derive the same one, so pass each its key yourself (`{testId}--star-3`);
 - every other prop spreads onto the root or the real interactive part, never filtered, and the consumer's `className` merges after yours with `cn`;
 - the class strings come from the recipes, in one `classes.ts` ([styles.md](styles.md)).
 
 ## 5. Compose what exists
 
-- **Render a primitive inside yours, controlled from your state.** For a picker that opens in a popover, your primitive owns `open`; the popover parts render with `open={state.open}`, and their `onOpenChange` forwards `reason`, `event` and `source` into your `change`.
+- **Render a primitive inside yours, controlled from your state.** For a picker that opens in a popover, your primitive owns `open`; the popover parts render with `open={state.open}`, and their `onOpenChange` forwards `reason`, `event` and `source` into your `change`. Wrap the positioner in `Portal`. Put `data-agent-hidden` on the inner trigger, or an agent sees two components by one name; on the content it would hide your own parts too.
 - **Wrap a part and add behavior from outside.** For an input that clears on Escape, render the input part inside a root slot of yours that hears keydown as it bubbles, and change it through its controller ([Controllers](../../../docs/guides/controllers.md)). Check `event.target` so only the part you mean counts.
 - **A field.** A control of your own joins `Field` labels, descriptions and errors through [Forms](../../../docs/guides/forms.md).
 

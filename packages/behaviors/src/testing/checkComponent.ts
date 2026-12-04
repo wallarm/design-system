@@ -101,28 +101,31 @@ const SPLITTER = '[role="separator"][tabindex]';
 const isControl = (el: Element) =>
   FOCUSABLE.has(roleOf(el)) || el.matches(NATIVE) || el.matches(SPLITTER);
 
-function names(root: Element, drained: string[]) {
-  const problems = within(root)
+function names(roots: Element[], drained: string[]) {
+  const problems = roots
+    .flatMap(within)
     .filter(el => isControl(el) && !el.closest(HIDDEN))
     .filter(el => !hasAccessibleName(el))
     .map(el => `${tag(el)} has no accessible name; give it aria-label, aria-labelledby or a label`);
   return [...problems, ...drained];
 }
 
-function testIds(root: Element, id: string) {
+function testIds(root: Element, popups: Element[], id: string) {
   const problems: string[] = [];
   if (root.getAttribute('data-testid') !== id) {
     problems.push(`the root ${tag(root)} has no data-testid="${id}"; pass it to the root`);
   }
   const seen = new Map<string, number>();
-  for (const el of root.querySelectorAll('[data-testid]')) {
-    const own = el.getAttribute('data-testid') ?? '';
+  const inner = [...root.querySelectorAll('*'), ...popups.flatMap(within)];
+  for (const el of inner) {
+    const own = el.getAttribute('data-testid');
+    if (own === null) continue;
     seen.set(own, (seen.get(own) ?? 0) + 1);
     if (!own.startsWith(`${id}--`)) {
       problems.push(`data-testid="${own}" on ${tag(el)} doesn't start with "${id}--"`);
     }
   }
-  for (const el of root.querySelectorAll('*')) {
+  for (const el of inner) {
     if (isControl(el) && !el.hasAttribute('data-testid') && !el.closest(HIDDEN))
       problems.push(`${tag(el)} has no data-testid; derive it from the root's ("${id}--…")`);
   }
@@ -174,12 +177,12 @@ const PALETTE_COLOR = new RegExp(
   `^!?${COLOR_UTILITY}-(?:white|black|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d{2,3})(?:/\\d+)?$`,
 );
 
-function conventions(root: Element) {
+function conventions(root: Element, popups: Element[]) {
   const problems: string[] = [];
   if (!root.hasAttribute('data-slot')) {
     problems.push(`the root ${tag(root)} has no data-slot; name it in kebab case`);
   }
-  for (const el of within(root)) {
+  for (const el of [root, ...popups].flatMap(within)) {
     for (const name of (el.getAttribute('class') ?? '').split(/\s+/).filter(Boolean)) {
       if (name.split(':').includes('dark')) {
         problems.push(`class "${name}" on ${tag(el)}: use a semantic token, not a dark: variant`);
@@ -220,7 +223,7 @@ async function caught(run: () => unknown): Promise<string[]> {
  * the control, on the composite's container, or on a `role="group"` root of several controls), `conventions` (no `dark:` class, no arbitrary
  * or palette color, no inline style but CSS variables, geometry and the styles behaviors writes on its parts
  * — `kernel/kitStyles.ts` — and a `data-slot` on the root), `pattern` (with `spec.pattern`), and `server` and `direction` (with `spec.primitive`). It reports every
- * problem instead of throwing.
+ * problem instead of throwing. An open popup's parts in a `Portal` are checked as the component's own.
  *
  * @example
  * const report = await checkComponent(
@@ -238,15 +241,20 @@ export async function checkComponent(
   const id = kebab(spec.name);
   const drain = collectNameWarnings();
   drain();
+  const before = new Set(document.body.children);
   const root = await render({ 'data-testid': id, 'data-analytics-id': `${id}-check` });
   // The name check warns a task after mount (`kernel/nameCheck.ts`): wait one, with the real timer.
   await new Promise(resolve => later(resolve));
+  // A popup's parts land on the body, beside the element the component rendered into.
+  const popups = [...document.body.children].filter(
+    el => !before.has(el) && el.hasAttribute('data-slot') && !el.contains(root),
+  );
   const { pattern, primitive } = spec;
   const runs: Partial<Record<CheckName, () => string[] | Promise<string[]>>> = {
-    name: () => names(root, drain()),
-    testid: () => testIds(root, id),
+    name: () => names([root, ...popups], drain()),
+    testid: () => testIds(root, popups, id),
     analytics: () => analytics(root, `${id}-check`, pattern),
-    conventions: () => conventions(root),
+    conventions: () => conventions(root, popups),
     ...(pattern && {
       pattern: () =>
         patternProblems(root, pattern, { act: spec.act }).catch(error => [messageOf(error)]),

@@ -15,7 +15,7 @@ Pick the WAI-ARIA pattern from the Authoring Practices and write down its roles,
 
 - **Focus on Tab and on open.** Is the group one tab stop? Where does focus land when it opens?
 - **Selection and focus.** Does selection follow focus (radio group, single-select listbox), or do arrows only move focus and Space selects (multi-select listbox)?
-- **Escape.** Who owns it? Inside a popup, the popup closes on it. A field that clears on Escape claims it only when there's something to clear.
+- **Escape.** Who owns it? Inside a popup, the popup closes on it. A field that clears on Escape claims it only while there's something to clear, with a layer: `pushLayer({ preset: 'tooltip', element: input, onDismiss })`, removed after. `preventDefault` can't: the popup hears the key first.
 - **Parts that leave.** When the focused part unmounts, where does focus go?
 - **Controls that stop applying.** A control that may hold focus while it can't act is `aria-disabled`, not `disabled`: `disabled` drops focus to the page.
 - **Keys with no APG rule.** Pick one, and say which in your report.

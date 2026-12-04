@@ -49,6 +49,14 @@ describe('@wallarm-org/design-system/recipes', () => {
     }
   });
 
+  it('cn lets a later radius or icon size replace a recipe’s', () => {
+    expect(recipes.cn('rounded-8 [&_svg]:icon-sm', 'rounded-4 [&_svg]:icon-lg')).toBe(
+      'rounded-4 [&_svg]:icon-lg',
+    );
+    expect(recipes.cn('rounded-12', 'rounded-full')).toBe('rounded-full');
+    expect(recipes.cn('rounded-8', 'rounded-t-4')).toBe('rounded-8 rounded-t-4');
+  });
+
   it('focusRingClasses appears in a scanned component file', () => {
     const hit = files(COMPONENTS).some(file =>
       readFileSync(file, 'utf8').includes(recipes.focusRingClasses),
