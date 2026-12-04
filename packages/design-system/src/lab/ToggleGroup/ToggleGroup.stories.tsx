@@ -110,15 +110,15 @@ export const VariantsAndColors: Story = () => (
 export const Sizes: Story = () => (
   <VStack>
     <ToggleGroup data-testid='small' aria-label='Small' size='small' defaultValue='a'>
-      <ToggleGroupItem value='a'>Small</ToggleGroupItem>
+      <ToggleGroupItem value='a'>Small Active</ToggleGroupItem>
       <ToggleGroupItem value='b'>Small</ToggleGroupItem>
     </ToggleGroup>
     <ToggleGroup data-testid='medium' aria-label='Medium' size='medium' defaultValue='a'>
-      <ToggleGroupItem value='a'>Medium</ToggleGroupItem>
+      <ToggleGroupItem value='a'>Medium Active</ToggleGroupItem>
       <ToggleGroupItem value='b'>Medium</ToggleGroupItem>
     </ToggleGroup>
     <ToggleGroup data-testid='large' aria-label='Large' defaultValue='a'>
-      <ToggleGroupItem value='a'>Large</ToggleGroupItem>
+      <ToggleGroupItem value='a'>Large Active</ToggleGroupItem>
       <ToggleGroupItem value='b'>Large</ToggleGroupItem>
     </ToggleGroup>
   </VStack>
@@ -132,7 +132,7 @@ export const Disabled: Story = () => (
       <ToggleGroupItem value='b' disabled>
         Disabled
       </ToggleGroupItem>
-      <ToggleGroupItem value='c'>Enabled</ToggleGroupItem>
+      <ToggleGroupItem value='c'>Enabled Active</ToggleGroupItem>
     </ToggleGroup>
     <ToggleGroup data-testid='disabled-group' aria-label='Disabled group' disabled defaultValue='b'>
       <ToggleGroupItem value='a'>Disabled</ToggleGroupItem>

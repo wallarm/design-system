@@ -195,6 +195,9 @@ export const ACCEPTED: Record<string, string> = {
     'Select/With Select Input/open',
     'Select/With Select Input/rest',
   ]),
+  ...each('the lab story has one named menu button, not a button in a button', [
+    'Textarea/With Footer/rest',
+  ]),
   ...each('the DS story prints its own markup', ['Stepper/Analytics And Test Ids/rest']),
   ...each(
     'the region is named "Notifications", and a toast has its title as its name (toast-api 7)',

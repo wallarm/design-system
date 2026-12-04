@@ -20,6 +20,16 @@ Layer rule: a source imports only its own layer or a lower one, type-only import
 
 `@wallarm-org/behaviors/agent` lets an AI agent read and drive the page: `createAgent()` returns `snapshot`, `act` and `query`, `agentTools` and `registerTools` expose them as tools (WebMCP included), `observe` hears every change with its source, and `createHistory(agent)` records changes so `undoSource('agent')` reverts only what the agent did. Every component built on a behaviors primitive joins it on its own, through a realm-global registry, so two copies of the package on one page share it; marks such as `data-agent-confirm`, `data-agent-human`, `data-agent-hidden` and `data-agent-secret` gate or hide parts of the page. DS Ark components are invisible until the swap: only the lab twins (and anything else on behaviors) are listed. The Storybook story `Behaviors Lab/Primitives/Agent playground` tries it on the lab twins.
 
+### Benchmark an agent on a DS screen
+
+UI SDK's `benchmarks/agent` gives a live model one task on a settings screen and counts its tool calls, text read, tokens and cost. It needs the Claude Code CLI signed in, and it spends money.
+
+1. Write the settings screen as a lab story, with the labels and values of the harness's `src/settings.ts`. It creates the agent before it renders, as the Agent playground does, and sets `window.__agent` to it and `window.__agentTools` to `agentTools`. Once it rendered it sets `document.body.dataset.mounted = ''`, and Save pushes the settings onto `window.__saved`.
+2. Clone [vercel-labs/ui](https://github.com/vercel-labs/ui), check out `64223f12` and run `pnpm install` and `pnpm exec playwright install chromium`.
+3. In `benchmarks/agent/harness/browser.mjs`, make `page.goto` open the story when `screen` is `wallarm`: `http://localhost:6007/iframe.html?viewMode=story&id=<story id>`.
+4. In `harness/bench.mjs`, add two rows to `frameworks.react`: `{ screen: 'wallarm', tools: 'browser', library: 'Wallarm' }` and the same with `tools: 'agent'`.
+5. With `pnpm --filter @wallarm-org/design-system storybook:lab` running here, run `pnpm --filter agent-benchmark bench --runs 3` there.
+
 ## Agent setup in a consumer repo
 
 The package ships its docs (`docs/llms.txt` first) and the `wallarm-ui` skill, which builds a component the design system lacks on these primitives and the DS recipes, makes it agent-ready and checks it.
