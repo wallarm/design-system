@@ -272,6 +272,13 @@ closes the panel. While the Promise it returns is running, the part has `data-pe
 announced after a second. When it fails, the panel stays open and the root's `onActionError(error)`
 hears why. Any other async button uses `useAction` (`@wallarm-org/behaviors/react`).
 
+A close that gives focus back gives it to the trigger, else what had focus before, as DS does. When
+neither can take it (a row deleted from its own menu, a button disabled meanwhile), focus goes where
+the overlay it opened from would return, else to what followed the trigger, never to the page. An
+overlay an agent opened leaves the person's focus where it is. An overlay built outside the lab gets
+the same from `createReturnFocus`, and the Dialog, Popover, Menu and Select primitives take
+`finalFocus`.
+
 **Why.** `positioning` with `placement:` appears 82 / 70 times in consumers and is already
 Ark-compatible, so it survives the swap untouched. UI SDK's flat `side` / `align` would rewrite all
 of them for no behavior gain.
