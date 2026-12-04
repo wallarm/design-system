@@ -2092,8 +2092,8 @@ function createAgent(
   let resolved: { entry: Entry; pressed?: string; button?: Element } | undefined;
   // The component the step running now is on, and whether it's private.
   let stepped: { entry: Entry; secret: boolean } | undefined;
-  // Ours: whether the app canceled the running step's own change, for its `wds:agent-action`
-  // (R267). Only a step that then fails reports it: one the app makes itself a moment later passes.
+  // Ours: whether the running step failed because the app canceled its change, for its
+  // `wds:agent-action` (R267). Set where the step throws for it.
   let turnedDownStep = false;
   // What each list a step opened showed, so later reads in the step don't open it again.
   const looked = new Map<PrimitiveInstance, { value: string; label: string }[]>();
@@ -2797,7 +2797,6 @@ function createAgent(
     }
     // Read before any wait, while another agent's step can't clear it.
     const refused = canceled.get(entry.id);
-    turnedDownStep = refused !== undefined;
     // Some calls settle later, like a popup's `open()`, which resolves once it
     // closes. One that fails before the step ends fails the step. One that
     // fails later is the page's, unhandled as if the page had made the call.
@@ -2880,6 +2879,7 @@ function createAgent(
             return Math.abs(along - Math.round(along)) > 1e-9;
           });
         const held = state[setKey as string];
+        turnedDownStep = refused !== undefined;
         throw new Error(
           `${action} on ${entry.label ?? entry.component} (${entry.ref}) didn't take${isPlain(held) ? `: it is still ${JSON.stringify(redact(entry, held) ?? null)}` : ''}${off ? `, and ${steps}` : ''}.`,
         );
@@ -2931,6 +2931,7 @@ function createAgent(
           await frames();
         }
         if (still()) {
+          turnedDownStep = turnedDown !== undefined;
           const key =
             turnedDown ?? stateKeys(entry, before).find(key => key !== 'open' && key in before);
           throw new Error(
@@ -3085,7 +3086,7 @@ function createAgent(
         };
         break;
       }
-      // Ours: the step's first change's reason, and whether a change callback canceled (R267).
+      // Ours: the step's first change's reason, and whether a canceled change failed it (R267).
       resolved = undefined;
       stepped = undefined;
       // What an earlier step's look found is stale once the page has moved on.
