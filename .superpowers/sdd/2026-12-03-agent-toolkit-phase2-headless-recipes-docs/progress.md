@@ -150,3 +150,11 @@ Gaps and fixes:
 - R2-5 is `Star` hollow or filled, and why ☆ -> styles.md says interface icons are outlines; build-a-component.md says why both states are text.
 Ruling: parts' `update` also runs in the commit its `bind` ran in when the root renders again in that commit (TSDoc updated). Cost if wrong: an extra idempotent `update` per new part.
 Re-run from freshly packed tarballs ($SCRATCH/round2-verify): the agent's component and tests on the guide's own ratingPrimitive.ts, without its workaround: tsc 0, rstest 11/11. check:packed green.
+
+Task 21, exit run round 3 (fresh agent, $SCRATCH/exit-app-run3): built and verified by the controller's reviewer; exit criterion still OPEN (the run found a contrast bug and a missing fact), round 4 decides.
+Verified: tsc 0; rstest 8/8, with `checkComponent` ok on all seven checks; `buttonBaseRecipe`, `buttonRecipe` and `cn` come from `@wallarm-org/design-system/recipes`, no copied recipe string; `src/styles.css` has the four imports in order. New this round: that stylesheet, compiled with the theme's own `@source` scan, rendered the star button in headless Chromium (24px, 18px glyph).
+Gaps and fixes:
+- R3-1 the guide's filled star fails 3:1 on hover -> measured in Chromium, light theme: `text-icon-warning` 3.2 at rest, 2.91 hover, 2.63 pressed; `text-text-warning` 5.03, 4.57, 4.13; dark is 8.4 or more. The guide uses `text-text-warning`. `text-icon-success` and `text-icon-brand` fail the same way, so the custom-components guideline and styles.md say what to use on a pressable control. snippets.test.ts keeps the three inks out of button snippets.
+- R3-2 what the app entry holds -> styles.md: write the stylesheet when the app has none, but don't invent an entry; report that it must be imported.
+- R3-3 'R327' again: a plan id in the prompt, not a shipped fact (R1-17 ruled to drop it, the prompt still had it) -> removed from the prompt in the plan and the brief. The next dispatch must use that text.
+Ruling: R3-2 replaces R1-18's "write both". An entry no bundler runs is dead code, and Step 4 asks only for the stylesheet. Cost if wrong: one sentence in styles.md.
