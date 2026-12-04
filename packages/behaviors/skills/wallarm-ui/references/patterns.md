@@ -70,6 +70,8 @@ For a grid that flows items into rows, like a swatch grid, work from the index i
 
 By default the stop stays on the item focused last after focus leaves the group. With `remember: false`, it goes back to `preferred`, like the selected tab in APG tabs or the checked radio. Anywhere else, keep the default.
 
+Focus moves before the change is asked for, so when a parent keeps its value or the callback calls `details.cancel()`, an arrow still focuses the next item while the checked one stays checked. `remember: false` then gives the tab stop back to the checked item once focus leaves the group.
+
 ## Typeahead in a roving group
 
 `typeahead: () => true` on `createRovingFocus` moves focus to the next item whose label starts with what was typed; an item's label is its text unless it registers a `label`. Use `createTypeahead` with `isTypeaheadKey` only when the match runs over data that isn't mounted.

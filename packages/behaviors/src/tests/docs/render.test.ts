@@ -39,6 +39,15 @@ describe('docs render', () => {
       expect(renderReadme(meta)).toContain(`- [${g.title}](guides/${g.topic}.md)`);
   });
 
+  // Without them an options interface reads as empty, and agents dig through `dist/**/*.d.ts`.
+  it('a behavior page lists the members of each interface', () => {
+    const page = (name: string) =>
+      renderBehavior(meta.behaviors.find(b => b.name === name) ?? meta.behaviors[0]!);
+    expect(page('rovingFocus')).toContain('- `remember?: boolean`: Whether the stop stays on');
+    expect(page('rovingFocus')).toContain('- `keys(): string[]`: The keys the keyboard reaches');
+    expect(page('mount')).toContain('- `part(slot: string, key?: string): HTMLElement | null`: ');
+  });
+
   it('a primitive page lists its import, parts, options and reasons', () => {
     const page = renderPrimitive(
       meta.primitives.find(p => p.name === 'listbox') ?? meta.primitives[0]!,

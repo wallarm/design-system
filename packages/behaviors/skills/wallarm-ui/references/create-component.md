@@ -12,7 +12,7 @@ A component DS doesn't have is one primitive, written once with `definePrimitive
 
 ### Probe what the docs don't say
 
-Write a throwaway test that renders the part in jsdom, fires events, and logs the DOM and the callbacks' arguments, then delete it. This is how to learn whether a part hides when it's empty, which reason a change reports, or where focus goes. Wait a tick after mounting (`await act(() => new Promise(r => setTimeout(r, 0)))`), and stub what jsdom lacks first ([testing.md](testing.md#jsdom)).
+Write a throwaway test that renders the part in jsdom, fires events, and logs the DOM and the callbacks' arguments, then delete it. Run it with `npx rstest run --reporter=default`: the report rstest prints for an agent leaves out a passing test's `console.log`. This is how to learn whether a part hides when it's empty, which reason a change reports, or where focus goes. Wait a tick after mounting (`await act(() => new Promise(r => setTimeout(r, 0)))`), and stub what jsdom lacks first ([testing.md](testing.md#jsdom)).
 
 ## 1. Write the spec before any code
 

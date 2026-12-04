@@ -147,8 +147,11 @@ describe('consumer-primitive fixture', () => {
       view.api.set(9);
       expect(view.changes).toEqual([]);
 
-      // Controlled and refused: the focused star loses the stop once focus leaves.
-      await view.keys('Tab', 'ArrowRight', 'Tab');
+      // Controlled and refused: focus moves, and the focused star loses the stop once it leaves.
+      await view.keys('Tab', 'ArrowRight');
+      expect(view.part('star', '3')).toHaveFocus();
+      expect(view.part('star', '2')).toHaveAttribute('aria-checked', 'true');
+      await view.keys('Tab');
       expect(view.changes).toHaveLength(1);
       expect(view.part('star', '2')).toHaveAttribute('tabindex', '0');
       expect(view.part('star', '3')).toHaveAttribute('tabindex', '-1');

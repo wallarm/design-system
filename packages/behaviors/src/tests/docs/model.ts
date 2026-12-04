@@ -37,6 +37,8 @@ export interface BehaviorDoc {
     name: string;
     kind: 'function' | 'const' | 'type' | 'interface' | 'class';
     signature: string;
+    /** An interface's own members, in order, each as it is declared. */
+    members?: { signature: string; doc: string }[];
     doc: string;
     stability: Stability;
     /** The package entry it is imported from, like `./react`. */
@@ -210,6 +212,18 @@ function signatureOf(name: string, decl: Node): string {
   return clip(oneLine(`const ${name}: ${type}`));
 }
 
+/** An interface's own members (its `extends` is in the signature), `@internal` ones left out. */
+function membersOf(decl: Node) {
+  const members = decl.asKind(SyntaxKind.InterfaceDeclaration)?.getMembers() ?? [];
+  return members.flatMap(member => {
+    const symbol = member.getSymbol();
+    const { text, tags } = symbol ? docOf(symbol) : { text: '', tags: new Map() };
+    if (tags.has('internal')) return [];
+    const signature = clip(oneLine(code(member.getText())).replace(/;$/, ''));
+    return [{ signature, doc: oneLine(text) }];
+  });
+}
+
 function exportKind(decl: Node): BehaviorDoc['exports'][number]['kind'] {
   if (decl.isKind(SyntaxKind.FunctionDeclaration)) return 'function';
   if (decl.isKind(SyntaxKind.InterfaceDeclaration)) return 'interface';
@@ -370,10 +384,12 @@ export async function buildMetadata(root: string): Promise<BehaviorsMetadata> {
       summary: headerOf(first[1].decl) || firstSentence(docOf(first[1].symbol).text),
       exports: members.map(([name, { symbol, decl, entry }]) => {
         const { text, tags } = docOf(symbol);
+        const own = membersOf(decl);
         return {
           name,
           kind: exportKind(decl),
           signature: signatureOf(name, decl),
+          ...(own.length ? { members: own } : {}),
           doc: oneLine(text),
           stability: stabilityOf(tags),
           entry,

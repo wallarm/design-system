@@ -87,7 +87,10 @@ export function renderBehavior(b: BehaviorDoc): string {
         `### \`${e.name}\`${e.stability === 'experimental' ? ' (experimental)' : ''}\n`,
         `${fence('ts', e.signature)}\n`,
         e.doc ? `${e.doc}\n` : '',
-      ].join('\n'),
+        e.members ? `${rowList(e.members.map(m => ({ name: m.signature, text: m.doc })))}\n` : '',
+      ]
+        .filter(Boolean)
+        .join('\n'),
     )
     .join('\n');
   return [
