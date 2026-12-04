@@ -1,5 +1,7 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // The content keymap comes from the menu primitive's port of UI SDK `onKeyDown` (menu-api.ts).
+// Each open level's order and typeahead come from its own listbox engine (L1-18, R334, R335);
+// Select's own `highlight` stays the only writer.
 
 import { DEV, devWarn } from '#dev';
 import { announce } from '../../behaviors/announce';
@@ -9,6 +11,8 @@ import { createLazyChildren, type LoadStatus } from '../../behaviors/lazyChildre
 import { createLoadMore, type ListStatus, type LoadMore } from '../../behaviors/loadMore';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { scrollToItem } from '../../behaviors/scrollToItem';
+import { createListboxEngine, type Listbox, noFiltering } from '../../collections/listboxEngine';
+import type { ListData } from '../../collections/listData';
 import { changeDetails } from '../../kernel/changeDetails';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
@@ -17,7 +21,7 @@ import { isComposing } from '../../kernel/events';
 import { clickForKey } from '../../kernel/source';
 import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 import { type PathMatch, type PathNode, pathSearch } from '../../text/pathSearch';
-import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
+import { createTypeahead, isTypeaheadKey } from '../../text/typeahead';
 import {
   type CloseOptions,
   contentUpdate,
@@ -284,6 +288,11 @@ type OpenOn = 'first' | 'last' | 'selected' | null;
 
 /** What the parts reach besides `SelectApi`; not published from the root. */
 export interface SelectInternals extends SelectApi {
+  /**
+   * The listbox engine behind a level's order and typeahead (R335): `null` the top level (or the
+   * flat items and search results), a branch key its level. Created on first use. @internal
+   */
+  levelListbox(level: string | null): Listbox;
   /** The item at the end of each path in `value`, from `items()` (a bare value when not there). */
   leaves(value: string[][]): PathNode[];
   isDisabled(value: string): boolean;
@@ -509,6 +518,7 @@ export const select = definePrimitive({
     let content: HTMLElement | null = null;
     let layer: Layer | null = null;
     const items = new Map<string, { el: HTMLElement; props: () => ItemProps }>();
+    // The closed trigger's typeahead; an open list's is its level engine's.
     const typeahead = createTypeahead(350);
     // Whether the close under way gives focus back to the trigger.
     let restore = true;
@@ -609,12 +619,12 @@ export const select = definePrimitive({
       },
     });
     // A parent row is disabled with its branch; a content node in a multiple select (R77).
-    const isDisabled = (value: string, map = nodes()) => {
+    const nodeDisabled = (value: string, map = nodes()) => {
       const own = map.get(ownerOf(value))?.node;
-      return Boolean(
-        items.get(value)?.props().disabled || own?.disabled || (own?.content && options().multiple),
-      );
+      return Boolean(own?.disabled || (own?.content && options().multiple));
     };
+    const isDisabled = (value: string, map = nodes()) =>
+      Boolean(items.get(value)?.props().disabled) || nodeDisabled(value, map);
     // A branch row picks its branch, unless a parent row does that (R48).
     const picksBranch = () => Boolean(options().allowParentSelection && !options().parentLabel);
     // Mounted Level parts: while there is one, the open list is a cascade.
@@ -671,18 +681,69 @@ export const select = definePrimitive({
       if (!levelCount || search()) return undefined;
       return key === null ? null : (pathOf(key).at(-2) ?? null);
     };
-    // The enabled keys of a list, in data order or in the page's.
-    const order = (level: string | null | undefined): string[] => {
-      if (dataMode()) {
-        const map = nodes();
-        return rows(level)
-          .map(row => row.value)
-          .filter(key => !isDisabled(key, map));
-      }
-      return enabled()
-        .filter(([, item]) => (item.props().level ?? null) === (level ?? null))
-        .map(([key]) => key);
+    // A level's rows as the engine's data, disabled as the tree says; a mounted row adds its own
+    // prop through its registration. Kept per rows array, tree and `multiple`.
+    const levelData = new WeakMap<
+      readonly PathNode[],
+      { map: TreeIndex; multiple: boolean; data: ListData }
+    >();
+    const dataOf = (level: string | null): ListData => {
+      // Ours: the top engine also holds the flat items and the search results, as `order` did.
+      const list = rows(level === null ? levelOf(null) : level);
+      const map = nodes();
+      const multiple = Boolean(options().multiple);
+      const kept = levelData.get(list);
+      if (kept?.map === map && kept.multiple === multiple) return kept.data;
+      const data = list.map(row => ({
+        value: row.value,
+        label: row.label,
+        disabled: nodeDisabled(row.value, map),
+      }));
+      levelData.set(list, { map, multiple, data });
+      return data;
     };
+    // R335: one engine per level, created on first use and dropped once its items unmount (the
+    // level closed). R334: it orders and finds; it never writes, focuses or scrolls.
+    const engines = new Map<string | null, { listbox: Listbox; mounted: number }>();
+    const engineOf = (level: string | null) => {
+      let own = engines.get(level);
+      if (!own) {
+        const depth = () => (level === null ? 0 : pathOf(level).length);
+        const listbox = createListboxEngine(
+          {
+            store: {
+              get: () => ({ highlighted: store.get().highlighted[depth()] ?? null }),
+              set: () => {
+                // R334: `highlight` writes the select's own state.
+              },
+            },
+            focus: 'virtual',
+            // R82: data order while any mounted item carries an index; the page's order otherwise.
+            items: () => (dataMode() ? dataOf(level) : undefined),
+            toKey: String,
+            filter: () => false,
+            query: () => '',
+            loop: () => options().loop ?? false,
+            skipDisabled: true,
+            active: () => false,
+            keepInView: () => false,
+            // R349: Zag's measured typeahead window.
+            typeaheadTimeout: 350,
+          },
+          noFiltering,
+        );
+        own = { listbox, mounted: 0 };
+        engines.set(level, own);
+      }
+      return own;
+    };
+    const levelListbox = (level: string | null) => engineOf(level).listbox;
+    // The enabled keys of a list, in data order or in the page's.
+    const order = (level: string | null | undefined): string[] =>
+      levelListbox(level ?? null)
+        .entries()
+        .filter(entry => !entry.disabled)
+        .map(entry => entry.key);
 
     // R101: one gate for the top list, or the search list while a search runs (R103).
     const topOrder = () => order(levelOf(null));
@@ -998,20 +1059,16 @@ export const select = definePrimitive({
       }
       // Space continues a search under way; otherwise it selects, as Enter. Zag reads whether a
       // search is under way at render time, so a stale one swallows Space: a bug, not copied.
-      if (event.key === ' ' && !typeahead.active()) {
+      const listbox = levelListbox(level ?? null);
+      if (event.key === ' ' && !listbox.typing()) {
         event.preventDefault();
         return activate(event);
       }
       event.preventDefault();
-      const map = nodes();
-      const labels = list.map(key => {
-        const item = items.get(key);
-        return (
-          item?.props().valueText ?? map.get(key)?.node.label ?? (item ? labelOf(item.el) : key)
-        );
-      });
-      const hit = typeahead(event.key, labels, index);
-      if (hit !== -1) highlight(list[hit] ?? null, 'typeahead');
+      // Labels read live, as Zag's: an item's text or valueText may change while open.
+      for (const key of list) listbox.labelOf(key);
+      const hit = listbox.search(event.key, own)?.key;
+      if (hit !== undefined) highlight(hit, 'typeahead');
     };
 
     // In a cascade, the arrow toward a level (ArrowRight; ArrowLeft right to left) opens the
@@ -1237,6 +1294,7 @@ export const select = definePrimitive({
           if (state.levelClosed !== null) store.set({ levelClosed: null });
           focusPending = null;
           typeahead.reset();
+          for (const { listbox } of engines.values()) listbox.resetTyping();
           highlight(null, 'close');
           // A frame later, as Zag `focusTriggerEl` (`raf`): a double-click's second press, on the
           // closing content, then cannot take the focus back into it.
@@ -1360,6 +1418,7 @@ export const select = definePrimitive({
         };
       },
       depth: parent => pathOf(parent).length + 1,
+      levelListbox,
       // A parent row shows its branch's state; with parent rows a single select's branch row is
       // never checked (P3: the picked branch's parent row is).
       checked: (value, multiple, key) =>
@@ -1472,8 +1531,20 @@ export const select = definePrimitive({
       registerItem: (key, el, props) => {
         const entry = { el, props };
         items.set(key, entry);
+        const level = props().level ?? null;
+        const engine = engineOf(level);
+        engine.mounted++;
+        const leave = engine.listbox.register(key, el, () => ({
+          value: key,
+          label: props().valueText ?? node(key)?.label,
+          // The page's order skips a row that left the page; data order keeps it (R88).
+          disabled: isDisabled(key) || (!dataMode() && !el.isConnected),
+        }));
         if (key === current()) bumpMounts();
         return () => {
+          leave();
+          engine.mounted--;
+          if (!engine.mounted && engines.get(level) === engine) engines.delete(level);
           if (items.get(key) === entry) items.delete(key);
           if (key === current()) bumpMounts();
           // After the commit, once the options that replace it (if any) are registered.
