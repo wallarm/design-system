@@ -1,11 +1,14 @@
-// Gate (X-02 part 2): every lab twin has a look-parity test, a story, an analytics test, a
-// data-testid locator and an e2e spec — or a TWIN_EXEMPTIONS entry saying why not. Exemptions are
-// shrink-only: one the twin no longer needs fails the gate until it is removed.
+// Gate (X-02 part 2): every lab twin has a look-parity test, a story, an analytics test and a
+// data-testid locator — or a TWIN_EXEMPTIONS entry saying why not — and every scenario of its DS
+// e2e specs (L3-06), or a SCENARIO_EXEMPTIONS entry. Exemptions are shrink-only: one the twin no
+// longer needs fails the gate until it is removed.
 
 import { describe, expect, it } from '@rstest/core';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type CoverageCheck, TWIN_EXEMPTIONS } from './coverageExemptions';
+import { dsScenarios } from '../../scripts/e2eScenarios';
+import { BROWSER_SCENARIOS } from '../../scripts/lab-a11y/scenarios';
+import { type CoverageCheck, SCENARIO_EXEMPTIONS, TWIN_EXEMPTIONS } from './coverageExemptions';
 
 const LAB = __dirname;
 const NOT_TWINS = new Set(['lib', 'testing', 'primitives']);
@@ -35,11 +38,31 @@ const CHECKS: Record<CoverageCheck, (twin: string) => boolean> = {
   story: twin => files(twin).some(path => path.endsWith('.stories.tsx')),
   analytics: twin => tests(twin).some(source => source.includes('data-analytics-id')),
   testid: twin => tests(twin).some(source => /getByTestId|data-testid/.test(source)),
-  e2e: twin => files(twin).some(path => path.endsWith('.e2e.ts')),
 };
 
 const exempt = (twin: string, check: CoverageCheck): boolean =>
   (TWIN_EXEMPTIONS[twin] ?? []).some(entry => entry.check === check);
+
+/** Whether `title` fits `pattern`, where `*` is any text. */
+const fits = (pattern: string, title: string): boolean => {
+  const source = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '.*');
+  return new RegExp(`^${source}$`).test(title);
+};
+
+/** The DS scenarios no test of the twin has the title of. */
+const missingScenarios = (twin: string): string[] => {
+  const titles = files(twin)
+    .filter(path => path.endsWith('.scenarios.test.tsx'))
+    .flatMap(path => [
+      ...readFileSync(path, 'utf8').matchAll(/\bit(?:\.each\([\s\S]*?\))?\(\s*(['"`])(.+?)\1,/g),
+    ])
+    .map(match => (match[2] ?? '').replaceAll('%s', '*'));
+  return dsScenarios(twin).filter(
+    scenario => !titles.some(title => fits(title, scenario) || fits(scenario, title)),
+  );
+};
+
+const exemptScenarios = (twin: string) => SCENARIO_EXEMPTIONS[twin] ?? [];
 
 describe('lab coverage matrix', () => {
   it('finds the twins', () => {
@@ -61,5 +84,34 @@ describe('lab coverage matrix', () => {
         .map(entry => `${twin}: ${entry.check}`),
     );
     expect(stale).toEqual([]);
+  });
+
+  it.each(twins)('%s has the DS scenarios', twin => {
+    const missing = missingScenarios(twin).filter(
+      scenario => !exemptScenarios(twin).some(({ title }) => fits(title, scenario)),
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it('every scenario exemption is still needed (shrink-only)', () => {
+    const stale = Object.entries(SCENARIO_EXEMPTIONS).flatMap(([twin, entries]) => {
+      const missing = twins.includes(twin) ? missingScenarios(twin) : [];
+      return entries
+        .filter(({ title }) => !missing.some(scenario => fits(title, scenario)))
+        .map(({ title }) => `${twin}: ${title}`);
+    });
+    expect(stale).toEqual([]);
+  });
+
+  it('lab:a11y runs the scenarios exempt as browser, and no others', () => {
+    const exemptInBrowser = twins.flatMap(twin =>
+      exemptScenarios(twin)
+        .filter(({ why }) => why === 'browser')
+        .map(({ title }) => `${twin}: ${title}`),
+    );
+    const run = Object.entries(BROWSER_SCENARIOS).flatMap(([twin, scenarios]) =>
+      Object.keys(scenarios).map(title => `${twin}: ${title}`),
+    );
+    expect(run.sort()).toEqual(exemptInBrowser.sort());
   });
 });

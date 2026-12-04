@@ -1,7 +1,12 @@
-import { createRef } from 'react';
+import { createRef, type FC } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import * as DsStories from '../../components/OverflowTooltip/OverflowTooltip.stories';
+import { labStory } from '../testing/labStory';
+import { lookParity } from '../testing/lookParity';
 import { OverflowTooltip, OverflowTooltipContent, OverflowTooltipTrigger } from './index';
+import * as LabStories from './OverflowTooltip.stories';
 
 const mouse = { pointerType: 'mouse' };
 const wait = (ms: number) => act(() => rs.advanceTimersByTime(ms));
@@ -96,5 +101,18 @@ describe('OverflowTooltip', () => {
     fireEvent.pointerMove(screen.getByTestId('name'), mouse);
     wait(400);
     expect(screen.getByRole('tooltip')).toHaveStyle({ maxWidth: '400px' });
+  });
+});
+
+describe('Look parity with components/OverflowTooltip', () => {
+  it('ForceTooltip: open, it looks the same', async () => {
+    const Ds = DsStories.ForceTooltip as unknown as FC;
+    const prepare = async () => {
+      await userEvent.hover(screen.getByText('Short text'));
+      await screen.findByText(/^This tooltip is forced/);
+    };
+    // The trigger is the story's own element.
+    const opts = { prepare, ignoreSlots: ['tooltip-trigger'] };
+    expect(await lookParity(labStory(LabStories.ForceTooltip), <Ds />, opts)).toBe('');
   });
 });
