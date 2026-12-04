@@ -136,6 +136,12 @@ export {
   type VirtualReference,
 } from './behaviors/position';
 export { animates, settled, whenExitEnds } from './behaviors/presence';
+export {
+  createPreview,
+  type Preview,
+  type PreviewOptions,
+  type PreviewReason,
+} from './behaviors/preview';
 export { holdToRepeat } from './behaviors/repeat';
 export {
   createResize,

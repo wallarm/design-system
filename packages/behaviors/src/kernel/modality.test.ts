@@ -29,6 +29,17 @@ describe('source', () => {
     ).toBe('virtual');
   });
 
+  it('a mouse letting go, which has no pressure, is the mouse that pressed', async () => {
+    trackInput();
+    await Promise.resolve();
+    const init = { pointerType: 'mouse', width: 1, height: 1, bubbles: true };
+    const press = new PointerEvent('pointerdown', { ...init, pressure: 0.5 });
+    document.dispatchEvent(trustedEvent(press));
+    expect(sourceOf(trustedEvent(new PointerEvent('pointerup', init)))).toBe('mouse');
+    document.dispatchEvent(trustedEvent(new PointerEvent('pointerdown', init)));
+    expect(sourceOf(trustedEvent(new PointerEvent('pointerup', init)))).toBe('virtual');
+  });
+
   it('an event a script dispatched is programmatic', () => {
     expect(sourceOf(event('click', { isTrusted: false, detail: 1 }))).toBe('programmatic');
   });

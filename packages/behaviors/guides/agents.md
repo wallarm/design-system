@@ -112,6 +112,67 @@ export function trackClicks(send: (name: string, data: Record<string, unknown>) 
 - `createHistory(agent)` records changes and puts the page back: `seek(n)`, and `undoSource('agent')` for only what the agent did. `describeEntry(entry)` says one in words: "Agent set Region to Frankfurt".
 - `stageChanges(agent, changes)` shows an agent's suggestion on the real controls and returns `revert()`, which puts back what each control had.
 
+## An Agent Proposes, a Person Decides
+
+`createPreview` keeps an option being tried in its own state key beside the value: the page renders `preview ?? value`. Give the primitive a `preview` action, and an agent shows an option on the real control without choosing it. The form keeps the committed value and the history records nothing, until a person presses Enter or clicks the option. Escape, or focus leaving the group, puts the page back.
+
+```ts title="density.ts"
+import { createChange, createPreview, definePrimitive, slotProps } from '@wallarm-org/behaviors';
+
+interface DensityState {
+  value: string;
+  preview: string | null;
+}
+
+export const density = definePrimitive({
+  name: 'density',
+  // `preview` is controlled too, so a change to it is heard: `onPreviewChange`, `observe`, the agent's step.
+  controlled: ['value', 'preview'],
+  state: (): DensityState => ({ value: 'default', preview: null }),
+  api: ctx => {
+    const change = createChange(ctx);
+    return createPreview<DensityState>(ctx, {
+      key: 'preview',
+      slot: 'option',
+      value: () => ctx.store.get().value,
+      set: (value, details) => change('preview', value, details),
+      choose: (key, details) => change('value', key, details),
+    });
+  },
+  agent: { actions: { preview: (api, value: string | null) => api.show(value) } },
+  slots: {
+    root: {
+      role: 'group',
+      on: {
+        focusout: (event, { el, api }) => {
+          if (api.dragging() || el.contains(event.relatedTarget as Node | null)) return;
+          api.clear({ reason: 'focus-outside', event });
+        },
+      },
+    },
+    option: {
+      props: slotProps<{ value: string }>({ value: true }),
+      attrs: (state, { key }) => ({
+        type: 'button',
+        'aria-pressed': state.value === key,
+        'data-previewing': state.preview === key ? '' : undefined,
+      }),
+      // A screen reader's click has no pointer behind it.
+      press: ({ api, key }, event) => {
+        if ((event as MouseEvent).detail === 0) api.choose(String(key), { event });
+      },
+      on: {
+        keydown: (event, { api, key }) => api.keydown(event, String(key)),
+        pointerdown: (event, { el, api, key }) =>
+          api.pointerdown(event, String(key), el.parentElement ?? el),
+      },
+    },
+  },
+});
+```
+
+An agent can still press the option itself. Where only a person may choose, refuse that step in `allow`; `data-agent-human` would refuse the preview too.
+
 ## Test It
 
 `mount(...).asAgent(run)` and `createAgent()` work in jsdom: render the page, `await agent.act(...)`, and assert the outcome and the sources the callbacks saw. A component that passes `checkComponent` is named, so the bridge can find it.

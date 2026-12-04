@@ -37,6 +37,7 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   'increment-press': ['MouseEvent'],
   'input-change': ['Event'],
   'input-commit': ['FocusEvent', 'KeyboardEvent'],
+  'item-hover': ['PointerEvent'],
   'item-press': ['MouseEvent', 'KeyboardEvent'],
   keyboard: ['KeyboardEvent'],
   lasso: ['PointerEvent', 'MouseEvent'],

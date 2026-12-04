@@ -124,6 +124,7 @@ Ported files (keep this list current):
 - `src/primitives/field/fieldPrimitive.ts`, from `components/field/field.ts`, `components/field/field-attrs.ts` (`bindFoundControl`) and `components/field/field-set.ts`, with Ark's ids and attributes; fixes from 64223f12: 85b8ff81, 79d05d19 (a found control that takes its role after it arrives)
 - `src/behaviors/virtualizer.ts` and `virtualizer.test.ts`, from `foundation/lists/virtualizer.ts` and `test/rebuilt-blocks.test.ts` (the createVirtualizer cases), with a `layers` parent for the findable layers; fixes from 64223f12: 19916579 (a measure moves only the later rows, with `packages/core/test/virtualizer-measure-cost.test.ts`)
 - `src/behaviors/stickToBottom.ts` and `stickToBottom.test.ts`, from `foundation/lists/stick-to-bottom.ts` and `test/rebuilt-blocks.test.ts` (the createStickToBottom cases), with `options` as an object or a getter (at `64223f12`)
+- `src/behaviors/preview.ts` and `preview.test.tsx`, from `packages/core/src/foundation/direct-manipulation/preview.ts` and `packages/core/test/canvas-blocks.test.ts` (the createPreview cases; our reason names, the slide's cases added) (at `64223f12`)
 - `src/behaviors/findableRows.ts` and `virtualizer.find.test.ts`, from `foundation/lists/findable-rows.ts` (with `supportsHiddenUntilFound` from `foundation/motion/panel.ts`) and `test/virtualizer-find.test.ts`
 - `src/behaviors/formControl.ts`, from `foundation/forms/control.ts` (`controlSelector`, narrowed, and `findControl`)
 - `src/image/cropImage.ts` and `cropImage.test.ts`, from `packages/core/src/foundation/image/crop.ts` and `packages/core/test/image.test.ts` (rotation, flips, circle, `name`/`File`, `ImageBitmap`/`OffscreenCanvas` dropped; DS `exportCrop` semantics)
@@ -179,6 +180,7 @@ Ported files (keep this list current):
 - `src/react/parts/triggerMenu/TriggerMenu.tsx` and `TriggerMenu.test.tsx`, from `packages/react/src/trigger-menu.tsx` and `packages/react/test/{trigger-menu-kept-empty,token-input-trigger-menu-aria,agent-trigger-menu-editor-name,agent-trigger-menu-read-only}.test.tsx` (on `createParts`: no root element, the nearest TokenInput's editor; tests locate by test id) (at `64223f12`)
 - The Behaviors Lab virtualizer story (`packages/design-system/src/lab/primitives/Virtualizer.stories.tsx`, `Ledger`), from `examples/behaviors/react/virtualizer.tsx`
 - The Behaviors Lab stick-to-bottom story (`packages/design-system/src/lab/primitives/StickToBottom.stories.tsx`, `BuildLog`), from `examples/behaviors/react/stick-to-bottom.tsx` (on `useStickToBottom`, not a primitive) (at `64223f12`)
+- The Behaviors Lab preview story (`packages/design-system/src/lab/primitives/Preview.stories.tsx` and `preview.primitive.ts`), from `examples/behaviors/react/preview.tsx` (a table's density, with an agent's suggestion) (at `64223f12`)
 - The Behaviors Lab canvas examples (`packages/design-system/src/lab/Canvas/examples/`), from `examples/behaviors/react/`, and the lab `Canvas` (`packages/design-system/src/lab/Canvas/`), from `examples/experiments/react/canvas.tsx`
 
 ---

@@ -28,6 +28,7 @@ function setup(
     onConnect: () => undefined,
     onOptions: () => () => undefined,
     onChange: () => () => undefined,
+    parts: () => [],
   };
   const selection = createSelection(ctx, {
     key: 'value',

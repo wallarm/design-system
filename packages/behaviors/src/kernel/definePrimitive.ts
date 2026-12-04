@@ -166,6 +166,7 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
             changeListeners.delete(listener);
           };
         },
+        parts: () => parts.values(),
         changed: (key, value, details) => {
           for (const listener of [...changeListeners]) listener(key, value, details);
         },
