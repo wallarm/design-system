@@ -1,10 +1,12 @@
-import { type ComponentProps, type MouseEvent, StrictMode } from 'react';
+import { type ComponentProps, type MouseEvent, type ReactNode, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { setAnnouncer } from '../../../behaviors/announce';
+import { type ListboxInternals, listbox } from '../../../primitives/listbox/listboxPrimitive';
 import { checkPattern, patternProblems } from '../../../testing';
+import { mount as mountMarkup } from '../../../testing/mount';
 import {
   Group,
   GroupLabel,
@@ -898,5 +900,108 @@ describe('UI SDK 64223f12 listbox fixes', () => {
     } finally {
       setAnnouncer(undefined);
     }
+  });
+});
+
+let toggle: (shown: boolean) => void = () => undefined;
+function Toggled({ children }: { children: ReactNode }) {
+  const [shown, setShown] = useState(true);
+  toggle = setShown;
+  return shown ? children : null;
+}
+
+// L1-18, R348: roving focus takes its order, labels and disabled from the shared listbox engine.
+describe('Listbox on the listbox engine', () => {
+  it('the order comes from the shared engine', async () => {
+    const view = mountMarkup(
+      listbox,
+      {},
+      '<root aria-label="Fruit"><item value="apple">Apple</item><item value="banana">Banana</item><item value="cherry">Cherry</item></root>',
+    );
+    try {
+      await act(() => Promise.resolve());
+      expect((view.api as ListboxInternals).listbox.entries().map(e => e.key)).toEqual([
+        'apple',
+        'banana',
+        'cherry',
+      ]);
+      act(() => (view.part('item', 'apple') as HTMLElement).focus());
+      await view.keys('ArrowDown');
+      expect(document.activeElement).toBe(view.part('item', 'banana'));
+    } finally {
+      view.unmount();
+    }
+  });
+
+  // Roving reads the engine's entries as data (R348); these held on the mounted rows before.
+  it('an option disabled in place gives up the tab stop, and takes it back', async () => {
+    const view = render(<Fixture />);
+    await act(() => Promise.resolve());
+    expect(stops().map(el => el.textContent)).toEqual(['Apple']);
+    view.rerender(<Fixture off={['apple']} />);
+    await act(() => Promise.resolve());
+    expect(stops().map(el => el.textContent)).toEqual(['Banana']);
+    view.rerender(<Fixture />);
+    await act(() => Promise.resolve());
+    expect(stops().map(el => el.textContent)).toEqual(['Apple']);
+  });
+
+  it('typeahead matches the text an option has now', async () => {
+    const view = render(<Fixture />);
+    await act(() => Promise.resolve());
+    view.rerender(
+      <Root aria-label='Fruit'>
+        <Item value='apple'>Apple</Item>
+        <Item value='banana'>Zebra</Item>
+      </Root>,
+    );
+    await act(() => Promise.resolve());
+    expect(await keys('apple', 'z')).toHaveTextContent('Zebra');
+  });
+
+  it('an option a child removes without the Root rendering passes the tab stop on', async () => {
+    render(
+      <Root aria-label='Fruit'>
+        <Toggled>
+          <Item value='apple'>Apple</Item>
+        </Toggled>
+        <Item value='banana'>Banana</Item>
+      </Root>,
+    );
+    await act(() => Promise.resolve());
+    expect(stops().map(el => el.textContent)).toEqual(['Apple']);
+    act(() => toggle(false));
+    await act(() => Promise.resolve());
+    expect(stops().map(el => el.textContent)).toEqual(['Banana']);
+    act(() => toggle(true));
+    await act(() => Promise.resolve());
+    expect(stops().map(el => el.textContent)).toEqual(['Apple']);
+  });
+
+  it('an unmounting highlighted option calls no onHighlight and moves no focus', async () => {
+    const onHighlight = rs.fn();
+    const view = render(
+      <>
+        <button type='button' data-testid='outside'>
+          Outside
+        </button>
+        <Fixture defaultValue='banana' onHighlight={onHighlight} />
+      </>,
+    );
+    const outside = screen.getByTestId('outside');
+    act(() => outside.focus());
+    expect(option('banana').tabIndex).toBe(0);
+    view.rerender(
+      <>
+        <button type='button' data-testid='outside'>
+          Outside
+        </button>
+        <Fixture defaultValue='banana' onHighlight={onHighlight} keys={['apple', 'cherry']} />
+      </>,
+    );
+    await act(() => Promise.resolve());
+    expect(onHighlight).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(outside);
+    expect(stops().map(el => el.textContent)).toEqual(['Apple']);
   });
 });

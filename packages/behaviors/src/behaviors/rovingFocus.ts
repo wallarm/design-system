@@ -397,12 +397,12 @@ export function createRovingFocus<O, S>(
       el.addEventListener('focusin', onFocusIn);
       el.addEventListener('focusout', onFocusLeave);
       el.addEventListener('pointerdown', onPointerDown);
-      // Data mode: the stop comes from the data, so a row's mount changes nothing but late focus.
+      // Data mode: the stop comes from the data, so a row's mount changes nothing but late focus,
+      // unless the data is the mounted rows themselves (Listbox's engine entries, R348): a new
+      // data array recomputes, the same one is skipped.
       if (data()) focusWhenMounted(key, el);
-      else {
-        focusPending(key, el);
-        recompute();
-      }
+      else focusPending(key, el);
+      recompute();
       return () => {
         el.removeEventListener('focusout', onFocusOut);
         el.removeEventListener('focusin', onFocusIn);
@@ -416,7 +416,8 @@ export function createRovingFocus<O, S>(
         // otherwise the node was removed first and focus fell to <body> with it.
         const hadFocus = el.contains(document.activeElement) || (focused === el && !el.isConnected);
         if (focused === el) focused = null;
-        if (!data()) recompute();
+        // Data mode: a row still in the data only scrolled out and keeps the stop.
+        if (!data() || !inData(key)) recompute();
         if (!hadFocus) return;
         queueMicrotask(() => {
           // UI SDK `left()`: a row whose key is still in the data only scrolled out; focus stays
@@ -433,10 +434,14 @@ export function createRovingFocus<O, S>(
       const entry = entries.get(key);
       if (!entry) return;
       // Pass a fresh snapshot: the slot's `update` runs every commit, so only a change recomputes.
-      const changed = entry.item.disabled !== item.disabled && !data();
+      const changed = entry.item.disabled !== item.disabled;
       // A new label or fallback is read at the next key press or unmount; no recompute needed.
       entry.item = item;
-      if (changed) recompute();
+      if (!changed) return;
+      // Data mode: a datum may read its row's `disabled` live (Listbox's engine entries, R348), so
+      // the same data array no longer means the same stop.
+      computed = undefined;
+      recompute();
     },
     tabIndex: (stop, key, disabled) =>
       stop === null ? (disabled ? -1 : 0) : stop === key ? 0 : -1,
