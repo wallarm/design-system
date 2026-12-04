@@ -4,6 +4,10 @@ These rules apply when creating or modifying any component file in `packages/des
 
 The full step-by-step guide (file structure, examples, Storybook categories, checklist) is [`packages/design-system/docs/adding-components.md`](../../packages/design-system/docs/adding-components.md). This file keeps only the hard rules.
 
+## Primitive Source
+
+New DS components are built on `@wallarm-org/behaviors` and DS recipes once behaviors is published (see `packages/behaviors/README.md` → Publish checklist); until then they stay on Ark. Existing DS components stay on Ark until the swap; don't migrate them piecemeal. A component built outside `src/components` (the lab or a consumer repo) uses behaviors and recipes now, following the `wallarm-ui` skill. The skill: [`packages/behaviors/skills/wallarm-ui/SKILL.md`](../../packages/behaviors/skills/wallarm-ui/SKILL.md).
+
 ## Mandatory Patterns
 
 1. **CVA for variants** — Always use `class-variance-authority` for component variants. Keep the `cva()` definition in the component file; move it to a `classes.ts` file only when the styles are shared (several sub-components or files reuse the same recipe).

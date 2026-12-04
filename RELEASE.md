@@ -157,6 +157,10 @@ After a stable design-system release, the `release` job dispatches the separate 
 
 `@wallarm-org/mcp`, `@wallarm-org/migrator` and `@wallarm-org/gen-ui` are released by the same job only when needed: mcp when `packages/mcp`/`packages/mcp-core` changed or the branch has a breaking change; migrator when `packages/migrator` changed since its last stable tag or the design-system release stamped `packages/migrator/versions.json`; gen-ui (tags `gen-ui-v*`) when `packages/gen-ui` changed since its last stable tag, or before its first one. The gen-ui step is `continue-on-error`: the package is experimental, so a failed publish never fails the run. See the job list in [CLAUDE.md](./CLAUDE.md#pipeline-jobs).
 
+### Release order: `@wallarm-org/behaviors`
+
+`@wallarm-org/behaviors` is not published yet (see [its Publish checklist](./packages/behaviors/README.md#publish-checklist)). It is on npm before any DS release that imports it; only then does DS move it from `devDependencies` to `dependencies`. `pnpm check:no-lab` (after `pnpm build` in `packages/design-system`) fails while a built DS file imports behaviors and it is not in `dependencies`. How new components use it: the [`wallarm-ui` skill](./packages/behaviors/skills/wallarm-ui/SKILL.md).
+
 ## Managing RC Versions
 
 ### Clean Up Old RC Versions
