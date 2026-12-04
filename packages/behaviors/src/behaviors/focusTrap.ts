@@ -77,6 +77,16 @@ export function trapFocus(
   let last: HTMLElement | null = null;
   let released = false;
   const top = () => realm.traps.at(-1) === entry;
+  // Like Tab, focus that lands on a text field selects its text (UI SDK af0d8464). Ours: every
+  // input, and an expanded combobox too, as Zag's `tryFocus`.
+  const selectText = (el: HTMLElement) => {
+    if (el.localName === 'input' && doc.activeElement === el) (el as HTMLInputElement).select();
+  };
+  const focus = (to: HTMLElement | null | undefined) => {
+    if (!to || to === doc.activeElement) return;
+    to.focus({ preventScroll: true });
+    selectText(to);
+  };
 
   const keydown = (event: KeyboardEvent) => {
     if (event.key !== 'Tab' || !top() || !within(entry, event.target as Node)) return;
@@ -91,7 +101,7 @@ export function trapFocus(
     const atEnd = !end || active === end;
     const go = (to: HTMLElement | undefined) => {
       event.preventDefault();
-      to?.focus({ preventScroll: true });
+      focus(to);
     };
     // The browser visits every positive tabindex in the page before the rest,
     // so the trap steps onto and off them itself. Between the others, and into
@@ -146,7 +156,7 @@ export function trapFocus(
         top() &&
         !(now && (within(entry, now) || inPersistentLayer(now) || options.contains?.(now)))
       ) {
-        ((event.shiftKey ? end : first) ?? boxes[0])?.focus({ preventScroll: true });
+        focus((event.shiftKey ? end : first) ?? boxes[0]);
       }
     });
   };
@@ -161,7 +171,7 @@ export function trapFocus(
     }
     if (inPersistentLayer(target) || options.contains?.(target)) return;
     const to = last?.isConnected && within(entry, last) ? last : start();
-    to?.focus({ preventScroll: true });
+    focus(to);
   };
 
   const frame = requestAnimationFrame(() => {
@@ -180,7 +190,10 @@ export function trapFocus(
     doc.addEventListener('focusin', focusin, true);
     if (top() && !within(entry, doc.activeElement)) {
       const to = start();
-      if (to) focusInto(list()[0] ?? to, to);
+      if (to) {
+        focusInto(list()[0] ?? to, to);
+        selectText(to);
+      }
     }
     if (within(entry, doc.activeElement)) last = doc.activeElement as HTMLElement;
   });

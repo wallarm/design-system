@@ -258,7 +258,9 @@ NumberInput `value?: number | null` (`core/.../number-input.ts:99`); OTPInput `v
 **Rule.** `open` / `defaultOpen` / `onOpenChange(open, details)` on every overlay root
 (Popover, Tooltip, HoverCard, DropdownMenu, Select). Placement is one `positioning` object
 (kernel `PositionOptions`: `placement`, `offset`, `gutter`, `flip`, `sameWidth`, ...), not flat
-props. Timers are `openDelay` / `closeDelay`. No dead props.
+props. Besides the physical sides, `placement` takes `inline-start` and `inline-end` (with `-start` and
+`-end`), which swap right to left; `data-side` always names the physical side. A Tour step takes the
+physical sides only, as DS. Timers are `openDelay` / `closeDelay`. No dead props.
 
 Dialog, Drawer and Popover take `dismissible` (default true) and `onDismissAttempt(details)`:
 `dismissible={false}` while it holds unsaved work refuses Escape, an outside press, focus leaving and

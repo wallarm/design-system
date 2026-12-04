@@ -3650,6 +3650,22 @@ describe('key source', () => {
 // SelectSearchInput), and a search keeps the highlight while its option shows (Zag's), moving it
 // to the first match only once the search hides it.
 describe('UI SDK 64223f12 select fixes', () => {
+  // f29cbc41, from tests/specs/select.spec.ts; its popover half is in Popover.test.tsx.
+  it("handle escape on a popup's content before its ancestors", async () => {
+    const heard = rs.fn();
+    const onKeyDown = (event: KeyboardEvent) => heard(event.key, event.defaultPrevented);
+    render(<Fixture />);
+    await openByKey();
+    document.body.addEventListener('keydown', onKeyDown);
+    try {
+      await press(['Escape']);
+      expect(listbox()).toBe(null);
+      expect(heard.mock.calls).toEqual([['Escape', true]]);
+    } finally {
+      document.body.removeEventListener('keydown', onKeyDown);
+    }
+  });
+
   // 6d432b03, from tests/specs/select.search.spec.ts: results arriving after typing take the
   // first match once the highlighted option left, and a highlight the arrows moved stays.
   it("highlight the first match when a searchable select's results arrive", async () => {

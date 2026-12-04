@@ -205,6 +205,8 @@ export const popover = definePrimitive({
       event?: Event,
       close?: CloseOptions,
     ) => {
+      // For the state it has or is changing to, like a view writing `open` back, nothing else moves.
+      if (open === change.to('open')) return change('open', open, { reason, event, ...close });
       restore =
         open || (restoresFocus(reason, event) && !keepsFocus(content, reason, event, opener()));
       const done = change('open', open, { reason, event, ...close });
@@ -275,6 +277,8 @@ export const popover = definePrimitive({
             },
           });
           layer = own;
+          // Children that bound first in this commit find their parent only now.
+          own.sync();
           const unreturn = returns.bind(own);
           const unproxy = proxyTab(el, () => trigger);
           return () => {

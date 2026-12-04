@@ -20,6 +20,8 @@ import { afterChange, cancels } from './watchers';
  * and the callback and the store write run under it, so what they set off reports it too. A
  * controlled value the owner hands back through `setOptions` lands under it as well. Input tracking
  * starts as it is made, so the first change already knows the key or pointer behind it.
+ *
+ * `change.to(key)` is the value the key is changing to while its callback runs, else the one it has.
  * @stable
  */
 export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
@@ -43,7 +45,7 @@ export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
     return source;
   });
 
-  return <K extends keyof S & string>(
+  const change = <K extends keyof S & string>(
     key: K,
     value: S[K],
     details: {
@@ -102,4 +104,8 @@ export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
     }
     return true;
   };
+  // After UI SDK `changingTo` (a07c1cc8): what a view that writes the value back asks for again.
+  const to = <K extends keyof S & string>(key: K) =>
+    (changing.has(key) ? changing.get(key) : store.get()[key]) as S[K];
+  return Object.assign(change, { to });
 }

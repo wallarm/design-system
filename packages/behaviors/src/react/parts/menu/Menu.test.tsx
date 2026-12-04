@@ -5,6 +5,7 @@ import { type ComponentProps, type ReactNode, StrictMode, useEffect, useState } 
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { topLayer } from '../../../behaviors/layers';
+import { createController } from '../../../kernel/controller';
 import type { ChangeDetails } from '../../../kernel/types';
 import type {
   MenuHighlightReason,
@@ -1761,6 +1762,35 @@ describe('key source', () => {
 
 // B19 probes (R294): one case per UI SDK 64223f12 menu fix, titled by its commit subject.
 describe('UI SDK 64223f12 menu fixes', () => {
+  // 553401b2, from tests/specs/menu.spec.ts. Ours keeps focus on the content and highlights items.
+  it('keep focus on the item the pointer reaches right after a press opens a menu', async () => {
+    render(<Fixture />);
+    fireEvent.click(trigger());
+    fireEvent.pointerMove(item('Support'), mouse);
+    await act(settle);
+    expect(highlighted()).toBe('Support');
+  });
+
+  // a07c1cc8, from tests/specs/menu.spec.ts; its focus half is in Popover.test.tsx.
+  it.each(['during', 'after'])(
+    'ignore setOpen for the state a popup has or is changing to: written back %s',
+    async when => {
+      const controller = createController<MenuInternals>();
+      const onOpenChange = (open: boolean) => {
+        if (when === 'during') controller.setOpen(open);
+        else queueMicrotask(() => controller.setOpen(open));
+      };
+      render(<Fixture controller={controller} onOpenChange={onOpenChange} />);
+      await openByKey('ArrowUp');
+      expect(highlighted()).toBe('Log out');
+      await act(async () => {
+        controller.setOpen(true);
+        await settle();
+      });
+      expect(highlighted()).toBe('Log out');
+    },
+  );
+
   // fac67bf4, from packages/core/test/submenu-escape-hover.test.ts.
   it('keep a submenu closed after escape during the hover delay', async () => {
     const reasons: string[] = [];

@@ -18,10 +18,28 @@ export type Side = 'top' | 'right' | 'bottom' | 'left';
 /** @experimental */
 export type Placement = Side | `${Side}-start` | `${Side}-end`;
 
+/**
+ * The side where a line of text starts or ends: left and right, swapped right to left.
+ * @experimental
+ */
+export type InlineSide = 'inline-start' | 'inline-end';
+
+/**
+ * The placement on screen: an inline side becomes left or right.
+ * @experimental
+ */
+export const resolvePlacement = (
+  placement: NonNullable<PositionOptions['placement']>,
+  rtl: boolean,
+): Placement =>
+  placement.replace(/^inline-(start|end)/, (_, edge) =>
+    (edge === 'start') === rtl ? 'right' : 'left',
+  ) as Placement;
+
 /** @stable */
 export interface PositionOptions {
-  /** Default `'bottom'`. */
-  placement?: Placement;
+  /** Default `'bottom'`. An inline side follows the floating element's direction. */
+  placement?: Placement | InlineSide | `${InlineSide}-start` | `${InlineSide}-end`;
   /** The gap to the reference. Default 8. */
   gutter?: number;
   /** `mainAxis` replaces `gutter` when given, as in Ark. */
@@ -101,7 +119,7 @@ export function autoPosition(
   const update = async () => {
     let rect: ReferenceRect = { x: 0, y: 0, width: 0, height: 0 };
     const result = await computePosition(reference, floating, {
-      placement,
+      placement: resolvePlacement(placement, getComputedStyle(floating).direction === 'rtl'),
       strategy,
       middleware: [
         offset({ mainAxis: gap, crossAxis: options.offset?.crossAxis }),

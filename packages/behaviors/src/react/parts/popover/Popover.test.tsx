@@ -1,7 +1,8 @@
 import { type ComponentProps, type ReactNode, StrictMode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { pushLayer, topLayer } from '../../../behaviors/layers';
+import { layerCount, pushLayer, topLayer } from '../../../behaviors/layers';
+import { createController } from '../../../kernel/controller';
 import type { PopoverApi } from '../../../primitives/popover/popoverPrimitive';
 import { patternProblems } from '../../../testing';
 import { keys, settle } from '../../../testing/input';
@@ -448,6 +449,102 @@ describe('popover primitive', () => {
 
 // B19 probes (R294): one case per UI SDK 64223f12 popover fix, titled by its commit subject.
 describe('UI SDK 64223f12 popover fixes', () => {
+  // f29cbc41, from tests/specs/popover.spec.ts; its select half is in Select.test.tsx.
+  it("handle escape on a popup's content before its ancestors", async () => {
+    const heard = rs.fn();
+    const onKeyDown = (event: KeyboardEvent) => heard(event.defaultPrevented);
+    document.body.addEventListener('keydown', onKeyDown);
+    try {
+      render(<Fixture />);
+      await openByClick();
+      await keys(document, ['Escape']);
+      expect(dialog()).toBe(null);
+      expect(heard.mock.calls).toEqual([[true]]);
+    } finally {
+      document.body.removeEventListener('keydown', onKeyDown);
+    }
+  });
+
+  // 359cbf39, from tests/specs/popover.enhancements.spec.ts. Skipped by R288: Zag 1.43.3 dismisses
+  // on `focusin` outside, which focus leaving the page never fires, so a DS popover stays open.
+  it.skip('close a non-modal popup when tab takes focus out of the page', async () => {
+    render(<Fixture />);
+    button('after').setAttribute('disabled', '');
+    await openByClick();
+    act(() => button('Two').focus());
+    fireEvent.keyDown(button('Two'), { key: 'Tab' });
+    act(() => button('Two').blur());
+    await act(settle);
+    expect(dialog()).toBe(null);
+  });
+
+  // a07c1cc8: a view that writes `open` back while or after it changes. Its menu specs are in
+  // Menu.test.tsx. Focus the person moved out stays there, as without the write.
+  it.each(['during', 'after'])(
+    'ignore setOpen for the state a popup has or is changing to: written back %s',
+    async when => {
+      const controller = createController<PopoverApi>();
+      const onOpenChange = rs.fn((open: boolean) => {
+        if (when === 'during') controller.setOpen(open);
+        else queueMicrotask(() => controller.setOpen(open));
+      });
+      render(<Fixture controller={controller} onOpenChange={onOpenChange} />);
+      await openByClick();
+      expect(document.activeElement).toBe(button('One'));
+      act(() => button('Two').focus());
+      await act(async () => {
+        controller.setOpen(true);
+        await settle();
+      });
+      expect(document.activeElement).toBe(button('Two'));
+      act(() => button('after').focus());
+      await act(settle);
+      expect(dialog()).toBe(null);
+      expect(document.activeElement).toBe(button('after'));
+      expect(onOpenChange.mock.calls.map(([open]) => open)).toEqual([true, false]);
+    },
+  );
+
+  // 708ac1d5, from packages/react/test/popover-nested-open-shows.test.tsx. Ours orders the stack
+  // by nesting instead of showing again, so each level is pushed once.
+  it('show nested popups mounted open together once per enclosing level', async () => {
+    const nest = (level: number): ReactNode =>
+      level === 8 ? (
+        'Leaf'
+      ) : (
+        <Root defaultOpen>
+          <Trigger>Level {level}</Trigger>
+          <Portal>
+            <Positioner>
+              <Content aria-label={`Level ${level}`}>{nest(level + 1)}</Content>
+            </Positioner>
+          </Portal>
+        </Root>
+      );
+    const before = layerCount();
+    render(nest(0));
+    await act(settle);
+    expect(layerCount() - before).toBe(8);
+    const levels = Array.from({ length: 8 }, (_, level) =>
+      screen
+        .getByRole('dialog', { name: `Level ${level}` })
+        .style.getPropertyValue('--layer-index'),
+    );
+    expect(levels).toEqual(['0', '1', '2', '3', '4', '5', '6', '7']);
+  });
+
+  // e1ccd556, from packages/core/test/popup-exit-release.test.ts. A kept exit would be stopped, and
+  // so unlisten, as the content leaves.
+  it("release a closed popup's content when its exit has nothing to animate", async () => {
+    render(<Fixture />);
+    await openByClick();
+    const removed = rs.spyOn(dialog()!, 'removeEventListener');
+    fireEvent.click(trigger());
+    await act(settle);
+    expect(dialog()).toBe(null);
+    expect(removed).not.toHaveBeenCalledWith('animationend', expect.anything());
+  });
+
   const nests = (warn: { mock: { calls: unknown[][] } }) =>
     warn.mock.calls.some(call => String(call[0]).includes('nests forms'));
 

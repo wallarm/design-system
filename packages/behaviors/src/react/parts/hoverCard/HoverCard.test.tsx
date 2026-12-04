@@ -2,6 +2,8 @@ import { type ComponentProps, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { pushLayer } from '../../../behaviors/layers';
+import { createController } from '../../../kernel/controller';
+import type { HoverCardApi } from '../../../primitives/hoverCard/hoverCardPrimitive';
 import { settle } from '../../../testing/input';
 import { LayerParentContext } from '../../LayerParentContext';
 import { Portal } from '../../Portal';
@@ -335,5 +337,60 @@ describe('hoverCard primitive, controlled', () => {
       false,
       expect.objectContaining({ reason: 'parent-close' }),
     );
+  });
+});
+
+// C19 probes: one case per UI SDK 64223f12 hover card fix, titled by its commit subject.
+describe('UI SDK 64223f12 hover card fixes', () => {
+  beforeEach(() => {
+    rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+  afterEach(() => {
+    rs.useRealTimers();
+  });
+
+  // ddee2a45, from tests/specs/hover-card.spec.ts: the half for one trigger (ours shares no card).
+  // Skipped by R288: Zag 1.43.3's `open` takes POINTER_LEAVE to `closing` whatever has focus.
+  it.skip('let keyboard focus move an open shared hover card to the next trigger', () => {
+    render(<Card />);
+    enter(trigger());
+    wait(600);
+    act(() => trigger().focus());
+    leave(trigger());
+    wait(1000);
+    expect(content()).toHaveAttribute('data-state', 'open');
+  });
+
+  // 28f70b21, from packages/core/test/create-popup.test.ts. Skipped by R288: a Zag 1.43.3 hover
+  // card knows no other one, so a DS card stays for its own close delay.
+  it.skip('close a hover-opened popup when another opens on hover', () => {
+    render(
+      <>
+        <Card openDelay={0} />
+        <Card openDelay={0} data-testid='second' />
+      </>,
+    );
+    enter(trigger());
+    wait(0);
+    leave(trigger());
+    enter(screen.getByTestId('second--trigger'));
+    wait(0);
+    expect(screen.getByTestId('second--content')).toHaveAttribute('data-state', 'open');
+    expect(content()).toBe(null);
+  });
+
+  // a07c1cc8: `setOpen(true)` on an open card no longer keeps it once the pointer leaves.
+  it('ignore setOpen for the state a popup has or is changing to', () => {
+    const controller = createController<HoverCardApi>();
+    render(<Card controller={controller} />);
+    enter(trigger());
+    wait(600);
+    leave(trigger());
+    wait(100);
+    act(() => {
+      controller.setOpen(true);
+    });
+    wait(200);
+    expect(content()).toBe(null);
   });
 });

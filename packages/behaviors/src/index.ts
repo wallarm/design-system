@@ -147,9 +147,11 @@ export {
 export { paintStyle } from './behaviors/paintStyle';
 export {
   autoPosition,
+  type InlineSide,
   type Placement,
   type PositionOptions,
   type ReferenceRect,
+  resolvePlacement,
   type Side,
   type VirtualReference,
 } from './behaviors/position';
