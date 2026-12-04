@@ -369,6 +369,7 @@ export type {
   Store,
   TextChangeDetails,
 } from './kernel/types';
+export { createUndoStack, type UndoStackOptions } from './kernel/undoStack';
 export type { Part } from './kernel/watchers';
 export { dispatchChange, type TextControl, writeValue } from './kernel/writeValue';
 export {
@@ -708,6 +709,7 @@ export {
   type TreeState,
   tree,
 } from './primitives/tree/treePrimitive';
+export { createCaretRects, insertText, textDiff, textFieldAdapter } from './text/caret';
 export { fuzzyFilter, fuzzyScore } from './text/fuzzy';
 export { bindPageLocale, localeOf, pageLocale } from './text/locale';
 export {
@@ -726,6 +728,15 @@ export {
   type PathNode,
   pathSearch,
 } from './text/pathSearch';
+export {
+  type EditorChange,
+  type EditorReplaceOptions,
+  type TextEditorAdapter,
+  type TextRange,
+  type TextRect,
+  type Token,
+  type TokenInsert,
+} from './text/textEditor';
 export {
   createTypeahead,
   isTypeaheadKey,
