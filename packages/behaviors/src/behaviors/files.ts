@@ -36,8 +36,11 @@ export interface FileRules {
   maxSize?: number;
   /** The smallest size accepted, in bytes. */
   minSize?: number;
-  /** Your own check: the reasons to reject the file, or nothing. Runs on every file, as Zag's. */
-  validate?: (file: File) => string[] | null;
+  /**
+   * Your own check: the reasons to reject the file, or nothing. Runs on every file, as Zag's.
+   * `accepted` holds the files of the same choice or drop accepted before this one.
+   */
+  validate?: (file: File, batch: { accepted: readonly File[] }) => string[] | null;
 }
 
 /**
@@ -50,29 +53,33 @@ export function parseAccept(accept: string | string[] | undefined): string[] {
   return list.map(token => token.trim().toLowerCase()).filter(Boolean);
 }
 
-// The MIME type a file with no `type` is judged by, from its extension (Zag `getFileMimeType`).
+// The MIME types common extensions arrive with, so a drag can be judged before names are readable
+// (Windows reports CSV files as Excel files). A file with no `type` is judged by the first (Zag
+// `getFileMimeType`).
 // ponytail: the common types only; Zag's table has ~400 extensions. Add a row when a MIME accept
 // meets a file the platform reports no type for.
-const MIME_BY_EXTENSION: Record<string, string> = {
-  pdf: 'application/pdf',
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  gif: 'image/gif',
-  webp: 'image/webp',
-  svg: 'image/svg+xml',
-  heic: 'image/heic',
-  txt: 'text/plain',
-  md: 'text/markdown',
-  csv: 'text/csv',
-  json: 'application/json',
-  zip: 'application/zip',
-  wasm: 'application/wasm',
-  mp4: 'video/mp4',
-  mp3: 'audio/mpeg',
+const MIME_BY_EXTENSION: Record<string, string[]> = {
+  pdf: ['application/pdf'],
+  png: ['image/png'],
+  jpg: ['image/jpeg'],
+  jpeg: ['image/jpeg'],
+  gif: ['image/gif'],
+  webp: ['image/webp'],
+  svg: ['image/svg+xml'],
+  heic: ['image/heic'],
+  txt: ['text/plain'],
+  md: ['text/markdown', 'text/x-markdown'],
+  csv: ['text/csv', 'application/vnd.ms-excel'],
+  json: ['application/json'],
+  zip: ['application/zip', 'application/x-zip-compressed'],
+  wasm: ['application/wasm'],
+  mp4: ['video/mp4'],
+  mp3: ['audio/mpeg'],
 };
 
 const baseType = (mime: string) => mime.replace(/\/.*$/, '');
+const matchesType = (mime: string, token: string) =>
+  token.endsWith('/*') ? baseType(mime) === baseType(token) : mime === token;
 
 /**
  * Whether a file matches an `accept` list (Zag `isValidFileType`). Extensions match the name;
@@ -89,12 +96,10 @@ export function acceptsFile(
   if (!tokens.length) return true;
   const name = file.name.toLowerCase();
   const extension = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1) : '';
-  const mime = (file.type || MIME_BY_EXTENSION[extension] || '').toLowerCase();
-  return tokens.some(token => {
-    if (token.startsWith('.')) return name.endsWith(token);
-    if (token.endsWith('/*')) return baseType(mime) === baseType(token);
-    return mime === token;
-  });
+  const mime = (file.type || MIME_BY_EXTENSION[extension]?.[0] || '').toLowerCase();
+  return tokens.some(token =>
+    token.startsWith('.') ? name.endsWith(token) : matchesType(mime, token),
+  );
 }
 
 const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.type === b.type;
@@ -121,7 +126,7 @@ export function validateFiles(
     else if (rules.minSize !== undefined && file.size < rules.minSize)
       reasons.push('file-too-small');
     if ([...held, ...accepted].some(other => sameFile(other, file))) reasons.push('file-exists');
-    reasons.push(...(rules.validate?.(file) ?? []));
+    reasons.push(...(rules.validate?.(file, { accepted }) ?? []));
     if (reasons.length) rejected.push({ file, reasons });
     else accepted.push(file);
   }
@@ -132,4 +137,67 @@ export function validateFiles(
   if (fits) return { accepted, rejected };
   for (const file of accepted) rejected.push({ file, reasons: ['too-many-files'] });
   return { accepted: [], rejected };
+}
+
+// Whether a dragged item's MIME type matches, before the drop. Names aren't readable during a drag,
+// so an extension matches through the types it usually arrives with. It's `undefined` when only an
+// extension we don't know could tell, or when the platform reports no type.
+function acceptsType(type: string, tokens: string[]) {
+  const mime = type.toLowerCase();
+  if (!tokens.length || mime === 'application/x-moz-file') return true;
+  if (!mime) return undefined;
+  const typesOf = (token: string) => MIME_BY_EXTENSION[token.slice(1)];
+  const matches = tokens.some(token =>
+    token.startsWith('.') ? typesOf(token)?.includes(mime) : matchesType(mime, token),
+  );
+  if (matches) return true;
+  return tokens.some(token => token.startsWith('.') && !typesOf(token)) ? undefined : false;
+}
+
+/**
+ * Whether dragged items look acceptable, from what a drag exposes: their MIME types (the `type` of
+ * each file in `event.dataTransfer.items`) and their count. `'reject'` when one has a type `accept`
+ * rules out or there are more than `maxFiles` (default 1); otherwise `'accept'`, since names and
+ * sizes are only known after the drop.
+ * @experimental
+ */
+export function dragStatus(
+  types: readonly string[],
+  rules: Pick<FileRules, 'accept' | 'maxFiles'>,
+): 'accept' | 'reject' {
+  if (types.length > (rules.maxFiles ?? 1)) return 'reject';
+  const tokens = parseAccept(rules.accept);
+  return types.some(type => acceptsType(type, tokens) === false) ? 'reject' : 'accept';
+}
+
+const sizeUnits = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'];
+
+/**
+ * A file size for people, in the locale: 1536 bytes reads "1.5 kB".
+ * @experimental
+ */
+export function formatFileSize(bytes: number, locale?: string): string {
+  let value = bytes;
+  let unit = 0;
+  while (Math.round(value) >= 1000 && unit < sizeUnits.length - 1) {
+    value /= 1000;
+    unit++;
+  }
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: sizeUnits[unit],
+    // The short form of a byte is the word in the singular, like "70 byte".
+    unitDisplay: unit ? 'short' : 'long',
+    maximumFractionDigits: value < 10 && unit > 0 ? 1 : 0,
+  }).format(value);
+}
+
+/**
+ * Where a file sat inside the folder it came from, like `"photos/2026/a.jpg"`, for files from an
+ * input with `webkitdirectory`. Just the name otherwise.
+ * @experimental
+ */
+export function relativePath(file: File): string {
+  // Ours: no paths of dropped folders, since our file input doesn't read folders.
+  return file.webkitRelativePath || file.name;
 }

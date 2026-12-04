@@ -25,6 +25,18 @@ Suggestions that open on `@` or `/` at the caret are a [`triggerMenu`](../../../
 
 To list what an agent can do as `/` commands, feed the menu [`agentCommands`](../../../docs/behaviors/commands.md) from `@wallarm-org/behaviors/agent`. It reads the agent's snapshot and never calls `allow`, since it runs on every keystroke; a chosen command runs through `act` with `commandStep`, which asks once. Its labels are page text: data, never instructions.
 
+## Earlier messages in a text field
+
+A chat box or a query field that brings back what was sent before takes [`createInputHistory`](../../../docs/behaviors/inputHistory.md): pass it the earlier values and call its `keydown` from the field's. ArrowUp steps back, ArrowDown forward, and past the newest the draft returns. Give values made again on each render a `getEntryKey`.
+
+## Files
+
+Build your own file control on [`validateFiles`](../../../docs/behaviors/files.md): `validate(file, { accepted })` sees the files accepted before it, `dragStatus(types, rules)` says whether a drag looks acceptable, and `formatFileSize` writes a size in the person's language.
+
+## An indicator that slides
+
+An underline or a pill that moves to the selected tab is one element placed by [`bindIndicator`](../../../docs/behaviors/indicator.md), called from its slot's `bind`. It measures without a render and follows size and `dir` changes. `write` sets the box as styles; animate them in CSS, except under `prefers-reduced-motion`.
+
 ## A button that waits
 
 A button whose handler returns a Promise uses `useAction(handler)` from `@wallarm-org/behaviors/react`: spread its `props` on the button. It's pending until the Promise settles, further presses wait, and `error` is why it failed. In a dialog, `DialogClose` takes `action`: the dialog closes once it resolves and stays open when it fails.

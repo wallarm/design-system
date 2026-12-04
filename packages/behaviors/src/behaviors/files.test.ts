@@ -1,6 +1,13 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { describe, expect, it, rs } from '@rstest/core';
-import { acceptsFile, parseAccept, validateFiles } from './files';
+import {
+  acceptsFile,
+  dragStatus,
+  formatFileSize,
+  parseAccept,
+  relativePath,
+  validateFiles,
+} from './files';
 
 const file = (name: string, type = '', size = 10) => new File(['x'.repeat(size)], name, { type });
 const names = (files: File[]) => files.map(f => f.name);
@@ -145,4 +152,64 @@ describe('validateFiles', () => {
       ['file-type', 'Bad header'],
     ]);
   });
+
+  it('a validate that knows the accepted files refuses a duplicate', () => {
+    // A duplicate by name alone: the kernel's own check also compares the size and type.
+    const { accepted, rejected } = validateFiles(
+      [file('a.txt', '', 1), file('a.txt', '', 2), file('b.txt')],
+      [],
+      {
+        maxFiles: 5,
+        validate: (candidate, { accepted: before }) =>
+          before.some(other => other.name === candidate.name) ? ['duplicate'] : null,
+      },
+    );
+    expect(names(accepted)).toEqual(['a.txt', 'b.txt']);
+    expect(rejected.map(({ reasons }) => reasons)).toEqual([['duplicate']]);
+  });
+});
+
+describe('drag status', () => {
+  it('rejects a type accept rules out, or too many items', () => {
+    expect(dragStatus(['image/png'], { accept: 'image/*' })).toBe('accept');
+    expect(dragStatus(['image/png', 'application/pdf'], { accept: 'image/*', maxFiles: 3 })).toBe(
+      'reject',
+    );
+    // Ours: one file unless `maxFiles` says more, as `validateFiles`.
+    expect(dragStatus(['image/png', 'image/png'], {})).toBe('reject');
+    expect(dragStatus(['image/png'], { maxFiles: 0 })).toBe('reject');
+    expect(dragStatus(['', ''], { accept: '.pdf', maxFiles: 3 })).toBe('accept');
+  });
+
+  it('extensions match the types they usually arrive with, and anything else is undecided', () => {
+    expect(dragStatus(['application/pdf'], { accept: 'image/*' })).toBe('reject');
+    expect(dragStatus([''], { accept: 'image/*' })).toBe('accept');
+    expect(dragStatus(['application/pdf'], { accept: 'image/*,.pdf' })).toBe('accept');
+    expect(dragStatus(['text/plain'], { accept: 'image/*,.pdf' })).toBe('reject');
+    expect(dragStatus(['application/vnd.ms-excel'], { accept: '.csv' })).toBe('accept');
+    expect(dragStatus(['application/x-sketch'], { accept: '.sketch' })).toBe('accept');
+    // Firefox names no type while files are dragged.
+    expect(dragStatus(['application/x-moz-file'], { accept: 'image/*' })).toBe('accept');
+  });
+});
+
+it("relativePath is a directory picker's path, else the name", () => {
+  const picked = file('a.jpg');
+  expect(relativePath(picked)).toBe('a.jpg');
+  Object.defineProperty(picked, 'webkitRelativePath', { value: 'photos/2026/a.jpg' });
+  expect(relativePath(picked)).toBe('photos/2026/a.jpg');
+});
+
+it('formats file sizes in the locale', () => {
+  expect(formatFileSize(512, 'en-US')).toBe('512 bytes');
+  expect(formatFileSize(1, 'en-US')).toBe('1 byte');
+  expect(formatFileSize(1536, 'en-US')).toBe('1.5 kB');
+  expect(formatFileSize(25_000_000, 'en-US')).toBe('25 MB');
+  expect(formatFileSize(1536, 'de-DE')).toBe('1,5 kB');
+});
+
+it('a size that rounds up to 1000 of a unit reads as the next unit', () => {
+  expect(formatFileSize(999_999, 'en-US')).toBe('1 MB');
+  expect(formatFileSize(999_600_000, 'en-US')).toBe('1 GB');
+  expect(formatFileSize(999_400, 'en-US')).toBe('999 kB');
 });
