@@ -98,7 +98,9 @@ export const Textarea: StoryFn<typeof meta> = () => {
         <TriggerMenuHint className='text-sm text-text-secondary' />
         <TriggerMenuStatus className='sr-only' />
         <TriggerMenuContent className={panelClass}>
-          <TriggerMenuEmpty className='px-8 py-6 text-text-secondary'>No matches</TriggerMenuEmpty>
+          <TriggerMenuEmpty className='text-text-secondary not-empty:px-8 not-empty:py-6'>
+            No matches
+          </TriggerMenuEmpty>
           <TriggerMenuList itemProps={itemProps} />
         </TriggerMenuContent>
         <output data-testid='trigger-menu-chosen' className='text-sm text-text-secondary'>

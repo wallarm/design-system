@@ -174,7 +174,9 @@ export const Playground: StoryFn<typeof meta> = () => {
           className={chatClass}
         />
         <TriggerMenuContent className={commandsClass}>
-          <TriggerMenuEmpty className='px-8 py-6 text-text-secondary'>No commands</TriggerMenuEmpty>
+          <TriggerMenuEmpty className='text-text-secondary not-empty:px-8 not-empty:py-6'>
+            No commands
+          </TriggerMenuEmpty>
           <TriggerMenuList className={commandListClass} />
         </TriggerMenuContent>
       </TriggerMenuRoot>

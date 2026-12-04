@@ -87,7 +87,9 @@ export const Basic: StoryFn<typeof meta> = () => {
           </CommandGroup>
         ) : null}
         {pages.length || docs.length ? null : (
-          <CommandEmpty className='px-8 py-6 text-text-secondary'>No results</CommandEmpty>
+          <CommandEmpty className='text-text-secondary not-empty:px-8 not-empty:py-6'>
+            No results
+          </CommandEmpty>
         )}
       </CommandList>
     </CommandRoot>
