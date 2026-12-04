@@ -53,6 +53,33 @@ describe('gateActions', () => {
     expect(onAction.mock.calls).toEqual([['block_ips', IPS]]);
   });
 
+  it('params changed while allow waits, by the surface or the policy, do not reach it', async () => {
+    const onAction = rstest.fn();
+    const live = { ips: ['1.1.1.1'] };
+    let answer: (yes: boolean) => void = () => undefined;
+    const allow = rstest.fn((step: GateStep) => {
+      (step.args[0] as typeof live).ips.push('8.8.8.8');
+      return new Promise<boolean>(resolve => {
+        answer = resolve;
+      });
+    });
+    gateActions({ actions, onAction, allow })('block_ips', live);
+    live.ips[0] = '9.9.9.9';
+    expect(allow.mock.calls[0]?.[0].args).toEqual([{ ips: ['1.1.1.1', '8.8.8.8'] }]);
+    answer(true);
+    await settled();
+    expect(onAction.mock.calls).toEqual([['block_ips', { ips: ['1.1.1.1'] }]]);
+  });
+
+  it('params that cannot be copied are refused without asking', async () => {
+    const onAction = rstest.fn();
+    const allow = rstest.fn(() => true);
+    gateActions({ actions, onAction, allow })('block_ips', { ips: () => undefined });
+    await settled();
+    expect(allow).not.toHaveBeenCalled();
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
   it('an unknown action is dropped before allow is asked', async () => {
     const warn = rstest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const onAction = rstest.fn();

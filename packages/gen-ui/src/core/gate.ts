@@ -35,20 +35,23 @@ export const gateActions =
   async (name, params) => {
     const action = actions.find(a => a.name === name);
     if (!action) return warn(`dropped action '${name}', not in the allowlist`);
-    const step: GateStep = {
-      ref: 'gen-ui',
-      component: 'gen-ui',
-      label: action.description,
-      action: name,
-      args: [params],
-      ...(action.confirm && { confirm: action.confirm }),
-    };
     // Nothing here gives up on a waiting answer, so the signal never aborts.
     const { signal } = new AbortController();
+    let approved: typeof params;
     try {
+      // A surface may pass live data that changes while a person decides: what was asked is what runs.
+      approved = structuredClone(params);
+      const step: GateStep = {
+        ref: 'gen-ui',
+        component: 'gen-ui',
+        label: action.description,
+        action: name,
+        args: [structuredClone(approved)],
+        ...(action.confirm && { confirm: action.confirm }),
+      };
       if (!(await allow(step, { signal }))) return;
     } catch (error) {
-      return warn(`refused action '${name}': allow failed`, error);
+      return warn(`refused action '${name}'`, error);
     }
-    onAction(name, params);
+    onAction(name, approved);
   };
