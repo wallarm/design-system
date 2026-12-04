@@ -10,7 +10,6 @@
 // `clear-press` / `item-press` reasons and value announcements are new; the controller, form
 // internals, validity messages, `restore` and the pre-hydration `adopt` are not ported.
 import { announce } from '../../behaviors/announce';
-import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
 import { todayDate } from '../../date/format';
 import { parseDate } from '../../date/parse';
 import type { ISODate } from '../../date/plainDate';
@@ -645,7 +644,7 @@ function config(name: string, kind: Kind) {
       },
       description: {
         present: state => currentOf(state) !== null,
-        attrs: (_state, view) => ({ id: view.id('description'), style: VISUALLY_HIDDEN }),
+        attrs: (_state, view) => ({ id: view.id('description'), hidden: true }),
       },
       'hidden-input': {
         attrs: state => ({

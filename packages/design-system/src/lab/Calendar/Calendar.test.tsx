@@ -223,6 +223,12 @@ describe('Structure', () => {
     expect(button).not.toHaveBeenCalled();
   });
 
+  it('the popover is a named dialog', async () => {
+    render(<Single />);
+    await open();
+    expect(content()).toHaveAccessibleName('Calendar');
+  });
+
   it('containerRef (lab-internal) is the content while open, else the root div', async () => {
     let container: RefObject<HTMLElement | null> | undefined;
     const Probe = () => {

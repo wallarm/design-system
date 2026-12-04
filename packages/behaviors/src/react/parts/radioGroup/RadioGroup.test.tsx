@@ -680,6 +680,7 @@ describe('label with a button inside', () => {
     await userEvent.click(screen.getByText('Radio a'));
     expect((screen.getByRole('radio') as HTMLInputElement).checked).toBe(true);
     expect(onClick).not.toHaveBeenCalled();
+    expect(screen.getByRole('button')).toHaveAccessibleName('info');
   });
 });
 

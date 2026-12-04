@@ -610,6 +610,7 @@ describe('label with a button inside', () => {
     await userEvent.click(screen.getByText('Accept'));
     expect(box(/Accept/).checked).toBe(true);
     expect(onClick).not.toHaveBeenCalled();
+    expect(screen.getByRole('button')).toHaveAccessibleName('info');
   });
 });
 

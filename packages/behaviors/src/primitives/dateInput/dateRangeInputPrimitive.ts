@@ -10,7 +10,6 @@
 // (OB-R5), `clear()` focuses the first start segment (OB-R11), change details name the end that
 // changed (`field`); the popover, calendar and presets are not ported (Calendar owns them).
 import { announce } from '../../behaviors/announce';
-import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
 import { todayDate } from '../../date/format';
 import { parseDate } from '../../date/parse';
 import type { ISODate } from '../../date/plainDate';
@@ -713,7 +712,7 @@ export const dateRangeInput = definePrimitive({
     },
     description: {
       present: state => currentOf(state) !== null,
-      attrs: (_state, view) => ({ id: view.id('description'), style: VISUALLY_HIDDEN }),
+      attrs: (_state, view) => ({ id: view.id('description'), hidden: true }),
     },
     'hidden-input': {
       props: slotProps<{ end?: boolean }>({ end: true }),

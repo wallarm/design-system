@@ -17,7 +17,7 @@ div[data-slot=time-input][data-testid=T]        wrapper: className, style, data-
                                                 aria-disabled, data-readonly="true", ref
         span[role=spinbutton][data-segment][data-placeholder]   T--segment-<hour|minute|second|day-period>
         span[aria-hidden]                       literals, all the locale's (`:`, the space before AM)
-        span                                    "Selected Time: 10:00 PM" (visually hidden, while a value exists)
+        span                                    "Selected Time: 10:00 PM" (`hidden`, while a value exists)
         input[type=hidden]                      name, form, the ISO time
       div[data-slot=time-dropdown][role=listbox]  T--time-dropdown, with T--time-dropdown--option options (as DateInput)
     div[data-slot=input-group-addon] > button[aria-label=Clear]   T--clear; while a segment is filled and not read-only

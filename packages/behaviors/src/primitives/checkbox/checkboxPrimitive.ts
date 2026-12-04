@@ -1,4 +1,4 @@
-import { type CheckedState, clickOwnInput, nextChecked } from '../../behaviors/checked';
+import { type CheckedState, labelInput, nextChecked } from '../../behaviors/checked';
 import { createSelection } from '../../behaviors/selection';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
@@ -154,8 +154,10 @@ export const checkbox = definePrimitive({
         pointerleave: (_event, ctx) => ctx.store.set({ hover: false, active: false }),
         pointerdown: (_event, ctx) => ctx.store.set({ active: !ctx.store.get().disabled }),
         pointerup: (_event, ctx) => ctx.store.set({ active: false }),
-        click: (event, ctx) => clickOwnInput(event, ctx.el),
+        click: (_event, ctx) => labelInput(ctx.el, ctx.id('input')),
       },
+      bind: (el, ctx) => labelInput(el, ctx.id('input')),
+      update: (el, ctx) => labelInput(el, ctx.id('input')),
     },
     control: {
       attrs: state => ({

@@ -32,9 +32,27 @@ How the lab is wired:
 | Typechecked | `tsconfig.lab.json` (last step of `pnpm typecheck`) |
 | React Compiler | audited by `pnpm compiler:audit` (lab is not in its ignore list; 0 bailouts) |
 | Tests | `pnpm exec rstest run src/lab src/patternBaseline.test.tsx` |
+| Accessibility | `pnpm lab:a11y`, in a real browser ([below](#compare-with-ds-in-a-browser)) |
 | Dependency | `@wallarm-org/behaviors` is a DS devDependency, used only here |
 | Virtualization | kernel `createVirtualizer` (ported from UI SDK) through `useVirtualizer` (`@wallarm-org/behaviors/react`); the lab's turnkey window is `virtual.tsx` (`VirtualRows`, the only caller); `@tanstack/react-virtual` is barred from the lab (`noArk.test.ts`) |
 | Paging, server search, find in page (step 8) | kernel `createLoadMore`, `createAsyncOptions` / `useAsyncOptions` and the virtualizer's `findable` (all ported from UI SDK); the status rows are `listStatus.tsx`; probes in `docs/superpowers/specs/2026-11-30-behaviors-lab-step8-measurements.md` |
+
+## Compare with DS in a browser
+
+With `storybook:lab` running, `lab:a11y` opens every story a twin shares with its DS component, at
+rest and opened, and compares axe violations, ARIA snapshots and the pattern's keys:
+
+```sh
+pnpm --filter @wallarm-org/design-system lab:a11y              # every twin; also writes the report
+pnpm --filter @wallarm-org/design-system lab:a11y Popover Tabs # these twins
+```
+
+It fails when the twin is worse, or differs in a way `scripts/lab-a11y/accepted.ts` doesn't list.
+Fix the twin, or add the difference there with why the twin isn't worse for it. A DS e2e scenario
+that needs layout or real scrolling goes in `scripts/lab-a11y/scenarios.ts`. The report:
+`docs/superpowers/specs/2026-12-03-agent-toolkit-phase4/a11y-parity.md`.
+
+The «Direction» toolbar turns any lab story right to left.
 
 ## Layout
 

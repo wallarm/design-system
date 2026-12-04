@@ -14,6 +14,7 @@ import { filterCascadePositionerClassNames } from '../../components/FilterCascad
 import { cn } from '../../utils/cn';
 import { contentClassNames } from '../DropdownMenu/DropdownMenuContent';
 import { usePortalContainer } from '../Popover/usePortalContainer';
+import { useSelectContext } from './SelectContext';
 import { SelectLevels } from './SelectLevels';
 
 export interface SelectPositionerProps
@@ -38,6 +39,10 @@ export const SelectPositioner: FC<SelectPositionerProps> = ({
   ...props
 }) => {
   const container = usePortalContainer();
+  // In a Field the trigger's name is the Field's label, which a reference to the trigger doesn't
+  // follow: the list names the label too, as Ark's.
+  const labelledBy = useSelectContext().trigger?.['aria-labelledby'];
+  const labelled = labelledBy && { 'aria-labelledby': labelledBy };
   const hasLevels = Children.toArray(children).some(
     child => isValidElement(child) && child.type === SelectLevels,
   );
@@ -47,6 +52,7 @@ export const SelectPositioner: FC<SelectPositionerProps> = ({
     <Portal container={container}>
       <PositionerPart {...props} className='outline-none'>
         <SelectContent
+          {...labelled}
           {...contentProps}
           className={cn(
             // dropdownMenuClassNames minus its viewport token; SelectContent's viewport has it.
