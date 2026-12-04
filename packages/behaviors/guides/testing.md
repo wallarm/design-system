@@ -92,7 +92,7 @@ export function leaksOf(openAndClose: () => void) {
 
 ## Development Warnings
 
-Development builds warn with a code (`WDS-B…`, listed in `DEV_CODES`) when a part has no name, a change's event isn't one its reason lists, or an api is called before it can act. `collectNameWarnings()` returns a drain of the name and reason warnings; the setup file below fails a test that left any.
+Development builds warn with a code (`WDS-B…`, listed in `DEV_CODES`) when a part has no name, a change's event isn't one its reason lists, a change callback prevents the event instead of canceling the change, a part can't take focus the way its slot says, or an api is called before it can act. `collectNameWarnings()` returns a drain of the name, reason, prevented-change and focus warnings; the setup file below fails a test that left any.
 
 ## jsdom
 

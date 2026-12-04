@@ -45,18 +45,27 @@ const LIMIT = 500;
 const history = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.devtools.history@1')] ??= {
   changes: [],
   warnings: [],
-}) as { changes: DevChange[]; warnings: string[] };
+}) as { changes: DevChange[]; warnings: string[]; shortcuts?: () => unknown[] };
+
+// The layer stack's record (`behaviors/layers.ts`), read here so the kernel imports no behavior.
+type LayerRecord = { layers: { owner?: string; index(): number }[] };
+const layers = () =>
+  (globalThis as Record<symbol, unknown>)[Symbol.for('wds.layers@1')] as LayerRecord | undefined;
 
 function keep<T>(list: T[], item: T) {
   list.push(item);
   if (list.length > LIMIT) list.splice(0, list.length - LIMIT);
 }
 
-// The console view: `__WDS__.changes({ component: 'menu' })` and `__WDS__.warnings()`.
+// The console view: `__WDS__.changes({ component: 'menu' })`, `layers()`, `shortcuts()` and
+// `warnings()`.
 if (DEV) {
   (globalThis as { __WDS__?: unknown }).__WDS__ ??= {
     changes: (filter: { component?: string } = {}) =>
       history.changes.filter(change => !filter.component || change.component === filter.component),
+    layers: () =>
+      (layers()?.layers ?? []).map(layer => ({ owner: layer.owner, index: layer.index() })),
+    shortcuts: () => history.shortcuts?.() ?? [],
     warnings: () => [...history.warnings],
   };
 }
@@ -74,9 +83,79 @@ export function devWarn(code: DevCode, message: string): void {
   console.warn(text);
 }
 
+/** Lets `__WDS__.shortcuts()` list the shared shortcut manager's shortcuts. */
+export function exposeShortcuts(list: () => unknown[]): void {
+  history.shortcuts = list;
+}
+
 /** The error a development check throws: `message (code)`. */
 export function devError(code: DevCode, message: string): Error {
   return new Error(`${message} (${code})`);
+}
+
+// Callbacks already warned that `details.event.preventDefault()` didn't stop their change.
+const preventedOnce = new Set<string>();
+
+/**
+ * `details.event.preventDefault()` stops the browser's default, like a link navigating, and the
+ * change still happens, so this says so once per callback.
+ */
+export function checkPrevented(
+  name: string,
+  prevented: boolean,
+  details: { event?: Event; canceled: boolean },
+  from: string,
+): void {
+  if (prevented || !details.event?.defaultPrevented || details.canceled) return;
+  const key = `${from}:${name}`;
+  if (preventedOnce.has(key)) return;
+  preventedOnce.add(key);
+  devWarn(
+    'WDS-B008',
+    `[behaviors] ${from}: \`details.event.preventDefault()\` in \`${name}\` stopped the browser's default, not the change. Call \`details.cancel()\` to stop the change.`,
+  );
+}
+
+const focusesOnItsOwn =
+  'button, input, select, textarea, a[href], summary, iframe, [contenteditable]:not([contenteditable="false"])';
+
+// Ours: the timer as the module loaded, so a test's fake timers never hold the check back, and each
+// element is checked once, so a ref that detaches and attaches again (StrictMode) warns once.
+const later = globalThis.setTimeout;
+const focusChecked = new WeakSet<Element>();
+
+/**
+ * Checks a bound element can take focus the way its slot says, a task later, once the adapter has
+ * written its attributes.
+ */
+export function checkFocus(focus: unknown, slot: string, el: HTMLElement, from: string): void {
+  if (typeof focus !== 'string') return;
+  later(() => {
+    // A part that isn't meant to take focus now, like an option of a disabled list, has no tabindex on purpose.
+    if (
+      !el.isConnected ||
+      focusChecked.has(el) ||
+      el.closest('[aria-disabled="true"], [disabled], [inert], [hidden]')
+    ) {
+      return;
+    }
+    focusChecked.add(el);
+    const tag = `<${el.localName}>`;
+    const part = `[behaviors] ${from}: the "${slot}" part's focus is "${focus}", but`;
+    // Ours: "native" accepts a tabindex too. The adapter presses a host that isn't a control itself,
+    // so an `asChild` element given one works.
+    const focusable = el.matches(focusesOnItsOwn) || el.hasAttribute('tabindex');
+    if (focus === 'native' && !focusable) {
+      devWarn(
+        'WDS-B029',
+        `${part} a ${tag} doesn't take focus on its own. Render a native control, or use "roving" or "tab-stop" with a tabindex.`,
+      );
+    } else if ((focus === 'roving' || focus === 'tab-stop') && !focusable) {
+      devWarn('WDS-B029', `${part} its ${tag} has no tabindex, so it can't take focus.`);
+    } else if (focus === 'active-descendant' && !el.id) {
+      devWarn('WDS-B029', `${part} it has no id for \`aria-activedescendant\` to point at.`);
+    }
+  });
 }
 
 const pascal = (key: string) => key.charAt(0).toUpperCase() + key.slice(1);

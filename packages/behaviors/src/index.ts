@@ -369,6 +369,7 @@ export type {
   SlotBehavior,
   SlotDefinition,
   SlotEventContext,
+  SlotFocus,
   SlotInputs,
   SlotProps,
   SlotView,

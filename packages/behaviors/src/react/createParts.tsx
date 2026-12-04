@@ -15,7 +15,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { DEV, devError, devWarn } from '#dev';
+import { checkFocus, DEV, devError, devWarn } from '#dev';
 import { closest } from '../kernel/closest';
 import type { Primitive } from '../kernel/definePrimitive';
 import { readState } from '../kernel/definePrimitive';
@@ -264,6 +264,14 @@ function useSlot<O, S, A>(
     if (!current) return;
     const { fresh } = current;
     current.fresh = false;
+    if (DEV && fresh) {
+      const { focus } = def;
+      const how =
+        typeof focus === 'function'
+          ? focus(readState(primitive, store.get(), options), view)
+          : focus;
+      checkFocus(how, slot, current.el, part.name);
+    }
     if (update) handle.afterOptions(() => update(current.el, context(current.el)), fresh);
   });
 

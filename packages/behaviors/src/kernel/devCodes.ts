@@ -19,6 +19,8 @@ export const DEV_CODES: Readonly<Record<DevCode, string>> = {
   'WDS-B006': 'List or menu data has entries that cannot render; they are left out.',
   'WDS-B007':
     'Two items of one list share a value; arrow keys skip one and choosing it picks the other.',
+  'WDS-B008':
+    "preventDefault() in a change callback stopped the browser's default, not the change.",
   'WDS-B010': 'A control has no accessible name.',
   'WDS-B011': 'A label names no element.',
   'WDS-B020': 'A part was made for a slot the primitive does not have.',
@@ -30,6 +32,7 @@ export const DEV_CODES: Readonly<Record<DevCode, string>> = {
   'WDS-B026': 'A part is outside its Root or the part it belongs to.',
   'WDS-B027': '`asChild` needs a single React element child.',
   'WDS-B028': "A hand-written part sets a role other than its slot's.",
+  'WDS-B029': "A part can't take focus the way its slot says.",
   'WDS-B030': 'A controller method was called before its component attached.',
   'WDS-B040': 'An overlay opened, and no host renders it.',
   'WDS-B041': "A popup's content renders inside a form.",

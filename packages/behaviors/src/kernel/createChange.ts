@@ -1,5 +1,5 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
-import { DEV, expectControlled } from '#dev';
+import { checkPrevented, DEV, expectControlled } from '#dev';
 import { trackInput } from './modality';
 import { checkEvent } from './reasons';
 import { changeSource, createDetails, withSource } from './source';
@@ -71,8 +71,13 @@ export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
     let accepted = false;
     try {
       withSource(callbackDetails.source, () => {
-        const callback = current[`on${key.charAt(0).toUpperCase()}${key.slice(1)}Change`];
-        if (typeof callback === 'function') callback(value, callbackDetails);
+        const name = `on${key.charAt(0).toUpperCase()}${key.slice(1)}Change`;
+        const callback = current[name];
+        if (typeof callback === 'function') {
+          const prevented = DEV && !!event?.defaultPrevented;
+          callback(value, callbackDetails);
+          if (DEV) checkPrevented(name, prevented, callbackDetails, ctx.name);
+        }
         accepted = !callbackDetails.canceled && asked.get(key) === ask;
         if (accepted && !isControlled) store.set({ [key]: value } as unknown as Partial<S>);
       });

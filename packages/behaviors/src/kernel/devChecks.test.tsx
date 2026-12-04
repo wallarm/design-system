@@ -1,17 +1,23 @@
 import { type ComponentProps, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { registerShortcut } from '../behaviors/shortcuts';
 import { accordion } from '../primitives/accordion/accordionPrimitive';
 import { createParts } from '../react/createParts';
 import { Portal } from '../react/Portal';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
+import * as Dialog from '../react/parts/dialog/Dialog';
 import * as Menu from '../react/parts/menu/Menu';
+import * as Popover from '../react/parts/popover/Popover';
 import { closest } from './closest';
+import { definePrimitive } from './definePrimitive';
 import { type DevChange, devWarn } from './dev';
 
 interface DevView {
   changes(filter?: { component?: string }): readonly DevChange[];
   warnings(): readonly string[];
+  layers(): readonly { owner?: string; index: number }[];
+  shortcuts(): readonly unknown[];
 }
 const wds = () => (globalThis as unknown as { __WDS__: DevView }).__WDS__;
 const history = () =>
@@ -104,6 +110,82 @@ describe('controlled checks', () => {
   });
 });
 
+function preventOpen(_open: boolean, details: { event?: Event }) {
+  details.event?.preventDefault();
+}
+
+function cancelOpen(_open: boolean, details: { event?: Event; cancel(): void }) {
+  details.event?.preventDefault();
+  details.cancel();
+}
+
+describe('prevented changes', () => {
+  const prevented = () => warnings().filter(m => m.includes('WDS-B008'));
+
+  it('canceling the change as well does not warn', () => {
+    render(
+      <Popover.Root onOpenChange={cancelOpen}>
+        <Popover.Trigger>Open</Popover.Trigger>
+      </Popover.Root>,
+    );
+    fireEvent.click(screen.getByRole('button'));
+    expect(prevented()).toEqual([]);
+  });
+
+  it('preventDefault in a change callback warns once and names cancel()', () => {
+    render(
+      <Popover.Root onOpenChange={preventOpen}>
+        <Popover.Trigger>Open</Popover.Trigger>
+      </Popover.Root>,
+    );
+    const trigger = screen.getByRole('button');
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(trigger);
+    expect(prevented()).toEqual([
+      "[behaviors] popover: `details.event.preventDefault()` in `onOpenChange` stopped the browser's default, not the change. Call `details.cancel()` to stop the change. (WDS-B008)",
+    ]);
+  });
+});
+
+describe('focus', () => {
+  // An item that forgot its tabindex.
+  const rows = createParts(
+    definePrimitive({
+      name: 'rows',
+      state: () => ({}),
+      api: () => ({}),
+      slots: { root: {}, item: { role: 'option', focus: 'roving' } },
+    }),
+    { root: 'div', item: 'div' },
+  );
+  const focus = () => warnings().filter(m => m.includes('WDS-B029'));
+  const task = () => new Promise(resolve => setTimeout(resolve));
+
+  it('a roving part without a tabindex warns', async () => {
+    const list = (
+      <rows.Root>
+        <rows.Item>One</rows.Item>
+      </rows.Root>
+    );
+    render(list, { reactStrictMode: true });
+    await task();
+    expect(focus()).toEqual([
+      `[behaviors] rows: the "item" part's focus is "roving", but its <div> has no tabindex, so it can't take focus. (WDS-B029)`,
+    ]);
+  });
+
+  it('an option of a disabled list does not', async () => {
+    render(
+      <rows.Root aria-disabled='true'>
+        <rows.Item>One</rows.Item>
+      </rows.Root>,
+    );
+    await task();
+    expect(focus()).toEqual([]);
+  });
+});
+
 describe('codes', () => {
   it('an unknown slot suggests the closest name', () => {
     expect(() => createParts(accordion, { trigerr: 'button' } as never)).toThrow(
@@ -163,5 +245,20 @@ describe('__WDS__', () => {
       value: { value: 'bold', checked: true },
       reason: 'item-press',
     });
+  });
+
+  it('__WDS__ lists open layers and shortcuts', () => {
+    expect(wds().layers()).toEqual([]);
+    const off = registerShortcut('mod+k', ignore, { description: 'Search' });
+    expect(wds().shortcuts()).toEqual([
+      expect.objectContaining({ keys: 'mod+k', description: 'Search' }),
+    ]);
+    render(
+      <Dialog.Root defaultOpen>
+        <Dialog.Content aria-label='Edit' />
+      </Dialog.Root>,
+    );
+    expect(wds().layers()).toEqual([{ owner: 'dialog', index: 0 }]);
+    off();
   });
 });

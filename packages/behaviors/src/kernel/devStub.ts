@@ -22,6 +22,23 @@ export function devWarn(_code: DevCode, _message: string): void {
   // nothing in production
 }
 
+export function exposeShortcuts(_list: () => unknown[]): void {
+  // nothing in production
+}
+
+export function checkPrevented(
+  _name: string,
+  _prevented: boolean,
+  _details: { event?: Event; canceled: boolean },
+  _from: string,
+): void {
+  // nothing in production
+}
+
+export function checkFocus(_focus: unknown, _slot: string, _el: HTMLElement, _from: string): void {
+  // nothing in production
+}
+
 /** The error a development check throws, without its code. */
 export function devError(_code: DevCode, message: string): Error {
   return new Error(message);

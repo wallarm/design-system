@@ -159,17 +159,26 @@ export type Attrs = Record<
 >;
 
 /**
+ * How a slot takes focus, or a function of the state for one that takes it only sometimes, like a
+ * read-only input's segment. The method type keeps the params bivariant, as `attrs`' are.
+ * @experimental
+ */
+export type SlotFocus<S = unknown, A = unknown, P = Record<string, unknown>> =
+  | Focus
+  | { bivarianceHack(state: S, view: SlotView<A, P>): Focus }['bivarianceHack'];
+
+/**
  * A focusable role must come with `focus` (how the slot takes focus); other roles may omit it.
  * `attrs().role` is checked only at runtime, in development.
  * @stable
  */
-export type RoleFocus =
-  | { role: FocusableRole; focus: Focus }
-  | { role?: StaticRole; focus?: Focus };
+export type RoleFocus<S = unknown, A = unknown, P = Record<string, unknown>> =
+  | { role: FocusableRole; focus: SlotFocus<S, A, P> }
+  | { role?: StaticRole; focus?: SlotFocus<S, A, P> };
 
 /** @stable */
 export type SlotDefinition<S, A, Pub = unknown, P = unknown> = SlotBehavior<S, A, Pub, P> &
-  RoleFocus;
+  RoleFocus<S, A, PropsOf<P>>;
 
 /** @stable */
 export interface SlotBehavior<S, A, Pub = unknown, P = unknown> {

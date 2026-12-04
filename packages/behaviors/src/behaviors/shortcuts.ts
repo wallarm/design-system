@@ -5,7 +5,7 @@
 // shortcuts}.ts` and `bindPartShortcut` of `shortcut-slot.ts`. Seams: a layer's order is its
 // `index() + 1` (the page is 0), modal and Escape come from `layerFlags`, a duplicate warns
 // `WDS-B060`, and `owner` names who registered a shortcut.
-import { DEV, devWarn } from '#dev';
+import { DEV, devWarn, exposeShortcuts } from '#dev';
 import { isComposing } from '../kernel/events';
 import type { Store } from '../kernel/types';
 import {
@@ -252,6 +252,9 @@ export function createShortcuts(): Shortcuts {
 
   function listen() {
     if (off || typeof document === 'undefined') return;
+    // `__WDS__.shortcuts()` lists the shared ones in development. Ours: from here, not as the module
+    // loads, which may have no side effects (R324).
+    if (DEV) exposeShortcuts(() => shortcuts.list());
     document.addEventListener('keydown', onKeydown);
     off = () => document.removeEventListener('keydown', onKeydown);
   }

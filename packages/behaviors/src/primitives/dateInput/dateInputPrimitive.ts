@@ -625,7 +625,8 @@ function config(name: string, kind: Kind) {
       },
       segment: {
         role: 'spinbutton',
-        focus: 'native',
+        focus: state =>
+          state.readOnly ? { none: 'A read-only segment leaves the Tab order.' } : 'native',
         props: slotProps<{ type: EditableType }>({ type: true }),
         attrs: (state, view) => {
           const segment = state.segments.find(item => item.type === view.props.type);

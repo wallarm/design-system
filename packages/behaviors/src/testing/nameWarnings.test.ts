@@ -6,6 +6,10 @@ const NAME =
 const LABEL = '[behaviors] field.label labels nothing: no element has id "x". (WDS-B011)';
 const REASON =
   "[behaviors] r1 reported `escape` with a MouseEvent (`click`), which the reason map doesn't list. (WDS-B004)";
+const PREVENTED =
+  "[behaviors] popover: `details.event.preventDefault()` in `onOpenChange` stopped the browser's default, not the change. Call `details.cancel()` to stop the change. (WDS-B008)";
+const FOCUS =
+  '[behaviors] tabs: the "trigger" part\'s focus is "roving", but its <div> has no tabindex, so it can\'t take focus. (WDS-B029)';
 
 // R241: this file lets warnings reach the drain on purpose, and empties it before each test ends.
 it('drains the name, label and reason-map warnings only, from one shared buffer', () => {
@@ -21,6 +25,15 @@ it('drains the name, label and reason-map warnings only, from one shared buffer'
   console.warn(REASON);
   expect(drain()).toEqual([NAME, LABEL, REASON]);
   expect(drain()).toEqual([]);
+});
+
+it('collects both new warnings', () => {
+  const drain = collectNameWarnings();
+  // biome-ignore lint/suspicious/noConsole: the drain reads console.warn
+  console.warn(PREVENTED);
+  // biome-ignore lint/suspicious/noConsole: the drain reads console.warn
+  console.warn(FOCUS);
+  expect(drain()).toEqual([PREVENTED, FOCUS]);
 });
 
 it('passes every message on to the console.warn it wrapped', async () => {

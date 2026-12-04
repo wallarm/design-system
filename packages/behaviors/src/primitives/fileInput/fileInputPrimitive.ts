@@ -305,7 +305,8 @@ export const fileInput = definePrimitive({
     },
     dropzone: {
       role: 'button',
-      focus: 'tab-stop',
+      focus: (_state, view) =>
+        view.props.disableClick ? { none: 'It only takes drops.' } : 'tab-stop',
       // Zag `getDropzoneProps({ disableClick })`: no Tab stop, and a press does not open the picker
       // (drops are the root's `allowDrop`). The role stays button, as the DS sets it back.
       props: slotProps<{ disableClick?: boolean }>({ disableClick: true }),

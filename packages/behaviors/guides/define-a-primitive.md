@@ -23,7 +23,7 @@ Options follow one naming rule: a controlled key `value` comes with `defaultValu
 
 ## Slots
 
-- **`role` and `focus`.** A focusable role (`radio`, `option`, `tab`, `button`…) must say how it takes focus: `'roving'`, `'tab-stop'`, `'active-descendant'`, `'native'` or `{ none: 'why' }`. TypeScript enforces it. Put the role on the slot, never in `attrs`.
+- **`role` and `focus`.** A focusable role (`radio`, `option`, `tab`, `button`…) must say how it takes focus: `'roving'`, `'tab-stop'`, `'active-descendant'`, `'native'` or `{ none: 'why' }`, or a function of the state that returns one. TypeScript enforces it. Put the role on the slot, never in `attrs`.
 - **`attrs(state, view)`.** ARIA and `data-*`, read from state and `view.props` only: pure and server safe.
 - **`press(ctx, event)`.** Activation: a click, and Enter or Space on a button.
 - **`on`.** Other events, like `keydown`, as `(event, ctx) => …`.

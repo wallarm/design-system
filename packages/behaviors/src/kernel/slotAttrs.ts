@@ -1,6 +1,6 @@
 import { DEV, type DevCode, devError } from '#dev';
 import { FOCUSABLE_ROLES } from './roles';
-import type { Attrs, Focus, SlotDefinition, SlotView } from './types';
+import type { Attrs, SlotDefinition, SlotView } from './types';
 
 /** Attributes that name an element or hint how to type in it: the author's value replaces the slot's. */
 export const AUTHOR_OWNED: readonly string[] = [
@@ -18,7 +18,7 @@ export const AUTHOR_OWNED: readonly string[] = [
 
 const FOCUSABLE: ReadonlySet<string> = new Set(FOCUSABLE_ROLES);
 
-function checkSlot(label: string, focus: Focus | undefined, own: Attrs, role: unknown) {
+function checkSlot(label: string, focus: unknown, own: Attrs, role: unknown) {
   const fail = (code: DevCode, message: string) => {
     throw devError(code, `[behaviors] ${label}: ${message}`);
   };
