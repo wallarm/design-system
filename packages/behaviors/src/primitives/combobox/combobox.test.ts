@@ -5,14 +5,16 @@
 // controller getters read the store (`getValue` → `value`, `getQuery` → `query`); writes are
 // positional (`hide('escape-key')`, `clear(event)`, R337); the create part's props reach the api
 // through `setCreateProps` (no `instance.part`); `rerenderOf(view).setOptions` is `rerender`;
-// `type` is `typeText`; the enter-closed cases mount no `chips` part (it comes with `multiple`'s
-// parts). Left for the `multiple` step: "a multiple combobox keeps its text when new items
-// arrive" and "with multiple, text typed while it was pending stays". controlled-lists.test.ts
-// has no combobox case (its snapshots are our `controlled` keys and `sync`).
+// `type` is `typeText`. controlled-lists.test.ts has no combobox case (its snapshots are our
+// `controlled` keys and `sync`). Chips: combobox-chip-role.test.ts, combobox-chips-field-name.test.ts
+// (our Field names a native input with `<label for>`, as Ark does, so a stub writes the input's
+// `aria-labelledby` the way upstream's Field does) and the "chips that fit" cases of
+// listbox-rows.test.ts; the chip keys and collapsing cases are ours.
 import { afterEach, describe, expect, rstest, test } from '@rstest/core';
 import type { ListItemData } from '../../collections/listData';
 import { mount } from '../../testing/mount';
 import { fuzzyScore } from '../../text/fuzzy';
+import { chipsThatFit } from './comboboxChips';
 import { type ComboboxOptions, combobox } from './comboboxPrimitive';
 
 const frameworks = [
@@ -145,6 +147,16 @@ describe('combobox headless', () => {
     instance.setOptions({ items: frameworks, value: 'astro' });
     expect(query(instance)).toBe('Astro');
   });
+
+  test('a multiple combobox keeps its text when new items arrive', () => {
+    const options = { items: frameworks, multiple: true, keepQuery: true };
+    const instance = create(options);
+    instance.api.setQuery('astro');
+    instance.api.internal.choose('astro');
+    expect(value(instance)).toEqual(['astro']);
+    instance.setOptions({ ...options, items: [...frameworks] });
+    expect(query(instance)).toBe('astro');
+  });
 });
 
 describe('a create option whose onCreate returns a Promise', () => {
@@ -169,6 +181,19 @@ describe('a create option whose onCreate returns a Promise', () => {
     await save.promise;
     await Promise.resolve();
     expect(instance.store.get().open).toBe(true);
+  });
+
+  test('with multiple, text typed while it was pending stays', async () => {
+    const save = deferred();
+    const instance = create({ items: frameworks, multiple: true });
+    instance.api.internal.setCreateProps({ onCreate: () => save.promise });
+    instance.api.internal.typed('Kiwi');
+    instance.api.internal.create();
+    instance.api.internal.typed('Ast');
+    save.resolve();
+    await save.promise;
+    await Promise.resolve();
+    expect(query(instance)).toBe('Ast');
   });
 });
 
@@ -319,6 +344,20 @@ describe('highlight', () => {
     expect(view.state.highlighted).toBe('Done');
   });
 
+  test('arrows still reach unchosen items once a multiple combobox is at maxSelected', async () => {
+    const view = combo({
+      items: ['Backlog', 'Todo', 'Done'],
+      multiple: true,
+      maxSelected: 2,
+      defaultValue: ['Backlog', 'Todo'],
+    });
+    await view.keys('ArrowDown');
+    await settle();
+    expect(view.state.highlighted).toBe('Backlog');
+    await view.keys('ArrowDown', 'ArrowDown');
+    expect(view.state.highlighted).toBe('Done');
+  });
+
   test('"always" highlights the first item when nothing is selected', async () => {
     const view = combo({ items: ['Backlog', 'Todo', 'Done'], autoHighlight: 'always' });
     await view.keys('ArrowDown');
@@ -421,7 +460,7 @@ describe('highlight', () => {
 });
 
 describe('Enter while the list is kept closed', () => {
-  const markup = '<input aria-label="Tags"></input><content><list></list></content>';
+  const markup = '<chips><input aria-label="Tags"></input></chips><content><list></list></content>';
 
   function enter(input: HTMLElement) {
     const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
@@ -567,5 +606,172 @@ describe('filter rank', () => {
 
   test('Combobox keeps the source order for the built-in filters', () => {
     expect(comboboxOrder({ items })).toEqual(['JavaScript', 'Java']);
+  });
+});
+
+describe('chips', () => {
+  const labels = [
+    { value: 'perf', label: 'Performance' },
+    { value: 'sec', label: 'Security' },
+    { value: 'docs', label: 'Docs' },
+  ];
+  const markup = `<root>
+  <chips>
+    <chip value="perf"><chip-remove aria-label="Remove"></chip-remove></chip>
+    <chip value="sec"><chip-remove aria-label="Remove"></chip-remove></chip>
+    <chip value="docs"><chip-remove aria-label="Remove"></chip-remove></chip>
+    <input aria-label="Labels">
+  </chips>
+  <content><list></list></content>
+</root>`;
+  const chips = (options: ComboboxOptions = {}) =>
+    view(
+      { multiple: true, items: labels, defaultValue: ['perf', 'sec', 'docs'], ...options },
+      markup,
+    );
+  const chip = (mounted: View, key: string) => mounted.part('chip', key) as HTMLElement;
+  const values = (mounted: View) => (mounted.state as { value: string[] }).value;
+
+  test('a chip is a group named by its label', () => {
+    const mounted = chips({ defaultValue: ['perf'] });
+    expect(chip(mounted, 'perf').getAttribute('role')).toBe('group');
+    expect(chip(mounted, 'perf').getAttribute('aria-label')).toBe('Performance');
+  });
+
+  test('the chips are a horizontal toolbar, and pressing a chip removes nothing', async () => {
+    const mounted = chips();
+    const bar = mounted.part('chips') as HTMLElement;
+    expect(bar.getAttribute('role')).toBe('toolbar');
+    expect(bar.getAttribute('aria-orientation')).toBe('horizontal');
+    await mounted.click(chip(mounted, 'sec'));
+    expect(values(mounted)).toEqual(['perf', 'sec', 'docs']);
+  });
+
+  test('a chip-remove press removes its chip, says so, and focus stays in the input', async () => {
+    const mounted = chips();
+    const input = mounted.part('input') as HTMLInputElement;
+    input.focus();
+    await mounted.click(mounted.part('chip-remove', 'sec') as HTMLElement);
+    expect(values(mounted)).toEqual(['perf', 'docs']);
+    expect(mounted.announced).toContain('Security removed');
+    expect(document.activeElement).toBe(input);
+  });
+
+  test('the arrow toward the chips walks them, Backspace removes one and Escape goes back', async () => {
+    const mounted = chips();
+    const input = mounted.part('input') as HTMLInputElement;
+    input.focus();
+    await mounted.keys('ArrowLeft');
+    expect(document.activeElement).toBe(chip(mounted, 'docs'));
+    await mounted.keys('ArrowLeft');
+    expect(document.activeElement).toBe(chip(mounted, 'sec'));
+    await mounted.keys('ArrowRight');
+    expect(document.activeElement).toBe(chip(mounted, 'docs'));
+    await mounted.keys('ArrowRight');
+    expect(document.activeElement).toBe(input);
+    await mounted.keys('ArrowLeft', 'Escape');
+    expect(document.activeElement).toBe(input);
+    await mounted.keys('ArrowLeft', 'ArrowLeft', 'Backspace');
+    expect(values(mounted)).toEqual(['perf', 'docs']);
+    expect(document.activeElement).toBe(chip(mounted, 'perf'));
+  });
+
+  test('a read-only combobox keeps its chips', async () => {
+    const mounted = chips({ readOnly: true });
+    expect(chip(mounted, 'perf').hasAttribute('data-disabled')).toBe(true);
+    await mounted.click(mounted.part('chip-remove', 'perf') as HTMLElement);
+    expect(values(mounted)).toEqual(['perf', 'sec', 'docs']);
+  });
+
+  test('chips past those that fit are hidden, and the arrows skip them', async () => {
+    const mounted = chips();
+    const api = mounted.api as ReturnType<typeof create>['api'];
+    api.internal.setVisibleChips(1);
+    await settle();
+    expect(chip(mounted, 'perf').hidden).toBe(false);
+    expect(chip(mounted, 'sec').hidden).toBe(true);
+    expect(chip(mounted, 'docs').hidden).toBe(true);
+    (mounted.part('input') as HTMLElement).focus();
+    await mounted.keys('ArrowLeft');
+    expect(document.activeElement).toBe(chip(mounted, 'perf'));
+  });
+});
+
+describe('chips overflow', () => {
+  test('the overflow part shows how many chips collapsed, and hides while all fit', async () => {
+    const mounted = view(
+      { multiple: true, items: ['a', 'b', 'c'], defaultValue: ['a', 'b', 'c'] },
+      '<root><chips><chip value="a"></chip><chip value="b"></chip><chip value="c"></chip><chips-overflow text></chips-overflow><input aria-label="Tags"></chips></root>',
+    );
+    const overflow = mounted.part('chips-overflow') as HTMLElement;
+    expect(overflow.hidden).toBe(true);
+    (mounted.api as ReturnType<typeof create>['api']).internal.setVisibleChips(1);
+    await settle();
+    expect(overflow.hidden).toBe(false);
+    expect(overflow.textContent).toBe('+2 more');
+  });
+});
+
+describe('chips named by a field', () => {
+  // Ours: a stand-in for upstream's Field, which names the input through its `aria-labelledby`.
+  async function mountInField(own: Record<string, string> = {}) {
+    const label = document.body.appendChild(document.createElement('label'));
+    label.id = 'field-label';
+    label.textContent = 'Tags';
+    const attrs = Object.entries(own)
+      .map(([name, text]) => ` ${name}="${text}"`)
+      .join('');
+    const mounted = view(
+      { multiple: true, defaultValue: ['a'], items: [{ value: 'a', label: 'Alpha' }] },
+      `<root><chips${attrs}><input aria-labelledby="${label.id}"></chips></root>`,
+    );
+    const input = mounted.part('input') as HTMLInputElement;
+    await settle();
+    return { chips: mounted.part('chips') as HTMLElement, input, label };
+  }
+
+  test("inside a Field, the chips toolbar takes the name the field's label gives the input", async () => {
+    const { chips, input, label } = await mountInField();
+    expect(input.getAttribute('aria-labelledby')).toBe(label.id);
+    expect(chips.getAttribute('aria-labelledby')).toBe(label.id);
+  });
+
+  test('a name the author gave the chips toolbar stays', async () => {
+    const { chips } = await mountInField({ 'aria-labelledby': 'own-name' });
+    expect(chips.getAttribute('aria-labelledby')).toBe('own-name');
+  });
+
+  test('an aria-label the author gave the chips toolbar stays its name', async () => {
+    const { chips } = await mountInField({ 'aria-label': 'Selected tags' });
+    expect(chips.hasAttribute('aria-labelledby')).toBe(false);
+  });
+
+  test('a native label for the input names the chips toolbar too', async () => {
+    const mounted = view({ multiple: true, items: ['a'] }, '<root><chips><input></chips></root>');
+    const input = mounted.part('input') as HTMLInputElement;
+    const label = document.body.appendChild(document.createElement('label'));
+    label.id = 'native-label';
+    label.htmlFor = input.id;
+    input.focus();
+    await mounted.typeText('a');
+    expect((mounted.part('chips') as HTMLElement).getAttribute('aria-labelledby')).toBe(label.id);
+  });
+});
+
+describe('chips that fit', () => {
+  const base = { available: 300, gap: 4, overflow: 40, reserve: 60 };
+
+  test('all fit without room for the overflow part', () => {
+    expect(chipsThatFit({ ...base, widths: [70, 70, 80] })).toBe(3);
+  });
+
+  test("those that fit beside the overflow part and the input, when some don't", () => {
+    expect(chipsThatFit({ ...base, widths: [70, 70, 80, 60] })).toBe(2);
+    expect(chipsThatFit({ ...base, widths: [250, 20] })).toBe(0);
+  });
+
+  test('a chip never measured shows when everything before it fits, so it can be measured', () => {
+    expect(chipsThatFit({ ...base, widths: [70, undefined] })).toBe(2);
+    expect(chipsThatFit({ ...base, widths: [70, 70, 80, undefined] })).toBe(2);
   });
 });

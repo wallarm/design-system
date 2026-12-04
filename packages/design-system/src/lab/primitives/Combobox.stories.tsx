@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
+  ComboboxChip,
+  ComboboxChipRemove,
+  ComboboxChips,
   ComboboxContent,
   ComboboxCreate,
   ComboboxEmpty,
@@ -11,12 +14,15 @@ import {
   ComboboxList,
   ComboboxRoot,
 } from '@wallarm-org/behaviors/react';
+import { X } from '../../icons';
 import {
+  badgeRecipe,
   cn,
   fieldLabelClasses,
   inputRecipe,
   menuItemRecipe,
   menuPanelClasses,
+  tagRecipe,
 } from '../../recipes';
 
 const meta = {
@@ -27,7 +33,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Combobox primitive on the behaviors kernel, styled with the DS recipes: a `role="combobox"` text field that filters a list and holds the chosen item. Focus stays in the field; ArrowUp/ArrowDown move the highlight (named by `aria-activedescendant`), Enter or a press chooses it and the field shows its label, Escape closes and puts the label back. Closing with text nobody chose restores the value\'s label, unless `allowCustomValue`. A `ComboboxCreate` option offers to create an item from the text. An agent sets it by value or label through `setValue`, and `setQuery` writes the text and filters.',
+          'Combobox primitive on the behaviors kernel, styled with the DS recipes: a `role="combobox"` text field that filters a list and holds the chosen item. Focus stays in the field; ArrowUp/ArrowDown move the highlight (named by `aria-activedescendant`), Enter or a press chooses it and the field shows its label, Escape closes and puts the label back. Closing with text nobody chose restores the value\'s label, unless `allowCustomValue`. A `ComboboxCreate` option offers to create an item from the text. With `multiple`, each value is a `ComboboxChip` in the `ComboboxChips` toolbar around the field: the arrow toward the chips walks them, Backspace or Delete removes one, and Backspace in an empty field removes the last. An agent sets it by value or label through `setValue`, and `setQuery` writes the text and filters.',
       },
     },
   },
@@ -98,6 +104,70 @@ export const CreateOption: StoryFn<typeof meta> = () => {
             Create a tag
           </ComboboxCreate>
         </ComboboxList>
+      </ComboboxContent>
+    </ComboboxRoot>
+  );
+};
+
+const chipsClass = cn(
+  inputRecipe({ error: false }),
+  'flex h-auto min-h-36 flex-wrap items-center gap-4 py-4',
+);
+const chipClass = cn(
+  tagRecipe({ disabled: false }),
+  badgeRecipe({
+    color: 'slate',
+    type: 'secondary',
+    textVariant: 'default',
+    muted: false,
+    size: 'medium',
+  }),
+  'gap-2',
+);
+const chipInputClass = 'min-w-64 flex-1 bg-transparent outline-none';
+const regionLabel = (value: string) =>
+  REGIONS.find(region => region.value === value)?.label ?? value;
+
+export const Multiple: StoryFn<typeof meta> = () => {
+  const [value, setValue] = useState<string[]>(['fra', 'sin']);
+  const onValueChange = (next: string | string[] | null) =>
+    setValue(Array.isArray(next) ? next : []);
+  return (
+    <ComboboxRoot
+      data-testid='combobox'
+      multiple
+      items={REGIONS}
+      value={value}
+      onValueChange={onValueChange}
+      className='flex w-320 flex-col gap-4'
+    >
+      <ComboboxLabel className={fieldLabelClasses}>Regions</ComboboxLabel>
+      <ComboboxChips className={chipsClass}>
+        {value.map(region => (
+          <ComboboxChip key={region} value={region} className={chipClass}>
+            {regionLabel(region)}
+            <ComboboxChipRemove
+              aria-label={`Remove ${regionLabel(region)}`}
+              className='inline-flex cursor-pointer'
+            >
+              <X size='sm' />
+            </ComboboxChipRemove>
+          </ComboboxChip>
+        ))}
+        <ComboboxInput placeholder='Add a region…' className={chipInputClass} />
+      </ComboboxChips>
+      <ComboboxContent className={panelClass}>
+        <ComboboxList>
+          {REGIONS.map(region => (
+            <ComboboxItem key={region.value} value={region.value} className={itemClass}>
+              {region.label}
+              <ComboboxItemIndicator className='ml-auto'>✓</ComboboxItemIndicator>
+            </ComboboxItem>
+          ))}
+        </ComboboxList>
+        <ComboboxEmpty className='px-8 py-6 text-sm text-text-secondary not-data-empty:hidden'>
+          No regions
+        </ComboboxEmpty>
       </ComboboxContent>
     </ComboboxRoot>
   );
