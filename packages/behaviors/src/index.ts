@@ -16,6 +16,17 @@ export {
   createAsyncOptions,
 } from './behaviors/asyncOptions';
 export {
+  type CellBounds,
+  type CellRange,
+  type CellRangeOptions,
+  type CellRangeReason,
+  type CellRangeSelection,
+  cellRangeMessage,
+  cellsToText,
+  createCellRange,
+  textToCells,
+} from './behaviors/cellRange';
+export {
   type CheckedState,
   groupChecked,
   nextChecked,
@@ -65,6 +76,13 @@ export {
   type TrapFocusOptions,
   trapFocus,
 } from './behaviors/focusTrap';
+export {
+  createGridFocus,
+  type GridCell,
+  type GridFocus,
+  type GridFocusOptions,
+  type GridFocusReason,
+} from './behaviors/gridFocus';
 export { createLasso, type Lasso, type LassoDraft, type LassoOptions } from './behaviors/lasso';
 export {
   activeLayers,
