@@ -498,11 +498,15 @@ interface PrimitiveScope {
 
 const scopes = new WeakMap<object, PrimitiveScope>();
 
-/** A generated part: its slot, component name and `data-slot`. @internal */
+/** A generated part: its slot, component name, `data-slot` and the component itself. @internal */
 export interface PartInfo {
   slot: string;
   displayName: string;
   dataSlot: string;
+  /** The part set's name, `createParts`' third argument. */
+  set: string;
+  /** The generated component: the docs look up the name `/react` exports it under. */
+  component?: unknown;
 }
 
 /**
@@ -666,14 +670,6 @@ export function createParts<
         ? { name: primitive.name, slot, def, tag: spec.as, dataSlot: spec.slot }
         : { name: primitive.name, slot, def, tag: spec };
     const displayName = `${name}${pascal(slot)}`;
-    const info = PARTS_INFO.get(primitive) ?? [];
-    if (!info.some(known => known.displayName === displayName))
-      info.push({
-        slot,
-        displayName,
-        dataSlot: part.dataSlot ?? (slot === 'root' ? primitive.name : `${primitive.name}-${slot}`),
-      });
-    PARTS_INFO.set(primitive, info);
 
     const Root = (props: Record<string, unknown>) => {
       const handle = usePrimitive(kernel, props as O);
@@ -720,6 +716,16 @@ export function createParts<
     const Component: ComponentType<Record<string, unknown>> = slot === 'root' ? Root : Part;
     Component.displayName = displayName;
     parts[pascal(slot)] = Component;
+    const info = PARTS_INFO.get(primitive) ?? [];
+    if (!info.some(known => known.displayName === displayName))
+      info.push({
+        slot,
+        displayName,
+        dataSlot: part.dataSlot ?? (slot === 'root' ? primitive.name : `${primitive.name}-${slot}`),
+        set: name,
+        component: Component,
+      });
+    PARTS_INFO.set(primitive, info);
   }
   function useRoot<T>(select: (state: S, api: A, id: SlotView<A>['id']) => T): T | undefined {
     const { handle, options } = useOwner();

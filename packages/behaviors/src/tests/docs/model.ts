@@ -259,6 +259,36 @@ export function missingDocs(root: string): string[] {
   return missing.sort();
 }
 
+const pascalSlot = (slot: string) =>
+  slot.replace(/(^|-)(\w)/g, (_, _dash: string, c: string) => c.toUpperCase());
+
+/**
+ * The name `/react` exports a part under, or `''`. The generated component itself when `/react`
+ * exports it (`Root as TreeRoot`); a part `/react` wraps (`Tree`'s `Item`) by the wrapper's name,
+ * `<root export without Root><Slot>` or `<set><Slot>` (`TreeItem`, `ToastTitle`), and a slot named
+ * like its set by `<set>Root` (`toast` → `ToastRoot`).
+ */
+function partExport(
+  part: { slot: string; set?: string; component?: unknown },
+  info: { slot: string; set?: string; component?: unknown }[],
+  exportName: Map<unknown, string>,
+): string {
+  const own = exportName.get(part.component);
+  if (own) return own;
+  if (!part.set) return '';
+  const root = info.find(p => p.slot === 'root' && p.set === part.set);
+  const rootName = root ? exportName.get(root.component) : undefined;
+  const slot = pascalSlot(part.slot);
+  const prefixes = [rootName?.endsWith('Root') ? rootName.slice(0, -4) : undefined, part.set];
+  const exported = new Set(exportName.values());
+  for (const prefix of prefixes) {
+    if (!prefix) continue;
+    const name = slot === prefix ? `${prefix}Root` : `${prefix}${slot}`;
+    if (exported.has(name)) return name;
+  }
+  return '';
+}
+
 type AnyPrimitive = Primitive<unknown, unknown, unknown, unknown>;
 
 const isPrimitive = (value: unknown): value is AnyPrimitive =>
@@ -271,6 +301,11 @@ export async function buildMetadata(root: string): Promise<BehaviorsMetadata> {
   // ["*.css"]`, so a bare import of the entry is dropped; reading the namespace keeps it.
   if (Object.keys(react).length === 0) throw new Error('the React parts did not load');
   const runtime = core as Record<string, unknown>;
+  // The name `/react` exports each generated part under: its displayName follows the DS data-slot
+  // (`TreeViewRoot`), the export may not (`TreeRoot`). A part `/react` re-wraps keeps no name.
+  const exportName = new Map<unknown, string>();
+  for (const [key, value] of Object.entries(react))
+    if (!exportName.has(value)) exportName.set(value, key);
   const primitives: PrimitiveDoc[] = [];
   for (const [name, { symbol, decl }] of primitiveExports(exports)) {
     const primitive = runtime[name];
@@ -288,7 +323,7 @@ export async function buildMetadata(root: string): Promise<BehaviorsMetadata> {
       }));
     const parts = info.map(part => ({
       slot: part.slot,
-      component: part.displayName,
+      component: partExport(part, info, exportName),
       dataSlot: part.dataSlot,
       ...partReference(file, part.slot, primitive.name),
     }));
