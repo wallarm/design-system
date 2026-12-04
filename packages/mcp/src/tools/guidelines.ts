@@ -17,9 +17,13 @@ export const ROUTING = [
 export const BEHAVIORS_ROUTING =
   'For a component the DS lacks, build it with @wallarm-org/behaviors and DS recipes: read get_behaviors_guide (the wallarm-ui skill), get_primitive and get_recipe, and verify with check_component.';
 
-/** Server instructions: the rules digest first (its first line must stand alone), then tool routing and the metadata source. */
-export function buildInstructions(rules: string, source?: string): string {
-  return `${rules.trim()}\n\n${ROUTING} ${BEHAVIORS_ROUTING}${source ? `\n\n${source}.` : ''}`;
+/**
+ * Server instructions: the rules digest first (its first line must stand alone), then tool routing
+ * (the behaviors sentence only when the server found behaviors) and the metadata source.
+ */
+export function buildInstructions(rules: string, source?: string, behaviors = true): string {
+  const routing = behaviors ? `${ROUTING} ${BEHAVIORS_ROUTING}` : ROUTING;
+  return `${rules.trim()}\n\n${routing}${source ? `\n\n${source}.` : ''}`;
 }
 
 export function listGuidelines(guidelines: GuidelinesMetadata, kind?: GuidelineKind): Guideline[] {

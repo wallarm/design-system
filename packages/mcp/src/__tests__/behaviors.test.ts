@@ -9,6 +9,7 @@ import {
   type BehaviorsMetadata,
   behaviorsMetadataSchema,
   type DesignSystemMetadata,
+  type RecipeMetadata,
 } from '@wallarm-org/mcp-core';
 import { behaviorsIndex, loadBehaviors } from '../behaviors';
 import { createServer } from '../server';
@@ -116,10 +117,11 @@ describe('get_recipe', () => {
   });
 
   it('the sample call turns no boolean variant on that has no default', () => {
-    const recipes = [
+    const recipes: RecipeMetadata[] = [
       {
         name: 'buttonBaseRecipe',
-        kind: 'recipe' as const,
+        kind: 'recipe',
+        import: '@wallarm-org/design-system/recipes',
         role: 'Button',
         source: 'ButtonBase',
         variants: {
@@ -291,5 +293,51 @@ describe('server', () => {
 
     await client.close();
     fs.rmSync(cwd, { recursive: true });
+  });
+
+  // Behaviors is private until its first release: a server that finds none offers none of it.
+  it('without behaviors.json the server neither routes to behaviors nor registers its tools', async () => {
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-no-behaviors-'));
+    const server = await createServer({
+      args: ['node'],
+      bundledRules: '# Rules',
+      log: () => undefined,
+      metadata: { cwd, bundledPath: COMPONENTS_FIXTURE, resolveInstalled: noInstalled },
+      behaviors: { cwd, bundledPath: '/nonexistent', resolveInstalled: noInstalled },
+    });
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: 'test', version: '0' });
+    await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
+
+    const tools = (await client.listTools()).tools.map(t => t.name);
+    expect(tools).toContain('get_recipe');
+    for (const tool of [
+      'search_primitive',
+      'get_primitive',
+      'get_behaviors_guide',
+      'check_component',
+    ])
+      expect(tools).not.toContain(tool);
+    expect(client.getInstructions()).not.toContain('@wallarm-org/behaviors');
+    const resources = (await client.listResources()).resources.map(r => r.uri);
+    expect(resources).not.toContain('ds://behaviors');
+
+    await client.close();
+    fs.rmSync(cwd, { recursive: true });
+  });
+});
+
+describe('build', () => {
+  // A released MCP must not carry behaviors (and its Apache-2.0 text) while behaviors is unpublished.
+  it('bundles the behaviors snapshot only once @wallarm-org/behaviors is publishable', async () => {
+    const behaviorsPkg = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../../behaviors/package.json'), 'utf-8'),
+    );
+    // Imported by path: the config is outside this package's `rootDir`.
+    const { default: config }: { default: { output?: { copy?: unknown } } } = await import(
+      path.join(__dirname, '../../rslib.config.ts')
+    );
+    const sources = (config.output?.copy as { from: string }[]).map(entry => entry.from);
+    expect(sources.some(from => from.includes('../behaviors/'))).toBe(!behaviorsPkg.private);
   });
 });

@@ -62,16 +62,14 @@ export async function createServer(options: ServerOptions): Promise<McpServer> {
   log(
     behaviors
       ? `${behaviorsSource} (${behaviors.source.path}): ${behaviors.metadata.primitives.length} primitives, ${behaviors.metadata.guides.length} guides`
-      : 'No behaviors.json found: the primitive and guide tools are unavailable',
+      : 'No behaviors.json found: the behaviors tools are not registered',
   );
-  const noBehaviors =
-    'Behaviors metadata is not available: this server found no @wallarm-org/behaviors (`dist/metadata/behaviors.json`) and has no bundled snapshot. Pass --behaviors-path.';
   const noGuidelines = `Guidelines are not available: @wallarm-org/design-system v${metadata.version} ships no guidelines.json. Upgrade the design system to get foundations and patterns.`;
 
   const server = new McpServer(
     { name: 'wallarm-design-system', version: metadata.version },
     {
-      instructions: `${buildInstructions(guidelines?.rules ?? bundledRules, sourceLine)}${guidelinesSource}`,
+      instructions: `${buildInstructions(guidelines?.rules ?? bundledRules, sourceLine, Boolean(behaviors))}${guidelinesSource}`,
     },
   );
 
@@ -300,72 +298,6 @@ export async function createServer(options: ServerOptions): Promise<McpServer> {
     }),
   );
 
-  // ── Behaviors (components the DS lacks) ──
-
-  const behaviorsText = (render: (b: NonNullable<typeof behaviors>) => string) => ({
-    content: [
-      {
-        type: 'text' as const,
-        text: behaviors ? `${render(behaviors)}\n\n${behaviorsSource}` : noBehaviors,
-      },
-    ],
-  });
-
-  server.registerTool(
-    'search_primitive',
-    {
-      description:
-        'Use when the DS has no component for what you need (a stepper, a rating, a transfer list) — finds the @wallarm-org/behaviors primitive to build it on. Word-based search over primitive names, part names and summaries; also lists the `list-data` and `menu-data` JSON Schemas.',
-      inputSchema: {
-        query: z.string().describe('What you need, e.g. "tab list", "combobox", "date input"'),
-      },
-      annotations: READ_ONLY,
-    },
-    async ({ query }) =>
-      behaviorsText(b => {
-        const results = searchPrimitives(b.metadata, query).slice(0, 10);
-        return results.length === 0
-          ? `No primitives found for "${query}". Read \`ds://behaviors\` for the list.`
-          : results.map(r => `- **${r.name}** — ${r.summary}`).join('\n');
-      }),
-  );
-
-  server.registerTool(
-    'get_primitive',
-    {
-      description:
-        "Use before building on a behaviors primitive — returns its imports, React parts (data-slot, role, states), options, API, reasons and agent actions. Pass `section` for one of them ('parts', 'options', 'api', 'agent', 'example'). `name: 'list-data' | 'menu-data'` with `section: 'schema'` returns that JSON Schema.",
-      inputSchema: {
-        name: z
-          .string()
-          .describe('Primitive name, e.g. "listbox", "tabs", or "list-data" / "menu-data"'),
-        section: z.enum(PRIMITIVE_SECTIONS).optional().describe('Omit for the overview'),
-        page: z.number().int().min(1).optional().describe('Page of a paginated response, from 1'),
-      },
-      annotations: READ_ONLY,
-    },
-    async ({ name, section, page }) =>
-      behaviorsText(b => getPrimitiveText(b.metadata, name, section, page)),
-  );
-
-  server.registerTool(
-    'get_behaviors_guide',
-    {
-      description:
-        'Use when building a component the DS lacks — the wallarm-ui skill (`skill`, `skill/<reference>`) and the behaviors guides (define-a-primitive, build-a-component, testing, agents, …). Omit `topic` to list them; start with `skill`. Long pages are paginated — pass `page`.',
-      inputSchema: {
-        topic: z
-          .string()
-          .optional()
-          .describe('e.g. "skill", "skill/create-component", "build-a-component"'),
-        page: z.number().int().min(1).optional().describe('Page of a paginated response, from 1'),
-      },
-      annotations: READ_ONLY,
-    },
-    async ({ topic, page }) =>
-      behaviorsText(b => getBehaviorsGuideText(b.metadata.guides, b.skill, topic, page)),
-  );
-
   server.registerTool(
     'get_recipe',
     {
@@ -386,25 +318,93 @@ export async function createServer(options: ServerOptions): Promise<McpServer> {
     }),
   );
 
-  server.registerTool(
-    'check_component',
-    {
-      description:
-        'Use when a component built on behaviors is written — returns the checklist (names, test ids, analytics, conventions, ARIA pattern, server, right to left), a `checkComponent` test for it and the command to run in your repo. It runs nothing; run the command yourself.',
-      inputSchema: {
-        path: z
-          .string()
-          .describe('The component file or folder, e.g. "src/components/Rating/Rating.tsx"'),
-        repo: z
-          .enum(['consumer', 'design-system'])
-          .describe("'design-system' inside the Wallarm design-system repo, else 'consumer'"),
+  if (behaviors) {
+    // ── Behaviors (components the DS lacks) ──
+
+    const behaviorsText = (render: (b: NonNullable<typeof behaviors>) => string) => ({
+      content: [
+        {
+          type: 'text' as const,
+          text: `${render(behaviors)}\n\n${behaviorsSource}`,
+        },
+      ],
+    });
+
+    server.registerTool(
+      'search_primitive',
+      {
+        description:
+          'Use when the DS has no component for what you need (a stepper, a rating, a transfer list) — finds the @wallarm-org/behaviors primitive to build it on. Word-based search over primitive names, part names and summaries; also lists the `list-data` and `menu-data` JSON Schemas.',
+        inputSchema: {
+          query: z.string().describe('What you need, e.g. "tab list", "combobox", "date input"'),
+        },
+        annotations: READ_ONLY,
       },
-      annotations: READ_ONLY,
-    },
-    async ({ path, repo }) => ({
-      content: [{ type: 'text', text: checkComponentText(path, repo) }],
-    }),
-  );
+      async ({ query }) =>
+        behaviorsText(b => {
+          const results = searchPrimitives(b.metadata, query).slice(0, 10);
+          return results.length === 0
+            ? `No primitives found for "${query}". Read \`ds://behaviors\` for the list.`
+            : results.map(r => `- **${r.name}** — ${r.summary}`).join('\n');
+        }),
+    );
+
+    server.registerTool(
+      'get_primitive',
+      {
+        description:
+          "Use before building on a behaviors primitive — returns its imports, React parts (data-slot, role, states), options, API, reasons and agent actions. Pass `section` for one of them ('parts', 'options', 'api', 'agent', 'example'). `name: 'list-data' | 'menu-data'` with `section: 'schema'` returns that JSON Schema.",
+        inputSchema: {
+          name: z
+            .string()
+            .describe('Primitive name, e.g. "listbox", "tabs", or "list-data" / "menu-data"'),
+          section: z.enum(PRIMITIVE_SECTIONS).optional().describe('Omit for the overview'),
+          page: z.number().int().min(1).optional().describe('Page of a paginated response, from 1'),
+        },
+        annotations: READ_ONLY,
+      },
+      async ({ name, section, page }) =>
+        behaviorsText(b => getPrimitiveText(b.metadata, name, section, page)),
+    );
+
+    server.registerTool(
+      'get_behaviors_guide',
+      {
+        description:
+          'Use when building a component the DS lacks — the wallarm-ui skill (`skill`, `skill/<reference>`) and the behaviors guides (define-a-primitive, build-a-component, testing, agents, …). Omit `topic` to list them; start with `skill`. Long pages are paginated — pass `page`.',
+        inputSchema: {
+          topic: z
+            .string()
+            .optional()
+            .describe('e.g. "skill", "skill/create-component", "build-a-component"'),
+          page: z.number().int().min(1).optional().describe('Page of a paginated response, from 1'),
+        },
+        annotations: READ_ONLY,
+      },
+      async ({ topic, page }) =>
+        behaviorsText(b => getBehaviorsGuideText(b.metadata.guides, b.skill, topic, page)),
+    );
+
+    server.registerTool(
+      'check_component',
+      {
+        description:
+          'Use when a component built on behaviors is written — returns the checklist (names, test ids, analytics, conventions, ARIA pattern, server, right to left), a `checkComponent` test for it and the command to run in your repo. It runs nothing; run the command yourself.',
+        inputSchema: {
+          path: z
+            .string()
+            .describe('The component file or folder, e.g. "src/components/Rating/Rating.tsx"'),
+          repo: z
+            .enum(['consumer', 'design-system'])
+            .describe("'design-system' inside the Wallarm design-system repo, else 'consumer'"),
+        },
+        annotations: READ_ONLY,
+      },
+      async ({ path, repo }) => ({
+        content: [{ type: 'text', text: checkComponentText(path, repo) }],
+      }),
+    );
+  }
 
   // ── Resources ──
 
@@ -458,24 +458,26 @@ export async function createServer(options: ServerOptions): Promise<McpServer> {
     },
   );
 
-  server.registerResource(
-    'behaviors-index',
-    'ds://behaviors',
-    {
-      description:
-        'Index of @wallarm-org/behaviors: primitives with summaries, guide topics and the two data schemas',
-      mimeType: 'text/markdown',
-    },
-    async () => ({
-      contents: [
-        {
-          uri: 'ds://behaviors',
-          text: behaviors ? `${behaviorsIndex(behaviors)}\n\n${behaviorsSource}` : noBehaviors,
-          mimeType: 'text/markdown',
-        },
-      ],
-    }),
-  );
+  if (behaviors) {
+    server.registerResource(
+      'behaviors-index',
+      'ds://behaviors',
+      {
+        description:
+          'Index of @wallarm-org/behaviors: primitives with summaries, guide topics and the two data schemas',
+        mimeType: 'text/markdown',
+      },
+      async () => ({
+        contents: [
+          {
+            uri: 'ds://behaviors',
+            text: `${behaviorsIndex(behaviors)}\n\n${behaviorsSource}`,
+            mimeType: 'text/markdown',
+          },
+        ],
+      }),
+    );
+  }
 
   return server;
 }
