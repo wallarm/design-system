@@ -18,3 +18,11 @@ See the ledger's Task 6 section (header flip; closed-trigger typeahead stays Sel
 - The engine's DEV `warnIfShared` now runs per level, so two mounted options with the same value in one level (or a search result and a top-level row sharing a value) log WDS-B007; before, Select silently overwrote. No test hit it.
 - `enabled()` (global document order) still backs the open subscriber's first list and `recover`; both read all levels at once, which no single level engine models. Joins the "R334 pipeline merge" backlog row.
 - Typeahead refreshes labels with `labelOf` per key before each search: O(n) per keypress, same as before.
+
+## Fix round 1
+
+1. Select per-level engine dropped mid-search (selectPrimitive.ts registerItem cleanup). Fixed.
+   - An engine now survives a mounted count of 0 while the select is open; the cleanup deletes it only when the select is closed. The close branch (which already loops `engines` for `resetTyping`) also drops every engine with no mounted items, so engines whose rows unmount after the close go in the cleanup and those already empty go at close.
+   - Pinned test in `packages/behaviors/src/react/parts/select/Select.test.tsx`: "typeahead keeps its search while the window swaps out every row" (WindowFixture, `Item 5` -> item-5, rerender rows 500..509, settle, `0` -> item-50). Failed before the fix (stayed item-5), passes after.
+   - Gates: behaviors rstest 190 files / 3562 passed; behaviors tsc clean; biome clean on the touched files; behaviors build ok; DS `rstest run src/lab` 70 files / 2606 passed.
+   - Note: a level that closes while the select stays open keeps its (empty) engine until the select closes; bounded by the levels visited in one open.

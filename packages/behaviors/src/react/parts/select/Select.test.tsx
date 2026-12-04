@@ -2925,6 +2925,18 @@ describe('select primitive, data order (items carry an index)', () => {
     expect(activeKey()).toBe('item-70');
   });
 
+  it('typeahead keeps its search while the window swaps out every row', async () => {
+    const { rerender } = render(<WindowFixture />);
+    await openByKey();
+    await press(['I', 't', 'e', 'm', ' ', '5']);
+    expect(activeKey()).toBe('item-5');
+    // The window moves: all ten rows unmount, ten others mount, mid-search.
+    rerender(<WindowFixture rows={MANY.slice(500, 510)} />);
+    await act(settle);
+    await press(['0']);
+    expect(activeKey()).toBe('item-50');
+  });
+
   it('an open on the last row (ArrowUp on the trigger) highlights item-999', async () => {
     render(<WindowFixture />);
     await openByKey('ArrowUp');
