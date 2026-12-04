@@ -67,6 +67,19 @@ describe('guides', () => {
     expect(over).toEqual([]);
   });
 
+  // buttonBaseRecipe has no defaults and takes its display from `fullWidth`: a call without it
+  // leaves the button inline-block, so its gap and centering don't apply (DS ButtonBase passes false).
+  it('every buttonBaseRecipe call in the guides and the skill passes fullWidth', () => {
+    const skill = join(ROOT, 'skills/wallarm-ui/references');
+    const texts = [
+      ...TOPICS.map(topic => guideText(topic)),
+      ...readdirSync(skill).map(name => readFileSync(join(skill, name), 'utf8')),
+    ];
+    const calls = texts.flatMap(text => text.match(/buttonBaseRecipe\(\{[^}]*\}\)/g) ?? []);
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.filter(call => !call.includes('fullWidth'))).toEqual([]);
+  });
+
   it('build-a-component ends with a data-testid cascade, data-analytics-id and checkComponent', () => {
     const [component, test] = snippetsOf('build-a-component', guideText('build-a-component'))
       .filter(checked)
