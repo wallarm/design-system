@@ -1,6 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // Keyboard and layout helpers shared by collections like Tabs, Radio Group and Toolbar.
-// Pure, so they're unit tested without a DOM. Not part of the public API.
+// Pure, so they're unit tested without a DOM.
 
 /**
  * An orientation as the option gives it. A custom element passes its

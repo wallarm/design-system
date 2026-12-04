@@ -22,9 +22,9 @@ Wiring includes what a person does with the keyboard: press Space on every switc
 
 - `name`: every control has an accessible name;
 - `testid`: the root's test id is the kebab name, and every inner one starts with it and `--`, no two elements share one and every control has one;
-- `analytics`: `data-analytics-id` lands on the control, or a composite's container;
+- `analytics`: `data-analytics-id` lands on the control, a composite's container, or a `role="group"` root of several controls;
 - `conventions`: no `dark:` class, no arbitrary or palette color (`bg-red-500`, `text-white`), no inline style beyond what behaviors writes, a `data-slot` on the root;
-- `pattern` with `spec.pattern`; `server` and `direction` with `spec.primitive`, a `fixture(primitive, options, markup, keys)`.
+- `pattern` with `spec.pattern`; `server` and `direction` with `spec.primitive`, a `fixture(primitive, options, markup, keys)`. Leave out `keys` when it answers no horizontal keys: `direction` is then skipped.
 
 ```tsx
 import { expect, it } from '@rstest/core';

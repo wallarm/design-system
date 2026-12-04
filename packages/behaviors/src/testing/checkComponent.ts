@@ -38,7 +38,7 @@ export interface ComponentSpec {
   exempt?: readonly string[];
   /** React Testing Library's `act`, for the pattern's key presses. */
   act?: PatternOptions['act'];
-  /** The primitive it's built on, from `fixture()`; runs `server` and `direction`. */
+  /** The primitive it's built on, from `fixture()`; runs `server`, and `direction` when it has horizontal keys. */
   primitive?: PrimitiveFixture;
 }
 
@@ -78,6 +78,7 @@ const CONTAINER: Partial<Record<Pattern, string>> = {
   alertdialog: 'alertdialog',
   'toggle-group': 'group',
 };
+const CONTAINERS: ReadonlySet<string> = new Set(Object.values(CONTAINER));
 
 const kebab = (name: string) =>
   name
@@ -95,7 +96,10 @@ const within = (root: Element) => [root, ...root.querySelectorAll('*')];
 
 // Hidden from assistive technology: no control there needs a name or a test id.
 const HIDDEN = '[hidden], [aria-hidden="true"], [inert]';
-const isControl = (el: Element) => FOCUSABLE.has(roleOf(el)) || el.matches(NATIVE);
+// A separator that takes focus is a splitter's control (APG window splitter).
+const SPLITTER = '[role="separator"][tabindex]';
+const isControl = (el: Element) =>
+  FOCUSABLE.has(roleOf(el)) || el.matches(NATIVE) || el.matches(SPLITTER);
 
 function names(root: Element, drained: string[]) {
   const problems = within(root)
@@ -138,8 +142,13 @@ function analytics(root: Element, id: string, pattern: Pattern | undefined) {
     ? root
     : (root.querySelector(selector) ?? root.ownerDocument.querySelector(selector));
   if (!el) return [`data-analytics-id="${id}" is on no element; spread it on the control`];
-  const container = pattern && CONTAINER[pattern];
-  if (isControl(el) || (container && roleOf(el) === container)) return [];
+  const role = roleOf(el);
+  if (isControl(el) || (pattern && role === CONTAINER[pattern])) return [];
+  if (el === root && CONTAINERS.has(role)) {
+    const controls = within(el).filter(part => isControl(part) && !part.closest(HIDDEN));
+    // A group around one control is a wrapper.
+    if (role !== 'group' || controls.length > 1) return [];
+  }
   return [`data-analytics-id is on ${tag(el)} (wrapper), not on the control`];
 }
 
@@ -208,7 +217,7 @@ async function caught(run: () => unknown): Promise<string[]> {
  * Renders a component through `render(extra)` — spread `extra` on it, return its root element —
  * and runs every check that applies: `name`, `testid` (the root has `data-testid` = the kebab
  * name, every inner test id starts with it and `--`, no two elements share one, every control has one), `analytics` (`data-analytics-id` lands on
- * the control, or on the composite's container), `conventions` (no `dark:` class, no arbitrary
+ * the control, on the composite's container, or on a `role="group"` root of several controls), `conventions` (no `dark:` class, no arbitrary
  * or palette color, no inline style but CSS variables, geometry and the styles behaviors writes on its parts
  * — `kernel/kitStyles.ts` — and a `data-slot` on the root), `pattern` (with `spec.pattern`), and `server` and `direction` (with `spec.primitive`). It reports every
  * problem instead of throwing.
@@ -242,10 +251,8 @@ export async function checkComponent(
       pattern: () =>
         patternProblems(root, pattern, { act: spec.act }).catch(error => [messageOf(error)]),
     }),
-    ...(primitive && {
-      server: () => caught(() => primitive.server()),
-      direction: () => caught(() => primitive.direction()),
-    }),
+    ...(primitive && { server: () => caught(() => primitive.server()) }),
+    ...(primitive?.keys.length && { direction: () => caught(() => primitive.direction()) }),
   };
   const exempt = spec.exempt ?? [];
   const report: ComponentReport = { ok: true, problems: [], ran: [] };
@@ -261,6 +268,12 @@ export async function checkComponent(
   return report;
 }
 
+const NEEDS: Partial<Record<CheckName, string>> = {
+  pattern: 'spec.pattern',
+  server: 'spec.primitive',
+  direction: 'horizontal keys in spec.primitive',
+};
+
 /**
  * The report as one line per check: `PASS|FAIL|SKIP <check>: …`.
  * @experimental
@@ -268,8 +281,7 @@ export async function checkComponent(
 export function formatReport(report: ComponentReport): string {
   return CHECKS.map(check => {
     if (!report.ran.includes(check)) {
-      const needs = check === 'pattern' ? 'spec.pattern' : 'spec.primitive';
-      return `SKIP ${check}: no ${needs}`;
+      return `SKIP ${check}: no ${NEEDS[check]}`;
     }
     const failed = report.problems.filter(problem => problem.check === check);
     return failed.length

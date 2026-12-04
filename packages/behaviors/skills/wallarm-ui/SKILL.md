@@ -1,6 +1,6 @@
 ---
 name: wallarm-ui
-description: Builds Wallarm UI in React with the Wallarm Design System. Covers composing DS components, building a component DS lacks (a stepper, a splitter, a rating, a transfer list) on @wallarm-org/behaviors and the DS recipes, making it usable by agents through the agent bridge, and testing keyboard, focus, ARIA, server rendering and right to left with the behaviors testing kit. Use when a project has @wallarm-org/design-system or @wallarm-org/behaviors installed, or the user asks for a Wallarm UI component the design system doesn't ship.
+description: Builds Wallarm UI in React with the Wallarm Design System. Covers composing DS components, building a component DS lacks (a rating, a transfer list) on @wallarm-org/behaviors and the DS recipes, making it usable by agents through the agent bridge, and testing keyboard, focus, ARIA, server rendering and right to left with the behaviors testing kit. Use when a project has @wallarm-org/design-system or @wallarm-org/behaviors installed, or the user asks for a Wallarm UI component the design system doesn't ship.
 ---
 <!-- // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified. -->
 
@@ -34,7 +34,7 @@ Every path ends the same way:
 - **Default or controlled.** `defaultValue` to start, or `value` with `onValueChange` to control it; the same triad for every state key (`open`, `checked`, `page`). What you build on behaviors takes `(value, details)` callbacks: `details` has `reason`, `source` (`'agent'` for an agent's change) and `cancel()`. A DS component's callback is the one `get_component` lists.
 - **Name every control.** A label part (`FieldLabel`, `DialogTitle`), or `aria-label` when there's no visible text. People using screen readers and agents both find controls by name.
 - **Test ids cascade.** The root takes `data-testid`; every inner part gets `{testId}--{slot}`. Repeated parts all derive the same one, so pass each its key yourself (`{testId}--star-3`). With no root test id, none render. Tests find elements by `data-testid` or role, never by `data-slot`.
-- **Analytics pass through.** Every prop you don't own (`data-analytics-id`, `data-analytics-props`, `data-*`, `aria-*`, `id`, `ref`, event handlers) lands on the real interactive element, or a composite's container.
+- **Analytics pass through.** Every prop you don't own (`data-analytics-id`, `data-analytics-props`, `data-*`, `aria-*`, `id`, `ref`, event handlers) lands on the real interactive element, a composite's container, or the `role="group"` root of several controls.
   - No analytics-named props, no analytics SDK in a component.
   - Never filter, rename or allowlist the props you forward.
   - Never parse or reserialize `data-analytics-props`.

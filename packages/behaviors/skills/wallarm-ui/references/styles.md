@@ -30,7 +30,7 @@ The theme scans the DS dist with `@source`, so every recipe class is generated. 
 - **Import a recipe, never copy its string.** Add your own classes after it with `cn`.
 - **Tokens only.** `bg-bg-*`, `text-text-*`, `border-border-*` and the spacing and radius scales. Never `dark:`: tokens switch with the theme.
 - **State from attributes.** Behaviors parts write `data-state`, `data-disabled`, `data-highlighted`, `data-orientation`, `data-side` and ARIA states; style them with variants like `data-[state=on]:`. Each primitive's page in `docs/primitives/` lists what its parts write. Never pass state to a class through a prop.
-- **Disabled.** Button recipes style a native `disabled`, inputs `disabled` with `aria-disabled`, menu rows `data-disabled`: the slot's `attrs` sets what its recipe reads.
+- **Disabled.** Button recipes style a native `disabled`, inputs `disabled` with `aria-disabled`, menu rows `data-disabled`: the slot's `attrs` sets what its recipe reads. A button that is `aria-disabled` to keep focus gets no look from its recipe: add `aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:before:hidden`, and `aria-disabled:bg-transparent!` when it's `ghost`.
 - **Icons** come from `@wallarm-org/design-system/icons`, colored with `text-icon-*`. Interface icons are outlines, with no filled versions (`Star` is hollow). Never inline an SVG or add an icon library. When DS lacks the icon, use a text character (★) and name the missing icon in your report.
 - **No inline styles**, except geometry a behavior measures, like a positioner's place.
 - **Literal class strings.** Tailwind only finds whole strings: never `` `h-${size}` ``. Your files must be scanned by Tailwind's `@source`, as the guideline's setup says.
