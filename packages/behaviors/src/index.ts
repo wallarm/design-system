@@ -245,6 +245,7 @@ export {
   type MenuData,
   menuDataProblems,
 } from './collections/listData';
+export { pathItems } from './collections/pathItems';
 export {
   type ChangeReason,
   createKeySelection,

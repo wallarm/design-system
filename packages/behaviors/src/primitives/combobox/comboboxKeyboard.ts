@@ -80,7 +80,13 @@ function createComboboxKeyboard<OpenReason extends string, QueryReason extends s
       hide('escape-key' as OpenReason, event);
       return;
     }
-    const step = listStep(event, { apple: isApple() });
+    // Ours: while the list is open, Home and End reach the first and last item, as the DS
+    // combobox does, so End reaches the last row of a virtualized list; closed, the caret has them.
+    const edge =
+      open && !event.ctrlKey && !event.metaKey && !event.altKey
+        ? ({ Home: 'first', End: 'last' } as const)[event.key as 'Home' | 'End']
+        : undefined;
+    const step = edge ?? listStep(event, { apple: isApple() });
     if (step !== undefined) {
       return moveHighlight(event, step, open);
     }
