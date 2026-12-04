@@ -47,7 +47,7 @@ export const pickerPanel = cn(surfaceClasses, 'w-280');
 export const pickerList = cn(menuPanelClasses, 'p-0');
 export const pickerOption = menuItemRecipe({ variant: 'default' });
 export const pickerTrigger = cn(
-  buttonBaseRecipe({ size: 'medium' }),
+  buttonBaseRecipe({ size: 'medium', fullWidth: false }),
   buttonRecipe({ variant: 'outline', color: 'neutral' }),
   focusRingClasses,
 );

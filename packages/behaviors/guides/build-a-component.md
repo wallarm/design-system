@@ -117,7 +117,7 @@ import { buttonBaseRecipe, buttonRecipe, cn } from '@wallarm-org/design-system/r
 
 export const ratingClasses = 'inline-flex items-center gap-2';
 export const starClasses = cn(
-  buttonBaseRecipe({ size: 'small' }),
+  buttonBaseRecipe({ size: 'small', fullWidth: false }),
   buttonRecipe({ variant: 'ghost', color: 'neutral' }),
   'text-text-secondary data-[state=on]:text-text-warning',
 );
