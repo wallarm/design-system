@@ -186,4 +186,4 @@ function createComboboxKeyboard<OpenReason extends string, QueryReason extends s
   return { onInputKeyDown, onListKeyDown };
 }
 
-export { createComboboxKeyboard };
+export { createComboboxKeyboard, isRTL };

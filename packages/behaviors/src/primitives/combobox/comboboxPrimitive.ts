@@ -10,8 +10,10 @@
 // from store subscribers in the same write (`deriveFromOptions`), and a close's clean-up runs from
 // the open subscriber with the reason `setOpen` closed for. The text field writes its text in
 // `bind`, so React leaves it uncontrolled (no `takeTypedText`, C10); the hidden `form-input` is
-// the form control (no `bindInternals`, C10). Chips come in a later step (`multiple`'s parts),
-// and item text marks and icons too (R339).
+// the form control (no `bindInternals`, C10). The chip parts (upstream's `comboboxChips` feature)
+// are flat slots too; a chips toolbar inside a Field also takes the ids of the input's native
+// labels, since our Field names a native input with `<label for>` (Ark), not `aria-labelledby`.
+// Item text marks and icons come in a later step (R339).
 // Combobox: a text input that filters a list of options and holds the
 // chosen one, with chips for several, on the listbox engine and the
 // selection model Select shares.
@@ -62,6 +64,7 @@ import {
 } from '../../collections/listboxSearch';
 import { formatLabels, listOf, shapedForMultiple } from '../../collections/listboxValue';
 import type { ListData } from '../../collections/listData';
+import { labelElements } from '../../kernel/accessibleName';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { fieldsetDisabled } from '../../kernel/disabled';
 import { restoreFocus } from '../../kernel/modality';
@@ -82,7 +85,8 @@ import {
   trackPresence,
   whileOpen,
 } from '../overlay';
-import { createComboboxKeyboard } from './comboboxKeyboard';
+import { bindChipsOverflow } from './comboboxChips';
+import { createComboboxKeyboard, isRTL } from './comboboxKeyboard';
 
 /**
  * Why a combobox's value wants to change.
@@ -229,6 +233,8 @@ export type ComboboxState = OverlayState &
     pending: boolean;
     /** Why the last `onCreate` failed, until the next try. */
     error: unknown;
+    /** How many chips fit before the rest collapse into an overflow part, or null for all. */
+    visibleChips: number | null;
   };
 
 /**
@@ -316,6 +322,7 @@ function initialComboboxState(options: ComboboxOptions): ComboboxState {
     maxSelected: options.maxSelected,
     pending: false,
     error: undefined,
+    visibleChips: null,
   };
 }
 
@@ -353,6 +360,13 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
   const bound = new Map<string, Set<HTMLElement>>();
   const element = (slot: string) => [...(bound.get(slot) ?? [])][0];
   const elementsOf = (slot: string) => [...(bound.get(slot) ?? [])];
+  // Ours: the chips in page order, which is value order, since they bind in no set order.
+  const chipElements = () =>
+    elementsOf('chip').sort((a, b) =>
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING ? 1 : -1,
+    );
+  // Chips collapsed into an overflow part can't be reached.
+  const visibleChips = () => chipElements().filter(el => !el.hidden);
   let content: HTMLElement | null = null;
   // Ours: each item's latest props, from its part's `bind` and `update`.
   const itemProps = new Map<string, ComboboxItemMeta>();
@@ -800,8 +814,7 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
       inputElement()?.focus({ preventScroll: true });
     },
     allowCustomValue: () => !!options().allowCustomValue,
-    // Chips collapsed into an overflow part can't be reached.
-    chips: () => elementsOf('chip').filter(el => !el.hidden),
+    chips: visibleChips,
     inputElement,
     highlightOnOpen: target => {
       pendingHighlight = target;
@@ -1048,6 +1061,15 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
       },
       ownsElement,
       inputElement,
+      keyOf: toKey,
+      chipsElement: () => element('chips'),
+      chipElements,
+      visibleChips,
+      setVisibleChips: (count: number | null) => {
+        if (store.get().visibleChips !== count) {
+          store.set({ visibleChips: count });
+        }
+      },
       contentElement,
       anchorElement,
       filterQuery,
@@ -1178,6 +1200,21 @@ function itemState(key: string, props: ComboboxItemMeta, api: Api, state: State)
     disabled: !!props.disabled || maxReached,
     maxReached,
   };
+}
+
+// Whether a chip collapsed into the overflow part: it's past the ones that fit.
+function collapsed(state: State, api: Api, value: string) {
+  if (state.visibleChips === null) {
+    return false;
+  }
+  return api.internal.selection.keys().indexOf(api.internal.keyOf(value)) >= state.visibleChips;
+}
+
+// The chips that don't fit. Ours: no memo, since no renderer reads a slot's state by identity.
+function overflowState(state: State, api: Api) {
+  const all = api.internal.selection.labels();
+  const labels = state.visibleChips === null ? [] : all.slice(state.visibleChips);
+  return { count: labels.length, labels };
 }
 
 const contentState = (state: State, view: { api: Api }) => ({
@@ -1602,6 +1639,193 @@ export const combobox = definePrimitive({
           value: state.value,
           labels,
           label: formatLabels(labels, view.props, localeOf(state)),
+        };
+      },
+    },
+    // The selected values as chips, around the input. Pressing the empty space focuses the input.
+    // Each chip handles the arrows that move between chips.
+    chips: {
+      role: 'toolbar',
+      // Named by the combobox's label, like the input the chips sit around.
+      attrs: (state, view) => ({
+        'aria-orientation': 'horizontal',
+        // Ours: no key at all without a label part, so a renderer leaves the name `bind` wrote.
+        ...(state.labeled ? { 'aria-labelledby': view.id('label') } : {}),
+        ...formAttrs(state),
+      }),
+      on: {
+        pointerdown: (event, { api, el }) => {
+          if (event.target !== el) {
+            return;
+          }
+          event.preventDefault();
+          api.internal.inputElement()?.focus();
+        },
+      },
+      // A Field's label names the input by writing to it, so the chips take
+      // that name too, unless the combobox's label or the author names them.
+      bind: (el, ctx) => {
+        const { api, store } = ctx;
+        let wrote: string | undefined;
+        const write = () => {
+          const own = el.getAttribute('aria-labelledby') ?? undefined;
+          if (store.get().labeled || own !== wrote) {
+            return;
+          }
+          const input = api.internal.inputElement();
+          // Ours: or the ids of the input's native labels, which is how our Field names it.
+          const labels = input
+            ? labelElements(input)
+                .map(label => label.id)
+                .filter(Boolean)
+                .join(' ')
+            : '';
+          const name = el.hasAttribute('aria-label')
+            ? undefined
+            : (input?.getAttribute('aria-labelledby') ?? (labels || undefined));
+          if (name === wrote) {
+            return;
+          }
+          wrote = name;
+          if (name) {
+            el.setAttribute('aria-labelledby', name);
+          } else {
+            el.removeAttribute('aria-labelledby');
+          }
+        };
+        write();
+        const unsubscribe = store.subscribe(write);
+        const observer =
+          typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(write);
+        observer?.observe(el, {
+          attributeFilter: ['aria-labelledby', 'aria-label'],
+          childList: true,
+          subtree: true,
+        });
+        const unbind = bindElement('chips')(el, ctx);
+        return () => {
+          unsubscribe();
+          observer?.disconnect();
+          unbind();
+        };
+      },
+    },
+    // A group named by its value's label alone, around its remove button.
+    // Delete or Backspace removes it.
+    chip: {
+      role: 'group',
+      props: slotProps<{ value: string }>({ value: true }),
+      state: (state, view) => ({
+        value: view.props.value,
+        label: view.api.internal.selection.labelOf(view.props.value),
+        disabled: isLocked(state),
+      }),
+      attrs: (state, view) => ({
+        // Collapsed into the overflow part, past the chips that fit.
+        hidden: collapsed(state, view.api, view.props.value) || undefined,
+        'aria-label': view.api.internal.selection.labelOf(view.props.value) || undefined,
+        tabIndex: -1,
+        'aria-disabled': isDisabled(state) ? 'true' : undefined,
+        'data-disabled': isLocked(state) ? '' : undefined,
+        'data-value': view.api.internal.keyOf(view.props.value),
+      }),
+      on: {
+        keydown: (event, { api, el, props }) => {
+          const list = api.internal.visibleChips();
+          const index = list.indexOf(el);
+          const input = api.internal.inputElement();
+          switch (event.key) {
+            case 'ArrowLeft':
+            case 'ArrowRight': {
+              event.preventDefault();
+              const previous = (event.key === 'ArrowLeft') !== isRTL(el);
+              const next = list[index + (previous ? -1 : 1)];
+              if (next) {
+                next.focus();
+              } else if (!previous) {
+                input?.focus();
+              }
+              return;
+            }
+            case 'Backspace':
+            case 'Delete': {
+              event.preventDefault();
+              const neighbour = list[index - 1] ?? list[index + 1];
+              api.internal.remove(props.value, event);
+              (neighbour ?? input)?.focus();
+              return;
+            }
+            case 'Escape':
+              event.preventDefault();
+              input?.focus();
+              return;
+            default:
+          }
+        },
+      },
+      bind: bindElement('chip'),
+    },
+    // Removes the chip it's inside.
+    'chip-remove': {
+      props: slotProps<{ value?: string }>({ value: { kind: 'string', from: 'chip' } }),
+      state: state => ({ disabled: isLocked(state) }),
+      attrs: state => ({
+        type: 'button',
+        tabIndex: -1,
+        disabled: isDisabled(state) || undefined,
+        'data-disabled': isLocked(state) ? '' : undefined,
+      }),
+      typeOnButtonHost: true,
+      on: { pointerdown: keepFocus, mousedown: keepFocus },
+      press: ({ api, props }, event) => {
+        if (props.value === undefined) {
+          return;
+        }
+        api.internal.remove(props.value, event);
+        api.internal.inputElement()?.focus({ preventScroll: true });
+      },
+    },
+    // How many chips don't fit, once some collapse: "+2 more". It's always in
+    // the page, hidden while every chip fits, so its width is known.
+    'chips-overflow': {
+      // `text` writes "+N more" as its text, for a part without content of its own.
+      props: slotProps<{ text?: boolean }>({ text: 'boolean' }),
+      state: (state, view) => overflowState(state, view.api),
+      attrs: state => ({
+        hidden: state.visibleChips === null || undefined,
+      }),
+      bind: (el, { api, store, props }) => {
+        // The chips around it bind after it in some frameworks, so measuring starts a microtask later.
+        let unbind = () => undefined as void;
+        let active = true;
+        queueMicrotask(() => {
+          const container = api.internal.chipsElement();
+          if (!active || !container) {
+            return;
+          }
+          unbind = bindChipsOverflow(container, {
+            chips: api.internal.chipElements,
+            overflow: el,
+            input: api.internal.inputElement,
+            report: api.internal.setVisibleChips,
+            subscribe: store.subscribe,
+          });
+        });
+        const write = () => {
+          const text = `+${overflowState(store.get(), api).count} more`;
+          if (el.textContent !== text) {
+            el.textContent = text;
+          }
+        };
+        if (props.text) {
+          write();
+        }
+        const unsubscribe = props.text ? store.subscribe(write) : undefined;
+        return () => {
+          active = false;
+          unsubscribe?.();
+          unbind();
+          api.internal.setVisibleChips(null);
         };
       },
     },

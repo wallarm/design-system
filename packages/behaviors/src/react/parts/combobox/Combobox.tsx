@@ -56,11 +56,17 @@ const parts = createComboboxParts({
   value: 'span',
   'form-input': 'input',
   'value-input': 'input',
+  chips: 'div',
+  chip: 'div',
+  'chip-remove': 'button',
+  'chips-overflow': 'span',
 });
 
 /**
  * Unstyled Combobox parts on the behaviors kernel; published from `./react` as `Combobox<Part>`.
- * Put `Content` in a `Portal` when it must leave the root's box.
+ * Put `Content` in a `Portal` when it must leave the root's box. With `multiple`, render a `Chip`
+ * (with a `ChipRemove` named by `aria-label`) per value inside `Chips`, around the `Input`; a
+ * `ChipsOverflow` with `text` there collapses the chips that don't fit into "+N more".
  * @experimental
  */
 export const {
@@ -82,6 +88,10 @@ export const {
   Value,
   FormInput,
   ValueInput,
+  Chips,
+  Chip,
+  ChipRemove,
+  ChipsOverflow,
 } = parts;
 /**
  * `select(state, api)` of the enclosing Combobox Root (e.g. its `value` or `query`).

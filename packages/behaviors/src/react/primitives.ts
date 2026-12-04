@@ -70,6 +70,10 @@ export {
   useCheckboxState,
 } from './parts/checkbox/Checkbox';
 export {
+  Chip as ComboboxChip,
+  ChipRemove as ComboboxChipRemove,
+  Chips as ComboboxChips,
+  ChipsOverflow as ComboboxChipsOverflow,
   Clear as ComboboxClear,
   type ComboboxElements,
   type ComboboxParts,
