@@ -672,6 +672,7 @@ export {
   type TreeState,
   tree,
 } from './primitives/tree/treePrimitive';
+export { fuzzyFilter, fuzzyScore } from './text/fuzzy';
 export { bindPageLocale, localeOf, pageLocale } from './text/locale';
 export {
   createFolder,
