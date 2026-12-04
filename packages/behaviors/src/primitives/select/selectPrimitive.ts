@@ -702,8 +702,9 @@ export const select = definePrimitive({
       levelData.set(list, { map, multiple, data });
       return data;
     };
-    // R335: one engine per level, created on first use and dropped once its items unmount (the
-    // level closed). R334: it orders and finds; it never writes, focuses or scrolls.
+    // R335: one engine per level, created on first use and kept while the select is open, so a
+    // window that swaps out every row mid-search keeps its typeahead; dropped once closed with no
+    // items left. R334: it orders and finds; it never writes, focuses or scrolls.
     const engines = new Map<string | null, { listbox: Listbox; mounted: number }>();
     const engineOf = (level: string | null) => {
       let own = engines.get(level);
@@ -1294,7 +1295,10 @@ export const select = definePrimitive({
           if (state.levelClosed !== null) store.set({ levelClosed: null });
           focusPending = null;
           typeahead.reset();
-          for (const { listbox } of engines.values()) listbox.resetTyping();
+          for (const [level, own] of engines) {
+            own.listbox.resetTyping();
+            if (!own.mounted) engines.delete(level);
+          }
           highlight(null, 'close');
           // A frame later, as Zag `focusTriggerEl` (`raf`): a double-click's second press, on the
           // closing content, then cannot take the focus back into it.
@@ -1544,7 +1548,9 @@ export const select = definePrimitive({
         return () => {
           leave();
           engine.mounted--;
-          if (!engine.mounted && engines.get(level) === engine) engines.delete(level);
+          if (!engine.mounted && !store.get().open && engines.get(level) === engine) {
+            engines.delete(level);
+          }
           if (items.get(key) === entry) items.delete(key);
           if (key === current()) bumpMounts();
           // After the commit, once the options that replace it (if any) are registered.
