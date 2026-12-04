@@ -2,6 +2,7 @@ import type { CSSProperties, ReactElement } from 'react';
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, render } from '@testing-library/react';
 import { listbox } from '../primitives/listbox/listboxPrimitive';
+import { Portal } from '../react/Portal';
 import {
   Dropzone,
   Root as FileRoot,
@@ -185,6 +186,29 @@ describe('checkComponent', () => {
       { name: 'Rating' },
     );
     expect(messages(report, 'testid')).toEqual([]);
+  });
+
+  it('a popup rendered in a portal is checked too', async () => {
+    const popup = (inner: ReactElement) =>
+      checkComponent(
+        extra =>
+          render(
+            <>
+              <button type='button' data-slot='picker' aria-label='Color' {...extra} />
+              <Portal>
+                <div data-slot='picker-content'>{inner}</div>
+              </Portal>
+            </>,
+          ).container.firstElementChild as Element,
+        { name: 'Picker' },
+      );
+    const good = await popup(
+      <button type='button' aria-label='Red' data-testid='picker--red' className='p-4' />,
+    );
+    expect(good.problems).toEqual([]);
+    cleanup();
+    const bad = await popup(<button type='button' className='bg-red-500' />);
+    expect(bad.problems.map(problem => problem.check)).toEqual(['name', 'testid', 'conventions']);
   });
 
   it('analytics on a wrapper div, not the radio, fails analytics', async () => {

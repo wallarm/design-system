@@ -26,6 +26,8 @@ Wiring includes what a person does with the keyboard: press Space on every switc
 - `conventions`: no `dark:` class, no arbitrary or palette color (`bg-red-500`, `text-white`), no inline style beyond what behaviors writes, a `data-slot` on the root;
 - `pattern` with `spec.pattern`; `server` and `direction` with `spec.primitive`, a `fixture(primitive, options, markup, keys)`. Leave out `keys` when it answers no horizontal keys: `direction` is then skipped.
 
+Check a component that opens both closed and open: the popup's parts count, in a `Portal` too.
+
 ```tsx
 import { expect, it } from '@rstest/core';
 import { act, render } from '@testing-library/react';

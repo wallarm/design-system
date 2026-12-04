@@ -46,6 +46,8 @@ Recipes by role, from `@wallarm-org/design-system/recipes`. Colors, radius, spac
   - Controls are 24, 28, 32 or 36px tall: `small`, `inline-edit`, `medium`, `default` (buttons call 36 `large`). Rows match their control.
   - A menu panel is `p-8 gap-1 min-w-128`; its rows are `px-8 py-6 rounded-6`.
   - A floating surface is `p-12 rounded-12`.
+- Variants: pass every one a recipe has, `false` included. Most have no default: `inputRecipe({ size: 'medium' })` has no border color without `error: false`, and `badgeRecipe` no fill without `muted: false`.
+- Icons: a recipe that sizes its icons also sets their `display`. Hide one with `opacity-0`, not `hidden`.
 - State attributes:
   - Recipes style state through attributes, so put them on the element the recipe styles: `data-state` (`open`, `closed`, `checked`), `data-side`, `data-highlighted`, `data-disabled`, `data-invalid` or `aria-invalid`, `data-selected`, `data-placeholder`, `data-orientation`, `data-focus-visible`.
   - Buttons style a native `disabled`, inputs `disabled` with `aria-disabled`, menu rows `data-disabled`.

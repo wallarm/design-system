@@ -183,3 +183,16 @@ Gaps and fixes:
 Polish also fixed: reading direction in a handler of your own, two shipped listboxes for a transfer list. Left: no in-flow list panel recipe, no window-splitter pattern.
 Known ceiling of U4: a group around a field and its buttons passes too.
 Re-run with the new build and no `exempt`: every check that ran passes for both.
+
+Task 21, unseen-component round 2 (fresh agents, $SCRATCH/exit-unseen-editable and exit-unseen-colorpick): both built and verified; exit criterion still OPEN (7 real gaps found and fixed).
+Verified: tsc 0; rstest 14/14 and 9/9, `checkComponent` clean; headless Chromium: DS look in light and dark, mouse and keyboard work, axe clean (but for the harness page's missing title, lang and landmarks).
+Gaps and fixes:
+- V1 `cn` from the recipes entry kept both `rounded-8` and `rounded-4` (and both `icon-*`) -> that `cn` knows the DS steps. `utils/cn` is unchanged, since DS components rely on it.
+- V2 (reviewer) `checkComponent` passed a portaled popup whose parts broke `name`, `testid` and `conventions` -> popups on the body are checked; both testing pages say to check open too.
+- V3 how a field claims Escape inside a popup -> a `tooltip` layer while there's something to clear; create-component.md and build-a-component.md say so.
+- V4 recipes without defaults (`inputRecipe` without `error`, `badgeRecipe` without `muted`) -> styles.md and the custom-components guideline: pass every variant.
+- V5 a popover inside your own primitive made an agent's step ambiguous -> create-component.md: `data-agent-hidden` on the inner trigger, not the content.
+- V6 a `root: null` primitive is missing from a closed snapshot -> create-component.md and `PartSpec`'s TSDoc.
+- V7 `hidden` does nothing on an icon a recipe sizes -> styles.md and the guideline.
+Polish also fixed: `Portal` around the positioner, `| undefined` under `exactOptionalPropertyTypes`. Left: no page of shared reasons, no `grid` pattern in `checkPattern`, naming a button by its value.
+Re-run with the new builds: both components pass tsc and their tests unchanged. check:packed green.
