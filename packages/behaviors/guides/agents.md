@@ -44,7 +44,7 @@ The page's keyboard shortcuts are known only at runtime, so no documentation or 
 
 A primitive's `agent` key is the whole surface ([Define a Primitive](define-a-primitive.md#agents)):
 
-- `actions` — what an agent may do, each an adapter over `api`: `setValue: (api, value: string) => api.selection.set([value])`. Controlled keys also get `set<Key>` from the option schema, checked against the option's kind.
+- `actions` — what an agent may do, each an adapter over `api`: `setValue: (api, value: string) => api.selection.set([value])`. A controlled key needs its `set<Key>` here too; the option schema only checks its argument. The bridge adds only `press`: to a component that is one button with no actions, and to a popup (`open` state, `setOpen`, no `setValue`) for the buttons inside it, by their text.
 - `read(state, api)` — extra state it may read; `items(api, state)` — the options of a list.
 - `closed: true` — its value is always one of its items (a select, a radio group), so the bridge refuses a name that isn't one; `reveals: true` — its closed items hide other components (tabs, accordion sections), which a step can open first; `shown(state)` — whether it's showing now.
 - `secret: true` — its value never reaches the model (a password); `commitsItself: true` — it fires its own commit, like an OTP input when its last cell fills.

@@ -87,7 +87,7 @@ function createPreview<State extends object>(
     /** Shows an option without choosing it. The chosen option and disabled ones show as nothing. */
     show(
       key: string | null,
-      details: { reason: PreviewReason; event?: Event } = {
+      details: { reason: PreviewReason; event?: Event | undefined } = {
         reason: 'imperative',
       },
     ) {
@@ -103,14 +103,14 @@ function createPreview<State extends object>(
     },
     /** Puts the page back. */
     clear(
-      details: { reason: PreviewReason; event?: Event } = {
+      details: { reason: PreviewReason; event?: Event | undefined } = {
         reason: 'imperative',
       },
     ) {
       return current() !== null && set(null, details);
     },
     /** Chooses the previewed option, or `key`, and ends the preview. */
-    choose(key?: string, details: { event?: Event } = {}) {
+    choose(key?: string, details: { event?: Event | undefined } = {}) {
       const target = key ?? current();
       if (!target || options.disabled?.(target)) {
         return false;

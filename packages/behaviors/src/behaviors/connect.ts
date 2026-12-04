@@ -160,7 +160,9 @@ function createConnect<State extends object>(
       return true;
     },
     /** Makes the connection the draft points at, and ends it. */
-    commit(details: { reason: ConnectReason; event?: Event } = { reason: 'connect-key' }) {
+    commit(
+      details: { reason: ConnectReason; event?: Event | undefined } = { reason: 'connect-key' },
+    ) {
       const current = draft();
       setDraft(null);
       if (!current?.to) return false;

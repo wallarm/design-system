@@ -241,7 +241,7 @@ function createCellRange<State extends object>(
     /** Selects a range, or `null` for the active cell alone. */
     select(
       range: CellRange | null,
-      details: { reason: CellRangeReason; event?: Event } = {
+      details: { reason: CellRangeReason; event?: Event | undefined } = {
         reason: 'imperative',
       },
     ) {
@@ -264,11 +264,15 @@ function createCellRange<State extends object>(
       return set(next, details);
     },
     /** Selects every cell, keeping the active one. */
-    selectAll(details?: { reason: CellRangeReason; event?: Event }) {
+    selectAll(details?: { reason: CellRangeReason; event?: Event | undefined }) {
       return api.select(everyCell(), details);
     },
     /** Selects whole rows, from one to another. */
-    selectRows(from: number, to = from, details?: { reason: CellRangeReason; event?: Event }) {
+    selectRows(
+      from: number,
+      to = from,
+      details?: { reason: CellRangeReason; event?: Event | undefined },
+    ) {
       return api.select(
         {
           anchor: { row: from, col: 0 },
@@ -278,7 +282,11 @@ function createCellRange<State extends object>(
       );
     },
     /** Selects whole columns, from one to another. */
-    selectColumns(from: number, to = from, details?: { reason: CellRangeReason; event?: Event }) {
+    selectColumns(
+      from: number,
+      to = from,
+      details?: { reason: CellRangeReason; event?: Event | undefined },
+    ) {
       return api.select(
         {
           anchor: { row: 0, col: from },
