@@ -225,9 +225,24 @@ const initialFocus = (content: HTMLElement) =>
   tabbables(content).find(el => !el.hasAttribute('data-no-autofocus')) ??
   content;
 
+/**
+ * Moves focus to `target` in an overlay that opens. One that can't take it, like a disabled button,
+ * would leave focus behind the overlay, so the content takes it (UI SDK `initialFocus`).
+ * @internal
+ */
+const focusInto = (content: HTMLElement, target: HTMLElement) => {
+  const doc = content.ownerDocument;
+  const before = doc.activeElement;
+  target.focus({ preventScroll: true });
+  if (doc.activeElement === before && !content.contains(before)) {
+    content.focus({ preventScroll: true });
+  }
+};
+
 export {
   bindTabStop,
   focusables,
+  focusInto,
   initialFocus,
   isFocusable,
   isTabbable,

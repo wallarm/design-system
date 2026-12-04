@@ -3,6 +3,7 @@
 // one-frame activation, the `focusin` pull-back and the trap stack follow Zag's focus trap.
 import {
   initialFocus as firstFocus,
+  focusInto,
   isTabbable,
   positiveTabStops,
   radioGroup,
@@ -177,7 +178,10 @@ export function trapFocus(
     realm.traps.splice(child < 0 ? realm.traps.length : child, 0, entry);
     doc.addEventListener('keydown', keydown, true);
     doc.addEventListener('focusin', focusin, true);
-    if (top() && !within(entry, doc.activeElement)) start()?.focus({ preventScroll: true });
+    if (top() && !within(entry, doc.activeElement)) {
+      const to = start();
+      if (to) focusInto(list()[0] ?? to, to);
+    }
     if (within(entry, doc.activeElement)) last = doc.activeElement as HTMLElement;
   });
 

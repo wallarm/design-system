@@ -152,6 +152,11 @@ export {
   resizeMessage,
 } from './behaviors/resize';
 export {
+  createReturnFocus,
+  type ReturnFocus,
+  type ReturnFocusOptions,
+} from './behaviors/returnFocus';
+export {
   createRovingFocus,
   type RovingDatum,
   type RovingFocus,

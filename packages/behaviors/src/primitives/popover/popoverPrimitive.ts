@@ -2,9 +2,10 @@ import { DEV, devWarn } from '#dev';
 import { createDismissal, type DismissOptions } from '../../behaviors/dismissal';
 import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
+import { createReturnFocus } from '../../behaviors/returnFocus';
 import { initialApple } from '../../behaviors/shortcut';
 import { bindSlotShortcut, partPropsChanged, shortcutAttr } from '../../behaviors/shortcuts';
-import { initialFocus, isFocusable, tabbables } from '../../behaviors/tabbable';
+import { focusInto, initialFocus, isFocusable, tabbables } from '../../behaviors/tabbable';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
@@ -57,6 +58,8 @@ export interface PopoverOptions extends DismissOptions {
   closeOnEscape?: boolean;
   /** Default true. Covers focus moving outside too, as Ark's `closeOnInteractOutside` does. */
   closeOnOutsidePress?: boolean;
+  /** Focus on a close that gives it back; default: the trigger, else what had focus before. */
+  finalFocus?: () => HTMLElement | null;
 }
 
 /** @stable */
@@ -178,6 +181,7 @@ export const popover = definePrimitive({
     closeOnOutsidePress: 'boolean',
     dismissible: 'boolean',
     onDismissAttempt: 'callback',
+    finalFocus: 'action',
     open: 'boolean',
   },
   api: (ctx): PopoverApi => {
@@ -190,13 +194,19 @@ export const popover = definePrimitive({
     // Whether the close under way gives focus back to the trigger.
     let restore = true;
     const opener = openedBy(ctx);
+    const returns = createReturnFocus({
+      trigger: () => trigger,
+      content: () => content,
+      finalFocus: () => ctx.options().finalFocus?.(),
+    });
     const setOpen = (
       open: boolean,
       reason: PopoverReason = 'imperative',
       event?: Event,
       close?: CloseOptions,
     ) => {
-      restore = open || (restoresFocus(reason, event) && !keepsFocus(content, reason, event));
+      restore =
+        open || (restoresFocus(reason, event) && !keepsFocus(content, reason, event, opener()));
       const done = change('open', open, { reason, event, ...close });
       if (!done) restore = true;
       return done;
@@ -212,6 +222,8 @@ export const popover = definePrimitive({
         const state = store.get();
         if (state.open === open) return;
         open = state.open;
+        if (open) returns.opened();
+        else returns.closed();
         if (open && !state.mounted) store.set({ mounted: true });
         const back = restore;
         restore = true;
@@ -219,9 +231,9 @@ export const popover = definePrimitive({
         requestAnimationFrame(() => {
           if (store.get().open !== open) return;
           if (open && content && opener() !== 'agent') {
-            initialFocus(content).focus({ preventScroll: true });
+            focusInto(content, initialFocus(content));
           }
-          if (!open && back) trigger?.focus({ preventScroll: true });
+          if (!open && back) returns.restore();
         });
       });
     });
@@ -248,6 +260,7 @@ export const popover = definePrimitive({
         presence.see(el);
         content = el;
         const stop = whileOpen(store, () => {
+          returns.opened();
           const own = pushLayer({
             preset: 'popover',
             owner: 'popover',
@@ -262,9 +275,11 @@ export const popover = definePrimitive({
             },
           });
           layer = own;
+          const unreturn = returns.bind(own);
           const unproxy = proxyTab(el, () => trigger);
           return () => {
             own.remove();
+            unreturn();
             if (layer === own) layer = null;
             unproxy();
           };

@@ -7,6 +7,7 @@ import {
   type PositionOptions,
   type ReferenceRect,
 } from '../../behaviors/position';
+import { createReturnFocus } from '../../behaviors/returnFocus';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { mounted } from '../../kernel/mounted';
@@ -277,6 +278,12 @@ export const tour = definePrimitive({
     let unmark: (() => void) | null = null;
     // The step a `start(id)` asked for, read when the open lands.
     let starting: string | undefined;
+    // What was focused at start: a tour has no trigger.
+    let before: Element | null = null;
+    const returns = createReturnFocus({
+      trigger: () => (before instanceof HTMLElement ? before : null),
+      content: () => content,
+    });
 
     const cleanEffect = () => {
       const current = effect;
@@ -564,13 +571,19 @@ export const tour = definePrimitive({
       shown?.stop();
     };
 
+    let unreturn: (() => void) | undefined;
+    const dropLayer = () => {
+      layer?.remove();
+      layer = null;
+      unreturn?.();
+      unreturn = undefined;
+    };
     const refresh = () => {
       const state = store.get();
       if (isShown(state) && !state.backdropMounted) store.set({ backdropMounted: true });
       if (!isShown(state) || !content) {
         hideStep();
-        layer?.remove();
-        layer = null;
+        dropLayer();
         return;
       }
       // Page-level: no logical parent, so no parent-close ever reaches it (R159).
@@ -596,6 +609,7 @@ export const tour = definePrimitive({
           if (reason !== 'parent-close') dismiss(reason, event);
         },
       });
+      unreturn ??= returns.bind(layer);
       if (view?.step === state.step) return;
       hideStep();
       // Set before showing: `showStep` writes the store, which runs this again.
@@ -605,15 +619,13 @@ export const tour = definePrimitive({
     };
 
     ctx.onConnect(() => {
-      const unsubscribe = store.subscribe(refresh);
-      // A tour open at mount routed its step before this subscribed: show it now.
-      refresh();
       // Return focus (O8): to what was focused at start, after the close settles, only where focus
       // is safe to take over (Zag `restoreFocus`), visibly after the keyboard.
       const stopFocus = whileOpen(store, () => {
         const doc = content?.ownerDocument ?? document;
         const win = doc.defaultView ?? window;
-        const before = doc.activeElement;
+        before = doc.activeElement;
+        returns.opened();
         let keyboard = false;
         const onKey = () => {
           keyboard = true;
@@ -627,21 +639,25 @@ export const tour = definePrimitive({
           win.removeEventListener('keydown', onKey, true);
           win.removeEventListener('pointerdown', onPointer, true);
           const box = content;
+          if (!store.get().open) returns.closed();
           setTimeout(() => {
-            if (store.get().open || !(before instanceof HTMLElement) || !before.isConnected) return;
+            if (store.get().open) return;
             const active = doc.activeElement;
             const safe =
               !active || active === doc.body || !!box?.contains(active) || insideActiveTrap(active);
-            if (safe) before.focus({ preventScroll: true, focusVisible: keyboard } as FocusOptions);
+            if (safe) returns.restore({ focusVisible: keyboard });
           });
         };
       });
+      // After the above, which notes what was focused before the first step shows.
+      const unsubscribe = store.subscribe(refresh);
+      // A tour open at mount routed its step before this subscribed: show it now.
+      refresh();
       return () => {
         unsubscribe();
         stopFocus();
         hideStep();
-        layer?.remove();
-        layer = null;
+        dropLayer();
       };
     });
 
@@ -719,8 +735,7 @@ export const tour = definePrimitive({
         return () => {
           if (content === el) {
             hideStep();
-            layer?.remove();
-            layer = null;
+            dropLayer();
             content = null;
           }
           stopExit(el);

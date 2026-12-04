@@ -10,7 +10,9 @@ import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layer
 import { createLazyChildren, type LoadStatus } from '../../behaviors/lazyChildren';
 import { createLoadMore, type ListStatus, type LoadMore } from '../../behaviors/loadMore';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
+import { createReturnFocus } from '../../behaviors/returnFocus';
 import { scrollToItem } from '../../behaviors/scrollToItem';
+import { focusInto } from '../../behaviors/tabbable';
 import { createListboxEngine, type Listbox, noFiltering } from '../../collections/listboxEngine';
 import type { ListData } from '../../collections/listData';
 import { changeDetails } from '../../kernel/changeDetails';
@@ -127,6 +129,8 @@ export interface SelectOptions {
   open?: boolean;
   /** Whether it starts open, uncontrolled. */
   defaultOpen?: boolean;
+  /** Focus on a close that gives it back; default: the trigger, else what had focus before. */
+  finalFocus?: () => HTMLElement | null;
   /** Called once the content has finished animating in (`true`), or out and unmounted (`false`). */
   onOpenChangeComplete?: (open: boolean) => void;
   /** Called before it opens or closes; `details.cancel()` keeps it as it is. */
@@ -484,6 +488,7 @@ export const select = definePrimitive({
   controlled: ['open', 'value'],
   options: {
     onOpenChangeComplete: 'callback',
+    finalFocus: 'action',
     items: 'action',
     allowParentSelection: 'boolean',
     parentLabel: 'action',
@@ -523,6 +528,11 @@ export const select = definePrimitive({
     // Whether the close under way gives focus back to the trigger.
     let restore = true;
     const opener = openedBy(ctx);
+    const returns = createReturnFocus({
+      trigger: () => trigger,
+      content: () => content,
+      finalFocus: () => options().finalFocus?.(),
+    });
     let pending: OpenOn = null;
     // Mounted apply parts; apply mode is on while there is one.
     let applies = 0;
@@ -809,7 +819,8 @@ export const select = definePrimitive({
       pending = null;
       // A trigger click that closes leaves the focus where the press put it (Zag's open
       // `TRIGGER.CLICK` has no `focusTriggerEl`): the trigger, or a chip in it.
-      restore = open || (restoresFocus(reason, event) && !keepsFocus(content, reason, event));
+      restore =
+        open || (restoresFocus(reason, event) && !keepsFocus(content, reason, event, opener()));
       const done = change('open', open, { reason, event, ...close });
       if (!done) restore = true;
       return done;
@@ -998,7 +1009,7 @@ export const select = definePrimitive({
         el.querySelector<HTMLElement>('[data-autofocus],[autofocus]') ??
         stops(el).find(stop => !stop.hasAttribute('data-no-autofocus')) ??
         el;
-      target.focus({ preventScroll: true });
+      focusInto(el, target);
     };
 
     const keydown = (event: KeyboardEvent, el: HTMLElement) => {
@@ -1284,6 +1295,8 @@ export const select = definePrimitive({
         }
         if (state.open === open) return;
         open = state.open;
+        if (open) returns.opened();
+        else returns.closed();
         if (open && !state.mounted) store.set({ mounted: true });
         if (open && applies) startDraft(state.value);
         const back = restore;
@@ -1304,7 +1317,7 @@ export const select = definePrimitive({
           // closing content, then cannot take the focus back into it.
           if (back) {
             requestAnimationFrame(() => {
-              if (!store.get().open) trigger?.focus({ preventScroll: true });
+              if (!store.get().open) returns.restore();
             });
           }
           return;
@@ -1506,6 +1519,7 @@ export const select = definePrimitive({
         presence.see(el);
         content = el;
         const stop = whileOpen(store, () => {
+          returns.opened();
           const own = pushLayer({
             preset: 'popover',
             owner: 'select',
@@ -1518,11 +1532,13 @@ export const select = definePrimitive({
             onDismiss: (reason: DismissReason, event) => setOpen(false, reason, event),
           });
           layer = own;
+          const unreturn = returns.bind(own);
           // R103: only the scroller marked as the top list's pages, never a deeper panel.
           const unbind = loadMore.bind(el, target => target.matches('[data-load-more]'));
           return () => {
             unbind();
             own.remove();
+            unreturn();
             if (layer === own) layer = null;
           };
         });

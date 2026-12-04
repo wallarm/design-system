@@ -603,9 +603,9 @@ Dialog, Drawer, SearchModal and Tour share one kernel stack (`packages/behaviors
 - `tabbable` (ported from UI SDK) finds the stops; `focusTrap` (`trapFocus`) wraps Tab, pulls a
   capture `focusin` outside back unless it lands in a logical child layer (a lab Select inside a
   Dialog) or a persistent layer, and returns focus to `finalFocus` → trigger → the element focused
-  when it activated, only when focus is on the body, inside the closing content or inside an
-  active trap (`insideActiveTrap`); `focusVisible` only after the keyboard (R150). Initial focus
-  lands one frame after open.
+  when it activated, else the nearest element that survived (`returnFocus`), only when focus is on
+  the body, inside the closing content or inside an active trap (`insideActiveTrap`); `focusVisible`
+  only after the keyboard (R150). Initial focus lands one frame after open.
 - `modal` (ported from UI SDK): `lockScroll` and `inertOutside`, ref-counted across nested modals
   and released after the last close (R147, R148). The page is made `inert`, not `aria-hidden`
   (OB-M3): live regions, `[data-announcer]` and persistent layers are never inert, and a lab

@@ -3,10 +3,12 @@
 // menu's own `highlight` stays the only writer.
 import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
+import { createReturnFocus } from '../../behaviors/returnFocus';
 import { createSafeArea } from '../../behaviors/safeArea';
 import { scrollToItem } from '../../behaviors/scrollToItem';
 import { initialApple } from '../../behaviors/shortcut';
 import { bindSlotShortcut, partPropsChanged, shortcutAttr } from '../../behaviors/shortcuts';
+import { focusInto } from '../../behaviors/tabbable';
 import { createListboxEngine, type Listbox, noFiltering } from '../../collections/listboxEngine';
 import { changeDetails } from '../../kernel/changeDetails';
 import { createChange } from '../../kernel/createChange';
@@ -94,6 +96,8 @@ export interface MenuOptions {
   closeOnSelect?: boolean;
   /** Default true; covers outside press and focus outside. */
   closeOnInteractOutside?: boolean;
+  /** Focus on a close that gives it back; default: the trigger, else what had focus before. */
+  finalFocus?: () => HTMLElement | null;
   /** Whether arrows wrap past either end. Default false, as in Ark. */
   loop?: boolean;
   /** An item was selected; `details.cancel()` keeps the menu open. */
@@ -356,6 +360,7 @@ export const menu = definePrimitive({
     onHighlightChange: 'callback',
     closeOnSelect: 'boolean',
     closeOnInteractOutside: 'boolean',
+    finalFocus: 'action',
     loop: 'boolean',
     onSelect: 'callback',
     parent: 'value',
@@ -372,6 +377,11 @@ export const menu = definePrimitive({
     // Whether the close under way gives focus back to the trigger.
     let restore = true;
     const opener = openedBy(ctx);
+    const returns = createReturnFocus({
+      trigger: () => trigger,
+      content: () => content,
+      finalFocus: () => options().finalFocus?.(),
+    });
     // The item a keyboard open highlights once the items are in the page.
     let pending: 'first' | 'last' | null = null;
     let contextTrigger: HTMLElement | null = null;
@@ -494,7 +504,7 @@ export const menu = definePrimitive({
       restore =
         open ||
         ((reason === 'trigger-press' || restoresFocus(reason, event)) &&
-          !keepsFocus(content, reason, event));
+          !keepsFocus(content, reason, event, opener()));
       const done = change('open', open, { reason, event, ...close });
       if (!done) restore = true;
       // Closing one level by key hands the highlight back to its trigger item.
@@ -629,6 +639,7 @@ export const menu = definePrimitive({
         const state = store.get();
         if (state.open === open) return;
         open = state.open;
+        if (open) returns.opened();
         if (open && !state.mounted) store.set({ mounted: true });
         clearTimeout(openTimer);
         openTimer = undefined;
@@ -643,10 +654,12 @@ export const menu = definePrimitive({
           highlight(null, 'close');
           if (state.contextPoint) store.set({ contextPoint: null });
           for (const child of children) if (child.isOpen()) child.setOpen(false, 'parent-close');
+          // After its submenus, so what opens next returns where the root would.
+          returns.closed();
           // A root gives focus back in a microtask, as Zag `focusTrigger`.
           if (!parentMenu() && back) {
             queueMicrotask(() => {
-              if (!store.get().open) trigger?.focus({ preventScroll: true });
+              if (!store.get().open) returns.restore();
             });
           }
         }
@@ -666,7 +679,7 @@ export const menu = definePrimitive({
           // from focus already inside. Items take no tab stop, so they are never picked.
           // Not when an agent opened it: the person's focus stays where it was (R265).
           if (content && !content.contains(document.activeElement) && opener() !== 'agent') {
-            initialFocus(content).focus({ preventScroll: true });
+            focusInto(content, initialFocus(content));
           }
           const first = pending ? listbox.stepKey(pending) : undefined;
           pending = null;
@@ -831,6 +844,7 @@ export const menu = definePrimitive({
         presence.see(el);
         content = el;
         const stop = whileOpen(store, () => {
+          returns.opened();
           const own = pushLayer({
             preset: 'popover',
             owner: 'menu',
@@ -852,8 +866,10 @@ export const menu = definePrimitive({
             },
           });
           layer = own;
+          const unreturn = returns.bind(own);
           return () => {
             own.remove();
+            unreturn();
             if (layer === own) layer = null;
           };
         });

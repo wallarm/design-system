@@ -43,12 +43,17 @@ export function openedBy(
 }
 
 /**
- * Whether a close leaves focus where it is instead of giving it back: an agent's close while the
- * person's focus is outside the content (R265).
+ * Whether a close leaves focus where it is instead of giving it back: an agent's close, or any close
+ * of an overlay an agent opened (`opener`), while the person's focus is outside the content (R265).
  * @internal
  */
-export const keepsFocus = (content: HTMLElement | null, reason: string, event?: Event) =>
-  changeSource(reason, event) === 'agent' &&
+export const keepsFocus = (
+  content: HTMLElement | null,
+  reason: string,
+  event?: Event,
+  opener?: ChangeSource,
+) =>
+  (opener === 'agent' || changeSource(reason, event) === 'agent') &&
   !content?.contains(content.ownerDocument.activeElement);
 
 /** Runs `start` while the overlay is open; the returned cleanup stops it and listening. */

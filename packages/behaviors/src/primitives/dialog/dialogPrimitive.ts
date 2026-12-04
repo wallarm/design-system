@@ -16,9 +16,10 @@ import {
   pushLayer,
 } from '../../behaviors/layers';
 import { inertOutside, lockScroll } from '../../behaviors/modal';
+import { createReturnFocus } from '../../behaviors/returnFocus';
 import { initialApple } from '../../behaviors/shortcut';
 import { bindSlotShortcut, partPropsChanged, shortcutAttr } from '../../behaviors/shortcuts';
-import { initialFocus } from '../../behaviors/tabbable';
+import { focusInto, initialFocus } from '../../behaviors/tabbable';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { mounted } from '../../kernel/mounted';
@@ -72,7 +73,10 @@ export interface DialogOptions extends DismissOptions {
   role?: 'dialog' | 'alertdialog';
   /** Focus on open; default: `[autofocus]`, else the first tabbable, else the content. */
   initialFocus?: () => HTMLElement | null;
-  /** Focus on a modal close; default: the trigger, else what was focused when the trap activated. */
+  /**
+   * Focus on a modal close; default: the trigger, else what was focused when the trap activated. When
+   * none can take it, the nearest element that survived does.
+   */
   finalFocus?: () => HTMLElement | null;
   /** Called when a Close part's `action` threw or rejected. The dialog stays open. */
   onActionError?: (error: unknown) => void;
@@ -162,13 +166,15 @@ const focusable = (el: Element | null | undefined): el is HTMLElement =>
 /**
  * DS `useNonModalFocusReturn`: while a non-modal dialog is open, tracks the page element that last
  * opened it; on close, refocuses it (else the trigger) without scrolling, only when focus was lost
- * with the dialog, and never after a pointer press on the page. Call before the layer is pushed.
+ * with the dialog, and never after a pointer press on the page. When neither can take it, `onward`
+ * finds what can (R357). Call before the layer is pushed.
  */
 function returnNonModal(
   el: HTMLElement,
   ownLayer: () => Layer | null,
   trigger: () => HTMLElement | null,
   reopened: () => boolean,
+  onward: () => void,
 ) {
   const doc = el.ownerDocument;
   const onPage = (node: Node) => {
@@ -197,11 +203,14 @@ function returnNonModal(
     if (pressedOnPage) return;
     queueMicrotask(() => {
       if (reopened()) return;
-      const focused = doc.activeElement;
-      const lost =
-        !focused || focused === doc.body || el.contains(focused) || insideExiting(focused);
+      const lost = () => {
+        const focused = doc.activeElement;
+        return !focused || focused === doc.body || el.contains(focused) || insideExiting(focused);
+      };
+      if (!lost()) return;
       const to = target?.isConnected ? target : trigger();
-      if (lost && to) to.focus({ preventScroll: true });
+      to?.focus({ preventScroll: true });
+      if (lost()) onward();
     });
   };
 }
@@ -247,6 +256,14 @@ export const dialog = definePrimitive({
     let backdrop: HTMLElement | null = null;
     let positioner: HTMLElement | null = null;
     let layer: Layer | null = null;
+    let content: HTMLElement | null = null;
+    // What was focused when the trap activated.
+    let focusedBefore: Element | null = null;
+    const returns = createReturnFocus({
+      trigger: () => [trigger, focusedBefore].find(focusable),
+      content: () => content,
+      finalFocus: () => ctx.options().finalFocus?.(),
+    });
     const opener = openedBy(ctx);
     const setOpen = (
       open: boolean,
@@ -291,7 +308,11 @@ export const dialog = definePrimitive({
         const next = store.get();
         if (next.open === open) return;
         open = next.open;
-        if (!open) endSession();
+        if (open) returns.opened();
+        else {
+          returns.closed();
+          endSession();
+        }
         if (open && !(next.mounted && next.backdropMounted)) {
           store.set({ mounted: true, backdropMounted: true });
         }
@@ -311,7 +332,8 @@ export const dialog = definePrimitive({
       let released = false;
       let parentClosed = false;
       let keyboard = false;
-      let focusedBefore: Element | null = null;
+      focusedBefore = null;
+      returns.opened();
       const reopened = () => store.get().open && el.isConnected;
       const unlisten = listen(doc.defaultView ?? window, {
         keydown: () => {
@@ -328,6 +350,7 @@ export const dialog = definePrimitive({
             () => layer,
             () => trigger,
             reopened,
+            returns.restore,
           );
 
       // Elements kept live over this dialog's inert page (a layer above it); applied at the freeze.
@@ -366,6 +389,7 @@ export const dialog = definePrimitive({
         },
       });
       layer = own;
+      const unreturn = returns.bind(own);
       // The parent getters of children that bound first in this commit resolve now.
       own.sync();
 
@@ -383,11 +407,10 @@ export const dialog = definePrimitive({
       const frame = requestAnimationFrame(() => {
         if (released) return;
         if (!modal) {
-          focusedBefore = doc.activeElement;
           // Not when an agent opened it: the person's focus stays where it was (R265). A modal
           // one still takes it, as the page behind it is inert.
           if (!el.contains(doc.activeElement) && opener() !== 'agent') {
-            (first() ?? initialFocus(el)).focus({ preventScroll: true });
+            focusInto(el, first() ?? initialFocus(el));
           }
           return;
         }
@@ -403,6 +426,7 @@ export const dialog = definePrimitive({
         unlisten();
         untrap?.();
         own.remove();
+        unreturn();
         if (layer === own) layer = null;
         inert?.();
         unlock?.();
@@ -417,8 +441,7 @@ export const dialog = definePrimitive({
           const safe =
             !active || active === doc.body || el.contains(active) || insideActiveTrap(active);
           if (!safe) return;
-          const to = [ctx.options().finalFocus?.(), trigger, focusedBefore].find(focusable);
-          to?.focus({ preventScroll: true, focusVisible: visible } as FocusOptions);
+          returns.restore({ focusVisible: visible });
         });
       };
     };
@@ -489,6 +512,7 @@ export const dialog = definePrimitive({
       },
       bindContent: (el, parent) => {
         presence.see(el);
+        content = el;
         // A closed content still in the page for its exit: focus landing in it is nobody's focus-outside.
         let exiting: (() => void) | null = null;
         const hold = () => {
@@ -503,6 +527,7 @@ export const dialog = definePrimitive({
           stop();
           exiting?.();
           stopExit(el);
+          if (content === el) content = null;
         };
       },
     };

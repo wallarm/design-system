@@ -132,6 +132,9 @@ Not breaking: `(open, details)`, `defaultOpen`, `id` on the root, exported Props
 (`DialogOpenChangeDetails`, `DialogOpenChangeReason`, `<Part>Props`), `className` / rest on the
 inner parts, the `--overlay` and `--positioner` test ids.
 
+Not breaking: a Dialog that closes after its trigger was removed or disabled moves
+focus to what followed it; DS drops focus to the page (R357).
+
 ## drawer-api (Drawer)
 
 | id | Before → after | Codemod | Consumer uses |
@@ -155,6 +158,9 @@ Not breaking: `onResizeStart()` gets a `{ event }` details argument (an extra ar
 `DrawerResizeHandleProps`, `className` / rest on the inner parts, the `--overlay` and
 `--positioner` test ids.
 
+Not breaking: a Drawer that closes after its trigger was removed or disabled moves
+focus to what followed it; DS drops focus to the page (R357).
+
 ## search-modal-api (SearchModal)
 
 | id | Before → after | Codemod | Consumer uses |
@@ -169,6 +175,9 @@ Not breaking: `onOpenChange(open, details)`, `onSelect(details)` and `onQueryCha
 (extra args), `defaultOpen`, `query` / `defaultQuery`, `autoHighlight`, item `value`, content
 `aria-label` (default "Search"), a consumer `onChange` on `SearchModalInput`, exported Props and
 details types.
+
+Not breaking: a SearchModal that closes after its trigger was removed or disabled moves
+focus to what followed it; DS drops focus to the page (R357).
 
 ## toast-api (Toast)
 
@@ -210,6 +219,9 @@ All rows report-only: 0 consumer uses (recon `tour.md`).
 Not breaking: `beaconStepEffect`, `BeaconStepEffectOptions`, `waitForStepEvent`,
 `WaitForStepEventOptions`, `TourClose` / `TourCloseProps` (but `asChild`, T12), `closeOnInteractOutside`, a
 `<TourClose>` child replacing the default X, native attributes on actions, the DS test ids.
+
+Not breaking: a Tour that closes after what it started from was removed or disabled moves
+focus to what followed it; DS drops focus to the page (R357).
 
 ## date-values (DS barrel, package)
 
@@ -300,6 +312,9 @@ and the test-id cascade, `allowUnavailable` default, `CalendarResetButton` / `Ca
 `CalendarInputHeader` take div attributes and `data-testid`. Behavior notes in
 `Calendar/API.md` (OB-C2, OB-C5–OB-C17 and OB-D2 fixed; OB-C1, OB-C4, OB-D3 and the R174
 conventions copied; the read-only stories start closed).
+
+Not breaking: a Calendar popover that closes after its trigger was removed or disabled moves
+focus to what followed it; DS drops focus to the page (R357).
 
 ## date-range-input-api (DateRangeInput)
 
@@ -520,6 +535,9 @@ picker closing on a pick or an action) are absent from the public union, since n
 API sends them; the `parent-close` reason: a popover gets one close callback when its logical
 parent (a lab Dialog or Drawer) closes (step 10).
 
+Not breaking: a Popover that closes after its trigger was removed or disabled moves
+focus to what followed it; DS drops focus to the page (R357).
+
 ## overflow-tooltip-api (OverflowTooltip, report-only)
 
 | id | Before → after | Codemod | Consumer uses |
@@ -554,6 +572,9 @@ one close callback when its parent menu or its logical parent (a lab Dialog or D
 `…ItemDescriptionProps`, `…ItemIconProps`, `…ItemIndicatorProps`, `…ItemTextProps`,
 `…ShortcutProps`).
 
+Not breaking: a DropdownMenu that closes after its trigger was removed or disabled moves
+focus to what followed it; DS drops focus to the page (R357).
+
 ## select-api (Select, SelectSearchInput, FilterCascade)
 
 | id | Before → after | Codemod | Consumer uses |
@@ -583,6 +604,9 @@ The `parent-close` reason: a Select gets one close callback when its logical par
 or Drawer) closes (step 10). Apply and Cancel share
 `action-press`; an Apply that commits a changed draft also reports `onValueChange`, but an Apply
 that commits nothing is indistinguishable from Cancel (neither reported a reason in DS).
+
+Not breaking: a Select that closes after its trigger was removed or disabled moves
+focus to what followed it; DS drops focus to the page (R357).
 
 ## tree-api (TreeView)
 
