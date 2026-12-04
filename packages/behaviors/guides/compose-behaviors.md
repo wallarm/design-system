@@ -1,0 +1,176 @@
+# Compose Behaviors
+
+A behavior is one job a component does — one tab stop with arrow keys, a selection, an overlay that closes on Escape — written once as a function of the primitive's context. A primitive composes several, and each keeps its rules: you wire them together in `api` and the slots, and never re-implement one.
+
+| Job | Behavior | Wire it in |
+| --- | --- | --- |
+| One tab stop, arrows, Home/End, typeahead | `createRovingFocus(ctx, { key })` | item `bind` (`register`), `on.keydown`, `attrs` (`tabIndex`) |
+| Single or multiple selection with Shift ranges | `createSelection(ctx, { key, mode })` | item `press`, `attrs` (`isSelected`) |
+| Open items (accordion, tree) | `createDisclosure(ctx, { key, multiple, collapsible })` | trigger `press` |
+| Escape, outside press, nesting, `--layer-index` | `pushLayer({ preset, element, onDismiss })` | content `bind` while open |
+| Stay mounted until the exit animation ends | `whenExitEnds(el, done)` | content `bind`, after a close |
+| Focus kept inside a modal | `trapFocus`, `inertOutside`, `lockScroll` | content `bind` while open |
+| Positioning next to a trigger | `autoPosition` | positioner `bind` |
+
+The [behavior pages](../behaviors/) list every option.
+
+## A Tag Picker
+
+This primitive composes four behaviors: a trigger opens a list (a layer that closes on Escape and outside presses), the list keeps one tab stop (roving focus), its options toggle (multiple selection), and the list stays in the page until its exit animation ends (presence).
+
+```ts title="tagPicker.ts"
+import {
+  type ChangeDetails,
+  createChange,
+  createRovingFocus,
+  createSelection,
+  type DismissReason,
+  definePrimitive,
+  type Layer,
+  pushLayer,
+  slotProps,
+  whenExitEnds,
+} from '@wallarm-org/behaviors';
+
+export type TagPickerOpenReason = 'trigger-press' | DismissReason;
+
+export interface TagPickerOptions {
+  value?: string[];
+  defaultValue?: string[];
+  onValueChange?: (value: string[], details: ChangeDetails) => void;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean, details: ChangeDetails<TagPickerOpenReason>) => void;
+}
+
+export interface TagPickerState {
+  value: string[];
+  open: boolean;
+  /** In the page: while open, and after a close until the exit animation ends. */
+  mounted: boolean;
+  stop: string | null;
+}
+
+export const tagPicker = definePrimitive({
+  name: 'tag-picker',
+  state: (options: TagPickerOptions): TagPickerState => {
+    const open = options.open ?? options.defaultOpen ?? false;
+    return { value: options.value ?? options.defaultValue ?? [], open, mounted: open, stop: null };
+  },
+  controlled: ['value', 'open'],
+  options: { value: 'list', open: 'boolean' },
+  api: ctx => {
+    const change = createChange(ctx);
+    let trigger: HTMLElement | null = null;
+    const setOpen = (open: boolean, reason: TagPickerOpenReason, event?: Event) =>
+      change('open', open, { reason, event });
+    // An open shows the list at once; a close keeps it until `whenExitEnds` (below).
+    ctx.onConnect(() =>
+      ctx.store.subscribe(() => {
+        const { open, mounted } = ctx.store.get();
+        if (open && !mounted) ctx.store.set({ mounted: true });
+      }),
+    );
+    return {
+      setOpen,
+      roving: createRovingFocus(ctx, { key: 'stop', typeahead: () => true }),
+      selection: createSelection(ctx, { key: 'value', mode: () => 'multiple' }),
+      bindTrigger(el: HTMLElement) {
+        trigger = el;
+        return () => {
+          trigger = null;
+        };
+      },
+      bindContent(el: HTMLElement) {
+        let layer: Layer | null = null;
+        let stopExit: (() => void) | undefined;
+        const sync = () => {
+          const { open } = ctx.store.get();
+          if (open && !layer) {
+            stopExit?.();
+            layer = pushLayer({
+              preset: 'popover',
+              owner: 'tag-picker',
+              element: el,
+              inside: () => (trigger ? [trigger] : []),
+              onDismiss: (reason, event) => setOpen(false, reason, event),
+            });
+          } else if (!open && layer) {
+            layer.remove();
+            layer = null;
+            stopExit = whenExitEnds(el, () => ctx.store.set({ mounted: false }));
+          }
+        };
+        sync();
+        const unsubscribe = ctx.store.subscribe(sync);
+        return () => {
+          unsubscribe();
+          stopExit?.();
+          layer?.remove();
+        };
+      },
+    };
+  },
+  agent: {
+    actions: {
+      setOpen: (api, open: boolean) => api.setOpen(open, 'trigger-press'),
+      setValue: (api, value: string[]) => api.selection.set(value),
+    },
+    closed: true,
+    reveals: true,
+  },
+  slots: {
+    root: {},
+    trigger: {
+      role: 'button',
+      focus: 'native',
+      attrs: (state, view) => ({
+        type: 'button',
+        'aria-haspopup': 'listbox',
+        'aria-expanded': state.open,
+        'aria-controls': state.mounted ? view.id('content') : undefined,
+      }),
+      press: (ctx, event) => ctx.api.setOpen(!ctx.store.get().open, 'trigger-press', event),
+      bind: (el, ctx) => ctx.api.bindTrigger(el),
+    },
+    content: {
+      role: 'listbox',
+      present: state => state.mounted,
+      attrs: (state, view) => ({
+        id: view.id('content'),
+        'aria-multiselectable': true,
+        'data-state': state.open ? 'open' : 'closed',
+      }),
+      bind: (el, ctx) => ctx.api.bindContent(el),
+    },
+    option: {
+      role: 'option',
+      focus: 'roving',
+      props: slotProps<{ value: string }>({ value: true }),
+      attrs: (state, view) => ({
+        'aria-selected': view.api.selection.isSelected(String(view.key)),
+        tabIndex: view.api.roving.tabIndex(state.stop, String(view.key)),
+      }),
+      press: (ctx, event) => ctx.api.selection.press(String(ctx.key), event),
+      on: { keydown: (event, ctx) => ctx.api.roving.keydown(event) },
+      bind: (el, ctx) => ctx.api.roving.register(String(ctx.key), el, { disabled: false }),
+    },
+  },
+});
+```
+
+How the pieces meet:
+
+- **One store.** Every behavior writes its own key: roving focus `stop`, selection `value`, the primitive `open` and `mounted`. `createChange` and `createSelection` both go through `on<Key>Change`, so a parent controls either key and can `cancel()` any change.
+- **Layers own dismissal.** `pushLayer` decides whether Escape, an outside press or focus leaving belongs to this layer or to one nested in it — a menu opened from inside the list closes first. The trigger counts as inside, so pressing it toggles instead of dismissing and reopening.
+- **Presence.** `mounted` outlives `open`: the content renders while `data-state="closed"` runs its exit animation, and `whenExitEnds` unmounts it after. Under reduced motion or in jsdom nothing animates, and it unmounts at once.
+- **Agents.** `closed: true` tells the agent bridge to open the picker before acting inside, and `reveals: true` that opening it shows other components.
+
+## Pick a Behavior Before Writing One
+
+Before writing a handler, look for the behavior: `createTreeNavigation` for a tree's keys, `createTypeahead` for type-to-find, `createVirtualizer` for long lists, `createMove` and `createResize` for direct manipulation, `holdToRepeat` for steppers, `announce` for text a screen reader must hear. When the same interaction repeats in several components, write it once in their shape: `create<Thing>(ctx, options)` returning what `api` and the slots need, binding through a slot's `bind` with a cleanup.
+
+## Next
+
+- [Customize a Behavior](customize-a-behavior.md): change one of these behaviors' rules.
+- [Build a Component](build-a-component.md): render a primitive, style it, check it.

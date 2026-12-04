@@ -136,6 +136,12 @@ Ported files (keep this list current):
 - `src/testing/patternLists.ts`, from `packages/core/src/testing/pattern-lists.ts`; fixes from 64223f12: 203f75c1, 83c18633, 0406bb16
 - `src/testing/patternPopups.ts`, from `packages/core/src/testing/pattern-popups.ts`; fixes from 64223f12: 203f75c1, a63834dc
 - `src/tests/docs/render.ts`, from `apps/docs/lib/page-markdown.ts` (the page skeleton, `rowList` and `firstSentence`) (at `64223f12`)
+- `guides/define-a-primitive.md` (at `64223f12`), from `apps/docs/content/docs/core/kernel/define-a-primitive.mdx` (its outline; the rating is ours)
+- `guides/customize-a-behavior.md` (at `64223f12`), from `apps/docs/content/docs/core/customize-a-behavior.mdx` (onto our rating, roving focus and React parts)
+- `guides/overlays-from-other-code.md` (at `64223f12`), from `apps/docs/content/docs/core/behaviors/bind-layer.mdx` (the persistent layer and "Overlays From Other Code" sections)
+- `guides/build-a-component.md` (at `64223f12`), from `packages/core/skills/ui-sdk/references/create-component.md` (the read-first list and the spec checklist) and `apps/docs/content/docs/core/build-a-component.mdx`
+- `guides/testing.md` (at `64223f12`), from `packages/core/skills/ui-sdk/references/testing.md` (the tool table, break it on purpose and the jsdom section)
+- `guides/agents.md` (at `64223f12`), from `apps/docs/content/docs/agents/connect-an-agent/{index,your-components}.mdx` (the bridge and the marks)
 - The Behaviors Lab virtualizer story (`packages/design-system/src/lab/primitives/Virtualizer.stories.tsx`, `Ledger`), from `examples/behaviors/react/virtualizer.tsx`
 - The Behaviors Lab canvas examples (`packages/design-system/src/lab/Canvas/examples/`), from `examples/behaviors/react/`, and the lab `Canvas` (`packages/design-system/src/lab/Canvas/`), from `examples/experiments/react/canvas.tsx`
 

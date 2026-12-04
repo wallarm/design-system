@@ -140,6 +140,7 @@ export function renderReadme(meta: BehaviorsMetadata): string {
       'Behaviors',
       meta.behaviors.map(b => `- [${b.name}](behaviors/${b.name}.md)`).join('\n'),
     ),
+    section('Guides', meta.guides.map(g => `- [${g.title}](guides/${g.topic}.md)`).join('\n')),
   ]
     .filter(Boolean)
     .join('\n');

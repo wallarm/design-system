@@ -1,0 +1,92 @@
+# Forms
+
+A form control needs a label that names it, a description and an error that describe it, and its `disabled`, `required`, `readOnly` and `invalid` states said in both HTML and ARIA. The `field` primitive ties these together, `fieldSet` groups fields, and `nativeField` joins a plain input to the kernel so the agent bridge and `observe` see it.
+
+## A Field Around a Native Control
+
+`FieldRoot` finds the native control inside it (an `input`, `select`, `textarea`, or an element with a control role like `combobox` or `slider`) and writes what it needs: the `id` the label's `for` names, `aria-describedby` for the description, `aria-errormessage` and `aria-invalid` while invalid, and `required`, `disabled`, `readOnly`. References only ever name parts that are mounted, so a description that comes and goes never leaves a dangling id. It finds the control a microtask after mount and again on each change inside it, so a test waits for it (`findByRole`).
+
+```tsx title="EmailField.tsx"
+import {
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldRoot,
+  useNativeField,
+} from '@wallarm-org/behaviors/react';
+
+export function EmailField({ error }: { error?: string }) {
+  const join = useNativeField();
+  return (
+    <FieldRoot required invalid={Boolean(error)}>
+      <FieldLabel>Email</FieldLabel>
+      <input type='email' name='email' ref={join} />
+      <FieldDescription>We never share it.</FieldDescription>
+      {error && <FieldError>{error}</FieldError>}
+    </FieldRoot>
+  );
+}
+```
+
+- `invalid` sets `aria-invalid` on the control and `data-invalid` on every part; the error part then describes the control. Keep validation in your form library: the field shows its result.
+- Every part gets `data-disabled`, `data-invalid`, `data-required` and `data-readonly`, so a recipe styles the label, the description and the control from the same state.
+- `useNativeField()` returns a stable ref callback that joins the input to the kernel (the `nativeField` primitive) without changing its markup or behavior: an agent can now read and fill it, and `observe` reports its changes with their source.
+
+## A Control of Your Own
+
+A control that isn't a native element — a primitive's input part, or a composite — reads the field's state and registers itself, so the root stops writing to the DOM and the control renders the attributes itself:
+
+```tsx title="TokenInput.tsx"
+import type { ComponentProps, Ref } from 'react';
+import { fieldControlAttrs } from '@wallarm-org/behaviors';
+import { useFieldState } from '@wallarm-org/behaviors/react';
+
+export function TokenInput(props: ComponentProps<'input'>) {
+  const field = useFieldState((state, api, id) => ({
+    attrs: fieldControlAttrs(state, id),
+    adopt: api.adopt,
+  }));
+  return (
+    <input
+      {...(field?.attrs as ComponentProps<'input'>)}
+      {...props}
+      ref={field?.adopt as Ref<HTMLInputElement>}
+    />
+  );
+}
+```
+
+`fieldControlAttrs(state, id)` is the whole contract: the control's `id`, its `aria-describedby`, `aria-errormessage` and `aria-invalid`, its `data-*` states and the native `required`, `disabled` and `readOnly`. Your own props go after it, so they win. `useFieldState` returns `undefined` outside a field, and the control renders as a plain input.
+
+Primitives with a form value of their own submit it through a native element part: `SelectHiddenSelect`, `DateInputHiddenInput`, `FileInputHiddenInput`, `OtpInputHiddenInput`, `SliderHiddenInput` (and `numberInput`'s input is itself native). Render that part with a `name`, and the value submits with the form, resets with it and takes part in its validation; don't add a hidden input of your own.
+
+## A Group of Fields
+
+`FieldSetRoot` is a native `<fieldset>`, so `disabled` on it disables every native control inside, as browsers do. `FieldSetLegend` names the group, and `FieldSetDescription` and `FieldSetError` describe it.
+
+```tsx title="Address.tsx"
+import {
+  FieldLabel,
+  FieldRoot,
+  FieldSetLegend,
+  FieldSetRoot,
+  useNativeField,
+} from '@wallarm-org/behaviors/react';
+
+export function Address({ disabled }: { disabled: boolean }) {
+  const join = useNativeField();
+  return (
+    <FieldSetRoot disabled={disabled}>
+      <FieldSetLegend>Shipping address</FieldSetLegend>
+      <FieldRoot>
+        <FieldLabel>Street</FieldLabel>
+        <input name='street' ref={join} />
+      </FieldRoot>
+    </FieldSetRoot>
+  );
+}
+```
+
+## Agents and Forms
+
+A field's label is how the agent bridge names its control (`snapshot` lists it as `{ label: 'Email', value: '' }`), so an unlabeled control is one an agent can't find. Mark a password or token with `data-agent-secret` and its value reaches the model as `"[redacted]"`; mark a field only a person may submit with `data-agent-human`. See [Agents](agents.md).

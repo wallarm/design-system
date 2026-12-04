@@ -4,7 +4,7 @@
 // TypeScript 7 has no JS API, so the program is ts-morph's (its bundled TypeScript).
 
 import { type Symbol as MorphSymbol, type Node, SyntaxKind, type Type } from 'ts-morph';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join, relative, sep } from 'node:path';
 import * as core from '../../index';
 import type { Primitive } from '../../kernel/definePrimitive';
@@ -354,7 +354,28 @@ export async function buildMetadata(root: string): Promise<BehaviorsMetadata> {
     version,
     primitives: primitives.sort((a, b) => a.name.localeCompare(b.name)),
     behaviors: behaviors.sort((a, b) => a.name.localeCompare(b.name)),
-    guides: [],
+    guides: readGuides(root),
     schemas: { listData: core.LIST_DATA_SCHEMA, menuData: core.MENU_DATA_SCHEMA },
   };
+}
+
+/**
+ * The hand-written guides, `guides/<topic>.md` (X-16): topic is the file name (what MCP
+ * `get_behaviors_guide(topic)` takes), title its `# ` heading, text the Markdown after it (a port
+ * header comment, an HTML comment on line 1, is left out with the heading).
+ */
+function readGuides(root: string): BehaviorsMetadata['guides'] {
+  const dir = join(root, 'guides');
+  return readdirSync(dir)
+    .filter(name => name.endsWith('.md'))
+    .sort()
+    .map(name => {
+      const body = readFileSync(join(dir, name), 'utf8').replace(/^<!--.*-->\n/, '');
+      const title = /^# (.+)$/m.exec(body)?.[1] ?? '';
+      return {
+        topic: basename(name, '.md'),
+        title,
+        text: body.replace(/^# .+\n+/, '').trim(),
+      };
+    });
 }

@@ -1,0 +1,117 @@
+<!-- // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified. -->
+# Agents
+
+`@wallarm-org/behaviors/agent` lets an AI agent operate the page the way a person does, through each component's own api: no screenshot, no page snapshot, no synthetic click. It sees every live behaviors component — React parts, `mount`ed ones, plain inputs joined with `useNativeField` — with its label and state, and every change it makes reports the source `'agent'`, so callbacks, history and analytics tell it apart from a person.
+
+## The Bridge
+
+`createAgent({ allow })` returns three methods that are also its tools:
+
+- `snapshot()` lists what's on the page: `[{ ref: 'c1', component: 'checkbox', label: 'Send a weekly digest', checked: false, actions: ['setChecked'] }]`.
+- `act({ steps })` runs steps through each component's `agent.actions`, in order, and resolves with what each did, what opened, what appeared and each field's value. A ref may be a `ref` from the snapshot or a label.
+- `query({ text, within, kind })` finds components and list items, like a select's options, without listing the whole page.
+
+```ts title="assistant.ts"
+import { agentTools, createAgent } from '@wallarm-org/behaviors/agent';
+
+// Create it before the page renders: it hears components as they're made.
+export const agent = createAgent({
+  // A step on something marked `data-agent-confirm` waits for this answer.
+  allow: step => (step.confirm ? window.confirm(step.confirm) : true),
+});
+
+/** The tools as JSON Schema, for a model API's `tools` parameter. */
+export const tools = agentTools;
+
+export async function subscribeToDigest() {
+  const outcome = await agent.act({
+    steps: [
+      { ref: 'Send a weekly digest', action: 'setChecked', args: [true] },
+      { ref: 'Save', action: 'press' },
+    ],
+  });
+  if (!outcome.ok) throw new Error(outcome.error?.message);
+}
+```
+
+`registerTools(agent, { allow })` also registers the three tools with the browser's own agent through WebMCP (`document.modelContext`), where the browser has it; `allow` is required there, since that agent isn't one you wrote.
+
+## What a Primitive Tells It
+
+A primitive's `agent` key is the whole surface ([Define a Primitive](define-a-primitive.md#agents)):
+
+- `actions` — what an agent may do, each an adapter over `api`: `setValue: (api, value: string) => api.selection.set([value])`. Controlled keys also get `set<Key>` from the option schema, checked against the option's kind.
+- `read(state, api)` — extra state it may read; `items(api, state)` — the options of a list.
+- `closed: true` — it opens before an agent acts inside (a select, a menu); `reveals: true` — opening it shows other components (an overlay's content); `shown(state)` — whether it's showing now.
+- `secret: true` — its value never reaches the model (a password); `commitsItself: true` — it fires its own commit, like an OTP input when its last cell fills.
+
+The root's accessible name is the component's label, so name every component: an unnamed one is an agent's guess.
+
+## Marks
+
+The marks an app writes on its own elements decide what an agent may do alone. People see no difference: the marks change no behavior, style or ARIA. Each covers its element and everything inside it.
+
+| Mark | Means |
+| --- | --- |
+| `data-agent-confirm="Send the invoice?"` | A step here waits for `allow`, which sees the text as `step.confirm` |
+| `data-agent-human` | Only a person may change it, whatever `allow` answers |
+| `data-agent-hidden` | Agents never see what's inside |
+| `data-agent-secret` | Values inside read `"[redacted]"` |
+
+```tsx title="Billing.tsx"
+import { SwitchControl, SwitchInput, SwitchLabel, SwitchRoot } from '@wallarm-org/behaviors/react';
+
+export function Billing() {
+  return (
+    <section aria-label='Billing' data-agent-confirm='Change how this account is billed?'>
+      <SwitchRoot defaultChecked={false}>
+        <SwitchInput />
+        <SwitchControl />
+        <SwitchLabel>Pay yearly</SwitchLabel>
+      </SwitchRoot>
+    </section>
+  );
+}
+```
+
+A misspelled mark warns `WDS-B050` in development. A confirm that only a person may answer is `confirm({ requiresHuman: true })` — see [Controllers](controllers.md#ask-a-question).
+
+## Provenance and Analytics
+
+Every change an agent makes carries `details.source === 'agent'` into `on<Key>Change`, `on<Key>Commit`, controllers and `observe`. Agent changes are announced politely, and a popup an agent opens doesn't take the person's focus.
+
+For analytics, every `act` step dispatches `wds:agent-action` (`AGENT_ACTION_EVENT`) from the component's element, bubbling and composed. Its detail is `{ source: 'agent', component, action, reason, ok, canceled }` — never the step's arguments or values — and `event.target.closest('[data-analytics-id]')` finds the app's own analytics attributes. A press the bridge makes is a real click, so document-level click capture must skip it with `isAgentEvent(event)`; otherwise an agent's press counts as a person's:
+
+```ts title="analytics.ts"
+import { AGENT_ACTION_EVENT, type AgentActionDetail, isAgentEvent } from '@wallarm-org/behaviors/agent';
+
+export function trackClicks(send: (name: string, data: Record<string, unknown>) => void) {
+  const onClick = (event: MouseEvent) => {
+    if (isAgentEvent(event)) return;
+    const target = (event.target as Element | null)?.closest('[data-analytics-id]');
+    if (target) send('click', { id: target.getAttribute('data-analytics-id') });
+  };
+  const onAgentAction = (event: Event) => {
+    const detail = (event as CustomEvent<AgentActionDetail>).detail;
+    const target = (event.target as Element | null)?.closest('[data-analytics-id]');
+    send('agent-action', { id: target?.getAttribute('data-analytics-id'), ...detail });
+  };
+  document.addEventListener('click', onClick, true);
+  document.addEventListener(AGENT_ACTION_EVENT, onAgentAction);
+  return () => {
+    document.removeEventListener('click', onClick, true);
+    document.removeEventListener(AGENT_ACTION_EVENT, onAgentAction);
+  };
+}
+```
+
+## Watch, Undo, Preview
+
+- `observe(listener, { within, live })` hears every change to a component, from a person or an agent, with its name, reason, source and the value before. A change made in steps and then committed (a slider's drag) comes once, at the commit, unless `live: true`.
+- `elementOf(ref)` is a component's element, for a highlight around what an agent just changed.
+- `createHistory(agent)` records changes and puts the page back: `seek(n)`, and `undoSource('agent')` for only what the agent did. `describeEntry(entry)` says one in words: "Agent set Region to Frankfurt".
+- `stageChanges(agent, changes)` shows an agent's suggestion on the real controls and returns `revert()`, which puts back what each control had.
+
+## Test It
+
+`mount(...).asAgent(run)` and `createAgent()` work in jsdom: render the page, `await agent.act(...)`, and assert the outcome and the sources the callbacks saw. A component that passes `checkComponent` is named, so the bridge can find it.

@@ -1,13 +1,14 @@
 /**
  * Docs generator (R317): writes `docs/llms.txt`, `docs/README.md`, a page per primitive and per
- * behavior, and `dist/metadata/behaviors.json`, from the docs model (`src/tests/docs`).
+ * behavior, the hand-written `guides/*.md` copied as they are to `docs/guides/`, and
+ * `dist/metadata/behaviors.json`, from the docs model (`src/tests/docs`).
  *
  * Usage: tsx scripts/docs.ts [--check]
  * `--check` writes nothing; it exits 1 when TSDoc the docs need is missing (`missingDocs`) or a
  * page is over its budget (llms.txt 30 000 bytes, a page 15 000 bytes).
  */
 
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { buildMetadata, missingDocs } from '../src/tests/docs/model';
 import {
@@ -28,6 +29,13 @@ const pages = new Map<string, string>([
   ['docs/README.md', renderReadme(meta)],
   ...meta.primitives.map(p => [`docs/primitives/${p.name}.md`, renderPrimitive(p)] as const),
   ...meta.behaviors.map(b => [`docs/behaviors/${b.name}.md`, renderBehavior(b)] as const),
+  ...meta.guides.map(
+    g =>
+      [
+        `docs/guides/${g.topic}.md`,
+        readFileSync(path.join(ROOT, 'guides', `${g.topic}.md`), 'utf8'),
+      ] as const,
+  ),
 ]);
 
 const size = (text: string) => Buffer.byteLength(text);
