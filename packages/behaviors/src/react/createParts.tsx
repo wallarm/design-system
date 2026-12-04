@@ -55,10 +55,10 @@ export type PartProps<E extends Tag, SlotProps = Record<never, never>> = Omit<
   ComponentPropsWithRef<E>,
   keyof SlotProps
 > &
-  SlotProps & { asChild?: boolean; 'data-testid'?: string };
+  SlotProps & { asChild?: boolean | undefined; 'data-testid'?: string | undefined };
 
 /** The props of a root with no element (`root: null`): only children and the test-id base. */
-type BareProps<O> = O & { children?: ReactNode; 'data-testid'?: string };
+type BareProps<O> = O & { children?: ReactNode; 'data-testid'?: string | undefined };
 
 /**
  * The root takes the primitive's options (and `ids`, overriding generated ids per slot, and a
