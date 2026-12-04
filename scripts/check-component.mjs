@@ -1,6 +1,7 @@
 // `pnpm check:component <path>`: a component's one-shot checks (tier 2, L4-01).
 // Plain Node so it runs before any build: the owning package's tests that call
-// `checkComponent(`, then `compiler:audit` when the package has it, then biome.
+// `checkComponent(`, then `compiler:audit` when the package has it, then biome, then
+// axe on the component's stories when Storybook runs.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -25,6 +26,7 @@ export function planFor(target, root) {
     readFileSync(join(pkgDir, test), 'utf8').includes('checkComponent('),
   );
   const filter = ['pnpm', '--filter', pkg.name];
+  const path = relative(root, abs);
   return {
     pkgDir,
     pkgName: pkg.name,
@@ -36,10 +38,18 @@ export function planFor(target, root) {
       pkg.scripts?.['compiler:audit']
         ? { name: 'compiler:audit', cmd: [...filter, 'compiler:audit'] }
         : { name: 'compiler:audit', cmd: null, why: `${pkg.name} has no compiler:audit script` },
-      { name: 'biome', cmd: ['pnpm', 'exec', 'biome', 'check', relative(root, abs)] },
-      { name: 'axe', cmd: null, why: 'axe runs from phase 4 (X-06)' },
+      { name: 'biome', cmd: ['pnpm', 'exec', 'biome', 'check', path] },
+      { name: 'axe', cmd: ['node', 'scripts/check-axe.mjs', path] },
     ],
   };
+}
+
+export function resultFor(step, run) {
+  if (run.status === 0) return { name: step.name, status: 'pass', detail: '' };
+  if (step.name === 'axe' && run.status === 3) {
+    return { name: step.name, status: 'skip', detail: run.stderr.trim() };
+  }
+  return { name: step.name, status: 'fail', detail: run.error?.message ?? `exit ${run.status}` };
 }
 
 export function formatSummary(results) {
@@ -67,10 +77,15 @@ function main(target) {
       return { name: step.name, status, detail: step.why };
     }
     process.stdout.write(`\n> ${step.cmd.join(' ')}\n`);
-    const run = spawnSync(step.cmd[0], step.cmd.slice(1), { cwd: root, stdio: 'inherit' });
-    const ok = run.status === 0;
-    const detail = ok ? '' : (run.error?.message ?? `exit ${run.status}`);
-    return { name: step.name, status: ok ? 'pass' : 'fail', detail };
+    const run = spawnSync(step.cmd[0], step.cmd.slice(1), {
+      cwd: root,
+      encoding: 'utf8',
+      // axe says on stderr why it was skipped.
+      stdio: ['inherit', 'inherit', step.name === 'axe' ? 'pipe' : 'inherit'],
+    });
+    const result = resultFor(step, run);
+    if (result.status === 'fail' && run.stderr) process.stderr.write(run.stderr);
+    return result;
   });
   process.stdout.write(`\n${formatSummary(results)}\n`);
   return results.some(result => result.status === 'fail') ? 1 : 0;
