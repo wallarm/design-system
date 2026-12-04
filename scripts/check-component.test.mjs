@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { formatSummary, planFor } from './check-component.mjs';
+import { formatSummary, planFor, resultFor } from './check-component.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
@@ -67,13 +67,18 @@ test('a file whose tests never call checkComponent( gets no checkComponent comma
   );
 });
 
-test('axe is always skipped until phase 4', () => {
-  const plan = planFor('packages/behaviors/src/testing/checkComponent.ts', root);
-  assert.deepEqual(plan.steps.at(-1), {
+test('axe runs last, and is skipped when it has nothing to run on', () => {
+  const axe = planFor('packages/design-system/src/lab/Popover', root).steps.at(-1);
+  assert.deepEqual(axe, {
     name: 'axe',
-    cmd: null,
-    why: 'axe runs from phase 4 (X-06)',
+    cmd: ['node', 'scripts/check-axe.mjs', 'packages/design-system/src/lab/Popover'],
   });
+  const stderr = 'no Storybook at http://localhost:6007\n';
+  const lines = run => formatSummary([resultFor(axe, run)]).split('\n');
+  assert.equal(lines({ status: 3, stderr })[0], 'SKIP axe - no Storybook at http://localhost:6007');
+  assert.match(lines({ status: 1, stderr: '' })[0], /^FAIL axe/);
+  assert.equal(lines({ status: 0, stderr: '' })[0], 'PASS axe');
+  assert.equal(resultFor({ name: 'biome' }, { status: 3 }).status, 'fail');
 });
 
 test('formatSummary prints one line per step and counts failures', () => {
@@ -81,7 +86,7 @@ test('formatSummary prints one line per step and counts failures', () => {
     { name: 'checkComponent', status: 'pass', detail: '1 test file' },
     { name: 'compiler:audit', status: 'fail', detail: 'exit 1' },
     { name: 'biome', status: 'pass', detail: '' },
-    { name: 'axe', status: 'skip', detail: 'axe runs from phase 4 (X-06)' },
+    { name: 'axe', status: 'skip', detail: 'no Storybook at http://localhost:6007' },
   ];
   const lines = formatSummary(results).split('\n');
   assert.equal(lines.length, 5);
