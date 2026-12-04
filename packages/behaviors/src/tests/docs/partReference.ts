@@ -18,7 +18,8 @@ export interface PartRef {
   vars: string[];
 }
 
-const STATE = /^data-[a-z][a-z0-9-]*$/;
+// `data-slot` is the part's name, not a state (the listbox engine reads it for a dev warning).
+const STATE = /^data-(?!slot$)[a-z][a-z0-9-]*$/;
 const VAR = /^--[a-z][a-z0-9-]*$/;
 // A variable declared inside a style string, like `left:4px;--canvas-zoom:${zoom}`.
 const STYLE_VAR = /(?:^|;)\s*(--[a-z][a-z0-9-]*)\s*:/g;

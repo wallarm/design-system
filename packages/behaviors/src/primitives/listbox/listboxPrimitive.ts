@@ -4,8 +4,15 @@ import {
   type ListPagingOptions,
 } from '../../behaviors/listPaging';
 import type { ListStatus } from '../../behaviors/loadMore';
-import { createRovingFocus, type RovingDatum } from '../../behaviors/rovingFocus';
-import { createSelection, type SelectionReason } from '../../behaviors/selection';
+import { createRovingFocus, type RovingDatum, type RovingFocus } from '../../behaviors/rovingFocus';
+import { createSelection, type Selection, type SelectionReason } from '../../behaviors/selection';
+import {
+  createListboxEngine,
+  type Listbox,
+  type ListEntry,
+  noFiltering,
+} from '../../collections/listboxEngine';
+import type { ListData } from '../../collections/listData';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 
@@ -78,6 +85,25 @@ export interface ListboxState {
   listStatus: ListStatus | undefined;
 }
 
+/** What the listbox's slots call. @internal */
+export interface ListboxApi {
+  roving: RovingFocus;
+  selection: Selection;
+  paging: ListPaging;
+  size(): number | undefined;
+  /** The `items` option: an agent reads them while none are rendered. */
+  data(): readonly ListboxItemData[] | undefined;
+}
+
+/**
+ * The api with the listbox engine behind its roving focus (R348, R351).
+ * @internal
+ */
+export interface ListboxInternals extends ListboxApi {
+  /** @internal */
+  listbox: Listbox;
+}
+
 type ItemProps = {
   value: string;
   disabled?: boolean;
@@ -141,21 +167,46 @@ export const listbox = definePrimitive({
     status: 'string',
     value: 'value',
   },
-  api: ctx => {
-    // `items` as the roving data, rebuilt only when they or the Root's `disabled` change.
-    let data: { from: readonly ListboxItemData[]; off: boolean; to: RovingDatum[] } | undefined;
+  api: (ctx): ListboxInternals => {
+    // R334/R348: the engine knows the options (order, labels, disabled); roving focus keeps the
+    // tab stop, so the engine never writes, focuses or scrolls.
+    const listbox = createListboxEngine(
+      {
+        store: { get: () => ({ highlighted: ctx.store.get().stop }), set: () => undefined },
+        focus: 'virtual',
+        // The `items` option as is (same array, same memo); a missing label is read below.
+        items: () => ctx.options().items as ListData | undefined,
+        toKey: String,
+        filter: () => false,
+        query: () => '',
+        loop: () => ctx.options().loop ?? false,
+        active: () => false,
+        keepInView: () => false,
+      },
+      noFiltering,
+    );
+    // The engine's entries as the roving data, rebuilt only when they or the Root's `disabled`
+    // change. Ours: none while nothing is known, so a stop seeded from the value survives (SSR).
+    let data: { from: ListEntry[]; off: boolean; to: RovingDatum[] } | undefined;
     const items = () => {
-      const from = ctx.options().items;
-      if (!from) return undefined;
+      const from = listbox.entries();
+      if (!from.length && !ctx.options().items) return undefined;
       const off = ctx.store.get().disabled;
       if (data?.from !== from || data.off !== off)
         data = {
           from,
           off,
-          to: from.map(item => ({
-            key: item.value,
-            label: item.label ?? item.value,
-            disabled: off || Boolean(item.disabled),
+          to: from.map(entry => ({
+            key: entry.key,
+            // Read live, as roving read a mounted option's text: a changed text keeps the entries
+            // array. `items` without a label match their value, as before.
+            get label() {
+              return listbox.labelOf(entry.key) ?? entry.key;
+            },
+            // Read live too: an option's own `disabled` changes without a new entries array.
+            get disabled() {
+              return off || entry.disabled;
+            },
           })),
         };
       return data.to;
@@ -192,11 +243,11 @@ export const listbox = definePrimitive({
       order: () => roving.keys(),
     });
     return {
+      listbox,
       roving,
       selection,
       paging,
       size: () => ctx.options().items?.length,
-      /** The `items` option: an agent reads them while none are rendered. */
       data: () => ctx.options().items,
     };
   },
@@ -269,10 +320,21 @@ export const listbox = definePrimitive({
             ctx.api.selection.press(moved, event, { shift: true, from });
         },
       },
-      bind: (el, ctx) =>
-        ctx.api.roving.register(String(ctx.key), el, {
+      // The engine first, so roving reads the new entries (R348).
+      bind: (el, ctx) => {
+        const key = String(ctx.key);
+        const leave = ctx.api.listbox.register(key, el, () => ({
+          value: key,
           disabled: isOff(ctx.store.get(), ctx.props),
-        }),
+        }));
+        const unregister = ctx.api.roving.register(key, el, {
+          disabled: isOff(ctx.store.get(), ctx.props),
+        });
+        return () => {
+          leave();
+          unregister();
+        };
+      },
       update: (_el, ctx) =>
         ctx.api.roving.update(String(ctx.key), { disabled: isOff(ctx.store.get(), ctx.props) }),
     },
