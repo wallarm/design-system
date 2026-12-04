@@ -31,6 +31,8 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   focus: ['FocusEvent'],
   'focus-out': ['FocusEvent', 'KeyboardEvent'],
   'focus-outside': ['FocusEvent', 'KeyboardEvent'],
+  // A value `createInputHistory` brought back.
+  'history-key': ['KeyboardEvent'],
   hover: ['PointerEvent'],
   'image-error': ['Event'],
   'image-load': ['Event'],

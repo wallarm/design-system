@@ -89,6 +89,7 @@ Ported files (keep this list current):
 - `src/text/match.ts` and `match.test.ts`, from `foundation/text/match.ts` and `test/match.test.ts`; fixes from 64223f12: 1b184b44 (a window without events, with `packages/core/test/text-match-window.test.ts`, its `fuzzyScore` half in `fuzzy.test.ts`), f409cea6 (`matchVersion` and the `startsWord` table only)
 - `src/text/fuzzy.ts` and `fuzzy.test.ts`, from `foundation/text/fuzzy.ts` and `test/match.test.ts` (the `fuzzyScore` case) (at `64223f12`)
 - `src/text/inputHints.ts` and `inputHints.test.ts`, from `foundation/forms/input-hints.ts` and `test/input-hints.test.ts` (plus Wallarm's kinds) (at `64223f12`)
+- `src/text/inputHistory.ts` and `inputHistory.test.ts`, from `packages/core/src/foundation/text/input-history.ts` and `packages/core/test/input-history.test.ts` (at `64223f12`)
 - `src/text/typeahead.ts` and `typeahead.test.ts`, from `foundation/text/typeahead.ts` and `test/typeahead.test.ts`
 - `src/behaviors/safeArea.ts`, from `foundation/popups/safe-area.ts`
 - `src/behaviors/lazyChildren.ts`, from `components/tree/tree-api.ts` (`loadChildren`, lines 566-640)
@@ -112,7 +113,8 @@ Ported files (keep this list current):
 - `src/kernel/watchers.ts` and `src/kernel/watchers.test.tsx`, from `packages/core/src/foundation/kernel/watchers.ts` and `packages/core/test/{agent-later,observe}.test.ts` (connect/disconnect for `whenKept`; realm-global)
 - `src/behaviors/action.ts`, `action.test.ts`, `src/react/useAction.ts` and `useAction.test.tsx`, from `packages/core/src/foundation/kernel/action.ts`, `packages/core/src/components/button/button.ts` (its press) and `packages/core/test/{toggle,action-source}.test.ts` (a hook instead of a button primitive; no `canceledAction`) (at `64223f12`)
 - `src/behaviors/dismissal.ts` and `dismissal.test.ts`, from `packages/core/src/foundation/popups/dismissal.ts` and `packages/core/test/dismissal.test.ts` (without `sheet`; our reasons, and an agent's close counts as a dismissal, R356) (at `64223f12`)
-- `src/behaviors/files.ts` and `files.test.ts`, from `foundation/forms/files.ts` and `test/files.test.ts` (without folder paths, drag status and file sizes; Zag's results, R73)
+- `src/behaviors/files.ts` and `files.test.ts`, from `foundation/forms/files.ts` and `test/files.test.ts` (without the paths of dropped folders; Zag's results, R73); fixes from 64223f12: 22db74db (`validate` sees the accepted files), 1a703c3b (file sizes)
+- `src/behaviors/indicator.ts`, `indicator.test.ts` and `layout.ts`, from `packages/core/src/foundation/selection/indicator.ts` (without `directionBetween`), `packages/core/src/foundation/platform/layout.ts` and `packages/core/test/indicator-template-list.test.ts` (at `64223f12`)
 - `src/kernel/writeValue.ts`, from `packages/core/src/foundation/forms/value.ts` (`writeValue`; the plain write also goes through the prototype setter, R258; `watchValue` and `writeFromScript` skipped) and `form.ts` (`dispatchChange`)
 - `src/kernel/events.ts` and `src/kernel/events.test.ts`, from `packages/core/src/foundation/kernel/events.ts` (`isComposing` and `isEditing`) and `packages/core/test/is-composing.test.ts`; fixes from 64223f12: 4d5171e8 (`isEditing`, for stick-to-bottom's keys)
 - `src/kernel/nameCheck.ts`, from `packages/core/src/foundation/text/name-check.ts` (`checkName` only; `nameFrom` skipped, role list and label-for check added, a check a microtask after mount, confirmed a task later before warning)

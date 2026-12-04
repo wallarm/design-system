@@ -65,10 +65,13 @@ export {
 } from './behaviors/drag';
 export {
   acceptsFile,
+  dragStatus,
   type FileRejection,
   type FileRejectionReason,
   type FileRules,
+  formatFileSize,
   parseAccept,
+  relativePath,
   validateFiles,
 } from './behaviors/files';
 export {
@@ -89,6 +92,7 @@ export {
   type GridFocusOptions,
   type GridFocusReason,
 } from './behaviors/gridFocus';
+export { bindIndicator, type IndicatorOptions } from './behaviors/indicator';
 export { createLasso, type Lasso, type LassoDraft, type LassoOptions } from './behaviors/lasso';
 export {
   activeLayers,
@@ -831,6 +835,7 @@ export {
   type InputHints,
   inputHints,
 } from './text/inputHints';
+export { createInputHistory, type InputHistoryOptions } from './text/inputHistory';
 export { bindPageLocale, localeOf, pageLocale } from './text/locale';
 export {
   createFolder,
