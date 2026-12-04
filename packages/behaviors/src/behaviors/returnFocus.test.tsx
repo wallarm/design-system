@@ -733,9 +733,14 @@ describe('in React', () => {
     },
   );
 
-  it.each(['a person', 'the agent'])(
-    "a modal dialog an agent opened, closed by %s, gives focus back to the person's field",
-    async who => {
+  it.each([
+    ['a person', false],
+    ['the agent', false],
+    ['a person', true],
+    ['the agent', true],
+  ])(
+    "a modal dialog an agent opened, closed by %s, gives focus back to the person's field (autoFocus: %s)",
+    async (who, autoFocus) => {
       render(
         <>
           <input data-testid='note' aria-label='Note' />
@@ -744,6 +749,7 @@ describe('in React', () => {
             <Portal>
               <Dialog.Positioner>
                 <Dialog.Content aria-label='Rename'>
+                  <input aria-label='Name' autoFocus={autoFocus} />
                   <button type='button'>OK</button>
                 </Dialog.Content>
               </Dialog.Positioner>
@@ -768,6 +774,60 @@ describe('in React', () => {
       expect(document.activeElement).toBe(screen.getByTestId('note'));
     },
   );
+
+  it('a modal dialog an agent opened while nothing had focus gives it to its trigger as it animates out', async () => {
+    const proto = Element.prototype;
+    const original = Object.getOwnPropertyDescriptor(proto, 'getAnimations');
+    let end = () => {};
+    const finished = new Promise<void>(resolve => {
+      end = resolve;
+    });
+    render(
+      <>
+        <Dialog.Root data-testid='rename'>
+          <Dialog.Trigger>Rename</Dialog.Trigger>
+          <Portal>
+            <Dialog.Positioner>
+              <Dialog.Content aria-label='Rename'>
+                <input aria-label='Name' autoFocus />
+              </Dialog.Content>
+            </Dialog.Positioner>
+          </Portal>
+        </Dialog.Root>
+        <button type='button'>After</button>
+      </>,
+    );
+    await act(settle);
+    await act(() =>
+      createAgent().act({ steps: [{ ref: 'Rename', action: 'setOpen', args: [true] }] }),
+    );
+    await act(settle);
+    const content = screen.getByTestId('rename--content');
+    Object.defineProperty(proto, 'getAnimations', {
+      configurable: true,
+      value(this: Element) {
+        return this === content
+          ? [
+              {
+                finished,
+                playState: 'running',
+                effect: { getComputedTiming: () => ({ endTime: 100 }), target: this },
+              },
+            ]
+          : [];
+      },
+    });
+    try {
+      await user('Escape');
+      expect(content).toBeInTheDocument();
+      expect(document.activeElement).toBe(screen.getByTestId('rename--trigger'));
+    } finally {
+      if (original) Object.defineProperty(proto, 'getAnimations', original);
+      else Reflect.deleteProperty(proto, 'getAnimations');
+      end();
+      await act(settle);
+    }
+  });
 
   it('a modal dialog an agent opened while nothing had focus gives it to its trigger', async () => {
     render(
