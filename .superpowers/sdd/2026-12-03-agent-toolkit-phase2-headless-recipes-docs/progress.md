@@ -196,3 +196,14 @@ Gaps and fixes:
 - V7 `hidden` does nothing on an icon a recipe sizes -> styles.md and the guideline.
 Polish also fixed: `Portal` around the positioner, `| undefined` under `exactOptionalPropertyTypes`. Left: no page of shared reasons, no `grid` pattern in `checkPattern`, naming a button by its value.
 Re-run with the new builds: both components pass tsc and their tests unchanged. check:packed green.
+
+Task 21, unseen-component round 3 (fresh agents, $SCRATCH/exit-unseen-sortable and exit-unseen-speeddial): both built and verified; exit criterion still OPEN (5 real gaps found and fixed).
+Verified: tsc 0; rstest 10/10 and 10/10, `checkComponent` clean; headless Chromium: DS look in light and dark, mouse, drag and keyboard work, axe clean.
+Gaps and fixes:
+- X1 `bindDrag`'s example committed on a plain press -> `onEnd`'s TSDoc says it runs for a press under `threshold` too, and the example keeps a `dragged` flag.
+- X2 `dispatch` refused a press's `event` under `exactOptionalPropertyTypes` -> it, the other callbacks and the behaviors' methods take `undefined` (failing first in the `check:packed` fixture). Every guide snippet compiles with that flag.
+- X3 nothing said the bridge adds `press` by itself, and toolbar.md said "No actions." -> agents.md and agent-ready.md say when it does; pages say "No actions of its own."
+- X4 (reviewer) agents.md and agent-ready.md said a controlled key gets `set<Key>` by itself -> it doesn't (probed): it goes in `actions`.
+- X5 a custom popup's panel never got the `data-side` its slide-in reads -> `data-floating-content` is in `autoPosition`'s TSDoc, compose-behaviors.md and styles.md (measured in Chromium).
+Polish also fixed: `createDragSession` had no docs, and `bindDrag` follows any button. Left: no pattern for reordering a list.
+Re-run with the new build: the sortable list passes unchanged, the speed dial with the documented `dispatch` call and `data-floating-content`. check:packed green.

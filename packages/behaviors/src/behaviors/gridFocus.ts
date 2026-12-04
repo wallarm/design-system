@@ -237,7 +237,7 @@ function createGridFocus<State extends object>(
     /** Makes a cell active and focuses it, scrolling it in through `reveal` first. */
     focus(
       cell: GridCell,
-      details: { reason: GridFocusReason; event?: Event; shift?: boolean } = {
+      details: { reason: GridFocusReason; event?: Event | undefined; shift?: boolean } = {
         reason: 'imperative',
       },
     ) {

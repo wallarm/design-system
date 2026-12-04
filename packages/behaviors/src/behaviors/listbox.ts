@@ -206,7 +206,7 @@ function createListbox<State extends object>(
       return to;
     },
     /** Highlights an option, or none with `null`. */
-    highlight(key: string | null, { event }: { event?: Event } = {}): void {
+    highlight(key: string | null, { event }: { event?: Event | undefined } = {}): void {
       placed = undefined;
       engine.highlight(key, { event });
     },

@@ -43,7 +43,8 @@ type BindDragOptions = {
   swallowClick?: boolean;
   /**
    * The pointer lifted, or the browser took it over, like for a scroll. A move
-   * still pending runs first, so the last position is never lost.
+   * still pending runs first, so the last position is never lost. Runs for a
+   * press that never passed `threshold` too, when neither `onStart` nor `onMove` did.
    */
   onEnd: (event: PointerEvent, canceled: boolean) => void;
   /**
@@ -79,16 +80,26 @@ type BindDragOptions = {
  * it. Moves arrive at most once per frame. A release after the pointer
  * moved past `dragThreshold` swallows the click it sends, so a drag never
  * presses what it ends on, like a link. Returns a cleanup that ends it
- * without calling `onEnd`; call it when the component is destroyed.
+ * without calling `onEnd`; call it when the component is destroyed. It
+ * follows any button's press: check `event.button`, or use `createDragSession`.
  *
  * ```ts
  * on: {
- *   pointerdown: (event, { el }) =>
- *     bindDrag(el!, event, {
+ *   pointerdown: (event, { el }) => {
+ *     if (event.button !== 0) return;
+ *     let dragged = false;
+ *     bindDrag(el, event, {
  *       threshold: dragThreshold,
+ *       onStart: () => {
+ *         dragged = true;
+ *       },
  *       onMove: ({ x, y }) => moveTo(x, y),
- *       onEnd: (_event, canceled) => (canceled ? putBack() : commit()),
- *     }),
+ *       // A plain press ends here too, and its click comes next.
+ *       onEnd: (_event, canceled) => {
+ *         if (dragged) canceled ? putBack() : commit();
+ *       },
+ *     });
+ *   },
  * }
  * ```
  * @stable
@@ -254,10 +265,13 @@ function bindDrag(el: HTMLElement, down: PointerEvent, options: BindDragOptions)
 const isSecondary = (event: PointerEvent) =>
   !event.isPrimary && event.pointerType !== 'mouse' && event.pointerType !== '';
 
-// One drag at a time for a component. A press starts one only with the main
-// button, and not from a second finger or pen, while no other runs. A drag cut
-// short, like by the component going away, ends as canceled, so its draft goes back.
-/** @experimental */
+/**
+ * One drag at a time for a component: `if (drags.accepts(event)) drags.start(el, event, options)`,
+ * with `bindDrag`'s options. `accepts` takes only the main button, and not a second finger or pen.
+ * A drag cut short, like by the component going away, ends as canceled, so its draft goes back:
+ * `createDragSession(cancel => ctx.onConnect(() => cancel))`.
+ * @experimental
+ */
 function createDragSession(onDestroy?: (cleanup: () => void) => void) {
   let running: { down: PointerEvent; cancel: () => void } | undefined;
   onDestroy?.(() => running?.cancel());

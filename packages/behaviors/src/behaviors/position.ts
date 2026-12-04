@@ -84,6 +84,8 @@ export interface VirtualReference {
 
 /**
  * Positions `floating` against `reference` and follows scroll and resize until the returned stop() runs.
+ * Writes `data-side`, `data-align` and `data-placement` on `floating` and on each child with
+ * `data-floating-content`: give the panel inside it that attribute, so its slide-in knows the side.
  * @experimental
  */
 export function autoPosition(

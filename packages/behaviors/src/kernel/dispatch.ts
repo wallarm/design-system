@@ -33,7 +33,7 @@ export function createCommit<O, S>(ctx: PrimitiveContext<O, S>) {
   return commitFrom(ctx, changeSource) as <K extends keyof S & string>(
     key: K,
     value: S[K],
-    details: { reason: string; event?: Event; [extra: string]: unknown },
+    details: { reason: string; event?: Event | undefined; [extra: string]: unknown },
   ) => void;
 }
 
@@ -49,7 +49,7 @@ export function commitFrom(
   return (
     key: string,
     value: unknown,
-    details: { reason: string; event?: Event; [extra: string]: unknown },
+    details: { reason: string; event?: Event | undefined; [extra: string]: unknown },
   ): void => {
     const commitDetails = { ...details, source: source(details.reason, details.event) };
     const callback = callbackOf(ctx, `on${key.charAt(0).toUpperCase()}${key.slice(1)}Commit`);
@@ -73,7 +73,12 @@ export function dispatch(
   ctx: { options(): unknown },
   name: `on${string}`,
   value: unknown,
-  details: { reason: string; event?: Event; source?: ChangeSource; [extra: string]: unknown },
+  details: {
+    reason: string;
+    event?: Event | undefined;
+    source?: ChangeSource | undefined;
+    [extra: string]: unknown;
+  },
 ): boolean {
   const callbackDetails = createDetails(
     details,
@@ -93,7 +98,7 @@ export function notify(
   ctx: { options(): unknown },
   name: `on${string}`,
   value: unknown,
-  details: { reason?: string; event?: Event; [extra: string]: unknown },
+  details: { reason?: string; event?: Event | undefined; [extra: string]: unknown },
 ): void {
   const callback = callbackOf(ctx, name);
   if (!callback) return;

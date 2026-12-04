@@ -9,6 +9,7 @@ import {
   createChange,
   createRovingFocus,
   definePrimitive,
+  dispatch,
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
@@ -100,3 +101,7 @@ export const starProps = (testId?: string): ComponentProps<typeof RatingParts.St
   value: '1',
   'data-testid': testId,
 });
+
+// A slot's `press` may have no event, so the kernel's callbacks take `undefined` too.
+export const select = (ctx: { options(): unknown }, value: string, event?: Event): boolean =>
+  dispatch(ctx, 'onSelect', value, { reason: 'item-press', event });

@@ -11,7 +11,7 @@ A behavior is one job a component does — one tab stop with arrow keys, a selec
 | Stay mounted until the exit animation ends | `whenExitEnds(el, done)` | content `bind`, after a close |
 | A panel that animates open and shut, and that find in page can open | `bindPanel(el, panel)` | panel `bind`, `hiddenAttrs` in `attrs` ([example](define-a-primitive.md#a-panel-that-opens-and-closes)) |
 | Focus kept inside a modal | `trapFocus`, `inertOutside`, `lockScroll` | content `bind` while open |
-| Positioning next to a trigger | `autoPosition` | positioner `bind` |
+| Positioning next to a trigger | `autoPosition` | positioner `bind`; `'data-floating-content': ''` in the content's `attrs`, so it gets `data-side` |
 | A highlight over options, filtered by a query | `createListbox(ctx, { key, query, filter })` | option `bind`, `attrs`, `present`; the focused element's `keydown` |
 | One tab stop over rows and columns of cells | `createGridFocus(ctx, { key, rows, cols })` | cell `bind`, `on.keydown`, `attrs` (`tabIndex`) |
 | A rectangle of cells, as in a spreadsheet | `createCellRange(ctx, { key, grid, rows, cols })` | the same three, plus `on.pointerdown` (`cellAttrs` in `attrs`) |

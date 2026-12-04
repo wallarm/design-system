@@ -55,7 +55,7 @@ export function renderPrimitive(p: PrimitiveDoc): string {
     .join('\n');
   const agent = p.agent
     ? [
-        p.agent.actions.length ? `Actions: ${codes(p.agent.actions)}.` : 'No actions.',
+        p.agent.actions.length ? `Actions: ${codes(p.agent.actions)}.` : 'No actions of its own.',
         p.agent.closed ? 'Its value is always one of its items.' : '',
         p.agent.reveals
           ? 'Its closed items hide other components, which the agent can open first.'
