@@ -266,6 +266,12 @@ an agent's close, and the app asks "Discard changes?" in `onDismissAttempt` (`de
 `escape`, `outside-press` or `imperative`; focus leaving is refused without it). Triggers, close
 parts, a parent's close and the app's own `open` always close it.
 
+A Dialog's or Drawer's close part takes `action(event, details)`: it runs on the press, which then
+closes the panel. While the Promise it returns is running, the part has `data-pending` and
+`aria-busy`, and only a parent's close and the app's own `open` close the panel; "Loading" is
+announced after a second. When it fails, the panel stays open and the root's `onActionError(error)`
+hears why. Any other async button uses `useAction` (`@wallarm-org/behaviors/react`).
+
 **Why.** `positioning` with `placement:` appears 82 / 70 times in consumers and is already
 Ark-compatible, so it survives the swap untouched. UI SDK's flat `side` / `align` would rewrite all
 of them for no behavior gain.
@@ -447,7 +453,7 @@ is `<Component>State`. No `Ark*`, no `Ds*` aliases in public names.
 | `data-open` / `data-checked` presence attrs | `data-state` | DS CSS and look parity key on it |
 | `TabsTab`, `TabsPanel`, `AccordionPanel` | `TabsTrigger`, `TabsContent`, `AccordionContent` | rename-only churn |
 | `delay` | `openDelay` | rename-only churn |
-| controllers, `T extends string` generics on value roots, `pending` actions | — | additive; defer until asked |
+| controllers, `T extends string` generics on value roots | — | additive; defer until asked |
 
 ## 15. Migration ledger and transforms
 

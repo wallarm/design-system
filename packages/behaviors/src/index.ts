@@ -1,4 +1,5 @@
 /** Framework-agnostic core: kernel, behaviors, collections, text. The React adapter is `./react`. */
+export { type ActionDetails, runAction } from './behaviors/action';
 export {
   type AnnouncePriority,
   announce,

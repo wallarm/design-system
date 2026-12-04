@@ -32,6 +32,8 @@ export interface DialogProps extends TestableProps, DismissOptions {
   closeOnEscape?: boolean;
   /** Default true: a press outside (and, non-modal, focus moving out) closes it. */
   closeOnInteractOutside?: boolean;
+  /** Called when a close part's `action` threw or rejected; the panel stays open. */
+  onActionError?: (error: unknown) => void;
   /** Number (px) or a CSS length. Default 560. */
   width?: number | string;
   /** Seeds the part ids (`${id}-content`, `${id}-trigger`, …). */
@@ -60,6 +62,7 @@ export const Dialog: FC<DialogProps> = ({
   closeOnInteractOutside = true,
   dismissible,
   onDismissAttempt,
+  onActionError,
   width = DIALOG_SIZES.medium,
   id,
   'data-testid': testId,
@@ -78,6 +81,7 @@ export const Dialog: FC<DialogProps> = ({
       closeOnOutsidePress={closeOnInteractOutside}
       dismissible={dismissible}
       onDismissAttempt={onDismissAttempt}
+      onActionError={onActionError}
       ids={id === undefined ? undefined : seedIds(id)}
     >
       <Nesting>

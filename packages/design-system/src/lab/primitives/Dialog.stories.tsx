@@ -51,6 +51,32 @@ export const Modal: StoryFn<typeof meta> = () => (
   </DialogRoot>
 );
 
+const save = () =>
+  new Promise<void>(resolve => {
+    setTimeout(resolve, 2000);
+  });
+
+/** The dialog stays open while Save runs, then closes. */
+export const AsyncAction: StoryFn<typeof meta> = () => (
+  <DialogRoot data-testid='dialog'>
+    <DialogTrigger className={buttonClass}>Edit rule</DialogTrigger>
+    <Portal>
+      <DialogBackdrop className={backdropClass} />
+      <DialogPositioner className={positionerClass}>
+        <DialogContent className={contentClass}>
+          <DialogTitle>Edit rule</DialogTitle>
+          <DialogDescription>Saving takes two seconds; Escape waits for it.</DialogDescription>
+          <input aria-label='Name' className={buttonClass} placeholder='Rule name…' />
+          <DialogClose action={save} className={`${buttonClass} data-pending:opacity-50`}>
+            Save
+          </DialogClose>
+          <DialogClose className={buttonClass}>Cancel</DialogClose>
+        </DialogContent>
+      </DialogPositioner>
+    </Portal>
+  </DialogRoot>
+);
+
 export const NonModal: StoryFn<typeof meta> = () => (
   <DialogRoot data-testid='dialog' modal={false}>
     <DialogTrigger className={buttonClass}>Open panel</DialogTrigger>

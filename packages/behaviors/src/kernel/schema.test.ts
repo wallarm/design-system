@@ -102,6 +102,7 @@ const KEPT: Record<string, string[]> = {
     'onDismissAttempt',
     'initialFocus',
     'finalFocus',
+    'onActionError',
   ],
   field: [],
   fieldSet: [],

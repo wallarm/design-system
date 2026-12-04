@@ -1659,6 +1659,7 @@ describe('Public API', () => {
         | 'maxWidth'
         | 'dismissible'
         | 'onDismissAttempt'
+        | 'onActionError'
       >,
       Equals<
         Pick<DrawerProps, Kept | 'width' | 'minWidth' | 'maxWidth'>,

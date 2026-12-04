@@ -375,6 +375,7 @@ export {
 } from './primitives';
 export { Slot, type SlotProps } from './Slot';
 export { TestIdProvider, useTestId } from './testId';
+export { type UseActionOptions, type UseActionResult, useAction } from './useAction';
 export { useAsyncOptions } from './useAsyncOptions';
 export { useNativeField } from './useNativeField';
 export { type PrimitiveHandle, usePrimitive, useSlotState } from './usePrimitive';

@@ -1,4 +1,5 @@
 import type { ComponentPropsWithRef, FocusEvent, ReactElement, ReactNode } from 'react';
+import type { ActionDetails } from '@wallarm-org/behaviors';
 import { Button } from '../../../components/Button';
 import { Kbd } from '../../../components/Kbd';
 import { X } from '../../../icons';
@@ -14,6 +15,11 @@ export interface PanelCloseProps
   asChild?: boolean;
   /** A real `<button>`'s `value` DOM attribute is always a string at runtime. */
   value?: string;
+  /**
+   * Runs on a press, which then closes the panel; a Promise keeps it open (`data-pending`) until it
+   * resolves, and a rejected one leaves it open (the root's `onActionError`).
+   */
+  action?: (event: Event, details: ActionDetails) => unknown;
 }
 
 // Swallowed in capture, so the tooltip opens on hover only (also not on the initial focus).
@@ -29,6 +35,7 @@ const stopFocus = (event: FocusEvent<HTMLButtonElement>) => {
 export function PanelClose({
   children,
   asChild = false,
+  action,
   ref,
   'data-testid': testIdProp,
   ...rest
@@ -38,7 +45,7 @@ export function PanelClose({
 
   if (asChild) {
     return (
-      <parts.Close {...rest} ref={ref} asChild data-testid={testId}>
+      <parts.Close {...rest} action={action} ref={ref} asChild data-testid={testId}>
         {children}
       </parts.Close>
     );
@@ -47,7 +54,7 @@ export function PanelClose({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <parts.Close asChild onFocusCapture={stopFocus}>
+        <parts.Close asChild action={action} onFocusCapture={stopFocus}>
           <Button
             ref={ref}
             variant='ghost'

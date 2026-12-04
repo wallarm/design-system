@@ -1,4 +1,10 @@
 import { DEV, devWarn } from '#dev';
+import {
+  type ActionDetails,
+  actionErrors,
+  announcePending,
+  runAction,
+} from '../../behaviors/action';
 import { createDismissal, type DismissOptions } from '../../behaviors/dismissal';
 import { insideActiveTrap, trapFocus } from '../../behaviors/focusTrap';
 import {
@@ -16,6 +22,7 @@ import { initialFocus } from '../../behaviors/tabbable';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { mounted } from '../../kernel/mounted';
+import { changeSource } from '../../kernel/source';
 import type { ChangeDetails, Store } from '../../kernel/types';
 import {
   type CloseOptions,
@@ -67,6 +74,8 @@ export interface DialogOptions extends DismissOptions {
   initialFocus?: () => HTMLElement | null;
   /** Focus on a modal close; default: the trigger, else what was focused when the trap activated. */
   finalFocus?: () => HTMLElement | null;
+  /** Called when a Close part's `action` threw or rejected. The dialog stays open. */
+  onActionError?: (error: unknown) => void;
 }
 
 /** @experimental */
@@ -79,6 +88,8 @@ export type DialogState = OverlayState & {
   role: 'dialog' | 'alertdialog';
   /** Whether a trigger's `aria-keyshortcuts` names Apple keys: the client's, once one binds. */
   apple: boolean;
+  /** The Close part whose action is running: nothing but the app and a parent closes it meanwhile. */
+  running: HTMLElement | null;
 };
 
 /** @experimental */
@@ -109,6 +120,9 @@ export interface DialogApi {
   layer(): Layer | null;
   /** For the parts: each binds its element, and the returned cleanup unbinds it. */
   bindTrigger(el: HTMLElement): () => void;
+  /** For the parts: a press on the trigger, and on a Close part. */
+  pressTrigger(event?: Event): void;
+  pressClose(el: HTMLElement, props: CloseProps, event: Event): void;
   bindBackdrop(el: HTMLElement): () => void;
   bindPositioner(el: HTMLElement): () => void;
   bindContent(el: HTMLElement, parent: () => Layer | null): () => void;
@@ -118,6 +132,11 @@ type ContentProps = { parentLayer?: () => Layer | null };
 type CloseProps = {
   /** What `open()` resolves with as `returnValue` when this closes it, like `"confirm"`. */
   value?: string;
+  /**
+   * Runs on a press, which then closes the dialog. While the Promise it returns is running, the part
+   * has `data-pending`, and the dialog stays open if it rejects (`onActionError`).
+   */
+  action?: (event: Event, details: ActionDetails) => unknown;
 };
 type TriggerProps = {
   /** Keys that press it, like `"mod+k"`, while it's in the page; also its `aria-keyshortcuts`. */
@@ -204,6 +223,7 @@ export const dialog = definePrimitive({
       modal: options.modal ?? true,
       role: options.role ?? 'dialog',
       apple: initialApple(),
+      running: null,
     };
   },
   sync: options => ({ modal: options.modal ?? true, role: options.role ?? 'dialog' }),
@@ -216,6 +236,7 @@ export const dialog = definePrimitive({
     onDismissAttempt: 'callback',
     initialFocus: 'action',
     finalFocus: 'action',
+    onActionError: 'callback',
     open: 'boolean',
   },
   api: (ctx): DialogApi => {
@@ -233,21 +254,52 @@ export const dialog = definePrimitive({
       event?: Event,
       close?: CloseOptions,
     ) => change('open', open, { reason, event, ...close });
-    const dismissal = createDismissal(ctx.options);
+    const dismissal = createDismissal(ctx.options, {
+      // After UI SDK `dialogRefusal`. Ours: silent where it reports an attempt, since "Discard
+      // changes?" is wrong mid-save.
+      refusal: reason => (store.get().running && reason !== 'parent-close' ? 'silent' : undefined),
+    });
     // A closed one has nothing to refuse. The event stays off the change: an `imperative` one never
     // carries any.
     const dismiss = (event?: Event) =>
       (!store.get().open || dismissal.allows('imperative', event)) && setOpen(false, 'imperative');
+    // Counts closes, so a Close action that outlives the open it started in changes nothing.
+    let session = 0;
+    let silence: (() => void) | undefined;
+    // Written on the element, since two Close parts share their slot's attributes.
+    const setPending = (el: HTMLElement | null) => {
+      const { running } = store.get();
+      if (running === el) return;
+      running?.removeAttribute('aria-busy');
+      running?.removeAttribute('data-pending');
+      el?.setAttribute('aria-busy', 'true');
+      el?.setAttribute('data-pending', '');
+      silence?.();
+      silence = el ? announcePending() : undefined;
+      store.set({ running: el });
+    };
+    const endSession = () => {
+      session++;
+      setPending(null);
+    };
+    const pressTrigger = (event?: Event) => {
+      if (!store.get().running) setOpen(!store.get().open, 'trigger-press', event);
+    };
     ctx.onConnect(() => {
       let { open } = store.get();
-      return store.subscribe(() => {
+      const unsubscribe = store.subscribe(() => {
         const next = store.get();
         if (next.open === open) return;
         open = next.open;
+        if (!open) endSession();
         if (open && !(next.mounted && next.backdropMounted)) {
           store.set({ mounted: true, backdropMounted: true });
         }
       });
+      return () => {
+        unsubscribe();
+        endSession();
+      };
     });
 
     // Everything a dialog does while open; the returned cleanup undoes it on close or unbind.
@@ -375,6 +427,42 @@ export const dialog = definePrimitive({
       isOpen: () => store.get().open,
       setOpen,
       dismiss,
+      pressTrigger,
+      // A Close part was pressed. Its action runs first, and a Promise keeps the dialog open until it settles.
+      pressClose(el, { value, action }, event) {
+        const close = (by?: Event) =>
+          setOpen(
+            false,
+            'close-press',
+            by,
+            value === undefined ? undefined : { returnValue: value },
+          );
+        if (store.get().running) return;
+        if (!action) {
+          close(event);
+          return;
+        }
+        if (!store.get().open) return;
+        actionErrors.delete(el);
+        // A close after waiting has no event: the press is long over.
+        let waited = false;
+        const started = session;
+        runAction(details => action(event, details), changeSource('close-press', event), {
+          pending(pending) {
+            if (started !== session) return;
+            waited = true;
+            setPending(pending ? el : null);
+          },
+          done() {
+            if (started === session) close(waited ? undefined : event);
+          },
+          // Ours: also after the dialog closed, or a save that failed then is lost.
+          failed(error) {
+            actionErrors.set(el, error);
+            ctx.options().onActionError?.(error);
+          },
+        });
+      },
       ...overlayOpen<DialogReason>(ctx, setOpen),
       settled: presence.settled,
       layer: () => layer,
@@ -438,15 +526,11 @@ export const dialog = definePrimitive({
         'data-state': state(s.open),
         'aria-keyshortcuts': shortcutAttr(view.props.shortcut, s.apple),
       }),
-      press: (ctx, event) => {
-        ctx.api.setOpen(!ctx.store.get().open, 'trigger-press', event);
-      },
+      press: (ctx, event) => ctx.api.pressTrigger(event),
       bind: (el, ctx) => {
         const unbind = ctx.api.bindTrigger(el);
         // Its keys press it, so they toggle it too; on the page, a modal dialog pauses them.
-        const offShortcut = bindSlotShortcut(el, ctx, event =>
-          ctx.api.setOpen(!ctx.store.get().open, 'trigger-press', event),
-        );
+        const offShortcut = bindSlotShortcut(el, ctx, ctx.api.pressTrigger);
         return () => {
           offShortcut();
           unbind();
@@ -502,20 +586,20 @@ export const dialog = definePrimitive({
     },
     close: {
       typeOnButtonHost: true,
-      props: slotProps<CloseProps>({ value: 'string' }),
+      props: slotProps<CloseProps>({ value: 'string', action: 'action' }),
       // The value stays the button's attribute too, as a plain button's would.
-      attrs: (_s, view) => ({ type: 'button', value: view.props.value }),
+      attrs: (s, view) => ({
+        type: 'button',
+        value: view.props.value,
+        // UI SDK 29306333: presses on every Close part do nothing while one's action runs. Not the
+        // native attribute, which would drop focus.
+        'aria-disabled': s.running ? 'true' : undefined,
+      }),
       on: {
         click: (event, ctx) => {
           // Zag's close trigger: the press stays with the dialog.
           event.stopPropagation();
-          const { value } = ctx.props;
-          ctx.api.setOpen(
-            false,
-            'close-press',
-            event,
-            value === undefined ? undefined : { returnValue: value },
-          );
+          ctx.api.pressClose(ctx.el, ctx.props, event);
         },
       },
     },

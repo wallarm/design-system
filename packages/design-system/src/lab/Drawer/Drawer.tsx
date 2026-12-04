@@ -53,6 +53,7 @@ const Panel = ({
   closeOnInteractOutside = true,
   dismissible,
   onDismissAttempt,
+  onActionError,
   onWidthCommit,
   minWidth = DRAWER_WIDTH_CONSTRAINTS.min,
   maxWidth = DRAWER_WIDTH_CONSTRAINTS.max,
@@ -79,6 +80,7 @@ const Panel = ({
           closeOnOutsidePress={closeOnInteractOutside}
           dismissible={dismissible}
           onDismissAttempt={onDismissAttempt}
+          onActionError={onActionError}
           ids={id === undefined ? undefined : seedIds(id)}
         >
           <Nesting>
