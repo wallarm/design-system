@@ -40,3 +40,19 @@ Gates: behaviors `npx rstest run` 186 files / 3489 passed (20 skipped); `typeche
 1. Fresh-agent exit run (§8, Steps 3/4): still not fixable by the implementer, and the finding itself assigns all three actions to the controller. The global rules for this agent say "Never dispatch subagents yourself", and any run by this agent would be a proxy with full repo context, not a zero-context agent. No code, doc or test change can stand in for it. State checked this round: `scratchpad/exit-app-fresh/src` is empty and untouched, so it is ready for the dispatch; the ledger still holds only the proxy list G1–G5. Controller next steps: dispatch a fresh agent with `<dir>` = `/private/tmp/claude-501/-Users-ilyapashkov-orca-workspaces-wallarm-design-system-feat-behaviors/06c10e39-68ef-4336-a20a-657e7dcfebd3/scratchpad/exit-app-fresh` and the brief's exact prompt, record its guess list in the progress.md Task 21 entry, hand each named gap back as a fix round, repeat until a run names none. If the dir gets dirty, recreate it with `scratch-consumer <dir>` (it refuses an existing dir, so delete it first).
 
 No other findings. No gates rerun: nothing changed apart from this report.
+
+## Fix round 3
+
+1. Fresh-agent exit run (§8, Steps 3/4): Disputed as an implementer fix. This is not a claim that the criterion is met. It is a claim that this agent cannot meet it. Evidence:
+   - The finding itself says "the controller owns it" and gives all three actions (dispatch, record the guess list, loop) to the controller.
+   - This agent's global rules say "Never dispatch subagents yourself".
+   - A run by this agent would be a proxy with full repo context, and the brief's exit check rules that out.
+   - Checked this round: `/private/tmp/claude-501/-Users-ilyapashkov-orca-workspaces-wallarm-design-system-feat-behaviors/06c10e39-68ef-4336-a20a-657e7dcfebd3/scratchpad/exit-app-fresh/src` is still empty and ready.
+   - The progress.md Task 21 entry stays as it is. Recording a guess list there that no fresh agent produced would be false.
+
+   A third implementer round adds nothing. The next step is controller work:
+   1. Dispatch a fresh agent with `<dir>` set to that path and the brief's exact prompt.
+   2. Record its guess list in progress.md.
+   3. Hand each gap it names back as a fix round.
+
+No code, doc or test changes this round, so no gates were rerun.
