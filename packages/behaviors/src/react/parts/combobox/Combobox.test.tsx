@@ -1,13 +1,26 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // The text-match case from packages/react/test/combobox-text-match.test.tsx (title upstream's),
 // on RTL's render; ours: the pattern check, the test-id cascade, the analytics attributes and the
-// chips.
+// chips, and the item text, icon and select-all parts.
 import { type ComponentProps, StrictMode } from 'react';
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { offPage } from '../../../agent/registry';
 import { checkPattern } from '../../../testing';
-import { Chip, ChipRemove, Chips, Content, Input, Item, List, Root } from './Combobox';
+import {
+  Chip,
+  ChipRemove,
+  Chips,
+  Content,
+  Input,
+  Item,
+  ItemIcon,
+  ItemText,
+  List,
+  Root,
+  SelectAll,
+  ValueIcon,
+} from './Combobox';
 
 afterEach(() => {
   cleanup();
@@ -178,6 +191,58 @@ describe('Combobox parts', () => {
       expect(france?.getAttribute('data-analytics-id')).toBe('remove-country');
       await act(async () => france?.click());
       expect(changes).toEqual([['3']]);
+    });
+  });
+
+  describe('item text, icons and select-all', () => {
+    function Marked(props: ComponentProps<typeof Root>) {
+      return (
+        <Root data-testid='combobox' {...props}>
+          <ValueIcon />
+          <Input aria-label='Country' />
+          <Content>
+            <List>
+              {props.multiple ? <SelectAll data-analytics-id='all'>Select all</SelectAll> : null}
+              {countries.map(([value, name]) => (
+                <Item key={value} value={value}>
+                  <ItemIcon>★</ItemIcon>
+                  <ItemText>{name}</ItemText>
+                </Item>
+              ))}
+            </List>
+          </Content>
+        </Root>
+      );
+    }
+
+    it('marks what the typed text matched, and the label leaves out the icon', async () => {
+      render(<Marked />);
+      await act(async () => undefined);
+      await type('fr');
+      const marks = screen
+        .getAllByTestId('combobox--item-text')
+        .flatMap(text => [...text.querySelectorAll('mark[data-matched]')]);
+      expect(marks.map(mark => mark.textContent)).toEqual(['Fr']);
+      expect(shown()).toEqual(['★France']);
+      expect(screen.getAllByTestId('combobox--item-icon')[0]?.getAttribute('aria-hidden')).toBe(
+        'true',
+      );
+      const france = screen.getAllByTestId('combobox--item')[0];
+      await act(async () => france?.click());
+      expect(field().value).toBe('France');
+      expect(screen.getByTestId('combobox--value-icon').textContent).toBe('★');
+    });
+
+    it('select-all chooses every shown item, and forwards data-analytics-id to the option', async () => {
+      const changes: unknown[] = [];
+      const onValueChange = (next: unknown) => changes.push(next);
+      render(<Marked multiple defaultOpen onValueChange={onValueChange} />);
+      await act(async () => undefined);
+      const all = screen.getByTestId('combobox--select-all');
+      expect(all.getAttribute('data-analytics-id')).toBe('all');
+      await act(async () => all.click());
+      expect(changes).toEqual([['1', '2', '3']]);
+      expect(all.getAttribute('aria-checked')).toBe('true');
     });
   });
 });

@@ -82,7 +82,7 @@ const adopted = () =>
  * 'unsafe-inline' blocks a `<style>` without its nonce, so it takes the page's
  * `<meta property="csp-nonce">`; a tag with no nonce gets a constructed sheet instead.
  */
-function writeStyle(doc: Document, id: string, css: string) {
+export function writeStyle(doc: Document, id: string, css: string): void {
   if (!doc.head) return;
   const view = doc.defaultView;
   if (pageNonce(doc) === '' && view && 'adoptedStyleSheets' in doc) {

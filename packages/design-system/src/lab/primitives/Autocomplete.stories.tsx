@@ -6,6 +6,7 @@ import {
   AutocompleteGroupLabel,
   AutocompleteInput,
   AutocompleteItem,
+  AutocompleteItemText,
   AutocompleteLabel,
   AutocompleteList,
   AutocompleteRoot,
@@ -39,6 +40,8 @@ const fieldClass = inputRecipe({ error: false });
 const panelClass = cn(menuPanelClasses, 'w-240 max-h-240');
 // The core hides suggestions that don't match with `hidden`, which `flex` would override.
 const itemClass = cn(menuItemRecipe({ variant: 'default' }), '[&[hidden]]:hidden');
+// What the field's text matched, marked in place: bold, on the item's own background.
+const matchClass = '[&_mark]:bg-transparent [&_mark]:font-semibold [&_mark]:text-text-primary';
 const groupLabelClass = menuGroupLabelRecipe();
 
 const COUNTRIES = ['Argentina', 'Armenia', 'Australia', 'Austria', 'Belgium', 'Brazil', 'Canada'];
@@ -54,7 +57,7 @@ export const Basic: StoryFn<typeof meta> = () => (
           <AutocompleteGroupLabel className={groupLabelClass}>Countries</AutocompleteGroupLabel>
           {COUNTRIES.map(country => (
             <AutocompleteItem key={country} value={country} className={itemClass}>
-              {country}
+              <AutocompleteItemText className={matchClass}>{country}</AutocompleteItemText>
             </AutocompleteItem>
           ))}
         </AutocompleteGroup>
