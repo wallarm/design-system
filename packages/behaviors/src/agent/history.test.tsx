@@ -3,8 +3,10 @@
 // Ours: React parts stand in for `bind`, plain inputs join through
 // `useNativeField`, a person's edit is an input or key event under
 // `withSource`, and state is read back through the agent's `snapshot`.
+import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createController } from '../kernel/controller';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import * as NumberInput from '../react/parts/numberInput/NumberInput';
 import { useNativeField } from '../react/useNativeField';
@@ -43,7 +45,12 @@ function Digest(props: {
   );
 }
 
-function Field(props: { label: string; type?: string; defaultValue?: string }) {
+function Field(props: {
+  label: string;
+  type?: string;
+  defaultValue?: string;
+  'data-agent-human'?: string;
+}) {
   const { label, ...rest } = props;
   const ref = useNativeField();
   return <input aria-label={label} ref={ref} {...rest} />;
@@ -301,6 +308,98 @@ describe('history with a live edit', () => {
       });
     }
   }
+});
+
+// Ours (R282): what a person's undo keeps of the agent's rules.
+describe("a person's undo", () => {
+  it("a person's undo still can't put back a human-only or secret field", async () => {
+    const agent = createAgent();
+    const history = createHistory(agent);
+    cleanups.push(history.destroy);
+    render(
+      <>
+        <Field label='Owner' defaultValue='Ada' data-agent-human='' />
+        <Field label='PIN' type='password' defaultValue='1234' />
+        <Field label='Name' defaultValue='Edge' />
+      </>,
+    );
+    for (const label of ['Owner', 'PIN', 'Name']) {
+      withSource('keyboard', () =>
+        fireEvent.input(screen.getByLabelText(label), { target: { value: 'new' } }),
+      );
+    }
+    expect(history.entries()).toHaveLength(3);
+    expect(await history.seek(0, { by: 'person' })).toMatchObject([
+      { key: 'value', value: 'Ada' },
+      { key: 'value', value: '[redacted]' },
+    ]);
+    expect(['Owner', 'PIN', 'Name'].map(fieldValue)).toEqual(['new', 'new', 'Edge']);
+  });
+
+  for (const [who, source] of [
+    ["a person's edit", 'keyboard'],
+    ["the app's own change", 'programmatic'],
+  ] as const) {
+    it(`${who} during their undo wins`, async () => {
+      let waiting = false;
+      const started = deferred();
+      const permission = deferred();
+      const agent = createAgent({
+        allow: async () => {
+          if (waiting) {
+            started.resolve();
+            await permission.promise;
+          }
+          return true;
+        },
+      });
+      const history = createHistory(agent);
+      cleanups.push(history.destroy, permission.resolve);
+      render(<Field label='Name' defaultValue='initial' />);
+      await agent.act({ steps: [{ ref: 'Name', action: 'setValue', args: ['agent'] }] });
+      waiting = true;
+      const work = history.undoSource('agent', { by: 'person' });
+      await started.promise;
+      withSource(source, () =>
+        fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'later' } }),
+      );
+      permission.resolve();
+      expect(await work).toHaveLength(1);
+      expect(fieldValue('Name')).toBe('later');
+      expect(history.entries()).toMatchObject([
+        { source: 'agent', value: 'agent' },
+        { source, value: 'later' },
+      ]);
+      expect(history.entries()[0]?.reverted).toBeUndefined();
+    });
+  }
+
+  it('a change the undo causes on a control it puts back next leaves that one to the undo', async () => {
+    const agent = createAgent();
+    const history = createHistory(agent);
+    cleanups.push(history.destroy);
+    const seats =
+      createController<NonNullable<ComponentProps<typeof NumberInput.Root>['controller']>>();
+    const onCheckedChange = (checked: unknown) => {
+      if (!checked) seats.setValue(0);
+    };
+    render(
+      <>
+        <Digest onCheckedChange={onCheckedChange} />
+        <NumberInput.Root defaultValue={5} controller={seats}>
+          <NumberInput.Input aria-label='Seats' />
+        </NumberInput.Root>
+      </>,
+    );
+    await agent.act({
+      steps: [
+        { ref: 'Weekly digest', action: 'setChecked', args: [true] },
+        { ref: 'Seats', action: 'setValue', args: [9] },
+      ],
+    });
+    expect(await history.undoSource('agent', { by: 'person' })).toEqual([]);
+    expect(fieldValue('Seats')).toBe('5');
+  });
 });
 
 // Ported from canvas-blocks.test.ts ("stageChanges").

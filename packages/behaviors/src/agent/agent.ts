@@ -22,6 +22,7 @@ import type { Instance } from '../kernel/definePrimitive';
 import { fieldsetDisabled, isDisabledElement } from '../kernel/disabled';
 import { documentOrder, inDocumentOrder } from '../kernel/order';
 import { withSource } from '../kernel/source';
+import type { ChangeSource } from '../kernel/types';
 import { foldText } from '../text/match';
 import { guardedActions } from './guard';
 import { confirmOf, humanOnly, isOffLimits, isSecret, nameOf, textOf } from './marks';
@@ -36,6 +37,7 @@ import {
   editorFieldOf,
   entries,
   install,
+  keepForCommit,
   leftFrom,
   listen,
   type ObservedChange,
@@ -1103,10 +1105,12 @@ function createAgent(
     }
     return scanned;
   };
+  // Ours: whether the running `act` puts values back for a person, like their Undo button (R282).
+  let forPerson = false;
   // Calls the api as the agent, so its changes report the source `"agent"`, and reads the page again after.
-  const asAgent = <T>(call: () => T) => {
+  const asAgent = <T>(call: () => T, source: ChangeSource = 'agent') => {
     try {
-      return withSource('agent', call);
+      return withSource(source, call);
     } finally {
       scanned = undefined;
     }
@@ -2800,7 +2804,9 @@ function createAgent(
     // An error of an earlier press isn't this one's.
     if (press) actionErrors.delete(press.button);
     try {
-      result = asAgent(run);
+      // Ours: only the change itself is the person's. What the bridge opens to reach it stays the
+      // agent's, which leaves the person's focus where it was.
+      result = asAgent(run, forPerson ? 'programmatic' : 'agent');
     } catch (error) {
       if (!secret) {
         throw error;
@@ -3115,6 +3121,10 @@ function createAgent(
       turnedDownStep = false;
       const unlisten = listen(change => {
         reason ??= change.reason;
+        if (forPerson && change.source === 'programmatic' && change.ref === stepped?.entry.ref) {
+          const { key, source, previous } = change;
+          keepForCommit(stepped.entry, key, { reason: change.reason, source }, previous);
+        }
       }, true);
       let changes: AgentChange[] | undefined;
       let failed: { thrown: unknown } | undefined;
@@ -3153,7 +3163,7 @@ function createAgent(
       }
       // Ours: canceled only when the step failed after the app canceled its change (60c23848).
       const canceled = !!failed && turnedDownStep;
-      if (resolved) {
+      if (resolved && !forPerson) {
         tell(step.action, resolved, changes, {
           reason: changes?.length === 0 ? null : (reason ?? null),
           ok: !error && !canceled,
@@ -3498,7 +3508,14 @@ function createAgent(
      */
     tools: agentTools,
   };
-  guardedActions.set(agent.act, (steps, guard) => inTurn(() => act({ steps }, guard)));
+  guardedActions.set(agent.act, (steps, guard, by) =>
+    inTurn(() => {
+      forPerson = by === 'person';
+      return act({ steps }, guard).finally(() => {
+        forPerson = false;
+      });
+    }),
+  );
   allowing.set(agent, {
     act: (input, allow, signal) =>
       askingToo(
