@@ -1,0 +1,48 @@
+<!-- // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified. -->
+# Style it like DS
+
+Behaviors parts render no styles. They get the DS look from `@wallarm-org/design-system/recipes`: the class strings and cva recipes DS's own components use, with no Ark or Zag behind them, and DS tokens for everything else.
+
+## Read the guideline
+
+The DS guideline "Custom components" is the full list: the stylesheet setup, which recipe for which role, sizes, the state attributes the recipes key on, and contrast. Read it before you write a class:
+
+- with the DS MCP: `get_guideline({ slug: 'custom-components' })`;
+- without it: `node_modules/@wallarm-org/design-system/dist/guidelines/foundations/custom-components.md`, and the foundations it links next to it (`color.md`, `spacing.md`, `radius-elevation.md`, `focus.md`).
+
+## The rules in short
+
+- **Import a recipe, never copy its string.** Add your own classes after it with `cn`.
+- **Tokens only.** `bg-bg-*`, `text-text-*`, `border-border-*` and the spacing and radius scales. Never `dark:`: tokens switch with the theme.
+- **State from attributes.** Behaviors parts write `data-state`, `data-disabled`, `data-highlighted`, `data-orientation`, `data-side` and ARIA states; style them with variants like `data-[state=on]:`. Each primitive's page in `docs/primitives/` lists what its parts write. Never pass state to a class through a prop.
+- **No inline styles**, except geometry a behavior measures, like a positioner's place.
+- **Literal class strings.** Tailwind only finds whole strings: never `` `h-${size}` ``. Your files must be scanned by Tailwind's `@source`, as the guideline's setup says.
+- **One `classes.ts` per component** holds its class strings, so the component file only renders.
+
+```ts
+import {
+  buttonBaseRecipe,
+  buttonRecipe,
+  cn,
+  focusRingClasses,
+  menuItemRecipe,
+  menuPanelClasses,
+  surfaceClasses,
+} from '@wallarm-org/design-system/recipes';
+
+export const pickerPanel = cn(surfaceClasses, 'w-280');
+export const pickerList = cn(menuPanelClasses, 'p-0');
+export const pickerOption = menuItemRecipe({ variant: 'default' });
+export const pickerTrigger = cn(
+  buttonBaseRecipe({ size: 'medium' }),
+  buttonRecipe({ variant: 'outline', color: 'neutral' }),
+  focusRingClasses,
+);
+```
+
+## Color
+
+- Text needs 4.5:1 against what's behind it, and 3:1 when it's large (WCAG 1.4.3). That includes placeholders and text over fills, gradients or images.
+- Control edges, focus indicators and state fills need 3:1 (WCAG 1.4.11).
+- A state reads on its own: selected, invalid or disabled never relies on color alone.
+- jsdom can't measure color. Check contrast in a real browser, in light and dark themes and in every state a person can reach: hover, focus, selected, disabled, open, invalid. Read the colors that are painted, after animations finish.

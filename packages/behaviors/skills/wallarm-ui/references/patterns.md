@@ -1,0 +1,118 @@
+<!-- // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified. -->
+# Patterns the behaviors leave to you
+
+Shapes that come up when you write a primitive, on the behaviors' own options. Adapt the names. When a behavior grows to cover one of these, delete the pattern.
+
+## Grid arrows with `createRovingFocus` and `move`
+
+A set of choices in two dimensions, like emoji, colors or dates, is a `grid` of `row`s and `gridcell`s, and the root has a name. A set in one dimension is a `listbox` of `option`s. Don't use plain buttons for the cells. A free layout, like nodes on a board, takes `move: spatialMove()` instead.
+
+For a grid whose rows and columns are in state, keys find cells by id, not by index. Past an edge, return `from.key` so the arrow is handled and the page doesn't scroll:
+
+```ts
+const SEPARATOR = '\u001f';
+const cellKey = (row: string, column: string) => `${row}${SEPARATOR}${column}`;
+
+const roving = createRovingFocus(ctx, {
+  key: 'focused',
+  move: (event, { from, rtl }) => {
+    const { rows, columns } = ctx.store.get();
+    const [rowId, columnId] = from.key.split(SEPARATOR);
+    const row = rows.findIndex(r => r.id === rowId);
+    const column = columns.findIndex(c => c.id === columnId);
+    const corner = event.ctrlKey || event.metaKey;
+    const to = (
+      {
+        ArrowRight: [row, column + (rtl ? -1 : 1)],
+        ArrowLeft: [row, column + (rtl ? 1 : -1)],
+        ArrowDown: [row + 1, column],
+        ArrowUp: [row - 1, column],
+        Home: corner ? [0, 0] : [row, 0],
+        End: corner ? [rows.length - 1, columns.length - 1] : [row, columns.length - 1],
+      } as Record<string, [number, number]>
+    )[event.key];
+    if (!to) return undefined;
+    const [r, c] = to;
+    return rows[r] && columns[c] ? cellKey(rows[r].id, columns[c].id) : from.key;
+  },
+});
+```
+
+For a grid that flows items into rows, like a swatch grid, work from the index in `items` and a `columns` count instead. Down from a column the short last row lacks lands on its last item.
+
+## `createRovingFocus`: `remember: false`
+
+By default the stop stays on the item focused last after focus leaves the group. With `remember: false`, it goes back to `preferred`, like the selected tab in APG tabs or the checked radio. Anywhere else, keep the default.
+
+## Typeahead in a roving group
+
+`typeahead: () => true` on `createRovingFocus` moves focus to the next item whose label starts with what was typed; an item's label is its text unless it registers a `label`. Use `createTypeahead` with `isTypeaheadKey` only when the match runs over data that isn't mounted.
+
+## State derived from options and state
+
+`sync` sees only options. When derived state depends on both, like lists split by an option and a value that may be controlled, recompute in a store subscription that compares references, made in `onConnect`:
+
+```ts
+ctx.onConnect(() => {
+  let from = { items: ctx.store.get().items, value: ctx.store.get().value };
+  return ctx.store.subscribe(() => {
+    const { items, value } = ctx.store.get();
+    if (items === from.items && value === from.value) return;
+    from = { items, value };
+    ctx.store.set(split(items, value));
+  });
+});
+```
+
+Storing the derived arrays, rather than computing them in a slot's `attrs`, keeps `attrs` pure and cheap.
+
+## Selection with Shift and Ctrl
+
+`createSelection` writes through `on<Key>Change`, so controlled mode and `cancel()` work. A press maps its modifiers:
+
+```ts
+press: (ctx, event) => {
+  const mouse = event as MouseEvent | undefined;
+  ctx.api.selection.press(String(ctx.key), event, {
+    shift: mouse?.shiftKey,
+    meta: mouse?.ctrlKey || mouse?.metaKey,
+    from: ctx.store.get().stop ?? undefined,
+  });
+},
+```
+
+Pass `order: () => ids` so a Shift range knows the list order, and `followFocus: () => true` when selection follows focus (a radio group).
+
+## Parts that leave
+
+When the focused item unmounts, focus goes to the item it registered as its `fallback`, like a tree row's parent. Pick the neighbor that's still there, the next one first:
+
+```ts
+bind: (el, ctx) => {
+  const { items } = ctx.store.get();
+  const at = items.findIndex(item => item.id === ctx.key);
+  const fallback = (items[at + 1] ?? items[at - 1])?.id;
+  return ctx.api.roving.register(String(ctx.key), el, { disabled: false, fallback });
+},
+```
+
+## Two groups of the same kind
+
+Two lists side by side, like a transfer list, need two `createRovingFocus` groups, each with its own state key and its own option slot (`available`, `chosen`). Build both slots from one function so they stay alike, and keep each group on the api by side.
+
+## Focus into a field from a grid
+
+To let typing in a grid go back to its search field, focus the field on keydown and don't prevent the default. The browser types the character into the newly focused field. jsdom doesn't, so check this one in a real browser.
+
+## Reasons the vocabulary lacks
+
+Reuse the shared reasons first (`item-press`, `list-navigation`, `trigger-press`, `escape`, `outside-press`). When none fits, declare yours in the callback's named union, with a one-line comment naming which aren't shared:
+
+```ts
+// 'move-to-chosen' isn't a shared reason.
+export type TransferValueChangeReason = 'item-press' | 'list-navigation' | 'move-to-chosen';
+```
+
+## Stepper
+
+A stepper is a list of buttons, each a native tab stop, and the current step has `aria-current="step"`. Don't use radio or tab roles for it. Behaviors ships one: render the `stepper` primitive's parts before writing your own.

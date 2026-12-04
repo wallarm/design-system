@@ -102,8 +102,11 @@ function noticesProblems(pkgRoot: string): string[] {
       }
     }
   }
+  // A SKILL.md opens with YAML front matter (loaders want `---` on line 1): its header follows it.
   const firstLine = (rel: string) =>
-    readFileSync(join(pkgRoot, rel), 'utf8').split('\n', 1)[0] ?? '';
+    readFileSync(join(pkgRoot, rel), 'utf8')
+      .replace(/^---\n[\s\S]*?\n---\n/, '')
+      .split('\n', 1)[0] ?? '';
   const hasHeader = (rel: string, line: string) =>
     line === headerFor(rel, '220c1a0') || line === headerFor(rel, '64223f12');
   const problems: string[] = [];
@@ -332,6 +335,20 @@ describe('noticesProblems', () => {
         'skills/wallarm-ui/references/a.md': `<!-- ${portHeader('64223f12')} -->\n`,
       }),
     ).toEqual(['unlisted: skills/wallarm-ui/references/a.md']);
+  });
+
+  it('a skills/**/SKILL.md carries its header on the line after its front matter', () => {
+    const notices = '- `skills/s/SKILL.md` (at `64223f12`), from y\n';
+    const front = '---\nname: s\ndescription: Use when x.\n---\n';
+    expect(
+      problemsOf({
+        'THIRD_PARTY_NOTICES.md': notices,
+        'skills/s/SKILL.md': `${front}<!-- ${portHeader('64223f12')} -->\n# S\n`,
+      }),
+    ).toEqual([]);
+    expect(
+      problemsOf({ 'THIRD_PARTY_NOTICES.md': notices, 'skills/s/SKILL.md': `${front}# S\n` }),
+    ).toEqual(['no header: skills/s/SKILL.md']);
   });
 
   it('a file named by a marked and an unmarked line has a conflicting base', () => {
