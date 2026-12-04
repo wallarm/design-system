@@ -29,7 +29,7 @@
 | SegmentedControl | 10 | 0 / 3 | 0 equal, 10 accepted | radio-group: 10 | 0 |
 | SegmentedTabs | 9 | 11 / 11 | 0 equal, 11 accepted | tabs: 9 | 0 |
 | Select | 16 | 92 / 112 | 24 equal, 6 accepted | combobox: 16 | 0 |
-| Slider | 14 | 0 / 0 | 14 equal, 0 accepted | slider: 14 | 0 |
+| Slider | 14 | 0 / 0 | 14 equal, 0 accepted | slider: 14 | 1 |
 | Stepper | 10 | 14 / 14 | 10 equal, 1 accepted | no pattern | 0 |
 | Switch | 6 | 0 / 0 | 0 equal, 6 accepted | switch: 6 | 0 |
 | Tabs | 11 | 8 / 11 | 0 equal, 13 accepted | tabs: 11 | 0 |
