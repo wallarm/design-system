@@ -1,4 +1,5 @@
 import { DEV, devWarn } from '#dev';
+import { createDismissal, type DismissOptions } from '../../behaviors/dismissal';
 import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { initialApple } from '../../behaviors/shortcut';
@@ -39,7 +40,7 @@ export type PopoverReason =
   | 'imperative';
 
 /** @stable */
-export interface PopoverOptions {
+export interface PopoverOptions extends DismissOptions {
   /** Whether it is open; pass it with `onOpenChange` to control it. */
   open?: boolean;
   /** Whether it starts open, uncontrolled. */
@@ -132,6 +133,12 @@ export interface PopoverApi {
   /** Opens or closes it through `onOpenChange`; false when canceled. */
   setOpen(open: boolean, reason?: PopoverReason, event?: Event, close?: CloseOptions): boolean;
   /**
+   * Closes it as a person's dismissal would, so `dismissible: false` refuses it; false when refused
+   * or canceled. An agent's close calls it; `event` is for `onDismissAttempt`.
+   * @experimental
+   */
+  dismiss(event?: Event): boolean;
+  /**
    * Opens it with `imperative` and resolves at the next close with its reason, source and
    * `returnValue`; `payload` is `payload()` until then.
    * @experimental
@@ -169,6 +176,8 @@ export const popover = definePrimitive({
     anchor: 'value',
     closeOnEscape: 'boolean',
     closeOnOutsidePress: 'boolean',
+    dismissible: 'boolean',
+    onDismissAttempt: 'callback',
     open: 'boolean',
   },
   api: (ctx): PopoverApi => {
@@ -192,6 +201,11 @@ export const popover = definePrimitive({
       if (!done) restore = true;
       return done;
     };
+    const dismissal = createDismissal(ctx.options);
+    // A closed one has nothing to refuse. The event stays off the change: an `imperative` one never
+    // carries any.
+    const dismiss = (event?: Event) =>
+      (!store.get().open || dismissal.allows('imperative', event)) && setOpen(false, 'imperative');
     ctx.onConnect(() => {
       let { open } = store.get();
       return store.subscribe(() => {
@@ -213,6 +227,7 @@ export const popover = definePrimitive({
     });
     return {
       setOpen,
+      dismiss,
       ...overlayOpen<PopoverReason>(ctx, setOpen),
       settled: presence.settled,
       layer: () => layer,
@@ -242,7 +257,9 @@ export const popover = definePrimitive({
             dismissOnEscape: () => ctx.options().closeOnEscape ?? true,
             dismissOnOutsidePress: () => ctx.options().closeOnOutsidePress ?? true,
             dismissOnFocusOutside: () => ctx.options().closeOnOutsidePress ?? true,
-            onDismiss: (reason: DismissReason, event) => setOpen(false, reason, event),
+            onDismiss: (reason: DismissReason, event) => {
+              if (dismissal.allows(reason, event)) setOpen(false, reason, event);
+            },
           });
           layer = own;
           const unproxy = proxyTab(el, () => trigger);
@@ -260,7 +277,9 @@ export const popover = definePrimitive({
       },
     };
   },
-  agent: { actions: { setOpen: (api, open: boolean) => api.setOpen(open, 'imperative') } },
+  agent: {
+    actions: { setOpen: (api, open: boolean) => (open ? api.setOpen(true) : api.dismiss()) },
+  },
   slots: {
     root: {},
     trigger: {

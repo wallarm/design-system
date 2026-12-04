@@ -1,5 +1,5 @@
 import type { FC, ReactNode } from 'react';
-import type { ChangeDetails, DialogOptions } from '@wallarm-org/behaviors';
+import type { ChangeDetails, DialogOptions, DismissOptions } from '@wallarm-org/behaviors';
 import { DIALOG_SIZES } from '../../components/Dialog/constants';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { NestingProvider } from '../Drawer/internal/NestingContext';
@@ -15,7 +15,7 @@ export type DialogOpenChangeReason =
   | 'parent-close';
 export type DialogOpenChangeDetails = ChangeDetails<DialogOpenChangeReason>;
 
-export interface DialogProps extends TestableProps {
+export interface DialogProps extends TestableProps, DismissOptions {
   children: ReactNode;
   open?: boolean;
   defaultOpen?: boolean;
@@ -58,6 +58,8 @@ export const Dialog: FC<DialogProps> = ({
   overlay = true,
   closeOnEscape = true,
   closeOnInteractOutside = true,
+  dismissible,
+  onDismissAttempt,
   width = DIALOG_SIZES.medium,
   id,
   'data-testid': testId,
@@ -74,6 +76,8 @@ export const Dialog: FC<DialogProps> = ({
       modal={modal}
       closeOnEscape={closeOnEscape}
       closeOnOutsidePress={closeOnInteractOutside}
+      dismissible={dismissible}
+      onDismissAttempt={onDismissAttempt}
       ids={id === undefined ? undefined : seedIds(id)}
     >
       <Nesting>

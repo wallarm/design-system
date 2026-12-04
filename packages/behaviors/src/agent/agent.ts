@@ -415,6 +415,15 @@ function adapterOf(entry: Entry, instance: PrimitiveInstance, action: string) {
   return adapter && ((...args: unknown[]) => adapter(instance.api, ...(args as never[])));
 }
 
+// Ours (R356): closes what the bridge opened to look, which `dismissible: false` never refuses: an
+// api with a `dismiss` closes through `setOpen`, past the rule its adapter asks.
+function putBack(entry: Entry, instance: PrimitiveInstance) {
+  const api = instance.api as { dismiss?: unknown; setOpen?: (open: boolean) => unknown };
+  // A tour has a `dismiss` and no `setOpen`.
+  if (api.dismiss && api.setOpen) return api.setOpen(false);
+  return adapterOf(entry, instance, 'setOpen')?.(false);
+}
+
 // A `set<Key>` step's value, checked against the kind of the option it sets in
 // the primitive's schema, like `setChecked`'s against `checked`, since the api
 // stores what it's given. Text converts where it reads as a number, like "3"
@@ -1532,7 +1541,7 @@ function createAgent(
     // A refusal returns once what the press opened has left, so the next step
     // finds the component by its own label again, not its open dialog's title.
     const close = async () => {
-      asAgent(() => setOpen?.(false));
+      asAgent(() => putBack(entry, instance));
       for (
         let tries = 0;
         tries < 60 && bound(instance).some(part => !closed.has(part.el));
@@ -1557,7 +1566,7 @@ function createAgent(
         }
       } finally {
         if (!found.button) {
-          asAgent(() => setOpen(false));
+          asAgent(() => putBack(entry, instance));
         }
       }
     }
@@ -1735,7 +1744,7 @@ function createAgent(
     const [action, go, back] = takes(entry, 'setPage')
       ? (['setPage', call('setPage', item.value), call('setPage', page)] as const)
       : !takes(entry, 'setValue')
-        ? (['setOpen', call('setOpen', true), call('setOpen', false)] as const)
+        ? (['setOpen', call('setOpen', true), () => putBack(entry, instance)] as const)
         : Array.isArray(value) && takes(entry, 'open')
           ? (['open', call('open', item.value), call('setValue', value)] as const)
           : (['setValue', call('setValue', item.value), call('setValue', value)] as const);
@@ -3027,7 +3036,7 @@ function createAgent(
         }
         items = data ?? shown;
         looked.set(instance, items);
-        asAgent(() => setOpen(false));
+        asAgent(() => putBack(entry, instance));
       });
       await frames();
     }

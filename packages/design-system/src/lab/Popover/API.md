@@ -24,6 +24,8 @@ interface PopoverProps extends TestableProps {
   open?: boolean;
   defaultOpen?: boolean;              // new
   onOpenChange?: (open: boolean, details: PopoverOpenChangeDetails) => void;
+  dismissible?: boolean;              // default true (new); false: only the trigger, a parent and code close it
+  onDismissAttempt?: (details: DismissAttemptDetails) => void; // new; a refused dismissal
   positioning?: PositionOptions;      // behaviors type; default { gutter: 8, offset: { mainAxis: 12 } }
 }
 interface PopoverTriggerProps

@@ -1657,6 +1657,8 @@ describe('Public API', () => {
         | 'onWidthCommit'
         | 'minWidth'
         | 'maxWidth'
+        | 'dismissible'
+        | 'onDismissAttempt'
       >,
       Equals<
         Pick<DrawerProps, Kept | 'width' | 'minWidth' | 'maxWidth'>,

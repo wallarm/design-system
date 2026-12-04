@@ -100,6 +100,7 @@ Ported files (keep this list current):
 - `src/kernel/devStub.ts`, from `packages/core/src/foundation/kernel/dev-stub.ts` (our export names; `DEV_CODES` re-exported from `devCodes.ts`) (at `64223f12`)
 - `src/kernel/closest.ts`, from `packages/core/src/foundation/kernel/dev.ts` (`distance`, moved out of `dev.ts` with `closest`)
 - `src/kernel/watchers.ts` and `src/kernel/watchers.test.tsx`, from `packages/core/src/foundation/kernel/watchers.ts` and `packages/core/test/{agent-later,observe}.test.ts` (connect/disconnect for `whenKept`; realm-global)
+- `src/behaviors/dismissal.ts` and `dismissal.test.ts`, from `packages/core/src/foundation/popups/dismissal.ts` and `packages/core/test/dismissal.test.ts` (without `sheet`; our reasons, and an agent's close counts as a dismissal, R356) (at `64223f12`)
 - `src/behaviors/files.ts` and `files.test.ts`, from `foundation/forms/files.ts` and `test/files.test.ts` (without folder paths, drag status and file sizes; Zag's results, R73)
 - `src/kernel/writeValue.ts`, from `packages/core/src/foundation/forms/value.ts` (`writeValue`; the plain write also goes through the prototype setter, R258; `watchValue` and `writeFromScript` skipped) and `form.ts` (`dispatchChange`)
 - `src/kernel/events.ts` and `src/kernel/events.test.ts`, from `packages/core/src/foundation/kernel/events.ts` (`isComposing` and `isEditing`) and `packages/core/test/is-composing.test.ts`; fixes from 64223f12: 4d5171e8 (`isEditing`, for stick-to-bottom's keys)

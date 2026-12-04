@@ -6,6 +6,8 @@
 // human-only mark `data-agent-human` (R268) refuses whatever `allow` answers, and the app can
 // refuse an agent's dismiss in its change callback. Upstream's shadow-DOM host case is left out
 // (D7: marks don't cross a shadow root).
+
+import { useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import * as Accordion from '../react/parts/accordion/Accordion';
@@ -721,6 +723,81 @@ describe('the app refuses', () => {
     fireEvent.keyDown(screen.getByTestId('invite'), { key: 'Escape' });
     await act(async () => undefined);
     expect(screen.queryByTestId('invite')).toBeNull();
+  });
+});
+
+// A dialog that holds unsaved work, in which Save closes it and Delete needs a person.
+function EditRule({
+  defaultOpen = false,
+  onDismissAttempt,
+  onOpenChange,
+}: {
+  defaultOpen?: boolean;
+  onDismissAttempt: () => void;
+  onOpenChange?: (open: boolean) => void;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const handleOpenChange = (next: boolean) => {
+    onOpenChange?.(next);
+    setOpen(next);
+  };
+  return (
+    <Dialog.Root
+      open={open}
+      onOpenChange={handleOpenChange}
+      dismissible={false}
+      onDismissAttempt={onDismissAttempt}
+    >
+      <Dialog.Trigger>Edit</Dialog.Trigger>
+      <Dialog.Positioner>
+        <Dialog.Content data-testid='dialog--content'>
+          <Dialog.Title>Edit rule</Dialog.Title>
+          <button type='button' onClick={() => setOpen(false)}>
+            Save
+          </button>
+          <button type='button' data-agent-confirm='Deletes the rule'>
+            Delete
+          </button>
+        </Dialog.Content>
+      </Dialog.Positioner>
+    </Dialog.Root>
+  );
+}
+
+describe('unsaved work', () => {
+  it("an agent can't dismiss a dialog that holds unsaved work, but its Save still closes it", async () => {
+    const agent = createAgent();
+    const attempt = rs.fn();
+    render(<EditRule defaultOpen onDismissAttempt={attempt} />);
+    const closed = await agent.act({
+      steps: [{ ref: 'Edit rule', action: 'setOpen', args: [false] }],
+    });
+    expect(closed.ok).toBe(false);
+    expect(attempt).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: 'imperative', source: 'agent' }),
+    );
+    const saved = await agent.act({ steps: [{ ref: 'Save', action: 'press' }] });
+    expect(saved.ok, saved.error?.message).toBe(true);
+    expect(screen.queryByTestId('dialog--content')).toBeNull();
+    expect(attempt).toHaveBeenCalledTimes(1);
+  });
+
+  it('a refused press closes the non-dismissible dialog it opened, and reports no attempt', async () => {
+    const agent = createAgent({ allow: step => !step.confirm });
+    const attempt = rs.fn();
+    const onOpenChange = rs.fn();
+    render(<EditRule onDismissAttempt={attempt} onOpenChange={onOpenChange} />);
+    const outcome = await agent.act({
+      steps: [{ ref: 'dialog', action: 'press', args: ['Delete'] }],
+    });
+    expect(outcome.error?.message).toBe('The person said no to "Deletes the rule".');
+    // It opened to find the button, and closed again.
+    expect(onOpenChange.mock.calls.map(([open]) => open)).toEqual([true, false]);
+    expect(screen.queryByTestId('dialog--content')).toBeNull();
+    // A press that finds no such button puts it back too.
+    await agent.act({ steps: [{ ref: 'dialog', action: 'press', args: ['Archive'] }] });
+    expect(onOpenChange.mock.calls.map(([open]) => open)).toEqual([true, false, true, false]);
+    expect(attempt).not.toHaveBeenCalled();
   });
 });
 

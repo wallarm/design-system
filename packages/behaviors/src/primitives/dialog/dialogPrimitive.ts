@@ -1,4 +1,5 @@
 import { DEV, devWarn } from '#dev';
+import { createDismissal, type DismissOptions } from '../../behaviors/dismissal';
 import { insideActiveTrap, trapFocus } from '../../behaviors/focusTrap';
 import {
   type DismissReason,
@@ -45,7 +46,7 @@ export type DialogReason =
   | 'imperative';
 
 /** @stable */
-export interface DialogOptions {
+export interface DialogOptions extends DismissOptions {
   /** Whether it is open; pass it with `onOpenChange` to control it. */
   open?: boolean;
   /** Whether it starts open, uncontrolled. */
@@ -90,6 +91,12 @@ export interface DialogApi {
   isOpen(): boolean;
   /** Opens or closes it through `onOpenChange`; false when canceled. */
   setOpen(open: boolean, reason?: DialogReason, event?: Event, close?: CloseOptions): boolean;
+  /**
+   * Closes it as a person's dismissal would, so `dismissible: false` refuses it; false when refused
+   * or canceled. An agent's close calls it; `event` is for `onDismissAttempt`.
+   * @experimental
+   */
+  dismiss(event?: Event): boolean;
   /**
    * Opens it with `imperative` and resolves at the next close with its reason, source and
    * `returnValue`; `payload` is `payload()` until then.
@@ -205,6 +212,8 @@ export const dialog = definePrimitive({
     onOpenChangeComplete: 'callback',
     closeOnEscape: 'boolean',
     closeOnOutsidePress: 'boolean',
+    dismissible: 'boolean',
+    onDismissAttempt: 'callback',
     initialFocus: 'action',
     finalFocus: 'action',
     open: 'boolean',
@@ -224,6 +233,11 @@ export const dialog = definePrimitive({
       event?: Event,
       close?: CloseOptions,
     ) => change('open', open, { reason, event, ...close });
+    const dismissal = createDismissal(ctx.options);
+    // A closed one has nothing to refuse. The event stays off the change: an `imperative` one never
+    // carries any.
+    const dismiss = (event?: Event) =>
+      (!store.get().open || dismissal.allows('imperative', event)) && setOpen(false, 'imperative');
     ctx.onConnect(() => {
       let { open } = store.get();
       return store.subscribe(() => {
@@ -293,6 +307,7 @@ export const dialog = definePrimitive({
         dismissOnFocusOutside: () => ctx.options().closeOnOutsidePress ?? true,
         keep,
         onDismiss: (reason: DismissReason, event) => {
+          if (!dismissal.allows(reason, event)) return;
           // Set first: an accepted close runs the cleanup below inside `setOpen`.
           parentClosed = reason === 'parent-close';
           if (!setOpen(false, reason, event)) parentClosed = false;
@@ -359,6 +374,7 @@ export const dialog = definePrimitive({
     return {
       isOpen: () => store.get().open,
       setOpen,
+      dismiss,
       ...overlayOpen<DialogReason>(ctx, setOpen),
       settled: presence.settled,
       layer: () => layer,
@@ -403,7 +419,10 @@ export const dialog = definePrimitive({
       },
     };
   },
-  agent: { actions: { setOpen: (api, open: boolean) => api.setOpen(open) }, reveals: false },
+  agent: {
+    actions: { setOpen: (api, open: boolean) => (open ? api.setOpen(true) : api.dismiss()) },
+    reveals: false,
+  },
   slots: {
     root: {},
     trigger: {
