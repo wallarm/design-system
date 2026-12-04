@@ -55,6 +55,7 @@ The package is `"private": true` and publishes nothing yet. Before the first rel
 - [ ] Drop `"private": true`. Add `publishConfig` `{ "access": "public", "registry": "https://registry.npmjs.org/" }` and `repository.directory`.
 - [ ] Add a semantic-release config with `behaviors-v*` tags, cloned from `packages/gen-ui`. The first version is `1.0.0`.
 - [ ] Add scope `releaseRules` so that `feat(behaviors)` bumps neither DS nor MCP. Verify that `release: false` overrides `breaking: true`.
+- [ ] Set `@wallarm-org/mcp`'s `license` to `MIT AND Apache-2.0`: dropping `"private"` makes its build bundle the behaviors snapshot, skill and notices (`packages/mcp/rslib.config.ts`).
 - [ ] Make `require-migration` skip behaviors-only breaks, which get a behaviors CHANGELOG entry instead. Tie `@stable` removals to that entry.
 - [ ] Set up npm Trusted Publishing (OIDC) for `@wallarm-org/behaviors`.
 - [ ] Wire `pnpm --filter @wallarm-org/behaviors check:packed` into CI before release.
