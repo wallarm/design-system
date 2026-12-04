@@ -313,6 +313,35 @@ describe('menu primitive', () => {
     expect(highlighted()).toBe('GitHub');
   });
 
+  // Zag 1.43.3 `getElements` lists only `:not([data-disabled])` items, so a highlight on one
+  // that turned disabled has index -1: the arrows start from either end, typeahead from the top.
+  it('from a highlighted item that turned disabled, the arrows start from either end, as Zag', async () => {
+    const sync = <Item value='sync'>Sync</Item>;
+    const { rerender } = render(<Fixture body={sync} />);
+    await openByKey('ArrowUp');
+    await keys(document, ['ArrowUp']);
+    rerender(<Fixture body={sync} logoutProps={{ disabled: true }} />);
+    expect(highlighted()).toBe('Log out');
+    await keys(document, ['ArrowDown']);
+    expect(highlighted()).toBe('Settings');
+    rerender(<Fixture body={sync} />);
+    await keys(document, ['End', 'ArrowUp']);
+    rerender(<Fixture body={sync} logoutProps={{ disabled: true }} />);
+    await keys(document, ['ArrowUp']);
+    expect(highlighted()).toBe('Sync');
+  });
+
+  it('typeahead from a highlighted item that turned disabled searches from the top, as Zag', async () => {
+    const sync = <Item value='sync'>Sync</Item>;
+    const { rerender } = render(<Fixture body={sync} />);
+    await openByKey('ArrowUp');
+    await keys(document, ['ArrowUp']);
+    expect(highlighted()).toBe('Log out');
+    rerender(<Fixture body={sync} logoutProps={{ disabled: true }} />);
+    press('s');
+    expect(highlighted()).toBe('Settings');
+  });
+
   it('loop wraps past either end', async () => {
     render(<Fixture loop />);
     await openByKey('ArrowUp');
