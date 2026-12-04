@@ -1,4 +1,4 @@
-import type { MovePoint, Store } from '@wallarm-org/behaviors';
+import { type MovePoint, paintStyle, type ResizeBox, type Store } from '@wallarm-org/behaviors';
 
 /**
  * Holds a canvas surface for `createViewport` (UI SDK reads it with `context.element`, which our
@@ -55,4 +55,19 @@ export function bindMoveItem<S extends { positions: Record<string, MovePoint> }>
     unsubscribe();
     unbindStyle();
   };
+}
+
+/** Paints a box that shows only during a drag, like a snap guide or a box being drawn (UI SDK's `live` style). */
+export function bindDraftBox<S>(
+  el: HTMLElement,
+  store: Store<S>,
+  boxOf: (state: S) => ResizeBox | undefined,
+) {
+  const style = () => {
+    const box = boxOf(store.get());
+    return box
+      ? `left:${box.x}px;top:${box.y}px;width:${box.width}px;height:${box.height}px`
+      : 'display:none';
+  };
+  return paintStyle(el, style, store.subscribe);
 }

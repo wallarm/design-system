@@ -14,15 +14,21 @@ A line's `fixes from 64223f12: <shas>` names upstream fixes taken into a
 
 Ported files (keep this list current):
 
-- `src/behaviors/drag.ts`, from `packages/core/src/foundation/drag-and-drop/pointer.ts`; fixes from 64223f12: 7bb89c29 (capture past the threshold)
+- `src/behaviors/drag.ts`, from `packages/core/src/foundation/drag-and-drop/pointer.ts`; fixes from 64223f12: 7bb89c29 (capture past the threshold), 8982b2b5 (a middle-button pan swallows its auxclick)
 - `src/behaviors/drag.test.ts` (the threshold-capture case), from `packages/core/test/drag-session.test.ts` (at `64223f12`)
 - `src/primitives/slider/sliderValues.ts`, from `packages/core/src/components/slider/slider-values.ts` and `packages/core/src/foundation/number/steps.ts`
 - `src/behaviors/announce.ts`, from `packages/core/src/foundation/platform/announce.ts`
-- `src/behaviors/viewport.ts` and `src/behaviors/viewport.test.tsx`, from `packages/core/src/foundation/canvas/viewport.ts` and `packages/core/test/canvas-blocks.test.ts`
+- `src/behaviors/viewport.ts`, from `packages/core/src/foundation/canvas/viewport.ts` (at `64223f12`)
+- `src/behaviors/viewportPan.test.ts`, from `packages/core/test/viewport-pan.test.ts` (at `64223f12`)
+- `src/behaviors/viewport.test.tsx`, from `packages/core/test/canvas-blocks.test.ts`
 - `src/behaviors/keyboard.ts`, from `packages/core/src/foundation/platform/keyboard.ts`
 - `src/behaviors/visualViewport.ts` and `src/behaviors/visualViewport.test.ts`, from `packages/core/src/foundation/platform/viewport.ts` and `packages/core/test/viewport.test.ts`
-- `src/behaviors/move.ts` and `src/behaviors/move.test.tsx`, from `packages/core/src/foundation/direct-manipulation/move.ts` and `packages/core/test/experiment-blocks.test.ts`; fixes from 64223f12: 7053eddd (sub-step nudges, with `packages/core/test/move-key-step.test.ts`)
-- `src/behaviors/resize.ts` and `src/behaviors/resize.test.tsx`, from `packages/core/src/foundation/direct-manipulation/resize.ts` (the tests pin the resize examples' oracle measurements)
+- `src/behaviors/move.ts`, from `packages/core/src/foundation/direct-manipulation/move.ts` (at `64223f12`)
+- `src/behaviors/moveSnap.test.ts` and `moveKeyStep.test.ts`, from `packages/core/test/move-snap.test.ts` and `packages/core/test/move-key-step.test.ts` (at `64223f12`)
+- `src/behaviors/move.test.tsx`, from `packages/core/test/experiment-blocks.test.ts`
+- `src/behaviors/resize.ts`, from `packages/core/src/foundation/direct-manipulation/resize.ts` (at `64223f12`)
+- `src/behaviors/resizeDraw.test.ts`, from `packages/core/test/resize-draw.test.ts` (at `64223f12`)
+- `src/behaviors/resize.test.tsx` (pins the resize examples' oracle measurements)
 - `src/behaviors/lasso.ts` and `src/behaviors/lasso.test.tsx`, from `packages/core/src/foundation/selection/lasso.ts` (the tests pin the lasso examples' oracle measurements)
 - `src/behaviors/connect.ts` and `src/behaviors/connect.test.tsx`, from `packages/core/src/foundation/canvas/connect.ts` (the tests pin the connect examples' oracle measurements)
 - `src/behaviors/tabbable.ts` and `tabbable.test.ts`, from `packages/core/src/foundation/focus/tabbable.ts` and `packages/core/test/tab-stop.test.ts`; fixes from 64223f12: 4a222ce7 (`skipWhenUnwanted`, with `packages/core/test/scroll-area-tab-stop.test.ts`), 08b86f23 (`focusInto`)

@@ -137,6 +137,7 @@ export {
   type MovePoint,
   type MoveReason,
   moveMessage,
+  type SnapGuide,
 } from './behaviors/move';
 export {
   createOverlays,
@@ -253,6 +254,7 @@ export {
   createViewport,
   type Viewport,
   type ViewportOptions,
+  type ViewportPadding,
   type ViewportReason,
 } from './behaviors/viewport';
 export {

@@ -27,7 +27,7 @@ DS icons. No Ark/Zag type or import; flat named exports only.
 | zoom out / level / in / fit | `button` / `span` / `button` / `button` | `canvas-zoom-out`, `canvas-zoom`, `canvas-zoom-in`, `canvas-fit` | `{id}--zoom-out`, `{id}--zoom`, `{id}--zoom-in`, `{id}--fit` |
 | instructions | `div` `hidden`, the world's `aria-describedby` | `canvas-instructions` | `{id}--instructions` |
 
-State attributes: the surface `data-connecting` while a wire is drawn and `--canvas-zoom`; a node
+State attributes: the surface `data-connecting` while a wire is drawn, `data-panning` while a drag pans it, and `--canvas-zoom`; a node
 `aria-selected`, `data-selected`, `data-lassoed` (under the lasso), `data-dragging`, and an
 `aria-description` of its connections; a port `data-connect` `source`/`candidate`/`target`; the
 wire `data-snapped`. Everything that moves while a pointer drags is painted in `bind`, so a gesture

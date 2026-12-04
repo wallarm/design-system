@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // Moving items in two dimensions: cards on a board, nodes on a canvas, windows on a desktop. A
 // pointer drags one item, or every selected item with it, through a draft offset in state that the
 // items paint straight from the store, so a drag renders nothing; the drop commits every position
@@ -16,10 +16,23 @@ import { paintStyle } from './paintStyle';
 type MovePoint = { x: number; y: number };
 
 /**
+ * A line a dragged item lines up with, from one point to another in the units your positions use,
+ * for a guide drawn while the drag holds it.
+ * @experimental
+ */
+type SnapGuide = { x1: number; y1: number; x2: number; y2: number };
+
+/**
  * The items a pointer is dragging and how far, kept in state under `MoveOptions.draft`.
  * @stable
  */
-type MoveDraft = { keys: string[]; dx: number; dy: number };
+type MoveDraft = {
+  keys: string[];
+  dx: number;
+  dy: number;
+  /** The lines `snap` says the items line up with now. */
+  guides?: SnapGuide[];
+};
 
 /**
  * Why positions changed: a pointer drag, a keyboard nudge, or a call from code.
@@ -73,6 +86,22 @@ type MoveOptions<State extends object> = {
   scale?: () => number;
   /** Keeps positions inside a box, like the board's size minus a card's. */
   bounds?: (key: string) => { minX: number; minY: number; maxX: number; maxY: number } | undefined;
+  /**
+   * Changes how far a drag moves its items on every step, to pull them onto something near, like
+   * another item's edge or a line they slide along. Return the offset to use, with the `guides` to
+   * show while it holds. `details.event` is the pointer move, to read a held key from, like Alt to
+   * place freely. The drop still lands on `step` and inside `bounds`.
+   */
+  snap?: (
+    offset: { dx: number; dy: number },
+    details: { keys: string[]; event: PointerEvent },
+  ) => { dx: number; dy: number; guides?: SnapGuide[] };
+  /**
+   * Runs each time a drag changes the draft: as it starts, on every step, and with `null` when it
+   * ends, before a drop commits. For something outside to follow the drag, like another person's
+   * screen.
+   */
+  onDraftChange?: (draft: MoveDraft | null, details: { event: PointerEvent }) => void;
   /** Whether an item can't be moved. */
   disabled?: (key: string) => boolean;
   /** The name screen readers hear for an item. */
@@ -124,8 +153,10 @@ function createMove<State extends object>(
   const { store } = context;
   const positions = () => (store.get()[options.key] ?? {}) as Record<string, MovePoint>;
   const draftOf = (state: State) => state[options.draft] as MoveDraft | null | undefined;
-  const setDraft = (draft: MoveDraft | null) =>
+  const setDraft = (draft: MoveDraft | null, event: PointerEvent) => {
     store.set({ [options.draft]: draft } as unknown as Partial<State>);
+    options.onDraftChange?.(draft, { event });
+  };
   // UI SDK passes `onDestroy`; ours ends a running drag on each disconnect.
   const drags = createDragSession(cancel => context.onConnect(() => cancel));
 
@@ -194,16 +225,20 @@ function createMove<State extends object>(
       drags.start(el, event, {
         threshold: dragThreshold,
         cancelOnEscape: true,
-        onStart: () => setDraft({ keys: group(key), dx: 0, dy: 0 }),
-        onMove: ({ x, y }) => {
+        onStart: start => setDraft({ keys: group(key), dx: 0, dy: 0 }, start),
+        onMove: ({ x, y, event: move }) => {
           const draft = draftOf(store.get());
+          if (!draft) return;
           const scale = options.scale?.() ?? 1;
-          if (draft) setDraft({ ...draft, dx: (x - startX) / scale, dy: (y - startY) / scale });
+          const offset = { dx: (x - startX) / scale, dy: (y - startY) / scale };
+          const { keys } = draft;
+          setDraft({ keys, ...(options.snap?.(offset, { keys, event: move }) ?? offset) }, move);
         },
         onEnd: (end, canceled) => {
           const draft = draftOf(store.get());
-          setDraft(null);
-          if (draft && !canceled && (draft.dx || draft.dy)) {
+          if (!draft) return;
+          setDraft(null, end);
+          if (!canceled && (draft.dx || draft.dy)) {
             api.moveBy(draft.keys, draft.dx, draft.dy, { reason: 'drag', event: end });
           }
         },
@@ -239,4 +274,5 @@ export {
   type MovePoint,
   type MoveReason,
   moveMessage,
+  type SnapGuide,
 };

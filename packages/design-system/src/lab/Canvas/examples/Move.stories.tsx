@@ -5,6 +5,7 @@ import type { ChangeDetails, MovePoint, MoveReason } from '@wallarm-org/behavior
 import { cn } from '../../../utils/cn';
 import { moveBoardClass, moveItemClass } from './classes';
 import { Stickers, StickersSticker } from './move.primitive';
+import { Widgets, WidgetsGuide, WidgetsItem } from './moveSnap.primitive';
 
 const meta = {
   title: 'Behaviors Lab/Canvas/Move',
@@ -78,3 +79,35 @@ export const Move: StoryFn<typeof meta> = () => {
     </div>
   );
 };
+
+const widgetPositions: Record<string, MovePoint> = {
+  Requests: { x: 16, y: 16 },
+  Attacks: { x: 168, y: 28 },
+  Hosts: { x: 60, y: 112 },
+};
+
+const guideClass =
+  'pointer-events-none absolute z-2 box-content border-0 border-border-strong-brand';
+
+/** A dragged widget snaps to another's edges and middles, with a guide along the line; hold Alt to place it freely. */
+export const Snap: StoryFn<typeof meta> = () => (
+  <Widgets
+    aria-label='Dashboard'
+    defaultPositions={widgetPositions}
+    className={moveBoardClass}
+    data-testid='widgets'
+  >
+    {Object.keys(widgetPositions).map(widget => (
+      <WidgetsItem
+        key={widget}
+        value={widget}
+        aria-label={widget}
+        className={cn(moveItemClass, 'grid place-items-center text-sm')}
+      >
+        {widget}
+      </WidgetsItem>
+    ))}
+    <WidgetsGuide axis='x' className={cn(guideClass, 'border-l')} />
+    <WidgetsGuide axis='y' className={cn(guideClass, 'border-t')} />
+  </Widgets>
+);

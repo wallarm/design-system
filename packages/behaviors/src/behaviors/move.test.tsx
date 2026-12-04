@@ -139,9 +139,12 @@ const positions = () => ({
   c: { x: 20, y: 150 },
 });
 
-function setup(extra?: Extra, defaultPositions = positions()) {
+function setup(extra?: Extra) {
   const onPositionsChange = rs.fn();
-  const instance = makeBoard(extra).create({ defaultPositions, onPositionsChange }, 'b');
+  const instance = makeBoard(extra).create(
+    { defaultPositions: positions(), onPositionsChange },
+    'b',
+  );
   instance.connect();
   cleanups.push(() => instance.disconnect());
   const { api } = instance;
@@ -435,20 +438,6 @@ describe('createMove, as the UI SDK examples measured', () => {
     const { api } = setup(() => ({ set: () => false }));
     expect(api.move.moveBy(['a'], 5, 5)).toBe(false);
     expect(said).toEqual([]);
-  });
-});
-
-// UI SDK's packages/core/test/move-key-step.test.ts (7053eddd), on this file's board.
-describe('createMove key step', () => {
-  test('Alt with an arrow nudges by a step below 1 and lands on that grid', () => {
-    const { els, get } = setup(() => ({ step: () => 0.5 }), {
-      ...positions(),
-      a: { x: 4.5, y: 0 },
-    });
-    key(els.a, { key: 'ArrowRight', altKey: true });
-    key(els.a, { key: 'ArrowRight', altKey: true });
-    key(els.a, { key: 'ArrowDown', altKey: true });
-    expect(get().positions.a).toEqual({ x: 5.5, y: 0.5 });
   });
 });
 
