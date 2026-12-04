@@ -117,4 +117,5 @@ export const PRIMITIVE_EXEMPTIONS: Record<string, { check: Check; why: string }[
       why: 'a row expands on ArrowRight and collapses on ArrowLeft physically, as DS TreeView (R288)',
     },
   ],
+  triggerMenu: [{ check: 'direction', why: NOT_HORIZONTAL }],
 };

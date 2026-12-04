@@ -230,6 +230,18 @@ const KEPT: Record<string, string[]> = {
     'positioning',
   ],
   tour: ['steps', 'closeOnInteractOutside', 'closeOnEscape', 'keyboardNavigation'],
+  triggerMenu: [
+    'triggers',
+    'editor',
+    'onOpenChangeComplete',
+    'onQueryChange',
+    'onSelect',
+    'pendingAnnouncement',
+    'status',
+    'autoHighlight',
+    'loop',
+    'shortcut',
+  ],
   tree: ['multiple', 'selectable', 'checkStrategy', 'items', 'onHighlight', 'onLoadMore', 'status'],
 };
 

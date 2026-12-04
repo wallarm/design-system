@@ -5,17 +5,15 @@
 import { toListItem } from '../../collections/listboxEngine';
 import { changeSource, createDetails } from '../../kernel/source';
 import type { TextEditorAdapter, TextRange, TokenInsert } from '../../text/textEditor';
-import {
-  argumentOf,
-  type TriggerDefinition,
-  type TriggerLevel,
-  type TriggerLevels,
-  type TriggerMenuData,
-  type TriggerMenuDataItem,
-  type TriggerMenuItemProps,
-  type TriggerMenuOptions,
-  type TriggerMenuSelectDetails,
-} from './triggerMenuLevels';
+import { argumentOf, type TriggerLevel, type TriggerLevels } from './triggerMenuLevels';
+import type {
+  TriggerDefinition,
+  TriggerMenuData,
+  TriggerMenuDataItem,
+  TriggerMenuItemProps,
+  TriggerMenuOptions,
+  TriggerMenuSelectDetails,
+} from './triggerMenuPrimitive';
 
 type ItemMeta = TriggerMenuItemProps & { group?: string };
 type ChosenItem = TriggerMenuDataItem & {

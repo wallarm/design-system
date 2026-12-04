@@ -32,6 +32,7 @@ import {
   commitStep,
   componentLabel,
   type Entry,
+  editorFieldOf,
   entries,
   install,
   leftFrom,
@@ -271,6 +272,7 @@ const internalOf = (instance: PrimitiveInstance) =>
         items?: () => { element?: Element; disabled?: boolean }[];
         allowCustomValue?: () => boolean;
         options?: () => { emptyItems?: unknown };
+        editor?: () => { element?: Element } | undefined;
       };
     }
   ).internal;
@@ -636,6 +638,11 @@ function isComponentDisabled(
   if (field?.matches('input, textarea') && !isWritable(field)) {
     return true;
   }
+  // A trigger menu writes into its editor, which isn't one of its parts (54187a73).
+  const editor = internalOf(instance)?.editor?.()?.element;
+  if (editor && !isWritable(editor)) {
+    return true;
+  }
   // A disabled fieldset disables a native root, like a Button's, and every field a component holds,
   // like a DatePicker's inputs. One disabled radio, or a stepper button at its max, leaves it usable.
   const native = rootOf(parts);
@@ -842,7 +849,7 @@ function describe(entry: Entry, instance: PrimitiveInstance, parts: Bound[]) {
     component: entry.component,
     actions: [],
   };
-  const label = componentLabel(parts);
+  const label = componentLabel(parts, editorFieldOf(entry.component, instance));
   if (label) {
     out.label = label;
   }

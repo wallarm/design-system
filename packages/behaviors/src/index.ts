@@ -737,6 +737,27 @@ export {
   type TreeState,
   tree,
 } from './primitives/tree/treePrimitive';
+export type {
+  TriggerBoundary,
+  TriggerMatch,
+  TriggerRule,
+} from './primitives/triggerMenu/triggerMatch';
+export {
+  type TriggerAfter,
+  type TriggerArgument,
+  type TriggerDefinition,
+  type TriggerItemsLoader,
+  type TriggerMenuApi,
+  type TriggerMenuData,
+  type TriggerMenuDataItem,
+  type TriggerMenuItemProps,
+  type TriggerMenuOpenChangeReason,
+  type TriggerMenuOptions,
+  type TriggerMenuQueryChangeReason,
+  type TriggerMenuSelectDetails,
+  type TriggerMenuState,
+  triggerMenu,
+} from './primitives/triggerMenu/triggerMenuPrimitive';
 export { createCaretRects, insertText, textDiff, textFieldAdapter } from './text/caret';
 export { fuzzyFilter, fuzzyScore } from './text/fuzzy';
 export { bindPageLocale, localeOf, pageLocale } from './text/locale';

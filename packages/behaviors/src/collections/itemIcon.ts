@@ -1,10 +1,4 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
-// Ours: plain slot definitions for our `definePrimitive` (no `itemIconsFeature`: a primitive lists
-// the `item-icon` and `value-icon` slots itself and creates its icons with `createItemIcons`); the
-// icon takes its item's key as `value` (from `item.value`), so a renderer keys it by its item;
-// the mirror rule lives in our `wds-behaviors` layer, written by `writeStyle` of
-// `behaviors/modal.ts`; the dev "item with only an icon" check is left to the kernel's
-// `checkName`, which every item part runs as it binds.
 // The icon part every component with items shares: MenuItemIcon,
 // SelectItemIcon, TabsTabIcon, ToggleIcon and the rest. The icon is hidden
 // from assistive technology, so an SVG `<title>`, an icon font's glyph or an
@@ -12,6 +6,12 @@
 // and highlighting read skips it (`textOf`). It marks its item with
 // `data-has-icon` and the list around it with `data-has-icons`, so styles can
 // line up items without one, and it can flip in right-to-left text.
+// Ours: plain slot definitions for our `definePrimitive` (no `itemIconsFeature`: a primitive lists
+// the `item-icon` and `value-icon` slots itself and creates its icons with `createItemIcons`); the
+// icon takes its item's key as `value` (from `item.value`), so a renderer keys it by its item;
+// the mirror rule lives in our `wds-behaviors` layer, written by `writeStyle` of
+// `behaviors/modal.ts`; the dev "item with only an icon" check is left to the kernel's
+// `checkName`, which every item part runs as it binds.
 import { writeStyle } from '../behaviors/modal';
 import { slotProps } from '../kernel/definePrimitive';
 import type { SlotDefinition, Store } from '../kernel/types';
