@@ -90,6 +90,7 @@ export {
 } from './behaviors/loadMore';
 export {
   afterPaint,
+  guardRule,
   inertOutside,
   lockScroll,
   measureScrollerEarly,

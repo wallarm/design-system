@@ -8,6 +8,9 @@ The Ark-free behaviors engine behind the Wallarm Design System: framework-free s
 - `./react`: layer 2, React parts on layer 1.
 - `./testing`: the testing kit (pattern checks, name warnings).
 - `./agent`: the agent bridge (see below).
+- `./layer.css`: import it first in the app's global stylesheet (`@import '@wallarm-org/behaviors/layer.css';`). It declares the `wds-behaviors` cascade layer before every other layer, so any app style wins over the rules behaviors adds at runtime, and server-rendered markup has those rules before it hydrates.
+
+Only `.css` files have import side effects (`"sideEffects": ["*.css"]`); `src/tests/sideEffects.test.ts` keeps every module's top level to declarations, imports and exports, `displayName` writes and idempotent realm installs, so a bundler may drop a module nothing imports from.
 
 Layer rule: a source imports only its own layer or a lower one, type-only imports included. Inside `src` the ranks are `kernel` (0), then `behaviors`, `collections`, `text`, `date` and `image` (1), then `primitives`, `testing` and the root entry (2), then `react` (3). Only `react` imports React, and nothing here imports the design system or the lab. `src/layers.test.ts` enforces it.
 
@@ -55,5 +58,5 @@ The package is `"private": true` and publishes nothing yet. Before the first rel
 - [ ] Make `require-migration` skip behaviors-only breaks, which get a behaviors CHANGELOG entry instead. Tie `@stable` removals to that entry.
 - [ ] Set up npm Trusted Publishing (OIDC) for `@wallarm-org/behaviors`.
 - [ ] Wire `pnpm --filter @wallarm-org/behaviors check:packed` into CI before release.
-- [ ] Audit import side effects, then decide on `"sideEffects": false`.
+- [x] Audit import side effects, then decide on `"sideEffects"`: `["*.css"]`, kept honest by `src/tests/sideEffects.test.ts`.
 - [ ] Release order: behaviors is on npm before any DS release that imports it. Then move behaviors from DS `devDependencies` to `dependencies`.

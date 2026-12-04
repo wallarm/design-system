@@ -10,7 +10,7 @@ import * as core from '../../index';
 import type { Primitive } from '../../kernel/definePrimitive';
 import type { PropKind, PropSpec } from '../../kernel/types';
 import { PARTS_INFO } from '../../react/createParts';
-import '../../react/index';
+import * as react from '../../react/index';
 import { type PartRef, partReference, projectFor } from './partReference';
 
 export type { PartRef } from './partReference';
@@ -267,6 +267,9 @@ const isPrimitive = (value: unknown): value is AnyPrimitive =>
 /** The docs model of the package at `root`. */
 export async function buildMetadata(root: string): Promise<BehaviorsMetadata> {
   const exports = entryExports(root);
+  // Each part set fills PARTS_INFO as its module loads. The package is `"sideEffects":
+  // ["*.css"]`, so a bare import of the entry is dropped; reading the namespace keeps it.
+  if (Object.keys(react).length === 0) throw new Error('the React parts did not load');
   const runtime = core as Record<string, unknown>;
   const primitives: PrimitiveDoc[] = [];
   for (const [name, { symbol, decl }] of primitiveExports(exports)) {

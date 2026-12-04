@@ -277,11 +277,13 @@ export function touchOwner(start: {
   return 'page';
 }
 
-// Contains overscroll inside a guarded modal, so reaching the end of a list
-// in it never scrolls the page. In the `wds-behaviors` cascade layer, which is lowest only where
-// the page declares it before its other layers; nothing does yet (C3 ships `layer.css` in phase 2),
-// so today it sits wherever its first injection lands.
-const guardRule =
+/**
+ * Contains overscroll inside a guarded modal, so reaching the end of a list in it never scrolls
+ * the page. In the `wds-behaviors` cascade layer, which is lowest where the page imports
+ * `@wallarm-org/behaviors/layer.css` first; `layer.css` holds the same rule.
+ * @experimental
+ */
+export const guardRule =
   '@layer wds-behaviors { [data-scroll-guard], [data-scroll-guard] * { overscroll-behavior: contain } }';
 
 // How far, in CSS pixels, a finger can move and still tap.

@@ -31,14 +31,22 @@
       "development": "./src/agent/index.ts",
       "types": "./dist/agent/index.d.ts",
       "default": "./dist/agent/index.js"
+    },
+    "./layer.css": {
+      "development": "./src/layer.css",
+      "default": "./dist/layer.css"
     }
   },
+  "sideEffects": [
+    "*.css"
+  ],
   "files": [
     "dist",
     "docs",
     "skills",
     "LICENSE",
-    "THIRD_PARTY_NOTICES.md"
+    "THIRD_PARTY_NOTICES.md",
+    "README.md"
   ],
   "scripts": {
     "build": "rslib build && tsx scripts/docs.ts",

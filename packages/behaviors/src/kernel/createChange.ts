@@ -46,7 +46,12 @@ export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
   return <K extends keyof S & string>(
     key: K,
     value: S[K],
-    details: { reason: string; event?: Event; source?: ChangeSource; [extra: string]: unknown },
+    details: {
+      reason: string;
+      event?: Event | undefined;
+      source?: ChangeSource;
+      [extra: string]: unknown;
+    },
     force = false,
   ): boolean => {
     if (changing.has(key) && Object.is(changing.get(key), value)) return false;

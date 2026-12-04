@@ -8,8 +8,9 @@ import { trustSent } from '../kernel/trusted';
 import { isRtl } from './aria';
 
 // The events this file sends, which the kernel treats as a person's.
+// The kernel trusts them from the first one on, not at import, so a bundler may drop this
+// module unread (R324).
 const sent = new WeakSet<Event>();
-trustSent(sent);
 
 /**
  * Marks `event` as one a person caused, so `sourceOf` reads its input kind rather than
@@ -17,6 +18,7 @@ trustSent(sent);
  * @experimental
  */
 function trustedEvent<E extends Event>(event: E): E {
+  trustSent(sent);
   sent.add(event);
   return event;
 }
