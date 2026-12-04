@@ -108,11 +108,23 @@ function testIds(root: Element, id: string) {
   if (root.getAttribute('data-testid') !== id) {
     problems.push(`the root ${tag(root)} has no data-testid="${id}"; pass it to the root`);
   }
+  const seen = new Map<string, number>();
   for (const el of root.querySelectorAll('[data-testid]')) {
     const own = el.getAttribute('data-testid') ?? '';
+    seen.set(own, (seen.get(own) ?? 0) + 1);
     if (!own.startsWith(`${id}--`)) {
       problems.push(`data-testid="${own}" on ${tag(el)} doesn't start with "${id}--"`);
     }
+  }
+  for (const el of root.querySelectorAll('*')) {
+    if (isControl(el) && !el.hasAttribute('data-testid') && !el.closest('[hidden], [inert]'))
+      problems.push(`${tag(el)} has no data-testid; derive it from the root's ("${id}--…")`);
+  }
+  for (const [own, count] of seen) {
+    if (count > 1)
+      problems.push(
+        `data-testid="${own}" is on ${count} elements; add the key to each repeated part`,
+      );
   }
   return problems;
 }
@@ -129,6 +141,18 @@ function analytics(root: Element, id: string, pattern: Pattern | undefined) {
   return [`data-analytics-id is on ${tag(el)} (wrapper), not on the control`];
 }
 
+const COLOR_UTILITY =
+  '(?:bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|outline|fill|stroke|from|via|to|divide|decoration|caret|accent|placeholder|shadow)';
+/** A hex, a color function or a named color in an arbitrary value: `text-[#f00]`, `bg-[red]`. */
+const ARBITRARY_COLOR = new RegExp(
+  `\\[#|\\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb|color)\\(|${COLOR_UTILITY}-\\[(?!transparent\\]|currentcolor\\]|inherit\\])[a-z]+\\]`,
+  'i',
+);
+/** A Tailwind palette color (`bg-red-500`, `text-white`) where a semantic token (`bg-bg-*`) belongs. */
+const PALETTE_COLOR = new RegExp(
+  `^!?${COLOR_UTILITY}-(?:white|black|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d{2,3})(?:/\\d+)?$`,
+);
+
 function conventions(root: Element) {
   const problems: string[] = [];
   if (!root.hasAttribute('data-slot')) {
@@ -138,8 +162,10 @@ function conventions(root: Element) {
     for (const name of (el.getAttribute('class') ?? '').split(/\s+/).filter(Boolean)) {
       if (name.split(':').includes('dark')) {
         problems.push(`class "${name}" on ${tag(el)}: use a semantic token, not a dark: variant`);
-      } else if (/\[#|\b(rgba?|hsla?)\(/.test(name)) {
+      } else if (ARBITRARY_COLOR.test(name)) {
         problems.push(`class "${name}" on ${tag(el)}: use a design token, not an arbitrary color`);
+      } else if (PALETTE_COLOR.test(name.split(':').pop() ?? '')) {
+        problems.push(`class "${name}" on ${tag(el)}: use a semantic token, not a palette color`);
       }
     }
     const style = (el as HTMLElement).style;
@@ -169,9 +195,9 @@ async function caught(run: () => unknown): Promise<string[]> {
 /**
  * Renders a component through `render(extra)` — spread `extra` on it, return its root element —
  * and runs every check that applies: `name`, `testid` (the root has `data-testid` = the kebab
- * name, every inner test id starts with it and `--`), `analytics` (`data-analytics-id` lands on
+ * name, every inner test id starts with it and `--`, no two elements share one, every control has one), `analytics` (`data-analytics-id` lands on
  * the control, or on the composite's container), `conventions` (no `dark:` class, no arbitrary
- * color, no inline style but CSS variables, geometry and the styles behaviors writes on its parts
+ * or palette color, no inline style but CSS variables, geometry and the styles behaviors writes on its parts
  * — `kernel/kitStyles.ts` — and a `data-slot` on the root), `pattern` (with `spec.pattern`), and `server` and `direction` (with `spec.primitive`). It reports every
  * problem instead of throwing.
  *

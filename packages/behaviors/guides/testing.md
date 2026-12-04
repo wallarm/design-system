@@ -60,9 +60,9 @@ Open a menu, dialog or tooltip before checking it, and give a menu safe items: i
 `checkComponent(render, spec)` is the one call a component outside the design system owes. It renders through your `render(extra)` — spread `extra` on the component and return its root — so it needs no framework or runner, and checks:
 
 - `name` — every control has an accessible name;
-- `testid` — the root has `data-testid` set to the kebab name and every inner test id starts with it and `--`;
+- `testid` — the root has `data-testid` set to the kebab name and every inner test id starts with it and `--`, no two elements share one and every control has one;
 - `analytics` — `data-analytics-id` lands on the control, or on a composite's container;
-- `conventions` — no `dark:` class, no arbitrary color, no inline style but CSS variables, geometry and what behaviors writes itself, and a `data-slot` on the root;
+- `conventions` — no `dark:` class, no arbitrary or palette color, no inline style but CSS variables, geometry and what behaviors writes itself, and a `data-slot` on the root;
 - `pattern` with `spec.pattern`; `server` and `direction` with `spec.primitive` (a `fixture(primitive, options, markup, keys)`).
 
 It reports instead of throwing: `report.ok`, `report.problems` and `formatReport(report)`, one `PASS|FAIL|SKIP <check>` line each. [Build a Component](build-a-component.md) ends with a full example. From the repo, `pnpm check:component <path>` runs these tests, `compiler:audit` and Biome in one command.

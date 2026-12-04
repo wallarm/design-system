@@ -21,9 +21,9 @@ Wiring includes what a person does with the keyboard: press Space on every switc
 `checkComponent(render, spec)` is the one call a component on behaviors owes. It renders through your function with a `data-testid` and a `data-analytics-id`, and reports, without throwing:
 
 - `name`: every control has an accessible name;
-- `testid`: the root's test id is the kebab name, and every inner one starts with it and `--`;
+- `testid`: the root's test id is the kebab name, and every inner one starts with it and `--`, no two elements share one and every control has one;
 - `analytics`: `data-analytics-id` lands on the control, or a composite's container;
-- `conventions`: no `dark:` class, no arbitrary color, no inline style beyond what behaviors writes, a `data-slot` on the root;
+- `conventions`: no `dark:` class, no arbitrary or palette color (`bg-red-500`, `text-white`), no inline style beyond what behaviors writes, a `data-slot` on the root;
 - `pattern` with `spec.pattern`; `server` and `direction` with `spec.primitive`, a `fixture(primitive, options, markup, keys)`.
 
 ```tsx
