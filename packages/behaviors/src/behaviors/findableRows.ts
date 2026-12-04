@@ -109,9 +109,14 @@ export function attachFindable(host: FindableHost, parent: HTMLElement) {
   function adopt(index: number) {
     const own = host.slots.get(index);
     // A row past the end, like one just filtered out, is about to unmount.
-    if (!own || index >= standIns.length || index === matching) return;
+    if (!own || index >= standIns.length) return;
     own.forEach((slot, part) => {
       const node = texts[index]?.[part];
+      // Ours: upstream leaves a matched row blank until the next frame, so it has no name till then.
+      if (index === matching) {
+        if (slot && node && !slot.el.textContent) slot.el.textContent = node.data;
+        return;
+      }
       if (slot && node && node.parentNode !== slot.el) slot.el.replaceChildren(node);
     });
   }

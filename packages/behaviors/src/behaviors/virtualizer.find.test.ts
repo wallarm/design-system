@@ -324,6 +324,8 @@ describe('findableText slots', () => {
     expect(rows.items().find(item => item.found)?.index).toBe(500);
     // Until the browser has highlighted it, the text stays in the stand-in.
     expect(shown.get(500)?.slots[0]?.firstChild).not.toBe(matchedText);
+    // The row reads its text already, so it's never blank or unnamed.
+    expect(shown.get(500)?.slots.map(slot => slot.textContent)).toEqual(['Row 500', 'needle']);
     await frame();
     expect(shown.get(500)?.slots[0]?.firstChild).toBe(matchedText);
     expect(match.isConnected).toBe(false);
