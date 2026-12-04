@@ -1,6 +1,13 @@
 // The React hook that owns a primitive instance: it creates it once, passes it each render's
 // options, and connects it while mounted.
-import { useEffect, useId, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useId,
+  useInsertionEffect,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { type Instance, type Primitive, readState } from '../kernel/definePrimitive';
 
 /** @experimental */
@@ -10,6 +17,12 @@ export interface PrimitiveHandle<O, S, A> {
   api: A;
   /** The latest committed options. The handle itself never changes, so context consumers don't re-render. */
   options(): O;
+  /**
+   * Runs a part's `update` once the instance has this commit's options: at the end of the root's
+   * layout effect when the root renders again too (children's effects run first), else now. A part
+   * that `bound` in this commit needs it only then: its `bind` read the previous options. @internal
+   */
+  afterOptions(update: () => void, bound: boolean): void;
 }
 
 /** A value read outside render (handlers, ref callbacks, store snapshots) and written in effects. */
@@ -37,17 +50,31 @@ export function usePrimitive<O, S, A>(
   options: O,
 ): PrimitiveHandle<O, S, A> {
   const id = useId();
-  const [{ handle, latest }] = useState(() => {
+  const [{ handle, latest, updates }] = useState(() => {
     const instance = primitive.create(options, id);
     const latest = box(options);
+    // The part updates waiting for the options of the commit in progress; `undefined` until the first.
+    const updates = box<(() => void)[] | null | undefined>(undefined);
+    const afterOptions = (update: () => void, bound: boolean) => {
+      const waiting = updates.get();
+      if (waiting) waiting.push(update);
+      else if (!bound) update();
+    };
     return {
       latest,
-      handle: { primitive, instance, api: instance.api, options: latest.get },
+      updates,
+      handle: { primitive, instance, api: instance.api, options: latest.get, afterOptions },
     };
   });
+  // Insertion effects run before every layout effect of the commit, the parts' included. The first
+  // commit's options are the ones the instance was created with: nothing waits for them.
+  useInsertionEffect(() => updates.set(updates.get() === undefined ? null : []));
   useLayoutEffect(() => {
     latest.set(options);
     handle.instance.setOptions(options);
+    const waiting = updates.get();
+    updates.set(null);
+    for (const update of waiting ?? []) update();
   });
   // Reversible: StrictMode and a hidden `<Activity>` disconnect, then connect the same instance again.
   useEffect(() => {

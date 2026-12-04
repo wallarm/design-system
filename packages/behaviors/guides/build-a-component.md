@@ -135,7 +135,7 @@ export const starClasses = cn(
 );
 ```
 
-States come from the primitive's `data-*` attributes (`data-state`, `data-disabled`, `data-orientation`): style them with `data-[state=on]:` variants, never with props. The button recipes style a native `disabled`, so the star's slot sets it. The stars are text because the design system has no filled star icon; when it has the icon, import it from `@wallarm-org/design-system/icons`.
+States come from the primitive's `data-*` attributes (`data-state`, `data-disabled`, `data-orientation`): style them with `data-[state=on]:` variants, never with props. The button recipes style a native `disabled`, so the star's slot sets it. Both stars are text because the design system's `Star` icon is an outline with no filled version, and a pair from one font matches in size; when it has both, import them from `@wallarm-org/design-system/icons`.
 
 ## 4. Render It
 

@@ -117,6 +117,28 @@ describe('consumer-primitive fixture', () => {
     expect(screen.getByTestId('star-2')).toHaveAttribute('aria-checked', 'false');
   });
 
+  it('works once a parent enables it', async () => {
+    const ui = (disabled: boolean) =>
+      createElement(
+        RatingParts.Root,
+        { defaultValue: 2, disabled, 'aria-label': 'Rating' },
+        ...['1', '2', '3'].map(value =>
+          createElement(RatingParts.Star, {
+            key: value,
+            value,
+            'aria-label': value,
+            'data-testid': `star-${value}`,
+          }),
+        ),
+      );
+    const view = render(ui(true));
+    view.rerender(ui(false));
+    await userEvent.tab();
+    expect(screen.getByTestId('star-2')).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByTestId('star-3')).toHaveAttribute('aria-checked', 'true');
+  });
+
   // The guides show this primitive (`docs/snippets.test.ts`), so what they say of it holds here.
   it('refuses a number no star has, returns the tab stop and follows `disabled`', async () => {
     const stars = [1, 2, 3].map(n => `<star value="${n}">${n}</star>`).join('');

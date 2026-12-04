@@ -21,6 +21,8 @@ The app's global stylesheet, like `src/styles.css`, imported once by the app's e
 @import '@wallarm-org/design-system/theme';
 ```
 
+If `tsc` rejects `import './styles.css'` (TS2882), the app has no types for CSS files: add `src/css.d.ts` with `declare module '*.css';`.
+
 The theme scans the DS dist with `@source`, so every recipe class is generated. Tailwind finds the app's own files by itself, except ignored ones and `node_modules`; a library package adds `@source './';` to the stylesheet it ships.
 
 ## The rules in short
@@ -29,7 +31,7 @@ The theme scans the DS dist with `@source`, so every recipe class is generated. 
 - **Tokens only.** `bg-bg-*`, `text-text-*`, `border-border-*` and the spacing and radius scales. Never `dark:`: tokens switch with the theme.
 - **State from attributes.** Behaviors parts write `data-state`, `data-disabled`, `data-highlighted`, `data-orientation`, `data-side` and ARIA states; style them with variants like `data-[state=on]:`. Each primitive's page in `docs/primitives/` lists what its parts write. Never pass state to a class through a prop.
 - **Disabled.** Button recipes style a native `disabled`, inputs `disabled` with `aria-disabled`, menu rows `data-disabled`: the slot's `attrs` sets what its recipe reads.
-- **Icons** come from `@wallarm-org/design-system/icons`, colored with `text-icon-*`. Never inline an SVG or add an icon library. When DS lacks the icon, use a text character (★) and name the missing icon in your report.
+- **Icons** come from `@wallarm-org/design-system/icons`, colored with `text-icon-*`. Interface icons are outlines, with no filled versions (`Star` is hollow). Never inline an SVG or add an icon library. When DS lacks the icon, use a text character (★) and name the missing icon in your report.
 - **No inline styles**, except geometry a behavior measures, like a positioner's place.
 - **Literal class strings.** Tailwind only finds whole strings: never `` `h-${size}` ``. Your files must be scanned by Tailwind's `@source`, as the guideline's setup says.
 - **One `classes.ts` per component** holds its class strings, so the component file only renders.

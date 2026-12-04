@@ -86,7 +86,8 @@ it('renders on the server and works in both directions', async () => {
 
 - In `mount`'s markup, tags named after slots become parts and their attributes become part props. `view.part('star', '2')` finds one by slot and key.
 - Focus a field before `typeText`. `keys` takes `Tab`, `Shift+Tab`, `Space` and combinations.
-- `view.announced` holds what screen readers heard. Call `await view.settle()` before reading delayed work. Always `unmount`.
+- `view.announced` holds what screen readers heard. Call `await settle()` (imported from the same entry) before reading delayed work. Always `unmount`.
+- `view.rerender({ disabled: false })` is a parent's next render. Test each option a parent may change later, disabled to enabled above all: Tab and the arrows must work after it.
 - `checkPattern(element, pattern)` checks roles, names, states, id references and the pattern's keys, and throws one error listing every problem. Open a menu or dialog before checking it, and give a menu safe items: its check presses Enter on one.
 
 ## Break it on purpose
