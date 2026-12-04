@@ -632,7 +632,9 @@ function isComponentDisabled(
   if (staysClosed(instance, parts)) {
     return true;
   }
-  if (state.disabled === true || state.formDisabled === true || state.readOnly === true) {
+  // Ours: a select, number input and slider call it `fieldsetDisabled`.
+  const formDisabled = state.formDisabled === true || state.fieldsetDisabled === true;
+  if (state.disabled === true || formDisabled || state.readOnly === true) {
     return true;
   }
   const root = parts.find(part => /^(root|group|set)$/.test(part.slot) && !part.key);
