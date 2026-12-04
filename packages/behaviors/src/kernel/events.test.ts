@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { describe, expect, test } from '@rstest/core';
 import { isComposing } from '../index';
+import { isEditing } from './events';
 
 const enter = (init: KeyboardEventInit = {}) =>
   new KeyboardEvent('keydown', { key: 'Enter', ...init });
@@ -24,5 +25,26 @@ describe('isComposing', () => {
     expect(isComposing(new InputEvent('input'))).toBe(false);
     const nativeEvent: Event = new InputEvent('input', { isComposing: true });
     expect(isComposing({ nativeEvent })).toBe(true);
+  });
+});
+
+describe('isEditing', () => {
+  test('isEditing is true for inputs, textareas, selects and contenteditable', () => {
+    const editable = document.createElement('div');
+    editable.contentEditable = 'true';
+    // jsdom has no isContentEditable.
+    Object.defineProperty(editable, 'isContentEditable', { value: true });
+    for (const el of [
+      document.createElement('input'),
+      document.createElement('textarea'),
+      document.createElement('select'),
+      editable,
+    ]) {
+      expect(isEditing(el)).toBe(true);
+    }
+    expect(isEditing(document.createElement('div'))).toBe(false);
+    expect(isEditing(document.createElement('button'))).toBe(false);
+    expect(isEditing(null)).toBe(false);
+    expect(isEditing(window)).toBe(false);
   });
 });

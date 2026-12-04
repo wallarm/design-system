@@ -378,4 +378,5 @@ export { useAsyncOptions } from './useAsyncOptions';
 export { useNativeField } from './useNativeField';
 export { type PrimitiveHandle, usePrimitive, useSlotState } from './usePrimitive';
 export { type UseShortcutOptions, useShortcut, useShortcutHint } from './useShortcut';
+export { useStickToBottom } from './useStickToBottom';
 export { useVirtualizer } from './useVirtualizer';
