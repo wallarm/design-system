@@ -6,9 +6,14 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createAgent } from '../agent';
 import { createOverlays } from '../behaviors/overlays';
-import { createConfirm } from '../primitives/dialog/confirm';
+import {
+  type ConfirmEntry,
+  type ConfirmOptions,
+  createConfirm,
+} from '../primitives/dialog/confirm';
 import { keys, settle } from '../testing/input';
 import { OverlayHost } from './OverlayHost';
+import * as Dialog from './parts/dialog/Dialog';
 
 afterEach(() => {
   rs.useRealTimers();
@@ -128,4 +133,64 @@ it("the dialog is an alertdialog that an outside press doesn't close", async () 
   expect(answer.done).toBe(false);
   fireEvent.click(button('Cancel'));
   expect(await asked).toBe(false);
+});
+
+// A host renderer whose exit outlasts the answer: `done()` waits until the test releases it.
+const late: (() => void)[] = [];
+function SlowExit({ entry }: { entry: ConfirmEntry }) {
+  const title = (entry.payload as ConfirmOptions | undefined)?.title;
+  const handleOpenChangeComplete = (open: boolean) => {
+    if (!open) late.push(entry.done);
+  };
+  return (
+    <Dialog.Root
+      controller={entry.controller}
+      role='alertdialog'
+      closeOnOutsidePress={false}
+      onOpenChangeComplete={handleOpenChangeComplete}
+    >
+      <Dialog.Content>
+        <Dialog.Title>{title}</Dialog.Title>
+        <Dialog.Close value='confirm'>Continue</Dialog.Close>
+      </Dialog.Content>
+    </Dialog.Root>
+  );
+}
+
+it("an earlier question's late done() doesn't hand the next question to a dialog still closing", async () => {
+  late.length = 0;
+  const overlays = createOverlays();
+  const confirm = createConfirm({ overlays });
+  render(<OverlayHost overlays={overlays} confirm={SlowExit} />);
+  let a!: Promise<boolean>;
+  let b!: Promise<boolean>;
+  let c!: Promise<boolean>;
+  await act(async () => {
+    a = confirm({ title: 'One' });
+    b = confirm({ title: 'Two' });
+    c = confirm({ title: 'Three' });
+  });
+  await flush();
+  fireEvent.click(button('Continue'));
+  expect(await a).toBe(true);
+  await flush();
+  await flush();
+  // One finishes closing while Two is up; a host that reports it twice counts once.
+  act(() => {
+    const done = late.shift();
+    done?.();
+    done?.();
+  });
+  expect(question()).toHaveTextContent('Two');
+  fireEvent.click(button('Continue'));
+  expect(await b).toBe(true);
+  await flush();
+  await flush();
+  // Three gets a dialog of its own while Two is still closing.
+  expect(overlays.entries()).toHaveLength(2);
+  expect(question()).toHaveTextContent('Three');
+  const answer = track(c);
+  fireEvent.click(button('Continue'));
+  await flush();
+  expect(answer).toEqual({ done: true, value: true });
 });

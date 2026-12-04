@@ -69,12 +69,15 @@ export function createConfirm<P = ConfirmOptions>({
   // Each question waits for the one before it, so an answer never goes to the wrong question.
   let previous: Promise<unknown> = Promise.resolve();
   let unanswered = 0;
-  let hosted = false;
-  const own = () => isControllerAttached(controller) && !hosted;
+  // Questions the host has mounted and not finished closing. A count, not a flag: an earlier
+  // question's `done()` can land after the next one mounted (a host with an exit animation).
+  let hosted = 0;
+  const own = () => isControllerAttached(controller) && hosted === 0;
 
   const ask = (payload?: P) =>
     new Promise<boolean>(resolve => {
       let opened = false;
+      let finished = false;
       const open = () => {
         // Once, even when a framework runs the host's effect twice, like React's StrictMode.
         if (opened) return;
@@ -95,14 +98,16 @@ export function createConfirm<P = ConfirmOptions>({
         payload,
         open,
         done: () => {
-          hosted = false;
+          if (finished) return;
+          finished = true;
+          hosted--;
           overlays.unmount(id);
           // The open dialog answers itself, even when it settles after this.
           // A host that went away before opening it counts as a no.
           if (!opened) resolve(false);
         },
       } satisfies ConfirmEntry<P>);
-      hosted = true;
+      hosted++;
     });
 
   const answer = (payload?: P) =>
