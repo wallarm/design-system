@@ -49,8 +49,9 @@ pnpm --filter @wallarm-org/design-system lab:a11y Popover Tabs # these twins
 
 It fails when the twin is worse, or differs in a way `scripts/lab-a11y/accepted.ts` doesn't list.
 Fix the twin, or add the difference there with why the twin isn't worse for it. A DS e2e scenario
-that needs layout or real scrolling goes in `scripts/lab-a11y/scenarios.ts`. The report:
-`docs/superpowers/specs/2026-12-03-agent-toolkit-phase4/a11y-parity.md`.
+that needs layout or real scrolling goes in `scripts/lab-a11y/scenarios.ts`; the others are tests of
+the same title in `<Name>.scenarios.test.tsx`, and `coverage.test.ts` lists the missing ones. The
+report: `docs/superpowers/specs/2026-12-03-agent-toolkit-phase4/a11y-parity.md`.
 
 The «Direction» toolbar turns any lab story right to left.
 
@@ -382,7 +383,7 @@ Per widget:
 - **Tooltip**
   - Not copied from Ark: a disabled tooltip that never opens on hover again once enabled, and one
     Escape closing both a tooltip and the popover around it.
-  - The trigger sets no id. No `WithNestedDialog` story until the lab Dialog (step 5).
+  - The trigger sets no id.
 
 - **Slider**
   - Pointer, keys, focus and the `WithTooltip` bubble are Ark's, measured on all 14 stories:
