@@ -75,6 +75,78 @@ export function itemFor(event: KeyboardEvent, items: HTMLElement[], current: num
 - `labelOf(el)` — what a person would type to find an item: its visible text with whitespace collapsed, or its `aria-label` when it shows none. It skips text marked `aria-hidden`, like a shortcut hint.
 - `search.active()` says a query is in progress, so Space continues it instead of pressing.
 
+## Ranking by How Well It Matches
+
+`fuzzyScore(text, query)` scores a match from 0 (none) to 1 (the same text): the whole text first, then a prefix, a word that starts with the query, any substring, and last the query's letters in order, so "gp" finds "Git push". `fuzzyFilter({ label, keywords }, query)` scores an item, keywords a little below the label. Combobox and autocomplete take `filter: 'fuzzy'` and sort by it; for a list of your own, drop the zeros and sort the rest:
+
+```ts title="rank.ts"
+import { fuzzyFilter } from '@wallarm-org/behaviors';
+
+interface Item {
+  label: string;
+  keywords?: string[];
+}
+
+/** The items that match `query`, best first. */
+export function rank(items: Item[], query: string): Item[] {
+  return items
+    .map(item => ({ item, score: fuzzyFilter(item, query) }))
+    .filter(entry => entry.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map(entry => entry.item);
+}
+```
+
+## The Caret in a Text Field
+
+A menu that opens at the caret, like `@` mentions, needs to read the text before the caret, find where the caret is on screen and replace a range so Cmd+Z undoes it. `TextEditorAdapter` is that contract; the trigger menu reads every editor through it. `textFieldAdapter(field)` is one for an `<input>` or a `<textarea>`, `TokenInputEditor` brings its own, and a code editor wraps its own API in the same shape.
+
+- `createCaretRects(field)` — the caret's rectangle at an offset, in viewport coordinates, measured through a mirror and cached.
+- `insertText(field, range, text)` — replaces a range as one native edit the browser can undo; writing `value` would empty its undo stack.
+- `textDiff(before, after)` — the range of `before` that changed and what replaced it.
+- `createUndoStack()` — an undo history of your own, for an editor whose edits the browser doesn't see.
+
+```ts title="caret.ts"
+import { textFieldAdapter } from '@wallarm-org/behaviors';
+
+/** Replaces the word before the caret with `word`, as one step Cmd+Z undoes. */
+export function completeWord(field: HTMLTextAreaElement, word: string) {
+  const editor = textFieldAdapter(field);
+  const selection = editor.selection();
+  const before = editor.textBefore(50);
+  if (!selection || !before) return;
+  const start = before.offset + before.text.search(/\S*$/);
+  editor.replace({ start, end: selection.end }, word);
+}
+```
+
+`subscribe(listener)` reports each edit with `user: true` only for what a person typed, pasted or dictated, and composition start and end, so a trigger typed while an input method composes opens nothing.
+
+## Filter Tokens
+
+A filter bar's text, like `status:active method!=GET`, becomes typed tokens in a `tokenInput` through `filterCodec(fields)`: a known field with an operator it takes is one token, an unknown field stays text, and a value its field rejects stays as an `unresolved` token so the user sees it. `filterToken(parts, fields)` builds one, `filterTokenParts(token)` reads one back, and `filterTokenProblems(parts, fields)` says what's wrong. Fields are shaped like the design system FilterInput's.
+
+```ts title="filters.ts"
+import { type FilterField, filterCodec, filterTokenParts, toText } from '@wallarm-org/behaviors';
+
+const fields: FilterField[] = [
+  { name: 'status', label: 'Status', type: 'enum', options: ['active', 'blocked'] },
+  { name: 'code', label: 'Code', type: 'integer' },
+];
+const codec = filterCodec(fields);
+
+/** The filters in pasted text, and the same text written back. */
+export function readFilters(text: string) {
+  const value = codec.parse(text);
+  const filters = value.flatMap(part =>
+    typeof part === 'string' ? [] : [filterTokenParts(part)].filter(found => found !== null),
+  );
+  return { filters, text: toText(value, codec) };
+}
+```
+
+Pass the codec as `codec` to `tokenInput` so copy, paste and the form value use it.
+
 ## The Page's Language
 
 Components that format or match text read the language from the page, not the server: `pageLocale(el)` is the nearest `lang` attribute (read through a parser that accepts `en_US` and `en-US@posix`, which every `Intl` constructor rejects), else the user's language. A primitive keeps it in state: `bindPageLocale(el, set)` in the root's `bind` reads it once the root is in the document, and `localeOf(state)` gives `state.locale ?? state.pageLocale ?? 'en-US'` — English until then, so the server's markup never depends on the server's language and the first client render matches it.

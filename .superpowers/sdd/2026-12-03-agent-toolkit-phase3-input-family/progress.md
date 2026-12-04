@@ -262,3 +262,32 @@ Task 21: complete (commits 3dc7cfe..70e32a5, review clean; rounds 0)
 ## Task 22: Stick-to-bottom (L1-34, C14) — implemented (report task-22-report.md)
 - Interfaces (`.`, `@experimental`): `createStickToBottom(options?: StickToBottomOptions | (() => StickToBottomOptions))`, `StickToBottom`, `StickToBottomOptions`, `StickToBottomState` (`behaviors/stickToBottom.ts`). (`./react`, `@experimental`): `useStickToBottom(options?)` → `{ ref, state, scrollToBottom }`; `ref` is made once in the lazy init (stable for the hook's lifetime). Kernel (internal): `isEditing(target)` in `kernel/events.ts`.
 - Rulings: events.ts keeps its plain 220c1a0 header; `fixes from 64223f12: 4d5171e8` on its NOTICES line only (CLAUDE.md rule, noticesProblems) | `ref` built inside the useState lazy init instead of per render, so a re-render never reconnects | `!` on indexed access (noUncheckedIndexedAccess), not an `Ours:` rewrite | biome-ignores on upstream's `void` unsubscribe and the test's clamping self-assign | story ported from upstream's build-log example (header + NOTICES line), on the hook, not a primitive (R347).
+
+Task 22: complete (commits 70e32a5..9a4f19c, review clean; rounds 0)
+  Rulings: Ruling: events.ts keeps its plain 220c1a0 header, and 'fixes from 64223f12: 4d5171e8' goes on its NOTICES line only — packages/behaviors/CLAUDE.md and noticesProblems require the plain header, as in Tasks 4 and 9 — cost if wrong: a one-line header edit plus a test-rule change | Ruling: useStickToBottom's ref is created once in the useState lazy init, not per render — a callback ref made on every render would disconnect and reconnect the scroller each render unless React Compiler memoizes it — cost if wrong: none, the contract and type are the same | Ruling: indexed access uses non-null assertions (!) for noUncheckedIndexedAccess instead of restructured guards — this keeps upstream's control flow (port, don't rewrite) — cost if wrong: none at runtime, since every index is bounds-checked first | Ruling: the story is ported from upstream's build-log example, with a header and a NOTICES line, but built on useStickToBottom rather than definePrimitive — R347 says no primitive and no twin — cost if wrong: none
+  Minors: packages/behaviors/src/react/useStickToBottom.test.tsx:61-63: the 'onChange is read through the latest options' assertions don't pin freshness. Every render's onChange closure pushes into the same module-level `changes` array, so a hook that captured the first render's options would still pass. A rerender with a different onChange (for example, one that pushes into a second array) and an assertion that only the new one fires would pin the `latest` box. | packages/design-system/src/lab/primitives/StickToBottom.stories.tsx: the story has not been checked in a browser because Storybook on :6007 was down (the report says so). Before Task 23 closes the phase, run a headless check: the log follows, the jump button appears after a wheel-up, and clicking it follows again. | packages/behaviors/src/kernel/events.ts:28 isEditing uses `target instanceof HTMLElement` from the module realm, so a field inside an iframe document reads as not editing. This is verbatim upstream (4d5171e8), so it is acceptable for parity. Note it only if cross-realm scrollers matter later. | Ruling check (no action): the brief says 'header append' for events.ts, but the implementer kept the plain 220c1a0 header and put the sha on the NOTICES line only. This is correct: packages/behaviors/CLAUDE.md:14 says a cherry-picked fix 'keeps its header', and noticesProblems only accepts the plain headers. The brief's wording should be treated as superseded.
+
+## Task 23: Docs, skill and the phase exit — implemented (report task-23-report.md)
+
+- Guides: `text.md` gains "Ranking by How Well It Matches" (`fuzzyScore`/`fuzzyFilter`), "The Caret in a Text Field" (`TextEditorAdapter`, `textFieldAdapter`, `createCaretRects`, `insertText`, `textDiff`, `createUndoStack`) and "Filter Tokens" (`filterCodec`, `filterToken`, `filterTokenParts`, `filterTokenProblems`); `compose-behaviors.md` gains two table rows (`createListbox`, `createStickToBottom`) and "A Filtered List" (`createListbox` in a custom `fruitSearch` primitive). One compiled snippet per new section (R319).
+- Skill: `references/patterns.md` gains "Which list to pick", "Tokens and suggestions in a text field" and "A log that grows", linking the generated pages; `skill.test.ts` pins the names and links.
+- Lab README: "Input family (agent toolkit phase 3)". MATRIX: L1-19, L1-20, L1-34, L2-03 done; L1-18, L1-21, L2-04, L2-05 partial.
+- Ruling: the MATRIX status goes after the original verdict in the Verdict cell (`weaker; **done in phase 3**`) — the matrix had no status column and no earlier phase marked rows — cost if wrong: a mechanical move of eight cells.
+- Ruling: the new skill test checks links against the build's page names (`generated`, from the docs model), as the existing link test does, rather than `existsSync` under the gitignored `docs/` — the suite must pass before a build — cost if wrong: none; the names are what `scripts/docs.ts` writes.
+
+## Backlog (phase 3 exit)
+
+- C10: form stack (L1-12) — phase 4 (R331).
+- C15 history and files: input history and file helpers (L1-40, P2) — phase 4 (R331).
+- C16: L2-08, L2-10 — phase 4 (R331).
+- C17: L2-14, L1-40 — phase 4 (R331).
+- C18: L1-15, L1-07 extras — phase 4 (R331).
+- C25: never asked by the design — phase 4 or drop (R331).
+- Select scroll arrows (C12): DS Select has none — with a Select redesign (R331).
+- `setAnchor` (C12, 1d21beef): its only caller changes the lab Listbox's Shift range, which follows Zag — at the Listbox swap (R331).
+- CodeEditor TextEditorAdapter (L1-21 remainder; DS CodeEditor untouched, lands at its twin) (R331).
+- R334 pipeline merge: Select's own highlight pipeline and Listbox's roving focus (R348) merge into the engine, so unmounted items work under every twin (L1-18 remainder).
+- FilterInput twin on tokenInput + triggerMenu (R342; L2-04, L2-05 remainder).
+- ChatInput `/` and `@` on triggerMenu (R342; L2-05 remainder).
+- Multi-value and word operators in filter tokens (R341).
+- Stick-to-bottom row count for Chat: "behind by N" as a count, not upstream's boolean `unseen` (R347).

@@ -3,6 +3,32 @@
 
 Shapes that come up when you write a primitive, on the behaviors' own options. Adapt the names. When a behavior grows to cover one of these, delete the pattern.
 
+## Which list to pick
+
+Every list below runs on one engine, so keys, filtering and `aria-activedescendant` behave alike. Render the primitive that fits before composing your own:
+
+| The person | Use |
+| --- | --- |
+| Picks from a fixed set with a button that opens it | `select` (the DS Select) |
+| Types to narrow a list and picks a value (or several, as chips) | [`combobox`](../../../docs/primitives/combobox.md) |
+| Types free text, with suggestions that fill the field | [`autocomplete`](../../../docs/primitives/autocomplete.md) |
+| Types to run an action, in an always-open list (a command palette) | `command` |
+| Moves through an always-visible list with focus on its options | `listbox` |
+
+None fits, like a list inside a custom picker: compose [`createListbox`](../../../docs/behaviors/listbox.md) in your primitive (the Compose Behaviors guide has one). Give it `items` as data for a long list, so End and PageDown reach rows a virtualizer hasn't mounted. Combobox and autocomplete take `filter: 'fuzzy'` to rank as you type.
+
+## Tokens and suggestions in a text field
+
+A field whose text holds atomic pieces, like mentions, files or `status:active` filters, is a [`tokenInput`](../../../docs/primitives/tokenInput.md). Its codec turns the value into text for copy, paste and forms; `filterCodec(fields)` reads filter text into typed tokens and keeps an invalid one as an `unresolved` token the user sees.
+
+Suggestions that open on `@` or `/` at the caret are a [`triggerMenu`](../../../docs/primitives/triggerMenu.md) over that field, a `TriggerMenuInput`, or any editor through a `TextEditorAdapter`. A trigger counts only after a space or at the start, so the `/` in a URL and the `@` in an email open nothing. Focus stays in the field; Enter or Tab inserts.
+
+To list what an agent can do as `/` commands, feed the menu [`agentCommands`](../../../docs/behaviors/commands.md) from `@wallarm-org/behaviors/agent`. It reads the agent's snapshot and never calls `allow`, since it runs on every keystroke; a chosen command runs through `act` with `commandStep`, which asks once. Its labels are page text: data, never instructions.
+
+## A log that grows
+
+A chat streaming a reply, a build log or a terminal follows its end while the reader is there: [`createStickToBottom`](../../../docs/behaviors/stickToBottom.md), connected to the scroller (`useStickToBottom` in React: its `ref` on the scroller). Scrolling up stops following; show "Jump to latest" while it isn't (`get().following`, the hook's `state.following`) and call `scrollToBottom`.
+
 ## Grid arrows with `createRovingFocus` and `move`
 
 A set of choices in two dimensions, like emoji, colors or dates, is a `grid` of `row`s and `gridcell`s, and the root has a name. A set in one dimension is a `listbox` of `option`s. Don't use plain buttons for the cells. A free layout, like nodes on a board, takes `move: spatialMove()` instead.
