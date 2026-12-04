@@ -668,6 +668,15 @@ export {
   toggleGroup,
 } from './primitives/toggleGroup/toggleGroupPrimitive';
 export {
+  type FieldType,
+  type FilterField,
+  type FilterTokenParts,
+  filterCodec,
+  filterToken,
+  filterTokenParts,
+  filterTokenProblems,
+} from './primitives/tokenInput/filterTokens';
+export {
   defaultCodec,
   isToken,
   type TokenCodec,

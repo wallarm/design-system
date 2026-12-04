@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import { type Token, type TokenInputValue, toText } from '@wallarm-org/behaviors';
+import {
+  type FilterField,
+  filterCodec,
+  filterToken,
+  type Token,
+  type TokenInputValue,
+  toText,
+} from '@wallarm-org/behaviors';
 import {
   TokenInputEditor,
   TokenInputFormInput,
@@ -103,6 +110,55 @@ export const Submit: StoryFn<typeof meta> = () => {
       <TokenInputFormInput />
       <output data-testid='token-input-sent' className='text-sm text-text-secondary'>
         {sent ? `Sent: ${sent}` : 'Nothing sent yet'}
+      </output>
+    </TokenInputRoot>
+  );
+};
+
+const FILTER_FIELDS: FilterField[] = [
+  { name: 'status', label: 'Status', type: 'enum', options: ['active', 'blocked'] },
+  { name: 'code', label: 'Code', type: 'integer', operators: ['=', '!=', '>', '<'] },
+  { name: 'method', label: 'Method', type: 'string', operators: ['=', '!='] },
+];
+const FILTER_CODEC = filterCodec(FILTER_FIELDS);
+const FILTERS: TokenInputValue = [
+  filterToken({ field: 'status', operator: '=', value: 'active' }, FILTER_FIELDS),
+  ' ',
+  filterToken({ field: 'code', operator: '>', value: 'abc' }, FILTER_FIELDS),
+  ' ',
+];
+const filterTokenClass = cn(
+  tokenClass,
+  'data-unresolved:ring-1 data-unresolved:ring-border-danger',
+);
+
+const renderFilter = (token: Token) => (
+  <TokenInputToken className={filterTokenClass}>
+    {token.label}
+    <TokenInputTokenRemove className='inline-flex cursor-pointer'>
+      <X size='sm' />
+    </TokenInputTokenRemove>
+  </TokenInputToken>
+);
+
+export const Filters: StoryFn<typeof meta> = () => {
+  const [query, setQuery] = useState(toText(FILTERS, FILTER_CODEC));
+  const onValueChange = (value: TokenInputValue) => setQuery(toText(value, FILTER_CODEC));
+  return (
+    <TokenInputRoot
+      data-testid='token-input'
+      defaultValue={FILTERS}
+      codec={FILTER_CODEC}
+      onValueChange={onValueChange}
+      renderToken={renderFilter}
+      className='flex flex-col gap-4'
+    >
+      <span className={fieldLabelClasses}>
+        Filters (try pasting status:blocked method!=GET code&gt;400)
+      </span>
+      <TokenInputEditor aria-label='Filters' placeholder='field:value' className={editorClass} />
+      <output data-testid='token-input-query' className='text-sm text-text-secondary'>
+        {query}
       </output>
     </TokenInputRoot>
   );
