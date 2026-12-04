@@ -1,12 +1,16 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // The hidden-item case is UI SDK's (tests/specs/menu.spec.ts, f52f0494), as a unit case, and so
 // are the 'UI SDK 64223f12 menu …' probes at the end (B19); the rest are ours.
-import { type ComponentProps, type ReactNode, StrictMode, useState } from 'react';
+import { type ComponentProps, type ReactNode, StrictMode, useEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { topLayer } from '../../../behaviors/layers';
 import type { ChangeDetails } from '../../../kernel/types';
-import type { MenuHighlightReason, MenuReason } from '../../../primitives/menu/menuPrimitive';
+import type {
+  MenuHighlightReason,
+  MenuInternals,
+  MenuReason,
+} from '../../../primitives/menu/menuPrimitive';
 import { patternProblems } from '../../../testing';
 import { keys, settle, trustedEvent } from '../../../testing/input';
 import type { Equals } from '../../../testing/typeEquals';
@@ -27,6 +31,7 @@ import {
   Separator,
   Trigger,
   TriggerItem,
+  useMenuState,
 } from './Menu';
 
 type FixtureProps = ComponentProps<typeof Root> & {
@@ -1869,5 +1874,93 @@ describe('UI SDK 64223f12 menu trigger element', () => {
     act(() => span.focus());
     await keys(document, ['Enter']);
     expect(menu()).not.toBe(null);
+  });
+});
+
+describe('menu on the listbox engine', () => {
+  // Each Root's api, kept by name from a part inside that Root.
+  const apis: Record<string, MenuInternals> = {};
+  const ownApi = (_state: unknown, api: MenuInternals) => api;
+  function Keep({ name }: { name: string }) {
+    const api = useMenuState(ownApi);
+    useEffect(() => {
+      if (api) apis[name] = api;
+    });
+    return null;
+  }
+
+  it('the highlight targets come from the shared engine', async () => {
+    render(
+      <Root data-testid='menu'>
+        <Keep name='root' />
+        <Trigger>Actions</Trigger>
+        <Portal>
+          <Positioner>
+            <Content>
+              <Item value='new-tab'>New Tab</Item>
+              <Root data-testid='share'>
+                <Keep name='share' />
+                <TriggerItem>Share</TriggerItem>
+                <Portal>
+                  <Positioner>
+                    <Content>
+                      <Item value='email'>Email</Item>
+                    </Content>
+                  </Positioner>
+                </Portal>
+              </Root>
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>,
+    );
+    await openByKey();
+    const root = apis.root?.listbox;
+    const share = apis.share?.listbox;
+    expect(root).toBeDefined();
+    expect(share).toBeDefined();
+    expect(root).not.toBe(share);
+    expect(root?.entries().map(entry => entry.label)).toEqual(['New Tab', 'Share']);
+    await keys(document, ['ArrowDown', 'ArrowRight']);
+    await frame();
+    expect(share?.entries().map(entry => entry.key)).toEqual(['email']);
+  });
+
+  it('a hidden item is skipped by arrows and typeahead', async () => {
+    render(<Fixture />);
+    await openByKey();
+    item('GitHub').setAttribute('hidden', '');
+    fakeTimers();
+    press('g');
+    expect(highlighted()).toBe('Settings');
+    press('ArrowDown');
+    expect(highlighted()).toBe('Support');
+  });
+
+  it('a second key after 400 ms starts a new search', async () => {
+    render(<Fixture logoutProps={{ valueText: 'Exit' }} />);
+    await openByKey();
+    fakeTimers();
+    press('b');
+    expect(highlighted()).toBe('Settings');
+    wait(400);
+    press('e');
+    expect(highlighted()).toBe('Log out');
+  });
+
+  it('an unmounting highlighted item calls no onHighlightChange and moves no focus', async () => {
+    const onHighlightChange = rs.fn();
+    const extra = <Item value='extra'>Extra</Item>;
+    const view = render(<Fixture body={extra} onHighlightChange={onHighlightChange} />);
+    await openByKey();
+    await keys(document, ['End']);
+    expect(highlighted()).toBe('Extra');
+    onHighlightChange.mockClear();
+    const focused = document.activeElement;
+    view.rerender(<Fixture onHighlightChange={onHighlightChange} />);
+    await act(settle);
+    expect(onHighlightChange).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(focused);
+    expect(focused).toBe(menu());
   });
 });

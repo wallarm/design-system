@@ -1,10 +1,13 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
+// Order, enabled steps and typeahead come from the shared listbox engine (L1-18, R334); the
+// menu's own `highlight` stays the only writer.
 import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createSafeArea } from '../../behaviors/safeArea';
 import { scrollToItem } from '../../behaviors/scrollToItem';
 import { initialApple } from '../../behaviors/shortcut';
 import { bindSlotShortcut, partPropsChanged, shortcutAttr } from '../../behaviors/shortcuts';
+import { createListboxEngine, type Listbox, noFiltering } from '../../collections/listboxEngine';
 import { changeDetails } from '../../kernel/changeDetails';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
@@ -18,7 +21,7 @@ import type {
   SlotProps,
 } from '../../kernel/types';
 import { reportChange } from '../../kernel/watchers';
-import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
+import { isTypeaheadKey } from '../../text/typeahead';
 import {
   type CloseOptions,
   contentUpdate,
@@ -148,6 +151,8 @@ export interface MenuApi {
 
 /** What the parts reach besides `MenuApi`; not published from the root. */
 export interface MenuInternals extends MenuApi {
+  /** The listbox engine behind the keys' order, steps and typeahead (R334). @internal */
+  listbox: Listbox;
   select(value: string, event?: Event): void;
   /**
    * An agent's change to a mounted checkbox or radio item: its `onCheckedChange`, without
@@ -364,7 +369,6 @@ export const menu = definePrimitive({
     let content: HTMLElement | null = null;
     let layer: Layer | null = null;
     const items = new Map<string, { el: HTMLElement; props: () => Registered }>();
-    const typeahead = createTypeahead(350);
     // Whether the close under way gives focus back to the trigger.
     let restore = true;
     const opener = openedBy(ctx);
@@ -396,20 +400,34 @@ export const menu = definePrimitive({
     const openChild = (except?: string) =>
       [...children].find(child => child.key !== except && child.isOpen());
 
-    // Enabled items in document order, as `rovingFocus` orders them. Items the page hides, like
-    // one shown only in some states, are out of the keys' reach. A popup that isn't showing yet
-    // hides them all, so they stay (UI SDK f52f0494).
-    const enabled = () => {
-      const shown = content && rendered(content);
-      return [...items]
-        .filter(
-          ([, item]) =>
-            item.el.isConnected && !item.props().disabled && (!shown || rendered(item.el)),
-        )
-        .sort(([, { el: a }], [, { el: b }]) =>
-          a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
-        );
-    };
+    // R334: the engine orders the items and finds the keys' targets; it never writes, focuses or
+    // scrolls (its store write is a no-op), so `highlight` below stays the only writer.
+    const listbox = createListboxEngine(
+      {
+        store: {
+          get: () => ({ highlighted: store.get().highlighted }),
+          set: () => {
+            // R334: `highlight` writes the menu's own state.
+          },
+        },
+        focus: 'virtual',
+        items: () => undefined,
+        toKey: String,
+        filter: () => false,
+        query: () => '',
+        loop: () => options().loop ?? false,
+        skipDisabled: true,
+        active: () => false,
+        keepInView: () => false,
+        // R349: Zag's measured typeahead window.
+        typeaheadTimeout: 350,
+      },
+      noFiltering,
+    );
+    // Whether the content shows. Items the page hides, like one shown only in some states, are
+    // out of the keys' reach; a popup that isn't showing yet hides them all, so they stay (UI SDK
+    // f52f0494). Ours: read in each item's meta as disabled, so the engine skips them.
+    const shown = () => !!content && rendered(content);
 
     // R98: a key move reveals the item; a pointer is already on it.
     const reveal = (value: string | null) => {
@@ -546,25 +564,20 @@ export const menu = definePrimitive({
       // Zag stops the keys it maps at the content; Escape and Tab bubble on.
       if (MENU_KEYS.has(event.key)) event.stopPropagation();
       const rtl = getComputedStyle(el).direction === 'rtl';
-      const list = enabled();
-      const index = list.findIndex(([key]) => key === store.get().highlighted);
-      const move = (next: number) => {
+      const move = (step: 1 | -1 | 'first' | 'last') => {
         event.preventDefault();
-        if (!list.length) return;
-        const at = options().loop
-          ? (next + list.length) % list.length
-          : Math.max(0, Math.min(list.length - 1, next));
-        highlight(list[at]?.[0] ?? null, 'keyboard');
+        const key = listbox.stepKey(step);
+        if (key !== undefined) highlight(key, 'keyboard');
       };
       switch (event.key) {
         case 'ArrowDown':
-          return move(index === -1 ? 0 : index + 1);
+          return move(1);
         case 'ArrowUp':
-          return move(index === -1 ? list.length - 1 : index - 1);
+          return move(-1);
         case 'Home':
-          return move(0);
+          return move('first');
         case 'End':
-          return move(list.length - 1);
+          return move('last');
         case 'Enter':
           event.preventDefault();
           return activate(event);
@@ -586,14 +599,13 @@ export const menu = definePrimitive({
       }
       if (isField(target) || !isTypeaheadKey(event)) return;
       // Space continues a search under way; otherwise it activates, as Enter.
-      if (event.key === ' ' && !typeahead.active()) {
+      if (event.key === ' ' && !listbox.typing()) {
         event.preventDefault();
         return activate(event);
       }
       event.preventDefault();
-      const labels = list.map(([, item]) => item.props().valueText ?? labelOf(item.el));
-      const found = typeahead(event.key, labels, index);
-      if (found !== -1) highlight(list[found]?.[0] ?? null, 'typeahead');
+      const found = listbox.search(event.key, store.get().highlighted)?.key;
+      if (found !== undefined) highlight(found, 'typeahead');
     };
 
     const openAt = (point: MenuPoint, event: Event) => {
@@ -618,7 +630,7 @@ export const menu = definePrimitive({
         if (state.contextPoint || options().anchorPoint) back = false;
         if (!open) {
           pending = null;
-          typeahead.reset();
+          listbox.resetTyping();
           highlight(null, 'close');
           if (state.contextPoint) store.set({ contextPoint: null });
           for (const child of children) if (child.isOpen()) child.setOpen(false, 'parent-close');
@@ -647,10 +659,9 @@ export const menu = definePrimitive({
           if (content && !content.contains(document.activeElement) && opener() !== 'agent') {
             initialFocus(content).focus({ preventScroll: true });
           }
-          const list = enabled();
-          const first = pending === 'first' ? list[0] : pending === 'last' ? list.at(-1) : null;
+          const first = pending ? listbox.stepKey(pending) : undefined;
           pending = null;
-          if (first) highlight(first[0], 'keyboard');
+          if (first) highlight(first, 'keyboard');
         });
       });
     });
@@ -697,6 +708,7 @@ export const menu = definePrimitive({
     };
 
     const self: MenuInternals = {
+      listbox,
       key: ctx.id,
       isOpen: () => store.get().open,
       itemId: key => slotId(ctx.id, options(), 'item', key),
@@ -871,7 +883,13 @@ export const menu = definePrimitive({
       registerItem: (key, el, props) => {
         const entry = { el, props };
         items.set(key, entry);
+        const leave = listbox.register(key, el, () => ({
+          value: key,
+          label: props().valueText,
+          disabled: props().disabled || (shown() && !rendered(el)),
+        }));
         return () => {
+          leave();
           if (items.get(key) === entry) items.delete(key);
         };
       },
