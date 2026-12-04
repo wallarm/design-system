@@ -12,11 +12,14 @@ const labHalf = (node: ReactNode): ReactElement | undefined => {
   return undefined;
 };
 
-/** A story without its DS copy, which has the same test ids. `args`: the meta's, if it needs them. */
+/** A story without its DS copy, if it shows one, which has the same test ids. `args`: the meta's, if it needs them. */
 export const labStory = (story: unknown, args: object = {}): ReactElement => {
   // A hook to React Compiler too: a story has state.
   const useStory = story as (args: object) => ReactNode;
-  const Lab = () => labHalf(useStory(args));
+  const Lab = () => {
+    const shown = useStory(args);
+    return labHalf(shown) ?? shown;
+  };
   return <Lab />;
 };
 

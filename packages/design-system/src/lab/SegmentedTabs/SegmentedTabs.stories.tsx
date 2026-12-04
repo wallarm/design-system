@@ -139,7 +139,7 @@ export const WithIcons: Story = () => (
             <CircleDashed />
             React
           </SegmentedTabsTrigger>
-          <SegmentedTabsTrigger value='vue'>
+          <SegmentedTabsTrigger value='vue' aria-label='Vue'>
             <CircleDashed />
           </SegmentedTabsTrigger>
           <SegmentedTabsTrigger value='solid'>

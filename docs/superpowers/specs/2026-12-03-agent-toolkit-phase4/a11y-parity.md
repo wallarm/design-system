@@ -27,13 +27,13 @@
 | ScrollArea | 3 | 0 / 3 | 3 equal, 0 accepted | no pattern | 0 |
 | SearchModal | 8 | 7 / 21 | 8 equal, 7 accepted | dialog: 7 | 0 |
 | SegmentedControl | 10 | 0 / 3 | 0 equal, 10 accepted | radio-group: 10 | 0 |
-| SegmentedTabs | 9 | 11 / 11 | 0 equal, 11 accepted | tabs: 9 | 0 |
+| SegmentedTabs | 9 | 10 / 11 | 0 equal, 11 accepted | tabs: 9 | 0 |
 | Select | 16 | 92 / 112 | 24 equal, 6 accepted | combobox: 16 | 0 |
 | Slider | 14 | 0 / 0 | 14 equal, 0 accepted | slider: 14 | 1 |
 | Stepper | 10 | 14 / 14 | 10 equal, 1 accepted | no pattern | 1 |
 | Switch | 6 | 0 / 0 | 0 equal, 6 accepted | switch: 6 | 0 |
 | Tabs | 11 | 8 / 11 | 0 equal, 13 accepted | tabs: 11 | 0 |
-| Textarea | 8 | 14 / 14 | 8 equal, 1 accepted | no pattern | 0 |
+| Textarea | 8 | 8 / 14 | 7 equal, 2 accepted | no pattern | 0 |
 | TimeInput | 8 | 1 / 1 | 7 equal, 1 accepted | spinbutton: 8 | 0 |
 | Toast | 10 | 0 / 0 | 0 equal, 20 accepted | no pattern | 1 |
 | Tooltip | 4 | 6 / 6 | 8 equal, 0 accepted | tooltip: 3 | 1 |

@@ -191,8 +191,8 @@ export const WithFooter: Story = args => (
         <InputGroupAddon align='block-end'>
           <HStack fullWidth align='center' justify='between'>
             <DropdownMenu closeOnSelect={false}>
-              <DropdownMenuTrigger>
-                <Button variant='secondary' size='small' color='neutral'>
+              <DropdownMenuTrigger asChild>
+                <Button variant='secondary' size='small' color='neutral' aria-label='Tools'>
                   <Settings2 />
                 </Button>
               </DropdownMenuTrigger>
