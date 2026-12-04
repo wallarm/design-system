@@ -84,6 +84,8 @@ export const componentMetadataSchema = z.object({
   docs: z.array(componentDocSchema).optional(),
   /** The component guide (`<Name>.guide.md`); optional — older DS versions and unguided components lack it. */
   guide: componentGuideSchema.optional(),
+  /** What its e2e tests check, by their titles; a `*` is any text. */
+  guarantees: z.array(z.string()).optional(),
 });
 
 export type ComponentMetadata = z.infer<typeof componentMetadataSchema>;
@@ -128,6 +130,17 @@ export const recipeMetadataSchema = z.object({
 
 export type RecipeMetadata = z.infer<typeof recipeMetadataSchema>;
 
+/** A component built on behaviors and DS recipes, as a whole: the story and the files it needs. @experimental */
+export const compositionMetadataSchema = z.object({
+  name: z.string(),
+  description: z.string(),
+  code: z.string(),
+  /** The files beside the story; `path` is relative to it. */
+  files: z.array(z.object({ path: z.string(), code: z.string() })),
+});
+
+export type CompositionMetadata = z.infer<typeof compositionMetadataSchema>;
+
 export const designSystemMetadataSchema = z.object({
   version: z.string(),
   generatedAt: z.string(),
@@ -137,6 +150,7 @@ export const designSystemMetadataSchema = z.object({
   icons: z.array(iconMetadataSchema).optional(),
   /** Optional: metadata from a DS build before `./recipes` existed has none. */
   recipes: z.array(recipeMetadataSchema).optional(),
+  compositions: z.array(compositionMetadataSchema).optional(),
 });
 
 export type DesignSystemMetadata = z.infer<typeof designSystemMetadataSchema>;
@@ -215,6 +229,8 @@ export const primitiveDocSchema = z.object({
       secret: z.boolean(),
     })
     .optional(),
+  /** What the tests of its React parts check, by their titles; a `*` is any text. */
+  guarantees: z.array(z.string()).optional(),
 });
 
 export type PrimitiveDoc = z.infer<typeof primitiveDocSchema>;
@@ -229,6 +245,8 @@ export const behaviorDocSchema = z.object({
       name: z.string(),
       kind: z.string(),
       signature: z.string(),
+      /** An interface's own members, each as it is declared. */
+      members: z.array(z.object({ signature: z.string(), doc: z.string() })).optional(),
       doc: z.string(),
       stability: stabilitySchema,
       /** The package entry it is imported from, like `./react`. */

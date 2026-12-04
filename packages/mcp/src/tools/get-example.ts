@@ -9,7 +9,11 @@ const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9/]/g, '');
  * `get_example` text for one story. Matches the key (`InlineCodeSnippet/Default`), then the bare story
  * name, then a substring, then the closest key by edit distance; lists the keys on a miss.
  */
-export function getExampleText(c: ComponentMetadata, example: string, page = 1): string {
+export function getExampleText(
+  c: Pick<ComponentMetadata, 'name' | 'examples'>,
+  example: string,
+  page = 1,
+): string {
   const entries = exampleEntries(c);
   if (entries.length === 0) return `${c.name} has no examples.`;
 

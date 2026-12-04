@@ -1,6 +1,11 @@
 import type { BehaviorsMetadata, PrimitiveDoc } from '@wallarm-org/mcp-core';
 import { paginate } from './format';
-import { DATA_SCHEMAS, type DataSchemaName, searchPrimitives } from './search-primitive';
+import {
+  DATA_SCHEMAS,
+  type DataSchemaName,
+  resultName,
+  searchPrimitives,
+} from './search-primitive';
 
 export const PRIMITIVE_SECTIONS = [
   'parts',
@@ -119,7 +124,7 @@ export function getPrimitiveText(
   const primitive = metadata.primitives.find(p => p.name.toLowerCase() === key);
   if (!primitive) {
     const close = searchPrimitives(metadata, name).slice(0, 3);
-    const hint = close.length > 0 ? `\n\nDid you mean: ${close.map(r => r.name).join(', ')}?` : '';
+    const hint = close.length > 0 ? `\n\nDid you mean: ${close.map(resultName).join(', ')}?` : '';
     return `Primitive "${name}" not found.${hint}`;
   }
   return paginate(formatPrimitive(primitive, section), page, next);

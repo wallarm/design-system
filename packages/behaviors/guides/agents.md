@@ -36,6 +36,8 @@ export async function subscribeToDigest() {
 
 `registerTools(agent, { allow })` also registers the three tools with the browser's own agent through WebMCP (`document.modelContext`), where the browser has it; `allow` is required there, since that agent isn't one you wrote.
 
+The page's keyboard shortcuts are known only at runtime, so no documentation or MCP server lists them. Pass `shortcuts.list()` to the model with the snapshot when it should name them to a person ("press ⌘K"): each entry has its `hint` and `description` — see [Platform](platform.md).
+
 ## What a Primitive Tells It
 
 A primitive's `agent` key is the whole surface ([Define a Primitive](define-a-primitive.md#agents)):

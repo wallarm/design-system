@@ -4,6 +4,7 @@ export type {
   ComponentDoc,
   ComponentGuide,
   ComponentMetadata,
+  CompositionMetadata,
   DesignSystemMetadata,
   ExampleMetadata,
   Guideline,

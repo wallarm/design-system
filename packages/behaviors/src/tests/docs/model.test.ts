@@ -92,6 +92,19 @@ describe('docs model', () => {
     expect(meta.schemas.menuData).toBe(core.MENU_DATA_SCHEMA);
   });
 
+  it("guarantees are the titles of the part set's tests", () => {
+    expect(primitive('tokenInput').guarantees).toContain('Enter calls onSubmit with the value');
+    // A folder other than the primitive's name, and a primitive with no parts.
+    expect(primitive('switchPrimitive').guarantees.length).toBeGreaterThan(0);
+    expect(primitive('nativeField').guarantees).toEqual([]);
+    // `${key} opens …` in a loop reads `* opens …`.
+    expect(primitive('menu').guarantees).toContain('* opens and highlights the first item');
+    // A skipped test promises nothing.
+    expect(primitive('calendar').guarantees).not.toContain(
+      'keep focus off days past min and max on press',
+    );
+  });
+
   it('guides are the guides/*.md files: topic, title, and the text without its header', () => {
     expect(meta.guides.map(g => g.topic)).toContain('build-a-component');
     const guide = meta.guides.find(g => g.topic === 'build-a-component');

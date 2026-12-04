@@ -128,12 +128,14 @@ export async function loadBehaviors(
   return null;
 }
 
-/** `ds://behaviors`: primitive names with summaries, guide topics and the two data schemas. */
+/** `ds://behaviors`: primitive names with summaries, behavior names, guide topics and the two data schemas. */
 export function behaviorsIndex({ metadata, skill }: Pick<LoadedBehaviors, 'metadata' | 'skill'>) {
   return [
     `# @wallarm-org/behaviors v${metadata.version}`,
     '## Primitives',
     ...metadata.primitives.map(p => `- \`${p.name}\` — ${p.summary}`),
+    '## Behaviors (get_behavior)',
+    metadata.behaviors.map(b => `\`${b.name}\``).join(', '),
     '## Guides (get_behaviors_guide)',
     ...[...metadata.guides, ...skill].map(g => `- \`${g.topic}\` — ${g.title}`),
     '## Data schemas (get_primitive with section "schema")',

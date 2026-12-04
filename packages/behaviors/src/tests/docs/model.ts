@@ -4,8 +4,8 @@
 // TypeScript 7 has no JS API, so the program is ts-morph's (its bundled TypeScript).
 
 import { type Symbol as MorphSymbol, type Node, SyntaxKind, type Type } from 'ts-morph';
-import { readdirSync, readFileSync } from 'node:fs';
-import { basename, join, relative, sep } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, dirname, join, relative, sep } from 'node:path';
 import * as core from '../../index';
 import type { Primitive } from '../../kernel/definePrimitive';
 import type { PropKind, PropSpec } from '../../kernel/types';
@@ -27,6 +27,8 @@ export interface PrimitiveDoc {
   reasons: string[];
   parts: PartRef[];
   agent?: { actions: string[]; closed: boolean; reveals: boolean; secret: boolean };
+  /** The titles of its part set's tests; a `${…}` in one reads `*`. */
+  guarantees: string[];
 }
 
 export interface BehaviorDoc {
@@ -303,6 +305,23 @@ function partExport(
   return '';
 }
 
+// A test call at the start of a line, its title on it or on the next one.
+const TEST_TITLE = /^\s*(?:it|test)\(\s*(['"`])(.+?)\1,/gm;
+
+/** The titles of the tests beside the parts of the primitive defined in `file`, each once. */
+function guaranteesOf(root: string, file: string): string[] {
+  const dir = join(root, 'src/react/parts', basename(dirname(file)));
+  if (!existsSync(dir)) return [];
+  const titles = readdirSync(dir)
+    .filter(name => name.endsWith('.test.tsx'))
+    .sort()
+    .flatMap(name => [...readFileSync(join(dir, name), 'utf8').matchAll(TEST_TITLE)])
+    .map(([, quote, title = '']) =>
+      quote === '`' ? title.replace(/\$\{[^}]*\}/g, '*').replace(/\\`/g, '`') : title,
+    );
+  return [...new Set(titles)];
+}
+
 type AnyPrimitive = Primitive<unknown, unknown, unknown, unknown>;
 
 const isPrimitive = (value: unknown): value is AnyPrimitive =>
@@ -371,6 +390,7 @@ export async function buildMetadata(root: string): Promise<BehaviorsMetadata> {
             },
           }
         : {}),
+      guarantees: guaranteesOf(root, file),
     });
   }
 
