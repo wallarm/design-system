@@ -1,4 +1,5 @@
 import type { FocusableRole, StaticRole } from './roles';
+import type { Part } from './watchers';
 
 /** @stable */
 export interface Store<S> {
@@ -87,6 +88,11 @@ export interface PrimitiveContext<O, S> {
    * @experimental
    */
   onChange(listener: (key: string, value: unknown, details: ChangeDetails) => void): () => void;
+  /**
+   * The instance's bound parts, in no order, for a behavior that looks at a slot's elements.
+   * @experimental
+   */
+  parts(): Iterable<Part>;
   /**
    * Internal (`afterChange`): tells the `onChange` listeners about an accepted change.
    * @internal

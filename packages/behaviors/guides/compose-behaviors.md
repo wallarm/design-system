@@ -252,7 +252,7 @@ export const fruitSearch = definePrimitive({
 
 ## Pick a Behavior Before Writing One
 
-Before writing a handler, look for the behavior: `createTreeNavigation` for a tree's keys, `createTypeahead` for type-to-find, `createVirtualizer` for long lists, `createMove` and `createResize` for direct manipulation, `holdToRepeat` for steppers, `announce` for text a screen reader must hear. When the same interaction repeats in several components, write it once in their shape: `create<Thing>(ctx, options)` returning what `api` and the slots need, binding through a slot's `bind` with a cleanup.
+Before writing a handler, look for the behavior: `createTreeNavigation` for a tree's keys, `createTypeahead` for type-to-find, `createVirtualizer` for long lists, `createMove` and `createResize` for direct manipulation, `createPreview` for an option shown before it's chosen, `holdToRepeat` for steppers, `announce` for text a screen reader must hear. When the same interaction repeats in several components, write it once in their shape: `create<Thing>(ctx, options)` returning what `api` and the slots need, binding through a slot's `bind` with a cleanup.
 
 ## Next
 

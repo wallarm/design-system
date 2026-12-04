@@ -586,4 +586,7 @@ are not scanned and need none: without an `agent` key the bridge offers them no 
 - An agent's `setOpen(false)` on a Dialog, Drawer or Popover is a dismissal (`api.dismiss()`):
   `dismissible={false}` refuses it and tells `onDismissAttempt` with `source: 'agent'`. A button the
   agent presses inside, like Save, still closes it.
+- `preview(value)` shows an option without choosing it, and `null` puts the page back
+  (`createPreview`). The preview is its own controlled key beside `value`, with `onPreviewChange`:
+  a form and the history see only the value, which changes once a person keeps the preview.
 - `requiresHuman` marks the agreeing button `data-agent-human`, so an agent step on it is refused.

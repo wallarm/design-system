@@ -106,6 +106,11 @@ function isSyntheticPointer(event: PointerEvent) {
   if (event.type === 'pointermove') {
     return false;
   }
+  // Ours: a release has no pressure whoever makes it, so it takes the kind of its press. Upstream's
+  // reorder reports its last move instead; here every drag's release would need that.
+  if (event.type === 'pointerup') {
+    return lastPointer === 'virtual';
+  }
   if (event.width === 0 && event.height === 0 && event.pressure === 0) {
     return true;
   }

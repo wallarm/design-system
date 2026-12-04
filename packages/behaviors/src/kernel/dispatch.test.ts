@@ -19,6 +19,7 @@ const context = (options: Options): PrimitiveContext<Options, { value: number }>
   onConnect: () => undefined,
   onOptions: () => () => undefined,
   onChange: () => () => undefined,
+  parts: () => [],
 });
 
 const mouse = () =>
