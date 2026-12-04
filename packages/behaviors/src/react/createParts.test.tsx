@@ -188,7 +188,7 @@ describe('createParts', () => {
     });
     const ref: { current: HTMLDivElement | null } = { current: null };
     render(
-      <Renamed.Root data-testid='x' className='box' ref={ref}>
+      <Renamed.Root data-testid='x' className='box' tabIndex={0} ref={ref}>
         <Renamed.Item value='a' data-slot='mine'>
           a
         </Renamed.Item>
@@ -329,7 +329,7 @@ function Uncompiled({ asChild, log }: { asChild?: boolean; log: unknown[] }) {
         bump {count}
       </button>
       {asChild ? (
-        <Root asChild aria-label='u'>
+        <Root asChild tabIndex={0} aria-label='u'>
           <span ref={ref}>u</span>
         </Root>
       ) : (
@@ -389,7 +389,6 @@ const noisy = definePrimitive({
   api: ctx => ({ stop: () => ctx.options().stop ?? false }),
   slots: {
     root: {
-      focus: 'native',
       press: () => events.push('press'),
       on: {
         click: (event, ctx) => {

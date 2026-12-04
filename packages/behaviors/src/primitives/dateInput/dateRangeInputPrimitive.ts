@@ -674,7 +674,8 @@ export const dateRangeInput = definePrimitive({
     },
     segment: {
       role: 'spinbutton',
-      focus: 'native',
+      focus: state =>
+        state.readOnly ? { none: 'A read-only segment leaves the Tab order.' } : 'native',
       props: slotProps<{ type: EditableType; end?: boolean }>({ type: true, end: true }),
       attrs: (state, view) => {
         const { type } = view.props;
