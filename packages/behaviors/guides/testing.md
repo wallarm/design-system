@@ -46,7 +46,7 @@ it('renders on the server and follows the reading direction', async () => {
 - `view.part('item', 'i')` finds a part by slot and key; `view.state`, `view.api`, `view.changes` (each with `details.reason` and `details.source`) and `view.announced` (what a screen reader heard) read the result.
 - `view.keys('Tab', 'Shift+Tab', 'Space', 'ArrowDown')` presses keys on the focused element; Tab follows tab order. Focus a field before `view.typeText('…')`.
 - `view.asAgent(run)` runs `run` as an agent: its changes report `source: 'agent'`.
-- `view.rerender(options)` renders again with new options, like a parent's next render. Always `unmount`.
+- `view.rerender(options)` renders again with new options, like a parent's next render: test options that change later, above all disabled to enabled. Always `unmount`.
 - `checkServer` creates the primitive with no DOM, clock or randomness and renders every part's attributes from state alone; it returns the markup. `checkDirection` checks that in right-to-left text ArrowLeft does what ArrowRight does in left-to-right, with only `dir` on the page.
 
 ## Check a Pattern

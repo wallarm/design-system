@@ -52,13 +52,15 @@ export const contractToggle = definePrimitive({
 
 export interface ContractListOptions {
   loop?: boolean;
+  disabled?: boolean;
 }
 
 /** A horizontal toolbar of items with one roving tab stop; disabled items are skipped. */
 export const contractList = definePrimitive({
   name: 'contract-list',
-  state: (_options: ContractListOptions) => ({ stop: null as string | null }),
-  options: { loop: 'boolean' },
+  state: (_options: ContractListOptions) => ({ stop: null as string | null, disabled: false }),
+  sync: options => ({ disabled: options.disabled ?? false }),
+  options: { loop: 'boolean', disabled: 'boolean' },
   api: ctx => ({
     roving: createRovingFocus(ctx, {
       key: 'stop',
@@ -80,9 +82,13 @@ export const contractList = definePrimitive({
       }),
       on: { keydown: (event, ctx) => ctx.api.roving.keydown(event) },
       bind: (el, ctx) =>
-        ctx.api.roving.register(String(ctx.key), el, { disabled: Boolean(ctx.props.disabled) }),
+        ctx.api.roving.register(String(ctx.key), el, {
+          disabled: ctx.store.get().disabled || Boolean(ctx.props.disabled),
+        }),
       update: (_el, ctx) =>
-        ctx.api.roving.update(String(ctx.key), { disabled: Boolean(ctx.props.disabled) }),
+        ctx.api.roving.update(String(ctx.key), {
+          disabled: ctx.store.get().disabled || Boolean(ctx.props.disabled),
+        }),
     },
   },
 });
@@ -281,6 +287,15 @@ export function adapterContract(adapter: ContractAdapter) {
       // Mounting it again keeps a single stop.
       await run(() => mounted.rerender(props));
       expect(stops(mounted.container)).toHaveLength(1);
+    });
+
+    it("parts' `update` sees the options of the same commit", async () => {
+      const props: ContractProps = { testId: 'l', disabled: true, items: items('a', 'b') };
+      const mounted = mount('list', props);
+      await run();
+      // 'c' binds in the commit that enables the list, so its `bind` reads the options before it.
+      await run(() => mounted.rerender({ ...props, disabled: false, items: items('c', 'a', 'b') }));
+      expect(stops(mounted.container)).toEqual(['c']);
     });
 
     it('passes checkPattern toolbar', async () => {

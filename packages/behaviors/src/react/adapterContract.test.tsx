@@ -38,7 +38,7 @@ function Fixture({ fixture, props }: { fixture: ContractFixture; props: Contract
     );
   } else {
     tree = (
-      <List.Root {...attrs} data-testid={testId} loop={props.loop}>
+      <List.Root {...attrs} data-testid={testId} loop={props.loop} disabled={props.disabled}>
         {items.map(item => (
           <List.Item key={item.value} value={item.value} disabled={item.disabled}>
             {item.value}

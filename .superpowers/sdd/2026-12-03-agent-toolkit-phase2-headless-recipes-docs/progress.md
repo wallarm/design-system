@@ -139,3 +139,14 @@ Gaps and fixes:
 - R1-17 'R327' is a plan id in the prompt, not a shipped fact -> no doc change; drop it from the next prompt.
 - R1-18 (reviewer) no stylesheet written -> styles.md says to write it and its import when the app has none.
 Re-run from freshly packed tarballs ($SCRATCH/round1-verify): the guide's files as published plus a probe test (source, className, refusal, disabled): tsc 0, rstest 2/2. check:packed green.
+
+Task 21, exit run round 2 (fresh agent, $SCRATCH/exit-app-run2): built and verified by the controller's reviewer; exit criterion still OPEN (the run found a bug and missing facts), round 3 decides.
+Verified: tsc 0; rstest 11/11; formatReport PASS x7 (name, testid, analytics, conventions, pattern, server, direction); `buttonBaseRecipe`, `buttonRecipe` and `cn` come from `@wallarm-org/design-system/recipes`, no copied recipe string; `src/styles.css` written and imported. Not checked: a real browser.
+Gaps and fixes:
+- R2-1 a disabled rating that gets enabled stays dead in React -> a kernel adapter bug, not a guide bug: parts' `update` (and `bind` of a part mounting in that commit) ran before the root handed its new options to the store. `toggleGroup` and `toolbar` showed it, and `radioGroup` reads the same state. Fixed in `usePrimitive`/`createParts`: updates wait for the root's options. Pinned in the adapter contract and, for the rating, in packedManifest.test.ts. The guide's template stays as it is.
+- R2-2 `mount().rerender()` didn't reproduce it -> React now runs updates in `mount`'s order; both testing pages say to test disabled to enabled.
+- R2-3 `view.settle()` doesn't exist -> testing.md names the `settle` export; mount.test.ts checks every `view.x` the testing pages name.
+- R2-4 TS2882 on `import './styles.css'` -> styles.md gives the `css.d.ts` line.
+- R2-5 is `Star` hollow or filled, and why ☆ -> styles.md says interface icons are outlines; build-a-component.md says why both states are text.
+Ruling: parts' `update` also runs in the commit its `bind` ran in when the root renders again in that commit (TSDoc updated). Cost if wrong: an extra idempotent `update` per new part.
+Re-run from freshly packed tarballs ($SCRATCH/round2-verify): the agent's component and tests on the guide's own ratingPrimitive.ts, without its workaround: tsc 0, rstest 11/11. check:packed green.

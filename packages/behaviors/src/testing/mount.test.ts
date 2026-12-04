@@ -12,6 +12,8 @@
 // dialog with no title is named by its trigger once mounted…` and `a dialog
 // removed along with the row whose menu opened it moves focus to the next row`.
 import { afterEach, describe, expect, it } from '@rstest/core';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { AGENT_ACTION_EVENT, createAgent } from '../agent';
 import { offPage } from '../agent/registry';
 import { announce } from '../behaviors/announce';
@@ -432,5 +434,16 @@ describe('mount and the agent', () => {
     const m = kept(mount(tabs, { value: 'a' }, markup));
     m.rerender({ value: 'b' });
     expect(m.part('trigger', 'b')?.getAttribute('aria-selected')).toBe('true');
+  });
+
+  // The skill once named a `view.settle()` that doesn't exist.
+  it('has every member the testing pages name', () => {
+    const m = kept(mount(tabs, {}, markup));
+    for (const page of ['guides/testing.md', 'skills/wallarm-ui/references/testing.md']) {
+      const md = readFileSync(resolve(__dirname, '../..', page), 'utf8');
+      const named = [...md.matchAll(/\bview\.(\w+)/g)].map(match => match[1] as string);
+      expect(named.length).toBeGreaterThan(0);
+      expect(named.filter(name => !(name in m))).toEqual([]);
+    }
   });
 });

@@ -250,7 +250,8 @@ function useSlot<O, S, A>(
   // Handlers and `bind` read the latest committed props, so they don't depend on `props` and the
   // ref callback stays the same while id/key do (a new ref callback makes React re-run `bind`).
   const [latest] = useState(() => box(props));
-  // The bound element, and whether `bind` ran for it in this commit (then `update` waits a render).
+  // The bound element, and whether `bind` ran for it in this commit (then `update` runs only when
+  // the root got new options too).
   const [bound] = useState(() => box<{ el: HTMLElement; fresh: boolean } | null>(null));
   const { store } = instance;
   const context = (el: HTMLElement, at = key) =>
@@ -261,8 +262,9 @@ function useSlot<O, S, A>(
   useLayoutEffect(() => {
     const current = bound.get();
     if (!current) return;
-    if (current.fresh) current.fresh = false;
-    else update?.(current.el, context(current.el));
+    const { fresh } = current;
+    current.fresh = false;
+    if (update) handle.afterOptions(() => update(current.el, context(current.el)), fresh);
   });
 
   // A string snapshot: equal attrs compare equal, so unrelated store changes skip this part.

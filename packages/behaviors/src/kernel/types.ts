@@ -186,7 +186,10 @@ export interface SlotBehavior<S, A, Pub = unknown, P = unknown> {
     [K in keyof HTMLElementEventMap]?: SlotHandler<HTMLElementEventMap[K], S, A, PropsOf<P>>;
   };
   bind?(el: HTMLElement, ctx: SlotEventContext<S, A, PropsOf<P>>): void | (() => void);
-  /** Runs after each later commit while bound (not the one `bind` ran in): the props may have changed. */
+  /**
+   * Runs after each later commit while bound: the props or state may have changed. In the commit
+   * `bind` ran in, only when it also brought the root new options, which `bind` ran too early to see.
+   */
   update?(el: HTMLElement, ctx: SlotEventContext<S, A, PropsOf<P>>): void;
   /**
    * A value of the state the part also re-renders on (compared with `Object.is`), so `update` runs
