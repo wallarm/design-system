@@ -94,7 +94,7 @@ describe('filter tokens', () => {
     const codec = filterCodec(FIELDS);
     const mention = { type: 'mention', value: 'u1', label: 'see status:active' };
     const filter = filterToken({ field: 'note', operator: '=', value: 'x' }, FIELDS);
-    const text = [mention, filter].map(token => codec.format(token)).join('') + ' hi';
+    const text = `${[mention, filter].map(token => codec.format(token)).join('')} hi`;
     expect(text).toBe('[@see status:active](mention:u1)note:x hi');
     const value = codec.parse(text);
     expect(tokensOf(value).map(t => [t.type, t.label])).toEqual([
