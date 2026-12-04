@@ -907,6 +907,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.0
+      '@wallarm-org/behaviors':
+        specifier: workspace:*
+        version: link:../behaviors
       '@wallarm-org/design-system':
         specifier: workspace:*
         version: link:../design-system

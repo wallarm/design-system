@@ -61,6 +61,11 @@ For local development or custom setups:
 | `get_token_category` | `{ name: string, page?: number }` | All tokens in a category (case-insensitive) with Tailwind classes, e.g. `spacing`, `colors-primary` |
 | `list_guidelines` | `{ kind?: 'foundation' \| 'pattern' \| 'template' }` | Guidelines with slug, title, description and the components they use |
 | `get_guideline` | `{ slug: string, section?: string, page?: number }` | A guideline as markdown, or one section (`rules`, `example`, …). A pattern's examples carry its stories' code, and the overview ends with their names; `section: 'stories'` returns all story code. Long pages and sections are paginated. Also accepts a guideline's own relative links (`../foundations/spacing.md#rules`, the anchor picks the section). Unknown slugs get the nearest slugs |
+| `search_primitive` | `{ query: string }` | For a component the DS lacks: word-based search over `@wallarm-org/behaviors` primitive names, part names and summaries, plus the `list-data` / `menu-data` schemas. Top 10 |
+| `get_primitive` | `{ name: string, section?: 'parts' \| 'options' \| 'api' \| 'agent' \| 'example' \| 'schema', page?: number }` | A primitive's imports, React parts (`data-slot`, role, states, CSS variables), options, API, reasons and agent actions, or one section. `list-data` / `menu-data` with `section: 'schema'` return that JSON Schema |
+| `get_behaviors_guide` | `{ topic?: string, page?: number }` | The `wallarm-ui` skill (`skill`, `skill/<reference>`) and the behaviors guides; no topic lists them |
+| `get_recipe` | `{ name?: string }` | A recipe of `@wallarm-org/design-system/recipes` (the DS look without Ark): import, variants, defaults. No name lists every recipe by role |
+| `check_component` | `{ path: string, repo: 'consumer' \| 'design-system' }` | The checklist, a `checkComponent` test for the component at `path`, and the command to run: `pnpm check:component <path>` in the design-system repo, `npx rstest run <test>` elsewhere. It runs nothing |
 
 Every tool is annotated `readOnlyHint: true` and `openWorldHint: false`: it only reads the bundled metadata, so clients may run it without a confirmation.
 
@@ -79,6 +84,7 @@ On `initialize` the server sends `instructions`: the design-system rules digest 
 | `ds://components` | Markdown table listing all components with import paths |
 | `ds://tokens` | All design tokens organized by category |
 | `ds://components/{name}` | Overview of a specific component (same as `get_component` without `section`) |
+| `ds://behaviors` | `@wallarm-org/behaviors` index: primitives with summaries, guide topics and the two data schemas |
 
 ## 📦 Metadata Resolution
 
@@ -91,6 +97,8 @@ The server automatically resolves `components.json` in this order:
 5. The snapshot of `components.json` and `guidelines.json` bundled into this package's `dist/metadata/` at build time
 
 `guidelines.json` is read from the same directory as the resolved `components.json`; it is optional and best-effort — a malformed or incompatible file is logged to stderr and ignored, and guidelines of an unknown `kind` are dropped, so the component and token tools keep working. With the bundled snapshot, the instructions and every `get_component` footer say `bundled snapshot vX — may differ from your installed version`; otherwise `installed @wallarm-org/design-system vX`.
+
+`behaviors.json` (`@wallarm-org/behaviors`) resolves the same way: `--behaviors-path <path>`, `import.meta.resolve('@wallarm-org/behaviors')` (then the package's `dist/metadata/behaviors.json`), the `node_modules` walk, `apps/*` / `packages/*`, then the snapshot bundled into `dist/metadata/` with the `wallarm-ui` skill (`dist/metadata/skills/wallarm-ui`) and behaviors' `THIRD_PARTY_NOTICES.md`. An installed package's skill is read from its `skills/wallarm-ui`. A file that fails the schema is logged and the next candidate tried. Every behaviors tool response ends with its source line (`installed @wallarm-org/behaviors vX` or `bundled @wallarm-org/behaviors snapshot vX — …`). Behaviors is optional: without any `behaviors.json` the DS tools work and the primitive and guide tools say so. `get_recipe` reads `recipes[]` from `components.json`.
 
 ## 🛠 Development
 

@@ -153,5 +153,37 @@
         { "name": "--spacing-16", "value": "16px" }
       ]
     }
+  ],
+  "recipes": [
+    {
+      "name": "menuPanelClasses",
+      "kind": "classes",
+      "role": "Panel of a dropdown menu, select or combobox list.",
+      "variants": {},
+      "defaults": {},
+      "source": "src/components/DropdownMenu/classes.ts",
+      "import": "@wallarm-org/design-system/recipes"
+    },
+    {
+      "name": "menuItemRecipe",
+      "kind": "recipe",
+      "role": "One row of a menu or listbox (`variant`: default, brand, destructive).",
+      "variants": {
+        "variant": ["default", "brand", "destructive"],
+        "inset": ["true"]
+      },
+      "defaults": {},
+      "source": "src/components/DropdownMenu/classes.ts",
+      "import": "@wallarm-org/design-system/recipes"
+    },
+    {
+      "name": "cn",
+      "kind": "util",
+      "role": "Merges class names with Tailwind conflict resolution (clsx + tailwind-merge).",
+      "variants": {},
+      "defaults": {},
+      "source": "src/utils/cn.ts",
+      "import": "@wallarm-org/design-system/recipes"
+    }
   ]
 }

@@ -46,6 +46,7 @@
     "@rslib/core": "catalog:",
     "@rstest/core": "catalog:",
     "@types/node": "catalog:",
+    "@wallarm-org/behaviors": "workspace:*",
     "@wallarm-org/design-system": "workspace:*",
     "@wallarm-org/mcp-core": "workspace:*",
     "@wallarm-org/publish-scripts": "workspace:*",

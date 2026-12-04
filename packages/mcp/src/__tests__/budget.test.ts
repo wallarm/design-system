@@ -3,6 +3,9 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { designSystemMetadataSchema, guidelinesMetadataSchema } from '@wallarm-org/mcp-core';
+import { behaviorsIndex, loadBehaviors } from '../behaviors';
+import { getBehaviorsGuideText } from '../tools/behaviors-guide';
+import { checkComponentText } from '../tools/check-component';
 import { paginate, RESPONSE_LIMIT } from '../tools/format';
 import {
   componentSections,
@@ -12,10 +15,13 @@ import {
   getComponent,
 } from '../tools/get-component';
 import { getExampleText } from '../tools/get-example';
+import { getPrimitiveText, PRIMITIVE_SECTIONS } from '../tools/get-primitive';
+import { getRecipeText } from '../tools/get-recipe';
 import { formatTokenCategory } from '../tools/get-token-category';
 import { getGuidelineText } from '../tools/guidelines';
 import { ALIASES, searchComponents, searchExamples } from '../tools/search-component';
 import { ICON_ALIASES, searchIcons } from '../tools/search-icon';
+import { searchPrimitives } from '../tools/search-primitive';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REAL_METADATA = path.resolve(
@@ -188,5 +194,51 @@ describe.skipIf(!hasRealMetadata)('response budget (real metadata)', () => {
         .slice(0, 5)
         .every(e => e.component === 'Button'),
     ).toBe(true);
+  });
+});
+
+const REAL_BEHAVIORS = path.resolve(__dirname, '../../../behaviors/dist/metadata/behaviors.json');
+const hasRealBehaviors = fs.existsSync(REAL_BEHAVIORS);
+
+// Runs against the built behaviors package (`pnpm --filter @wallarm-org/behaviors build`).
+describe.skipIf(!hasRealBehaviors)('response budget (real behaviors metadata)', () => {
+  const under = (render: (page: number) => string) => {
+    for (const text of allPages(render)) expect(text.length).toBeLessThanOrEqual(RESPONSE_LIMIT);
+  };
+
+  it('every primitive, section, schema, guide and skill page stays under the limit', async () => {
+    const loaded = await loadBehaviors(['node', '--behaviors-path', REAL_BEHAVIORS]);
+    expect(loaded).not.toBeNull();
+    if (!loaded) return;
+    const { metadata, skill } = loaded;
+    expect(skill.map(s => s.topic)).toContain('skill/create-component');
+    for (const p of metadata.primitives)
+      for (const section of [undefined, ...PRIMITIVE_SECTIONS])
+        under(page => getPrimitiveText(metadata, p.name, section, page));
+    for (const name of ['list-data', 'menu-data']) {
+      under(page => getPrimitiveText(metadata, name, 'schema', page));
+      expect(getPrimitiveText(metadata, name, 'schema')).not.toContain('Page 1/');
+    }
+    under(() => getBehaviorsGuideText(metadata.guides, skill));
+    for (const g of [...metadata.guides, ...skill])
+      under(page => getBehaviorsGuideText(metadata.guides, skill, g.topic, page));
+    expect(searchPrimitives(metadata, 'tab list')[0]?.name).toBe('tabs');
+    expect(behaviorsIndex(loaded).length).toBeLessThanOrEqual(RESPONSE_LIMIT);
+  });
+});
+
+describe.skipIf(!hasRealMetadata)('response budget (real recipes)', () => {
+  it('get_recipe and check_component stay under the limit', () => {
+    const { recipes = [] } = hasRealMetadata
+      ? designSystemMetadataSchema.parse(JSON.parse(fs.readFileSync(REAL_METADATA, 'utf-8')))
+      : {};
+    expect(recipes.length).toBeGreaterThan(0);
+    expect(getRecipeText(recipes).length).toBeLessThanOrEqual(RESPONSE_LIMIT);
+    for (const r of recipes)
+      expect(getRecipeText(recipes, r.name).length).toBeLessThanOrEqual(RESPONSE_LIMIT);
+    for (const repo of ['consumer', 'design-system'] as const)
+      expect(
+        checkComponentText('src/components/Rating/Rating.tsx', repo).length,
+      ).toBeLessThanOrEqual(RESPONSE_LIMIT);
   });
 });

@@ -184,3 +184,73 @@ export const guidelinesMetadataSchema = z.object({
 });
 
 export type GuidelinesMetadata = z.infer<typeof guidelinesMetadataSchema>;
+
+/** A React part of a behaviors primitive: its component, `data-slot`, role and the states it writes. */
+export const behaviorPartSchema = z.object({
+  slot: z.string(),
+  component: z.string(),
+  dataSlot: z.string(),
+  role: z.string().optional(),
+  states: z.array(z.string()),
+  vars: z.array(z.string()),
+});
+
+const stabilitySchema = z.enum(['stable', 'experimental']);
+
+/** One primitive of `@wallarm-org/behaviors` (`behaviors.json` `primitives[]`). @experimental */
+export const primitiveDocSchema = z.object({
+  name: z.string(),
+  summary: z.string(),
+  stability: stabilitySchema,
+  example: z.string().optional(),
+  options: z.array(z.object({ name: z.string(), kind: z.string().optional(), doc: z.string() })),
+  api: z.array(z.object({ name: z.string(), doc: z.string() })),
+  reasons: z.array(z.string()),
+  parts: z.array(behaviorPartSchema),
+  agent: z
+    .object({
+      actions: z.array(z.string()),
+      closed: z.boolean(),
+      reveals: z.boolean(),
+      secret: z.boolean(),
+    })
+    .optional(),
+});
+
+export type PrimitiveDoc = z.infer<typeof primitiveDocSchema>;
+
+/** One module of `@wallarm-org/behaviors` and its exports (`behaviors.json` `behaviors[]`). @experimental */
+export const behaviorDocSchema = z.object({
+  name: z.string(),
+  file: z.string(),
+  summary: z.string(),
+  exports: z.array(
+    z.object({
+      name: z.string(),
+      kind: z.string(),
+      signature: z.string(),
+      doc: z.string(),
+      stability: stabilitySchema,
+      /** The package entry it is imported from, like `./react`. */
+      entry: z.string(),
+    }),
+  ),
+});
+
+export type BehaviorDoc = z.infer<typeof behaviorDocSchema>;
+
+/** `@wallarm-org/behaviors/dist/metadata/behaviors.json`. @experimental */
+export const behaviorsMetadataSchema = z.object({
+  version: z.string(),
+  primitives: z.array(primitiveDocSchema),
+  behaviors: z.array(behaviorDocSchema),
+  /** Hand-written guides; `text` is the Markdown after the `# ` title. */
+  guides: z.array(z.object({ topic: z.string(), title: z.string(), text: z.string() })),
+  /** JSON Schemas of `ListData` and `MenuData`. */
+  schemas: z.object({
+    listData: z.record(z.string(), z.unknown()),
+    menuData: z.record(z.string(), z.unknown()),
+  }),
+});
+
+export type BehaviorsMetadata = z.infer<typeof behaviorsMetadataSchema>;

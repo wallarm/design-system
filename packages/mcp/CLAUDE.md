@@ -6,7 +6,9 @@ Standalone MCP (Model Context Protocol) server for Wallarm Design System. Provid
 
 ```
 src/
-├── index.ts              # Entry point: McpServer setup, tools & resources registration, stdio transport
+├── index.ts              # Entry point: createServer + stdio transport (bundles the rules.md fallback)
+├── server.ts             # createServer(): loads metadata, registers tools & resources (tested over InMemoryTransport)
+├── behaviors.ts          # behaviors.json resolver (--behaviors-path → import.meta.resolve → node_modules → apps/*, packages/* → bundled), the wallarm-ui skill pages, ds://behaviors index
 ├── metadata.ts           # Metadata resolver: CLI arg → import.meta.resolve → node_modules walk → apps/*, packages/* → bundled snapshot; guidelines.json from the same dir (best-effort, bundled fallback)
 ├── env.d.ts              # `*.md?raw` module type (bundled rules.md fallback)
 ├── tools/
@@ -17,14 +19,22 @@ src/
 │   ├── search-token.ts       # search_token tool: token search by name, utility, value, or category; tokenUtilities()
 │   ├── search-icon.ts        # search_icon tool: icon search by name words, ICON_ALIASES and category
 │   ├── get-token-category.ts # get_token_category tool: full category details as markdown
-│   └── guidelines.ts         # list_guidelines / get_guideline tools (incl. the `stories` section), server instructions, related guidelines
+│   ├── guidelines.ts         # list_guidelines / get_guideline tools (incl. the `stories` section), server instructions, related guidelines
+│   ├── search-primitive.ts   # search_primitive: behaviors primitives + the list-data / menu-data schemas
+│   ├── get-primitive.ts      # get_primitive: overview, sections (parts, options, api, agent, example), schemas
+│   ├── behaviors-guide.ts    # get_behaviors_guide: behaviors guides and wallarm-ui skill pages
+│   ├── get-recipe.ts         # get_recipe: DS recipes from components.json recipes[]
+│   └── check-component.ts    # check_component: checklist, checkComponent test, the command (runs nothing)
 ├── resources/
 │   ├── components.ts     # ds://components resource: markdown table of all components
 │   └── tokens.ts         # ds://tokens resource: all design tokens by category
 └── __tests__/
     ├── fixtures/components.json  # Minimal test fixture (Button, Alert, Badge)
     ├── fixtures/guidelines.json  # Minimal guidelines fixture (one foundation, one pattern)
-    ├── budget.test.ts            # Every component × every mode/example/page under RESPONSE_LIMIT, on the real design-system dist (skipped when not built)
+    ├── fixtures/behaviors.json   # Trimmed behaviors.json (listbox, menu, tabs, toolbar; two guides; both schemas)
+    ├── fixtures/skills/          # Minimal wallarm-ui skill, laid out like the bundled snapshot
+    ├── behaviors.test.ts         # Behaviors tools, loadBehaviors, and the server over InMemoryTransport
+    ├── budget.test.ts            # Every component × every mode/example/page under RESPONSE_LIMIT, and every behaviors tool on the real design-system and behaviors dists (skipped when not built)
     ├── guidelines.test.ts
     ├── metadata.test.ts
     ├── tools.test.ts
@@ -93,4 +103,5 @@ A word is covered by a name word, or — for an alias word, only alongside a dir
 - `@modelcontextprotocol/sdk` — MCP server SDK
 - `@wallarm-org/mcp-core` — devDependency (not published to npm), shared Zod schemas and types, bundled into `dist/index.js`
 - `@wallarm-org/design-system` — peerDependency (optional), source of `components.json` (components, tokens and `icons` — from `src/icons/index.ts` with their gallery category; older versions lack it) and `guidelines.json` (also copied into `dist/metadata/` by `rslib.config.ts` `output.copy` as the fallback snapshot, so the design system must be built first — turbo's `^build` does it); its `src/guidelines/rules.md` is also bundled (`?raw`) as the instructions fallback for DS versions without `guidelines.json`
-- `zod` — devDependency, used for tool input schemas in `index.ts`
+- `@wallarm-org/behaviors` — devDependency (private, not published): its `dist/metadata/behaviors.json`, `skills/wallarm-ui` and `THIRD_PARTY_NOTICES.md` are copied into `dist/metadata/` as the behaviors snapshot (build behaviors first — turbo's `^build` does it)
+- `zod` — devDependency, used for tool input schemas in `server.ts`
