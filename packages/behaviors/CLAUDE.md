@@ -23,6 +23,10 @@ Development checks are imported from `#dev` (`package.json` `imports`): the `dev
 
 `skills/wallarm-ui/` is the consumer skill: `SKILL.md` and `references/`. It ships in the package (`files`), `.claude/skills/wallarm-ui` links to it for agents in this repo, and the root `skills.sh.json` lets `npx skills add wallarm/design-system --skill wallarm-ui` find it. `src/tests/skill.test.ts` checks its links resolve to a guide or a generated page, and that every name its code blocks import is a real export of a behaviors entry or of `@wallarm-org/design-system/recipes`. When an export, a guide or a recipe is renamed, update the skill with it.
 
+## Size budgets
+
+`size` gzips one production bundle per entry and per `react/parts` folder (peers left out) and fails when one is more than 3 % over `size-budget.json`. When the growth is on purpose, run `size --update` and commit the file. `pnpm --filter @wallarm-org/design-system size:twins` compares each lab twin with its DS component; it only reports.
+
 ## Gates
 
 Run before every commit:
@@ -30,6 +34,6 @@ Run before every commit:
 - `npx rstest run` in this package (never `pnpm test`: it's watch mode);
 - `pnpm --filter @wallarm-org/behaviors typecheck`;
 - `pnpm --filter @wallarm-org/behaviors build && pnpm --filter @wallarm-org/behaviors check:types`;
-- `pnpm --filter @wallarm-org/behaviors compiler:audit` and `docs:check`;
+- `pnpm --filter @wallarm-org/behaviors compiler:audit`, `docs:check` and, after the build, `size`;
 - `pnpm biome check <changed files>`;
 - after a change the lab sees: rebuild, then `npx rstest run src/lab` and `pnpm --filter @wallarm-org/design-system typecheck` in `packages/design-system`.

@@ -23,6 +23,18 @@ describe('docs render', () => {
     expect(llms).toContain('- [Build a Component](guides/build-a-component.md): A component the');
   });
 
+  it('a summary in llms.txt is at most 110 characters', () => {
+    const summaries = [...renderLlms(meta).matchAll(/^- \[[^\]]+\]\([^)]+\): (.*)$/gm)].map(
+      m => m[1]!,
+    );
+    expect(summaries).toHaveLength(
+      meta.primitives.length + meta.behaviors.length + meta.guides.length,
+    );
+    expect(summaries.filter(summary => summary.length > 110)).toEqual([]);
+    // Cut between words.
+    expect(summaries.filter(summary => /\s…$/.test(summary))).toEqual([]);
+  });
+
   it('each page stays under 15 000 bytes', () => {
     for (const p of meta.primitives)
       expect(bytes(renderPrimitive(p)), p.name).toBeLessThanOrEqual(15_000);

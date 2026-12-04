@@ -17,9 +17,17 @@ const rowList = (rows: Row[]) =>
     )
     .join('\n');
 
-// A short description, or a long one's first sentence.
-const firstSentence = (text: string) =>
-  text.length <= 160 ? text : (text.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? text);
+const SUMMARY = 110;
+
+// A short description, or a long one's first sentence. Ours: at most `SUMMARY` characters, cut
+// between words and never inside a code span, so `llms.txt` has room for every page.
+const firstSentence = (text: string) => {
+  const first = text.length <= SUMMARY ? text : (text.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? text);
+  if (first.length <= SUMMARY) return first;
+  let cut = first.slice(0, SUMMARY).replace(/\s+\S*$/, '');
+  if (cut.split('`').length % 2 === 0) cut = cut.slice(0, cut.lastIndexOf('`'));
+  return `${cut.replace(/[\s,;:(–—-]+$/, '')}…`;
+};
 
 const codes = (names: string[]) => names.map(name => `\`${name}\``).join(', ');
 

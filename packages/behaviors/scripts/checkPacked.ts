@@ -8,12 +8,10 @@
  * `./agent` with Rsbuild in production and fails on development code in it (C2, R323).
  */
 
-import { createRsbuild } from '@rsbuild/core';
 import {
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -22,6 +20,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { manifestProblems, type PackedManifest } from '../src/tests/packedManifest';
+import { bundle, namespacePage } from './bundle';
 import { PEERS, pack, run as runIn } from './pack';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -128,31 +127,7 @@ if (problems.length > 0 || tscErrors.length > 0 || importErrors.length > 0) {
 // behaviors' own production code. `#dev` must resolve to the stub there.
 const LEAKS = ['__WDS__', 'wds.devtools.history@1', 'console.warn'];
 const ENTRIES = ['.', './react', './agent'];
-writeFileSync(
-  path.join(app, 'page.js'),
-  `${ENTRIES.map((key, i) => `import * as m${i} from '${pkg.name}${key.slice(1)}';`).join('\n')}\n` +
-    `globalThis.all = [${ENTRIES.map((_, i) => `m${i}`).join(', ')}];\n`,
-);
-const rsbuild = await createRsbuild({
-  cwd: app,
-  rsbuildConfig: {
-    mode: 'production',
-    source: { entry: { page: './page.js' } },
-    output: {
-      distPath: { root: 'bundle' },
-      externals: [/^react(-dom)?(\/|$)/, '@floating-ui/dom'],
-    },
-    performance: { printFileSize: false },
-    // Peers become `require(…)` calls, never read: the bundle is only scanned.
-    tools: { rspack: { externalsType: 'commonjs' } },
-  },
-});
-await rsbuild.build();
-const bundle = path.join(app, 'bundle/static/js');
-const code = readdirSync(bundle, { recursive: true })
-  .filter(file => String(file).endsWith('.js'))
-  .map(file => readFileSync(path.join(bundle, String(file)), 'utf8'))
-  .join('\n');
+const code = await bundle(app, namespacePage(ENTRIES.map(key => `${pkg.name}${key.slice(1)}`)));
 const leaks = LEAKS.filter(leak => code.includes(leak));
 if (leaks.length > 0) fail(`production bundle has development code: ${leaks.join(', ')}`);
 
