@@ -284,10 +284,54 @@ describe('Combobox parts', () => {
         </>
       );
     }
-    const press = (key: string) =>
-      act(async () => {
-        field().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    const press = async (key: string, init: KeyboardEventInit = {}) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+      await act(async () => {
+        field().dispatchEvent(event);
       });
+      return event;
+    };
+
+    it('Home and End reach the first and last item while open', async () => {
+      values.length = 0;
+      render(<Virtual />);
+      await act(async () => undefined);
+      await act(async () => field().focus());
+      await press('ArrowDown');
+      expect((await press('End')).defaultPrevented).toBe(true);
+      expect(values.at(-1)).toBe('v9999');
+      expect((await press('Home')).defaultPrevented).toBe(true);
+      expect(values.at(-1)).toBe('v0');
+    });
+
+    it.each(['Home', 'End'])(
+      'Shift+%s while open keeps the highlight and leaves the caret to select text',
+      async key => {
+        values.length = 0;
+        render(<Virtual />);
+        await act(async () => undefined);
+        await act(async () => field().focus());
+        await press('ArrowDown');
+        await press('PageDown');
+        const count = values.length;
+        expect((await press(key, { shiftKey: true })).defaultPrevented).toBe(false);
+        expect(values.length).toBe(count);
+        expect(values.at(-1)).toBe('v10');
+      },
+    );
+
+    it.each(['Home', 'End'])(
+      '%s on a closed list leaves the caret alone and keeps it closed',
+      async key => {
+        values.length = 0;
+        render(<Virtual />);
+        await act(async () => undefined);
+        await act(async () => field().focus());
+        expect((await press(key)).defaultPrevented).toBe(false);
+        expect(values).toEqual([]);
+        expect(field().getAttribute('aria-expanded')).toBe('false');
+      },
+    );
 
     it('End reaches an unmounted last item and names it only once it mounts', async () => {
       values.length = 0;
