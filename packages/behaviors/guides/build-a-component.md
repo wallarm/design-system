@@ -6,7 +6,7 @@ A component the design system doesn't have is one primitive, written once with `
 ## Read First
 
 1. **Does the design system have it?** Ask the DS MCP (`search_component`). A DS component, or one composed from DS components, beats a new one.
-2. **Does behaviors have the primitive?** `docs/llms.txt` lists every primitive and behavior; the primitive's page lists its parts, states and options. If one covers part of what you build, compose its parts or its behaviors rather than rewriting them.
+2. **Does behaviors have the primitive?** `docs/llms.txt` lists every primitive and behavior; the primitive's page lists its parts, states and options. If one covers part of what you build, compose its parts or its behaviors rather than rewriting them. Write a primitive of your own only when the value or the states don't fit.
 3. **The types.** Every export has TSDoc in `dist/**/*.d.ts`. Don't read compiled `dist/*.js`: when the docs and types don't say, probe with a throwaway test that renders it and logs the DOM and the callbacks' arguments.
 
 ## 1. Write the Spec Before Any Code
@@ -21,7 +21,7 @@ Pick the WAI-ARIA pattern from the Authoring Practices and write down its roles,
 - **Keys with no APG rule.** Pick one, and say which in your report.
 - **What an agent may call.** Which api methods are actions a person takes? They go in `agent.actions`.
 
-The rating below is an APG radio group: one tab stop, arrows move and select (selection follows focus), Home and End go to the ends, and an agent may `setValue`.
+The rating below is an APG radio group: one tab stop, arrows move and select (selection follows focus), Home and End go to the ends, and an agent may `setValue`. As in any radio group, a person can't clear it; a parent can, with `value={0}`. It isn't the `radioGroup` primitive, since its value is a number and every star up to the checked one is filled, where a `radioGroup` item only knows whether it's checked itself.
 
 ## 2. Write the Primitive
 
@@ -39,6 +39,7 @@ import {
 export type RatingReason = 'item-press' | 'list-navigation';
 
 export interface RatingOptions {
+  /** The rating, 1 to the number of stars; 0 for none. */
   value?: number;
   defaultValue?: number;
   disabled?: boolean;
@@ -47,12 +48,14 @@ export interface RatingOptions {
 
 interface RatingState {
   value: number;
+  /** The star holding the tab stop. */
   stop: string | null;
   disabled: boolean;
 }
 
 const starOf = (value: number) => (value > 0 ? String(value) : null);
 
+/** A star rating: an APG radio group of stars, one tab stop, selection follows focus. */
 export const rating = definePrimitive({
   name: 'rating',
   state: (options: RatingOptions): RatingState => {
@@ -60,26 +63,31 @@ export const rating = definePrimitive({
     return { value, stop: starOf(value), disabled: false };
   },
   sync: options => ({ disabled: options.disabled ?? false }),
-  controlled: ['value'],
   options: { value: 'number', disabled: 'boolean' },
   api: ctx => {
     const change = createChange(ctx);
+    const roving = createRovingFocus(ctx, {
+      key: 'stop',
+      orientation: () => 'both', // APG radio group: all four arrows
+      loop: () => true,
+      preferred: state => starOf(state.value),
+      remember: false, // Tab comes back to the checked star
+    });
     return {
+      roving,
+      // An agent may send any number: only an enabled star's is a rating.
       set: (value: number, reason: RatingReason = 'item-press', event?: Event) =>
-        !ctx.store.get().disabled && change('value', value, { reason, event }),
-      roving: createRovingFocus(ctx, {
-        key: 'stop',
-        orientation: () => 'both', // APG radio group: all four arrows
-        loop: () => true,
-        preferred: state => starOf(state.value),
-      }),
+        roving.keys().includes(String(value)) && change('value', value, { reason, event }),
     };
   },
   agent: { actions: { setValue: (api, value: number) => api.set(value) } },
   slots: {
     root: {
       role: 'radiogroup',
-      attrs: state => ({ 'data-disabled': state.disabled ? '' : undefined }),
+      attrs: state => ({
+        'aria-disabled': state.disabled || undefined,
+        'data-disabled': state.disabled ? '' : undefined,
+      }),
     },
     star: {
       role: 'radio',
@@ -87,6 +95,7 @@ export const rating = definePrimitive({
       props: slotProps<{ value: string }>({ value: true }),
       attrs: (state, view) => ({
         type: 'button',
+        disabled: state.disabled || undefined,
         'aria-checked': state.value === Number(view.key),
         tabIndex: view.api.roving.tabIndex(state.stop, String(view.key), state.disabled),
         'data-state': state.value >= Number(view.key) ? 'on' : 'off',
@@ -100,6 +109,8 @@ export const rating = definePrimitive({
       },
       bind: (el, ctx) =>
         ctx.api.roving.register(String(ctx.key), el, { disabled: ctx.store.get().disabled }),
+      update: (_el, ctx) =>
+        ctx.api.roving.update(String(ctx.key), { disabled: ctx.store.get().disabled }),
     },
   },
 });
@@ -112,40 +123,43 @@ Use the behaviors, don't rewrite them: `createRovingFocus` for one tab stop and 
 Style with the design system's recipes from `@wallarm-org/design-system/recipes` — the same class strings its own components use — and its tokens; never hard-coded colors, `dark:` classes or inline styles. Put the class strings in one file:
 
 ```ts title="classes.ts"
-// not checked: it imports the design system's recipes, which this package doesn't resolve
 import { buttonBaseRecipe, buttonRecipe, cn } from '@wallarm-org/design-system/recipes';
 
 export const ratingClasses = 'inline-flex items-center gap-2';
 export const starClasses = cn(
-  buttonBaseRecipe({ size: 'small', fullWidth: false }),
+  buttonBaseRecipe({ size: 'small', iconOnly: true, fullWidth: false }),
   buttonRecipe({ variant: 'ghost', color: 'neutral' }),
-  'text-text-secondary data-[state=on]:text-text-warning',
+  // Hollow or filled, so a star never relies on color alone.
+  "text-lg text-icon-secondary before:content-['☆']",
+  "data-[state=on]:text-icon-warning data-[state=on]:before:content-['★']",
 );
 ```
 
-States come from the primitive's `data-*` attributes (`data-state`, `data-disabled`, `data-orientation`): style them with `data-[state=on]:` variants, never with props.
+States come from the primitive's `data-*` attributes (`data-state`, `data-disabled`, `data-orientation`): style them with `data-[state=on]:` variants, never with props. The button recipes style a native `disabled`, so the star's slot sets it. The stars are text because the design system has no filled star icon; when it has the icon, import it from `@wallarm-org/design-system/icons`.
 
 ## 4. Render It
 
-`createParts(primitive, elements)` returns `Root` and one part per slot, typed from the primitive: the Root takes the options as props, each other part its slot's props. The adapter only renders: no key handlers, focus moves or ARIA in the component. Two things the component owes on top:
+`createParts(primitive, elements)` returns `Root` and one part per slot, typed from the primitive: the Root takes the options as props, each other part its slot's props. The adapter only renders: no key handlers, focus moves or ARIA in the component. Three things the component owes on top:
 
 - **A test-id cascade.** The root takes `data-testid`; every inner part derives `{testId}--{slot}`. Repeated parts all derive the same one, so the component passes each its key (`{testId}--star-3`), as below. Without a root test id, none render.
 - **Analytics pass-through.** Every other prop — `data-analytics-id`, `data-analytics-props`, `aria-*`, `id` — lands on the real interactive node or, for a composite, its container. Never rename or parse them.
+- **The consumer's `className`**, merged after yours with `cn`.
 
 ```tsx title="Rating.tsx"
 import type { ComponentProps } from 'react';
 import { createParts } from '@wallarm-org/behaviors/react';
+import { cn } from '@wallarm-org/design-system/recipes';
 import { ratingClasses, starClasses } from './classes';
 import { rating } from './ratingPrimitive';
 
 const { Root, Star } = createParts(rating, { root: 'div', star: 'button' });
 
-export type RatingProps = ComponentProps<typeof Root> & { max?: number };
+export type RatingProps = Omit<ComponentProps<typeof Root>, 'children'> & { max?: number };
 
-export function Rating({ max = 5, 'data-testid': testId, ...props }: RatingProps) {
+export function Rating({ max = 5, className, 'data-testid': testId, ...props }: RatingProps) {
   const stars = Array.from({ length: max }, (_, index) => String(index + 1));
   return (
-    <Root className={ratingClasses} data-testid={testId} {...props}>
+    <Root {...props} className={cn(ratingClasses, className)} data-testid={testId}>
       {stars.map(star => (
         <Star
           key={star}
@@ -153,9 +167,7 @@ export function Rating({ max = 5, 'data-testid': testId, ...props }: RatingProps
           aria-label={`${star} of ${max}`}
           className={starClasses}
           data-testid={testId && `${testId}--star-${star}`}
-        >
-          ★
-        </Star>
+        />
       ))}
     </Root>
   );
@@ -164,7 +176,7 @@ export function Rating({ max = 5, 'data-testid': testId, ...props }: RatingProps
 
 ## 5. Check It
 
-`checkComponent` renders the component through your function with a `data-testid` and a `data-analytics-id` and checks where they land, its names, its conventions, its WAI-ARIA pattern, and, with a `fixture` of the primitive, its server render and right-to-left keys. Add your own tests for what the spec decided ([Testing](testing.md)), break each behavior once to see a test fail, then run `pnpm check:component <path>`.
+`checkComponent` renders the component through your function with a `data-testid` and a `data-analytics-id` and checks where they land, its names, its conventions, its WAI-ARIA pattern, and, with a `fixture` of the primitive, its server render and right-to-left keys. Add your own tests for what the spec decided ([Testing](testing.md)), then break each behavior once to see a test fail. In the design-system repo, finish with `pnpm check:component <path>`.
 
 ```tsx title="Rating.test.tsx"
 import { expect, it } from '@rstest/core';

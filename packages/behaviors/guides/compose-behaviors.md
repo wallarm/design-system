@@ -119,7 +119,6 @@ export const tagPicker = definePrimitive({
       setValue: (api, value: string[]) => api.selection.set(value),
     },
     closed: true,
-    reveals: true,
   },
   slots: {
     root: {},
@@ -166,7 +165,7 @@ How the pieces meet:
 - **One store.** Every behavior writes its own key: roving focus `stop`, selection `value`, the primitive `open` and `mounted`. `createChange` and `createSelection` both go through `on<Key>Change`, so a parent controls either key and can `cancel()` any change.
 - **Layers own dismissal.** `pushLayer` decides whether Escape, an outside press or focus leaving belongs to this layer or to one nested in it — a menu opened from inside the list closes first. The trigger counts as inside, so pressing it toggles instead of dismissing and reopening.
 - **Presence.** `mounted` outlives `open`: the content renders while `data-state="closed"` runs its exit animation, and `whenExitEnds` unmounts it after. Under reduced motion or in jsdom nothing animates, and it unmounts at once.
-- **Agents.** `closed: true` tells the agent bridge to open the picker before acting inside, and `reveals: true` that opening it shows other components.
+- **Agents.** `closed: true` tells the agent bridge that the value is always one of the options, so it refuses a name that isn't one.
 
 ## A Filtered List
 

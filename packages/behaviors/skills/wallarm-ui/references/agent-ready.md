@@ -31,8 +31,8 @@ The full page is [Agents](../../../docs/guides/agents.md) (`node_modules/@wallar
    | `actions` | Always. The api methods an agent may call, each an adapter over `api`. Controlled keys also get `set<Key>` from the option schema. |
    | `read(state, api)` | It has state an agent should read beside the controlled keys. |
    | `items(api, state)` | Its items aren't in the state's `items`. Return `{ value, label }` objects. |
-   | `closed: true` | It opens before an agent acts inside, like a select or a menu. |
-   | `reveals: true` | Opening it shows other components, like an overlay's content. |
+   | `closed: true` | Its value is always one of its items, like a select's or a radio group's: the bridge refuses a name that isn't one. |
+   | `reveals: true` | Its closed items hide other components, like tabs or accordion sections: a step can open one first. |
    | `shown(state)` | It only matters sometimes, like a field's error while it has one. |
    | `secret: true` | Its value must never reach a model, like a PIN. |
    | `commitsItself: true` | It fires its own commit, like an OTP input when its last cell fills. |
@@ -112,7 +112,7 @@ test('an agent can find and change every setting', async () => {
   expect((await agent.act(remove)).ok).toBe(true);
   ```
 
-- `act` can return `ok: true` while a change callback cancelled a value. Check the DOM or the callback, not only `ok`.
+- A `set<Key>` step whose value stays as it was fails ("didn't take"), so an action refuses a bad argument, like a ninth star of five, by changing nothing. Other actions can return `ok: true` for a change a callback cancelled: check the DOM or the callback too.
 - For a primitive on its own, `mount(...).asAgent(run)` from `@wallarm-org/behaviors/testing` runs `run` as an agent: its changes report `source: 'agent'`.
 
 Also look at the snapshot once by hand (`console.log(JSON.stringify(agent.snapshot(), null, 2))`): every entry should have a label a person would recognize, the actions you expect, and no `"actions": []` on a primitive of yours that should do something.

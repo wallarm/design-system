@@ -24,6 +24,7 @@ export interface PrimitiveConfig<O, S, A, Slots> {
   state(options: O): S;
   /** What options impose on state at render; `stored` lets it hand back an equal stored value. */
   sync?(options: O, stored: S): Partial<S>;
+  /** State keys a parent may own. Defaults to `open`, `value` and `checked`, those the state has. */
   controlled?: (keyof S & string)[];
   /**
    * Options by name with their kinds (`orientation: 'string'`, `onValueCommit: 'callback'`), and

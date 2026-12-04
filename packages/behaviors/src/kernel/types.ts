@@ -246,9 +246,9 @@ export interface AgentSurface<S, A> {
   read?(state: S, api: A): Record<string, unknown>;
   items?(api: A, state: S): unknown;
   shown?(state: S): boolean;
-  /** Closed by default: the agent opens it before acting inside. */
+  /** Its value is always one of its items, so text that names none is a mistake to refuse. */
   closed?: boolean;
-  /** Opening it reveals other components (an overlay's content). */
+  /** Its closed items hide other components, like tabs, which a step can open first. */
   reveals?: boolean;
   /** Its value never reaches the agent (a password). */
   secret?: boolean;

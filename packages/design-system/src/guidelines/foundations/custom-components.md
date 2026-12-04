@@ -37,6 +37,7 @@ Recipes by role, from `@wallarm-org/design-system/recipes`. Colors, radius, spac
 | Tabs, segments, tree rows | `tabsTriggerRecipe`, `segmentedControlRecipe`, `segmentedControlItemClasses`, `segmentedControlIndicatorClasses`, `treeRowRecipe` | menu rows |
 | Small pieces | `separatorRecipe`, `kbdRecipe`, `skeletonRecipe`, `tagRecipe`, `badgeRecipe`, `cardRecipe` | copies |
 | Focus ring | `focusRingClasses` | `focus:ring-*` |
+| Icon | `@wallarm-org/design-system/icons` with a `text-icon-*` color; a text character when DS lacks it | an inline SVG or an icon library |
 | Merge classes | `cn` | template literals |
 
 ## Rules
@@ -47,6 +48,7 @@ Recipes by role, from `@wallarm-org/design-system/recipes`. Colors, radius, spac
   - A floating surface is `p-12 rounded-12`.
 - State attributes:
   - Recipes style state through attributes, so put them on the element the recipe styles: `data-state` (`open`, `closed`, `checked`), `data-side`, `data-highlighted`, `data-disabled`, `data-invalid` or `aria-invalid`, `data-selected`, `data-placeholder`, `data-orientation`, `data-focus-visible`.
+  - Buttons style a native `disabled`, inputs `disabled` with `aria-disabled`, menu rows `data-disabled`.
   - Behaviors parts set these already. Set them yourself only on markup you own.
   - `data-slot` is a CSS hook. Tests locate elements by `data-testid`.
 - Contrast:

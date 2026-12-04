@@ -2,7 +2,8 @@ import { createElement } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { RatingParts } from '../../scripts/fixtures/consumer-primitive';
+import { RatingParts, rating } from '../../scripts/fixtures/consumer-primitive';
+import { mount } from '../testing/index';
 import { manifestProblems, type PackedManifest } from './packedManifest';
 
 const entry = (dir: string) => ({
@@ -114,5 +115,28 @@ describe('consumer-primitive fixture', () => {
     await userEvent.click(screen.getByTestId('star-3'));
     expect(screen.getByTestId('star-3')).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByTestId('star-2')).toHaveAttribute('aria-checked', 'false');
+  });
+
+  // The guides show this primitive (`docs/snippets.test.ts`), so what they say of it holds here.
+  it('refuses a number no star has, returns the tab stop and follows `disabled`', async () => {
+    const stars = [1, 2, 3].map(n => `<star value="${n}">${n}</star>`).join('');
+    const view = mount(rating, { value: 2 }, `<root aria-label="Rating">${stars}</root>`);
+    try {
+      view.api.set(9);
+      expect(view.changes).toEqual([]);
+
+      // Controlled and refused: the focused star loses the stop once focus leaves.
+      await view.keys('Tab', 'ArrowRight', 'Tab');
+      expect(view.changes).toHaveLength(1);
+      expect(view.part('star', '2')).toHaveAttribute('tabindex', '0');
+      expect(view.part('star', '3')).toHaveAttribute('tabindex', '-1');
+
+      view.rerender({ value: 2, disabled: true });
+      expect(view.part('star', '3')).toBeDisabled();
+      view.api.set(3);
+      expect(view.changes).toHaveLength(1);
+    } finally {
+      view.unmount();
+    }
   });
 });

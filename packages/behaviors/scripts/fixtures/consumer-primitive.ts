@@ -16,6 +16,7 @@ import { createParts } from '@wallarm-org/behaviors/react';
 export type RatingReason = 'item-press' | 'list-navigation';
 
 export interface RatingOptions {
+  /** The rating, 1 to the number of stars; 0 for none. */
   value?: number;
   defaultValue?: number;
   disabled?: boolean;
@@ -24,12 +25,14 @@ export interface RatingOptions {
 
 interface RatingState {
   value: number;
+  /** The star holding the tab stop. */
   stop: string | null;
   disabled: boolean;
 }
 
 const starOf = (value: number) => (value > 0 ? String(value) : null);
 
+/** A star rating: an APG radio group of stars, one tab stop, selection follows focus. */
 export const rating = definePrimitive({
   name: 'rating',
   state: (options: RatingOptions): RatingState => {
@@ -37,31 +40,42 @@ export const rating = definePrimitive({
     return { value, stop: starOf(value), disabled: false };
   },
   sync: options => ({ disabled: options.disabled ?? false }),
-  controlled: ['value'],
   options: { value: 'number', disabled: 'boolean' },
   api: ctx => {
     const change = createChange(ctx);
+    const roving = createRovingFocus(ctx, {
+      key: 'stop',
+      orientation: () => 'both', // APG radio group: all four arrows
+      loop: () => true,
+      preferred: state => starOf(state.value),
+      remember: false, // Tab comes back to the checked star
+    });
     return {
+      roving,
+      // An agent may send any number: only an enabled star's is a rating.
       set: (value: number, reason: RatingReason = 'item-press', event?: Event) =>
-        !ctx.store.get().disabled && change('value', value, { reason, event }),
-      roving: createRovingFocus(ctx, {
-        key: 'stop',
-        orientation: () => 'both',
-        loop: () => true,
-        preferred: state => starOf(state.value),
-      }),
+        roving.keys().includes(String(value)) && change('value', value, { reason, event }),
     };
   },
+  agent: { actions: { setValue: (api, value: number) => api.set(value) } },
   slots: {
-    root: { role: 'radiogroup' },
+    root: {
+      role: 'radiogroup',
+      attrs: state => ({
+        'aria-disabled': state.disabled || undefined,
+        'data-disabled': state.disabled ? '' : undefined,
+      }),
+    },
     star: {
       role: 'radio',
       focus: 'roving',
       props: slotProps<{ value: string }>({ value: true }),
       attrs: (state, view) => ({
         type: 'button',
+        disabled: state.disabled || undefined,
         'aria-checked': state.value === Number(view.key),
         tabIndex: view.api.roving.tabIndex(state.stop, String(view.key), state.disabled),
+        'data-state': state.value >= Number(view.key) ? 'on' : 'off',
       }),
       press: (ctx, event) => ctx.api.set(Number(ctx.key), 'item-press', event),
       on: {
@@ -72,6 +86,8 @@ export const rating = definePrimitive({
       },
       bind: (el, ctx) =>
         ctx.api.roving.register(String(ctx.key), el, { disabled: ctx.store.get().disabled }),
+      update: (_el, ctx) =>
+        ctx.api.roving.update(String(ctx.key), { disabled: ctx.store.get().disabled }),
     },
   },
 });

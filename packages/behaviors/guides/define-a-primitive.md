@@ -5,7 +5,7 @@ A primitive is a component's behavior with no markup and no styles: its state, t
 
 Every primitive is the same three things, the triad:
 
-- **State** — `state(options)` builds it, `sync(options)` keeps option-driven fields current, `controlled` names the keys a parent may own.
+- **State** — `state(options)` builds it, `sync(options)` keeps option-driven fields current, `controlled` names the keys a parent may own (`open`, `value` and `checked` when you leave it out).
 - **Api** — `api(ctx)` returns the methods parts and apps call. Every change a person can see goes through `createChange`.
 - **Slots** — one per part: its role, attributes, presses, events and DOM work.
 
@@ -33,7 +33,7 @@ Options follow one naming rule: a controlled key `value` comes with `defaultValu
 
 ## Agents
 
-`agent: { actions }` names what an AI agent may do with the component, each an adapter over `api`. Add `read` for extra state it may read, `closed: true` when it opens before an agent acts inside, and `secret: true` when its value must never reach a model. See [Agents](agents.md).
+`agent: { actions }` names what an AI agent may do with the component, each an adapter over `api`. Add `read` for extra state it may read, `closed: true` when its value is always one of its items, and `secret: true` when its value must never reach a model. See [Agents](agents.md).
 
 ## The Rating
 
@@ -56,7 +56,7 @@ export interface RatingOptions {
   onValueChange?: (value: number, details: ChangeDetails<RatingReason>) => void;
 }
 
-export interface RatingState {
+interface RatingState {
   value: number;
   /** The star holding the tab stop. */
   stop: string | null;
@@ -73,19 +73,21 @@ export const rating = definePrimitive({
     return { value, stop: starOf(value), disabled: false };
   },
   sync: options => ({ disabled: options.disabled ?? false }),
-  controlled: ['value'],
   options: { value: 'number', disabled: 'boolean' },
   api: ctx => {
     const change = createChange(ctx);
+    const roving = createRovingFocus(ctx, {
+      key: 'stop',
+      orientation: () => 'both', // APG radio group: all four arrows
+      loop: () => true,
+      preferred: state => starOf(state.value),
+      remember: false, // Tab comes back to the checked star
+    });
     return {
+      roving,
+      // An agent may send any number: only an enabled star's is a rating.
       set: (value: number, reason: RatingReason = 'item-press', event?: Event) =>
-        !ctx.store.get().disabled && change('value', value, { reason, event }),
-      roving: createRovingFocus(ctx, {
-        key: 'stop',
-        orientation: () => 'both', // APG radio group: all four arrows
-        loop: () => true,
-        preferred: state => starOf(state.value),
-      }),
+        roving.keys().includes(String(value)) && change('value', value, { reason, event }),
     };
   },
   agent: { actions: { setValue: (api, value: number) => api.set(value) } },
@@ -101,15 +103,13 @@ export const rating = definePrimitive({
       role: 'radio',
       focus: 'roving',
       props: slotProps<{ value: string }>({ value: true }),
-      attrs: (state, view) => {
-        const star = Number(view.key);
-        return {
-          type: 'button',
-          'aria-checked': state.value === star,
-          tabIndex: view.api.roving.tabIndex(state.stop, String(view.key), state.disabled),
-          'data-state': state.value >= star ? 'on' : 'off',
-        };
-      },
+      attrs: (state, view) => ({
+        type: 'button',
+        disabled: state.disabled || undefined,
+        'aria-checked': state.value === Number(view.key),
+        tabIndex: view.api.roving.tabIndex(state.stop, String(view.key), state.disabled),
+        'data-state': state.value >= Number(view.key) ? 'on' : 'off',
+      }),
       press: (ctx, event) => ctx.api.set(Number(ctx.key), 'item-press', event),
       on: {
         keydown: (event, ctx) => {
@@ -128,10 +128,11 @@ export const rating = definePrimitive({
 
 What each piece does:
 
-- `controlled: ['value']` with `options.value` makes the rating controlled; without it `defaultValue` seeds an uncontrolled store.
-- `createRovingFocus` gives the stars one tab stop and arrow keys. It keeps the stop in `state.stop`, and `tabIndex()` is pure, so `attrs` can call it.
+- `value` is a key a parent may own without saying so: passed, the rating is controlled; left out, `defaultValue` starts it. A key with another name, like `page`, needs `controlled: ['page']`, and a list you write replaces the default one. `options` is something else: the kind of each option.
+- `createRovingFocus` gives the stars one tab stop and arrow keys. It keeps the stop in `state.stop`, and `tabIndex()` is pure, so `attrs` can call it. With `remember: false`, the tab stop goes back to the checked star when focus leaves.
+- `set` ignores a number no star has. Changing nothing is how an action refuses an argument: the agent's step fails and says what the value still is.
 - `keydown` returns the star focus moved to, and the rating selects it: in a radio group selection follows focus.
-- `bind` registers each star with roving focus and returns the cleanup; `update` refreshes it after each commit.
+- `bind` registers each star with roving focus and returns the cleanup; `update` refreshes it after each commit, like when `disabled` changes.
 
 ## Naming
 
