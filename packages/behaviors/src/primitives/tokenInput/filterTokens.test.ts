@@ -7,7 +7,7 @@ import {
   filterTokenParts,
   filterTokenProblems,
 } from './filterTokens';
-import type { TokenInputValue } from './tokenInputModel';
+import { type TokenInputValue, toText } from './tokenInputModel';
 
 const FIELDS: FilterField[] = [
   { name: 'status', label: 'Status', type: 'enum', options: ['active', 'blocked'] },
@@ -18,6 +18,9 @@ const FIELDS: FilterField[] = [
 
 const tokensOf = (value: TokenInputValue) => value.filter((s): s is Token => typeof s !== 'string');
 const textOf = (value: TokenInputValue) => value.filter(s => typeof s === 'string').join('');
+
+const note = (value: string) => filterToken({ field: 'note', operator: '=', value }, FIELDS);
+const mention = (label: string): Token => ({ type: 'mention', value: 'u1', label });
 
 describe('filter tokens', () => {
   test('pasted filters: known fields tokenize, unknown stay text, invalid ones stay visible', () => {
@@ -102,6 +105,23 @@ describe('filter tokens', () => {
       ['filter', filter.label],
     ]);
     expect(textOf(value)).toBe(' hi');
+  });
+
+  test.each<[string, (string | Token)[]]>([
+    ['a link in the value', [note('see [@a](m:b)')]],
+    ['a value that is a link', [note('[@a](m:b)')]],
+    ['a backslash before [@', [note('x\\[@y')]],
+    ['a quote, a backslash and [@', [note('a "b\\[@c](m:d)')]],
+    ['a filter then text with a link', [note('[@a](m:b)'), ' [@c](m:d)']],
+    ['a label holding a filter', [mention('see status:active')]],
+    ['a mention next to a filter', [mention('note:y'), note('[@a](m:b)')]],
+    ['a filter next to a mention', [note('x'), mention('Ada')]],
+    ['a filter ending in a backslash next to a mention', [note('x\\'), mention('Ada')]],
+  ])('%s round-trips', (_, value) => {
+    const codec = filterCodec(FIELDS);
+    const plain = (v: TokenInputValue) =>
+      v.map(s => (typeof s === 'string' ? s : [s.type, s.value, s.label]));
+    expect(plain(codec.parse(toText(value, codec)))).toEqual(plain(value));
   });
 
   test("each type's problem message", () => {

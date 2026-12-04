@@ -122,8 +122,9 @@ function filterTokenParts(token: Token): FilterTokenParts | null {
   return null;
 }
 
+// A trailing backslash is quoted too, or it would escape a link right after the filter.
 const quoted = (value: string) =>
-  value === '' || /[\s"]/.test(value) || value.startsWith('=')
+  value === '' || /[\s"]|\\$/.test(value) || value.startsWith('=')
     ? `"${value.replace(/[\\"]/g, '\\$&')}"`
     : value;
 
@@ -198,7 +199,9 @@ function filterCodec(fields: readonly FilterField[]): TokenCodec {
         return defaultCodec.format(token);
       }
       const op = parts.operator === '=' ? ':' : parts.operator;
-      return `${parts.field}${op}${quoted(parts.value)}`;
+      // Escaped as text, since `parse` reads links first: one in the value isn't a token.
+      const text = `${parts.field}${op}${quoted(parts.value)}`;
+      return defaultCodec.escape?.(text, undefined) ?? text;
     },
     escape: defaultCodec.escape,
     // Filters are read in the text between links only, so a link whose label holds one stays whole.
