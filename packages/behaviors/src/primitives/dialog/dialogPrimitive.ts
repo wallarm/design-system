@@ -261,6 +261,8 @@ export const dialog = definePrimitive({
     let focusedBefore: Element | null = null;
     // What had focus when an agent opened it: the person's, which it returns to before the trigger (R358).
     let interrupted: Element | null = null;
+    // What had focus as `open` turned true: an `autoFocus` field has it by the time the trap activates.
+    let atOpen: Element | null = null;
     const returns = createReturnFocus({
       trigger: () => [interrupted, trigger, focusedBefore].find(focusable),
       content: () => content,
@@ -310,8 +312,10 @@ export const dialog = definePrimitive({
         const next = store.get();
         if (next.open === open) return;
         open = next.open;
-        if (open) returns.opened();
-        else {
+        if (open) {
+          returns.opened();
+          atOpen = document.activeElement;
+        } else {
           returns.closed();
           endSession();
         }
@@ -403,7 +407,7 @@ export const dialog = definePrimitive({
             contains: node => own.contains(node),
             onActivate: active => {
               focusedBefore = active;
-              if (opener() === 'agent' && active !== doc.body) interrupted = active;
+              if (opener() === 'agent' && atOpen !== doc.body) interrupted = atOpen;
             },
           })
         : null;
