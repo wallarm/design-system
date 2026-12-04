@@ -90,6 +90,27 @@ export function TokenInput(props: ComponentProps<'input'>) {
 
 Primitives with a form value of their own submit it through a native element part: `SelectHiddenSelect`, `DateInputHiddenInput`, `FileInputHiddenInput`, `OtpInputHiddenInput`, `SliderHiddenInput` (and `numberInput`'s input is itself native). Render that part with a `name`, and the value submits with the form, resets with it and takes part in its validation; don't add a hidden input of your own.
 
+A control you write from scratch needs two more things from its form. `afterReset(event, run)` runs a task after a form's `reset` event, once the browser has put every field back, and not at all when the reset was canceled. `watchFieldsets(el, listener)` says whether a disabled `<fieldset>` around the element disables it, now and on every change; a native control knows by itself, a `div` with a role doesn't. A slot's `bind` is the place for both:
+
+```ts title="bindRating.ts"
+import { afterReset, watchFieldsets } from '@wallarm-org/behaviors';
+
+export function bindRating(
+  el: HTMLElement,
+  reset: () => void,
+  setDisabled: (disabled: boolean) => void,
+) {
+  const form = el.closest('form');
+  const onReset = (event: Event) => afterReset(event, reset);
+  form?.addEventListener('reset', onReset);
+  const unwatch = watchFieldsets(el, setDisabled);
+  return () => {
+    form?.removeEventListener('reset', onReset);
+    unwatch();
+  };
+}
+```
+
 ## A Group of Fields
 
 `FieldSetRoot` is a native `<fieldset>`, so `disabled` on it disables every native control inside, as browsers do. `FieldSetLegend` names the group, and `FieldSetDescription` and `FieldSetError` describe it.

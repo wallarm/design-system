@@ -6,6 +6,7 @@
 // and Shift by `largeStep`, a hold repeats after 300 ms every 50 ms, and the caret keeps its place
 // across a reformat. Not ported: the scrub area and cursor, the controller, `restore` (bfcache) and
 // the per-platform `inputMode`.
+import { watchFieldsets } from '../../behaviors/form';
 import { holdToRepeat } from '../../behaviors/repeat';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
@@ -264,19 +265,6 @@ const selectionOf = (el: HTMLInputElement): Selection => ({
   end: el.selectionEnd ?? el.value.length,
   text: el.value,
 });
-
-/** Tracks a `<fieldset disabled>` around `el` (Zag `trackFormControl`). */
-function trackFieldset(el: HTMLElement, store: Store<NumberInputState>) {
-  const fieldset = el.closest('fieldset');
-  if (!fieldset) return undefined;
-  const observer = new MutationObserver(() => store.set({ fieldsetDisabled: fieldset.disabled }));
-  store.set({ fieldsetDisabled: fieldset.disabled });
-  observer.observe(fieldset, { attributes: true, attributeFilter: ['disabled'] });
-  return () => {
-    observer.disconnect();
-    store.set({ fieldsetDisabled: false });
-  };
-}
 
 function triggerAttrs(state: NumberInputState, id: (slot: string) => string, direction: 1 | -1) {
   const name = direction > 0 ? 'increment' : 'decrement';
@@ -541,10 +529,13 @@ export const numberInput = definePrimitive({
         el.addEventListener('beforeinput', onBeforeInput);
         el.addEventListener('wheel', onWheel, { passive: false });
         form?.addEventListener('reset', onReset);
-        const untrack = trackFieldset(el, store);
+        const unwatchFieldsets = watchFieldsets(el, fieldsetDisabled =>
+          store.set({ fieldsetDisabled }),
+        );
         return () => {
           unsubscribe();
-          untrack?.();
+          unwatchFieldsets();
+          store.set({ fieldsetDisabled: false });
           el.removeEventListener('beforeinput', onBeforeInput);
           el.removeEventListener('wheel', onWheel);
           form?.removeEventListener('reset', onReset);

@@ -22,6 +22,7 @@
 
 import { announce } from '../../behaviors/announce';
 import type { AsyncOptionsStatus } from '../../behaviors/asyncOptions';
+import { afterReset, watchFieldsets } from '../../behaviors/form';
 import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
 import { type DismissReason, pushLayer } from '../../behaviors/layers';
 import { autoPosition } from '../../behaviors/position';
@@ -78,7 +79,6 @@ import { formatLabels, listOf, shapedForMultiple } from '../../collections/listb
 import type { ListData } from '../../collections/listData';
 import { labelElements } from '../../kernel/accessibleName';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
-import { fieldsetDisabled } from '../../kernel/disabled';
 import { restoreFocus } from '../../kernel/modality';
 import type {
   ChangeDetails,
@@ -1127,23 +1127,11 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
           bound.get(slot)?.delete(el);
         };
       },
-      // Ours (upstream `watchFieldsets`): a disabled `<fieldset>` around the input disables it.
+      // A disabled `<fieldset>` around the input disables it.
       bindFieldset(el: HTMLElement) {
-        const sync = () => {
-          const formDisabled = fieldsetDisabled(el);
-          if (store.get().formDisabled !== formDisabled) {
-            store.set({ formDisabled });
-          }
-        };
-        sync();
-        const fieldset = el.closest('fieldset');
-        if (!fieldset || typeof MutationObserver === 'undefined') {
-          return () => store.set({ formDisabled: false });
-        }
-        const observer = new MutationObserver(sync);
-        observer.observe(fieldset, { attributes: true, attributeFilter: ['disabled'] });
+        const unwatch = watchFieldsets(el, formDisabled => store.set({ formDisabled }));
         return () => {
-          observer.disconnect();
+          unwatch();
           store.set({ formDisabled: false });
         };
       },
@@ -1426,12 +1414,12 @@ export const combobox = definePrimitive({
           }
         };
         doc.addEventListener('click', onClick, { capture: true });
-        // A form reset puts the default value back, after the browser reset the field (upstream `afterReset`).
+        // A form reset puts the default value back.
         const onReset = (event: Event) => {
           if (event.target !== input.form) {
             return;
           }
-          setTimeout(() => api.internal.reset(event));
+          afterReset(event, () => api.internal.reset(event));
         };
         doc.addEventListener('reset', onReset, { capture: true });
         const cleanups = [bindElement('input')(el, ctx), api.internal.bindFieldset(el)];

@@ -1,4 +1,5 @@
 import { type BindDragOptions, createDragSession } from '../../behaviors/drag';
+import { watchFieldsets } from '../../behaviors/form';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { createCommit } from '../../kernel/dispatch';
@@ -17,7 +18,13 @@ import {
 } from './sliderValues';
 
 /** @stable */
-export type SliderReason = 'drag' | 'track-press' | 'step-key' | 'input-commit' | 'imperative';
+export type SliderReason =
+  | 'drag'
+  | 'track-press'
+  | 'step-key'
+  | 'input-commit'
+  | 'reset'
+  | 'imperative';
 
 /**
  * What `onValueCommit` gets besides the value: `thumb` is the index of the thumb that moved.
@@ -70,6 +77,8 @@ export interface SliderState {
   step: number;
   orientation: 'horizontal' | 'vertical';
   disabled: boolean;
+  /** Inside a disabled `<fieldset>`. */
+  fieldsetDisabled: boolean;
   readOnly: boolean;
   invalid: boolean;
   getAriaValueText: ((value: number, index: number) => string) | undefined;
@@ -84,10 +93,11 @@ export interface SliderState {
 type SliderStore = Store<SliderState>;
 
 const present = (flag: unknown) => (flag ? '' : undefined);
-const locked = (state: SliderState) => state.disabled || state.readOnly;
+const isOff = (state: SliderState) => state.disabled || state.fieldsetDisabled;
+const locked = (state: SliderState) => isOff(state) || state.readOnly;
 const flags = (state: SliderState) => ({
   'data-orientation': state.orientation,
-  'data-disabled': present(state.disabled),
+  'data-disabled': present(isOff(state)),
   'data-dragging': present(state.dragging),
 });
 
@@ -136,6 +146,7 @@ export const slider = definePrimitive({
     step: 1,
     orientation: 'horizontal',
     disabled: false,
+    fieldsetDisabled: false,
     readOnly: false,
     invalid: false,
     getAriaValueText: undefined,
@@ -160,6 +171,8 @@ export const slider = definePrimitive({
     const { store } = ctx;
     const change = createChange(ctx);
     const commit = createCommit(ctx);
+    // What a form reset goes back to: the first render's value (controlled or default).
+    const initial = store.get().value;
     const thumbs = new Map<number, HTMLElement>();
     let control: HTMLElement | null = null;
     // Unmounting cancels the drag silently; any other cancel ends it like a release (below).
@@ -349,6 +362,24 @@ export const slider = definePrimitive({
         set(moveThumb(state.value, index, target, range()), 'step-key', event);
         end(index, 'step-key', event);
       },
+      /** Zag `trackFormControl`: a reset of the form around it, and a disabled fieldset. */
+      bindForm(el: HTMLElement) {
+        const form = el.closest('form');
+        const onReset = (event: Event) => {
+          // A controlled value can be a new array with the same numbers.
+          if (event.defaultPrevented || String(store.get().value) === String(initial)) return;
+          change('value', initial, { reason: 'reset', event });
+        };
+        form?.addEventListener('reset', onReset);
+        const unwatchFieldsets = watchFieldsets(el, fieldsetDisabled =>
+          store.set({ fieldsetDisabled }),
+        );
+        return () => {
+          form?.removeEventListener('reset', onReset);
+          unwatchFieldsets();
+          store.set({ fieldsetDisabled: false });
+        };
+      },
       /** Sets the whole value, snapped and sorted. */
       setValue(value: number[]) {
         const next = value.map(v => snapToStep(v, range())).sort((a, b) => a - b);
@@ -366,6 +397,7 @@ export const slider = definePrimitive({
   slots: {
     root: {
       attrs: state => ({ ...flags(state), 'data-invalid': present(state.invalid) }),
+      bind: (el, ctx) => ctx.api.bindForm(el),
     },
     control: {
       attrs: state => ({ ...flags(state), 'data-invalid': present(state.invalid) }),
@@ -403,8 +435,8 @@ export const slider = definePrimitive({
           ...ariaRange(state, index),
           'aria-valuetext': state.getAriaValueText?.(value, index) ?? String(value),
           'aria-orientation': state.orientation,
-          'aria-disabled': state.disabled ? 'true' : undefined,
-          tabIndex: state.disabled ? undefined : 0,
+          'aria-disabled': isOff(state) ? 'true' : undefined,
+          tabIndex: isOff(state) ? undefined : 0,
           'data-index': index,
           ...flags(state),
           // Ark: only the moving thumb drags, and the focused one sits on top (its z-index).

@@ -1,3 +1,4 @@
+import { watchFieldsets } from '../../behaviors/form';
 import { createRovingFocus } from '../../behaviors/rovingFocus';
 import { createSelection } from '../../behaviors/selection';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
@@ -53,6 +54,8 @@ export interface ToggleGroupState {
   /** The item holding the tab stop; seeded from the value so the first render has one. */
   stop: string | null;
   disabled: boolean;
+  /** Inside a disabled `<fieldset>`, which an agent can't press in either. */
+  formDisabled: boolean;
   orientation: 'horizontal' | 'vertical';
   rovingFocus: boolean;
 }
@@ -76,6 +79,7 @@ export const toggleGroup = definePrimitive({
       value,
       stop: keysOf(value)[0] ?? null,
       disabled: false,
+      formDisabled: false,
       orientation: 'horizontal',
       rovingFocus: true,
     };
@@ -116,6 +120,8 @@ export const toggleGroup = definePrimitive({
         'data-orientation': state.orientation,
         'data-disabled': present(state.disabled),
       }),
+      // The browser disables the items; only the agent bridge reads the state.
+      bind: (el, ctx) => watchFieldsets(el, formDisabled => ctx.store.set({ formDisabled })),
     },
     item: {
       focus: 'roving',

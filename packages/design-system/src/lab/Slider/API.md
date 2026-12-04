@@ -104,6 +104,9 @@ interface SliderInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
 - **S1 (fixed).** A controlled or default `value` is snapped to `step` between its neighbours, as
   Ark (zag `normalize`; `normalizeSliderValues` from `@wallarm-org/behaviors`): a cropper zoom of
   `1 + 0.1 + 0.1` reads `aria-valuenow="1.2"`, not `1.2000000000000002`; out-of-range values clamp.
+- **Forms.** As DS (Zag `trackFormControl`): a reset of the form around the slider calls
+  `onValueChange` with the first value, inside the `reset` event, and a disabled `<fieldset>`
+  disables it. `details.reason` is `reset` then; the type names only what a person does to the slider.
 - **OB-SL1 (S2, open).** With a lab Slider on the page, neighbouring content composites 1 colour
   level differently from the Ark Slider: the step 12 Landscape cropper frame differs on 517 px
   (Δ1, its grid lines only), 0 with both Sliders hidden. Not visible; the at-the-swap follow-up is in

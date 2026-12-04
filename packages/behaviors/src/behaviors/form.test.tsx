@@ -1,0 +1,270 @@
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
+// A disabled fieldset reaches a component through the page itself, and a form reset puts its
+// default back. Ours: a select stands in for the button and the list controls' `setFormDisabled`
+// and `reset` are a real fieldset and a real reset.
+import { afterEach, expect, it, rs } from '@rstest/core';
+import { createAgent } from '../agent/agent';
+import type { Primitive } from '../kernel/definePrimitive';
+import { checkboxGroup } from '../primitives/checkbox/checkboxPrimitive';
+import { combobox } from '../primitives/combobox/comboboxPrimitive';
+import { numberInput } from '../primitives/numberInput/numberInputPrimitive';
+import { radioGroup } from '../primitives/radioGroup/radioGroupPrimitive';
+import { select } from '../primitives/select/selectPrimitive';
+import { slider } from '../primitives/slider/sliderPrimitive';
+import { toggleGroup } from '../primitives/toggleGroup/toggleGroupPrimitive';
+import { mount } from '../testing/mount';
+import { afterReset, watchFieldsets } from './form';
+
+const cleanups: (() => void)[] = [];
+afterEach(() => {
+  for (const cleanup of cleanups.splice(0)) cleanup();
+  document.body.replaceChildren();
+});
+
+const settle = () => new Promise(resolve => setTimeout(resolve));
+const items = [
+  { value: 'a', label: 'A' },
+  { value: 'b', label: 'B' },
+  { value: 'c', label: 'C' },
+];
+const mountIn = <O, S, A, Slots>(
+  primitive: Primitive<O, S, A, Slots>,
+  options: O,
+  markup: string,
+) => {
+  const mounted = mount(primitive, options, markup);
+  cleanups.push(mounted.unmount);
+  return mounted;
+};
+
+// fieldset-live.test.ts
+
+it('a trigger rendered as a span opens nothing while its fieldset is disabled, and opens once enabled', async () => {
+  const mounted = mountIn(
+    select,
+    { items: () => items },
+    '<fieldset disabled><root><trigger as="span" aria-label="Plan"></trigger><hidden-select as="select"></hidden-select></root></fieldset>',
+  );
+  const trigger = mounted.part('trigger') as HTMLElement;
+  expect(trigger.hasAttribute('data-disabled')).toBe(true);
+  trigger.click();
+  expect(mounted.state.open).toBe(false);
+  mounted.container.querySelector('fieldset')?.removeAttribute('disabled');
+  await settle();
+  expect(trigger.hasAttribute('data-disabled')).toBe(false);
+  trigger.click();
+  expect(mounted.state.open).toBe(true);
+});
+
+it('a control moved out of a disabled fieldset is enabled without binding again', async () => {
+  const fieldset = document.body.appendChild(document.createElement('fieldset'));
+  fieldset.disabled = true;
+  const wrapper = fieldset.appendChild(document.createElement('div'));
+  const el = wrapper.appendChild(document.createElement('span'));
+  const heard = rs.fn();
+  cleanups.push(watchFieldsets(el, heard));
+  expect(heard.mock.calls).toEqual([[true]]);
+  document.body.append(wrapper);
+  await settle();
+  expect(heard.mock.calls).toEqual([[true], [false]]);
+});
+
+it("an agent can't change a toggle group inside a disabled fieldset", async () => {
+  const mounted = mountIn(
+    toggleGroup,
+    {},
+    '<fieldset disabled><root aria-label="Format"><item value="bold">Bold</item></root></fieldset>',
+  );
+  await settle();
+  const agent = createAgent();
+  const seen = agent.snapshot().filter(entry => !entry.offPage);
+  expect(seen).toHaveLength(1);
+  const [group] = seen;
+  expect(group).toMatchObject({ disabled: true, actions: [] });
+  const outcome = await agent.act({
+    steps: [{ ref: group?.ref ?? '', action: 'setValue', args: [['bold']] }],
+  });
+  expect(outcome).toMatchObject({ ok: false });
+  expect(mounted.state.value).toBeNull();
+});
+
+// Ours: the fieldsets `closest` misses.
+it('watches every fieldset around a control, and leaves one in the first legend enabled', async () => {
+  document.body.innerHTML =
+    '<fieldset><legend><i data-testid="legend"></i></legend><fieldset><b data-testid="inner"></b></fieldset></fieldset>';
+  const outer = document.querySelector('fieldset') as HTMLFieldSetElement;
+  const heard: string[] = [];
+  for (const id of ['legend', 'inner']) {
+    const el = document.querySelector<HTMLElement>(`[data-testid="${id}"]`) as HTMLElement;
+    cleanups.push(watchFieldsets(el, disabled => heard.push(`${id}:${disabled}`)));
+  }
+  outer.disabled = true;
+  await settle();
+  expect(heard).toEqual(['legend:false', 'inner:false', 'inner:true']);
+  for (const cleanup of cleanups.splice(0)) cleanup();
+  outer.disabled = false;
+  await settle();
+  expect(heard).toHaveLength(3);
+});
+
+it.each([
+  ['number input', numberInput, {}, '<root><input aria-label="Count"></input></root>'],
+  ['slider', slider, {}, '<root><thumb index="0" aria-label="Volume"></thumb></root>'],
+  ['combobox', combobox, { items }, '<root><input as="input" aria-label="Plan"></input></root>'],
+] as const)('a disabled fieldset disables a %s', async (_name, primitive, options, markup) => {
+  const { container } = mountIn(
+    primitive as unknown as Primitive<object, object, unknown, unknown>,
+    options,
+    `<fieldset disabled>${markup}</fieldset>`,
+  );
+  const marked = () => container.querySelector('[data-disabled]') !== null;
+  expect(marked()).toBe(true);
+  container.querySelector('fieldset')?.removeAttribute('disabled');
+  await settle();
+  expect(marked()).toBe(false);
+});
+
+// The two helpers' own rules.
+
+it('afterReset runs a task after the form reset its controls, unless the reset was canceled', async () => {
+  document.body.innerHTML = '<form><input value="first"></form>';
+  const form = document.querySelector('form') as HTMLFormElement;
+  const input = form.querySelector('input') as HTMLInputElement;
+  const heard: string[] = [];
+  form.addEventListener('reset', event => afterReset(event, () => heard.push(input.value)));
+  input.value = 'typed';
+  form.reset();
+  expect(heard).toEqual([]);
+  await settle();
+  expect(heard).toEqual(['first']);
+  form.addEventListener('reset', event => event.preventDefault());
+  form.reset();
+  await settle();
+  expect(heard).toEqual(['first']);
+});
+
+it('a canceled reset leaves a combobox as it is', async () => {
+  const mounted = mountIn(
+    combobox,
+    { items, defaultValue: 'b' },
+    '<form><root><input as="input" aria-label="Plan"></input></root></form>',
+  );
+  mounted.api.setValue('c');
+  const form = mounted.container.querySelector('form') as HTMLFormElement;
+  form.addEventListener('reset', event => event.preventDefault());
+  form.reset();
+  await settle();
+  expect(mounted.state.value).toBe('c');
+});
+
+// reset-disabled.test.ts: a form reset reaches a disabled control too, as it does a native one.
+
+it('a disabled select returns to its default on a form reset', async () => {
+  const markup =
+    '<root><trigger aria-label="Plan"></trigger><hidden-select as="select"></hidden-select></root>';
+  for (const disable of ['fieldset', 'option']) {
+    const mounted = mountIn(
+      select,
+      { items: () => items, defaultValue: [['b']] },
+      `<form><fieldset>${markup}</fieldset></form>`,
+    );
+    mounted.api.setValue([['c']]);
+    expect(mounted.state.value).toEqual([['c']]);
+    if (disable === 'option') mounted.rerender({ disabled: true });
+    else mounted.container.querySelector('fieldset')?.setAttribute('disabled', '');
+    await settle();
+    mounted.container.querySelector('form')?.reset();
+    await settle();
+    expect(mounted.state.value).toEqual([['b']]);
+  }
+});
+
+it('a disabled combobox returns to its default on a form reset', async () => {
+  for (const disable of ['fieldset', 'option']) {
+    const mounted = mountIn(
+      combobox,
+      { items, defaultValue: 'b' },
+      '<form><fieldset><root><input as="input" aria-label="Plan"></input></root></fieldset></form>',
+    );
+    mounted.api.setValue('c');
+    expect(mounted.state.value).toBe('c');
+    if (disable === 'option') mounted.rerender({ disabled: true });
+    else mounted.container.querySelector('fieldset')?.setAttribute('disabled', '');
+    await settle();
+    expect(mounted.api.setValue('a')).toBe(false);
+    mounted.container.querySelector('form')?.reset();
+    await settle();
+    expect(mounted.state.value).toBe('b');
+  }
+});
+
+// controlled-reset.test.ts
+
+const radios =
+  '<root aria-label="Size"><item value="a"><item-input aria-label="A"></item-input></item><item value="b"><item-input aria-label="B"></item-input></item></root>';
+// Each control with a controlled value, the value it holds and a default it could return to.
+const controls = {
+  select: {
+    primitive: select,
+    value: [['a']],
+    fallback: [['b']],
+    markup:
+      '<root><trigger aria-label="Plan"></trigger><hidden-select as="select"></hidden-select></root>',
+  },
+  combobox: {
+    primitive: combobox,
+    value: 'a',
+    fallback: 'b',
+    markup: '<root><input as="input" aria-label="Plan"></input></root>',
+  },
+  radioGroup: { primitive: radioGroup, value: 'a', fallback: 'b', markup: radios },
+  slider: {
+    primitive: slider,
+    value: [30],
+    fallback: [60],
+    markup: '<root><thumb index="0" aria-label="Volume"></thumb></root>',
+  },
+  checkboxGroup: {
+    primitive: checkboxGroup,
+    value: ['a'],
+    fallback: ['b'],
+    markup: '<root aria-label="Toppings"></root>',
+  },
+};
+const resetControlled = async (name: string, withDefault: boolean) => {
+  const { primitive, value, fallback, markup } = controls[name as keyof typeof controls];
+  const onValueChange = rs.fn();
+  const mounted = mountIn(
+    primitive as unknown as Primitive<object, object, unknown, unknown>,
+    {
+      ...(name === 'select' ? { items: () => items } : name === 'combobox' ? { items } : {}),
+      value,
+      ...(withDefault ? { defaultValue: fallback } : {}),
+      onValueChange,
+    },
+    `<form>${markup}</form>`,
+  );
+  mounted.container.querySelector('form')?.reset();
+  await settle();
+  return { onValueChange, fallback };
+};
+
+it.each(Object.keys(controls))(
+  'a controlled %s with no default keeps its value on a form reset',
+  async name => {
+    const { onValueChange } = await resetControlled(name, false);
+    expect(onValueChange).not.toHaveBeenCalled();
+  },
+);
+
+const returnsToDefault = async (name: string) => {
+  const { onValueChange, fallback } = await resetControlled(name, true);
+  expect(onValueChange.mock.calls[0]?.[0]).toEqual(fallback);
+};
+
+// R288: the DS twins go back to the first render's value, as Zag. A controlled combobox keeps its
+// value: the kernel takes `value` or `defaultValue`, not both (WDS-B003).
+it.skip.each(['select', 'combobox', 'radioGroup', 'slider', 'checkboxGroup'])(
+  'a controlled %s with a default returns to it on a form reset',
+  returnsToDefault,
+);

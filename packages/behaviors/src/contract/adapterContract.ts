@@ -4,9 +4,22 @@
 import { afterEach, beforeEach, describe, expect, it } from '@rstest/core';
 import { createRovingFocus } from '../behaviors/rovingFocus';
 import { createChange } from '../kernel/createChange';
-import { definePrimitive, slotProps } from '../kernel/definePrimitive';
+import { definePrimitive, type Primitive, slotProps } from '../kernel/definePrimitive';
 import type { ChangeDetails } from '../kernel/types';
+import { autocomplete } from '../primitives/autocomplete/autocompletePrimitive';
+import { checkbox } from '../primitives/checkbox/checkboxPrimitive';
+import { combobox } from '../primitives/combobox/comboboxPrimitive';
+import { dateInput } from '../primitives/dateInput/dateInputPrimitive';
+import { dateRangeInput } from '../primitives/dateInput/dateRangeInputPrimitive';
+import { numberInput } from '../primitives/numberInput/numberInputPrimitive';
+import { otpInput } from '../primitives/otpInput/otpInputPrimitive';
+import { radioGroup } from '../primitives/radioGroup/radioGroupPrimitive';
+import { select } from '../primitives/select/selectPrimitive';
+import { slider } from '../primitives/slider/sliderPrimitive';
+import { switchPrimitive } from '../primitives/switch/switchPrimitive';
+import { tokenInput } from '../primitives/tokenInput/tokenInputPrimitive';
 import { checkPattern, type PatternOptions } from '../testing/checkPattern';
+import { mount as mountPrimitive } from '../testing/mount';
 
 /** `connect:<id>` / `disconnect:<id>`, in order, from every contract primitive instance. */
 const connections: string[] = [];
@@ -322,5 +335,199 @@ export function adapterContract(adapter: ContractAdapter) {
       mounts = mounts.filter(other => other !== mounted);
       expect(connections.at(-1)).toBe(`disconnect:${id}`);
     });
+  });
+}
+
+/** A value primitive in a form: what a reset must put back, and when it reports it. */
+interface ValueControl {
+  name: string;
+  /** Inside the form's `reset` event, as Zag, or a task later. */
+  when: 'inside' | 'after';
+  mount(): {
+    form: HTMLFormElement;
+    set(): void;
+    value(): unknown;
+    reasons: () => string[];
+    unmount(): void;
+  };
+}
+
+function valueControl<O, S, A, Slots>(
+  primitive: Primitive<O, S, A, Slots>,
+  when: ValueControl['when'],
+  options: O,
+  markup: string,
+  key: keyof S & string,
+  set: (api: A) => unknown,
+): ValueControl {
+  return {
+    name: primitive.name,
+    when,
+    mount() {
+      const mounted = mountPrimitive(primitive, options, `<form>${markup}</form>`);
+      return {
+        form: mounted.container.querySelector('form') as HTMLFormElement,
+        set: () => {
+          set(mounted.api);
+        },
+        value: () => mounted.state[key],
+        reasons: () =>
+          mounted.changes.filter(change => change.key === key).map(change => change.details.reason),
+        unmount: mounted.unmount,
+      };
+    },
+  };
+}
+
+const dateSegments = (end = '') =>
+  ['month', 'day', 'year'].map(type => `<segment type="${type}"${end}></segment>`).join('');
+const options = [
+  { value: 'a', label: 'A' },
+  { value: 'b', label: 'B' },
+];
+
+const VALUE_CONTROLS = [
+  valueControl(
+    checkbox,
+    'inside',
+    { defaultChecked: true },
+    '<root><input aria-label="Terms"></input></root>',
+    'checked',
+    api => api.setChecked(false),
+  ),
+  valueControl(
+    switchPrimitive,
+    'inside',
+    { defaultChecked: true },
+    '<root><input aria-label="Wi-Fi"></input></root>',
+    'checked',
+    api => api.setChecked(false),
+  ),
+  valueControl(
+    radioGroup,
+    'inside',
+    { defaultValue: 'a' },
+    '<root aria-label="Size"><item value="a"><item-input aria-label="A"></item-input></item><item value="b"><item-input aria-label="B"></item-input></item></root>',
+    'value',
+    api => api.selection.set(['b']),
+  ),
+  valueControl(
+    numberInput,
+    'inside',
+    { defaultValue: 2 },
+    '<root><control><input aria-label="Count"></input></control></root>',
+    'value',
+    api => api.setValue(5),
+  ),
+  valueControl(
+    dateInput,
+    'inside',
+    { defaultValue: '2026-01-15', locale: 'en-US' },
+    `<root aria-label="Date">${dateSegments()}<hidden-input></hidden-input></root>`,
+    'value',
+    api => api.setValue('2026-02-01'),
+  ),
+  valueControl(
+    dateRangeInput,
+    'inside',
+    { defaultValue: ['2026-01-15', '2026-01-20'], locale: 'en-US' },
+    `<root aria-label="Dates"><field>${dateSegments()}</field><field end>${dateSegments(' end')}</field><hidden-input></hidden-input><hidden-input end></hidden-input></root>`,
+    'value',
+    api => api.setValue(['2026-02-01', '2026-02-02']),
+  ),
+  valueControl(
+    select,
+    'inside',
+    { defaultValue: [['a']], items: () => options },
+    '<root><trigger aria-label="Plan"></trigger><hidden-select as="select"></hidden-select></root>',
+    'value',
+    api => api.setValue([['b']]),
+  ),
+  valueControl(
+    slider,
+    'inside',
+    { defaultValue: [40] },
+    '<root><control><thumb index="0" aria-label="Volume"></thumb></control></root>',
+    'value',
+    api => api.setValue([60]),
+  ),
+  valueControl(
+    combobox,
+    'after',
+    { defaultValue: 'a', items: options },
+    '<root><input as="input" aria-label="Plan"></input></root>',
+    'value',
+    api => api.setValue('b'),
+  ),
+  valueControl(
+    autocomplete,
+    'after',
+    { defaultValue: 'Rome' },
+    '<root><input as="input" aria-label="City"></input></root>',
+    'value',
+    api => api.setValue('Paris'),
+  ),
+  valueControl(
+    tokenInput,
+    'after',
+    { defaultValue: ['Ask Ada'] },
+    '<root><editor aria-label="Prompt"></editor><form-input as="textarea"></form-input></root>',
+    'value',
+    api => api.setValue(['Ask Bob']),
+  ),
+];
+
+const OTP_INPUT = valueControl(
+  otpInput,
+  'inside',
+  { count: 2, defaultValue: ['1', '2'] },
+  '<root><control><input index="0"></input><input index="1"></input></control><hidden-input></hidden-input></root>',
+  'value',
+  api => api.setValue(['3', '4']),
+);
+
+/**
+ * Registers what every value primitive owes its form. The parts are wired by the testing kit, not by
+ * an adapter: a reset reaches a primitive through its slots' `bind`.
+ */
+export function valueContract() {
+  describe('value contract', () => {
+    const takesReset = async (control: ValueControl) => {
+      const { form, set, value, reasons, unmount } = control.mount();
+      try {
+        const initial = value();
+        set();
+        expect(value()).not.toEqual(initial);
+        form.reset();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(value()).toEqual(initial);
+        expect(reasons().at(-1)).toBe('reset');
+      } finally {
+        unmount();
+      }
+    };
+
+    it.each(VALUE_CONTROLS)('every value primitive takes a form reset: $name', takesReset);
+
+    // R288: DS InputOTP (Zag pin-input) keeps what was typed.
+    it.skip('every value primitive takes a form reset: pin-input', () => takesReset(OTP_INPUT));
+
+    it.each(VALUE_CONTROLS.filter(control => control.when === 'inside'))(
+      'a twin primitive reports reset inside the event: $name',
+      ({ mount }) => {
+        const { form, set, reasons, unmount } = mount();
+        try {
+          set();
+          let heard: string | undefined;
+          form.addEventListener('reset', () => {
+            heard = reasons().at(-1);
+          });
+          form.reset();
+          expect(heard).toBe('reset');
+        } finally {
+          unmount();
+        }
+      },
+    );
   });
 }

@@ -6,6 +6,7 @@ import {
   type ContractProps,
   contractList,
   contractToggle,
+  valueContract,
 } from '../contract/adapterContract';
 import { createParts } from './createParts';
 
@@ -66,3 +67,5 @@ adapterContract({
     };
   },
 });
+
+valueContract();
