@@ -12,6 +12,8 @@ A behavior is one job a component does — one tab stop with arrow keys, a selec
 | Focus kept inside a modal | `trapFocus`, `inertOutside`, `lockScroll` | content `bind` while open |
 | Positioning next to a trigger | `autoPosition` | positioner `bind` |
 | A highlight over options, filtered by a query | `createListbox(ctx, { key, query, filter })` | option `bind`, `attrs`, `present`; the focused element's `keydown` |
+| One tab stop over rows and columns of cells | `createGridFocus(ctx, { key, rows, cols })` | cell `bind`, `on.keydown`, `attrs` (`tabIndex`) |
+| A rectangle of cells, as in a spreadsheet | `createCellRange(ctx, { key, grid, rows, cols })` | the same three, plus `on.pointerdown` (`cellAttrs` in `attrs`) |
 | Following a growing log to its end | `createStickToBottom(options)` | `connect(el)` in the scroller's `bind` |
 
 The [behavior pages](../behaviors/) list every option.
@@ -249,6 +251,84 @@ export const fruitSearch = definePrimitive({
 - **Mounted or data.** Options here register as they mount. Pass `items: () => data` instead and the list knows options that aren't mounted, so `listbox.move('last')` reaches the last of 10 000 rows a virtualizer hasn't rendered, and `aria-activedescendant` names it once its row binds.
 - **Filtering.** `filter` is `'contains'`, `'startsWith'`, `false` (keep all) or a function of the item and the query; a function that returns a number, like `fuzzyFilter`, also ranks data items best first. A hidden option's `present` is false, so it leaves the page.
 - **Reuse first.** For a field with a list, render `combobox` (a chosen value) or `autocomplete` (the text is the value) before composing your own.
+
+## A Grid of Cells
+
+`createGridFocus` moves one tab stop by row and column, and `createCellRange` selects a rectangle around it: Shift with the arrows, a drag, or a press with Shift. Both work by index, so they reach rows a virtualizer hasn't rendered: pass `reveal` to scroll there. This grid copies its range as a spreadsheet does:
+
+```ts title="hitsGrid.ts"
+import {
+  type CellRange,
+  createCellRange,
+  createChange,
+  createGridFocus,
+  definePrimitive,
+  type GridCell,
+  slotProps,
+} from '@wallarm-org/behaviors';
+
+export interface HitsGridOptions {
+  rows: string[][];
+}
+export interface HitsGridState {
+  active: GridCell | null;
+  range: CellRange | null;
+}
+
+export const hitsGrid = definePrimitive({
+  name: 'hits-grid',
+  options: { rows: 'value' },
+  state: (_options: HitsGridOptions): HitsGridState => ({ active: null, range: null }),
+  api: ctx => {
+    const change = createChange(ctx);
+    const size = {
+      rows: () => ctx.options().rows.length,
+      cols: () => ctx.options().rows[0]?.length ?? 0,
+    };
+    const grid = createGridFocus<HitsGridState>(ctx, { key: 'active', ...size });
+    const range = createCellRange<HitsGridState>(ctx, {
+      key: 'range',
+      grid,
+      ...size,
+      set: (next, details) => change('range', next, details),
+    });
+    const text = () =>
+      range.text(ctx.store.get(), ({ row, col }) => ctx.options().rows[row]?.[col] ?? '');
+    return { grid, range, text };
+  },
+  slots: {
+    root: {
+      role: 'grid',
+      attrs: () => ({ 'aria-multiselectable': true }),
+      on: {
+        copy(event, { api }) {
+          event.clipboardData?.setData('text/plain', api.text());
+          event.preventDefault();
+        },
+      },
+    },
+    row: { role: 'row' },
+    cell: {
+      role: 'gridcell',
+      focus: 'roving',
+      props: slotProps<GridCell & { value: string }>({ value: true, row: 'number', col: 'number' }),
+      attrs: (state, { api, props }) => ({
+        tabIndex: api.grid.tabIndex(state, props),
+        ...api.range.cellAttrs(state, props),
+      }),
+      on: {
+        keydown: (event, { api }) => api.range.keydown(event),
+        // Tab lands on a cell before any key moves: make it the active one, so copy reads it.
+        focus: (_event, { api, props }) => api.grid.focus(props),
+        pointerdown: (event, { api, props }) => api.range.pointerdown(event, props),
+      },
+      bind: (el, { api, props }) => api.range.bind(el, props),
+    },
+  },
+});
+```
+
+Give each cell its own `value`, like `"1:2"`: it tells the cells apart. Outline the range with `data-range-edge` (`"top left"`), and turn text selection off so a drag doesn't select text. `textToCells` reads what a spreadsheet pastes.
 
 ## Pick a Behavior Before Writing One
 
