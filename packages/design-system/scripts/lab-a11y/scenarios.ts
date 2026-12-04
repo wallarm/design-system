@@ -306,6 +306,21 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
       await expect(card).toBeVisible();
     },
   },
+  Slider: {
+    'Should jump the nearest thumb when a tick label is clicked': async ({
+      page,
+      expect,
+      goto,
+    }) => {
+      await goto('Labeled');
+      const lab = page.getByTestId('lab');
+      const thumb = lab.getByRole('slider');
+      await expect(thumb).toHaveAttribute('aria-valuenow', '50');
+      await lab.getByText('High', { exact: true }).click();
+      await expect(thumb).toHaveAttribute('aria-valuenow', '100');
+      await expect(thumb).toHaveAttribute('aria-valuetext', 'High');
+    },
+  },
   Toast: {
     'Should stack the toast above open drawer and nested dialog overlays': async ({
       page,

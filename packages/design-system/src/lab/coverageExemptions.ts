@@ -35,15 +35,11 @@ export const TWIN_EXEMPTIONS: Record<string, { check: CoverageCheck; why: string
 /**
  * The DS e2e scenarios with no test of the same title in the twin's `*.scenarios.test.tsx`, by
  * title (`*` matches any text). `browser`: it needs layout, so `lab:a11y` runs it from
- * `BROWSER_SCENARIOS`. `fields` and `rest`: not ported yet (phase 4, Tasks 13 and 14).
+ * `BROWSER_SCENARIOS`. `rest`: not ported yet (phase 4, Task 14).
  */
 export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: 'browser' | string }[]> = {
   Accordion: [{ title: '*', why: 'rest' }],
   Avatar: [{ title: '*', why: 'rest' }],
-  Calendar: [{ title: '*', why: 'fields' }],
-  Checkbox: [{ title: '*', why: 'fields' }],
-  DateInput: [{ title: '*', why: 'fields' }],
-  DateRangeInput: [{ title: '*', why: 'fields' }],
   Dialog: [
     { title: 'Should not push the dialog back when a drawer opens inside it', why: 'browser' },
     {
@@ -93,19 +89,12 @@ export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: 'browser'
     },
   ],
   ImageCropper: [{ title: '*', why: 'rest' }],
-  Input: [{ title: '*', why: 'fields' }],
-  InputOTP: [{ title: '*', why: 'fields' }],
-  NumberInput: [{ title: '*', why: 'fields' }],
   Pagination: [{ title: '*', why: 'rest' }],
-  RadioGroup: [{ title: '*', why: 'fields' }],
   SegmentedControl: [{ title: '*', why: 'rest' }],
   SegmentedTabs: [{ title: '*', why: 'rest' }],
-  Slider: [{ title: '*', why: 'fields' }],
+  Slider: [{ title: 'Should jump the nearest thumb when a tick label is clicked', why: 'browser' }],
   Stepper: [{ title: '*', why: 'rest' }],
-  Switch: [{ title: '*', why: 'fields' }],
   Tabs: [{ title: '*', why: 'rest' }],
-  Textarea: [{ title: '*', why: 'fields' }],
-  TimeInput: [{ title: '*', why: 'fields' }],
   Toast: [
     {
       title: 'Should stack the toast above open drawer and nested dialog overlays',
