@@ -13,7 +13,13 @@ import { select } from '../primitives/select/selectPrimitive';
 import { slider } from '../primitives/slider/sliderPrimitive';
 import { toggleGroup } from '../primitives/toggleGroup/toggleGroupPrimitive';
 import { mount } from '../testing/mount';
-import { afterReset, watchFieldsets } from './form';
+import {
+  afterReset,
+  hideOnLeave,
+  onValidityChange,
+  setComponentValidity,
+  watchFieldsets,
+} from './form';
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -288,3 +294,114 @@ it.skip.each(['select', 'combobox', 'radioGroup', 'slider', 'checkboxGroup'])(
   'a controlled %s with a default returns to it on a form reset',
   returnsToDefault,
 );
+
+// component-validity.test.ts
+
+const input = () => document.createElement('input');
+
+it("a component's message blocks the input until it clears it", () => {
+  const el = input();
+  setComponentValidity(el, 'Enter a valid date.');
+  expect(el.validity.customError).toBe(true);
+  expect(el.validationMessage).toBe('Enter a valid date.');
+  setComponentValidity(el, '');
+  expect(el.validity.valid).toBe(true);
+});
+
+it('clearing puts back the message the app had set', () => {
+  const el = input();
+  el.setCustomValidity('Taken by the server.');
+  setComponentValidity(el, 'Enter a valid date.');
+  expect(el.validationMessage).toBe('Enter a valid date.');
+  setComponentValidity(el, '');
+  expect(el.validationMessage).toBe('Taken by the server.');
+});
+
+it('a message the app sets while the component holds one stays when the component clears', () => {
+  const el = input();
+  setComponentValidity(el, 'Enter a valid date.');
+  el.setCustomValidity('Taken by the server.');
+  setComponentValidity(el, '');
+  expect(el.validationMessage).toBe('Taken by the server.');
+});
+
+it('fields hear each change, and nothing when the message stays the same', () => {
+  const el = input();
+  const heard: HTMLElement[] = [];
+  cleanups.push(onValidityChange(control => heard.push(control)));
+  setComponentValidity(el, 'Enter a valid date.');
+  setComponentValidity(el, 'Enter a valid date.');
+  setComponentValidity(el, '');
+  setComponentValidity(el, '');
+  expect(heard).toEqual([el, el]);
+});
+
+it('clearing while the input is disabled leaves it valid once enabled', () => {
+  const el = input();
+  setComponentValidity(el, 'Enter a valid date.');
+  el.disabled = true;
+  setComponentValidity(el, '');
+  el.disabled = false;
+  expect(el.validity.valid).toBe(true);
+});
+
+it('a message the app had set comes back when the component clears while disabled', () => {
+  const el = input();
+  el.setCustomValidity('Taken by the server.');
+  setComponentValidity(el, 'Enter a valid date.');
+  el.disabled = true;
+  setComponentValidity(el, '');
+  el.disabled = false;
+  expect(el.validationMessage).toBe('Taken by the server.');
+});
+
+// Ours: the password input's leave handling, on a plain input.
+
+function shownPassword() {
+  const form = document.createElement('form');
+  const el = input();
+  form.append(el);
+  document.body.append(form);
+  const hide = rs.fn();
+  const stop = hideOnLeave(el, hide);
+  cleanups.push(stop);
+  return { form, el, hide, stop };
+}
+
+it('a shown password hides when its form submits', () => {
+  const { form, el, hide } = shownPassword();
+  // The page's own handler already finds a password field.
+  let seen = '';
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    seen = el.type;
+  });
+  form.requestSubmit();
+  expect(seen).toBe('password');
+  expect(hide).toHaveBeenCalledTimes(1);
+});
+
+it('a shown password hides after its form resets and when the page goes away', async () => {
+  const { form, el, hide, stop } = shownPassword();
+  form.reset();
+  await settle();
+  expect(el.type).toBe('password');
+  expect(hide).toHaveBeenCalledTimes(1);
+  el.type = 'text';
+  window.dispatchEvent(new Event('pagehide'));
+  expect(el.type).toBe('password');
+  expect(hide).toHaveBeenCalledTimes(2);
+  stop();
+  window.dispatchEvent(new Event('pagehide'));
+  expect(hide).toHaveBeenCalledTimes(2);
+});
+
+it("another form's submit leaves a shown password alone", () => {
+  const { el, hide } = shownPassword();
+  const other = document.createElement('form');
+  other.addEventListener('submit', event => event.preventDefault());
+  document.body.append(other);
+  other.requestSubmit();
+  expect(el.type).toBe('text');
+  expect(hide).not.toHaveBeenCalled();
+});
