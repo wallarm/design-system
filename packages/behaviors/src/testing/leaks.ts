@@ -25,7 +25,7 @@ interface Listener {
 }
 
 const captures = (options?: boolean | EventListenerOptions) =>
-  typeof options === 'object' ? Boolean(options.capture) : Boolean(options);
+  typeof options === 'object' ? Boolean(options?.capture) : Boolean(options);
 
 /**
  * Counts the listeners, frames, observers and layers code leaves on the page. Start it after the
@@ -63,7 +63,7 @@ export function trackLeaks(): { read(): LeakCounts; restore(): void } {
           entry.capture === capture,
       );
     wrap(target, 'addEventListener', native => (type, callback, options) => {
-      const { once, signal } = typeof options === 'object' ? options : {};
+      const { once, signal } = typeof options === 'object' ? (options ?? {}) : {};
       const capture = captures(options);
       if (callback && !signal?.aborted && !find(type, callback, capture)) {
         const entry = { name: `${name} ${type}`, target, type, callback, capture };

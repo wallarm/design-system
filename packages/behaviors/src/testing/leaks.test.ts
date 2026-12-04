@@ -46,6 +46,16 @@ it('leaves out a `once` listener that fired, and still calls it', () => {
   expect(listener).toHaveBeenCalledTimes(1);
 });
 
+it('takes `null` options, as the DOM does', () => {
+  // The DOM's types leave `null` out.
+  const none = null as unknown as undefined;
+  expect(during(() => document.addEventListener('keydown', noop, none))).toEqual([
+    'document keydown: +1',
+  ]);
+  document.removeEventListener('keydown', noop, none);
+  expect(track.read().listeners).toEqual({});
+});
+
 it('counts the same listener once, and a capturing one apart', () => {
   expect(
     during(() => {
