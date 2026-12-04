@@ -169,7 +169,7 @@ describe('item text', () => {
     (view.part('input') as HTMLInputElement).focus();
     await view.typeText('lp');
     await settle();
-    const text = view.container.querySelector('[data-slot="combobox-item-text"]') as HTMLElement;
+    const text = view.part('item-text') as HTMLElement;
     expect(text.textContent).toBe('Alpha');
     const marks = [...text.querySelectorAll('mark')];
     expect(marks.map(mark => mark.textContent)).toEqual(['lp']);
@@ -251,7 +251,7 @@ describe('select all', () => {
     (view.part('input') as HTMLInputElement).focus();
     await view.typeText('al');
     await settle();
-    const option = view.container.querySelector('[data-slot="combobox-select-all"]') as HTMLElement;
+    const option = view.part('select-all') as HTMLElement;
     expect(option.getAttribute('role')).toBe('option');
     expect(option.getAttribute('aria-checked')).toBe('false');
     await view.click(option);
