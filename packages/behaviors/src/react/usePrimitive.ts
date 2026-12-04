@@ -69,6 +69,9 @@ export function useSlotState<O, S, A, T>(
   select: (state: S) => T,
   options?: O,
 ): T {
+  // `handle.options()` reads a box updated in a layout effect behind a handle that never changes:
+  // the compiler would cache the first render's options for good.
+  'use no memo';
   const { store } = handle.instance;
   const stored = useSyncExternalStore(store.subscribe, store.get, store.get);
   return select(readState(handle.primitive, stored, options ?? handle.options()));

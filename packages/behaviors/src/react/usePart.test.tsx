@@ -285,6 +285,22 @@ function ReadA() {
   return <span data-testid='read-a'>{setA.useRoot(openOf)}</span>;
 }
 
+// A hand-written trigger whose own handle is driven by a controlled `open`.
+function ControlledTrigger({ open }: { open: boolean }) {
+  const handle = usePrimitive(popover, { open });
+  return usePart(handle, 'trigger', {}, { 'data-testid': 'controlled', children: 'T' }, 'button');
+}
+
+function ControlledOpen({ open }: { open: boolean }) {
+  const handle = usePrimitive(popover, { open });
+  return <span data-testid='controlled-state'>{useSlotState(handle, openOf)}</span>;
+}
+
+// A hand-written popover root: the generated parts inside belong to it.
+function HandRoot({ children }: { children?: ReactNode }) {
+  return usePart(usePrimitive(popover, {}), 'root', {}, { children });
+}
+
 function WrongRole() {
   return usePart(listbox, 'item', { value: 'a' }, { role: 'button', children: 'A' }, 'li');
 }
@@ -356,6 +372,37 @@ describe('usePart and useNearest (R301)', () => {
     act(() => screen.getByTestId('a-inner').click());
     expect(screen.getByTestId('a-outer')).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByTestId('b')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByTestId('read-a')).toHaveTextContent('open');
+  });
+
+  it("a usePrimitive handle's controlled option reaches its part on every render", () => {
+    const { rerender } = render(<ControlledTrigger open={false} />);
+    expect(screen.getByTestId('controlled')).toHaveAttribute('aria-expanded', 'false');
+    rerender(<ControlledTrigger open />);
+    rerender(<ControlledTrigger open />);
+    expect(screen.getByTestId('controlled')).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it("useSlotState without options follows the handle's controlled option", () => {
+    const { rerender } = render(<ControlledOpen open={false} />);
+    rerender(<ControlledOpen open />);
+    rerender(<ControlledOpen open />);
+    expect(screen.getByTestId('controlled-state')).toHaveTextContent('open');
+  });
+
+  it('a generated part inside a usePart root nested in a generated Root binds to the closer one', () => {
+    render(
+      <setA.Root>
+        <setA.Trigger data-testid='outer'>Outer</setA.Trigger>
+        <HandRoot>
+          <setA.Trigger data-testid='inner'>Inner</setA.Trigger>
+          <ReadA />
+        </HandRoot>
+      </setA.Root>,
+    );
+    act(() => screen.getByTestId('inner').click());
+    expect(screen.getByTestId('inner')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('outer')).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByTestId('read-a')).toHaveTextContent('open');
   });
 
