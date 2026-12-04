@@ -16,6 +16,8 @@ src/
 ├── index.ts              @wallarm-org/gen-ui: the catalog + the API to define entries
 ├── core/                 format-agnostic: no format library, React only as types
 │   ├── check.ts          checkNodes / describeIssues: the answer check every format shares
+│   ├── entry.ts          checkEntry: the same check for an entry an agent built
+│   ├── gate.ts           gateActions: asks the app's policy before an action reaches it
 │   ├── define.ts         GenUiComponent (an entry's contract), defineComponent,
 │   │                     subsetOf / allOf / Values (enums from DS types), seriesKey, unique
 │   ├── format.ts         named number and time formats (formatNumber, formatTime)
@@ -23,6 +25,7 @@ src/
 │   └── guards.ts         isRecord: narrow untrusted agent output
 ├── render/               React pieces every format shares
 │   ├── GuardedView.tsx   validates props against the schema, then View or Skeleton
+│   ├── guarded.tsx       guarded(entry): one entry as a component, outside any format
 │   ├── Placeholder.tsx   what stands in for a part that isn't renderable yet
 │   ├── ChartSkeleton.tsx the chart card skeleton the chart entries use
 │   ├── cells.tsx         a record field's value types (ip, status, country…): Table, its row
@@ -113,6 +116,33 @@ An entry must follow these rules. Tests or typecheck enforce the ones marked ✓
   declare a `Skeleton` shaped like the loaded component.
 - The root of a widget fills its cell (`h-full`), so a Grid row lines up.
 - The `description` is for the model: when to use it and the data shape, not how it looks.
+
+## Let an agent-built entry in
+
+An entry an agent wrote joins a catalog once it passes a gate of two checks, with sample props that
+cover each of its looks:
+
+1. `checkEntry(entry, samples)` returns `[]`: no reserved prop name, a description, and every sample
+   fits the schema.
+2. `checkComponent` from `@wallarm-org/behaviors/testing` reports no `conventions` problem on
+   `guarded(entry)`: design tokens and recipes only, no raw color. The other checks are for the
+   component inside the entry, since an entry takes data, not a `data-testid`.
+
+```tsx
+const View = guarded(entry);
+
+expect(checkEntry(entry, samples)).toEqual([]);
+for (const props of samples) {
+  const report = await checkComponent(
+    () => render(<View props={props} />).container.firstElementChild as Element,
+    { name: entry.name },
+  );
+  expect(report.problems.filter(problem => problem.check === 'conventions')).toEqual([]);
+}
+```
+
+`src/tests/Entry.test.tsx` runs it on the Rating of the behaviors guide. Behaviors is a
+devDependency: only tests import it, never `src` code that ships.
 
 ## Add a recorded answer
 

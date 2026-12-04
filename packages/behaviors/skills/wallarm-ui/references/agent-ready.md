@@ -57,6 +57,28 @@ declare function askThePerson(question: string): Promise<boolean>;
 - **A browser agent (WebMCP):** `registerTools(agent, { allow })` returns the unregister. It does nothing in a browser without `document.modelContext`. Ask the person in one place: when the bridge's own `allow` already asks, pass `allow: () => true` here.
 - `allow` returns `true`, `false`, or a `Promise<boolean>`. Without it, steps on `data-agent-confirm` fail.
 
+## Generated UI
+
+`@wallarm-org/gen-ui` lets an agent answer with components from a catalog. A component you built joins one as an entry (`defineComponent`: a name, a description, a zod schema and a `View`) after two checks, with sample props that cover each of its looks:
+
+- `checkEntry(entry, samples)` returns `[]`.
+- `checkComponent` on `guarded(entry)` reports no `conventions` problem: tokens and recipes only, no raw color.
+
+```tsx
+const View = guarded(entry);
+
+expect(checkEntry(entry, samples)).toEqual([]);
+for (const props of samples) {
+  const report = await checkComponent(
+    () => render(<View props={props} />).container.firstElementChild as Element,
+    { name: entry.name },
+  );
+  expect(report.problems.filter(problem => problem.check === 'conventions')).toEqual([]);
+}
+```
+
+Give the surface `onAction={gateActions({ actions, onAction, allow })}` with the bridge's own `allow`: each generated action is then a step with `component: 'gen-ui'`, and an action declared with `confirm` asks the person as `data-agent-confirm` does.
+
 ## Analytics
 
 Every `act` step dispatches `wds:agent-action` (`AGENT_ACTION_EVENT`) from the component's element, with `{ source: 'agent', component, action, reason, ok, canceled }` and never the step's values. A press the bridge makes is a real click, so document-level click capture skips it with `isAgentEvent(event)`; otherwise an agent's press counts as a person's. [Agents](../../../docs/guides/agents.md) has the listener.
