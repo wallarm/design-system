@@ -30,3 +30,15 @@ Commit: f98b9b0b `refactor(behaviors): let combobox search a tree and a virtuali
 - Storybook :6007 was down, so the two new stories were not checked in a browser (typecheck and biome only). A headless check should run before the phase closes.
 - Autocomplete has no Home/End change (no DS autocomplete to match); its virtualization flow is not separately pinned.
 - `pathItems` exported from root; no guide/skill mention added (docs:check passes on TSDoc).
+
+## Fix round 1
+
+Finding 1 (Shift+Home/End hijacked while open): fixed.
+- `packages/behaviors/src/primitives/combobox/comboboxKeyboard.ts`: the `edge` guard now also requires `!event.shiftKey`, so Shift+Home/End fall through to the caret (text selection), matching Zag's early return on `shiftKey`. Comment updated.
+- `packages/behaviors/src/react/parts/combobox/Combobox.test.tsx` (virtualized block): `press` now dispatches a cancelable event and returns it; new tests:
+  - Home and End reach the first and last item while open (both defaultPrevented);
+  - Shift+Home / Shift+End while open keep the highlight (no new onHighlight call, still `v10`) and are not defaultPrevented;
+  - Home / End on a closed list are not defaultPrevented, highlight nothing and keep `aria-expanded="false"`.
+- Verified the Shift tests fail with the guard removed (2 failed), pass with it.
+
+Gates: behaviors `npx rstest run` 197 files / 3711 passed; typecheck clean; build + check:types clean (230 .d.ts); compiler:audit 0 bailouts; docs:check ok (llms.txt 29168 bytes); biome clean on changed files; DS `npx rstest run src/lab` 70 files / 2606 passed; DS typecheck clean.
