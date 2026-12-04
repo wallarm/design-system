@@ -43,7 +43,8 @@ it('renders on the server and follows the reading direction', async () => {
 });
 ```
 
-- `view.part('item', 'i')` finds a part by slot and key; `view.state`, `view.api`, `view.changes` (each with `details.reason` and `details.source`) and `view.announced` (what a screen reader heard) read the result.
+- `view.part('item', 'i')` finds a part by slot and key. It returns `HTMLElement | null`, so read it with `?.`. `view.click`, `hover` and `drag` take the part's name instead: `view.click('item:i')`.
+- `view.state`, `view.api`, `view.changes` (each with `details.reason` and `details.source`) and `view.announced` (what a screen reader heard) read the result.
 - `view.keys('Tab', 'Shift+Tab', 'Space', 'ArrowDown')` presses keys on the focused element; Tab follows tab order. Focus a field before `view.typeText('…')`.
 - `view.asAgent(run)` runs `run` as an agent: its changes report `source: 'agent'`.
 - `view.rerender(options)` renders again with new options, like a parent's next render: test options that change later, above all disabled to enabled. Always `unmount`.

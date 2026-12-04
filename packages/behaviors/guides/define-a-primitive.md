@@ -19,7 +19,7 @@ Options follow one naming rule: a controlled key `value` comes with `defaultValu
 
 ## Changes and Reasons
 
-`createChange(ctx)` returns `change(key, value, details)`. It calls `on<Key>Change(value, details)` first and writes the store only when the key is uncontrolled and the callback didn't `details.cancel()`. `details.reason` says why (`'item-press'`, `'list-navigation'`), and `details.source` says how: `'mouse'`, `'touch'`, `'pen'`, `'keyboard'`, `'virtual'`, `'programmatic'` or `'agent'`. Pass the `event`, and the kernel works the source out. Reasons are part of the API: declare them as a union and keep them stable.
+`createChange(ctx)` returns `change(key, value, details)`. It calls `on<Key>Change(value, details)` first and writes the store only when the key is uncontrolled and the callback didn't `details.cancel()`. A value the store already holds changes nothing, so the callback isn't called. `details.reason` says why (`'item-press'`, `'list-navigation'`), and `details.source` says how: `'mouse'`, `'touch'`, `'pen'`, `'keyboard'`, `'virtual'`, `'programmatic'` or `'agent'`. Pass the `event`, and the kernel works the source out. Reasons are part of the API: declare them as a union and keep them stable.
 
 ## Slots
 

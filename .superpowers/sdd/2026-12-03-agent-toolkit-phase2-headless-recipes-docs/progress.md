@@ -158,3 +158,13 @@ Gaps and fixes:
 - R3-2 what the app entry holds -> styles.md: write the stylesheet when the app has none, but don't invent an entry; report that it must be imported.
 - R3-3 'R327' again: a plan id in the prompt, not a shipped fact (R1-17 ruled to drop it, the prompt still had it) -> removed from the prompt in the plan and the brief. The next dispatch must use that text.
 Ruling: R3-2 replaces R1-18's "write both". An entry no bundler runs is dead code, and Step 4 asks only for the stylesheet. Cost if wrong: one sentence in styles.md.
+
+Task 21, exit run round 4 (fresh agent, $SCRATCH/exit-app-run4): built and verified by the controller's reviewer; exit criterion still OPEN (the run named missing facts, no bugs), round 5 decides.
+Verified: tsc 0; rstest 10/10; formatReport PASS x7 (name, testid, analytics, conventions, pattern, server, direction); `buttonBaseRecipe`, `buttonRecipe` and `cn` come from `@wallarm-org/design-system/recipes`, no copied recipe string; `src/styles.css` has the four imports in order. Not checked: a real browser.
+Gaps and fixes:
+- R4-1 `part()` is nullable and `click` takes `'star:4'` -> both testing pages say so; `docs/behaviors/mount.md` lists `Mounted`'s members (R4-5).
+- R4-2 a throwaway test's `console.log` prints nothing -> reproduced: under an agent rstest switches to a Markdown report that leaves out a passing test's output. create-component.md and build-a-component.md say to run it with `--reporter=default`, which prints it.
+- R4-3 a refused arrow -> build-a-component.md and patterns.md say focus moves, the checked item stays, and `remember: false` returns the tab stop on leaving. The guide's test covers it (it fails with `remember: true`), and packedManifest.test.ts pins both facts.
+- R4-4 does `createChange` call back for the value it already holds -> no; its TSDoc and define-a-primitive.md say so (createChange.test.ts already pins it).
+- R4-5 behavior pages printed interfaces empty -> the docs model carries each interface's members with their TSDoc, and every behavior page lists them (render.test.ts).
+Re-run from freshly packed tarballs ($SCRATCH/round4-verify): the guide's files as published with its own test, plus the agent's tests: tsc 0, rstest 12/12. check:packed green.

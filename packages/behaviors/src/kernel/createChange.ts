@@ -9,9 +9,9 @@ import { afterChange, cancels } from './watchers';
 /**
  * Returns `change(key, value, details)`: calls `on<Key>Change(value, details)` first, then writes the
  * store only if the key is uncontrolled, the callback didn't `cancel()` and didn't ask for another
- * change of the same key (the inner change wins). A key is controlled when `ctx.controlled` lists it
- * and its option is defined. Returns whether `value` is now in effect: true for a no-op (the store
- * already holds it); false when canceled or superseded by a nested change (a revert included), and
+ * change of the same key (the inner change wins). When the store already holds `value`, it does
+ * nothing: the callback isn't called. A key is controlled when `ctx.controlled` lists it and its
+ * option is defined. Returns whether `value` is now in effect: true for a no-op; false when canceled or superseded by a nested change (a revert included), and
  * for a nested ask of the value an outer change is still committing. Controlled, true means
  * accepted — the parent owns the value. `force` asks even when the store already holds `value`: a
  * controlled request that returns to the committed value while an earlier ask is still uncommitted.

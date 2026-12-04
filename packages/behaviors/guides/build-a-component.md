@@ -7,7 +7,7 @@ A component the design system doesn't have is one primitive, written once with `
 
 1. **Does the design system have it?** Ask the DS MCP (`search_component`). A DS component, or one composed from DS components, beats a new one.
 2. **Does behaviors have the primitive?** `docs/llms.txt` lists every primitive and behavior; the primitive's page lists its parts, states and options. If one covers part of what you build, compose its parts or its behaviors rather than rewriting them. Write a primitive of your own only when the value or the states don't fit.
-3. **The types.** Every export has TSDoc in `dist/**/*.d.ts`. Don't read compiled `dist/*.js`: when the docs and types don't say, probe with a throwaway test that renders it and logs the DOM and the callbacks' arguments.
+3. **The types.** Every export has TSDoc in `dist/**/*.d.ts`. Don't read compiled `dist/*.js`: when the docs and types don't say, probe with a throwaway test that renders it and logs the DOM and the callbacks' arguments. Run it with `npx rstest run --reporter=default`: the report rstest prints for an agent leaves out a passing test's `console.log`.
 
 ## 1. Write the Spec Before Any Code
 
@@ -22,6 +22,8 @@ Pick the WAI-ARIA pattern from the Authoring Practices and write down its roles,
 - **What an agent may call.** Which api methods are actions a person takes? They go in `agent.actions`.
 
 The rating below is an APG radio group: one tab stop, arrows move and select (selection follows focus), Home and End go to the ends, and an agent may `setValue`. As in any radio group, a person can't clear it; a parent can, with `value={0}`. It isn't the `radioGroup` primitive, since its value is a number and every star up to the checked one is filled, where a `radioGroup` item only knows whether it's checked itself.
+
+Focus moves before the change is asked for, so when a parent keeps its value or the callback calls `details.cancel()`, an arrow still focuses the next star while the checked one stays checked. `remember: false` then gives the tab stop back to the checked star once focus leaves the group.
 
 ## 2. Write the Primitive
 
@@ -181,7 +183,7 @@ export function Rating({ max = 5, className, 'data-testid': testId, ...props }: 
 ```tsx title="Rating.test.tsx"
 import { expect, it } from '@rstest/core';
 import { act, render } from '@testing-library/react';
-import { checkComponent, fixture, formatReport } from '@wallarm-org/behaviors/testing';
+import { checkComponent, fixture, formatReport, mount } from '@wallarm-org/behaviors/testing';
 import { Rating } from './Rating';
 import { rating } from './ratingPrimitive';
 
@@ -206,6 +208,19 @@ it('Rating passes check:component', async () => {
   );
   expect(formatReport(report)).not.toMatch(/^FAIL/m);
   expect(report.ok).toBe(true);
+});
+
+it('Tab comes back to the checked star after a refused arrow', async () => {
+  const view = mount(rating, { value: 1 }, `<root aria-label="Rating">${stars}</root>`);
+  try {
+    await view.keys('Tab', 'ArrowRight');
+    expect(document.activeElement).toBe(view.part('star', '2'));
+    expect(view.part('star', '1')?.getAttribute('aria-checked')).toBe('true');
+    await view.keys('Tab');
+    expect(view.part('star', '1')?.tabIndex).toBe(0);
+  } finally {
+    view.unmount();
+  }
 });
 ```
 
