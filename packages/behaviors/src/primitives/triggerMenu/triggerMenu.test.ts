@@ -116,6 +116,14 @@ describe('matching', () => {
     expect(visible()).toEqual(['Alice', 'Alan']);
   });
 
+  // Ours: `'fuzzy'` filters and ranks, as in combobox and autocomplete.
+  test("filter: 'fuzzy' matches letters in order and ranks the best first", () => {
+    const items = ['settings panel', 'spin', 'other'];
+    const { editor, visible } = setup([{ char: '/', items, filter: 'fuzzy' }]);
+    editor.type('/sp');
+    expect(visible()).toEqual(['spin', 'settings panel']);
+  });
+
   test("an edit that isn't the user's never opens the menu", () => {
     const { editor, state } = setup([{ char: '@', items: people }]);
     editor.type('@al', { user: false });

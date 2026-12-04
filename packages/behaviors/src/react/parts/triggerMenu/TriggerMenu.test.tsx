@@ -14,7 +14,16 @@ import { checkPattern, keys, trustedEvent, typeText } from '../../../testing';
 import { textFieldAdapter } from '../../../text/caret';
 import type { TextEditorAdapter } from '../../../text/textEditor';
 import { Editor as TokenInputEditor, Root as TokenInputRoot } from '../tokenInput/TokenInput';
-import { Content, Empty, Input, List, Root, Status, useTriggerMenuState } from './TriggerMenu';
+import {
+  Content,
+  Empty,
+  Hint,
+  Input,
+  List,
+  Root,
+  Status,
+  useTriggerMenuState,
+} from './TriggerMenu';
 
 Element.prototype.getAnimations ??= () => [];
 
@@ -346,6 +355,47 @@ describe('TriggerMenu triggers', () => {
     const input = screen.getByTestId('menu--input');
     expect(input.localName).toBe('input');
     expect(input.getAttribute('data-analytics-id')).toBe('search');
+  });
+
+  it('a Hint that gains or loses children shows them, or the hint, alone', async () => {
+    const commands = [{ value: 'model', label: 'model', arguments: [{ name: 'name' }] }];
+    const view = (children?: ReactNode) => (
+      <Root data-testid='menu' triggers={[{ char: '/', items: commands }]}>
+        <Input aria-label='Message' />
+        <Hint>{children}</Hint>
+        <Content>
+          <List />
+        </Content>
+      </Root>
+    );
+    const { rerender } = render(view());
+    field().focus();
+    await act(() => typeText(document, '/mo'));
+    await act(() => keys(document, ['Enter']));
+    const hint = () => screen.getByTestId('menu--hint').textContent;
+    expect(hint()).toBe('<name>');
+    rerender(view(<b>Type a name</b>));
+    expect(hint()).toBe('Type a name');
+    rerender(view());
+    expect(hint()).toBe('<name>');
+  });
+
+  it('List gives itemProps to the data items it renders', async () => {
+    const itemProps = () => ({ className: 'look' });
+    render(
+      <Root
+        data-testid='menu'
+        triggers={[{ char: '@', items: ['Ada', { value: 'k', label: 'Kai' }] }]}
+      >
+        <Input aria-label='Message' />
+        <Content>
+          <List itemProps={itemProps} />
+        </Content>
+      </Root>,
+    );
+    field().focus();
+    await act(() => typeText(document, '@'));
+    expect(screen.getAllByRole('option').map(el => el.className)).toEqual(['look', 'look']);
   });
 
   it('choosing with Enter inserts the item into the field', async () => {

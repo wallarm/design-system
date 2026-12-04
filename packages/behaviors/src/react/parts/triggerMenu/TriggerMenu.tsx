@@ -19,7 +19,7 @@ import {
   type PartsRoot,
   useNearest,
 } from '../../createParts';
-import { ListItems, type ListParts } from '../../ListItems';
+import { type ListItemProps, ListItems, type ListParts } from '../../ListItems';
 
 type TriggerMenuSlots = (typeof triggerMenu)['config']['slots'];
 
@@ -68,12 +68,15 @@ export function createTriggerMenuParts<E extends TriggerMenuElements>(
   };
   const ListPart = parts.List as unknown as Inner;
   // Without children, the current level's data items.
-  function List(props: Record<string, unknown> & { children?: ReactNode }) {
+  function List(
+    props: Record<string, unknown> & { children?: ReactNode; itemProps?: ListItemProps },
+  ) {
     const items = parts.useRoot((_state, api) => api.listbox.visibleData()?.list);
-    const { children, ...rest } = props;
+    const { children, itemProps, ...rest } = props;
     return (
       <ListPart {...rest}>
-        {children ?? (items ? <ListItems items={items} parts={listParts} /> : null)}
+        {children ??
+          (items ? <ListItems items={items} parts={listParts} itemProps={itemProps} /> : null)}
       </ListPart>
     );
   }
@@ -93,9 +96,11 @@ export function createTriggerMenuParts<E extends TriggerMenuElements>(
   }
   Status.displayName = parts.Status.displayName;
   const HintPart = parts.Hint as unknown as Inner;
-  // Without children, it shows the hints of the arguments still to type.
+  // Without children, it shows the hints of the arguments still to type. Ours: gaining or losing
+  // children renders a new element, since React doesn't know the text the core wrote in the old one.
   function Hint(props: Record<string, unknown>) {
-    return <HintPart {...props} text={props.children === undefined} />;
+    const text = props.children === undefined;
+    return <HintPart key={text ? 'text' : 'children'} {...props} text={text} />;
   }
   Hint.displayName = parts.Hint.displayName;
   return Object.assign({}, parts, {

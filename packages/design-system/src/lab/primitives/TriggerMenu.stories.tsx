@@ -18,6 +18,7 @@ import {
   cn,
   fieldLabelClasses,
   inputRecipe,
+  menuItemRecipe,
   menuPanelClasses,
   tagRecipe,
   textareaHeightRecipe,
@@ -47,10 +48,10 @@ const fieldClass = cn(
   'block h-auto w-320 leading-24',
 );
 const panelClass = cn(menuPanelClasses, 'w-240 max-h-240');
-// The list renders the level's data items itself, so they're styled from the list with the DS
-// menu item's classes; the core hides those that don't match with `hidden`.
-const listClass =
-  '[&_[role=option]]:flex [&_[role=option]]:items-center [&_[role=option]]:text-sm [&_[role=option]]:text-text-primary [&_[role=option]]:cursor-pointer [&_[role=option]]:rounded-6 [&_[role=option]]:px-8 [&_[role=option]]:py-6 [&_[role=option][data-highlighted]]:bg-states-primary-hover [&_[hidden]]:hidden';
+// The list renders the level's data items itself and hides those that don't match with `hidden`,
+// which `flex` would override.
+const itemClass = cn(menuItemRecipe({ variant: 'default' }), '[&[hidden]]:hidden');
+const itemProps = () => ({ className: itemClass });
 const tokenClass = cn(
   tagRecipe({ disabled: false }),
   badgeRecipe({
@@ -98,7 +99,7 @@ export const Textarea: StoryFn<typeof meta> = () => {
         <TriggerMenuStatus className='sr-only' />
         <TriggerMenuContent className={panelClass}>
           <TriggerMenuEmpty className='px-8 py-6 text-text-secondary'>No matches</TriggerMenuEmpty>
-          <TriggerMenuList className={listClass} />
+          <TriggerMenuList itemProps={itemProps} />
         </TriggerMenuContent>
         <output data-testid='trigger-menu-chosen' className='text-sm text-text-secondary'>
           {chosen ? `Chose ${chosen}` : 'Nothing chosen yet'}
@@ -125,7 +126,7 @@ export const InTokenInput: StoryFn<typeof meta> = () => (
       triggers={[{ char: '@', type: 'mention', items: PEOPLE }]}
     >
       <TriggerMenuContent className={panelClass}>
-        <TriggerMenuList className={listClass} />
+        <TriggerMenuList itemProps={itemProps} />
       </TriggerMenuContent>
     </TriggerMenuRoot>
   </TokenInputRoot>
