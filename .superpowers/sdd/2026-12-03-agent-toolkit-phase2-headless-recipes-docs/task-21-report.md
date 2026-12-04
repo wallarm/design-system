@@ -27,3 +27,16 @@ See ledger Task 21 (proxy run instead of dispatch; tsconfig includes rstest.conf
 - Step 3 needs a FRESH agent; I may not dispatch one. Controller: dispatch with `<dir>` = `/private/tmp/claude-501/-Users-ilyapashkov-orca-workspaces-wallarm-design-system-feat-behaviors/06c10e39-68ef-4336-a20a-657e7dcfebd3/scratchpad/exit-app-fresh` and the brief's exact prompt; record its guess list and loop.
 - The test-id key gap (G4) was fixed in docs only. If repeated parts should derive `{testId}--{slot}-{key}` automatically (as the docs used to claim), that's a kernel change touching lab test ids — not done.
 - Root options typed from a consumer's own interface (e.g. `value?: number`) still reject `undefined` under exactOptionalPropertyTypes; that's the consumer's type, not ours.
+
+## Fix round 1
+
+1. Fresh-agent exit run (§8, Steps 3/4): not fixable by the implementer — controller-owned, as the finding says. The global rules forbid this agent from dispatching subagents, and a run by this agent would again be a proxy with full repo context. The empty app at scratchpad/exit-app-fresh is untouched and ready. Task 21 stays open on this until the controller dispatches the fresh agent, records its guess list in the ledger and fixes each gap it names.
+2. Fixed: `skills/wallarm-ui/references/create-component.md` §4 now says repeated parts all derive the same id, so pass each its key yourself (`{testId}--star-3`), matching SKILL.md and guides/build-a-component.md. Pinned in `src/tests/skill.test.ts` ("no page claims repeated parts get their key in the test id automatically"): no skill page or the guide may contain "plus its key when repeated", and SKILL.md and create-component.md must carry the corrected sentence. Verified the test fails with the old wording restored, passes with the fix.
+
+Gates: behaviors `npx rstest run` 186 files / 3489 passed (20 skipped); `typecheck` clean; `docs:check` clean (llms.txt 26803 bytes); biome clean on the changed test. Build/check:types/compiler:audit/lab not rerun: no source change, docs + test only.
+
+## Fix round 2
+
+1. Fresh-agent exit run (§8, Steps 3/4): still not fixable by the implementer, and the finding itself assigns all three actions to the controller. The global rules for this agent say "Never dispatch subagents yourself", and any run by this agent would be a proxy with full repo context, not a zero-context agent. No code, doc or test change can stand in for it. State checked this round: `scratchpad/exit-app-fresh/src` is empty and untouched, so it is ready for the dispatch; the ledger still holds only the proxy list G1–G5. Controller next steps: dispatch a fresh agent with `<dir>` = `/private/tmp/claude-501/-Users-ilyapashkov-orca-workspaces-wallarm-design-system-feat-behaviors/06c10e39-68ef-4336-a20a-657e7dcfebd3/scratchpad/exit-app-fresh` and the brief's exact prompt, record its guess list in the progress.md Task 21 entry, hand each named gap back as a fix round, repeat until a run names none. If the dir gets dirty, recreate it with `scratch-consumer <dir>` (it refuses an existing dir, so delete it first).
+
+No other findings. No gates rerun: nothing changed apart from this report.
