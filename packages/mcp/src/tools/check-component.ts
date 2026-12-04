@@ -19,9 +19,9 @@ function componentOf(target: string): { name: string; dir: string } {
 
 const CHECKLIST = [
   '`name`: every control has an accessible name.',
-  '`testid`: the root carries the `data-testid` it is given (the kebab name), every inner one starts with it and `--` (`TestIdProvider` / `useTestId`).',
+  '`testid`: the root carries the `data-testid` it is given (the kebab name), every inner one starts with it and `--`, no two share one and every control has one (`TestIdProvider` / `useTestId`).',
   "`analytics`: `data-analytics-id` and other consumer props land on the real control (or a composite's container) — spread `...props` on the root part.",
-  '`conventions`: DS recipes and tokens only — no `dark:` class, no arbitrary color, no inline style beyond what behaviors writes, a `data-slot` on the root.',
+  '`conventions`: DS recipes and tokens only — no `dark:` class, no arbitrary or palette color, no inline style beyond what behaviors writes, a `data-slot` on the root.',
   '`pattern`: the WAI-ARIA pattern holds (`spec.pattern`, e.g. `radio-group`, `listbox`, `tabs`).',
   '`server` and `direction`: the primitive renders on the server and mirrors in right to left (`spec.primitive`, a `fixture(primitive, options, markup, keys)`).',
   'Render stays pure (React Compiler): no `ref.current` in render, no hand memoization.',

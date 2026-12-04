@@ -22,6 +22,7 @@ const STARS = ['1', '2', '3', '4', '5'];
 interface RatingProps extends Partial<CheckProps> {
   starTestId?: (star: string) => string;
   unnamedStar?: boolean;
+  unkeyedInputs?: boolean;
   analyticsOnWrapper?: boolean;
   dropTestId?: boolean;
   className?: string;
@@ -32,6 +33,7 @@ interface RatingProps extends Partial<CheckProps> {
 function Rating({
   starTestId = star => `rating--star-${star}`,
   unnamedStar,
+  unkeyedInputs,
   analyticsOnWrapper,
   dropTestId,
   className,
@@ -43,6 +45,7 @@ function Rating({
     <Item key={star} value={star} data-testid={starTestId(star)}>
       <ItemInput
         value={star}
+        data-testid={unkeyedInputs ? undefined : `rating--input-${star}`}
         aria-label={unnamedStar && star === '1' ? undefined : `${star} stars`}
       />
     </Item>
@@ -138,6 +141,34 @@ describe('checkComponent', () => {
     );
   });
 
+  // Repeated parts must add their key: five stars sharing `rating--star` can't be told apart.
+  it('repeated parts sharing one test id fail testid', async () => {
+    const report = await check({ starTestId: () => 'rating--star' });
+    expect(messages(report, 'testid')).toEqual([
+      'data-testid="rating--star" is on 5 elements; add the key to each repeated part',
+    ]);
+  });
+
+  // A control with no test id of its own can't be located; a part left unkeyed derives a shared one.
+  it('a control with no test id, or one its siblings share, fails testid', async () => {
+    const report = await check({ unkeyedInputs: true });
+    expect(messages(report, 'testid')).toEqual([
+      'data-testid="rating--item-input" is on 5 elements; add the key to each repeated part',
+    ]);
+    const raw = await checkComponent(
+      extra =>
+        render(
+          <div data-slot='pair' {...extra}>
+            <button type='button'>One</button>
+          </div>,
+        ).container.firstElementChild as Element,
+      { name: 'Rating' },
+    );
+    expect(messages(raw, 'testid')).toEqual([
+      '<button> has no data-testid; derive it from the root\'s ("rating--…")',
+    ]);
+  });
+
   it('analytics on a wrapper div, not the radio, fails analytics', async () => {
     const report = await check({ analyticsOnWrapper: true });
     expect(messages(report, 'analytics')).toEqual([
@@ -156,6 +187,18 @@ describe('checkComponent', () => {
     ]);
     const arbitrary = await check({ className: 'text-[#ff0000] bg-[rgb(0,0,0)]' });
     expect(messages(arbitrary, 'conventions')).toHaveLength(2);
+    const palette = await check({ className: 'bg-red-500 text-white hover:border-slate-200/50' });
+    expect(messages(palette, 'conventions')).toEqual([
+      'class "bg-red-500" on <div>: use a semantic token, not a palette color',
+      'class "text-white" on <div>: use a semantic token, not a palette color',
+      'class "hover:border-slate-200/50" on <div>: use a semantic token, not a palette color',
+    ]);
+    const named = await check({ className: 'bg-[red] text-[oklch(0.5_0.2_30)]' });
+    expect(messages(named, 'conventions')).toHaveLength(2);
+    const tokens = await check({
+      className: 'bg-bg-surface-2 text-text-secondary border-border-primary text-[14px] w-[280px]',
+    });
+    expect(messages(tokens, 'conventions')).toEqual([]);
   });
 
   it('a pattern problem is reported, not thrown', async () => {
