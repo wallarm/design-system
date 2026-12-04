@@ -494,6 +494,16 @@ interface PrimitiveScope {
   Handle: Context<AnyHandle | undefined>;
   Options: Context<unknown>;
   Scope: Context<Scope>;
+  /** How many Roots of the primitive, generated or `usePart`, are above. */
+  Depth: Context<number>;
+  /** The nearest `usePart` root given a handle, and its depth. */
+  Hand: Context<HandRoot | undefined>;
+}
+
+interface HandRoot {
+  handle: AnyHandle;
+  options: unknown;
+  depth: number;
 }
 
 const scopes = new WeakMap<object, PrimitiveScope>();
@@ -523,6 +533,8 @@ function scopeOf(primitive: object): PrimitiveScope {
       Handle: createContext<AnyHandle | undefined>(undefined),
       Options: createContext<unknown>(undefined),
       Scope: createContext<Scope>(NO_SCOPE),
+      Depth: createContext(0),
+      Hand: createContext<HandRoot | undefined>(undefined),
     };
     scopes.set(primitive, scope);
   }
@@ -554,12 +566,16 @@ export function usePart<O, S, A, T extends Tag = 'div'>(
   props: PartProps<T> = {} as PartProps<T>,
   tag: T = 'div' as T,
 ): ReactElement | null {
+  // `handle.options()` reads a box the handle's `usePrimitive` updates in a layout effect; the
+  // handle never changes, so the compiler would cache the first render's options for good.
+  'use no memo';
   const given = 'instance' in target ? target : undefined;
   const primitive = given ? given.primitive : (target as Primitive<O, S, A, unknown>);
   const context = scopeOf(primitive);
   const nearest = useContext(context.Handle);
   const nearestOptions = useContext(context.Options);
   const around = useContext(context.Scope);
+  const depth = useContext(context.Depth) + 1;
   const own = props as Record<string, unknown>;
   const derivedTestId = useTestId(slot, own['data-testid'] as string | undefined);
   const name = pascal(primitive.name);
@@ -588,10 +604,16 @@ export function usePart<O, S, A, T extends Tag = 'div'>(
   const inner = provides ? { ...scope, [slot]: inherited } : scope;
   const scoped = <context.Scope value={inner}>{element}</context.Scope>;
   if (!fresh) return scoped;
+  // The generated parts inside take this instance over their own set's Root further up.
+  const hand = { handle: handle as unknown as AnyHandle, options, depth };
   return (
-    <context.Handle value={handle as unknown as AnyHandle}>
+    <context.Handle value={hand.handle}>
       <context.Options value={options}>
-        {root ? <TestIdProvider value={testId}>{scoped}</TestIdProvider> : scoped}
+        <context.Depth value={depth}>
+          <context.Hand value={hand}>
+            {root ? <TestIdProvider value={testId}>{scoped}</TestIdProvider> : scoped}
+          </context.Hand>
+        </context.Depth>
       </context.Options>
     </context.Handle>
   );
@@ -630,6 +652,8 @@ export function createParts<
   const HandleContext = createContext<PrimitiveHandle<O, S, A> | undefined>(undefined);
   // The root's options of this render. Separate from the handle, which never changes.
   const OptionsContext = createContext<O | undefined>(undefined);
+  // The depth of this set's nearest Root, against a closer `usePart` root's (shared.Hand).
+  const DepthContext = createContext(0);
   const name = pascal(primitive.name);
   const optionKeys = primitive.options;
   // Each scope slot's part provides its props, merged with the enclosing ones (R250).
@@ -640,12 +664,21 @@ export function createParts<
   const ScopeContext = shared.Scope;
   const parts: Record<string, ComponentType<Record<string, unknown>>> = {};
   // This part set's Root, else the nearest Root of the primitive (another set's, or a `usePart`
-  // root): a part set's own Root wins, so two sets of one primitive stay apart.
+  // root): a part set's own Root wins, so two sets of one primitive stay apart, unless a `usePart`
+  // root sits closer, whose instance its inner parts then find.
   function useOwner() {
     const own = useContext(HandleContext);
     const ownOptions = useContext(OptionsContext) as O;
+    const ownDepth = useContext(DepthContext);
+    const hand = useContext(shared.Hand);
     const nearest = useContext(shared.Handle) as PrimitiveHandle<O, S, A> | undefined;
     const nearestOptions = useContext(shared.Options) as O;
+    // This set's Root, unless a `usePart` root sits between it and the part.
+    if (own && hand && hand.depth > ownDepth)
+      return {
+        handle: hand.handle as unknown as PrimitiveHandle<O, S, A>,
+        options: hand.options as O,
+      };
     return own
       ? { handle: own, options: ownOptions }
       : { handle: nearest, options: nearestOptions };
@@ -673,6 +706,7 @@ export function createParts<
 
     const Root = (props: Record<string, unknown>) => {
       const handle = usePrimitive(kernel, props as O);
+      const depth = useContext(shared.Depth) + 1;
       const state = handle.instance.store.get() as object;
       const isOptionProp = (prop: string) => isOption(prop, state) || optionKeys.includes(prop);
       const entries = Object.entries(props);
@@ -689,13 +723,17 @@ export function createParts<
       return (
         <HandleContext value={handle}>
           <OptionsContext value={current}>
-            <shared.Handle value={handle as unknown as AnyHandle}>
-              <shared.Options value={current}>
-                <ScopeContext value={NO_SCOPE}>
-                  <TestIdProvider value={testId}>{element}</TestIdProvider>
-                </ScopeContext>
-              </shared.Options>
-            </shared.Handle>
+            <DepthContext value={depth}>
+              <shared.Handle value={handle as unknown as AnyHandle}>
+                <shared.Options value={current}>
+                  <shared.Depth value={depth}>
+                    <ScopeContext value={NO_SCOPE}>
+                      <TestIdProvider value={testId}>{element}</TestIdProvider>
+                    </ScopeContext>
+                  </shared.Depth>
+                </shared.Options>
+              </shared.Handle>
+            </DepthContext>
           </OptionsContext>
         </HandleContext>
       );
