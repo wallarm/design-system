@@ -3,7 +3,7 @@
 // like `toast()` and `confirm()`, and later sheets. Each framework has one host
 // component that the app mounts once. It renders every entry by its type.
 // Core never renders anything itself. The toast region hosts toasters, `OverlayHost` confirms.
-import { DEV, devWarn } from '../kernel/dev';
+import { DEV, devWarn } from '#dev';
 
 /**
  * One overlay a host renders.

@@ -1,4 +1,4 @@
-import { DEV, devWarn } from './dev';
+import { DEV, devWarn } from '#dev';
 
 /**
  * Every reason the kernel's changes report, with the DOM event classes behind it (`[]`: it never

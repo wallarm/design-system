@@ -13,10 +13,11 @@
 // agent's (R275), and each step tells the page with a `wds:agent-action` event
 // and a polite announcement (R266, R267).
 
+import { DEV, devWarn } from '#dev';
 import { announce as say } from '../behaviors/announce';
 import { withoutFocus } from '../behaviors/looking';
+import { closest } from '../kernel/closest';
 import type { Instance } from '../kernel/definePrimitive';
-import { closest, DEV, devWarn } from '../kernel/dev';
 import { fieldsetDisabled, isDisabledElement } from '../kernel/disabled';
 import { documentOrder, inDocumentOrder } from '../kernel/order';
 import { withSource } from '../kernel/source';

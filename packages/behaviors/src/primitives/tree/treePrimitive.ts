@@ -1,3 +1,4 @@
+import { DEV, devWarn } from '#dev';
 import { createDisclosure, type DisclosureReason } from '../../behaviors/disclosure';
 import { createListPaging, type ListPagingOptions } from '../../behaviors/listPaging';
 import type { ListStatus } from '../../behaviors/loadMore';
@@ -20,7 +21,6 @@ import {
 } from '../../collections/treeCollection';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
-import { DEV, devWarn } from '../../kernel/dev';
 import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 
 /** @stable */

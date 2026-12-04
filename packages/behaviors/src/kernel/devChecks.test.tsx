@@ -6,7 +6,8 @@ import { createParts } from '../react/createParts';
 import { Portal } from '../react/Portal';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import * as Menu from '../react/parts/menu/Menu';
-import { closest, type DevChange, devWarn } from './dev';
+import { closest } from './closest';
+import { type DevChange, devWarn } from './dev';
 
 interface DevView {
   changes(filter?: { component?: string }): readonly DevChange[];

@@ -8,6 +8,8 @@
 // difference: the marks change no behavior, style or ARIA, and only the
 // bridge reads them. Ours: `Element.closest` (no shadow DOM crossing, D7), and
 // the misspelled-mark check lives here on `kernel/dev.ts` (`WDS-B050`).
+
+import { DEV, devWarn } from '#dev';
 import {
   accessibleName,
   apart,
@@ -15,7 +17,7 @@ import {
   namedByContent,
   roleOf,
 } from '../kernel/accessibleName';
-import { closest, DEV, devWarn } from '../kernel/dev';
+import { closest } from '../kernel/closest';
 
 const marks = ['data-agent-confirm', 'data-agent-hidden', 'data-agent-human', 'data-agent-secret'];
 

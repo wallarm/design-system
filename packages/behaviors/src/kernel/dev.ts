@@ -1,8 +1,11 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // Development checks: stable `WDS-B` codes, the controlled-state checks and the `__WDS__` console
-// view. Ours: one `DEV` flag instead of a `#dev` subpath; warnings print with their code and are
-// never thrown. The checks are not folded out of production bundles yet: `DEV` is the result of a
-// call, which a minifier keeps. They drop once C2's `#dev` import lands (phase 2).
+// view. Sources import it as `#dev`, a conditional subpath import (`package.json` `imports`): the
+// `development` condition resolves this file, every other build resolves `devStub.ts`, so a
+// production bundle ships none of it (C2, from 64223f12). Ours: `DEV` still reads
+// `process.env.NODE_ENV`, so a development-condition build run in production keeps the checks
+// off; warnings print with their code and are never thrown.
+import type { DevCode } from './devCodes';
 import type { ChangeSource } from './types';
 
 /**
@@ -20,45 +23,10 @@ export function isDev(readEnv: () => string | undefined): boolean {
 }
 
 // Keep the literal `process.env.NODE_ENV`: bundlers (Rsbuild, Vite, webpack) replace only that
-// expression, so a browser dev build gets DEV on and a production build DEV off (not a folded
-// constant, so the checks' code still ships; see the header).
+// expression, so a browser dev build gets DEV on and a production build DEV off.
 export const DEV = isDev(() => process.env.NODE_ENV);
 
-/** A development message's stable code, like `WDS-B020`. @experimental */
-export type DevCode = `WDS-B${number}`;
-
-/**
- * Every development message's code with its one-line meaning (R260). A code is never reused for
- * another meaning. `B012` (missing required ARIA) and `B013` (missing required part) are reserved
- * for phase 2 (R260a).
- * @experimental
- */
-export const DEV_CODES: Readonly<Record<DevCode, string>> = {
-  'WDS-B001': 'A controlled option became undefined; the component keeps its last value.',
-  'WDS-B002': 'A controlled change was asked for, and the owner never passed the new value back.',
-  'WDS-B003': 'Both an option and its `default` option were passed.',
-  'WDS-B004': "A change's event is not one its reason lists.",
-  'WDS-B005': 'An option is ignored in the mode the component is in.',
-  'WDS-B006': 'List or menu data has entries that cannot render; they are left out.',
-  'WDS-B010': 'A control has no accessible name.',
-  'WDS-B011': 'A label names no element.',
-  'WDS-B020': 'A part was made for a slot the primitive does not have.',
-  'WDS-B021': 'A slot handles an event the adapter does not know.',
-  'WDS-B022': 'A consumer `id` on a part whose id other parts reference.',
-  'WDS-B023': "A slot's `attrs` set an attribute the kernel owns.",
-  'WDS-B024': 'A part that inherits a required prop is outside the part it inherits from.',
-  'WDS-B025': 'A slot with a focusable role declares no `focus`.',
-  'WDS-B026': 'A part is outside its Root or the part it belongs to.',
-  'WDS-B027': '`asChild` needs a single React element child.',
-  'WDS-B028': "A hand-written part sets a role other than its slot's.",
-  'WDS-B030': 'A controller method was called before its component attached.',
-  'WDS-B040': 'An overlay opened, and no host renders it.',
-  'WDS-B041': "A popup's content renders inside a form.",
-  'WDS-B050':
-    'A `data-agent-*` attribute is one or two letters off an agent mark, so it does nothing.',
-  'WDS-B051': "`registerTools` couldn't register a tool with the browser's WebMCP.",
-  'WDS-B060': 'A shortcut is registered twice in the same scope; the newest one wins.',
-};
+export { DEV_CODES, type DevCode } from './devCodes';
 
 /** A change `__WDS__.changes()` lists. @experimental */
 export interface DevChange {
@@ -109,28 +77,6 @@ export function devWarn(code: DevCode, message: string): void {
 /** The error a development check throws: `message (code)`. */
 export function devError(code: DevCode, message: string): Error {
   return new Error(`${message} (${code})`);
-}
-
-// How many single-character edits turn `a` into `b`.
-function distance(a: string, b: string) {
-  let row = Array.from({ length: b.length + 1 }, (_, index) => index);
-  for (let i = 1; i <= a.length; i++) {
-    const next = [i];
-    for (let j = 1; j <= b.length; j++) {
-      next[j] = Math.min(
-        (row[j] as number) + 1,
-        (next[j - 1] as number) + 1,
-        (row[j - 1] as number) + (a[i - 1] === b[j - 1] ? 0 : 1),
-      );
-    }
-    row = next;
-  }
-  return row[b.length] as number;
-}
-
-/** The first candidate within two edits of `name`, for a "did you mean" hint. */
-export function closest(name: string, candidates: readonly string[]): string | undefined {
-  return candidates.find(candidate => distance(name, candidate) <= 2);
 }
 
 const pascal = (key: string) => key.charAt(0).toUpperCase() + key.slice(1);

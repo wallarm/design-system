@@ -2,9 +2,11 @@
  * X-03: packs the package the way a publish would (prepare-publish → pnpm pack →
  * restore-package), checks the packed manifest and file list, then typechecks every
  * `exports` key from a scratch consumer under `bundler` and `node16` resolution with
- * `skipLibCheck: false`.
+ * `skipLibCheck: false`. Then bundles a page using every runtime export of `.`, `./react` and
+ * `./agent` with Rsbuild in production and fails on development code in it (C2, R323).
  */
 
+import { createRsbuild } from '@rsbuild/core';
 import { execFileSync } from 'node:child_process';
 import {
   existsSync,
@@ -96,5 +98,39 @@ for (const [mode, [module, moduleResolution]] of Object.entries(MODES)) {
 if (problems.length > 0 || tscErrors.length > 0) {
   fail([...problems, ...tscErrors].join('\n'));
 }
+
+// The leak check: a namespace import keeps every export, peers stay external, so the bundle is
+// behaviors' own production code. `#dev` must resolve to the stub there.
+const LEAKS = ['__WDS__', 'wds.devtools.history@1', 'console.warn'];
+const ENTRIES = ['.', './react', './agent'];
+writeFileSync(
+  path.join(app, 'page.js'),
+  `${ENTRIES.map((key, i) => `import * as m${i} from '${pkg.name}${key.slice(1)}';`).join('\n')}\n` +
+    `globalThis.all = [${ENTRIES.map((_, i) => `m${i}`).join(', ')}];\n`,
+);
+const rsbuild = await createRsbuild({
+  cwd: app,
+  rsbuildConfig: {
+    mode: 'production',
+    source: { entry: { page: './page.js' } },
+    output: {
+      distPath: { root: 'bundle' },
+      externals: [/^react(-dom)?(\/|$)/, '@floating-ui/dom'],
+    },
+    performance: { printFileSize: false },
+    // Peers become `require(…)` calls, never read: the bundle is only scanned.
+    tools: { rspack: { externalsType: 'commonjs' } },
+  },
+});
+await rsbuild.build();
+const bundle = path.join(app, 'bundle/static/js');
+const code = readdirSync(bundle, { recursive: true })
+  .filter(file => String(file).endsWith('.js'))
+  .map(file => readFileSync(path.join(bundle, String(file)), 'utf8'))
+  .join('\n');
+const leaks = LEAKS.filter(leak => code.includes(leak));
+if (leaks.length > 0) fail(`production bundle has development code: ${leaks.join(', ')}`);
+
 rmSync(tmp, { recursive: true, force: true });
 process.stdout.write(`check:packed: ${keys.length} exports keys clean (bundler, node16)\n`);
+process.stdout.write('check:packed: no dev code in production bundles\n');

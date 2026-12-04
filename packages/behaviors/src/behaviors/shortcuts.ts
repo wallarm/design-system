@@ -5,7 +5,7 @@
 // shortcuts}.ts` and `bindPartShortcut` of `shortcut-slot.ts`. Seams: a layer's order is its
 // `index() + 1` (the page is 0), modal and Escape come from `layerFlags`, a duplicate warns
 // `WDS-B060`, and `owner` names who registered a shortcut.
-import { DEV, devWarn } from '../kernel/dev';
+import { DEV, devWarn } from '#dev';
 import { isComposing } from '../kernel/events';
 import type { Store } from '../kernel/types';
 import {

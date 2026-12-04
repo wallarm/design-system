@@ -1,7 +1,8 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // Development warnings for parts nobody can name, and labels that name nothing.
+
+import { type DevCode, devWarn } from '#dev';
 import { hasAccessibleName, roleOf } from './accessibleName';
-import { type DevCode, devWarn } from './dev';
 
 // Roles a person needs a name to use.
 const NAMED_ROLES = new Set([

@@ -1,3 +1,4 @@
+import { DEV, devWarn } from '#dev';
 import { insideActiveTrap, trapFocus } from '../../behaviors/focusTrap';
 import {
   type DismissReason,
@@ -13,7 +14,6 @@ import { bindSlotShortcut, partPropsChanged, shortcutAttr } from '../../behavior
 import { initialFocus } from '../../behaviors/tabbable';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
-import { DEV, devWarn } from '../../kernel/dev';
 import { mounted } from '../../kernel/mounted';
 import type { ChangeDetails, Store } from '../../kernel/types';
 import {

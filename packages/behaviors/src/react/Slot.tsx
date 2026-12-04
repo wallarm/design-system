@@ -1,5 +1,5 @@
 import { cloneElement, isValidElement, type ReactElement, type Ref } from 'react';
-import { devError } from '../kernel/dev';
+import { devError } from '#dev';
 import { mergeProps, useMergedRef } from './mergeProps';
 
 /** @experimental */

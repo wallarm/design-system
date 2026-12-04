@@ -1,4 +1,4 @@
-import { DEV, type DevCode, devError } from './dev';
+import { DEV, type DevCode, devError } from '#dev';
 import { FOCUSABLE_ROLES } from './roles';
 import type { Attrs, Focus, SlotDefinition, SlotView } from './types';
 
