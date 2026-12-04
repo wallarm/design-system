@@ -115,6 +115,24 @@ describe('RadioGroup primitive', () => {
       expect(screen.getByTestId(id)).toHaveAttribute('data-orientation', 'horizontal');
   });
 
+  it('keeps its references while a second ItemText and Description stay after the first unmount', () => {
+    const view = (both: boolean) => (
+      <Root aria-label='Size'>
+        <Item value='s'>
+          {both && <ItemText value='s'>Small</ItemText>}
+          {both && <Description value='s'>Fits one</Description>}
+          <ItemText value='s'>S</ItemText>
+          <Description value='s'>Seats one</Description>
+          <ItemInput value='s' />
+        </Item>
+      </Root>
+    );
+    const { rerender } = render(view(true));
+    rerender(view(false));
+    const input = screen.getByRole('radio', { name: 'S' });
+    expect(input).toHaveAccessibleDescription('Seats one');
+  });
+
   it('without ItemText or Description the input references neither', () => {
     render(
       <Root aria-label='Size'>

@@ -81,10 +81,15 @@ const look = (state: RadioGroupState, key: string, props: ItemProps) => ({
   'data-invalid': present(state.invalid),
   'data-orientation': state.orientation,
 });
-// A mounted part the input references: its key is listed while it's in the DOM.
+// A mounted part the input references: its key is listed once per part in the DOM, so a second
+// part of the item keeps the reference, as `kernel/mounted.ts` counts them for a whole primitive.
 const mounted = (store: Store<RadioGroupState>, field: 'labelled' | 'described', key: string) => {
   store.set({ [field]: [...store.get()[field], key] });
-  return () => store.set({ [field]: store.get()[field].filter(item => item !== key) });
+  return () => {
+    const keys = store.get()[field];
+    const at = keys.indexOf(key);
+    store.set({ [field]: keys.filter((_, index) => index !== at) });
+  };
 };
 // Hover / press of an item, off while it is disabled; only the main button presses.
 const pointer = (field: 'hover' | 'active', on: boolean) => (event: Event, ctx: ItemContext) => {
