@@ -2,7 +2,7 @@ import { createChange } from '../kernel/createChange';
 import type { PrimitiveContext } from '../kernel/types';
 
 /** @stable */
-export type DisclosureReason = 'trigger-press' | 'trigger-key' | 'imperative';
+export type DisclosureReason = 'trigger-press' | 'trigger-key' | 'find-in-page' | 'imperative';
 
 /** @experimental */
 export interface DisclosureOptions<S> {

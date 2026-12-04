@@ -1,4 +1,5 @@
 import { createDisclosure, type DisclosureReason } from '../../behaviors/disclosure';
+import { bindFindable, hiddenAttrs } from '../../behaviors/panel';
 import { whenExitEnds } from '../../behaviors/presence';
 import { createRovingFocus } from '../../behaviors/rovingFocus';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
@@ -21,6 +22,12 @@ export interface AccordionOptions {
   collapsible?: boolean;
   /** Disables every item. */
   disabled?: boolean;
+  /**
+   * Closed panels stay findable (`hidden="until-found"`): the browser's find in page matches their
+   * text and opens them. Padding goes inside the panel, whose own box stays while it's closed.
+   * Defaults to false.
+   */
+  findable?: boolean;
   /** `aria-level` of each Heading. Defaults to 3. */
   headingLevel?: AccordionHeadingLevel;
 }
@@ -34,6 +41,8 @@ export interface AccordionState {
   level: AccordionHeadingLevel;
   /** Single and not collapsible: the open item's header can't close it. */
   locked: boolean;
+  /** Closed panels are `hidden="until-found"`. */
+  findable: boolean;
   /** Items opened or closed since mount: only their Content shows `data-state`, so a panel open at mount doesn't animate in. */
   changed: string[];
   /** Closed items whose Content stays shown until its close animation ends. */
@@ -49,6 +58,11 @@ type ItemProps = { value: string; disabled?: boolean };
 const itemProps = slotProps<ItemProps>({ value: true, disabled: true });
 const isOff = (state: AccordionState, props: { disabled?: boolean }) =>
   state.disabled || Boolean(props.disabled);
+// A disabled item can't open, so its text isn't offered to find in page.
+const isFindable = (state: AccordionState, props: { disabled?: boolean }) =>
+  state.findable && !isOff(state, props);
+const isShown = (state: AccordionState, key: string) =>
+  state.value.includes(key) || state.leaving.includes(key);
 const stateOf = (state: AccordionState, key: string) =>
   state.value.includes(key) ? 'open' : 'closed';
 const itemAttrs = (state: AccordionState, key: string, props: ItemProps) => ({
@@ -72,23 +86,46 @@ const stopExit = (el: HTMLElement) => {
   exits.delete(el);
 };
 
-/** Follows its item's open state: marks it changed, and marks a closing panel as leaving. */
-function bindContent(el: HTMLElement, ctx: SlotEventContext<AccordionState, unknown>) {
+// How long a controlled parent may take to open a panel find in page matched in (UI SDK's
+// `createPendingReason`): an opening after that is another change.
+const FOUND_MS = 500;
+
+/**
+ * Follows its item's open state: marks it changed, and marks a closing panel as leaving. One find
+ * in page opens isn't marked, so it shows at once and the browser scrolls to the match.
+ */
+function bindContent(
+  el: HTMLElement,
+  ctx: SlotEventContext<AccordionState, unknown>,
+  reveal: (event: Event) => boolean,
+) {
   const key = String(ctx.key);
   const { store } = ctx;
   let open = store.get().value.includes(key);
+  let found = 0;
   measure(el);
+  const stopFinding = bindFindable(el, {
+    shown: () => isShown(store.get(), key),
+    findable: () => isFindable(store.get(), ctx.props),
+    reveal: event => {
+      found = Date.now();
+      if (!reveal(event)) found = 0;
+    },
+  });
   const unsubscribe = store.subscribe(() => {
     const state = store.get();
     const now = state.value.includes(key);
     if (now === open) return;
     open = now;
+    const instant = now && Date.now() - found < FOUND_MS;
+    found = 0;
     store.set({
-      changed: add(state.changed, key),
+      changed: instant ? remove(state.changed, key) : add(state.changed, key),
       leaving: now ? remove(state.leaving, key) : add(state.leaving, key),
     });
   });
   return () => {
+    stopFinding();
     unsubscribe();
     stopExit(el);
   };
@@ -125,6 +162,7 @@ export const accordion = definePrimitive({
     disabled: false,
     level: 3,
     locked: true,
+    findable: false,
     changed: [],
     leaving: [],
   }),
@@ -132,8 +170,15 @@ export const accordion = definePrimitive({
     disabled: options.disabled ?? false,
     level: options.headingLevel ?? 3,
     locked: !options.multiple && !options.collapsible,
+    findable: options.findable ?? false,
   }),
-  options: { multiple: 'boolean', collapsible: 'boolean', headingLevel: 'number', value: 'list' },
+  options: {
+    multiple: 'boolean',
+    collapsible: 'boolean',
+    findable: 'boolean',
+    headingLevel: 'number',
+    value: 'list',
+  },
   api: ctx => ({
     disclosure: createDisclosure(ctx, {
       key: 'value',
@@ -213,11 +258,14 @@ export const accordion = definePrimitive({
           ...itemAttrs(state, key, view.props),
           id: view.id('content', key),
           'aria-labelledby': view.id('trigger', key),
-          hidden: open || state.leaving.includes(key) ? undefined : true,
+          ...hiddenAttrs(isShown(state, key), isFindable(state, view.props)),
           'data-state': open && !state.changed.includes(key) ? undefined : stateOf(state, key),
         };
       },
-      bind: bindContent,
+      bind: (el, ctx) =>
+        bindContent(el, ctx, event =>
+          ctx.api.disclosure.open(String(ctx.key), event, 'find-in-page'),
+        ),
       update: contentUpdate,
     },
   },

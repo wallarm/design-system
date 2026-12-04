@@ -27,6 +27,7 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   escape: ['KeyboardEvent'],
   'escape-key': ['KeyboardEvent'],
   filter: [],
+  'find-in-page': ['Event'],
   focus: ['FocusEvent'],
   'focus-out': ['FocusEvent', 'KeyboardEvent'],
   'focus-outside': ['FocusEvent', 'KeyboardEvent'],

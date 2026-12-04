@@ -1,5 +1,7 @@
+import { bindFindable, hiddenAttrs } from '../../behaviors/panel';
 import { createRovingFocus } from '../../behaviors/rovingFocus';
 import { createSelection } from '../../behaviors/selection';
+import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 
@@ -10,7 +12,10 @@ export interface TabsOptions {
   /** The selected tab at first, uncontrolled. */
   defaultValue?: string | null;
   /** Called before another tab is selected; `details.cancel()` keeps the current one. */
-  onValueChange?: (value: string, details: ChangeDetails<'item-press' | 'list-navigation'>) => void;
+  onValueChange?: (
+    value: string,
+    details: ChangeDetails<'item-press' | 'list-navigation' | 'find-in-page'>,
+  ) => void;
   /**
    * Which arrows move between tabs, `aria-orientation` and `data-orientation`. Defaults to
    * horizontal.
@@ -23,6 +28,12 @@ export interface TabsOptions {
   activationMode?: 'automatic' | 'manual';
   /** Whether the arrows wrap at the ends. Defaults to true. */
   loop?: boolean;
+  /**
+   * Closed panels stay findable (`hidden="until-found"`): the browser's find in page matches their
+   * text and selects their tab. Padding goes inside the panel, whose own box stays while it's
+   * closed. Defaults to false.
+   */
+  findable?: boolean;
 }
 
 /** @experimental */
@@ -33,6 +44,8 @@ export interface TabsState {
   stop: string | null;
   /** Synced from the option so the list re-renders when it changes. */
   orientation: 'horizontal' | 'vertical';
+  /** Closed panels are `hidden="until-found"`. */
+  findable: boolean;
 }
 
 const present = (flag: unknown) => (flag ? '' : undefined);
@@ -45,25 +58,44 @@ export const tabs = definePrimitive({
   name: 'tabs',
   state: (options: TabsOptions): TabsState => {
     const value = options.value ?? options.defaultValue ?? null;
-    return { value, focused: null, stop: value, orientation: 'horizontal' };
+    return { value, focused: null, stop: value, orientation: 'horizontal', findable: false };
   },
-  sync: options => ({ orientation: options.orientation ?? 'horizontal' }),
-  options: { orientation: 'string', activationMode: 'string', loop: 'boolean', value: 'string' },
-  api: ctx => ({
-    roving: createRovingFocus(ctx, {
-      key: 'stop',
-      orientation: () => ctx.store.get().orientation,
-      loop: () => ctx.options().loop ?? true,
-      preferred: state => state.value,
-      remember: false,
-    }),
-    // Automatic tabs select the tab focus moves to; manual ones only on press.
-    selection: createSelection(ctx, {
-      key: 'value',
-      mode: () => 'single',
-      followFocus: () => (ctx.options().activationMode ?? 'automatic') === 'automatic',
-    }),
+  sync: options => ({
+    orientation: options.orientation ?? 'horizontal',
+    findable: options.findable ?? false,
   }),
+  options: {
+    orientation: 'string',
+    activationMode: 'string',
+    loop: 'boolean',
+    findable: 'boolean',
+    value: 'string',
+  },
+  api: ctx => {
+    const change = createChange(ctx);
+    return {
+      roving: createRovingFocus(ctx, {
+        key: 'stop',
+        orientation: () => ctx.store.get().orientation,
+        loop: () => ctx.options().loop ?? true,
+        preferred: state => state.value,
+        remember: false,
+      }),
+      // Automatic tabs select the tab focus moves to; manual ones only on press.
+      selection: createSelection(ctx, {
+        key: 'value',
+        mode: () => 'single',
+        followFocus: () => (ctx.options().activationMode ?? 'automatic') === 'automatic',
+      }),
+      /** Find in page matched text in a closed panel: selects its tab, unless it's disabled. */
+      found: (key: string, event: Event) => {
+        for (const part of ctx.parts()) {
+          if (part.slot === 'trigger' && part.key === key && part.props.disabled) return;
+        }
+        change('value', key, { reason: 'find-in-page', event });
+      },
+    };
+  },
   agent: {
     actions: { setValue: (api, value: string) => api.selection.set([value]) },
     closed: true,
@@ -139,13 +171,20 @@ export const tabs = definePrimitive({
         return {
           id: view.id('content', key),
           'aria-labelledby': view.id('trigger', key),
-          hidden: selected ? undefined : true,
-          tabIndex: 0,
+          ...hiddenAttrs(selected, state.findable),
+          // A findable closed panel still has a box, which Tab would stop at.
+          tabIndex: selected || !state.findable ? 0 : undefined,
           'data-orientation': state.orientation,
           'data-selected': present(selected),
           'data-state': selected ? 'open' : 'closed',
         };
       },
+      bind: (el, ctx) =>
+        bindFindable(el, {
+          shown: () => ctx.store.get().value === ctx.key,
+          findable: () => ctx.store.get().findable,
+          reveal: event => ctx.api.found(String(ctx.key), event),
+        }),
     },
   },
 });

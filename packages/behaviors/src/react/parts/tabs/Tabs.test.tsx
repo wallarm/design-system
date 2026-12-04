@@ -290,6 +290,51 @@ describe('Tabs primitive', () => {
     expect(shown()).toEqual(['Panel a']);
   });
 
+  const match = (el: Element | undefined) =>
+    act(async () => {
+      // As the browser: the event, then the attribute removed, whatever the event's outcome.
+      el?.dispatchEvent(new Event('beforematch', { bubbles: true }));
+      el?.removeAttribute('hidden');
+    });
+
+  it('a findable closed panel is hidden="until-found", and a match selects its tab', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture findable onValueChange={onValueChange} />);
+    const [a, b] = screen.getAllByTestId('tabs--content');
+    expect(b).toHaveAttribute('hidden', 'until-found');
+    // It still has a box, so it must not take Tab.
+    expect(b).not.toHaveAttribute('tabindex');
+    await match(b);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenCalledWith(
+      'b',
+      expect.objectContaining({ reason: 'find-in-page' }),
+    );
+    expect(selected()).toEqual(['Tab b']);
+    expect(b).not.toHaveAttribute('hidden');
+    expect(b).toHaveAttribute('tabindex', '0');
+    expect(a).toHaveAttribute('hidden', 'until-found');
+  });
+
+  it('without findable the panel markup is as before', () => {
+    render(<Fixture />);
+    const b = screen.getAllByTestId('tabs--content')[1];
+    expect(b).toHaveAttribute('hidden', '');
+    expect(b).toHaveAttribute('tabindex', '0');
+  });
+
+  it('a canceled find, or one in a disabled tab, keeps it closed and findable', async () => {
+    const onValueChange = rs.fn((_value: string, details: { cancel(): void }) => details.cancel());
+    render(<Fixture findable disabled={['c']} onValueChange={onValueChange} />);
+    const [, b, c] = screen.getAllByTestId('tabs--content');
+    await match(b);
+    await match(c);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(selected()).toEqual(['Tab a']);
+    expect(b).toHaveAttribute('hidden', 'until-found');
+    expect(c).toHaveAttribute('hidden', 'until-found');
+  });
+
   it('value that names no tab: no tab stop (as Ark)', () => {
     render(<Fixture value='missing' disabled={['a']} />);
     expect(stops()).toEqual([]);
