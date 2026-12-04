@@ -88,6 +88,26 @@ it("an agent can't change a toggle group inside a disabled fieldset", async () =
   expect(mounted.state.value).toBeNull();
 });
 
+// Ours: no native field inside to say it's disabled.
+it("an agent can't change a slider inside a disabled fieldset", async () => {
+  const mounted = mountIn(
+    slider,
+    { defaultValue: [20] },
+    '<fieldset disabled><root><thumb index="0" aria-label="Volume"></thumb></root></fieldset>',
+  );
+  await settle();
+  const agent = createAgent();
+  const [entry] = agent.snapshot().filter(seen => !seen.offPage);
+  expect(entry).toMatchObject({ disabled: true, actions: [] });
+  const setValue = { steps: [{ ref: entry?.ref ?? '', action: 'setValue', args: [[60]] }] };
+  expect(await agent.act(setValue)).toMatchObject({ ok: false });
+  expect(mounted.state.value).toEqual([20]);
+  mounted.container.querySelector('fieldset')?.removeAttribute('disabled');
+  await settle();
+  expect(await agent.act(setValue)).toMatchObject({ ok: true });
+  expect(mounted.state.value).toEqual([60]);
+});
+
 // Ours: the fieldsets `closest` misses.
 it('watches every fieldset around a control, and leaves one in the first legend enabled', async () => {
   document.body.innerHTML =
