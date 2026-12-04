@@ -3,6 +3,7 @@
 import { beforeAll, describe, expect, it } from '@rstest/core';
 import { resolve } from 'node:path';
 import * as core from '../../index';
+import * as react from '../../react/index';
 import { type BehaviorsMetadata, buildMetadata, missingDocs } from './model';
 
 const ROOT = resolve(__dirname, '../../..');
@@ -33,6 +34,26 @@ describe('docs model', () => {
       expect(p.parts.length, p.name).toBeGreaterThan(0);
       for (const option of p.options) expect(option.doc, `${p.name}.${option.name}`).not.toBe('');
     }
+  });
+
+  // The part reference and get_primitive build an `import { … } from '/react'` line from these names.
+  it('every named part is a component /react exports under that name', () => {
+    const exported = new Set(Object.keys(react));
+    const wrong = meta.primitives.flatMap(p =>
+      p.parts
+        .filter(part => part.component && !exported.has(part.component))
+        .map(part => `${p.name}.${part.slot}: ${part.component}`),
+    );
+    expect(wrong).toEqual([]);
+    const name = (p: string, slot: string) =>
+      primitive(p).parts.find(part => part.slot === slot)?.component;
+    expect(name('tree', 'root')).toBe('TreeRoot');
+    expect(name('tree', 'item')).toBe('TreeItem');
+    expect(name('toastRegion', 'toast')).toBe('ToastRoot');
+    expect(name('listbox', 'group')).toBe('ListboxGroup');
+    expect(primitive('fieldSet').parts.find(part => part.slot === 'root')?.component).toBe(
+      'FieldSetRoot',
+    );
   });
 
   // Listbox's item parts show `data-state` (Ark parity), never `data-highlighted`/`data-selected`.
