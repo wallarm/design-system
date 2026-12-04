@@ -90,6 +90,20 @@ describe('filter tokens', () => {
     expect(codec.format(tokensOf(value)[0] as Token)).toBe('[@Ada](mention:ada)');
   });
 
+  test('a link whose label holds a filter round-trips whole, and a filter right after a link tokenizes', () => {
+    const codec = filterCodec(FIELDS);
+    const mention = { type: 'mention', value: 'u1', label: 'see status:active' };
+    const filter = filterToken({ field: 'note', operator: '=', value: 'x' }, FIELDS);
+    const text = [mention, filter].map(token => codec.format(token)).join('') + ' hi';
+    expect(text).toBe('[@see status:active](mention:u1)note:x hi');
+    const value = codec.parse(text);
+    expect(tokensOf(value).map(t => [t.type, t.label])).toEqual([
+      ['mention', 'see status:active'],
+      ['filter', filter.label],
+    ]);
+    expect(textOf(value)).toBe(' hi');
+  });
+
   test("each type's problem message", () => {
     const fields: FilterField[] = [
       ...FIELDS,

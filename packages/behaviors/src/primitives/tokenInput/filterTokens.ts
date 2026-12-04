@@ -201,24 +201,33 @@ function filterCodec(fields: readonly FilterField[]): TokenCodec {
       return `${parts.field}${op}${quoted(parts.value)}`;
     },
     escape: defaultCodec.escape,
+    // Filters are read in the text between links only, so a link whose label holds one stays whole.
     parse(text) {
       const value: TokenInputValue = [];
-      let plain = '';
-      let index = 0;
-      const scan = { unclosed: Number.POSITIVE_INFINITY };
-      while (index < text.length) {
-        const found =
-          index === 0 || isSpace(text[index - 1]) ? readFilter(text, index, fields, scan) : null;
-        if (found) {
-          value.push(...defaultCodec.parse(plain), found.token);
-          plain = '';
-          index = found.end;
+      for (const segment of defaultCodec.parse(text)) {
+        if (typeof segment !== 'string') {
+          value.push(segment);
           continue;
         }
-        plain += text[index];
-        index++;
+        let plain = '';
+        let index = 0;
+        const scan = { unclosed: Number.POSITIVE_INFINITY };
+        while (index < segment.length) {
+          const found =
+            index === 0 || isSpace(segment[index - 1])
+              ? readFilter(segment, index, fields, scan)
+              : null;
+          if (found) {
+            value.push(plain, found.token);
+            plain = '';
+            index = found.end;
+            continue;
+          }
+          plain += segment[index];
+          index++;
+        }
+        value.push(plain);
       }
-      value.push(...defaultCodec.parse(plain));
       return normalizeValue(value);
     },
   };
