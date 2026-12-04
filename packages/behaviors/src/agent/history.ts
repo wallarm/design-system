@@ -110,6 +110,16 @@ function valueAt(entries: readonly HistoryEntry[], position: number, id: string)
 
 type Step = { ref: string; key: string; value: unknown };
 
+// Ours: whose restoration it is (R282).
+type RestoreOptions = {
+  /**
+   * Who asked for it. `"person"`, for their Undo button: the changes report the source
+   * `"programmatic"`, and nothing is announced or sent as a `wds:agent-action`. What an agent may
+   * not change stays as it is either way. @defaultValue "agent"
+   */
+  by?: 'agent' | 'person';
+};
+
 /**
  * Starts recording changes, and returns the history. `entries()` and
  * `position()` read it, `subscribe` hears it change, `seek(n)` puts the page
@@ -120,7 +130,7 @@ type Step = { ref: string; key: string; value: unknown };
  * const history = createHistory(agent, { within: () => panel })
  * history.subscribe(() => render(history.entries(), history.position()))
  * await history.seek(0) // the page as it was when recording started
- * await history.undoSource("agent") // only what the agent did
+ * await history.undoSource("agent", { by: "person" }) // only what the agent did, from an Undo button
  * ```
  * @experimental
  */
@@ -137,6 +147,11 @@ function createHistory(agent: Agent, options: HistoryOptions = {}) {
   let count = 0;
   // The keys the running seek or undo is putting back, less any someone else changed meanwhile.
   let restoring = new Set<string>();
+  // Ours: whether a person's restoration is making a change now. Its changes are `programmatic`, as
+  // the app's own are, which supersede it while it waits for permission (R282).
+  let writing = false;
+  const own = ({ source }: ObservedChange) =>
+    source === 'agent' || (writing && source === 'programmatic');
   const listeners = new Set<() => void>();
   const emit = () => {
     for (const listener of listeners) listener();
@@ -153,7 +168,7 @@ function createHistory(agent: Agent, options: HistoryOptions = {}) {
     }
     const id = idOf(observed);
     // The agent changing a key being put back is the history's own write.
-    if (observed.source === 'agent' && restoring.has(id)) {
+    if (own(observed) && restoring.has(id)) {
       return;
     }
     // Anyone else's change is later than the restore, so it stays and the restore leaves that key.
@@ -198,12 +213,12 @@ function createHistory(agent: Agent, options: HistoryOptions = {}) {
   // One act per key, so one that's refused or left the page doesn't stop the
   // rest. Resolves with the ones that didn't go back. A redacted key never
   // does: its values read "[redacted]", which would land in the field.
-  const restore = async (steps: Step[]) => {
+  const restore = async (steps: Step[], by: RestoreOptions['by']) => {
     restoring = new Set(steps.map(idOf));
     // An in-progress edit must supersede restoration before its coalesced history entry commits.
     const stopGuard = observe(
       change => {
-        if (change.source !== 'agent') {
+        if (!own(change)) {
           restoring.delete(idOf(change));
         }
       },
@@ -218,12 +233,18 @@ function createHistory(agent: Agent, options: HistoryOptions = {}) {
           !redacted.has(idOf(step)) &&
           restoring.has(idOf(step)) &&
           (
-            await act([{ ref: step.ref, action: setterOf(step.key), args: [step.value] }], () =>
-              restoring.has(idOf(step)),
+            await act(
+              [{ ref: step.ref, action: setterOf(step.key), args: [step.value] }],
+              () => {
+                writing = by === 'person' && restoring.has(idOf(step));
+                return restoring.has(idOf(step));
+              },
+              by,
             )
           ).ok &&
           // A change callback or a controlled owner can refuse a write the agent still calls done.
           same(current(step), step.value);
+        writing = false;
         if (!done) {
           failed.push(step);
         }
@@ -260,7 +281,7 @@ function createHistory(agent: Agent, options: HistoryOptions = {}) {
      * and resolves with the changes it couldn't put back. When none went
      * back, the position stays where it was.
      */
-    seek: (to: number): Promise<Step[]> =>
+    seek: (to: number, { by }: RestoreOptions = {}): Promise<Step[]> =>
       inTurn(async () => {
         const target = Math.max(0, Math.min(entries.length, to));
         if (target === position) {
@@ -280,6 +301,7 @@ function createHistory(agent: Agent, options: HistoryOptions = {}) {
             ...step,
             value: valueAt(entries, target, id),
           })),
+          by,
         );
         // Nothing went back and nothing new was recorded, so the page is still where it was.
         if (failed.length === touched.size && entries === before) {
@@ -292,7 +314,7 @@ function createHistory(agent: Agent, options: HistoryOptions = {}) {
      * rest, and resolves with the changes it couldn't put back, whose entries
      * stay applied.
      */
-    undoSource: (source: string): Promise<Step[]> =>
+    undoSource: (source: string, { by }: RestoreOptions = {}): Promise<Step[]> =>
       inTurn(async () => {
         const undone = new Set<HistoryEntry>();
         const values = new Map<string, unknown>();
@@ -319,6 +341,7 @@ function createHistory(agent: Agent, options: HistoryOptions = {}) {
             const [ref = '', key = ''] = id.split(':');
             return { ref, key, value: values.get(id) };
           }),
+          by,
         );
         const stayed = new Set(failed.map(idOf));
         update(

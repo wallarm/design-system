@@ -521,6 +521,16 @@ function rowOf(parts: Bound[]): string | undefined {
 // or a list open, not what it holds, so they're never redacted.
 const shows = ['open', 'visible'];
 
+// Ours: what a step changed on a key its component commits, kept until `commitStep`. Upstream keeps
+// an agent's in `report`; a person's undo is a step too, whose source isn't the agent's (R282).
+function keepForCommit(entry: Entry, key: string, details: Details, previous: unknown) {
+  if (entry.commits?.includes(key)) {
+    const changed: Uncommitted = uncommitted.get(entry) ?? new Map();
+    const from = changed.has(key) ? changed.get(key)?.from : previous;
+    uncommitted.set(entry, changed.set(key, { details, from }));
+  }
+}
+
 // A change the kernel reports. Live listeners hear every step. Settled ones
 // hear a person's steps on a key the component commits at its commit instead.
 // A change no person made, like a value set from code or by an agent, has no
@@ -531,10 +541,8 @@ function report(id: string, key: string, value: unknown, details: Details, previ
     return;
   }
   const { source } = details;
-  if (source === 'agent' && entry.commits?.includes(key)) {
-    const changed: Uncommitted = uncommitted.get(entry) ?? new Map();
-    const from = changed.has(key) ? changed.get(key)?.from : previous;
-    uncommitted.set(entry, changed.set(key, { details, from }));
+  if (source === 'agent') {
+    keepForCommit(entry, key, details, previous);
   }
   if (!listeners.size) {
     return;
@@ -586,10 +594,7 @@ function commitStep(step?: { entry: Entry; secret: boolean }): void {
   }
   const { entry, secret } = step;
   const state = instance.store.get() as Record<string, unknown>;
-  const commit = commitFrom(
-    { id: entry.id, name: entry.component, options: instance.options },
-    () => 'agent',
-  );
+  const ctx = { id: entry.id, name: entry.component, options: instance.options };
   let failed: { error: unknown } | undefined;
   for (const [key, { details, from }] of changed) {
     const { cancel, canceled, source, ...given } = details as Details & {
@@ -600,7 +605,7 @@ function commitStep(step?: { entry: Entry; secret: boolean }): void {
       continue;
     }
     try {
-      commit(key, state[key], given);
+      commitFrom(ctx, () => source)(key, state[key], given);
     } catch (error) {
       // What a private field's handler throws can repeat its value.
       failed ??= {
@@ -706,6 +711,7 @@ export {
   elementsOf,
   entries,
   install,
+  keepForCommit,
   keepOffPage,
   leftFrom,
   listen,

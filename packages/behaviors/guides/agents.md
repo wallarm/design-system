@@ -109,7 +109,7 @@ export function trackClicks(send: (name: string, data: Record<string, unknown>) 
 
 - `observe(listener, { within, live })` hears every change to a component, from a person or an agent, with its name, reason, source and the value before. A change made in steps and then committed (a slider's drag) comes once, at the commit, unless `live: true`.
 - `elementOf(ref)` is a component's element, for a highlight around what an agent just changed.
-- `createHistory(agent)` records changes and puts the page back: `seek(n)`, and `undoSource('agent')` for only what the agent did. `describeEntry(entry)` says one in words: "Agent set Region to Frankfurt".
+- `createHistory(agent)` records changes and puts the page back: `seek(n)`, and `undoSource('agent')` for only what the agent did. Pass `{ by: 'person' }` from a person's Undo button: the changes report `'programmatic'`, with no `wds:agent-action` and no announcement, and what an agent may not change still stays. `describeEntry(entry)` says one in words: "Agent set Region to Frankfurt".
 - `stageChanges(agent, changes)` shows an agent's suggestion on the real controls and returns `revert()`, which puts back what each control had.
 
 ## An Agent Proposes, a Person Decides

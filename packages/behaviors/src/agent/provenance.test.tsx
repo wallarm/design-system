@@ -22,6 +22,7 @@ import {
   type Agent,
   type AgentActionDetail,
   createAgent,
+  createHistory,
   isAgentEvent,
 } from './index';
 import { offPage } from './registry';
@@ -57,9 +58,11 @@ function Terms(props: {
   );
 }
 
-function Volume() {
+function Volume(
+  props: Pick<ComponentProps<typeof Slider.Root>, 'onValueChange' | 'onValueCommit'>,
+) {
   return (
-    <Slider.Root data-testid='volume' defaultValue={[10]}>
+    <Slider.Root data-testid='volume' defaultValue={[10]} {...props}>
       <Slider.Control>
         <Slider.Thumb index={0} aria-label='Volume' />
       </Slider.Control>
@@ -373,6 +376,61 @@ describe('announcements', () => {
     render(<Terms />);
     await agent.act({ steps: [{ ref: 'Accept the terms', action: 'setChecked', args: [true] }] });
     expect(said).not.toHaveBeenCalled();
+  });
+});
+
+// A person's undo of what the agent did, unlike the agent's own (R282).
+describe("a person's undo", () => {
+  // The agent set Volume to 80; what the page hears after that.
+  async function volumeAt80() {
+    const onValueChange = rs.fn();
+    const onValueCommit = rs.fn();
+    const said = rs.fn();
+    setAnnouncer(said);
+    const agent = createAgent();
+    const history = createHistory(agent);
+    cleanups.push(history.destroy);
+    render(<Volume onValueChange={onValueChange} onValueCommit={onValueCommit} />);
+    const ref = refOf(agent, 'slider');
+    const outcome = await agent.act({ steps: [{ ref, action: 'setValue', args: [80] }] });
+    expect(outcome.ok, outcome.error?.message).toBe(true);
+    for (const mock of [onValueChange, onValueCommit, said]) mock.mockClear();
+    return { history, onValueChange, onValueCommit, said, heard: agentActions() };
+  }
+
+  it('undoing as a person reports programmatic and fires no wds:agent-action', async () => {
+    const { history, onValueChange, onValueCommit, said, heard } = await volumeAt80();
+    expect(await history.undoSource('agent', { by: 'person' })).toEqual([]);
+    const change = [[10], expect.objectContaining({ source: 'programmatic' })];
+    expect(onValueChange.mock.calls).toEqual([change]);
+    // An app that saves on commit saves the undo too.
+    expect(onValueCommit.mock.calls).toEqual([change]);
+    expect(heard).toEqual([]);
+    expect(said).not.toHaveBeenCalled();
+    expect(history.entries()).toMatchObject([{ source: 'agent', reverted: true }]);
+  });
+
+  it('seeking as a person reports the same, back and forward', async () => {
+    const { history, onValueChange, heard } = await volumeAt80();
+    expect(await history.seek(0, { by: 'person' })).toEqual([]);
+    expect(await history.seek(1, { by: 'person' })).toEqual([]);
+    expect(onValueChange.mock.calls.map(([value, { source }]) => [value, source])).toEqual([
+      [[10], 'programmatic'],
+      [[80], 'programmatic'],
+    ]);
+    expect(heard).toEqual([]);
+    expect(history.entries()).toHaveLength(1);
+  });
+
+  it('the default still reports agent', async () => {
+    const { history, onValueChange, onValueCommit, said, heard } = await volumeAt80();
+    // After a person's: the source is each call's own.
+    await history.seek(0, { by: 'person' });
+    await history.seek(1);
+    expect(onValueChange.mock.lastCall?.[1]).toMatchObject({ source: 'agent' });
+    expect(onValueCommit.mock.lastCall?.[1]).toMatchObject({ source: 'agent' });
+    expect(heard).toHaveLength(1);
+    expect(said).toHaveBeenCalledTimes(1);
   });
 });
 
