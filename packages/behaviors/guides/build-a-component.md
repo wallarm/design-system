@@ -129,7 +129,7 @@ States come from the primitive's `data-*` attributes (`data-state`, `data-disabl
 
 `createParts(primitive, elements)` returns `Root` and one part per slot, typed from the primitive: the Root takes the options as props, each other part its slot's props. The adapter only renders: no key handlers, focus moves or ARIA in the component. Two things the component owes on top:
 
-- **A test-id cascade.** The root takes `data-testid`; every inner part derives `{testId}--{slot}`, and repeated parts add their key. Without a root test id, none render.
+- **A test-id cascade.** The root takes `data-testid`; every inner part derives `{testId}--{slot}`. Repeated parts all derive the same one, so the component passes each its key (`{testId}--star-3`), as below. Without a root test id, none render.
 - **Analytics pass-through.** Every other prop — `data-analytics-id`, `data-analytics-props`, `aria-*`, `id` — lands on the real interactive node or, for a composite, its container. Never rename or parse them.
 
 ```tsx title="Rating.tsx"
@@ -145,7 +145,7 @@ export type RatingProps = ComponentProps<typeof Root> & { max?: number };
 export function Rating({ max = 5, 'data-testid': testId, ...props }: RatingProps) {
   const stars = Array.from({ length: max }, (_, index) => String(index + 1));
   return (
-    <Root data-slot='rating' className={ratingClasses} data-testid={testId} {...props}>
+    <Root className={ratingClasses} data-testid={testId} {...props}>
       {stars.map(star => (
         <Star
           key={star}

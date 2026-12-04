@@ -33,7 +33,7 @@ Every path ends the same way:
 
 - **Default or controlled.** `defaultValue` to start, or `value` with `onValueChange` to control it; the same triad for every state key (`open`, `checked`, `page`). What you build on behaviors takes `(value, details)` callbacks: `details` has `reason`, `source` (`'agent'` for an agent's change) and `cancel()`. A DS component's callback is the one `get_component` lists.
 - **Name every control.** A label part (`FieldLabel`, `DialogTitle`), or `aria-label` when there's no visible text. People using screen readers and agents both find controls by name.
-- **Test ids cascade.** The root takes `data-testid`; every inner part gets `{testId}--{slot}`, and repeated parts add their key. With no root test id, none render. Tests find elements by `data-testid` or role, never by `data-slot`.
+- **Test ids cascade.** The root takes `data-testid`; every inner part gets `{testId}--{slot}`. Repeated parts all derive the same one, so pass each its key yourself (`{testId}--star-3`). With no root test id, none render. Tests find elements by `data-testid` or role, never by `data-slot`.
 - **Analytics pass through.** Every prop you don't own (`data-analytics-id`, `data-analytics-props`, `data-*`, `aria-*`, `id`, `ref`, event handlers) lands on the real interactive element, or a composite's container.
   - No analytics-named props, no analytics SDK in a component.
   - Never filter, rename or allowlist the props you forward.

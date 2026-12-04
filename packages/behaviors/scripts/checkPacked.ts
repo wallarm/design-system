@@ -9,7 +9,6 @@
  */
 
 import { createRsbuild } from '@rsbuild/core';
-import { execFileSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -23,9 +22,9 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { manifestProblems, type PackedManifest } from '../src/tests/packedManifest';
+import { PEERS, pack, run as runIn } from './pack';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const PEERS = ['react', 'react-dom', '@types/react', '@types/react-dom', '@floating-ui/dom'];
 
 const fail = (message: string): never => {
   process.stderr.write(`check:packed: ${message}\n`);
@@ -34,21 +33,10 @@ const fail = (message: string): never => {
 
 if (!existsSync(path.join(ROOT, 'dist/index.js'))) fail('dist/index.js missing — run build first');
 
-const run = (cmd: string, args: string[], cwd = ROOT) =>
-  execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+const run = (cmd: string, args: string[], cwd = ROOT) => runIn(cmd, args, cwd);
 
 const tmp = mkdtempSync(path.join(tmpdir(), 'behaviors-packed-'));
-try {
-  run('pnpm', ['exec', 'prepare-publish']);
-  run('pnpm', ['pack', '--pack-destination', tmp]);
-} finally {
-  run('pnpm', ['exec', 'restore-package']);
-}
-
-const tarball = path.join(
-  tmp,
-  readdirSync(tmp).find(f => f.endsWith('.tgz')) ?? fail('no tarball packed'),
-);
+const tarball = pack(ROOT, tmp);
 const app = path.join(tmp, 'app');
 const pkgDir = path.join(app, 'node_modules/@wallarm-org/behaviors');
 mkdirSync(pkgDir, { recursive: true });
