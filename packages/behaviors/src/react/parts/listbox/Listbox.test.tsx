@@ -145,7 +145,7 @@ describe('Listbox primitive', () => {
   });
 
   it("arrows and Shift+arrows don't read the options' text, only typeahead does", async () => {
-    render(<Fixture selectionMode='multiple' />);
+    render(<Fixture multiple />);
     await act(async () => undefined);
     const walk = rs.spyOn(document, 'createTreeWalker');
     await keys('apple', '{ArrowDown}{Shift>}{ArrowDown}{/Shift}{End}');
