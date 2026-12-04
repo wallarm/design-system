@@ -12,8 +12,8 @@
 // listbox-rows.test.ts; the chip keys and collapsing cases are ours. "Ctrl+N opens a closed list
 // on Apple platforms" is the combobox case of listbox-keyboard.test.ts.
 import { afterEach, describe, expect, rstest, test } from '@rstest/core';
-import type { ListItemData } from '../../collections/listData';
 import { setPlatform } from '../../behaviors/shortcut';
+import type { ListItemData } from '../../collections/listData';
 import { mount } from '../../testing/mount';
 import { fuzzyScore } from '../../text/fuzzy';
 import { chipsThatFit } from './comboboxChips';
