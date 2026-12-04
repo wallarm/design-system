@@ -35,11 +35,13 @@ export const TWIN_EXEMPTIONS: Record<string, { check: CoverageCheck; why: string
 /**
  * The DS e2e scenarios with no test of the same title in the twin's `*.scenarios.test.tsx`, by
  * title (`*` matches any text). `browser`: it needs layout, so `lab:a11y` runs it from
- * `BROWSER_SCENARIOS`. `rest`: not ported yet (phase 4, Task 14).
+ * `BROWSER_SCENARIOS`.
  */
 export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: 'browser' | string }[]> = {
-  Accordion: [{ title: '*', why: 'rest' }],
-  Avatar: [{ title: '*', why: 'rest' }],
+  Avatar: [
+    { title: 'Should show the picked photo when a file is chosen', why: 'browser' },
+    { title: 'Should return to the fallback when remove button is clicked', why: 'browser' },
+  ],
   Dialog: [
     { title: 'Should not push the dialog back when a drawer opens inside it', why: 'browser' },
     {
@@ -75,7 +77,6 @@ export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: 'browser'
       why: 'browser',
     },
   ],
-  FileUpload: [{ title: '*', why: 'rest' }],
   HoverCard: [
     {
       title: 'Should stack title tooltip above the card when long title is hovered',
@@ -88,13 +89,38 @@ export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: 'browser'
       why: 'browser',
     },
   ],
-  ImageCropper: [{ title: '*', why: 'rest' }],
-  Pagination: [{ title: '*', why: 'rest' }],
-  SegmentedControl: [{ title: '*', why: 'rest' }],
-  SegmentedTabs: [{ title: '*', why: 'rest' }],
+  ImageCropper: [
+    {
+      title: 'Should export the centered landscape crop at exact dimensions without stretching',
+      why: 'browser',
+    },
+    { title: 'Should export the moved region when the image is dragged', why: 'browser' },
+    {
+      title:
+        'Should export the zoomed region without empty margins when dragged past the image edge',
+      why: 'browser',
+    },
+    {
+      title: 'Should reset transforms and preserve portrait proportions when the source changes',
+      why: 'browser',
+    },
+    { title: 'Should upscale a crop to the requested output dimensions', why: 'browser' },
+    { title: 'Should export a rectangular file with the requested aspect ratio', why: 'browser' },
+    { title: 'Should recover from an unreadable file and crop a new local image', why: 'browser' },
+    { title: 'Should keep the output aspect ratio when the viewport shrinks', why: 'browser' },
+    { title: 'Should focus the crop on click and move the image with arrow keys', why: 'browser' },
+    {
+      title: 'Should announce the changed image position when panned with the keyboard',
+      why: 'browser',
+    },
+    { title: 'Should synchronize controlled zoom with keyboard input', why: 'browser' },
+    {
+      title: 'Should preserve the controlled zoom and position when the consumer rejects changes',
+      why: 'browser',
+    },
+  ],
   Slider: [{ title: 'Should jump the nearest thumb when a tick label is clicked', why: 'browser' }],
-  Stepper: [{ title: '*', why: 'rest' }],
-  Tabs: [{ title: '*', why: 'rest' }],
+  Stepper: [{ title: 'Should not show focus ring via mouse click', why: 'browser' }],
   Toast: [
     {
       title: 'Should stack the toast above open drawer and nested dialog overlays',
@@ -107,5 +133,4 @@ export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: 'browser'
       why: 'browser',
     },
   ],
-  TreeView: [{ title: '*', why: 'rest' }],
 };
