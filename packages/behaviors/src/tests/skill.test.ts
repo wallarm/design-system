@@ -186,7 +186,12 @@ describe('the wallarm-ui skill', () => {
     expect(css?.trim().split('\n')[0]).toBe("@import '@wallarm-org/behaviors/layer.css';");
     expect(css).toContain("@import '@wallarm-org/design-system/theme';");
     expect(text('references/testing.md')).toMatch(/setupFiles: \['\.\/src\/setup\.ts'\]/);
-    expect(text('references/testing.md')).toContain('afterEach(cleanup)');
+    // One setup file, so no one has to merge two.
+    const setups = codeBlocks(text('references/testing.md')).filter(c => c.includes('afterEach('));
+    expect(setups).toHaveLength(1);
+    for (const part of ['cleanup();', 'collectNameWarnings()', 'ResizeObserver']) {
+      expect(setups[0]).toContain(part);
+    }
   });
 
   // The DS build writes `dist/guidelines`; without it the path can't be checked here.

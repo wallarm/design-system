@@ -91,6 +91,17 @@ describe('guides', () => {
     expect(test?.code).toContain('data-analytics-id');
   });
 
+  // Agents copy the rating from either guide, so both show the fixture `packedManifest.test.ts` runs.
+  it('both rating guides show the tested ratingPrimitive.ts', () => {
+    const body = (code = '') =>
+      /export type RatingReason[\s\S]*?^\}\);$/m.exec(code)?.[0] ?? 'no rating';
+    const tested = body(readFileSync(join(ROOT, 'scripts/fixtures/consumer-primitive.ts'), 'utf8'));
+    for (const topic of ['build-a-component', 'define-a-primitive']) {
+      const shown = snippetsOf(topic, guideText(topic)).find(s => s.file === 'ratingPrimitive.ts');
+      expect(body(shown?.code), topic).toBe(tested);
+    }
+  });
+
   it('every ts and tsx block compiles under --strict', () => {
     const all = TOPICS.flatMap(topic => snippetsOf(topic, guideText(topic)));
     expect(all.filter(checked).length).toBeGreaterThan(TOPICS.length);
@@ -102,6 +113,9 @@ describe('guides', () => {
       mkdirSync(dirname(pathOf(s)), { recursive: true });
       writeFileSync(pathOf(s), s.code);
     }
+    // The design system isn't a dependency here: `skill.test.ts` checks the names it exports.
+    const ambient = join(OUT, 'design-system.d.ts');
+    writeFileSync(ambient, "declare module '@wallarm-org/design-system/*';\n");
     const unchecked = new Set(all.filter(s => !checked(s)).map(pathOf));
     writeFileSync(
       join(OUT, 'tsconfig.json'),
@@ -120,7 +134,7 @@ describe('guides', () => {
           },
         },
         include: [],
-        files: [...all.filter(checked).map(pathOf), join(ROOT, 'src/rstest-env.d.ts')],
+        files: [...all.filter(checked).map(pathOf), ambient, join(ROOT, 'src/rstest-env.d.ts')],
       }),
     );
     let output = '';

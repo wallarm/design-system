@@ -65,7 +65,7 @@ Open a menu, dialog or tooltip before checking it, and give a menu safe items: i
 - `conventions` — no `dark:` class, no arbitrary or palette color, no inline style but CSS variables, geometry and what behaviors writes itself, and a `data-slot` on the root;
 - `pattern` with `spec.pattern`; `server` and `direction` with `spec.primitive` (a `fixture(primitive, options, markup, keys)`).
 
-It reports instead of throwing: `report.ok`, `report.problems` and `formatReport(report)`, one `PASS|FAIL|SKIP <check>` line each. [Build a Component](build-a-component.md) ends with a full example. From the repo, `pnpm check:component <path>` runs these tests, `compiler:audit` and Biome in one command.
+It reports instead of throwing: `report.ok`, `report.problems` and `formatReport(report)`, one `PASS|FAIL|SKIP <check>` line each. [Build a Component](build-a-component.md) ends with a full example. In the design-system repo, `pnpm check:component <path>` runs these tests, `compiler:audit` and Biome in one command.
 
 ## Break It on Purpose
 
@@ -73,7 +73,11 @@ A test that still passes with the behavior removed tests nothing. For each key b
 
 ## Development Warnings
 
-Development builds warn with a code (`WDS-B…`, listed in `DEV_CODES`) when a part has no name, a change's event isn't one its reason lists, or an api is called before it can act. Make them fail tests: `collectNameWarnings()` returns a drain of the name and reason warnings, and the package's own setup asserts it is empty after each test:
+Development builds warn with a code (`WDS-B…`, listed in `DEV_CODES`) when a part has no name, a change's event isn't one its reason lists, or an api is called before it can act. `collectNameWarnings()` returns a drain of the name and reason warnings; the setup file below fails a test that left any.
+
+## jsdom
+
+`mount` fills what jsdom lacks itself (animations, visibility, hit testing, popovers). A test that renders parts with React needs one setup file, registered with `setupFiles` in the runner's config: the warnings check, Testing Library's `cleanup` (rstest doesn't run it by itself) and the stubs.
 
 ```ts title="setup.ts"
 import { afterEach, expect } from '@rstest/core';
@@ -90,13 +94,7 @@ afterEach(async () => {
   cleanup();
   expect(warnings).toEqual([]);
 });
-```
 
-## jsdom
-
-`mount` fills what jsdom lacks itself (animations, visibility, hit testing, popovers). A test that renders parts with React needs the same before anything opens:
-
-```ts title="jsdom.ts"
 Element.prototype.getAnimations ??= () => [];
 Element.prototype.scrollIntoView ??= () => undefined;
 Element.prototype.checkVisibility ??= () => true;
@@ -106,6 +104,8 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 ```
+
+**Who caused a change.** Testing Library and `user-event` send events the browser doesn't trust, so `details.source` reads `'programmatic'`. To assert `'mouse'` or `'keyboard'` on a React component, press with `click(el)` or `keys(document, ['ArrowRight'])` from `@wallarm-org/behaviors/testing`, inside `act`.
 
 Some state arrives a moment after a render or an event, like an icon button's name from its tooltip, or focus moving into a menu that opened on a press: wait with `await settle()` from `@wallarm-org/behaviors/testing` (inside `act` in React), or query with `findByRole`. Pin the platform for shortcut labels with `setPlatform('apple' | 'other')`.
 

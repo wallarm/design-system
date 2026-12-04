@@ -89,26 +89,6 @@ it('renders on the server and works in both directions', async () => {
 - `view.announced` holds what screen readers heard. Call `await view.settle()` before reading delayed work. Always `unmount`.
 - `checkPattern(element, pattern)` checks roles, names, states, id references and the pattern's keys, and throws one error listing every problem. Open a menu or dialog before checking it, and give a menu safe items: its check presses Enter on one.
 
-## Make development warnings fail
-
-Development builds warn with a code (`WDS-B…`) when a part has no name or a change's event doesn't fit its reason. Drain them in the test setup and assert none are left:
-
-```ts
-import { afterEach, expect } from '@rstest/core';
-import { cleanup } from '@testing-library/react';
-import { collectNameWarnings } from '@wallarm-org/behaviors/testing';
-
-const drain = collectNameWarnings();
-const later = globalThis.setTimeout;
-
-afterEach(async () => {
-  await new Promise(resolve => later(resolve));
-  const warnings = drain();
-  cleanup();
-  expect(warnings).toEqual([]);
-});
-```
-
 ## Break it on purpose
 
 For each key behavior of a new component, break it (return early, skip a `register`, drop an attribute), run the tests, confirm one fails, then restore the file. A test that still passes is testing nothing. Report how many breaks your tests caught. When a page uses the component, break the page too, like a Back button that no longer moves focus, or the component's name.
@@ -117,14 +97,24 @@ For a composite widget, test both arrow directions, that exactly one item is tab
 
 ## jsdom
 
-`mount` fills what jsdom lacks itself. A test that renders parts with React needs a setup file: the stubs below before anything opens, and Testing Library's `cleanup` after each test, which rstest doesn't run by itself (without it, the next test still sees the last one's DOM). Register it in `rstest.config.ts` with `testEnvironment: 'jsdom'` and `setupFiles: ['./src/setup.ts']`:
+`mount` fills what jsdom lacks itself. A test that renders parts with React needs one setup file. It fails a test that left a development warning (`WDS-B…`: a part with no name, an event that doesn't fit its reason), runs Testing Library's `cleanup`, which rstest doesn't by itself, and stubs what jsdom lacks. Register it in `rstest.config.ts` with `testEnvironment: 'jsdom'` and `setupFiles: ['./src/setup.ts']`:
 
 ```ts
 // src/setup.ts
-import { afterEach } from '@rstest/core';
+import { afterEach, expect } from '@rstest/core';
 import { cleanup } from '@testing-library/react';
+import { collectNameWarnings } from '@wallarm-org/behaviors/testing';
 
-afterEach(cleanup);
+const drain = collectNameWarnings();
+const later = globalThis.setTimeout;
+
+afterEach(async () => {
+  // The name check runs a task after mount: wait one before unmounting.
+  await new Promise(resolve => later(resolve));
+  const warnings = drain();
+  cleanup();
+  expect(warnings).toEqual([]);
+});
 
 Element.prototype.getAnimations ??= () => [];
 Element.prototype.scrollIntoView ??= () => undefined;
@@ -135,6 +125,8 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 ```
+
+**Who caused a change.** Testing Library and `user-event` send events the browser doesn't trust, so `details.source` reads `'programmatic'`. To assert `'mouse'` or `'keyboard'` on a React component, press with `click(el)` or `keys(document, ['ArrowRight'])` from `@wallarm-org/behaviors/testing`, inside `act`.
 
 Some state arrives a moment after a render or an event, like an icon button's name from its tooltip, or focus moving into a menu that opened on a press: wait with `await settle()` from `@wallarm-org/behaviors/testing` (inside `act` in React), or query with `findByRole`. Pin the platform for shortcut labels with `setPlatform('apple' | 'other')`.
 

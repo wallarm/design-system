@@ -42,7 +42,7 @@ A primitive's `agent` key is the whole surface ([Define a Primitive](define-a-pr
 
 - `actions` — what an agent may do, each an adapter over `api`: `setValue: (api, value: string) => api.selection.set([value])`. Controlled keys also get `set<Key>` from the option schema, checked against the option's kind.
 - `read(state, api)` — extra state it may read; `items(api, state)` — the options of a list.
-- `closed: true` — it opens before an agent acts inside (a select, a menu); `reveals: true` — opening it shows other components (an overlay's content); `shown(state)` — whether it's showing now.
+- `closed: true` — its value is always one of its items (a select, a radio group), so the bridge refuses a name that isn't one; `reveals: true` — its closed items hide other components (tabs, accordion sections), which a step can open first; `shown(state)` — whether it's showing now.
 - `secret: true` — its value never reaches the model (a password); `commitsItself: true` — it fires its own commit, like an OTP input when its last cell fills.
 
 The root's accessible name is the component's label, so name every component: an unnamed one is an agent's guess.

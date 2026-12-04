@@ -45,8 +45,9 @@ const sections: Record<Exclude<PrimitiveSection, 'schema'>, (p: PrimitiveDoc) =>
     p.agent
       ? [
           `Actions: ${p.agent.actions.map(code).join(', ') || 'none'}.`,
-          p.agent.closed && 'Closed by default: the agent opens it before acting inside.',
-          p.agent.reveals && 'Acting on it reveals content the agent then sees.',
+          p.agent.closed && 'Its value is always one of its items.',
+          p.agent.reveals &&
+            'Its closed items hide other components, which the agent can open first.',
           p.agent.secret && 'Its value is redacted from snapshots.',
         ]
           .filter(Boolean)

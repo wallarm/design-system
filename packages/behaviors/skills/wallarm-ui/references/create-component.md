@@ -6,7 +6,7 @@ A component DS doesn't have is one primitive, written once with `definePrimitive
 ## Read first
 
 1. **Does DS have it, or most of it?** `search_component` on the DS MCP. A DS component, or one composed from DS components, beats a new one.
-2. **Does behaviors have the primitive?** `node_modules/@wallarm-org/behaviors/docs/llms.txt` lists every primitive and behavior. A primitive's page, like `docs/primitives/listbox.md`, lists its parts, `data-slot`s, state attributes, options and reasons. If one covers part of what you build, render its parts or compose its behaviors rather than rewriting them.
+2. **Does behaviors have the primitive?** `node_modules/@wallarm-org/behaviors/docs/llms.txt` lists every primitive and behavior. A primitive's page, like `docs/primitives/listbox.md`, lists its parts, `data-slot`s, state attributes, options and reasons. If one covers part of what you build, render its parts or compose its behaviors rather than rewriting them. Write a primitive of your own only when the value or the states don't fit: a rating isn't `radioGroup`, since every star up to the checked one is filled.
 3. **The guides**, in this order: [Build a Component](../../../docs/guides/build-a-component.md) (the whole path on a rating, the template to copy), [Define a Primitive](../../../docs/guides/define-a-primitive.md) (each piece of `definePrimitive`), [Compose Behaviors](../../../docs/guides/compose-behaviors.md) (which behavior does which job), and, if anything opens, [Overlays from Other Code](../../../docs/guides/overlays-from-other-code.md). [Customize a Behavior](../../../docs/guides/customize-a-behavior.md) changes one rule of an existing primitive without forking it.
 4. **The types.** Every export has TSDoc in `node_modules/@wallarm-org/behaviors/dist/**/*.d.ts`. Don't read `dist/*.js`.
 
@@ -33,7 +33,7 @@ Pick the WAI-ARIA pattern from the Authoring Practices and write down its roles,
 import { type ChangeDetails, createChange, definePrimitive, slotProps } from '@wallarm-org/behaviors';
 ```
 
-- **Options:** controlled keys as `<key>`, `default<Key>` and `on<Key>Change(value, details: ChangeDetails<Reason>)`, with `controlled: ['<key>']` and the option schema in `options` (`'string'`, `'number'`, `'boolean'`…).
+- **Options:** controlled keys as `<key>`, `default<Key>` and `on<Key>Change(value, details: ChangeDetails<Reason>)`, with the option schema in `options` (`'string'`, `'number'`, `'boolean'`…). `open`, `value` and `checked` are controlled keys by default; any other key needs `controlled: ['<key>']`, which replaces that default.
 - **State:** `state(options)` reads the default; `sync(options)` copies render-time options into state, or they're silently ignored.
 - **Changes:** `api` builds `change` with `createChange(ctx)`, and every change a person sees goes through it with a reason. Reasons are one named union per callback (`RatingReason`); reuse the shared words (`item-press`, `list-navigation`, `trigger-press`, `escape`, `outside-press`) before inventing one.
 - **Slots:** each slot declares its `role`, and a focusable role its `focus`. `attrs` returns ARIA and `data-*` (pure, server safe), `press` handles activation, `on` other events, `bind` anything that touches the DOM (return a cleanup). Slot props are declared with `slotProps<{ value: string }>({ value: true })`. A `press` on a part that isn't a button hears only clicks: handle Space and Enter in `on.keydown`.
@@ -57,7 +57,7 @@ import { createParts } from '@wallarm-org/behaviors/react';
 `createParts(primitive, { root: 'div', item: 'button' })` returns `Root` and one part per slot, typed from the primitive: the Root takes the options as props, each other part its slot's props. Write a part of your own with `usePart` only when it renders something the slot can't, like a list from data; `useNearest(primitive)` reads the nearest instance. The component only renders: no key handlers, focus moves, ARIA or `data-slot` in it. Then:
 
 - the root takes `data-testid`, and each part gets `{testId}--{slot}`; repeated parts all derive the same one, so pass each its key yourself (`{testId}--star-3`);
-- every other prop spreads onto the root or the real interactive part, never filtered;
+- every other prop spreads onto the root or the real interactive part, never filtered, and the consumer's `className` merges after yours with `cn`;
 - the class strings come from the recipes, in one `classes.ts` ([styles.md](styles.md)).
 
 ## 5. Compose what exists
