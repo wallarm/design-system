@@ -195,6 +195,14 @@ export interface SlotBehavior<S, A, Pub = unknown, P = unknown> {
   props?: SlotProps<P>;
   present?(state: S, view: SlotView<A, PropsOf<P>>): boolean;
   attrs?(state: S, view: SlotView<A, PropsOf<P>>): Attrs;
+  /**
+   * Everything `attrs` and `present` read besides the part's own props and ids, as one string: the
+   * state, and what they read through `view.api`. While it stays the same, a part keeps its last
+   * attributes, so a change in a long list computes only the items it touches. Optional; one string
+   * must never stand for two results.
+   * @experimental
+   */
+  reads?(state: S, view: SlotView<A, PropsOf<P>>): string;
   state?(state: S, view: SlotView<A, PropsOf<P>>): Pub;
   press?(ctx: SlotEventContext<S, A, PropsOf<P>>, event?: Event): void;
   on?: {

@@ -301,6 +301,7 @@ function itemSlot<P extends ItemProps>(
         'aria-keyshortcuts': shortcutAttr(own(view).shortcut, state.apple),
       };
     },
+    reads: (state, view) => `${state.highlighted === own(view).value},${state.apple}`,
     on: {
       pointermove: (event, ctx) => {
         const { value, disabled } = own(ctx);

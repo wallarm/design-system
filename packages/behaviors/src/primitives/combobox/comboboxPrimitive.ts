@@ -60,6 +60,7 @@ import {
   listId,
   listPart,
   optionGroupPart,
+  optionReads,
   optionSeparatorPart,
   positionAttrs,
   registerItem,
@@ -1561,6 +1562,11 @@ export const combobox = definePrimitive({
           'data-disabled': disabled ? '' : undefined,
           'data-highlighted': state.highlighted === key ? '' : undefined,
         };
+      },
+      reads: (state, { api, key, props }) => {
+        const own = String(key);
+        const { selected, maxReached } = itemState(own, props, api, state);
+        return `${optionReads(state, own, props, api.listbox)},${selected},${maxReached}`;
       },
       on: {
         pointerdown: keepFocus,

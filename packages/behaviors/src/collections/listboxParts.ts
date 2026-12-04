@@ -51,6 +51,20 @@ function positionAttrs(index: number | undefined, listbox: Listbox) {
   };
 }
 
+// Ours: what an option's attributes read besides its own props (`SlotDefinition.reads`).
+const optionReads = (
+  state: { highlighted: string | null; focusInList: boolean },
+  key: string,
+  props: ItemMeta,
+  listbox: Listbox,
+) =>
+  [
+    state.highlighted === key,
+    state.focusInList,
+    listbox.matches(key, props),
+    props.index === undefined ? '' : listbox.entries().length,
+  ].join();
+
 // The props an item registers with.
 type ItemProps = {
   value: string;
@@ -332,6 +346,7 @@ export {
   listId,
   listPart,
   optionGroupPart,
+  optionReads,
   optionSeparatorPart,
   positionAttrs,
   registerItem,

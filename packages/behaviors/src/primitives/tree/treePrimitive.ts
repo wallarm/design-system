@@ -511,6 +511,24 @@ export const tree = definePrimitive({
           'aria-setsize': size,
         };
       },
+      reads: (state, view) => {
+        const key = String(view.key);
+        const { branch, disabled } = view.api.flags(state, key, view.props);
+        const shape = state.items && view.api.collection(state.items);
+        const place = shape?.position(key);
+        return [
+          state.disabled,
+          state.selectable,
+          branch,
+          disabled,
+          state.expanded.includes(key),
+          isOn(state, key),
+          view.api.roving.tabIndex(state.stop, key, state.disabled || disabled),
+          shape?.level(key),
+          place?.index,
+          place?.size,
+        ].join();
+      },
       on: {
         click: (event, ctx) => {
           // Clicks in the subtree bubble here; only one on this item's own row presses it.

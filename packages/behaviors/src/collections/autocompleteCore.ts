@@ -24,7 +24,7 @@ import type { Listbox, ListFilter } from './listboxEngine';
 import { createFilteredListbox } from './listboxFilter';
 import { listStep } from './listboxKeyboard';
 import { keepListing, type Listing } from './listboxListing';
-import { positionAttrs, registerItem } from './listboxParts';
+import { optionReads, positionAttrs, registerItem } from './listboxParts';
 import { announceResults, type ListAnnouncement, matchMode } from './listboxSearch';
 import type { ListData } from './listData';
 
@@ -461,6 +461,7 @@ function optionPart<State extends AutocompleteCoreState, Api extends CoreApi>() 
         'data-disabled': props.disabled ? '' : undefined,
       };
     },
+    reads: (state, { api, key, props }) => optionReads(state, String(key), props, api.listbox),
     on: {
       pointerdown: keepFocus,
       mousedown: keepFocus,

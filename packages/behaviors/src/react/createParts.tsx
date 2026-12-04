@@ -164,6 +164,22 @@ function shallowEqual(a: object, b: object) {
   );
 }
 
+/**
+ * Keeps a part's last snapshot while all it was made from is the same (`SlotDefinition.reads`).
+ * Only a memo, so a render React throws away may write it too.
+ */
+function lastSnapshot() {
+  let from: unknown[] = [];
+  let snapshot = HIDDEN;
+  return (next: unknown[], read: () => string) => {
+    if (!shallowEqual(from, next)) {
+      snapshot = read();
+      from = next;
+    }
+    return snapshot;
+  };
+}
+
 /** Option props of the root: each state key, its `default<Key>` and its `on<Key>Change`. */
 function isOption(prop: string, state: object) {
   const key = prop.replace(
@@ -276,10 +292,15 @@ function useSlot<O, S, A>(
   });
 
   // A string snapshot: equal attrs compare equal, so unrelated store changes skip this part.
+  const [keep] = useState(lastSnapshot);
   const getSnapshot = () => {
     const state = readState(primitive, store.get(), options);
-    if (def.present?.(state, view) === false) return HIDDEN;
-    return JSON.stringify(slotAttrs(part.name, slot, def, state, view, rest, part.dataSlot));
+    const read = () =>
+      def.present?.(state, view) === false
+        ? HIDDEN
+        : JSON.stringify(slotAttrs(part.name, slot, def, state, view, rest, part.dataSlot));
+    const reads = def.reads?.(state, view);
+    return reads === undefined ? read() : keep([reads, key, props, rest, options], read);
   };
   const snapshot = useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot);
   // A watched value: a change re-renders the part, so `update` runs after its commit.
