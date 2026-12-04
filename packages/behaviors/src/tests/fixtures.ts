@@ -42,6 +42,7 @@ import {
   tooltip,
   tour,
   tree,
+  triggerMenu,
 } from '../index';
 import { fixture, type PrimitiveFixture } from '../testing/fixture';
 
@@ -261,5 +262,10 @@ export const FIXTURES: Record<string, PrimitiveFixture> = {
     {},
     '<root aria-label="Files"><item value="src" branch><row value="src" branch>src</row><group value="src" branch><item value="index" parent="src"><row value="index">index.ts</row></item></group></item><item value="docs"><row value="docs">docs</row></item></root>',
     HORIZONTAL,
+  ),
+  triggerMenu: fixture(
+    triggerMenu,
+    { triggers: [{ char: '/' }] },
+    '<root><input aria-label="Message"></input><content><list></list></content></root>',
   ),
 };

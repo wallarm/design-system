@@ -10,6 +10,8 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   'arrow-left': ['KeyboardEvent'],
   'anchor-hidden': [],
   'aspect-ratio-change': [],
+  // Ours: a trigger menu's Home or End, or a caret its editor reported moving (no event).
+  'caret-move': ['KeyboardEvent'],
   'clear-press': ['MouseEvent', 'KeyboardEvent'],
   close: [],
   'close-press': ['MouseEvent', 'KeyboardEvent', 'SubmitEvent'],

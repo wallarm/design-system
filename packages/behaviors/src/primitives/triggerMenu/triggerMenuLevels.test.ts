@@ -7,14 +7,12 @@ import type {
   TextRange,
   TokenInsert,
 } from '../../text/textEditor';
-import {
-  argumentOf,
-  createTriggerLevels,
-  type TriggerDefinition,
-  type TriggerLevel,
-  type TriggerMenuData,
-  type TriggerMenuOptions,
-} from './triggerMenuLevels';
+import { argumentOf, createTriggerLevels, type TriggerLevel } from './triggerMenuLevels';
+import type {
+  TriggerDefinition,
+  TriggerMenuData,
+  TriggerMenuOptions,
+} from './triggerMenuPrimitive';
 import { createTriggerSelect } from './triggerMenuSelect';
 
 // A text editor in memory: a token is one U+FFFC, and the caret follows every edit.

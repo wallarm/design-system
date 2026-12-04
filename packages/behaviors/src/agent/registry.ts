@@ -296,7 +296,9 @@ function remember(entry: Entry, parts: Bound[]): void {
   // A name given through one keyed part, like a resizable's handle, can't be
   // read while every part is hidden, as in a closed tab: the last one stays.
   const hidden = parts.every(part => part.el.closest('[hidden]'));
-  entry.label = componentLabel(parts) ?? (hidden ? entry.label : undefined);
+  entry.label =
+    componentLabel(parts, editorFieldOf(entry.component, entry.instance.deref())) ??
+    (hidden ? entry.label : undefined);
   entry.row = rowOf(parts);
   entry.secret ||=
     isSecret(elements) ||
@@ -347,8 +349,20 @@ function ownParts<Each extends Pick<Bound, 'key' | 'slot' | 'props'>>(parts: Eac
   );
 }
 
+// A trigger menu's editor isn't one of its parts, so it names the menu as a field would (54187a73).
+// Ours: only the trigger menu, whose `internal.editor` is read (no web field control here).
+function editorFieldOf(component: string, instance: AnyInstance | undefined): Element | undefined {
+  if (component !== 'trigger-menu') {
+    return undefined;
+  }
+  const field = (
+    instance?.api as { internal?: { editor?: () => { element?: HTMLElement } | undefined } }
+  )?.internal?.editor?.()?.element;
+  return field?.matches('input, textarea') && !isOffLimits([field]) ? field : undefined;
+}
+
 // Ours: the slots are ours (bridge.md §2): a field's `label`, tabs' and accordion items' `trigger`.
-function componentLabel(all: Bound[]): string | undefined {
+function componentLabel(all: Bound[], editorField?: Element): string | undefined {
   // Ours: a keyless part inside a keyed one is that item's, like an accordion item's heading
   // (keyless parts of one slot share one registry entry), so it never names the component.
   const parts = all.filter(
@@ -379,10 +393,11 @@ function componentLabel(all: Bound[]): string | undefined {
   // Then its field's name, like a date picker's input labelled "Due date",
   // before a heading that changes with what it shows, like "November 2026",
   // and a step button before it. Not a search field in its popup, which comes and goes.
-  const input = parts.find(
-    part =>
-      part.slot === 'input' || (part.slot === 'control' && part.el.matches('input, textarea')),
-  )?.el;
+  const input =
+    parts.find(
+      part =>
+        part.slot === 'input' || (part.slot === 'control' && part.el.matches('input, textarea')),
+    )?.el ?? editorField;
   const popup = parts.find(part => part.slot === 'content')?.el;
   const field = input && !popup?.contains(input) && nameOf(input);
   if (field) {
@@ -687,6 +702,7 @@ export {
   commitStep,
   componentLabel,
   type Entry,
+  editorFieldOf,
   elementsOf,
   entries,
   install,

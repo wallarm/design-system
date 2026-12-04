@@ -1,14 +1,14 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
+// A "select all" option for lists with `multiple`. It selects every item that
+// matches what's typed and can be chosen, in its group or in the whole list,
+// and unselects them once they all are. It reads as checked, unchecked or
+// indeterminate, like a checkbox over the items.
 // Ours: a plain slot definition for our `definePrimitive` (no `selectAllFeature`: the component's
 // `choose` applies `toggledAll` itself); the part takes its group as `group` (from `group.id`) and
 // builds its key with `selectAllKey`; its id is `view.id('select-all', group)` (`selectAllId`);
 // `data-highlighted` is an attr (no `live`); its state is `{ checked, disabled }` with `checked`
 // `'mixed'` for some (R339), not upstream's `checked`/`indeterminate`/`highlighted`, and the
 // checkbox-like `data-checked`/`data-unchecked`/`data-indeterminate` are written inline.
-// A "select all" option for lists with `multiple`. It selects every item that
-// matches what's typed and can be chosen, in its group or in the whole list,
-// and unselects them once they all are. It reads as checked, unchecked or
-// indeterminate, like a checkbox over the items.
 import { slotProps } from '../kernel/definePrimitive';
 import type { SlotDefinition } from '../kernel/types';
 import { textOf } from '../text/typeahead';
