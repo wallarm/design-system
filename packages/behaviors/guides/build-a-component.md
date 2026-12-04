@@ -131,11 +131,11 @@ export const starClasses = cn(
   buttonRecipe({ variant: 'ghost', color: 'neutral' }),
   // Hollow or filled, so a star never relies on color alone.
   "text-lg text-icon-secondary before:content-['☆']",
-  "data-[state=on]:text-icon-warning data-[state=on]:before:content-['★']",
+  "data-[state=on]:text-text-warning data-[state=on]:before:content-['★']",
 );
 ```
 
-States come from the primitive's `data-*` attributes (`data-state`, `data-disabled`, `data-orientation`): style them with `data-[state=on]:` variants, never with props. The button recipes style a native `disabled`, so the star's slot sets it. Both stars are text because the design system's `Star` icon is an outline with no filled version, and a pair from one font matches in size; when it has both, import them from `@wallarm-org/design-system/icons`.
+States come from the primitive's `data-*` attributes (`data-state`, `data-disabled`, `data-orientation`): style them with `data-[state=on]:` variants, never with props. The button recipes style a native `disabled`, so the star's slot sets it. The filled star is `text-text-warning` because `text-icon-warning` falls under 3:1 on the button's hover fill. Both stars are text because the design system's `Star` icon is an outline with no filled version, and a pair from one font matches in size; when it has both, import them from `@wallarm-org/design-system/icons`.
 
 ## 4. Render It
 

@@ -12,7 +12,7 @@ The DS guideline "Custom components" is the full list: the stylesheet setup, whi
 
 ## The stylesheet
 
-The app's global stylesheet, like `src/styles.css`, imported once by the app's entry (write both if the app has none, or your component renders unstyled):
+The app's global stylesheet, like `src/styles.css`, imported once by the app's entry, the file its bundler starts from. If the app has no global stylesheet, write it, or your component renders unstyled. If it has no entry, don't invent one: say in your report that the stylesheet must be imported.
 
 ```css
 @import '@wallarm-org/behaviors/layer.css';
@@ -61,5 +61,6 @@ export const pickerTrigger = cn(
 
 - Text needs 4.5:1 against what's behind it, and 3:1 when it's large (WCAG 1.4.3). That includes placeholders and text over fills, gradients or images.
 - Control edges, focus indicators and state fills need 3:1 (WCAG 1.4.11).
+- On a hover or pressed fill, the light theme's `text-icon-warning`, `text-icon-success` and `text-icon-brand` fall under 3:1. On a pressable control use `text-text-warning` for warning, and `text-icon-secondary` with a shape or a word for the other two.
 - A state reads on its own: selected, invalid or disabled never relies on color alone.
 - jsdom can't measure color. Check contrast in a real browser, in light and dark themes and in every state a person can reach: hover, focus, selected, disabled, open, invalid. Read the colors that are painted, after animations finish.

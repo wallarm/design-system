@@ -54,6 +54,7 @@ Recipes by role, from `@wallarm-org/design-system/recipes`. Colors, radius, spac
 - Contrast:
   - Text needs 4.5:1, or 3:1 when large.
   - Edges, focus rings and state fills need 3:1 against what is next to them.
+  - On a pressable control, `text-icon-warning`, `-success` and `-brand` fall under 3:1 on hover. Use `text-text-warning`, or `text-icon-secondary` with a shape or word.
   - A state reads on its own: selected, invalid or disabled never relies on color alone.
   - jsdom can't measure contrast. Check it in a browser.
 - Don'ts:

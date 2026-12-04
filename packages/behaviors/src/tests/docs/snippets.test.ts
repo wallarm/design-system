@@ -38,6 +38,15 @@ interface Snippet {
 
 const guideText = (topic: string) => readFileSync(join(GUIDES, `${topic}.md`), 'utf8');
 
+/** Every guide and skill reference. */
+function agentTexts(): string[] {
+  const skill = join(ROOT, 'skills/wallarm-ui/references');
+  return [
+    ...TOPICS.map(topic => guideText(topic)),
+    ...readdirSync(skill).map(name => readFileSync(join(skill, name), 'utf8')),
+  ];
+}
+
 /** The fenced `ts`/`tsx` blocks of a guide, in order. */
 function snippetsOf(guide: string, text: string): Snippet[] {
   return [...text.matchAll(/^```(tsx?)([^\n]*)\n([\s\S]*?)^```/gm)].map((m, index) => ({
@@ -70,14 +79,18 @@ describe('guides', () => {
   // buttonBaseRecipe has no defaults and takes its display from `fullWidth`: a call without it
   // leaves the button inline-block, so its gap and centering don't apply (DS ButtonBase passes false).
   it('every buttonBaseRecipe call in the guides and the skill passes fullWidth', () => {
-    const skill = join(ROOT, 'skills/wallarm-ui/references');
-    const texts = [
-      ...TOPICS.map(topic => guideText(topic)),
-      ...readdirSync(skill).map(name => readFileSync(join(skill, name), 'utf8')),
-    ];
-    const calls = texts.flatMap(text => text.match(/buttonBaseRecipe\(\{[^}]*\}\)/g) ?? []);
+    const calls = agentTexts().flatMap(text => text.match(/buttonBaseRecipe\(\{[^}]*\}\)/g) ?? []);
     expect(calls.length).toBeGreaterThan(0);
     expect(calls.filter(call => !call.includes('fullWidth'))).toEqual([]);
+  });
+
+  // Under 3:1 on the light theme's hover and pressed fills (measured in a browser).
+  it('no snippet that styles a button uses an icon ink that fades on hover', () => {
+    const buttons = agentTexts()
+      .flatMap(text => snippetsOf('', text))
+      .filter(({ code }) => code.includes('buttonRecipe('));
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const { code } of buttons) expect(code).not.toMatch(/text-icon-(warning|success|brand)/);
   });
 
   it('build-a-component ends with a data-testid cascade, data-analytics-id and checkComponent', () => {
