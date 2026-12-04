@@ -1,13 +1,15 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // The agent bridge on lists and popups through their `agent` keys: select, tree, tabs,
-// accordion, listbox, radio group, toggle group, menu, popover and pagination. Ours: React parts
+// accordion, listbox, radio group, toggle group, menu, popover, pagination and combobox
+// (75c3588f, 7cfedda2). Ours: React parts
 // stand in for `bind`, a component's state is read back through `snapshot` or its callbacks, and
 // item values are strings, so the object-valued cases are left out.
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ComponentProps, type ReactNode, useEffect, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render } from '@testing-library/react';
 import * as Accordion from '../react/parts/accordion/Accordion';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
+import * as Combobox from '../react/parts/combobox/Combobox';
 import * as Listbox from '../react/parts/listbox/Listbox';
 import * as Menu from '../react/parts/menu/Menu';
 import * as Pagination from '../react/parts/pagination/Pagination';
@@ -875,5 +877,199 @@ describe('agent query', () => {
       use: 'query',
       actions: [],
     });
+  });
+
+  // A combobox labelled `label`, its input bound, as upstream's `mountCombobox`.
+  function Combo(props: ComponentProps<typeof Combobox.Root> & { label: string }) {
+    const { label, ...root } = props;
+    return (
+      <Combobox.Root {...root}>
+        <Combobox.Input aria-label={label} />
+        <Combobox.Content>
+          <Combobox.List>{props.children}</Combobox.List>
+        </Combobox.Content>
+      </Combobox.Root>
+    );
+  }
+  const heldBy = (agent: Agent, label: string) =>
+    (stateOf(agent, label) as { value?: unknown } | undefined)?.value;
+  const step = async (agent: Agent, ref: string, args: unknown[]) => {
+    let outcome: Awaited<ReturnType<Agent['act']>> | undefined;
+    await act(async () => {
+      outcome = await agent.act({ steps: [{ ref, action: 'setValue', args }] });
+    });
+    return outcome as Awaited<ReturnType<Agent['act']>>;
+  };
+  const regions = [
+    { value: 'fra', label: 'Frankfurt' },
+    { value: 'sin', label: 'Singapore' },
+  ];
+
+  it("a combobox refuses a value that isn't in its list, unless it allows custom values", async () => {
+    const agent = createAgent();
+    render(
+      <>
+        <Combo label='Region' items={regions} />
+        <Combo label='City' items={regions} allowCustomValue />
+        <Combo label='Stops' items={regions} multiple defaultValue={['ber']} />
+      </>,
+    );
+    await settle();
+    const refused = await step(agent, 'Region', ['Tokyo']);
+    expect(refused.error?.message).toMatch(
+      /^No item "Tokyo" in Region \(c\d+\)\. Its items: Frankfurt, Singapore\.$/,
+    );
+    expect(heldBy(agent, 'Region')).toBeNull();
+    const custom = await step(agent, 'City', ['Tokyo']);
+    expect(custom.ok, custom.error?.message).toBe(true);
+    expect(heldBy(agent, 'City')).toBe('Tokyo');
+    const kept = await step(agent, 'Stops', [['ber', 'sin']]);
+    expect(kept.ok, kept.error?.message).toBe(true);
+    expect(heldBy(agent, 'Stops')).toEqual(['ber', 'sin']);
+    const unknown = await step(agent, 'Stops', [['ber', 'tok']]);
+    expect(unknown.error?.message).toMatch(/^No item "tok" in Stops/);
+  });
+
+  it('a combobox takes an item it shows while its query is empty, by its value or its label', async () => {
+    const agent = createAgent();
+    render(
+      <Combo
+        label='Region'
+        items={[{ value: 'fra', label: 'Frankfurt' }]}
+        emptyItems={[
+          { value: 'fra', label: 'Frankfurt' },
+          { value: 'tok', label: 'Tokyo' },
+        ]}
+      />,
+    );
+    await settle();
+    const [found] = (await agent.query({ within: 'Region' })) as AgentComponent[];
+    expect(found?.items).toEqual([
+      { value: 'fra', label: 'Frankfurt' },
+      { value: 'tok', label: 'Tokyo' },
+    ]);
+    for (const text of ['tok', 'fra', 'Tokyo']) {
+      const outcome = await step(agent, 'Region', [text]);
+      expect(outcome.ok, outcome.error?.message).toBe(true);
+    }
+    expect(heldBy(agent, 'Region')).toBe('tok');
+  });
+
+  it('a combobox or select whose data has no items refuses any value', async () => {
+    const agent = createAgent();
+    render(
+      <>
+        <Combo label='Region' items={[]} filter={false} />
+        <Combo label='Stops' items={[]} multiple />
+        <Region label='Plan' items={[]} />
+      </>,
+    );
+    await settle();
+    for (const [ref, value] of [
+      ['Region', 'Tokyo'],
+      ['Stops', ['tok']],
+      ['Plan', 'Pro'],
+    ] as const) {
+      const outcome = await step(agent, ref, [value]);
+      expect(outcome.error?.message).toMatch(new RegExp(`^No item "${value}" in ${ref} `));
+    }
+    expect(heldBy(agent, 'Region')).toBeNull();
+    expect(heldBy(agent, 'Stops')).toEqual([]);
+  });
+
+  it('a combobox that renders its own items and shows none refuses a value, unless it allows custom values', async () => {
+    const agent = createAgent();
+    render(
+      <>
+        <Combo label='Region' defaultOpen />
+        <Combo label='Stops' defaultOpen multiple />
+        <Combo label='City' defaultOpen allowCustomValue />
+      </>,
+    );
+    await settle();
+    const refused = await step(agent, 'Region', ['Tokyo']);
+    expect(refused.error?.message).toMatch(
+      /^No item "Tokyo" in Region \(c\d+\)\. Its items: none\.$/,
+    );
+    expect(heldBy(agent, 'Region')).toBeNull();
+    const list = await step(agent, 'Stops', [['tok']]);
+    expect(list.error?.message).toMatch(/^No item "tok" in Stops /);
+    expect(heldBy(agent, 'Stops')).toEqual([]);
+    const taken = await step(agent, 'City', ['Tokyo']);
+    expect(taken.ok, taken.error?.message).toBe(true);
+    expect(heldBy(agent, 'City')).toBe('Tokyo');
+  });
+
+  it('a combobox takes the value it holds, even one its list no longer has', async () => {
+    const agent = createAgent();
+    const onValueChange = rs.fn();
+    render(
+      <Combo
+        label='Region'
+        items={[{ value: 'fra', label: 'Frankfurt' }]}
+        defaultValue='ber'
+        onValueChange={onValueChange}
+      />,
+    );
+    await settle();
+    const outcome = await step(agent, 'Region', ['ber']);
+    expect(outcome.ok, outcome.error?.message).toBe(true);
+    expect(heldBy(agent, 'Region')).toBe('ber');
+    const other = await step(agent, 'Region', ['tok']);
+    expect(other.error?.message).toMatch(/^No item "tok" in Region/);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  // Ours (R352): the agent's items are the unfiltered list, and a label picks its item.
+  it('an agent picks a combobox item by label, and a label not in the list is refused', async () => {
+    const agent = createAgent();
+    const onValueChange = rs.fn();
+    render(<Combo label='Region' items={regions} onValueChange={onValueChange} />);
+    await settle();
+    const picked = await step(agent, 'Region', ['Singapore']);
+    expect(picked.ok, picked.error?.message).toBe(true);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      'sin',
+      expect.objectContaining({ source: 'agent', reason: 'imperative' }),
+    );
+    const refused = await step(agent, 'Region', ['Lisbon']);
+    expect(refused.error?.message).toMatch(/^No item "Lisbon" in Region/);
+    expect(heldBy(agent, 'Region')).toBe('sin');
+  });
+
+  it('an item the current query filters out is accepted', async () => {
+    const agent = createAgent();
+    render(<Combo label='Region' items={regions} defaultQuery='fra' />);
+    await settle();
+    let query: unknown;
+    await act(async () => {
+      query = await agent.act({ steps: [{ ref: 'Region', action: 'setQuery', args: ['fra'] }] });
+    });
+    expect(query).toMatchObject({ ok: true });
+    const outcome = await step(agent, 'Region', ['Singapore']);
+    expect(outcome.ok, outcome.error?.message).toBe(true);
+    expect(heldBy(agent, 'Region')).toBe('sin');
+  });
+
+  it('free text is accepted with allowCustomValue', async () => {
+    const agent = createAgent();
+    render(<Combo label='City' items={regions} allowCustomValue />);
+    await settle();
+    const outcome = await step(agent, 'City', ['Lisbon']);
+    expect(outcome.ok, outcome.error?.message).toBe(true);
+    expect(heldBy(agent, 'City')).toBe('Lisbon');
+  });
+
+  it('a held value whose item left is accepted', async () => {
+    const agent = createAgent();
+    const { rerender } = render(<Combo label='Region' items={regions} defaultValue='sin' />);
+    await settle();
+    rerender(
+      <Combo label='Region' items={[regions[0] as (typeof regions)[0]]} defaultValue='sin' />,
+    );
+    await settle();
+    const outcome = await step(agent, 'Region', ['sin']);
+    expect(outcome.ok, outcome.error?.message).toBe(true);
+    expect(heldBy(agent, 'Region')).toBe('sin');
   });
 });

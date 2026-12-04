@@ -54,6 +54,8 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   'remove-press': ['MouseEvent', 'KeyboardEvent'],
   // The form's `reset` event (UI SDK's reset carries none).
   reset: ['Event'],
+  // A browser restoring a form control's saved value.
+  restore: [],
   scroll: ['Event'],
   'select-all': ['KeyboardEvent'],
   shortcut: ['KeyboardEvent'],

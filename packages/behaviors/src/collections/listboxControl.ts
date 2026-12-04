@@ -39,7 +39,8 @@ type ListControlOptions = {
   filter?: ListFilter | 'fuzzy';
   status?: AsyncOptionsStatus;
   loop?: boolean;
-  onHighlight?: (value: unknown, details: ListHighlightDetails) => void;
+  // Method syntax, so a component's own value type fits (bivariant).
+  onHighlight?(value: unknown, details: ListHighlightDetails): void;
   onLoadMore?: () => void;
 };
 
