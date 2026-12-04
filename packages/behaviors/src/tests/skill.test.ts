@@ -131,6 +131,17 @@ describe('the wallarm-ui skill', () => {
     expect(readFileSync(join(link, 'SKILL.md'), 'utf8')).toBe(text('SKILL.md'));
   });
 
+  it('no page claims repeated parts get their key in the test id automatically', () => {
+    const pages = [
+      ...files.map(text),
+      readFileSync(join(PKG, 'guides/build-a-component.md'), 'utf8'),
+    ];
+    for (const md of pages) expect(md).not.toMatch(/plus its key when repeated/);
+    for (const rel of ['SKILL.md', 'references/create-component.md']) {
+      expect(text(rel), rel).toContain('pass each its key yourself (`{testId}--star-3`)');
+    }
+  });
+
   it('styles.md names the offline guideline path next to the MCP route', () => {
     expect(text('references/styles.md')).toContain(GUIDELINE);
     expect(text('references/styles.md')).toContain("get_guideline({ slug: 'custom-components' })");
