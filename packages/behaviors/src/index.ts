@@ -322,7 +322,8 @@ export {
   type SlotsOf,
   slotProps,
 } from './kernel/definePrimitive';
-export { DEV_CODES, type DevChange, type DevCode } from './kernel/dev';
+export type { DevChange } from './kernel/dev';
+export { DEV_CODES, type DevCode } from './kernel/devCodes';
 export { createCommit, dispatch, notify } from './kernel/dispatch';
 export { type ComposingEvent, isComposing } from './kernel/events';
 export { type Ids, partId } from './kernel/ids';

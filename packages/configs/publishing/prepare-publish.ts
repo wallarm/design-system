@@ -2,6 +2,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { rewriteImports } from './rewrite-imports.ts';
 
 interface PackageJson {
   exports?: Record<string, any>;
@@ -113,6 +114,12 @@ function prepareForPublish(): void {
     if (packageJson.exports) {
       packageJson.exports = cleanExports(packageJson.exports);
       console.log('📦 Removed development exports');
+    }
+
+    // Point subpath imports (`#dev`) at the built files
+    if (packageJson.imports) {
+      packageJson.imports = rewriteImports(packageJson.imports);
+      console.log('📦 Rewrote imports to dist');
     }
 
     // Remove src from files if present (only dist should be published)

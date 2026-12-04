@@ -1,3 +1,4 @@
+import { DEV } from '#dev';
 import { insideActiveTrap, trapFocus } from '../../behaviors/focusTrap';
 import { type Layer, pushLayer } from '../../behaviors/layers';
 import {
@@ -8,7 +9,6 @@ import {
 } from '../../behaviors/position';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
-import { DEV } from '../../kernel/dev';
 import { mounted } from '../../kernel/mounted';
 import type { ChangeDetails, Store } from '../../kernel/types';
 import { contentUpdate, presenceUpdate, stopExit, whileOpen } from '../overlay';

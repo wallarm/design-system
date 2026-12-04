@@ -1,5 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // The content keymap comes from the menu primitive's port of UI SDK `onKeyDown` (menu-api.ts).
+
+import { DEV, devWarn } from '#dev';
 import { announce } from '../../behaviors/announce';
 import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
 import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
@@ -10,7 +12,6 @@ import { scrollToItem } from '../../behaviors/scrollToItem';
 import { changeDetails } from '../../kernel/changeDetails';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
-import { DEV, devWarn } from '../../kernel/dev';
 import { dispatch } from '../../kernel/dispatch';
 import { isComposing } from '../../kernel/events';
 import { clickForKey } from '../../kernel/source';

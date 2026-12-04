@@ -1,7 +1,8 @@
 // Defines a primitive: its state, options, api and slots, as one config the adapters render;
 // an instance holds the store, the parts and the change events.
+
+import { checkBoth, DEV, devWarn, forgetControlled, heardControlled } from '#dev';
 import { connectController } from './controller';
-import { checkBoth, DEV, devWarn, forgetControlled, heardControlled } from './dev';
 import { currentCause, withSource } from './source';
 import { createStore } from './store';
 import type {

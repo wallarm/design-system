@@ -4,8 +4,9 @@
 // keeps it, including one kept before anything listened. Ours: kept means
 // connected (`onConnect`), and the record is realm-global, so two copies of the
 // kernel on one page share it.
+
+import { DEV, recordChange } from '#dev';
 import type { Instance } from './definePrimitive';
-import { DEV, recordChange } from './dev';
 import type {
   AgentSurface,
   ChangeDetails,

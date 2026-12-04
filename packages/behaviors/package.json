@@ -5,6 +5,12 @@
   "description": "Behaviors kernel for the Wallarm Design System",
   "license": "MIT AND Apache-2.0",
   "type": "module",
+  "imports": {
+    "#dev": {
+      "development": "./src/kernel/dev.ts",
+      "default": "./src/kernel/devStub.ts"
+    }
+  },
   "exports": {
     ".": {
       "development": "./src/index.ts",
@@ -55,6 +61,7 @@
   "devDependencies": {
     "@babel/core": "7.29.7",
     "@babel/preset-typescript": "7.29.7",
+    "@rsbuild/core": "catalog:",
     "@rsbuild/plugin-react": "catalog:",
     "@rslib/core": "catalog:",
     "@rstest/core": "catalog:",

@@ -1,6 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { type ComponentProps, createContext, useContext } from 'react';
-import { devError } from '../../../kernel/dev';
+import { devError } from '#dev';
 import { canvas } from '../../../primitives/canvas/canvasPrimitive';
 import { createParts } from '../../createParts';
 

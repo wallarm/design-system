@@ -4,7 +4,8 @@ import { BANNER } from './scripts/banner';
 
 export default defineConfig({
   lib: [{ format: 'esm', bundle: false, dts: true, banner: { js: BANNER, dts: BANNER } }],
-  output: { target: 'web' },
+  // Keep `#dev` as written: the consumer's bundler picks dev.js or devStub.js by condition.
+  output: { target: 'web', externals: ['#dev'] },
   plugins: [pluginReact({ reactCompiler: true })],
   source: {
     entry: {

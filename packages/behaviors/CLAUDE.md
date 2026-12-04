@@ -6,6 +6,8 @@ The Ark-free behaviors engine: primitives, behaviors, React parts, the testing k
 
 A source imports only its own layer or a lower one, type-only imports included: `kernel` (0); `behaviors`, `collections`, `text`, `date`, `image` (1); `primitives`, `testing`, `agent` and the root entry (2); `react` (3). Only `react` imports React. Nothing here imports the design system or the lab, and no Ark or Zag. `src/layers.test.ts` enforces it. No new runtime dependency: `@floating-ui/dom` is the only one.
 
+Development checks are imported from `#dev` (`package.json` `imports`): the `development` condition resolves `src/kernel/dev.ts`, every other build `devStub.ts`, which has the same export names and does nothing. Runtime code never imports `kernel/dev` by path (the layer gate flags it); a helper production needs too, like `closest`, lives in its own kernel file. `check:packed` fails when a production bundle contains `__WDS__`, `wds.devtools.history@1` or `console.warn`.
+
 ## Ports from UI SDK
 
 - A ported file starts with `// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.` on line 1 (older ports name `220c1a0`). Markdown wraps it as `<!-- // Ported from … -->`, CSS as `/* Ported from … */`; a `SKILL.md` puts it on the line after its front matter.

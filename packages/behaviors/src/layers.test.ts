@@ -31,6 +31,15 @@ const files = (dir: string): string[] =>
     return /\.tsx?$/.test(entry.name) ? [path] : [];
   });
 
+/** `package.json` `imports` the gate follows, by their `development` target (R323). */
+const SUBPATHS: Record<string, string> = { '#dev': 'kernel/dev.ts' };
+
+/** The file a specifier points at: a `SUBPATHS` key maps into `src`, a relative one resolves. */
+const targetOf = (src: string, file: string, spec: string): string | undefined => {
+  const subpath = SUBPATHS[spec];
+  return subpath ? join(src, subpath) : resolveImport(file, spec);
+};
+
 const top = (rel: string) => rel.split(sep)[0] ?? '';
 const posix = (rel: string) => rel.split(sep).join('/');
 
@@ -47,23 +56,29 @@ const layerProblems = (src: string): string[] => {
       problems.push(`${posix(from)} -> ${posix(from)}: no layer`);
       continue;
     }
-    for (const { spec } of importsOf(file)) {
+    for (const { spec, typeOnly } of importsOf(file)) {
       const problem = (to: string, reason: string) =>
         problems.push(`${posix(from)} -> ${to}: ${reason}`);
-      if (!spec.startsWith('.')) {
+      if (!spec.startsWith('.') && !(spec in SUBPATHS)) {
         if (/^@wallarm-org\/design-system(\/|$)/.test(spec)) problem(spec, 'imports design-system');
         else if (/^@wallarm-org\/behaviors(\/|$)/.test(spec)) problem(spec, 'self-import');
         else if (/^react(-dom)?(\/|$)/.test(spec) && rank < 3) problem(spec, 'react below rank 3');
         continue;
       }
-      const raw = relative(src, resolve(dirname(file), spec));
-      if (raw.startsWith('..')) {
-        problem(posix(raw), 'leaves src');
-        continue;
+      if (spec.startsWith('.')) {
+        const raw = relative(src, resolve(dirname(file), spec));
+        if (raw.startsWith('..')) {
+          problem(posix(raw), 'leaves src');
+          continue;
+        }
       }
-      const target = resolveImport(file, spec);
+      const target = targetOf(src, file, spec);
       if (!target) continue;
       const to = relative(src, target);
+      // Runtime code reaches the development checks only through `#dev`, so production bundles
+      // resolve the stub instead. Type-only imports are erased and may name `dev.ts`.
+      if (spec.startsWith('.') && !typeOnly && posix(to) === 'kernel/dev.ts')
+        problem(posix(to), 'imports kernel/dev directly, use #dev');
       const toRank = RANKS[top(to)];
       if (top(to) === 'testing' && top(from) !== 'testing') problem(posix(to), 'imports testing');
       else if (toRank === undefined) problem(posix(to), 'no layer');
@@ -145,6 +160,18 @@ describe('layerProblems', () => {
       'react/r.ts': 'export const r = 1;\n',
     });
     expect(layerProblems(src)).toEqual(['kernel/a.ts -> react/r.ts: higher layer']);
+  });
+
+  it('#dev resolves to kernel/dev.ts', () => {
+    const src = temp({
+      'kernel/k.ts':
+        "import { DEV } from '#dev';\nimport { devWarn } from './dev';\nimport type { D } from './dev';\n",
+      'kernel/dev.ts': 'export const DEV = true;\n',
+    });
+    expect(targetOf(src, join(src, 'kernel/k.ts'), '#dev')).toBe(join(src, 'kernel/dev.ts'));
+    expect(layerProblems(src)).toEqual([
+      'kernel/k.ts -> kernel/dev.ts: imports kernel/dev directly, use #dev',
+    ]);
   });
 
   it('flags an import that leaves src', () => {

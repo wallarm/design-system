@@ -15,9 +15,10 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { DEV, devError, devWarn } from '#dev';
+import { closest } from '../kernel/closest';
 import type { Primitive } from '../kernel/definePrimitive';
 import { readState } from '../kernel/definePrimitive';
-import { closest, DEV, devError, devWarn } from '../kernel/dev';
 import { type Ids, slotId } from '../kernel/ids';
 import { checkName } from '../kernel/nameCheck';
 import { slotAttrs } from '../kernel/slotAttrs';

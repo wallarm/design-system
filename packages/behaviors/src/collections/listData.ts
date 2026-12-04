@@ -1,7 +1,7 @@
 // List and menu data (L2-02): the shapes `ListItems` and `MenuItems` render, a check that names every
 // entry a model got wrong, and JSON Schemas of both. Ours; the types are UI SDK's `ListData` and
 // `MenuData` with string values only.
-import { closest } from '../kernel/dev';
+import { closest } from '../kernel/closest';
 
 /** One option of a data list. `keywords` is for filtering and never reaches the DOM. @experimental */
 export type ListItemData = {

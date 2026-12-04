@@ -1,3 +1,4 @@
+import { DEV, devWarn } from '#dev';
 import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { initialApple } from '../../behaviors/shortcut';
@@ -5,7 +6,6 @@ import { bindSlotShortcut, partPropsChanged, shortcutAttr } from '../../behavior
 import { initialFocus, isFocusable, tabbables } from '../../behaviors/tabbable';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
-import { DEV, devWarn } from '../../kernel/dev';
 import type { ChangeDetails } from '../../kernel/types';
 import type { MenuReason } from '../menu/menuPrimitive';
 import {
