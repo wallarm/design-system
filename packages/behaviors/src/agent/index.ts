@@ -1,6 +1,6 @@
 // The agent bridge entry (`@wallarm-org/behaviors/agent`): `createAgent`, `registerTools`,
 // `agentTools`, `observe`, `elementOf`, the history: `createHistory` and `stageChanges`, and
-// provenance: the `wds:agent-action` event and `isAgentEvent`.
+// provenance: the `wds:agent-action` event and `isAgentEvent`; `agentCommands` for a trigger menu.
 
 export { withSource } from '../kernel/source';
 export {
@@ -18,6 +18,7 @@ export {
   isAgentEvent,
   registerTools,
 } from './agent';
+export { type AgentCommand, agentCommands, commandStep } from './commands';
 export {
   createHistory,
   describeEntry,

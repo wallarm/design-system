@@ -1,8 +1,22 @@
 import { useEffect, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import { createAgent, createHistory } from '@wallarm-org/behaviors/agent';
+import type { TriggerDefinition, TriggerMenuSelectDetails } from '@wallarm-org/behaviors';
+import {
+  agentCommands,
+  commandStep,
+  createAgent,
+  createHistory,
+} from '@wallarm-org/behaviors/agent';
+import {
+  TriggerMenuContent,
+  TriggerMenuEmpty,
+  TriggerMenuInput,
+  TriggerMenuList,
+  TriggerMenuRoot,
+} from '@wallarm-org/behaviors/react';
 import { Button } from '../../components/Button';
 import { VStack } from '../../components/Stack';
+import { cn, inputRecipe, menuPanelClasses } from '../../recipes';
 import { Checkbox, CheckboxIndicator, CheckboxLabel } from '../Checkbox';
 import {
   Dialog,
@@ -34,7 +48,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The agent bridge (`@wallarm-org/behaviors/agent`) over the lab twins. **Snapshot** lists what an agent sees, **Act** runs the JSON steps through each component’s api with the source `agent`, and **Undo** reverts only the agent’s changes (`history.undoSource("agent")`). DS Ark components are invisible to the agent until the swap.',
+          'The agent bridge (`@wallarm-org/behaviors/agent`) over the lab twins. **Snapshot** lists what an agent sees, **Act** runs the JSON steps through each component’s api with the source `agent`, and **Undo** reverts only the agent’s changes (`history.undoSource("agent")`). Typing `/` in **Chat** lists `agentCommands`: each component’s actions, filtered without asking `allow`; choosing one runs it through `act`. DS Ark components are invisible to the agent until the swap.',
       },
     },
   },
@@ -55,6 +69,12 @@ const roles = createListCollection({
 
 const show = (value: unknown) => JSON.stringify(value, null, 2);
 
+const chatClass = cn(inputRecipe({ error: false }), 'block h-auto w-full max-w-600 px-12 py-8');
+const commandsClass = cn(menuPanelClasses, 'w-320 max-h-240');
+// The list renders the commands itself, so they're styled from the list (the TriggerMenu story's way).
+const commandListClass =
+  '[&_[role=option]]:flex [&_[role=option]]:items-center [&_[role=option]]:text-sm [&_[role=option]]:text-text-primary [&_[role=option]]:cursor-pointer [&_[role=option]]:rounded-6 [&_[role=option]]:px-8 [&_[role=option]]:py-6 [&_[role=option][data-highlighted]]:bg-states-primary-hover [&_[hidden]]:hidden';
+
 export const Playground: StoryFn<typeof meta> = () => {
   // Created before the twins render, so the agent hears them as they are made.
   const [agent] = useState(() => createAgent());
@@ -71,6 +91,20 @@ export const Playground: StoryFn<typeof meta> = () => {
       setOutput(show(await agent.act(JSON.parse(steps))));
     } catch (error) {
       setOutput(String(error));
+    }
+  };
+  // Loaded items aren't filtered by the menu, so the query narrows them here.
+  const listCommands = (query: string) => {
+    const typed = query.toLowerCase();
+    return agentCommands(agent).filter(command =>
+      [command.label, ...command.keywords].some(text => text.toLowerCase().includes(typed)),
+    );
+  };
+  const commandTriggers: TriggerDefinition[] = [{ char: '/', items: listCommands }];
+  const handleCommand = async (value: string, details: TriggerMenuSelectDetails) => {
+    const command = agentCommands(agent).find(item => item.value === value);
+    if (command) {
+      setOutput(show(await agent.act({ steps: [commandStep(command, details.arguments)] })));
     }
   };
   const handleUndo = async () => {
@@ -133,6 +167,17 @@ export const Playground: StoryFn<typeof meta> = () => {
         </DialogContent>
       </Dialog>
 
+      <TriggerMenuRoot data-testid='agent-chat' triggers={commandTriggers} onSelect={handleCommand}>
+        <TriggerMenuInput
+          aria-label='Chat'
+          placeholder='Type / for commands'
+          className={chatClass}
+        />
+        <TriggerMenuContent className={commandsClass}>
+          <TriggerMenuEmpty className='px-8 py-6 text-text-secondary'>No commands</TriggerMenuEmpty>
+          <TriggerMenuList className={commandListClass} />
+        </TriggerMenuContent>
+      </TriggerMenuRoot>
       <textarea
         data-testid='agent-steps'
         aria-label='Agent steps'
