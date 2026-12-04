@@ -9,9 +9,11 @@
 // `controlled` keys and `sync`). Chips: combobox-chip-role.test.ts, combobox-chips-field-name.test.ts
 // (our Field names a native input with `<label for>`, as Ark does, so a stub writes the input's
 // `aria-labelledby` the way upstream's Field does) and the "chips that fit" cases of
-// listbox-rows.test.ts; the chip keys and collapsing cases are ours.
+// listbox-rows.test.ts; the chip keys and collapsing cases are ours. "Ctrl+N opens a closed list
+// on Apple platforms" is the combobox case of listbox-keyboard.test.ts.
 import { afterEach, describe, expect, rstest, test } from '@rstest/core';
 import type { ListItemData } from '../../collections/listData';
+import { setPlatform } from '../../behaviors/shortcut';
 import { mount } from '../../testing/mount';
 import { fuzzyScore } from '../../text/fuzzy';
 import { chipsThatFit } from './comboboxChips';
@@ -36,6 +38,7 @@ afterEach(() => {
   for (const mounted of mounts.splice(0)) mounted.unmount();
   rstest.restoreAllMocks();
   document.body.replaceChildren();
+  setPlatform('other');
 });
 
 function view(options: ComboboxOptions, markup: string) {
@@ -157,6 +160,15 @@ describe('combobox headless', () => {
     instance.setOptions({ ...options, items: [...frameworks] });
     expect(query(instance)).toBe('astro');
   });
+});
+
+test('Ctrl+N opens a closed list on Apple platforms', () => {
+  setPlatform('apple');
+  const instance = create({ items: frameworks });
+  instance.api.internal.onInputKeyDown(
+    new KeyboardEvent('keydown', { key: 'n', ctrlKey: true, cancelable: true }),
+  );
+  expect(instance.store.get().open).toBe(true);
 });
 
 describe('a create option whose onCreate returns a Promise', () => {
