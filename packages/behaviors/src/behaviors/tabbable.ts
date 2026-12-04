@@ -234,7 +234,7 @@ const focusInto = (content: HTMLElement, target: HTMLElement) => {
   const doc = content.ownerDocument;
   const before = doc.activeElement;
   target.focus({ preventScroll: true });
-  if (doc.activeElement === before && !content.contains(before)) {
+  if (doc.activeElement === before && before !== target && !content.contains(before)) {
     content.focus({ preventScroll: true });
   }
 };

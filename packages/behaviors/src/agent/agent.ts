@@ -1510,9 +1510,11 @@ function createAgent(
       const buttons = [...buttonsOf(parts), ...(open ? [] : triggersOf(parts))];
       // A popup's own button is its trigger, which opens it like a person's click.
       if (text === undefined) {
+        const trigger = setOpen ? soleTrigger(parts) : undefined;
+        // Ours: not one behind its own open modal, which would close past `dismissible: false`.
         return {
           buttons,
-          button: ownButton(parts) ?? (setOpen ? soleTrigger(parts) : undefined),
+          button: ownButton(parts) ?? (trigger?.closest('[inert]') ? undefined : trigger),
         };
       }
       // Exact text first, then whole words, like "Delete" for "Delete project", then a button whose
@@ -1583,7 +1585,7 @@ function createAgent(
     const { buttons, button } = found;
     if (!button) {
       throw wrongGuess(
-        `No button "${text}" in ${entry.ref}. Buttons: ${buttons.map(textOrName).join(', ') || 'none'}.`,
+        `${text === undefined ? 'Name the button to press' : `No button "${text}"`} in ${entry.ref}. Buttons: ${buttons.map(textOrName).join(', ') || 'none'}.`,
       );
     }
     // Ours: a button a disabled fieldset disables, read from the tree too (`fieldsetDisabled`).

@@ -105,6 +105,7 @@ function setup() {
       >
         <Density.Option value='default'>Default</Density.Option>
         <Density.Option value='compact'>Compact</Density.Option>
+        <Density.Option value='cozy'>Cozy</Density.Option>
         <Density.FormInput />
       </Density.Root>
       <button type='button' data-testid='next'>
@@ -137,6 +138,16 @@ describe('a preview an agent proposes', () => {
     expect(history.entries()).toMatchObject([
       { key: 'value', value: 'compact', source: 'keyboard' },
     ]);
+    expect(option('Compact').hasAttribute('data-previewing')).toBe(false);
+    history.destroy();
+  });
+
+  it.each(['Enter', ' '])('%j on another option chooses that one', async key => {
+    const { history, option, sent, preview } = setup();
+    await preview('compact');
+    act(() => option('Cozy').focus());
+    await act(() => keys(document, [key]));
+    expect(sent()).toBe('cozy');
     expect(option('Compact').hasAttribute('data-previewing')).toBe(false);
     history.destroy();
   });

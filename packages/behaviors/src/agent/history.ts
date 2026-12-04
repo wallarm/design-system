@@ -236,15 +236,19 @@ function createHistory(agent: Agent, options: HistoryOptions = {}) {
             await act(
               [{ ref: step.ref, action: setterOf(step.key), args: [step.value] }],
               () => {
-                writing = by === 'person' && restoring.has(idOf(step));
-                return restoring.has(idOf(step));
+                const still = restoring.has(idOf(step));
+                writing = by === 'person' && still;
+                // The write runs before any microtask. A change later is the app's, while the step settles.
+                queueMicrotask(() => {
+                  writing = false;
+                });
+                return still;
               },
               by,
             )
           ).ok &&
           // A change callback or a controlled owner can refuse a write the agent still calls done.
           same(current(step), step.value);
-        writing = false;
         if (!done) {
           failed.push(step);
         }

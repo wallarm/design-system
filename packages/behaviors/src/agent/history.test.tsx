@@ -400,6 +400,38 @@ describe("a person's undo", () => {
     expect(await history.undoSource('agent', { by: 'person' })).toEqual([]);
     expect(fieldValue('Seats')).toBe('5');
   });
+
+  it("the app's own change while a step of the undo settles wins", async () => {
+    const agent = createAgent();
+    const history = createHistory(agent);
+    cleanups.push(history.destroy);
+    const seats =
+      createController<NonNullable<ComponentProps<typeof NumberInput.Root>['controller']>>();
+    const onCheckedChange = (checked: unknown) => {
+      if (!checked) setTimeout(() => seats.setValue(3), 1);
+    };
+    render(
+      <>
+        <Digest onCheckedChange={onCheckedChange} />
+        <NumberInput.Root defaultValue={5} controller={seats}>
+          <NumberInput.Input aria-label='Seats' />
+        </NumberInput.Root>
+      </>,
+    );
+    await agent.act({
+      steps: [
+        { ref: 'Weekly digest', action: 'setChecked', args: [true] },
+        { ref: 'Seats', action: 'setValue', args: [9] },
+      ],
+    });
+    expect(await history.undoSource('agent', { by: 'person' })).toHaveLength(1);
+    expect(fieldValue('Seats')).toBe('3');
+    expect(history.entries().at(-1)).toMatchObject({
+      source: 'programmatic',
+      previous: 9,
+      value: 3,
+    });
+  });
 });
 
 // Ported from canvas-blocks.test.ts ("stageChanges").

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, rs, test } from '@rstest/core'
 import { createChange } from '../kernel/createChange';
 import { definePrimitive, slotProps } from '../kernel/definePrimitive';
 import { mount } from '../testing/mount';
+import { setAnnouncer } from './announce';
 import { createPreview, type PreviewReason } from './preview';
 
 describe('createPreview', () => {
@@ -61,6 +62,22 @@ describe('createPreview', () => {
     expect(instance.store.get().preview).toBeNull();
     expect(instance.api.preview.show('light')).toBe(false);
     expect(instance.api.preview.show('off')).toBe(false);
+  });
+
+  test('screen readers hear only what the keyboard previews', () => {
+    const spoken = rs.fn();
+    setAnnouncer(spoken);
+    try {
+      const { preview } = peek.create({}, 'p').api;
+      preview.show('dark', { reason: 'item-hover' });
+      preview.show('dim');
+      preview.clear();
+      expect(spoken).not.toHaveBeenCalled();
+      preview.show('dark', { reason: 'list-navigation' });
+      expect(spoken.mock.calls).toEqual([['Previewing dark. Enter to keep it.', 'polite']]);
+    } finally {
+      setAnnouncer(undefined);
+    }
   });
 });
 
