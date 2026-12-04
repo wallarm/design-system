@@ -30,3 +30,16 @@
 ## Concerns
 - The test helper `Keep` writes the api into a test-local object from a `useEffect` (not during render).
 - Label staleness above is the one behavior difference a reviewer may want pinned or fixed (e.g. bump the engine's label version on `partPropsChanged`).
+
+## Fix round 1
+
+- Finding 1 (menu typeahead matched cached labels): fixed. `menuPrimitive.ts` keydown now calls
+  `listbox.labelOf(key)` for every registered item (items and submenu triggers) right before
+  `listbox.search`; `liveLabel` bumps `labelsVersion` on change, invalidating the composed cache.
+  Chose the pre-search refresh over the item slot's `update` so submenu trigger items are covered
+  too; cost is O(n) per typeahead key, the same as before the engine move. The earlier ruling
+  ("upstream semantics") is withdrawn: DS parity wins.
+- Tests: two Menu.test.tsx cases (text changed while open; valueText changed while open), both
+  fail without the fix and pass with it.
+- Gates: behaviors rstest 3558 passed; typecheck, build + check:types, compiler:audit (0 bailouts),
+  docs:check, biome clean; DS `rstest run src/lab` 2606 passed; DS typecheck clean.
