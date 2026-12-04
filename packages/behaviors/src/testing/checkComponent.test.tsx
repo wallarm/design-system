@@ -169,6 +169,21 @@ describe('checkComponent', () => {
     ]);
   });
 
+  it('a control hidden from assistive technology needs no test id', async () => {
+    const report = await checkComponent(
+      extra =>
+        render(
+          <div data-slot='pair' {...extra}>
+            <span aria-hidden='true'>
+              <input tabIndex={-1} />
+            </span>
+          </div>,
+        ).container.firstElementChild as Element,
+      { name: 'Rating' },
+    );
+    expect(messages(report, 'testid')).toEqual([]);
+  });
+
   it('analytics on a wrapper div, not the radio, fails analytics', async () => {
     const report = await check({ analyticsOnWrapper: true });
     expect(messages(report, 'analytics')).toEqual([
@@ -195,6 +210,10 @@ describe('checkComponent', () => {
     ]);
     const named = await check({ className: 'bg-[red] text-[oklch(0.5_0.2_30)]' });
     expect(messages(named, 'conventions')).toHaveLength(2);
+    const keywords = await check({
+      className: 'outline-[none] shadow-[none] text-[length] border-[medium] bg-[inherit]',
+    });
+    expect(messages(keywords, 'conventions')).toEqual([]);
     const tokens = await check({
       className: 'bg-bg-surface-2 text-text-secondary border-border-primary text-[14px] w-[280px]',
     });

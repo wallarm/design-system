@@ -93,11 +93,13 @@ const tag = (el: Element) => {
 
 const within = (root: Element) => [root, ...root.querySelectorAll('*')];
 
+// Hidden from assistive technology: no control there needs a name or a test id.
+const HIDDEN = '[hidden], [aria-hidden="true"], [inert]';
 const isControl = (el: Element) => FOCUSABLE.has(roleOf(el)) || el.matches(NATIVE);
 
 function names(root: Element, drained: string[]) {
   const problems = within(root)
-    .filter(el => isControl(el) && !el.closest('[hidden], [aria-hidden="true"], [inert]'))
+    .filter(el => isControl(el) && !el.closest(HIDDEN))
     .filter(el => !hasAccessibleName(el))
     .map(el => `${tag(el)} has no accessible name; give it aria-label, aria-labelledby or a label`);
   return [...problems, ...drained];
@@ -117,7 +119,7 @@ function testIds(root: Element, id: string) {
     }
   }
   for (const el of root.querySelectorAll('*')) {
-    if (isControl(el) && !el.hasAttribute('data-testid') && !el.closest('[hidden], [inert]'))
+    if (isControl(el) && !el.hasAttribute('data-testid') && !el.closest(HIDDEN))
       problems.push(`${tag(el)} has no data-testid; derive it from the root's ("${id}--…")`);
   }
   for (const [own, count] of seen) {
@@ -143,11 +145,21 @@ function analytics(root: Element, id: string, pattern: Pattern | undefined) {
 
 const COLOR_UTILITY =
   '(?:bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|outline|fill|stroke|from|via|to|divide|decoration|caret|accent|placeholder|shadow)';
-/** A hex, a color function or a named color in an arbitrary value: `text-[#f00]`, `bg-[red]`. */
-const ARBITRARY_COLOR = new RegExp(
-  `\\[#|\\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb|color)\\(|${COLOR_UTILITY}-\\[(?!transparent\\]|currentcolor\\]|inherit\\])[a-z]+\\]`,
+/** A hex or a color function in an arbitrary value: `text-[#f00]`. */
+const ARBITRARY_COLOR = /\[#|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb|color)\(/i;
+/** A word in one, which may name a color: `bg-[red]`, but not `outline-[none]`. */
+const ARBITRARY_WORD = new RegExp(
+  `${COLOR_UTILITY}-\\[(?!(?:transparent|currentcolor|inherit|initial|unset|revert)\\])([a-z]+)\\]`,
   'i',
 );
+
+// The browser knows every color name: a style keeps only a value that parses.
+function isColorName(word: string | undefined) {
+  if (!word) return false;
+  const { style } = document.createElement('i');
+  style.color = word;
+  return style.color !== '';
+}
 /** A Tailwind palette color (`bg-red-500`, `text-white`) where a semantic token (`bg-bg-*`) belongs. */
 const PALETTE_COLOR = new RegExp(
   `^!?${COLOR_UTILITY}-(?:white|black|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d{2,3})(?:/\\d+)?$`,
@@ -162,7 +174,7 @@ function conventions(root: Element) {
     for (const name of (el.getAttribute('class') ?? '').split(/\s+/).filter(Boolean)) {
       if (name.split(':').includes('dark')) {
         problems.push(`class "${name}" on ${tag(el)}: use a semantic token, not a dark: variant`);
-      } else if (ARBITRARY_COLOR.test(name)) {
+      } else if (ARBITRARY_COLOR.test(name) || isColorName(ARBITRARY_WORD.exec(name)?.[1])) {
         problems.push(`class "${name}" on ${tag(el)}: use a design token, not an arbitrary color`);
       } else if (PALETTE_COLOR.test(name.split(':').pop() ?? '')) {
         problems.push(`class "${name}" on ${tag(el)}: use a semantic token, not a palette color`);
