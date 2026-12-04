@@ -5,6 +5,17 @@ const IMPORT = '@wallarm-org/design-system/recipes';
 
 const listLine = (r: RecipeMetadata) => `- **${r.name}** (${r.kind}) — ${r.role}`;
 
+/**
+ * A variant's value in the sample call: its default, else a boolean variant stays off ('false', or left out
+ * when it has no 'false' option), else the first option. Turning a boolean on would change the DS look.
+ */
+const sampleValue = (options: string[], fallback: string | undefined): string | undefined => {
+  if (fallback !== undefined) return fallback;
+  if (options.every(o => o === 'true' || o === 'false'))
+    return options.includes('false') ? 'false' : undefined;
+  return options[0];
+};
+
 /** `get_recipe`: one DS recipe's import, variants and defaults; no name lists every recipe by role. */
 export function getRecipeText(recipes: RecipeMetadata[] | undefined, name?: string): string {
   if (!recipes?.length)
@@ -27,7 +38,11 @@ export function getRecipeText(recipes: RecipeMetadata[] | undefined, name?: stri
   const defaults = Object.entries(recipe.defaults);
   const call =
     recipe.kind === 'recipe'
-      ? `${recipe.name}({ ${variants.map(([k, v]) => `${k}: '${recipe.defaults[k] ?? v[0]}'`).join(', ')} })`
+      ? `${recipe.name}({ ${variants
+          .map(([k, v]) => [k, sampleValue(v, recipe.defaults[k])] as const)
+          .filter(([, value]) => value !== undefined)
+          .map(([k, value]) => `${k}: '${value}'`)
+          .join(', ')} })`
       : recipe.kind === 'classes'
         ? recipe.name
         : `${recipe.name}(…)`;
