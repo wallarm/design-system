@@ -3,6 +3,14 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { cn } from '../../../utils/cn';
 import { buttonClass, noteClass, surfaceClass } from './classes';
 import { Board, BoardNote, BoardReset, BoardWorld } from './viewport.primitive';
+import {
+  Journey,
+  JourneyFit,
+  JourneyFrame,
+  JourneyStep,
+  JourneyWorld,
+  steps,
+} from './viewportPan.primitive';
 
 const meta = {
   title: 'Behaviors Lab/Canvas/Viewport',
@@ -38,4 +46,32 @@ export const Viewport: StoryFn<typeof meta> = () => (
     </BoardWorld>
     <BoardReset className={cn(buttonClass, 'absolute end-8 bottom-8')}>Reset View</BoardReset>
   </Board>
+);
+
+/** The middle button, or a press while Space is held, pans from a step too; a pan clicks nothing. Fit keeps the steps clear of the toolbar. */
+export const PanAnywhere: StoryFn<typeof meta> = () => (
+  <Journey className='relative w-320 max-w-full' data-testid='journey'>
+    <JourneyFrame
+      aria-label='Triage flow'
+      className={cn(surfaceClass, 'data-panning:[&_button]:cursor-grab')}
+    >
+      <JourneyWorld className='absolute top-0 left-0'>
+        {steps.map(step => (
+          <JourneyStep
+            key={step.value}
+            value={step.value}
+            x={step.x}
+            y={step.y}
+            className={cn(
+              buttonClass,
+              'absolute h-36 w-104 whitespace-nowrap text-xs aria-pressed:bg-bg-light-brand',
+            )}
+          >
+            {step.label}
+          </JourneyStep>
+        ))}
+      </JourneyWorld>
+    </JourneyFrame>
+    <JourneyFit className={cn(buttonClass, 'absolute end-8 bottom-8')}>Fit</JourneyFit>
+  </Journey>
 );

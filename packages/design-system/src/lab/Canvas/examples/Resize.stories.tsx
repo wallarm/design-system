@@ -2,8 +2,10 @@
 import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type { ChangeDetails, ResizeBox, ResizeHandle, ResizeReason } from '@wallarm-org/behaviors';
-import { resizeHandleClass, resizeStageClass } from './classes';
+import { cn } from '../../../utils/cn';
+import { buttonClass, resizeHandleClass, resizeStageClass } from './classes';
 import { Frame, FrameBox, FrameHandle } from './resize.primitive';
+import { Marks, MarksAdd, MarksDrawing, MarksItem, MarksStage } from './resizeDraw.primitive';
 
 const meta = {
   title: 'Behaviors Lab/Canvas/Resize',
@@ -72,5 +74,39 @@ export const Resize: StoryFn<typeof meta> = () => {
         ))}
       </ol>
     </div>
+  );
+};
+
+const firstMark: Record<string, ResizeBox> = { 1: { x: 24, y: 24, width: 72, height: 56 } };
+
+/** A drag on empty space draws a new mark, Shift keeps it square, Escape drops it; Add Mark adds one from the keyboard. */
+export const Draw: StoryFn<typeof meta> = () => {
+  const [boxes, setBoxes] = useState(firstMark);
+  return (
+    <Marks
+      defaultBoxes={firstMark}
+      onBoxesChange={setBoxes}
+      className='flex flex-col items-start gap-8'
+      data-testid='marks'
+    >
+      <MarksAdd className={buttonClass}>Add Mark</MarksAdd>
+      <MarksStage
+        aria-label='Screenshot'
+        className={cn(resizeStageClass, 'cursor-crosshair touch-none')}
+      >
+        {Object.keys(boxes).map(mark => (
+          <MarksItem
+            key={mark}
+            value={mark}
+            role='group'
+            aria-label={`Mark ${mark}`}
+            className='box-border grid cursor-move touch-none select-none place-items-center border border-border-strong-primary bg-bg-light-primary text-sm text-text-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary'
+          >
+            {mark}
+          </MarksItem>
+        ))}
+        <MarksDrawing className='pointer-events-none absolute box-border border border-border-strong-primary bg-bg-light-primary/60' />
+      </MarksStage>
+    </Marks>
   );
 };
