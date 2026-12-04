@@ -210,6 +210,7 @@ export {
   type VirtualizerOptions,
 } from './behaviors/virtualizer';
 export { bindAvoidKeyboard, bindViewport, type ViewportState } from './behaviors/visualViewport';
+export type { SearchFilter } from './collections/autocompleteCore';
 export {
   inOrder,
   moveIndex,
@@ -228,6 +229,7 @@ export {
   rangeSelection,
   toggledKeys,
 } from './collections/listboxRange';
+export type { ListAnnouncement } from './collections/listboxSearch';
 export {
   LIST_DATA_SCHEMA,
   type ListData,
@@ -358,6 +360,7 @@ export type {
   SlotProps,
   SlotView,
   Store,
+  TextChangeDetails,
 } from './kernel/types';
 export type { Part } from './kernel/watchers';
 export { dispatchChange, type TextControl, writeValue } from './kernel/writeValue';
@@ -367,6 +370,16 @@ export {
   type AccordionState,
   accordion,
 } from './primitives/accordion/accordionPrimitive';
+export {
+  type AutocompleteApi,
+  type AutocompleteOpenChangeReason,
+  type AutocompleteOptions,
+  type AutocompleteState,
+  type AutocompleteSubmitDetails,
+  type AutocompleteValueChangeDetails,
+  type AutocompleteValueChangeReason,
+  autocomplete,
+} from './primitives/autocomplete/autocompletePrimitive';
 export {
   type AvatarApi,
   type AvatarOptions,

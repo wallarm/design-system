@@ -280,3 +280,52 @@ describe('createAsyncOptions', () => {
     expect(heard).toHaveBeenCalledTimes(1);
   });
 });
+
+// UI SDK's packages/core/test/async-options-min-length.test.ts (b7a82a20).
+describe('createAsyncOptions minLength', () => {
+  const search = (calls: string[]) => (query: string) => {
+    calls.push(query);
+    return new Promise<string[]>(resolve => setTimeout(() => resolve([`${query}-result`]), 50));
+  };
+
+  test('text shorter than minLength loads nothing and clears the items', async () => {
+    rs.useFakeTimers();
+    const calls: string[] = [];
+    const options = createAsyncOptions(search(calls), { debounce: 20, minLength: 3 });
+    options.setQuery('pa');
+    expect(options.getState()).toMatchObject({ status: 'idle', items: [] });
+    options.setQuery('par');
+    expect(options.getState().status).toBe('loading');
+    await rs.advanceTimersByTimeAsync(100);
+    expect(options.getState().items).toEqual(['par-result']);
+    options.setQuery('pa ');
+    await rs.advanceTimersByTimeAsync(100);
+    expect(calls).toEqual(['par']);
+    expect(options.getState()).toMatchObject({ query: 'pa ', items: [], status: 'idle' });
+  });
+
+  test('going below minLength aborts a load in flight', async () => {
+    rs.useFakeTimers();
+    const aborted = rs.fn();
+    const options = createAsyncOptions(
+      (_query, { signal }) => {
+        signal.addEventListener('abort', aborted);
+        return new Promise<string[]>(() => undefined);
+      },
+      { debounce: 0, minLength: 2 },
+    );
+    options.setQuery('pa');
+    await rs.advanceTimersByTimeAsync(10);
+    options.setQuery('p');
+    expect(aborted).toHaveBeenCalledTimes(1);
+    expect(options.getState().status).toBe('idle');
+  });
+
+  test('an immediate load or a reload for short text loads nothing', () => {
+    const calls: string[] = [];
+    const options = createAsyncOptions(search(calls), { immediate: true, minLength: 1 });
+    options.reload();
+    expect(calls).toEqual([]);
+    expect(options.getState().status).toBe('idle');
+  });
+});

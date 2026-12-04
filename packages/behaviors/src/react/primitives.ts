@@ -8,6 +8,25 @@ export {
   Trigger as AccordionTrigger,
 } from './parts/accordion/Accordion';
 export {
+  type AutocompleteElements,
+  type AutocompleteParts,
+  Clear as AutocompleteClear,
+  Content as AutocompleteContent,
+  createAutocompleteParts,
+  Empty as AutocompleteEmpty,
+  Group as AutocompleteGroup,
+  GroupLabel as AutocompleteGroupLabel,
+  Input as AutocompleteInput,
+  Item as AutocompleteItem,
+  Label as AutocompleteLabel,
+  List as AutocompleteList,
+  Root as AutocompleteRoot,
+  Separator as AutocompleteSeparator,
+  Status as AutocompleteStatus,
+  Trigger as AutocompleteTrigger,
+  useAutocompleteState,
+} from './parts/autocomplete/Autocomplete';
+export {
   Fallback as AvatarFallback,
   Image as AvatarImage,
   Root as AvatarRoot,

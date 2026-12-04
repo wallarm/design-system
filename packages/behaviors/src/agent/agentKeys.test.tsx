@@ -42,6 +42,7 @@ const exported = Object.entries(behaviors as Record<string, unknown>).filter(
 // What each primitive needs to be created, and a valid argument list for each adapter.
 const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]> }> = {
   accordion: { args: { setValue: [['a']], open: ['a'], close: ['a'] } },
+  autocomplete: { args: { setValue: ['a'], setOpen: [true], clear: [] } },
   avatar: { args: {} },
   calendar: { args: { setValue: ['2026-12-03'], setMonth: ['2026-12'] } },
   canvas: { args: { setViewport: [{ x: 0, y: 0, zoom: 1 }], select: [['a']] } },
@@ -87,8 +88,8 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
 
 describe("a primitive's agent surface", () => {
   it('every primitive declares an agent surface', () => {
-    // Ours: 34 the plan names, plus the switch, which declares the checkbox's.
-    expect(blocks).toHaveLength(35);
+    // Ours: 34 the plan names, the switch, which declares the checkbox's, and autocomplete.
+    expect(blocks).toHaveLength(36);
     const missing = blocks.filter(({ block }) => !/^\s+agent:/m.test(block));
     expect(missing.map(({ file }) => file)).toEqual([]);
   });

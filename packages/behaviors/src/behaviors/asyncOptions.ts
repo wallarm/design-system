@@ -52,6 +52,11 @@ export interface AsyncOptionsOptions {
   query?: string;
   /** Whether to load for the first text right away, before anyone types. */
   immediate?: boolean;
+  /**
+   * How many characters the trimmed text needs before anything loads. Shorter text clears the
+   * items and loads nothing (`idle`). Defaults to 0. @experimental
+   */
+  minLength?: number;
 }
 
 /**
@@ -85,7 +90,7 @@ export interface AsyncOptions<Item> {
  */
 export function createAsyncOptions<Item>(
   load: AsyncOptionsLoad<Item>,
-  { debounce = 200, query = '', immediate = false }: AsyncOptionsOptions = {},
+  { debounce = 200, query = '', immediate = false, minLength = 0 }: AsyncOptionsOptions = {},
 ): AsyncOptions<Item> {
   let state: AsyncOptionsState<Item> = {
     query,
@@ -112,7 +117,18 @@ export function createAsyncOptions<Item>(
     controller = undefined;
   }
 
+  const tooShort = (text: string) => text.trim().length < minLength;
+
+  function clear(text: string) {
+    stop();
+    set({ query: text, items: [], status: 'idle', error: undefined, hasMore: false });
+  }
+
   function run(next: number) {
+    if (tooShort(state.query)) {
+      clear(state.query);
+      return;
+    }
     controller?.abort();
     const current = new AbortController();
     controller = current;
@@ -153,6 +169,10 @@ export function createAsyncOptions<Item>(
     },
     setQuery(next) {
       if (next === state.query && (state.status === 'loading' || timer !== undefined)) return;
+      if (tooShort(next)) {
+        clear(next);
+        return;
+      }
       stop();
       // Loading from the first key press: while typing pauses, the last items aren't an answer to
       // the new text, so nothing says "no match".

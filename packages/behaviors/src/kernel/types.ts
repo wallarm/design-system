@@ -31,6 +31,15 @@ export interface ChangeDetails<R extends string = string> {
 }
 
 /**
+ * The details of a change to text the user types, like an autocomplete's value (UI SDK's).
+ * @experimental
+ */
+export type TextChangeDetails<R extends string = string> = ChangeDetails<R> & {
+  /** Whether an input method is still converting the text, like a half-typed `とうk` on its way to `東京`. Search once it's `false`: when a conversion ends, its text is reported again with `false`. Android keyboards and Hangul compose plain typing, so it stays `false` for them. */
+  readonly composing: boolean;
+};
+
+/**
  * What an `on<Key>Commit` callback receives after the value: why and how the interaction that
  * ended changed it. Commits can't be canceled.
  * @stable
