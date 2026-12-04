@@ -80,6 +80,38 @@ const files = definePrimitive({
 });
 const Files = createParts(files, { root: 'div' });
 
+// Ours: a field whose change goes through and whose save then fails.
+const draft = definePrimitive({
+  name: 'draft',
+  options: { onValueChange: 'callback' },
+  controlled: ['value'],
+  state: (options: { value?: string; onValueChange?: ValueChange<string> }) => ({
+    value: options.value ?? '',
+  }),
+  api: ctx => {
+    const change = createChange(ctx);
+    return {
+      setValue: async (value: string) => {
+        change('value', value, { reason: 'imperative' });
+        throw new Error('Offline');
+      },
+    };
+  },
+  agent: { actions: { setValue: (api, value: string) => api.setValue(value) } },
+  slots: { root: {} },
+});
+const Draft = createParts(draft, { root: 'div' });
+
+// Cancels the change and makes it itself at once.
+function RoutedDraft() {
+  const [value, setValue] = useState('');
+  const onValueChange = (next: string, details: ChangeDetails) => {
+    details.cancel();
+    setValue(next);
+  };
+  return <Draft.Root aria-label='Draft' value={value} onValueChange={onValueChange} />;
+}
+
 // A plain input whose owner keeps its value when the agent changes it.
 function Note({ initial = '', refuses = false }: { initial?: string; refuses?: boolean }) {
   const ref = useNativeField();
@@ -286,6 +318,23 @@ describe('a step that changed nothing', () => {
       document.removeEventListener(AGENT_ACTION_EVENT, listener);
     }
     expect(heard).toEqual([expect.objectContaining({ ok: true, canceled: false })]);
+  });
+
+  // Ours: the canceled change reached its goal, so it isn't why the step failed.
+  it('a step that fails after the app made its canceled change itself reports canceled false', async () => {
+    const heard: AgentActionDetail[] = [];
+    const listener = (event: Event) => heard.push((event as CustomEvent<AgentActionDetail>).detail);
+    document.addEventListener(AGENT_ACTION_EVENT, listener);
+    try {
+      render(<RoutedDraft />);
+      const outcome = await createAgent().act({
+        steps: [{ ref: 'Draft', action: 'setValue', args: ['Hi'] }],
+      });
+      expect(outcome.error?.message).toMatch(/failed: Offline/);
+    } finally {
+      document.removeEventListener(AGENT_ACTION_EVENT, listener);
+    }
+    expect(heard).toEqual([expect.objectContaining({ ok: false, canceled: false })]);
   });
 
   it('a step that changed nothing reports ok false and canceled false in wds:agent-action', async () => {
