@@ -116,13 +116,16 @@ const REACT_NAMES =
   'touchStart transitionCancel transitionEnd transitionRun transitionStart volumeChange waiting wheel';
 // React prop names by DOM event type: `keydown` → `onKeyDown`, `focusin` → `onFocus`.
 const REACT_EVENTS: Record<string, string> = {
+  ...Object.fromEntries(
+    REACT_NAMES.split(' ').map(name => [
+      name.toLowerCase(),
+      `on${name[0]?.toUpperCase()}${name.slice(1)}`,
+    ]),
+  ),
   dblclick: 'onDoubleClick',
   focusin: 'onFocus',
   focusout: 'onBlur',
 };
-for (const name of REACT_NAMES.split(' ')) {
-  REACT_EVENTS[name.toLowerCase()] = `on${name[0]?.toUpperCase()}${name.slice(1)}`;
-}
 // `focus`/`blur` don't bubble in the DOM; React's onFocus/onBlur do (they are focusin/focusout).
 const OWN_TARGET = new Set(['focus', 'blur']);
 

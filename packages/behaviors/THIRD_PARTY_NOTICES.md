@@ -79,7 +79,7 @@ Ported files (keep this list current):
 - `src/behaviors/repeat.ts`, from `foundation/direct-manipulation/repeat.ts` (the pointer hold only)
 - `src/kernel/modality.ts`, `src/kernel/trusted.ts` and `src/kernel/modality.test.ts`, from `packages/core/src/foundation/kernel/{modality,trusted}.ts` (`trackModality` and `modalityOf` skipped) and `packages/core/test/details.test.ts`
 - `src/kernel/source.ts`, `src/kernel/dispatch.ts`, `src/kernel/source.test.ts` and `src/kernel/dispatch.test.ts`, from `packages/core/src/foundation/kernel/details.ts` (`resolveSource`, `withSource`, `createDetails`; the cause kept per realm at `wds.source@1`) and `input-source.ts` (`changeSource`, `createCommit`, `dispatch`; `notify` added), with `packages/core/test/details.test.ts` and `observe.test.ts` ("createCommit fires …"); fixes from 64223f12: d5c6249e
-- `src/kernel/createChange.ts` (the source, `withSource` and the `requested` map), from `packages/core/src/foundation/kernel/change.ts` (`changeFrom`); fixes from 64223f12: 60c23848
+- `src/kernel/createChange.ts` (the source, `withSource` and the `requested` map), from `packages/core/src/foundation/kernel/change.ts` (`changeFrom`); fixes from 64223f12: 60c23848, 926dab87 (`event` takes `undefined` under `exactOptionalPropertyTypes`)
 - `src/kernel/dev.ts`, from `packages/core/src/foundation/kernel/dev.ts` (`expectControlled`, `heardControlled`, `forgetControlled`, the history ring and the `__UI_SDK__` console view as `__WDS__`, and `checkControlled`'s "both" rule as `checkBoth`; codes added, no strict mode, no devtools hook); fixes from 64223f12: 64223f12 (C2: loaded as `#dev`)
 - `src/kernel/devStub.ts`, from `packages/core/src/foundation/kernel/dev-stub.ts` (our export names; `DEV_CODES` re-exported from `devCodes.ts`) (at `64223f12`)
 - `src/kernel/closest.ts`, from `packages/core/src/foundation/kernel/dev.ts` (`distance`, moved out of `dev.ts` with `closest`)
@@ -138,6 +138,8 @@ Ported files (keep this list current):
 - `src/testing/patternLists.ts`, from `packages/core/src/testing/pattern-lists.ts`; fixes from 64223f12: 203f75c1, 83c18633, 0406bb16
 - `src/testing/patternPopups.ts`, from `packages/core/src/testing/pattern-popups.ts`; fixes from 64223f12: 203f75c1, a63834dc
 - `src/tests/docs/render.ts`, from `apps/docs/lib/page-markdown.ts` (the page skeleton, `rowList` and `firstSentence`) (at `64223f12`)
+- `src/layer.css` and `src/layer.test.ts`, from `packages/core/src/layer.css` and `packages/core/test/layer-css.test.ts` (our `wds-behaviors` layer holding the modal scroll guard rule) (at `64223f12`)
+- `scripts/fixtures/consumer-primitive.ts`, from `scripts/package-consumers/core/rating.ts` (our `definePrimitive` and `createParts`) (at `64223f12`)
 - `guides/define-a-primitive.md` (at `64223f12`), from `apps/docs/content/docs/core/kernel/define-a-primitive.mdx` (its outline; the rating is ours)
 - `guides/customize-a-behavior.md` (at `64223f12`), from `apps/docs/content/docs/core/customize-a-behavior.mdx` (onto our rating, roving focus and React parts)
 - `guides/overlays-from-other-code.md` (at `64223f12`), from `apps/docs/content/docs/core/behaviors/bind-layer.mdx` (the persistent layer and "Overlays From Other Code" sections)

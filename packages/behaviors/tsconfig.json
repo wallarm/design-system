@@ -2,7 +2,7 @@
   "extends": "@wallarm-org/typescript-config/react-library.json",
   "compilerOptions": {
     "outDir": "dist",
-    "rootDir": "src",
+    "rootDir": ".",
     "noEmit": true,
     "customConditions": [
       "development"

@@ -2,7 +2,9 @@
  * X-03: packs the package the way a publish would (prepare-publish → pnpm pack →
  * restore-package), checks the packed manifest and file list, then typechecks every
  * `exports` key from a scratch consumer under `bundler` and `node16` resolution with
- * `skipLibCheck: false`. Then bundles a page using every runtime export of `.`, `./react` and
+ * `strict`, `exactOptionalPropertyTypes` and `skipLibCheck: false`, emits declarations for a
+ * consumer that defines its own primitive (`fixtures/consumer-primitive.ts`, no TS2742), and
+ * imports every entry in Node, as an app's server does (C4). Then bundles a page using every runtime export of `.`, `./react` and
  * `./agent` with Rsbuild in production and fails on development code in it (C2, R323).
  */
 
@@ -65,7 +67,8 @@ for (const name of PEERS) {
   symlinkSync(path.join(ROOT, 'node_modules', name), link);
 }
 
-const keys = Object.keys(pkg.exports);
+// `layer.css` has no declarations and Node can't import it: the manifest checks it.
+const keys = Object.keys(pkg.exports).filter(key => !key.endsWith('.css'));
 writeFileSync(path.join(app, 'package.json'), '{"type":"module"}\n');
 writeFileSync(
   path.join(app, 'index.ts'),
@@ -73,21 +76,44 @@ writeFileSync(
     `export const all = [${keys.map((_, i) => `m${i}`).join(', ')}];\n`,
 );
 
-const MODES = { bundler: ['esnext', 'bundler'], node16: ['node16', 'node16'] } as const;
+writeFileSync(
+  path.join(app, 'consumer-primitive.ts'),
+  readFileSync(path.join(ROOT, 'scripts/fixtures/consumer-primitive.ts')),
+);
+
+const STRICT = {
+  strict: true,
+  exactOptionalPropertyTypes: true,
+  skipLibCheck: false,
+  jsx: 'react-jsx',
+  lib: ['dom', 'esnext'],
+  types: [],
+};
+const RUNS = {
+  bundler: {
+    files: ['index.ts'],
+    options: { module: 'esnext', moduleResolution: 'bundler', noEmit: true },
+  },
+  node16: {
+    files: ['index.ts'],
+    options: { module: 'node16', moduleResolution: 'node16', noEmit: true },
+  },
+  declaration: {
+    files: ['consumer-primitive.ts'],
+    options: {
+      module: 'node16',
+      moduleResolution: 'node16',
+      declaration: true,
+      emitDeclarationOnly: true,
+      outDir: 'declarations',
+    },
+  },
+};
 const tscErrors: string[] = [];
-for (const [mode, [module, moduleResolution]] of Object.entries(MODES)) {
+for (const [mode, { files: runFiles, options }] of Object.entries(RUNS)) {
   const config = `tsconfig.${mode}.json`;
-  const compilerOptions = {
-    strict: true,
-    skipLibCheck: false,
-    noEmit: true,
-    jsx: 'react-jsx',
-    lib: ['dom', 'esnext'],
-    types: [],
-    module,
-    moduleResolution,
-  };
-  writeFileSync(path.join(app, config), JSON.stringify({ compilerOptions, files: ['index.ts'] }));
+  const compilerOptions = { ...STRICT, ...options };
+  writeFileSync(path.join(app, config), JSON.stringify({ compilerOptions, files: runFiles }));
   try {
     run(path.join(ROOT, 'node_modules/.bin/tsc'), ['-p', config], app);
   } catch (error) {
@@ -95,8 +121,19 @@ for (const [mode, [module, moduleResolution]] of Object.entries(MODES)) {
   }
 }
 
-if (problems.length > 0 || tscErrors.length > 0) {
-  fail([...problems, ...tscErrors].join('\n'));
+// Node takes neither a folder nor a path without its extension, and has no DOM at import.
+const importErrors: string[] = [];
+for (const key of keys) {
+  const specifier = `${pkg.name}${key.slice(1)}`;
+  try {
+    run('node', ['--input-type=module', '-e', `await import(${JSON.stringify(specifier)})`], app);
+  } catch (error) {
+    importErrors.push(`node import ${specifier}: ${(error as Error).message}`);
+  }
+}
+
+if (problems.length > 0 || tscErrors.length > 0 || importErrors.length > 0) {
+  fail([...problems, ...tscErrors, ...importErrors].join('\n'));
 }
 
 // The leak check: a namespace import keeps every export, peers stay external, so the bundle is
@@ -132,5 +169,7 @@ const leaks = LEAKS.filter(leak => code.includes(leak));
 if (leaks.length > 0) fail(`production bundle has development code: ${leaks.join(', ')}`);
 
 rmSync(tmp, { recursive: true, force: true });
-process.stdout.write(`check:packed: ${keys.length} exports keys clean (bundler, node16)\n`);
+process.stdout.write(
+  `check:packed: ${keys.length} exports keys clean (bundler, node16, declaration); layer.css shipped\n`,
+);
 process.stdout.write('check:packed: no dev code in production bundles\n');
