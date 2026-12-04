@@ -15,7 +15,7 @@ Every list below runs on one engine, so keys, filtering and `aria-activedescenda
 | Types to run an action, in an always-open list (a command palette) | `command` |
 | Moves through an always-visible list with focus on its options | `listbox` |
 
-None fits, like a list inside a custom picker: compose [`createListbox`](../../../docs/behaviors/listbox.md) in your primitive (the Compose Behaviors guide has one). Give it `items` as data for a long list, so End and PageDown reach rows a virtualizer hasn't mounted. Combobox and autocomplete take `filter: 'fuzzy'` to rank as you type.
+None fits, like a list inside a custom picker: compose [`createListbox`](../../../docs/behaviors/listbox.md) in your primitive (the Compose Behaviors guide has one). Give it `items` as data for a long list, so PageDown (and End, with `focus: 'real'`) reaches rows a virtualizer hasn't mounted. Combobox and autocomplete take `filter: 'fuzzy'` to rank as you type.
 
 ## Tokens and suggestions in a text field
 

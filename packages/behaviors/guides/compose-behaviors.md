@@ -170,7 +170,7 @@ How the pieces meet:
 
 ## A Filtered List
 
-`createListbox` is the engine under combobox, autocomplete, command, the trigger menu, menu and select: a highlight that the arrows, Home, End and PageUp/PageDown move over options, filtered and ranked by a query. With `focus: 'virtual'` focus stays in the field and `aria-activedescendant` names the highlighted option. Choosing is yours. This primitive is a field over a list of fruit:
+`createListbox` is the engine under combobox, autocomplete, command, the trigger menu, menu and select: a highlight that the arrows and PageUp/PageDown move over options, filtered and ranked by a query. With `focus: 'real'` (the default) Home, End and typing a name move it too; with `focus: 'virtual'` those stay with the field, which keeps focus, and `aria-activedescendant` names the highlighted option. Choosing is yours. This primitive is a field over a list of fruit:
 
 ```ts title="fruitSearch.ts"
 import {
@@ -247,7 +247,7 @@ export const fruitSearch = definePrimitive({
 });
 ```
 
-- **Mounted or data.** Options here register as they mount. Pass `items: () => data` instead and the list knows options that aren't mounted, so End reaches the last of 10 000 rows a virtualizer hasn't rendered, and `aria-activedescendant` names it once its row binds.
+- **Mounted or data.** Options here register as they mount. Pass `items: () => data` instead and the list knows options that aren't mounted, so `listbox.move('last')` reaches the last of 10 000 rows a virtualizer hasn't rendered, and `aria-activedescendant` names it once its row binds.
 - **Filtering.** `filter` is `'contains'`, `'startsWith'`, `false` (keep all) or a function of the item and the query; a function that returns a number, like `fuzzyFilter`, also ranks data items best first. A hidden option's `present` is false, so it leaves the page.
 - **Reuse first.** For a field with a list, render `combobox` (a chosen value) or `autocomplete` (the text is the value) before composing your own.
 
