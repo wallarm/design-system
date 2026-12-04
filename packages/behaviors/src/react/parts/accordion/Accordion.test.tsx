@@ -356,6 +356,73 @@ describe('Accordion primitive', () => {
     expect(open()).toEqual(['›Section a']);
   });
 
+  const match = (el: Element | undefined) =>
+    act(async () => {
+      // As the browser: the event, then the attribute removed, whatever the event's outcome.
+      el?.dispatchEvent(new Event('beforematch', { bubbles: true }));
+      el?.removeAttribute('hidden');
+    });
+
+  it('a findable closed panel is hidden="until-found", and a match opens it', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture findable defaultValue={['a']} onValueChange={onValueChange} />);
+    const [a, b] = screen.getAllByTestId('accordion--content');
+    expect(a).not.toHaveAttribute('hidden');
+    expect(b).toHaveAttribute('hidden', 'until-found');
+    await match(b);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenCalledWith(
+      ['b'],
+      expect.objectContaining({ reason: 'find-in-page' }),
+    );
+    expect(b).not.toHaveAttribute('hidden');
+    // No `data-state`, so the match shows at once; a press animates.
+    expect(b).not.toHaveAttribute('data-state');
+    expect(a).toHaveAttribute('hidden', 'until-found');
+    await userEvent.click(trigger('a'));
+    expect(a).toHaveAttribute('data-state', 'open');
+    expect(b).toHaveAttribute('hidden', 'until-found');
+  });
+
+  it('without findable the markup is as before', async () => {
+    const { rerender } = render(<Fixture defaultValue={['a']} />);
+    const b = screen.getAllByTestId('accordion--content')[1];
+    expect(b).toHaveAttribute('hidden', '');
+    rerender(<Fixture findable defaultValue={['a']} />);
+    await act(() => Promise.resolve());
+    expect(b).toHaveAttribute('hidden', 'until-found');
+    rerender(<Fixture defaultValue={['a']} />);
+    await act(() => Promise.resolve());
+    expect(b).toHaveAttribute('hidden', '');
+  });
+
+  it('a canceled find keeps it closed and findable', async () => {
+    render(<Fixture findable onValueChange={(_value, details) => details.cancel()} />);
+    const b = screen.getAllByTestId('accordion--content')[1];
+    await match(b);
+    expect(open()).toEqual([]);
+    expect(b).toHaveAttribute('hidden', 'until-found');
+  });
+
+  it('a findable panel stays shown until its close animation ends', async () => {
+    render(<Fixture findable collapsible defaultValue={['a']} />);
+    const [a] = screen.getAllByTestId('accordion--content');
+    if (a) a.style.animationName = 'close';
+    await userEvent.click(trigger('a'));
+    expect(a).not.toHaveAttribute('hidden');
+    await act(async () => {
+      fireEvent.animationEnd(a as Element);
+    });
+    expect(a).toHaveAttribute('hidden', 'until-found');
+  });
+
+  it('a disabled item is not findable', () => {
+    render(<Fixture findable off={['b']} />);
+    const [, b, c] = screen.getAllByTestId('accordion--content');
+    expect(b).toHaveAttribute('hidden', '');
+    expect(c).toHaveAttribute('hidden', 'until-found');
+  });
+
   it('a value naming no item opens nothing and does not crash', () => {
     render(<Fixture value={['missing']} />);
     expect(open()).toEqual([]);

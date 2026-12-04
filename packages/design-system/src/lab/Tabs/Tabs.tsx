@@ -48,7 +48,9 @@ export const Tabs: FC<TabsProps> = ({
   const [uncontrolled, setUncontrolled] = useState(defaultValue);
   const current = value === undefined ? uncontrolled : value;
 
-  const handleValueChange = (next: string, details: TabsValueChangeDetails) => {
+  const handleValueChange = (next: string, given: ChangeDetails<string>) => {
+    // Never `find-in-page`: these tabs don't pass `findable`.
+    const details = given as TabsValueChangeDetails;
     onValueChange?.(next, details);
     if (!details.canceled && value === undefined) setUncontrolled(next);
   };

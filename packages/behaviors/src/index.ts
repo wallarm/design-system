@@ -145,6 +145,7 @@ export {
   overlays,
 } from './behaviors/overlays';
 export { paintStyle } from './behaviors/paintStyle';
+export { bindFindable, bindPanel, hiddenAttrs, type PanelBinding } from './behaviors/panel';
 export {
   autoPosition,
   type InlineSide,
@@ -155,7 +156,15 @@ export {
   type Side,
   type VirtualReference,
 } from './behaviors/position';
-export { animates, settled, whenExitEnds } from './behaviors/presence';
+export {
+  animateIn,
+  animateOut,
+  animateOutTogether,
+  animates,
+  settled,
+  whenExitEnds,
+  whenFinished,
+} from './behaviors/presence';
 export {
   createPreview,
   type Preview,
