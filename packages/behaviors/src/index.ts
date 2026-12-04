@@ -36,6 +36,13 @@ export {
   type DisclosureReason,
 } from './behaviors/disclosure';
 export {
+  createDismissal,
+  type DismissAttemptDetails,
+  type DismissAttemptReason,
+  type DismissOptions,
+  type DismissRules,
+} from './behaviors/dismissal';
+export {
   type BindDragOptions,
   bindDrag,
   createDragSession,

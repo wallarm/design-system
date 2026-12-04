@@ -23,3 +23,11 @@ Task 3 notes (implementer):
   Size: `size` passes, budgets unchanged.
   Rulings: Ruling: the port was taken from the scratchpad clone at 64223f12 — `.superpowers/oracle/uisdk` does not exist in this worktree — cost if wrong: none, same commit
   Not ours: `lab/Listbox` "a match renders its row with data-found, until a press in the list" fails on most runs of its file (a WDS-B010 warning from a row just rendered), 5 of 6 without this task's export too.
+
+Task 3: complete (commits ebe93bf..829a402, review clean; rounds 0)
+  Rulings: Ruling: the port was taken from the scratchpad clone at 64223f12 — .superpowers/oracle/uisdk does not exist in this worktree — cost if wrong: none, same commit
+  Minors: Not from this task, but it needs an owner before the phase ends: packages/design-system/src/lab/Listbox/Listbox.test.tsx "Find in page (virtual.findable) > a match renders its row with data-found, until a press in the list" is flaky. Run alone, the file failed 2 of 3 times in this review, even with retries. The cause is a WDS-B010 "listbox.item has no accessible name" warning from a row that has just rendered. The implementer saw the same failure (5 of 6 runs) without this task's export. Find which earlier commit made the name check run too early, and fix it there.
+
+Task 4 notes (implementer):
+  Size: `size` passes, budgets unchanged.
+  Rulings: Ruling: `dismiss(event)` hands its event to `onDismissAttempt` and not to the change — `REASON_EVENTS.imperative` lists no event, so passing it would warn WDS-B004 — cost if wrong: one argument in two primitives | Ruling: `dismiss()` on a closed layer reports no attempt — an agent's `setOpen(false)` on a closed dialog would ask "Discard changes?" — cost if wrong: one condition | Ruling: the put-back helper needs `setOpen` beside `dismiss` on the api — a tour has only `dismiss` — cost if wrong: one condition | Ruling: the history's undo of an agent's open is an agent's close, so `dismissible: false` refuses it and it is reported as not put back — R356 names no exception for it, and the dialog may hold unsaved work by then — cost if wrong: one path in history.ts

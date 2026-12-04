@@ -36,6 +36,8 @@ interface DialogProps extends TestableProps {
   onOpenChange?: (open: boolean, details: DialogOpenChangeDetails) => void;
   modal?: boolean; overlay?: boolean; closeOnEscape?: boolean;   // default true
   closeOnInteractOutside?: boolean;                              // default true; kernel closeOnOutsidePress
+  dismissible?: boolean;                                         // default true; false: only triggers, close parts and code close it
+  onDismissAttempt?: (details: DismissAttemptDetails) => void;   // a refused Escape, outside press or agent's close
   width?: number | string;                                       // default 560; reactive (O2)
   id?: string;                                                   // seeds `${id}-trigger|content|title|description`
 }

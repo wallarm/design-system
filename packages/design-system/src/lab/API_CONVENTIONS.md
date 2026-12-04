@@ -260,6 +260,12 @@ NumberInput `value?: number | null` (`core/.../number-input.ts:99`); OTPInput `v
 (kernel `PositionOptions`: `placement`, `offset`, `gutter`, `flip`, `sameWidth`, ...), not flat
 props. Timers are `openDelay` / `closeDelay`. No dead props.
 
+Dialog, Drawer and Popover take `dismissible` (default true) and `onDismissAttempt(details)`:
+`dismissible={false}` while it holds unsaved work refuses Escape, an outside press, focus leaving and
+an agent's close, and the app asks "Discard changes?" in `onDismissAttempt` (`details.reason` is
+`escape`, `outside-press` or `imperative`; focus leaving is refused without it). Triggers, close
+parts, a parent's close and the app's own `open` always close it.
+
 **Why.** `positioning` with `placement:` appears 82 / 70 times in consumers and is already
 Ark-compatible, so it survives the swap untouched. UI SDK's flat `side` / `align` would rewrite all
 of them for no behavior gain.
@@ -441,7 +447,7 @@ is `<Component>State`. No `Ark*`, no `Ds*` aliases in public names.
 | `data-open` / `data-checked` presence attrs | `data-state` | DS CSS and look parity key on it |
 | `TabsTab`, `TabsPanel`, `AccordionPanel` | `TabsTrigger`, `TabsContent`, `AccordionContent` | rename-only churn |
 | `delay` | `openDelay` | rename-only churn |
-| controllers, `T extends string` generics on value roots, `dismissible` / `onDismissAttempt`, `pending` actions | — | additive; defer until asked |
+| controllers, `T extends string` generics on value roots, `pending` actions | — | additive; defer until asked |
 
 ## 15. Migration ledger and transforms
 
@@ -564,4 +570,7 @@ are not scanned and need none: without an `agent` key the bridge offers them no 
 - An agent change has reason `imperative` where the api takes one, else the pressed part's own
   (`press` for a checkbox, `item-press` for a list's item), with `source: 'agent'`. A reason union
   never gains `agent`.
+- An agent's `setOpen(false)` on a Dialog, Drawer or Popover is a dismissal (`api.dismiss()`):
+  `dismissible={false}` refuses it and tells `onDismissAttempt` with `source: 'agent'`. A button the
+  agent presses inside, like Save, still closes it.
 - `requiresHuman` marks the agreeing button `data-agent-human`, so an agent step on it is refused.

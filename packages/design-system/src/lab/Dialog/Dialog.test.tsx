@@ -1361,7 +1361,13 @@ describe('Public API', () => {
     type Pins = [
       Equals<
         keyof DialogProps,
-        Kept | 'defaultOpen' | 'onOpenChange' | 'closeOnInteractOutside' | 'id'
+        | Kept
+        | 'defaultOpen'
+        | 'onOpenChange'
+        | 'closeOnInteractOutside'
+        | 'id'
+        | 'dismissible'
+        | 'onDismissAttempt'
       >,
       Equals<Pick<DialogProps, Kept>, Pick<DsProps, Kept>>,
       Equals<DialogProps['defaultOpen'], boolean | undefined>,

@@ -51,6 +51,8 @@ const Panel = ({
   overlay = true,
   closeOnEscape = true,
   closeOnInteractOutside = true,
+  dismissible,
+  onDismissAttempt,
   onWidthCommit,
   minWidth = DRAWER_WIDTH_CONSTRAINTS.min,
   maxWidth = DRAWER_WIDTH_CONSTRAINTS.max,
@@ -75,6 +77,8 @@ const Panel = ({
           modal={modal}
           closeOnEscape={closeOnEscape}
           closeOnOutsidePress={closeOnInteractOutside}
+          dismissible={dismissible}
+          onDismissAttempt={onDismissAttempt}
           ids={id === undefined ? undefined : seedIds(id)}
         >
           <Nesting>

@@ -1,5 +1,10 @@
 import type { FC, ReactNode } from 'react';
-import type { ChangeDetails, PopoverReason, PositionOptions } from '@wallarm-org/behaviors';
+import type {
+  ChangeDetails,
+  DismissOptions,
+  PopoverReason,
+  PositionOptions,
+} from '@wallarm-org/behaviors';
 import { PopoverRoot } from '@wallarm-org/behaviors/react';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 
@@ -12,7 +17,7 @@ export type PopoverOpenChangeDetails = ChangeDetails<PopoverOpenChangeReason>;
 
 type KernelOpenChange = (open: boolean, details: ChangeDetails<PopoverReason>) => void;
 
-export interface PopoverProps extends TestableProps {
+export interface PopoverProps extends TestableProps, DismissOptions {
   children: ReactNode;
   open?: boolean;
   defaultOpen?: boolean;
@@ -37,6 +42,8 @@ export const Popover: FC<PopoverProps> = ({
   defaultOpen,
   onOpenChange,
   positioning,
+  dismissible,
+  onDismissAttempt,
   'data-testid': testIdProp,
 }) => {
   const inheritedTestId = useTestId();
@@ -49,6 +56,8 @@ export const Popover: FC<PopoverProps> = ({
         open={open}
         defaultOpen={defaultOpen}
         onOpenChange={onOpenChange as KernelOpenChange | undefined}
+        dismissible={dismissible}
+        onDismissAttempt={onDismissAttempt}
         positioning={positioning ?? POPOVER_POSITIONING_DEFAULT}
       >
         {children}
