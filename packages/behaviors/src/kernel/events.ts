@@ -24,4 +24,12 @@ function isComposing(event: ComposingEvent): boolean {
   return key.isComposing === true || key.keyCode === 229;
 }
 
-export { type ComposingEvent, isComposing };
+// Whether a key lands in a field, which uses arrow, Home and paging keys to move its caret.
+function isEditing(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  return target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+}
+
+export { type ComposingEvent, isComposing, isEditing };

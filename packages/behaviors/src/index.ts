@@ -179,6 +179,12 @@ export {
 } from './behaviors/shortcuts';
 export { nearestInDirection, type SpatialRect, spatialMove } from './behaviors/spatial';
 export {
+  createStickToBottom,
+  type StickToBottom,
+  type StickToBottomOptions,
+  type StickToBottomState,
+} from './behaviors/stickToBottom';
+export {
   bindTabStop,
   focusables,
   initialFocus,
