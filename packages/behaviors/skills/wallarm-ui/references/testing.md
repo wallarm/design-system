@@ -117,9 +117,15 @@ For a composite widget, test both arrow directions, that exactly one item is tab
 
 ## jsdom
 
-`mount` fills what jsdom lacks itself. A test that renders parts with React needs these in the setup before anything opens:
+`mount` fills what jsdom lacks itself. A test that renders parts with React needs a setup file: the stubs below before anything opens, and Testing Library's `cleanup` after each test, which rstest doesn't run by itself (without it, the next test still sees the last one's DOM). Register it in `rstest.config.ts` with `testEnvironment: 'jsdom'` and `setupFiles: ['./src/setup.ts']`:
 
 ```ts
+// src/setup.ts
+import { afterEach } from '@rstest/core';
+import { cleanup } from '@testing-library/react';
+
+afterEach(cleanup);
+
 Element.prototype.getAnimations ??= () => [];
 Element.prototype.scrollIntoView ??= () => undefined;
 Element.prototype.checkVisibility ??= () => true;

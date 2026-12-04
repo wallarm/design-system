@@ -10,6 +10,19 @@ The DS guideline "Custom components" is the full list: the stylesheet setup, whi
 - with the DS MCP: `get_guideline({ slug: 'custom-components' })`;
 - without it: `node_modules/@wallarm-org/design-system/dist/guidelines/foundations/custom-components.md`, and the foundations it links next to it (`color.md`, `spacing.md`, `radius-elevation.md`, `focus.md`).
 
+## The stylesheet
+
+The app's global stylesheet, like `src/styles.css`, imported once by the app's entry:
+
+```css
+@import '@wallarm-org/behaviors/layer.css';
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@wallarm-org/design-system/theme';
+```
+
+The theme scans the DS dist with `@source`, so every recipe class is generated. Tailwind finds the app's own files by itself, except ignored ones and `node_modules`; a library package adds `@source './';` to the stylesheet it ships.
+
 ## The rules in short
 
 - **Import a recipe, never copy its string.** Add your own classes after it with `cn`.

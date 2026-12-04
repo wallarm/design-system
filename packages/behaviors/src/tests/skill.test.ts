@@ -136,6 +136,15 @@ describe('the wallarm-ui skill', () => {
     expect(text('references/styles.md')).toContain("get_guideline({ slug: 'custom-components' })");
   });
 
+  // Gaps the §8 scratch-consumer run found: the stylesheet, and Testing Library's cleanup under rstest.
+  it('styles.md shows the app stylesheet with layer.css first, and testing.md a setup file with cleanup', () => {
+    const css = codeBlocks(text('references/styles.md')).find(code => code.includes('@import'));
+    expect(css?.trim().split('\n')[0]).toBe("@import '@wallarm-org/behaviors/layer.css';");
+    expect(css).toContain("@import '@wallarm-org/design-system/theme';");
+    expect(text('references/testing.md')).toMatch(/setupFiles: \['\.\/src\/setup\.ts'\]/);
+    expect(text('references/testing.md')).toContain('afterEach(cleanup)');
+  });
+
   // The DS build writes `dist/guidelines`; without it the path can't be checked here.
   it.skipIf(!existsSync(join(DS, 'dist')))(
     'the offline guideline path resolves in $DS/dist (skipped when the design system is not built)',

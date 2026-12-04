@@ -61,7 +61,8 @@
     "check:packed": "tsx scripts/checkPacked.ts",
     "docs:check": "tsx scripts/docs.ts --check",
     "prepublishOnly": "prepare-publish",
-    "postpublish": "restore-package"
+    "postpublish": "restore-package",
+    "scratch-consumer": "tsx scripts/scratchConsumer.ts"
   },
   "dependencies": {
     "@floating-ui/dom": "^1.8.0"
