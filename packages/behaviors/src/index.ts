@@ -767,6 +767,13 @@ export {
 } from './primitives/triggerMenu/triggerMenuPrimitive';
 export { createCaretRects, insertText, textDiff, textFieldAdapter } from './text/caret';
 export { fuzzyFilter, fuzzyScore } from './text/fuzzy';
+export {
+  type EnterKeyHint,
+  type InputHintKind,
+  type InputHintOptions,
+  type InputHints,
+  inputHints,
+} from './text/inputHints';
 export { bindPageLocale, localeOf, pageLocale } from './text/locale';
 export {
   createFolder,

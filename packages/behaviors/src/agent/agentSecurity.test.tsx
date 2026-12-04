@@ -7,7 +7,7 @@
 // fc65a638's `agent-file-input.test.ts` half, on a plain `type="file"` field.
 import type { HTMLAttributes, ReactNode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { definePrimitive } from '../kernel/definePrimitive';
 import { createParts } from '../react/createParts';
 import * as Accordion from '../react/parts/accordion/Accordion';
@@ -23,6 +23,7 @@ import * as Switch from '../react/parts/switch/Switch';
 import * as Tabs from '../react/parts/tabs/Tabs';
 import * as ToggleGroup from '../react/parts/toggleGroup/ToggleGroup';
 import { useNativeField } from '../react/useNativeField';
+import { type InputHints, inputHints } from '../text/inputHints';
 import { createAgent } from './index';
 import { type ObservedChange, observe } from './observe';
 import { offPage } from './registry';
@@ -42,8 +43,8 @@ const onSave = () => {
   pressed.push('Save');
 };
 
-function TextField({ label, type }: { label: string; type?: string }) {
-  return <input aria-label={label} type={type} ref={useNativeField()} />;
+function TextField({ label, ...props }: { label: string; type?: string } & InputHints) {
+  return <input aria-label={label} {...props} ref={useNativeField()} />;
 }
 
 const regions = () => [
@@ -431,4 +432,18 @@ it("a step's text isn't a file, so setValue refuses it", async () => {
     expect(result.error?.message).toContain('takes files');
   }
   expect(mounted.changes()).toEqual([]);
+});
+
+// Ours: `inputHints` marks the field.
+it('an api-token field reads "[redacted]" to the agent', async () => {
+  const agent = createAgent();
+  await mountCase({
+    name: 'token field',
+    render: () => <TextField label='API token' {...inputHints('api-token')} />,
+  });
+  act(() => {
+    fireEvent.input(screen.getByRole('textbox'), { target: { value: 'wlrm-123' } });
+  });
+  expect(onPage(agent)).toMatchObject([{ label: 'API token', value: '[redacted]' }]);
+  expect(JSON.stringify(onPage(agent))).not.toContain('wlrm-123');
 });

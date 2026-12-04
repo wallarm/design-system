@@ -32,6 +32,36 @@ export function EmailField({ error }: { error?: string }) {
 - Every part gets `data-disabled`, `data-invalid`, `data-required` and `data-readonly`, so a recipe styles the label, the description and the control from the same state.
 - `useNativeField()` returns a stable ref callback that joins the input to the kernel (the `nativeField` primitive) without changing its markup or behavior: an agent can now read and fill it, and `observe` reports its changes with their source.
 
+## Say What a Field Holds
+
+`inputHints(kind)` returns the attributes that suit what a field holds: a phone's keys and Return key, autofill, and capitals, corrections and spelling marks. Spread it on an `<input>` or `<textarea>`, with your own attributes after it:
+
+```tsx title="OriginFields.tsx"
+import { inputHints } from '@wallarm-org/behaviors';
+import { FieldLabel, FieldRoot, useNativeField } from '@wallarm-org/behaviors/react';
+
+export function OriginFields() {
+  const joinIp = useNativeField();
+  const joinToken = useNativeField();
+  return (
+    <>
+      <FieldRoot>
+        <FieldLabel>Origin IP</FieldLabel>
+        <input {...inputHints('ip', { enter: 'next' })} name='ip' ref={joinIp} />
+      </FieldRoot>
+      <FieldRoot>
+        <FieldLabel>API token</FieldLabel>
+        <input {...inputHints('api-token')} name='token' ref={joinToken} />
+      </FieldRoot>
+    </>
+  );
+}
+```
+
+- For Wallarm's values: `ip`, `cidr`, `domain`, `regex`, `header` and `api-token`. All are kept exactly as typed, without autofill, and an `api-token` also reads `"[redacted]"` to an agent.
+- For the rest: `search`, `email`, `tel`, `url`, `one-time-code`, `numeric`, `decimal`, `name`, `username`, `current-password`, `new-password`, `postal-code` and `message`.
+- They're only hints: `type`, `required` and `pattern` stay yours to set.
+
 ## A Control of Your Own
 
 A control that isn't a native element — a primitive's input part, or a composite — reads the field's state and registers itself, so the root stops writing to the DOM and the control renders the attributes itself:

@@ -78,6 +78,7 @@ Ported files (keep this list current):
 - `src/text/number.ts` and `number.test.ts`, from `foundation/number/format.ts`, `foundation/number/parse.ts` and `test/number.test.ts` (the format and parse cases); fixes from 64223f12: b67d81d2 (plural forms only; e7f240f2 and e844918d's cases kept as skipped tests, R288)
 - `src/text/match.ts` and `match.test.ts`, from `foundation/text/match.ts` and `test/match.test.ts`; fixes from 64223f12: 1b184b44 (a window without events, with `packages/core/test/text-match-window.test.ts`, its `fuzzyScore` half in `fuzzy.test.ts`), f409cea6 (`matchVersion` and the `startsWord` table only)
 - `src/text/fuzzy.ts` and `fuzzy.test.ts`, from `foundation/text/fuzzy.ts` and `test/match.test.ts` (the `fuzzyScore` case) (at `64223f12`)
+- `src/text/inputHints.ts` and `inputHints.test.ts`, from `foundation/forms/input-hints.ts` and `test/input-hints.test.ts` (plus Wallarm's kinds) (at `64223f12`)
 - `src/text/typeahead.ts` and `typeahead.test.ts`, from `foundation/text/typeahead.ts` and `test/typeahead.test.ts`
 - `src/behaviors/safeArea.ts`, from `foundation/popups/safe-area.ts`
 - `src/behaviors/lazyChildren.ts`, from `components/tree/tree-api.ts` (`loadChildren`, lines 566-640)
