@@ -3,7 +3,7 @@
 // found by `data-token-id` and parts by test id, not `data-slot`. Upstream's
 // `createTokenInputController` is our `createController`. Ours: the test-id cascade, the editor's
 // role and name, the analytics attributes and an agent's insert.
-import type { ReactNode } from 'react';
+import { Activity, type ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, rs, test } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
@@ -223,6 +223,42 @@ describe('ours', () => {
     expect(node.getAttribute('contenteditable')).toBe('true');
     expect(node.getAttribute('data-analytics-id')).toBe('prompt');
     expect(node.getAttribute('data-analytics-props')).toBe('{"page":"chat"}');
+  });
+
+  // Upstream subscribes once at creation; ours subscribes while connected, so a value set while
+  // a hidden <Activity> disconnected the instance is taken up when it connects again.
+  test('a controlled value changed while hidden in an Activity is what later edits build on', async () => {
+    const controller = createController<TokenInputApi>();
+    const onValueChange = rs.fn();
+    const field = (mode: 'visible' | 'hidden', value: string[]) => (
+      <Activity mode={mode}>
+        <Root
+          data-testid='tokens'
+          value={value}
+          onValueChange={onValueChange}
+          controller={controller}
+        >
+          <Editor aria-label='Prompt' />
+        </Root>
+      </Activity>
+    );
+    const rerender = mount(field('visible', ['hello']));
+    await act(async () => undefined);
+    rerender(field('hidden', ['hello']));
+    await act(async () => undefined);
+    rerender(field('hidden', ['bye']));
+    await act(async () => undefined);
+    rerender(field('visible', ['bye']));
+    await act(async () => undefined);
+    expect(editor().textContent).toBe('bye');
+    act(() => {
+      controller.insert('X');
+    });
+    expect(onValueChange).toHaveBeenLastCalledWith(['byeX'], expect.anything());
+    act(() => {
+      controller.undo();
+    });
+    expect(onValueChange).toHaveBeenLastCalledWith(['bye'], expect.anything());
   });
 
   test('an agent insert reports source agent', async () => {

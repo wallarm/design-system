@@ -470,24 +470,33 @@ function tokenInputApi(ctx: PrimitiveContext<TokenInputOptions, TokenInputState>
     }
   }
 
-  // Ours: subscribed while connected (our kernel's rule).
+  // Shows a value the store took. A value from outside, like a controlled reset
+  // after sending, is its own undo step. The value this instance sent, passed
+  // back, isn't.
+  function take(current: TokenInputValue) {
+    if (current !== committed) {
+      if (!sameValue(current, committed)) {
+        history.record({ value: current, selection: null });
+      }
+      committed = current;
+    }
+    render();
+  }
+
+  // Ours: subscribed while connected (our kernel's rule). A value set while
+  // disconnected, like one a hidden <Activity> got, is taken on connect.
   ctx.onConnect(() => {
     let shown = value();
+    if (shown !== committed) {
+      take(shown);
+    }
     return store.subscribe(() => {
       const current = value();
       if (current === shown) {
         return;
       }
       shown = current;
-      // A value from outside, like a controlled reset after sending, is its own
-      // undo step. The value this instance sent, passed back, isn't.
-      if (current !== committed) {
-        if (!sameValue(current, committed)) {
-          history.record({ value: current, selection: null });
-        }
-        committed = current;
-      }
-      render();
+      take(current);
     });
   });
 
