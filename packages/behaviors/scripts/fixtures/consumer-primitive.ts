@@ -2,6 +2,8 @@
 // A consumer that ships its own primitive, as the build-a-component guide builds it.
 // `check:packed` emits its declarations from the packed package: an inferred type
 // must name only what `@wallarm-org/behaviors` exports, or tsc stops with TS2742.
+
+import type { ComponentProps } from 'react';
 import {
   type ChangeDetails,
   createChange,
@@ -75,3 +77,10 @@ export const rating = definePrimitive({
 });
 
 export const RatingParts = createParts(rating, { root: 'div', star: 'button' });
+
+// A wrapper forwards a test id it may not have, as the guide's `Rating` does:
+// under `exactOptionalPropertyTypes` a part's `data-testid` must take `undefined`.
+export const starProps = (testId?: string): ComponentProps<typeof RatingParts.Star> => ({
+  value: '1',
+  'data-testid': testId,
+});
