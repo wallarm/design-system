@@ -9,12 +9,16 @@ import {
   ComboboxEmpty,
   ComboboxInput,
   ComboboxItem,
+  ComboboxItemIcon,
   ComboboxItemIndicator,
+  ComboboxItemText,
   ComboboxLabel,
   ComboboxList,
   ComboboxRoot,
+  ComboboxSelectAll,
+  ComboboxValueIcon,
 } from '@wallarm-org/behaviors/react';
-import { X } from '../../icons';
+import { MapPin, X } from '../../icons';
 import {
   badgeRecipe,
   cn,
@@ -33,7 +37,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Combobox primitive on the behaviors kernel, styled with the DS recipes: a `role="combobox"` text field that filters a list and holds the chosen item. Focus stays in the field; ArrowUp/ArrowDown move the highlight (named by `aria-activedescendant`), Enter or a press chooses it and the field shows its label, Escape closes and puts the label back. Closing with text nobody chose restores the value\'s label, unless `allowCustomValue`. A `ComboboxCreate` option offers to create an item from the text. With `multiple`, each value is a `ComboboxChip` in the `ComboboxChips` toolbar around the field: the arrow toward the chips walks them, Backspace or Delete removes one, and Backspace in an empty field removes the last. An agent sets it by value or label through `setValue`, and `setQuery` writes the text and filters.',
+          'Combobox primitive on the behaviors kernel, styled with the DS recipes: a `role="combobox"` text field that filters a list and holds the chosen item. Focus stays in the field; ArrowUp/ArrowDown move the highlight (named by `aria-activedescendant`), Enter or a press chooses it and the field shows its label, Escape closes and puts the label back. Closing with text nobody chose restores the value\'s label, unless `allowCustomValue`. A `ComboboxCreate` option offers to create an item from the text. With `multiple`, each value is a `ComboboxChip` in the `ComboboxChips` toolbar around the field: the arrow toward the chips walks them, Backspace or Delete removes one, and Backspace in an empty field removes the last. `ComboboxItemText` marks what the text matched in `<mark>`, `ComboboxItemIcon` is hidden from screen readers and filtering, and `ComboboxValueIcon` copies the chosen item\'s icon next to the field. With `multiple`, `ComboboxSelectAll` toggles every item the text matches. An agent sets it by value or label through `setValue`, and `setQuery` writes the text and filters.',
       },
     },
   },
@@ -45,6 +49,8 @@ const fieldClass = inputRecipe({ error: false });
 const panelClass = cn(menuPanelClasses, 'w-240 max-h-240');
 // The engine hides items that don't match with `hidden`, which `flex` would override.
 const itemClass = cn(menuItemRecipe({ variant: 'default' }), '[&[hidden]]:hidden');
+// What the field's text matched, marked in place: bold, on the item's own background.
+const matchClass = '[&_mark]:bg-transparent [&_mark]:font-semibold [&_mark]:text-text-primary';
 
 const REGIONS = [
   { value: 'fra', label: 'Frankfurt' },
@@ -57,12 +63,18 @@ const REGIONS = [
 export const Single: StoryFn<typeof meta> = () => (
   <ComboboxRoot data-testid='combobox' className='flex w-240 flex-col gap-4'>
     <ComboboxLabel className={fieldLabelClasses}>Region</ComboboxLabel>
-    <ComboboxInput placeholder='Start typing…' className={fieldClass} />
+    <div className='relative'>
+      <ComboboxValueIcon className='absolute top-1/2 left-8 inline-flex -translate-y-1/2 text-text-secondary' />
+      <ComboboxInput placeholder='Start typing…' className={cn(fieldClass, 'pl-28')} />
+    </div>
     <ComboboxContent className={panelClass}>
       <ComboboxList>
         {REGIONS.map(region => (
           <ComboboxItem key={region.value} value={region.value} className={itemClass}>
-            {region.label}
+            <ComboboxItemIcon className='inline-flex text-text-secondary'>
+              <MapPin size='sm' />
+            </ComboboxItemIcon>
+            <ComboboxItemText className={matchClass}>{region.label}</ComboboxItemText>
             <ComboboxItemIndicator className='ml-auto'>✓</ComboboxItemIndicator>
           </ComboboxItem>
         ))}
@@ -158,9 +170,15 @@ export const Multiple: StoryFn<typeof meta> = () => {
       </ComboboxChips>
       <ComboboxContent className={panelClass}>
         <ComboboxList>
+          <ComboboxSelectAll className={cn(itemClass, 'group')}>
+            Select all
+            <span aria-hidden='true' className='ml-auto hidden group-data-checked:inline'>
+              ✓
+            </span>
+          </ComboboxSelectAll>
           {REGIONS.map(region => (
             <ComboboxItem key={region.value} value={region.value} className={itemClass}>
-              {region.label}
+              <ComboboxItemText className={matchClass}>{region.label}</ComboboxItemText>
               <ComboboxItemIndicator className='ml-auto'>✓</ComboboxItemIndicator>
             </ComboboxItem>
           ))}

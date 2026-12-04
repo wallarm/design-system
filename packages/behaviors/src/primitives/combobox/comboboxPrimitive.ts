@@ -13,7 +13,9 @@
 // the form control (no `bindInternals`, C10). The chip parts (upstream's `comboboxChips` feature)
 // are flat slots too; a chips toolbar inside a Field also takes the ids of the input's native
 // labels, since our Field names a native input with `<label for>` (Ark), not `aria-labelledby`.
-// Item text marks and icons come in a later step (R339).
+// The item text, item icon, value icon and select-all parts (upstream's `comboboxItemText`,
+// `comboboxItemIcons` and `comboboxSelectAll` features) are flat slots too; select-all's press
+// goes through `choose`, which applies `toggledAll` (R339).
 // Combobox: a text input that filters a list of options and holds the
 // chosen one, with chips for several, on the listbox engine and the
 // selection model Select shares.
@@ -26,6 +28,13 @@ import { autoPosition } from '../../behaviors/position';
 import type { SearchFilter } from '../../collections/autocompleteCore';
 import { composingInput, endComposition } from '../../collections/composition';
 import { bindFieldName, type FieldName, listName } from '../../collections/fieldName';
+import {
+  createItemIcons,
+  itemIconPart,
+  optionIcon,
+  rememberIcon,
+  valueIconPart,
+} from '../../collections/itemIcon';
 import {
   createListControl,
   initialListControlState,
@@ -59,9 +68,11 @@ import {
 import {
   announceResults,
   describeList,
+  itemTextPart,
   type ListAnnouncement,
   opensIntoList,
 } from '../../collections/listboxSearch';
+import { selectAllId, selectAllPart, toggledAll } from '../../collections/listboxSelectAll';
 import { formatLabels, listOf, shapedForMultiple } from '../../collections/listboxValue';
 import type { ListData } from '../../collections/listData';
 import { labelElements } from '../../kernel/accessibleName';
@@ -437,6 +448,10 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
   );
   const { change, listbox, selection } = listControl;
   const setValue = listControl.setValue;
+  // The icons of items, for the value icon (upstream's `comboboxItemIcons` feature).
+  const icons = createItemIcons(store);
+  // How many values may be selected, for select-all.
+  const limit = () => (store.get().multiple ? store.get().maxSelected : undefined);
 
   const maxReached = () => {
     const { multiple, maxSelected } = store.get();
@@ -640,8 +655,14 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
     if (key === CREATE) {
       return create(event);
     }
-    // Select-all comes with `multiple`'s parts (R339).
+    // Ours (upstream's `comboboxSelectAll` hook): every matching item, or none once all are.
     if (isSelectAll(key)) {
+      const value = editable()
+        ? toggledAll({ listbox, internal: { selection, limit } }, key)
+        : undefined;
+      if (value) {
+        setValue(value, 'item-press', event);
+      }
       return;
     }
     const entry = listbox.find(key);
@@ -974,6 +995,16 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
     }
   });
 
+  // The pointer highlights what it moves onto. Touch never does, since a finger scrolling past isn't choosing.
+  function hover(key: string, event: PointerEvent) {
+    if (event.pointerType === 'touch' || !store.get().open || listbox.isItemDisabled(key)) {
+      return;
+    }
+    if (store.get().highlighted !== key) {
+      listbox.highlight(key, { event });
+    }
+  }
+
   // Ours: the id the input's aria-activedescendant names, through the slot id builder.
   function activeDescendant(view: { id: (slot: string, key?: string) => string }) {
     const state = store.get();
@@ -983,6 +1014,9 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
     }
     if (!listbox.element(highlighted)?.isConnected) {
       return undefined;
+    }
+    if (isSelectAll(highlighted)) {
+      return selectAllId(view.id, highlighted);
     }
     return highlighted === CREATE ? view.id('create') : view.id('item', highlighted);
   }
@@ -1050,15 +1084,10 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
       },
       onInputKeyDown: keyboard.onInputKeyDown,
       onListKeyDown: keyboard.onListKeyDown,
-      // The pointer highlights what it moves onto. Touch never does, since a finger scrolling past isn't choosing.
-      hover(key: string, event: PointerEvent) {
-        if (event.pointerType === 'touch' || !store.get().open || listbox.isItemDisabled(key)) {
-          return;
-        }
-        if (store.get().highlighted !== key) {
-          listbox.highlight(key, { event });
-        }
-      },
+      hover,
+      icons,
+      limit,
+      matchQuery: filterQuery,
       ownsElement,
       inputElement,
       keyOf: toKey,
@@ -1572,6 +1601,24 @@ export const combobox = definePrimitive({
           : undefined,
       }),
     },
+    // The item's text, with what the input's text matched in `<mark>`.
+    'item-text': itemTextPart<State, Api>(),
+    // An icon inside an item, remembered for the value icon after its item leaves.
+    'item-icon': itemIconPart<State, Api>({ ...optionIcon, register: rememberIcon }),
+    // The selected item's icon, next to the input: a copy of its item's icon.
+    'value-icon': {
+      ...valueIconPart<State, Api>(),
+      bind: (el, ctx) => {
+        const unwrite = valueIconPart<State, Api>().bind?.(el, ctx);
+        const unbind = bindElement('value-icon')(el, ctx);
+        return () => {
+          unwrite?.();
+          unbind();
+        };
+      },
+    },
+    // An option that selects every item that matches, in its group or in the whole list, with `multiple`.
+    'select-all': selectAllPart<State, Api>(),
     group: optionGroupPart<State, Api>(),
     'group-label': groupLabelPart<State, Api>(),
     separator: optionSeparatorPart<State, Api>(),

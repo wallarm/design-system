@@ -4,7 +4,18 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { createAgent } from '../../../agent';
 import { offPage } from '../../../agent/registry';
 import { checkPattern } from '../../../testing';
-import { Content, Group, GroupLabel, Input, Item, Label, List, Root } from './Autocomplete';
+import {
+  Content,
+  Group,
+  GroupLabel,
+  Input,
+  Item,
+  ItemIcon,
+  ItemText,
+  Label,
+  List,
+  Root,
+} from './Autocomplete';
 
 afterEach(() => {
   cleanup();
@@ -112,5 +123,38 @@ describe('Autocomplete parts', () => {
       expect.objectContaining({ source: 'agent', reason: 'imperative' }),
     );
     expect(field().value).toBe('Lisbon');
+  });
+
+  it("marks what the field's text matched in each suggestion, with the icon hidden", async () => {
+    render(
+      <Root data-testid='autocomplete' defaultOpen>
+        <Label>City</Label>
+        <Input />
+        <Content>
+          <List>
+            {CITIES.map(city => (
+              <Item key={city} value={city}>
+                <ItemIcon>📍</ItemIcon>
+                <ItemText>{city}</ItemText>
+              </Item>
+            ))}
+          </List>
+        </Content>
+      </Root>,
+    );
+    await act(async () => undefined);
+    const input = field();
+    await act(async () => {
+      input.focus();
+      input.value = 'ber';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const marks = screen
+      .getAllByTestId('autocomplete--item-text')
+      .flatMap(text => [...text.querySelectorAll('mark')].map(mark => mark.textContent));
+    expect(marks).toEqual(['Ber', 'Ber']);
+    expect(screen.getAllByTestId('autocomplete--item-icon')[0]?.getAttribute('aria-hidden')).toBe(
+      'true',
+    );
   });
 });

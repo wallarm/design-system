@@ -6,7 +6,7 @@
 // `whileOpen`, `overlayOpen`; no sheets, `modal`, `presentation`, `arrow`, `viewport` or `header`,
 // and no controller (our kernel's `controller` option drives the api). Without a derive pass,
 // a controlled close and new data settle the highlight from store subscribers in the same write
-// (`deriveOpen`, `deriveFromOptions`). Item text marks and icons come in a later step (R339).
+// (`deriveOpen`, `deriveFromOptions`). The item text and item icon parts are flat slots (R339).
 // Autocomplete: a text field that suggests as you type. The text is the
 // value, free as any input's, and choosing a suggestion only fills it in. It
 // can complete inline, with the rest of the first match selected after the
@@ -25,6 +25,7 @@ import {
 } from '../../collections/autocompleteCore';
 import { composingInput, endComposition } from '../../collections/composition';
 import { listName } from '../../collections/fieldName';
+import { itemIconPart, optionIcon } from '../../collections/itemIcon';
 import { highlightFromCode, type Listbox } from '../../collections/listboxEngine';
 import { listKeyDown } from '../../collections/listboxKeyboard';
 import { noListing } from '../../collections/listboxListing';
@@ -43,7 +44,11 @@ import {
   statusPart,
   submitImplicitly,
 } from '../../collections/listboxParts';
-import { type ListAnnouncement, opensIntoList } from '../../collections/listboxSearch';
+import {
+  itemTextPart,
+  type ListAnnouncement,
+  opensIntoList,
+} from '../../collections/listboxSearch';
 import type { ListData } from '../../collections/listData';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
@@ -1036,6 +1041,10 @@ export const autocomplete = definePrimitive({
       bind: (el, { api }) => api.internal.bindList(el),
     },
     item: optionPart<State, Api>(),
+    // The suggestion's text, with what the field's text matched in `<mark>`.
+    'item-text': itemTextPart<State, Api>(),
+    // An icon inside a suggestion.
+    'item-icon': itemIconPart<State, Api>(optionIcon),
     group: optionGroupPart<State, Api>(),
     'group-label': groupLabelPart<State, Api>(),
     separator: optionSeparatorPart<State, Api>(),

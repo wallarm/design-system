@@ -220,6 +220,7 @@ export {
   rovingStop,
   stepFor,
 } from './collections/collection';
+export type { ItemIconProps, ItemIconState } from './collections/itemIcon';
 export type { ListFilter } from './collections/listboxEngine';
 export {
   allToggled,
@@ -229,7 +230,12 @@ export {
   rangeSelection,
   toggledKeys,
 } from './collections/listboxRange';
-export type { ListAnnouncement } from './collections/listboxSearch';
+export type {
+  ListAnnouncement,
+  ListItemTextProps,
+  ListItemTextState,
+} from './collections/listboxSearch';
+export type { ListSelectAllState } from './collections/listboxSelectAll';
 export {
   LIST_DATA_SCHEMA,
   type ListData,
