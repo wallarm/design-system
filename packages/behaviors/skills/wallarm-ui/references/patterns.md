@@ -182,7 +182,7 @@ A drag shows four things, each from a behavior: a floating copy under the pointe
 ```ts
 // not checked
 const drags = createDragSession(cancel => ctx.onConnect(() => cancel));
-const preview = createDragPreview({ className: previewClasses }); // cn(surfaceClasses, 'p-0 shadow-lg scale-[1.02]')
+const preview = createDragPreview({ className: previewClasses }); // a surface, shadow-lg, scale-[1.02]
 ctx.onConnect(() => preview.stop);
 const flip = createFlip();
 const items = () => [...ctx.parts()].filter(p => p.slot === 'item').map(p => [p.key, p.el] as const);
@@ -220,7 +220,7 @@ const startDrag = (handle: HTMLElement, down: PointerEvent, key: string) => {
 
 - **Slide.** The root slot plays the slide after each render of a new order: `track: state => state.draft ?? state.value`, `update: (_el, { api }) => api.flip.play(api.items())`. Snapshot before every order change, keyboard moves included, so they slide too.
 - **Where it drops.** Move the draft past an item once the pointer crosses its middle, toward the side it came from; comparing against the middle of the slot's neighbors only keeps it from flickering. A board picks the column under the pointer first and marks it (`data-drop-target`).
-- **Look.** The dragged item (`data-dragging`) is the slot: a dashed `border-border-brand` on `bg-bg-light-brand`, its text `text-text-secondary`. The preview's box gets the surface and `shadow-lg`; the copy inside keeps the item's own look.
+- **Look.** The dragged item (`data-dragging`) is the slot: a dashed `border-border-brand` on `bg-bg-light-brand`, its text `text-text-secondary`. The preview's box gets a surface (`bg-bg-surface-2`, a border) and `shadow-lg`, not `surfaceClasses`: its enter animation would fade the copy in. The copy inside keeps the item's own look.
 - **Parts.** It stays a compound: `SortableList` / `SortableListItem` / `SortableListHandle`, or `KanbanBoard` / `KanbanColumn` (children as a function of its cards, so the draft shows) / `KanbanCard`. The preview is a copy the behavior makes, not a part.
 - **Test** a drag with `mount`'s `drag`, or pointer events on the document mid-drag: the draft order, `data-dragging`, `[data-drag-preview]`, and that Escape calls no `onValueChange`.
 
