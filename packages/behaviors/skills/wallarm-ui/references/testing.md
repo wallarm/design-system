@@ -25,6 +25,7 @@ Wiring includes what a person does with the keyboard: press Space on every switc
 - `analytics`: `data-analytics-id` lands on the control, a composite's container, or a `role="group"` root of several controls;
 - `conventions`: no `dark:` class, no arbitrary or palette color (`bg-red-500`, `text-white`), no inline style beyond what behaviors writes, a `data-slot` on the root;
 - `pattern` with `spec.pattern`; `server` and `direction` with `spec.primitive`, a `fixture(primitive, options, markup, keys)`. Leave out `keys` when it answers no horizontal keys: `direction` is then skipped.
+- `parts` with `spec.parts`: each exported part but the root, rendered inside the root as a consumer writes it. Each forwards `data-analytics-id`, `className` and `ref` to an element with a `data-slot`, a derived test id and recipe classes. A compound component lists every part; the report says `SKIP parts` when it lists none.
 
 Check a component that opens both closed and open: the popup's parts count, in a `Portal` too.
 
@@ -32,20 +33,38 @@ Check a component that opens both closed and open: the popup's parts count, in a
 import { expect, it } from '@rstest/core';
 import { act, render } from '@testing-library/react';
 import { checkComponent, fixture, formatReport } from '@wallarm-org/behaviors/testing';
-import { Rating } from './Rating';
+import { Rating, RatingStar } from './index';
 import { rating } from './ratingPrimitive';
 
 const stars = '<star value="1">1</star><star value="2">2</star><star value="3">3</star>';
+const root = (element: { container: Element }) => element.container.firstElementChild as Element;
 
 it('Rating passes checkComponent', async () => {
   const report = await checkComponent(
     extra =>
-      render(<Rating aria-label='Rating' defaultValue={3} {...extra} />).container
-        .firstElementChild as Element,
+      root(
+        render(
+          <Rating aria-label='Rating' defaultValue={3} {...extra}>
+            {['1', '2', '3'].map(star => (
+              <RatingStar key={star} value={star} aria-label={`${star} of 3`} />
+            ))}
+          </Rating>,
+        ),
+      ),
     {
       name: 'Rating',
       pattern: 'radio-group',
       act,
+      parts: {
+        RatingStar: (extra, part) =>
+          root(
+            render(
+              <Rating aria-label='Rating' {...extra}>
+                <RatingStar value='1' aria-label='1 of 1' {...part} />
+              </Rating>,
+            ),
+          ),
+      },
       primitive: fixture(rating, { defaultValue: 2 }, `<root aria-label="Rating">${stars}</root>`, [
         'ArrowRight',
         'ArrowLeft',
@@ -54,7 +73,7 @@ it('Rating passes checkComponent', async () => {
       ]),
     },
   );
-  expect(formatReport(report)).not.toMatch(/^FAIL/m);
+  expect(formatReport(report)).not.toMatch(/^(FAIL|SKIP parts)/m);
 });
 ```
 

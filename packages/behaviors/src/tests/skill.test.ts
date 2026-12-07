@@ -138,7 +138,7 @@ describe('the wallarm-ui skill', () => {
     ];
     for (const md of pages) expect(md).not.toMatch(/plus its key when repeated/);
     for (const rel of ['SKILL.md', 'references/create-component.md']) {
-      expect(text(rel), rel).toContain('pass each its key yourself (`{testId}--star-3`)');
+      expect(text(rel), rel).toContain('adds its key with `useTestId` (`{testId}--star-3`)');
     }
   });
 
