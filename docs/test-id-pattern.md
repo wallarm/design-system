@@ -135,6 +135,7 @@ All compound components support `data-testid` cascading. Most receive it via the
 | Component | Source | Why |
 |-----------|--------|-----|
 | Toast | `toast.id` (automatic) | Data-driven, no JSX props |
+| Managed overlay (OverlayManager) | `data-testid` on the overlay's own `Dialog`/`Drawer` root | `open()` has no call-site JSX, so no id can cascade from the caller; the overlay sets `data-testid` on its own root |
 
 ## Adding TestId to a new compound component
 
