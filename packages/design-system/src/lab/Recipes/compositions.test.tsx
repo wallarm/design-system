@@ -12,6 +12,7 @@ import { scrollTo, stubScrollers } from '../testing/stubScrollers';
 import { AttackLog as AttackLogStory } from './AttackLog/AttackLog.stories';
 import { FilterBuilder as FilterBuilderStory } from './FilterBuilder/FilterBuilder.stories';
 import { IncidentTimeline as IncidentTimelineStory } from './IncidentTimeline/IncidentTimeline.stories';
+import { RuleTableCell, RuleTable as RuleTableGrid, RuleTableRow } from './RuleTable';
 import { RuleTable as RuleTableStory } from './RuleTable/RuleTable.stories';
 
 const AttackLog = AttackLogStory as unknown as FC;
@@ -106,6 +107,32 @@ describe('RuleTable', () => {
       'allow',
     ]);
     expect(copied(cell)).toHaveBeenCalledWith('text/plain', '10.0.0.1\tblock\n10.0.0.2\tallow');
+  });
+  it('ships as parts: each forwards its props, ref and className and derives its test id', async () => {
+    const root = (view: { container: Element }) => view.container.firstElementChild as Element;
+    const grid = (extra: object, row: object = {}, cell: object = {}) =>
+      root(
+        render(
+          <RuleTableGrid rows={[['a']]} aria-label='Rules' {...extra}>
+            <tbody>
+              <RuleTableRow index={0} {...row}>
+                <RuleTableCell value='0:0' row={0} col={0} {...cell}>
+                  a
+                </RuleTableCell>
+              </RuleTableRow>
+            </tbody>
+          </RuleTableGrid>,
+        ),
+      );
+    const report = await checkComponent(extra => grid(extra), {
+      name: 'RuleTable',
+      act,
+      parts: {
+        RuleTableRow: (extra, part) => grid(extra, part),
+        RuleTableCell: (extra, part) => grid(extra, {}, part),
+      },
+    });
+    expect(formatReport(report)).not.toMatch(/^(FAIL|SKIP parts)/m);
   });
 });
 
