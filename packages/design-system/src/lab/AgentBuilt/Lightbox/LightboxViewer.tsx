@@ -41,3 +41,4 @@ export function LightboxViewer({ className, children, ...props }: LightboxViewer
     </DialogRoot>
   );
 }
+LightboxViewer.displayName = 'LightboxViewer';

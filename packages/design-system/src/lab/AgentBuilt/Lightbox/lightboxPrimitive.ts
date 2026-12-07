@@ -10,14 +10,13 @@ export interface LightboxItem {
   id: string;
   src: string;
   alt: string;
-  caption?: string;
+  caption?: string | undefined;
 }
 
 // The dialog's close reasons come through as they are; 'keyboard' is the arrows in the viewer.
 export type LightboxReason = 'previous-press' | 'next-press' | 'keyboard' | DialogReason;
 
 export interface LightboxOptions {
-  items: LightboxItem[];
   /** The open image's id, or null while the viewer is closed. */
   value?: string | null | undefined;
   defaultValue?: string | null | undefined;
@@ -28,6 +27,7 @@ export interface LightboxOptions {
 
 export interface LightboxState {
   value: string | null;
+  /** The images, in the order their thumbnails render: each `LightboxThumbnail` adds its own. */
   items: LightboxItem[];
   /** The last image shown: its thumbnail takes focus back on close. */
   last: string | null;
@@ -42,12 +42,35 @@ export const lightbox = definePrimitive({
   name: 'lightbox',
   state: (options: LightboxOptions): LightboxState => {
     const value = options.value ?? options.defaultValue ?? null;
-    return { value, items: options.items, last: value };
+    return { value, items: [], last: value };
   },
-  sync: options => ({ items: options.items }),
-  options: { value: 'key', items: 'value' },
+  options: { value: 'key' },
   api: ctx => {
     const change = createChange(ctx);
+    const registered = new Map<HTMLElement, LightboxItem>();
+    const collect = () => {
+      const els = [...registered.keys()].sort((a, b) =>
+        a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+      );
+      ctx.store.set({ items: els.flatMap(el => registered.get(el) ?? []) });
+    };
+    /** Adds or refreshes a thumbnail's image; the cleanup takes it out. */
+    const register = (el: HTMLElement, item: LightboxItem) => {
+      const was = registered.get(el);
+      registered.set(el, item);
+      if (
+        !was ||
+        was.id !== item.id ||
+        was.src !== item.src ||
+        was.alt !== item.alt ||
+        was.caption !== item.caption
+      )
+        collect();
+      return () => {
+        registered.delete(el);
+        collect();
+      };
+    };
     ctx.onConnect(() =>
       ctx.store.subscribe(() => {
         const { value, last } = ctx.store.get();
@@ -78,7 +101,7 @@ export const lightbox = definePrimitive({
       }
       return null;
     };
-    return { show, step, thumbnail };
+    return { show, step, thumbnail, register };
   },
   agent: {
     actions: {
@@ -96,14 +119,35 @@ export const lightbox = definePrimitive({
     thumbnail: {
       role: 'button',
       focus: 'native',
-      props: slotProps<{ value: string }>({ value: true }),
+      props: slotProps<{ value: string; src: string; alt: string; caption?: string | undefined }>({
+        value: true,
+        src: true,
+        alt: true,
+        caption: true,
+      }),
       attrs: (state, view) => ({
         type: 'button',
         'aria-haspopup': 'dialog',
         'data-state': state.value === view.key ? 'open' : 'closed',
       }),
       press: (ctx, event) => ctx.api.show(String(ctx.key), 'item-press', event),
+      bind: (el, { api, key, props }) =>
+        api.register(el, {
+          id: String(key),
+          src: props.src,
+          alt: props.alt,
+          caption: props.caption,
+        }),
+      update: (el, { api, key, props }) => {
+        api.register(el, {
+          id: String(key),
+          src: props.src,
+          alt: props.alt,
+          caption: props.caption,
+        });
+      },
     },
+    controls: {},
     viewer: {
       on: {
         keydown: (event, ctx) => {

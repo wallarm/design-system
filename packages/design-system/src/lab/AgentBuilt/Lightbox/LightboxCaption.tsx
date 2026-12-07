@@ -23,3 +23,4 @@ export function LightboxCaption({ className, children, ...props }: LightboxCapti
     </DialogTitle>
   );
 }
+LightboxCaption.displayName = 'LightboxCaption';

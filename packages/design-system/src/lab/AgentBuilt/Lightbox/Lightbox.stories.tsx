@@ -10,6 +10,7 @@ import {
   Lightbox,
   LightboxCaption,
   LightboxClose,
+  LightboxControls,
   LightboxCounter,
   LightboxImage,
   type LightboxItem,
@@ -27,7 +28,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A row of thumbnails that open a modal image viewer with previous and next buttons, a caption and a counter. An agent with no prior context built it from the shipped `@wallarm-org/behaviors` docs and the DS recipes, on a primitive of its own; the viewer is a behaviors dialog. The value is the open image id, `null` while closed. Previous, next and the arrow keys wrap around (swapped right to left); on close, focus goes to the thumbnail of the last image shown.',
+          'A row of thumbnails that open a modal image viewer with previous and next buttons, a caption and a counter. An agent with no prior context built it from the shipped `@wallarm-org/behaviors` docs and the DS recipes, on a primitive of its own; the viewer is a behaviors dialog. Each `LightboxThumbnail` carries its image (`src`, `alt`, `caption`), so the consumer composes the gallery and the viewer shows the images in the order their thumbnails render. The value is the open image id, `null` while closed. Previous, next and the arrow keys wrap around (swapped right to left); on close, focus goes to the thumbnail of the last image shown.',
       },
     },
   },
@@ -49,19 +50,25 @@ const SCREENSHOTS: LightboxItem[] = [
 
 /** Use for a few screenshots attached to an incident, opened one at a time. */
 export const Basic: StoryFn<typeof meta> = () => (
-  <Lightbox items={SCREENSHOTS} aria-label='Incident screenshots' data-testid='lightbox'>
+  <Lightbox aria-label='Incident screenshots' data-testid='lightbox'>
     {SCREENSHOTS.map(item => (
-      <LightboxThumbnail key={item.id} value={item.id} />
+      <LightboxThumbnail
+        key={item.id}
+        value={item.id}
+        src={item.src}
+        alt={item.alt}
+        caption={item.caption}
+      />
     ))}
     <LightboxViewer>
       <LightboxClose />
       <LightboxImage />
       <LightboxCaption />
-      <LightboxCounter />
-      <div className='flex gap-8'>
+      <LightboxControls>
         <LightboxPrevious />
+        <LightboxCounter />
         <LightboxNext />
-      </div>
+      </LightboxControls>
     </LightboxViewer>
   </Lightbox>
 );
@@ -73,24 +80,29 @@ export const Controlled: StoryFn<typeof meta> = () => {
   return (
     <div className='flex flex-col gap-12'>
       <Lightbox
-        items={SCREENSHOTS}
         aria-label='Incident screenshots'
         value={value}
         onValueChange={handleValueChange}
         data-testid='lightbox'
       >
         {SCREENSHOTS.map(item => (
-          <LightboxThumbnail key={item.id} value={item.id} />
+          <LightboxThumbnail
+            key={item.id}
+            value={item.id}
+            src={item.src}
+            alt={item.alt}
+            caption={item.caption}
+          />
         ))}
         <LightboxViewer>
           <LightboxClose />
           <LightboxImage />
           <LightboxCaption />
-          <LightboxCounter />
-          <div className='flex gap-8'>
+          <LightboxControls>
             <LightboxPrevious />
+            <LightboxCounter />
             <LightboxNext />
-          </div>
+          </LightboxControls>
         </LightboxViewer>
       </Lightbox>
       <p className='text-sm text-text-secondary' data-testid='lightbox--state'>
@@ -104,11 +116,14 @@ const formatCounter = (position: number, total: number) => `Screenshot ${positio
 
 /** Thumbnails take children in place of the image, and the counter takes a `format`. */
 export const CustomContent: StoryFn<typeof meta> = () => (
-  <Lightbox items={SCREENSHOTS} aria-label='Incident screenshots' data-testid='lightbox'>
+  <Lightbox aria-label='Incident screenshots' data-testid='lightbox'>
     {SCREENSHOTS.map(item => (
       <LightboxThumbnail
         key={item.id}
         value={item.id}
+        src={item.src}
+        alt={item.alt}
+        caption={item.caption}
         className='flex w-auto items-center px-12 text-sm text-text-primary'
       >
         {item.alt}
@@ -118,11 +133,11 @@ export const CustomContent: StoryFn<typeof meta> = () => (
       <LightboxClose />
       <LightboxImage />
       <LightboxCaption />
-      <LightboxCounter format={formatCounter} />
-      <div className='flex gap-8'>
+      <LightboxControls>
         <LightboxPrevious />
+        <LightboxCounter format={formatCounter} />
         <LightboxNext />
-      </div>
+      </LightboxControls>
     </LightboxViewer>
   </Lightbox>
 );

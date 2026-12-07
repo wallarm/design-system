@@ -1,6 +1,7 @@
 export { Lightbox, type LightboxProps } from './Lightbox';
 export { LightboxCaption, type LightboxCaptionProps } from './LightboxCaption';
 export { LightboxClose, type LightboxCloseProps } from './LightboxClose';
+export { LightboxControls, type LightboxControlsProps } from './LightboxControls';
 export { LightboxCounter, type LightboxCounterProps } from './LightboxCounter';
 export { LightboxImage, type LightboxImageProps } from './LightboxImage';
 export { LightboxNext, type LightboxNextProps } from './LightboxNext';

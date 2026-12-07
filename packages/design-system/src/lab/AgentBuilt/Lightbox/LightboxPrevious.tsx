@@ -19,3 +19,4 @@ export function LightboxPrevious({ className, children, ...props }: LightboxPrev
     </LightboxParts.Previous>
   );
 }
+LightboxPrevious.displayName = 'LightboxPrevious';

@@ -13,7 +13,8 @@ import {
 export const lightboxClasses = 'flex flex-wrap gap-8';
 export const thumbnailClasses = cn(
   focusRingClasses,
-  'size-96 overflow-hidden rounded-8 border border-border-primary bg-bg-light-primary',
+  'size-96 cursor-pointer overflow-hidden rounded-8 border border-border-primary bg-bg-light-primary',
+  'transition-[border-color,box-shadow] hover:border-border-strong-primary',
   '[&>img]:size-full [&>img]:object-cover',
 );
 export const backdropClassName = backdropClasses;
@@ -29,7 +30,9 @@ export const contentClasses = cn(
 export const viewerClasses = 'relative flex flex-col items-center gap-12 p-16';
 export const imageClasses = 'max-h-640 max-w-full rounded-8 object-contain';
 export const captionClasses = 'text-sm font-medium leading-20 text-text-primary';
-export const counterClasses = 'text-xs leading-16 text-text-secondary';
+export const counterClasses =
+  'min-w-64 text-center text-xs leading-16 text-text-secondary tabular-nums';
+export const controlsClasses = 'flex items-center gap-8';
 export const navClasses = cn(
   buttonBaseRecipe({
     size: 'medium',

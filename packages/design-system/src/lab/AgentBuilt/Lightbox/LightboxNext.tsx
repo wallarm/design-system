@@ -19,3 +19,4 @@ export function LightboxNext({ className, children, ...props }: LightboxNextProp
     </LightboxParts.Next>
   );
 }
+LightboxNext.displayName = 'LightboxNext';
