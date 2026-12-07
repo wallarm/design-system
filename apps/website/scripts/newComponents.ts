@@ -42,8 +42,13 @@ export function findNewComponents(
     if (!latest) throw new Error('no stable tags');
     const result = new Set<string>();
     for (const name of componentNames) {
+      // --follow: a component moved to a new folder keeps its original release date.
+      // ponytail: 20% rename threshold because a moved barrel often gains exports
+      // (SimpleCharts/Chart/index.ts 5 → 17 lines); a new barrel could pair with an unrelated deleted one.
       const sha = git(
         'log',
+        '--follow',
+        '--find-renames=20%',
         '--diff-filter=A',
         '--format=%H',
         '--',

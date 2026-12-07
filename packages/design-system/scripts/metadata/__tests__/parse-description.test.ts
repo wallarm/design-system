@@ -27,9 +27,11 @@ describe('parseComponentDescription', () => {
     );
   });
 
-  it("does not take a sibling component's story meta for a multi-file family", () => {
-    // No SimpleCharts.stories.tsx and no SimpleCharts JSDoc; AreaChart's meta must not leak in.
-    expect(parseComponentDescription(project, dir('SimpleCharts'), 'SimpleCharts')).toBeUndefined();
+  it("takes the component's own story meta over a sibling story in the folder", () => {
+    // Chart/ also holds Overview.stories.tsx (the family page); its meta must not leak in.
+    expect(parseComponentDescription(project, dir('Chart'), 'Chart')).toMatch(
+      /^The card every chart in the family sits in/,
+    );
   });
 
   it('uses the only story file when there is exactly one', () => {

@@ -46,15 +46,15 @@ finds no use of any of these.
 infinite-scroll stories (`Table.stories.tsx:1334` onward) with values 200 and 300, so they are not a
 gap.
 
-## SimpleCharts
+## Charts
 
 - `LineChartZoomPopover`, `LineChartZoomPopoverConfirm`, `LineChartZoomPopoverRange`
-  (`src/components/SimpleCharts/LineChart/index.ts:50-60`) are exported but have no story. They
+  (`src/components/LineChart/index.ts:50-61`) are exported but have no story. They
   render only inside `LineChartZoomBrush.tsx:213-218`. Show them composed by hand (custom confirm
   label, custom range text) next to the brush story.
-- `SimpleCharts/Metric` uses a local `Card` wrapper (`Metric.stories.tsx:40`, used from `:58`);
-  `SimpleCharts/Overview` builds its page from local `*Card` components
-  (`Overview.stories.tsx:93-182`) and has no `component:` field on meta. Each should render the real
+- `Metric` uses a local `Card` wrapper (`Metric.stories.tsx:33`, used from `:51`);
+  `Chart/Overview` builds its page from local `*Card` components
+  (`Overview.stories.tsx:96-216`) and has no `component:` field on meta. Each should render the real
   components directly.
 
 ## Stories built on a local wrapper component
@@ -72,7 +72,7 @@ Storybook should show for each: the design-system components composed in the sto
 | `AttributeInlineEditExample` (`Attribute/Attribute.stories.tsx:892`) | `:921 :927` |
 | `AttributeMixedExample` (`Attribute/Attribute.stories.tsx:937`) | `:987 :994` |
 | `Example` (`ImageCropper/ImageCropper.stories.tsx:75`) | `:201 :204 :209 :237` |
-| `Card` (`SimpleCharts/Metric/Metric.stories.tsx:40`) | `:150` |
+| `Card` (`Metric/Metric.stories.tsx:33`) | `:143` |
 | `ToastDemo` (`Toast/Toast.stories.tsx:57`) | `:152` |
 
 All paths are under `src/components/`. A wider count (any story using a file-local component

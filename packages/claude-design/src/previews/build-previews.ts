@@ -21,7 +21,7 @@ export type PreviewGroup = { name: string; group: string; rows: PreviewRow[] };
 const EXCLUDED_ADAPTER =
   /\b(loadShikiAdapter|loadHighlightJsAdapter|shikiAdapter|highlightJsAdapter)\b/;
 
-/** One group per guide: a component, or a story file for `splitByStoryFile` components. */
+/** One group per guide (component). */
 export async function previewGroups(
   only?: string[],
 ): Promise<{ groups: PreviewGroup[]; omitted: string[] }> {
@@ -43,14 +43,10 @@ export async function previewGroups(
         Number(basename(b) === `${name}.stories.tsx`) -
         Number(basename(a) === `${name}.stories.tsx`),
     );
-    const bySplit = CLAUDE_DESIGN.splitByStoryFile.has(name);
-    const found = new Map<string, PreviewGroup>();
+    let target: PreviewGroup | undefined;
     for (const file of files) {
       const source = project.addSourceFileAtPath(file);
-      const group = readStoryTitle(source)?.split('/')[0] ?? 'Components';
-      const guide = bySplit ? basename(file, '.stories.tsx') : name;
-      const target = found.get(guide) ?? { name: guide, group, rows: [] };
-      found.set(guide, target);
+      target ??= { name, group: readStoryTitle(source)?.split('/')[0] ?? 'Components', rows: [] };
       for (const decl of source
         .getVariableStatements()
         .filter(v => v.hasExportKeyword())
@@ -61,7 +57,7 @@ export async function previewGroups(
           );
         else target.rows.push({ file, story: decl.getName() });
     }
-    groups.push(...[...found.values()].filter(g => g.rows.length));
+    if (target?.rows.length) groups.push(target);
   }
   return { groups, omitted };
 }

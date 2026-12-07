@@ -3,7 +3,17 @@ import { fn } from 'storybook/test';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Attribute, AttributeLabel, AttributeValue } from '../../components/Attribute';
 import { Badge } from '../../components/Badge';
+import {
+  BarList,
+  BarListBar,
+  BarListItem,
+  BarListLabel,
+  BarListPercent,
+  BarListSkeleton,
+  BarListValue,
+} from '../../components/BarList';
 import { Button } from '../../components/Button';
+import { Chart, ChartHeader, ChartTitle, useChartTimeFormatters } from '../../components/Chart';
 import {
   CodeSnippetCode,
   CodeSnippetContent,
@@ -32,27 +42,7 @@ import { FormatDateTime } from '../../components/FormatDateTime';
 import { Heading } from '../../components/Heading';
 import { HttpMethod } from '../../components/HttpMethod';
 import { Ip, IpAddress, IpCountry } from '../../components/Ip';
-import { Page, PageContent, PageHeader, PageHeaderGroup, PageTitle } from '../../components/Page';
-import { ResponseCode } from '../../components/ResponseCode';
 import {
-  ScrollArea,
-  ScrollAreaContent,
-  ScrollAreaScrollbar,
-  ScrollAreaViewport,
-} from '../../components/ScrollArea';
-import { Separator } from '../../components/Separator';
-import {
-  BarList,
-  BarListBar,
-  BarListItem,
-  BarListLabel,
-  BarListPercent,
-  BarListSkeleton,
-  BarListValue,
-  Chart,
-  ChartHeader,
-  ChartTitle,
-  LegendDot,
   LineChart,
   LineChartBody,
   type LineChartDatum,
@@ -63,6 +53,10 @@ import {
   LineChartTooltip,
   LineChartXAxis,
   LineChartYAxis,
+} from '../../components/LineChart';
+import { Page, PageContent, PageHeader, PageHeaderGroup, PageTitle } from '../../components/Page';
+import {
+  LegendDot,
   PieChart,
   PieChartCenter,
   PieChartCenterLabel,
@@ -73,8 +67,15 @@ import {
   PieChartLegendPercent,
   PieChartLegendValue,
   PieChartSkeleton,
-  useChartTimeFormatters,
-} from '../../components/SimpleCharts';
+} from '../../components/PieChart';
+import { ResponseCode } from '../../components/ResponseCode';
+import {
+  ScrollArea,
+  ScrollAreaContent,
+  ScrollAreaScrollbar,
+  ScrollAreaViewport,
+} from '../../components/ScrollArea';
+import { Separator } from '../../components/Separator';
 import { HStack, VStack } from '../../components/Stack';
 import type { TableColumnDef } from '../../components/Table';
 import { Table } from '../../components/Table';

@@ -12,7 +12,6 @@ import { CONTROLLED_OPEN, DEFAULT_OPEN } from './consuming';
 import { storyGuide } from './story-guide';
 
 const skeleton = readFileSync(new URL(`../sampler/${SKELETON_FILE}`, import.meta.url), 'utf8');
-const guideName = (storyFile: string): string => path.basename(storyFile, '.stories.tsx');
 
 describe('Claude Design documentation', () => {
   let outDir: string;
@@ -122,10 +121,7 @@ describe('Claude Design documentation', () => {
   it('lists every metadata story of a guided component', async () => {
     for (const component of metadata.components) {
       if (CLAUDE_DESIGN.internal.has(component.name)) continue;
-      const guides = CLAUDE_DESIGN.splitByStoryFile.has(component.name)
-        ? [...new Set(component.examples.map(example => guideName(example.storyFile ?? '')))]
-        : [component.name];
-      const text = (await Promise.all(guides.map(guideText))).join('\n');
+      const text = await guideText(component.name);
       for (const example of component.examples)
         expect(text, `${component.name}/${example.name}`).toContain(`\n### ${example.name}\n`);
     }
@@ -171,24 +167,23 @@ describe('Claude Design documentation', () => {
     expect(stories).not.toContain('### Table/Table.tsx');
   });
 
-  it('splits SimpleCharts per story file', () => {
+  it('guides every chart as its own component', () => {
     for (const name of [
       'LineChart',
       'Metric',
       'PieChart',
       'BarList',
       'AreaChart',
+      'BarChart',
       'ColumnChart',
       'Funnel',
       'HorizontalBarStack',
       'Chart',
-      'Overview',
     ])
       expect(components).toContain(name);
-    expect(components).not.toContain('SimpleCharts');
   });
 
-  it("lists a split guide's own family parts", async () => {
+  it("lists a chart guide's own parts", async () => {
     const readme = await readFile(path.join(outDir, 'components/LineChart/README.md'), 'utf8');
     expect(readme).toContain('- `WallarmDS.LineChartZoomBrush`');
     expect(readme).not.toContain('- `WallarmDS.MetricValue`');

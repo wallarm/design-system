@@ -1,8 +1,6 @@
 import * as z from 'zod';
+import { Chart, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
 import {
-  Chart,
-  ChartHeader,
-  ChartTitle,
   LineChart,
   LineChartBody,
   LineChartEmpty,
@@ -19,7 +17,7 @@ import {
   type LineChartTooltipRenderArgs,
   LineChartXAxis,
   LineChartYAxis,
-} from '@wallarm-org/design-system/SimpleCharts';
+} from '@wallarm-org/design-system/LineChart';
 import { allOf, defineComponent, seriesKey, unique, type Values } from '../core/define';
 import { formatNumber, formatTime, numberFormat, timeFormat } from '../core/format';
 import { ChartSkeleton } from '../render/ChartSkeleton';

@@ -25,7 +25,7 @@ From the diff, write down every **removed or renamed**: file and directory, expo
 
 For each item, `git grep -n` the old name/path across the repo (skip `CHANGELOG.md` and `*-snapshots/`):
 
-- Markdown and MDX: `README.md`, `CLAUDE.md` (`AGENTS.md` is a symlink to it), `RELEASE.md`, `VERSIONING.md`, `docs/**`, `packages/*/README.md`, `packages/*/CLAUDE.md`, component-folder docs (`TABLE_DESIGN.md`, `ANALYTICS_GAPS.md`, `SimpleCharts/**`).
+- Markdown and MDX: `README.md`, `CLAUDE.md` (`AGENTS.md` is a symlink to it), `RELEASE.md`, `VERSIONING.md`, `docs/**`, `packages/*/README.md`, `packages/*/CLAUDE.md`, component-folder docs (`TABLE_DESIGN.md`, `ANALYTICS_GAPS.md`, chart `docs/*.md`).
 - Claude config: `.claude/agents/*`, `.claude/rules/*`, `.claude/skills/**`, `.claude/settings.json`, `.mcp.json`.
 - Story descriptions (`parameters.docs.description`), JSDoc and code comments that cite plans/specs/files.
 - Configs and scripts: root and package `package.json`, `turbo.json`, `pnpm-workspace.yaml`, `.gitignore`, `scripts/**`, `.github/workflows/*`, `packages/configs/**`.

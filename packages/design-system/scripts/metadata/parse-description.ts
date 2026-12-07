@@ -73,8 +73,8 @@ export const parseComponentDescription = (
   componentDir: string,
   componentName: string,
 ): string | undefined => {
-  // A family of components in one folder (SimpleCharts) has no meta of its own: a
-  // sibling's story meta describes that sibling, not the family.
+  // With several story files and none named for the component (a folder of parts),
+  // a sibling's story meta describes that sibling, not the component.
   const files = findStoryFiles(project, componentDir);
   const storyPath =
     files.find(file => path.basename(file) === `${componentName}.stories.tsx`) ??

@@ -8,9 +8,9 @@ import {
   type BarChartTooltipRenderArgs,
   BarChartXAxis,
   BarChartYAxis,
-  Chart,
-  ChartHeader,
-  ChartTitle,
+} from '@wallarm-org/design-system/BarChart';
+import { Chart, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
+import {
   type LineChartDatum,
   LineChartHoverPopover,
   LineChartHoverPopoverDot,
@@ -18,7 +18,7 @@ import {
   LineChartHoverPopoverTimestamp,
   LineChartLegend,
   LineChartLegendItem,
-} from '@wallarm-org/design-system/SimpleCharts';
+} from '@wallarm-org/design-system/LineChart';
 import { defineComponent, seriesKey, unique } from '../core/define';
 import { formatNumber, numberFormat } from '../core/format';
 import { ChartSkeleton } from '../render/ChartSkeleton';
