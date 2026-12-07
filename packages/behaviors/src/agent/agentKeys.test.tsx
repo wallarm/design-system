@@ -62,7 +62,7 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
   hoverCard: { args: { setOpen: [true] } },
   imageCropper: { args: { setZoom: [2] } },
   listbox: { options: { items: [{ value: 'a' }] }, args: { setValue: ['a'] } },
-  menu: { args: { setOpen: [true], setChecked: [{ value: 'a', checked: true }] } },
+  menu: { args: { setOpen: [true], setChecked: ['a', true] } },
   nativeField: { args: { setValue: ['a'] } },
   numberInput: { args: { setValue: [3] } },
   otpInput: { args: { setValue: ['1234'] } },

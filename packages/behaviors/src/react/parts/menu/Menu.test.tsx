@@ -1220,6 +1220,52 @@ describe('menu context trigger', () => {
     expect(position()).toEqual(['200px', '104px']);
   });
 
+  it("opens with its corner at the pointer when no placement is given, as Zag's bottom-start", async () => {
+    render(
+      <Root>
+        <ContextTrigger>Right click here</ContextTrigger>
+        <Positioner>
+          <Content>
+            <Item value='copy'>Copy</Item>
+          </Content>
+        </Positioner>
+      </Root>,
+    );
+    await rightPress(area(), 430, 364);
+    expect(menu()!.parentElement).toHaveAttribute('data-placement', 'bottom-start');
+  });
+
+  it('Shift+F10 and the ContextMenu key open it at the area with the first item highlighted', async () => {
+    for (const key of ['Shift+F10', 'ContextMenu']) {
+      const onOpenChange = rs.fn();
+      const { unmount } = render(<Context onOpenChange={onOpenChange} />);
+      area().tabIndex = 0;
+      area().getBoundingClientRect = () =>
+        DOMRect.fromRect({ x: 100, y: 150, width: 300, height: 50 });
+      area().focus();
+      await keys(document, [key]);
+      await act(settle);
+      expect(onOpenChange).toHaveBeenCalledWith(
+        true,
+        expect.objectContaining({ reason: 'context-menu' }),
+      );
+      // Under the area's start corner, plus the gutter (4).
+      expect(position()).toEqual(['100px', '204px']);
+      expect(highlighted()).toBe('Settings');
+      expect(document.activeElement).toBe(menu());
+      unmount();
+    }
+  });
+
+  it('a close gives focus to finalFocus when given', async () => {
+    render(<Context finalFocus={() => area()} />);
+    area().tabIndex = 0;
+    await rightPress(area(), 430, 364);
+    await keys(document, ['Escape']);
+    expect(menu()).toBe(null);
+    expect(document.activeElement).toBe(area());
+  });
+
   it('touch long-press opens after the measured 700 ms; a short tap or a move does not', async () => {
     const onOpenChange = rs.fn();
     render(<Context onOpenChange={onOpenChange} />);

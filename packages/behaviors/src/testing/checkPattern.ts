@@ -125,7 +125,9 @@ export async function patternProblems(
  * Checks a rendered widget against its WAI-ARIA pattern, and throws one
  * error that lists every problem, each with its element and rule, or returns
  * nothing when there are none. `root` is the widget's element or one around
- * it; a popup's trigger finds a popup rendered elsewhere. Open a menu, a
+ * it; a popup's trigger finds a popup rendered elsewhere through its
+ * `aria-controls`. A popup nothing names that way, like a context menu or a
+ * viewer a thumbnail opens, is checked as `root` itself. Open a menu, a
  * dialog or a tooltip before checking it.
  *
  * It checks roles, required states, names and id references, one tab stop

@@ -46,15 +46,14 @@ export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
     return source;
   });
 
-  const change = <K extends keyof S & string>(
+  // Generic, so a caller's own details interface passes as well as a literal with extra fields.
+  const change = <
+    K extends keyof S & string,
+    D extends { reason: string; event?: Event | undefined; source?: ChangeSource | undefined },
+  >(
     key: K,
     value: S[K],
-    details: {
-      reason: string;
-      event?: Event | undefined;
-      source?: ChangeSource;
-      [extra: string]: unknown;
-    },
+    details: D,
     force = false,
   ): boolean => {
     if (changing.has(key) && Object.is(changing.get(key), value)) return false;

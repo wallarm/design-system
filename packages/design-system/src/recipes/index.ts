@@ -10,8 +10,8 @@ import { badgeVariants } from '../components/Badge/classes';
 import { buttonVariants } from '../components/Button/classes';
 import { buttonBaseVariants } from '../components/ButtonBase/classes';
 import { cardVariants } from '../components/Card/classes';
-import { dialogContentClassNames } from '../components/Dialog/classes';
-import { drawerContentVariants } from '../components/Drawer/classes';
+import { dialogContentClassNames, dialogPositionerClassNames } from '../components/Dialog/classes';
+import { drawerContentVariants, drawerPositionerVariants } from '../components/Drawer/classes';
 import {
   dropdownMenuClassNames,
   dropdownMenuItemIndicatorClassName,
@@ -102,6 +102,13 @@ export const tooltipRecipe = tooltipContentVariants;
 export const drawerPanelRecipe = drawerContentVariants;
 /** Centered dialog suffix, added after `drawerPanelRecipe(…)`. @experimental */
 export const dialogPanelClasses = dialogContentClassNames;
+/**
+ * Fixed layer that holds a drawer or dialog panel above its backdrop. A dialog's is
+ * `cn(drawerPositionerRecipe({ isResizing: false }), dialogPositionerClasses)`. @experimental
+ */
+export const drawerPositionerRecipe = drawerPositionerVariants;
+/** Centered dialog positioner suffix, added after `drawerPositionerRecipe(…)`. @experimental */
+export const dialogPositionerClasses = dialogPositionerClassNames;
 /** Dimmed backdrop behind a modal dialog or drawer. @experimental */
 export const backdropClasses = overlayClassNames;
 /** Scrollbar track of a scroll area. @experimental */

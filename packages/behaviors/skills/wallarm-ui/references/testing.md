@@ -109,7 +109,7 @@ it('renders on the server and works in both directions', async () => {
 - Focus a field before `typeText`. `keys` takes `Tab`, `Shift+Tab`, `Space` and combinations.
 - `view.announced` holds what screen readers heard. Call `await settle()` (imported from the same entry) before reading delayed work. Always `unmount`.
 - `view.rerender({ disabled: false })` is a parent's next render. Test each option a parent may change later, disabled to enabled above all: Tab and the arrows must work after it.
-- `checkPattern(element, pattern)` checks roles, names, states, id references and the pattern's keys, and throws one error listing every problem. Open a menu or dialog before checking it, and give a menu safe items: its check presses Enter on one.
+- `checkPattern(element, pattern)` checks roles, names, states, id references and the pattern's keys, and throws one error listing every problem. Open a menu or dialog before checking it, and give a menu safe items: its check presses Enter on one. A trigger finds its popup through `aria-controls`; with none (a context menu's area, a thumbnail that opens a viewer), check the open popup itself: `checkPattern(screen.getByRole('menu'), 'menu')`.
 
 ## Leaks
 

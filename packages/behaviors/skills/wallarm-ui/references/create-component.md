@@ -58,14 +58,14 @@ Ship it as compound parts, like a DS component: a root and one named part per vi
 
 `createParts(primitive, { root: 'div', item: 'button' })` returns `Root` and one part per slot, typed from the primitive: the Root takes the options as props, each other part its slot's props. Write a part of your own with `usePart` only when it renders something the slot can't, like a list from data; `useNearest(primitive)` reads the nearest instance. The component only renders: no key handlers, focus moves, ARIA or `data-slot` in it. Then:
 
-- the root is an element with a role and the component's name: with `root: null`, an agent can't find it while its other parts aren't rendered;
+- the root is an element with a role and the component's name: with `root: null`, an agent can't find it while its other parts aren't rendered. Composing a primitive whose root renders nothing (`MenuRoot`, `DialogRoot`), your first visible part (a context menu's area) is the root: it takes the base test id (`data-testid={useTestId()}`), `className`, `ref` and a role, and `checkComponent` checks it;
 - the root takes `data-testid`, and each part gets `{testId}--{slot}`; repeated parts all derive the same one, so a repeated part adds its key with `useTestId` (`{testId}--star-3`); a part inside a repeated part (a column's title) gets its base from the outer part, which wraps its children in `<TestIdProvider value={testId}>`;
 - every other prop spreads onto the root or the real interactive part, never filtered, and the consumer's `className` merges after yours with `cn`;
 - the class strings come from the recipes, in one `classes.ts` ([styles.md](styles.md)).
 
 ## 5. Compose what exists
 
-- **Render a primitive inside yours, controlled from your state.** For a picker that opens in a popover, your primitive owns `open`; the popover parts render with `open={state.open}`, and their `onOpenChange` forwards `reason`, `event` and `source` into your `change`. Wrap the positioner in `Portal`. Put `data-agent-hidden` on the inner trigger, or an agent sees two components by one name; on the content it would hide your own parts too.
+- **Render a primitive inside yours, controlled from your state.** For a picker that opens in a popover, your primitive owns `open`; the popover parts render with `open={state.open}`, and their `onOpenChange` forwards `reason`, `event` and `source` into your `change`. Wrap the positioner in `Portal`. Put `data-agent-hidden` on the inner trigger, or an agent sees two components by one name; on the content it would hide your own parts too. The inner primitive's root starts its own test-id base, none without its own `data-testid`: pass it `data-testid={useTestId()}` so your parts inside keep yours. With no trigger of its own (a viewer many thumbnails open), give it `finalFocus` for where focus goes on close.
 - **Wrap a part and add behavior from outside.** For an input that clears on Escape, render the input part inside a root slot of yours that hears keydown as it bubbles, and change it through its controller ([Controllers](../../../docs/guides/controllers.md)). Check `event.target` so only the part you mean counts.
 - **A field.** A control of your own joins `Field` labels, descriptions and errors through [Forms](../../../docs/guides/forms.md).
 

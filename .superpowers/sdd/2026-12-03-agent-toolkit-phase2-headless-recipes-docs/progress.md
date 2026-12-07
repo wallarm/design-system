@@ -219,3 +219,18 @@ Gaps and fixes:
 - Y6 (reviewer, Chromium) the kanban's drop line on a card's `::before` never showed, and a card dragged out of its column was cut off -> styles.md: `listPanelClasses` and `cardRecipe` clip, the hover fill is `::before`.
 Not real: 'true means accepted, not landed' (createChange's TSDoc says so). Polish left: no carousel pattern in `checkPattern`, a `region` root fails `analytics`, `checkDirection` doesn't name the focused element, no Pause icon, no timer reason, no multi-list or drag-preview recipe, render-function children.
 Re-run from a fresh scratch-consumer build: both components' tests unchanged 20/20, plus a click under fake timers and the new snapshot filter.
+
+Task 21, unseen-component round 5 (fresh agents, $SCRATCH/exit-unseen-lightbox and exit-unseen-contextmenu): both built, compound and verified; exit criterion still OPEN (9 real gaps found and fixed).
+Verified: tsc 0; rstest 6/6 and 11/11, `checkComponent` clean; both ship as parts (a root plus one styled part file each, index.ts exports every part and props type). Headless Chromium ($SCRATCH/unseen5-verify): DS look in light and dark; lightbox by click, arrows, Escape and focus return; context menu by right click, arrows, submenu, Shift+F10; axe clean but for the harness page's region rule.
+Gaps and fixes:
+- Z1 the menu's agent `setChecked` took `{ value, checked }`, unlike its api and every other `setChecked` -> it takes `args: ['wrap', false]`.
+- Z2 a menu opened at a point ignored `finalFocus` -> a close gives focus to it when given; the option's TSDoc says so.
+- Z3 no keyboard way to open a context menu (macOS sends no `contextmenu` for Shift+F10) -> the context trigger opens it under the area with the first item highlighted; the reason map lists `KeyboardEvent` for `context-menu`.
+- Z4 (reviewer, Chromium) a menu with no `positioning` centered on the pointer -> a root opens bottom-start, as Zag's.
+- Z5 (reviewer, Chromium) a dialog built from the recipes painted under its backdrop, so nothing in it took a click -> `drawerPositionerRecipe` and `dialogPositionerClasses`, named in the custom-components guideline.
+- Z6 `change()` refused forwarded details declared as an interface, or with `source: … | undefined` -> it takes any details type (failing first in the `check:packed` fixture).
+- Z7 a primitive's root rendered inside yours reset the test-id base -> create-component.md: pass it `data-testid={useTestId()}`, and `finalFocus` when it has no trigger.
+- Z8 `checkPattern`'s TSDoc said a trigger finds a popup rendered elsewhere -> only through `aria-controls`; both testing pages say to check the open popup itself otherwise.
+- Z9 nothing said where the test id, class, ref and role go when the root renders nothing, nor that the context trigger has no role or tab stop -> create-component.md and the menu page.
+Not real: separators sharing a test id, the thumbnail recipe, choices the docs leave open. Polish left: agent actions list no argument shapes; the inner dialog shows to the agent as a second component.
+Re-run from a fresh scratch-consumer build with each workaround replaced by the documented way (no TestIdProvider, `finalFocus`, no key handler, `setChecked`): 17/17, and the Chromium checks above. Pre-existing on the branch, not this round: DS `scripts/metadata` parse-compositions test still expects `./ruleTable.primitive` in the RuleTable composition.

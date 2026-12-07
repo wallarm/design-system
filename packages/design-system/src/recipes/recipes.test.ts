@@ -49,6 +49,15 @@ describe('@wallarm-org/design-system/recipes', () => {
     }
   });
 
+  it('a dialog positioner sits above its backdrop, as DialogPositioner', () => {
+    const positioner = recipes.cn(
+      recipes.drawerPositionerRecipe({ isResizing: false }),
+      recipes.dialogPositionerClasses,
+    );
+    expect(positioner).toContain('z-[calc(var(--drawer-positioner-z-index)');
+    expect(recipes.backdropClasses).toContain('z-[calc(var(--drawer-overlay-z-index)');
+  });
+
   it('cn lets a later radius or icon size replace a recipe’s', () => {
     expect(recipes.cn('rounded-8 [&_svg]:icon-sm', 'rounded-4 [&_svg]:icon-lg')).toBe(
       'rounded-4 [&_svg]:icon-lg',

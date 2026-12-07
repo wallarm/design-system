@@ -96,7 +96,10 @@ export interface MenuOptions {
   closeOnSelect?: boolean;
   /** Default true; covers outside press and focus outside. */
   closeOnInteractOutside?: boolean;
-  /** Focus on a close that gives it back; default: the trigger, else what had focus before. */
+  /**
+   * Focus on a close that gives it back; default: the trigger, else what had focus before. Opened
+   * at a point (a context trigger, `anchorPoint`), a close gives focus back only when this is given.
+   */
   finalFocus?: () => HTMLElement | null;
   /** Whether arrows wrap past either end. Default false, as in Ark. */
   loop?: boolean;
@@ -171,7 +174,10 @@ export interface MenuInternals extends MenuApi {
   bindPositioner(el: HTMLElement): () => void;
   bindContent(el: HTMLElement, parent: () => Layer | null): () => void;
   bindContextTrigger(el: HTMLElement): () => void;
+  /** A `contextmenu` event on the context trigger: opens with its corner at the pointer. */
   contextMenu(event: MouseEvent): void;
+  /** A key on the context trigger: Shift+F10 or the menu key opens it under `area`, first item highlighted. */
+  contextKey(event: KeyboardEvent, area: HTMLElement): void;
   longPress(event: PointerEvent): void;
   registerItem(key: string, el: HTMLElement, props: () => Registered): () => void;
   keep(key: string, value: boolean | string): void;
@@ -332,6 +338,10 @@ function itemSlot<P extends ItemProps>(
 /**
  * Menu: a menu button's popup. Focus stays on the content and `aria-activedescendant` names the
  * highlighted item, as in Ark (Zag); dismissed like the popover; not modal, but Tab is kept inside.
+ * A `ContextTrigger` area opens it at the pointer on a right click or long press, and under the area
+ * on Shift+F10 or the menu key. It has no role or tab stop of its own, as Ark's: give it a `role`
+ * and `tabIndex={0}`, or keys reach it only from a focusable element inside. Focus returns on close
+ * only to `finalFocus`.
  * @experimental
  */
 export const menu = definePrimitive({
@@ -649,8 +659,9 @@ export const menu = definePrimitive({
         clearTimeout(closeTimer);
         let back = restore;
         restore = true;
-        // Opened at a point, nothing takes focus back on close, as in Zag (`focusTrigger`).
-        if (state.contextPoint || options().anchorPoint) back = false;
+        // Opened at a point, nothing takes focus back on close, as in Zag (`focusTrigger`); ours:
+        // but a `finalFocus` given.
+        if ((state.contextPoint || options().anchorPoint) && !options().finalFocus) back = false;
         if (!open) {
           pending = null;
           listbox.resetTyping();
@@ -837,9 +848,10 @@ export const menu = definePrimitive({
           // A submenu always opens right-start (left-start right to left) with no gutter: Zag
           // overrides both (`setSubmenuPlacement`), so the DS gutter 4 never reaches Ark's submenu.
           const placement = dir === 'rtl' ? ('left-start' as const) : ('right-start' as const);
+          // A root opens bottom-start by default, as Zag's menu, so a point is its corner.
           const place = parentMenu()
             ? { ...options().positioning, placement, gutter: 0 }
-            : options().positioning;
+            : { placement: 'bottom-start' as const, ...options().positioning };
           return reference ? autoPosition(reference, el, place) : () => undefined;
         });
       },
@@ -904,6 +916,17 @@ export const menu = definePrimitive({
         if (store.get().open) return;
         openAt({ x: event.clientX, y: event.clientY }, event);
       },
+      contextKey: (event, area) => {
+        if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
+        // Ours: Zag opens on `contextmenu` alone, which macOS never sends for a key. The browsers
+        // that do send it afterwards find the menu open and leave it.
+        event.preventDefault();
+        if (store.get().open) return;
+        const box = area.getBoundingClientRect();
+        const rtl = getComputedStyle(area).direction === 'rtl';
+        openAt({ x: rtl ? box.right : box.left, y: box.bottom }, event);
+        if (store.get().open) pending = 'first';
+      },
       longPress: event => {
         clearTimeout(pressTimer);
         if (event.type !== 'pointerdown' || store.get().open) return;
@@ -929,8 +952,7 @@ export const menu = definePrimitive({
   agent: {
     actions: {
       setOpen: (api, open: boolean) => api.setOpen(open, 'imperative'),
-      setChecked: (api, item: { value: string; checked: boolean }) =>
-        api.setChecked(item.value, item.checked),
+      setChecked: (api, value: string, checked: boolean) => api.setChecked(value, checked),
     },
   },
   slots: {
@@ -1058,6 +1080,7 @@ export const menu = definePrimitive({
       }),
       on: {
         contextmenu: (event, ctx) => ctx.api.contextMenu(event),
+        keydown: (event, ctx) => ctx.api.contextKey(event, ctx.el),
         pointerdown: touchOnly,
         pointermove: touchOnly,
         pointerup: touchOnly,
