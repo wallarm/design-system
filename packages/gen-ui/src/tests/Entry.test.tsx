@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { ComponentProps, FC } from 'react';
 import { describe, expect, it, rstest } from '@rstest/core';
 import { render } from '@testing-library/react';
 import * as z from 'zod';
@@ -9,7 +9,8 @@ import { defineComponent, type GenUiComponent } from '../core/define';
 import { checkEntry } from '../core/entry';
 import { guarded } from '../render/guarded';
 
-// The Rating of packages/behaviors/guides/build-a-component.md, as an agent would hand it in.
+// The compound Rating of packages/behaviors/guides/build-a-component.md, as an agent would hand
+// it in, and the entry's View: a wrapper built only from its exported parts.
 const starClasses = cn(
   buttonBaseRecipe({ size: 'small', iconOnly: true, fullWidth: false }),
   buttonRecipe({ variant: 'ghost', color: 'neutral' }),
@@ -17,25 +18,26 @@ const starClasses = cn(
   "data-[state=on]:text-text-warning data-[state=on]:before:content-['★']",
 );
 
-const { Root, Star } = RatingParts;
+const Rating = ({ className, ...props }: ComponentProps<typeof RatingParts.Root>) => (
+  <RatingParts.Root {...props} className={cn('inline-flex items-center gap-2', className)} />
+);
+const RatingStar = ({ className, ...props }: ComponentProps<typeof RatingParts.Star>) => (
+  <RatingParts.Star {...props} className={cn(starClasses, className)} />
+);
 
-const Rating: FC<{ value: number; className?: string }> = ({ value, className }) => (
-  <Root
-    aria-label='Rating'
-    defaultValue={value}
-    className={cn('inline-flex items-center gap-2', className)}
-  >
+const StarRating: FC<{ value: number; className?: string }> = ({ value, className }) => (
+  <Rating aria-label='Rating' defaultValue={value} className={className}>
     {['1', '2', '3', '4', '5'].map(star => (
-      <Star key={star} value={star} aria-label={`${star} of 5`} className={starClasses} />
+      <RatingStar key={star} value={star} aria-label={`${star} of 5`} />
     ))}
-  </Root>
+  </Rating>
 );
 
 const ratingEntry = defineComponent({
   name: 'Rating',
   description: 'A score from 1 to 5, e.g. how sure the agent is of a verdict.',
   props: z.object({ value: z.number().int().min(0).max(5) }),
-  View: ({ props }) => <Rating value={props.value} />,
+  View: ({ props }) => <StarRating value={props.value} />,
 });
 
 const conventions = async (entry: GenUiComponent, props: unknown) => {
@@ -106,7 +108,7 @@ describe('an entry an agent built', () => {
   it('an entry that renders bg-red-500 passes checkEntry and fails the gate on conventions', async () => {
     const red = defineComponent({
       ...ratingEntry,
-      View: ({ props }) => <Rating value={props.value} className='bg-red-500' />,
+      View: ({ props }) => <StarRating value={props.value} className='bg-red-500' />,
     });
     expect(checkEntry(red, [{ value: 4 }])).toEqual([]);
     expect(await conventions(red, { value: 4 })).toEqual([

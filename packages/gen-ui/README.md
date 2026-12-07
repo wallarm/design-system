@@ -141,8 +141,9 @@ for (const props of samples) {
 }
 ```
 
-`src/tests/Entry.test.tsx` runs it on the Rating of the behaviors guide. Behaviors is a
-devDependency: only tests import it, never `src` code that ships.
+`src/tests/Entry.test.tsx` runs it on the Rating of the behaviors guide. Its `View` is a wrapper
+built from the component's exported parts (`Rating`, `RatingStar`), never a replacement for them.
+Behaviors is a devDependency: only tests import it, never `src` code that ships.
 
 ## Add a recorded answer
 
