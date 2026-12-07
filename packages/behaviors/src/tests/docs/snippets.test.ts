@@ -145,7 +145,12 @@ describe('guides', () => {
       JSON.stringify({
         extends: join(ROOT, 'tsconfig.json'),
         compilerOptions: {
-          noEmit: true,
+          // Declarations, as a consumer's library build emits them: an exported `createParts`
+          // whose state type isn't exported can't be named (TS4023).
+          noEmit: false,
+          declaration: true,
+          emitDeclarationOnly: true,
+          outDir: join(OUT, 'types'),
           strict: true,
           incremental: false,
           rootDir: ROOT,

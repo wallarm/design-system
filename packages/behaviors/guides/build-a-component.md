@@ -49,7 +49,7 @@ export interface RatingOptions {
   onValueChange?: (value: number, details: ChangeDetails<RatingReason>) => void;
 }
 
-interface RatingState {
+export interface RatingState {
   value: number;
   /** The star holding the tab stop. */
   stop: string | null;
