@@ -1,0 +1,139 @@
+// What a person sees while dragging an item: a copy of it that follows the
+// pointer, held where it was grabbed, then flies to where it landed, or back
+// on a cancel. The source stays in the page as the placeholder.
+
+/**
+ * How `createDragPreview` looks and lands.
+ * @experimental
+ */
+type DragPreviewOptions = {
+  /** Classes for the box the copy floats in: a surface, a shadow, a radius. */
+  className?: string;
+  /** Where the preview mounts. Defaults to the source's `body`. */
+  container?: HTMLElement;
+  /** How long the drop flies, in milliseconds. @defaultValue 200 */
+  duration?: number;
+};
+
+/**
+ * Whether the person asked for less motion, so animations jump to their end.
+ * @experimental
+ */
+function reducedMotion(view: Window | null = typeof window === 'undefined' ? null : window) {
+  return Boolean(view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+}
+
+const EASE = 'cubic-bezier(0.2, 0, 0, 1)';
+
+/**
+ * A floating copy of a dragged item, like dnd-kit's `DragOverlay`. Call `start` when the drag
+ * starts (before the source turns into its placeholder), `move` with each pointer position, and
+ * `drop` when it ends: the copy flies to the target's box, the item where it landed, or back to
+ * the source on a cancel, and is removed. The copy is `aria-hidden` and inert, loses its ids and
+ * test ids, keeps the source's size and the grab offset, and the page shows the grabbing cursor:
+ *
+ * ```ts
+ * const preview = createDragPreview({ className: 'rounded-8 shadow-lg' })
+ * // onStart: preview.start(item, down.clientX, down.clientY)
+ * // onMove: preview.move(x, y)
+ * // onEnd: preview.drop(() => itemEl(key)).then(() => store.set({ dragging: null }))
+ * ```
+ * @experimental
+ */
+function createDragPreview(options: DragPreviewOptions = {}) {
+  let box: HTMLElement | null = null;
+  let source: HTMLElement | null = null;
+  let origin = { left: 0, top: 0, x: 0, y: 0 };
+  let cursor: { el: HTMLElement; value: string } | null = null;
+
+  const restoreCursor = () => {
+    if (cursor) cursor.el.style.cursor = cursor.value;
+    cursor = null;
+  };
+
+  const stop = () => {
+    box?.remove();
+    box = null;
+    source = null;
+    restoreCursor();
+  };
+
+  return {
+    /** The floating box while a drag runs. */
+    get element() {
+      return box;
+    },
+    /** Floats a copy of `source` where it is, grabbed at `x`, `y` (viewport pixels). */
+    start(from: HTMLElement, x: number, y: number) {
+      stop();
+      const doc = from.ownerDocument;
+      const rect = from.getBoundingClientRect();
+      const copy = from.cloneNode(true) as HTMLElement;
+      for (const el of [copy, ...copy.querySelectorAll<HTMLElement>('[id],[data-testid]')]) {
+        el.removeAttribute('id');
+        el.removeAttribute('data-testid');
+      }
+      Object.assign(copy.style, { width: '100%', height: '100%', margin: '0' });
+      box = doc.createElement('div');
+      box.setAttribute('data-drag-preview', '');
+      box.setAttribute('aria-hidden', 'true');
+      box.inert = true;
+      box.dir = getComputedStyle(from).direction;
+      if (options.className) box.className = options.className;
+      Object.assign(box.style, {
+        position: 'fixed',
+        left: `${rect.left}px`,
+        top: `${rect.top}px`,
+        width: `${rect.width}px`,
+        height: `${rect.height}px`,
+        margin: '0',
+        zIndex: '2147483647',
+        pointerEvents: 'none',
+        boxSizing: 'border-box',
+        willChange: 'transform',
+      });
+      box.append(copy);
+      (options.container ?? doc.body).append(box);
+      source = from;
+      origin = { left: rect.left, top: rect.top, x, y };
+      cursor = { el: doc.documentElement, value: doc.documentElement.style.cursor };
+      doc.documentElement.style.cursor = 'grabbing';
+    },
+    /** The pointer moved to `x`, `y`: the copy follows, keeping the grab offset. */
+    move(x: number, y: number) {
+      if (box) box.style.transform = `translate3d(${x - origin.x}px, ${y - origin.y}px, 0)`;
+    },
+    /**
+     * Ends the drag: after the page renders the drop, the copy flies to `target()`'s box (the
+     * source when it returns nothing, like on a cancel) and is removed. Resolves once it's gone;
+     * with reduced motion, at once.
+     */
+    async drop(target?: () => Element | null | undefined) {
+      const el = box;
+      if (!el) return;
+      restoreCursor();
+      const view = el.ownerDocument.defaultView;
+      // The item lands in the next render: read its box after it.
+      await new Promise(resolve => (view ?? window).requestAnimationFrame(resolve));
+      if (box !== el) return;
+      const to = target?.() ?? (source?.isConnected ? source : null);
+      if (!to || typeof el.animate !== 'function' || reducedMotion(view)) return stop();
+      const rect = to.getBoundingClientRect();
+      const end = `translate3d(${rect.left - origin.left}px, ${rect.top - origin.top}px, 0)`;
+      const flight = el.animate([{ transform: el.style.transform || 'none' }, { transform: end }], {
+        duration: options.duration ?? 200,
+        easing: EASE,
+        fill: 'forwards',
+      });
+      await flight.finished.catch(() => undefined);
+      if (box === el) stop();
+    },
+    /** Removes the copy now, like when the component goes away. */
+    stop,
+  };
+}
+
+/** @experimental */
+type DragPreview = ReturnType<typeof createDragPreview>;
+
+export { createDragPreview, type DragPreview, type DragPreviewOptions, reducedMotion };
