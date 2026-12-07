@@ -77,6 +77,7 @@ export const transferList = definePrimitive({
         'data-disabled': state.disabled ? '' : undefined,
       }),
     },
+    actions: {},
     'move-button': {
       role: 'button',
       focus: 'native',

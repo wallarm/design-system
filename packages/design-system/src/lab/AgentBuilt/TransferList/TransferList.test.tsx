@@ -11,6 +11,7 @@ import {
 } from '@wallarm-org/behaviors/testing';
 import {
   TransferList,
+  TransferListActions,
   TransferListList,
   TransferListMoveButton,
   TransferListOption,
@@ -35,14 +36,14 @@ function Example(props: Partial<TransferListProps>) {
           </TransferListOption>
         ))}
       </TransferListList>
-      <div>
+      <TransferListActions>
         <TransferListMoveButton from='available' aria-label='Add selected'>
           →
         </TransferListMoveButton>
         <TransferListMoveButton from='chosen' aria-label='Remove selected'>
           ←
         </TransferListMoveButton>
-      </div>
+      </TransferListActions>
       <TransferListList side='chosen' aria-label='Chosen'>
         {ITEMS.map(item => (
           <TransferListOption key={item.id} value={item.id}>
@@ -87,6 +88,16 @@ describe('TransferList', () => {
                     Alpha
                   </TransferListOption>
                 </TransferListList>
+              </TransferList>,
+            ),
+          ),
+        TransferListActions: (extra, part) =>
+          root(
+            render(
+              <TransferList aria-label='Rules' {...extra}>
+                <TransferListActions {...part}>
+                  <TransferListMoveButton from='available' aria-label='Add selected' />
+                </TransferListActions>
               </TransferList>,
             ),
           ),

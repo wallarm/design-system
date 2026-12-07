@@ -8,7 +8,11 @@ import {
 } from '@wallarm-org/behaviors/react';
 import { Check } from '../../../icons';
 import { cn } from '../../../recipes';
-import { transferListIndicatorClasses, transferListOptionClasses } from './classes';
+import {
+  transferListIndicatorClasses,
+  transferListOptionClasses,
+  transferListOptionTextClasses,
+} from './classes';
 import { TransferListParts } from './parts';
 import { useTransferListSide } from './TransferListList';
 
@@ -27,7 +31,7 @@ export function TransferListOption({ className, children, ...props }: TransferLi
       className={cn(transferListOptionClasses, className)}
     >
       <TestIdProvider value={testId}>
-        <ListboxItemText>{children}</ListboxItemText>
+        <ListboxItemText className={transferListOptionTextClasses}>{children}</ListboxItemText>
         <ListboxItemIndicator className={transferListIndicatorClasses}>
           <Check />
         </ListboxItemIndicator>
