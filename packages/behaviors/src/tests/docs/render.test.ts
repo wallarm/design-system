@@ -2,8 +2,9 @@
 
 import { beforeAll, describe, expect, it } from '@rstest/core';
 import { resolve } from 'node:path';
+import { REASON_EVENTS } from '../../kernel/reasons';
 import { type BehaviorsMetadata, buildMetadata } from './model';
-import { renderBehavior, renderLlms, renderPrimitive, renderReadme } from './render';
+import { renderBehavior, renderLlms, renderPrimitive, renderReadme, renderReasons } from './render';
 
 let meta: BehaviorsMetadata;
 
@@ -52,6 +53,15 @@ describe('docs render', () => {
   });
 
   // Without them an options interface reads as empty, and agents dig through `dist/**/*.d.ts`.
+  it('reasons.md lists every reason with its events and the primitives that report it', () => {
+    const page = renderReasons(meta, REASON_EVENTS);
+    expect(bytes(page)).toBeLessThanOrEqual(15_000);
+    for (const reason of Object.keys(REASON_EVENTS)) expect(page).toContain(`- \`${reason}\``);
+    expect(page).toMatch(/^- `item-press` \(`MouseEvent`, `KeyboardEvent`\): .*\[listbox\]/m);
+    expect(renderLlms(meta)).toContain('](reasons.md)');
+    expect(renderReadme(meta)).toContain('](reasons.md)');
+  });
+
   it('a behavior page lists the members of each interface', () => {
     const page = (name: string) =>
       renderBehavior(meta.behaviors.find(b => b.name === name) ?? meta.behaviors[0]!);

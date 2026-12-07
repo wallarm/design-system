@@ -67,7 +67,7 @@ A table people move through by cell uses [`createGridFocus`](../../../docs/behav
 
 ## Grid arrows with `createRovingFocus` and `move`
 
-A set of choices in two dimensions, like emoji, colors or dates, is a `grid` of `row`s and `gridcell`s, and the root has a name. A set in one dimension is a `listbox` of `option`s. Don't use plain buttons for the cells. A free layout, like nodes on a board, takes `move: spatialMove()` instead.
+A set of choices in two dimensions, like emoji, colors or dates, is a `grid` of `row`s and `gridcell`s, and the root has a name. A set in one dimension is a `listbox` of `option`s. Don't use plain buttons for the cells. `checkPattern(root, 'grid')` checks it. A free layout, like nodes on a board, takes `move: spatialMove()` instead.
 
 For a grid whose rows and columns are in state, keys find cells by id, not by index. Past an edge, return `from.key` so the arrow is handled and the page doesn't scroll:
 
@@ -164,13 +164,28 @@ bind: (el, ctx) => {
 
 Two lists side by side, like a transfer list, are two `ListboxRoot`s controlled from your primitive's state. When no shipped list fits, write two `createRovingFocus` groups, each with its own state key and its own option slot (`available`, `chosen`). Build both slots from one function so they stay alike, and keep each group on the api by side.
 
+## A list people reorder
+
+Ship it as parts, `SortableList` (a `listbox`, named), `SortableListItem` (an `option`) and `SortableListHandle` (the grip), and let the consumer map the items into them. The order lives in the primitive's state, written through `onValueChange` with `reason: 'keyboard'` or `'drag'`.
+
+- **Keyboard.** The roving focus moves with the arrows. Alt+ArrowUp and Alt+ArrowDown (Left and Right in a horizontal list, swapped right to left) move the focused item, and focus stays on it. `createRovingFocus` leaves Alt keys alone, so the item slot's `keydown` handles them and calls `preventDefault`.
+- **Say where it went.** After a keyboard move, `announce('Rule A, position 2 of 5')`: focus didn't move, so nothing else tells a screen reader.
+- **Drag.** The handle's `pointerdown` starts `createDragSession`'s drag (main button only). `onMove` finds the slot under the pointer from the items' boxes and moves a draft order; `onEnd` commits it, or puts the order back when it's `canceled`. The handle is `aria-hidden` and not a tab stop: the keys above are its keyboard twin.
+- **Name the keys.** The list's `aria-describedby` says "Alt and arrow keys move the focused item"; give agents a `move` action in `agent: { actions }`.
+
+`checkPattern(list, 'listbox')` checks the roving; test a keyboard move with `mount`'s `keys('Alt+ArrowDown')`, a drag with its `drag`, and what `announced` holds.
+
+## A button named by its value
+
+A button that shows a value and opens a picker, like a color or a date, is named by its field and its value: `aria-labelledby` lists the field label's id, then the id of the span that writes the value in words ("Color Red"). A swatch shows its color only, so its value in words is the color's name, never the hex alone. A button whose press picks a value, like a swatch in a grid, is named by that value alone, `aria-label="Red"`, with `aria-selected` or `aria-pressed` on the chosen one. Never `title` alone: it isn't a name on touch and many screen readers skip it.
+
 ## Focus into a field from a grid
 
 To let typing in a grid go back to its search field, focus the field on keydown and don't prevent the default. The browser types the character into the newly focused field. jsdom doesn't, so check this one in a real browser.
 
 ## Reasons the vocabulary lacks
 
-Reuse the shared reasons first (`item-press`, `list-navigation`, `trigger-press`, `escape`, `outside-press`). When none fits, declare yours in the callback's named union, with a one-line comment naming which aren't shared:
+Reuse a shared reason first: [reasons.md](../../../docs/reasons.md) lists every one, the events it carries and the primitives that report it (`item-press`, `list-navigation`, `trigger-press`, `escape`, `outside-press`, `drag`, `keyboard`…). When none fits, declare yours in the callback's named union, with a one-line comment naming which aren't shared:
 
 ```ts
 // 'move-to-chosen' isn't a shared reason.

@@ -66,6 +66,7 @@ beforeAll(async () => {
   generated = new Set([
     'llms.txt',
     'README.md',
+    'reasons.md',
     ...meta.primitives.map(p => `primitives/${p.name}.md`),
     ...meta.behaviors.map(b => `behaviors/${b.name}.md`),
     ...meta.guides.map(g => `guides/${g.topic}.md`),
