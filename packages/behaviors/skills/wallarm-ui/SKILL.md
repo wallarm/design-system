@@ -27,7 +27,7 @@ Every path ends the same way:
 3. **Make it agent-ready**: [references/agent-ready.md](references/agent-ready.md).
 4. **Test it**: [references/testing.md](references/testing.md).
 
-[references/patterns.md](references/patterns.md) has tested shapes the behaviors leave to you, like grid arrows and derived state.
+[references/patterns.md](references/patterns.md) has tested shapes the behaviors leave to you, like grid arrows, derived state and drag and drop with a preview.
 
 ## Rules for every path
 

@@ -170,10 +170,59 @@ Ship it as parts, `SortableList` (a `listbox`, named), `SortableListItem` (an `o
 
 - **Keyboard.** The roving focus moves with the arrows. Alt+ArrowUp and Alt+ArrowDown (Left and Right in a horizontal list, swapped right to left) move the focused item, and focus stays on it. `createRovingFocus` leaves Alt keys alone, so the item slot's `keydown` handles them and calls `preventDefault`.
 - **Say where it went.** After a keyboard move, `announce('Rule A, position 2 of 5')`: focus didn't move, so nothing else tells a screen reader.
-- **Drag.** The handle's `pointerdown` starts `createDragSession`'s drag (main button only). `onMove` finds the slot under the pointer from the items' boxes and moves a draft order the items render in, or only marks where the drop lands (styles.md); `onEnd` commits it, or puts the order back when it's `canceled`. The handle is `aria-hidden` and not a tab stop: the keys above are its keyboard twin.
+- **Drag.** The handle's `pointerdown` starts the drag in [Drag and drop](#drag-and-drop). The handle is `aria-hidden` and not a tab stop: the keys above are its keyboard twin.
 - **Name the keys.** The list's `aria-describedby` says "Alt and arrow keys move the focused item"; give agents a `move` action in `agent: { actions }`.
 
 `checkPattern(list, 'listbox', { exempt: ['Space should select'] })` checks the roving (the items are focused and moved, never selected, so drop the Space rule); test a keyboard move with `mount`'s `keys('Alt+ArrowDown')`, a drag with its `drag`, and what `announced` holds.
+
+## Drag and drop
+
+A drag shows four things, each from a behavior: a floating copy under the pointer ([`createDragPreview`](../../../docs/behaviors/dragPreview.md)), the item itself left as a dashed slot where it would drop, the items around it sliding aside ([`createFlip`](../../../docs/behaviors/flip.md)), and scrolling near a scroller's edge ([`createAutoScroll`](../../../docs/behaviors/autoScroll.md)). Escape puts it all back. Keep the draft order in state beside `value`, render the items from `draft ?? value`, and call `onValueChange` once, on the drop:
+
+```ts
+// not checked
+const drags = createDragSession(cancel => ctx.onConnect(() => cancel));
+const preview = createDragPreview({ className: previewClasses }); // cn(surfaceClasses, 'p-0 shadow-lg scale-[1.02]')
+ctx.onConnect(() => preview.stop);
+const flip = createFlip();
+const items = () => [...ctx.parts()].filter(p => p.slot === 'item').map(p => [p.key, p.el] as const);
+
+const startDrag = (handle: HTMLElement, down: PointerEvent, key: string) => {
+  if (!drags.accepts(down)) return;
+  let started = false;
+  let lastY = down.clientY;
+  const scroll = createAutoScroll({ onScroll: () => place(key, lastY) });
+  drags.start(handle, down, {
+    threshold: dragThreshold,
+    cancelOnEscape: true,
+    onStart: () => {
+      preview.start(itemEl(key)!, down.clientX, down.clientY); // before the item turns into the slot
+      started = true;
+      ctx.store.set({ dragging: key, draft: ctx.store.get().value });
+    },
+    onMove: ({ x, y }) => {
+      lastY = y;
+      preview.move(x, y);
+      scroll.update(x, y);
+      place(key, y); // flip.snapshot(items()), then store.set({ draft }) when the slot moves
+    },
+    onEnd: (event, canceled) => {
+      scroll.stop();
+      if (!started) return;
+      flip.snapshot(items());
+      if (!canceled) commit(key, ctx.store.get().draft, event); // onValueChange, reason 'drag'
+      ctx.store.set({ draft: null });
+      preview.drop(() => itemEl(key)).then(() => ctx.store.set({ dragging: null }));
+    },
+  });
+};
+```
+
+- **Slide.** The root slot plays the slide after each render of a new order: `track: state => state.draft ?? state.value`, `update: (_el, { api }) => api.flip.play(api.items())`. Snapshot before every order change, keyboard moves included, so they slide too.
+- **Where it drops.** Move the draft past an item once the pointer crosses its middle, toward the side it came from; comparing against the middle of the slot's neighbors only keeps it from flickering. A board picks the column under the pointer first and marks it (`data-drop-target`).
+- **Look.** The dragged item (`data-dragging`) is the slot: a dashed `border-border-brand` on `bg-bg-light-brand`, its text `text-text-secondary`. The preview's box gets the surface and `shadow-lg`; the copy inside keeps the item's own look.
+- **Parts.** It stays a compound: `SortableList` / `SortableListItem` / `SortableListHandle`, or `KanbanBoard` / `KanbanColumn` (children as a function of its cards, so the draft shows) / `KanbanCard`. The preview is a copy the behavior makes, not a part.
+- **Test** a drag with `mount`'s `drag`, or pointer events on the document mid-drag: the draft order, `data-dragging`, `[data-drag-preview]`, and that Escape calls no `onValueChange`.
 
 ## A button named by its value
 
