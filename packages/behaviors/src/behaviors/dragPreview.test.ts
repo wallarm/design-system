@@ -18,23 +18,46 @@ afterEach(() => {
 describe('createDragPreview', () => {
   test('floats a hidden copy sized like the source that follows the pointer from its grab point', () => {
     const source = document.createElement('div');
-    source.innerHTML = '<span id="name" data-testid="row--name">Rule A</span>';
+    source.innerHTML =
+      '<span id="name" data-testid="row--name">Rule A</span><input type="radio" name="pick" checked>';
     source.dataset.testid = 'row';
     document.body.append(source);
     box(source, 10, 100);
+    // jsdom has no constructed sheets: stand them in.
+    class Sheet {
+      text = '';
+      replaceSync(text: string) {
+        this.text = text;
+      }
+    }
+    rs.spyOn(window, 'CSSStyleSheet', 'get').mockReturnValue(Sheet as never);
+    Object.defineProperty(document, 'adoptedStyleSheets', {
+      value: [],
+      writable: true,
+      configurable: true,
+    });
     const preview = createDragPreview({ className: 'shadow-lg' });
 
     preview.start(source, 30, 110);
     const el = document.querySelector<HTMLElement>('[data-drag-preview]');
     expect(el).toBe(preview.element);
-    expect(el?.className).toBe('shadow-lg');
+    // The classes sit inside the moving box, so a `scale` among them doesn't scale the offset.
+    expect(el?.className).toBe('');
+    expect(el?.firstElementChild?.className).toBe('shadow-lg');
     expect(el?.getAttribute('aria-hidden')).toBe('true');
     expect(el?.inert).toBe(true);
     expect(el?.textContent).toBe('Rule A');
-    expect(el?.querySelector('[id],[data-testid]')).toBeNull();
+    expect(el?.querySelector('[id],[data-testid],[name]')).toBeNull();
+    // A radio copy outside a group leaves the source checked.
+    expect(source.querySelector('input')?.checked).toBe(true);
     expect(document.querySelectorAll('[data-testid="row"]')).toHaveLength(1);
     expect(el?.style).toMatchObject({ left: '10px', top: '100px', width: '200px', height: '32px' });
     expect(document.documentElement.style.cursor).toBe('grabbing');
+    // Over parts with their own cursor too.
+    expect(document.adoptedStyleSheets).toHaveLength(1);
+    expect(document.adoptedStyleSheets[0]).toMatchObject({
+      text: '* { cursor: grabbing !important; }',
+    });
 
     preview.move(50, 170);
     expect(el?.style.transform).toBe('translate3d(20px, 60px, 0)');
@@ -42,6 +65,8 @@ describe('createDragPreview', () => {
     preview.stop();
     expect(document.querySelector('[data-drag-preview]')).toBeNull();
     expect(document.documentElement.style.cursor).toBe('');
+    expect(document.adoptedStyleSheets).toHaveLength(0);
+    delete (document as { adoptedStyleSheets?: unknown }).adoptedStyleSheets;
   });
 
   test('drop flies the copy to where the item landed, then removes it', async () => {

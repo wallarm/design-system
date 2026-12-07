@@ -7,7 +7,10 @@
  * @experimental
  */
 type DragPreviewOptions = {
-  /** Classes for the box the copy floats in: a surface, a shadow, a radius. */
+  /**
+   * Classes for the box the copy floats in: a surface, a shadow, a radius, a `scale`. It sits
+   * inside the moving element, so its own transforms and animations leave the pointer offset alone.
+   */
   className?: string;
   /** Where the preview mounts. Defaults to the source's `body`. */
   container?: HTMLElement;
@@ -44,11 +47,30 @@ function createDragPreview(options: DragPreviewOptions = {}) {
   let box: HTMLElement | null = null;
   let source: HTMLElement | null = null;
   let origin = { left: 0, top: 0, x: 0, y: 0 };
-  let cursor: { el: HTMLElement; value: string } | null = null;
+  let cursor: { el: HTMLElement; value: string; sheet: CSSStyleSheet | null } | null = null;
 
   const restoreCursor = () => {
-    if (cursor) cursor.el.style.cursor = cursor.value;
+    if (!cursor) return;
+    cursor.el.style.cursor = cursor.value;
+    const doc = cursor.el.ownerDocument;
+    if (cursor.sheet)
+      doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter(s => s !== cursor?.sheet);
     cursor = null;
+  };
+
+  // Elements with their own cursor (a handle's grab, a button's pointer) would show it under the
+  // pointer: a constructed sheet (which a CSP allows, unlike a <style>) shows grabbing over all.
+  const grabbing = (doc: Document) => {
+    const Sheet = doc.defaultView?.CSSStyleSheet;
+    if (!Sheet || !('adoptedStyleSheets' in doc)) return null;
+    try {
+      const sheet = new Sheet();
+      sheet.replaceSync('* { cursor: grabbing !important; }');
+      doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
+      return sheet;
+    } catch {
+      return null;
+    }
   };
 
   const stop = () => {
@@ -59,7 +81,7 @@ function createDragPreview(options: DragPreviewOptions = {}) {
   };
 
   return {
-    /** The floating box while a drag runs. */
+    /** The element that moves while a drag runs; its child takes `className` and holds the copy. */
     get element() {
       return box;
     },
@@ -69,9 +91,11 @@ function createDragPreview(options: DragPreviewOptions = {}) {
       const doc = from.ownerDocument;
       const rect = from.getBoundingClientRect();
       const copy = from.cloneNode(true) as HTMLElement;
-      for (const el of [copy, ...copy.querySelectorAll<HTMLElement>('[id],[data-testid]')]) {
+      // No duplicate ids or test ids, and no `name`: a checked radio copy would uncheck its source.
+      for (const el of [copy, ...copy.querySelectorAll<HTMLElement>('[id],[data-testid],[name]')]) {
         el.removeAttribute('id');
         el.removeAttribute('data-testid');
+        el.removeAttribute('name');
       }
       Object.assign(copy.style, { width: '100%', height: '100%', margin: '0' });
       box = doc.createElement('div');
@@ -79,7 +103,10 @@ function createDragPreview(options: DragPreviewOptions = {}) {
       box.setAttribute('aria-hidden', 'true');
       box.inert = true;
       box.dir = getComputedStyle(from).direction;
-      if (options.className) box.className = options.className;
+      // The skin takes the classes: a `scale` on the moving box would scale its translation too.
+      const skin = doc.createElement('div');
+      if (options.className) skin.className = options.className;
+      Object.assign(skin.style, { width: '100%', height: '100%', boxSizing: 'border-box' });
       Object.assign(box.style, {
         position: 'fixed',
         left: `${rect.left}px`,
@@ -92,11 +119,16 @@ function createDragPreview(options: DragPreviewOptions = {}) {
         boxSizing: 'border-box',
         willChange: 'transform',
       });
-      box.append(copy);
+      skin.append(copy);
+      box.append(skin);
       (options.container ?? doc.body).append(box);
       source = from;
       origin = { left: rect.left, top: rect.top, x, y };
-      cursor = { el: doc.documentElement, value: doc.documentElement.style.cursor };
+      cursor = {
+        el: doc.documentElement,
+        value: doc.documentElement.style.cursor,
+        sheet: grabbing(doc),
+      };
       doc.documentElement.style.cursor = 'grabbing';
     },
     /** The pointer moved to `x`, `y`: the copy follows, keeping the grab offset. */
