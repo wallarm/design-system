@@ -1,0 +1,262 @@
+import { useState } from 'react';
+import { describe, expect, it, rstest } from '@rstest/core';
+import { act, render, screen } from '@testing-library/react';
+import { setAnnouncer } from '@wallarm-org/behaviors';
+import { createAgent } from '@wallarm-org/behaviors/agent';
+import {
+  checkComponent,
+  checkPattern,
+  drag,
+  fixture,
+  formatReport,
+  keys,
+} from '@wallarm-org/behaviors/testing';
+import {
+  KanbanBoard,
+  type KanbanBoardProps,
+  KanbanCard,
+  KanbanColumn,
+  KanbanColumnTitle,
+  type KanbanValue,
+  kanban,
+} from './index';
+
+const TITLES: Record<string, string> = { todo: 'To do', doing: 'Doing', done: 'Done' };
+const START: KanbanValue = { todo: ['a', 'b', 'c'], doing: ['d'], done: [] };
+
+const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+
+function Board(props: Omit<KanbanBoardProps, 'children'>) {
+  return (
+    <KanbanBoard aria-label='Sprint' data-testid='board' {...props}>
+      {Object.keys(TITLES).map(column => (
+        <KanbanColumn key={column} value={column}>
+          {cards => (
+            <>
+              <KanbanColumnTitle>{TITLES[column]}</KanbanColumnTitle>
+              {cards.map(card => (
+                <KanbanCard key={card} value={card}>
+                  Card {card.toUpperCase()}
+                </KanbanCard>
+              ))}
+            </>
+          )}
+        </KanbanColumn>
+      ))}
+    </KanbanBoard>
+  );
+}
+
+const card = (column: string, id: string) =>
+  screen.getByTestId(`board--column-${column}--card-${id}`);
+const order = (column: string) =>
+  [...screen.getByTestId(`board--column-${column}`).querySelectorAll('[role="option"]')].map(el =>
+    el.textContent?.replace('Card ', '').toLowerCase(),
+  );
+const press = (...names: string[]) => act(() => keys(document, names));
+
+const markup =
+  '<root aria-label="Sprint"><instructions>Keys</instructions>' +
+  '<column value="todo"><column-title>To do</column-title><card value="a">A</card><card value="b">B</card></column>' +
+  '<column value="done"><column-title>Done</column-title><card value="c">C</card></column></root>';
+
+describe('KanbanBoard', () => {
+  it('passes checkComponent', async () => {
+    const report = await checkComponent(
+      extra =>
+        root(
+          render(
+            <KanbanBoard aria-label='Sprint' defaultValue={{ todo: ['a'], done: ['b'] }} {...extra}>
+              <KanbanColumn value='todo'>
+                <KanbanColumnTitle>To do</KanbanColumnTitle>
+                <KanbanCard value='a'>Card A</KanbanCard>
+              </KanbanColumn>
+              <KanbanColumn value='done'>
+                <KanbanColumnTitle>Done</KanbanColumnTitle>
+                <KanbanCard value='b'>Card B</KanbanCard>
+              </KanbanColumn>
+            </KanbanBoard>,
+          ),
+        ),
+      {
+        name: 'KanbanBoard',
+        act,
+        parts: {
+          KanbanColumn: (extra, part) =>
+            root(
+              render(
+                <KanbanBoard aria-label='Sprint' defaultValue={{ todo: ['a'] }} {...extra}>
+                  <KanbanColumn value='todo' {...part}>
+                    <KanbanColumnTitle>To do</KanbanColumnTitle>
+                    <KanbanCard value='a'>Card A</KanbanCard>
+                  </KanbanColumn>
+                </KanbanBoard>,
+              ),
+            ),
+          KanbanColumnTitle: (extra, part) =>
+            root(
+              render(
+                <KanbanBoard aria-label='Sprint' defaultValue={{ todo: ['a'] }} {...extra}>
+                  <KanbanColumn value='todo'>
+                    <KanbanColumnTitle {...part}>To do</KanbanColumnTitle>
+                    <KanbanCard value='a'>Card A</KanbanCard>
+                  </KanbanColumn>
+                </KanbanBoard>,
+              ),
+            ),
+          KanbanCard: (extra, part) =>
+            root(
+              render(
+                <KanbanBoard aria-label='Sprint' defaultValue={{ todo: ['a'] }} {...extra}>
+                  <KanbanColumn value='todo'>
+                    <KanbanColumnTitle>To do</KanbanColumnTitle>
+                    <KanbanCard value='a' {...part}>
+                      Card A
+                    </KanbanCard>
+                  </KanbanColumn>
+                </KanbanBoard>,
+              ),
+            ),
+        },
+        primitive: fixture(kanban, { defaultValue: { todo: ['a', 'b'], done: ['c'] } }, markup, [
+          'ArrowRight',
+          'ArrowLeft',
+        ]),
+      },
+    );
+    expect(formatReport(report)).not.toMatch(/^(FAIL|SKIP parts)/m);
+    expect(report.ok).toBe(true);
+  });
+
+  it('each column is a named listbox, and the board is one tab stop', async () => {
+    render(<Board defaultValue={START} />);
+    const todo = screen.getByRole('listbox', { name: 'To do' });
+    await act(() => checkPattern(todo, 'listbox', { act, exempt: ['Space should select'] }));
+    expect(screen.getAllByRole('option').filter(el => el.tabIndex === 0)).toHaveLength(1);
+    expect(card('todo', 'a').tabIndex).toBe(0);
+    expect(card('todo', 'a').getAttribute('aria-posinset')).toBe('1');
+    expect(card('todo', 'a').getAttribute('aria-setsize')).toBe('3');
+    expect(card('todo', 'a').hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  it('arrows move focus in a column and across columns, skipping empty ones', async () => {
+    render(<Board defaultValue={START} />);
+    await press('Tab');
+    expect(document.activeElement).toBe(card('todo', 'a'));
+    await press('ArrowDown', 'ArrowDown');
+    expect(document.activeElement).toBe(card('todo', 'c'));
+    await press('ArrowDown');
+    expect(document.activeElement).toBe(card('todo', 'c'));
+    await press('ArrowRight');
+    expect(document.activeElement).toBe(card('doing', 'd'));
+    await press('ArrowRight');
+    expect(document.activeElement).toBe(card('doing', 'd'));
+    await press('ArrowLeft', 'Home');
+    expect(document.activeElement).toBe(card('todo', 'a'));
+    await press('End');
+    expect(document.activeElement).toBe(card('todo', 'c'));
+  });
+
+  it('Alt and arrows move the focused card, keep focus on it and announce it', async () => {
+    const heard: string[] = [];
+    setAnnouncer(text => heard.push(text));
+    const onValueChange = rstest.fn();
+    try {
+      render(<Board defaultValue={START} onValueChange={onValueChange} />);
+      await press('Tab', 'Alt+ArrowDown');
+      expect(order('todo')).toEqual(['b', 'a', 'c']);
+      expect(document.activeElement).toBe(card('todo', 'a'));
+      expect(heard.at(-1)).toBe('Card A moved to To do, position 2 of 3');
+      expect(onValueChange.mock.lastCall?.[0]).toEqual({
+        todo: ['b', 'a', 'c'],
+        doing: ['d'],
+        done: [],
+      });
+      expect(onValueChange.mock.lastCall?.[1]).toMatchObject({
+        reason: 'keyboard',
+        source: 'keyboard',
+        card: 'a',
+        from: { column: 'todo', index: 0 },
+        to: { column: 'todo', index: 1 },
+      });
+
+      await press('Alt+ArrowRight');
+      expect(order('todo')).toEqual(['b', 'c']);
+      expect(order('doing')).toEqual(['d', 'a']);
+      expect(document.activeElement).toBe(card('doing', 'a'));
+      expect(heard.at(-1)).toBe('Card A moved to Doing, position 2 of 2');
+
+      await press('Alt+ArrowRight');
+      expect(order('done')).toEqual(['a']);
+      expect(document.activeElement).toBe(card('done', 'a'));
+
+      const calls = onValueChange.mock.calls.length;
+      await press('Alt+ArrowRight', 'Alt+ArrowUp', 'Alt+ArrowDown');
+      expect(onValueChange.mock.calls.length).toBe(calls);
+    } finally {
+      setAnnouncer(undefined);
+    }
+  });
+
+  it('a controlled board moves only what the parent accepts', async () => {
+    const onValueChange = rstest.fn((_value: KanbanValue, details: { cancel(): void }) =>
+      details.cancel(),
+    );
+    render(<Board value={START} onValueChange={onValueChange} />);
+    await press('Tab', 'Alt+ArrowDown');
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(order('todo')).toEqual(['a', 'b', 'c']);
+
+    function Controlled() {
+      const [value, setValue] = useState(START);
+      return <Board value={value} onValueChange={setValue} />;
+    }
+    render(<Controlled />);
+    const second = screen.getAllByTestId('board--column-todo--card-a')[1] as HTMLElement;
+    act(() => second.focus());
+    await press('Alt+ArrowRight');
+    const doing = screen.getAllByTestId('board--column-doing');
+    expect(doing[1]?.textContent).toContain('Card A');
+  });
+
+  it('a card dragged onto another column lands where the pointer drops it', async () => {
+    const onValueChange = rstest.fn();
+    render(<Board defaultValue={START} onValueChange={onValueChange} />);
+    const box = (el: Element, x: number, y: number, w: number, h: number) => {
+      el.getBoundingClientRect = () => DOMRect.fromRect({ x, y, width: w, height: h });
+    };
+    ['todo', 'doing', 'done'].forEach((column, i) =>
+      box(screen.getByTestId(`board--column-${column}`), i * 300, 0, 280, 400),
+    );
+    ['a', 'b', 'c'].forEach((id, i) => box(card('todo', id), 8, 40 + i * 50, 264, 40));
+    box(card('doing', 'd'), 308, 40, 264, 40);
+
+    await act(() => drag(card('todo', 'b'), { to: card('doing', 'd') }));
+    expect(order('doing')).toEqual(['d', 'b']);
+    expect(order('todo')).toEqual(['a', 'c']);
+    expect(onValueChange.mock.lastCall?.[1]).toMatchObject({
+      reason: 'drag',
+      source: 'mouse',
+      card: 'b',
+      to: { column: 'doing', index: 1 },
+    });
+    expect(screen.queryAllByRole('option').some(el => el.hasAttribute('data-dragging'))).toBe(
+      false,
+    );
+  });
+
+  it('an agent can find the board and move a card', async () => {
+    const agent = createAgent();
+    render(<Board defaultValue={START} />);
+    const entries = agent
+      .snapshot()
+      .filter(e => !e.offPage && e.component !== 'more' && e.component !== 'closed');
+    const entry = entries.find(e => e.label === 'Sprint');
+    expect(entry, JSON.stringify(entries)).toBeTruthy();
+    const result = await act(() =>
+      agent.act({ steps: [{ ref: 'Sprint', action: 'moveCard', args: ['a', 'done'] }] }),
+    );
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(order('done')).toEqual(['a']);
+  });
+});
