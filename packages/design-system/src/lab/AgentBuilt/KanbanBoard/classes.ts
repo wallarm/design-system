@@ -16,5 +16,5 @@ export const cardClasses = cn(
   // The dragged card stays as the slot it would drop into; its preview floats above.
   'data-[dragging]:border-dashed data-[dragging]:border-border-brand data-[dragging]:bg-bg-light-brand data-[dragging]:text-text-secondary data-[dragging]:shadow-none',
 );
-/** The floating copy of a dragged card: raised, a little larger, grabbing. */
-export const cardPreviewClasses = 'rounded-8 shadow-lg scale-[1.02] cursor-grabbing';
+/** The floating copy of a dragged card: raised and a little larger. */
+export const cardPreviewClasses = 'rounded-8 shadow-lg scale-[1.02]';

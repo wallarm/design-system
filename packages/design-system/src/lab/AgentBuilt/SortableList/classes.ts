@@ -1,10 +1,4 @@
-import {
-  cn,
-  focusRingClasses,
-  listPanelClasses,
-  menuItemRecipe,
-  surfaceClasses,
-} from '../../../recipes';
+import { cn, focusRingClasses, listPanelClasses, menuItemRecipe } from '../../../recipes';
 
 export const sortableListClasses = cn(listPanelClasses, 'flex flex-col gap-1 p-8');
 
@@ -22,8 +16,9 @@ export const sortableListHandleClasses = cn(
   'data-[disabled]:cursor-not-allowed',
 );
 
-/** The floating copy of a dragged item: a raised surface, a little larger than the row. */
-export const sortableListPreviewClasses = cn(
-  surfaceClasses,
-  'p-0 rounded-8 shadow-lg scale-[1.02] cursor-grabbing',
-);
+/**
+ * The floating copy of a dragged item: a raised surface, a little larger than the row. Not the
+ * popover surface: its enter animation would fade and shrink the copy as the drag starts.
+ */
+export const sortableListPreviewClasses =
+  'rounded-8 border border-border-primary-light bg-bg-surface-2 text-text-primary shadow-lg scale-[1.02]';
