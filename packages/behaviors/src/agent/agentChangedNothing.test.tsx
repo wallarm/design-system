@@ -349,4 +349,70 @@ describe('a step that changed nothing', () => {
     }
     expect(heard).toEqual([expect.objectContaining({ ok: false, canceled: false })]);
   });
+
+  // Ours: a value the bridge can't compare, like an object, is refused by its action's `false`.
+  it('a set of an object its action refuses with false fails at once', async () => {
+    const layout = definePrimitive({
+      name: 'layout',
+      controlled: ['value'],
+      state: (options: {
+        defaultValue?: { columns: number };
+        onValueChange?: ValueChange<{ columns: number }>;
+      }) => ({
+        value: options.defaultValue ?? { columns: 2 },
+      }),
+      api: ctx => {
+        const change = createChange(ctx);
+        return {
+          setValue: (value: { columns: number }) =>
+            value.columns > 0 && change('value', value, { reason: 'imperative' }),
+        };
+      },
+      agent: { actions: { setValue: (api, value: { columns: number }) => api.setValue(value) } },
+      slots: { root: {} },
+    });
+    const Layout = createParts(layout, { root: 'div' });
+    render(<Layout.Root aria-label='Layout' />);
+    const agent = createAgent();
+    const started = Date.now();
+    const refused = await agent.act({
+      steps: [{ ref: 'Layout', action: 'setValue', args: [{ columns: 0 }] }],
+    });
+    expect(refused.ok).toBe(false);
+    expect(refused.error?.message).toMatch(/^setValue on Layout \(c\d+\) didn't take\.$/);
+    expect(Date.now() - started).toBeLessThan(500);
+    const taken = await agent.act({
+      steps: [{ ref: 'Layout', action: 'setValue', args: [{ columns: 3 }] }],
+    });
+    expect(taken.ok, taken.error?.message).toBe(true);
+  });
+
+  // Ours: a component whose value is text keeps a `max` of its own, like a heatmap's top count.
+  it('a set of text is no number for a component with a max', async () => {
+    const days = definePrimitive({
+      name: 'days',
+      options: { value: 'string' },
+      controlled: ['value'],
+      state: (options: {
+        defaultValue?: string;
+        max?: number;
+        onValueChange?: ValueChange<string>;
+      }) => ({
+        value: options.defaultValue ?? '',
+        max: options.max ?? 10,
+      }),
+      api: ctx => {
+        const change = createChange(ctx);
+        return { setValue: (value: string) => change('value', value, { reason: 'imperative' }) };
+      },
+      agent: { actions: { setValue: (api, value: string) => api.setValue(value) } },
+      slots: { root: {} },
+    });
+    const Days = createParts(days, { root: 'div' });
+    render(<Days.Root aria-label='Activity' />);
+    const outcome = await createAgent().act({
+      steps: [{ ref: 'Activity', action: 'setValue', args: ['2026-01-06'] }],
+    });
+    expect(outcome.ok, outcome.error?.message).toBe(true);
+  });
 });

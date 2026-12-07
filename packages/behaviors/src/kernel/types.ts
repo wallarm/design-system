@@ -204,6 +204,10 @@ export interface SlotBehavior<S, A, Pub = unknown, P = unknown> {
    */
   reads?(state: S, view: SlotView<A, PropsOf<P>>): string;
   state?(state: S, view: SlotView<A, PropsOf<P>>): Pub;
+  /**
+   * Activation: a click, Enter or Space on any element. `event` is what caused it: a button's
+   * keyboard press is its click with `detail` 0, another element's the Enter keydown or Space keyup.
+   */
   press?(ctx: SlotEventContext<S, A, PropsOf<P>>, event?: Event): void;
   on?: {
     [K in keyof HTMLElementEventMap]?: SlotHandler<HTMLElementEventMap[K], S, A, PropsOf<P>>;

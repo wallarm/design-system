@@ -169,15 +169,30 @@ function createGridFocus<State extends object>(
     }
   }
 
-  // A cell whose part's props hold its row and column is where it last
-  // rendered, since a keyed cell can move and keep its element without binding
-  // again. Any other element stays where it joined.
+  // A cell whose part's props hold its row and column moves as they do, since a
+  // keyed cell can move and keep its element without binding again. Ours: by as
+  // much as they moved since it joined, so a cell joined at a place of its own,
+  // like under a header row, stays there. Any other element stays where it joined.
+  const propsOf = (el: HTMLElement) => {
+    for (const part of context.parts()) {
+      const props = part.props as Partial<GridCell>;
+      if (part.el === el && typeof props.row === 'number' && typeof props.col === 'number') {
+        return { row: props.row, col: props.col };
+      }
+    }
+  };
+  const joinedAt = new Map<HTMLElement, GridCell>();
   function places() {
     const rendered = new Map(cells);
     for (const part of context.parts()) {
       const props = part.props as Partial<GridCell>;
-      if (cells.has(part.el) && typeof props.row === 'number' && typeof props.col === 'number') {
-        rendered.set(part.el, { row: props.row, col: props.col });
+      const place = cells.get(part.el);
+      if (place && typeof props.row === 'number' && typeof props.col === 'number') {
+        const from = joinedAt.get(part.el) ?? place;
+        rendered.set(part.el, {
+          row: place.row + props.row - from.row,
+          col: place.col + props.col - from.col,
+        });
       }
     }
     return rendered;
@@ -227,11 +242,15 @@ function createGridFocus<State extends object>(
       // Joins again at the end, so the newest join wins in elementAt.
       cells.delete(el);
       cells.set(el, { row: cell.row, col: cell.col });
+      const props = propsOf(el);
+      if (props) joinedAt.set(el, props);
+      else joinedAt.delete(el);
       if (sameCell(pending, cell)) {
         queueMicrotask(() => sameCell(pending, cell) && focusElement(cell));
       }
       return () => {
         cells.delete(el);
+        joinedAt.delete(el);
       };
     },
     /** Makes a cell active and focuses it, scrolling it in through `reveal` first. */

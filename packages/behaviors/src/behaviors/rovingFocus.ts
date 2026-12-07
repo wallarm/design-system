@@ -411,8 +411,22 @@ export function createRovingFocus<O, S>(
         el.removeEventListener('focusin', onFocusIn);
         el.removeEventListener('focusout', onFocusLeave);
         el.removeEventListener('pointerdown', onPointerDown);
+        // Ours: focus in an item that mounts again under its key, like an event moved to another
+        // day, follows it to its new element once the commit is done.
+        const followFocus = () => {
+          const again = entries.get(key);
+          const active = document.activeElement;
+          if (!again?.el.isConnected || !focusable(again)) return false;
+          if (active && active !== document.body && active.isConnected) return true;
+          moveTo(key, again.el);
+          return true;
+        };
         // A StrictMode re-bind or a key reused by a new element may have replaced the entry.
-        if (entries.get(key) !== entry) return;
+        if (entries.get(key) !== entry) {
+          if (!el.isConnected && (el.contains(document.activeElement) || focused === el))
+            queueMicrotask(followFocus);
+          return;
+        }
         entries.delete(key);
         if (remembered === key) remembered = null;
         // React detaches refs before it removes the node, so focus is usually still inside;
@@ -423,6 +437,7 @@ export function createRovingFocus<O, S>(
         if (!data() || !inData(key)) recompute();
         if (!hadFocus) return;
         queueMicrotask(() => {
+          if (followFocus()) return;
           // UI SDK `left()`: a row whose key is still in the data only scrolled out; focus stays
           // where it fell. Read after the commit, once the new data is in.
           if (data()) {

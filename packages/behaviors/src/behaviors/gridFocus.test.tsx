@@ -240,6 +240,63 @@ describe('a cell that moves', () => {
     expect(document.activeElement).toBe(cell('a'));
   });
 
+  // Ours: a cell joined at a place of its own, like one under a header row, while its props hold
+  // its data's row and column. A move of its props still moves it by as much.
+  test('a cell bound at another place than its props say stays where it was bound', () => {
+    const Headed = createParts(
+      definePrimitive({
+        name: 'headed-grid',
+        state: (_options: object) => ({ active: null as GridCell | null }),
+        api: context => ({
+          grid: createGridFocus<{ active: GridCell | null }>(context, {
+            key: 'active',
+            rows: () => 4,
+            cols: () => 1,
+          }),
+        }),
+        slots: {
+          root: { role: 'grid' },
+          cell: {
+            props: slotProps<GridCell & { value: string }>({
+              value: true,
+              row: 'number',
+              col: 'number',
+            }),
+            role: 'gridcell',
+            focus: 'roving',
+            attrs: () => ({ tabIndex: -1 }),
+            on: { keydown: (event, { api }) => api.grid.keydown(event) },
+            bind: (el, { api, props }) => api.grid.bind(el, { row: props.row + 1, col: props.col }),
+          },
+        },
+      }),
+      { root: 'div', cell: 'div' },
+    );
+    const headed = (order: string[]) => (
+      <Headed.Root>
+        <Headed.Cell value='head' row={-1} col={0} data-testid='head'>
+          Head
+        </Headed.Cell>
+        {order.map((id, row) => (
+          <Headed.Cell key={id} value={id} row={row} col={0} data-testid={id}>
+            {id}
+          </Headed.Cell>
+        ))}
+      </Headed.Root>
+    );
+    const { rerender } = render(headed(['a', 'b', 'c']));
+    const cell = (id: string) => screen.getByTestId(id);
+    cell('head').focus();
+    fireEvent.keyDown(cell('head'), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(cell('a'));
+    fireEvent.keyDown(cell('a'), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(cell('b'));
+
+    rerender(headed(['c', 'b', 'a']));
+    fireEvent.keyDown(cell('b'), { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(cell('c'));
+  });
+
   test('when two elements claim one cell, the newest bind wins', () => {
     const instance = sortedGrid.create({ rows: 3 }, 'g');
     const join = () => {

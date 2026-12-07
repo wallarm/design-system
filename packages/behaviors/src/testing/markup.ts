@@ -75,4 +75,10 @@ function parseMarkup(markup: string) {
   return root.children;
 }
 
-export { type MarkupNode, parseMarkup };
+/** The slot a tag names: itself, or the camel-case slot of a kebab tag (`column-header`). */
+const slotOfTag = (tag: string, slots: object) => {
+  const camel = tag.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
+  return !(tag in slots) && camel in slots ? camel : tag;
+};
+
+export { type MarkupNode, parseMarkup, slotOfTag };

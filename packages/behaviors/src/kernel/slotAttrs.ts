@@ -32,6 +32,12 @@ function checkSlot(label: string, focus: unknown, own: Attrs, role: unknown) {
   }
 }
 
+/** A part's `data-slot`: the primitive's name, then the slot's in kebab case. @internal */
+export const slotName = (name: string, slot: string) =>
+  slot === 'root'
+    ? name
+    : `${name}-${slot.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`;
+
 /**
  * The slot's attributes: `data-slot` (`dataSlot`, else `name-slot`), the declared role over
  * `attrs().role`, minus author-owned attrs in `given`.
@@ -49,7 +55,7 @@ export function slotAttrs<S, A>(
   const role = def.role ?? own.role;
   if (DEV) checkSlot(`${name}-${slot}`, def.focus, own, role);
   const result: Attrs = {
-    'data-slot': dataSlot ?? (slot === 'root' ? name : `${name}-${slot}`),
+    'data-slot': dataSlot ?? slotName(name, slot),
     ...own,
   };
   if (role !== undefined) result.role = role;
