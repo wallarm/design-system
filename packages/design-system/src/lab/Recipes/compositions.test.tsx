@@ -4,7 +4,13 @@
 import type { FC } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
-import { setAnnouncer } from '@wallarm-org/behaviors';
+import {
+  type FilterField,
+  filterCodec,
+  filterToken,
+  setAnnouncer,
+  type TriggerDefinition,
+} from '@wallarm-org/behaviors';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkComponent, formatReport, keys, settle } from '@wallarm-org/behaviors/testing';
@@ -23,6 +29,17 @@ import {
   AttackLogViewport,
 } from './AttackLog';
 import { AttackLog as AttackLogStory } from './AttackLog/AttackLog.stories';
+import {
+  FilterBuilderEditor,
+  FilterBuilderLabel,
+  FilterBuilderMenu,
+  FilterBuilderMenuEmpty,
+  FilterBuilderMenuList,
+  FilterBuilderQuery,
+  FilterBuilder as FilterBuilderRoot,
+  FilterBuilderToken,
+  FilterBuilderTokenRemove,
+} from './FilterBuilder';
 import { FilterBuilder as FilterBuilderStory } from './FilterBuilder/FilterBuilder.stories';
 import {
   IncidentTimelineBar,
@@ -337,18 +354,20 @@ describe('IncidentTimeline', () => {
 
 describe('FilterBuilder', () => {
   const editor = () => screen.getByRole('textbox', { name: 'Filters' });
-  const tokens = () => screen.queryAllByTestId(/^filter-builder--token-/).map(el => el.textContent);
+  // A token's remove button derives `--remove` from the token's test id.
+  const tokens = () =>
+    screen.queryAllByTestId(/^filter-builder--token-[^-]+$/).map(el => el.textContent);
 
   // jsdom doesn't type into a contenteditable, so each letter goes in at the caret as a browser's.
-  const type = (text: string) =>
+  const type = (text: string, target = editor()) =>
     act(async () => {
       for (const data of text) {
         const init = { data, inputType: 'insertText', bubbles: true, cancelable: true };
-        editor().dispatchEvent(new InputEvent('beforeinput', init));
+        target.dispatchEvent(new InputEvent('beforeinput', init));
         const caret = document.getSelection()?.getRangeAt(0);
         caret?.insertNode(document.createTextNode(data));
         caret?.collapse(false);
-        editor().dispatchEvent(new InputEvent('input', init));
+        target.dispatchEvent(new InputEvent('input', init));
       }
       await settle();
     });
@@ -387,6 +406,70 @@ describe('FilterBuilder', () => {
     expect(screen.getByTestId('filter-builder--query').textContent).toBe(
       'Showing status:active method!=GET code>=500',
     );
+  });
+
+  it('ships as parts: each forwards its props, ref and className and derives its test id', async () => {
+    const fields: FilterField[] = [{ name: 'status', label: 'Status', type: 'enum' }];
+    const triggers: TriggerDefinition[] = [
+      { char: '/', items: [{ value: 'status', label: 'Status' }] },
+    ];
+    const filter = filterToken({ field: 'status', operator: '=', value: 'active' }, fields);
+    const builder = async (extra: object, at: string, part: object = {}) => {
+      const own = (name: string) => (name === at ? part : {});
+      const renderFilter = () => (
+        <FilterBuilderToken value='status' {...own('Token')}>
+          Status = active
+          <FilterBuilderTokenRemove {...own('TokenRemove')}>x</FilterBuilderTokenRemove>
+        </FilterBuilderToken>
+      );
+      const root = render(
+        <FilterBuilderRoot
+          codec={filterCodec(fields)}
+          defaultValue={[filter]}
+          renderToken={renderFilter}
+          {...extra}
+        >
+          <FilterBuilderLabel {...own('Label')}>Filters</FilterBuilderLabel>
+          <FilterBuilderEditor aria-label='Filters' {...own('Editor')} />
+          <FilterBuilderMenu triggers={triggers} {...own('Menu')}>
+            <FilterBuilderMenuEmpty {...own('MenuEmpty')}>No matches</FilterBuilderMenuEmpty>
+            <FilterBuilderMenuList {...own('MenuList')} />
+          </FilterBuilderMenu>
+          <FilterBuilderQuery {...own('Query')}>Press Enter</FilterBuilderQuery>
+        </FilterBuilderRoot>,
+      ).container.firstElementChild as HTMLElement;
+      await act(() => settle());
+      // The menu's parts render while it is open.
+      if (at.startsWith('Menu')) {
+        const input = within(root).getByRole('textbox');
+        act(() => input.focus());
+        await type('/', input);
+      }
+      return root;
+    };
+    const names = [
+      'Label',
+      'Editor',
+      'Token',
+      'TokenRemove',
+      'Menu',
+      'MenuEmpty',
+      'MenuList',
+      'Query',
+    ];
+    const report = await checkComponent(extra => builder(extra, ''), {
+      name: 'FilterBuilder',
+      act,
+      // The root is the field's frame, not a control: analytics go on the editor.
+      exempt: ['data-analytics-id is on <div> (wrapper)'],
+      parts: Object.fromEntries(
+        names.map(name => [
+          `FilterBuilder${name}`,
+          (extra: object, part: object) => builder(extra, name, part),
+        ]),
+      ),
+    });
+    expect(formatReport(report)).not.toMatch(/^(FAIL|SKIP parts)/m);
   });
 });
 

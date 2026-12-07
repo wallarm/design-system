@@ -4,35 +4,24 @@ import {
   type FilterField,
   filterCodec,
   filterToken,
-  inputHints,
   type Token,
   type TokenInputValue,
   type TriggerDefinition,
   toText,
 } from '@wallarm-org/behaviors';
-import {
-  TokenInputEditor,
-  TokenInputRoot,
-  TokenInputToken,
-  TokenInputTokenRemove,
-  TriggerMenuContent,
-  TriggerMenuEmpty,
-  TriggerMenuList,
-  TriggerMenuRoot,
-  TriggerMenuStatus,
-} from '@wallarm-org/behaviors/react';
 import { X } from '../../../icons';
+// The story is named after the component, so the root comes in under another name.
 import {
-  badgeRecipe,
-  cn,
-  fieldDescriptionClasses,
-  fieldLabelClasses,
-  inputRecipe,
-  menuItemRecipe,
-  menuPanelClasses,
-  tagRecipe,
-  textareaPaddingRecipe,
-} from '../../../recipes';
+  FilterBuilderEditor,
+  FilterBuilderLabel,
+  FilterBuilderMenu,
+  FilterBuilderMenuEmpty,
+  FilterBuilderMenuList,
+  FilterBuilderQuery,
+  FilterBuilder as FilterBuilderRoot,
+  FilterBuilderToken,
+  FilterBuilderTokenRemove,
+} from './index';
 
 const meta = {
   title: 'Behaviors Lab/Recipes/FilterBuilder',
@@ -45,7 +34,7 @@ const meta = {
       },
     },
   },
-} satisfies Meta;
+} satisfies Meta<typeof FilterBuilderRoot>;
 
 export default meta;
 
@@ -86,38 +75,13 @@ const TRIGGERS: TriggerDefinition[] = [
   },
 ];
 
-const editorClasses = cn(
-  inputRecipe({ error: false }),
-  textareaPaddingRecipe({ size: 'default' }),
-  'block h-auto min-h-40 w-full cursor-text leading-24',
-  'data-empty:before:text-text-secondary data-empty:before:content-[attr(aria-placeholder)]',
-);
-const tokenClasses = cn(
-  tagRecipe({ disabled: false }),
-  badgeRecipe({
-    color: 'slate',
-    type: 'secondary',
-    textVariant: 'default',
-    muted: false,
-    size: 'medium',
-  }),
-  'mx-2 gap-2 align-middle data-selected:ring-3 data-selected:ring-focus-primary',
-  'data-unresolved:ring-1 data-unresolved:ring-border-danger',
-);
-// The list hides the items that don't match with `hidden`, which `flex` would override.
-const itemClasses = cn(menuItemRecipe({ variant: 'default' }), '[&[hidden]]:hidden');
-const itemProps = () => ({ className: itemClasses });
-
 const renderFilter = (token: Token) => (
-  <TokenInputToken className={tokenClasses} data-testid={`filter-builder--token-${token.id}`}>
+  <FilterBuilderToken value={token.id ?? token.label}>
     {token.label}
-    <TokenInputTokenRemove
-      className='inline-flex cursor-pointer'
-      data-testid={`filter-builder--remove-${token.id}`}
-    >
+    <FilterBuilderTokenRemove>
       <X size='sm' />
-    </TokenInputTokenRemove>
-  </TokenInputToken>
+    </FilterBuilderTokenRemove>
+  </FilterBuilderToken>
 );
 
 /** Use for a query people build from fields, by menu, by typing or by pasting one. */
@@ -126,40 +90,25 @@ export const FilterBuilder: StoryFn<typeof meta> = () => {
   const handleSubmit = (value: TokenInputValue) => setQuery(queryText(value));
 
   return (
-    <div
-      data-slot='filter-builder'
+    <FilterBuilderRoot
+      codec={CODEC}
+      onSubmit={handleSubmit}
+      renderToken={renderFilter}
       data-testid='filter-builder'
-      className='flex max-w-640 flex-col gap-4'
     >
-      <TokenInputRoot
-        codec={CODEC}
-        onSubmit={handleSubmit}
-        renderToken={renderFilter}
-        data-testid='filter-builder--input'
-        className='flex flex-col gap-4'
-      >
-        <span className={fieldLabelClasses}>Filters</span>
-        <TokenInputEditor
-          {...inputHints('search')}
-          aria-label='Filters'
-          placeholder='Type / for fields, or paste status:active'
-          data-testid='filter-builder--editor'
-          data-analytics-id='filter-builder'
-          className={editorClasses}
-        />
-        <TriggerMenuRoot triggers={TRIGGERS} data-testid='filter-builder--menu'>
-          <TriggerMenuStatus className='sr-only' />
-          <TriggerMenuContent className={cn(menuPanelClasses, 'max-h-240 w-240')}>
-            <TriggerMenuEmpty className='text-text-secondary not-empty:px-8 not-empty:py-6'>
-              No matches
-            </TriggerMenuEmpty>
-            <TriggerMenuList itemProps={itemProps} />
-          </TriggerMenuContent>
-        </TriggerMenuRoot>
-      </TokenInputRoot>
-      <output data-testid='filter-builder--query' className={fieldDescriptionClasses}>
+      <FilterBuilderLabel>Filters</FilterBuilderLabel>
+      <FilterBuilderEditor
+        aria-label='Filters'
+        placeholder='Type / for fields, or paste status:active'
+        data-analytics-id='filter-builder'
+      />
+      <FilterBuilderMenu triggers={TRIGGERS}>
+        <FilterBuilderMenuEmpty>No matches</FilterBuilderMenuEmpty>
+        <FilterBuilderMenuList />
+      </FilterBuilderMenu>
+      <FilterBuilderQuery>
         {query ? `Showing ${query}` : 'Press Enter to apply the filters'}
-      </output>
-    </div>
+      </FilterBuilderQuery>
+    </FilterBuilderRoot>
   );
 };
