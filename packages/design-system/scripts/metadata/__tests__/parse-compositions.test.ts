@@ -20,9 +20,12 @@ describe('parseCompositions', () => {
 
   it('the code has what the story needs: public imports and its own declarations', () => {
     const code = byName('AttackLog')?.code ?? '';
-    expect(code).toContain("from '@wallarm-org/design-system/recipes';");
+    const file = (name: string) =>
+      byName('AttackLog')?.files.find(f => f.path === name)?.code ?? '';
     expect(code).toContain("from '@wallarm-org/design-system/icons';");
-    expect(code).toContain("from '@wallarm-org/behaviors/react';");
+    expect(code).toContain("from './index';");
+    expect(file('classes.ts')).toContain("from '@wallarm-org/design-system/recipes';");
+    expect(file('AttackLogViewport.tsx')).toContain("from '@wallarm-org/behaviors/react';");
     expect(code).toContain('const eventAt = ');
     expect(code).toContain('// Stands in for');
     expect(code).toContain('export const AttackLog = () => {');
@@ -37,11 +40,9 @@ describe('parseCompositions', () => {
   });
 
   it('ships the files beside the story', () => {
-    expect(byName('AttackLog')?.files).toEqual([]);
-    expect(byName('RuleTable')?.code).toContain("from './ruleTable.primitive';");
-    const [file, ...rest] = byName('RuleTable')?.files ?? [];
-    expect(rest).toEqual([]);
-    expect(file?.path).toBe('ruleTable.primitive.ts');
+    expect(byName('AttackLog')?.files.map(f => f.path)).toContain('AttackLogViewport.tsx');
+    expect(byName('RuleTable')?.code).toContain("from './index';");
+    const file = byName('RuleTable')?.files.find(f => f.path === 'ruleTable.primitive.ts');
     expect(file?.code).toContain('export const ruleTable = definePrimitive({');
     expect(file?.code).toContain("from '@wallarm-org/behaviors';");
   });
