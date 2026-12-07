@@ -1,0 +1,140 @@
+import { afterEach, describe, expect, rs, test } from '@rstest/core';
+import { definePrimitive, slotProps } from '../kernel/definePrimitive';
+import { mount } from '../testing/mount';
+import { createDragSession, dragThreshold } from './drag';
+import { createDragPreview } from './dragPreview';
+
+const box = (el: Element, left: number, top: number, width = 200, height = 32) => {
+  el.getBoundingClientRect = () => new DOMRect(left, top, width, height);
+};
+const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+
+afterEach(() => {
+  document.body.replaceChildren();
+  document.documentElement.style.cursor = '';
+  rs.restoreAllMocks();
+});
+
+describe('createDragPreview', () => {
+  test('floats a hidden copy sized like the source that follows the pointer from its grab point', () => {
+    const source = document.createElement('div');
+    source.innerHTML = '<span id="name" data-testid="row--name">Rule A</span>';
+    source.dataset.testid = 'row';
+    document.body.append(source);
+    box(source, 10, 100);
+    const preview = createDragPreview({ className: 'shadow-lg' });
+
+    preview.start(source, 30, 110);
+    const el = document.querySelector<HTMLElement>('[data-drag-preview]');
+    expect(el).toBe(preview.element);
+    expect(el?.className).toBe('shadow-lg');
+    expect(el?.getAttribute('aria-hidden')).toBe('true');
+    expect(el?.inert).toBe(true);
+    expect(el?.textContent).toBe('Rule A');
+    expect(el?.querySelector('[id],[data-testid]')).toBeNull();
+    expect(document.querySelectorAll('[data-testid="row"]')).toHaveLength(1);
+    expect(el?.style).toMatchObject({ left: '10px', top: '100px', width: '200px', height: '32px' });
+    expect(document.documentElement.style.cursor).toBe('grabbing');
+
+    preview.move(50, 170);
+    expect(el?.style.transform).toBe('translate3d(20px, 60px, 0)');
+
+    preview.stop();
+    expect(document.querySelector('[data-drag-preview]')).toBeNull();
+    expect(document.documentElement.style.cursor).toBe('');
+  });
+
+  test('drop flies the copy to where the item landed, then removes it', async () => {
+    const source = document.createElement('div');
+    const landed = document.createElement('div');
+    document.body.append(source, landed);
+    box(source, 0, 0);
+    box(landed, 0, 96);
+    let finish = (): void => undefined;
+    const animate = rs.fn(() => ({
+      finished: new Promise<void>(resolve => {
+        finish = resolve;
+      }),
+    }));
+    (HTMLElement.prototype as unknown as { animate: unknown }).animate = animate;
+    const preview = createDragPreview({ duration: 120 });
+    preview.start(source, 5, 5);
+    preview.move(5, 80);
+
+    const dropped = preview.drop(() => landed);
+    await frame();
+    expect(animate).toHaveBeenCalledWith(
+      [{ transform: 'translate3d(0px, 75px, 0)' }, { transform: 'translate3d(0px, 96px, 0)' }],
+      expect.objectContaining({ duration: 120 }),
+    );
+    expect(document.querySelector('[data-drag-preview]')).not.toBeNull();
+    finish();
+    await dropped;
+    expect(document.querySelector('[data-drag-preview]')).toBeNull();
+    delete (HTMLElement.prototype as unknown as { animate?: unknown }).animate;
+  });
+
+  test('with reduced motion the copy is removed without flying', async () => {
+    const source = document.createElement('div');
+    document.body.append(source);
+    const animate = rs.fn();
+    (HTMLElement.prototype as unknown as { animate: unknown }).animate = animate;
+    window.matchMedia = ((query: string) => ({ matches: query.includes('reduce') })) as never;
+    const preview = createDragPreview();
+    preview.start(source, 0, 0);
+    await preview.drop();
+    expect(animate).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-drag-preview]')).toBeNull();
+    delete (HTMLElement.prototype as unknown as { animate?: unknown }).animate;
+    delete (window as { matchMedia?: unknown }).matchMedia;
+  });
+
+  test('a mounted drag shows the copy while it runs and drops it at the end', async () => {
+    const seen: (string | null)[] = [];
+    const rows = definePrimitive({
+      name: 'rows',
+      state: () => ({ dragging: null as string | null }),
+      api: ctx => {
+        const drags = createDragSession(cancel => ctx.onConnect(() => cancel));
+        const preview = createDragPreview();
+        return {
+          pointerdown: (event: PointerEvent, key: string, el: HTMLElement) => {
+            if (!drags.accepts(event)) return;
+            drags.start(el, event, {
+              threshold: dragThreshold,
+              onStart: () => {
+                preview.start(el, event.clientX, event.clientY);
+                ctx.store.set({ dragging: key });
+              },
+              onMove: ({ x, y }) => {
+                preview.move(x, y);
+                seen.push(preview.element?.style.transform ?? null);
+              },
+              onEnd: () => {
+                preview.drop().then(() => ctx.store.set({ dragging: null }));
+              },
+            });
+          },
+        };
+      },
+      slots: {
+        row: {
+          props: slotProps<{ value: string }>({ value: true }),
+          on: { pointerdown: (event, { api, key, el }) => api.pointerdown(event, String(key), el) },
+        },
+      },
+    });
+    const view = mount(rows, {}, '<row value="a">A</row><row value="b">B</row>');
+    try {
+      await view.drag('row:a', { x: 160, y: 80 });
+      expect(seen.length).toBeGreaterThan(0);
+      expect(seen.at(-1)).toMatch(/^translate3d\(/);
+      // The drop waited a frame for the render, then removed the copy (jsdom doesn't animate).
+      await frame();
+      expect(document.querySelector('[data-drag-preview]')).toBeNull();
+      expect(view.state.dragging).toBeNull();
+    } finally {
+      view.unmount();
+    }
+  });
+});

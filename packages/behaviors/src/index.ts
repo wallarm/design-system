@@ -15,6 +15,7 @@ export {
   type AsyncOptionsStatus,
   createAsyncOptions,
 } from './behaviors/asyncOptions';
+export { type AutoScrollOptions, createAutoScroll } from './behaviors/autoScroll';
 export {
   type CellBounds,
   type CellRange,
@@ -64,6 +65,12 @@ export {
   type PointerSample,
 } from './behaviors/drag';
 export {
+  createDragPreview,
+  type DragPreview,
+  type DragPreviewOptions,
+  reducedMotion,
+} from './behaviors/dragPreview';
+export {
   acceptsFile,
   dragStatus,
   type FileRejection,
@@ -74,6 +81,7 @@ export {
   relativePath,
   validateFiles,
 } from './behaviors/files';
+export { createFlip, type Flip, type FlipOptions } from './behaviors/flip';
 export {
   insideActiveTrap,
   type TrapFocusOptions,

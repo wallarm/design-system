@@ -423,22 +423,25 @@ async function drag(el: Element, target: { to: Element } | { by: { x: number; y:
   const from = center(el);
   const to =
     'to' in target ? center(target.to) : { x: from.x + target.by.x, y: from.y + target.by.y };
+  // A part the drag moves, like a card into another column, can mount again: a browser then
+  // sends the rest to what is under the pointer, which reaches the document.
+  const at = () => (el.isConnected ? el : el.ownerDocument);
   el.dispatchEvent(pointer('pointerdown', from, true));
   el.dispatchEvent(pointer('mousedown', from, true));
   await settle();
   const distance = Math.hypot(to.x - from.x, to.y - from.y);
   const steps = Math.max(2, Math.ceil(distance / dragThreshold));
   for (let step = 1; step <= steps; step++) {
-    const at = {
+    const point = {
       x: from.x + ((to.x - from.x) * step) / steps,
       y: from.y + ((to.y - from.y) * step) / steps,
     };
-    el.dispatchEvent(pointer('pointermove', at, true));
-    el.dispatchEvent(pointer('mousemove', at, true));
+    at().dispatchEvent(pointer('pointermove', point, true));
+    at().dispatchEvent(pointer('mousemove', point, true));
   }
   await settle();
-  el.dispatchEvent(pointer('pointerup', to, false));
-  el.dispatchEvent(pointer('mouseup', to, false));
+  at().dispatchEvent(pointer('pointerup', to, false));
+  at().dispatchEvent(pointer('mouseup', to, false));
   await settle();
 }
 
