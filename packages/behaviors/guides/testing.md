@@ -43,7 +43,7 @@ it('renders on the server and follows the reading direction', async () => {
 });
 ```
 
-- `view.part('item', 'i')` finds a part by slot and key. It returns `HTMLElement | null`, so read it with `?.`. `view.click`, `hover` and `drag` take the part's name instead: `view.click('item:i')`.
+- `view.part('item', 'i')` finds a part by slot and key. It returns `HTMLElement | null`, so read it with `?.`. `view.click`, `hover` and `drag` take the part's name instead: `view.click('item:i')`. The kit's `click`, `hover` and `drag` act at the middle of the element's box (`mount` gives parts boxes): stub `getBoundingClientRect` for an exact point. `hover` leaves the element the last `hover` rested on, as a browser does; `hover(document.body)` moves the pointer off.
 - `view.state`, `view.api`, `view.changes` (each with `details.reason` and `details.source`) and `view.announced` (what a screen reader heard) read the result.
 - `view.keys('Tab', 'Shift+Tab', 'Space', 'ArrowDown')` presses keys on the focused element; Tab follows tab order. Focus a field before `view.typeText('…')`.
 - `view.asAgent(run)` runs `run` as an agent: its changes report `source: 'agent'`.
@@ -128,5 +128,7 @@ globalThis.ResizeObserver ??= class {
 **Who caused a change.** Testing Library and `user-event` send events the browser doesn't trust, so `details.source` reads `'programmatic'`. To assert `'mouse'` or `'keyboard'` on a React component, press with `click(el)` or `keys(document, ['ArrowRight'])` from `@wallarm-org/behaviors/testing`, inside `act`.
 
 Some state arrives a moment after a render or an event, like an icon button's name from its tooltip, or focus moving into a menu that opened on a press: wait with `await settle()` from `@wallarm-org/behaviors/testing` (inside `act` in React), or query with `findByRole`. Under fake timers, `settle` and the kit's `click`, `keys`, `hover` and `drag` run only the microtasks: advance the clock for a timer or a frame. Pin the platform for shortcut labels with `setPlatform('apple' | 'other')`.
+
+jsdom computes names without layout: a count or badge in a `<span>` inside a named control joins the text with no space (`High12`), where a browser puts one between flex items (`High 12`). Put `{' '}` before the count, so both read `High 12`.
 
 Check in a real browser what jsdom can't show: placement, layout, scrolling, a key that moves focus so the next typed character lands in another field. Tab through the whole interface once and confirm every control is reachable and named.

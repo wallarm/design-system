@@ -105,7 +105,7 @@ it('renders on the server and works in both directions', async () => {
 });
 ```
 
-- In `mount`'s markup, tags named after slots become parts and their attributes become part props. `view.part('star', '2')` finds one by slot and key. It returns `HTMLElement | null`, so read it with `?.`. `view.click`, `hover` and `drag` take the part's name instead: `view.click('star:2')`.
+- In `mount`'s markup, tags named after slots become parts and their attributes become part props. `view.part('star', '2')` finds one by slot and key. It returns `HTMLElement | null`, so read it with `?.`. `view.click`, `hover` and `drag` take the part's name instead: `view.click('star:2')`. The kit's `click`, `hover` and `drag` act at the middle of the element's box (`mount` gives parts boxes): stub `getBoundingClientRect` for an exact point. `hover` leaves the element the last `hover` rested on, as a browser does; `hover(document.body)` moves the pointer off.
 - Focus a field before `typeText`. `keys` takes `Tab`, `Shift+Tab`, `Space` and combinations.
 - `view.announced` holds what screen readers heard. Call `await settle()` (imported from the same entry) before reading delayed work. Always `unmount`.
 - `view.rerender({ disabled: false })` is a parent's next render. Test each option a parent may change later, disabled to enabled above all: Tab and the arrows must work after it.
@@ -155,6 +155,8 @@ globalThis.ResizeObserver ??= class {
 **Who caused a change.** Testing Library and `user-event` send events the browser doesn't trust, so `details.source` reads `'programmatic'`. To assert `'mouse'` or `'keyboard'` on a React component, press with `click(el)` or `keys(document, ['ArrowRight'])` from `@wallarm-org/behaviors/testing`, inside `act`.
 
 Some state arrives a moment after a render or an event, like an icon button's name from its tooltip, or focus moving into a menu that opened on a press: wait with `await settle()` from `@wallarm-org/behaviors/testing` (inside `act` in React), or query with `findByRole`. Under fake timers, `settle` and the kit's `click`, `keys`, `hover` and `drag` run only the microtasks: advance the clock for a timer or a frame. Pin the platform for shortcut labels with `setPlatform('apple' | 'other')`.
+
+jsdom computes names without layout: a count or badge in a `<span>` inside a named control joins the text with no space (`High12`), where a browser puts one between flex items (`High 12`). Put `{' '}` before the count, so both read `High 12`.
 
 ## A real browser
 

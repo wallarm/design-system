@@ -42,6 +42,11 @@ import {
 } from '../components/SegmentedControl/classes';
 import { separatorVariants } from '../components/Separator/classes';
 import { skeletonVariants } from '../components/Skeleton/classes';
+import {
+  sliderRangeClassNames,
+  sliderThumbClassNames,
+  sliderTrackClassNames,
+} from '../components/Slider/classes';
 import { tableContainerVariants } from '../components/Table/classes';
 import { tabsTriggerVariants } from '../components/Tabs/classes';
 import { tagVariants } from '../components/Tag/classes';
@@ -135,6 +140,12 @@ export const segmentedControlRecipe = segmentedControlVariants;
 export const segmentedControlIndicatorClasses = segmentedControlIndicatorClassNames;
 /** One segment of a segmented control. @experimental */
 export const segmentedControlItemClasses = segmentedControlItemClassNamesBase;
+/** Slider rail, behind the filled range. @experimental */
+export const sliderTrackClasses = sliderTrackClassNames;
+/** Filled part of a slider rail, from the start to the thumb. @experimental */
+export const sliderRangeClasses = sliderRangeClassNames;
+/** Slider handle, the focusable `role="slider"` element itself. @experimental */
+export const sliderThumbClasses = sliderThumbClassNames;
 /** One row of a tree view. @experimental */
 export const treeRowRecipe = treeViewRowVariants;
 /** Keyboard focus ring for an app-built control (see the focus guideline). @experimental */
