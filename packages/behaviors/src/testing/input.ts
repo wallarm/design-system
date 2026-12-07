@@ -31,6 +31,9 @@ const focusable =
  * Waits for what a component schedules after rendering or an event: microtasks,
  * a timer and two frames. A tooltip's name and focus moving into a menu that
  * opened on a press both arrive this way. `checkPattern` waits the same after each key.
+ * Under fake timers (Rstest's, Vitest's or Jest's) it runs the microtasks only, so it and
+ * `click`, `keys`, `hover` and `drag`, which end with it, still return: advance the clock
+ * for what waits on a timer or a frame.
  *
  * @example
  * await user.click(screen.getByRole("button", { name: "Options" }))
@@ -43,6 +46,9 @@ async function settle() {
   for (let i = 0; i < 3; i++) {
     await Promise.resolve();
   }
+  // A faked timer or frame never fires by itself, so waiting on one would never return.
+  const faked = setTimeout as unknown as { clock?: unknown; _isMockFunction?: boolean };
+  if (faked.clock || faked._isMockFunction) return;
   await new Promise(resolve => setTimeout(resolve));
   const frame = () =>
     new Promise(resolve =>

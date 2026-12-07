@@ -102,7 +102,9 @@ test('an agent can find and change every setting', async () => {
 
   const components = agent
     .snapshot()
-    .filter(entry => !entry.offPage && entry.component !== 'more');
+    .filter(
+      entry => !entry.offPage && entry.component !== 'more' && entry.component !== 'closed',
+    );
   for (const entry of components) {
     expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
   }
@@ -123,7 +125,7 @@ test('an agent can find and change every setting', async () => {
 ```
 
 - Create one bridge per test file, and unmount between tests: the bridge remembers components earlier tests removed as `offPage`.
-- Don't filter entries out of the label check. An unnamed entry is a control an agent can't find: name it or hide it.
+- `more` and `closed` aren't controls: they end a list cut short, or one with closed tabs or sections (a primitive with `agent.reveals`). Don't filter anything else out of the label check. An unnamed entry is a control an agent can't find: name it or hide it.
 - List every control the task names in the `labels` check, and add one `act` step for each, in the words a person would use. A failed step's `error.message` says why, like an ambiguous label with each match's ref.
 - For a `data-agent-confirm` control, give the bridge an `allow` you can flip, and assert the step is refused, then runs:
 

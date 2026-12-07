@@ -13,6 +13,7 @@ import { definePrimitive } from '../kernel/definePrimitive';
 import type { SlotEventContext } from '../kernel/types';
 import { connected, toggle, unbound } from '../tests/togglePrimitive';
 import { createParts } from './createParts';
+import { TestIdProvider } from './testId';
 import { usePrimitive, useSlotState } from './usePrimitive';
 
 const { Root, Item } = createParts(toggle, { root: 'button', item: 'span' });
@@ -167,6 +168,19 @@ describe('createParts', () => {
     expect(screen.getByText('b')).toHaveAttribute('data-testid', 'own');
     expect(screen.getByText('c')).not.toHaveAttribute('data-testid');
     expect(screen.getByText('c')).toHaveAttribute('data-slot', 'toggle-item');
+  });
+
+  // build-a-component.md: a part repeated inside a repeated part (a column's title) takes the
+  // outer part's id as its base.
+  it('a TestIdProvider inside a part re-bases the parts within it', () => {
+    render(
+      <Root data-testid='x'>
+        <TestIdProvider value='x--column-todo'>
+          <Item value='a'>a</Item>
+        </TestIdProvider>
+      </Root>,
+    );
+    expect(screen.getByText('a')).toHaveAttribute('data-testid', 'x--column-todo--item');
   });
 
   it('a root with no element renders only its children and still cascades the test id', () => {

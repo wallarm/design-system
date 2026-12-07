@@ -16,7 +16,8 @@ import { afterChange, cancels } from './watchers';
  * accepted — the parent owns the value. `force` asks even when the store already holds `value`: a
  * controlled request that returns to the committed value while an earlier ask is still uncommitted.
  *
- * The details carry `source` (from the reason, the event and the change running now, or as given),
+ * Every field of `details` reaches the callback, extra ones (`card`, `from`) included. The details
+ * carry `source` (from the reason, the event and the change running now, or as given),
  * and the callback and the store write run under it, so what they set off reports it too. A
  * controlled value the owner hands back through `setOptions` lands under it as well. Input tracking
  * starts as it is made, so the first change already knows the key or pointer behind it.

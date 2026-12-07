@@ -148,7 +148,7 @@ Ship it like a design-system compound component: a root and one named, styled pa
 
 - **The consumer's `className`**, merged after its recipe classes with `cn`, and its `ref`.
 - **Every other prop**, spread on the part: `data-analytics-id`, `data-analytics-props`, `aria-*`, `id`, handlers. Never rename, filter or parse them.
-- **A test-id cascade.** The root takes `data-testid`; every inner part derives `{testId}--{slot}`. Repeated parts all derive the same one, so a repeated part adds its key with `useTestId` (`{testId}--star-3`). Without a root test id, none render.
+- **A test-id cascade.** The root takes `data-testid`; every inner part derives `{testId}--{slot}`. Repeated parts all derive the same one, so a repeated part adds its key with `useTestId` (`{testId}--star-3`). A part repeated inside a repeated part (a column's title, once per column) can't tell its column, so the outer part wraps its children in `<TestIdProvider value={testId}>`, and the parts inside derive `{testId}--column-todo--title`. Without a root test id, none render.
 
 ```ts title="parts.ts"
 import { createParts } from '@wallarm-org/behaviors/react';

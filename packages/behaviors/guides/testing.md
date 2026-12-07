@@ -127,6 +127,6 @@ globalThis.ResizeObserver ??= class {
 
 **Who caused a change.** Testing Library and `user-event` send events the browser doesn't trust, so `details.source` reads `'programmatic'`. To assert `'mouse'` or `'keyboard'` on a React component, press with `click(el)` or `keys(document, ['ArrowRight'])` from `@wallarm-org/behaviors/testing`, inside `act`.
 
-Some state arrives a moment after a render or an event, like an icon button's name from its tooltip, or focus moving into a menu that opened on a press: wait with `await settle()` from `@wallarm-org/behaviors/testing` (inside `act` in React), or query with `findByRole`. Pin the platform for shortcut labels with `setPlatform('apple' | 'other')`.
+Some state arrives a moment after a render or an event, like an icon button's name from its tooltip, or focus moving into a menu that opened on a press: wait with `await settle()` from `@wallarm-org/behaviors/testing` (inside `act` in React), or query with `findByRole`. Under fake timers, `settle` and the kit's `click`, `keys`, `hover` and `drag` run only the microtasks: advance the clock for a timer or a frame. Pin the platform for shortcut labels with `setPlatform('apple' | 'other')`.
 
 Check in a real browser what jsdom can't show: placement, layout, scrolling, a key that moves focus so the next typed character lands in another field. Tab through the whole interface once and confirm every control is reachable and named.

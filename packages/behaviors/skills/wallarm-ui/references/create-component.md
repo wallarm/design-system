@@ -59,7 +59,7 @@ Ship it as compound parts, like a DS component: a root and one named part per vi
 `createParts(primitive, { root: 'div', item: 'button' })` returns `Root` and one part per slot, typed from the primitive: the Root takes the options as props, each other part its slot's props. Write a part of your own with `usePart` only when it renders something the slot can't, like a list from data; `useNearest(primitive)` reads the nearest instance. The component only renders: no key handlers, focus moves, ARIA or `data-slot` in it. Then:
 
 - the root is an element with a role and the component's name: with `root: null`, an agent can't find it while its other parts aren't rendered;
-- the root takes `data-testid`, and each part gets `{testId}--{slot}`; repeated parts all derive the same one, so a repeated part adds its key with `useTestId` (`{testId}--star-3`);
+- the root takes `data-testid`, and each part gets `{testId}--{slot}`; repeated parts all derive the same one, so a repeated part adds its key with `useTestId` (`{testId}--star-3`); a part inside a repeated part (a column's title) gets its base from the outer part, which wraps its children in `<TestIdProvider value={testId}>`;
 - every other prop spreads onto the root or the real interactive part, never filtered, and the consumer's `className` merges after yours with `cn`;
 - the class strings come from the recipes, in one `classes.ts` ([styles.md](styles.md)).
 
