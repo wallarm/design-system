@@ -1,3 +1,9 @@
+## [4.30.0](https://github.com/wallarm/design-system/compare/v4.29.0...v4.30.0) (2026-12-07)
+
+### Features
+
+* **table:** single row view CORE-2868 ([#553](https://github.com/wallarm/design-system/issues/553)) ([8bc7c4a](https://github.com/wallarm/design-system/commit/8bc7c4a4cf84e1ced78db07ba5c6c4bec15177d2))
+
 ## [4.29.0](https://github.com/wallarm/design-system/compare/v4.28.1...v4.29.0) (2026-11-30)
 
 ### Features
