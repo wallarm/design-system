@@ -24,7 +24,7 @@ const CHECKLIST = [
   '`conventions`: DS recipes and tokens only — no `dark:` class, no arbitrary or palette color, no inline style beyond what behaviors writes, a `data-slot` on the root.',
   '`pattern`: the WAI-ARIA pattern holds (`spec.pattern`, e.g. `radio-group`, `listbox`, `tabs`).',
   '`server` and `direction`: the primitive renders on the server and mirrors in right to left (`spec.primitive`, a `fixture(primitive, options, markup, keys)`).',
-  '`parts`: a compound component — a root and one named, styled part per visible piece, each in its own file and exported from `index.ts` — lists every part but the root in `spec.parts`; each forwards `data-analytics-id`, `className` and `ref` to an element with a `data-slot`, a derived test id and recipe classes.',
+  '`parts`: a compound component — a root and one named, styled part per visible piece, each in its own file and exported from `index.ts` — lists every part but the root in `spec.parts`; each forwards `data-analytics-id`, `className` and `ref` to an element with a `data-slot`, a derived test id and recipe classes, and the root takes `className` and `ref` too.',
   'Render stays pure (React Compiler): no `ref.current` in render, no hand memoization.',
 ];
 

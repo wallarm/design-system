@@ -206,7 +206,7 @@ export const Usage = () => (
 
 ## 5. Check It
 
-`checkComponent` renders the component through your function with a `data-testid` and a `data-analytics-id` and checks where they land, its names, its conventions, its WAI-ARIA pattern, and, with a `fixture` of the primitive, its server render and right-to-left keys. `spec.parts` renders each exported part as a consumer writes it and checks it forwards `data-analytics-id`, `className` and `ref` to an element with a `data-slot`, a derived test id and recipe classes. Add your own tests for what the spec decided ([Testing](testing.md)), then break each behavior once to see a test fail. In the design-system repo, finish with `pnpm check:component <path>`: with Storybook running, it also runs axe on the component's stories.
+`checkComponent` renders the component through your function with a `data-testid` and a `data-analytics-id` and checks where they land, its names, its conventions, its WAI-ARIA pattern, and, with a `fixture` of the primitive, its server render and right-to-left keys. `spec.parts` renders each exported part as a consumer writes it and checks it forwards `data-analytics-id`, `className` and `ref` to an element with a `data-slot`, a derived test id and recipe classes, and that the root takes `className` and `ref` too. Add your own tests for what the spec decided ([Testing](testing.md)), then break each behavior once to see a test fail. In the design-system repo, finish with `pnpm check:component <path>`: with Storybook running, it also runs axe on the component's stories.
 
 ```tsx title="Rating.test.tsx"
 import { expect, it } from '@rstest/core';

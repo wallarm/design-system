@@ -25,7 +25,7 @@ Wiring includes what a person does with the keyboard: press Space on every switc
 - `analytics`: `data-analytics-id` lands on the control, a composite's container, or a `role="group"` root of several controls (a field and its buttons, like a stepper, put it on the field);
 - `conventions`: no `dark:` class, no arbitrary or palette color (`bg-red-500`, `text-white`), no inline style beyond what behaviors writes, a `data-slot` on the root;
 - `pattern` with `spec.pattern`; `server` and `direction` with `spec.primitive`, a `fixture(primitive, options, markup, keys)`. Leave out `keys` when it answers no horizontal keys: `direction` is then skipped.
-- `parts` with `spec.parts`: each exported part but the root, rendered inside the root as a consumer writes it. Each forwards `data-analytics-id`, `className` and `ref` to an element with a `data-slot`, a derived test id and recipe classes. A compound component lists every part; the report says `SKIP parts` when it lists none.
+- `parts` with `spec.parts`: each exported part but the root, rendered inside the root as a consumer writes it. Each forwards `data-analytics-id`, `className` and `ref` to an element with a `data-slot`, a derived test id and recipe classes, and the root takes `className` and `ref` too. A compound component lists every part; the report says `SKIP parts` when it lists none.
 
 Check a component that opens both closed and open: the popup's parts count, in a `Portal` too.
 

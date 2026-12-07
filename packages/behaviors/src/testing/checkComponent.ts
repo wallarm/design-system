@@ -53,9 +53,16 @@ export interface ComponentSpec {
   primitive?: PrimitiveFixture;
   /**
    * Each exported part but the root, by its name (`RatingStar`): render it inside the root as a
-   * consumer would — spread `root` on the root, `part` on the part — and return the root. Runs `parts`.
+   * consumer would — spread `root` on the root, `part` on the part — and return the root. Runs
+   * `parts`, which also holds the root to forwarding `className` and `ref`; an empty map is skipped.
    */
-  parts?: Record<string, (root: CheckProps, part: PartCheckProps) => Element | Promise<Element>>;
+  parts?: Record<
+    string,
+    (
+      root: CheckProps & Pick<PartCheckProps, 'className' | 'ref'>,
+      part: PartCheckProps,
+    ) => Element | Promise<Element>
+  >;
 }
 
 /** @experimental */
@@ -229,13 +236,35 @@ function conventions(root: Element, popups: Element[]) {
 
 async function partProblems(id: string, parts: NonNullable<ComponentSpec['parts']>) {
   const problems: string[] = [];
+  const rootKey = `${id}-root-check`;
+  let rootChecked = false;
   for (const [name, render] of Object.entries(parts)) {
     const key = `${kebab(name)}-check`;
     const refs: Element[] = [];
+    const ref = (el: Element | null) => {
+      if (el) refs.push(el);
+    };
     const root = await render(
-      { 'data-testid': id, 'data-analytics-id': `${id}-check` },
-      { 'data-analytics-id': key, className: key, ref: el => el && refs.push(el) },
+      { 'data-testid': id, 'data-analytics-id': `${id}-check`, className: rootKey, ref },
+      { 'data-analytics-id': key, className: key, ref },
     );
+    if (!rootChecked) {
+      rootChecked = true;
+      // The root forwards what a part does: the consumer composes and styles both.
+      const rootEl = root.classList.contains(rootKey)
+        ? root
+        : root.ownerDocument.querySelector(`.${rootKey}`);
+      if (!rootEl)
+        problems.push("the root: the consumer's className isn't on it; merge it with cn");
+      else {
+        if (rootEl.classList.length < 2)
+          problems.push(
+            `the root ${tag(rootEl)} has no classes of its own; style it from the recipes`,
+          );
+        if (!refs.includes(rootEl))
+          problems.push(`the root: ref doesn't reach ${tag(rootEl)}; pass it on`);
+      }
+    }
     const selector = `[data-analytics-id="${key}"]`;
     const el = root.querySelector(selector) ?? root.ownerDocument.querySelector(selector);
     if (!el) {
@@ -277,7 +306,8 @@ async function caught(run: () => unknown): Promise<string[]> {
  * or palette color, no inline style but CSS variables, geometry and the styles behaviors writes on its parts
  * — `kernel/kitStyles.ts` — and a `data-slot` on the root), `pattern` (with `spec.pattern`), `server` and `direction` (with `spec.primitive`), and
  * `parts` (with `spec.parts`: each part forwards `data-analytics-id`, `className` and `ref` to an
- * element with a `data-slot`, a test id derived from the root's and classes of its own). It reports every
+ * element with a `data-slot`, a test id derived from the root's and classes of its own, and the root
+ * forwards `className` and `ref`). It reports every
  * problem instead of throwing. An open popup's parts in a `Portal` are checked as the component's own.
  *
  * @example
@@ -316,7 +346,9 @@ export async function checkComponent(
     }),
     ...(primitive && { server: () => caught(() => primitive.server()) }),
     ...(primitive?.keys.length && { direction: () => caught(() => primitive.direction()) }),
-    ...(spec.parts && { parts: () => partProblems(id, spec.parts ?? {}) }),
+    // An empty map lists no part: a component with nothing to compose is skipped, not passed.
+    ...(spec.parts &&
+      Object.keys(spec.parts).length > 0 && { parts: () => partProblems(id, spec.parts ?? {}) }),
   };
   const exempt = spec.exempt ?? [];
   const report: ComponentReport = { ok: true, problems: [], ran: [] };
