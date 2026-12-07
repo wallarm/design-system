@@ -380,6 +380,32 @@ describe('TriggerMenu triggers', () => {
     expect(hint()).toBe('<name>');
   });
 
+  it('a Status that gains children shows them alone, and the count again when it loses them', async () => {
+    const view = (children?: ReactNode) => (
+      <Root data-testid='menu' triggers={[{ char: '@', items: ['Ada', 'Kai'] }]}>
+        <Input aria-label='Message' />
+        <Status>{children}</Status>
+        <Content>
+          <List />
+        </Content>
+      </Root>
+    );
+    const { rerender } = render(view());
+    field().focus();
+    await act(() => typeText(document, '@'));
+    const said = () => act(() => new Promise(resolve => setTimeout(resolve, 400)));
+    await said();
+    const status = () => screen.getByTestId('menu--status').textContent ?? '';
+    expect(status()).not.toBe('');
+    rerender(view(<b>Two people</b>));
+    expect(status()).toBe('Two people');
+    rerender(view());
+    await act(() => typeText(document, 'a'));
+    await said();
+    expect(status()).not.toBe('');
+    expect(status()).not.toContain('Two people');
+  });
+
   it('List gives itemProps to the data items it renders', async () => {
     const itemProps = () => ({ className: 'look' });
     render(

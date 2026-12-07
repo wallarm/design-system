@@ -90,9 +90,11 @@ export function createTriggerMenuParts<E extends TriggerMenuElements>(
   }
   Empty.displayName = parts.Empty.displayName;
   const StatusPart = parts.Status as unknown as Inner;
-  // Without children, it says the count and the keys itself.
+  // Without children, it says the count and the keys itself. Gaining or losing children renders
+  // a new element, as Hint does, so the text the core wrote doesn't stay next to them.
   function Status(props: Record<string, unknown>) {
-    return <StatusPart {...props} text={props.children === undefined} />;
+    const text = props.children === undefined;
+    return <StatusPart key={text ? 'text' : 'children'} {...props} text={text} />;
   }
   Status.displayName = parts.Status.displayName;
   const HintPart = parts.Hint as unknown as Inner;
