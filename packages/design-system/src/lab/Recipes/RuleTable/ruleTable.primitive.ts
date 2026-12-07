@@ -58,6 +58,9 @@ export const ruleTable = definePrimitive({
         },
       },
     },
+    head: {},
+    // `col` keys the header's test id, as `row` and `col` key a cell's.
+    columnHeader: { role: 'columnheader', props: slotProps<{ col: number }>({ col: 'number' }) },
     // `index` keys the row's test id; a row's cells take theirs from `row` and `col`.
     row: { role: 'row', props: slotProps<{ index: number }>({ index: 'number' }) },
     cell: {
@@ -79,4 +82,10 @@ export const ruleTable = definePrimitive({
   },
 });
 
-export const RuleTableParts = createParts(ruleTable, { root: 'table', row: 'tr', cell: 'td' });
+export const RuleTableParts = createParts(ruleTable, {
+  root: 'table',
+  head: 'thead',
+  columnHeader: 'th',
+  row: 'tr',
+  cell: 'td',
+});

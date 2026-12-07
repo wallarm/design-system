@@ -1,6 +1,8 @@
 import { cn } from '../../../recipes';
 
 export const tableClasses = 'w-full border-separate border-spacing-0 text-left text-sm';
+export const headClasses = 'bg-bg-light-primary text-xs text-text-secondary';
+export const columnHeaderClasses = 'px-16 py-4 font-medium';
 export const rowClasses = 'align-top';
 export const cellClasses = cn(
   'touch-none border-1 border-transparent px-16 py-8 text-text-primary select-none',
