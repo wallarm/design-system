@@ -17,7 +17,8 @@ export type CheckName =
   | 'analytics'
   | 'conventions'
   | 'server'
-  | 'direction';
+  | 'direction'
+  | 'parts';
 
 /**
  * The props `checkComponent` hands the render function; spread them on the component.
@@ -26,6 +27,16 @@ export type CheckName =
 export interface CheckProps {
   'data-testid': string;
   'data-analytics-id': string;
+}
+
+/**
+ * The props `checkComponent` hands a part's render function; spread them on the part.
+ * @experimental
+ */
+export interface PartCheckProps {
+  'data-analytics-id': string;
+  className: string;
+  ref: (element: Element | null) => void;
 }
 
 /** @experimental */
@@ -40,6 +51,11 @@ export interface ComponentSpec {
   act?: PatternOptions['act'];
   /** The primitive it's built on, from `fixture()`; runs `server`, and `direction` when it has horizontal keys. */
   primitive?: PrimitiveFixture;
+  /**
+   * Each exported part but the root, by its name (`RatingStar`): render it inside the root as a
+   * consumer would — spread `root` on the root, `part` on the part — and return the root. Runs `parts`.
+   */
+  parts?: Record<string, (root: CheckProps, part: PartCheckProps) => Element | Promise<Element>>;
 }
 
 /** @experimental */
@@ -57,6 +73,7 @@ const CHECKS: readonly CheckName[] = [
   'pattern',
   'server',
   'direction',
+  'parts',
 ];
 
 // The timer as the module loaded, so a test's fake timers never hold the check back.
@@ -205,6 +222,37 @@ function conventions(root: Element, popups: Element[]) {
   return problems;
 }
 
+async function partProblems(id: string, parts: NonNullable<ComponentSpec['parts']>) {
+  const problems: string[] = [];
+  for (const [name, render] of Object.entries(parts)) {
+    const key = `${kebab(name)}-check`;
+    const refs: Element[] = [];
+    const root = await render(
+      { 'data-testid': id, 'data-analytics-id': `${id}-check` },
+      { 'data-analytics-id': key, className: key, ref: el => el && refs.push(el) },
+    );
+    const selector = `[data-analytics-id="${key}"]`;
+    const el = root.querySelector(selector) ?? root.ownerDocument.querySelector(selector);
+    if (!el) {
+      problems.push(`${name}: data-analytics-id is on no element; spread the props it doesn't own`);
+      continue;
+    }
+    const at = `${name}: ${tag(el)}`;
+    if (!el.hasAttribute('data-slot'))
+      problems.push(`${at} has no data-slot; build it with createParts or usePart`);
+    const testId = el.getAttribute('data-testid');
+    if (!testId?.startsWith(`${id}--`))
+      problems.push(`${at} has data-testid="${testId ?? ''}"; derive it with useTestId`);
+    const classes = (el.getAttribute('class') ?? '').split(/\s+/).filter(Boolean);
+    if (!classes.includes(key))
+      problems.push(`${name}: the consumer's className isn't on ${tag(el)}; merge it with cn`);
+    else if (classes.length < 2)
+      problems.push(`${at} has no classes of its own; style it from the recipes`);
+    if (!refs.includes(el)) problems.push(`${name}: ref doesn't reach ${tag(el)}; pass it on`);
+  }
+  return problems;
+}
+
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 async function caught(run: () => unknown): Promise<string[]> {
@@ -222,7 +270,9 @@ async function caught(run: () => unknown): Promise<string[]> {
  * name, every inner test id starts with it and `--`, no two elements share one, every control has one), `analytics` (`data-analytics-id` lands on
  * the control, on the composite's container, or on a `role="group"` root of several controls), `conventions` (no `dark:` class, no arbitrary
  * or palette color, no inline style but CSS variables, geometry and the styles behaviors writes on its parts
- * — `kernel/kitStyles.ts` — and a `data-slot` on the root), `pattern` (with `spec.pattern`), and `server` and `direction` (with `spec.primitive`). It reports every
+ * — `kernel/kitStyles.ts` — and a `data-slot` on the root), `pattern` (with `spec.pattern`), `server` and `direction` (with `spec.primitive`), and
+ * `parts` (with `spec.parts`: each part forwards `data-analytics-id`, `className` and `ref` to an
+ * element with a `data-slot`, a test id derived from the root's and classes of its own). It reports every
  * problem instead of throwing. An open popup's parts in a `Portal` are checked as the component's own.
  *
  * @example
@@ -261,6 +311,7 @@ export async function checkComponent(
     }),
     ...(primitive && { server: () => caught(() => primitive.server()) }),
     ...(primitive?.keys.length && { direction: () => caught(() => primitive.direction()) }),
+    ...(spec.parts && { parts: () => partProblems(id, spec.parts ?? {}) }),
   };
   const exempt = spec.exempt ?? [];
   const report: ComponentReport = { ok: true, problems: [], ran: [] };
@@ -280,6 +331,7 @@ const NEEDS: Partial<Record<CheckName, string>> = {
   pattern: 'spec.pattern',
   server: 'spec.primitive',
   direction: 'horizontal keys in spec.primitive',
+  parts: 'spec.parts',
 };
 
 /**
