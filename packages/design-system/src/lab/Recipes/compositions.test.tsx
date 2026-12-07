@@ -11,6 +11,23 @@ import { checkComponent, formatReport, keys, settle } from '@wallarm-org/behavio
 import { scrollTo, stubScrollers } from '../testing/stubScrollers';
 import { AttackLog as AttackLogStory } from './AttackLog/AttackLog.stories';
 import { FilterBuilder as FilterBuilderStory } from './FilterBuilder/FilterBuilder.stories';
+import {
+  IncidentTimelineBar,
+  IncidentTimelineBars,
+  IncidentTimelineBrush,
+  IncidentTimelineCount,
+  IncidentTimelineHeader,
+  IncidentTimelineItem,
+  IncidentTimelineItemTitle,
+  IncidentTimelineList,
+  IncidentTimeline as IncidentTimelineRoot,
+  IncidentTimelineScale,
+  IncidentTimelineSeverity,
+  IncidentTimelineThumb,
+  IncidentTimelineThumbs,
+  IncidentTimelineTime,
+  IncidentTimelineTitle,
+} from './IncidentTimeline';
 import { IncidentTimeline as IncidentTimelineStory } from './IncidentTimeline/IncidentTimeline.stories';
 import {
   RuleTableCell,
@@ -172,6 +189,70 @@ describe('IncidentTimeline', () => {
     expect(incidents()).toBeLessThan(fewer);
     expect(said.at(-1)).toBe(`${incidents()} of ${all} incidents`);
     expect(screen.getByTestId('incident-timeline--count').textContent).toBe(said.at(-1));
+  });
+  it('ships as parts: each forwards its props, ref and className and derives its test id', async () => {
+    const timeline = (extra: object, at: string, part: object = {}) => {
+      const own = (name: string) => (name === at ? part : {});
+      return render(
+        <IncidentTimelineRoot {...extra}>
+          <IncidentTimelineHeader {...own('Header')}>
+            <IncidentTimelineTitle {...own('Title')}>Incidents</IncidentTimelineTitle>
+            <IncidentTimelineCount {...own('Count')}>1 of 1 incidents</IncidentTimelineCount>
+          </IncidentTimelineHeader>
+          <IncidentTimelineBrush defaultValue={[0, 24]} max={24} {...own('Brush')}>
+            <IncidentTimelineBars {...own('Bars')}>
+              <IncidentTimelineBar value={0} share={50} active {...own('Bar')} />
+            </IncidentTimelineBars>
+            <IncidentTimelineThumbs {...own('Thumbs')}>
+              <IncidentTimelineThumb index={0} aria-label='From' {...own('Thumb')} />
+              <IncidentTimelineThumb index={1} aria-label='To' />
+            </IncidentTimelineThumbs>
+          </IncidentTimelineBrush>
+          <IncidentTimelineScale {...own('Scale')}>
+            <span>00:00</span>
+            <span>24:00</span>
+          </IncidentTimelineScale>
+          <IncidentTimelineList {...own('List')}>
+            <IncidentTimelineItem value={1} {...own('Item')}>
+              <IncidentTimelineTime {...own('Time')}>01:00</IncidentTimelineTime>
+              <IncidentTimelineItemTitle {...own('ItemTitle')}>Scanner</IncidentTimelineItemTitle>
+              <IncidentTimelineSeverity severity='high' {...own('Severity')}>
+                high
+              </IncidentTimelineSeverity>
+            </IncidentTimelineItem>
+          </IncidentTimelineList>
+        </IncidentTimelineRoot>,
+      ).container.firstElementChild as Element;
+    };
+    const names = [
+      'Header',
+      'Title',
+      'Count',
+      'Brush',
+      'Bars',
+      'Bar',
+      'Thumbs',
+      'Thumb',
+      'Scale',
+      'List',
+      'Item',
+      'Time',
+      'ItemTitle',
+      'Severity',
+    ];
+    const report = await checkComponent(extra => timeline(extra, ''), {
+      name: 'IncidentTimeline',
+      act,
+      // The root is the card, not a control: analytics go on each thumb.
+      exempt: ['data-analytics-id is on <div> (wrapper)'],
+      parts: Object.fromEntries(
+        names.map(name => [
+          `IncidentTimeline${name}`,
+          (extra: object, part: object) => timeline(extra, name, part),
+        ]),
+      ),
+    });
+    expect(formatReport(report)).not.toMatch(/^(FAIL|SKIP parts)/m);
   });
 });
 
