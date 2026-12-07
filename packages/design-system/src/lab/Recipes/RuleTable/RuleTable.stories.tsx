@@ -1,6 +1,7 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { cardRecipe, cn, kbdRecipe } from '../../../recipes';
-import { RuleTableCell, RuleTableRoot, RuleTableRow } from './ruleTable.primitive';
+// The story is named after the component, so the root comes in under another name.
+import { RuleTableCell, RuleTable as RuleTableGrid, RuleTableRow } from './index';
 
 const meta = {
   title: 'Behaviors Lab/Recipes/RuleTable',
@@ -26,16 +27,6 @@ const RULES = [
   ['203.0.113.0/24', 'block', 'cdn.example.com', 'Path traversal'],
 ];
 
-const cellClasses = cn(
-  'touch-none border-1 border-transparent px-16 py-8 text-text-primary select-none',
-  'outline-none focus-visible:ring-2 focus-visible:ring-focus-primary focus-visible:ring-inset',
-  'data-selected:bg-states-brand-active',
-  'data-[range-edge~=top]:border-t-border-strong-brand',
-  'data-[range-edge~=right]:border-r-border-strong-brand',
-  'data-[range-edge~=bottom]:border-b-border-strong-brand',
-  'data-[range-edge~=left]:border-l-border-strong-brand',
-);
-
 /** Use when people take values out of a table in blocks: IP lists, rules, headers. */
 export const RuleTable: StoryFn<typeof meta> = () => (
   <div
@@ -43,12 +34,11 @@ export const RuleTable: StoryFn<typeof meta> = () => (
     data-testid='rule-table'
     className={cn(cardRecipe(), 'h-auto max-w-640 gap-0 py-0')}
   >
-    <RuleTableRoot
+    <RuleTableGrid
       rows={RULES}
       aria-label='Rules'
       data-testid='rule-table--grid'
       data-analytics-id='rule-table'
-      className='w-full border-separate border-spacing-0 text-left text-sm'
     >
       <thead className='bg-bg-light-primary text-xs text-text-secondary'>
         <tr>
@@ -61,23 +51,16 @@ export const RuleTable: StoryFn<typeof meta> = () => (
       </thead>
       <tbody>
         {RULES.map((rule, row) => (
-          <RuleTableRow key={rule[0]} data-testid={`rule-table--row-${row}`}>
+          <RuleTableRow key={rule[0]} index={row}>
             {rule.map((text, col) => (
-              <RuleTableCell
-                key={COLUMNS[col]}
-                value={`${row}:${col}`}
-                row={row}
-                col={col}
-                data-testid={`rule-table--cell-${row}-${col}`}
-                className={cellClasses}
-              >
+              <RuleTableCell key={COLUMNS[col]} value={`${row}:${col}`} row={row} col={col}>
                 {text}
               </RuleTableCell>
             ))}
           </RuleTableRow>
         ))}
       </tbody>
-    </RuleTableRoot>
+    </RuleTableGrid>
     <p className='border-t border-border-primary-light px-16 py-8 text-xs text-text-secondary'>
       Drag, or hold <kbd className={kbdRecipe()}>Shift</kbd> with the arrows, to select cells. Copy
       pastes into a spreadsheet.
