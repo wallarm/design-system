@@ -417,7 +417,14 @@ const Swallows = ({ value, children }: OptionProps) => (
   <FruitsOption value={value}>{children}</FruitsOption>
 );
 
-function checkParts(Option: (props: OptionProps) => ReactElement) {
+type FruitsProps = ComponentProps<typeof ListboxRoot>;
+const RootDropsClassName = ({ className: _, ...props }: FruitsProps) => <Fruits {...props} />;
+const RootDropsRef = ({ ref: _, ...props }: FruitsProps) => <Fruits {...props} />;
+
+function checkParts(
+  Option: (props: OptionProps) => ReactElement,
+  Root: (props: FruitsProps) => ReactElement = Fruits,
+) {
   return checkComponent(
     extra =>
       render(
@@ -430,11 +437,11 @@ function checkParts(Option: (props: OptionProps) => ReactElement) {
       parts: {
         FruitsOption: (root, part) =>
           render(
-            <Fruits {...root}>
+            <Root {...root}>
               <Option value='apple' {...part}>
                 Apple
               </Option>
-            </Fruits>,
+            </Root>,
           ).container.firstElementChild as Element,
       },
     },
@@ -491,9 +498,19 @@ describe('checkComponent parts', () => {
     expect(messages(report, 'parts')).toEqual([expect.stringContaining(message)]);
   });
 
-  it('without spec.parts, parts is skipped', async () => {
-    const report = await check();
-    expect(report.ran).not.toContain('parts');
-    expect(formatReport(report)).toMatch(/^SKIP parts: no spec.parts/m);
+  it.each([
+    ['drops the className', RootDropsClassName, "the root: the consumer's className isn't on it"],
+    ['drops the ref', RootDropsRef, "the root: ref doesn't reach <div>"],
+  ])('a root that %s fails parts', async (_, Root, message) => {
+    const report = await checkParts(FruitsOption, Root);
+    expect(messages(report, 'parts')).toEqual([expect.stringContaining(message)]);
+  });
+
+  it('without spec.parts, or with none in it, parts is skipped', async () => {
+    for (const parts of [undefined, {}]) {
+      const report = await check({}, { parts });
+      expect(report.ran).not.toContain('parts');
+      expect(formatReport(report)).toMatch(/^SKIP parts: no spec.parts/m);
+    }
   });
 });
