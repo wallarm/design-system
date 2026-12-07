@@ -348,7 +348,7 @@ function focusTarget(el: Element) {
 }
 
 /**
- * Clicks an element with a mouse: down, focus, up, then click. A disabled form
+ * Clicks an element with a mouse at the middle of its box: down, focus, up, then click. A disabled form
  * control, by itself or a fieldset, gets the pointer events and nothing else, as in browsers.
  * @experimental
  */
@@ -367,28 +367,56 @@ async function click(el: Element) {
   await settle();
 }
 
+// The element each document's pointer rests on, so the next hover leaves it.
+const hovered = new WeakMap<Document, Element>();
+
+// `el` and its ancestors that don't contain `other`, innermost first.
+function outside(el: Element, other: Element | undefined) {
+  const chain: Element[] = [];
+  for (
+    let node: Element | null = el;
+    node && !node.contains(other ?? null);
+    node = node.parentElement
+  ) {
+    chain.push(node);
+  }
+  return chain;
+}
+
 /**
- * Moves a mouse onto an element, like resting on a trigger.
+ * Moves a mouse onto an element, like resting on a trigger: to the middle of its box. Like a
+ * browser, it first leaves the element the last `hover` rested on (`pointerout`, then
+ * `pointerleave` up to their common ancestor); `hover(document.body)` moves the pointer off.
  * @experimental
  */
 async function hover(el: Element) {
   const at = center(el);
-  for (const type of [
-    'pointerover',
-    'pointerenter',
-    'mouseover',
-    'mouseenter',
-    'pointermove',
-    'mousemove',
-  ]) {
-    el.dispatchEvent(pointer(type, at, false));
+  const doc = el.ownerDocument;
+  const last = hovered.get(doc);
+  const from = last?.isConnected && last !== el ? last : undefined;
+  hovered.set(doc, el);
+  if (from) {
+    const leaving = outside(from, el);
+    const was = center(from);
+    for (const kind of ['pointer', 'mouse']) {
+      from.dispatchEvent(pointer(`${kind}out`, was, false));
+      for (const node of leaving) node.dispatchEvent(pointer(`${kind}leave`, was, false));
+    }
   }
+  const entering = outside(el, from).reverse();
+  for (const kind of ['pointer', 'mouse']) {
+    el.dispatchEvent(pointer(`${kind}over`, at, false));
+    for (const node of entering) node.dispatchEvent(pointer(`${kind}enter`, at, false));
+  }
+  el.dispatchEvent(pointer('pointermove', at, false));
+  el.dispatchEvent(pointer('mousemove', at, false));
   await settle();
 }
 
 /**
- * Drags an element with a mouse onto another, or by a distance: down, moves
- * past the drag threshold in steps, then up where it ends.
+ * Drags an element with a mouse onto another, or by a distance: down at the middle of its
+ * box, moves past the drag threshold in steps, then up where it ends (the middle of `to`'s box,
+ * or `by` from the start). Stub `getBoundingClientRect` to press at an exact point.
  * @experimental
  */
 async function drag(el: Element, target: { to: Element } | { by: { x: number; y: number } }) {

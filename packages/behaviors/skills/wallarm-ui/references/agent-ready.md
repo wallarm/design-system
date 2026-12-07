@@ -30,7 +30,7 @@ The full page is [Agents](../../../docs/guides/agents.md) (`node_modules/@wallar
    | --- | --- |
    | `actions` | Always. The api methods an agent may call, each an adapter over `api`, `set<Key>` for a controlled key included. The bridge adds only `press`: to a component that is one button with no actions, and to a popup (`open` state, `setOpen`, no `setValue`) for the buttons inside it, by their text. Don't write an action for those. |
    | `read(state, api)` | It has state an agent should read beside the controlled keys. |
-   | `items(api, state)` | Its items aren't in the state's `items`. Return `{ value, label }` objects. |
+   | `items(api, state)` | Its items aren't in the state's `items`. Return `{ value, label }` objects. Items that are parts come from an `api` method over `ctx.parts()` ([`Part`](../../../docs/behaviors/watchers.md)): `[...ctx.parts()].filter(part => part.slot === 'chip').map(part => ({ value: part.key, label: labelOf(part.el) }))`. |
    | `closed: true` | Its value is always one of its items, like a select's or a radio group's: the bridge refuses a name that isn't one. |
    | `reveals: true` | Its closed items hide other components, like tabs or accordion sections: a step can open one first. |
    | `shown(state)` | It only matters sometimes, like a field's error while it has one. |
