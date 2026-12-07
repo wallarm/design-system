@@ -4,28 +4,23 @@ import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import { Kbd } from '../Kbd';
 import { Text } from '../Text';
-import { searchModalFooterVariants } from './classes';
+import { commandFooterVariants } from './classes';
 
-export interface SearchModalFooterProps extends HTMLAttributes<HTMLDivElement> {
+export interface CommandFooterProps extends HTMLAttributes<HTMLDivElement> {
   ref?: Ref<HTMLDivElement>;
   children?: ReactNode;
 }
 
-export const SearchModalFooter: FC<SearchModalFooterProps> = ({
-  ref,
-  children,
-  className,
-  ...props
-}) => {
+export const CommandFooter: FC<CommandFooterProps> = ({ ref, children, className, ...props }) => {
   const testId = useTestId('footer');
 
   return (
     <div
       {...props}
       ref={ref}
-      data-slot='search-modal-footer'
+      data-slot='command-footer'
       data-testid={testId}
-      className={cn(searchModalFooterVariants(), className)}
+      className={cn(commandFooterVariants(), className)}
     >
       {children ?? (
         <>
@@ -54,4 +49,4 @@ export const SearchModalFooter: FC<SearchModalFooterProps> = ({
   );
 };
 
-SearchModalFooter.displayName = 'SearchModalFooter';
+CommandFooter.displayName = 'CommandFooter';

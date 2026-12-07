@@ -1,7 +1,7 @@
 ---
 title: Radius and elevation
 description: Use when choosing a border radius or a shadow for your own element, or when matching the corners and depth of a design-system surface.
-components: [Button, Input, Select, Card, CardContent, Tag, Tooltip, Avatar, DropdownMenu, Popover, PopoverTrigger, PopoverContent, Drawer, Dialog, SearchModal, Alert, Table, Toast, ChatInput, Checkbox, Radio, Switch, Kbd, NavRail, SegmentedControl, Skeleton, InputGroup, SplitButton]
+components: [Button, Input, Select, Card, CardContent, Tag, Tooltip, Avatar, DropdownMenu, Popover, PopoverTrigger, PopoverContent, Drawer, Dialog, Command, Alert, Table, Toast, ChatInput, Checkbox, Radio, Switch, Kbd, NavRail, SegmentedControl, Skeleton, InputGroup, SplitButton]
 keywords: [radius, border-radius, rounded, corners, shadow, box-shadow, elevation, depth, drop shadow, raised, floating, dark mode, rounded-8, rounded-12, shadow-md, shadow-xl]
 order: 40
 ---
@@ -106,6 +106,6 @@ A nested item steps the radius down.
 | `shadow-sm` | In-flow tile, moving thumb | `Card`, `Switch` thumb, `SegmentedControl` indicator |
 | `shadow-md` | Anchored floating surface | `Popover`, `DropdownMenu`, tooltip tour steps |
 | `shadow-lg` | Notification, dragged item | `Toast`, `Table` bulk action bar, dragged rows |
-| `shadow-xl` | Modal layer | `Drawer`, `Dialog`, `SearchModal` |
+| `shadow-xl` | Modal layer | `Drawer`, `Dialog`, `Command` |
 
 See [Spacing](./spacing.md) for padding inside rounded surfaces.

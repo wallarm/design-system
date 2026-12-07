@@ -138,7 +138,7 @@ inherits the theme. Follow each component's guide for its required parts.
 For an overlay shown in a static design, return `shown: true` from `renderVals()` and pass
 it to the prop the component has: `default-open="{{shown}}"` on DropdownMenu, Select,
 Tooltip, Calendar and FilterDropdown; `open="{{shown}}"` on Dialog, Drawer, Popover and
-SearchModal, which have no `default-open`. Controlled `open` values need an `on-open-change`
+Command, which have no `default-open`. Controlled `open` values need an `on-open-change`
 callback if the prototype should also close. Root scopes the theme; ThemeProvider changes
 the whole page and should not be used as the canvas wrapper.
 

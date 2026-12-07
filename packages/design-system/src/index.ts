@@ -309,6 +309,29 @@ export {
 } from './components/Checkbox';
 export { Code, type CodeProps } from './components/Code';
 export {
+  Command,
+  CommandBody,
+  type CommandBodyProps,
+  CommandContent,
+  type CommandContentProps,
+  CommandEmpty,
+  type CommandEmptyProps,
+  CommandFooter,
+  type CommandFooterProps,
+  CommandGroup,
+  CommandGroupLabel,
+  type CommandGroupLabelProps,
+  type CommandGroupProps,
+  CommandInput,
+  type CommandInputProps,
+  CommandItem,
+  type CommandItemProps,
+  type CommandProps,
+  CommandTrigger,
+  type CommandTriggerProps,
+  useCommandContext,
+} from './components/Command';
+export {
   Conversation,
   ConversationContent,
   type ConversationContentProps,
@@ -865,29 +888,6 @@ export {
   type ScrollAreaViewportProps,
 } from './components/ScrollArea';
 export { SearchInput, type SearchInputProps } from './components/SearchInput';
-export {
-  SearchModal,
-  SearchModalBody,
-  type SearchModalBodyProps,
-  SearchModalContent,
-  type SearchModalContentProps,
-  SearchModalEmpty,
-  type SearchModalEmptyProps,
-  SearchModalFooter,
-  type SearchModalFooterProps,
-  SearchModalGroup,
-  SearchModalGroupLabel,
-  type SearchModalGroupLabelProps,
-  type SearchModalGroupProps,
-  SearchModalInput,
-  type SearchModalInputProps,
-  SearchModalItem,
-  type SearchModalItemProps,
-  type SearchModalProps,
-  SearchModalTrigger,
-  type SearchModalTriggerProps,
-  useSearchModalContext,
-} from './components/SearchModal';
 export {
   SegmentedControl,
   SegmentedControlButton,

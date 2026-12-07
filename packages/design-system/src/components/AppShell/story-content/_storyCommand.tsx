@@ -3,20 +3,20 @@ import { Building, CircleDashed, Plus } from '../../../icons';
 import { AgentGlyph } from '../../AgentGlyph';
 import { Button } from '../../Button';
 import { Code } from '../../Code';
+import {
+  Command,
+  CommandBody,
+  CommandContent,
+  CommandEmpty,
+  CommandFooter,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandTrigger,
+} from '../../Command';
 import { EmptyState, EmptyStateDescription, EmptyStateMessage } from '../../EmptyState';
 import { Kbd } from '../../Kbd';
-import {
-  SearchModal,
-  SearchModalBody,
-  SearchModalContent,
-  SearchModalEmpty,
-  SearchModalFooter,
-  SearchModalGroup,
-  SearchModalGroupLabel,
-  SearchModalInput,
-  SearchModalItem,
-  SearchModalTrigger,
-} from '../../SearchModal';
 import { Text } from '../../Text';
 
 const recentItems = [
@@ -52,7 +52,7 @@ const filterJumpTo = (query: string) => {
   return jumpToItems.filter(item => item.name.toLowerCase().includes(query));
 };
 
-export const StorySearchModal = () => {
+export const StoryCommand = () => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const lowerQuery = query.toLowerCase();
@@ -69,8 +69,8 @@ export const StorySearchModal = () => {
   };
 
   return (
-    <SearchModal open={open} onOpenChange={handleOpenChange} onQueryChange={setQuery}>
-      <SearchModalTrigger asChild>
+    <Command open={open} onOpenChange={handleOpenChange} onQueryChange={setQuery}>
+      <CommandTrigger asChild>
         <Button
           variant='ghost'
           size='small'
@@ -83,57 +83,57 @@ export const StorySearchModal = () => {
           </Code>
           <Kbd size='xsmall'>⌘ K</Kbd>
         </Button>
-      </SearchModalTrigger>
+      </CommandTrigger>
 
-      <SearchModalContent>
-        <SearchModalInput placeholder='Search products, features, and more...' />
+      <CommandContent>
+        <CommandInput placeholder='Search products, features, and more...' />
 
         {lowerQuery && !hasResults && (
-          <SearchModalEmpty>
+          <CommandEmpty>
             <EmptyState type='no-results' className='pb-8'>
               <EmptyStateMessage>
                 <EmptyStateDescription>No results</EmptyStateDescription>
               </EmptyStateMessage>
             </EmptyState>
-          </SearchModalEmpty>
+          </CommandEmpty>
         )}
 
-        <SearchModalBody>
-          <SearchModalGroup>
-            <SearchModalGroupLabel>
+        <CommandBody>
+          <CommandGroup>
+            <CommandGroupLabel>
               <Text size='xs' color='secondary' weight='medium'>
                 Quick actions
               </Text>
-            </SearchModalGroupLabel>
-            <SearchModalItem onSelect={() => {}}>
+            </CommandGroupLabel>
+            <CommandItem onSelect={() => {}}>
               <AgentGlyph agent='wally' size={20} />
               <Text size='sm'>Ask Wally</Text>
-            </SearchModalItem>
+            </CommandItem>
 
             {!lowerQuery && (
               <>
-                <SearchModalItem onSelect={() => {}}>
+                <CommandItem onSelect={() => {}}>
                   <Building className='text-text-secondary !icon-md' />
                   <Text size='sm'>Switch tenant</Text>
-                </SearchModalItem>
+                </CommandItem>
 
-                <SearchModalItem onSelect={() => {}}>
+                <CommandItem onSelect={() => {}}>
                   <Plus className='text-text-secondary !icon-md' />
                   <Text size='sm'>Create...</Text>
-                </SearchModalItem>
+                </CommandItem>
               </>
             )}
-          </SearchModalGroup>
+          </CommandGroup>
 
           {filteredRecent.length > 0 && (
-            <SearchModalGroup>
-              <SearchModalGroupLabel>
+            <CommandGroup>
+              <CommandGroupLabel>
                 <Text size='xs' color='secondary' weight='medium'>
                   Recent
                 </Text>
-              </SearchModalGroupLabel>
+              </CommandGroupLabel>
               {filteredRecent.map(item => (
-                <SearchModalItem key={`${item.page}-${item.product}`} onSelect={() => {}}>
+                <CommandItem key={`${item.page}-${item.product}`} onSelect={() => {}}>
                   <CircleDashed className='text-text-primary shrink-0 !icon-md' />
                   <Text size='sm' grow truncate>
                     {item.page}
@@ -147,30 +147,30 @@ export const StorySearchModal = () => {
                       {item.date}
                     </Text>
                   </span>
-                </SearchModalItem>
+                </CommandItem>
               ))}
-            </SearchModalGroup>
+            </CommandGroup>
           )}
 
           {filteredJumpTo.length > 0 && (
-            <SearchModalGroup>
-              <SearchModalGroupLabel>
+            <CommandGroup>
+              <CommandGroupLabel>
                 <Text size='xs' color='secondary' weight='medium'>
                   Jump to
                 </Text>
-              </SearchModalGroupLabel>
+              </CommandGroupLabel>
               {filteredJumpTo.map(item => (
-                <SearchModalItem key={item.href} onSelect={() => {}}>
+                <CommandItem key={item.href} onSelect={() => {}}>
                   <CircleDashed className='text-text-primary shrink-0 !icon-md' />
                   <Text size='sm'>{item.name}</Text>
-                </SearchModalItem>
+                </CommandItem>
               ))}
-            </SearchModalGroup>
+            </CommandGroup>
           )}
-        </SearchModalBody>
+        </CommandBody>
 
-        <SearchModalFooter />
-      </SearchModalContent>
-    </SearchModal>
+        <CommandFooter />
+      </CommandContent>
+    </Command>
   );
 };

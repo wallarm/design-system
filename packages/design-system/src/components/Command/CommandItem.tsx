@@ -4,10 +4,10 @@ import { Slot } from '@radix-ui/react-slot';
 import { cn } from '../../utils/cn';
 import { mergeRefs } from '../../utils/mergeRefs';
 import { useTestId } from '../../utils/testId';
-import { searchModalItemVariants } from './classes';
-import { useSearchModalContext } from './SearchModalContext';
+import { useCommandContext } from './CommandContext';
+import { commandItemVariants } from './classes';
 
-export interface SearchModalItemProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface CommandItemProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   ref?: Ref<HTMLButtonElement>;
   children: ReactNode;
   /** Called when the item is selected (Enter key or click) */
@@ -20,7 +20,7 @@ export interface SearchModalItemProps extends ButtonHTMLAttributes<HTMLButtonEle
   closeOnSelect?: boolean;
 }
 
-export const SearchModalItem: FC<SearchModalItemProps> = ({
+export const CommandItem: FC<CommandItemProps> = ({
   ref,
   children,
   onSelect,
@@ -33,7 +33,7 @@ export const SearchModalItem: FC<SearchModalItemProps> = ({
   ...props
 }) => {
   const testId = useTestId('item');
-  const { activeIndex, setActiveIndex, getItems, close } = useSearchModalContext();
+  const { activeIndex, setActiveIndex, getItems, close } = useCommandContext();
   const itemRef = useRef<HTMLElement | null>(null);
 
   const getOwnIndex = useCallback(() => {
@@ -65,13 +65,13 @@ export const SearchModalItem: FC<SearchModalItemProps> = ({
       {...props}
       ref={mergeRefs(itemRef, ref)}
       type={asChild ? undefined : 'button'}
-      data-slot='search-modal-item'
+      data-slot='command-item'
       data-testid={testId}
       data-search-item=''
       role='option'
       aria-selected={active}
       disabled={disabled}
-      className={cn(searchModalItemVariants({ active, disabled }), className)}
+      className={cn(commandItemVariants({ active, disabled }), className)}
       onClick={handleClick}
       onMouseEnter={handleMouseEnter}
     >
@@ -80,4 +80,4 @@ export const SearchModalItem: FC<SearchModalItemProps> = ({
   );
 };
 
-SearchModalItem.displayName = 'SearchModalItem';
+CommandItem.displayName = 'CommandItem';

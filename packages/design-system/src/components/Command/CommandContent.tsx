@@ -5,22 +5,17 @@ import { Portal } from '../../lib/portal/Portal';
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import { Overlay } from '../Overlay';
-import { searchModalContentVariants } from './classes';
-import { useSearchModalContext } from './SearchModalContext';
+import { useCommandContext } from './CommandContext';
+import { commandContentVariants } from './classes';
 
-export interface SearchModalContentProps extends HTMLAttributes<HTMLDivElement> {
+export interface CommandContentProps extends HTMLAttributes<HTMLDivElement> {
   ref?: Ref<HTMLDivElement>;
   children: ReactNode;
 }
 
-export const SearchModalContent: FC<SearchModalContentProps> = ({
-  ref,
-  children,
-  className,
-  ...props
-}) => {
+export const CommandContent: FC<CommandContentProps> = ({ ref, children, className, ...props }) => {
   const testId = useTestId('content');
-  const { activeIndex, setActiveIndex, getItems, inputRef } = useSearchModalContext();
+  const { activeIndex, setActiveIndex, getItems, inputRef } = useCommandContext();
 
   useEffect(() => {
     requestAnimationFrame(() => {
@@ -62,9 +57,9 @@ export const SearchModalContent: FC<SearchModalContentProps> = ({
         <Dialog.Content
           {...props}
           ref={ref}
-          data-slot='search-modal-content'
+          data-slot='command-content'
           data-testid={testId}
-          className={cn(searchModalContentVariants(), className)}
+          className={cn(commandContentVariants(), className)}
           onKeyDown={handleKeyDown}
         >
           {children}
@@ -74,4 +69,4 @@ export const SearchModalContent: FC<SearchModalContentProps> = ({
   );
 };
 
-SearchModalContent.displayName = 'SearchModalContent';
+CommandContent.displayName = 'CommandContent';

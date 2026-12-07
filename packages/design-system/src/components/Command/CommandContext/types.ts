@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 
-export interface SearchModalContextValue {
+export interface CommandContextValue {
   query: string;
   setQuery: (query: string) => void;
   activeIndex: number;

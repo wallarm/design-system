@@ -1,15 +1,15 @@
 import { type FC, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SearchModalContext } from './SearchModalContext';
-import type { SearchModalContextValue } from './types';
+import { CommandContext } from './CommandContext';
+import type { CommandContextValue } from './types';
 
-interface SearchModalProviderProps {
+interface CommandProviderProps {
   children: ReactNode;
   open?: boolean;
   onQueryChange?: (query: string) => void;
   onClose: () => void;
 }
 
-export const SearchModalProvider: FC<SearchModalProviderProps> = ({
+export const CommandProvider: FC<CommandProviderProps> = ({
   children,
   open,
   onQueryChange,
@@ -53,7 +53,7 @@ export const SearchModalProvider: FC<SearchModalProviderProps> = ({
     [],
   );
 
-  const contextValue = useMemo<SearchModalContextValue>(
+  const contextValue = useMemo<CommandContextValue>(
     () => ({
       query,
       setQuery,
@@ -67,5 +67,5 @@ export const SearchModalProvider: FC<SearchModalProviderProps> = ({
     [query, activeIndex, setQuery, close, getItems],
   );
 
-  return <SearchModalContext.Provider value={contextValue}>{children}</SearchModalContext.Provider>;
+  return <CommandContext.Provider value={contextValue}>{children}</CommandContext.Provider>;
 };

@@ -1,14 +1,14 @@
 import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
-import { searchModalGroupLabelVariants } from './classes';
+import { commandGroupLabelVariants } from './classes';
 
-export interface SearchModalGroupLabelProps extends HTMLAttributes<HTMLDivElement> {
+export interface CommandGroupLabelProps extends HTMLAttributes<HTMLDivElement> {
   ref?: Ref<HTMLDivElement>;
   children: ReactNode;
 }
 
-export const SearchModalGroupLabel: FC<SearchModalGroupLabelProps> = ({
+export const CommandGroupLabel: FC<CommandGroupLabelProps> = ({
   ref,
   children,
   className,
@@ -20,13 +20,13 @@ export const SearchModalGroupLabel: FC<SearchModalGroupLabelProps> = ({
     <div
       {...props}
       ref={ref}
-      data-slot='search-modal-group-label'
+      data-slot='command-group-label'
       data-testid={testId}
-      className={cn(searchModalGroupLabelVariants(), className)}
+      className={cn(commandGroupLabelVariants(), className)}
     >
       {children}
     </div>
   );
 };
 
-SearchModalGroupLabel.displayName = 'SearchModalGroupLabel';
+CommandGroupLabel.displayName = 'CommandGroupLabel';
