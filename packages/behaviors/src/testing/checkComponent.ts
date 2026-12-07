@@ -49,6 +49,12 @@ export interface ComponentSpec {
   exempt?: readonly string[];
   /** React Testing Library's `act`, for the pattern's key presses. */
   act?: PatternOptions['act'];
+  /**
+   * Testing Library's `cleanup`, run before the `direction` check and before each part's render.
+   * Pass it when the render opens a modal, a menu or another popup: what stays open makes what
+   * mounts after it inert, or answers the part's query in its place.
+   */
+  cleanup?: () => void;
   /** The primitive it's built on, from `fixture()`; runs `server`, and `direction` when it has horizontal keys. */
   primitive?: PrimitiveFixture;
   /**
@@ -234,7 +240,11 @@ function conventions(root: Element, popups: Element[]) {
   return problems;
 }
 
-async function partProblems(id: string, parts: NonNullable<ComponentSpec['parts']>) {
+async function partProblems(
+  id: string,
+  parts: NonNullable<ComponentSpec['parts']>,
+  cleanup: (() => void) | undefined,
+) {
   const problems: string[] = [];
   const rootKey = `${id}-root-check`;
   let rootChecked = false;
@@ -244,6 +254,7 @@ async function partProblems(id: string, parts: NonNullable<ComponentSpec['parts'
     const ref = (el: Element | null) => {
       if (el) refs.push(el);
     };
+    cleanup?.();
     const root = await render(
       { 'data-testid': id, 'data-analytics-id': `${id}-check`, className: rootKey, ref },
       { 'data-analytics-id': key, className: key, ref },
@@ -345,10 +356,18 @@ export async function checkComponent(
         patternProblems(root, pattern, { act: spec.act }).catch(error => [messageOf(error)]),
     }),
     ...(primitive && { server: () => caught(() => primitive.server()) }),
-    ...(primitive?.keys.length && { direction: () => caught(() => primitive.direction()) }),
+    ...(primitive?.keys.length && {
+      direction: () =>
+        caught(() => {
+          spec.cleanup?.();
+          return primitive.direction();
+        }),
+    }),
     // An empty map lists no part: a component with nothing to compose is skipped, not passed.
     ...(spec.parts &&
-      Object.keys(spec.parts).length > 0 && { parts: () => partProblems(id, spec.parts ?? {}) }),
+      Object.keys(spec.parts).length > 0 && {
+        parts: () => partProblems(id, spec.parts ?? {}, spec.cleanup),
+      }),
   };
   const exempt = spec.exempt ?? [];
   const report: ComponentReport = { ok: true, problems: [], ran: [] };

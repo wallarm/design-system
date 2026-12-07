@@ -51,7 +51,10 @@ interface ListboxCommon extends ListPagingOptions {
 export type ListboxOptions = ListboxCommon &
   (
     | {
-        /** Any set of options can be selected, with Shift ranges and Ctrl+A. Default false. */
+        /**
+         * Any set of options can be selected: a click or Space toggles one, with Shift ranges and
+         * Ctrl+A. Default false.
+         */
         multiple?: false;
         /** The selected option; `null` selects none. */
         value?: string | null;

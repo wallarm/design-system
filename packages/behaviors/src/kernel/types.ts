@@ -208,6 +208,10 @@ export interface SlotBehavior<S, A, Pub = unknown, P = unknown> {
   on?: {
     [K in keyof HTMLElementEventMap]?: SlotHandler<HTMLElementEventMap[K], S, A, PropsOf<P>>;
   };
+  /**
+   * Runs when the part's element mounts; return a cleanup. In one commit, parts bind children
+   * first, so a root's `bind` runs after its items have bound and its `api` sees them.
+   */
   bind?(el: HTMLElement, ctx: SlotEventContext<S, A, PropsOf<P>>): void | (() => void);
   /**
    * Runs after each later commit while bound: the props or state may have changed. In the commit

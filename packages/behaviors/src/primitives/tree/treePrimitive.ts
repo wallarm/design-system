@@ -53,7 +53,8 @@ interface TreeCommon extends ListPagingOptions {
   /**
    * The whole tree as data: flat mode, for a list that renders only some rows (a virtualized
    * window). Render the rows of `visibleTreeRows(items, expanded)` as sibling `TreeItem`s (no
-   * `TreeGroup`); level, place, branch and `disabled` come from the data. One tab stop, with
+   * `TreeGroup`), reading `expanded` inside the root with `useTreeState(state => state.expanded)`
+   * when you don't control it; level, place, branch and `disabled` come from the data. One tab stop, with
    * UI SDK's keys over every row that shows, mounted or not: Up/Down/Home/End, Right/Left, `*`,
    * typeahead, Enter and Space. The check cascade runs over the data. With a `TreeCheckbox` in the
    * rows, Space checks the row and the treeitem carries `aria-checked` (an APG checkbox tree; the

@@ -4,6 +4,12 @@ import { act, cleanup, render } from '@testing-library/react';
 import { listbox } from '../primitives/listbox/listboxPrimitive';
 import { Portal } from '../react/Portal';
 import {
+  Content as DialogContent,
+  Positioner as DialogPositioner,
+  Root as DialogRoot,
+  Title as DialogTitle,
+} from '../react/parts/dialog/Dialog';
+import {
   Dropzone,
   Root as FileRoot,
   HiddenInput,
@@ -316,6 +322,35 @@ describe('checkComponent', () => {
     expect(report.problems).toEqual([]);
     expect(report.ran).toContain('server');
     expect(formatReport(report)).toMatch(/^SKIP direction: no horizontal keys/m);
+  });
+
+  // An open modal makes what mounts after it inert: the kit's own fixture, a part's render.
+  it('with spec.cleanup, a modal the render left open holds no later check back', async () => {
+    const Viewer = (extra: CheckProps) => (
+      <div data-slot='viewer' className='viewer' {...extra}>
+        <DialogRoot defaultOpen data-testid={extra['data-testid']}>
+          <Portal>
+            <DialogPositioner>
+              <DialogContent>
+                <DialogTitle>Shot</DialogTitle>
+              </DialogContent>
+            </DialogPositioner>
+          </Portal>
+        </DialogRoot>
+      </div>
+    );
+    const run = (over: Partial<ComponentSpec>) =>
+      checkComponent(
+        extra => render(<Viewer {...extra} />).container.firstElementChild as Element,
+        {
+          name: 'Viewer',
+          primitive: FIXTURES.radioGroup,
+          ...over,
+        },
+      );
+    expect(messages(await run({}), 'direction')).not.toEqual([]);
+    cleanup();
+    expect(messages(await run({ cleanup }), 'direction')).toEqual([]);
   });
 
   it('a dark: class and an inline color fail conventions', async () => {

@@ -137,6 +137,36 @@ describe('createParts', () => {
     expect(unbound).toEqual([root.dataset.bound]);
   });
 
+  // `mount` binds in the same order (mount.test.ts), so a primitive behaves alike in both.
+  it('parts bind children first, then their parent', () => {
+    const order: string[] = [];
+    const probe = definePrimitive({
+      name: 'probe',
+      state: () => ({}),
+      api: () => ({}),
+      slots: {
+        root: {
+          bind: () => {
+            order.push('root');
+          },
+        },
+        item: {
+          bind: () => {
+            order.push('item');
+          },
+        },
+      },
+    });
+    const Probe = createParts(probe, { root: 'div', item: 'div' });
+    render(
+      <Probe.Root>
+        <Probe.Item />
+        <Probe.Item />
+      </Probe.Root>,
+    );
+    expect(order).toEqual(['item', 'item', 'root']);
+  });
+
   it('useSlotState reads the store with controlled options over it', async () => {
     render(
       <>

@@ -81,6 +81,12 @@ describe('docs model', () => {
       for (const e of b.exports) expect(['stable', 'experimental']).toContain(e.stability);
   });
 
+  it('a union type keeps every member, not a clipped one', () => {
+    const pattern = meta.behaviors.flatMap(b => b.exports).find(e => e.name === 'Pattern');
+    expect(pattern?.signature).toContain("'window-splitter'");
+    expect(pattern?.signature).not.toContain('…');
+  });
+
   it('carries the agent surface and the list data schemas', () => {
     expect(primitive('listbox').agent).toEqual({
       actions: ['setValue'],

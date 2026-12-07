@@ -139,7 +139,7 @@ test('an agent can find and change every setting', async () => {
   expect((await agent.act(remove)).ok).toBe(true);
   ```
 
-- A `set<Key>` step whose value stays as it was fails ("didn't take"), so an action refuses a bad argument, like a ninth star of five, by changing nothing. Other actions can return `ok: true` for a change a callback cancelled: check the DOM or the callback too.
+- A `set<Key>` step whose value stays as it was fails ("didn't take") after waiting about a second for a parent to take it, over 3 s in jsdom: give such a test a 10 s timeout. So an action refuses a bad argument, like a ninth star of five, by changing nothing. Other actions can return `ok: true` for a change a callback cancelled: check the DOM or the callback too.
 - For a primitive on its own, `mount(...).asAgent(run)` from `@wallarm-org/behaviors/testing` runs `run` as an agent: its changes report `source: 'agent'`.
 
 Also look at the snapshot once by hand (`console.log(JSON.stringify(agent.snapshot(), null, 2))`): every entry should have a label a person would recognize, the actions you expect, and no `"actions": []` on a primitive of yours that should do something.

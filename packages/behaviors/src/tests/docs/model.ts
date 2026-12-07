@@ -207,8 +207,9 @@ function signatureOf(name: string, decl: Node): string {
     const head = code(decl.getText()).split('{')[0] ?? '';
     return clip(oneLine(head.replace(/^export\s+/, '')));
   }
+  // A type is its whole text: a clipped union hides the members a reader picks from.
   if (decl.isKind(SyntaxKind.TypeAliasDeclaration))
-    return clip(oneLine(code(decl.getText()).replace(/^export\s+/, '')));
+    return oneLine(code(decl.getText()).replace(/^export\s+/, ''));
   const typeNode = decl.asKind(SyntaxKind.VariableDeclaration)?.getTypeNode();
   const type = typeNode ? typeNode.getText() : decl.getType().getText(decl);
   return clip(oneLine(`const ${name}: ${type}`));
