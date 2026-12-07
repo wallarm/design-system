@@ -12,7 +12,9 @@ import {
   slider,
   spinbutton,
   switchPattern,
+  windowSplitter,
 } from './patternControls';
+import { grid } from './patternGrid';
 import { listbox, menubar, radioGroup, tabs, toolbar, tree } from './patternLists';
 import { alertdialog, combobox, dialog, menu, tooltip } from './patternPopups';
 import { toggleGroup } from './patternToggleGroup';
@@ -39,6 +41,8 @@ export type Pattern =
   | 'switch'
   | 'checkbox'
   | 'tooltip'
+  | 'window-splitter'
+  | 'grid'
   /** Not an APG pattern: toggle buttons (`aria-pressed`) in a `role="group"`, roving like a toolbar. */
   | 'toggle-group';
 
@@ -60,6 +64,8 @@ const checks: Partial<Record<Pattern, (context: PatternContext) => Promise<void>
   switch: switchPattern,
   checkbox,
   tooltip,
+  'window-splitter': windowSplitter,
+  grid,
   'toggle-group': toggleGroup,
 };
 

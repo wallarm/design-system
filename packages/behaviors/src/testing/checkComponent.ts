@@ -94,9 +94,10 @@ const CONTAINER: Partial<Record<Pattern, string>> = {
   dialog: 'dialog',
   alertdialog: 'alertdialog',
   'toggle-group': 'group',
+  grid: 'grid',
 };
-// A grid has no `checkPattern` pattern yet, but its keys drive its cells all the same.
-const CONTAINERS: ReadonlySet<string> = new Set([...Object.values(CONTAINER), 'grid', 'treegrid']);
+// A treegrid has no `checkPattern` pattern yet, but its keys drive its cells all the same.
+const CONTAINERS: ReadonlySet<string> = new Set([...Object.values(CONTAINER), 'treegrid']);
 
 const kebab = (name: string) =>
   name

@@ -330,6 +330,113 @@ async function checkSliderKeys(context: PatternContext, thumb: Element) {
 }
 
 /**
+ * Window splitter: a focusable separator with a name, aria-valuenow, and aria-controls naming the
+ * primary pane. Its arrows move it, Left and Right when it's vertical, Up and Down when it's
+ * horizontal (the default). Home, End and Enter are optional: Home and End that move it go to its
+ * bounds, and an Enter that collapses it restores it when pressed again.
+ */
+async function windowSplitter(context: PatternContext) {
+  const splitters = controls(context, ['separator']);
+  if (!splitters.length) {
+    context.problem(
+      context.root,
+      "has no element with role separator, so it isn't a window splitter (APG window splitter).",
+    );
+    return;
+  }
+  for (const splitter of splitters) {
+    requireName(context, splitter, 'window splitter');
+    if (!splitter.hasAttribute('tabindex')) {
+      context.problem(
+        splitter,
+        'takes no focus; a splitter is a tab stop, tabindex="0" (APG window splitter).',
+      );
+    }
+    if (!splitter.hasAttribute('aria-valuenow')) {
+      context.problem(
+        splitter,
+        "has no aria-valuenow, the primary pane's size a screen reader reads (APG window splitter).",
+      );
+    }
+    if (!ids(splitter, 'aria-controls').length) {
+      context.problem(splitter, 'names no primary pane with aria-controls (APG window splitter).');
+    }
+  }
+  for (const splitter of splitters) {
+    if (
+      splitter.hasAttribute('tabindex') &&
+      splitter.hasAttribute('aria-valuenow') &&
+      !isDisabledElement(splitter)
+    ) {
+      await checkSplitterKeys(context, splitter);
+    }
+  }
+}
+
+async function checkSplitterKeys(context: PatternContext, splitter: Element) {
+  const value = () => Number(splitter.getAttribute('aria-valuenow'));
+  const bound = (name: string) =>
+    splitter.hasAttribute(name) ? Number(splitter.getAttribute(name)) : undefined;
+  const [one, other] =
+    orientationOf(context, splitter) === 'vertical'
+      ? ['ArrowLeft', 'ArrowRight']
+      : ['ArrowUp', 'ArrowDown'];
+  await context.focus(splitter);
+  const start = value();
+  // At a bound one arrow can't move it, so the other goes first.
+  await context.press(one);
+  let [first, second] = [one, other];
+  if (value() === start) {
+    await context.press(other);
+    [first, second] = [other, one];
+  }
+  const moved = value() - start;
+  if (!moved) {
+    context.problem(
+      splitter,
+      `${one} and ${other} should move the splitter, aria-valuenow, but it stays ${start} (APG window splitter).`,
+    );
+    return;
+  }
+  const middle = value();
+  await context.press(second);
+  if (Math.sign(value() - middle) !== -Math.sign(moved)) {
+    context.problem(
+      splitter,
+      `${second} should move the splitter back from ${middle}, but it's ${value()} (APG window splitter).`,
+    );
+  }
+  for (const [key, name, side] of [
+    ['End', 'aria-valuemax', 'maximum'],
+    ['Home', 'aria-valuemin', 'minimum'],
+  ] as const) {
+    const before = value();
+    const target = bound(name);
+    await context.press(key);
+    if (value() !== before && target !== undefined && value() !== target) {
+      context.problem(
+        splitter,
+        `${key} should move the splitter to its ${side}, ${target}, but it's ${value()} (APG window splitter).`,
+      );
+    }
+  }
+  const raise = moved > 0 ? first : second;
+  const lower = moved > 0 ? second : first;
+  await pressToward(context, value, start, value() < start ? raise : lower);
+  const before = value();
+  await context.press('Enter');
+  if (value() !== before) {
+    await context.press('Enter');
+    if (value() !== before) {
+      context.problem(
+        splitter,
+        `Enter again should restore the splitter to ${before}, but it's ${value()} (APG window splitter).`,
+      );
+    }
+  }
+}
+
+/**
  * Spinbutton: a name, aria-valuenow while it shows a value and within its bounds unless invalid,
  * ArrowUp and ArrowDown that raise and lower it, Home and End to the bounds it has, and steppers
  * that aren't Tab stops (every button in the root is taken for a stepper). A native `input type=number` is checked for its name only: the browser
@@ -462,4 +569,13 @@ async function pressToward(
   }
 }
 
-export { accordion, checkbox, checkToggles, disclosure, slider, spinbutton, switchPattern };
+export {
+  accordion,
+  checkbox,
+  checkToggles,
+  disclosure,
+  slider,
+  spinbutton,
+  switchPattern,
+  windowSplitter,
+};
