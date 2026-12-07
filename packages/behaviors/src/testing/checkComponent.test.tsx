@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactElement } from 'react';
+import type { ComponentProps, CSSProperties, ReactElement } from 'react';
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, render } from '@testing-library/react';
 import { listbox } from '../primitives/listbox/listboxPrimitive';
@@ -11,6 +11,7 @@ import {
 } from '../react/parts/fileInput/FileInput';
 import { Item as ListboxItem, Root as ListboxRoot } from '../react/parts/listbox/Listbox';
 import { Item, ItemInput, Root } from '../react/parts/radioGroup/RadioGroup';
+import { useTestId } from '../react/testId';
 import { FIXTURES } from '../tests/fixtures';
 import {
   type CheckName,
@@ -18,6 +19,7 @@ import {
   type ComponentSpec,
   checkComponent,
   formatReport,
+  type PartCheckProps,
 } from './checkComponent';
 import { fixture } from './fixture';
 
@@ -357,4 +359,108 @@ describe('checkComponent', () => {
       expect(messages(report, 'conventions')).toEqual([]);
     });
   }
+});
+
+// A compound listbox the way the guide builds one: a root and a styled, forwarding option part.
+type OptionProps = ComponentProps<typeof ListboxItem>;
+const Fruits = ({ className, ...props }: ComponentProps<typeof ListboxRoot>) => (
+  <ListboxRoot aria-label='Fruit' {...props} className={['fruits', className].join(' ')} />
+);
+function FruitsOption({ className, ...props }: OptionProps) {
+  const testId = useTestId(`option-${props.value}`);
+  return (
+    <ListboxItem data-testid={testId} {...props} className={['option', className].join(' ')} />
+  );
+}
+const DropsClassName = ({ className: _, ...props }: OptionProps) => <FruitsOption {...props} />;
+const Unstyled = (props: OptionProps) => <ListboxItem {...props} />;
+const DropsRef = ({ ref: _, ...props }: OptionProps) => <FruitsOption {...props} />;
+const OwnTestId = (props: OptionProps) => <FruitsOption {...props} data-testid='apple' />;
+function NoSlot({ value: _, className, ...props }: OptionProps) {
+  const testId = useTestId('option');
+  return <div data-testid={testId} {...props} className={`option ${className}`} />;
+}
+const Swallows = ({ value, children }: OptionProps) => (
+  <FruitsOption value={value}>{children}</FruitsOption>
+);
+
+function checkParts(Option: (props: OptionProps) => ReactElement) {
+  return checkComponent(
+    extra =>
+      render(
+        <Fruits {...extra}>
+          <FruitsOption value='apple'>Apple</FruitsOption>
+        </Fruits>,
+      ).container.firstElementChild as Element,
+    {
+      name: 'Fruits',
+      parts: {
+        FruitsOption: (root, part) =>
+          render(
+            <Fruits {...root}>
+              <Option value='apple' {...part}>
+                Apple
+              </Option>
+            </Fruits>,
+          ).container.firstElementChild as Element,
+      },
+    },
+  );
+}
+
+describe('checkComponent parts', () => {
+  it('a part built from the parts, styled and forwarding everything, passes', async () => {
+    const report = await checkParts(FruitsOption);
+    expect(messages(report, 'parts')).toEqual([]);
+    expect(report.ran).toContain('parts');
+    expect(formatReport(report)).toMatch(/^PASS parts: /m);
+  });
+
+  it('hands each part the analytics id of its name, a className and a ref', async () => {
+    let seen: PartCheckProps | undefined;
+    await checkComponent(
+      extra => render(<Fruits {...extra} />).container.firstElementChild as Element,
+      {
+        name: 'Fruits',
+        parts: {
+          FruitsOption: (root, part) => {
+            seen = part;
+            return render(
+              <Fruits {...root}>
+                <FruitsOption value='apple' {...part} />
+              </Fruits>,
+            ).container.firstElementChild as Element;
+          },
+        },
+      },
+    );
+    expect(seen).toMatchObject({
+      'data-analytics-id': 'fruits-option-check',
+      className: 'fruits-option-check',
+    });
+    expect(typeof seen?.ref).toBe('function');
+  });
+
+  it.each([
+    [
+      'swallows the props it does not own',
+      Swallows,
+      'FruitsOption: data-analytics-id is on no element',
+    ],
+    ['drops the className', DropsClassName, "FruitsOption: the consumer's className"],
+    ['has no classes of its own', Unstyled, 'FruitsOption: <div> has no classes of its own'],
+    ['drops the ref', DropsRef, "FruitsOption: ref doesn't reach"],
+    ['sets a test id of its own', OwnTestId, 'FruitsOption: <div> has data-testid="apple"'],
+    ['is not built from a slot', NoSlot, 'FruitsOption: <div> has no data-slot'],
+  ])('a part that %s fails parts', async (_, Option, message) => {
+    const report = await checkParts(Option);
+    expect(report.ok).toBe(false);
+    expect(messages(report, 'parts')).toEqual([expect.stringContaining(message)]);
+  });
+
+  it('without spec.parts, parts is skipped', async () => {
+    const report = await check();
+    expect(report.ran).not.toContain('parts');
+    expect(formatReport(report)).toMatch(/^SKIP parts: no spec.parts/m);
+  });
 });

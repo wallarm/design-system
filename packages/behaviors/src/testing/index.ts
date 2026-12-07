@@ -7,6 +7,7 @@ export {
   type ComponentSpec,
   checkComponent,
   formatReport,
+  type PartCheckProps,
 } from './checkComponent';
 export { checkDirection } from './checkDirection';
 export {
