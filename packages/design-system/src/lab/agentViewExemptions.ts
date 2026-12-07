@@ -4,7 +4,13 @@
 const sameTitles =
   'every section has the same title, as in the DS story; the refusal lists the values to use';
 
+const sortableOrder =
+  'its setValue takes the whole order, not one listed item; the refusal names the current order';
+
 export const AGENT_VIEW_EXEMPTIONS: Record<string, string> = {
+  'AgentBuilt/SortableList/SortableList Basic': sortableOrder,
+  'AgentBuilt/SortableList/SortableList KeyboardOnly': sortableOrder,
+  'AgentBuilt/SortableList/SortableList Uncontrolled': sortableOrder,
   'Accordion/Accordion Primary': sameTitles,
   'Accordion/Accordion Secondary': sameTitles,
   'Accordion/Accordion Section': sameTitles,
