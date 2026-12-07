@@ -259,3 +259,22 @@ Gaps and fixes:
 - T9 nothing said `SliderRoot` has no role, nor that two thumbs need two values -> slider TSDoc and `defaultValue`'s.
 Not real: a part for the band past the range (a feature), `aria-valuemin` with `minStepsBetweenThumbs` (follows from it). Polish left: `treeRowRecipe` takes `selected`/`disabled` as props, the snapshot offers `setValue` on a checks-only tree, a leaf's indent under its siblings. Also synced parse-recipes' count (40 -> 44).
 Re-run from a fresh scratch-consumer build with each workaround replaced by the documented way (`TreeCheckbox` with `checkboxClasses`, no key handler, no `aria-checked` or `aria-hidden` by hand, options forwarded directly): 13/13, and the Chromium checks above. Pre-existing, not this round: DS `scripts/metadata` parse-compositions test.
+
+Task 21, Phase 2 exit check, repeat run (14 fresh agents, $SCRATCH/rebuild-<id>, ported to src/lab/AgentBuilt, commits ed167abb, 53967e1d): all 14 built, compound and verified; exit criterion still OPEN (12 real gaps found and fixed).
+Verified: lab `rstest run src/lab src/recipes` 120 files / 3580 tests; tsc lab clean; every part file exported with its props type. Storybook :6007 ($SCRATCH/verify21): all 46 AgentBuilt stories render in light and dark with no page errors; mouse and keyboard spot-checks per component (move, drag-free keys, open/close and focus return, chips, scrubber chapter keys, tree Space, gauge arrows). Focus rings the ports reported missing (chips, carousel) are there; the ports measured mid-transition.
+Gaps and fixes:
+- V1 generated pages clipped type aliases at 240 chars (`Pattern` lost 'toggle-group' and 'grid') -> aliases keep their whole text (failing first in model.test.ts).
+- V2 `checkComponent` on an open modal or menu: what the render left open made the direction fixture and each part render inert -> `spec.cleanup`, run before direction and each part render (failing first in checkComponent.test.tsx); testing pages say so.
+- V3 `mount` bound parents first, React children first -> mount binds children first (failing first in mount.test.ts, pinned for React in createParts.test.tsx); `bind`'s TSDoc and create-component.md say so.
+- V4 `mount` keyed a part only by a `value` declared with `slotProps`; React by any -> mount keys by an undeclared `value`/`id` too (failing first).
+- V5 nothing said where analytics go when the root wraps one control (splitter, inline edit, picker trigger, seek bar) -> on that control's part, as DS `SliderThumb`; SKILL.md and both testing pages.
+- V6 create-component.md's `data-agent-hidden` on the inner trigger hid the whole component when a part of yours sat inside it (untrue as written) -> the inner trigger holds plain text and icons only.
+- V7 a `set<Key>` that doesn't take waits ~1 s (over 3 s in jsdom) before failing; tests timed out -> agent-ready.md, with a 10 s timeout.
+- V8 an uncontrolled reorder list never re-renders in its new order -> patterns.md: map the order read with `useRoot`; the drag's draft order or a drop mark.
+- V9 flat tree: no way named to read `expanded` uncontrolled -> `items` TSDoc names `useTreeState(state => state.expanded)`.
+- V10 multiple listbox: whether a click toggles or replaces -> `multiple` TSDoc: a click or Space toggles.
+- V11 `isComposing` was in no doc; an Enter handler used `event.isComposing` (misses Safari; behaviors' conventions test caught it in the lab) -> create-component.md.
+- V12 a disabled slider built from the recipes looked enabled -> custom-components guideline: `data-disabled:opacity-50` on the root.
+Not real (polish or found by a clear check message): omitted props collapsing ListboxOptions' union, separator `focus` value, window-splitter orientation, carousel timer and pattern, `from` key typing (consumer's own type), kanban board pattern, drag Escape, checkDirection's Tab target, dialog title/reason union, context-menu `finalFocus` (documented), submenu and row test ids (repeated-part rule), tree part test ids (TestIdProvider rule), slider position variables (documented), BadgeColor export, toggle group with an extra button.
+Lab-only fixes: tests by data-testid (CheckboxTree, SortableList), TransferList test without iterator helpers, tree chevron in RTL, gauge disabled dims, ChoiceChips `noVoid`, SortableList agentView exemptions (setValue takes the whole order).
+Open in lab copies, not docs gaps: SwatchPicker forwards root props to its trigger through context; TransferList actions column has no part; Lightbox root takes `items` data.
