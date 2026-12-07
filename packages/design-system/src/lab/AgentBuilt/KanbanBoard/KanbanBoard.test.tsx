@@ -259,4 +259,54 @@ describe('KanbanBoard', () => {
     expect(result.ok, result.error?.message).toBe(true);
     expect(order('done')).toEqual(['a']);
   });
+  it('mid-drag the card floats as a copy and waits in the column under the pointer, which lights up', async () => {
+    const onValueChange = rstest.fn();
+    render(<Board defaultValue={START} onValueChange={onValueChange} />);
+    const box = (el: Element, x: number, y: number, w: number, h: number) => {
+      el.getBoundingClientRect = () => DOMRect.fromRect({ x, y, width: w, height: h });
+    };
+    ['todo', 'doing', 'done'].forEach((column, i) =>
+      box(screen.getByTestId(`board--column-${column}`), i * 300, 0, 280, 400),
+    );
+    ['a', 'b', 'c'].forEach((id, i) => box(card('todo', id), 8, 40 + i * 50, 264, 40));
+    box(card('doing', 'd'), 308, 40, 264, 40);
+    const at = (type: string, x: number, y: number) =>
+      new PointerEvent(type, {
+        bubbles: true,
+        clientX: x,
+        clientY: y,
+        button: type === 'pointermove' ? -1 : 0,
+        buttons: type === 'pointerup' ? 0 : 1,
+        pointerId: 1,
+        pointerType: 'mouse',
+        isPrimary: true,
+      });
+    const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+
+    await act(async () => {
+      card('todo', 'b').dispatchEvent(at('pointerdown', 40, 110));
+      for (const x of [60, 200, 400]) document.dispatchEvent(at('pointermove', x, 110));
+      await frame();
+    });
+    expect(document.querySelector('[data-drag-preview]')?.textContent).toBe('Card B');
+    expect(order('doing')).toEqual(['d', 'b']);
+    expect(order('todo')).toEqual(['a', 'c']);
+    expect(card('doing', 'b').hasAttribute('data-dragging')).toBe(true);
+    expect(screen.getByTestId('board--column-doing').hasAttribute('data-drop-target')).toBe(true);
+    expect(screen.getByTestId('board--column-todo').hasAttribute('data-drop-target')).toBe(false);
+    expect(onValueChange).not.toHaveBeenCalled();
+
+    await act(async () => {
+      document.dispatchEvent(at('pointerup', 400, 110));
+      await frame();
+      await frame();
+    });
+    expect(onValueChange.mock.lastCall?.[1]).toMatchObject({
+      reason: 'drag',
+      card: 'b',
+      to: { column: 'doing', index: 1 },
+    });
+    expect(document.querySelector('[data-drag-preview]')).toBeNull();
+    expect(screen.getByTestId('board--column-doing').hasAttribute('data-drop-target')).toBe(false);
+  });
 });

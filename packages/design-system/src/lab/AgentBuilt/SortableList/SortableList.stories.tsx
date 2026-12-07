@@ -15,7 +15,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A list people reorder: a listbox of options, moved with Alt+ArrowUp/Down or dragged by their handle. An agent with no prior context built it from the shipped `@wallarm-org/behaviors` docs and the DS recipes: a `sortableList` primitive owns the order, roving focus keeps one tab stop, and each move is announced as "<label>, position N of M". Plain arrows, Home and End move focus only. In an uncontrolled list the root renders its children in state order.',
+          'A list people reorder: a listbox of options, moved with Alt+ArrowUp/Down or dragged by their handle. An agent with no prior context built it from the shipped `@wallarm-org/behaviors` docs and the DS recipes: a `sortableList` primitive owns the order, roving focus keeps one tab stop, and each move is announced as "<label>, position N of M". A drag floats a copy of the row under the pointer, keeps the row as a dashed slot where it would drop while the others slide aside, and flies the copy into place; Escape puts it back. Plain arrows, Home and End move focus only. In an uncontrolled list the root renders its children in state order.',
       },
     },
   },

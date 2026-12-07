@@ -2,13 +2,17 @@ import {
   accessibleName,
   announce,
   type ChangeDetails,
+  createAutoScroll,
   createChange,
+  createDragPreview,
   createDragSession,
+  createFlip,
   createRovingFocus,
   definePrimitive,
   dragThreshold,
   slotProps,
 } from '@wallarm-org/behaviors';
+import { sortableListPreviewClasses } from './classes';
 
 export type SortableListReason = 'keyboard' | 'drag' | 'imperative';
 
@@ -25,18 +29,15 @@ export interface SortableListOptions {
   onValueChange?: ((value: string[], details: SortableListChangeDetails) => void) | undefined;
 }
 
-type Side = 'before' | 'after';
-
 export interface SortableListState {
   value: string[];
   /** The item holding the tab stop. */
   stop: string | null;
   disabled: boolean;
-  /** The item being dragged. */
+  /** The item being dragged, until its preview lands. */
   dragging: string | null;
-  /** Where a drag would drop: next to `dropKey`, on `dropSide`. */
-  dropKey: string | null;
-  dropSide: Side | null;
+  /** The order while a drag runs, with the dragged item where it would drop. */
+  draft: string[] | null;
 }
 
 const moveItem = (order: string[], key: string, to: number) => {
@@ -50,7 +51,7 @@ export const sortableList = definePrimitive({
   name: 'sortable-list',
   state: (options: SortableListOptions): SortableListState => {
     const value = options.value ?? options.defaultValue ?? [];
-    return { value, stop: null, disabled: false, dragging: null, dropKey: null, dropSide: null };
+    return { value, stop: null, disabled: false, dragging: null, draft: null };
   },
   sync: options => ({ disabled: options.disabled ?? false }),
   options: { value: 'list', disabled: 'boolean' },
@@ -62,11 +63,20 @@ export const sortableList = definePrimitive({
       preferred: state => state.value[0] ?? null,
     });
     const drags = createDragSession(cancel => ctx.onConnect(() => cancel));
+    const preview = createDragPreview({ className: sortableListPreviewClasses });
+    ctx.onConnect(() => preview.stop);
+    const flip = createFlip();
+    // Which drop is the latest: an older one landing late leaves a new drag alone.
+    let drops = 0;
     // React moves a reordered node out of the document and back, which drops its focus.
     let refocus: string | null = null;
 
     const itemEl = (key: string) =>
       [...ctx.parts()].find(part => part.slot === 'item' && part.key === key)?.el;
+    const items = () =>
+      [...ctx.parts()]
+        .filter(part => part.slot === 'item')
+        .map(part => [part.key, part.el] as const);
 
     ctx.onConnect(() =>
       ctx.onChange((key, value, details) => {
@@ -85,6 +95,7 @@ export const sortableList = definePrimitive({
       const next = moveItem(value, key, to);
       if (next.every((item, i) => item === value[i])) return false;
       if (reason === 'keyboard') refocus = key;
+      flip.snapshot(items());
       const ok = change('value', next, { reason, item: key, ...(event ? { event } : {}) });
       if (!ok) refocus = null;
       return ok;
@@ -100,6 +111,24 @@ export const sortableList = definePrimitive({
       return change('value', order, { reason: 'imperative' });
     };
 
+    /** Moves the dragged item in the draft past the items whose middle the pointer crossed. */
+    const place = (key: string, y: number) => {
+      const { draft } = ctx.store.get();
+      if (!draft) return;
+      const from = draft.indexOf(key);
+      let to = from;
+      draft.forEach((item, i) => {
+        const box = i === from ? undefined : itemEl(item)?.getBoundingClientRect();
+        if (!box) return;
+        const middle = box.top + box.height / 2;
+        if (i > from && y > middle) to = Math.max(to, i);
+        if (i < from && y < middle) to = Math.min(to, i);
+      });
+      if (to === from) return;
+      flip.snapshot(items());
+      ctx.store.set({ draft: moveItem(draft, key, to) });
+    };
+
     const startDrag = (handle: HTMLElement, down: PointerEvent) => {
       if (!drags.accepts(down)) return;
       const { disabled } = ctx.store.get();
@@ -108,34 +137,46 @@ export const sortableList = definePrimitive({
       )?.key;
       if (disabled || !key) return;
       down.preventDefault();
+      let started = false;
+      let lastY = down.clientY;
+      const scroll = createAutoScroll({ onScroll: () => place(key, lastY) });
       drags.start(handle, down, {
         threshold: dragThreshold,
-        onStart: () => ctx.store.set({ dragging: key }),
-        onMove: ({ y }) => {
-          const items = [...ctx.parts()].filter(part => part.slot === 'item');
-          let drop: { key: string; side: Side } | null = null;
-          for (const part of items) {
-            const box = part.el.getBoundingClientRect();
-            if (y >= box.top && y <= box.bottom) {
-              drop = { key: part.key, side: y < box.top + box.height / 2 ? 'before' : 'after' };
-              break;
-            }
-          }
-          ctx.store.set({ dropKey: drop?.key ?? null, dropSide: drop?.side ?? null });
+        cancelOnEscape: true,
+        onStart: () => {
+          const el = itemEl(key);
+          if (el) preview.start(el, down.clientX, down.clientY);
+          started = true;
+          drops++;
+          ctx.store.set({ dragging: key, draft: ctx.store.get().value });
+        },
+        onMove: ({ x, y }) => {
+          lastY = y;
+          preview.move(x, y);
+          scroll.update(x, y);
+          place(key, y);
         },
         onEnd: (event, canceled) => {
-          const { dropKey, dropSide, value } = ctx.store.get();
-          ctx.store.set({ dragging: null, dropKey: null, dropSide: null });
-          if (canceled || !dropKey || dropKey === key) return;
-          const without = value.filter(item => item !== key);
-          const at = without.indexOf(dropKey) + (dropSide === 'after' ? 1 : 0);
-          moveTo(key, at, 'drag', event);
+          scroll.stop();
+          if (!started) return;
+          const { draft } = ctx.store.get();
+          flip.snapshot(items());
+          if (!canceled && draft) moveTo(key, draft.indexOf(key), 'drag', event);
+          ctx.store.set({ draft: null });
+          const drop = ++drops;
+          preview
+            .drop(() => itemEl(key))
+            .then(() => {
+              if (drop === drops) ctx.store.set({ dragging: null });
+            });
         },
       });
     };
 
     return {
       roving,
+      flip,
+      items,
       moveTo,
       setOrder,
       startDrag,
@@ -165,6 +206,9 @@ export const sortableList = definePrimitive({
         'data-disabled': state.disabled ? '' : undefined,
         'data-dragging': state.dragging ? '' : undefined,
       }),
+      // Items render in the draft's order: once it commits, the moved ones slide into place.
+      track: state => state.draft ?? state.value,
+      update: (_el, ctx) => ctx.api.flip.play(ctx.api.items()),
     },
     description: {
       attrs: (_state, view) => ({ id: view.id('description'), hidden: true }),
@@ -175,7 +219,6 @@ export const sortableList = definePrimitive({
       props: slotProps<{ value: string }>({ value: true }),
       attrs: (state, view) => {
         const key = String(view.key);
-        const drop = state.dropKey === key ? state.dropSide : null;
         return {
           'aria-selected': false,
           'aria-disabled': state.disabled || undefined,
@@ -183,7 +226,6 @@ export const sortableList = definePrimitive({
           tabIndex: view.api.roving.tabIndex(state.stop, key, false),
           'data-disabled': state.disabled ? '' : undefined,
           'data-dragging': state.dragging === key ? '' : undefined,
-          'data-drop': drop ?? undefined,
         };
       },
       on: {

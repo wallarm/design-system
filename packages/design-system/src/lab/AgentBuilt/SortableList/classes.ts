@@ -1,4 +1,10 @@
-import { cn, focusRingClasses, listPanelClasses, menuItemRecipe } from '../../../recipes';
+import {
+  cn,
+  focusRingClasses,
+  listPanelClasses,
+  menuItemRecipe,
+  surfaceClasses,
+} from '../../../recipes';
 
 export const sortableListClasses = cn(listPanelClasses, 'flex flex-col gap-1 p-8');
 
@@ -6,14 +12,18 @@ export const sortableListItemClasses = cn(
   menuItemRecipe({ variant: 'default', inset: false }),
   focusRingClasses,
   'relative gap-8',
-  'data-[dragging]:opacity-50',
+  // The dragged item stays in the list as the slot it would drop into; its preview floats above.
+  'data-[dragging]:bg-bg-light-brand data-[dragging]:outline-1 data-[dragging]:outline-dashed data-[dragging]:-outline-offset-1 data-[dragging]:outline-border-brand data-[dragging]:text-text-secondary',
   'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50',
-  // The drop line sits inside the row's box, on `::after`: the recipe's hover fill is `::before`.
-  "data-[drop]:after:absolute data-[drop]:after:inset-x-0 data-[drop]:after:h-2 data-[drop]:after:rounded-full data-[drop]:after:bg-border-brand data-[drop]:after:content-['']",
-  'data-[drop=before]:after:top-0 data-[drop=after]:after:bottom-0',
 );
 
 export const sortableListHandleClasses = cn(
   'inline-flex shrink-0 cursor-grab touch-none text-icon-secondary',
   'data-[disabled]:cursor-not-allowed',
+);
+
+/** The floating copy of a dragged item: a raised surface, a little larger than the row. */
+export const sortableListPreviewClasses = cn(
+  surfaceClasses,
+  'p-0 rounded-8 shadow-lg scale-[1.02] cursor-grabbing',
 );
