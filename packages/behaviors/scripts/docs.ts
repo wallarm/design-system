@@ -1,6 +1,6 @@
 /**
  * Docs generator (R317): writes `docs/llms.txt`, `docs/README.md`, a page per primitive and per
- * behavior, the hand-written `guides/*.md` copied as they are to `docs/guides/`, and
+ * behavior, `reasons.md`, the hand-written `guides/*.md` copied as they are to `docs/guides/`, and
  * `dist/metadata/behaviors.json`, from the docs model (`src/tests/docs`).
  *
  * Usage: tsx scripts/docs.ts [--check]
@@ -10,12 +10,14 @@
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { REASON_EVENTS } from '../src/kernel/reasons';
 import { buildMetadata, missingDocs } from '../src/tests/docs/model';
 import {
   renderBehavior,
   renderLlms,
   renderPrimitive,
   renderReadme,
+  renderReasons,
 } from '../src/tests/docs/render';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -27,6 +29,7 @@ const meta = await buildMetadata(ROOT);
 const pages = new Map<string, string>([
   ['docs/llms.txt', renderLlms(meta)],
   ['docs/README.md', renderReadme(meta)],
+  ['docs/reasons.md', renderReasons(meta, REASON_EVENTS)],
   ...meta.primitives.map(p => [`docs/primitives/${p.name}.md`, renderPrimitive(p)] as const),
   ...meta.behaviors.map(b => [`docs/behaviors/${b.name}.md`, renderBehavior(b)] as const),
   ...meta.guides.map(

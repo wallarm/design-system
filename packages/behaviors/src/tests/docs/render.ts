@@ -119,7 +119,7 @@ export function renderLlms(meta: BehaviorsMetadata): string {
   return [
     `# ${PACKAGE}\n`,
     `> Headless behaviors for the Wallarm Design System: primitives (state, keyboard, ARIA, data attributes) with unstyled React parts, and the behaviors they are built from. Style the parts with the design system's recipes (\`@wallarm-org/design-system/recipes\`).\n`,
-    'Start with [README.md](README.md). The skill that builds a component on this package: [wallarm-ui](../skills/wallarm-ui/SKILL.md). Everything below as JSON: `dist/metadata/behaviors.json`.\n',
+    'Start with [README.md](README.md). The skill that builds a component on this package: [wallarm-ui](../skills/wallarm-ui/SKILL.md). The change reasons every primitive shares: [reasons.md](reasons.md). Everything below as JSON: `dist/metadata/behaviors.json`.\n',
     section(
       'Primitives',
       meta.primitives.map(p => line(`primitives/${p.name}.md`, p.name, p.summary)).join('\n'),
@@ -144,6 +144,7 @@ export function renderReadme(meta: BehaviorsMetadata): string {
     'Generated from the source by `scripts/docs.ts`; do not edit.\n',
     '- [llms.txt](llms.txt): one line per page, the place to start.',
     '- [The wallarm-ui skill](../skills/wallarm-ui/SKILL.md): build a component the design system lacks on these primitives and the design system recipes, make it agent-ready and check it.',
+    '- [reasons.md](reasons.md): every change reason, its events and the primitives that report it.',
     '- `../dist/metadata/behaviors.json`: every page as data (the MCP server reads it).\n',
     section(
       'Primitives',
@@ -157,4 +158,29 @@ export function renderReadme(meta: BehaviorsMetadata): string {
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+/**
+ * `reasons.md`: every reason a change reports (`details.reason`), the DOM events it carries and the
+ * primitives that report it, so a primitive of your own reuses one before naming its own.
+ */
+export function renderReasons(
+  meta: BehaviorsMetadata,
+  events: Readonly<Record<string, readonly string[]>>,
+): string {
+  const rows = Object.keys(events)
+    .sort()
+    .map(reason => {
+      const carried = events[reason]?.length ? ` (${codes([...(events[reason] ?? [])])})` : '';
+      const by = meta.primitives
+        .filter(p => p.reasons.includes(reason))
+        .map(p => `[${p.name}](primitives/${p.name}.md)`);
+      return `- \`${reason}\`${carried}: ${by.length ? by.join(', ') : 'behaviors only'}`;
+    });
+  return [
+    '# Change reasons\n',
+    "Every `details.reason` a change reports, the DOM events its `details.event` can be, and the primitives that report it. A primitive of your own reuses one of these when it means the same; when none fits, declare yours in the callback's named union with a one-line comment ([Patterns: reasons the vocabulary lacks](../skills/wallarm-ui/references/patterns.md#reasons-the-vocabulary-lacks)). No events: it never carries one.\n",
+    rows.join('\n'),
+    '',
+  ].join('\n');
 }
