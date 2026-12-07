@@ -27,7 +27,7 @@ import {
 } from '../../recipes';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/TokenInput',
+  title: 'Behaviors/Primitives/TokenInput',
   component: TokenInputRoot,
   parameters: {
     layout: 'centered',

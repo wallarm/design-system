@@ -10,7 +10,7 @@ import {
 } from './index';
 
 const meta = {
-  title: 'Behaviors/Lab/Agent-built/ActivityHeatmap',
+  title: 'Behaviors/Agent-built/ActivityHeatmap',
   component: ActivityHeatmap,
   parameters: {
     layout: 'padded',

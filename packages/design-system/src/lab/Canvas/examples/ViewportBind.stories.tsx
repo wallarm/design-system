@@ -4,7 +4,7 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { bindViewport, type ViewportState } from '@wallarm-org/behaviors';
 
 const meta = {
-  title: 'Behaviors Lab/Canvas/ViewportBind',
+  title: 'Behaviors/Canvas/ViewportBind',
   parameters: {
     layout: 'centered',
     docs: {

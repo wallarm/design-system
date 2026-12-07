@@ -12,7 +12,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Canvas',
+  title: 'Behaviors/Components/Canvas',
   component: Canvas,
   parameters: {
     layout: 'padded',

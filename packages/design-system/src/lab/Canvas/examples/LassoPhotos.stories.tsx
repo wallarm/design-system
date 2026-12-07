@@ -5,7 +5,7 @@ import { lassoClass, lassoItemClass, lassoSurfaceClass } from './classes';
 import { Photos, PhotosLasso, PhotosPhoto } from './lassoPhotos.primitive';
 
 const meta = {
-  title: 'Behaviors Lab/Canvas/LassoPhotos',
+  title: 'Behaviors/Canvas/LassoPhotos',
   component: Photos,
   parameters: {
     layout: 'centered',

@@ -10,7 +10,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/RadioGroup',
+  title: 'Behaviors/Primitives/RadioGroup',
   component: RadioGroupRoot,
   parameters: {
     docs: {

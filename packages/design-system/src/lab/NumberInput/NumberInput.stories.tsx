@@ -59,7 +59,7 @@ const toLab = ({ value, error, ...rest }: DsArgs): SharedArgs => ({
 });
 
 const meta = {
-  title: 'Behaviors Lab/Components/NumberInput',
+  title: 'Behaviors/Components/NumberInput',
   component: NumberInput,
   parameters: {
     layout: 'centered',

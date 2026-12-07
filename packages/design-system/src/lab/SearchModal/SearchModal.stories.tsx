@@ -49,7 +49,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/SearchModal',
+  title: 'Behaviors/Components/SearchModal',
   component: SearchModal,
   subcomponents: {
     SearchModalTrigger,

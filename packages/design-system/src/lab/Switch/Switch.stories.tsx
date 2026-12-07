@@ -18,7 +18,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Switch',
+  title: 'Behaviors/Components/Switch',
   component: Switch,
   subcomponents: { SwitchIndicator, SwitchLabel, SwitchDescription },
   parameters: {

@@ -59,7 +59,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Select',
+  title: 'Behaviors/Components/Select',
   component: Select,
   subcomponents: {
     SelectApply,

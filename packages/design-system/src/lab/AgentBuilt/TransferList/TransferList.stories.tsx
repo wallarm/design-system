@@ -10,7 +10,7 @@ import {
 } from './index';
 
 const meta = {
-  title: 'Behaviors/Lab/Agent-built/TransferList',
+  title: 'Behaviors/Agent-built/TransferList',
   component: TransferList,
   parameters: {
     layout: 'padded',

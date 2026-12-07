@@ -16,7 +16,7 @@ import {
 import { RadialMenu, RadialMenuContent, RadialMenuItem, RadialMenuTrigger } from './index';
 
 const meta = {
-  title: 'Behaviors/Lab/Agent-built/RadialMenu',
+  title: 'Behaviors/Agent-built/RadialMenu',
   component: RadialMenu,
   parameters: {
     layout: 'padded',

@@ -8,7 +8,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/HoverCard',
+  title: 'Behaviors/Primitives/HoverCard',
   component: HoverCardRoot,
   parameters: {
     layout: 'centered',

@@ -20,7 +20,7 @@ import {
 import { Maximize, Minus, Plus, X } from '../../icons';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Canvas',
+  title: 'Behaviors/Primitives/Canvas',
   component: CanvasRoot,
   parameters: {
     layout: 'padded',

@@ -11,7 +11,7 @@ import {
 } from './index';
 
 const meta = {
-  title: 'Behaviors/Lab/Agent-built/SwatchPicker',
+  title: 'Behaviors/Agent-built/SwatchPicker',
   component: SwatchPicker,
   parameters: {
     layout: 'padded',

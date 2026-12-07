@@ -13,7 +13,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/FilterInputDateValueMenu',
+  title: 'Behaviors/Components/FilterInputDateValueMenu',
   component: FilterInputDateValueMenu,
   parameters: {
     layout: 'padded',

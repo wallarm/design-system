@@ -29,7 +29,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Textarea',
+  title: 'Behaviors/Components/Textarea',
   component: Textarea,
   parameters: {
     layout: 'centered',

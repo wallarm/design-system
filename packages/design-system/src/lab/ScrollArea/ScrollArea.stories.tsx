@@ -21,7 +21,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/ScrollArea',
+  title: 'Behaviors/Components/ScrollArea',
   component: ScrollArea,
   subcomponents: { ScrollAreaViewport, ScrollAreaContent, ScrollAreaScrollbar, ScrollAreaCorner },
   parameters: {

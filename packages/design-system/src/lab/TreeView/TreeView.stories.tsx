@@ -27,7 +27,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/TreeView',
+  title: 'Behaviors/Components/TreeView',
   component: TreeView,
   subcomponents: { TreeViewItem, TreeViewCheckbox },
   parameters: {

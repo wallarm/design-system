@@ -8,7 +8,7 @@ import { Stickers, StickersSticker } from './move.primitive';
 import { Widgets, WidgetsGuide, WidgetsItem } from './moveSnap.primitive';
 
 const meta = {
-  title: 'Behaviors Lab/Canvas/Move',
+  title: 'Behaviors/Canvas/Move',
   component: Stickers,
   parameters: {
     layout: 'centered',

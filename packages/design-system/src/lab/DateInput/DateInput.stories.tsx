@@ -15,7 +15,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/DateInput',
+  title: 'Behaviors/Components/DateInput',
   component: DateInput,
   parameters: {
     layout: 'centered',

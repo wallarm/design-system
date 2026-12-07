@@ -8,11 +8,11 @@ const entry = (id: string, folder: string, name: string, type = 'story') => ({
 describe('storyPairs', () => {
   it('pairs the stories of the same name', () => {
     const entries = {
-      ...entry('behaviors-lab-components-popover--overview', 'lab/Popover', 'Overview', 'docs'),
-      ...entry('behaviors-lab-components-popover--basic', 'lab/Popover', 'Basic'),
-      ...entry('behaviors-lab-components-popover--lab-only', 'lab/Popover', 'Lab Only'),
-      ...entry('behaviors-lab-components-radiogroup--card', 'lab/RadioGroup', 'Card'),
-      ...entry('behaviors-lab-components-toolbar--basic', 'lab/Toolbar', 'Basic'),
+      ...entry('behaviors-components-popover--overview', 'lab/Popover', 'Overview', 'docs'),
+      ...entry('behaviors-components-popover--basic', 'lab/Popover', 'Basic'),
+      ...entry('behaviors-components-popover--lab-only', 'lab/Popover', 'Lab Only'),
+      ...entry('behaviors-components-radiogroup--card', 'lab/RadioGroup', 'Card'),
+      ...entry('behaviors-components-toolbar--basic', 'lab/Toolbar', 'Basic'),
       ...entry('overlay-popover--overview', 'components/Popover', 'Overview', 'docs'),
       ...entry('overlay-popover--basic', 'components/Popover', 'Basic'),
       ...entry('inputs-radio--card', 'components/Radio', 'Card'),
@@ -21,13 +21,13 @@ describe('storyPairs', () => {
       {
         twin: 'Popover',
         story: 'Basic',
-        lab: 'behaviors-lab-components-popover--basic',
+        lab: 'behaviors-components-popover--basic',
         ds: 'overlay-popover--basic',
       },
       {
         twin: 'RadioGroup',
         story: 'Card',
-        lab: 'behaviors-lab-components-radiogroup--card',
+        lab: 'behaviors-components-radiogroup--card',
         ds: 'inputs-radio--card',
       },
     ]);

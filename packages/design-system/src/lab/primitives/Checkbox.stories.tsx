@@ -11,7 +11,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Checkbox',
+  title: 'Behaviors/Primitives/Checkbox',
   component: CheckboxRoot,
   parameters: {
     docs: {

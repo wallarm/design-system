@@ -10,7 +10,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Popover',
+  title: 'Behaviors/Primitives/Popover',
   component: PopoverRoot,
   parameters: {
     layout: 'centered',

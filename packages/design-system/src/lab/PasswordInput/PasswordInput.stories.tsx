@@ -18,7 +18,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/PasswordInput',
+  title: 'Behaviors/Components/PasswordInput',
   component: PasswordInput,
   parameters: {
     layout: 'centered',

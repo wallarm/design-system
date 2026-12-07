@@ -3,7 +3,7 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Knob, KnobIndicator, KnobTick, KnobValue } from './index';
 
 const meta = {
-  title: 'Behaviors/Lab/Agent-built/Knob',
+  title: 'Behaviors/Agent-built/Knob',
   component: Knob,
   parameters: {
     layout: 'padded',

@@ -21,7 +21,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/RadioGroup',
+  title: 'Behaviors/Components/RadioGroup',
   component: RadioGroup,
   subcomponents: { RadioGroupItem, RadioGroupIndicator, RadioGroupLabel, RadioGroupDescription },
   parameters: {

@@ -28,7 +28,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Avatar',
+  title: 'Behaviors/Components/Avatar',
   component: Avatar,
   subcomponents: {
     AvatarImage,

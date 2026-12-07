@@ -12,7 +12,7 @@ import {
 } from './index';
 
 const meta = {
-  title: 'Behaviors/Lab/Agent-built/EventScheduler',
+  title: 'Behaviors/Agent-built/EventScheduler',
   component: EventScheduler,
   parameters: {
     layout: 'padded',

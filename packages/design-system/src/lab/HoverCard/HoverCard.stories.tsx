@@ -37,7 +37,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/HoverCard',
+  title: 'Behaviors/Components/HoverCard',
   component: HoverCard,
   subcomponents: {
     HoverCardTrigger,

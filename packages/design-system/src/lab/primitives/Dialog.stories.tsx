@@ -12,7 +12,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Dialog',
+  title: 'Behaviors/Primitives/Dialog',
   component: DialogRoot,
   parameters: {
     layout: 'centered',

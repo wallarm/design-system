@@ -13,7 +13,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Input',
+  title: 'Behaviors/Components/Input',
   component: Input,
   parameters: {
     layout: 'centered',

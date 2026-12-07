@@ -7,7 +7,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/OTPInput',
+  title: 'Behaviors/Primitives/OTPInput',
   component: OtpInputRoot,
   parameters: {
     layout: 'centered',

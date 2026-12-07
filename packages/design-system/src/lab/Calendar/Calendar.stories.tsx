@@ -33,7 +33,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Calendar',
+  title: 'Behaviors/Components/Calendar',
   component: Calendar,
   subcomponents: {
     CalendarTrigger,

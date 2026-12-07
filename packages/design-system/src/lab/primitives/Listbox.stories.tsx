@@ -8,7 +8,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Listbox',
+  title: 'Behaviors/Primitives/Listbox',
   component: ListboxRoot,
   parameters: {
     docs: {

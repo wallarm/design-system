@@ -3,7 +3,7 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { ToggleGroupItem, ToggleGroupRoot } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/ToggleGroup',
+  title: 'Behaviors/Primitives/ToggleGroup',
   component: ToggleGroupRoot,
   parameters: {
     docs: {

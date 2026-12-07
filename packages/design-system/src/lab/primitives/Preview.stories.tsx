@@ -12,7 +12,7 @@ import {
 import { PreviewPicker, PreviewPickerOption } from './preview.primitive';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Preview',
+  title: 'Behaviors/Primitives/Preview',
   component: PreviewPicker,
   parameters: {
     layout: 'padded',

@@ -9,7 +9,7 @@ import {
 } from './index';
 
 const meta = {
-  title: 'Behaviors/Lab/Agent-built/ScheduleGrid',
+  title: 'Behaviors/Agent-built/ScheduleGrid',
   component: ScheduleGrid,
   parameters: {
     layout: 'padded',

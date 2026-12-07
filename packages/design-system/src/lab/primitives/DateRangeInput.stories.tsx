@@ -18,7 +18,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/DateRangeInput',
+  title: 'Behaviors/Primitives/DateRangeInput',
   component: DateRangeInputRoot,
   parameters: {
     layout: 'centered',

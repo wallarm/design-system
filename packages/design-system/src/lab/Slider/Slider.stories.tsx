@@ -22,7 +22,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Slider',
+  title: 'Behaviors/Components/Slider',
   component: Slider,
   subcomponents: { SliderControl, SliderThumb, SliderMarks, SliderInput, SliderValue },
   parameters: {

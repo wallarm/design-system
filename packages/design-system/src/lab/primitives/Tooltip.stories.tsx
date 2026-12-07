@@ -8,7 +8,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Tooltip',
+  title: 'Behaviors/Primitives/Tooltip',
   component: TooltipRoot,
   parameters: {
     layout: 'centered',

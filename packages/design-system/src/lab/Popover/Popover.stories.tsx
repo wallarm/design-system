@@ -23,7 +23,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Popover',
+  title: 'Behaviors/Components/Popover',
   component: Popover,
   subcomponents: { PopoverContent, PopoverTrigger },
   parameters: {

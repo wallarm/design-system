@@ -23,7 +23,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Checkbox',
+  title: 'Behaviors/Components/Checkbox',
   component: Checkbox,
   subcomponents: { CheckboxGroup, CheckboxIndicator, CheckboxLabel, CheckboxDescription },
   parameters: {

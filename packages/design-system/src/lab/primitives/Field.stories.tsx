@@ -12,7 +12,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Field',
+  title: 'Behaviors/Primitives/Field',
   component: FieldRoot,
   parameters: {
     docs: {

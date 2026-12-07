@@ -2,7 +2,7 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { AvatarFallback, AvatarImage, AvatarRoot } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Avatar',
+  title: 'Behaviors/Primitives/Avatar',
   component: AvatarRoot,
   parameters: {
     docs: {

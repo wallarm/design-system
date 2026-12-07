@@ -21,7 +21,7 @@ import {
 } from './index';
 
 const meta = {
-  title: 'Behaviors Lab/Recipes/IncidentTimeline',
+  title: 'Behaviors/Recipes/IncidentTimeline',
   parameters: {
     layout: 'padded',
     docs: {

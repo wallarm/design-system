@@ -11,7 +11,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Command',
+  title: 'Behaviors/Primitives/Command',
   component: CommandRoot,
   parameters: {
     layout: 'centered',

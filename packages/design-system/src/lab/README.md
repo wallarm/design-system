@@ -18,7 +18,7 @@ The agent guide is the `wallarm-ui` skill: [`packages/behaviors/skills/wallarm-u
 pnpm --filter @wallarm-org/design-system storybook:lab   # STORYBOOK_LAB=1, port 6007
 ```
 
-Open the «Behaviors Lab» section. `Primitives/<Name>` holds the unstyled examples.
+Open the «Behaviors» section. `Primitives/<Name>` holds the unstyled examples.
 `Components/<Name>` shows the lab component above its DS counterpart, in the same state.
 
 Lab stories load only when `STORYBOOK_LAB=1` is set (`.storybook/main.ts`). Plain `storybook`,
@@ -66,7 +66,7 @@ src/lab/
   Canvas/                         the lab Canvas node editor: Canvas.tsx, index.ts, API.md (sketch; new widget, no
                                   migration), Canvas.test.tsx (API, behavior), Canvas.stories.tsx (alone: no DS
                                   counterpart, no look parity, no checkPattern); behavior checked against UI SDK
-  Canvas/examples/                UI SDK canvas examples, one story each (`Behaviors Lab/Canvas/<Example>`), with a small
+  Canvas/examples/                UI SDK canvas examples, one story each (`Behaviors/Canvas/<Example>`), with a small
                                   per-example primitive in `<example>.primitive.ts`
   Recipes/<Name>/                 whole screens' parts on behaviors and DS recipes (an attack log, a rule table…), written
                                   to be copied into an app: no DS component, no lab import; `compositions.test.tsx`

@@ -20,7 +20,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Calendar',
+  title: 'Behaviors/Primitives/Calendar',
   component: CalendarRoot,
   parameters: {
     layout: 'centered',

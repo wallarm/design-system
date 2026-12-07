@@ -41,7 +41,7 @@ import { Slider, SliderControl, SliderThumb } from '../Slider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../Tabs';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Agent playground',
+  title: 'Behaviors/Primitives/Agent playground',
   component: Checkbox,
   parameters: {
     layout: 'padded',

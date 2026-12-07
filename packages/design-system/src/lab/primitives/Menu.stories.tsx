@@ -19,7 +19,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Menu',
+  title: 'Behaviors/Primitives/Menu',
   component: MenuRoot,
   parameters: {
     layout: 'centered',

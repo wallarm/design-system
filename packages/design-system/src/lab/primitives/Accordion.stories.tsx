@@ -10,7 +10,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Accordion',
+  title: 'Behaviors/Primitives/Accordion',
   component: AccordionRoot,
   parameters: {
     docs: {

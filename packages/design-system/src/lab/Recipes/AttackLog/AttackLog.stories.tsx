@@ -17,7 +17,7 @@ import {
 } from './index';
 
 const meta = {
-  title: 'Behaviors Lab/Recipes/AttackLog',
+  title: 'Behaviors/Recipes/AttackLog',
   parameters: {
     layout: 'padded',
     docs: {

@@ -13,7 +13,7 @@ import {
 } from './viewportPan.primitive';
 
 const meta = {
-  title: 'Behaviors Lab/Canvas/Viewport',
+  title: 'Behaviors/Canvas/Viewport',
   component: Board,
   parameters: {
     layout: 'centered',

@@ -13,7 +13,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/TimeInput',
+  title: 'Behaviors/Components/TimeInput',
   component: TimeInput,
   parameters: {
     layout: 'centered',

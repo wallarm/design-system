@@ -4,7 +4,7 @@ import type { ChangeDetails } from '@wallarm-org/behaviors';
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Tabs',
+  title: 'Behaviors/Primitives/Tabs',
   component: TabsRoot,
   parameters: {
     docs: {

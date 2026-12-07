@@ -11,7 +11,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Slider',
+  title: 'Behaviors/Primitives/Slider',
   component: SliderRoot,
   parameters: {
     layout: 'centered',
