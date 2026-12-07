@@ -23,7 +23,9 @@ export const eventClasses = cn(
   'data-short:flex-row data-short:items-center data-short:gap-4 data-short:whitespace-nowrap',
   'data-resizing:shadow-md',
 );
-export const eventTimeClasses = 'text-text-secondary';
+// One line of title, cut with an ellipsis, so an hour-long event still shows its times.
+export const eventTitleClasses = 'max-w-full min-w-0 truncate';
+export const eventTimeClasses = 'shrink-0 text-text-secondary';
 export const handleClasses = 'absolute inset-x-0 bottom-0 h-6 cursor-ns-resize';
 // The preview's box: a surface, not `surfaceClasses`, whose enter animation would fade the copy in.
 // It floats below the pointer, so the dashed slot's title and times stay in view;
