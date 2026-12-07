@@ -1459,6 +1459,22 @@ export const Virtualization: StoryFn<typeof meta> = () => {
 };
 Virtualization.tags = ['!autodocs'];
 
+/** Single row in a fixed-height container — column dividers must extend to the table bottom. */
+export const SingleRowVirtualized: StoryFn<typeof meta> = () => {
+  const singleRow = useMemo(() => createLargeSecurityEvents(1), []);
+
+  return (
+    <Table
+      className='h-500'
+      data={singleRow}
+      columns={securityColumns}
+      getRowId={row => row.id}
+      virtualized='container'
+    />
+  );
+};
+SingleRowVirtualized.tags = ['!autodocs'];
+
 /**
  * `virtualized='window'` measures against the page's own scroll instead, for a table that is
  * the page rather than a panel inside one.
