@@ -1,7 +1,13 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { cardRecipe, cn, kbdRecipe } from '../../../recipes';
 // The story is named after the component, so the root comes in under another name.
-import { RuleTableCell, RuleTable as RuleTableGrid, RuleTableRow } from './index';
+import {
+  RuleTableCell,
+  RuleTableColumnHeader,
+  RuleTable as RuleTableGrid,
+  RuleTableHead,
+  RuleTableRow,
+} from './index';
 
 const meta = {
   title: 'Behaviors Lab/Recipes/RuleTable',
@@ -40,15 +46,15 @@ export const RuleTable: StoryFn<typeof meta> = () => (
       data-testid='rule-table--grid'
       data-analytics-id='rule-table'
     >
-      <thead className='bg-bg-light-primary text-xs text-text-secondary'>
+      <RuleTableHead>
         <tr>
-          {COLUMNS.map(column => (
-            <th key={column} scope='col' className='px-16 py-4 font-medium'>
+          {COLUMNS.map((column, col) => (
+            <RuleTableColumnHeader key={column} col={col}>
               {column}
-            </th>
+            </RuleTableColumnHeader>
           ))}
         </tr>
-      </thead>
+      </RuleTableHead>
       <tbody>
         {RULES.map((rule, row) => (
           <RuleTableRow key={rule[0]} index={row}>
