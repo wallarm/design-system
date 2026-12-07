@@ -1,3 +1,27 @@
+## [5.0.0](https://github.com/wallarm/design-system/compare/v4.30.0...v5.0.0) (2026-12-07)
+
+### ⚠ BREAKING CHANGES
+
+* **charts:** the @wallarm-org/design-system/SimpleCharts subpath is
+removed. Import each chart from @wallarm-org/design-system/<ChartName>;
+useChartTimeFormatters, formatChart*, withTimezoneChip and ChartColor come
+from @wallarm-org/design-system/Chart. The simple-charts-split migration
+rewrites these imports.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+* **command:** SearchModal and its sub-components, props types and
+useSearchModalContext are renamed to Command*, and the
+`@wallarm-org/design-system/SearchModal` subpath is now
+`@wallarm-org/design-system/Command`. data-slot values `search-modal*` are now
+`command*`. Run `npx @wallarm-org/migrator` to update imports and usages.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Features
+
+* **charts:** split SimpleCharts into per-chart components ([6cbac45](https://github.com/wallarm/design-system/commit/6cbac45e2f300c669a76f86f82ca2592c915b4ae))
+* **command:** rename SearchModal to Command ([13972a4](https://github.com/wallarm/design-system/commit/13972a41abceee74b0de1c697840c9e3c02c6a26))
+
 ## [4.30.0](https://github.com/wallarm/design-system/compare/v4.29.0...v4.30.0) (2026-12-07)
 
 ### Features
