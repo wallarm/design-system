@@ -4,9 +4,9 @@ import {
   AreaChartArea,
   AreaChartBody,
   type AreaChartVariant,
-  Chart,
-  ChartHeader,
-  ChartTitle,
+} from '@wallarm-org/design-system/AreaChart';
+import { Chart, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
+import {
   LineChartEmpty,
   LineChartGrid,
   LineChartHoverPopoverDot,
@@ -15,7 +15,7 @@ import {
   LineChartTooltip,
   LineChartXAxis,
   LineChartYAxis,
-} from '@wallarm-org/design-system/SimpleCharts';
+} from '@wallarm-org/design-system/LineChart';
 import { allOf, defineComponent, seriesKey, unique } from '../core/define';
 import { formatNumber, formatTime, numberFormat, timeFormat } from '../core/format';
 import { ChartSkeleton } from '../render/ChartSkeleton';

@@ -9,6 +9,19 @@ interface SearchResult {
   score: number;
 }
 
+const CHARTS = [
+  'LineChart',
+  'AreaChart',
+  'BarChart',
+  'ColumnChart',
+  'PieChart',
+  'BarList',
+  'Metric',
+  'Funnel',
+  'HorizontalBarStack',
+  'Chart',
+];
+
 /**
  * Words people type for a UI concept → the DS components that implement it. Keys are normalized
  * phrases (see `words`); every target must be a real component (checked by tests).
@@ -47,8 +60,8 @@ export const ALIASES: Record<string, string[]> = {
   'row selection': ['Table'],
   'data table': ['Table'],
   datagrid: ['Table'],
-  chart: ['SimpleCharts'],
-  graph: ['SimpleCharts'],
+  chart: CHARTS,
+  graph: CHARTS,
   spinner: ['Loader'],
   loading: ['Loader', 'Skeleton'],
   toggle: ['Switch', 'ToggleButton'],

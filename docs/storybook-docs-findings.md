@@ -964,7 +964,7 @@ Not findings — decisions worth remembering so they are not rediscovered.
   never touches the bar, and `Default` says the filter recomputes `max`. No code
   change needed; the code was right and the docs were wrong.
 - **Found while** — cross-reading the description against
-  `SimpleCharts/docs/BarList.md`, which already had it right.
+  `BarList/docs/BarList.md`, which already had it right.
 - **Status** — Closed — prose corrected.
 
 ### The coverage counts cannot see a sentence attached to the wrong node

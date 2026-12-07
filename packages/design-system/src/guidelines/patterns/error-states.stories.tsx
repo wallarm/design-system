@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { fn } from 'storybook/test';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Button } from '../../components/Button';
+import { Chart, ChartHeader, ChartTitle } from '../../components/Chart';
 import {
   EmptyState,
   EmptyStateActions,
@@ -21,7 +22,6 @@ import {
   PageToolbar,
 } from '../../components/Page';
 import { SearchInput } from '../../components/SearchInput';
-import { Chart, ChartHeader, ChartTitle } from '../../components/SimpleCharts';
 import type { TableColumnDef } from '../../components/Table';
 import { Table, TableEmptyState } from '../../components/Table';
 import { Text } from '../../components/Text';

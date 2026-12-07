@@ -7,11 +7,8 @@ import {
   BarListPercent,
   BarListSkeleton,
   BarListValue,
-  Chart,
-  type ChartColor,
-  ChartHeader,
-  ChartTitle,
-} from '@wallarm-org/design-system/SimpleCharts';
+} from '@wallarm-org/design-system/BarList';
+import { Chart, type ChartColor, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
 import { defineComponent, subsetOf, unique } from '../core/define';
 import { formatNumber, numberFormat } from '../core/format';
 import { ChartSkeleton } from '../render/ChartSkeleton';

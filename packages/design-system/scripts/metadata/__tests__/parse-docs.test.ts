@@ -14,9 +14,8 @@ describe('parseComponentDocs', () => {
   });
 
   it('reads docs/*.md', () => {
-    const names = parseComponentDocs(path.join(COMPONENTS, 'SimpleCharts')).map(d => d.name);
-    expect(names).toContain('LineChart');
-    expect(names).toContain('PieChart');
+    const docs = parseComponentDocs(path.join(COMPONENTS, 'LineChart'));
+    expect(docs.map(d => d.name)).toEqual(['LineChart']);
   });
 
   it('returns nothing for a component without docs', () => {
