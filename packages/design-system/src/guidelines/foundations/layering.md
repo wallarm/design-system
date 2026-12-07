@@ -1,7 +1,7 @@
 ---
 title: Layering
 description: Use when an overlay must paint above another one, or when you consider adding a z-index class to app code.
-components: [Drawer, Dialog, DropdownMenu, Select, Popover, HoverCard, Calendar, FilterCascade, Tooltip, Toaster, SearchModal, Tour, SelectionBulkBar, TableActionBar, FeedbackPulse, PageHeader]
+components: [Drawer, Dialog, DropdownMenu, Select, Popover, HoverCard, Calendar, FilterCascade, Tooltip, Toaster, Command, Tour, SelectionBulkBar, TableActionBar, FeedbackPulse, PageHeader]
 keywords: [z-index, z, stacking, layer, portal, overlay, modal, nested drawer, dialog over drawer, dropdown in dialog, tooltip above, toast above, sticky header, popper]
 order: 50
 ---
@@ -42,7 +42,7 @@ What does not exist:
 - If chrome you can't change (a framework or docs-site header) sits at z-index 40 or higher, raise `--drawer-overlay-z-index` and `--drawer-positioner-z-index` together on `:root` above it, positioner 10 higher. Keep both under 900.
 - **Never** override `--tooltip-z-index` or `--toast-z-index`, and never change only one of the two drawer variables.
 - **Never** wrap an overlay trigger in `transform`, `filter` or `isolation: isolate` to fix stacking. Overlay content is portaled to `document.body`.
-- **Never** open `SearchModal` from inside a `Drawer` or `Dialog`. The backdrops cover the search box.
+- **Never** open `Command` from inside a `Drawer` or `Dialog`. The backdrops cover the search box.
 - **Never** start a `Tour` while a `Drawer` or `Dialog` is open. The drawer ties with or covers the tour.
 - **Never** show `TableActionBar` for a table inside a `Drawer` or `Dialog`. The drawer ties with or covers the bar.
 
@@ -109,7 +109,7 @@ An app-owned floating widget stays below the drawer backdrop.
 | `Toaster` | 900 |
 | `SelectionBulkBar` (`placement='floating'`) | 200 |
 | `TableActionBar`, `Tour`, `FeedbackPulse` | 50 |
-| `SearchModal` | 41 |
+| `Command` | 41 |
 | `Tour` backdrop | 40 |
 
 ### Variables

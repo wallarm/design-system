@@ -1,7 +1,7 @@
 import { cva } from 'class-variance-authority';
 import { cn } from '../../utils/cn';
 
-export const searchModalContentVariants = cva(
+export const commandContentVariants = cva(
   cn(
     'w-[560px] max-h-[70vh]',
     'bg-bg-surface-2',
@@ -19,11 +19,11 @@ export const searchModalContentVariants = cva(
   ),
 );
 
-export const searchModalInputVariants = cva(
+export const commandInputVariants = cva(
   cn('flex items-center gap-12 px-16', 'border-b border-border-primary-light'),
 );
 
-export const searchModalItemVariants = cva(
+export const commandItemVariants = cva(
   cn(
     'flex items-center gap-8 w-full',
     'px-8 py-6 rounded-6',
@@ -48,10 +48,10 @@ export const searchModalItemVariants = cva(
   },
 );
 
-export const searchModalBodyVariants = cva(cn('overflow-y-auto flex-1 px-8 py-8'));
+export const commandBodyVariants = cva(cn('overflow-y-auto flex-1 px-8 py-8'));
 
-export const searchModalGroupLabelVariants = cva(cn('px-8 pt-8 pb-2'));
+export const commandGroupLabelVariants = cva(cn('px-8 pt-8 pb-2'));
 
-export const searchModalFooterVariants = cva(
+export const commandFooterVariants = cva(
   cn('flex items-center gap-16 px-16 py-8', 'border-t border-border-primary-light'),
 );

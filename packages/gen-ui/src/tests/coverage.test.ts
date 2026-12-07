@@ -50,6 +50,7 @@ const DECISIONS: Record<string, Decision> = {
   Code: VALUE,
   CodeEditor: { excluded: "editing code is the app's editor; read-only code is CodeSnippet" },
   CodeSnippet: { entries: ['CodeSnippet'] },
+  Command: { excluded: CHROME },
   Conversation: { excluded: CHAT },
   Copyable: { excluded: `${PRIMITIVE}; CodeSnippet has its own copy button` },
   Country: VALUE,
@@ -119,7 +120,6 @@ const DECISIONS: Record<string, Decision> = {
   ResponseCode: VALUE,
   ScrollArea: { excluded: PRIMITIVE },
   SearchInput: { entries: ['SearchInput'] },
-  SearchModal: { excluded: CHROME },
   SegmentedControl: { entries: ['SegmentedControl'] },
   SegmentedTabs: {
     excluded: 'a switch between app views: alternative panes in an answer are Tabs',

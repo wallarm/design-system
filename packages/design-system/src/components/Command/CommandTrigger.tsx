@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, FC, ReactNode, Ref } from 'react';
 import { Dialog } from '@ark-ui/react/dialog';
 import { useTestId } from '../../utils/testId';
 
-export interface SearchModalTriggerProps
+export interface CommandTriggerProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color' | 'value'> {
   ref?: Ref<HTMLButtonElement>;
   children: ReactNode;
@@ -12,19 +12,14 @@ export interface SearchModalTriggerProps
   value?: string;
 }
 
-export const SearchModalTrigger: FC<SearchModalTriggerProps> = ({
-  ref,
-  children,
-  asChild,
-  ...props
-}) => {
+export const CommandTrigger: FC<CommandTriggerProps> = ({ ref, children, asChild, ...props }) => {
   const testId = useTestId('trigger');
 
   return (
     <Dialog.Trigger
       {...props}
       ref={ref}
-      data-slot='search-modal-trigger'
+      data-slot='command-trigger'
       data-testid={testId}
       asChild={asChild}
     >
@@ -33,4 +28,4 @@ export const SearchModalTrigger: FC<SearchModalTriggerProps> = ({
   );
 };
 
-SearchModalTrigger.displayName = 'SearchModalTrigger';
+CommandTrigger.displayName = 'CommandTrigger';

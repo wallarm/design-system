@@ -3,16 +3,16 @@ import { useCallback, useEffect, useRef } from 'react';
 import { Dialog } from '@ark-ui/react/dialog';
 import type { TestableProps } from '../../utils/testId';
 import { TestIdProvider } from '../../utils/testId';
-import { SearchModalProvider } from './SearchModalContext';
+import { CommandProvider } from './CommandContext';
 
-export interface SearchModalProps extends TestableProps {
+export interface CommandProps extends TestableProps {
   children: ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   onQueryChange?: (query: string) => void;
 }
 
-export const SearchModal: FC<SearchModalProps> = ({
+export const Command: FC<CommandProps> = ({
   children,
   open,
   onOpenChange,
@@ -49,7 +49,7 @@ export const SearchModal: FC<SearchModalProps> = ({
     <TestIdProvider value={testId}>
       {/* `contents` keeps this wrapper out of layout: as a block it opened a line box around the
           inline trigger and added descender space (a 24px trigger measured 26px). */}
-      <div data-slot='search-modal' data-testid={testId} className='contents'>
+      <div data-slot='command' data-testid={testId} className='contents'>
         <Dialog.Root
           open={open}
           onOpenChange={handleOpenChange}
@@ -58,13 +58,13 @@ export const SearchModal: FC<SearchModalProps> = ({
           lazyMount
           unmountOnExit
         >
-          <SearchModalProvider open={open} onQueryChange={onQueryChange} onClose={handleClose}>
+          <CommandProvider open={open} onQueryChange={onQueryChange} onClose={handleClose}>
             {children}
-          </SearchModalProvider>
+          </CommandProvider>
         </Dialog.Root>
       </div>
     </TestIdProvider>
   );
 };
 
-SearchModal.displayName = 'SearchModal';
+Command.displayName = 'Command';

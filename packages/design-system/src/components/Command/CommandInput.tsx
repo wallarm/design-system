@@ -5,27 +5,27 @@ import { mergeRefs } from '../../utils/mergeRefs';
 import { useTestId } from '../../utils/testId';
 import { Kbd } from '../Kbd';
 import { Loader } from '../Loader';
-import { searchModalInputVariants } from './classes';
-import { useSearchModalContext } from './SearchModalContext';
+import { useCommandContext } from './CommandContext';
+import { commandInputVariants } from './classes';
 
-export interface SearchModalInputProps
+export interface CommandInputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> {
   ref?: Ref<HTMLInputElement>;
   /** Show a loading spinner replacing the search icon */
   loading?: boolean;
 }
 
-export const SearchModalInput: FC<SearchModalInputProps> = ({
+export const CommandInput: FC<CommandInputProps> = ({
   ref,
   loading = false,
   className,
   ...props
 }) => {
   const testId = useTestId('input');
-  const { query, setQuery, inputRef, close } = useSearchModalContext();
+  const { query, setQuery, inputRef, close } = useCommandContext();
 
   return (
-    <div data-slot='search-modal-input' data-testid={testId} className={searchModalInputVariants()}>
+    <div data-slot='command-input' data-testid={testId} className={commandInputVariants()}>
       {loading ? (
         <span className='shrink-0'>
           <Loader size='sm' />
@@ -72,4 +72,4 @@ export const SearchModalInput: FC<SearchModalInputProps> = ({
   );
 };
 
-SearchModalInput.displayName = 'SearchModalInput';
+CommandInput.displayName = 'CommandInput';
