@@ -275,6 +275,26 @@ describe('checkComponent', () => {
         </div>
       )),
     ).toEqual(wrapper);
+    // A group around one field and its buttons, like a stepper's: the field holds the value.
+    expect(
+      await analyticsOf(extra => (
+        <div role='group' {...extra}>
+          {button}
+          <input aria-label='Count' />
+          {button}
+        </div>
+      )),
+    ).toEqual(wrapper);
+    // Two fields, like a range's, are several controls.
+    expect(
+      await analyticsOf(extra => (
+        <div role='group' {...extra}>
+          <input aria-label='From' />
+          <input aria-label='To' />
+          {button}
+        </div>
+      )),
+    ).toEqual([]);
     // A popup's list isn't the trigger people press.
     expect(
       await analyticsOf(extra => (
