@@ -204,9 +204,10 @@ describe('check_component', () => {
     const consumer = checkComponentText('src/components/Rating/Rating.tsx', 'consumer');
     expect(consumer).toContain('npx rstest run src/components/Rating/Rating.test.tsx');
     for (const text of [ds, consumer]) {
-      expect(text).toContain("import { Rating } from './Rating';");
+      expect(text).toContain("import { Rating, RatingItem } from './index';");
       expect(text).toContain("name: 'Rating'");
       expect(text).toContain('checkComponent(');
+      expect(text).toContain('RatingItem: (extra, part)');
       expect(text).toContain('data-testid');
     }
   });

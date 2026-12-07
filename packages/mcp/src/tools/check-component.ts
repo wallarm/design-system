@@ -24,6 +24,7 @@ const CHECKLIST = [
   '`conventions`: DS recipes and tokens only — no `dark:` class, no arbitrary or palette color, no inline style beyond what behaviors writes, a `data-slot` on the root.',
   '`pattern`: the WAI-ARIA pattern holds (`spec.pattern`, e.g. `radio-group`, `listbox`, `tabs`).',
   '`server` and `direction`: the primitive renders on the server and mirrors in right to left (`spec.primitive`, a `fixture(primitive, options, markup, keys)`).',
+  '`parts`: a compound component — a root and one named, styled part per visible piece, each in its own file and exported from `index.ts` — lists every part but the root in `spec.parts`; each forwards `data-analytics-id`, `className` and `ref` to an element with a `data-slot`, a derived test id and recipe classes.',
   'Render stays pure (React Compiler): no `ref.current` in render, no hand memoization.',
 ];
 
@@ -43,24 +44,43 @@ export function checkComponentText(target: string, repo: CheckRepo): string {
     `# check_component: ${name}`,
     `## Run\n\n\`\`\`sh\n${command}`,
     `## Checklist\n\n${CHECKLIST.map(c => `- ${c}`).join('\n')}`,
-    `## Test (\`${test}\`)\n\nFill in the pattern and the primitive fixture, or drop those lines.\n\n\`\`\`tsx
+    `## Test (\`${test}\`)\n\nFill in the pattern, the parts and the primitive fixture; \`${name}Item\` stands for each exported part but the root.\n\n\`\`\`tsx
 import { expect, it } from '@rstest/core';
 import { act, render } from '@testing-library/react';
 import { checkComponent, formatReport } from '@wallarm-org/behaviors/testing';
-import { ${name} } from './${name}';
+import { ${name}, ${name}Item } from './index';
+
+const root = (view: { container: Element }) => view.container.firstElementChild as Element;
 
 it('${name} passes checkComponent', async () => {
   const report = await checkComponent(
     // \`extra\` is { 'data-testid': '${id}', 'data-analytics-id': '${id}-check' }: spread it.
-    extra => render(<${name} aria-label='${name}' {...extra} />).container.firstElementChild as Element,
+    extra =>
+      root(
+        render(
+          <${name} aria-label='${name}' {...extra}>
+            <${name}Item value='a' aria-label='A' />
+          </${name}>,
+        ),
+      ),
     {
       name: '${name}',
       // pattern: 'radio-group',
       act,
+      parts: {
+        ${name}Item: (extra, part) =>
+          root(
+            render(
+              <${name} aria-label='${name}' {...extra}>
+                <${name}Item value='a' aria-label='A' {...part} />
+              </${name}>,
+            ),
+          ),
+      },
       // primitive: fixture(myPrimitive, {}, '<root>…</root>', ['ArrowRight', 'Home', 'End']),
     },
   );
-  expect(formatReport(report)).not.toMatch(/^FAIL/m);
+  expect(formatReport(report)).not.toMatch(/^(FAIL|SKIP parts)/m);
   expect(report.ok).toBe(true);
 });
 \`\`\``,
