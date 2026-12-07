@@ -3,6 +3,7 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { ChevronLeft, ChevronRight } from '../../../icons';
 import {
   TransferList,
+  TransferListActions,
   TransferListList,
   TransferListMoveButton,
   TransferListOption,
@@ -52,14 +53,14 @@ export const Basic: StoryFn<typeof meta> = () => {
             </TransferListOption>
           ))}
         </TransferListList>
-        <div className='flex flex-col justify-center gap-8'>
+        <TransferListActions>
           <TransferListMoveButton from='available' aria-label='Add selected'>
             <ChevronRight aria-hidden />
           </TransferListMoveButton>
           <TransferListMoveButton from='chosen' aria-label='Remove selected'>
             <ChevronLeft aria-hidden />
           </TransferListMoveButton>
-        </div>
+        </TransferListActions>
         <TransferListList side='chosen' aria-label='Applied rules'>
           {RULES.map(rule => (
             <TransferListOption key={rule.id} value={rule.id}>
@@ -90,14 +91,14 @@ export const Disabled: StoryFn<typeof meta> = () => (
         </TransferListOption>
       ))}
     </TransferListList>
-    <div className='flex flex-col justify-center gap-8'>
+    <TransferListActions>
       <TransferListMoveButton from='available' aria-label='Add selected'>
         <ChevronRight aria-hidden />
       </TransferListMoveButton>
       <TransferListMoveButton from='chosen' aria-label='Remove selected'>
         <ChevronLeft aria-hidden />
       </TransferListMoveButton>
-    </div>
+    </TransferListActions>
     <TransferListList side='chosen' aria-label='Applied rules'>
       {RULES.map(rule => (
         <TransferListOption key={rule.id} value={rule.id}>
@@ -122,14 +123,14 @@ export const AllChosen: StoryFn<typeof meta> = () => (
         </TransferListOption>
       ))}
     </TransferListList>
-    <div className='flex flex-col justify-center gap-8'>
+    <TransferListActions>
       <TransferListMoveButton from='available' aria-label='Add selected'>
         <ChevronRight aria-hidden />
       </TransferListMoveButton>
       <TransferListMoveButton from='chosen' aria-label='Remove selected'>
         <ChevronLeft aria-hidden />
       </TransferListMoveButton>
-    </div>
+    </TransferListActions>
     <TransferListList side='chosen' aria-label='Applied rules'>
       {RULES.map(rule => (
         <TransferListOption key={rule.id} value={rule.id}>
