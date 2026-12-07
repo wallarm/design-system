@@ -167,8 +167,11 @@ function analytics(root: Element, id: string, pattern: Pattern | undefined) {
   if (isControl(el) || (pattern && role === CONTAINER[pattern])) return [];
   if (el === root && CONTAINERS.has(role)) {
     const controls = within(el).filter(part => isControl(part) && !part.closest(HIDDEN));
-    // A group around one control is a wrapper.
-    if (role !== 'group' || controls.length > 1) return [];
+    // A group around one control, or one field and its buttons (a stepper's), is a wrapper:
+    // the field holds the value people change.
+    const fields = controls.filter(part => roleOf(part) !== 'button');
+    const single = controls.length === 1 || fields.length === 1;
+    if (role !== 'group' || !single) return [];
   }
   return [`data-analytics-id is on ${tag(el)} (wrapper), not on the control`];
 }
@@ -269,7 +272,7 @@ async function caught(run: () => unknown): Promise<string[]> {
  * Renders a component through `render(extra)` — spread `extra` on it, return its root element —
  * and runs every check that applies: `name`, `testid` (the root has `data-testid` = the kebab
  * name, every inner test id starts with it and `--`, no two elements share one, every control has one), `analytics` (`data-analytics-id` lands on
- * the control, on the composite's container, or on a `role="group"` root of several controls), `conventions` (no `dark:` class, no arbitrary
+ * the control, on the composite's container, or on a `role="group"` root of several controls, not of one field and its buttons), `conventions` (no `dark:` class, no arbitrary
  * or palette color, no inline style but CSS variables, geometry and the styles behaviors writes on its parts
  * — `kernel/kitStyles.ts` — and a `data-slot` on the root), `pattern` (with `spec.pattern`), `server` and `direction` (with `spec.primitive`), and
  * `parts` (with `spec.parts`: each part forwards `data-analytics-id`, `className` and `ref` to an

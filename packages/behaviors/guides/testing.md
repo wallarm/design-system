@@ -62,7 +62,7 @@ Open a menu, dialog or tooltip before checking it, and give a menu safe items: i
 
 - `name` — every control has an accessible name;
 - `testid` — the root has `data-testid` set to the kebab name and every inner test id starts with it and `--`, no two elements share one and every control has one;
-- `analytics` — `data-analytics-id` lands on the control, on a composite's container, or on a `role="group"` root of several controls;
+- `analytics` — `data-analytics-id` lands on the control, on a composite's container, or on a `role="group"` root of several controls (a field and its buttons, like a stepper, put it on the field);
 - `conventions` — no `dark:` class, no arbitrary or palette color, no inline style but CSS variables, geometry and what behaviors writes itself, and a `data-slot` on the root;
 - `pattern` with `spec.pattern`; `server` and `direction` with `spec.primitive` (a `fixture(primitive, options, markup, keys)`). Leave out `keys` when it answers no horizontal keys: `direction` is then skipped.
 - `parts` with `spec.parts`: each exported part but the root, by name, rendered inside the root as a consumer writes it (`RatingStar: (root, part) => …`), spreading `root` on the root and `part` on the part. Each must forward `data-analytics-id`, `className` and `ref` to an element with a `data-slot`, a test id derived from the root's, and classes of its own.
