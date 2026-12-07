@@ -191,7 +191,7 @@ const TableRowInner = <T extends RowData>({
                 />
               )),
           )}
-          {!stretch && <Td pinned={false} aria-hidden />}
+          {!stretch && <Td pinned={false} lastRow={isLastRow} aria-hidden />}
         </Tr>
         {expandingEnabled && <TableRowExpanded row={row} lastRow={isLastRowExpanded} />}
       </>
@@ -257,6 +257,7 @@ const TableRowInner = <T extends RowData>({
         {!stretch && (
           <Td
             pinned={false}
+            lastRow={isLastRow}
             aria-hidden
             className={cn(
               dropIndicator && DROP_INDICATOR_BASE,
