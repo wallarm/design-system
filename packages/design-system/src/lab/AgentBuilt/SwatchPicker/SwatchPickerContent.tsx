@@ -19,3 +19,4 @@ export function SwatchPickerContent({ className, ...props }: SwatchPickerContent
     </Portal>
   );
 }
+SwatchPickerContent.displayName = 'SwatchPickerContent';

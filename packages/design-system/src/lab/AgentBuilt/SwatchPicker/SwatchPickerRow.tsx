@@ -12,3 +12,4 @@ export function SwatchPickerRow({ className, ...props }: SwatchPickerRowProps) {
     <SwatchPickerParts.Row data-testid={testId} {...props} className={cn(rowClasses, className)} />
   );
 }
+SwatchPickerRow.displayName = 'SwatchPickerRow';

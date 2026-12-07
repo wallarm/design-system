@@ -28,10 +28,13 @@ const ROWS: BadgeColor[][] = [
   ['violet', 'pink'],
 ];
 
-const Picker = (props: Partial<SwatchPickerProps>) => (
+const Picker = ({
+  trigger,
+  ...props
+}: Partial<SwatchPickerProps> & { trigger?: Record<string, string> }) => (
   <SwatchPicker {...props}>
     <SwatchPickerLabel>Label color</SwatchPickerLabel>
-    <SwatchPickerTrigger />
+    <SwatchPickerTrigger {...trigger} />
     <SwatchPickerContent>
       {ROWS.map(row => (
         <SwatchPickerRow key={row[0]} value={row[0] ?? ''}>
@@ -56,7 +59,18 @@ const open = async () => {
 describe('SwatchPicker', () => {
   it.each([false, true])('passes checkComponent (open: %s)', async defaultOpen => {
     const report = await checkComponent(
-      extra => root(render(<Picker defaultValue='green' defaultOpen={defaultOpen} {...extra} />)),
+      // Root props stay on the group; analytics go on the trigger, the control people press.
+      ({ 'data-testid': testId, ...extra }) =>
+        root(
+          render(
+            <Picker
+              defaultValue='green'
+              defaultOpen={defaultOpen}
+              data-testid={testId}
+              trigger={extra}
+            />,
+          ),
+        ),
       {
         name: 'SwatchPicker',
         act,
@@ -137,6 +151,15 @@ describe('SwatchPicker', () => {
     render(<Picker defaultValue='green' defaultOpen />);
     await act(() => settle());
     await act(() => checkPattern(screen.getByRole('grid'), 'grid', { act }));
+  });
+
+  it('keeps root props on the root and trigger props on the trigger', () => {
+    const view = render(
+      <Picker data-testid='picker' title='Root' trigger={{ title: 'Trigger' }} />,
+    );
+    expect(root(view).getAttribute('title')).toBe('Root');
+    expect(trigger().getAttribute('title')).toBe('Trigger');
+    expect(trigger().getAttribute('data-testid')).toBe('picker--trigger');
   });
 
   it('names the trigger by the picker and the chosen color', () => {
