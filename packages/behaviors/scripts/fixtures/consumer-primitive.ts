@@ -6,6 +6,7 @@
 import type { ComponentProps } from 'react';
 import {
   type ChangeDetails,
+  type ChangeSource,
   createChange,
   createRovingFocus,
   definePrimitive,
@@ -105,3 +106,20 @@ export const starProps = (testId?: string): ComponentProps<typeof RatingParts.St
 // A slot's `press` may have no event, so the kernel's callbacks take `undefined` too.
 export const select = (ctx: { options(): unknown }, value: string, event?: Event): boolean =>
   dispatch(ctx, 'onSelect', value, { reason: 'item-press', event });
+
+/** A caller's details declared as an interface, forwarded whole to `change`. */
+export interface ForwardedChange {
+  reason: 'imperative';
+  event?: Event | undefined;
+  source?: ChangeSource | undefined;
+}
+
+export const forwarding = definePrimitive({
+  name: 'forwarding',
+  state: (_options: { value?: number }) => ({ value: 0 }),
+  api: ctx => {
+    const change = createChange(ctx);
+    return { set: (value: number, details: ForwardedChange) => change('value', value, details) };
+  },
+  slots: { root: {} },
+});

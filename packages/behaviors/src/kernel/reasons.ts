@@ -18,7 +18,8 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   // Ours: a token input's cut is the `cut` event, or the `deleteByCut` beforeinput (upstream: the first).
   cut: ['ClipboardEvent', 'InputEvent'],
   'content-commit': ['MouseEvent', 'KeyboardEvent', 'SubmitEvent'],
-  'context-menu': ['MouseEvent'],
+  // Ours: Shift+F10 or the menu key on a context trigger too.
+  'context-menu': ['MouseEvent', 'KeyboardEvent'],
   'decrement-press': ['MouseEvent'],
   'delete-key': ['KeyboardEvent'],
   disabled: [],

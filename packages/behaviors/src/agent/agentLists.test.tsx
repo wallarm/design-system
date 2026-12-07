@@ -766,15 +766,13 @@ describe('agent act on a popup', () => {
     render(<Columns onCheckedChange={onCheckedChange} />);
     const [menu] = agent.snapshot().filter(component => component.component === 'menu');
     const closed = await agent.act({
-      steps: [
-        { ref: menu?.ref ?? '', action: 'setChecked', args: [{ value: 'email', checked: true }] },
-      ],
+      steps: [{ ref: menu?.ref ?? '', action: 'setChecked', args: ['email', true] }],
     });
     expect(closed.error?.message).toMatch(/Open it first/);
     const outcome = await agent.act({
       steps: [
         { ref: menu?.ref ?? '', action: 'setOpen', args: [true] },
-        { ref: menu?.ref ?? '', action: 'setChecked', args: [{ value: 'email', checked: true }] },
+        { ref: menu?.ref ?? '', action: 'setChecked', args: ['email', true] },
       ],
     });
     expect(outcome.ok).toBe(true);

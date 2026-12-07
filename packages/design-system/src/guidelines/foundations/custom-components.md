@@ -33,7 +33,7 @@ Recipes by role, from `@wallarm-org/design-system/recipes`. Colors, radius, spac
 | Multi-line field | `inputRecipe` with `textareaPaddingRecipe` and `textareaHeightRecipe` | `inputRecipe` alone |
 | Label, help and error | `fieldRecipe`, `fieldLabelClasses`, `fieldDescriptionClasses`, `fieldErrorClasses`, `fieldLegendClasses`, `fieldActionClasses` | plain text classes |
 | Tooltip bubble | `tooltipRecipe` | `surfaceClasses` |
-| Dialog or drawer | `drawerPanelRecipe`, `dialogPanelClasses`, `backdropClasses` | a fixed `div` with your own shadow |
+| Dialog or drawer | `drawerPanelRecipe`, `dialogPanelClasses`, `backdropClasses`, and on the positioner `drawerPositionerRecipe` with `dialogPositionerClasses`, which lift the panel above the backdrop | a fixed `div` with your own shadow or z-index |
 | Scrollbar | `scrollbarRecipe`, `scrollbarThumbRecipe` | browser scrollbar styling |
 | Tabs, segments, tree rows | `tabsTriggerRecipe`, `segmentedControlRecipe`, `segmentedControlItemClasses`, `segmentedControlIndicatorClasses`, `treeRowRecipe` | menu rows |
 | Small pieces | `separatorRecipe`, `kbdRecipe`, `skeletonRecipe`, `tagRecipe`, `badgeRecipe`, `cardRecipe` | copies |
