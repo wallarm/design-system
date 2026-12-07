@@ -16,7 +16,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/DateInput',
+  title: 'Behaviors/Primitives/DateInput',
   component: DateInputRoot,
   parameters: {
     layout: 'centered',

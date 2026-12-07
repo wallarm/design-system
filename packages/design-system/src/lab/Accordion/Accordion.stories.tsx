@@ -20,7 +20,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Accordion',
+  title: 'Behaviors/Components/Accordion',
   component: Accordion,
   subcomponents: { AccordionItem, AccordionTrigger, AccordionActions, AccordionContent },
   parameters: {

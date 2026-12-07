@@ -9,7 +9,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/FileInput',
+  title: 'Behaviors/Primitives/FileInput',
   component: FileInputRoot,
   parameters: {
     layout: 'centered',

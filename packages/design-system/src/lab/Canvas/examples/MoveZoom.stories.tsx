@@ -7,7 +7,7 @@ import { buttonClass, moveBoardClass } from './classes';
 import { Canvas, CanvasAction, CanvasShape, CanvasSurface } from './moveZoom.primitive';
 
 const meta = {
-  title: 'Behaviors Lab/Canvas/MoveZoom',
+  title: 'Behaviors/Canvas/MoveZoom',
   component: Canvas,
   parameters: {
     layout: 'centered',

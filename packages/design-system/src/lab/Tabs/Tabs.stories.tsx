@@ -28,7 +28,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Tabs',
+  title: 'Behaviors/Components/Tabs',
   component: Tabs,
   subcomponents: { TabsList, TabsTrigger, TabsContent, TabsSeparator, TabsButton, TabsLineActions },
   parameters: {

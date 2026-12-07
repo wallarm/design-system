@@ -6,7 +6,7 @@ import { RESPONSE_AFTER, RESPONSE_BEFORE, TRAFFIC_AFTER, TRAFFIC_BEFORE } from '
 import { ImageCompare, ImageCompareAfter, ImageCompareBefore, ImageCompareHandle } from './index';
 
 const meta = {
-  title: 'Behaviors/Lab/Agent-built/ImageCompare',
+  title: 'Behaviors/Agent-built/ImageCompare',
   component: ImageCompare,
   parameters: {
     layout: 'padded',

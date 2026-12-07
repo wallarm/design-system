@@ -13,7 +13,7 @@ import {
 } from './index';
 
 const meta = {
-  title: 'Behaviors/Lab/Agent-built/ReorderTree',
+  title: 'Behaviors/Agent-built/ReorderTree',
   component: ReorderTree,
   parameters: {
     layout: 'padded',

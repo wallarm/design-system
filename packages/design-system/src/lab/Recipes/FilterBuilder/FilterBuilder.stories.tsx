@@ -24,7 +24,7 @@ import {
 } from './index';
 
 const meta = {
-  title: 'Behaviors Lab/Recipes/FilterBuilder',
+  title: 'Behaviors/Recipes/FilterBuilder',
   parameters: {
     layout: 'padded',
     docs: {

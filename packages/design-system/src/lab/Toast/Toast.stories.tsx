@@ -37,7 +37,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Toast',
+  title: 'Behaviors/Components/Toast',
   component: Toaster,
   parameters: {
     layout: 'centered',

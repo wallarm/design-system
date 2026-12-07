@@ -5,7 +5,7 @@ import { useStickToBottom } from '@wallarm-org/behaviors/react';
 import { buttonBaseRecipe, buttonRecipe, cn } from '../../recipes';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/StickToBottom',
+  title: 'Behaviors/Primitives/StickToBottom',
   parameters: {
     docs: {
       description: {

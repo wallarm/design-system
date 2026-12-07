@@ -12,7 +12,7 @@ import {
 import { LANDSCAPE } from '../../components/ImageCropper/stories/fixtures';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/ImageCropper',
+  title: 'Behaviors/Primitives/ImageCropper',
   component: ImageCropperRoot,
   parameters: {
     docs: {

@@ -54,7 +54,7 @@ const renderReadOnlyRow = (file: File) => (
 );
 
 const meta = {
-  title: 'Behaviors Lab/Components/FileUpload',
+  title: 'Behaviors/Components/FileUpload',
   component: FileUpload,
   parameters: {
     layout: 'centered',

@@ -13,7 +13,7 @@ import {
 } from './resizeWindows.primitive';
 
 const meta = {
-  title: 'Behaviors Lab/Canvas/ResizeWindows',
+  title: 'Behaviors/Canvas/ResizeWindows',
   component: Desktop,
   parameters: {
     layout: 'centered',

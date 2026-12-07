@@ -26,7 +26,7 @@ import {
 } from '../../recipes';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/TriggerMenu',
+  title: 'Behaviors/Primitives/TriggerMenu',
   component: TriggerMenuRoot,
   parameters: {
     layout: 'centered',

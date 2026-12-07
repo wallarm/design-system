@@ -38,7 +38,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Stepper',
+  title: 'Behaviors/Components/Stepper',
   component: Stepper,
   subcomponents: {
     StepperList,

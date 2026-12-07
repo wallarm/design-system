@@ -23,7 +23,7 @@ import {
 } from './connectPatch.primitive';
 
 const meta = {
-  title: 'Behaviors Lab/Canvas/ConnectPatch',
+  title: 'Behaviors/Canvas/ConnectPatch',
   component: Bay,
   parameters: {
     layout: 'centered',

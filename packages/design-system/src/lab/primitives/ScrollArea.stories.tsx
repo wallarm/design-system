@@ -10,7 +10,7 @@ import {
 import { cn } from '../../utils/cn';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/ScrollArea',
+  title: 'Behaviors/Primitives/ScrollArea',
   component: ScrollAreaRoot,
   parameters: {
     layout: 'centered',

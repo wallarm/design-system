@@ -60,7 +60,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Drawer',
+  title: 'Behaviors/Components/Drawer',
   component: Drawer,
   subcomponents: {
     DrawerTrigger,

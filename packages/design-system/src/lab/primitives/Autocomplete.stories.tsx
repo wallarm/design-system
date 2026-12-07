@@ -21,7 +21,7 @@ import {
 } from '../../recipes';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Autocomplete',
+  title: 'Behaviors/Primitives/Autocomplete',
   component: AutocompleteRoot,
   parameters: {
     layout: 'centered',

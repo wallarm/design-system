@@ -4,7 +4,7 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { bindAvoidKeyboard } from '@wallarm-org/behaviors';
 
 const meta = {
-  title: 'Behaviors Lab/Canvas/ViewportAvoidKeyboard',
+  title: 'Behaviors/Canvas/ViewportAvoidKeyboard',
   parameters: {
     layout: 'centered',
     docs: {

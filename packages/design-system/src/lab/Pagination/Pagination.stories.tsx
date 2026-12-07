@@ -22,7 +22,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Pagination',
+  title: 'Behaviors/Components/Pagination',
   component: Pagination,
   subcomponents: {
     PaginationPageSize,

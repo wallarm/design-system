@@ -10,7 +10,7 @@ import {
 } from './index';
 
 const meta = {
-  title: 'Behaviors Lab/Recipes/RuleTable',
+  title: 'Behaviors/Recipes/RuleTable',
   parameters: {
     layout: 'padded',
     docs: {

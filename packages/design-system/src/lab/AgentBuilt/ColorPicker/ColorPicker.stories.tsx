@@ -12,7 +12,7 @@ import {
 } from './index';
 
 const meta = {
-  title: 'Behaviors/Lab/Agent-built/ColorPicker',
+  title: 'Behaviors/Agent-built/ColorPicker',
   component: ColorPicker,
   parameters: {
     layout: 'padded',

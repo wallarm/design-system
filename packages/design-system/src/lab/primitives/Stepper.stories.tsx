@@ -12,7 +12,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Stepper',
+  title: 'Behaviors/Primitives/Stepper',
   component: StepperRoot,
   parameters: {
     docs: {

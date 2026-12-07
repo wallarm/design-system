@@ -10,7 +10,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Pagination',
+  title: 'Behaviors/Primitives/Pagination',
   component: PaginationRoot,
   parameters: {
     docs: {

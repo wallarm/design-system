@@ -4,7 +4,7 @@ import { Copy, Download, Share } from '../../../icons';
 import { SpeedDial, SpeedDialAction, SpeedDialActions, SpeedDialTrigger } from './index';
 
 const meta = {
-  title: 'Behaviors/Lab/Agent-built/SpeedDial',
+  title: 'Behaviors/Agent-built/SpeedDial',
   component: SpeedDial,
   parameters: {
     layout: 'padded',

@@ -11,7 +11,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/ToggleGroup',
+  title: 'Behaviors/Components/ToggleGroup',
   component: ToggleGroup,
   subcomponents: { ToggleGroupItem },
   parameters: {

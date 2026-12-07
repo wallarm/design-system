@@ -8,7 +8,7 @@ import { Frame, FrameBox, FrameHandle } from './resize.primitive';
 import { Marks, MarksAdd, MarksDrawing, MarksItem, MarksStage } from './resizeDraw.primitive';
 
 const meta = {
-  title: 'Behaviors Lab/Canvas/Resize',
+  title: 'Behaviors/Canvas/Resize',
   component: Frame,
   parameters: {
     layout: 'centered',

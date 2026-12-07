@@ -24,7 +24,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Tooltip',
+  title: 'Behaviors/Components/Tooltip',
   component: Tooltip,
   subcomponents: { TooltipContent, TooltipTrigger },
   parameters: {

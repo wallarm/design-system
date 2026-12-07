@@ -6,7 +6,7 @@ import { lassoClass, lassoItemClass, lassoSurfaceClass } from './classes';
 import { Shapes, ShapesItem, ShapesLasso } from './lasso.primitive';
 
 const meta = {
-  title: 'Behaviors Lab/Canvas/Lasso',
+  title: 'Behaviors/Canvas/Lasso',
   component: Shapes,
   parameters: {
     layout: 'centered',

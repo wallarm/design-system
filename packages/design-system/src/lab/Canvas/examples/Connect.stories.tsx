@@ -19,7 +19,7 @@ import {
 } from './connect.primitive';
 
 const meta = {
-  title: 'Behaviors Lab/Canvas/Connect',
+  title: 'Behaviors/Canvas/Connect',
   component: Flow,
   parameters: {
     layout: 'centered',

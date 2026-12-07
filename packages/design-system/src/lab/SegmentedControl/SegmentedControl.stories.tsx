@@ -32,7 +32,7 @@ const DESCRIPTION = [
 const onShowMore = fn().mockName('onShowMore');
 
 const meta = {
-  title: 'Behaviors Lab/Components/SegmentedControl',
+  title: 'Behaviors/Components/SegmentedControl',
   component: SegmentedControl,
   subcomponents: { SegmentedControlItem, SegmentedControlSeparator, SegmentedControlButton },
   parameters: {

@@ -10,7 +10,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Tree',
+  title: 'Behaviors/Primitives/Tree',
   component: TreeRoot,
   parameters: {
     docs: {

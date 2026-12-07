@@ -12,7 +12,7 @@ import {
 } from './index';
 
 const meta = {
-  title: 'Behaviors/Lab/Agent-built/Carousel',
+  title: 'Behaviors/Agent-built/Carousel',
   component: Carousel,
   parameters: {
     layout: 'padded',

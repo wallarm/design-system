@@ -14,7 +14,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Progress',
+  title: 'Behaviors/Components/Progress',
   component: Progress,
   parameters: {
     layout: 'centered',

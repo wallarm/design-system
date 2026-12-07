@@ -14,7 +14,7 @@ import {
 } from './viewportPoints.primitive';
 
 const meta = {
-  title: 'Behaviors Lab/Canvas/ViewportPoints',
+  title: 'Behaviors/Canvas/ViewportPoints',
   component: Dots,
   parameters: {
     layout: 'centered',

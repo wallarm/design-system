@@ -7,7 +7,7 @@ import { resizeHandleClass, resizeStageClass } from './classes';
 import { Video, VideoBox, VideoHandle } from './resizeRatio.primitive';
 
 const meta = {
-  title: 'Behaviors Lab/Canvas/ResizeRatio',
+  title: 'Behaviors/Canvas/ResizeRatio',
   component: Video,
   parameters: {
     layout: 'centered',

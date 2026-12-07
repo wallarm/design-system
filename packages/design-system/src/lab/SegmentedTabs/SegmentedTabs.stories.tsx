@@ -27,7 +27,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/SegmentedTabs',
+  title: 'Behaviors/Components/SegmentedTabs',
   component: SegmentedTabs,
   subcomponents: {
     SegmentedTabsList,

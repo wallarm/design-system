@@ -10,7 +10,7 @@ import {
 } from './index';
 
 const meta = {
-  title: 'Behaviors/Lab/Agent-built/KanbanBoard',
+  title: 'Behaviors/Agent-built/KanbanBoard',
   component: KanbanBoard,
   parameters: {
     layout: 'padded',

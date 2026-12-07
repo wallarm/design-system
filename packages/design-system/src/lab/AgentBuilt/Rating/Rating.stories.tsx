@@ -3,7 +3,7 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Rating, RatingStar } from './index';
 
 const meta = {
-  title: 'Behaviors/Lab/Agent-built/Rating',
+  title: 'Behaviors/Agent-built/Rating',
   component: Rating,
   parameters: {
     layout: 'padded',

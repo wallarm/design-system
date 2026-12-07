@@ -39,7 +39,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Listbox',
+  title: 'Behaviors/Components/Listbox',
   component: Listbox,
   subcomponents: {
     ListboxItem,

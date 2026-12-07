@@ -14,7 +14,7 @@ import {
 } from './viewportFit.primitive';
 
 const meta = {
-  title: 'Behaviors Lab/Canvas/ViewportFit',
+  title: 'Behaviors/Canvas/ViewportFit',
   component: SightsMap,
   parameters: {
     layout: 'centered',

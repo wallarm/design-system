@@ -64,7 +64,7 @@ const toDs = ({
 const { error: dsErrorArgType, ...dsArgTypes } = ArkStories.default.argTypes;
 
 const meta = {
-  title: 'Behaviors Lab/Components/OTPInput',
+  title: 'Behaviors/Components/OTPInput',
   component: OTPInput,
   parameters: {
     layout: 'centered',

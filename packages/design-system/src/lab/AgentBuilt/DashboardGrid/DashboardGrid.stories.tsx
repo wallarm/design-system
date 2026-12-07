@@ -10,7 +10,7 @@ import {
 } from './index';
 
 const meta = {
-  title: 'Behaviors/Lab/Agent-built/DashboardGrid',
+  title: 'Behaviors/Agent-built/DashboardGrid',
   component: DashboardGrid,
   parameters: {
     layout: 'padded',

@@ -11,7 +11,7 @@ import {
 } from './viewportFind.primitive';
 
 const meta = {
-  title: 'Behaviors Lab/Canvas/ViewportFind',
+  title: 'Behaviors/Canvas/ViewportFind',
   component: FindMap,
   parameters: {
     layout: 'centered',

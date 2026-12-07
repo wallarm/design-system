@@ -10,7 +10,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Toast',
+  title: 'Behaviors/Primitives/Toast',
   component: ToastRegion,
   parameters: {
     layout: 'centered',

@@ -13,7 +13,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/DateRangeInput',
+  title: 'Behaviors/Components/DateRangeInput',
   component: DateRangeInput,
   parameters: {
     layout: 'centered',

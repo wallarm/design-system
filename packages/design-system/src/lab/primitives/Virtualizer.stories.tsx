@@ -3,7 +3,7 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { useVirtualizer } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Virtualizer',
+  title: 'Behaviors/Primitives/Virtualizer',
   parameters: {
     docs: {
       description: {

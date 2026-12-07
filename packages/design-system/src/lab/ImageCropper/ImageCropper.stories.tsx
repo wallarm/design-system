@@ -30,7 +30,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/ImageCropper',
+  title: 'Behaviors/Components/ImageCropper',
   component: ImageCropper,
   subcomponents: {
     ImageCropperViewport,

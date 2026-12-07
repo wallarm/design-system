@@ -42,7 +42,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Field',
+  title: 'Behaviors/Components/Field',
   component: Field,
   subcomponents: {
     FieldAction,

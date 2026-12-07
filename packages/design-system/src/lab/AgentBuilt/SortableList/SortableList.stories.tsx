@@ -8,7 +8,7 @@ import {
 } from './index';
 
 const meta = {
-  title: 'Behaviors/Lab/Agent-built/SortableList',
+  title: 'Behaviors/Agent-built/SortableList',
   component: SortableList,
   parameters: {
     layout: 'padded',

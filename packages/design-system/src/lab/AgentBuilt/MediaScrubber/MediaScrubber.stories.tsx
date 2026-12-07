@@ -11,7 +11,7 @@ import {
 } from './index';
 
 const meta = {
-  title: 'Behaviors/Lab/Agent-built/MediaScrubber',
+  title: 'Behaviors/Agent-built/MediaScrubber',
   component: MediaScrubber,
   parameters: {
     layout: 'padded',

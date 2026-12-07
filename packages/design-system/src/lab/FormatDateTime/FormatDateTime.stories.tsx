@@ -12,7 +12,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/FormatDateTime',
+  title: 'Behaviors/Components/FormatDateTime',
   component: FormatDateTime,
   parameters: {
     layout: 'centered',

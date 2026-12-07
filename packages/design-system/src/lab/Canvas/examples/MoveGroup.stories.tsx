@@ -8,7 +8,7 @@ import { moveBoardClass, moveItemClass } from './classes';
 import { Notes, NotesNote, titles } from './moveGroup.primitive';
 
 const meta = {
-  title: 'Behaviors Lab/Canvas/MoveGroup',
+  title: 'Behaviors/Canvas/MoveGroup',
   component: Notes,
   parameters: {
     layout: 'centered',

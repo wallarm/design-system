@@ -13,7 +13,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Toolbar',
+  title: 'Behaviors/Components/Toolbar',
   component: Toolbar,
   subcomponents: { ToolbarItem, ToolbarSeparator },
   parameters: {

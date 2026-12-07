@@ -18,7 +18,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Select',
+  title: 'Behaviors/Primitives/Select',
   component: SelectRoot,
   parameters: {
     layout: 'centered',

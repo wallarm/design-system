@@ -153,7 +153,7 @@ the step (the X's, the OverflowTooltips) get no cascaded test id: their content 
 
 ## Stories
 
-`Behaviors Lab/Components/Tour`: Basic, Placement, BeaconTriggered, WaitForInteraction,
+`Behaviors/Components/Tour`: Basic, Placement, BeaconTriggered, WaitForInteraction,
 WaitForInput (the DS half renders only after "Show the Ark story": two tours never share a page,
 R164), plus lab-only TallPage (scroll, O5), MissingTarget (3 s `not-found`) and OutsidePress
 (`closeOnInteractOutside` true). BeaconTriggered starts on mount (`defaultOpen`): the beacon is

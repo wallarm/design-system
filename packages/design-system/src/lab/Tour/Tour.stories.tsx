@@ -25,7 +25,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Tour',
+  title: 'Behaviors/Components/Tour',
   component: Tour,
   parameters: {
     layout: 'centered',

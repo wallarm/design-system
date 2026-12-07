@@ -16,7 +16,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Tour',
+  title: 'Behaviors/Primitives/Tour',
   component: TourRoot,
   parameters: {
     layout: 'centered',

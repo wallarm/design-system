@@ -96,5 +96,5 @@ view without freezing it. Cost if wrong: a controlled `month` with a derived-sta
 `FilterInputDateValueMenu.test.tsx`: DS `__tests__/dateValueMenuUtils.test.ts` on the lab utils
 (plus `2026-02-30` → `2026-03-01` under `TZ=America/New_York`), `useDateRange`, recon `consumers.md`
 §1.6 items 1–7 as jsdom rows, the `FilterInput.test.tsx:300-317` focus analogue, the hand-off veto,
-and the DS `index.ts` value names. Story: `Behaviors Lab/Components/FilterInputDateValueMenu`
+and the DS `index.ts` value names. Story: `Behaviors/Components/FilterInputDateValueMenu`
 (`Single`, `Range`; starts closed).

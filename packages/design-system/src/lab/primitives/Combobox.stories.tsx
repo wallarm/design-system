@@ -37,7 +37,7 @@ import {
 } from '../../recipes';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Combobox',
+  title: 'Behaviors/Primitives/Combobox',
   component: ComboboxRoot,
   parameters: {
     layout: 'centered',

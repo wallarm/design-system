@@ -63,7 +63,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/Dialog',
+  title: 'Behaviors/Components/Dialog',
   component: Dialog,
   subcomponents: {
     DialogTrigger,

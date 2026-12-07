@@ -31,7 +31,7 @@ describe('parseCompositions', () => {
     expect(code).toContain('export const AttackLog = () => {');
     for (const c of compositions)
       for (const text of [c.code, ...c.files.map(f => f.code)]) {
-        expect(text).not.toMatch(/from '\.\.|StoryFn|\bmeta\b|storybook|Behaviors Lab/);
+        expect(text).not.toMatch(/from '\.\.|StoryFn|\bmeta\b|storybook|Behaviors\//);
       }
   });
 

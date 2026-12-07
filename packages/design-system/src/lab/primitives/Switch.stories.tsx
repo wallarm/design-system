@@ -10,7 +10,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 
 const meta = {
-  title: 'Behaviors Lab/Primitives/Switch',
+  title: 'Behaviors/Primitives/Switch',
   component: SwitchRoot,
   parameters: {
     docs: {

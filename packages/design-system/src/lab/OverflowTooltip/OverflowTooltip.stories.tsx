@@ -12,7 +12,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/OverflowTooltip',
+  title: 'Behaviors/Components/OverflowTooltip',
   component: OverflowTooltip,
   subcomponents: { OverflowTooltipTrigger, OverflowTooltipContent },
   parameters: {

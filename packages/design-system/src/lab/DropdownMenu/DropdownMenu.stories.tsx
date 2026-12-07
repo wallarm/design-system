@@ -38,7 +38,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors Lab/Components/DropdownMenu',
+  title: 'Behaviors/Components/DropdownMenu',
   component: DropdownMenu,
   subcomponents: {
     DropdownMenuContent,
