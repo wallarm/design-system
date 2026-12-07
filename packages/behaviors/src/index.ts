@@ -420,6 +420,7 @@ export type {
   ChangeSource,
   CommitDetails,
   Focus,
+  ForwardableOptions,
   ListHighlightDetails,
   OptionSchema,
   PrimitiveContext,

@@ -114,6 +114,8 @@ warning). It keys UI SDK's way, not today's (R87): one tab stop, Up / Down / Hom
 Left, `*` and typeahead over `visibleTreeRows(items, expanded)`, mounted or not; Enter and Space
 activate. No page keys (UI SDK's tree has none). Collapsed children unmount, there is no `group`
 slot, and the check cascade runs over the data. A disabled row still takes focus, as in UI SDK.
+With `TreeViewCheckbox` rows it's an APG checkbox tree: Space checks the row, the treeitem carries
+`aria-checked`, and the checkbox and toggle are `aria-hidden` with no tab stop.
 
 **The `virtual` prop**, in flat mode with no children, renders only the rows in view, each its
 item's label:

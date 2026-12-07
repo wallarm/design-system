@@ -15,7 +15,8 @@ export interface TreeViewCheckboxProps extends ComponentPropsWithRef<'div'>, Tes
 
 /**
  * The item's check box (`role="checkbox"`, a tab stop), drawn like components/Checkbox. A click or
- * Space checks the item; Enter goes on to its row.
+ * Space checks the item; Enter goes on to its row. In flat mode (`items`) it's `aria-hidden` with
+ * no tab stop: Space on the row checks it, and the treeitem carries `aria-checked`.
  */
 export const TreeViewCheckbox: FC<TreeViewCheckboxProps> = ({
   asChild,

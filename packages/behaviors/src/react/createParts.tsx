@@ -24,6 +24,7 @@ import { checkName } from '../kernel/nameCheck';
 import { slotAttrs } from '../kernel/slotAttrs';
 import type {
   Attrs,
+  ForwardableOptions,
   PropSpec,
   SlotDefinition,
   SlotEventContext,
@@ -76,7 +77,7 @@ export type Parts<O, E extends Record<string, PartSpec>, Slots = unknown, A = un
   >;
 };
 
-type RootOptions<O, E, A> = O & {
+type RootOptions<O, E, A> = ForwardableOptions<O> & {
   ids?: Ids<keyof E & string>;
   /** Drives this instance's api while it's mounted (`createController`). @experimental */
   controller?: A;

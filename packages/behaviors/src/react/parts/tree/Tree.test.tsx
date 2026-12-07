@@ -725,6 +725,64 @@ describe('Tree primitive', () => {
       expect(checkedOf('folder-2')).toBe('true');
     });
 
+    it('with checkboxes it stays one tab stop: Space checks, the treeitem carries aria-checked', async () => {
+      const small: TreeItemData[] = DATA.map(n => ({
+        value: n.value,
+        label: n.value,
+        children: n.children?.map(c => ({ value: c.value, label: c.value })),
+      }));
+      function Checked({ checks }: { checks: boolean }) {
+        const expanded = useTreeState(state => state.expanded) ?? [];
+        return visibleTreeRows(small, expanded).map(({ item: node }) => (
+          <Item key={node.value} value={node.value} data-testid={node.value}>
+            <Row>
+              {node.children && <Toggle data-testid={`${node.value}-toggle`} />}
+              {checks && <Checkbox data-testid={`${node.value}-check`} />}
+              {node.label}
+            </Row>
+          </Item>
+        ));
+      }
+      const onCheckedChange = rs.fn();
+      const view = render(
+        <Root
+          data-testid='tree'
+          aria-label='Files'
+          items={small}
+          defaultExpanded={['docs']}
+          onCheckedChange={onCheckedChange}
+        >
+          <Checked checks />
+        </Root>,
+      );
+      expect(item('guide-check')).not.toHaveAttribute('tabindex');
+      expect(item('guide-check')).toHaveAttribute('aria-hidden', 'true');
+      expect(item('docs-toggle')).toHaveAttribute('aria-hidden', 'true');
+      await keys('docs', '{ArrowDown} ');
+      expect(onCheckedChange).toHaveBeenLastCalledWith(
+        ['guide'],
+        expect.objectContaining({ reason: 'item-press' }),
+      );
+      expect(item('guide')).toHaveAttribute('aria-checked', 'true');
+      expect(item('docs')).toHaveAttribute('aria-checked', 'mixed');
+      expect(item('readme')).toHaveAttribute('aria-checked', 'false');
+      await userEvent.click(item('readme-check'));
+      expect(document.activeElement).toBe(item('readme'));
+      await userEvent.click(item('src-toggle'));
+      expect(document.activeElement).toBe(item('src'));
+      expect(item('src')).toHaveAttribute('aria-expanded', 'true');
+      expect(item('readme')).toHaveAttribute('aria-checked', 'true');
+      await keys('docs', '{Enter}');
+      expect(item('docs')).toHaveAttribute('aria-expanded', 'false');
+      await checkPattern(item('tree'), 'tree', { act });
+      view.rerender(
+        <Root data-testid='tree' aria-label='Files' items={small}>
+          <Checked checks={false} />
+        </Root>,
+      );
+      expect(item('docs')).not.toHaveAttribute('aria-checked');
+    });
+
     it('typeahead reaches an unmounted row', async () => {
       const onHighlight = rs.fn();
       render(<Flat onHighlight={onHighlight} />);

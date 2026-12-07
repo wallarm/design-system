@@ -13,7 +13,7 @@ import {
   dispatch,
   slotProps,
 } from '@wallarm-org/behaviors';
-import { createParts } from '@wallarm-org/behaviors/react';
+import { createParts, type SliderRoot, type TreeRoot } from '@wallarm-org/behaviors/react';
 
 export type RatingReason = 'item-press' | 'list-navigation';
 
@@ -101,6 +101,16 @@ export const RatingParts = createParts(rating, { root: 'div', star: 'button' });
 export const starProps = (testId?: string): ComponentProps<typeof RatingParts.Star> => ({
   value: '1',
   'data-testid': testId,
+});
+
+// A wrapper forwards its own optional props to a shipped root's options: they take `undefined`.
+export const sliderRootProps = (value?: number[]): ComponentProps<typeof SliderRoot> => ({
+  value,
+  onValueCommit: undefined,
+});
+export const treeRootProps = (checked?: string[]): ComponentProps<typeof TreeRoot> => ({
+  checked,
+  defaultExpanded: undefined,
 });
 
 // A slot's `press` may have no event, so the kernel's callbacks take `undefined` too.

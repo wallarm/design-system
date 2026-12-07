@@ -16,7 +16,7 @@ Recipes are the DS look as class strings: no Ark, no Zag, no markup.
 Setup:
 
 - The app stylesheet imports `tailwindcss`, `tw-animate-css` and `@wallarm-org/design-system/theme`, in that order. Import `@wallarm-org/behaviors/layer.css` before them.
-- The theme already scans the DS dist with `@source`, so every recipe class is generated. Classes you write yourself need your files scanned.
+- The theme scans the DS dist with `@source`, so recipe classes are generated. Your own classes need your files scanned.
 - A library package ships its own `styles.css` with `@source "./"`, and the app imports it.
 - A Module Federation remote takes its classes from the host's stylesheet. A class the host never saw needs `@source inline(...)` in the host.
 - **Never** build a class name from parts (`` `h-${size}` ``). Tailwind only finds literal strings.
@@ -35,6 +35,7 @@ Recipes by role, from `@wallarm-org/design-system/recipes`. Colors, radius, spac
 | Tooltip bubble | `tooltipRecipe` | `surfaceClasses` |
 | Dialog or drawer | `drawerPanelRecipe`, `dialogPanelClasses`, `backdropClasses`, and on the positioner `drawerPositionerRecipe` with `dialogPositionerClasses`, which lift the panel above the backdrop | a fixed `div` with your own shadow or z-index |
 | Slider or seek bar | `sliderTrackClasses`, `sliderRangeClasses`, `sliderThumbClasses` on the `role="slider"` thumb, plus your positioning | a `bg-bg-primary` rail |
+| Check box | `checkboxClasses` (by `data-state`) around `Check` or `Minus` | your own border and fill |
 | Scrollbar | `scrollbarRecipe`, `scrollbarThumbRecipe` | browser scrollbar styling |
 | Tabs, segments, tree rows | `tabsTriggerRecipe`, `segmentedControlRecipe`, `segmentedControlItemClasses`, `segmentedControlIndicatorClasses`, `treeRowRecipe` | menu rows |
 | Small pieces | `separatorRecipe`, `kbdRecipe`, `skeletonRecipe`, `tagRecipe`, `badgeRecipe`, `cardRecipe` | copies |
@@ -54,14 +55,14 @@ Recipes by role, from `@wallarm-org/design-system/recipes`. Colors, radius, spac
   - Recipes style state through attributes, so put them on the element the recipe styles: `data-state` (`open`, `closed`, `checked`), `data-side`, `data-highlighted`, `data-disabled`, `data-invalid` or `aria-invalid`, `data-selected`, `data-placeholder`, `data-orientation`, `data-focus-visible`.
   - Buttons style a native `disabled`, inputs `disabled` with `aria-disabled`, menu rows `data-disabled`.
   - An `aria-disabled` button needs its own classes: `aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:before:hidden`, and `aria-disabled:bg-transparent!` when `ghost`.
-  - Behaviors parts set these already. Set them yourself only on markup you own.
+  - Behaviors parts set these. Set them only on markup you own.
   - `data-slot` is a CSS hook. Tests locate elements by `data-testid`.
 - Contrast:
   - Text needs 4.5:1, or 3:1 when large.
   - Edges, focus rings and state fills need 3:1 against what is next to them.
   - On a pressable control, `text-icon-warning`, `-success` and `-brand` fall under 3:1 on hover. Use `text-text-warning`, or `text-icon-secondary` with a shape or word.
   - A state reads on its own: selected, invalid or disabled never relies on color alone.
-  - jsdom can't measure contrast. Check it in a browser.
+  - Check contrast in a browser; jsdom can't.
 - Don'ts:
   - **Never** use `dark:`. Tokens switch with the theme.
   - **Never** use inline styles, except geometry a behavior measures (position, size).
