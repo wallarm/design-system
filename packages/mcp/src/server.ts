@@ -459,7 +459,7 @@ export async function createServer(options: ServerOptions): Promise<McpServer> {
       'check_component',
       {
         description:
-          'Use when a component built on behaviors is written — returns the checklist (names, test ids, analytics, conventions, ARIA pattern, server, right to left), a `checkComponent` test for it and the command to run in your repo. It runs nothing; run the command yourself.',
+          'Use when a component built on behaviors is written — returns the checklist (names, test ids, analytics, conventions, ARIA pattern, server, right to left, compound parts), a `checkComponent` test for it and the command to run in your repo. It runs nothing; run the command yourself.',
         inputSchema: {
           path: z
             .string()
