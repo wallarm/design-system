@@ -16,6 +16,19 @@ afterEach(() => {
 });
 
 describe('createDragPreview', () => {
+  test('the copy fills its box wherever the source sat, like an event placed absolutely', () => {
+    const source = document.createElement('div');
+    source.style.position = 'absolute';
+    source.style.top = '40%';
+    document.body.append(source);
+    box(source, 10, 100);
+    const preview = createDragPreview();
+    preview.start(source, 30, 110);
+    const copy = preview.element?.firstElementChild?.firstElementChild as HTMLElement;
+    expect([copy.style.position, copy.style.top]).toEqual(['relative', 'auto']);
+    preview.stop();
+  });
+
   test('floats a hidden copy sized like the source that follows the pointer from its grab point', () => {
     const source = document.createElement('div');
     source.innerHTML =
@@ -75,10 +88,11 @@ describe('createDragPreview', () => {
     document.body.append(source, landed);
     box(source, 0, 0);
     box(landed, 0, 96);
-    let finish = (): void => undefined;
+    const flights: (() => void)[] = [];
+    const finish = () => flights.forEach(land => land());
     const animate = rs.fn(() => ({
       finished: new Promise<void>(resolve => {
-        finish = resolve;
+        flights.push(resolve);
       }),
     }));
     (HTMLElement.prototype as unknown as { animate: unknown }).animate = animate;
@@ -90,6 +104,11 @@ describe('createDragPreview', () => {
     await frame();
     expect(animate).toHaveBeenCalledWith(
       [{ transform: 'translate3d(0px, 75px, 0)' }, { transform: 'translate3d(0px, 96px, 0)' }],
+      expect.objectContaining({ duration: 120 }),
+    );
+    // Ours: an offset off the pointer or a scale in `className` settles as it lands.
+    expect(animate).toHaveBeenCalledWith(
+      { translate: 'none', scale: 'none' },
       expect.objectContaining({ duration: 120 }),
     );
     expect(document.querySelector('[data-drag-preview]')).not.toBeNull();

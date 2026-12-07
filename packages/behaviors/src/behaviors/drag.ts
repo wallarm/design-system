@@ -79,7 +79,8 @@ type BindDragOptions = {
  * document. With a `threshold`, the capture waits until the pointer passes
  * it. Moves arrive at most once per frame. A release after the pointer
  * moved past `dragThreshold` swallows the click it sends, so a drag never
- * presses what it ends on, like a link. Returns a cleanup that ends it
+ * presses what it ends on, like a link, and the browser's own drag of an image or a link under
+ * the press never starts. Returns a cleanup that ends it
  * without calling `onEnd`; call it when the component is destroyed. It
  * follows any button's press: check `event.button`, or use `createDragSession`.
  *
@@ -221,10 +222,14 @@ function bindDrag(el: HTMLElement, down: PointerEvent, options: BindDragOptions)
     end(pending.event, true);
   };
 
+  // Ours: an image or a link under the press would start the browser's own drag, whose
+  // pointercancel ends this one after its first move.
+  const onNativeDrag = (event: Event) => event.preventDefault();
   const listeners: [string, (event: PointerEvent) => void][] = [
     ['pointermove', onMove],
     ['pointerup', onUp],
     ['pointercancel', onCancel],
+    ['dragstart', onNativeDrag],
   ];
   // Listening on the document too covers pointers the element couldn't
   // capture, and the moves pointer lock sends to the locked element.
@@ -267,7 +272,9 @@ const isSecondary = (event: PointerEvent) =>
 
 /**
  * One drag at a time for a component: `if (drags.accepts(event)) drags.start(el, event, options)`,
- * with `bindDrag`'s options. `accepts` takes only the main button, and not a second finger or pen.
+ * with `bindDrag`'s options. `accepts` takes only the main button, and not a second finger or pen,
+ * a press whose default a handler already prevented, or the press of the running drag bubbling on:
+ * a resize handle inside a moved item starts its drag, and the item's handler is refused.
  * A drag cut short, like by the component going away, ends as canceled, so its draft goes back:
  * `createDragSession(cancel => ctx.onConnect(() => cancel))`.
  * @experimental

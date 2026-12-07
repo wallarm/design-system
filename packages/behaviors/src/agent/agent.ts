@@ -2381,10 +2381,12 @@ function createAgent(
       // Ours: whether a component holds a list is read from the value the agent sees, since a
       // select keeps its value as paths, a list even when it holds one.
       const seen = { ...state, ...entry.agent?.read?.(state as never, instance.api) };
+      // Ours: a component whose value is text, like a heatmap's day, can keep a `max` of its own.
       const numeric =
-        typeof state.min === 'number' ||
-        typeof state.max === 'number' ||
-        typeof state.value === 'number';
+        typeof state.value === 'number' ||
+        ((typeof state.min === 'number' || typeof state.max === 'number') &&
+          typeof state.value !== 'string' &&
+          entry.options?.value !== 'string');
       // A component whose values are text would hold a number as it is: a field
       // breaks on its next keystroke, and a radio group checks none of its radios.
       // Ours: a native field has no option schema, so being one of `textFields` says it holds text.
@@ -2861,6 +2863,8 @@ function createAgent(
       // A private value is compared with nothing a step sends, since the outcome
       // would say what it holds. One that unmounts in the step, like a to-do
       // that moves to another list, can't be read again, so it isn't a refusal.
+      // Ours: an action that answers `false` refused a value the bridge can't compare, like an object.
+      const said = result === false && !!goal && !isPlain(goal.value);
       const stays = () => {
         const state = instance.store.get() as Record<string, unknown>;
         return (
@@ -2868,9 +2872,9 @@ function createAgent(
           !entry.secret &&
           !!goal &&
           goal.key in state &&
-          isPlain(goal.value) &&
+          (said || isPlain(goal.value)) &&
           // Nothing compares with any value, like a clear with a file input's files.
-          (isEmpty(goal.value) || isPlain(state[goal.key])) &&
+          (said || isEmpty(goal.value) || isPlain(state[goal.key])) &&
           !differs(was, state[goal.key]) &&
           !sameValue(state[goal.key], goal.value)
         );
@@ -2878,7 +2882,7 @@ function createAgent(
       // A parent can take a controlled value after work of its own, like a
       // React action, so one that stays gets about a second before it didn't take.
       let tries = 0;
-      for (; tries < patience && stays() && !callerSignal?.aborted; tries++) {
+      for (; tries < patience && !said && stays() && !callerSignal?.aborted; tries++) {
         await frames();
       }
       // A late change renders after it takes, like a modal making the page

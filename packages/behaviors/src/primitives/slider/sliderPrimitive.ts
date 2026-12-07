@@ -36,7 +36,7 @@ export interface SliderCommitDetails extends CommitDetails<SliderReason> {
 
 /** @experimental */
 export interface SliderOptions {
-  /** One value per thumb, sorted. */
+  /** One value per thumb (`number[]`, even for one thumb), sorted. */
   value?: number[];
   /** Defaults to `[min]`, one thumb: one value per thumb, so two thumbs need two. */
   defaultValue?: number[];
@@ -53,7 +53,10 @@ export interface SliderOptions {
   max?: number;
   /** Values snap to it from `min`, half-way rounding up. Defaults to 1. */
   step?: number;
-  /** What Shift+Arrow and Page Up/Down move by. Defaults to 10 steps (as Ark). */
+  /**
+   * What Shift+Arrow and Page Up/Down move by, landing on its own grid from `min` (as Ark): 49
+   * Page Down is 40. Defaults to 10 steps.
+   */
   largeStep?: number;
   /** How many steps apart neighbouring thumbs stay; thumbs never cross. Defaults to 0. */
   minStepsBetweenThumbs?: number;
@@ -133,8 +136,9 @@ function paintVars(
  * the closest thumb (a tie to the higher one) and drags it; a thumb press drags it from where it
  * was grabbed; thumbs never cross. LTR only, like the DS. Position: `--slider-thumb-position`
  * on each thumb, `--slider-range-start`/`--slider-range-end` on the range, `--slider-marker-position`
- * on each marker, as percentages along the control. The root has no role: a named one takes
- * `role="group"`, and each thumb its own `aria-label`. Only the arrows along the orientation step
+ * on each marker, as percentages along the control. The root has no role: give a named one
+ * `role="group"` yourself, and each thumb its own `aria-label`. Each `SliderThumb` takes the
+ * `index` of its value, the first when it has none. Only the arrows along the orientation step
  * (as Ark), so `checkPattern(el, 'slider')` on a horizontal one takes
  * `exempt: ['ArrowUp should', 'ArrowDown should']`, and `checkComponent` no `keys` (LTR only).
  * @experimental
@@ -428,9 +432,9 @@ export const slider = definePrimitive({
     thumb: {
       role: 'slider',
       focus: 'tab-stop',
-      props: slotProps<{ index: number }>({ index: 'number' }),
+      props: slotProps<{ index?: number }>({ index: 'number' }),
       attrs: (state, view) => {
-        const index = view.props.index;
+        const index = view.props.index ?? 0;
         const value = state.value[index] ?? state.min;
         return {
           'aria-valuenow': value,
@@ -448,15 +452,15 @@ export const slider = definePrimitive({
         };
       },
       on: {
-        pointerdown: (event, ctx) => ctx.api.thumbPress(ctx.el, event, ctx.props.index),
-        keydown: (event, ctx) => ctx.api.keydown(event, ctx.props.index),
-        focus: (_event, ctx) => ctx.store.set({ focusedIndex: ctx.props.index }),
+        pointerdown: (event, ctx) => ctx.api.thumbPress(ctx.el, event, ctx.props.index ?? 0),
+        keydown: (event, ctx) => ctx.api.keydown(event, ctx.props.index ?? 0),
+        focus: (_event, ctx) => ctx.store.set({ focusedIndex: ctx.props.index ?? 0 }),
         blur: (_event, ctx) => ctx.store.set({ focusedIndex: null }),
       },
       // Painted in `bind`: the thumb moves without waiting for its render.
       bind: (el, ctx) => {
         const thumbs = ctx.api.thumbs;
-        const index = () => ctx.props.index;
+        const index = () => ctx.props.index ?? 0;
         const at = index();
         thumbs.set(at, el);
         const stop = paintVars(el, ctx.store, state => ({
@@ -493,10 +497,10 @@ export const slider = definePrimitive({
         })),
     },
     'hidden-input': {
-      props: slotProps<{ index: number }>({ index: 'number' }),
+      props: slotProps<{ index?: number }>({ index: 'number' }),
       attrs: (state, view) => ({
         type: 'hidden',
-        value: String(state.value[view.props.index] ?? state.min),
+        value: String(state.value[view.props.index ?? 0] ?? state.min),
       }),
     },
   },

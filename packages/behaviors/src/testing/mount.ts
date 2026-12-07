@@ -20,7 +20,7 @@ import type {
 } from '../kernel/types';
 import type { Part } from '../kernel/watchers';
 import { click, drag, hover, keys, settle, typeText } from './input';
-import { type MarkupNode, parseMarkup } from './markup';
+import { type MarkupNode, parseMarkup, slotOfTag } from './markup';
 import { slotProps, slotSchema, tagOf } from './schema';
 
 let mounted = 0;
@@ -114,14 +114,18 @@ function fillGaps(doc: Document) {
     }
     return true;
   };
-  doc.elementsFromPoint ??= (x: number, y: number) =>
-    [...doc.querySelectorAll('[data-slot]')]
-      .filter(el => {
-        const box = el.getBoundingClientRect();
-        return x >= box.left && x < box.right && y >= box.top && y < box.bottom;
-      })
-      .reverse();
-  doc.elementFromPoint ??= (x: number, y: number) => doc.elementsFromPoint(x, y)[0] ?? null;
+  // Ours: over a stub a setup file left, like `() => []`, too; never over a browser's own.
+  const native = Document.prototype as Partial<Pick<Document, 'elementsFromPoint'>>;
+  if (typeof native.elementsFromPoint !== 'function') {
+    doc.elementsFromPoint = (x: number, y: number) =>
+      [...doc.querySelectorAll('[data-slot]')]
+        .filter(el => {
+          const box = el.getBoundingClientRect();
+          return x >= box.left && x < box.right && y >= box.top && y < box.bottom;
+        })
+        .reverse();
+    doc.elementFromPoint = (x: number, y: number) => doc.elementsFromPoint(x, y)[0] ?? null;
+  }
 }
 
 // Ours: the DOM side of what React does with a slot's attributes, which are
@@ -314,8 +318,9 @@ function mount<O, S, A>(
       parent.appendChild(doc.createTextNode(node));
       return;
     }
-    const own = schema[node.tag];
-    const def = slots[node.tag];
+    const tag = slotOfTag(node.tag, slots);
+    const own = schema[tag];
+    const def = slots[tag];
     if (!own || !def) {
       const el = doc.createElement(node.tag);
       for (const [name, value] of node.attributes) {
@@ -327,7 +332,7 @@ function mount<O, S, A>(
       }
       return;
     }
-    const slot = node.tag;
+    const slot = tag;
     const { props, extra, as } = slotProps(
       own,
       node.attributes,

@@ -351,6 +351,26 @@ describe('createRovingFocus', () => {
     expect(document.activeElement).toBe(button('a'));
   });
 
+  // Ours: like an event dragged to another day of a calendar.
+  it('keeps focus on an item that remounts elsewhere under the same key', async () => {
+    const split = (left: string[], right: string[]) => (
+      <Root>
+        <div>
+          <Items only={left} />
+        </div>
+        <section>
+          <Items only={right} />
+        </section>
+      </Root>
+    );
+    const { rerender } = render(split(['a', 'b'], ['c']));
+    expect(await press('a', '{ArrowRight}')).toBe(button('b'));
+    rerender(split(['a'], ['b', 'c']));
+    await act(() => Promise.resolve());
+    expect(document.activeElement).toBe(button('b'));
+    expect(stops()).toEqual([button('b')]);
+  });
+
   it('moves focus to the fallback when the focused item unmounts', async () => {
     const { rerender } = render(
       <Root>

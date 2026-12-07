@@ -854,6 +854,25 @@ describe('Slider primitive: keyboard and ARIA', () => {
     expect(thumb(1)).toHaveAttribute('aria-valuemin', '30');
   });
 
+  // Ours: one thumb needs no index.
+  it('a thumb with no index is the first value', () => {
+    render(
+      <Root defaultValue={[40]} aria-label='Volume' role='group'>
+        <Control>
+          <Track>
+            <Range />
+          </Track>
+          <Thumb aria-label='Volume' data-testid='thumb' />
+        </Control>
+      </Root>,
+    );
+    const thumb = screen.getByTestId('thumb');
+    expect(thumb.getAttribute('aria-valuenow')).toBe('40');
+    act(() => thumb.focus());
+    fireEvent.keyDown(thumb, { key: 'ArrowRight' });
+    expect(thumb.getAttribute('aria-valuenow')).toBe('41');
+  });
+
   it('value text falls back to the number', () => {
     render(<Fixture defaultValue={[32]} />);
     expect(thumb()).toHaveAttribute('aria-valuetext', '32');

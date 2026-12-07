@@ -20,6 +20,13 @@ describe('slotAttrs', () => {
     });
   });
 
+  // Ours: data-slot is kebab case, like the name.
+  it('a slot named in camel case is kebab case in data-slot', () => {
+    expect(slotAttrs('schedule-grid', 'columnHeader', {}, state, view, {})['data-slot']).toBe(
+      'schedule-grid-column-header',
+    );
+  });
+
   it('declared role beats attrs.role', () => {
     const def: Def = {
       role: 'tablist',

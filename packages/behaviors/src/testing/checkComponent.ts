@@ -314,7 +314,7 @@ async function caught(run: () => unknown): Promise<string[]> {
  * and runs every check that applies: `name`, `testid` (the root has `data-testid` = the kebab
  * name, every inner test id starts with it and `--`, no two elements share one, every control has one), `analytics` (`data-analytics-id` lands on
  * the control, on the composite's container, or on a `role="group"` root of several controls, not of one field and its buttons), `conventions` (no `dark:` class, no arbitrary
- * or palette color, no inline style but CSS variables, geometry and the styles behaviors writes on its parts
+ * or palette color, no inline style but CSS variables and the position and size styles behaviors writes on its parts
  * — `kernel/kitStyles.ts` — and a `data-slot` on the root), `pattern` (with `spec.pattern`), `server` and `direction` (with `spec.primitive`), and
  * `parts` (with `spec.parts`: each part forwards `data-analytics-id`, `className` and `ref` to an
  * element with a `data-slot`, a test id derived from the root's and classes of its own, and the root

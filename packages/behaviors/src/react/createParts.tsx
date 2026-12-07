@@ -21,7 +21,7 @@ import type { Primitive } from '../kernel/definePrimitive';
 import { readState } from '../kernel/definePrimitive';
 import { type Ids, slotId } from '../kernel/ids';
 import { checkName } from '../kernel/nameCheck';
-import { slotAttrs } from '../kernel/slotAttrs';
+import { slotAttrs, slotName } from '../kernel/slotAttrs';
 import type {
   Attrs,
   ForwardableOptions,
@@ -791,7 +791,7 @@ export function createParts<
       info.push({
         slot,
         displayName,
-        dataSlot: part.dataSlot ?? (slot === 'root' ? primitive.name : `${primitive.name}-${slot}`),
+        dataSlot: part.dataSlot ?? slotName(primitive.name, slot),
         set: name,
         component: Component,
       });

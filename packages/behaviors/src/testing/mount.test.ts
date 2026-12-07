@@ -58,6 +58,41 @@ describe('mount and input', () => {
     }
   });
 
+  // Ours: markup tags are lower case, so a slot named in camel case is its kebab tag.
+  it('a slot named in camel case is written as its kebab tag', () => {
+    const probe = definePrimitive({
+      name: 'probe',
+      state: () => ({}),
+      api: () => ({}),
+      slots: { root: {}, columnHeader: {} },
+    });
+    const view = mount(probe, {}, '<root><column-header value="a">A</column-header></root>');
+    try {
+      expect(view.part('columnHeader', 'a')?.getAttribute('data-slot')).toBe('probe-column-header');
+    } finally {
+      view.unmount();
+    }
+  });
+
+  // Ours: a setup file's stub, like `() => []` for createAutoScroll, doesn't hide mount's boxes.
+  it('hit tests its parts over a stub a setup file left', () => {
+    const doc = document as { elementsFromPoint?: unknown };
+    doc.elementsFromPoint = () => [];
+    const probe = definePrimitive({
+      name: 'probe',
+      state: () => ({}),
+      api: () => ({}),
+      slots: { root: {}, item: {} },
+    });
+    const view = mount(probe, {}, '<root><item value="a">A</item></root>');
+    try {
+      expect(document.elementsFromPoint(10, 10)).toContain(view.part('item', 'a'));
+    } finally {
+      view.unmount();
+      delete doc.elementsFromPoint;
+    }
+  });
+
   it('parts bind children first, then their parent, as React parts do', () => {
     const order: string[] = [];
     const probe = definePrimitive({

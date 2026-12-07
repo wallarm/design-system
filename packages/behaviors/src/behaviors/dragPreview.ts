@@ -10,6 +10,8 @@ type DragPreviewOptions = {
   /**
    * Classes for the box the copy floats in: a surface, a shadow, a radius, a `scale`. It sits
    * inside the moving element, so its own transforms and animations leave the pointer offset alone.
+   * A `translate` moves the copy off the pointer, like below it, so the drop mark under the
+   * pointer stays in view; the copy lands without it, and without the `scale`.
    */
   className?: string;
   /** Where the preview mounts. Defaults to the source's `body`. */
@@ -33,7 +35,7 @@ const EASE = 'cubic-bezier(0.2, 0, 0, 1)';
  * starts (before the source turns into its placeholder), `move` with each pointer position, and
  * `drop` when it ends: the copy flies to the target's box, the item where it landed, or back to
  * the source on a cancel, and is removed. The copy is `aria-hidden` and inert, loses its ids and
- * test ids, keeps the source's size and the grab offset, and the page shows the grabbing cursor:
+ * test ids, fills its box at the source's size even when the source is placed absolutely, keeps the grab offset, and the page shows the grabbing cursor:
  *
  * ```ts
  * const preview = createDragPreview({ className: 'rounded-8 shadow-lg' })
@@ -97,7 +99,17 @@ function createDragPreview(options: DragPreviewOptions = {}) {
         el.removeAttribute('data-testid');
         el.removeAttribute('name');
       }
-      Object.assign(copy.style, { width: '100%', height: '100%', margin: '0' });
+      // A source placed absolutely, like a calendar's event, would sit offset in its box.
+      Object.assign(copy.style, {
+        position: 'relative',
+        top: 'auto',
+        right: 'auto',
+        bottom: 'auto',
+        left: 'auto',
+        width: '100%',
+        height: '100%',
+        margin: '0',
+      });
       box = doc.createElement('div');
       box.setAttribute('data-drag-preview', '');
       box.setAttribute('aria-hidden', 'true');
@@ -152,11 +164,16 @@ function createDragPreview(options: DragPreviewOptions = {}) {
       if (!to || typeof el.animate !== 'function' || reducedMotion(view)) return stop();
       const rect = to.getBoundingClientRect();
       const end = `translate3d(${rect.left - origin.left}px, ${rect.top - origin.top}px, 0)`;
-      const flight = el.animate([{ transform: el.style.transform || 'none' }, { transform: end }], {
-        duration: options.duration ?? 200,
-        easing: EASE,
-        fill: 'forwards',
-      });
+      const timing = { duration: options.duration ?? 200, easing: EASE, fill: 'forwards' } as const;
+      const flight = el.animate(
+        [{ transform: el.style.transform || 'none' }, { transform: end }],
+        timing,
+      );
+      // An offset off the pointer or a scale on the skin settles as the copy lands.
+      (el.firstElementChild as HTMLElement | null)?.animate(
+        { translate: 'none', scale: 'none' },
+        timing,
+      );
       await flight.finished.catch(() => undefined);
       if (box === el) stop();
     },

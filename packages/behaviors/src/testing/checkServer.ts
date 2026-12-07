@@ -9,7 +9,7 @@ import { type Primitive, readState } from '../kernel/definePrimitive';
 import { slotId } from '../kernel/ids';
 import { slotAttrs } from '../kernel/slotAttrs';
 import type { SlotDefinition, SlotView } from '../kernel/types';
-import { type MarkupNode, parseMarkup } from './markup';
+import { type MarkupNode, parseMarkup, slotOfTag } from './markup';
 import { domName, hostAttrs, kebab } from './mount';
 import { slotProps, slotSchema, tagOf } from './schema';
 
@@ -173,13 +173,14 @@ function checkServer<O, S, A, Slots>(
     if (typeof node === 'string') {
       return escapeHtml(node);
     }
-    const own = schema[node.tag];
-    const def = slots[node.tag];
+    const named = slotOfTag(node.tag, slots);
+    const own = schema[named];
+    const def = slots[named];
     if (!own || !def) {
       const inner = node.children.map(child => render(child, around)).join('');
       return toHtml(node.tag, Object.fromEntries(node.attributes), inner);
     }
-    const slot = node.tag;
+    const slot = named;
     const { props, extra, as } = slotProps(own, node.attributes, around, () => {
       count += 1;
       return `${id}-${slot}-${count}`;

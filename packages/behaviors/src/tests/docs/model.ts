@@ -8,6 +8,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative, sep } from 'node:path';
 import * as core from '../../index';
 import type { Primitive } from '../../kernel/definePrimitive';
+import { slotName } from '../../kernel/slotAttrs';
 import type { PropKind, PropSpec } from '../../kernel/types';
 import { PARTS_INFO } from '../../react/createParts';
 import * as react from '../../react/index';
@@ -353,7 +354,7 @@ export async function buildMetadata(root: string): Promise<BehaviorsMetadata> {
       Object.keys(primitive.config.slots as object).map(slot => ({
         slot,
         displayName: '',
-        dataSlot: slot === 'root' ? primitive.name : `${primitive.name}-${slot}`,
+        dataSlot: slotName(primitive.name, slot),
       }));
     const parts = info.map(part => ({
       slot: part.slot,

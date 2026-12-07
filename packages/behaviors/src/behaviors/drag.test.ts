@@ -152,6 +152,20 @@ describe('bindDrag', () => {
     expect(onEnd).toHaveBeenCalledWith(expect.anything(), true);
   });
 
+  // Ours: an image or a link under the press would start the browser's own drag, and its
+  // pointercancel would end ours after the first move.
+  it("keeps the browser's own drag of an image or a link from starting", () => {
+    const { stop } = start();
+    const image = document.body.appendChild(document.createElement('img'));
+    const native = new Event('dragstart', { bubbles: true, cancelable: true });
+    image.dispatchEvent(native);
+    expect(native.defaultPrevented).toBe(true);
+    stop();
+    const after = new Event('dragstart', { bubbles: true, cancelable: true });
+    image.dispatchEvent(after);
+    expect(after.defaultPrevented).toBe(false);
+  });
+
   it('capture lost ends the drag', () => {
     // The pointer left the window with no buttons down: the missed pointerup.
     const { onEnd } = start();
