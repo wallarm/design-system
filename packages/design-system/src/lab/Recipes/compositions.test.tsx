@@ -9,6 +9,19 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkComponent, formatReport, keys, settle } from '@wallarm-org/behaviors/testing';
 import { scrollTo, stubScrollers } from '../testing/stubScrollers';
+import {
+  AttackLogAttack,
+  AttackLogHeader,
+  AttackLogIp,
+  AttackLogLatest,
+  AttackLogPath,
+  AttackLog as AttackLogRoot,
+  AttackLogRow,
+  AttackLogStatus,
+  AttackLogTime,
+  AttackLogTitle,
+  AttackLogViewport,
+} from './AttackLog';
 import { AttackLog as AttackLogStory } from './AttackLog/AttackLog.stories';
 import { FilterBuilder as FilterBuilderStory } from './FilterBuilder/FilterBuilder.stories';
 import {
@@ -108,6 +121,72 @@ describe('AttackLog', () => {
     expect(lastRow()).toBe(10_002);
     // The button left the page: focus stays with the log.
     expect(document.activeElement).toBe(log());
+  });
+
+  it('ships as parts: each forwards its props, ref and className and derives its test id', async () => {
+    const renderRow = (at: string, part: object) => {
+      const own = (name: string) => (name === at ? part : {});
+      return (index: number) => (
+        <AttackLogRow value={index} {...own('Row')}>
+          <AttackLogTime {...own('Time')}>00:00:00</AttackLogTime>
+          <AttackLogAttack color='red' {...own('Attack')}>
+            SQL injection
+          </AttackLogAttack>
+          <AttackLogIp {...own('Ip')}>203.0.113.1</AttackLogIp>
+          <AttackLogPath {...own('Path')}>/api/v1/login</AttackLogPath>
+        </AttackLogRow>
+      );
+    };
+    const attackLog = (extra: object, at: string, part: object = {}) => {
+      const own = (name: string) => (name === at ? part : {});
+      const view = render(
+        <AttackLogRoot {...extra}>
+          <AttackLogHeader {...own('Header')}>
+            <AttackLogTitle {...own('Title')}>Attacks</AttackLogTitle>
+            <AttackLogStatus {...own('Status')} />
+          </AttackLogHeader>
+          <AttackLogViewport count={100} aria-label='Attacks' {...own('Viewport')}>
+            {renderRow(at, part)}
+          </AttackLogViewport>
+          <AttackLogLatest {...own('Latest')}>Jump to latest</AttackLogLatest>
+        </AttackLogRoot>,
+      );
+      const root = view.container.firstElementChild as Element;
+      // The jump button shows only once the reader leaves the end.
+      if (at === 'Latest') {
+        const viewport = within(root as HTMLElement).getByRole('region');
+        act(() => {
+          viewport.dispatchEvent(new Event('scroll'));
+        });
+        act(() => scrollTo(viewport, 0));
+      }
+      return root;
+    };
+    const names = [
+      'Header',
+      'Title',
+      'Status',
+      'Viewport',
+      'Row',
+      'Time',
+      'Attack',
+      'Ip',
+      'Path',
+      'Latest',
+    ];
+    const report = await checkComponent(extra => attackLog(extra, ''), {
+      name: 'AttackLog',
+      act,
+      // The root is the card, not a control: analytics go on the viewport and the button.
+      exempt: ['data-analytics-id is on <div> (wrapper)'],
+      parts: Object.fromEntries(
+        names.map(name => [
+          `AttackLog${name}`,
+          (extra: object, part: object) => attackLog(extra, name, part),
+        ]),
+      ),
+    });
+    expect(formatReport(report)).not.toMatch(/^(FAIL|SKIP parts)/m);
   });
 });
 
