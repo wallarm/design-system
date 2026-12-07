@@ -169,9 +169,14 @@ export const RightToLeft: StoryFn<typeof meta> = () => (
         <DashboardWidget key={id} value={id} label={widget.title}>
           <div className='flex items-center gap-4'>
             <DashboardWidgetHandle />
-            <h3 className='text-sm font-medium text-text-primary'>{widget.title}</h3>
+            <h3 className='text-sm font-medium text-text-primary'>
+              <bdi>{widget.title}</bdi>
+            </h3>
           </div>
-          <p className='ps-8 text-sm text-text-secondary'>{widget.body[0]}</p>
+          {/* English text in a right-to-left page: isolated, so its numbers stay in place. */}
+          <p className='ps-8 text-sm text-text-secondary'>
+            <bdi>{widget.body[0]}</bdi>
+          </p>
           <DashboardWidgetResize />
         </DashboardWidget>
       ))}
