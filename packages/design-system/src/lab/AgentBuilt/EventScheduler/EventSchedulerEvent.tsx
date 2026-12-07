@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { TestIdProvider, useTestId } from '@wallarm-org/behaviors/react';
 import { cn } from '../../../recipes';
-import { eventClasses, eventTimeClasses } from './classes';
+import { eventClasses, eventTimeClasses, eventTitleClasses } from './classes';
 import { formatTime } from './eventSchedulerPrimitive';
 import { EventSchedulerParts } from './parts';
 
@@ -24,7 +24,10 @@ export function EventSchedulerEvent({ className, children, ...props }: EventSche
       className={cn(eventClasses, className)}
     >
       <TestIdProvider value={testId}>
-        {children}{' '}
+        {/* `auto`: a title cuts at its own end, also in a right-to-left page. */}
+        <span dir='auto' className={eventTitleClasses}>
+          {children}
+        </span>{' '}
         <EventSchedulerParts.Time data-testid={timeTestId} className={eventTimeClasses}>
           {/* Times read left to right in a right-to-left page too. */}
           <bdi dir='ltr'>{time}</bdi>
