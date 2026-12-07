@@ -93,15 +93,25 @@ describe('guides', () => {
     for (const { code } of buttons) expect(code).not.toMatch(/text-icon-(warning|success|brand)/);
   });
 
-  it('build-a-component ends with a data-testid cascade, data-analytics-id and checkComponent', () => {
-    const [component, test] = snippetsOf('build-a-component', guideText('build-a-component'))
-      .filter(checked)
-      .slice(-2);
-    // The component cascades its test id and passes analytics attributes on; its test checks both.
-    expect(component?.code).toMatch(/data-testid=\{testId && `\$\{testId\}--/);
-    expect(component?.code).toContain('...props');
-    expect(test?.code).toContain('checkComponent(');
-    expect(test?.code).toContain('data-analytics-id');
+  it('build-a-component ships compound parts with a test-id cascade, analytics and checkComponent', () => {
+    const shown = snippetsOf('build-a-component', guideText('build-a-component')).filter(checked);
+    const file = (name: string) => shown.find(s => s.file === name)?.code ?? `no ${name}`;
+    // One file per part, each taking className, ref and every other prop; the consumer writes the
+    // stars, so no part leaves out `children`.
+    for (const part of ['Rating.tsx', 'RatingStar.tsx']) {
+      expect(file(part)).toMatch(/\{ className, \.\.\.props \}/);
+      expect(file(part)).toContain('{...props}');
+      expect(file(part)).toContain('cn(');
+      expect(file(part)).not.toContain("'children'");
+    }
+    expect(file('RatingStar.tsx')).toContain('useTestId(`star-${props.value}`)');
+    expect(file('index.ts')).toMatch(
+      /Rating, type RatingProps[\s\S]*RatingStar, type RatingStarProps/,
+    );
+    expect(file('Usage.tsx')).toContain('<RatingStar');
+    expect(file('Rating.test.tsx')).toContain('checkComponent(');
+    expect(file('Rating.test.tsx')).toContain('data-analytics-id');
+    expect(file('Rating.test.tsx')).toContain('RatingStar: (extra, part)');
   });
 
   // Agents copy the rating from either guide, so both show the fixture `packedManifest.test.ts` runs.

@@ -1,7 +1,7 @@
 <!-- // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified. -->
 # Build a Component
 
-A component the design system doesn't have is one primitive, written once with `definePrimitive`, rendered with `createParts`, styled with the design system's recipes, and checked with `checkComponent`. It gets the same keyboard handling, focus, ARIA, server rendering, right-to-left layout and agent support as the system's own components.
+A component the design system doesn't have ships as compound parts, like the system's own: one primitive, written once with `definePrimitive`, rendered as a root and named parts with `createParts`, styled with the design system's recipes, and checked with `checkComponent`. It gets the same keyboard handling, focus, ARIA, server rendering, right-to-left layout and agent support as the system's own components.
 
 ## Read First
 
@@ -140,65 +140,111 @@ export const starClasses = cn(
 
 States come from the primitive's `data-*` attributes (`data-state`, `data-disabled`, `data-orientation`): style them with `data-[state=on]:` variants, never with props. The button recipes style a native `disabled`, so the star's slot sets it. The filled star is `text-text-warning` because `text-icon-warning` falls under 3:1 on the button's hover fill. Both stars are text because the design system's `Star` icon is an outline with no filled version, and a pair from one font matches in size; when it has both, import them from `@wallarm-org/design-system/icons`.
 
-## 4. Render It
+## 4. Render It as Parts
 
-`createParts(primitive, elements)` returns `Root` and one part per slot, typed from the primitive: the Root takes the options as props, each other part its slot's props. The adapter only renders: no key handlers, focus moves or ARIA in the component. Three things the component owes on top:
+Ship it like a design-system compound component: a root and one named, styled part per visible piece (`Rating`, `RatingStar`), one file each, and an `index.ts` that exports every part and its props type. The consumer writes the stars; a `<Rating max={5} />` that renders them all inside is not the API. A convenience wrapper like that may ship beside the parts, built only from them, never instead of them.
 
-- **A test-id cascade.** The root takes `data-testid`; every inner part derives `{testId}--{slot}`. Repeated parts all derive the same one, so the component passes each its key (`{testId}--star-3`), as below. Without a root test id, none render.
-- **Analytics pass-through.** Every other prop — `data-analytics-id`, `data-analytics-props`, `aria-*`, `id` — lands on the real interactive node or, for a composite, its container. Never rename or parse them.
-- **The consumer's `className`**, merged after yours with `cn`.
+`createParts(primitive, elements)` returns `Root` and one part per slot, typed from the primitive: the Root takes the options as props, each other part its slot's props. Call it once in `parts.ts`; every part file wraps one of them. The parts only render: no key handlers, focus moves or ARIA in them. Each part owes:
+
+- **The consumer's `className`**, merged after its recipe classes with `cn`, and its `ref`.
+- **Every other prop**, spread on the part: `data-analytics-id`, `data-analytics-props`, `aria-*`, `id`, handlers. Never rename, filter or parse them.
+- **A test-id cascade.** The root takes `data-testid`; every inner part derives `{testId}--{slot}`. Repeated parts all derive the same one, so a repeated part adds its key with `useTestId` (`{testId}--star-3`). Without a root test id, none render.
+
+```ts title="parts.ts"
+import { createParts } from '@wallarm-org/behaviors/react';
+import { rating } from './ratingPrimitive';
+
+export const RatingParts = createParts(rating, { root: 'div', star: 'button' });
+```
 
 ```tsx title="Rating.tsx"
 import type { ComponentProps } from 'react';
-import { createParts } from '@wallarm-org/behaviors/react';
 import { cn } from '@wallarm-org/design-system/recipes';
-import { ratingClasses, starClasses } from './classes';
-import { rating } from './ratingPrimitive';
+import { ratingClasses } from './classes';
+import { RatingParts } from './parts';
 
-const { Root, Star } = createParts(rating, { root: 'div', star: 'button' });
+export type RatingProps = ComponentProps<typeof RatingParts.Root>;
 
-export type RatingProps = Omit<ComponentProps<typeof Root>, 'children'> & { max?: number };
-
-export function Rating({ max = 5, className, 'data-testid': testId, ...props }: RatingProps) {
-  const stars = Array.from({ length: max }, (_, index) => String(index + 1));
-  return (
-    <Root {...props} className={cn(ratingClasses, className)} data-testid={testId}>
-      {stars.map(star => (
-        <Star
-          key={star}
-          value={star}
-          aria-label={`${star} of ${max}`}
-          className={starClasses}
-          data-testid={testId && `${testId}--star-${star}`}
-        />
-      ))}
-    </Root>
-  );
+export function Rating({ className, ...props }: RatingProps) {
+  return <RatingParts.Root {...props} className={cn(ratingClasses, className)} />;
 }
+```
+
+```tsx title="RatingStar.tsx"
+import type { ComponentProps } from 'react';
+import { useTestId } from '@wallarm-org/behaviors/react';
+import { cn } from '@wallarm-org/design-system/recipes';
+import { starClasses } from './classes';
+import { RatingParts } from './parts';
+
+export type RatingStarProps = ComponentProps<typeof RatingParts.Star>;
+
+export function RatingStar({ className, ...props }: RatingStarProps) {
+  const testId = useTestId(`star-${props.value}`);
+  return <RatingParts.Star data-testid={testId} {...props} className={cn(starClasses, className)} />;
+}
+```
+
+```ts title="index.ts"
+export { Rating, type RatingProps } from './Rating';
+export { RatingStar, type RatingStarProps } from './RatingStar';
+```
+
+```tsx title="Usage.tsx"
+import { Rating, RatingStar } from './index';
+
+const STARS = ['1', '2', '3', '4', '5'];
+
+export const Usage = () => (
+  <Rating aria-label='Rating' defaultValue={3} data-testid='rating'>
+    {STARS.map(star => (
+      <RatingStar key={star} value={star} aria-label={`${star} of 5`} />
+    ))}
+  </Rating>
+);
 ```
 
 ## 5. Check It
 
-`checkComponent` renders the component through your function with a `data-testid` and a `data-analytics-id` and checks where they land, its names, its conventions, its WAI-ARIA pattern, and, with a `fixture` of the primitive, its server render and right-to-left keys. Add your own tests for what the spec decided ([Testing](testing.md)), then break each behavior once to see a test fail. In the design-system repo, finish with `pnpm check:component <path>`: with Storybook running, it also runs axe on the component's stories.
+`checkComponent` renders the component through your function with a `data-testid` and a `data-analytics-id` and checks where they land, its names, its conventions, its WAI-ARIA pattern, and, with a `fixture` of the primitive, its server render and right-to-left keys. `spec.parts` renders each exported part as a consumer writes it and checks it forwards `data-analytics-id`, `className` and `ref` to an element with a `data-slot`, a derived test id and recipe classes. Add your own tests for what the spec decided ([Testing](testing.md)), then break each behavior once to see a test fail. In the design-system repo, finish with `pnpm check:component <path>`: with Storybook running, it also runs axe on the component's stories.
 
 ```tsx title="Rating.test.tsx"
 import { expect, it } from '@rstest/core';
 import { act, render } from '@testing-library/react';
 import { checkComponent, fixture, formatReport, mount } from '@wallarm-org/behaviors/testing';
-import { Rating } from './Rating';
+import { Rating, RatingStar } from './index';
 import { rating } from './ratingPrimitive';
 
 const stars = '<star value="1">1</star><star value="2">2</star><star value="3">3</star>';
+const root = (element: { container: Element }) => element.container.firstElementChild as Element;
 
 it('Rating passes check:component', async () => {
   const report = await checkComponent(
     // `extra` is { 'data-testid': 'rating', 'data-analytics-id': 'rating-check' }.
-    extra => render(<Rating aria-label='Rating' defaultValue={3} {...extra} />).container
-      .firstElementChild as Element,
+    extra =>
+      root(
+        render(
+          <Rating aria-label='Rating' defaultValue={3} {...extra}>
+            {['1', '2', '3'].map(star => (
+              <RatingStar key={star} value={star} aria-label={`${star} of 3`} />
+            ))}
+          </Rating>,
+        ),
+      ),
     {
       name: 'Rating',
       pattern: 'radio-group',
       act,
+      parts: {
+        RatingStar: (extra, part) =>
+          root(
+            render(
+              <Rating aria-label='Rating' {...extra}>
+                <RatingStar value='1' aria-label='1 of 1' {...part} />
+              </Rating>,
+            ),
+          ),
+      },
       primitive: fixture(rating, { defaultValue: 2 }, `<root aria-label="Rating">${stars}</root>`, [
         'ArrowRight',
         'ArrowLeft',
@@ -207,7 +253,7 @@ it('Rating passes check:component', async () => {
       ]),
     },
   );
-  expect(formatReport(report)).not.toMatch(/^FAIL/m);
+  expect(formatReport(report)).not.toMatch(/^(FAIL|SKIP parts)/m);
   expect(report.ok).toBe(true);
 });
 

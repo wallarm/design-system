@@ -62,7 +62,7 @@ declare function askThePerson(question: string): Promise<boolean>;
 
 ## Generated UI
 
-`@wallarm-org/gen-ui` lets an agent answer with components from a catalog. A component you built joins one as an entry (`defineComponent`: a name, a description, a zod schema and a `View`) after two checks, with sample props that cover each of its looks:
+`@wallarm-org/gen-ui` lets an agent answer with components from a catalog. A component you built joins one as an entry (`defineComponent`: a name, a description, a zod schema and a `View`) after two checks, with sample props that cover each of its looks. The `View` is a convenience wrapper built from the component's exported parts (`<Rating><RatingStar …/></Rating>`), never a replacement for them:
 
 - `checkEntry(entry, samples)` returns `[]`.
 - `checkComponent` on `guarded(entry)` reports no `conventions` problem: tokens and recipes only, no raw color.
