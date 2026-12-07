@@ -28,7 +28,8 @@ export default meta;
 
 const WARM: BadgeColor[] = ['red', 'w-orange', 'amber', 'yellow', 'lime', 'green'];
 const COOL: BadgeColor[] = ['teal', 'cyan', 'sky', 'blue', 'indigo', 'violet'];
-const MUTED: BadgeColor[] = ['pink', 'gray', 'stone'];
+// One neutral only: gray, zinc, neutral and stone are near twins side by side.
+const MUTED: BadgeColor[] = ['fuchsia', 'pink', 'gray'];
 
 /** Use to give a label or tag its color; the tag preview follows the pick. */
 export const Basic: StoryFn<typeof meta> = () => {

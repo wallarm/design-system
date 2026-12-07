@@ -69,7 +69,11 @@ export const valueTextClasses = 'text-text-primary';
 export const contentClasses = cn(surfaceClasses, 'outline-none');
 export const gridClasses = 'flex flex-col gap-4';
 export const rowClasses = 'flex gap-4';
+// Hover and keyboard focus lift the swatch, as DS's Slider thumb does: a ring alone is faint
+// against a saturated fill.
 export const swatchClasses = cn(
   focusRingClasses,
-  'size-24 cursor-pointer rounded-8 [&_svg]:opacity-0 aria-selected:[&_svg]:opacity-100',
+  'size-24 cursor-pointer rounded-8 transition-[transform,box-shadow]',
+  'hover:scale-110 hover:shadow-md focus-visible:scale-110 focus-visible:shadow-md',
+  '[&_svg]:opacity-0 aria-selected:[&_svg]:opacity-100',
 );

@@ -1,4 +1,4 @@
-import { type ComponentProps, use } from 'react';
+import type { ComponentProps } from 'react';
 import { PopoverTrigger } from '@wallarm-org/behaviors/react';
 import { cn } from '../../../recipes';
 import {
@@ -9,7 +9,6 @@ import {
   valueTextClasses,
 } from './classes';
 import { SwatchPickerParts } from './parts';
-import { TriggerPropsContext } from './SwatchPicker';
 import { colorNames } from './swatchPickerPrimitive';
 
 export type SwatchPickerTriggerProps = ComponentProps<typeof PopoverTrigger> & {
@@ -23,7 +22,6 @@ export function SwatchPickerTrigger({
   placeholder = 'None',
   ...props
 }: SwatchPickerTriggerProps) {
-  const fromRoot = use(TriggerPropsContext);
   const root = SwatchPickerParts.useRoot((state, _api, id) => ({
     value: state.value,
     label: id('label'),
@@ -36,9 +34,8 @@ export function SwatchPickerTrigger({
     <PopoverTrigger
       data-agent-hidden=''
       aria-labelledby={root ? `${root.label} ${root.valueText}` : undefined}
-      {...fromRoot}
       {...props}
-      className={cn(triggerClasses, fromRoot.className, className)}
+      className={cn(triggerClasses, className)}
     >
       <span
         aria-hidden
@@ -50,3 +47,4 @@ export function SwatchPickerTrigger({
     </PopoverTrigger>
   );
 }
+SwatchPickerTrigger.displayName = 'SwatchPickerTrigger';

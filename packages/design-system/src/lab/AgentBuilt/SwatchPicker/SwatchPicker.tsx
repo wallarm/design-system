@@ -1,15 +1,10 @@
-import { type ComponentProps, createContext, type HTMLAttributes, type ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { PopoverRoot, useTestId } from '@wallarm-org/behaviors/react';
 import { cn } from '../../../recipes';
 import { swatchPickerClasses } from './classes';
 import { SwatchPickerParts } from './parts';
 
-type RootProps = ComponentProps<typeof SwatchPickerParts.Root>;
-
-export type SwatchPickerProps = RootProps;
-
-/** The picker's other props, for the trigger: the real interactive element. */
-export const TriggerPropsContext = createContext<HTMLAttributes<HTMLButtonElement>>({});
+export type SwatchPickerProps = ComponentProps<typeof SwatchPickerParts.Root>;
 
 function SwatchPickerPopover({ children }: { children?: ReactNode }) {
   const testId = useTestId();
@@ -30,28 +25,12 @@ function SwatchPickerPopover({ children }: { children?: ReactNode }) {
   );
 }
 
-export function SwatchPicker({
-  value,
-  defaultValue,
-  onValueChange,
-  open,
-  defaultOpen,
-  onOpenChange,
-  className,
-  ref,
-  children,
-  'data-testid': testId,
-  ...rest
-}: SwatchPickerProps) {
+/** The picker's group: its props stay on it; the trigger and the swatches take their own. */
+export function SwatchPicker({ className, children, ...props }: SwatchPickerProps) {
   return (
-    <SwatchPickerParts.Root
-      {...{ value, defaultValue, onValueChange, open, defaultOpen, onOpenChange, ref }}
-      data-testid={testId}
-      className={cn(swatchPickerClasses, className)}
-    >
-      <TriggerPropsContext value={rest as HTMLAttributes<HTMLButtonElement>}>
-        <SwatchPickerPopover>{children}</SwatchPickerPopover>
-      </TriggerPropsContext>
+    <SwatchPickerParts.Root {...props} className={cn(swatchPickerClasses, className)}>
+      <SwatchPickerPopover>{children}</SwatchPickerPopover>
     </SwatchPickerParts.Root>
   );
 }
+SwatchPicker.displayName = 'SwatchPicker';

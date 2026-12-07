@@ -8,3 +8,4 @@ export type SwatchPickerLabelProps = ComponentProps<typeof SwatchPickerParts.Lab
 export function SwatchPickerLabel({ className, ...props }: SwatchPickerLabelProps) {
   return <SwatchPickerParts.Label {...props} className={cn(fieldLabelClasses, className)} />;
 }
+SwatchPickerLabel.displayName = 'SwatchPickerLabel';
