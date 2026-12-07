@@ -29,3 +29,4 @@ export function LightboxCounter({
     </LightboxParts.Counter>
   );
 }
+LightboxCounter.displayName = 'LightboxCounter';

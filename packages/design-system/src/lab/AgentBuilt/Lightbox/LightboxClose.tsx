@@ -18,3 +18,4 @@ export function LightboxClose({ className, children, ...props }: LightboxClosePr
     </DialogClose>
   );
 }
+LightboxClose.displayName = 'LightboxClose';

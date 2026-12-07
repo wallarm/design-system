@@ -15,3 +15,4 @@ export function LightboxImage({ className, ...props }: LightboxImageProps) {
     />
   );
 }
+LightboxImage.displayName = 'LightboxImage';

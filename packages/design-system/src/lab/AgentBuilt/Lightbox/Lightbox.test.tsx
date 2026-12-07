@@ -17,6 +17,7 @@ import {
   Lightbox,
   LightboxCaption,
   LightboxClose,
+  LightboxControls,
   LightboxCounter,
   LightboxImage,
   type LightboxItem,
@@ -39,18 +40,26 @@ type Calls = [string | null, string, string][];
 const Gallery = (props: Partial<LightboxProps> & { viewer?: ReactNode }) => {
   const { viewer, ...rest } = props;
   return (
-    <Lightbox items={ITEMS} aria-label='Gallery' data-testid='lightbox' {...rest}>
+    <Lightbox aria-label='Gallery' data-testid='lightbox' {...rest}>
       {ITEMS.map(item => (
-        <LightboxThumbnail key={item.id} value={item.id} />
+        <LightboxThumbnail
+          key={item.id}
+          value={item.id}
+          src={item.src}
+          alt={item.alt}
+          caption={item.caption}
+        />
       ))}
       {viewer ?? (
         <LightboxViewer>
           <LightboxClose />
           <LightboxImage />
           <LightboxCaption />
-          <LightboxCounter />
-          <LightboxPrevious />
-          <LightboxNext />
+          <LightboxControls>
+            <LightboxPrevious />
+            <LightboxCounter />
+            <LightboxNext />
+          </LightboxControls>
         </LightboxViewer>
       )}
     </Lightbox>
@@ -67,6 +76,30 @@ const tick = () => act(() => settle());
 const byId = (id: string) => screen.getByTestId(id);
 
 describe('Lightbox', () => {
+  it('takes its images from the thumbnails, in their order, as they change', async () => {
+    const Two = ({ items }: { items: LightboxItem[] }) => (
+      <Lightbox aria-label='Gallery' defaultValue='b' data-testid='lightbox'>
+        {items.map(item => (
+          <LightboxThumbnail key={item.id} value={item.id} src={item.src} alt={item.alt} />
+        ))}
+        <LightboxViewer>
+          <LightboxImage />
+          <LightboxCounter />
+        </LightboxViewer>
+      </Lightbox>
+    );
+    const view = render(<Two items={ITEMS.slice(0, 2)} />);
+    await tick();
+    expect(byId('lightbox--counter').textContent).toBe('2 of 2');
+    view.rerender(<Two items={[ITEMS[2], ...ITEMS.slice(0, 2)] as LightboxItem[]} />);
+    await tick();
+    expect(byId('lightbox--counter').textContent).toBe('3 of 3');
+    view.rerender(<Two items={[{ id: 'b', src: 'b2.png', alt: 'Beta 2' }]} />);
+    await tick();
+    expect(byId('lightbox--counter').textContent).toBe('1 of 1');
+    expect(byId('lightbox--image').getAttribute('src')).toBe('b2.png');
+  });
+
   it('opens on a thumbnail with its image, caption and counter', async () => {
     const calls: Calls = [];
     render(<Gallery onValueChange={record(calls)} />);
@@ -191,9 +224,9 @@ describe('Lightbox', () => {
         fresh(<Gallery defaultValue='a' {...extra} viewer={viewer({}, <Part {...part} />)} />);
     const primitive = fixture(
       lightbox,
-      { items: ITEMS, defaultValue: 'a' },
+      { defaultValue: 'a' },
       // The viewer comes first, so Tab lands in it.
-      '<root aria-label="Gallery"><viewer><previous aria-label="Previous image"></previous><next aria-label="Next image"></next><image></image><counter></counter></viewer><thumbnail value="a">Alpha</thumbnail><thumbnail value="b">Beta</thumbnail></root>',
+      '<root aria-label="Gallery"><viewer><previous aria-label="Previous image"></previous><next aria-label="Next image"></next><image></image><counter></counter></viewer><thumbnail value="a" src="a.png" alt="Alpha">Alpha</thumbnail><thumbnail value="b" src="b.png" alt="Beta">Beta</thumbnail></root>',
       ['ArrowRight', 'ArrowLeft'],
     );
     for (const defaultValue of [null, 'a']) {
@@ -209,8 +242,8 @@ describe('Lightbox', () => {
           parts: {
             LightboxThumbnail: (extra, part) =>
               fresh(
-                <Lightbox items={ITEMS} aria-label='Gallery' {...extra}>
-                  <LightboxThumbnail value='a' {...part} />
+                <Lightbox aria-label='Gallery' {...extra}>
+                  <LightboxThumbnail value='a' src='a.png' alt='Alpha' {...part} />
                 </Lightbox>,
               ),
             LightboxViewer: (extra, part) =>
@@ -220,6 +253,11 @@ describe('Lightbox', () => {
             LightboxImage: one(props => <LightboxImage {...props} />),
             LightboxCaption: one(props => <LightboxCaption {...props} />),
             LightboxCounter: one(props => <LightboxCounter {...props} />),
+            LightboxControls: one(props => (
+              <LightboxControls {...props}>
+                <LightboxNext />
+              </LightboxControls>
+            )),
             LightboxPrevious: one(props => <LightboxPrevious {...props} />),
             LightboxNext: one(props => <LightboxNext {...props} />),
             LightboxClose: one(props => <LightboxClose {...props} />),
@@ -246,12 +284,14 @@ describe('Lightbox', () => {
       expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
     }
     expect(entries.map(entry => entry.label)).toContain('Gallery');
-    const opened = await agent.act({
-      steps: [
-        { ref: 'Gallery', action: 'setValue', args: ['b'] },
-        { ref: 'Gallery', action: 'next', args: [] },
-      ],
-    });
+    const opened = await act(() =>
+      agent.act({
+        steps: [
+          { ref: 'Gallery', action: 'setValue', args: ['b'] },
+          { ref: 'Gallery', action: 'next', args: [] },
+        ],
+      }),
+    );
     expect(opened.ok, opened.error?.message).toBe(true);
     await tick();
     expect(byId('lightbox--image').getAttribute('src')).toBe('c.png');

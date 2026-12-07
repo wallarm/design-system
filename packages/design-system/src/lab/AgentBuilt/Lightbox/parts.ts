@@ -7,6 +7,7 @@ export const LightboxParts = createParts(lightbox, {
   viewer: 'div',
   image: 'img',
   counter: 'div',
+  controls: 'div',
   previous: 'button',
   next: 'button',
 });
