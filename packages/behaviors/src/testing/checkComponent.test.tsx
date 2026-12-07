@@ -247,6 +247,19 @@ describe('checkComponent', () => {
         </ListboxRoot>
       )),
     ).toEqual([]);
+    // A grid's keys drive its cells, so it is the container too.
+    expect(
+      await analyticsOf(extra => (
+        <div role='grid' aria-label='Rules' {...extra}>
+          {/* biome-ignore lint/a11y/useFocusableInteractive: an APG grid's row is not a tab stop */}
+          <div role='row'>
+            <div role='gridcell' tabIndex={0}>
+              a
+            </div>
+          </div>
+        </div>
+      )),
+    ).toEqual([]);
     expect(
       await analyticsOf(extra => (
         <div role='group' {...extra}>
