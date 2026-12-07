@@ -207,3 +207,15 @@ Gaps and fixes:
 - X5 a custom popup's panel never got the `data-side` its slide-in reads -> `data-floating-content` is in `autoPosition`'s TSDoc, compose-behaviors.md and styles.md (measured in Chromium).
 Polish also fixed: `createDragSession` had no docs, and `bindDrag` follows any button. Left: no pattern for reordering a list.
 Re-run with the new build: the sortable list passes unchanged, the speed dial with the documented `dispatch` call and `data-floating-content`. check:packed green.
+
+Task 21, unseen-component round 4 (fresh agents, $SCRATCH/exit-unseen-carousel and exit-unseen-kanban): both built, compound and verified; exit criterion still OPEN (6 real gaps found and fixed).
+Verified: tsc 0; rstest 11/11 and 9/9, `checkComponent` clean (kanban exempts 'Space should select'); both ship as parts (a root plus one styled part file each, index.ts exports every part and props type). Headless Chromium ($SCRATCH/unseen4-verify): DS look in light and dark; carousel by mouse, arrows, autoplay and hover pause; kanban by arrows, Alt+arrows and drag; axe clean but for the harness page's heading order.
+Gaps and fixes:
+- Y1 agent-ready.md's agent test failed on a primitive with `agent.reveals`: its snapshot ends with a `closed` entry with no label -> the snippet filters `more` and `closed`, and says why.
+- Y2 the kit's `click`, `keys`, `hover`, `drag` and `settle` never returned under fake timers -> `settle` runs only the microtasks then (failing first in mount.test.ts); both testing pages say to advance the clock.
+- Y3 patterns.md said `checkPattern(list, 'listbox')` checks a reorder list -> it fails 'Space should select' on items never selected; the line passes that `exempt`.
+- Y4 no test id for a part inside a repeated part (a column's title) -> the outer part wraps its children in `TestIdProvider`; build-a-component.md, SKILL.md, create-component.md (pinned in createParts.test.tsx).
+- Y5 nothing said extra `details` fields reach `on<Key>Change` -> createChange's TSDoc and define-a-primitive.md.
+- Y6 (reviewer, Chromium) the kanban's drop line on a card's `::before` never showed, and a card dragged out of its column was cut off -> styles.md: `listPanelClasses` and `cardRecipe` clip, the hover fill is `::before`.
+Not real: 'true means accepted, not landed' (createChange's TSDoc says so). Polish left: no carousel pattern in `checkPattern`, a `region` root fails `analytics`, `checkDirection` doesn't name the focused element, no Pause icon, no timer reason, no multi-list or drag-preview recipe, render-function children.
+Re-run from a fresh scratch-consumer build: both components' tests unchanged 20/20, plus a click under fake timers and the new snapshot filter.

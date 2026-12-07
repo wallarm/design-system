@@ -11,7 +11,7 @@
 // Skipped, dialog behavior ours doesn't have (DS parity, not the kit): `a
 // dialog with no title is named by its trigger once mounted…` and `a dialog
 // removed along with the row whose menu opened it moves focus to the next row`.
-import { afterEach, describe, expect, it } from '@rstest/core';
+import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { AGENT_ACTION_EVENT, createAgent } from '../agent';
@@ -33,6 +33,8 @@ afterEach(() => {
   document.body.replaceChildren();
   offPage.clear();
 });
+// A macrotask fake timers don't hold back: Node's own, saved before any test fakes them.
+const setImmediateReal = globalThis.setImmediate;
 const kept = <T extends { unmount: () => void }>(view: T) => {
   mounts.push(view);
   return view;
@@ -240,6 +242,24 @@ describe('mount and input', () => {
     });
     await settle();
     expect(ran).toBe(true);
+  });
+
+  it('settle returns under fake timers and leaves their timers to the test', async () => {
+    rs.useFakeTimers();
+    try {
+      let ran = false;
+      setTimeout(() => {
+        ran = true;
+      });
+      const settled = settle().then(() => 'settled');
+      const timeout = new Promise(resolve => queueMicrotask(() => setImmediateReal(resolve)));
+      expect(await Promise.race([settled, timeout.then(() => 'hung')])).toBe('settled');
+      expect(ran).toBe(false);
+      rs.advanceTimersByTime(1);
+      expect(ran).toBe(true);
+    } finally {
+      rs.useRealTimers();
+    }
   });
 });
 

@@ -173,7 +173,7 @@ Ship it as parts, `SortableList` (a `listbox`, named), `SortableListItem` (an `o
 - **Drag.** The handle's `pointerdown` starts `createDragSession`'s drag (main button only). `onMove` finds the slot under the pointer from the items' boxes and moves a draft order; `onEnd` commits it, or puts the order back when it's `canceled`. The handle is `aria-hidden` and not a tab stop: the keys above are its keyboard twin.
 - **Name the keys.** The list's `aria-describedby` says "Alt and arrow keys move the focused item"; give agents a `move` action in `agent: { actions }`.
 
-`checkPattern(list, 'listbox')` checks the roving; test a keyboard move with `mount`'s `keys('Alt+ArrowDown')`, a drag with its `drag`, and what `announced` holds.
+`checkPattern(list, 'listbox', { exempt: ['Space should select'] })` checks the roving (the items are focused and moved, never selected, so drop the Space rule); test a keyboard move with `mount`'s `keys('Alt+ArrowDown')`, a drag with its `drag`, and what `announced` holds.
 
 ## A button named by its value
 
