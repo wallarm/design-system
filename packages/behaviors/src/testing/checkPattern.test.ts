@@ -898,10 +898,10 @@ describe('broken markup fails', () => {
 
   it("a pattern it doesn't support yet says which it does", async () => {
     await expect(
-      // @ts-expect-error A grid isn't a pattern it checks yet, which its type says too.
-      checkPattern(render(`<div role="grid"></div>`), 'grid'),
+      // @ts-expect-error A feed isn't a pattern it checks yet, which its type says too.
+      checkPattern(render(`<div role="feed"></div>`), 'feed'),
     ).rejects.toThrow(
-      'checkPattern doesn\'t support "grid" yet. It supports listbox, menu, menubar, tabs, radio-group',
+      'checkPattern doesn\'t support "feed" yet. It supports listbox, menu, menubar, tabs, radio-group',
     );
   });
 });
@@ -1321,4 +1321,194 @@ it('checkPattern spinbutton flags a root with no spinbutton', async () => {
   expect(await patternProblems(root, 'spinbutton')).toEqual([
     expect.stringContaining("has no element with role spinbutton, so it isn't a spinbutton"),
   ]);
+});
+
+// A window splitter done by hand: arrows move it by 10 within its bounds, Home and End
+// to them, and Enter collapses it and puts it back.
+function splitter(markup: string) {
+  const root = render(markup);
+  const thumb = root.querySelector<HTMLElement>('[role=separator]')!;
+  let restore = 0;
+  thumb.addEventListener('keydown', event => {
+    if (isComposing(event)) return;
+    const now = Number(thumb.getAttribute('aria-valuenow'));
+    const moves: Record<string, number> = {
+      ArrowLeft: now - 10,
+      ArrowRight: now + 10,
+      Home: 0,
+      End: 100,
+    };
+    let next = moves[event.key];
+    if (event.key === 'Enter') {
+      next = now ? 0 : restore;
+      restore = now;
+    }
+    if (next === undefined) return;
+    event.preventDefault();
+    thumb.setAttribute('aria-valuenow', String(Math.min(100, Math.max(0, next))));
+  });
+  return root;
+}
+
+describe('window-splitter', () => {
+  const good = `
+    <div>
+      <nav id="nav" aria-label="Navigation">Links</nav>
+      <div role="separator" tabindex="0" aria-orientation="vertical" aria-label="Navigation"
+        aria-controls="nav" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100"></div>
+      <main>Content</main>
+    </div>`;
+
+  it('a hand-made splitter passes and is left where it was', async () => {
+    const root = splitter(good);
+    expect(await patternProblems(root, 'window-splitter')).toEqual([]);
+    expect(root.querySelector('[role=separator]')!.getAttribute('aria-valuenow')).toBe('40');
+  });
+
+  it('a splitter at its maximum passes', async () => {
+    const root = splitter(good.replace('aria-valuenow="40"', 'aria-valuenow="100"'));
+    expect(await patternProblems(root, 'window-splitter')).toEqual([]);
+  });
+
+  it('a splitter with no name, value, pane or tab stop', async () => {
+    const root = render(`<div><div role="separator" aria-orientation="vertical"></div></div>`);
+    const problems = (await patternProblems(root, 'window-splitter')).join('\n');
+    expect(problems).toContain('has no accessible name');
+    expect(problems).toContain('has no aria-valuenow');
+    expect(problems).toContain('names no primary pane with aria-controls');
+    expect(problems).toContain('takes no focus');
+  });
+
+  it("arrows that don't move it, and an End short of its maximum", async () => {
+    const still = render(good);
+    expect((await patternProblems(still, 'window-splitter')).join('\n')).toContain(
+      'ArrowLeft and ArrowRight should move the splitter',
+    );
+    document.body.replaceChildren();
+    const root = splitter(good);
+    root.querySelector('[role=separator]')!.addEventListener(
+      'keydown',
+      event => {
+        if ((event as KeyboardEvent).key !== 'End') return;
+        event.stopImmediatePropagation();
+        (event.target as Element).setAttribute('aria-valuenow', '90');
+      },
+      { capture: true },
+    );
+    expect((await patternProblems(root, 'window-splitter')).join('\n')).toContain(
+      'End should move the splitter to its maximum, 100',
+    );
+  });
+
+  it('a horizontal splitter moves with ArrowUp and ArrowDown', async () => {
+    const root = render(good.replace('aria-orientation="vertical"', ''));
+    expect((await patternProblems(root, 'window-splitter')).join('\n')).toContain(
+      'ArrowUp and ArrowDown should move the splitter',
+    );
+  });
+});
+
+// A grid done by hand: one tab stop that the arrows, Home, End and Ctrl+Home/End move
+// between cells, without wrapping.
+function grid(markup: string) {
+  const root = render(markup);
+  const rows = () =>
+    [...root.querySelectorAll('[role=row]')].map(row => [
+      ...row.querySelectorAll<HTMLElement>('[role=gridcell], [role=columnheader]'),
+    ]);
+  root.addEventListener('keydown', event => {
+    const all = rows();
+    const r = all.findIndex(row => row.includes(document.activeElement as HTMLElement));
+    const c = all[r]!.indexOf(document.activeElement as HTMLElement);
+    const last = all.length - 1;
+    const ctrl = event.ctrlKey;
+    const moves: Record<string, [number, number]> = {
+      ArrowRight: [r, c + 1],
+      ArrowLeft: [r, c - 1],
+      ArrowDown: [r + 1, c],
+      ArrowUp: [r - 1, c],
+      Home: ctrl ? [0, 0] : [r, 0],
+      End: ctrl ? [last, all[last]!.length - 1] : [r, all[r]!.length - 1],
+    };
+    const move = moves[event.key];
+    if (!move) return;
+    event.preventDefault();
+    const target = all[move[0]]?.[move[1]];
+    if (!target) return;
+    for (const cell of all.flat()) cell.tabIndex = cell === target ? 0 : -1;
+    target.focus();
+  });
+  return root;
+}
+
+const gridMarkup = `
+  <div role="grid" aria-label="Rules">
+    <div role="row">
+      <div role="columnheader" tabindex="0">Name</div>
+      <div role="columnheader" tabindex="-1">Action</div>
+      <div role="columnheader" tabindex="-1">Hits</div>
+    </div>
+    <div role="row">
+      <div role="gridcell" tabindex="-1">SQLi</div>
+      <div role="gridcell" tabindex="-1">Block</div>
+      <div role="gridcell" tabindex="-1">12</div>
+    </div>
+    <div role="row">
+      <div role="gridcell" tabindex="-1">XSS</div>
+      <div role="gridcell" tabindex="-1">Monitor</div>
+      <div role="gridcell" tabindex="-1">3</div>
+    </div>
+  </div>`;
+
+describe('grid', () => {
+  it('a hand-made grid passes and keeps its tab stop', async () => {
+    const root = grid(gridMarkup);
+    expect(await patternProblems(root, 'grid')).toEqual([]);
+    expect(root.querySelector('[tabindex="0"]')!.textContent).toBe('Name');
+  });
+
+  it('a grid entered on a middle cell passes', async () => {
+    const root = grid(
+      gridMarkup
+        .replace('tabindex="0">Name', 'tabindex="-1">Name')
+        .replace('tabindex="-1">Block', 'tabindex="0">Block'),
+    );
+    expect(await patternProblems(root, 'grid')).toEqual([]);
+  });
+
+  it('a grid with no name, two tab stops and a cell outside a row', async () => {
+    const root = grid(
+      gridMarkup
+        .replace(' aria-label="Rules"', '')
+        .replace('tabindex="-1">Hits', 'tabindex="0">Hits')
+        .replace('</div>\n  </div>', '</div>\n    <div role="gridcell">Stray</div>\n  </div>'),
+    );
+    const problems = (await patternProblems(root, 'grid')).join('\n');
+    expect(problems).toContain('div[role=grid]: has no accessible name');
+    expect(problems).toContain('has 2 tab stops');
+    expect(problems).toContain('sits in no row');
+  });
+
+  it("arrows that don't move between cells", async () => {
+    const root = render(gridMarkup);
+    const problems = (await patternProblems(root, 'grid')).join('\n');
+    expect(problems).toContain('ArrowRight should move focus to the cell to the right');
+    expect(problems).toContain('ArrowDown should move focus to the cell below');
+  });
+
+  it('a Ctrl+End that stays in the row', async () => {
+    const root = grid(gridMarkup);
+    root.addEventListener(
+      'keydown',
+      event => {
+        if (event.key === 'End' && event.ctrlKey) {
+          event.stopImmediatePropagation();
+          event.preventDefault();
+        }
+      },
+      { capture: true },
+    );
+    const problems = (await patternProblems(root, 'grid')).join('\n');
+    expect(problems).toContain('Control+End should move focus to the last cell in the grid');
+  });
 });

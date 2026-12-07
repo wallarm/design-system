@@ -26,6 +26,7 @@ const defaultOrientation: Record<string, 'horizontal' | 'vertical'> = {
   menu: 'vertical',
   menubar: 'horizontal',
   scrollbar: 'vertical',
+  separator: 'horizontal',
   slider: 'horizontal',
   tablist: 'horizontal',
   toolbar: 'horizontal',
