@@ -166,11 +166,11 @@ Two lists side by side, like a transfer list, are two `ListboxRoot`s controlled 
 
 ## A list people reorder
 
-Ship it as parts, `SortableList` (a `listbox`, named), `SortableListItem` (an `option`) and `SortableListHandle` (the grip), and let the consumer map the items into them. The order lives in the primitive's state, written through `onValueChange` with `reason: 'keyboard'` or `'drag'`.
+Ship it as parts, `SortableList` (a `listbox`, named), `SortableListItem` (an `option`) and `SortableListHandle` (the grip), and let the consumer map the items into them. The order lives in the primitive's state, written through `onValueChange` with `reason: 'keyboard'` or `'drag'`. The items render in that order: a controlled list maps its own `value`; an uncontrolled one maps the order read inside the root with `Parts.useRoot(state => state.value)`, since the consumer's array never changes.
 
 - **Keyboard.** The roving focus moves with the arrows. Alt+ArrowUp and Alt+ArrowDown (Left and Right in a horizontal list, swapped right to left) move the focused item, and focus stays on it. `createRovingFocus` leaves Alt keys alone, so the item slot's `keydown` handles them and calls `preventDefault`.
 - **Say where it went.** After a keyboard move, `announce('Rule A, position 2 of 5')`: focus didn't move, so nothing else tells a screen reader.
-- **Drag.** The handle's `pointerdown` starts `createDragSession`'s drag (main button only). `onMove` finds the slot under the pointer from the items' boxes and moves a draft order; `onEnd` commits it, or puts the order back when it's `canceled`. The handle is `aria-hidden` and not a tab stop: the keys above are its keyboard twin.
+- **Drag.** The handle's `pointerdown` starts `createDragSession`'s drag (main button only). `onMove` finds the slot under the pointer from the items' boxes and moves a draft order the items render in, or only marks where the drop lands (styles.md); `onEnd` commits it, or puts the order back when it's `canceled`. The handle is `aria-hidden` and not a tab stop: the keys above are its keyboard twin.
 - **Name the keys.** The list's `aria-describedby` says "Alt and arrow keys move the focused item"; give agents a `move` action in `agent: { actions }`.
 
 `checkPattern(list, 'listbox', { exempt: ['Space should select'] })` checks the roving (the items are focused and moved, never selected, so drop the Space rule); test a keyboard move with `mount`'s `keys('Alt+ArrowDown')`, a drag with its `drag`, and what `announced` holds.

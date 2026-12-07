@@ -34,9 +34,9 @@ Recipes by role, from `@wallarm-org/design-system/recipes`. Colors, radius, spac
 | Label, help and error | `fieldRecipe`, `fieldLabelClasses`, `fieldDescriptionClasses`, `fieldErrorClasses`, `fieldLegendClasses`, `fieldActionClasses` | plain text classes |
 | Tooltip bubble | `tooltipRecipe` | `surfaceClasses` |
 | Dialog or drawer | `drawerPanelRecipe`, `dialogPanelClasses`, `backdropClasses`, and on the positioner `drawerPositionerRecipe` with `dialogPositionerClasses`, which lift the panel above the backdrop | a fixed `div` with your own shadow or z-index |
-| Slider or seek bar | `sliderTrackClasses`, `sliderRangeClasses`, `sliderThumbClasses` on the `role="slider"` thumb, plus your positioning | a `bg-bg-primary` rail |
-| Check box | `checkboxClasses` (by `data-state`) around `Check` or `Minus` | your own border and fill |
-| Scrollbar | `scrollbarRecipe`, `scrollbarThumbRecipe` | browser scrollbar styling |
+| Slider or seek bar | `sliderTrackClasses`, `sliderRangeClasses`, `sliderThumbClasses` on the `role="slider"` thumb, plus positioning; `data-disabled:opacity-50` on the root | a `bg-bg-primary` rail |
+| Check box | `checkboxClasses` (by `data-state`) around `Check` or `Minus` | your own fill |
+| Scrollbar | `scrollbarRecipe`, `scrollbarThumbRecipe` | browser styling |
 | Tabs, segments, tree rows | `tabsTriggerRecipe`, `segmentedControlRecipe`, `segmentedControlItemClasses`, `segmentedControlIndicatorClasses`, `treeRowRecipe` | menu rows |
 | Small pieces | `separatorRecipe`, `kbdRecipe`, `skeletonRecipe`, `tagRecipe`, `badgeRecipe`, `cardRecipe` | copies |
 | Focus ring | `focusRingClasses` | `focus:ring-*` |

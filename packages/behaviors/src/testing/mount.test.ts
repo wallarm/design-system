@@ -43,6 +43,45 @@ const kept = <T extends { unmount: () => void }>(view: T) => {
 const wait = () => new Promise(resolve => setTimeout(resolve, 20));
 
 describe('mount and input', () => {
+  it("a part's value keys it, declared with slotProps or not, as in React", () => {
+    const probe = definePrimitive({
+      name: 'probe',
+      state: () => ({}),
+      api: () => ({}),
+      slots: { root: {}, item: {} },
+    });
+    const view = mount(probe, {}, '<root><item value="a"></item><item value="b"></item></root>');
+    try {
+      expect(view.part('item', 'b')).toBe(view.container.querySelectorAll('[data-slot]')[2]);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it('parts bind children first, then their parent, as React parts do', () => {
+    const order: string[] = [];
+    const probe = definePrimitive({
+      name: 'probe',
+      state: () => ({}),
+      api: () => ({}),
+      slots: {
+        root: {
+          bind: () => {
+            order.push('root');
+          },
+        },
+        item: {
+          bind: () => {
+            order.push('item');
+          },
+        },
+      },
+    });
+    const view = mount(probe, {}, '<root><item></item><item></item></root>');
+    view.unmount();
+    expect(order).toEqual(['item', 'item', 'root']);
+  });
+
   it("tabs move with the arrow keys, as a person's keyboard changes", async () => {
     const view = kept(
       mount(

@@ -335,9 +335,10 @@ function mount<O, S, A>(
       () => `${id}-${slot}-${entries.length}`,
     );
     const root = slot === 'root';
-    const ownKey = root ? undefined : (props.value ?? props.id);
-    const key = ownKey === undefined ? undefined : String(ownKey);
     const given = Object.fromEntries(extra);
+    // React keys a part by its `value` or `id` prop, declared with `slotProps` or not.
+    const ownKey = root ? undefined : (props.value ?? props.id ?? given.value ?? given.id);
+    const key = ownKey === undefined ? undefined : String(ownKey);
     const view = (): SlotView<A> => ({ id: committedId, key, props, api });
     const read = () => slotAttrs(primitive.name, slot, def, state(), view(), given);
     const el = doc.createElement(as ?? tagOf(read()));
@@ -408,7 +409,8 @@ function mount<O, S, A>(
     let last: Attrs = {};
     let lastJson = '';
     let tracked: unknown;
-    const mapKey = `${slot}:${!root && typeof props.value === 'string' ? props.value : ''}`;
+    const value = props.value ?? given.value;
+    const mapKey = `${slot}:${!root && typeof value === 'string' ? value : ''}`;
     const record: Part = {
       slot,
       key: mapKey.slice(slot.length + 1),
@@ -476,17 +478,17 @@ function mount<O, S, A>(
       },
     };
     entries.push(entry);
+    for (const child of node.children) {
+      render(child, el, { ...around, [slot]: props });
+    }
     binds.push(() => {
       ready = true;
       entry.sync();
     });
-    for (const child of node.children) {
-      render(child, el, { ...around, [slot]: props });
-    }
   }
 
-  // Parts bind once every element is in the page, parents first, as React's ref callbacks do;
-  // the instance connects after, as its effect does.
+  // Parts bind once every element is in the page, children before their parent, as React's ref
+  // callbacks do; the instance connects after, as its effect does.
   const binds: (() => void)[] = [];
   const syncAll = (force?: boolean) => {
     for (const entry of entries) entry.sync(force);
@@ -504,6 +506,8 @@ function mount<O, S, A>(
         if (connected) instance.disconnect();
       }
     });
+    // Place every part first, so a child knows its parent shows before it binds.
+    syncAll();
     for (const bindPart of binds) bindPart();
     instance.setOptions(current);
     instance.connect();
