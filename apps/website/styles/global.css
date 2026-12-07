@@ -206,15 +206,15 @@ body .rp-sidebar-item--active:hover {
     );
 }
 
-@keyframes landing-rise {
+/* The header on the first screen appears in place: opacity only, no movement. */
+@keyframes landing-fade {
     from {
         opacity: 0;
-        transform: translateY(-8px);
     }
 }
 
-.landing-rise {
-    animation: landing-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.landing-fade {
+    animation: landing-fade 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* The slab's edge, after frosted acrylic. Across the thickness it reads like a cut pane: a
@@ -446,7 +446,7 @@ html.rp-dark .landing-back {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .landing-rise {
+    .landing-fade {
         animation: none;
     }
 }
@@ -625,7 +625,18 @@ body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(ul > li)::before {
 
 /* Figures: code blocks, tables, live previews, callouts, the component list. More air than
    between paragraphs, the same above and below, so a figure reads as one object in the text. */
-body .rp-doc :is(.rp-codeblock, .rp-callout, [data-slot='doc-table'], [data-slot='story-preview']) {
+body
+    .rp-doc
+    :is(
+        .rp-codeblock,
+        .rp-callout,
+        [data-slot='doc-table'],
+        [data-slot='story-preview'],
+        [data-slot='brand-logos'],
+        [data-slot='brand-motion'],
+        [data-slot='brand-swatches'],
+        [data-slot='brand-type']
+    ) {
     margin-block: 24px;
 }
 
@@ -798,25 +809,6 @@ body .rp-callout__content > :first-child {
 
 body .rp-callout__content > :last-child {
     margin-bottom: 0;
-}
-
-/* Header tabs: each link is as wide as its label set in medium, whether or not it is the current
-   one, so switching tabs changes the weight without moving the neighbours. The hidden copy
-   takes no height and is skipped by screen readers. */
-.site-nav-link {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-.site-nav-link::after {
-    content: attr(data-text);
-    height: 0;
-    overflow: hidden;
-    visibility: hidden;
-    font-weight: var(--font-weight-medium);
-    pointer-events: none;
-    user-select: none;
 }
 
 /* ---- The bar under the header on narrow screens ---------------------------------------------
@@ -1032,9 +1024,13 @@ html.rp-dark .site-footer-card {
     }
 }
 
-/* Landing bento: the nameplate. A drafting sheet in the black of the footer: a fine grid with a
-   heavier line every fourth cell, a frame that stops short of its corners, a registration cross on
-   each corner, and dashed guides drawn from the edges of the logo. */
+/* Landing bento: the nameplate. The logo as a drawing of itself on a drafting sheet, in the black
+   of the footer. Everything is measured from the logo: it is 52px tall, the fine grid is a
+   quarter of that (13px) and every fourth line is heavier, and the grid starts at the logo's
+   top-left corner, so the logo's top, bottom and left edge and its clear space lie on grid lines.
+   The grid and all the lines run off every edge of the card. Two kinds of dashed line:
+   white for geometry (the edges of the pictogram and of the wordmark), faint white for the clear
+   space around the logo. */
 .landing-nameplate {
     position: relative;
     overflow: hidden;
@@ -1046,78 +1042,9 @@ html.rp-dark .landing-nameplate {
     box-shadow: inset 0 0 0 1px var(--color-border-primary-light);
 }
 
-.landing-nameplate-sheet,
 .landing-nameplate-clip {
     position: absolute;
-    inset: 16px;
-}
-
-.landing-nameplate-sheet {
-    --minor: rgb(255 255 255 / 4%);
-    --major: rgb(255 255 255 / 10%);
-    --frame: rgb(255 255 255 / 24%);
-
-    background-image:
-        linear-gradient(var(--major) 1px, transparent 1px),
-        linear-gradient(90deg, var(--major) 1px, transparent 1px),
-        linear-gradient(var(--minor) 1px, transparent 1px),
-        linear-gradient(90deg, var(--minor) 1px, transparent 1px);
-    background-position: center;
-    background-size:
-        48px 48px,
-        48px 48px,
-        12px 12px,
-        12px 12px;
-}
-
-.landing-nameplate-sheet::before,
-.landing-nameplate-sheet::after {
-    position: absolute;
-    content: '';
-}
-
-.landing-nameplate-sheet::before {
-    inset: 0 14px;
-    border-top: 1px solid var(--frame);
-    border-bottom: 1px solid var(--frame);
-}
-
-.landing-nameplate-sheet::after {
-    inset: 14px 0;
-    border-right: 1px solid var(--frame);
-    border-left: 1px solid var(--frame);
-}
-
-.landing-nameplate-sheet span {
-    position: absolute;
-    width: 13px;
-    height: 13px;
-    background:
-        linear-gradient(rgb(255 255 255 / 70%), rgb(255 255 255 / 70%)) center / 100% 1px no-repeat,
-        linear-gradient(rgb(255 255 255 / 70%), rgb(255 255 255 / 70%)) center / 1px 100% no-repeat;
-}
-
-.landing-nameplate-sheet span:nth-child(1) {
-    top: -6px;
-    left: -6px;
-}
-
-.landing-nameplate-sheet span:nth-child(2) {
-    top: -6px;
-    right: -6px;
-}
-
-.landing-nameplate-sheet span:nth-child(3) {
-    bottom: -6px;
-    left: -6px;
-}
-
-.landing-nameplate-sheet span:nth-child(4) {
-    right: -6px;
-    bottom: -6px;
-}
-
-.landing-nameplate-clip {
+    inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1134,16 +1061,10 @@ html.rp-dark .landing-nameplate {
     text-transform: uppercase;
 }
 
-/* The logo and its caption, with the guides that tie them: two verticals on the logo's edges
-   and three horizontals, above, between and below. They run off the sheet. */
+/* The clear space: half the logo's height on every side. */
 .landing-nameplate-mark {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    align-items: flex-start;
-    padding: 12px 0;
-    background: var(--color-neutral-950);
+    padding: 26px;
 }
 
 .landing-nameplate-mark::before,
@@ -1154,34 +1075,193 @@ html.rp-dark .landing-nameplate {
 }
 
 .landing-nameplate-mark::before {
-    inset: -400px 0;
-    border-right: 1px dashed rgb(255 255 255 / 28%);
-    border-left: 1px dashed rgb(255 255 255 / 28%);
+    inset: -832px 0;
+    border-right: 1px dashed rgb(255 255 255 / 18%);
+    border-left: 1px dashed rgb(255 255 255 / 18%);
 }
 
 .landing-nameplate-mark::after {
-    inset: 0 -400px;
-    border-top: 1px dashed rgb(255 255 255 / 28%);
-    border-bottom: 1px dashed rgb(255 255 255 / 28%);
+    inset: 0 -832px;
+    border-top: 1px dashed rgb(255 255 255 / 18%);
+    border-bottom: 1px dashed rgb(255 255 255 / 18%);
 }
 
-html.rp-dark .landing-nameplate-mark {
-    background: var(--color-bg-surface-2);
+.landing-nameplate-logo {
+    position: relative;
+    display: flex;
 }
 
-.landing-nameplate-caption {
-    color: #fff;
-    font-family: var(--font-sans-display);
-    font-size: 24.7px;
-    font-weight: var(--font-weight-medium);
-    line-height: 1;
-    white-space: nowrap;
+/* The grid, drawn from the logo's corner: 832 is sixteen heavy cells. */
+.landing-nameplate-logo::before {
+    --minor: rgb(255 255 255 / 4%);
+    --major: rgb(255 255 255 / 10%);
+
+    position: absolute;
+    inset: -832px;
+    background-image:
+        linear-gradient(var(--major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--major) 1px, transparent 1px),
+        linear-gradient(var(--minor) 1px, transparent 1px),
+        linear-gradient(90deg, var(--minor) 1px, transparent 1px);
+    background-size:
+        52px 52px,
+        52px 52px,
+        13px 13px,
+        13px 13px;
+    content: '';
+    pointer-events: none;
+}
+
+.landing-nameplate-logo svg {
+    position: relative;
+    overflow: visible;
+}
+
+.landing-nameplate-logo svg path {
+    fill: rgb(255 255 255 / 30%);
+    stroke: rgb(255 255 255 / 60%);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+}
+
+.landing-nameplate-guide {
+    --line: rgb(255 255 255 / 40%);
+
+    position: absolute;
+    pointer-events: none;
+}
+
+.landing-nameplate-guide[data-axis='x'] {
+    top: -832px;
+    bottom: -832px;
+    width: 1px;
+    background: repeating-linear-gradient(var(--line) 0 4px, transparent 4px 8px);
+}
+
+.landing-nameplate-guide[data-axis='y'] {
+    right: -832px;
+    left: -832px;
+    height: 1px;
+    background: repeating-linear-gradient(90deg, var(--line) 0 4px, transparent 4px 8px);
 }
 
 /* Landing bento: the token chips. Each row drifts on its own, every other one backwards; the
    row holds its tokens four times over, so a quarter of its width is one full loop. */
 .landing-tokens {
     mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+/* Landing bento: the light drafting sheet under the components. The grid of the nameplate in the
+   colors of the page, measured from the sheet: a heavy line every twelfth of its width (--m), a
+   fine one every quarter of that. Each of the four columns is three heavy cells wide, each row
+   two tall: the component stands in the upper cell, its name starts the lower one. The grid runs
+   past the card's padding (--bleed) and fades out on a slope at the bottom, before the card's title. */
+.landing-sheet-area {
+    --bleed: 32px;
+
+    position: relative;
+    align-self: stretch;
+    width: 100%;
+    container-type: inline-size;
+}
+
+.landing-sheet,
+.landing-sheet-cells {
+    --m: calc(100cqw / 12);
+}
+
+.landing-sheet {
+    --minor: color-mix(in srgb, var(--color-text-primary) 2.5%, transparent);
+    --major: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+
+    position: absolute;
+    inset: calc(-1 * var(--bleed)) calc(-1 * var(--bleed)) -24px;
+    background-image:
+        linear-gradient(var(--major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--major) 1px, transparent 1px),
+        linear-gradient(var(--minor) 1px, transparent 1px),
+        linear-gradient(90deg, var(--minor) 1px, transparent 1px);
+    background-position: var(--bleed) var(--bleed);
+    background-size:
+        var(--m) var(--m),
+        var(--m) var(--m),
+        calc(var(--m) / 4) calc(var(--m) / 4),
+        calc(var(--m) / 4) calc(var(--m) / 4);
+    /* The sheet fades out on a slight slope: lower on the left, higher on the right. */
+    mask-image: linear-gradient(172deg, #000 52%, transparent 86%);
+}
+
+.landing-sheet-cells {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: calc(var(--m) * 2);
+}
+
+.landing-sheet-cell {
+    height: var(--m);
+}
+
+@media (width < 640px) {
+    .landing-sheet-area {
+        --bleed: 24px;
+    }
+
+    .landing-sheet,
+    .landing-sheet-cells {
+        --m: calc(100cqw / 6);
+    }
+
+    .landing-sheet-cells {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Landing: the grid of the closing card. The light sheet's grid, strongest in the top right
+   corner and gone under the headline. */
+.landing-closing-sheet {
+    --minor: color-mix(in srgb, var(--color-text-primary) 3%, transparent);
+    --major: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(var(--major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--major) 1px, transparent 1px),
+        linear-gradient(var(--minor) 1px, transparent 1px),
+        linear-gradient(90deg, var(--minor) 1px, transparent 1px);
+    background-position: right top;
+    background-size:
+        64px 64px,
+        64px 64px,
+        16px 16px,
+        16px 16px;
+    mask-image: linear-gradient(200deg, #000 10%, transparent 70%);
+}
+
+/* The template in the Templates card: a still picture that fades out at the bottom. */
+.landing-peek {
+    mask-image: linear-gradient(#000 55%, transparent);
+}
+
+.landing-peek *,
+.landing-peek *::before,
+.landing-peek *::after {
+    animation: none !important;
+    transition: none !important;
+}
+
+/* The chart gallery of the landing runs off its card to the right: it fades out before the edge. */
+.landing-charts {
+    mask-image: linear-gradient(90deg, #000 calc(100% - 72px), transparent);
+}
+
+/* A still picture: no entrance, no hover transition, whatever the charts inside would do. */
+.landing-charts *,
+.landing-charts *::before,
+.landing-charts *::after {
+    animation: none !important;
+    transition: none !important;
 }
 
 .landing-tokens-row {
@@ -1205,81 +1285,267 @@ html.rp-dark .landing-nameplate-mark {
     }
 }
 
-/* Landing letter board. A cell is a square as wide as its column; the letter is sized from the
-   board's own width, so the board scales as one piece. Gaps are the same both ways. */
+/* Landing letter board, dressed as a split-flap device: a black case rounded like the cards
+   around it, flaps set a little way into it with a hinge across the middle, white letters. It is
+   the same object in both themes, as a device on a wall would be. The letter is sized from the
+   board's own width, so it scales as one piece. */
 .landing-board {
     container-type: inline-size;
 }
 
+.landing-board-case {
+    --board-gap: 6px;
+    --board-pad: 32px;
+    position: relative;
+    padding: var(--board-pad);
+    border-radius: 24px;
+    background: var(--color-neutral-950);
+    box-shadow: inset 0 0 0 1px var(--color-neutral-800);
+}
+
+.landing-board-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--board-gap);
+}
+
 .landing-board-cell {
+    --flap: var(--color-neutral-900);
+    position: relative;
     display: flex;
-    aspect-ratio: 1;
+    aspect-ratio: 5 / 6;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--color-border-primary-light);
-    border-radius: 12px;
-    background: var(--color-bg-light-primary);
-    color: var(--color-text-primary);
+    border: 0;
+    border-radius: 3px;
+    background: var(--flap);
+    /* Barely there: a line of light on the lip below, so a flap reads as sunk into the case, not
+       raised over it. The shadow under the top edge is on the top half itself. */
+    box-shadow:
+        0 0 0 1px rgb(0 0 0 / 0.35),
+        0 1px 0 1px rgb(255 255 255 / 0.05);
+    color: var(--color-white);
     font-family: var(--font-mono);
-    font-size: 4cqw;
+    /* A station board's letter all but fills its flap. */
+    font-size: 6.4cqw;
     font-weight: var(--font-weight-medium);
     line-height: 1;
-    transition:
-        background-color 0.18s ease-out,
-        border-color 0.18s ease-out;
+    /* The falling leaf swings towards the viewer, from far enough that it barely widens. */
+    perspective: 90cqw;
+    contain: layout style;
+}
+
+/* A flap is two halves. Each half is a window half the cell high onto a letter the whole cell
+   high, so the hinge cuts every letter in two. */
+.landing-board-half {
+    position: absolute;
+    right: 0;
+    left: 0;
+    height: 50%;
+    overflow: hidden;
+    background: var(--flap);
+    transition: background-color 0.12s ease-out;
+}
+
+.landing-board-half[data-half='top'] {
+    top: 0;
+    border-radius: 3px 3px 0 0;
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.5);
+}
+
+.landing-board-half[data-half='bottom'] {
+    top: 50%;
+    border-radius: 0 0 3px 3px;
+}
+
+.landing-board-half > span {
+    position: absolute;
+    right: 0;
+    left: 0;
+    display: flex;
+    height: 200%;
+    align-items: center;
+    justify-content: center;
+    white-space: pre;
+}
+
+.landing-board-half[data-half='top'] > span {
+    top: 0;
+}
+
+.landing-board-half[data-half='bottom'] > span {
+    top: -100%;
+}
+
+/* The leaf in the air: it covers the top half, hangs on the hinge and falls over the bottom
+   half. Its front is the top of the leaving flap, its back the bottom of the coming one. */
+.landing-board-leaf {
+    position: absolute;
+    inset: 0 0 50%;
+    transform-origin: 50% 100%;
+    transform-style: preserve-3d;
+}
+
+.landing-board-leaf > .landing-board-half {
+    top: 0;
+    height: 100%;
+    backface-visibility: hidden;
+}
+
+.landing-board-leaf > [data-back] {
+    border-radius: 0 0 3px 3px;
+    box-shadow: none;
+    transform: rotateX(180deg);
+}
+
+/* The hinge the two halves of a flap hang on. */
+.landing-board-cell::after {
+    position: absolute;
+    z-index: 1;
+    top: calc(50% - 1px);
+    right: 0;
+    left: 0;
+    height: 2px;
+    background: var(--color-neutral-950);
+    content: '';
 }
 
 .landing-board-cell:hover {
-    background: var(--color-bg-primary);
+    --flap: var(--color-neutral-800);
 }
 
-/* A turning cell that blinks: a soft tint of the palette, the glyph stays dark. */
+/* A turning cell that blinks shows a color chip of the drum: a full flap of color, no letter. */
 .landing-board-cell[data-hue] {
-    border-color: transparent;
-    color: var(--color-neutral-950);
+    color: transparent;
 }
 
 .landing-board-cell[data-hue='1'] {
-    background: var(--color-w-orange-200);
+    --flap: var(--color-w-orange-500);
 }
 
 .landing-board-cell[data-hue='2'] {
-    background: var(--color-blue-200);
+    --flap: var(--color-blue-500);
 }
 
 .landing-board-cell[data-hue='3'] {
-    background: var(--color-violet-200);
+    --flap: var(--color-violet-500);
 }
 
 .landing-board-cell[data-hue='4'] {
-    background: var(--color-emerald-200);
+    --flap: var(--color-emerald-500);
 }
 
 .landing-board-cell[data-hue='5'] {
-    background: var(--color-pink-200);
+    --flap: var(--color-pink-500);
 }
 
 .landing-board-cell[data-hue='6'] {
-    background: var(--color-amber-200);
+    --flap: var(--color-amber-500);
 }
 
-/* The button that calls the next line is the board's last cell: bottom right, exactly one column wide. */
-.landing-board-next {
+/* Landing picture board. Flaps without letters: each shows one color of its drum, and the board
+   draws with them. Columns and rows are counted in LandingPictureBoard from the card's size.
+   The board is larger than its card by about half a flap on every side: the card has no inner
+   margin and its edges cut the outer flaps. */
+.landing-picture {
+    position: absolute;
+    inset: -12px;
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 31), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--rows, 9), minmax(0, 1fr));
+    gap: 3px;
+    cursor: pointer;
+    outline: none;
+}
+
+.landing-picture-flap {
+    position: relative;
+}
+
+/* The hinge: a hairline across the middle of every flap. */
+.landing-picture-flap::after {
+    position: absolute;
+    z-index: 3;
+    top: calc(50% - 0.5px);
+    right: 0;
+    left: 0;
+    height: 1px;
+    background: color-mix(in srgb, var(--color-bg-light-primary) 55%, transparent);
+    content: '';
+}
+
+.landing-picture-flap i {
     position: absolute;
     right: 0;
+    left: 0;
+    height: 50%;
+    backface-visibility: hidden;
+    background: var(--color-bg-primary);
+}
+
+.landing-picture-flap i[data-half^='top'] {
+    top: 0;
+    border-radius: 3px 3px 0 0;
+    transform-origin: 50% 100%;
+}
+
+.landing-picture-flap i[data-half^='bottom'] {
     bottom: 0;
-    width: calc((100% - 11 * 12px) / 12);
+    border-radius: 0 0 3px 3px;
+    transform-origin: 50% 0;
+}
+
+.landing-picture-flap i[data-half$='turn'] {
+    z-index: 2;
+}
+
+/* The drum. 0 is the empty flap; 1 is the brand color, 2 the ink, the rest hues of the palette. */
+.landing-picture-flap i[data-c='1'] {
+    background: var(--color-w-orange-600);
+}
+
+.landing-picture-flap i[data-c='2'] {
+    background: var(--color-text-primary);
+}
+
+.landing-picture-flap i[data-c='3'] {
+    background: var(--color-blue-600);
+}
+
+.landing-picture-flap i[data-c='4'] {
+    background: var(--color-violet-600);
+}
+
+.landing-picture-flap i[data-c='5'] {
+    background: var(--color-emerald-600);
+}
+
+.landing-picture-flap i[data-c='6'] {
+    background: var(--color-pink-600);
+}
+
+/* The button that calls the next line is the board's last flap: bottom right, one column wide. */
+.landing-board-next {
+    position: absolute;
+    right: var(--board-pad);
+    bottom: var(--board-pad);
+    width: calc((100% - 2 * var(--board-pad) - 11 * var(--board-gap)) / 12);
     padding: 0;
-    color: var(--color-text-secondary);
+    color: var(--color-neutral-400);
     cursor: pointer;
 }
 
+.landing-board-next::after {
+    display: none;
+}
+
 @media (width < 640px) {
-    .landing-board-cell {
-        border-radius: 6px;
+    .landing-board-case {
+        --board-gap: 3px;
+        --board-pad: 12px;
     }
 
-    .landing-board-next {
-        width: calc((100% - 11 * 6px) / 12);
+    .landing-board-cell {
+        border-radius: 2px;
     }
 }

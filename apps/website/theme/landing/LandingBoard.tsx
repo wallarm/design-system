@@ -1,21 +1,27 @@
-// A letter board, after the home page of cds.coinbase.com: twelve by four cells that spell a
-// line about the system, then scramble and settle into the next one. Letters that the two lines
-// share stay where they are. Now and then a turning cell or two blinks in a soft color of the
-// palette. A click skips ahead, a cell scrambles under the pointer, and the last cell is a button
+// A letter board, after the home page of cds.coinbase.com, built as a split-flap device in a
+// black case (after Solari boards and Vestaboard): twelve by four cells that spell a line about
+// the system, then turn over into the next one. Every cell is a drum of flaps in one fixed order:
+// to show a new letter it flips through every flap between the old one and the new, the top half
+// of each falling over the bottom, so a far letter turns longer than a near one and the line
+// comes together unevenly, as on a station board. Letters that the two lines share stay where
+// they are. Now and then a turning cell or two blinks in a soft color of the palette. A click
+// skips ahead, a cell under the pointer runs its whole drum round, and the last cell is a button
 // that calls the next line. Lines are placeholders to be edited.
 import { useEffect, useRef, useState } from 'react';
 import { RefreshCcw } from '@wallarm-org/design-system/icons/RefreshCcw';
+import { flap as clack } from '../sound';
 
 const COLS = 12;
 const ROWS = 4;
 const CELLS = COLS * ROWS;
-const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&@+/<>~!?';
+// The drum: a blank flap, then the flaps in the order every cell turns through them.
+const DRUM = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&@+/<>~!?';
 
-const TICK = 45; // ms between two faces of a scrambling cell
+const FLIP = 45; // ms one flap takes to fall
+const FLIP_SPREAD = 0.12; // drums are not twins: each run is this much faster or slower
+const START_SPREAD = 160; // ms: cells do not all start on the same frame
+const IDLE_TURN = 0.2; // share of the blank cells that run a whole round anyway
 const HOLD = 6500; // ms a line stays once it has settled
-const SETTLE_FROM = 700; // a changing cell scrambles at least this long,
-const SETTLE_SPREAD = 1300; // and at most this much longer
-const POKE = 420; // ms a cell scrambles under the pointer
 const HUES = 6; // colors a turning cell can blink in, see .landing-board-cell[data-hue]
 const COLOR_TURNS = 0.85; // share of the reassemblies that show any color at all
 const BLINKS = 4; // at most this many cells blink in one reassembly
@@ -85,18 +91,43 @@ export function layoutLine(line: string): string {
     .padEnd(CELLS, ' ');
 }
 
-const glyph = () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)] ?? ' ';
+const flapOf = (char: string) => Math.max(0, DRUM.indexOf(char));
 
 interface BoardApi {
   skip: () => void;
   poke: (cell: number) => void;
 }
 
+/** One cell's drum: the four text nodes that make a flap, and where the drum is in its turn. */
+interface Drum {
+  el: HTMLElement;
+  leaf: HTMLElement;
+  /** Fixed halves: the top shows the flap coming, the bottom the flap leaving. */
+  top: Text;
+  bottom: Text;
+  /** The falling leaf: the leaving flap's top on its front, the coming flap's bottom on its back. */
+  front: Text;
+  back: Text;
+  /** The flap on show, flaps still to fall, when the falling one started and how long each takes. */
+  at: number;
+  left: number;
+  from: number;
+  pace: number;
+  hue: number;
+  blinkFrom: number;
+  blinkTo: number;
+  lit: number;
+}
+
+const FIRST = layoutLine(BOARD_LINES[0] ?? '');
+const HALVES = [
+  ['top', 'top'],
+  ['bottom', 'bottom'],
+] as const;
+
 export function LandingBoard() {
   const root = useRef<HTMLDivElement>(null);
   const api = useRef<BoardApi | null>(null);
-  const [faces, setFaces] = useState(() => layoutLine(BOARD_LINES[0] ?? ''));
-  const [tints, setTints] = useState(() => '0'.repeat(CELLS));
   const [line, setLine] = useState(BOARD_LINES[0] ?? '');
 
   useEffect(() => {
@@ -104,90 +135,155 @@ export function LandingBoard() {
     if (!el) return;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    // The cells are drawn once; from here on only their text nodes and the leaf's angle change.
+    // A text node's own value, not the element's content: swapping nodes makes the browser
+    // restyle the whole page (see theme/textRuler.ts), changing a value does not.
+    const drums: Drum[] = [];
+    for (const cell of el.querySelectorAll<HTMLElement>('[data-cell]')) {
+      const text = (name: string) => cell.querySelector(`[data-flap='${name}']`)?.firstChild;
+      const leaf = cell.querySelector<HTMLElement>('[data-leaf]');
+      const [top, bottom, front, back] = ['top', 'bottom', 'front', 'back'].map(text);
+      if (!leaf || !(top instanceof Text) || !(bottom instanceof Text)) continue;
+      if (!(front instanceof Text) || !(back instanceof Text)) continue;
+      drums.push({
+        el: cell,
+        leaf,
+        top,
+        bottom,
+        front,
+        back,
+        at: flapOf(FIRST[drums.length] ?? ' '),
+        left: 0,
+        from: 0,
+        pace: FLIP,
+        hue: 0,
+        blinkFrom: 0,
+        blinkTo: 0,
+        lit: 0,
+      });
+    }
+
     // The first line is the served one; the rest come in a fresh order on every visit.
     const rest = BOARD_LINES.slice(1).sort(() => Math.random() - 0.5);
     const queue = [BOARD_LINES[0] ?? '', ...rest];
     let at = 0;
-    let target = layoutLine(queue[0] ?? '');
-    const until: number[] = new Array(CELLS).fill(0);
-    const hue: number[] = new Array(CELLS).fill(0);
-    const blinkFrom: number[] = new Array(CELLS).fill(0);
-    const blinkTo: number[] = new Array(CELLS).fill(0);
     const anyHue = () => 1 + Math.floor(Math.random() * HUES);
-    let ticking = 0;
+    let raf = 0;
     let waiting = 0;
     let visible = false;
 
-    const tick = () => {
-      const now = performance.now();
+    const flap = (index: number) => DRUM[index % DRUM.length] ?? ' ';
+    /** The next flap waits behind the falling leaf and rides on its back. */
+    const prime = (drum: Drum) => {
+      drum.top.nodeValue = flap(drum.at + 1);
+      drum.back.nodeValue = flap(drum.at + 1);
+    };
+    /** A flap has landed: it is the one on show now. */
+    const land = (drum: Drum) => {
+      drum.at = (drum.at + 1) % DRUM.length;
+      drum.left -= 1;
+      drum.bottom.nodeValue = flap(drum.at);
+      drum.front.nodeValue = flap(drum.at);
+      if (drum.left > 0) prime(drum);
+      else drum.leaf.style.transform = '';
+      // A flap passing by is quiet; the one the drum stops on is heard.
+      clack(drum.left > 0 ? 0.4 : 1);
+    };
+    const light = (drum: Drum, hue: number) => {
+      if (drum.lit === hue) return;
+      drum.lit = hue;
+      if (hue) drum.el.dataset.hue = String(hue);
+      else delete drum.el.dataset.hue;
+    };
+
+    const frame = (now: number) => {
       let busy = false;
-      let next = '';
-      let lit = '';
-      for (let i = 0; i < CELLS; i++) {
-        if ((until[i] ?? 0) > now) {
-          busy = true;
-          next += glyph();
-          lit += now >= (blinkFrom[i] ?? 0) && now < (blinkTo[i] ?? 0) ? (hue[i] ?? 0) : 0;
-        } else {
-          next += target[i];
-          lit += '0';
+      for (const drum of drums) {
+        if (drum.left <= 0) {
+          light(drum, 0);
+          continue;
         }
+        busy = true;
+        light(drum, now >= drum.blinkFrom && now < drum.blinkTo ? drum.hue : 0);
+        if (now < drum.from) continue;
+        let fallen = (now - drum.from) / drum.pace;
+        while (fallen >= 1 && drum.left > 0) {
+          land(drum);
+          drum.from += drum.pace;
+          fallen -= 1;
+        }
+        if (drum.left > 0) drum.leaf.style.transform = `rotateX(${(-180 * fallen).toFixed(1)}deg)`;
       }
-      setFaces(next);
-      setTints(lit);
-      ticking = busy ? window.setTimeout(tick, TICK) : 0;
+      raf = busy ? requestAnimationFrame(frame) : 0;
     };
-    const run = () => {
-      if (!ticking) tick();
+    /** Sends a drum on to the flap `flaps` ahead; a drum already turning just gets a new stop. */
+    const turn = (drum: Drum, flaps: number, now: number) => {
+      const idle = drum.left <= 0;
+      drum.left = flaps;
+      drum.hue = 0;
+      if (!idle || flaps <= 0) return;
+      drum.pace = FLIP * (1 + (Math.random() * 2 - 1) * FLIP_SPREAD);
+      drum.from = now + Math.random() * START_SPREAD;
+      prime(drum);
+      raf ||= requestAnimationFrame(frame);
     };
+    const show = (drum: Drum, index: number) => {
+      drum.at = index;
+      drum.left = 0;
+      for (const node of [drum.top, drum.bottom, drum.front, drum.back])
+        node.nodeValue = flap(index);
+    };
+
     const schedule = (delay: number) => {
       window.clearTimeout(waiting);
       waiting = 0;
       if (visible) waiting = window.setTimeout(advance, delay);
     };
     const advance = () => {
-      const previous = target;
       at = (at + 1) % queue.length;
-      target = layoutLine(queue[at] ?? '');
+      const target = layoutLine(queue[at] ?? '');
       setLine(queue[at] ?? '');
       const now = performance.now();
       let longest = 0;
-      const turning: number[] = [];
-      for (let i = 0; i < CELLS - 1; i++) {
-        const stays = previous[i] === target[i];
-        // A letter both lines share holds still; an empty cell that stays empty joins in now and
-        // then, so the whole board is seen to turn over.
-        if (stays && (target[i] !== ' ' || Math.random() < 0.45)) continue;
-        const time = calm ? 0 : SETTLE_FROM * (stays ? 0.4 : 1) + Math.random() * SETTLE_SPREAD;
-        until[i] = now + time;
-        hue[i] = 0;
-        if (time > BLINK_FROM + BLINK_SPREAD) turning.push(i);
+      const turning: Drum[] = [];
+      drums.forEach((drum, i) => {
+        const goal = flapOf(target[i] ?? ' ');
+        // Where the drum will be once the flap in the air has landed.
+        const ahead = (goal - drum.at + DRUM.length) % DRUM.length;
+        if (calm) return show(drum, goal);
+        // A letter both lines share holds still; a blank cell that stays blank runs a whole
+        // round now and then, so the whole board is seen to turn over.
+        const round = ahead === 0 && goal === 0 && drum.left <= 0 && Math.random() < IDLE_TURN;
+        turn(drum, round ? DRUM.length : ahead, now);
+        if (drum.left <= 0) return;
+        const time = drum.from - now + drum.left * drum.pace;
+        if (time > BLINK_FROM + BLINK_SPREAD) turning.push(drum);
         longest = Math.max(longest, time);
-      }
-      // Color is a rare guest: some reassemblies have none, the rest have one to three cells that
-      // blink once at a moment of their own while they turn.
+      });
+      // Color is a rare guest: some reassemblies have none, the rest have a few cells that blink
+      // once at a moment of their own while they turn.
       if (Math.random() < COLOR_TURNS) {
         const count = 1 + Math.floor(Math.random() * BLINKS);
         for (let n = 0; n < count && turning.length; n++) {
-          const [i] = turning.splice(Math.floor(Math.random() * turning.length), 1);
-          if (i === undefined) break;
+          const [drum] = turning.splice(Math.floor(Math.random() * turning.length), 1);
+          if (!drum) break;
           const length = BLINK_FROM + Math.random() * BLINK_SPREAD;
-          const room = (until[i] ?? now) - now - length;
-          hue[i] = anyHue();
-          blinkFrom[i] = now + Math.random() * room;
-          blinkTo[i] = (blinkFrom[i] ?? now) + length;
+          const room = drum.left * drum.pace - length;
+          drum.hue = anyHue();
+          drum.blinkFrom = Math.max(now, drum.from) + Math.random() * room;
+          drum.blinkTo = drum.blinkFrom + length;
         }
       }
-      run();
       schedule(longest + HOLD);
     };
 
     api.current = {
       skip: advance,
+      // Under the pointer a resting drum runs all the way round, back to its own letter.
       poke: cell => {
-        if (calm) return;
-        until[cell] = Math.max(until[cell] ?? 0, performance.now() + POKE);
-        run();
+        const drum = drums[cell];
+        if (calm || !drum || drum.left > 0) return;
+        turn(drum, DRUM.length, performance.now());
       },
     };
 
@@ -203,7 +299,7 @@ export function LandingBoard() {
 
     return () => {
       seen.disconnect();
-      window.clearTimeout(ticking);
+      cancelAnimationFrame(raf);
       window.clearTimeout(waiting);
       api.current = null;
     };
@@ -220,34 +316,47 @@ export function LandingBoard() {
       <p className='sr-only' aria-live='off'>
         {line}
       </p>
-      <div
-        aria-hidden
-        className='grid cursor-pointer grid-cols-[repeat(12,minmax(0,1fr))] gap-12 select-none max-sm:gap-6'
-        onClick={() => api.current?.skip()}
-      >
-        {Array.from({ length: CELLS - 1 }, (_, i) => (
-          <span
-            // biome-ignore lint/suspicious/noArrayIndexKey: the cells are the grid's fixed positions
-            key={i}
-            className='landing-board-cell'
-            data-hue={tints[i] === '0' ? undefined : tints[i]}
-            onPointerEnter={() => api.current?.poke(i)}
-          >
-            {faces[i] === ' ' ? '' : faces[i]}
-          </span>
-        ))}
-        <span />
+      {/* The device: a black case with the flaps set into it. */}
+      <div className='landing-board-case'>
+        <div
+          aria-hidden
+          className='landing-board-grid cursor-pointer select-none'
+          onClick={() => api.current?.skip()}
+        >
+          {Array.from({ length: CELLS - 1 }, (_, i) => (
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: the cells are the grid's fixed positions
+              key={i}
+              data-cell
+              className='landing-board-cell'
+              onPointerEnter={() => api.current?.poke(i)}
+            >
+              {HALVES.map(([half, name]) => (
+                <span key={name} className='landing-board-half' data-half={half}>
+                  <span data-flap={name}>{FIRST[i]}</span>
+                </span>
+              ))}
+              <span data-leaf className='landing-board-leaf'>
+                <span className='landing-board-half' data-half='top'>
+                  <span data-flap='front'>{FIRST[i]}</span>
+                </span>
+                <span className='landing-board-half' data-half='bottom' data-back>
+                  <span data-flap='back'>{FIRST[i]}</span>
+                </span>
+              </span>
+            </span>
+          ))}
+          <span />
+        </div>
+        <button
+          type='button'
+          aria-label='Show another line'
+          className='landing-board-cell landing-board-next'
+          onClick={() => api.current?.skip()}
+        >
+          <RefreshCcw size='lg' />
+        </button>
       </div>
-      <button
-        type='button'
-        aria-label='Show another line'
-        className='landing-board-cell landing-board-next'
-        onClick={() => api.current?.skip()}
-      >
-        <RefreshCcw size='lg' />
-      </button>
     </div>
   );
 }
-
-LandingBoard.displayName = 'LandingBoard';

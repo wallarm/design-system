@@ -28,6 +28,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     links: [
       { text: 'Components', href: '/components/' },
       { text: 'Templates', href: '/templates/' },
+      { text: 'Brand', href: '/brand/' },
       { text: 'Playground', href: '/ai/generative-ui-playground' },
     ],
   },

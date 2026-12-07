@@ -1,6 +1,6 @@
 /**
- * The site's sounds: a few short ticks and one breath of noise, all made in the browser, with no
- * audio files. The tick recipes (layers of a swept sine or triangle and a pinch of filtered noise,
+ * The site's sounds: a few short ticks, one breath of noise and the clack of a split-flap board,
+ * all made in the browser, with no audio files. The tick recipes (layers of a swept sine or triangle and a pinch of filtered noise,
  * each with its own envelope) follow the interface sounds of recent.design, used with their
  * makers' permission. They are quiet on purpose, and the header has a switch that turns them off;
  * the choice is remembered in the browser.
@@ -216,4 +216,78 @@ export function whoosh(strength = 1, direction = 1) {
   } catch {
     // No audio here: the sheet turns in silence.
   }
+}
+
+const FLAP_PEAK = 0.5; // of the master volume, at strength 1
+const FLAP_GAP = 0.018; // seconds: flaps that land closer together than this are heard as one
+let clack: AudioBuffer | null = null;
+let lastFlap = 0;
+
+/**
+ * One flap of a split-flap board landing: a dry plastic clack, a pinch of bright noise over a
+ * short low knock. A board calls this for every flap; the ones that land almost together merge,
+ * so a board in full turn rattles and a board that is settling ticks.
+ *
+ * The boards turn on their own, so unlike the other sounds this one can be asked for before the
+ * visitor has touched the page. Browsers refuse audio until then: it stays silent and starts
+ * nothing. Audio is started by the warm-up below, never from here: starting it takes the browser
+ * about a tenth of a second, which in the middle of a turning board is a visible stutter.
+ * @param strength 0..1: a flap passing by is quiet, the one a cell stops on is louder
+ * @param pitch 1 is a letter flap; a smaller flap sounds higher
+ */
+export function flap(strength = 1, pitch = 1) {
+  if (!soundEnabled() || document.hidden) return;
+  // No context yet: the visitor has not pressed anything (see the warm-up below).
+  if (!context || !clack || context.state !== 'running') return;
+  try {
+    const ctx = context;
+    const now = ctx.currentTime;
+    if (now - lastFlap < FLAP_GAP) return;
+    lastFlap = now;
+    const source = ctx.createBufferSource();
+    source.buffer = clack;
+    // No two flaps sound quite the same.
+    source.playbackRate.value = pitch * (0.92 + Math.random() * 0.16);
+    const gain = ctx.createGain();
+    gain.gain.value = FLAP_PEAK * VOLUME * Math.min(1, Math.max(0.1, strength));
+    source.connect(gain).connect(ctx.destination);
+    source.start(now);
+  } catch {
+    // No audio here: the board turns in silence.
+  }
+}
+
+/** The clack, drawn once: bright noise that dies in a few milliseconds over a falling low knock. */
+function drawClack(ctx: AudioContext) {
+  const rate = ctx.sampleRate;
+  const buffer = ctx.createBuffer(1, Math.floor(rate * 0.06), rate);
+  const data = buffer.getChannelData(0);
+  let before = 0;
+  for (let i = 0; i < data.length; i++) {
+    const t = i / rate;
+    const white = Math.random() * 2 - 1;
+    // The difference of two neighbours keeps the bright end of the noise only.
+    const snap = (white - before) * 0.5 * Math.exp(-t / 0.0035);
+    before = white;
+    const knock = Math.sin(2 * Math.PI * (240 - 1400 * t) * t) * Math.exp(-t / 0.011);
+    data[i] = snap * 0.7 + knock * 0.45;
+  }
+  return buffer;
+}
+
+// The warm-up: audio starts on the visitor's first press, before anything that press sets in
+// motion, so the cost of starting it never lands inside an animation.
+if (typeof window !== 'undefined') {
+  const warm = () => {
+    if (!soundEnabled()) return;
+    window.removeEventListener('pointerdown', warm, true);
+    window.removeEventListener('keydown', warm, true);
+    try {
+      clack = drawClack(audio().ctx);
+    } catch {
+      // No audio here: silence.
+    }
+  };
+  window.addEventListener('pointerdown', warm, true);
+  window.addEventListener('keydown', warm, true);
 }

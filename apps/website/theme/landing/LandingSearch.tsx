@@ -42,17 +42,33 @@ const byPage = (result: MatchResult): [string, DefaultMatchResultItem[]][] => {
   return [...pages];
 };
 
-// Mounted only while the dialog is open (SearchModal lazy-mounts its content), so the index
-// is fetched on the first open, not on every page load.
-function Results({ query }: { query: string }) {
-  const navigate = useLinkNavigate();
-  const { initialized, search } = useFullTextSearch();
-  const [result, setResult] = useState<MatchResult>([]);
+type SearchFn = (keyword: string, limit?: number) => Promise<MatchResult>;
 
+/** The dialog's entrance (300ms) plus a little air: the index is not built while it plays. */
+const AFTER_ENTRANCE = 350;
+
+/**
+ * Holds Rspress's full-text index. Building it blocks the page for a few hundred milliseconds,
+ * and the hook builds a new one every time it mounts, so it lives here, outside the dialog:
+ * mounted once, after the first open, and kept for the rest of the visit.
+ */
+function SearchIndex({ onReady }: { onReady: (search: SearchFn) => void }) {
+  const { initialized, search } = useFullTextSearch();
   // `search` is re-bound on every render and only becomes usable once `initialized` flips.
   // biome-ignore lint/correctness/useExhaustiveDependencies: depending on `search` would loop
   useEffect(() => {
-    if (!initialized || !query) return setResult([]);
+    if (initialized && search) onReady(search);
+  }, [initialized]);
+  return null;
+}
+
+function Results({ query, search }: { query: string; search: SearchFn | null }) {
+  const navigate = useLinkNavigate();
+  const [result, setResult] = useState<MatchResult>([]);
+  const initialized = search !== null;
+
+  useEffect(() => {
+    if (!search || !query) return setResult([]);
     let stale = false;
     search(query, LIMIT).then(r => {
       if (!stale) setResult(r);
@@ -60,7 +76,7 @@ function Results({ query }: { query: string }) {
     return () => {
       stale = true;
     };
-  }, [initialized, query]);
+  }, [search, query]);
 
   if (!query) {
     return (
@@ -124,6 +140,14 @@ function Results({ query }: { query: string }) {
 export function LandingSearch() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  // The index is wanted from the first open, once the dialog's entrance has played.
+  const [wanted, setWanted] = useState(false);
+  const [search, setSearch] = useState<SearchFn | null>(null);
+  useEffect(() => {
+    if (!open || wanted) return;
+    const timer = window.setTimeout(() => setWanted(true), AFTER_ENTRANCE);
+    return () => window.clearTimeout(timer);
+  }, [open, wanted]);
   // The server can't know the platform; settle the hint after hydration.
   const [modKey, setModKey] = useState('Ctrl ');
   useEffect(() => {
@@ -132,6 +156,7 @@ export function LandingSearch() {
 
   return (
     <SearchModal open={open} onOpenChange={setOpen} onQueryChange={setQuery}>
+      {wanted && <SearchIndex onReady={fn => setSearch(() => fn)} />}
       <Tooltip>
         <TooltipTrigger asChild>
           <SearchModalTrigger asChild>
@@ -148,7 +173,7 @@ export function LandingSearch() {
       <SearchModalContent>
         <SearchModalInput placeholder='Search the docs' />
         <SearchModalBody>
-          <Results query={query} />
+          <Results query={query} search={search} />
         </SearchModalBody>
         <SearchModalFooter />
       </SearchModalContent>

@@ -15,6 +15,7 @@ import { Tag, TagClose } from '@wallarm-org/design-system/Tag';
 import { Textarea } from '@wallarm-org/design-system/Textarea';
 import { useToast } from '@wallarm-org/design-system/Toast';
 import { ToggleButton } from '@wallarm-org/design-system/ToggleButton';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@wallarm-org/design-system/Tooltip';
 import { FaceAngry, FaceFrown, FaceLaugh, FaceSmile } from './feedbackFaces';
 import {
   COMMENT_MAX,
@@ -39,7 +40,7 @@ const ANSWERS = [
 ] as const;
 
 /**
- * "Feedback" in the header: a centered Dialog with four answers (Love it to Hate it) and an
+ * Feedback in the header, an icon button like its neighbours: a centered Dialog with four answers (Love it to Hate it) and an
  * optional comment. The title carries a tag with the page the feedback is about; closing the
  * tag makes it general feedback. The page, the version and the theme travel with the answer, so
  * nobody has to ask "where did you see this?". Hidden on the live site until a receiver is
@@ -106,16 +107,21 @@ export function SiteFeedback() {
 
   return (
     <>
-      <Button
-        variant='ghost'
-        color='neutral'
-        size='medium'
-        className='max-md:hidden'
-        onClick={show}
-      >
-        <MessageSquare />
-        Feedback
-      </Button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant='ghost'
+            color='neutral'
+            size='medium'
+            className='max-md:hidden'
+            aria-label='Give feedback'
+            onClick={show}
+          >
+            <MessageSquare />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Give feedback</TooltipContent>
+      </Tooltip>
       <Dialog open={open} onOpenChange={setOpen} width={480}>
         <DialogContent>
           <DialogHeader>

@@ -1,0 +1,82 @@
+---
+title: "Writing style"
+description: "The mechanics of Wallarm text: case, punctuation, numbers, dates, button and link labels, errors and empty states."
+---
+
+# Writing style
+
+The mechanics. [Voice and tone](/brand/voice-and-tone) says how we sound; this page says how to type it.
+
+:::info
+These rules come from the content recommendations inside the design system's components (Toast, Banner, Button, Field, Tour, Empty state and others). American spelling throughout: color, gray, center, behavior.
+:::
+
+## Basics
+
+| Rule | Write | Not |
+|---|---|---|
+| Sentence case everywhere | Add rule | Add Rule |
+| Present tense, active voice | Wallarm blocks the request | The request will be blocked |
+| Second person | Your API | The user's API |
+| Contractions are fine | Couldn't load endpoints | Could not load endpoints |
+| No exclamation points | Rule saved | Rule saved! |
+| One concept, one noun | account, account, account | account, profile, user |
+
+## Punctuation
+
+- Short messages and labels have no period: toasts, buttons, chips, titles, table headers.
+- A full sentence in body text, a description or a validation message ends with a period.
+- Loading text is a verb, a noun and an ellipsis: Uploading file…
+- No ampersand in running text. Write "and".
+- Use a real ellipsis and real quotation marks.
+
+## Numbers, dates and units
+
+| Kind | Write | Not |
+|---|---|---|
+| Thousands | 3,400 requests | 3400 requests |
+| Compact | 12.5k, 3.4M, 1.2B | 12.5K, 3.4m |
+| Bytes | 1 kB is 1,000 bytes | 1 KB is 1,024 bytes |
+| Time range | in the last 24 hours | recently |
+| Duration | 4 ms, 2 min | 4ms, 2 mins |
+
+Always give a number its unit and its time range. Use the [`FormatNumber`](/components/format-number) and [`FormatDateTime`](/components/format-date-time) components so the product formats values the same way everywhere.
+
+## Buttons and links
+
+- A button is a verb and an object: Add rule, Delete API, Block source.
+- Drop articles in buttons: Add integration, not Add an integration.
+- A button label answers the title above it: "Delete rule?" then "Delete rule", not "OK".
+- A link names where it goes. Never "Click here", "Learn more" or a bare "here".
+- If it navigates, it is a link. If it does something, it is a button.
+
+## Fields
+
+- A label is a noun. A placeholder is an example or a verb phrase: Search endpoints.
+- A placeholder is never the label and never holds a required instruction.
+- A validation message names the field and the broken rule, then the fix, as a full sentence: Must be at least 8 characters.
+- Never a bare "Invalid" or "Error".
+
+## Errors and warnings
+
+- Lead with the fact, not a label. Drop "Warning:" and "Error:". The component's color already says it.
+- Say what happened, then what to do. Offer the action in place where you can.
+- Do not blame the reader.
+- On a full-page failure, say what still works: protection keeps running even when the console does not.
+
+## Empty states
+
+| Type | Title | Action |
+|---|---|---|
+| First use | Verb-led, the value: Explore your API | One "Create" or "Connect" action |
+| No results | Neutral fact: No attacks found | Clear filters. Never "Create" |
+| Completed | Positive: You're all caught up | Usually none |
+| Error | Calm fact: Couldn't load endpoints | Retry |
+| Restricted | Neutral: Feature not available | Request access |
+
+## Templated text
+
+- Never put an article against an inserted name: `access to the {org-name}` becomes "the Acme". Write `the {org-name} organization` or drop the article.
+- Success text names the change: "Time zone updated", not "Settings updated".
+- No success message when the result is already visible.
+- Counts sit in a badge, not in the label: "Active" with a badge, not "Active (50)".

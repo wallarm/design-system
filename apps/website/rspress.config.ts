@@ -75,6 +75,10 @@ export default defineConfig({
       path.join(dir, 'theme/components/TemplateGallery.tsx'),
       path.join(dir, 'theme/components/SectionOverview.tsx'),
       path.join(dir, 'theme/components/GenUiPlayground.tsx'),
+      path.join(dir, 'theme/components/BrandLogos.tsx'),
+      path.join(dir, 'theme/components/BrandMotion.tsx'),
+      path.join(dir, 'theme/components/BrandSwatches.tsx'),
+      path.join(dir, 'theme/components/BrandType.tsx'),
     ],
   },
   themeConfig: {

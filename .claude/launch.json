@@ -20,6 +20,21 @@
         "3210"
       ],
       "port": 3210
+    },
+    {
+      "name": "website-preview",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "DOCS_OUT_DIR=doc_build_local",
+        "pnpm",
+        "--filter=@wallarm-org/website",
+        "exec",
+        "rspress",
+        "preview",
+        "--port",
+        "4173"
+      ],
+      "port": 4173
     }
   ]
 }

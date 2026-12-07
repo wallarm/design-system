@@ -51,6 +51,7 @@ import { FilePlus } from '@wallarm-org/design-system/icons/FilePlus';
 import { ListChecks } from '@wallarm-org/design-system/icons/ListChecks';
 import { Search } from '@wallarm-org/design-system/icons/Search';
 import { Wrench } from '@wallarm-org/design-system/icons/Wrench';
+import { Logo } from '@wallarm-org/design-system/Logo';
 import { PasswordComplexity } from '@wallarm-org/design-system/PasswordComplexity';
 import { PasswordInput } from '@wallarm-org/design-system/PasswordInput';
 import {
@@ -103,6 +104,7 @@ import {
 } from '@wallarm-org/design-system/Timeline';
 import { CAST } from '../../../../packages/design-system/src/lib/agent-characters/data.gen';
 import { type StoryLoader, useStory } from '../components/useStory';
+import { LogoFlicker } from './LogoFlicker';
 
 interface StoryFaceProps {
   load: StoryLoader;
@@ -960,6 +962,41 @@ const local = (
   render: onReady => <Ready onReady={onReady}>{node}</Ready>,
 });
 
+/** The opening sheet: the first thing on screen when the site loads. Words, not a component. */
+function IntroCard() {
+  return (
+    <div className='flex w-[520px] flex-col gap-56 p-8'>
+      <div className='flex items-center justify-between'>
+        <Logo type='full' size='lg' />
+        <span className='font-mono text-xs text-text-secondary'>v{import.meta.env.DS_VERSION}</span>
+      </div>
+      <div className='flex flex-col gap-16'>
+        <span className='font-sans-display text-[52px] leading-[56px] font-medium tracking-[-0.03em] text-text-primary'>
+          One system for humans and their agents.
+        </span>
+        <span className='text-lg text-text-secondary'>110 components. Zero excuses.</span>
+      </div>
+      <div className='flex items-center justify-between font-mono text-xs text-text-secondary uppercase'>
+        <span>Drag to spin</span>
+        <span>Click to flip</span>
+        <span>Scroll to explore</span>
+      </div>
+    </div>
+  );
+}
+
+const INTRO_FACE = local(
+  'intro',
+  'Wallarm Design',
+  'The design system behind Wallarm products, built for people and the agents they work with.',
+  [
+    'Prototype a screen in minutes',
+    'Build with an agent through the MCP server',
+    'Ship product UI that stays consistent',
+  ],
+  <IntroCard />,
+);
+
 const COMPONENT_FACES: Face[] = [
   story(
     'area',
@@ -1278,8 +1315,28 @@ const AGENT_FACES: Face[] = [
 /** How many component sheets pass between two agent sheets: present, but not every other one. */
 const AGENT_EVERY = 4;
 
+/** The wordmark that builds itself, as the agents launch film ends (see LogoFlicker). */
+const WORDMARK_FACE = local(
+  'wordmark',
+  'Wallarm',
+  'The wordmark, built the way the agents launch film ends: every letter tries on a face, an outline and a color before it locks.',
+  ['Closing a film, a talk or a demo', 'A loading moment that can afford a smile'],
+  <LogoFlicker />,
+);
+/** Where the wordmark sheet sits in the row: early, one sheet away from the intro card's logo. */
+const WORDMARK_AT = 2;
+
 /** The row: component sheets, with an agent sheet after every few of them. */
-export const FACES: Face[] = COMPONENT_FACES.flatMap((face, i) => {
-  const agent = (i + 1) % AGENT_EVERY === 0 ? AGENT_FACES[(i + 1) / AGENT_EVERY - 1] : undefined;
-  return agent ? [face, agent] : [face];
-});
+// The intro sheet leads: the row starts with its first sheet in the middle of the screen.
+const ROW: Face[] = [
+  INTRO_FACE,
+  ...COMPONENT_FACES.flatMap((face, i) => {
+    const agent = (i + 1) % AGENT_EVERY === 0 ? AGENT_FACES[(i + 1) / AGENT_EVERY - 1] : undefined;
+    return agent ? [face, agent] : [face];
+  }),
+];
+export const FACES: Face[] = [
+  ...ROW.slice(0, WORDMARK_AT),
+  WORDMARK_FACE,
+  ...ROW.slice(WORDMARK_AT),
+];

@@ -1,0 +1,108 @@
+---
+title: "Logo"
+description: "The Wallarm logo: its three types, colors on light, dark and brand backgrounds, sizes, clear space and the uses to avoid."
+---
+
+# Logo
+
+The Wallarm logo is a mark and a wordmark. In product code it is a component, so no one pastes an SVG by hand.
+
+## Types
+
+Switch the background to see how each type changes color.
+
+<BrandLogos />
+
+| Type | Use it for | Do not use it for |
+|---|---|---|
+| Full | The default: headers, footers, sign-in, documents, slides. | Spaces narrower than 60px. |
+| Icon | Favicons, avatars, collapsed navigation, app tiles. | The first mention of Wallarm on a page seen by people who do not know us. |
+| Wordmark | Next to a partner mark, or where the icon already appears nearby. | Standing alone as the main identifier. |
+
+The application shell has its own fixed lockup in the Figma library, 89 by 16 pixels. Use it as it is; do not rebuild it.
+
+## Color
+
+| Background | Mark | Wordmark | `color` prop |
+|---|---|---|---|
+| Light | Wallarm orange `#FF441C` | Ink `#020618` | `default` |
+| Dark | Wallarm orange `#FF441C` | White | `white` |
+| Wallarm orange or a photo | White | White | `full-white` |
+
+- The mark is orange or white. No other color, no gradient, no outline.
+- On a photo or a colored fill, use the all-white logo and check that it passes 3:1 contrast against the area behind it.
+- An older orange, `#FF4D2E`, still appears in old files. Replace it when you see it.
+
+## In code
+
+```tsx
+import { Logo } from '@wallarm-org/design-system/Logo';
+
+<Logo type="full" color="default" size="lg" />
+```
+
+Sizes set the height; the width follows.
+
+| `size` | Height | Full logo width |
+|---|---|---|
+| `xs` | 10px | 59px |
+| `sm` | 12px | 71px |
+| `md` | 16px | 94px |
+| `lg` (default) | 20px | 118px |
+| `xl` | 24px | 142px |
+| `2xl` | 32px | 189px |
+
+See the [`Logo` component](/components/logo) for every prop.
+
+## Clear space and minimum size
+
+The unit is x: the height of the mark. Every distance around the logo is measured in it, so the rule scales with the logo.
+
+Clear space:
+
+- Keep 1x free on all four sides of the logo. No text, no other logo, no edge of the frame inside it.
+- Inside product chrome, such as a header or a navigation rail, 0.5x is enough.
+- The icon on its own follows the same rule, with x as its own height.
+
+Minimum size:
+
+| Type | On screen | In print |
+|---|---|---|
+| Full | 60px wide (`xs`, 10px high) | 20mm wide |
+| Icon | 16px high | 5mm high |
+| Wordmark | 48px wide | 16mm wide |
+
+- Below the minimum for the full logo, switch to the icon. Do not shrink the full logo further.
+- 16px is the favicon size and the smallest the icon should appear on its own.
+
+Scale and placement:
+
+- The logo takes at most one fifth of the frame's height. It signs the work; it is not the work.
+- Place it in a corner or on the left edge, aligned to the layout's margins. Do not center it over content.
+- One logo per view. A footer may repeat it.
+
+Next to another logo:
+
+- Put a thin vertical line between the two, with 1x of space on each side of it.
+- Match the two logos by visual height, not by their boxes.
+- Wallarm goes first when the work is ours, second when it is the partner's.
+
+## Do not
+
+1. Do not recolor the mark or the wordmark.
+2. Do not stretch, rotate, skew or outline the logo.
+3. Do not add a shadow, glow or gradient.
+4. Do not retype the wordmark in a font.
+5. Do not change the gap or the alignment between mark and wordmark.
+6. Do not place the color logo on a busy photo or a low-contrast fill.
+7. Do not put the logo in a sentence in place of the word Wallarm.
+8. Do not build your own product or team lockup. Ask the design team.
+9. Do not redraw or regenerate the logo with an AI tool. Use the component or the files.
+
+## Name next to the logo
+
+When the design system needs its own signature, set "design system" in Geist under or beside the full logo, as on the home page nameplate. The rule for writing the name is in [Naming and glossary](/brand/naming).
+
+## Files
+
+In the product, use the `Logo` component. For anything outside the product (a deck, a partner page, print) ask the design team for the files; do not export the logo from a screenshot or a web page.

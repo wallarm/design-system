@@ -25,7 +25,9 @@ describe('SearchSections', () => {
       sections,
     );
     expect(links).toHaveLength(sections.length);
-    expect(links[1]?.getAttribute('href')).toBe('/design-system/components/');
+    expect(links.slice(0, nav.length).map(l => l.getAttribute('href'))).toEqual(
+      nav.map(n => `/design-system${n.link}`),
+    );
   });
 
   it('opens Storybook externally', () => {

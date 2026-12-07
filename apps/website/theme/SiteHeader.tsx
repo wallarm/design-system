@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { useDark, usePage, withBase } from '@rspress/core/runtime';
 import { Link, useThemeState } from '@rspress/core/theme-original';
 import { Button } from '@wallarm-org/design-system/Button';
@@ -9,17 +9,11 @@ import {
   DropdownMenuTrigger,
 } from '@wallarm-org/design-system/DropdownMenu';
 import { AudioWaveform } from '@wallarm-org/design-system/icons/AudioWaveform';
-import { Bot } from '@wallarm-org/design-system/icons/Bot';
 import { GithubNeutral } from '@wallarm-org/design-system/icons/GithubNeutral';
 import { Menu } from '@wallarm-org/design-system/icons/Menu';
 import { Moon } from '@wallarm-org/design-system/icons/Moon';
 import { Sun } from '@wallarm-org/design-system/icons/Sun';
-import { User } from '@wallarm-org/design-system/icons/User';
 import { Logo } from '@wallarm-org/design-system/Logo';
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@wallarm-org/design-system/SegmentedControl';
 import { ToggleButton } from '@wallarm-org/design-system/ToggleButton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@wallarm-org/design-system/Tooltip';
 import { cn } from '@wallarm-org/design-system/utils/cn';
@@ -40,63 +34,6 @@ export interface SiteHeaderProps {
    * backdrop from --landing-p. Everywhere else it is the sticky bar at the top of the layout.
    */
   floating?: boolean;
-}
-
-const AUDIENCE_KEY = 'wds-audience';
-const AUDIENCES = [
-  { value: 'human', label: 'For humans', Icon: User },
-  { value: 'agent', label: 'For agents', Icon: Bot },
-] as const;
-
-/**
- * Who the site is being read by: a person or an agent. Two icons, named on hover, last in the
- * header on every page. For now it only remembers the choice and marks the page with
- * `data-audience`; what each side shows is still to be designed.
- */
-function AudienceSwitch() {
-  const [audience, setAudience] = useState<string>('human');
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(AUDIENCE_KEY);
-      if (stored === 'agent') setAudience(stored);
-    } catch {
-      // Storage is blocked: start as a human.
-    }
-  }, []);
-  useEffect(() => {
-    document.documentElement.dataset.audience = audience;
-  }, [audience]);
-  const choose = (next: string) => {
-    setAudience(next);
-    try {
-      window.localStorage.setItem(AUDIENCE_KEY, next);
-    } catch {
-      // Storage is blocked: the choice lasts until the page is closed.
-    }
-  };
-  return (
-    <SegmentedControl
-      value={audience}
-      onChange={choose}
-      aria-label='Who is reading'
-      className='max-md:hidden'
-    >
-      {AUDIENCES.map(({ value, label, Icon }) => (
-        // The tooltip hangs on a span inside the segment, not on the segment itself: both mark
-        // their state with `data-state`, and the tooltip's would hide which segment is chosen.
-        <SegmentedControlItem key={value} value={value} aria-label={label}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className='-mx-8 -my-6 flex items-center px-8 py-6'>
-                <Icon />
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>{label}</TooltipContent>
-          </Tooltip>
-        </SegmentedControlItem>
-      ))}
-    </SegmentedControl>
-  );
 }
 
 // The server and the first client render agree on "on"; the stored choice arrives right after.
@@ -148,7 +85,7 @@ export function SiteHeader({ floating = false }: SiteHeaderProps) {
         // between the home page and the rest.
         'z-60 flex h-(--rp-nav-height) items-center gap-48 px-48 whitespace-nowrap max-lg:gap-32 max-lg:px-24 max-sm:px-16',
         floating
-          ? 'landing-header landing-rise fixed inset-x-0 top-0 [animation-delay:500ms]'
+          ? 'landing-header landing-fade fixed inset-x-0 top-0 [animation-delay:500ms]'
           : 'sticky top-0 border-b border-border-primary-light bg-bg-page-bg',
       )}
     >
@@ -165,14 +102,8 @@ export function SiteHeader({ floating = false }: SiteHeaderProps) {
               key={link}
               href={withBase(link)}
               aria-current={current ? 'page' : undefined}
-              // The current tab is medium and dark, the rest regular and quiet. `data-text`
-              // feeds a hidden medium copy of the label (site-nav-link in global.css) that sets
-              // the link's width, so the tabs do not shift when the weight changes.
-              data-text={text}
-              className={cn(
-                'site-nav-link transition-colors hover:text-text-primary',
-                current ? 'font-medium text-text-primary' : 'font-normal text-text-secondary',
-              )}
+              // Every tab looks the same, current or not: medium, primary text.
+              className='font-medium text-text-primary'
             >
               {text}
             </Link>
@@ -199,7 +130,9 @@ export function SiteHeader({ floating = false }: SiteHeaderProps) {
         <span className='flex items-center gap-4 max-md:hidden'>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant='ghost' color='neutral' size='medium' asChild>
+              {/* A link inside the button hides its one icon from the button's own icon-only check,
+                  so the square is set here: 32 by 32, as the buttons beside it. */}
+              <Button variant='ghost' color='neutral' size='medium' className='w-32 p-6' asChild>
                 <a href={STORYBOOK_URL}>
                   <svg
                     viewBox='0 0 24 24'
@@ -217,7 +150,7 @@ export function SiteHeader({ floating = false }: SiteHeaderProps) {
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant='ghost' color='neutral' size='medium' asChild>
+              <Button variant='ghost' color='neutral' size='medium' className='w-32 p-6' asChild>
                 <a href={GITHUB_URL}>
                   <GithubNeutral />
                   <span className='sr-only'>GitHub</span>
@@ -229,7 +162,6 @@ export function SiteHeader({ floating = false }: SiteHeaderProps) {
         </span>
         {/* Last on the right, after the icon buttons. */}
         <SiteFeedback />
-        <AudienceSwitch />
         {/* Phones: the sections and the two outside links fold into a menu. */}
         <span className='md:hidden'>
           <DropdownMenu positioning={{ placement: 'bottom-end' }}>

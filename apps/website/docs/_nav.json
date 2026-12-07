@@ -1,5 +1,10 @@
 [
   {
+    "text": "Brand",
+    "link": "/brand/",
+    "activeMatch": "^/brand/"
+  },
+  {
     "text": "Docs",
     "link": "/get-started/",
     "activeMatch": "^/(get-started|guides|foundations|patterns)/|^/ai/(?!generative-ui-playground)"

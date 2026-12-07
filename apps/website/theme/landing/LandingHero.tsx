@@ -19,6 +19,53 @@ const LEAN = 0.16; // rad: how far a sheet under the pointer tips to face it, at
 const LEAN_REACH = 4.5; // world units: how far to the sides of the pointer the lean is felt
 const TIP = 0.0035; // rad per px of a vertical drag on a sheet
 const TIP_MAX = 0.42; // rad: a held sheet tips no further than this
+// The opening: the first sheet (the intro card) arrives a little larger than life, turns over
+// like a flashcard and settles to its size, while its neighbours rise in beside it a beat later.
+const OPENING = 1.5; // seconds the intro card takes to turn over and settle
+const OPENING_SCALE = 0.3; // how much larger it starts
+const FOLLOW = 0.3; // seconds after the intro card that its nearest neighbours start to appear
+// Every component mounts before the opening, while the stage is still empty: mounting them
+// blocks the page for about a second, and a freeze is only invisible while nothing moves. The
+// opening waits for all of them and then for this many smooth frames in a row.
+const CALM_FRAMES = 8;
+const CALM_MS = 34; // a frame slower than this is not calm
+const GIVE_UP = 5000; // ms: open anyway if a component never settles
+// Face widths in px, measured once. A sheet has its place in the row before its component has
+// mounted, so nothing shifts when the real size arrives. A missing or stale number only costs a
+// short glide.
+const WIDTH_HINTS: Record<string, number> = {
+  intro: 570,
+  area: 578,
+  code: 590,
+  metric: 458,
+  timeline: 490,
+  wordmark: 490,
+  'agent-solo-a': 274,
+  calendar: 828,
+  funnel: 658,
+  thought: 530,
+  barlist: 418,
+  'agent-blueprint': 458,
+  form: 430,
+  approval: 490,
+  line: 578,
+  spike: 594,
+  'agent-pair': 408,
+  stack: 418,
+  pie: 418,
+  bar: 618,
+  linemetric: 818,
+  'agent-solo-b': 274,
+  assistant: 530,
+  column: 594,
+  password: 410,
+  chatinput: 450,
+  'agent-sketch': 458,
+  upload: 410,
+  mode: 430,
+  tune: 450,
+};
+const softOut = (p: number) => 1 - (1 - p) ** 3;
 const THICKNESS = 10; // px, before SHEET_SCALE: a pane of acrylic, not a sheet of paper
 // The body between the two faces, as layers 1px apart, centred on 0. They fill the rounded
 // corners; the straight sides are real walls (see the sheet markup). Each layer takes the color
@@ -81,6 +128,8 @@ interface SheetState {
   /** Position along the row (world units) and where layout wants it. */
   at: number;
   slot: number;
+  /** When this sheet's entrance starts, once its component is ready. */
+  shownAt: number | null;
   /** Face width in px, kept current by a ResizeObserver (never read from the DOM per frame). */
   width: number;
   // What was last written to the DOM, so a frame only touches what changed.
@@ -111,7 +160,8 @@ function Stage() {
     const stage = stageRef.current;
     if (!stage) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const sheets: SheetState[] = FACES.map((_, i) => ({
+    const sheets: SheetState[] = FACES.map((face, i) => ({
+      shownAt: null,
       spin: 0,
       vel: 0,
       tilt: 0,
@@ -119,7 +169,7 @@ function Stage() {
       flipTo: null,
       at: i * 6,
       slot: i * 6,
-      width: 480,
+      width: WIDTH_HINTS[face.key] ?? 480,
       hidden: false,
       faded: -1,
       shadow: -1,
@@ -152,7 +202,7 @@ function Stage() {
     let visible = true;
     let offset = 0;
     let scrubVel = 0;
-    let introAt: number | null = null;
+    let openingAt: number | null = null;
     let last = performance.now();
     let raf = 0;
     // Pointer: a drag that starts on a sheet spins it, one that starts on the background scrubs
@@ -168,6 +218,12 @@ function Stage() {
     // Where a mouse is over the stage, in world units across and -1..1 down: the sheets near it
     // lean a little to face it. A finger has no hover, so touch leaves this empty.
     let hover: { x: number; y: number } | null = null;
+    // Where the stage is on screen, read at most once after a resize or a scroll: asking the
+    // browser on every pointer move would force a layout pass in the middle of a frame.
+    let box: DOMRect | null = null;
+    const forgetBox = () => {
+      box = null;
+    };
 
     // Lays the row out by the sheets' real widths with the same gap between all. Works from
     // cached sizes only: observers below keep them current and mark the layout dirty.
@@ -203,16 +259,19 @@ function Stage() {
       stageH = entry.contentRect.height;
       dirty = true;
       snap = true; // a resize is not a reason to glide
+      box = null;
     });
     stageObserver.observe(stage);
     const faceObserver = new ResizeObserver(entries => {
       for (const entry of entries) {
-        const sheet = sheets[Number((entry.target as HTMLElement).dataset.face)];
-        if (sheet) sheet.width = (entry.target as HTMLElement).offsetWidth;
+        const face = entry.target as HTMLElement;
+        const sheet = sheets[Number(face.dataset.face)];
+        // An empty face is a sheet whose component has not mounted yet: its hint stands.
+        if (sheet && face.firstElementChild?.childElementCount) sheet.width = face.offsetWidth;
       }
       dirty = true;
       // Until the entrance the row may jump into place; after it a resized neighbour glides.
-      if (introAt === null) snap = true;
+      if (openingAt === null) snap = true;
     });
     for (const face of stage.querySelectorAll<HTMLElement>('[data-face]'))
       faceObserver.observe(face);
@@ -221,26 +280,48 @@ function Stage() {
       visible = entry?.isIntersecting ?? true;
     });
     viewObserver.observe(stage);
+    // Under a dialog (feedback, search) the stage holds still. A row that keeps moving under the
+    // dialog's blurred backdrop is redrawn and re-blurred every frame, and the dialog's own
+    // entrance stutters. Overlays lock the page scroll while open; that is the sign.
+    let covered = false;
+    const coverObserver = new MutationObserver(() => {
+      covered = document.body.style.overflow === 'hidden';
+    });
+    coverObserver.observe(document.body, { attributes: true, attributeFilter: ['style'] });
 
+    const keys = FACES.map(face => face.key);
     const startedAt = performance.now();
-    let readyAt: number | null = null;
+    let calm = 0;
+    // The intro card turns over on its own clock until it lands or a hand takes it.
+    let leadFree = reduce;
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const sinceLast = now - last;
+      const dt = Math.min(0.05, sinceLast / 1000);
       last = now;
-      if (!visible) return;
-      // Everything is mounted: wait a beat for the stories to settle, then enter.
-      if (introAt === null && (ready.current.size >= n || now - startedAt > 3000)) {
-        readyAt ??= now;
-        if (now - readyAt > 350) {
+      if (!visible || covered) return;
+      // Everything is mounted and the page has gone quiet (or a component is taking too long):
+      // the opening starts, and the backdrop fades in with it.
+      if (openingAt === null) {
+        const settled = ready.current.size >= n;
+        calm = settled && sinceLast < CALM_MS ? calm + 1 : 0;
+        if (calm >= CALM_FRAMES || now - startedAt > GIVE_UP) {
           snap = true;
           dirty = true;
-          introAt = now;
+          openingAt = now;
+          performance.mark('landing-opening'); // how long the stage stayed empty
+          document
+            .querySelector<HTMLElement>("[data-slot='landing-backdrop']")
+            ?.style.setProperty('opacity', '1');
         }
       }
       if (dirty) layout();
-      const t = introAt === null ? -1 : (now - introAt) / 1000;
+      // Seconds into the opening, and into the row's own motion, which starts as the card lands.
+      const sinceOpening = openingAt === null ? -1 : (now - openingAt) / 1000;
+      const t = sinceOpening < 0 ? -1 : sinceOpening - OPENING * 0.7;
+      const turn = sinceOpening < 0 ? 0 : softOut(clamp(sinceOpening / OPENING, 0, 1));
+      if (sinceOpening >= OPENING) leadFree = true;
       const scrubbing = drag !== null && drag.sheet === null;
 
       if (!scrubbing) {
@@ -273,6 +354,11 @@ function Stage() {
           }
           sheet.spin += sheet.vel * dt;
         }
+        // Like a flashcard: the intro card arrives back first and turns over to its face.
+        if (i === 0 && !leadFree) {
+          sheet.spin = -Math.PI * (1 - turn);
+          sheet.vel = 0;
+        }
         // A sheet whose slot moved (a neighbour changed size) glides to it.
         sheet.at += (sheet.slot - sheet.at) * glide;
         const x = wrap(sheet.at - offset, loop);
@@ -288,6 +374,13 @@ function Stage() {
           sheet.tilt += sheet.tiltVel * dt;
         }
 
+        // A sheet enters once its component is ready: the nearest neighbours right behind the
+        // intro card, the farther ones a little later each.
+        if (sheet.shownAt === null && sinceOpening >= 0 && ready.current.has(keys[i] ?? '')) {
+          const due = (openingAt ?? now) + (FOLLOW + 0.14 * Math.min(ax / 6, 4)) * 1000;
+          sheet.shownAt = Math.max(now, due);
+        }
+
         // Off to the side of the screen: hide it once and skip all the work.
         const hidden = ax > cull;
         if (hidden !== sheet.hidden) {
@@ -298,15 +391,26 @@ function Stage() {
 
         // Entrance: sheets rise out of the depth and unfold towards the viewer, the centre one
         // first.
-        const p = t < 0 ? 0 : easeOut(clamp((t - 0.14 * Math.min(ax / 6, 4)) / 1.7, 0, 1));
-        const unfold = reduce ? 0 : (1 - p) * -0.9;
-        const y = Math.max(-1.04, 0.01 - 0.00475 * x * x) - 0.36 * (1 - p);
-        const z = Math.max(-4.2, 2.2 - 0.029 * x * x) - 1.85 * (1 - p);
+        // The intro card has its own entrance: it fades in quickly, turns over and shrinks to
+        // its size, with no rise and no unfold.
+        const lead = i === 0;
+        const p = lead
+          ? sinceOpening < 0
+            ? 0
+            : easeOut(clamp(sinceOpening / (OPENING * 0.45), 0, 1))
+          : sheet.shownAt === null
+            ? 0
+            : easeOut(clamp((now - sheet.shownAt) / 1700, 0, 1));
+        const unfold = reduce || lead ? 0 : (1 - p) * -0.9;
+        const rise = lead ? 0 : 1 - p;
+        const grow = lead && !reduce ? 1 + OPENING_SCALE * (1 - turn) : 1;
+        const y = Math.max(-1.04, 0.01 - 0.00475 * x * x) - 0.36 * rise;
+        const z = Math.max(-4.2, 2.2 - 0.029 * x * x) - 1.85 * rise;
         const yaw = yawAt(x) + rand(i, 1) * 0.05 + sheet.spin + unfold;
         const roll = clamp(x * 0.026, -0.199, 0.199) + rand(i, 2) * 0.03;
         const pitch =
           rand(i, 3) * 0.12 + sheet.tilt + (reduce ? 0 : Math.sin(wobble * 0.9 + i * 1.7) * 0.03);
-        parts.el.style.transform = `translate3d(${(x * unit).toFixed(2)}px,${(-y * unit).toFixed(2)}px,${(z * unit).toFixed(2)}px) rotateX(${(-pitch).toFixed(4)}rad) rotateY(${yaw.toFixed(4)}rad) rotateZ(${(-roll).toFixed(4)}rad) scale(${scale.toFixed(4)})`;
+        parts.el.style.transform = `translate3d(${(x * unit).toFixed(2)}px,${(-y * unit).toFixed(2)}px,${(z * unit).toFixed(2)}px) rotateX(${(-pitch).toFixed(4)}rad) rotateY(${yaw.toFixed(4)}rad) rotateZ(${(-roll).toFixed(4)}rad) scale(${(scale * grow).toFixed(4)})`;
 
         // Fade-in belongs to the faces (opacity on the sheet itself would flatten its 3D) and is
         // written only while it changes.
@@ -358,6 +462,7 @@ function Stage() {
       if (e.button !== 0) return;
       const target = (e.target as HTMLElement).closest<HTMLElement>('[data-sheet]');
       const sheet = target ? (sheets[Number(target.dataset.sheet)] ?? null) : null;
+      if (sheet === sheets[0]) leadFree = true;
       drag = {
         id: e.pointerId,
         sheet,
@@ -370,7 +475,7 @@ function Stage() {
     };
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'mouse') {
-        const box = stage.getBoundingClientRect();
+        box ??= stage.getBoundingClientRect();
         hover = {
           x: (e.clientX - box.left - box.width / 2) / unit,
           y: clamp((e.clientY - box.top - box.height / 2) / (box.height / 2), -1, 1),
@@ -443,12 +548,15 @@ function Stage() {
       hover = null;
     };
     stage.addEventListener('pointerleave', onLeave);
+    window.addEventListener('scroll', forgetBox, { passive: true });
     return () => {
+      window.removeEventListener('scroll', forgetBox);
       stage.removeEventListener('pointerleave', onLeave);
       cancelAnimationFrame(raf);
       stageObserver.disconnect();
       faceObserver.disconnect();
       viewObserver.disconnect();
+      coverObserver.disconnect();
       stage.removeEventListener('pointerdown', onDown);
       stage.removeEventListener('pointermove', onMove);
       stage.removeEventListener('pointerup', onUp);
@@ -573,7 +681,9 @@ function Stage() {
  * The design system's pixel AnimatedBackground behind the sheets (the same sweep of dots as on
  * the sign-in page). It draws on its own canvas with its own loop, so it is mounted only while
  * the first screen is on screen: scrolled away, it costs nothing. It takes no pointer events,
- * so dragging the empty space still scrubs the row of sheets above it.
+ * so dragging the empty space still scrubs the row of sheets above it. It stays invisible until
+ * the opening starts (the stage sets its opacity), so the freeze while components mount is never
+ * seen as a stutter in the dots.
  */
 function Backdrop() {
   const ref = useRef<HTMLDivElement>(null);
@@ -588,7 +698,12 @@ function Backdrop() {
     return () => observer.disconnect();
   }, []);
   return (
-    <div ref={ref} aria-hidden='true' className='pointer-events-none absolute inset-0'>
+    <div
+      ref={ref}
+      data-slot='landing-backdrop'
+      aria-hidden='true'
+      className='pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-700 ease-out'
+    >
       {onScreen && <AnimatedBackground className='size-full' />}
     </div>
   );
@@ -604,6 +719,7 @@ export function LandingHero() {
   const frameRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
+  const outlineRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
 
   // On scroll the pinned first screen shrinks to a rounded card under the header while the cards
@@ -629,8 +745,10 @@ export function LandingHero() {
       const frame = frameRef.current;
       if (frame) {
         frame.style.inset = `${top.toFixed(1)}px ${side.toFixed(1)}px ${bottom.toFixed(1)}px`;
-        frame.style.borderRadius = `${(p * 28).toFixed(1)}px`;
+        frame.style.borderRadius = `${(p * 24).toFixed(1)}px`;
       }
+      // The outline of a bento card comes in as the screen becomes one.
+      if (outlineRef.current) outlineRef.current.style.opacity = p.toFixed(3);
       // The content stays where it was on screen while the frame's edges close in on it.
       if (canvasRef.current) {
         canvasRef.current.style.transform = `translate3d(${(-side).toFixed(1)}px,${(-top).toFixed(1)}px,0)`;
@@ -678,6 +796,13 @@ export function LandingHero() {
                 <BrowserOnly fallback={null}>{() => <Stage />}</BrowserOnly>
               </div>
             </div>
+            {/* The same hairline the bento cards wear, drawn over the content so the clip never
+                eats it. Invisible while the hero is still the whole screen. */}
+            <div
+              ref={outlineRef}
+              aria-hidden='true'
+              className='pointer-events-none absolute inset-0 rounded-[inherit] border border-border-primary-light opacity-0'
+            />
           </div>
         </section>
       </div>
