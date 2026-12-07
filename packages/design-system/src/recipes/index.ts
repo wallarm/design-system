@@ -42,6 +42,7 @@ import {
 } from '../components/SegmentedControl/classes';
 import { separatorVariants } from '../components/Separator/classes';
 import { skeletonVariants } from '../components/Skeleton/classes';
+import { tableContainerVariants } from '../components/Table/classes';
 import { tabsTriggerVariants } from '../components/Tabs/classes';
 import { tagVariants } from '../components/Tag/classes';
 import { textareaHeightVariants, textareaPaddingVariants } from '../components/Textarea/classes';
@@ -50,6 +51,11 @@ import { treeViewRowVariants } from '../components/TreeView/classes';
 
 /** Floating surface of a popover, hover card or listbox panel. @experimental */
 export const surfaceClasses = popoverSurfaceClassNames;
+/**
+ * Frame of an always-visible, in-flow list or table, like a transfer list's two panels. Add the
+ * padding and the scroll after it with `cn`. @experimental
+ */
+export const listPanelClasses = tableContainerVariants();
 /** Panel of a dropdown menu, select or combobox list. @experimental */
 export const menuPanelClasses = dropdownMenuClassNames;
 /** One row of a menu or listbox (`variant`: default, brand, destructive). @experimental */

@@ -23,11 +23,12 @@ describe('parseRecipes', () => {
     expect(byName('surfaceClasses')).toMatchObject({ kind: 'classes', variants: {}, defaults: {} });
     expect(byName('focusRingClasses')?.source).toBe('src/recipes/index.ts');
     expect(byName('cn')?.kind).toBe('util');
+    expect(byName('listPanelClasses')?.source).toBe('src/components/Table/classes.ts');
   });
 
   it('lists every runtime export, not the VariantProps type', () => {
     expect(recipes.every(r => r.role.length > 0)).toBe(true);
     expect(byName('VariantProps')).toBeUndefined();
-    expect(recipes.length).toBe(37);
+    expect(recipes.length).toBe(38);
   });
 });

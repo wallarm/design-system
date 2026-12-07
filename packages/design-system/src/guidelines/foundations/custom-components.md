@@ -26,6 +26,7 @@ Recipes by role, from `@wallarm-org/design-system/recipes`. Colors, radius, spac
 | Need | Use | Not |
 | --- | --- | --- |
 | Floating panel (popover, hover card) | `surfaceClasses` | your own border and shadow |
+| Always-visible list or table in the page (a transfer list's panels) | `listPanelClasses` plus your padding and scroll | `surfaceClasses`, which floats |
 | Menu, select or combobox list | `menuPanelClasses`, `menuItemRecipe`, `menuItemIndicatorClasses`, `menuGroupLabelRecipe` | `surfaceClasses` with your own rows |
 | Pressable control | `buttonBaseRecipe` plus `buttonRecipe` | a copied button string |
 | Text field | `inputRecipe`, `inputGroupRecipe`, `inputGroupAddonRecipe` | a hand-built border |
