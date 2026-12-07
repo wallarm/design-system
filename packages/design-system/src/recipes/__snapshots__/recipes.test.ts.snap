@@ -7,6 +7,7 @@ exports[`@wallarm-org/design-system/recipes > the export names are the public re
   "buttonBaseRecipe",
   "buttonRecipe",
   "cardRecipe",
+  "checkboxClasses",
   "cn",
   "dialogPanelClasses",
   "dialogPositionerClasses",

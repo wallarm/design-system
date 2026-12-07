@@ -244,3 +244,18 @@ Gaps and fixes:
 - W4 jsdom names a count inside a flex control "High12", Chromium "High 12" (probed; the agent's "browsers too" was wrong) -> both testing pages: put `{' '}` before it.
 Not real: `Part`'s shape (watchers.md), `attrs` returning `style` (types.md). Polish also fixed: agent-ready.md shows items built from `ctx.parts()`. Polish left: adding a part to a shipped primitive, no toggle-group pattern, a slot named after a void tag in `mount` markup, sliderValues' intro names helpers it doesn't export.
 Re-run from a fresh scratch-consumer build with the workaround replaced (`hover(document.body)` for `fireEvent.pointerLeave`) and the scrubber on the slider recipes: 19/19, and the Chromium checks above with the DS Slider's rail and thumb.
+
+Task 21, unseen-component round 7 (fresh agents, $SCRATCH/exit-unseen-checktree and exit-unseen-gauge): both built, compound and verified; exit criterion still OPEN (9 real gaps found and fixed).
+Verified: tsc 0; rstest 6/6 and 7/7, `checkComponent` clean (gauge exempts slider Up/Down, no `keys`); both ship as parts (a root plus one styled part file each, index.ts exports every part and props type). Headless Chromium ($SCRATCH/unseen7-verify): light and dark; tree by Tab, arrows, Space, box and toggle clicks; slider by arrows, End, track press and drag; axe clean. The agent's own check box drew both icons side by side (opacity, not removed).
+Gaps and fixes:
+- T1 `TreeCheckbox`'s TSDoc said `aria-hidden` with `aria-checked` on the treeitem; it was a tab stop in every row, breaking flat mode's one tab stop and `checkPattern 'tree'` -> in flat mode it's hidden and not focusable, the treeitem carries `aria-checked` (failing first in Tree.test.tsx). Nested mode keeps components/TreeView's tab stop.
+- T2 no keyboard way to check from a flat row -> Space checks the row while Checkboxes are mounted; Enter still presses.
+- T3 `TreeToggle`'s button inside the tree failed `checkPattern 'tree'` -> `aria-hidden` in flat mode, and a click focuses its row.
+- T4 root options refused `undefined` under `exactOptionalPropertyTypes` (tree and slider wrappers needed conditional spreads) -> `ForwardableOptions` on every root (failing first in the `check:packed` fixture).
+- T5 nothing said nested mode has no Up/Down/Home/End -> the tree TSDoc: an APG tree is flat mode.
+- T6 no checkbox recipe -> `checkboxClasses` (DS Checkmark's classes, moved to `Checkmark/classes.ts`, look unchanged), in the custom-components guideline.
+- T7 the slider fails `checkPattern 'slider'` on Up/Down (Ark's keys) and no page said so -> the slider TSDoc and both testing pages name the `exempt`.
+- T8 testing pages: leave out `keys` only with no horizontal keys -> also when LTR only (slider).
+- T9 nothing said `SliderRoot` has no role, nor that two thumbs need two values -> slider TSDoc and `defaultValue`'s.
+Not real: a part for the band past the range (a feature), `aria-valuemin` with `minStepsBetweenThumbs` (follows from it). Polish left: `treeRowRecipe` takes `selected`/`disabled` as props, the snapshot offers `setValue` on a checks-only tree, a leaf's indent under its siblings. Also synced parse-recipes' count (40 -> 44).
+Re-run from a fresh scratch-consumer build with each workaround replaced by the documented way (`TreeCheckbox` with `checkboxClasses`, no key handler, no `aria-checked` or `aria-hidden` by hand, options forwarded directly): 13/13, and the Chromium checks above. Pre-existing, not this round: DS `scripts/metadata` parse-compositions test.

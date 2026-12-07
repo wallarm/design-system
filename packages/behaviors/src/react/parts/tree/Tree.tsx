@@ -68,7 +68,9 @@ export function Row(props: Own<ComponentProps<typeof RowPart>>) {
 Row.displayName = 'TreeRow';
 
 /**
- * A `button` (`tabIndex=-1`) opening and closing the item's branch; name it with `aria-label`.
+ * A `button` (`tabIndex=-1`) opening and closing the item's branch; name it with `aria-label`. In
+ * flat mode it's `aria-hidden` (Right and Left open and close), needs no name, and a click focuses
+ * its row.
  * @stable
  */
 export function Toggle(props: Own<ComponentProps<typeof TogglePart>>) {
@@ -86,7 +88,9 @@ export function Group(props: Own<ComponentProps<typeof GroupPart>>) {
 Group.displayName = 'TreeGroup';
 
 /**
- * The item's check box (`aria-hidden`; the treeitem carries `aria-checked`), pressed to check.
+ * The item's check box, pressed to check. Nested mode: a `role="checkbox"` tab stop after its row
+ * (as components/TreeView's), checked by Space. Flat mode: `aria-hidden` and not focusable;
+ * the treeitem carries `aria-checked` and Space on it checks.
  * @stable
  */
 export function Checkbox(props: Own<ComponentProps<typeof CheckboxPart>>) {

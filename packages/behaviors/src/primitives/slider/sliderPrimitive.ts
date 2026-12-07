@@ -38,7 +38,7 @@ export interface SliderCommitDetails extends CommitDetails<SliderReason> {
 export interface SliderOptions {
   /** One value per thumb, sorted. */
   value?: number[];
-  /** Defaults to `[min]`. */
+  /** Defaults to `[min]`, one thumb: one value per thumb, so two thumbs need two. */
   defaultValue?: number[];
   /** On every value a press, drag or key asks for; `details.cancel()` keeps the current value. */
   onValueChange?: (value: number[], details: ChangeDetails<SliderReason>) => void;
@@ -133,7 +133,10 @@ function paintVars(
  * the closest thumb (a tie to the higher one) and drags it; a thumb press drags it from where it
  * was grabbed; thumbs never cross. LTR only, like the DS. Position: `--slider-thumb-position`
  * on each thumb, `--slider-range-start`/`--slider-range-end` on the range, `--slider-marker-position`
- * on each marker, as percentages along the control.
+ * on each marker, as percentages along the control. The root has no role: a named one takes
+ * `role="group"`, and each thumb its own `aria-label`. Only the arrows along the orientation step
+ * (as Ark), so `checkPattern(el, 'slider')` on a horizontal one takes
+ * `exempt: ['ArrowUp should', 'ArrowDown should']`, and `checkComponent` no `keys` (LTR only).
  * @experimental
  */
 export const slider = definePrimitive({

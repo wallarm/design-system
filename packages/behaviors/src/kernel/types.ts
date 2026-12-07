@@ -284,3 +284,12 @@ export interface AgentSurface<S, A> {
    */
   commitsItself?: boolean;
 }
+
+/**
+ * A root's options as props: an optional one takes `undefined` too, so a wrapper forwards its own
+ * optional props under `exactOptionalPropertyTypes`.
+ * @experimental
+ */
+export type ForwardableOptions<O> = {
+  [K in keyof O]: Record<never, never> extends Pick<O, K> ? O[K] | undefined : O[K];
+};

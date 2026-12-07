@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { devError } from '#dev';
+import type { ForwardableOptions } from '../../../kernel/types';
 import {
   type TokenInputApi,
   type TokenInputOptions,
@@ -47,10 +48,11 @@ export type TokenInputParts<E extends TokenInputElements> = Omit<
   'Root' | 'Token' | 'TokenRemove'
 > & {
   Root: ComponentType<
-    PropsAt<Generated<E>, 'Root'> & {
-      /** Renders a token's content, usually a `Token`. Without it, tokens show their label. */
-      renderToken?: (token: TextToken) => ReactNode;
-    }
+    PropsAt<Generated<E>, 'Root'> &
+      ForwardableOptions<{
+        /** Renders a token's content, usually a `Token`. Without it, tokens show their label. */
+        renderToken?: (token: TextToken) => ReactNode;
+      }>
   >;
   Token: ComponentType<Omit<PropsAt<Generated<E>, 'Token'>, 'token'>>;
   TokenRemove: ComponentType<Omit<PropsAt<Generated<E>, 'TokenRemove'>, 'token'>>;

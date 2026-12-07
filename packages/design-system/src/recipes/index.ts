@@ -10,6 +10,7 @@ import { badgeVariants } from '../components/Badge/classes';
 import { buttonVariants } from '../components/Button/classes';
 import { buttonBaseVariants } from '../components/ButtonBase/classes';
 import { cardVariants } from '../components/Card/classes';
+import { checkmarkClassNames } from '../components/Checkmark/classes';
 import { dialogContentClassNames, dialogPositionerClassNames } from '../components/Dialog/classes';
 import { drawerContentVariants, drawerPositionerVariants } from '../components/Drawer/classes';
 import {
@@ -146,6 +147,8 @@ export const sliderTrackClasses = sliderTrackClassNames;
 export const sliderRangeClasses = sliderRangeClassNames;
 /** Slider handle, the focusable `role="slider"` element itself. @experimental */
 export const sliderThumbClasses = sliderThumbClassNames;
+/** Check box, by `data-state` (`checked`, `indeterminate`, `unchecked`), holding a `Check` or `Minus` icon. @experimental */
+export const checkboxClasses = checkmarkClassNames;
 /** One row of a tree view. @experimental */
 export const treeRowRecipe = treeViewRowVariants;
 /** Keyboard focus ring for an app-built control (see the focus guideline). @experimental */

@@ -1321,6 +1321,7 @@ function FlatExpand(props: {
   };
   return (
     <TreeView
+      data-testid='flat'
       aria-label='Files'
       items={FILES}
       expanded={expanded}
@@ -1349,9 +1350,14 @@ describe('Flat mode (UI SDK composition)', () => {
     expect(leftOf('lib').style.paddingLeft).not.toBe('0px');
     expect(treeitem('lib').querySelectorAll('[data-slot=tree-view-rail]')).toHaveLength(1);
     expect(treeitem('lib')).toHaveAttribute('aria-level', '2');
-    // Branches come from the data: lib has a toggle though its child is not rendered.
-    expect(within(treeitem('lib')).getByRole('button', { name: 'Expand' })).toBeInTheDocument();
-    expect(within(treeitem('main.ts')).queryByRole('button')).toBe(null);
+    // Branches come from the data: lib has a toggle though its child is not rendered. Flat mode is
+    // an APG tree: the toggle is hidden (Right and Left open and close), the checkbox no tab stop.
+    expect(within(treeitem('lib')).getByTestId('flat--toggle')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    expect(within(treeitem('main.ts')).queryByTestId('flat--toggle')).toBe(null);
+    expect(screen.getByTestId('lib-check')).not.toHaveAttribute('tabindex');
     // No nested group in flat mode.
     expect(screen.queryByRole('group')).toBe(null);
     // Checking src checks util.ts too, which is not mounted.
@@ -1362,7 +1368,7 @@ describe('Flat mode (UI SDK composition)', () => {
 
   it('opening a branch renders its rows one level deeper, with the --item test id', async () => {
     render(<FlatFiles />);
-    await userEvent.click(within(treeitem('lib')).getByRole('button', { name: 'Expand' }));
+    await userEvent.click(within(treeitem('lib')).getByTestId('flat--toggle'));
     expect(treeitem('util.ts')).toHaveAttribute('aria-level', '3');
     expect(treeitem('util.ts').querySelectorAll('[data-slot=tree-view-rail]')).toHaveLength(2);
     expect(screen.getAllByTestId('flat--item')).toHaveLength(5);
@@ -1388,7 +1394,7 @@ describe('Flat mode (UI SDK composition)', () => {
       ['src'],
       expect.objectContaining({ reason: 'trigger-key' }),
     );
-    await userEvent.click(within(treeitem('lib')).getByRole('button', { name: 'Expand' }));
+    await userEvent.click(within(treeitem('lib')).getByTestId('flat--toggle'));
     expect(onExpandedChange).toHaveBeenLastCalledWith(
       ['src', 'lib'],
       expect.objectContaining({ reason: 'trigger-press' }),

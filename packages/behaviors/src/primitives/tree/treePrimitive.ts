@@ -55,8 +55,9 @@ interface TreeCommon extends ListPagingOptions {
    * window). Render the rows of `visibleTreeRows(items, expanded)` as sibling `TreeItem`s (no
    * `TreeGroup`); level, place, branch and `disabled` come from the data. One tab stop, with
    * UI SDK's keys over every row that shows, mounted or not: Up/Down/Home/End, Right/Left, `*`,
-   * typeahead, Enter and Space. The check cascade runs over the data. Pass the same array while
-   * the tree is the same.
+   * typeahead, Enter and Space. The check cascade runs over the data. With a `TreeCheckbox` in the
+   * rows, Space checks the row and the treeitem carries `aria-checked` (an APG checkbox tree; the
+   * Checkbox and Toggle are `aria-hidden`). Pass the same array while the tree is the same.
    */
   items?: readonly TreeItemData[];
   /** Flat mode: a move by keyboard (or to the stop), mounted or not: scroll to `details.index`. */
@@ -104,6 +105,8 @@ export interface TreeState {
   items: readonly TreeItemData[] | undefined;
   /** @internal The `status` option, so the root's `aria-busy` renders again when it changes. */
   listStatus: ListStatus | undefined;
+  /** @internal How many Checkboxes are mounted: flat mode checks on the treeitem while any are. */
+  boxes: number;
 }
 
 type ItemProps = {
@@ -155,6 +158,8 @@ const isActive = (
   props: { disabled?: boolean; branch?: boolean; selectable?: boolean },
 ) =>
   !isOff(state, props) && (state.selectable ? props.selectable !== false : Boolean(props.branch));
+/** Flat mode with Checkboxes: an APG checkbox tree, checked on the treeitem by Space. */
+const flatChecks = (state: TreeState) => Boolean(state.items) && state.boxes > 0;
 const dataChecked = (checked: TreeCheckedState) =>
   checked === 'indeterminate' ? 'indeterminate' : checked ? 'checked' : 'unchecked';
 // Document order: parents before children (a branch's group is inside its treeitem).
@@ -176,8 +181,9 @@ const rowData = (ctx: {
  * Tree view, keyed like components/TreeView: nested `role="treeitem"`s in a named `role="tree"`, each
  * branch's children in a `role="group"` inside it (kept mounted, `inert` while closed). Every
  * pressable row is a tab stop; Enter and Space press it, Right opens and Left closes a branch, and a
- * key a row doesn't take goes on to the rows around it. Optional single or multiple selection and
- * tri-state checks.
+ * key a row doesn't take goes on to the rows around it. No Up/Down/Home/End between rows: for an APG
+ * tree (one tab stop, arrows, `checkPattern(el, 'tree')`), use flat mode (`items`). Optional single
+ * or multiple selection and tri-state checks.
  * @experimental
  */
 export const tree = definePrimitive({
@@ -196,6 +202,7 @@ export const tree = definePrimitive({
       stop: null,
       items: undefined,
       listStatus: options.status,
+      boxes: 0,
     };
   },
   sync: options => ({
@@ -388,6 +395,16 @@ export const tree = definePrimitive({
       return cached.read(key);
     };
 
+    function toggleChecked(key: string, event?: Event) {
+      if (offKey(key)) return;
+      const { checked, strategy } = store.get();
+      const next = toggleTreeChecked(collection(), checked, key, {
+        strategy,
+        checkable: other => !offKey(other),
+      });
+      change('checked', next, { reason: 'item-press', event });
+    }
+
     return {
       expanded,
       selection,
@@ -423,13 +440,17 @@ export const tree = definePrimitive({
         if (flat) roving.update(key, rovingItem(flat, key, data));
         else if (moved) reshape();
       },
-      /** Flat mode: a key pressed in a row. Enter and Space press it; the rest are UI SDK's tree keys. */
+      /**
+       * Flat mode: a key pressed in a row. Enter presses it, Space too (it checks the row while
+       * Checkboxes are mounted); the rest are UI SDK's tree keys.
+       */
       keydownFlat(key: string, event: KeyboardEvent) {
         if (event.defaultPrevented) return;
         // UI SDK: Space while typing continues the typeahead query.
         if (event.key === 'Enter' || (event.key === ' ' && !roving.typing())) {
           event.preventDefault();
-          activate(key, event);
+          if (event.key === ' ' && flatChecks(store.get())) toggleChecked(key, event);
+          else activate(key, event);
           return;
         }
         // R104: ArrowDown pressed against the last row asks again (End re-focuses it, so it reveals).
@@ -439,14 +460,11 @@ export const tree = definePrimitive({
       /** Whether a part's row is disabled, by the Root, its props or (flat mode) the data. */
       offKey: (key: string, props: { disabled?: boolean }) =>
         isOff(store.get(), flags(store.get(), key, props)),
-      toggleChecked(key: string, event?: Event) {
-        if (offKey(key)) return;
-        const { checked, strategy } = store.get();
-        const next = toggleTreeChecked(collection(), checked, key, {
-          strategy,
-          checkable: other => !offKey(other),
-        });
-        change('checked', next, { reason: 'item-press', event });
+      toggleChecked,
+      /** @internal A mounted Checkbox: flat mode checks on the treeitem while any is. */
+      box() {
+        store.set({ boxes: store.get().boxes + 1 });
+        return () => store.set({ boxes: store.get().boxes - 1 });
       },
       /** Checks exactly `value` (an agent's `setChecked`), reason `item-press`; false when canceled. */
       setChecked: (value: string[], event?: Event) =>
@@ -505,6 +523,9 @@ export const tree = definePrimitive({
         const { index, size } = shape.position(key);
         return {
           ...own,
+          'aria-checked': flatChecks(state)
+            ? ariaChecked(view.api.checkedOf(state, key))
+            : undefined,
           tabIndex: view.api.roving.tabIndex(state.stop, key, isOff(state, props)),
           'aria-level': shape.level(key),
           'aria-posinset': index,
@@ -527,6 +548,7 @@ export const tree = definePrimitive({
           shape?.level(key),
           place?.index,
           place?.size,
+          flatChecks(state) && view.api.checkedOf(state, key),
         ].join();
       },
       on: {
@@ -583,8 +605,10 @@ export const tree = definePrimitive({
       attrs: (state, view) => ({
         type: 'button',
         // Out of the Tab order, but a click focuses it (as components/TreeView's); keys pressed
-        // there bubble to its row.
+        // there bubble to its row. Flat mode is an APG tree, which owns only treeitems: Right and
+        // Left open and close, so the button is hidden.
         tabIndex: -1,
+        'aria-hidden': state.items ? true : undefined,
         disabled: isOff(state, view.api.flags(state, String(view.key), view.props)) || undefined,
       }),
       press: (ctx, event) => {
@@ -592,6 +616,8 @@ export const tree = definePrimitive({
         event?.preventDefault();
         if (ctx.api.offKey(String(ctx.key), ctx.props)) return;
         ctx.api.expanded.toggle(String(ctx.key), event);
+        // Flat mode: focus leaves the hidden button for its row.
+        if (ctx.store.get().items) ctx.el.closest<HTMLElement>('[role="treeitem"]')?.focus();
       },
     },
     group: {
@@ -603,15 +629,18 @@ export const tree = definePrimitive({
       },
     },
     checkbox: {
-      // A tab stop of its own, like the Checkbox components/TreeView rows compose.
+      // Nested mode: a tab stop of its own, like the Checkbox components/TreeView rows compose.
+      // Flat mode: hidden and not focusable; the treeitem is checked (APG checkbox tree).
       role: 'checkbox',
-      focus: 'tab-stop',
+      focus: state => (state.items ? { none: 'flat mode checks on the treeitem' } : 'tab-stop'),
       props: partProps,
       attrs: (state, view) => {
         const checked = view.api.checkedOf(state, String(view.key));
         const off = isOff(state, view.api.flags(state, String(view.key), view.props));
         return {
-          tabIndex: off ? -1 : 0,
+          // Flat mode: not focusable, so a click focuses its treeitem.
+          tabIndex: state.items ? undefined : off ? -1 : 0,
+          'aria-hidden': state.items ? true : undefined,
           'aria-checked': ariaChecked(checked),
           'data-state': dataChecked(checked),
           // Its row carries aria-disabled; out of the Tab order like a disabled input.
@@ -632,6 +661,7 @@ export const tree = definePrimitive({
           ctx.api.toggleChecked(String(ctx.key), event);
         },
       },
+      bind: (_el, ctx) => ctx.api.box(),
     },
   },
 });
