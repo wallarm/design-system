@@ -17,7 +17,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A board of columns people move cards between. An agent with no prior context built it from the shipped `@wallarm-org/behaviors` docs and the DS recipes: each column is a listbox of option cards, the whole board is one tab stop, arrows move focus (Left and Right skip empty columns), Alt and the arrows move the focused card, and a pointer drags it. Every move is announced as "<card> moved to <column>, position N of M". Column order is the key order of `value`.',
+          'A board of columns people move cards between. An agent with no prior context built it from the shipped `@wallarm-org/behaviors` docs and the DS recipes: each column is a listbox of option cards, the whole board is one tab stop, arrows move focus (Left and Right skip empty columns), Alt and the arrows move the focused card, and a pointer drags it. A drag floats a copy of the card under the pointer, keeps the card as a dashed slot where it would land, highlights that column and scrolls the board near its edge; Escape puts it back. Every move is announced as "<card> moved to <column>, position N of M". Column order is the key order of `value`.',
       },
     },
   },
@@ -43,9 +43,23 @@ const BOARD: KanbanValue = {
   fixed: ['ssrf'],
 };
 
-/** Incident triage: the board is controlled and the last move shows below it. */
+/**
+ * Incident triage: the board is controlled and the last move shows below it. Each column renders
+ * its cards from a function, so a drag shows the card where it would land, and the cards around
+ * it slide out of the way.
+ */
 export const Basic: StoryFn<typeof meta> = () => {
   const [board, setBoard] = useState(BOARD);
+  const renderColumn = (column: string) => (cards: string[]) => (
+    <>
+      <KanbanColumnTitle>{COLUMNS[column]}</KanbanColumnTitle>
+      {cards.map(card => (
+        <KanbanCard key={card} value={card}>
+          {INCIDENTS[card]}
+        </KanbanCard>
+      ))}
+    </>
+  );
   const [last, setLast] = useState('');
   const handleValueChange = (next: KanbanValue, details: KanbanChangeDetails) => {
     setBoard(next);
@@ -59,14 +73,9 @@ export const Basic: StoryFn<typeof meta> = () => {
         onValueChange={handleValueChange}
         data-testid='kanban-board'
       >
-        {Object.entries(board).map(([column, cards]) => (
+        {Object.keys(board).map(column => (
           <KanbanColumn key={column} value={column}>
-            <KanbanColumnTitle>{COLUMNS[column]}</KanbanColumnTitle>
-            {cards.map(card => (
-              <KanbanCard key={card} value={card}>
-                {INCIDENTS[card]}
-              </KanbanCard>
-            ))}
+            {renderColumn(column)}
           </KanbanColumn>
         ))}
       </KanbanBoard>

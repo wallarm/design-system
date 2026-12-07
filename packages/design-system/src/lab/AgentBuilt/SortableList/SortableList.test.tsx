@@ -219,3 +219,98 @@ it('an agent can move an item', async () => {
   );
   expect(bad.ok).toBe(false);
 });
+
+const pointerAt = (type: string, x: number, y: number, buttons = 1) =>
+  new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX: x,
+    clientY: y,
+    button: type === 'pointermove' ? -1 : 0,
+    buttons,
+    pointerId: 1,
+    pointerType: 'mouse',
+    isPrimary: true,
+  });
+const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+const stubRows = () =>
+  ORDER.forEach((id, i) => {
+    screen.getByTestId(`rules--item-${id}`).getBoundingClientRect = () =>
+      DOMRect.fromRect({ x: 0, y: i * 40, width: 200, height: 32 });
+  });
+
+it('a drag floats a copy of the row, keeps the row as the slot it drops into, and Escape puts it back', async () => {
+  const onValueChange = rstest.fn();
+  render(<Rules defaultValue={ORDER} onValueChange={onValueChange} />);
+  stubRows();
+  const handle = screen.getByTestId('rules--item-a--handle');
+  await act(async () => {
+    handle.dispatchEvent(pointerAt('pointerdown', 10, 16));
+    for (const y of [24, 40, 60]) document.dispatchEvent(pointerAt('pointermove', 10, y));
+    await frame();
+  });
+  const preview = document.querySelector('[data-drag-preview]');
+  expect(preview?.textContent).toBe('Rule A');
+  expect(preview?.getAttribute('aria-hidden')).toBe('true');
+  // The row moved past B's middle: the list shows it there, as the slot it would drop into.
+  expect(texts()).toEqual(['Rule B', 'Rule A', 'Rule C']);
+  expect(screen.getByTestId('rules--item-a').hasAttribute('data-dragging')).toBe(true);
+
+  await act(async () => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await frame();
+    await frame();
+  });
+  expect(texts()).toEqual(['Rule A', 'Rule B', 'Rule C']);
+  expect(onValueChange).not.toHaveBeenCalled();
+  expect(document.querySelector('[data-drag-preview]')).toBeNull();
+  expect(screen.getByTestId('rules--item-a').hasAttribute('data-dragging')).toBe(false);
+});
+
+it('a drop commits the draft order and the copy lands', async () => {
+  const onValueChange = rstest.fn();
+  render(<Rules defaultValue={ORDER} onValueChange={onValueChange} />);
+  stubRows();
+  const handle = screen.getByTestId('rules--item-a--handle');
+  await act(async () => {
+    handle.dispatchEvent(pointerAt('pointerdown', 10, 16));
+    for (const y of [24, 60, 100]) document.dispatchEvent(pointerAt('pointermove', 10, y));
+    await frame();
+    document.dispatchEvent(pointerAt('pointerup', 10, 100, 0));
+    await frame();
+    await frame();
+  });
+  expect(texts()).toEqual(['Rule B', 'Rule C', 'Rule A']);
+  expect(onValueChange.mock.lastCall?.[0]).toEqual(['b', 'c', 'a']);
+  expect(onValueChange.mock.lastCall?.[1]).toMatchObject({ reason: 'drag', item: 'a' });
+  expect(document.querySelector('[data-drag-preview]')).toBeNull();
+});
+
+it('a keyboard move slides the rows that changed place', async () => {
+  const proto = HTMLElement.prototype as unknown as { animate?: unknown };
+  const animate = rstest.fn(() => ({ cancel: () => undefined }));
+  proto.animate = animate;
+  try {
+    render(<Rules defaultValue={ORDER} />);
+    let moved = false;
+    ORDER.forEach((id, i) => {
+      screen.getByTestId(`rules--item-${id}`).getBoundingClientRect = () => {
+        // After the move A and B swap places.
+        const at = moved && id !== 'c' ? 1 - i : i;
+        return DOMRect.fromRect({ x: 0, y: at * 40, width: 200, height: 32 });
+      };
+    });
+    const a = screen.getByTestId('rules--item-a');
+    await act(async () => {
+      a.focus();
+      const press = keys(document, ['Alt+ArrowDown']);
+      moved = true;
+      await press;
+      await settle();
+    });
+    expect(texts()).toEqual(['Rule B', 'Rule A', 'Rule C']);
+    expect(animate).toHaveBeenCalledTimes(2);
+  } finally {
+    delete proto.animate;
+  }
+});

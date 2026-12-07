@@ -2,13 +2,17 @@ import {
   accessibleName,
   announce,
   type ChangeDetails,
+  createAutoScroll,
   createChange,
+  createDragPreview,
   createDragSession,
+  createFlip,
   createRovingFocus,
   definePrimitive,
   dragThreshold,
   slotProps,
 } from '@wallarm-org/behaviors';
+import { cardPreviewClasses } from './classes';
 
 /** Card ids by column id, in order. The keys' order is the columns' order. */
 export type KanbanValue = Record<string, string[]>;
@@ -37,10 +41,10 @@ export interface KanbanState {
   value: KanbanValue;
   /** The card holding the tab stop. */
   stop: string | null;
-  /** The card a pointer drags. */
+  /** The card a pointer drags, until its preview lands. */
   dragging: string | null;
-  /** Where the dragged card would land. */
-  drop: KanbanPlace | null;
+  /** The board while a drag runs, with the dragged card where it would land. */
+  draft: KanbanValue | null;
 }
 
 export const placeOf = (value: KanbanValue, card: string): KanbanPlace | undefined => {
@@ -62,11 +66,6 @@ export const moveCard = (value: KanbanValue, card: string, to: KanbanPlace): Kan
   return next;
 };
 
-/** Whether the dragged card would land after every other card of `column`. */
-const dropsAtEnd = ({ drop, value, dragging }: KanbanState, column: string) =>
-  drop?.column === column &&
-  drop.index >= (value[column] ?? []).filter(id => id !== dragging).length;
-
 const rtlOf = (el: Element) => getComputedStyle(el).direction === 'rtl';
 
 /** A kanban board: columns (`listbox`es) of cards (`option`s), one tab stop for the board. */
@@ -74,17 +73,26 @@ export const kanban = definePrimitive({
   name: 'kanban-board',
   state: (options: KanbanOptions): KanbanState => {
     const value = options.value ?? options.defaultValue ?? {};
-    return { value, stop: null, dragging: null, drop: null };
+    return { value, stop: null, dragging: null, draft: null };
   },
   options: { value: 'value' },
   api: ctx => {
     const change = createChange(ctx);
     const drags = createDragSession(cancel => ctx.onConnect(() => cancel));
+    const preview = createDragPreview({ className: cardPreviewClasses });
+    ctx.onConnect(() => preview.stop);
+    const flip = createFlip();
+    // Which drop is the latest: an older one landing late leaves a new drag alone.
+    let drops = 0;
     // The card to focus once it mounts again: a card that changes column remounts.
     let refocus: string | null = null;
 
     const elOf = (slot: string, key: string) =>
       [...ctx.parts()].find(part => part.slot === slot && part.key === key)?.el;
+    const cards = () =>
+      [...ctx.parts()]
+        .filter(part => part.slot === 'card')
+        .map(part => [part.key, part.el] as const);
     const nameOf = (slot: string, key: string) => {
       const el = elOf(slot, key);
       return (el && accessibleName(el)) || key;
@@ -134,6 +142,7 @@ export const kanban = definePrimitive({
       const landed = placeOf(next, card) ?? to;
       if (landed.column === from.column && landed.index === from.index) return false;
       refocus = document.activeElement === elOf('card', card) ? card : null;
+      flip.snapshot(cards());
       const ok = change('value', next, { reason, event, card, from, to: landed });
       if (!ok) {
         refocus = null;
@@ -168,32 +177,74 @@ export const kanban = definePrimitive({
       return true;
     };
 
-    /** Where a pointer at (x, y) drops: the column under it, before the first card below its middle. */
-    const dropAt = (x: number, y: number, card: string): KanbanPlace | null => {
-      const { value } = ctx.store.get();
-      for (const column of Object.keys(value)) {
-        const box = elOf('column', column)?.getBoundingClientRect();
-        if (!box || x < box.left || x > box.right) continue;
-        const others = (value[column] ?? []).filter(id => id !== card);
-        const index = others.findIndex(id => {
-          const r = elOf('card', id)?.getBoundingClientRect();
-          return r ? y < r.top + r.height / 2 : false;
+    /**
+     * Moves the dragged card in the draft: into the column under the pointer, past the cards whose
+     * middle the pointer crossed.
+     */
+    const place = (card: string, x: number, y: number) => {
+      const { draft } = ctx.store.get();
+      const at = draft && placeOf(draft, card);
+      if (!draft || !at) return;
+      const column = Object.keys(draft).find(id => {
+        const box = elOf('column', id)?.getBoundingClientRect();
+        return box && x >= box.left && x <= box.right;
+      });
+      if (!column) return;
+      const middle = (id: string) => {
+        const box = elOf('card', id)?.getBoundingClientRect();
+        return box ? box.top + box.height / 2 : undefined;
+      };
+      const list = draft[column] ?? [];
+      let index = at.index;
+      if (column !== at.column) {
+        index = list.filter(id => (middle(id) ?? Number.POSITIVE_INFINITY) <= y).length;
+      } else {
+        list.forEach((id, i) => {
+          const mid = i === at.index ? undefined : middle(id);
+          if (mid === undefined) return;
+          if (i > at.index && y > mid) index = Math.max(index, i);
+          if (i < at.index && y < mid) index = Math.min(index, i);
         });
-        return { column, index: index < 0 ? others.length : index };
+        if (index === at.index) return;
       }
-      return null;
+      flip.snapshot(cards());
+      ctx.store.set({ draft: moveCard(draft, card, { column, index }) });
     };
 
     const pointerdown = (event: PointerEvent, card: string, el: HTMLElement) => {
       if (!drags.accepts(event)) return;
+      let started = false;
+      let last = { x: event.clientX, y: event.clientY };
+      const scroll = createAutoScroll({ onScroll: () => place(card, last.x, last.y) });
       drags.start(el, event, {
         threshold: dragThreshold,
-        onStart: () => ctx.store.set({ dragging: card }),
-        onMove: ({ x, y }) => ctx.store.set({ drop: dropAt(x, y, card) }),
+        cancelOnEscape: true,
+        onStart: () => {
+          preview.start(elOf('card', card) ?? el, event.clientX, event.clientY);
+          started = true;
+          drops++;
+          ctx.store.set({ dragging: card, draft: ctx.store.get().value });
+        },
+        onMove: ({ x, y }) => {
+          last = { x, y };
+          preview.move(x, y);
+          scroll.update(x, y);
+          place(card, x, y);
+        },
         onEnd: (end, canceled) => {
-          const { drop, dragging } = ctx.store.get();
-          ctx.store.set({ dragging: null, drop: null });
-          if (dragging && drop && !canceled) move(card, drop, 'drag', end);
+          scroll.stop();
+          if (!started) return;
+          const { draft } = ctx.store.get();
+          const to = draft && placeOf(draft, card);
+          flip.snapshot(cards());
+          if (to && !canceled) move(card, to, 'drag', end);
+          ctx.store.set({ draft: null });
+          const drop = ++drops;
+          preview
+            .drop(() => elOf('card', card))
+            .then(() => {
+              if (drop === drops) ctx.store.set({ dragging: null });
+            });
         },
       });
     };
@@ -204,7 +255,7 @@ export const kanban = definePrimitive({
       if (document.activeElement !== el) el.focus();
     };
 
-    return { roving, move, moveKey, pointerdown, focusIfPending };
+    return { roving, flip, cards, move, moveKey, pointerdown, focusIfPending };
   },
   agent: {
     actions: {
@@ -213,7 +264,12 @@ export const kanban = definePrimitive({
     },
   },
   slots: {
-    root: { role: 'group' },
+    root: {
+      role: 'group',
+      // Cards render from the draft: once it changes, the ones that moved slide into place.
+      track: state => state.draft ?? state.value,
+      update: (_el, ctx) => ctx.api.flip.play(ctx.api.cards()),
+    },
     instructions: {
       attrs: (_state, view) => ({ id: view.id('instructions') }),
     },
@@ -224,7 +280,10 @@ export const kanban = definePrimitive({
         'aria-labelledby': view.id('column-title', view.key),
         'aria-describedby': view.id('instructions'),
         'aria-orientation': 'vertical',
-        'data-drop': dropsAtEnd(state, String(view.key)) ? 'end' : undefined,
+        'data-drop-target':
+          state.dragging && state.draft?.[String(view.key)]?.includes(state.dragging)
+            ? ''
+            : undefined,
       }),
     },
     'column-title': {
@@ -238,16 +297,12 @@ export const kanban = definePrimitive({
       attrs: (state, view) => {
         const key = String(view.key);
         const at = placeOf(state.value, key);
-        const others = at ? (state.value[at.column] ?? []).filter(id => id !== state.dragging) : [];
-        const before =
-          state.drop && at && state.drop.column === at.column && others[state.drop.index] === key;
         return {
           tabIndex: view.api.roving.tabIndex(state.stop, key),
           'aria-selected': false,
           'aria-posinset': at ? at.index + 1 : undefined,
           'aria-setsize': at ? (state.value[at.column]?.length ?? 0) : undefined,
           'data-dragging': state.dragging === key ? '' : undefined,
-          'data-drop': before ? 'before' : undefined,
         };
       },
       on: {

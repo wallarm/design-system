@@ -10,13 +10,16 @@ export type KanbanColumnProps = Omit<
 > & {
   /** The column's id, a key of the board's value. */
   value: string;
-  /** The column's parts, or a function of its card ids in order, which works without a controlled value. */
+  /**
+   * The column's parts, or a function of its card ids in order: it works without a controlled
+   * value, and shows a drag's draft, the dragged card where it would land.
+   */
   children?: ReactNode | ((cards: string[]) => ReactNode);
 };
 
 export function KanbanColumn({ className, children, ...props }: KanbanColumnProps) {
   const testId = useTestId(`column-${props.value}`);
-  const cards = KanbanParts.useRoot(state => state.value[props.value]) ?? [];
+  const cards = KanbanParts.useRoot(state => (state.draft ?? state.value)[props.value]) ?? [];
   return (
     <KanbanParts.Column data-testid={testId} {...props} className={cn(columnClasses, className)}>
       <TestIdProvider value={testId}>
