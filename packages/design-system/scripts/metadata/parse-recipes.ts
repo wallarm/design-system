@@ -42,7 +42,9 @@ export function parseRecipes(indexFile: string): RecipeMetadata[] {
           ? 'classes'
           : 'util';
       const init = decl.getInitializer();
-      const symbol = init?.isKind(SyntaxKind.Identifier) ? init.getText() : undefined;
+      // `x` or `x()`: a classes string may be a recipe called with no variants.
+      const callee = init?.isKind(SyntaxKind.CallExpression) ? init.getExpression() : init;
+      const symbol = callee?.isKind(SyntaxKind.Identifier) ? callee.getText() : undefined;
       const origin = symbol ? origins.get(symbol) : undefined;
       const variants: Record<string, string[]> = {};
       let defaults: Record<string, string> = {};
