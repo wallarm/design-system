@@ -1,9 +1,12 @@
 # Lab Input — API sketch
 
-DS `Input` on the lab Field: a native `<input>`, styled with the DS `inputVariants`
-(`components/Input/classes.ts`, imported), with the Field's control attrs under its own props. No
-behavior primitive (R62): the DS Input has none beyond the native element. No Ark/Zag type or
-import.
+DS `Input` on the behaviors `input` primitive (`InputRoot`) and the lab Field: a native `<input>`,
+styled with the DS `inputVariants` (`components/Input/classes.ts`, imported), with the Field's
+control attrs under its own props. The value stays native (`value`, `defaultValue`, `onChange`);
+the primitive adds a form reset back to `defaultValue`, the agent's `setValue` / `clear` and
+`data-filled` / `data-disabled` / `data-readonly` / `data-required`, which no DS class reads.
+`readOnly` and `required` (own, else the Field's) go to the primitive, which writes them. No
+Ark/Zag type or import.
 
 ## Parts
 

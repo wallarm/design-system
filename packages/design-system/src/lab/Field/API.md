@@ -111,10 +111,14 @@ interface FieldActionProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>,
   of one slot that both carry an id share the slot: unmounting one drops the other back to the
   generated id.
 - A consumer `data-testid` on a sub-part is dropped: the slot test id wins (DS quirk, kept).
-- Not ported from UI SDK (DS Field has none): validity reading, reveal on submit, browser
-  messages, the invalid-focus claim, error announcements, `data-focused` / `data-valid`, `required`
-  read from the control. Ark's `data-scope` / `data-part` are not rendered (no DS selector reads
-  them).
+- Not ported from UI SDK (DS Field has none): the invalid-focus claim and error announcements.
+  The kernel's additive UI SDK state reaches the twin's parts unasked and changes no look (no DS
+  selector reads it): `data-focused` while focus is inside, and `data-required` on the label when
+  the control itself is required. `data-valid` never shows: the twin always passes `invalid`
+  (default `false`), which UI SDK reads as the app deciding.
+  The twin opts out of the rest by not passing it: no `match` on `FieldError` (always rendered,
+  the DS contract), no `name`, no keyed `FieldDescription` (descriptions share one id, as Ark's).
+  Ark's `data-scope` / `data-part` are not rendered (no DS selector reads them).
 
 ## Precedence (R56)
 

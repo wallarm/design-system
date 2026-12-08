@@ -16,7 +16,7 @@ role="switch">` inside a `<label>`, on/off through the `checked` behavior). Styl
 ## Props
 
 ```ts
-type SwitchCheckedChangeReason = 'press' | 'reset';
+type SwitchCheckedChangeReason = 'press' | 'reset' | 'restore' | 'imperative';
 type SwitchCheckedChangeDetails = ChangeDetails<SwitchCheckedChangeReason>; // reason, event, cancel()
 
 interface SwitchProps

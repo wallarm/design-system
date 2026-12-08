@@ -26,6 +26,13 @@ export interface CheckboxGroupProps
   invalid?: boolean;
   /** Makes every checkbox read-only: a press and Space do nothing, focus stays (Ark). */
   readOnly?: boolean;
+  /**
+   * What a `parent` Checkbox counts (new): `'all'` (default) every checkbox, `'enabled'` only
+   * enabled ones, and the parent is disabled while none is (DS `SelectionAll`).
+   */
+  parentCounts?: 'all' | 'enabled';
+  /** Every value a `parent` Checkbox checks; pass it to render the parent right on the server (new). */
+  allValues?: string[];
   variant?: CheckboxGroupVariant;
   asChild?: boolean;
 }

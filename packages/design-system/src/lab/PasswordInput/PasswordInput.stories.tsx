@@ -12,8 +12,8 @@ import { Field, FieldAction, FieldError, FieldIndicator, FieldLabel } from '../F
 import { PasswordInput, type PasswordInputProps } from './index';
 
 const DESCRIPTION = [
-  'The lab PasswordInput (DS behavior on the lab Input and lab Tooltip) above, the DS `PasswordInput` story below, in the same state. `WithRequirements` keeps the DS `PasswordComplexity`.',
-  'Same as DS (R63): a `useState` reveal toggle with `tabIndex={-1}`, labelled `Show password` / `Hide password`, its tooltip opening after the pointer rests 400 ms. The DS story text says the toggle is reachable by keyboard; it is not, in either half: Tab from the input skips it. UI SDK’s hide on submit, Caps Lock warning, `aria-pressed` and selection restore are not ported (not in the oracle).',
+  'The lab PasswordInput (behaviors `passwordInput` primitive and the lab Tooltip) above, the DS `PasswordInput` story below, in the same state. `WithRequirements` keeps the DS `PasswordComplexity`.',
+  'Kept from DS (R63): the toggle out of the Tab order (`tabIndex={-1}`) and its label that changes, `Show password` / `Hide password`, so `pressedState={false}` drops `aria-pressed`; its tooltip opens after the pointer rests 400 ms. From the primitive: a click on the toggle keeps focus and the caret in the field, the password hides again on submit, reset and page hide, and the field asks for `current-password` with spellcheck off.',
   'In a lab Field the input reads the Field as the lab Input does, and the toggle takes the Field’s `disabled`. In `WithError`, as in the DS story, `invalid` (DS `error`) is on the input and the Field is not `invalid`, so `FieldError` is not referenced by the input.',
 ].join(' ');
 

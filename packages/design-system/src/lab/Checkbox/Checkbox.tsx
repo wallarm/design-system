@@ -25,6 +25,12 @@ export interface CheckboxProps
   value?: string;
   /** `aria-invalid` on the input, `data-invalid` on the parts. Default: the enclosing Field's. */
   invalid?: boolean;
+  /**
+   * Inside a CheckboxGroup: the group's "select all" (new, behaviors `parent`). Checked,
+   * unchecked or indeterminate from the group; a press checks every enabled checkbox, or unchecks
+   * them once all are; its input names theirs in `aria-controls` and submits nothing.
+   */
+  parent?: boolean;
   children?: ReactNode;
 }
 
@@ -71,6 +77,7 @@ export const Checkbox: FC<CheckboxProps> = ({
   required,
   invalid,
   readOnly,
+  parent,
   className,
   style,
   children,
@@ -94,6 +101,7 @@ export const Checkbox: FC<CheckboxProps> = ({
         defaultChecked={defaultChecked}
         onCheckedChange={onCheckedChange}
         value={value}
+        parent={parent}
         name={name}
         disabled={disabled ?? field?.disabled}
         required={required ?? field?.required}

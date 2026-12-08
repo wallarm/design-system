@@ -1,6 +1,6 @@
 import type { FC, InputEvent, Ref, TextareaHTMLAttributes } from 'react';
 import type { VariantProps } from 'class-variance-authority';
-import { useMergedRef, useNativeField } from '@wallarm-org/behaviors/react';
+import { TextareaRoot, useMergedRef } from '@wallarm-org/behaviors/react';
 import { inputVariants } from '../../components/Input/classes';
 import { textareaHeightVariants, textareaPaddingVariants } from '../../components/Textarea/classes';
 import { useAutoResize } from '../../components/Textarea/useAutoResize';
@@ -8,6 +8,10 @@ import { SvgIcon } from '../../icons/SvgIcon';
 import { cn } from '../../utils/cn';
 import type { TestableProps } from '../../utils/testId';
 import { definedProps, useField, useFieldControl } from '../Field/FieldContext';
+
+// The primitive's value is text; a native `<textarea>` takes a number too and shows it as text.
+const text = (value: TextareaHTMLAttributes<HTMLTextAreaElement>['value']) =>
+  value === undefined ? undefined : String(value);
 
 export type TextareaSize = NonNullable<VariantProps<typeof textareaPaddingVariants>['size']>;
 
@@ -23,13 +27,24 @@ export interface TextareaProps
   ref?: Ref<HTMLTextAreaElement>;
 }
 
-/** DS Textarea on the lab Field: DS markup, `useAutoResize` and the field's control attrs. */
+/**
+ * DS Textarea on the behaviors `textarea` primitive and the lab Field: DS markup, `useAutoResize`
+ * and the field's control attrs. The value stays native; the primitive adds the agent's
+ * `setValue`/`clear`, a form reset back to `defaultValue` and data attributes no DS class reads.
+ * The `<textarea>` is `data-slot="textarea-control"`: DS's `textarea` slot is the wrapper.
+ */
 export const Textarea: FC<TextareaProps> = ({
   invalid: invalidProp,
   disabled,
   size = 'default',
   minRows,
   maxRows,
+  readOnly,
+  required,
+  value,
+  defaultValue,
+  // A `<textarea>` never fires `submit`; the primitive's `onSubmit` is its submit shortcut's.
+  onSubmit: _submit,
   ref,
   ...props
 }) => {
@@ -38,6 +53,10 @@ export const Textarea: FC<TextareaProps> = ({
   const control = useFieldControl();
   const invalid = invalidProp ?? field?.invalid ?? false;
   const isDisabled = disabled ?? field?.disabled ?? false;
+  const attrs = control?.attrs;
+  // The native states go to the primitive, which writes them with their data attributes.
+  const isReadOnly = readOnly ?? (attrs?.readOnly as boolean | undefined);
+  const isRequired = required ?? (attrs?.required as boolean | undefined);
 
   const autoResize = maxRows != null;
   const effectiveMinRows = minRows ?? (autoResize ? 1 : undefined);
@@ -46,14 +65,11 @@ export const Textarea: FC<TextareaProps> = ({
     autoResize,
     effectiveMinRows ?? 1,
     maxRows ?? 1,
-    props.value,
+    value,
   );
   const mergedRef = useMergedRef<HTMLTextAreaElement>(
     autoResizeRef,
-    useMergedRef<HTMLTextAreaElement>(
-      useNativeField(),
-      useMergedRef<HTMLTextAreaElement>(control?.ref, ref),
-    ),
+    useMergedRef<HTMLTextAreaElement>(control?.ref, ref),
   );
 
   const handleInput = (event: InputEvent<HTMLTextAreaElement>) => {
@@ -63,11 +79,17 @@ export const Textarea: FC<TextareaProps> = ({
 
   return (
     <div className='relative' data-slot='textarea'>
-      <textarea
-        {...control?.attrs}
+      {/* DS's own `useAutoResize` keeps its row-based heights, so `autoResize` stays off. */}
+      <TextareaRoot
+        {...attrs}
         {...definedProps(props)}
+        value={text(value)}
+        defaultValue={text(defaultValue)}
+        dataSlot='textarea-control'
         ref={mergedRef}
         disabled={isDisabled}
+        readOnly={isReadOnly}
+        required={isRequired}
         aria-invalid={invalid}
         aria-disabled={isDisabled}
         rows={effectiveMinRows}

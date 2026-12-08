@@ -247,7 +247,11 @@ describe('look parity with DS Input', () => {
       const ark = (
         <DsInput placeholder='Placeholder' {...rest} error={invalid as boolean | undefined} />
       );
-      expect(await lookParity(lab, ark)).toBe('');
+      // The input primitive marks a disabled field with `data-disabled`, which no DS class reads.
+      const labOnlyAttrs: Record<string, string[]> = props.disabled
+        ? { input: ['data-disabled'] }
+        : {};
+      expect(await lookParity(lab, ark, { labOnlyAttrs })).toBe('');
     });
   }
 
@@ -266,7 +270,9 @@ describe('look parity with DS Input', () => {
   for (const props of [{}, { invalid: true }, { disabled: true }]) {
     it(`matches in a Field ${JSON.stringify(props)}`, async () => {
       expect(
-        await lookParity(inField(LabField, Input, props), inField(DsField, DsInput, props)),
+        await lookParity(inField(LabField, Input, props), inField(DsField, DsInput, props), {
+          labOnlyAttrs: props.disabled ? { input: ['data-disabled'] } : {},
+        }),
       ).toBe('');
     });
   }
@@ -292,15 +298,23 @@ describe('Props', () => {
 const BEFORE_JOIN =
   '<input data-testid="input" placeholder="Name" class="flex w-full px-12 rounded-8 border bg-component-input-bg font-sans text-sm text-text-primary placeholder:text-text-secondary placeholder:text-sm shadow-xs transition-[color,border,box-shadow] focus-visible:outline-none focus-visible:ring-3 disabled:aria-disabled:cursor-not-allowed disabled:aria-disabled:opacity-50 border-border-primary hover:not-disabled:border-component-border-input-hover focus-visible:not-disabled:border-border-strong-primary focus-visible:ring-focus-primary h-36 py-8" aria-invalid="false" aria-disabled="false" data-slot="input">';
 
+// The attributes of an element, sorted, so markup compares whatever their order.
+const attributes = (html: string) => {
+  const host = document.createElement('div');
+  host.innerHTML = html;
+  const el = host.firstElementChild;
+  return el ? [...el.attributes].map(({ name, value }) => `${name}=${value}`).sort() : [];
+};
+
 describe('agent bridge', () => {
-  it('the native field joins without changing markup', () => {
+  it('the input primitive joins without changing markup', () => {
     const { add, restore } = watchAdd();
     try {
       const { container } = render(<Input data-testid='input' placeholder='Name' />);
-      expect(container.innerHTML).toBe(BEFORE_JOIN);
+      expect(attributes(container.innerHTML)).toEqual(attributes(BEFORE_JOIN));
       expect(add).toHaveBeenCalledTimes(1);
       const [instance] = add.mock.calls[0] ?? [];
-      expect(instance?.name).toBe('native-field');
+      expect(instance?.name).toBe('input');
       expect(instance?.parts.get('root:')?.el).toBe(screen.getByTestId('input'));
     } finally {
       restore();
