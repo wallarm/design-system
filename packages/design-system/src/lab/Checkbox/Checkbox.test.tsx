@@ -21,6 +21,7 @@ import {
 } from '../../components/Checkbox';
 import * as ArkStories from '../../components/Checkbox/Checkbox.stories';
 import { Field, FieldDescription, FieldLabel, FieldLegend } from '../../components/Field';
+import { Selection, SelectionAll, SelectionItem } from '../../components/Selection';
 import { HStack, VStack } from '../../components/Stack';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/Tooltip';
 import { Info } from '../../icons';
@@ -139,7 +140,7 @@ describe('Props', () => {
         CheckboxProps['onCheckedChange'],
         ((checked: CheckboxCheckedState, details: CheckboxCheckedChangeDetails) => void) | undefined
       >,
-      Equals<CheckboxCheckedChangeReason, 'press' | 'reset' | 'imperative'>,
+      Equals<CheckboxCheckedChangeReason, 'press' | 'reset' | 'restore' | 'imperative'>,
       Equals<CheckboxCheckedChangeDetails['reason'], CheckboxCheckedChangeReason>,
       Equals<CheckboxProps['value'], string | undefined>,
       Equals<CheckboxProps['name'], string | undefined>,
@@ -152,6 +153,9 @@ describe('Props', () => {
       Equals<CheckboxProps['style'], CSSProperties | undefined>,
       Equals<CheckboxProps['children'], ReactNode>,
       Equals<CheckboxProps['data-testid'], string | undefined>,
+      Equals<CheckboxProps['parent'], boolean | undefined>,
+      Equals<CheckboxGroupProps['parentCounts'], 'all' | 'enabled' | undefined>,
+      Equals<CheckboxGroupProps['allValues'], string[] | undefined>,
       Equals<'onChange' | 'type' extends keyof CheckboxProps ? true : false, false>,
       Equals<CheckboxIndicatorProps['ref'], Ref<HTMLDivElement> | undefined>,
       Equals<CheckboxIndicatorProps['data-testid'], string | undefined>,
@@ -165,7 +169,7 @@ describe('Props', () => {
         CheckboxGroupProps['onValueChange'],
         ((value: string[], details: CheckboxGroupValueChangeDetails) => void) | undefined
       >,
-      Equals<CheckboxGroupValueChangeReason, 'item-press' | 'reset' | 'imperative'>,
+      Equals<CheckboxGroupValueChangeReason, 'item-press' | 'reset' | 'restore' | 'imperative'>,
       Equals<CheckboxGroupValueChangeDetails['reason'], CheckboxGroupValueChangeReason>,
       Equals<CheckboxGroupProps['variant'], 'default' | 'card' | undefined>,
       Equals<CheckboxGroupProps['name'], string | undefined>,
@@ -177,6 +181,9 @@ describe('Props', () => {
       Equals<'onChange' extends keyof CheckboxGroupProps ? true : false, false>,
     ];
     const pins: Pins = [
+      true,
+      true,
+      true,
       true,
       true,
       true,
@@ -846,5 +853,115 @@ describe('in a lab Field (R66)', () => {
     for (const attr of ['id', 'aria-invalid', 'required', 'aria-describedby'])
       expect(input).not.toHaveAttribute(attr);
     expect(screen.getByTestId('react')).not.toHaveAttribute('data-invalid');
+  });
+});
+
+// DS Selection's select all (SelectionAll over useSelectionState) as the oracle for a lab group's
+// `parent` Checkbox with `parentCounts='enabled'`: the same checked, indeterminate and disabled
+// states, and the same enabled items after a press. One deliberate difference (behaviors
+// `checkboxGroup` header): DS selectAll and clear drop selected disabled items; the parent keeps them.
+describe('select all: DS Selection oracle (parentCounts enabled)', () => {
+  const IDS = ['a', 'b', 'c'];
+  const getItemId = (id: string) => id;
+  function Ds({ off, initial }: { off: string[]; initial: string[] }) {
+    const [value, setValue] = useState(initial);
+    return (
+      <Selection
+        items={IDS}
+        getItemId={getItemId}
+        value={value}
+        onChange={setValue}
+        data-testid='ds'
+      >
+        <SelectionAll />
+        {IDS.map(id => (
+          <SelectionItem key={id} itemId={id} disabled={off.includes(id)}>
+            {id}
+          </SelectionItem>
+        ))}
+      </Selection>
+    );
+  }
+  function LabAll({ off, initial }: { off: string[]; initial: string[] }) {
+    const [value, setValue] = useState(initial);
+    return (
+      <CheckboxGroup
+        value={value}
+        onValueChange={setValue}
+        parentCounts='enabled'
+        aria-label='Items'
+        data-testid='lab'
+      >
+        <Checkbox parent aria-label='Select all'>
+          <CheckboxIndicator />
+        </Checkbox>
+        {IDS.map(id => (
+          <Checkbox key={id} value={id} disabled={off.includes(id)} aria-label={id}>
+            <CheckboxIndicator />
+          </Checkbox>
+        ))}
+      </CheckboxGroup>
+    );
+  }
+  // Each checkbox in a side, select all first: its look state and whether it is disabled.
+  const states = (testId: string) =>
+    [...screen.getByTestId(testId).querySelectorAll<HTMLInputElement>('input[type=checkbox]')].map(
+      input =>
+        `${input.closest('label')?.getAttribute('data-state')}${input.disabled ? ':off' : ''}`,
+    );
+
+  const cases: [string, string[], string[]][] = [
+    ['none selected', [], []],
+    ['some selected', [], ['a']],
+    ['all selected', [], IDS],
+    ['every enabled one selected, a disabled one not', ['c'], ['a', 'b']],
+    ['only a disabled one selected', ['c'], ['c']],
+    ['every item disabled', IDS, ['a']],
+  ];
+  it.each(cases)(
+    '%s: the same states, and the same enabled items after a press',
+    async (_, off, initial) => {
+      render(
+        <>
+          <Ds off={off} initial={initial} />
+          <LabAll off={off} initial={initial} />
+        </>,
+      );
+      await act(async () => undefined);
+      expect(states('lab')).toEqual(states('ds'));
+      const all = (testId: string) =>
+        screen.getByTestId(testId).querySelector('input[type=checkbox]') as HTMLInputElement;
+      if (all('ds').disabled) return;
+      await userEvent.click(all('ds'));
+      await userEvent.click(all('lab'));
+      const enabled = (list: string[]) =>
+        list.filter((_state, index) => !off.includes(IDS[index - 1] ?? ''));
+      expect(enabled(states('lab'))).toEqual(enabled(states('ds')));
+    },
+  );
+
+  it('keeps a selected disabled item on a press, where DS drops it (the one deliberate difference)', async () => {
+    render(
+      <>
+        <Ds off={['c']} initial={['c']} />
+        <LabAll off={['c']} initial={['c']} />
+      </>,
+    );
+    await act(async () => undefined);
+    for (const side of ['ds', 'lab'])
+      await userEvent.click(
+        screen.getByTestId(side).querySelector('input[type=checkbox]') as HTMLInputElement,
+      );
+    expect(states('ds').at(-1)).toBe('unchecked:off');
+    expect(states('lab').at(-1)).toBe('checked:off');
+  });
+
+  it("names the items in the parent's aria-controls (DS sets none)", async () => {
+    render(<LabAll off={[]} initial={[]} />);
+    await act(async () => undefined);
+    const ids = screen.getByRole('checkbox', { name: 'Select all' }).getAttribute('aria-controls');
+    expect(
+      ids?.split(' ').map(id => document.getElementById(id)?.getAttribute('aria-label')),
+    ).toEqual(IDS);
   });
 });

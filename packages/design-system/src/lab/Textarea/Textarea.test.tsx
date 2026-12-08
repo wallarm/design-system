@@ -239,6 +239,8 @@ describe('Field state', () => {
   });
 });
 
+const LAB_ONLY = ['data-slot', 'data-filled', 'data-disabled', 'data-readonly', 'data-required'];
+
 describe('look parity with DS Textarea', () => {
   const states: [string, Record<string, unknown>][] = [
     ['Basic', {}],
@@ -256,12 +258,14 @@ describe('look parity with DS Textarea', () => {
       const ark = (
         <DsTextarea placeholder='Placeholder' {...rest} error={invalid as boolean | undefined} />
       );
-      expect(await lookParity(lab, ark)).toBe('');
+      // The lab <textarea> is `textarea-control`; DS's carries no data-slot. Compared below.
+      expect(await lookParity(lab, ark, { ignoreSlots: ['textarea-control'] })).toBe('');
       // lookParity reads slotted elements; the inner <textarea> and the glyph carry no data-slot.
+      // The textarea primitive's slot and state attributes are lab-only: no DS class reads them.
       const look = (container: HTMLElement) =>
         [...container.querySelectorAll('textarea, svg, path')].map(el =>
           [...el.attributes]
-            .filter(a => !['id', 'style'].includes(a.name))
+            .filter(a => !['id', 'style', ...LAB_ONLY].includes(a.name))
             .map(
               a =>
                 `${a.name}=${a.name === 'class' ? a.value.split(' ').sort().join(' ') : a.value}`,
@@ -296,14 +300,23 @@ const BEFORE_JOIN =
   '<div class="relative" data-slot="textarea"><textarea data-testid="textarea" placeholder="Note" aria-invalid="false" aria-disabled="false" class="flex w-full px-12 rounded-8 border bg-component-input-bg font-sans text-sm text-text-primary placeholder:text-text-secondary placeholder:text-sm shadow-xs transition-[color,border,box-shadow] focus-visible:outline-none focus-visible:ring-3 disabled:aria-disabled:cursor-not-allowed disabled:aria-disabled:opacity-50 border-border-primary hover:not-disabled:border-component-border-input-hover focus-visible:not-disabled:border-border-strong-primary focus-visible:ring-focus-primary h-36 py-8 [scrollbar-width:thin] min-h-[76px]"></textarea><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" viewBox="0 0 12 12" class="icon-inherit w-12 h-12 absolute bottom-0 right-0 text-icon-secondary pointer-events-none"><path d="M6 8L8 6M8 3L3 8" stroke="currentColor" stroke-linecap="round"></path></svg></div>';
 
 describe('agent bridge', () => {
-  it('the native field joins without changing markup', () => {
+  it('the textarea primitive joins, adding only its data-slot', () => {
     const { add, restore } = watchAdd();
     try {
       const { container } = render(<Textarea data-testid='textarea' placeholder='Note' />);
-      expect(container.innerHTML).toBe(BEFORE_JOIN);
+      const textarea = container.querySelector('textarea');
+      expect(textarea?.getAttribute('data-slot')).toBe('textarea-control');
+      textarea?.removeAttribute('data-slot');
+      const sorted = (html: string) => {
+        const host = document.createElement('div');
+        host.innerHTML = html;
+        const el = host.querySelector('textarea');
+        return el ? [...el.attributes].map(({ name, value }) => `${name}=${value}`).sort() : [];
+      };
+      expect(sorted(container.innerHTML)).toEqual(sorted(BEFORE_JOIN));
       expect(add).toHaveBeenCalledTimes(1);
       const [instance] = add.mock.calls[0] ?? [];
-      expect(instance?.name).toBe('native-field');
+      expect(instance?.name).toBe('textarea');
       expect(instance?.parts.get('root:')?.el).toBe(screen.getByTestId('textarea'));
     } finally {
       restore();

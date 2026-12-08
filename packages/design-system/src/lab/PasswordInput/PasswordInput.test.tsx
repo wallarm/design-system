@@ -86,6 +86,19 @@ describe('PasswordInput', () => {
     expect(input.value).toBe('secret');
   });
 
+  // New (the passwordInput primitive): DS moves focus to the toggle; the caret stays in the field.
+  it('a toggle click keeps focus in the field, and the changing label has no aria-pressed', async () => {
+    const user = userEvent.setup();
+    render(<PasswordInput data-testid='pw' />);
+    await user.click(inputOf('pw'));
+    const toggle = screen.getByRole('button', { name: 'Show password' });
+    await user.click(toggle);
+    expect(inputOf('pw')).toHaveFocus();
+    expect(toggle).not.toHaveAttribute('aria-pressed');
+    expect(inputOf('pw')).toHaveAttribute('autocomplete', 'current-password');
+    expect(inputOf('pw')).toHaveAttribute('spellcheck', 'false');
+  });
+
   // New (security): DS leaves a shown password shown, so the browser may save or cache it as text.
   it('a shown password hides again when its form submits or resets and on pagehide', async () => {
     const user = userEvent.setup();
@@ -192,7 +205,19 @@ describe('look parity with DS PasswordInput', () => {
         await lookParity(
           <PasswordInput placeholder='Enter' {...props} />,
           <DsPasswordInput placeholder='Enter' {...props} />,
-          { prepare: nameRevealSlot },
+          {
+            prepare: nameRevealSlot,
+            // The passwordInput primitive marks its parts with `data-disabled`; no DS class reads it.
+            labOnlyAttrs:
+              name === 'Disabled'
+                ? Object.fromEntries(
+                    ['password-input', 'input', 'tooltip-trigger'].map(slot => [
+                      slot,
+                      ['data-disabled'],
+                    ]),
+                  )
+                : {},
+          },
         ),
       ).toBe('');
     });

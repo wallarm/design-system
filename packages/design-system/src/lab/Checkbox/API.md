@@ -22,9 +22,9 @@ Inside a `CheckboxGroup`, a `Checkbox` takes its checked state, `name`, `disable
 
 ```ts
 type CheckboxCheckedState = boolean | 'indeterminate';
-type CheckboxCheckedChangeReason = 'press' | 'reset';
+type CheckboxCheckedChangeReason = 'press' | 'reset' | 'restore' | 'imperative';
 type CheckboxCheckedChangeDetails = ChangeDetails<CheckboxCheckedChangeReason>; // reason, event, cancel()
-type CheckboxGroupValueChangeReason = 'item-press' | 'reset';
+type CheckboxGroupValueChangeReason = 'item-press' | 'reset' | 'restore' | 'imperative';
 type CheckboxGroupValueChangeDetails = ChangeDetails<CheckboxGroupValueChangeReason>;
 
 interface CheckboxProps
@@ -36,6 +36,7 @@ interface CheckboxProps
   onCheckedChange?: (checked: CheckboxCheckedState, details: CheckboxCheckedChangeDetails) => void;
   value?: string;            // form value (default "on"); the key inside a CheckboxGroup
   invalid?: boolean;         // aria-invalid on the <input>; readOnly blocks a press (both: Field default)
+  parent?: boolean;          // new: the group's select all (inside a CheckboxGroup)
   // name, disabled, required, form, aria-*, data-*, id, ref, handlers → the <input>
   // className, style, data-testid → the <label>
   children?: ReactNode;      // inside the label, before the input
@@ -55,6 +56,8 @@ interface CheckboxGroupProps
   invalid?: boolean;         // marks every checkbox invalid
   readOnly?: boolean;        // every checkbox read-only (Ark getItemProps); nothing on the group
   variant?: 'default' | 'card';
+  parentCounts?: 'all' | 'enabled'; // new: what a parent counts ('enabled': DS SelectionAll)
+  allValues?: string[];      // new: every value a parent checks (renders it right on the server)
   asChild?: boolean;
 }
 ```
@@ -90,7 +93,13 @@ const handleAllChange = () => setValue(toggleAll(ALL, value)); // from @wallarm-
 </CheckboxGroup>
 ```
 
-The "select all" parent is a plain `Checkbox` outside the group; inside one it would be an item.
+A `Checkbox` with `parent` inside the group is its "select all" (new, behaviors `parent`): checked,
+unchecked or indeterminate from the items, a press checks every enabled one (unchecks them once all
+are), its input names them in `aria-controls` and submits nothing. `parentCounts='enabled'` is DS
+`SelectionAll`'s rule (only enabled items count; disabled parent without one), pinned against DS
+Selection in `Checkbox.test.tsx`. The one difference: DS `selectAll`/`clear` drop selected disabled
+items; the parent keeps them. A plain `Checkbox` outside the group with `groupChecked`/`toggleAll`
+still works.
 
 ## In a lab Field (R66, R58)
 

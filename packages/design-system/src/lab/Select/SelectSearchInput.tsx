@@ -1,5 +1,9 @@
 import type { ChangeEvent, FC, InputHTMLAttributes, KeyboardEvent, MouseEvent, Ref } from 'react';
-import { type ChangeDetails, changeDetails } from '@wallarm-org/behaviors';
+import {
+  type ChangeDetails,
+  changeDetails,
+  type InputValueChangeReason,
+} from '@wallarm-org/behaviors';
 import { InputGroup } from '../../components/InputGroup/InputGroup';
 import { InputGroupAddon } from '../../components/InputGroup/InputGroupAddon';
 import { Search, X } from '../../icons';
@@ -9,8 +13,11 @@ import { FieldControlScope } from '../Field/FieldContext';
 import { Input } from '../Input';
 import { useSelectContext } from './SelectContext';
 
-/** Typing in the field, or the built-in clear button emptying it. */
-export type SelectSearchInputValueChangeReason = 'input-change' | 'clear-press';
+/** Typing in the field, or the built-in clear button emptying it: the text field's reasons it reports. */
+export type SelectSearchInputValueChangeReason = Extract<
+  InputValueChangeReason,
+  'input-change' | 'clear-press'
+>;
 export type SelectSearchInputValueChangeDetails = ChangeDetails<SelectSearchInputValueChangeReason>;
 
 export interface SelectSearchInputProps

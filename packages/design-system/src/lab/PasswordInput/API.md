@@ -1,8 +1,8 @@
 # Lab PasswordInput — API sketch
 
-DS `PasswordInput` on the lab `Input` and the lab `Tooltip` (R63): DS's `useState` reveal toggle in
-a DS `InputGroup` (re-exported from DS, Ark-free). No behavior primitive and no UI SDK port. No
-Ark/Zag type or import.
+DS `PasswordInput` on the behaviors `passwordInput` primitive (`PasswordInputRoot`,
+`PasswordInputControl` with `data-slot="input"`, `PasswordInputToggle`) and the lab `Tooltip`, with
+the DS InputGroup and Input classes and the lab Field. No Ark/Zag type or import.
 
 ## Parts
 
@@ -28,15 +28,18 @@ and references (R55), `own ?? field` (R56), the label following an own `id` (R57
 (R58). The toggle reads `disabled ?? field.disabled` from the Field, so it is disabled with the
 input.
 
-## Behavior (DS's, R63)
+## Behavior
 
-- A click on the toggle switches the type and the label; Chromium then focuses the toggle (a
-  clicked `tabindex=-1` button takes focus), as the DS.
-- `tabindex="-1"`: Tab from the input skips the toggle, so the reveal is pointer-only. The DS story
-  text says the toggle is reachable by keyboard; it is not (the lab story overview names it).
-- The tooltip is the lab Tooltip with Ark's 400 ms open delay.
-- Not ported from UI SDK (not in the oracle): hide on submit, Caps Lock, `aria-pressed`, selection
-  restore.
+- Kept from DS (R63): `tabindex="-1"` on the toggle, so the reveal is pointer-only, and its label
+  that changes with the state ("Show password" / "Hide password"), so the twin passes
+  `pressedState={false}` and the toggle has no `aria-pressed`. The tooltip is the lab Tooltip with
+  Ark's 400 ms open delay.
+- From the primitive (`MIGRATION.md` → `password-input-api` #3, #4): a pointer press keeps focus and
+  the caret in the field; the password hides again on submit, reset and `pagehide`; the control asks
+  for `current-password` with spellcheck, autocorrect and autocapitalize off; `data-capslock` while
+  Caps Lock is on; an agent never reads the value.
+- The Field's id becomes the primitive's `controlId` (an own `id` wins, R57); its `readOnly` and
+  `required`, and the resolved `disabled`, are primitive options.
 
 ## DS / Ark bugs not copied
 

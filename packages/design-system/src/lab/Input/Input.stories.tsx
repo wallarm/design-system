@@ -7,8 +7,8 @@ import { HStack, VStack } from '../../components/Stack';
 import { Input, type InputProps } from './index';
 
 const DESCRIPTION = [
-  'The lab Input (a native `<input>` on the lab Field) above, the DS `Input` story below, in the same state. Story args go to both halves, `invalid` as DS `error`.',
-  'Same markup and classes as DS, `aria-invalid` and `aria-disabled` always rendered as `"true"` / `"false"` (R61). There is no text-field primitive: DS Input has no behavior beyond the native element (R62).',
+  'The lab Input (a native `<input>` on the behaviors `input` primitive and the lab Field) above, the DS `Input` story below, in the same state. Story args go to both halves, `invalid` as DS `error`.',
+  'Same markup and classes as DS, `aria-invalid` and `aria-disabled` always rendered as `"true"` / `"false"` (R61). It is the behaviors `input` primitive (`InputRoot`): the value stays native, and a form reset returns it to `defaultValue`; `data-filled` and the other `data-*` states it adds are read by no DS class.',
   'In a lab Field it is the Field’s control part: it takes the control id, the mounted description and error references and the Field’s `invalid` / `disabled` / `readOnly` / `required`, and its own defined props win key by key, so `invalid={false}` and `disabled={false}` override the Field and `undefined` never erases it (R56). Its own `id` stays, and the `FieldLabel` follows it (Ark leaves `htmlFor` dangling, R57).',
 ].join(' ');
 

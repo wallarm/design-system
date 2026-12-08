@@ -17,6 +17,12 @@ const KNOWN_UNNAMED: Record<string, string> = {
   'dialog.content': 'Dialog fixtures with no title, as in DS (Dialog.test.tsx)',
   'drawer.content':
     'Drawer fixtures with no title, as in DS (Drawer.test.tsx; TimeDropdown.test.tsx > Inside a lab Drawer)',
+  'input.root':
+    'Input rendered with no label, as DS Input (Input.test.tsx > Attribute pass-through; Field.test.tsx)',
+  'textarea.root':
+    'Textarea rendered with no label, as DS Textarea (Textarea.test.tsx > Attribute pass-through)',
+  'password-input.control':
+    'PasswordInput rendered with no label, as DS PasswordInput (PasswordInput.test.tsx)',
   'number-input.input':
     'NumberInput rendered with no label, as DS (NumberInput.test.tsx > Attribute pass-through (wrapper-level))',
   'popover.content':

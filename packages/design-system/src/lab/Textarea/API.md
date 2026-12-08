@@ -3,7 +3,11 @@
 DS `Textarea` on the lab Field: the DS markup (a `relative` wrapper, the native `<textarea>`, the
 resize glyph), the DS recipes (`inputVariants`, `textareaHeightVariants`,
 `textareaPaddingVariants`) and DS `useAutoResize`, all imported (they are Ark-free), plus the
-Field's control attrs. No behavior primitive (R62). No Ark/Zag type or import.
+Field's control attrs, on the behaviors `textarea` primitive (`TextareaRoot`): the value stays
+native; the primitive adds a form reset back to `defaultValue`, the agent's `setValue` / `clear` and
+its `data-*` states. Its `autoResize` stays off: DS `useAutoResize` keeps the row-based heights. The
+`<textarea>` is `data-slot="textarea-control"`, since DS's `textarea` slot is the wrapper. No
+Ark/Zag type or import.
 
 ## Parts
 
