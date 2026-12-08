@@ -23,7 +23,15 @@ import {
   ChevronRight,
   Ellipsis,
 } from '../../icons';
-import { buttonBaseRecipe, buttonRecipe, cn, inputRecipe, separatorRecipe } from '../../recipes';
+import {
+  buttonBaseRecipe,
+  buttonRecipe,
+  cn,
+  inputRecipe,
+  paginationEllipsisRecipe,
+  paginationItemRecipe,
+  separatorRecipe,
+} from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/Pagination',
@@ -34,9 +42,8 @@ export default meta;
 
 // The DS Pagination look. Steps are the DS ghost neutral Button; Next ends with an icon, so it
 // takes `hasNonTextEnd`. A step at its end stays focusable (`aria-disabled`), so it dims through
-// `aria-disabled:` instead of `disabled:`. Pages and the ellipsis have no recipe yet: these are the
-// DS `paginationItemVariants` and `paginationEllipsisVariants` class strings (`Pagination/classes.ts`),
-// with the current page on `data-current`.
+// `aria-disabled:` instead of `disabled:`. Pages are `paginationItemRecipe` and the ellipsis
+// `paginationEllipsisRecipe`.
 const root = 'flex w-full items-center justify-center gap-6';
 const list = 'flex items-center gap-2';
 // The DS puts its steps beside the list (`gap-6`); here they are items of it (`gap-2`), so their
@@ -50,20 +57,18 @@ const step = (size: 'medium' | 'small', hasNonTextEnd: boolean) =>
     buttonRecipe({ variant: 'ghost', color: 'neutral' }),
     stepEnd,
   );
-const pageBase = cn(
-  'inline-flex items-center justify-center shrink-0 rounded-8',
-  'text-sm font-medium font-sans text-text-primary',
-  'cursor-pointer transition-colors',
-  'border-1 border-transparent bg-transparent',
-  'hover:bg-states-primary-hover active:bg-states-primary-pressed',
-  'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary',
-  'aria-disabled:opacity-50 aria-disabled:pointer-events-none',
-  'data-[current]:bg-states-primary-active',
-);
-const gapBase =
-  'inline-flex items-center justify-center shrink-0 text-text-secondary opacity-50 [&_svg]:icon-md';
-const page = { medium: cn(pageBase, 'size-32'), small: cn(pageBase, 'size-24') };
-const gap = { medium: cn(gapBase, 'size-32'), small: cn(gapBase, 'size-24') };
+// The DS page recipe marks the page by `data-selected` and dims by `disabled`; behaviors writes
+// `data-current` and `aria-disabled`, so the same tokens go on those.
+const pageState =
+  'aria-disabled:opacity-50 aria-disabled:pointer-events-none data-[current]:bg-states-primary-active';
+const page = {
+  medium: cn(paginationItemRecipe({ size: 'medium' }), pageState),
+  small: cn(paginationItemRecipe({ size: 'small' }), pageState),
+};
+const gap = {
+  medium: paginationEllipsisRecipe({ size: 'medium' }),
+  small: paginationEllipsisRecipe({ size: 'small' }),
+};
 const previous = { medium: step('medium', false), small: step('small', false) };
 const next = { medium: step('medium', true), small: step('small', true) };
 const iconStep = cn(

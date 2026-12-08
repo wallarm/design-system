@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import type { ChangeDetails } from '@wallarm-org/behaviors';
 import {
   AccordionContent,
   AccordionHeading,
@@ -8,18 +9,19 @@ import {
   AccordionRoot,
   AccordionTrigger,
 } from '@wallarm-org/behaviors/react';
+import { ChevronDown, ChevronRight } from '../../icons';
+import {
+  accordionContentInnerRecipe,
+  accordionContentRecipe,
+  accordionIndicatorRecipe,
+  accordionTriggerRecipe,
+  accordionTriggerTitleRecipe,
+  cn,
+} from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/Accordion',
   component: AccordionRoot,
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'Unstyled Accordion primitive on the behaviors kernel (APG `accordion`): header buttons inside headings, each in the tab order; Enter/Space toggle, ArrowUp/ArrowDown/Home/End move between headers (wrapping), disabled items are skipped. `onValueChange(value, details)` can veto with `details.cancel()`. A panel open at mount carries no `data-state`, so it does not animate in; a closing panel stays shown until its close animation ends (as Ark). Utility classes are only for readability.',
-      },
-    },
-  },
 } satisfies Meta<typeof AccordionRoot>;
 
 export default meta;
@@ -30,126 +32,167 @@ const SECTIONS = [
   { value: 'c', title: 'Warranty' },
 ];
 
-const triggerClass =
-  'flex w-full items-center gap-8 px-12 py-8 text-left hover:bg-states-primary-hover disabled:opacity-50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary';
-const indicatorClass = 'inline-block transition-transform data-[state=open]:rotate-90';
+// The DS Accordion look, from its recipes. The section item keeps its own classes: the DS uses
+// physical `pl`/`pr`, and these are logical sides for right to left.
+const root = 'flex w-440 flex-col';
+const trigger = accordionTriggerRecipe({ variant: 'primary' });
+const secondaryTrigger = accordionTriggerRecipe({ variant: 'secondary' });
+const sectionItem = cn(
+  'grid w-full grid-cols-[minmax(0,1fr)_auto] items-center',
+  'border-b-1 border-border-primary py-8 ps-16 pe-8 last:border-b-0',
+);
+const sectionHeading = 'col-start-1 row-start-1 min-w-0';
+const sectionTrigger = accordionTriggerRecipe({ variant: 'section' });
+const title = cn(accordionTriggerTitleRecipe({ variant: 'primary' }), 'text-start');
+const indicator = accordionIndicatorRecipe({ variant: 'primary' });
+const secondaryIndicator = accordionIndicatorRecipe({ variant: 'secondary' });
+const sectionIndicator = accordionIndicatorRecipe({ variant: 'section' });
+// `!`: the recipe's `data-[state=…]:animate-…` outranks a plain `motion-reduce:animate-none`.
+const content = cn(accordionContentRecipe({ variant: 'primary' }), 'motion-reduce:animate-none!');
+const sectionContent = cn(
+  accordionContentRecipe({ variant: 'section' }),
+  'motion-reduce:animate-none!',
+);
+// Padding goes on an inner box: the panel's own height animates from 0.
+const body = cn(accordionContentInnerRecipe(), 'font-sans-display');
+const note = 'text-sm text-text-secondary';
 
+/** Click Returns: it opens and Shipping closes. Click Returns again: it stays open, because one section is always open. */
 export const Single: StoryFn<typeof meta> = () => (
-  <AccordionRoot data-testid='accordion' defaultValue={['a']} className='w-320'>
+  <AccordionRoot data-testid='accordion' defaultValue={['a']} className={root}>
     {SECTIONS.map(section => (
       <AccordionItem key={section.value} value={section.value}>
         <AccordionHeading>
-          <AccordionTrigger value={section.value} className={triggerClass}>
-            <AccordionIndicator value={section.value} className={indicatorClass}>
-              ›
+          <AccordionTrigger value={section.value} className={trigger}>
+            <AccordionIndicator value={section.value} className={indicator}>
+              <ChevronRight />
             </AccordionIndicator>
-            {section.title}
+            <span className={title}>{section.title}</span>
           </AccordionTrigger>
         </AccordionHeading>
-        <AccordionContent value={section.value} className='px-12 pb-8'>
-          {section.title} details. Opening another section closes this one; this one cannot be
-          closed (not collapsible).
+        <AccordionContent value={section.value} className={content}>
+          <div className={body}>
+            {section.title} details. Opening another section closes this one; this one cannot be
+            closed (not collapsible).
+          </div>
         </AccordionContent>
       </AccordionItem>
     ))}
   </AccordionRoot>
 );
 
+/** All sections start closed. Click Shipping to open it, then click it again: it closes and no section is open. */
 export const Collapsible: StoryFn<typeof meta> = () => (
-  <AccordionRoot data-testid='accordion' collapsible className='w-320'>
+  <AccordionRoot data-testid='accordion' collapsible className={root}>
     {SECTIONS.map(section => (
       <AccordionItem key={section.value} value={section.value}>
         <AccordionHeading>
-          <AccordionTrigger value={section.value} className={triggerClass}>
-            <AccordionIndicator value={section.value} className={indicatorClass}>
-              ›
+          <AccordionTrigger value={section.value} className={trigger}>
+            <AccordionIndicator value={section.value} className={indicator}>
+              <ChevronRight />
             </AccordionIndicator>
-            {section.title}
+            <span className={title}>{section.title}</span>
           </AccordionTrigger>
         </AccordionHeading>
-        <AccordionContent value={section.value} className='px-12 pb-8'>
-          {section.title} details. Press the open header again to close it.
+        <AccordionContent value={section.value} className={content}>
+          <div className={body}>
+            {section.title} details. Press the open header again to close it.
+          </div>
         </AccordionContent>
       </AccordionItem>
     ))}
   </AccordionRoot>
 );
 
+/** Shipping and Returns start open, in the DS section look. Click Warranty: it opens too, and the others stay open. */
 export const Multiple: StoryFn<typeof meta> = () => (
-  <AccordionRoot data-testid='accordion' multiple defaultValue={['a', 'b']} className='w-320'>
+  <AccordionRoot data-testid='accordion' multiple defaultValue={['a', 'b']} className={root}>
     {SECTIONS.map(section => (
-      <AccordionItem key={section.value} value={section.value}>
-        <AccordionHeading>
-          <AccordionTrigger value={section.value} className={triggerClass}>
-            <AccordionIndicator value={section.value} className={indicatorClass}>
-              ›
+      <AccordionItem key={section.value} value={section.value} className={sectionItem}>
+        <AccordionHeading className={sectionHeading}>
+          <AccordionTrigger value={section.value} className={sectionTrigger}>
+            <span className={title}>{section.title}</span>
+            <AccordionIndicator value={section.value} className={sectionIndicator}>
+              <ChevronDown />
             </AccordionIndicator>
-            {section.title}
           </AccordionTrigger>
         </AccordionHeading>
-        <AccordionContent value={section.value} className='px-12 pb-8'>
-          {section.title} details. Sections open and close independently.
+        <AccordionContent value={section.value} className={sectionContent}>
+          <div className={body}>
+            {section.title} details. Sections open and close independently.
+          </div>
         </AccordionContent>
       </AccordionItem>
     ))}
   </AccordionRoot>
 );
 
+/** Returns is disabled. Focus Shipping and press Down Arrow: focus skips to Warranty. Clicking Returns does nothing. */
 export const DisabledItem: StoryFn<typeof meta> = () => (
-  <AccordionRoot data-testid='accordion' collapsible className='w-320'>
+  <AccordionRoot data-testid='accordion' collapsible className={root}>
     {SECTIONS.map(section => (
       <AccordionItem key={section.value} value={section.value} disabled={section.value === 'b'}>
         <AccordionHeading>
           <AccordionTrigger
             value={section.value}
             disabled={section.value === 'b'}
-            className={triggerClass}
+            className={trigger}
           >
-            <AccordionIndicator value={section.value} className={indicatorClass}>
-              ›
+            <AccordionIndicator
+              value={section.value}
+              disabled={section.value === 'b'}
+              className={indicator}
+            >
+              <ChevronRight />
             </AccordionIndicator>
-            {section.title}
-            {section.value === 'b' ? ' (disabled)' : ''}
+            <span className={title}>
+              {section.title}
+              {section.value === 'b' ? ' (disabled)' : ''}
+            </span>
           </AccordionTrigger>
         </AccordionHeading>
         <AccordionContent
           value={section.value}
           disabled={section.value === 'b'}
-          className='px-12 pb-8'
+          className={content}
         >
-          {section.title} details. Arrow keys skip the disabled header.
+          <div className={body}>{section.title} details. Arrow keys skip the disabled header.</div>
         </AccordionContent>
       </AccordionItem>
     ))}
   </AccordionRoot>
 );
 
+/** Shipping, Returns and Warranty are level 2 headings here (`aria-level="2"`), in the DS secondary look. Click one to open it, and click it again to close it. */
 export const HeadingLevel: StoryFn<typeof meta> = () => (
-  <AccordionRoot data-testid='accordion' headingLevel={2} collapsible className='w-320'>
+  <AccordionRoot data-testid='accordion' headingLevel={2} collapsible className={root}>
     {SECTIONS.map(section => (
       <AccordionItem key={section.value} value={section.value}>
-        <AccordionHeading className='text-lg font-medium'>
-          <AccordionTrigger value={section.value} className={triggerClass}>
-            <AccordionIndicator value={section.value} className={indicatorClass}>
-              ›
+        <AccordionHeading>
+          <AccordionTrigger value={section.value} className={secondaryTrigger}>
+            <AccordionIndicator value={section.value} className={secondaryIndicator}>
+              <ChevronRight />
             </AccordionIndicator>
-            {section.title}
+            <span className={title}>{section.title}</span>
           </AccordionTrigger>
         </AccordionHeading>
-        <AccordionContent value={section.value} className='px-12 pb-8'>
-          Each header is a `role="heading"` with `aria-level="2"` (the default is 3).
+        <AccordionContent value={section.value} className={content}>
+          <div className={body}>
+            Each header has role heading with aria-level 2. The default level is 3.
+          </div>
         </AccordionContent>
       </AccordionItem>
     ))}
   </AccordionRoot>
 );
 
+/** Check Locked, then click Returns: `onValueChange` calls `details.cancel()`, so nothing opens and the Open line stays. Uncheck it and click Returns again: it opens. */
 export const VetoChange: StoryFn<typeof meta> = () => {
   const [value, setValue] = useState<string[]>(['a']);
   const [locked, setLocked] = useState(false);
 
   const handleLockedChange = () => setLocked(current => !current);
-  const handleValueChange = (next: string[], details: { cancel(): void }) => {
+  const handleValueChange = (next: string[], details: ChangeDetails) => {
     if (locked) details.cancel();
     else setValue(next);
   };
@@ -160,9 +203,9 @@ export const VetoChange: StoryFn<typeof meta> = () => {
       multiple
       value={value}
       onValueChange={handleValueChange}
-      className='w-320'
+      className={root}
     >
-      <label className='flex gap-8 p-12'>
+      <label className={cn(note, 'flex items-center gap-8 px-12 pb-4')}>
         <input
           type='checkbox'
           checked={locked}
@@ -171,21 +214,21 @@ export const VetoChange: StoryFn<typeof meta> = () => {
         />
         Locked (cancel every change)
       </label>
-      <p className='px-12' data-testid='accordion-value'>
+      <p className={cn(note, 'px-12 pb-8')} data-testid='accordion-value'>
         Open: {value.join(', ') || 'none'}
       </p>
       {SECTIONS.map(section => (
         <AccordionItem key={section.value} value={section.value}>
           <AccordionHeading>
-            <AccordionTrigger value={section.value} className={triggerClass}>
-              <AccordionIndicator value={section.value} className={indicatorClass}>
-                ›
+            <AccordionTrigger value={section.value} className={trigger}>
+              <AccordionIndicator value={section.value} className={indicator}>
+                <ChevronRight />
               </AccordionIndicator>
-              {section.title}
+              <span className={title}>{section.title}</span>
             </AccordionTrigger>
           </AccordionHeading>
-          <AccordionContent value={section.value} className='px-12 pb-8'>
-            {section.title} details.
+          <AccordionContent value={section.value} className={content}>
+            <div className={body}>{section.title} details.</div>
           </AccordionContent>
         </AccordionItem>
       ))}

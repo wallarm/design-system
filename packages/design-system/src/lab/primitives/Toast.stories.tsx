@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { type ComponentType, useSyncExternalStore } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { createToastStore, type ToastStore } from '@wallarm-org/behaviors';
 import {
@@ -8,78 +8,209 @@ import {
   ToastRoot,
   ToastTitle,
 } from '@wallarm-org/behaviors/react';
+import {
+  CircleCheck,
+  Download,
+  LoaderCircle,
+  OctagonAlert,
+  type SvgIconProps,
+  X,
+} from '../../icons';
+import { buttonBaseRecipe, buttonRecipe, cn, focusRingClasses, toastRecipe } from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/Toast',
   component: ToastRegion,
-  parameters: {
-    layout: 'centered',
-    docs: {
-      description: {
-        component:
-          "Unstyled toast region on the behaviors kernel, over a `ToastStore`. The region writes Zag's stack variables (`--y`, `--scale`, `--z-index`, `--height`, `--opacity`, …) on each toast; the styles below read them. Hover or focus expands the stack and pauses every timer, leaving resumes with the time left, and a hidden page pauses too. Alt+T focuses the region, Escape on a toast dismisses it, and only the first 3 toasts show: later ones wait with their timers stopped. The region is a persistent layer, so pressing a toast closes no open popover. Utility classes are only for readability.",
-      },
-    },
-  },
+  // The region is fixed to the bottom of the canvas: room for an expanded stack under the buttons.
+  parameters: { layout: 'centered', docs: { story: { height: '420px' } } },
 } satisfies Meta<typeof ToastRegion>;
 
 export default meta;
+
+// The DS Toast look: `toastRecipe` is the surface. The region and the stack classes copy DS
+// `Toaster`, which has them inline: they read the stack variables the region writes on each toast.
+const region = 'flex flex-col gap-12 p-24 max-w-[560px] mx-auto !z-(--toast-z-index)';
+const stack = cn(
+  '[translate:var(--x)_var(--y)] scale-[var(--scale)] z-[var(--z-index)] h-[var(--height)] opacity-[var(--opacity)] [will-change:translate,opacity,scale]',
+  '[transition-property:translate,scale,opacity,height,box-shadow] [transition-timing-function:ease] [transition-duration:300ms]',
+  'data-[state=closed]:[transition-property:translate,scale,opacity] data-[state=closed]:[transition-duration:150ms]',
+  // The toasts behind the front one are washed out until the stack expands.
+  'after:content-[""] after:absolute after:inset-0 after:rounded-[inherit] after:pointer-events-none after:z-[1] after:opacity-0 after:[transition:opacity_300ms_ease]',
+  '[&:not([data-first]):not([data-stack])]:after:[background:--alpha(var(--color-white)/50%)] [&:not([data-first]):not([data-stack])]:after:opacity-100',
+  '[&:nth-child(2):not([data-stack])]:after:[background:--alpha(var(--color-white)/20%)]',
+  focusRingClasses,
+);
+const toastSimple = cn(toastRecipe({ variant: 'simple' }), stack);
+const toastExtended = cn(toastRecipe({ variant: 'extended' }), stack);
+const row = 'relative z-10 flex w-full gap-8';
+const icon = 'flex shrink-0 py-2';
+const title = 'text-sm font-medium text-text-primary-alt';
+const description = 'text-sm text-text-secondary-alt line-clamp-4';
+const close = cn(
+  buttonBaseRecipe({ size: 'small', iconOnly: true, fullWidth: false }),
+  buttonRecipe({ variant: 'ghost', color: 'neutral-alt' }),
+);
+const trigger = cn(
+  buttonBaseRecipe({ size: 'large', fullWidth: false }),
+  buttonRecipe({ variant: 'outline', color: 'neutral' }),
+);
+
+// DS `Toast`'s icon per type, with its token color.
+const ICONS: Record<string, { Icon: ComponentType<SvgIconProps>; className: string }> = {
+  success: { Icon: CircleCheck, className: 'text-component-toast-ic-success' },
+  error: { Icon: OctagonAlert, className: 'text-component-toast-ic-destructive' },
+  loading: { Icon: LoaderCircle, className: 'animate-spin text-text-primary-alt' },
+};
 
 type Content = { title: string; description?: string };
 
 const store = createToastStore<Content>();
 let count = 0;
 
-const buttonClass =
-  'rounded-8 border border-border-primary px-12 py-6 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary';
-const regionClass = 'w-360 p-24';
-const toastClass =
-  'flex w-full items-start gap-8 rounded-8 border border-border-primary bg-bg-surface-2 p-12 shadow-md [translate:var(--x)_var(--y)] scale-[var(--scale)] z-[var(--z-index)] h-[var(--height)] opacity-[var(--opacity)] [transition-property:translate,scale,opacity,height] duration-300 data-[state=closed]:duration-150 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary';
-
-const create = (type: string, title: string, description?: string) => {
+const handleSuccess = () => {
   count += 1;
-  store.create({ type, duration: 5000, content: { title: `${title} ${count}`, description } });
+  store.create({ type: 'success', duration: 5000, content: { title: `Changes saved #${count}` } });
 };
-const handleSuccess = () => create('success', 'Saved');
-const handleError = () => create('error', 'Failed', 'The rule could not be saved. Try again.');
+const handleError = () => {
+  count += 1;
+  store.create({
+    type: 'error',
+    duration: 10000,
+    content: {
+      title: `Rule not saved #${count}`,
+      description: 'The rule could not be saved. Try again.',
+    },
+  });
+};
 const handleLoading = () => {
   count += 1;
-  store.create({ type: 'loading', duration: Infinity, content: { title: `Saving ${count}…` } });
+  store.create({ type: 'loading', duration: Infinity, content: { title: `Saving #${count}…` } });
 };
 const handleDismissAll = () => store.dismiss();
 
+/** Click Success four times: three toasts stack, and the fourth waits until one leaves. Hover the stack to spread it out and pause every timer. Loading stays until you close it. Focus Dismiss all and press Tab: the newest toast takes focus, and Escape closes it. */
 export const Basic: StoryFn<typeof meta> = () => {
   const toasts = useSyncExternalStore(store.subscribe, store.toasts, store.toasts);
   return (
-    <div className='flex gap-8'>
-      <button type='button' className={buttonClass} onClick={handleSuccess}>
+    <div data-testid='toast-demo' className='flex min-h-320 items-start gap-8'>
+      <button type='button' className={trigger} onClick={handleSuccess}>
+        <CircleCheck />
         Success
       </button>
-      <button type='button' className={buttonClass} onClick={handleError}>
+      <button type='button' className={trigger} onClick={handleError}>
+        <OctagonAlert />
         Error
       </button>
-      <button type='button' className={buttonClass} onClick={handleLoading}>
+      <button type='button' className={trigger} onClick={handleLoading}>
+        <LoaderCircle />
         Loading
       </button>
-      <button type='button' className={buttonClass} onClick={handleDismissAll}>
+      <button type='button' className={trigger} onClick={handleDismissAll}>
         Dismiss all
       </button>
-      <ToastRegion data-testid='toast-region' store={store as ToastStore} className={regionClass}>
-        {toasts.map(toast => (
-          <ToastRoot key={toast.id} value={toast.id} data-testid={toast.id} className={toastClass}>
-            <div className='flex flex-1 flex-col gap-4'>
-              <ToastTitle className='text-sm font-medium'>
-                {toast.type}: {toast.content.title}
-              </ToastTitle>
-              {toast.content.description && (
-                <ToastDescription className='text-sm'>{toast.content.description}</ToastDescription>
-              )}
-            </div>
-            <ToastClose className={buttonClass} aria-label='Close'>
-              ×
-            </ToastClose>
-          </ToastRoot>
-        ))}
+      <ToastRegion data-testid='toast-region' store={store as ToastStore} className={region}>
+        {toasts.map(toast => {
+          const type = ICONS[toast.type];
+          const extended = Boolean(toast.content.description);
+          return (
+            <ToastRoot
+              key={toast.id}
+              value={toast.id}
+              data-testid={toast.id}
+              className={extended ? toastExtended : toastSimple}
+            >
+              <div className={cn(row, extended ? 'items-start' : 'items-center')}>
+                {type && (
+                  <div className={icon}>
+                    <type.Icon size='lg' className={type.className} />
+                  </div>
+                )}
+                <div className='flex flex-1 flex-col py-2'>
+                  <ToastTitle className={cn(title, extended ? 'line-clamp-2' : 'line-clamp-1')}>
+                    {toast.content.title}
+                  </ToastTitle>
+                  {extended && (
+                    <ToastDescription className={description}>
+                      {toast.content.description}
+                    </ToastDescription>
+                  )}
+                </div>
+                <ToastClose className={close} aria-label='Close'>
+                  <X size='md' />
+                </ToastClose>
+              </div>
+            </ToastRoot>
+          );
+        })}
+      </ToastRegion>
+    </div>
+  );
+};
+
+const exportStore = createToastStore<Content>();
+
+const handleStartExport = () => {
+  exportStore.create({
+    id: 'export',
+    type: 'loading',
+    duration: Infinity,
+    content: { title: 'Exporting the report…' },
+  });
+};
+const handleFinishExport = () => {
+  exportStore.update('export', {
+    type: 'success',
+    duration: 5000,
+    content: { title: 'Report exported' },
+  });
+};
+
+/** Click Start export: a loading toast shows and stays. Click it again: still one toast, as both calls use the id `export`. Click Finish export: the same toast turns into a success and closes after 5 seconds. */
+export const UpdateToast: StoryFn<typeof meta> = () => {
+  const toasts = useSyncExternalStore(
+    exportStore.subscribe,
+    exportStore.toasts,
+    exportStore.toasts,
+  );
+  return (
+    <div data-testid='toast-update' className='flex min-h-320 items-start gap-8'>
+      <button type='button' className={trigger} onClick={handleStartExport}>
+        <Download />
+        Start export
+      </button>
+      <button type='button' className={trigger} onClick={handleFinishExport}>
+        Finish export
+      </button>
+      <ToastRegion
+        data-testid='toast-update-region'
+        store={exportStore as ToastStore}
+        className={region}
+      >
+        {toasts.map(toast => {
+          const type = ICONS[toast.type];
+          return (
+            <ToastRoot
+              key={toast.id}
+              value={toast.id}
+              data-testid={toast.id}
+              className={toastSimple}
+            >
+              <div className={cn(row, 'items-center')}>
+                {type && (
+                  <div className={icon}>
+                    <type.Icon size='lg' className={type.className} />
+                  </div>
+                )}
+                <ToastTitle className={cn(title, 'line-clamp-1 flex-1 py-2')}>
+                  {toast.content.title}
+                </ToastTitle>
+                <ToastClose className={close} aria-label='Close'>
+                  <X size='md' />
+                </ToastClose>
+              </div>
+            </ToastRoot>
+          );
+        })}
       </ToastRegion>
     </div>
   );

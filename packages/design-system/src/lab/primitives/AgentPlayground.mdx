@@ -1,0 +1,135 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable } from '../../../.storybook/docs/behaviors/blocks';
+import * as AgentPlaygroundStories from './AgentPlayground.stories';
+
+<Meta of={AgentPlaygroundStories} />
+
+# Agent playground
+
+A page of lab components that an AI agent reads and drives through the agent bridge.
+
+The bridge, `@wallarm-org/behaviors/agent`, sees every live behaviors component with its label and state. It changes them through each component's own api, not with screenshots or synthetic clicks. Use this demo to see what an agent sees, run steps, undo them, and pick actions from a `/` menu. DS components built on Ark are invisible to the agent until they move to behaviors.
+
+<Example of={AgentPlaygroundStories.Playground} />
+
+## Import
+
+```ts
+import { agentCommands, commandStep, createAgent, createHistory } from '@wallarm-org/behaviors/agent';
+import { TriggerMenuContent, TriggerMenuInput, TriggerMenuList, TriggerMenuRoot } from '@wallarm-org/behaviors/react';
+import {
+  cn,
+  inputRecipe,
+  menuItemRecipe,
+  menuPanelClasses,
+  separatorRecipe,
+  textareaHeightRecipe,
+  textareaPaddingRecipe,
+} from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+The page
+├── Checkbox      Accept the terms
+├── Input         Display name
+├── Select        Role
+├── Tabs          Sections
+├── Slider        Volume
+└── Dialog        Open details
+The agent
+├── TriggerMenuRoot   the chat box: / lists agentCommands
+├── textarea          the JSON steps
+├── Snapshot, Act, Undo
+└── pre               the output
+```
+
+Create the agent before the page renders: it hears components as they are made. The story creates it in a `useState` initializer, so it exists before the components below mount. Name every component: the agent finds one by its accessible name, here `Accept the terms`, `Role` and `Volume`.
+
+## Usage
+
+```tsx
+import { useState } from 'react';
+import { createAgent } from '@wallarm-org/behaviors/agent';
+import { CheckboxControl, CheckboxInput, CheckboxLabel, CheckboxRoot } from '@wallarm-org/behaviors/react';
+import { Check } from '@wallarm-org/design-system/icons';
+import { buttonBaseRecipe, buttonRecipe, checkboxClasses, cn } from '@wallarm-org/design-system/recipes';
+
+const button = cn(
+  buttonBaseRecipe({ size: 'medium', fullWidth: false }),
+  buttonRecipe({ variant: 'outline', color: 'neutral' }),
+);
+const steps = [{ ref: 'Accept the terms', action: 'setChecked', args: [true] }];
+
+export const Terms = () => {
+  // Created before the checkbox mounts, so the agent hears it.
+  const [agent] = useState(() => createAgent());
+  const handleAccept = () => agent.act({ steps });
+
+  return (
+    <div data-testid='terms-form' className='flex flex-col items-start gap-16'>
+      <CheckboxRoot className='flex items-center gap-8'>
+        <CheckboxControl className={cn(checkboxClasses, 'group')}>
+          <Check className='group-not-data-[state=checked]:hidden' />
+        </CheckboxControl>
+        <CheckboxLabel>Accept the terms</CheckboxLabel>
+        <CheckboxInput className='sr-only' />
+      </CheckboxRoot>
+      <button type='button' className={button} onClick={handleAccept}>
+        Let the agent accept
+      </button>
+    </div>
+  );
+};
+```
+
+## Styling
+
+The page's components are the lab twins, which already carry the DS look. The agent's controls use recipes:
+
+- The chat box and the steps box: `inputRecipe({ error: false })` with `textareaPaddingRecipe` and `textareaHeightRecipe`, as the DS `Textarea` does.
+- The command list: `menuPanelClasses` on `TriggerMenuContent` and `menuItemRecipe({ variant: 'default' })` on each item through the list's `itemProps`.
+- The divider between the two groups: `separatorRecipe({ orientation: 'horizontal' })`.
+- The output: `codeBlockRecipe({ size: 'sm' })`, the DS `CodeSnippet` block, with padding and a scroll.
+
+## Snapshot
+
+`agent.snapshot()` lists each component with a `ref`, its `component` kind, its `label`, its state and the `actions` it takes. Press Snapshot to see the list for this page: `checkbox`, `select`, `tabs`, `slider`, `native-field` for the input, and `dialog`, among others.
+
+## Act
+
+`agent.act({ steps })` runs each step, in order, through the component's actions. A step names a component by its `ref`, its label or its root part's `data-testid`, then one of its `actions` with `args`. The example steps check `Accept the terms` and set `Volume` to 40. The outcome says whether every step ran, what each step changed, what opened, what appeared and each field's value.
+
+Every change an agent makes reaches the component's `on<Key>Change` with `details.source === 'agent'`, so callbacks, history and analytics tell it apart from a person.
+
+## Undo
+
+`createHistory(agent)` records changes from people and agents. `history.undoSource('agent', { by: 'person' })` puts back only what the agent changed, and resolves with the entries it could not put back. `{ by: 'person' }` is for a person's Undo button: the changes it makes report the source `programmatic`. Call `history.destroy()` on unmount to stop recording.
+
+## Commands
+
+`agentCommands(agent)` lists each component and action as a trigger menu item, like `Role — setValue`. It reads the snapshot only and never calls `allow`, since it runs on every keystroke. A command with a list of values, like a select's `setValue`, asks for one as an argument. When a command is chosen, `commandStep(command, details.arguments)` builds the step and `agent.act` runs it, which asks `allow` once.
+
+The trigger menu doesn't filter items its `items` function returns, so the story narrows the commands by the typed query itself.
+
+## Keyboard
+
+The chat box is a trigger menu:
+
+<KeyTable
+  rows={[
+    ['/', 'Opens the list of commands at the start of the box, after a space, or after an opening bracket or quote.'],
+    ['Down Arrow / Up Arrow', 'Moves the highlight in the open list.'],
+    ['Enter / Tab', 'Chooses the highlighted command, or the highlighted value of its argument.'],
+    ['Escape', 'Closes the list.'],
+  ]}
+/>
+
+The rest of the page keeps each component's own keys.
+
+## Accessibility
+
+The agent's changes are announced politely, and a popup an agent opens doesn't take the person's focus. Each `act` step also dispatches a `wds:agent-action` event from the component's element, and a press the bridge makes is marked, so `isAgentEvent(event)` keeps it out of click analytics.
+
+The chat box and the steps box are named with `aria-label` (`Chat`, `Agent steps`).

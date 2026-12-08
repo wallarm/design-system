@@ -7,46 +7,49 @@ import {
   NumberInputInput,
   NumberInputRoot,
 } from '@wallarm-org/behaviors/react';
+import { ChevronDown, ChevronUp } from '../../icons';
+import {
+  cn,
+  numberInputFieldRecipe,
+  numberInputRecipe,
+  numberInputTriggerRecipe,
+} from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/NumberInput',
   component: NumberInputRoot,
-  parameters: {
-    layout: 'centered',
-    docs: {
-      description: {
-        component:
-          'Unstyled NumberInput primitive on the behaviors kernel (ported from UI SDK, with Zag’s results, measured on the Ark NumberInput). The input is a `spinbutton` with `aria-valuenow` / `aria-valuemin` / `aria-valuemax` (no `aria-valuenow` while empty); the steppers are `tabindex=-1` buttons that `aria-controls` it. ArrowUp/Down step by `step`, Shift by `largeStep`, Alt by `smallStep`; Home/End go to the bounds; Enter formats, blur formats and clamps. A stepper press steps once and repeats after 300 ms every 50 ms until release, leave or a bound (where it goes `disabled`). Typing is checked on `beforeinput`, so a character that cannot make a number never gets in; the caret keeps its place across a reformat. `formatOptions` is `Intl.NumberFormat`’s. Utility classes are only for readability.',
-      },
-    },
-  },
+  parameters: { layout: 'centered' },
 } satisfies Meta<typeof NumberInputRoot>;
 
 export default meta;
 
-const rootClass =
-  'flex h-32 w-200 rounded-8 border border-border-primary data-invalid:border-border-danger data-disabled:opacity-50 data-focus:ring-3 data-focus:ring-focus-primary';
-const inputClass = 'min-w-0 flex-1 bg-transparent px-8 text-sm outline-none';
-const controlClass = 'flex flex-col border-l border-border-primary';
-const triggerClass = 'flex-1 px-6 text-xs leading-none disabled:opacity-40';
+// The DS NumberInput recipes at the default size. The stepper column keeps its own classes:
+// `numberInputControlRecipe` has a physical `border-l`, and `border-s` flips in right to left.
+const root = numberInputRecipe({ size: 'default' });
+const input = numberInputFieldRecipe({ size: 'default' });
+const control = cn(
+  'flex flex-col justify-center border-s border-border-primary bg-states-primary-default-alt px-4 py-2',
+  '[&_svg]:pointer-events-none [&_svg]:icon-sm [&_svg]:text-icon-secondary',
+);
+const trigger = numberInputTriggerRecipe({ size: 'default' });
+const note = 'text-sm text-text-secondary';
 
+/** Focus the field and press Up Arrow: 5 becomes 6. Shift+Up Arrow steps by 10 and stops at 10, where the up stepper turns off. Home and End go to 0 and 10. Hold a stepper to repeat. */
 export const Basic: StoryFn<typeof meta> = () => (
-  <NumberInputRoot
-    defaultValue={5}
-    min={0}
-    max={10}
-    data-testid='number-input'
-    className={rootClass}
-  >
-    <NumberInputInput aria-label='Quantity' className={inputClass} />
-    <NumberInputControl className={controlClass}>
-      <NumberInputIncrementTrigger className={triggerClass}>▲</NumberInputIncrementTrigger>
-      <NumberInputDecrementTrigger className={triggerClass}>▼</NumberInputDecrementTrigger>
+  <NumberInputRoot defaultValue={5} min={0} max={10} data-testid='number-input' className={root}>
+    <NumberInputInput aria-label='Quantity' className={input} />
+    <NumberInputControl className={control}>
+      <NumberInputIncrementTrigger className={trigger}>
+        <ChevronUp />
+      </NumberInputIncrementTrigger>
+      <NumberInputDecrementTrigger className={trigger}>
+        <ChevronDown />
+      </NumberInputDecrementTrigger>
     </NumberInputControl>
   </NumberInputRoot>
 );
 
-/** `Intl` currency: typing keeps the raw text, Enter or blur formats it as `$1,000.00`. */
+/** Select the price, type 1000 and press Enter: the field shows $1,000.00 and the line below reads 1000. Letters never get in. */
 export const Currency: StoryFn<typeof meta> = () => {
   const [value, setValue] = useState<number | null>(99.99);
   const handleValueChange = (next: number | null) => setValue(next);
@@ -58,20 +61,24 @@ export const Currency: StoryFn<typeof meta> = () => {
         step={0.01}
         formatOptions={{ style: 'currency', currency: 'USD' }}
         data-testid='number-input-currency'
-        className={rootClass}
+        className={root}
       >
-        <NumberInputInput aria-label='Price' className={inputClass} />
-        <NumberInputControl className={controlClass}>
-          <NumberInputIncrementTrigger className={triggerClass}>▲</NumberInputIncrementTrigger>
-          <NumberInputDecrementTrigger className={triggerClass}>▼</NumberInputDecrementTrigger>
+        <NumberInputInput aria-label='Price' className={input} />
+        <NumberInputControl className={control}>
+          <NumberInputIncrementTrigger className={trigger}>
+            <ChevronUp />
+          </NumberInputIncrementTrigger>
+          <NumberInputDecrementTrigger className={trigger}>
+            <ChevronDown />
+          </NumberInputDecrementTrigger>
         </NumberInputControl>
       </NumberInputRoot>
-      <output className='text-sm text-text-primary'>Value: {String(value)}</output>
+      <output className={note}>Value: {String(value)}</output>
     </div>
   );
 };
 
-/** The wheel steps while the input has focus; overflow leaves the range and keeps the steppers. */
+/** Focus the field and scroll up: 10 becomes 11, past the max, and the border turns red. The up stepper stays on, and a blur keeps 11. */
 export const WheelAndOverflow: StoryFn<typeof meta> = () => (
   <NumberInputRoot
     defaultValue={10}
@@ -80,22 +87,31 @@ export const WheelAndOverflow: StoryFn<typeof meta> = () => (
     allowMouseWheel
     allowOverflow
     data-testid='number-input-overflow'
-    className={rootClass}
+    className={root}
   >
-    <NumberInputInput aria-label='Retries' className={inputClass} />
-    <NumberInputControl className={controlClass}>
-      <NumberInputIncrementTrigger className={triggerClass}>▲</NumberInputIncrementTrigger>
-      <NumberInputDecrementTrigger className={triggerClass}>▼</NumberInputDecrementTrigger>
+    <NumberInputInput aria-label='Retries' className={input} />
+    <NumberInputControl className={control}>
+      <NumberInputIncrementTrigger className={trigger}>
+        <ChevronUp />
+      </NumberInputIncrementTrigger>
+      <NumberInputDecrementTrigger className={trigger}>
+        <ChevronDown />
+      </NumberInputDecrementTrigger>
     </NumberInputControl>
   </NumberInputRoot>
 );
 
+/** Tab skips the field, and the steppers do nothing. The value still reads clearly. */
 export const Disabled: StoryFn<typeof meta> = () => (
-  <NumberInputRoot defaultValue={3} disabled data-testid='number-input' className={rootClass}>
-    <NumberInputInput aria-label='Quantity' className={inputClass} />
-    <NumberInputControl className={controlClass}>
-      <NumberInputIncrementTrigger className={triggerClass}>▲</NumberInputIncrementTrigger>
-      <NumberInputDecrementTrigger className={triggerClass}>▼</NumberInputDecrementTrigger>
+  <NumberInputRoot defaultValue={3} disabled data-testid='number-input' className={root}>
+    <NumberInputInput aria-label='Quantity' className={input} />
+    <NumberInputControl className={control}>
+      <NumberInputIncrementTrigger className={trigger}>
+        <ChevronUp />
+      </NumberInputIncrementTrigger>
+      <NumberInputDecrementTrigger className={trigger}>
+        <ChevronDown />
+      </NumberInputDecrementTrigger>
     </NumberInputControl>
   </NumberInputRoot>
 );

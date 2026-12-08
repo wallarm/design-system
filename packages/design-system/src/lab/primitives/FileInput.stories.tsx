@@ -1,43 +1,74 @@
-import { useState } from 'react';
+import { type MouseEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import type { FileRejection } from '@wallarm-org/behaviors';
+import { type FileRejection, formatFileSize } from '@wallarm-org/behaviors';
 import {
   FileInputDropzone,
   FileInputHiddenInput,
   FileInputRoot,
   FileInputTrigger,
 } from '@wallarm-org/behaviors/react';
+import { File as FileIcon, OctagonAlert, Share, X } from '../../icons';
+import {
+  buttonBaseRecipe,
+  buttonRecipe,
+  cn,
+  fileDropzoneRecipe,
+  fileErrorClasses,
+  fileItemActionsClasses,
+  fileItemDescriptionClasses,
+  fileItemIconClasses,
+  fileItemNameClasses,
+} from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/FileInput',
   component: FileInputRoot,
-  parameters: {
-    layout: 'centered',
-    docs: {
-      description: {
-        component:
-          'Unstyled FileInput primitive on the behaviors kernel (ported from UI SDK, with Zag’s results, measured on the Ark FileUpload). The value is the accepted `File[]`; a visually hidden `input type=file` opens the picker and holds exactly the accepted files, so a form submits them (it is cleared on click, so the same file can be picked again). The dropzone is a `role=button`: a click, Enter or Space opens the picker (not from a control inside it), and a drop adds files with `data-dragging` while dragging. `accept`, `maxFiles` (default 1: a new pick replaces), `maxSize`, `minSize` and `validate` reject files with reasons (`file-type`, `file-too-large`, `file-too-small`, `too-many-files`, `file-exists`) through `onReject`. Utility classes are only for readability.',
-      },
-    },
-  },
+  parameters: { layout: 'centered' },
 } satisfies Meta<typeof FileInputRoot>;
 
 export default meta;
 
-const zoneClass =
-  'flex h-96 w-320 items-center justify-center rounded-8 border border-dashed border-border-primary text-sm text-text-secondary cursor-pointer data-dragging:border-border-brand data-disabled:opacity-50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary';
-const listClass = 'text-sm text-text-primary';
+// The DS FileUpload look, from its recipes. The row keeps its own classes: the DS row uses
+// physical `pl`/`pr`, and these are logical sides for right to left.
+const root = 'flex w-360 min-w-0 flex-col gap-8 [&>[data-slot=file-upload-trigger]]:self-start';
+const zone = fileDropzoneRecipe();
+const list = 'flex empty:hidden w-full min-w-0 flex-col gap-8';
+const row =
+  'group/item flex w-full min-w-0 items-start gap-8 rounded-12 bg-bg-primary py-8 pe-6 ps-10';
+const rowIcon = fileItemIconClasses;
+const rowName = fileItemNameClasses;
+const rowDescription = fileItemDescriptionClasses;
+const rowActions = fileItemActionsClasses;
+const errors = cn(fileErrorClasses, 'empty:hidden text-sm');
+const error = 'flex gap-4';
+const errorIcon = 'my-2 shrink-0 self-start';
+const remove = cn(
+  buttonBaseRecipe({ size: 'small', iconOnly: true, hasNonTextEnd: false, fullWidth: false }),
+  buttonRecipe({ variant: 'ghost', color: 'neutral' }),
+);
+const trigger = cn(
+  buttonBaseRecipe({ size: 'large', iconOnly: false, hasNonTextEnd: false, fullWidth: false }),
+  buttonRecipe({ variant: 'primary', color: 'brand' }),
+);
+const note = 'text-sm text-text-secondary';
 
-const fileLine = (file: File) => `${file.name} (${file.size} B)`;
+const fileKey = (file: File) => `${file.name}-${file.lastModified}`;
 const rejectionLine = (rejection: FileRejection) =>
   `${rejection.file.name}: ${rejection.reasons.join(', ')}`;
 
-/** Up to three `.txt` files up to 1 KB, picked or dropped; rejections are listed with reasons. */
+/** Click the area and pick up to three `.txt` files of at most 1 KB: each shows as a row with its size, and its X removes it. A file of another type or a larger one is listed in red with its reasons, like `file-type`. You can drop files on the area too. */
 export const Basic: StoryFn<typeof meta> = () => {
   const [files, setFiles] = useState<File[]>([]);
   const [rejected, setRejected] = useState<FileRejection[]>([]);
-  const handleValueChange = (next: File[]) => setFiles(next);
+  const handleValueChange = (next: File[]) => {
+    setFiles(next);
+    setRejected([]);
+  };
   const handleReject = (next: FileRejection[]) => setRejected(next);
+  const handleRemove = (event: MouseEvent<HTMLButtonElement>) => {
+    const name = event.currentTarget.value;
+    setFiles(files.filter(file => file.name !== name));
+  };
   return (
     <FileInputRoot
       value={files}
@@ -48,25 +79,50 @@ export const Basic: StoryFn<typeof meta> = () => {
       maxSize={1024}
       name='notes'
       data-testid='file-input'
-      className='flex flex-col gap-8'
+      className={root}
     >
       <FileInputHiddenInput />
-      <FileInputDropzone className={zoneClass}>Drop .txt files or click</FileInputDropzone>
-      <ul className={listClass} data-testid='files'>
-        {files.map(file => (
-          <li key={`${file.name}-${file.lastModified}`}>{fileLine(file)}</li>
+      <FileInputDropzone className={zone}>
+        <Share size='md' />
+        Drop .txt files or click
+      </FileInputDropzone>
+      <ul className={errors} data-testid='rejected'>
+        {rejected.map(rejection => (
+          <li key={fileKey(rejection.file)} className={error}>
+            <OctagonAlert size='md' className={errorIcon} />
+            {rejectionLine(rejection)}
+          </li>
         ))}
       </ul>
-      <ul className='text-sm text-text-danger' data-testid='rejected'>
-        {rejected.map(rejection => (
-          <li key={rejection.file.name}>{rejectionLine(rejection)}</li>
+      <ul className={list} data-testid='files'>
+        {files.map(file => (
+          <li key={fileKey(file)} className={row}>
+            <span className={rowIcon}>
+              <FileIcon size='md' />
+            </span>
+            <span className='flex min-w-0 flex-1 flex-col'>
+              <span className={rowName}>{file.name}</span>
+              <span className={rowDescription}>{formatFileSize(file.size)}</span>
+            </span>
+            <span className={rowActions}>
+              <button
+                type='button'
+                value={file.name}
+                aria-label={`Delete ${file.name}`}
+                className={remove}
+                onClick={handleRemove}
+              >
+                <X />
+              </button>
+            </span>
+          </li>
         ))}
       </ul>
     </FileInputRoot>
   );
 };
 
-/** Single mode behind a trigger: a new pick replaces the held file. */
+/** Click Select file and pick a file: its name shows below. Pick another and it replaces the first, since `maxFiles` is 1 by default. */
 export const Trigger: StoryFn<typeof meta> = () => {
   const [files, setFiles] = useState<File[]>([]);
   const handleValueChange = (next: File[]) => setFiles(next);
@@ -75,20 +131,27 @@ export const Trigger: StoryFn<typeof meta> = () => {
       value={files}
       onValueChange={handleValueChange}
       data-testid='file-input-trigger'
-      className='flex flex-col gap-8'
+      className={root}
     >
       <FileInputHiddenInput />
-      <FileInputTrigger className='h-32 rounded-8 border border-border-primary px-12 text-sm'>
+      <FileInputTrigger className={trigger}>
+        <Share />
         Select file
       </FileInputTrigger>
-      <output className={listClass}>{files[0] ? fileLine(files[0]) : 'No file'}</output>
+      <output className={note}>
+        {files[0] ? `${files[0].name} (${formatFileSize(files[0].size)})` : 'No file'}
+      </output>
     </FileInputRoot>
   );
 };
 
+/** Press Tab: focus skips the area. A click, a key or a drop does nothing, and the area draws in the disabled text color. */
 export const Disabled: StoryFn<typeof meta> = () => (
-  <FileInputRoot disabled data-testid='file-input' className='flex flex-col gap-8'>
+  <FileInputRoot disabled data-testid='file-input' className={root}>
     <FileInputHiddenInput />
-    <FileInputDropzone className={zoneClass}>Uploads are off</FileInputDropzone>
+    <FileInputDropzone className={zone}>
+      <Share size='md' />
+      Uploads are off
+    </FileInputDropzone>
   </FileInputRoot>
 );

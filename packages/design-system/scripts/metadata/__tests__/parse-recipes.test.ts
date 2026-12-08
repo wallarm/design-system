@@ -29,6 +29,6 @@ describe('parseRecipes', () => {
   it('lists every runtime export, not the VariantProps type', () => {
     expect(recipes.every(r => r.role.length > 0)).toBe(true);
     expect(byName('VariantProps')).toBeUndefined();
-    expect(recipes.length).toBe(46);
+    expect(recipes.length).toBe(110);
   });
 });

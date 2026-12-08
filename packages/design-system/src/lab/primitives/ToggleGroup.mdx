@@ -1,0 +1,169 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as ToggleGroupStories from './ToggleGroup.stories';
+
+<Meta of={ToggleGroupStories} />
+
+# ToggleGroup
+
+A set of toggle buttons that share one value.
+
+Use a ToggleGroup for a few options that press on and off, like text alignment or bold and italic. By default one item is pressed at a time; `multiple` allows any set. The parts bring the keys, focus and ARIA; the DS recipes bring the look.
+
+<Example of={ToggleGroupStories.Single} />
+
+## Import
+
+```ts
+import { ToggleGroupItem, ToggleGroupRoot } from '@wallarm-org/behaviors/react';
+import { buttonBaseRecipe, cn } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+ToggleGroupRoot
+├── ToggleGroupItem
+├── ToggleGroupItem
+└── ToggleGroupItem
+```
+
+Give each `ToggleGroupItem` a unique `value`. Name the root with `aria-label` or `aria-labelledby`. Set `defaultValue` to press an item at first; without one, nothing is pressed.
+
+## Usage
+
+```tsx
+import { ToggleGroupItem, ToggleGroupRoot } from '@wallarm-org/behaviors/react';
+import { buttonBaseRecipe, cn } from '@wallarm-org/design-system/recipes';
+
+// ToggleButton's outline, brand look; the pressed colors key on data-state="on".
+const item = cn(
+  buttonBaseRecipe({ size: 'large', iconOnly: false, hasNonTextEnd: false, fullWidth: false }),
+  'disabled:opacity-50 border-1 not-focus:shadow-xs',
+  'border-border-primary bg-component-outline-button-bg overlay text-text-primary',
+  'hover:overlay-states-primary-hover active:overlay-states-primary-pressed focus-visible:ring-focus-primary',
+  'data-[state=on]:border-border-brand data-[state=on]:overlay-states-brand-active data-[state=on]:text-text-brand',
+  'data-[state=on]:hover:overlay-states-brand-hover data-[state=on]:active:overlay-states-brand-pressed',
+  'data-[state=on]:focus-visible:ring-focus-brand',
+);
+
+export const Alignment = () => (
+  <ToggleGroupRoot
+    aria-label='Alignment'
+    defaultValue='left'
+    className='flex items-center gap-4'
+    data-testid='alignment'
+  >
+    <ToggleGroupItem value='left' className={item}>Left</ToggleGroupItem>
+    <ToggleGroupItem value='center' className={item}>Center</ToggleGroupItem>
+    <ToggleGroupItem value='right' className={item}>Right</ToggleGroupItem>
+  </ToggleGroupRoot>
+);
+```
+
+`data-testid` on the root cascades to the items: `alignment--item`.
+
+## Styling
+
+The parts render no styles. Each item is a button, so it takes the button recipe:
+
+- `buttonBaseRecipe({ size, iconOnly, hasNonTextEnd, fullWidth })` on `ToggleGroupItem`: height, padding, type, radius, the focus ring's width and the disabled cursor.
+- The toggle colors on top: the DS `ToggleButton` keeps them private, so there is no recipe yet. The stories copy its outline, brand classes and key the pressed ones on `data-state="on"`.
+- Lay the root out yourself: `flex items-center gap-4` in a row, `flex flex-col items-start gap-4` in a column, as the DS lab ToggleGroup does.
+
+Each item writes `aria-pressed`, `data-state="on"` or `"off"`, and `data-disabled` and the native `disabled` when it is off. Both parts write `data-orientation`; the root writes `data-disabled` when the whole group is disabled. The [Parts](#togglegroup-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
+
+To read the value inside the root, like for a pressed look on a part of your own, call `useToggleGroupState(state => state.value)`.
+
+## Build your own
+
+The parts are `createParts(toggleGroup, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { toggleGroup } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const { Root: FormatBar, Item: FormatToggle } = createParts(toggleGroup, {
+  root: 'div',
+  item: { as: 'button', slot: 'format-toggle' },
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `format-toggle`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Multiple
+
+Set `multiple` to let any set of items be pressed. The value is then a `string[]`, in the order the items were pressed, and `defaultValue` and `onValueChange` take arrays too.
+
+<Example of={ToggleGroupStories.Multiple} />
+
+## Not deselectable
+
+In a single group, pressing the pressed item clears it, so the value can be `null`. Set `deselectable={false}` to keep it pressed: once an item is on, one always stays on. A `multiple` group takes no `deselectable`.
+
+<Example of={ToggleGroupStories.NotDeselectable} />
+
+## Vertical
+
+Set `orientation='vertical'` to use Up and Down Arrow, and lay the root out as a column.
+
+<Example of={ToggleGroupStories.Vertical} />
+
+## Disabled item
+
+Add `disabled` to a `ToggleGroupItem`. It renders a native `disabled` button: the arrows skip it and a click does nothing. Set `disabled` on the root to disable every item; the group then has no tab stop.
+
+<Example of={ToggleGroupStories.DisabledItem} />
+
+## Controlled
+
+Pass `value` and `onValueChange(value, details)` to own the value. `onValueChange` runs before the change, with the reason `item-press`. If you don't store the new value, the items stay as they are. Call `details.cancel()` to keep the current value in an uncontrolled group too.
+
+<Example of={ToggleGroupStories.Controlled} />
+
+## Inside a toolbar
+
+Set `rovingFocus={false}` when the group sits in a `ToolbarRoot`, and wrap each item in a `ToolbarItem asChild`. The group then has no tab stop of its own: its items move with the toolbar's arrows. The items still press and write `aria-pressed`. To disable an item, pass `disabled` to both the `ToolbarItem` and its `ToggleGroupItem`, so the toolbar's arrows skip it too.
+
+```tsx
+<ToolbarRoot aria-label='Formatting'>
+  <ToggleGroupRoot aria-label='Text style' multiple rovingFocus={false}>
+    <ToolbarItem value='bold' asChild>
+      <ToggleGroupItem value='bold'>Bold</ToggleGroupItem>
+    </ToolbarItem>
+    <ToolbarItem value='italic' asChild>
+      <ToggleGroupItem value='italic'>Italic</ToggleGroupItem>
+    </ToolbarItem>
+  </ToggleGroupRoot>
+</ToolbarRoot>
+```
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves into the group, to the first pressed item in the value (the first enabled item when none is pressed). Tab back lands on the item focused last.'],
+    ['Right Arrow / Left Arrow', 'In a horizontal group: focus moves to the next or previous enabled item, without pressing it. Swapped in right-to-left pages.'],
+    ['Down Arrow / Up Arrow', 'In a vertical group: the next or previous enabled item.'],
+    ['Home / End', 'The first or the last enabled item.'],
+    ['Enter / Space', 'Presses or releases the focused item.'],
+  ]}
+/>
+
+The arrows wrap at the ends. Set `loop={false}` to stop there.
+
+## Accessibility
+
+There is no WAI-ARIA pattern for a toggle group; it follows Ark and Radix. `ToggleGroupRoot` is a `group`. Each `ToggleGroupItem` is a `<button type="button">` with `aria-pressed`, one tab stop for the whole group (the [roving tabindex](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_roving_tabindex) technique).
+
+Name the group with `aria-label` or `aria-labelledby`. An item with only an icon needs its own `aria-label`.
+
+## Agent
+
+<PrimitiveAgent name='toggleGroup' />
+
+An agent presses items with `setValue`, naming each by its value or its visible text: one item or `null` in a single group, a list in a `multiple` one. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `item-press`, so `details.cancel()` refuses it too. The agent can't press or release a disabled item, or empty a group with `deselectable={false}`.
+
+## API reference
+
+<PrimitiveApi name='toggleGroup' />

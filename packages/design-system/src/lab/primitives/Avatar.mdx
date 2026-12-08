@@ -1,0 +1,117 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as AvatarStories from './Avatar.stories';
+
+<Meta of={AvatarStories} />
+
+# Avatar
+
+Show a person's photo, with a fallback while it loads or when it fails.
+
+Use Avatar for a person in a comment, a member list or an account menu. The fallback holds initials or an icon until the photo loads, and stays when there is no photo or it breaks. The parts track the image's status; the DS classes bring the look.
+
+<Example of={AvatarStories.Basic} />
+
+## Import
+
+```ts
+import { AvatarFallback, AvatarImage, AvatarRoot } from '@wallarm-org/behaviors/react';
+import {
+  avatarFallbackRecipe,
+  avatarImageClasses,
+  avatarPlateRecipe,
+  avatarRecipe,
+  cn,
+} from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+AvatarRoot
+├── AvatarImage
+└── AvatarFallback
+```
+
+`AvatarRoot` renders no element: it only shares the status with its parts. Bring your own element inside it for the plate. Render `AvatarImage` even when there is no photo, and pass `src={undefined}`: the status is then `error` and the fallback shows. Both parts stay mounted and swap with `hidden`.
+
+## Usage
+
+```tsx
+import { AvatarFallback, AvatarImage, AvatarRoot } from '@wallarm-org/behaviors/react';
+import {
+  avatarFallbackRecipe,
+  avatarImageClasses,
+  avatarPlateRecipe,
+  avatarRecipe,
+  cn,
+} from '@wallarm-org/design-system/recipes';
+
+const plate = avatarPlateRecipe({ size: 'lg' });
+const image = cn(plate, avatarImageClasses);
+const fallback = cn(plate, avatarFallbackRecipe({ size: 'lg', initials: true }));
+
+export const UserPhoto = ({ src }: { src?: string }) => (
+  <AvatarRoot data-testid='user'>
+    <span className={avatarRecipe({ size: 'lg' })}>
+      <AvatarImage src={src} alt='Ada Lovelace' className={image} />
+      <AvatarFallback className={fallback}>AL</AvatarFallback>
+    </span>
+  </AvatarRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `user--image`, `user--fallback`.
+
+## Styling
+
+The parts render no styles. The stories use the DS Avatar recipes at its default `lg` size (32px):
+
+- On your plate element: `avatarRecipe`, an `inline-grid` with the plate's radius, so the image and the fallback share one grid cell.
+- On `AvatarImage`: `avatarPlateRecipe` for the size and radius, plus `avatarImageClasses`: `object-cover` and a tint under a transparent photo.
+- On `AvatarFallback`: the same plate, plus `avatarFallbackRecipe` (`size`, and `initials: true` for text, `false` for an icon).
+
+Both parts write the `hidden` attribute, and a display class like `inline-flex` overrides it. The image and fallback recipes add `data-[state=hidden]:hidden`; add it yourself to your own classes. `data-state` is `visible` or `hidden`; the [Parts](#avatar-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
+
+## Build your own
+
+The parts are `createParts(avatar, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { avatar } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: UserPhoto,
+  Image: UserPhotoImage,
+  Fallback: UserPhotoInitials,
+} = createParts(avatar, {
+  root: 'span',
+  image: 'img',
+  fallback: { as: 'span', slot: 'initials' },
+});
+```
+
+Here the root renders a `span`, so it can be the plate itself. `{ as, slot }` also changes the part's `data-slot`, here to `initials`. The image part must stay an `img`: the primitive reads its `complete` and natural size.
+
+## Status change
+
+Pass `onStatusChange(status, details)` to learn when the photo loads or fails. It runs on a change into `loaded` or `error`, with the reason `image-load` or `image-error`, and never for `loading` or a repeat. An image already decoded when it mounts, like a `data:` URL or a cached file, is `loaded` before the first paint, so its fallback never flashes. A `src` or `srcset` change goes back to `loading` and shows the fallback until the new image settles, unless the new image is already decoded: then it is `loaded` at once.
+
+<Example of={AvatarStories.StatusChange} />
+
+## Accessibility
+
+The parts write no role or ARIA. `AvatarImage` is a plain `img`: give it an `alt` with the person's name, or `alt=''` when the name is visible next to it. While the status isn't `loaded`, the image is `hidden`, so a screen reader reads the fallback's text instead.
+
+Initials don't name a person. When no name is visible nearby, put `role='img'` and an `aria-label` on your plate element, and `aria-hidden` on the fallback, as the DS Avatar does.
+
+## Agent
+
+<PrimitiveAgent name='avatar' />
+
+An agent reads the avatar's `status` (`loading`, `loaded` or `error`) and can't change it.
+
+## API reference
+
+<PrimitiveApi name='avatar' />

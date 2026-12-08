@@ -1,0 +1,232 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as AutocompleteStories from './Autocomplete.stories';
+
+<Meta of={AutocompleteStories} />
+
+# Autocomplete
+
+A text field that suggests values as you type.
+
+Use Autocomplete when the text itself is the value and suggestions only help to type it, like a search box or a city field. Any text is valid, and choosing a suggestion only fills it in. To pick one item from a fixed list, use Combobox. The parts bring the keys, focus and ARIA; the DS recipes bring the look.
+
+<Example of={AutocompleteStories.Basic} />
+
+## Import
+
+```ts
+import {
+  AutocompleteContent,
+  AutocompleteEmpty,
+  AutocompleteInput,
+  AutocompleteItem,
+  AutocompleteItemText,
+  AutocompleteLabel,
+  AutocompleteList,
+  AutocompleteRoot,
+} from '@wallarm-org/behaviors/react';
+import {
+  cn,
+  fieldLabelClasses,
+  inputRecipe,
+  menuItemRecipe,
+  menuPanelClasses,
+} from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+AutocompleteRoot
+├── AutocompleteLabel
+├── AutocompleteInput
+├── AutocompleteTrigger
+├── AutocompleteClear
+└── AutocompleteContent
+    ├── AutocompleteList
+    │   ├── AutocompleteGroup
+    │   │   ├── AutocompleteGroupLabel
+    │   │   └── AutocompleteItem
+    │   │       ├── AutocompleteItemIcon
+    │   │       └── AutocompleteItemText
+    │   └── AutocompleteSeparator
+    ├── AutocompleteEmpty
+    └── AutocompleteStatus
+```
+
+Only `AutocompleteRoot`, `AutocompleteInput`, `AutocompleteContent` and `AutocompleteItem` are required. Give each `AutocompleteItem` a `value`. Its text is the label the field gets when it is chosen. Items can sit right in `AutocompleteContent`; add `AutocompleteList` when the content also holds an empty or status part.
+
+Name the field with `AutocompleteLabel`. `AutocompleteTrigger` opens and closes the list, and `AutocompleteClear` empties the field. Both stay out of the tab order, and a press keeps focus in the field. Pass `keepMounted={false}` to `AutocompleteClear` to render it only while there is text to clear.
+
+## Usage
+
+```tsx
+import {
+  AutocompleteContent,
+  AutocompleteEmpty,
+  AutocompleteInput,
+  AutocompleteItem,
+  AutocompleteItemText,
+  AutocompleteLabel,
+  AutocompleteList,
+  AutocompleteRoot,
+} from '@wallarm-org/behaviors/react';
+import {
+  cn,
+  fieldLabelClasses,
+  inputRecipe,
+  menuItemRecipe,
+  menuPanelClasses,
+} from '@wallarm-org/design-system/recipes';
+
+const field = inputRecipe({ error: false });
+const panel = cn(menuPanelClasses, 'w-240 max-h-240');
+const item = cn(menuItemRecipe({ variant: 'default' }), '[&[hidden]]:hidden');
+const match = '[&_mark]:bg-transparent [&_mark]:font-semibold [&_mark]:text-text-primary';
+
+const CITIES = ['Berlin', 'Bern', 'Lisbon'];
+
+export const CityField = () => (
+  <AutocompleteRoot data-testid='city' className='flex w-240 flex-col gap-4'>
+    <AutocompleteLabel className={fieldLabelClasses}>City</AutocompleteLabel>
+    <AutocompleteInput placeholder='Start typing…' className={field} />
+    <AutocompleteContent className={panel}>
+      <AutocompleteList className='flex flex-col gap-1'>
+        {CITIES.map(city => (
+          <AutocompleteItem key={city} value={city} className={item}>
+            <AutocompleteItemText className={match}>{city}</AutocompleteItemText>
+          </AutocompleteItem>
+        ))}
+      </AutocompleteList>
+      <AutocompleteEmpty className='px-8 py-6 text-sm text-text-secondary not-data-empty:hidden'>
+        No matches
+      </AutocompleteEmpty>
+    </AutocompleteContent>
+  </AutocompleteRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `city--input`, `city--item`, `city--item-text`.
+
+## Styling
+
+The parts render no styles. The DS look is an Input over a Select's dropdown:
+
+- `fieldLabelClasses` on `AutocompleteLabel`.
+- `inputRecipe({ error })` on `AutocompleteInput`. Pass `error: true` for a field with an error.
+- `menuPanelClasses` on `AutocompleteContent`: the surface, border, shadow, padding and the open and close animation by `data-state`. Add a width and a `max-h-*` so a long list scrolls.
+- `menuItemRecipe({ variant: 'default' })` on `AutocompleteItem`. It reads `data-highlighted` and `data-disabled`.
+- `menuGroupLabelRecipe()` on `AutocompleteGroupLabel`.
+
+Three pieces have no recipe:
+
+- A suggestion that doesn't match gets the `hidden` attribute, and the recipe's `flex` overrides it. Add `[&[hidden]]:hidden` to the item.
+- `AutocompleteItemText` wraps what the text matched in `<mark>`. Style it with `[&_mark]:*`, as the stories do: bold, on the row's own background.
+- `AutocompleteEmpty` is always in the page and writes `data-empty` when nothing matches. Hide it with `not-data-empty:hidden`. Use `text-sm text-text-secondary`.
+
+The DS Select puts 1px between rows. Give `AutocompleteList` and `AutocompleteGroup` `flex flex-col gap-1` for the same rhythm.
+
+The content opens below the field, 4px off, aligned to its start edge. It writes `--reference-width`, so `w-(--reference-width)` matches the field's width. The input, trigger and content write `data-state="open"` or `"closed"`. The [Parts](#autocomplete-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `ps-*` and `-end-*`.
+
+## Build your own
+
+The parts are `createAutocompleteParts({ … })`, a `createParts(autocomplete, …)` that also gives each group an id and marks the item text. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { createAutocompleteParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Search,
+  Label: SearchLabel,
+  Input: SearchInput,
+  Content: SearchSuggestions,
+  Item: SearchSuggestion,
+  ItemText: SearchSuggestionText,
+} = createAutocompleteParts({
+  root: 'div',
+  label: 'label',
+  input: 'input',
+  trigger: 'button',
+  clear: 'button',
+  content: 'div',
+  list: 'div',
+  item: { as: 'div', slot: 'search-suggestion' },
+  'item-text': 'span',
+  'item-icon': 'span',
+  group: 'div',
+  'group-label': 'div',
+  separator: 'div',
+  empty: 'div',
+  status: 'div',
+});
+```
+
+Every slot needs an element. `{ as, slot }` also changes the part's `data-slot`, here to `search-suggestion`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Inline completion
+
+Set `inlineComplete` to complete the text with the first suggestion that starts with it. The rest of that suggestion is selected after the caret, and typed letters keep their case. Right Arrow or End keeps the completion; Backspace deletes it. The arrows fill in each suggestion they highlight, and Escape takes a completion or a filled-in suggestion back out as it closes the list. The field writes `aria-autocomplete="both"` instead of `"list"`.
+
+<Example of={AutocompleteStories.InlineComplete} />
+
+## Filter
+
+`filter` sets how typing narrows the suggestions: `'contains'` (the default), `'startsWith'`, `'fuzzy'`, your own function of the item and the text, or `false` to show every item, for results a server already filtered. `'fuzzy'` matches the typed letters in order, anywhere in the label. `autoHighlight` highlights the first match while typing, so Enter chooses it.
+
+<Example of={AutocompleteStories.Fuzzy} />
+
+## Controlled
+
+Pass `value` and `onValueChange(value, details)` to own the text. `details.reason` says why it changed: `input-change` for typing, `item-press` for a chosen suggestion, `clear-press`, `reset` and others. For `item-press`, `details.item` holds the suggestion's `value` and `label`, so two suggestions with the same label can be told apart. Call `details.cancel()` to keep the text as it was. A value you set from outside also becomes what filters the list.
+
+`open`, `defaultOpen` and `onOpenChange(open, details)` do the same for the list. `openOnFocus` opens it when the field gets focus, before anything is typed.
+
+## Submit
+
+Enter with no suggestion highlighted closes the list and calls `onSubmit(value, details)`. The surrounding form submits next, unless you call `preventDefault()` on `details.event`. Enter on a highlighted suggestion only fills it in. Set `submitOnSelect` to submit on a chosen suggestion too, like a search box.
+
+The field is the form control: set `name` to submit the text, and `required`, `disabled` or `readOnly` as on a native input. A form reset returns uncontrolled text to `defaultValue`.
+
+## Data and loading
+
+Pass the suggestions as `items` to filter them without rendering every one, and `emptyItems` for what to show while the field is empty, like recent searches with `openOnFocus`. Set `status` to `'loading'` or `'error'` for `AutocompleteEmpty` and `AutocompleteStatus`; the list writes `aria-busy` while loading. `onLoadMore` runs when the highlight or scrolling reaches the last suggestion.
+
+While an input method composes, the list keeps its last filter, and Enter chooses nothing.
+
+## Keyboard
+
+Focus stays in the field. The keys move a highlight in the list.
+
+<KeyTable
+  rows={[
+    ['Down Arrow', 'Opens the list with the first suggestion highlighted. In an open list, highlights the next suggestion.'],
+    ['Up Arrow', 'Opens the list with the last suggestion highlighted. In an open list, highlights the previous suggestion.'],
+    ['Alt + Down Arrow', 'Opens the list without highlighting.'],
+    ['Alt + Up Arrow', 'Closes the list.'],
+    ['Page Down / Page Up', 'Moves the highlight 10 suggestions down or up.'],
+    ['Cmd + Down Arrow / Cmd + Up Arrow', 'In an open list, highlights the last or the first suggestion.'],
+    ['Ctrl + N / Ctrl + P', 'On Apple platforms, act as Down Arrow and Up Arrow.'],
+    ['Enter', 'Fills the field with the highlighted suggestion and closes the list. With nothing highlighted, closes the list and submits.'],
+    ['Escape', 'Closes the list. With `inlineComplete`, it first puts back the typed text.'],
+    ['Tab', 'Closes the list, and focus moves on.'],
+    ['Right Arrow / End', 'With `inlineComplete`, keeps the completion.'],
+  ]}
+/>
+
+Typing opens the list. Home and End move the caret, as in any text field. The arrows wrap at the ends; set `loop={false}` to stop there. A pointer highlights the suggestion it moves over, and a press fills the field with it.
+
+## Accessibility
+
+Autocomplete follows the [WAI-ARIA combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) with list autocomplete. `AutocompleteInput` is a `combobox` with `aria-expanded`, `aria-controls` and `aria-autocomplete`. It names the highlighted suggestion with `aria-activedescendant`, so focus never leaves the field. The list is a `listbox`, each `AutocompleteItem` an `option` with `aria-selected` on the highlighted one, and each `AutocompleteGroup` a `group` named by its label. `AutocompleteEmpty` and `AutocompleteStatus` are polite live regions. Without them, screen readers hear the result count after typing pauses; change it with `announcement`.
+
+Name the field with `AutocompleteLabel`, or with `aria-label` on the input. Ids are generated; set them through the root's `ids` prop, never an `id` on a part.
+
+## Agent
+
+<PrimitiveAgent name='autocomplete' />
+
+An agent types with `setValue`, opens or closes the list with `setOpen`, and empties the field with `clear`. The change reaches `onValueChange` or `onOpenChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too, and the agent's step fails.
+
+## API reference
+
+<PrimitiveApi name='autocomplete' />

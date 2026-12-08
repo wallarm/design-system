@@ -1,4 +1,5 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import type { PositionOptions } from '@wallarm-org/behaviors';
 import {
   Portal,
   TooltipContent,
@@ -6,26 +7,29 @@ import {
   TooltipRoot,
   TooltipTrigger,
 } from '@wallarm-org/behaviors/react';
+import { buttonBaseRecipe, buttonRecipe, cn, kbdRecipe, tooltipRecipe } from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/Tooltip',
   component: TooltipRoot,
   parameters: {
     layout: 'centered',
-    docs: {
-      description: {
-        component:
-          'Unstyled Tooltip primitive on the behaviors kernel (APG `tooltip`): it opens 400ms after the pointer moves on the trigger, or at once on keyboard focus, and closes 150ms after the pointer leaves, on blur, on a press or click on the trigger, on Escape and on scroll. While one is up, the next opens at once, and only one is open. The content never takes focus; the trigger is `aria-describedby` it while open. `Root` renders no element; `Positioner` goes in a `Portal`. Utility classes are only for readability.',
-      },
-    },
   },
 } satisfies Meta<typeof TooltipRoot>;
 
 export default meta;
 
-const triggerClass =
-  'rounded-8 border border-border-primary px-12 py-6 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary';
-const contentClass = 'rounded-8 bg-component-tooltip-bg px-8 py-4 text-xs text-text-primary-alt';
+// The DS Tooltip look: a large outline neutral button (the DS Button default) as the trigger, the
+// tooltip recipe on the content and the DS gap of 6px (the 8px from the viewport edge is the default).
+const positioning: PositionOptions = { offset: { mainAxis: 6 } };
+const trigger = cn(
+  buttonBaseRecipe({ size: 'large', fullWidth: false }),
+  buttonRecipe({ variant: 'outline', color: 'neutral' }),
+);
+const content = tooltipRecipe({ hasNonTextEnd: false });
+// A Kbd at the end takes less padding on that side; the recipe restyles a `data-slot="kbd"` child.
+const contentWithKbd = tooltipRecipe({ hasNonTextEnd: true });
+const kbd = kbdRecipe({ size: 'small' });
 
 const TIPS = [
   { name: 'Copy', tip: 'Copies the link' },
@@ -33,25 +37,31 @@ const TIPS = [
   { name: 'Delete', tip: 'Deletes the item' },
 ];
 
+/** Hover Copy: the tooltip opens after 400ms and closes 150ms after the pointer leaves. Press Tab to focus Copy and it opens at once; Escape or a click closes it. */
 export const Basic: StoryFn<typeof meta> = () => (
-  <TooltipRoot data-testid='tooltip'>
-    <TooltipTrigger className={triggerClass}>Copy</TooltipTrigger>
+  <TooltipRoot data-testid='tooltip' positioning={positioning}>
+    <TooltipTrigger className={trigger}>Copy</TooltipTrigger>
     <Portal>
       <TooltipPositioner>
-        <TooltipContent className={contentClass}>Copies the link</TooltipContent>
+        <TooltipContent className={content}>Copies the link</TooltipContent>
       </TooltipPositioner>
     </Portal>
   </TooltipRoot>
 );
 
+/** Hover Copy until its tooltip opens, then move to Share: Share's opens at once and Copy's closes. Only one tooltip is open at a time. */
 export const Group: StoryFn<typeof meta> = () => (
   <div className='flex gap-8'>
     {TIPS.map(({ name, tip }) => (
-      <TooltipRoot key={name} data-testid={`tooltip-${name.toLowerCase()}`}>
-        <TooltipTrigger className={triggerClass}>{name}</TooltipTrigger>
+      <TooltipRoot
+        key={name}
+        data-testid={`tooltip-${name.toLowerCase()}`}
+        positioning={positioning}
+      >
+        <TooltipTrigger className={trigger}>{name}</TooltipTrigger>
         <Portal>
           <TooltipPositioner>
-            <TooltipContent className={contentClass}>{tip}</TooltipContent>
+            <TooltipContent className={content}>{tip}</TooltipContent>
           </TooltipPositioner>
         </Portal>
       </TooltipRoot>
@@ -59,13 +69,31 @@ export const Group: StoryFn<typeof meta> = () => (
   </div>
 );
 
+/** Hover the button, then move the pointer onto the tooltip: it stays open. Leave the tooltip and it closes 150ms later. */
 export const Interactive: StoryFn<typeof meta> = () => (
-  <TooltipRoot data-testid='tooltip' interactive>
-    <TooltipTrigger className={triggerClass}>Hover me</TooltipTrigger>
+  <TooltipRoot data-testid='tooltip' interactive positioning={positioning}>
+    <TooltipTrigger className={trigger}>Hover me</TooltipTrigger>
     <Portal>
       <TooltipPositioner>
-        <TooltipContent className={contentClass}>
+        <TooltipContent className={content}>
           The pointer may move onto this text without closing it.
+        </TooltipContent>
+      </TooltipPositioner>
+    </Portal>
+  </TooltipRoot>
+);
+
+/** Hover Add instance: the tooltip names the action and its shortcut. */
+export const WithKbd: StoryFn<typeof meta> = () => (
+  <TooltipRoot data-testid='tooltip' positioning={positioning}>
+    <TooltipTrigger className={trigger}>Add instance</TooltipTrigger>
+    <Portal>
+      <TooltipPositioner>
+        <TooltipContent className={contentWithKbd}>
+          Add instance{' '}
+          <kbd data-slot='kbd' className={kbd}>
+            ⌘
+          </kbd>
         </TooltipContent>
       </TooltipPositioner>
     </Portal>

@@ -1,0 +1,194 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as RadioGroupStories from './RadioGroup.stories';
+
+<Meta of={RadioGroupStories} />
+
+# RadioGroup
+
+Pick exactly one option from a short list.
+
+Use a RadioGroup when every option should stay visible, like a size or a plan. Each radio is a native `input type="radio"` inside a `label`, so forms and screen readers work as with plain HTML. The group has one tab stop, and the arrows check the radio they reach. The parts bring the keys, focus and ARIA; the DS classes bring the look.
+
+<Example of={RadioGroupStories.RovingAndSelectFollowsFocus} />
+
+## Import
+
+```ts
+import {
+  RadioGroupDescription,
+  RadioGroupItem,
+  RadioGroupItemControl,
+  RadioGroupItemInput,
+  RadioGroupItemText,
+  RadioGroupRoot,
+} from '@wallarm-org/behaviors/react';
+import { cn } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+RadioGroupRoot
+└── RadioGroupItem
+    ├── RadioGroupItemControl
+    ├── RadioGroupItemText
+    ├── RadioGroupDescription (optional)
+    └── RadioGroupItemInput
+```
+
+`RadioGroupItem` is the `label`, and `RadioGroupItemInput` is the real radio inside it. A click anywhere on the item checks it. `RadioGroupItemControl` is the circle you see; it is `aria-hidden`. Hide the input with `sr-only`, not `display: none`, so it still takes focus.
+
+Every part but the root takes its item's `value`, and its `disabled` when the item is disabled. Pass the same ones to all parts of an item. `RadioGroupItemText` names the input and `RadioGroupDescription` describes it. Name the group with `aria-label` or `aria-labelledby`.
+
+## Usage
+
+```tsx
+import {
+  RadioGroupItem,
+  RadioGroupItemControl,
+  RadioGroupItemInput,
+  RadioGroupItemText,
+  RadioGroupRoot,
+} from '@wallarm-org/behaviors/react';
+import { Dot } from '@wallarm-org/design-system/icons';
+import { cn } from '@wallarm-org/design-system/recipes';
+
+const item = cn(
+  'flex items-center gap-x-8 font-sans',
+  'not-data-disabled:cursor-pointer data-disabled:cursor-not-allowed data-disabled:opacity-50',
+);
+const control = cn(
+  'group flex items-center justify-center self-start my-2 size-16 rounded-full shadow-xs overlay',
+  '[&_svg]:icon-md [&_svg]:text-icon-primary-alt [&_svg]:stroke-6',
+  'bg-bg-surface-3 border border-border-primary data-focus-visible:ring-3',
+  '[&[data-state=unchecked][data-hover]]:bg-states-primary-hover',
+  '[&[data-state=unchecked][data-focus-visible]]:ring-focus-primary',
+  'data-[state=checked]:bg-bg-fill-brand data-[state=checked]:border-bg-fill-brand',
+  '[&[data-state=checked][data-focus-visible]]:ring-focus-brand',
+);
+const label = 'text-sm font-normal text-text-primary';
+const PLANS = ['Free', 'Pro'];
+
+export const Plan = () => (
+  <RadioGroupRoot aria-label='Plan' name='plan' defaultValue='Free' data-testid='plan' className='flex flex-col gap-8'>
+    {PLANS.map(plan => (
+      <RadioGroupItem key={plan} value={plan} className={item}>
+        <RadioGroupItemControl value={plan} className={control}>
+          <Dot className='group-not-data-[state=checked]:hidden' />
+        </RadioGroupItemControl>
+        <RadioGroupItemText value={plan} className={label}>{plan}</RadioGroupItemText>
+        <RadioGroupItemInput value={plan} className='sr-only' />
+      </RadioGroupItem>
+    ))}
+  </RadioGroupRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `plan--item`, `plan--item-control`, `plan--item-text`, `plan--description`, `plan--item-input`.
+
+## Styling
+
+The parts render no styles, and the DS Radio has no recipe yet. The examples use the DS Radio's own classes:
+
+- On `RadioGroupItem`: `gap-x-8` and a pointer cursor. With a description, lay the item out as a two-column grid (`grid-cols-[16px_auto]`) and put the description in the second column, as `In a form` does.
+- On `RadioGroupItemControl`: the 16px circle with a border, the brand fill when checked, hover, press and the focus ring. It reads `data-state` (`checked` or `unchecked`), `data-hover`, `data-active` and `data-focus-visible`, which the control writes.
+- A `Dot` icon inside the control. Show it only while checked, with `group-not-data-[state=checked]:hidden`. Or read the value with `useRadioGroupState(state => state.value)` inside the root and render it for the checked item.
+- `text-sm text-text-primary` on `RadioGroupItemText` and `text-sm text-text-secondary` on `RadioGroupDescription`.
+
+A disabled item gets `data-disabled` on the item, control and text; the examples dim it with `data-disabled:opacity-50`. The item parts also write `data-invalid`, `data-readonly` and `data-orientation`. The [Parts](#radiogroup-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `ps-*`.
+
+## Build your own
+
+The parts are `createParts(radioGroup, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { radioGroup } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Choices,
+  Item: Choice,
+  ItemControl: ChoiceDot,
+  ItemText: ChoiceLabel,
+  Description: ChoiceHint,
+  ItemInput: ChoiceInput,
+} = createParts(radioGroup, {
+  root: 'div',
+  item: 'label',
+  'item-control': { as: 'span', slot: 'choice-dot' },
+  'item-text': 'span',
+  description: 'p',
+  'item-input': 'input',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `choice-dot`. Keep the item a `label` and the input an `input`: the label passes its clicks to the input. To ship a styled component, wrap each part in one file that merges its classes first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Disabled item
+
+Add `disabled` to every part of the item. Its input is natively disabled, so it can't take focus: the arrows skip it and a click does nothing. If the checked radio is disabled, the first enabled radio takes the tab stop.
+
+<Example of={RadioGroupStories.DisabledItem} />
+
+## Disabled group
+
+Set `disabled` on the root to disable every radio. The group has no tab stop, and the root gets `aria-disabled` and `data-disabled`.
+
+<Example of={RadioGroupStories.DisabledGroup} />
+
+## Horizontal
+
+Set `orientation='horizontal'` and lay the items out in a row. It sets `aria-orientation` and `data-orientation`. The arrows work on both axes either way, as on native radios.
+
+<Example of={RadioGroupStories.Horizontal} />
+
+## In a form
+
+Set `name` to submit the checked radio as `name=value`; without one, the radios share a generated name. `required` is the native one, so the browser stops the submit until a radio is checked. A form reset brings back the first render's value, and tells a controlled parent with the reason `reset`. `form` sets every input's `form` attribute.
+
+<Example of={RadioGroupStories.InAForm} />
+
+## Controlled
+
+Pass `value` and `onValueChange(value, details)` to own the checked radio, as the first example does. `onValueChange` runs before the change. If you don't store the new value, the old one stays checked. Call `details.cancel()` to keep the value of an uncontrolled group.
+
+`value={null}` checks none, and the first enabled radio takes Tab. A value that names no radio also checks none.
+
+## Read-only and invalid
+
+`readOnly` disables every input, so a click or an arrow changes nothing. It writes `aria-readonly` on the root and `data-readonly` on the item parts. `invalid` sets `aria-invalid` on the inputs and `data-invalid` on the root and the item parts.
+
+## Item tab stops
+
+Set `itemTabStops` to make every enabled item its own tab stop, as a segmented control does. The inputs leave the Tab order. Space or Enter on an item checks it and moves focus to its input, where the arrows work as usual. Arrows on the item itself do nothing.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves into the group, to the checked radio (the first enabled radio when none is checked). The next Tab leaves the group.'],
+    ['Down Arrow / Right Arrow', 'Focuses and checks the next enabled radio. Right Arrow goes to the previous one in right-to-left pages.'],
+    ['Up Arrow / Left Arrow', 'Focuses and checks the previous enabled radio. Left Arrow goes to the next one in right-to-left pages.'],
+    ['Space', 'Checks the focused radio.'],
+    ['Home / End', 'Do nothing, as on native radios.'],
+  ]}
+/>
+
+The arrows wrap at the ends, on both axes, whatever the `orientation`. With `itemTabStops`, Tab moves through the items, and Space or Enter on an item checks it.
+
+## Accessibility
+
+RadioGroup follows the [WAI-ARIA radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/). `RadioGroupRoot` is a `radiogroup` with `aria-orientation`, and `aria-disabled`, `aria-required` or `aria-readonly` when set. Each radio is a native `input type="radio"`. It is labelled by its `RadioGroupItemText` and described by its `RadioGroupDescription` when they are mounted. Ids are generated; set them through the root's `ids` prop, never an `id` on a part.
+
+Name the group with `aria-label` or `aria-labelledby`.
+
+## Agent
+
+<PrimitiveAgent name='radioGroup' />
+
+An agent checks a radio by its value or its label with `setValue`. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `item-press`, so `details.cancel()` refuses it too. A value that is not one of the items is refused.
+
+## API reference
+
+<PrimitiveApi name='radioGroup' />

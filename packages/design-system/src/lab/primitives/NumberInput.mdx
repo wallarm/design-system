@@ -1,0 +1,177 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as NumberInputStories from './NumberInput.stories';
+
+<Meta of={NumberInputStories} />
+
+# NumberInput
+
+Type a number or step it up and down, within a range.
+
+Use NumberInput when a person nudges a count, like retries or a quantity, more than they type one. Use a plain input when the number is data, like a port or an ID. Typing that can't make a number never gets in. The parts bring the keys, focus and ARIA; the DS classes bring the look.
+
+<Example of={NumberInputStories.Basic} />
+
+## Import
+
+```ts
+import {
+  NumberInputControl,
+  NumberInputDecrementTrigger,
+  NumberInputIncrementTrigger,
+  NumberInputInput,
+  NumberInputRoot,
+} from '@wallarm-org/behaviors/react';
+import {
+  numberInputFieldRecipe,
+  numberInputRecipe,
+  numberInputTriggerRecipe,
+} from '@wallarm-org/design-system/recipes';
+import { ChevronDown, ChevronUp } from '@wallarm-org/design-system/icons';
+```
+
+## Composition
+
+```text
+NumberInputRoot
+├── NumberInputInput
+└── NumberInputControl
+    ├── NumberInputIncrementTrigger
+    └── NumberInputDecrementTrigger
+```
+
+The options go on `NumberInputRoot`. Name `NumberInputInput` with a `<label>` or `aria-label`. The steppers already have names, `increment value` and `decrease value`; rename them with `translations`. The value is a number, or `null` when the field is empty.
+
+## Usage
+
+```tsx
+import {
+  NumberInputControl,
+  NumberInputDecrementTrigger,
+  NumberInputIncrementTrigger,
+  NumberInputInput,
+  NumberInputRoot,
+} from '@wallarm-org/behaviors/react';
+import {
+  numberInputFieldRecipe,
+  numberInputRecipe,
+  numberInputTriggerRecipe,
+} from '@wallarm-org/design-system/recipes';
+import { ChevronDown, ChevronUp } from '@wallarm-org/design-system/icons';
+
+const root = numberInputRecipe({ size: 'default' });
+const input = numberInputFieldRecipe({ size: 'default' });
+// Not `numberInputControlRecipe`: its `border-l` doesn't flip in right-to-left pages.
+const control =
+  'flex flex-col justify-center border-s border-border-primary bg-states-primary-default-alt px-4 py-2 [&_svg]:icon-sm [&_svg]:text-icon-secondary';
+const stepper = numberInputTriggerRecipe({ size: 'default' });
+
+export const Retries = () => (
+  <NumberInputRoot defaultValue={3} min={0} max={10} data-testid='retries' className={root}>
+    <NumberInputInput aria-label='Retries' className={input} />
+    <NumberInputControl className={control}>
+      <NumberInputIncrementTrigger className={stepper}><ChevronUp /></NumberInputIncrementTrigger>
+      <NumberInputDecrementTrigger className={stepper}><ChevronDown /></NumberInputDecrementTrigger>
+    </NumberInputControl>
+  </NumberInputRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `retries--input`, `retries--control`, `retries--increment-trigger`, `retries--decrement-trigger`.
+
+## Styling
+
+The parts render no styles. The stories use the DS NumberInput recipes, each with a `size` (`default`, `medium`, `small`, `inline-edit`):
+
+- `NumberInputRoot`: `numberInputRecipe`, the box, border and background. It writes `data-focus` while the input has focus, `data-invalid` and `data-disabled`, so the ring, the red border and the faded look go here.
+- `NumberInputInput`: `numberInputFieldRecipe`, a borderless, transparent text field that fills the box.
+- `NumberInputControl`: the stepper column, with a start border and the muted background. `numberInputControlRecipe` has these with a physical `border-l`; the stories write `border-s` instead.
+- The triggers: `numberInputTriggerRecipe`, small square buttons with a hover background, holding a `ChevronUp` and `ChevronDown` icon. A trigger at a bound gets the native `disabled` and `data-disabled`.
+
+`data-invalid` is on when the value is out of range, unless you set `invalid`. The [Parts](#numberinput-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. Use `border-s` for the stepper column, so it flips in right-to-left pages.
+
+## Build your own
+
+The parts are `createParts(numberInput, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { numberInput } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Counter,
+  Control: CounterSteppers,
+  Input: CounterField,
+  IncrementTrigger: CounterPlus,
+  DecrementTrigger: CounterMinus,
+} = createParts(numberInput, {
+  root: 'div',
+  control: 'div',
+  input: 'input',
+  'increment-trigger': { as: 'button', slot: 'plus' },
+  'decrement-trigger': { as: 'button', slot: 'minus' },
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `plus` and `minus`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that merges its classes first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Format
+
+Pass `formatOptions`, the options of `Intl.NumberFormat`, and a `locale` (`en-US` by default). Typing keeps the raw text. Enter and blur format it. A percent format steps by 0.01 unless you set `step`. Here the value is controlled: `onValueChange` gets the number, and the line below the field shows it.
+
+<Example of={NumberInputStories.Currency} />
+
+## Wheel and overflow
+
+`allowMouseWheel` lets the wheel step while the input has focus. `allowOverflow` lets steps and blur leave the range, and keeps both steppers on. An out-of-range value is invalid. `onValueInvalid` reports a key, stepper, wheel, `setValue` or unclamped blur that leaves the range, with the reason `range-overflow` or `range-underflow`; typing doesn't.
+
+<Example of={NumberInputStories.WheelAndOverflow} />
+
+## Disabled
+
+`disabled` disables the input and both steppers. A disabled `<fieldset>` around it does the same. `readOnly` keeps the input focusable, but no key, wheel or stepper changes the value.
+
+<Example of={NumberInputStories.Disabled} />
+
+## Steppers
+
+A stepper press steps once by `step`. Held, it repeats after 300 ms, every 50 ms, until release, until the pointer leaves, or until a bound turns the stepper off. Set `spinOnPress={false}` to step once per press. A mouse press focuses the input first; set `focusInputOnChange={false}` to leave focus where it is. A touch press doesn't focus the input, so no soft keyboard opens. The steppers are not Tab stops.
+
+## Commit and clamp
+
+Enter formats the text and calls `onValueCommit`. Blur does the same, and also clamps an out-of-range value to `min` or `max`. Set `clampValueOnBlur={false}` to keep it; it is already off with `allowOverflow`. Text that isn't a number goes back to the last value that was. The caret keeps its place across a reformat.
+
+## Forms
+
+`name` is what a form submits the input as, and `form` names a form the input sits outside of. A form reset brings back the first value. `required` goes on the input.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves to the input. The steppers are skipped.'],
+    ['Up Arrow / Down Arrow', 'Steps up or down by `step`, and clamps at `min` and `max` unless `allowOverflow`.'],
+    ['Shift + Up Arrow / Down Arrow', 'Steps by `largeStep`, 10 steps by default.'],
+    ['Alt + Up Arrow / Down Arrow', 'Steps by `smallStep`, a tenth of a step by default.'],
+    ['Home / End', 'Sets the value to `min` or `max`.'],
+    ['Enter', 'Formats the text and commits the value.'],
+  ]}
+/>
+
+Page Up and Page Down do nothing special. An empty field steps from 0. In a read-only field, no key changes the value. The keys are the same in right-to-left pages.
+
+## Accessibility
+
+NumberInput follows the [WAI-ARIA spinbutton pattern](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/). `NumberInputInput` is a text input with the role `spinbutton`, `aria-roledescription="numberfield"`, `aria-valuemin`, `aria-valuemax`, and `aria-valuenow` (dropped while the field is empty). It writes `aria-invalid` when the value is invalid. `NumberInputControl` is a `group`. Each trigger is a button with `tabindex="-1"`, an `aria-label` and `aria-controls` pointing at the input. Ids are generated; set them through the root's `ids` prop, never an `id` on a part.
+
+Name the input with a `<label>` or `aria-label`. A keyboard or screen reader click on a stepper steps once.
+
+## Agent
+
+<PrimitiveAgent name='numberInput' />
+
+An agent sets the value with `setValue`, a number or a text. It is clamped unless `allowOverflow`, and formatted. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too.
+
+## API reference
+
+<PrimitiveApi name='numberInput' />

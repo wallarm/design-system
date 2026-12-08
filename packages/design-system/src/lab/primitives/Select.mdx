@@ -43,6 +43,7 @@ import {
 SelectRoot
 ├── SelectTrigger
 │   └── SelectValueText
+├── SelectClearTrigger
 ├── SelectHiddenSelect
 └── Portal
     └── SelectPositioner
@@ -53,7 +54,6 @@ SelectRoot
             ├── SelectItem
             │   ├── SelectItemText
             │   └── SelectItemIndicator
-            ├── SelectClearTrigger
             ├── SelectCancelTrigger
             └── SelectApplyTrigger
 ```
@@ -147,7 +147,7 @@ The trigger writes `data-state`, `data-placeholder-shown`, `data-disabled` and `
 
 The DS Select opens under the trigger's start edge, 4px away: pass `positioning={{ placement: 'bottom-start', gutter: 4 }}`. The default is `bottom`, 8px away.
 
-The footer under the list and the nested level panels have no recipe yet. The Apply and Nested stories copy the token classes of the DS `SelectFooter` and `FilterCascade`.
+The Apply story's footer is `selectFooterRecipe({ variant: 'default' })`. The Nested story makes the content a bare row with `cascadePositionerClasses` after `menuPanelClasses`, and adds `cascadeItemClasses` to each row. Each level copies `cascadePanelClasses` with a logical `-ms-4`, since the DS overlap uses `-ml-4`.
 
 ## Build your own
 
@@ -182,7 +182,7 @@ export const {
 });
 ```
 
-Name an element for every slot; `root: null` renders none, as the published root does. `{ as, slot }` also changes the part's `data-slot`, here to `picker-button`. Each part keeps the keys, ARIA and state attributes of its slot and finds the nearest select root, so these parts work inside a `SelectRoot`. `SelectRoot`, `SelectContent`, `SelectItem`, `SelectItemText`, `SelectItemIndicator`, `SelectValueText`, `SelectHiddenSelect`, `SelectLevel` and the groups add context on top of their slots: the item an indicator belongs to, the value's labels, the form options and the group labels. Use those from `@wallarm-org/behaviors/react`, and wrap them to rename them. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+Name an element for every slot; `root: null` renders none, as the published root does. `{ as, slot }` also changes the part's `data-slot`, here to `picker-button`. Each part keeps the keys, ARIA and state attributes of its slot and finds the nearest select root, so these parts work inside a `SelectRoot`. `SelectContent`, `SelectItem`, `SelectItemText`, `SelectItemIndicator`, `SelectValueText`, `SelectHiddenSelect`, `SelectLevel` and the groups add context on top of their slots: the item an indicator belongs to, the value's labels, the form options and the group labels. Use those from `@wallarm-org/behaviors/react`, and wrap them to rename them. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
 
 ## Multiple and Apply
 
@@ -206,7 +206,7 @@ Wrap items in a `SelectItemGroup` with a `SelectItemGroupLabel`. The group is a 
 
 ## Clear
 
-`SelectClearTrigger` clears the value and moves focus to the trigger.
+Put `SelectClearTrigger` next to the trigger, not inside it: a button can't hold a button. It is named "Clear value" and is `hidden` while there is no value. A press clears the value with the reason `clear-press` and moves focus to the trigger. A read-only select ignores it.
 
 ## Forms
 

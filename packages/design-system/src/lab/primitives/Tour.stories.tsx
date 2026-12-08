@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import type { TourOpenChange, TourStepConfig } from '@wallarm-org/behaviors';
+import type { TourEffectArgs, TourOpenChange, TourStepConfig } from '@wallarm-org/behaviors';
 import {
   Portal,
   TourAction,
@@ -14,76 +14,148 @@ import {
   TourSpotlight,
   TourTitle,
 } from '@wallarm-org/behaviors/react';
+import { X } from '../../icons';
+import {
+  backdropClasses,
+  buttonBaseRecipe,
+  buttonRecipe,
+  cn,
+  tourBodyRecipe,
+  tourContentRecipe,
+  tourFooterRecipe,
+  tourPositionerRecipe,
+  tourProgressRecipe,
+  tourSpotlightRecipe,
+} from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/Tour',
   component: TourRoot,
-  parameters: {
-    layout: 'centered',
-    docs: {
-      description: {
-        component:
-          'Unstyled Tour primitive on the behaviors kernel. A dialog step centers its content; a tooltip step places it next to its target, rings the target with the spotlight and cuts a hole in the backdrop, so presses in the hole reach the target. While a step shows, Tab cycles the content and the target, Escape and a backdrop press close the tour, ArrowRight / ArrowLeft in the content move between steps, and focus returns to what was focused at start. `Root` renders no element; the other parts go in a `Portal`. `onOpenChange(open, details)` reports `details.status`. Utility classes are only for readability.',
-      },
-    },
-  },
+  parameters: { layout: 'centered' },
 } satisfies Meta<typeof TourRoot>;
 
 export default meta;
 
-const buttonClass =
-  'rounded-8 border border-border-primary px-12 py-6 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary';
-const closeClass =
-  'absolute top-8 right-8 rounded-8 px-8 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary';
-const backdropClass = 'z-40 bg-component-dialog-overlay';
-const spotlightClass = 'z-50 border-2 border-border-strong-brand';
-const positionerClass =
-  'z-50 data-[type=dialog]:fixed data-[type=dialog]:inset-0 data-[type=dialog]:flex data-[type=dialog]:items-center data-[type=dialog]:justify-center';
-const contentClass =
-  'relative z-50 flex w-320 flex-col gap-8 rounded-8 border border-border-primary bg-bg-surface-2 p-16 shadow-md focus-visible:outline-none';
+// The DS Tour look, from the tour, backdrop and button recipes. The tooltip body keeps its own
+// classes: the DS one uses physical `pl`/`pr`, and these are logical sides. A dialog step is a 400px surface card; a tooltip step is the dark tooltip
+// surface with small `neutral-alt` buttons, as in the DS.
+// The DS z-50 as the overlay layer formula, so the tour sits above the backdrop and a lab drawer.
+const layer =
+  'z-[calc(var(--drawer-positioner-z-index)+(var(--layer-index,0)*var(--drawer-level-ratio)))]';
+const spotlight = cn(tourSpotlightRecipe(), 'motion-reduce:animate-none', layer);
+const target = cn(
+  buttonBaseRecipe({ size: 'large', fullWidth: false }),
+  buttonRecipe({ variant: 'outline', color: 'neutral' }),
+);
+const status = 'min-h-20 text-sm text-text-secondary';
+const title = 'font-sans-display text-lg font-medium';
+const description = 'font-sans-display text-sm';
 
-const byId = (id: string) => () => document.getElementById(id);
-
-const steps: TourStepConfig[] = [
-  { id: 'welcome', type: 'dialog' },
-  { id: 'search', target: byId('tour-search') },
-  { id: 'save', target: byId('tour-save'), positioning: { placement: 'top' } },
-  { id: 'done', type: 'dialog' },
-];
+const look = {
+  dialog: {
+    positioner: cn(tourPositionerRecipe({ type: 'dialog' }), layer),
+    content: cn(tourContentRecipe({ type: 'dialog' }), layer),
+    body: tourBodyRecipe({ type: 'dialog' }),
+    footer: tourFooterRecipe({ type: 'dialog', alignment: 'between' }),
+    progress: tourProgressRecipe({ type: 'dialog' }),
+    close: cn(
+      buttonBaseRecipe({ size: 'small', iconOnly: true, fullWidth: false }),
+      buttonRecipe({ variant: 'ghost', color: 'neutral' }),
+      'absolute end-16 top-14',
+    ),
+    secondary: cn(
+      buttonBaseRecipe({ size: 'large', fullWidth: false }),
+      buttonRecipe({ variant: 'ghost', color: 'neutral' }),
+    ),
+    primary: cn(
+      buttonBaseRecipe({ size: 'large', fullWidth: false }),
+      buttonRecipe({ variant: 'primary', color: 'brand' }),
+    ),
+  },
+  tooltip: {
+    positioner: cn(tourPositionerRecipe({ type: 'tooltip' }), layer),
+    content: cn(tourContentRecipe({ type: 'tooltip' }), layer),
+    body: 'flex flex-col gap-2 py-12 ps-16 pe-48 outline-none',
+    footer: cn(tourFooterRecipe({ type: 'tooltip', alignment: 'between' }), 'gap-16'),
+    progress: tourProgressRecipe({ type: 'tooltip' }),
+    close: cn(
+      buttonBaseRecipe({ size: 'small', iconOnly: true, fullWidth: false }),
+      buttonRecipe({ variant: 'ghost', color: 'neutral-alt' }),
+      'absolute end-16 top-14',
+    ),
+    secondary: cn(
+      buttonBaseRecipe({ size: 'small', fullWidth: false }),
+      buttonRecipe({ variant: 'ghost', color: 'neutral-alt' }),
+    ),
+    primary: cn(
+      buttonBaseRecipe({ size: 'small', fullWidth: false }),
+      buttonRecipe({ variant: 'primary', color: 'brand' }),
+    ),
+  },
+};
 
 const copy: Record<string, [string, string]> = {
   welcome: ['Welcome', 'A short tour of this page.'],
   search: ['Search', 'Find rules by name.'],
   save: ['Save', 'Saves the changes.'],
   done: ['Done', 'That is all.'],
+  press: ['Press Search', 'Press the button in the ring to go on.'],
 };
 
+/** Shows the step at once, and moves on when the person presses the target. */
+function nextOnTargetPress({ show, next, target }: TourEffectArgs) {
+  show();
+  const el = target?.();
+  el?.addEventListener('click', next);
+  return () => el?.removeEventListener('click', next);
+}
+
+/**
+ * Press Start tour: a dialog step opens with focus inside. Press Start or Right Arrow: the ring
+ * moves to Search and the card points at it. Escape or a press on the dimmed page closes the tour,
+ * and the line under the buttons shows why: `dismissed`, `skipped` or, after Finish, `completed`.
+ */
 export const Basic: StoryFn<typeof meta> = () => {
+  const searchRef = useRef<HTMLButtonElement>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<string | null>(null);
-  const [status, setStatus] = useState('');
-  const [title, description] = copy[step ?? ''] ?? ['', ''];
+  const [closed, setClosed] = useState('');
+  const steps: TourStepConfig[] = [
+    { id: 'welcome', type: 'dialog' },
+    { id: 'search', target: () => searchRef.current },
+    { id: 'save', target: () => saveRef.current, positioning: { placement: 'top' } },
+    { id: 'done', type: 'dialog' },
+  ];
+  const index = steps.findIndex(config => config.id === step);
+  const ui = look[steps[index]?.target ? 'tooltip' : 'dialog'];
+  const [heading, text] = copy[step ?? ''] ?? ['', ''];
+  // A reopen starts over: a null step makes the tour start at the first one.
   function start() {
+    setStep(null);
     setOpen(true);
+    setClosed('');
   }
   function handleOpenChange(next: boolean, details: TourOpenChange) {
     setOpen(next);
-    setStatus(details.status);
+    if (!next) setClosed(details.status);
   }
   return (
     <div className='flex flex-col items-center gap-16'>
       <div className='flex gap-8'>
-        <button type='button' className={buttonClass} onClick={start}>
+        <button type='button' className={target} onClick={start}>
           Start tour
         </button>
-        <button type='button' id='tour-search' className={buttonClass}>
+        <button type='button' ref={searchRef} className={target}>
           Search
         </button>
-        <button type='button' id='tour-save' className={buttonClass}>
+        <button type='button' ref={saveRef} className={target}>
           Save
         </button>
       </div>
-      <output data-testid='tour-status'>{status}</output>
+      <output data-testid='tour-status' className={status}>
+        {closed}
+      </output>
       <TourRoot
         data-testid='tour'
         steps={steps}
@@ -93,30 +165,108 @@ export const Basic: StoryFn<typeof meta> = () => {
         onStepChange={setStep}
       >
         <Portal>
-          <TourBackdrop className={backdropClass} />
-          <TourSpotlight className={spotlightClass} />
-          <TourPositioner className={positionerClass}>
-            <TourContent className={contentClass}>
-              <TourTitle>{title}</TourTitle>
-              <TourDescription>{description}</TourDescription>
-              <div className='flex items-center justify-between gap-8'>
-                <TourProgress />
-                <div className='flex gap-8'>
-                  <TourAction className={buttonClass} action='previous'>
-                    Back
-                  </TourAction>
-                  {step === 'done' ? (
-                    <TourAction className={buttonClass} action='dismiss'>
+          <TourBackdrop className={backdropClasses} />
+          <TourSpotlight className={spotlight} />
+          <TourPositioner className={ui.positioner}>
+            <TourContent className={ui.content}>
+              <div className={ui.body}>
+                <TourTitle className={title}>{heading}</TourTitle>
+                <TourDescription className={description}>{text}</TourDescription>
+              </div>
+              <div className={ui.footer}>
+                <TourProgress className={ui.progress} />
+                <div className='flex items-center gap-8'>
+                  {index === 0 ? (
+                    <TourAction action='skip' className={ui.secondary}>
+                      Skip
+                    </TourAction>
+                  ) : (
+                    <TourAction action='previous' className={ui.secondary}>
+                      Back
+                    </TourAction>
+                  )}
+                  {index === steps.length - 1 ? (
+                    <TourAction action='dismiss' className={ui.primary}>
                       Finish
                     </TourAction>
                   ) : (
-                    <TourAction className={buttonClass} action='next'>
-                      Next
+                    <TourAction action='next' className={ui.primary}>
+                      {index === 0 ? 'Start' : 'Next'}
                     </TourAction>
                   )}
                 </div>
               </div>
-              <TourClose className={closeClass}>×</TourClose>
+              <TourClose className={ui.close}>
+                <X />
+              </TourClose>
+            </TourContent>
+          </TourPositioner>
+        </Portal>
+      </TourRoot>
+    </div>
+  );
+};
+
+/**
+ * Press Start tour, then press Search inside the ring: the click reaches the button through the
+ * hole in the backdrop, and the step's effect moves the tour on. That step has no Next button.
+ */
+export const WaitForPress: StoryFn<typeof meta> = () => {
+  const searchRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [step, setStep] = useState<string | null>(null);
+  const steps: TourStepConfig[] = [
+    { id: 'press', target: () => searchRef.current, effect: nextOnTargetPress },
+    { id: 'done', type: 'dialog' },
+  ];
+  const index = steps.findIndex(config => config.id === step);
+  const ui = look[steps[index]?.target ? 'tooltip' : 'dialog'];
+  const [heading, text] = copy[step ?? ''] ?? ['', ''];
+  function start() {
+    setStep(null);
+    setOpen(true);
+  }
+  return (
+    <div className='flex gap-8'>
+      <button type='button' className={target} onClick={start}>
+        Start tour
+      </button>
+      <button type='button' ref={searchRef} className={target}>
+        Search
+      </button>
+      <TourRoot
+        data-testid='tour-wait'
+        steps={steps}
+        open={open}
+        onOpenChange={setOpen}
+        step={step}
+        onStepChange={setStep}
+      >
+        <Portal>
+          <TourBackdrop className={backdropClasses} />
+          <TourSpotlight className={spotlight} />
+          <TourPositioner className={ui.positioner}>
+            <TourContent className={ui.content}>
+              <div className={ui.body}>
+                <TourTitle className={title}>{heading}</TourTitle>
+                <TourDescription className={description}>{text}</TourDescription>
+              </div>
+              <div className={ui.footer}>
+                <TourProgress className={ui.progress} />
+                {index === steps.length - 1 && (
+                  <div className='flex items-center gap-8'>
+                    <TourAction action='previous' className={ui.secondary}>
+                      Back
+                    </TourAction>
+                    <TourAction action='dismiss' className={ui.primary}>
+                      Finish
+                    </TourAction>
+                  </div>
+                )}
+              </div>
+              <TourClose className={ui.close}>
+                <X />
+              </TourClose>
             </TourContent>
           </TourPositioner>
         </Portal>

@@ -8,91 +8,142 @@ import {
   RadioGroupItemText,
   RadioGroupRoot,
 } from '@wallarm-org/behaviors/react';
+import { Dot } from '../../icons';
+import { buttonBaseRecipe, buttonRecipe, cn } from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/RadioGroup',
   component: RadioGroupRoot,
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'Unstyled RadioGroup primitive on the behaviors kernel (APG `radio-group`): native `input type="radio"`s inside `label`s, one tab stop (the checked radio, else the first enabled one), arrows on both axes move focus, check the radio they reach and wrap; Space checks the focused one; Home and End do nothing, as on native radios. With `itemTabStops` every item (the label) is a tab stop instead, and Space or Enter on it checks it and focuses its radio (Ark SegmentGroup, used by the lab SegmentedControl). Forms get `name=value` of the checked radio and `form.reset()` brings the default back. Every part but `RadioGroupRoot` takes its item\'s `value` (and `disabled`). The control (`aria-hidden`) carries `data-state`, `data-hover`, `data-active` and `data-focus-visible`. Utility classes are only for readability.',
-      },
-    },
-  },
 } satisfies Meta<typeof RadioGroupRoot>;
 
 export default meta;
 
-const itemClass = 'flex items-center gap-8 data-disabled:opacity-50';
-const controlClass =
-  'size-16 rounded-full border border-border-primary data-[state=checked]:border-4 data-[state=checked]:border-bg-fill-brand data-hover:border-border-brand data-focus-visible:ring-3 data-focus-visible:ring-focus-primary';
+// The DS Radio look (components/Radio), which has no recipe yet: its item, indicator, label and
+// description classes, keyed on the parts' `data-slot` and state attributes. The control draws the
+// circle from `data-state`, `data-hover`, `data-active` and `data-focus-visible`; the dot shows
+// only while it is checked.
+const item = cn(
+  'items-center gap-x-8 font-sans',
+  'not-has-[[data-slot=radio-group-description]]:flex',
+  'has-[[data-slot=radio-group-description]]:grid has-[[data-slot=radio-group-description]]:grid-cols-[16px_auto]',
+  'not-data-disabled:cursor-pointer data-disabled:cursor-not-allowed data-disabled:opacity-50',
+);
+const control = cn(
+  'group flex items-center justify-center self-start my-2 size-16',
+  'rounded-full shadow-xs overlay transition-all data-focus-visible:ring-3',
+  '[&_svg]:icon-md [&_svg]:text-icon-primary-alt [&_svg]:shrink-0 [&_svg]:pointer-events-none [&_svg]:stroke-6',
+  'bg-bg-surface-3 border border-border-primary',
+  '[&[data-state=unchecked][data-hover]:not([data-active])]:bg-states-primary-hover',
+  '[&[data-state=unchecked][data-active]]:bg-states-primary-pressed',
+  '[&[data-state=unchecked][data-focus-visible]]:ring-focus-primary',
+  'data-[state=checked]:bg-bg-fill-brand data-[state=checked]:border-bg-fill-brand',
+  '[&[data-state=checked][data-hover]:not([data-active])]:overlay-states-on-fill-hover',
+  '[&[data-state=checked][data-active]]:overlay-states-on-fill-hover',
+  '[&[data-state=checked][data-focus-visible]]:overlay-states-on-fill-hover',
+  '[&[data-state=checked][data-focus-visible]]:ring-focus-brand',
+);
+const dot = 'group-not-data-[state=checked]:hidden';
+const label = 'flex gap-4 text-sm font-normal text-text-primary';
+const description = 'col-start-2 text-sm font-normal text-text-secondary';
+const column = 'flex flex-col gap-8';
+const submitButton = cn(
+  buttonBaseRecipe({ size: 'medium', fullWidth: false }),
+  buttonRecipe({ variant: 'primary', color: 'brand' }),
+);
+const resetButton = cn(
+  buttonBaseRecipe({ size: 'medium', fullWidth: false }),
+  buttonRecipe({ variant: 'outline', color: 'neutral' }),
+);
+const note = 'text-sm text-text-secondary';
 
-const SIZES = ['small', 'medium', 'large'];
+const SIZES = [
+  { value: 'small', label: 'Small' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'large', label: 'Large' },
+];
 
+/** Tab to Medium and press Down Arrow: Large is checked and the value below reads "large". Press Down Arrow again: it wraps to Small. Left and Right Arrow move too. */
 export const RovingAndSelectFollowsFocus: StoryFn<typeof meta> = () => {
   const [value, setValue] = useState<string | null>('medium');
   const handleValueChange = (next: string | null) => setValue(next);
   return (
-    <div className='flex flex-col gap-8'>
+    <div className={column}>
       <RadioGroupRoot
         aria-label='Size'
         value={value}
         onValueChange={handleValueChange}
         data-testid='radio-group'
-        className='flex flex-col gap-8'
+        className={column}
       >
         {SIZES.map(size => (
-          <RadioGroupItem key={size} value={size} className={itemClass}>
-            <RadioGroupItemControl value={size} className={controlClass} />
-            <RadioGroupItemText value={size}>{size}</RadioGroupItemText>
-            <RadioGroupItemInput value={size} className='sr-only' />
+          <RadioGroupItem key={size.value} value={size.value} className={item}>
+            <RadioGroupItemControl value={size.value} className={control}>
+              <Dot className={dot} />
+            </RadioGroupItemControl>
+            <RadioGroupItemText value={size.value} className={label}>
+              {size.label}
+            </RadioGroupItemText>
+            <RadioGroupItemInput value={size.value} className='sr-only' />
           </RadioGroupItem>
         ))}
       </RadioGroupRoot>
-      <output data-testid='value'>{JSON.stringify(value)}</output>
+      <output data-testid='value' className={note}>
+        {JSON.stringify(value)}
+      </output>
     </div>
   );
 };
 
+/** Tab to Small and press Down Arrow: Large is checked, because the arrows skip the disabled Medium. A click on Medium does nothing. */
 export const DisabledItem: StoryFn<typeof meta> = () => (
   <RadioGroupRoot
     aria-label='Size'
     defaultValue='small'
     data-testid='radio-group'
-    className='flex flex-col gap-8'
+    className={column}
   >
-    {SIZES.map(size => (
-      <RadioGroupItem key={size} value={size} disabled={size === 'medium'} className={itemClass}>
-        <RadioGroupItemControl value={size} disabled={size === 'medium'} className={controlClass} />
-        <RadioGroupItemText value={size} disabled={size === 'medium'}>
-          {size}
-          {size === 'medium' && ' (disabled, arrows skip it)'}
-        </RadioGroupItemText>
-        <RadioGroupItemInput value={size} disabled={size === 'medium'} className='sr-only' />
-      </RadioGroupItem>
-    ))}
+    {SIZES.map(size => {
+      const disabled = size.value === 'medium';
+      return (
+        <RadioGroupItem key={size.value} value={size.value} disabled={disabled} className={item}>
+          <RadioGroupItemControl value={size.value} disabled={disabled} className={control}>
+            <Dot className={dot} />
+          </RadioGroupItemControl>
+          <RadioGroupItemText value={size.value} disabled={disabled} className={label}>
+            {size.label}
+            {disabled && ' (disabled, arrows skip it)'}
+          </RadioGroupItemText>
+          <RadioGroupItemInput value={size.value} disabled={disabled} className='sr-only' />
+        </RadioGroupItem>
+      );
+    })}
   </RadioGroupRoot>
 );
 
+/** Press Tab or click an option: nothing happens. `disabled` on the root disables every radio, so the group has no tab stop. */
 export const DisabledGroup: StoryFn<typeof meta> = () => (
   <RadioGroupRoot
     aria-label='Size'
     defaultValue='small'
     disabled
     data-testid='radio-group'
-    className='flex flex-col gap-8'
+    className={column}
   >
     {SIZES.map(size => (
-      <RadioGroupItem key={size} value={size} className={itemClass}>
-        <RadioGroupItemControl value={size} className={controlClass} />
-        <RadioGroupItemText value={size}>{size}</RadioGroupItemText>
-        <RadioGroupItemInput value={size} className='sr-only' />
+      <RadioGroupItem key={size.value} value={size.value} className={item}>
+        <RadioGroupItemControl value={size.value} className={control}>
+          <Dot className={dot} />
+        </RadioGroupItemControl>
+        <RadioGroupItemText value={size.value} className={label}>
+          {size.label}
+        </RadioGroupItemText>
+        <RadioGroupItemInput value={size.value} className='sr-only' />
       </RadioGroupItem>
     ))}
   </RadioGroupRoot>
 );
 
+/** Tab to Small and press Right Arrow: Medium is checked. Down Arrow moves as well: `orientation` sets `aria-orientation`, and the arrows work on both axes either way. */
 export const Horizontal: StoryFn<typeof meta> = () => (
   <RadioGroupRoot
     aria-label='Size'
@@ -102,15 +153,20 @@ export const Horizontal: StoryFn<typeof meta> = () => (
     className='flex gap-16'
   >
     {SIZES.map(size => (
-      <RadioGroupItem key={size} value={size} className={itemClass}>
-        <RadioGroupItemControl value={size} className={controlClass} />
-        <RadioGroupItemText value={size}>{size}</RadioGroupItemText>
-        <RadioGroupItemInput value={size} className='sr-only' />
+      <RadioGroupItem key={size.value} value={size.value} className={item}>
+        <RadioGroupItemControl value={size.value} className={control}>
+          <Dot className={dot} />
+        </RadioGroupItemControl>
+        <RadioGroupItemText value={size.value} className={label}>
+          {size.label}
+        </RadioGroupItemText>
+        <RadioGroupItemInput value={size.value} className='sr-only' />
       </RadioGroupItem>
     ))}
   </RadioGroupRoot>
 );
 
+/** Press Submit: the browser stops it until a size is checked. Check Large and submit: the form sends size=large. Press Reset: no size is checked again. */
 export const InAForm: StoryFn<typeof meta> = () => {
   const [submitted, setSubmitted] = useState('');
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -120,34 +176,40 @@ export const InAForm: StoryFn<typeof meta> = () => {
     );
   };
   return (
-    <form data-testid='form' onSubmit={handleSubmit} className='flex flex-col gap-8 w-320'>
+    <form data-testid='form' onSubmit={handleSubmit} className='flex w-320 flex-col gap-12'>
       <RadioGroupRoot
         aria-label='Size'
         name='size'
         required
         data-testid='radio-group'
-        className='flex flex-col gap-8'
+        className={column}
       >
         {SIZES.map(size => (
-          <RadioGroupItem key={size} value={size} className={itemClass}>
-            <RadioGroupItemControl value={size} className={controlClass} />
-            <RadioGroupItemText value={size}>{size}</RadioGroupItemText>
-            <RadioGroupDescription value={size} className='text-text-secondary'>
-              Sent as size={size} while checked.
+          <RadioGroupItem key={size.value} value={size.value} className={item}>
+            <RadioGroupItemControl value={size.value} className={control}>
+              <Dot className={dot} />
+            </RadioGroupItemControl>
+            <RadioGroupItemText value={size.value} className={label}>
+              {size.label}
+            </RadioGroupItemText>
+            <RadioGroupDescription value={size.value} className={description}>
+              Sent as size={size.value} while checked.
             </RadioGroupDescription>
-            <RadioGroupItemInput value={size} className='sr-only' />
+            <RadioGroupItemInput value={size.value} className='sr-only' />
           </RadioGroupItem>
         ))}
       </RadioGroupRoot>
       <div className='flex gap-8'>
-        <button type='submit' data-testid='submit'>
+        <button type='submit' data-testid='submit' className={submitButton}>
           Submit (required)
         </button>
-        <button type='reset' data-testid='reset'>
+        <button type='reset' data-testid='reset' className={resetButton}>
           Reset
         </button>
       </div>
-      <output data-testid='submitted'>{submitted || 'Not submitted'}</output>
+      <output data-testid='submitted' className={note}>
+        {submitted || 'Not submitted'}
+      </output>
     </form>
   );
 };

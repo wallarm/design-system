@@ -20,11 +20,14 @@ import { Check, ChevronDown, ChevronRight } from '../../icons';
 import {
   buttonBaseRecipe,
   buttonRecipe,
+  cascadeItemClasses,
+  cascadePositionerClasses,
   checkboxClasses,
   cn,
   menuItemIndicatorClasses,
   menuItemRecipe,
   menuPanelClasses,
+  selectFooterRecipe,
 } from '../../recipes';
 
 const meta = {
@@ -58,11 +61,10 @@ const item = cn(
   'data-[state=checked]:bg-states-primary-active',
 );
 const indicator = menuItemIndicatorClasses;
-// Apply mode: the list scrolls, the footer stays (`SelectFooter`'s default variant, no recipe yet).
+// Apply mode: the list scrolls, the footer stays (`SelectFooter`'s default variant).
 const applyContent = cn(content, 'p-0');
 const applyList = 'flex flex-col gap-1 overflow-y-auto p-8';
-const footer =
-  'flex shrink-0 justify-end gap-8 border-t border-border-primary bg-component-outline-button-bg px-16 py-8';
+const footer = cn(selectFooterRecipe({ variant: 'default' }), 'flex justify-end gap-8');
 const cancel = cn(
   buttonBaseRecipe({ size: 'small', fullWidth: false }),
   buttonRecipe({ variant: 'ghost', color: 'neutral' }),
@@ -76,14 +78,12 @@ const checkbox = cn(
   checkboxClasses,
   'my-0 ms-auto self-center group-data-[state=checked]/item:border-none group-data-[state=checked]/item:bg-bg-fill-brand',
 );
-// The DS FilterCascade look (no recipe yet): the content is a bare row, each level a panel.
-const levelsContent = cn(
-  menuPanelClasses,
-  'flex-row items-start overflow-visible rounded-none border-0 bg-transparent p-0 shadow-none',
-);
+// The DS FilterCascade look: the content is a bare row, each level a panel. The panel copies
+// `cascadePanelClasses` with a logical `-ms-4`, since the DS overlap uses `-ml-4`.
+const levelsContent = cn(menuPanelClasses, cascadePositionerClasses, 'flex-row items-start');
 const level =
   'flex w-320 shrink-0 flex-col gap-1 overflow-y-auto rounded-12 border border-border-primary-light bg-bg-surface-2 p-8 shadow-md max-h-[min(400px,var(--available-height))] not-first:-ms-4';
-const levelItem = cn(item, 'items-start gap-4');
+const levelItem = cn(item, cascadeItemClasses);
 const levelIndicator = cn(menuItemIndicatorClasses, 'h-20');
 
 const FRAMEWORKS: PathNode[] = [

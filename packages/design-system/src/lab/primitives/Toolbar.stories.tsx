@@ -6,102 +6,92 @@ import {
   ToolbarRoot,
   ToolbarSeparator,
 } from '@wallarm-org/behaviors/react';
+import { buttonBaseRecipe, buttonRecipe, cn, separatorRecipe } from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/Toolbar',
   component: ToolbarRoot,
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'Unstyled Toolbar primitive on the behaviors kernel (APG toolbar): mixed controls in a `role="toolbar"` with one tab stop, arrows along `orientation`, Home/End, wrapping unless `loop={false}`; Tab back returns to the control focused last. A toggle group with `rovingFocus={false}` and each toggle item wrapped in a `ToolbarItem asChild` joins the toolbar roving with no tab stop of its own. Utility classes are only for readability.',
-      },
-    },
-  },
 } satisfies Meta<typeof ToolbarRoot>;
 
 export default meta;
 
-const itemClass =
-  'px-12 py-6 border border-border-primary text-text-secondary aria-pressed:bg-states-primary-active aria-pressed:text-text-primary disabled:opacity-50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary';
-const separatorClass =
-  'bg-border-primary data-[orientation=vertical]:w-[1px] data-[orientation=vertical]:self-stretch data-[orientation=horizontal]:h-[1px] data-[orientation=horizontal]:w-full';
+// Items look like a ghost, neutral DS Button; separators like the DS Separator. A toggle item adds
+// ToggleButton's ghost, neutral pressed look, keyed on the `data-state="on"` it writes.
+const item = cn(
+  buttonBaseRecipe({ size: 'large', iconOnly: false, hasNonTextEnd: false, fullWidth: false }),
+  buttonRecipe({ variant: 'ghost', color: 'neutral' }),
+);
+const toggle = cn(item, 'data-[state=on]:overlay data-[state=on]:bg-states-primary-active');
+const row = 'flex items-center gap-4';
+const column = 'flex flex-col items-start gap-4';
+const across = separatorRecipe({ orientation: 'vertical' });
+const along = separatorRecipe({ orientation: 'horizontal' });
 
-/** Buttons, a nested toggle group, a separator and a link: one tab stop, arrows across all. */
+/** Press Tab: focus lands on Cut, the toolbar's one tab stop. Press Right Arrow to move through Copy, Bold, Italic and Help; the separators are skipped. Space on Bold presses it; the arrows only move focus. */
 export const MixedControls: StoryFn<typeof meta> = () => (
-  <ToolbarRoot data-testid='toolbar' aria-label='Editor' className='flex items-center gap-4'>
-    <ToolbarItem type='button' className={itemClass}>
+  <ToolbarRoot data-testid='toolbar' aria-label='Editor' className={row}>
+    <ToolbarItem type='button' className={item}>
       Cut
     </ToolbarItem>
-    <ToolbarItem type='button' className={itemClass}>
+    <ToolbarItem type='button' className={item}>
       Copy
     </ToolbarItem>
-    <ToolbarSeparator className={separatorClass} />
+    <ToolbarSeparator className={across} />
     <ToggleGroupRoot
       data-testid='toolbar-style'
       aria-label='Text style'
       multiple
       rovingFocus={false}
-      className='flex gap-4'
+      className={row}
     >
       <ToolbarItem value='bold' asChild>
-        <ToggleGroupItem value='bold' className={itemClass}>
+        <ToggleGroupItem value='bold' className={toggle}>
           Bold
         </ToggleGroupItem>
       </ToolbarItem>
       <ToolbarItem value='italic' asChild>
-        <ToggleGroupItem value='italic' className={itemClass}>
+        <ToggleGroupItem value='italic' className={toggle}>
           Italic
         </ToggleGroupItem>
       </ToolbarItem>
     </ToggleGroupRoot>
-    <ToolbarSeparator className={separatorClass} />
+    <ToolbarSeparator className={across} />
     <ToolbarItem asChild>
-      <a href='#help' className={itemClass}>
+      <a href='#help' className={item}>
         Help
       </a>
     </ToolbarItem>
   </ToolbarRoot>
 );
 
-/** `orientation='vertical'`: Up/Down move, the separator runs across. */
+/** Focus Select, then press Down Arrow: focus moves to Pen, then past the line to Eraser. Left and Right Arrow do nothing in a vertical toolbar. */
 export const Vertical: StoryFn<typeof meta> = () => (
-  <ToolbarRoot
-    data-testid='toolbar'
-    aria-label='Tools'
-    orientation='vertical'
-    className='flex flex-col items-start gap-4'
-  >
-    <ToolbarItem type='button' className={itemClass}>
+  <ToolbarRoot data-testid='toolbar' aria-label='Tools' orientation='vertical' className={column}>
+    <ToolbarItem type='button' className={item}>
       Select
     </ToolbarItem>
-    <ToolbarItem type='button' className={itemClass}>
+    <ToolbarItem type='button' className={item}>
       Pen
     </ToolbarItem>
-    <ToolbarSeparator className={separatorClass} />
-    <ToolbarItem type='button' className={itemClass}>
+    <ToolbarSeparator className={along} />
+    <ToolbarItem type='button' className={item}>
       Eraser
     </ToolbarItem>
   </ToolbarRoot>
 );
 
-/** Separators between groups of controls; arrows skip them and the disabled item. */
+/** Redo is disabled. Focus Undo and press Right Arrow: focus skips Redo and the line and lands on Save. With `loop={false}`, Right Arrow on Save stays there. */
 export const Separators: StoryFn<typeof meta> = () => (
-  <ToolbarRoot
-    data-testid='toolbar'
-    aria-label='History'
-    loop={false}
-    className='flex items-center gap-4'
-  >
-    <ToolbarItem type='button' className={itemClass}>
+  <ToolbarRoot data-testid='toolbar' aria-label='History' loop={false} className={row}>
+    <ToolbarItem type='button' className={item}>
       Undo
     </ToolbarItem>
-    <ToolbarItem type='button' disabled className={itemClass}>
-      Redo (disabled)
+    <ToolbarItem type='button' disabled className={item}>
+      Redo
     </ToolbarItem>
-    <ToolbarSeparator className={separatorClass} />
-    <ToolbarItem type='button' className={itemClass}>
-      Save (no wrap past here)
+    <ToolbarSeparator className={across} />
+    <ToolbarItem type='button' className={item}>
+      Save
     </ToolbarItem>
   </ToolbarRoot>
 );
