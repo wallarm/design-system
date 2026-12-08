@@ -171,6 +171,22 @@ Always leave another way to reach the same actions: a right click is easy to mis
 
 `closeOnSelect={false}` on the root keeps it open after a plain item. An item's own `closeOnSelect` wins. Checkbox and radio items stay open unless theirs is `true`.
 
+## Pending actions
+
+`onAction(value, details)` on `MenuRoot` runs for every plain item, in submenus too. Return a Promise and the item goes pending until it settles: it gets `data-pending`, `aria-busy` and `aria-disabled`, the menu stays open and choosing it again waits. It closes once the Promise resolves. A rejection keeps it open, with the reason in the state's `errors[value]` (`useMenuState(s => s.errors)`) until the next try. An item's `onSelect` may return a Promise too. After a second, screen readers hear `pendingAnnouncement` (`'Loading'` by default; `''` says nothing). An `open()` of another popup is no wait: the menu closes at once.
+
+## One menu for many triggers
+
+Give each `MenuTrigger` a `value` and a `payload`, like a table row's id and data: the menu opens for the trigger pressed, and `api.payload()` is its payload. A press on another trigger while open takes the menu over: it moves there and `onPayloadChange(payload, details)` runs, with no `onOpenChange`. Only the trigger it is open for has `aria-expanded="true"`, and it names the content. `details.cancel()` keeps the previous payload.
+
+<Example of={MenuStories.RowActions} />
+
+## Modal and Tab
+
+`modal` is `'pointer'` by default (UI SDK's): an outside press closes the menu and never reaches what it hit. `true` also makes the rest of the page inert, locks scroll and keeps Tab inside. `false` lets the press through, as Ark's and the DS DropdownMenu's. `tab` is `'close'` by default: Tab closes the whole menu and focus moves on from the trigger, as a native menu. `'trap'` keeps Tab inside the content, as the DS DropdownMenu does.
+
+A root menu also closes when the window loses focus (`window-blur`, like a click into an iframe), and any menu closes when its trigger stops rendering (`anchor-hidden`, like a row scrolled out of a virtual list). Neither moves focus.
+
 ## Shortcuts
 
 `shortcut` on an item, like `shortcut='mod+b'`, selects it while its menu is open and writes `aria-keyshortcuts`. `mod` is Command on Apple platforms and Control elsewhere. Showing the keys is up to you; the Basic story draws them with `kbdRecipe`. `shortcut` on `MenuTrigger` opens the menu on its first item, or closes it.
@@ -191,7 +207,7 @@ Add `disabled` to an item. It gets `aria-disabled` and `data-disabled`, the arro
     ['Right Arrow', 'Opens the highlighted submenu on its first item. Left Arrow in right-to-left pages.'],
     ['Left Arrow', 'Closes a submenu and highlights its row again. Right Arrow in right-to-left pages.'],
     ['Escape', 'Closes one menu level. Closing the root gives focus back to the trigger.'],
-    ['Tab', 'Moves between focusable elements inside the content, if there are any. Focus never leaves the open menu.'],
+    ['Tab', "Closes the menu, and focus moves on from the trigger. With `tab='trap'` or `modal`, moves between focusable elements inside the content instead, and focus never leaves the open menu."],
     ['A letter', 'Highlights the next item whose text starts with the typed letters. A pause of 350 ms starts a new search.'],
     ['Shift+F10 / Menu', 'On a focused context trigger: opens the menu under it, first item highlighted.'],
   ]}

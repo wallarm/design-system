@@ -16,8 +16,9 @@ Every open overlay of this package is a layer on one stack: dialogs, popovers, m
 
 You keep whether the element is open in state. The layer tells you when it should close, through `onDismiss(reason, event)`:
 
-- **Escape.** Escape goes to the top layer only. The next Escape reaches the layer below. An Escape that another handler already took (`defaultPrevented`), or that ends a text composition, closes nothing.
-- **Outside presses.** A press outside a layer closes it. The check walks down from the top and stops at the first layer that contains the press, so a press inside a child panel keeps its parent open, and a press on the page closes both. A mouse press closes on the next frame after `pointerdown`. A touch waits for its click, so scrolling with a finger closes nothing.
+- **Escape.** Escape goes to the top layer that takes it. The next Escape reaches the layer below. The layer hears it after its content's children: a field inside that takes Escape (`preventDefault()`), like an inline editor cancelling, keeps the layer open, and the next Escape closes it. An Escape that ends a text composition closes nothing.
+- **Outside presses.** A press outside a layer closes it. The check walks down from the top and stops at the first layer that contains the press, so a press inside a child panel keeps its parent open, and a press on the page closes both. A mouse press closes on the next frame after `pointerdown`, or on its release with `outsidePress: 'click'`. A touch waits for its click, so scrolling with a finger closes nothing. A press into an iframe outside the layer counts too: the window blurs onto the iframe.
+- **Shadow roots and iframes.** A press or focus inside a shadow root is read where it happened, so a button in a custom element inside your layer is inside. A layer whose element is in an iframe's document hears that document's presses and Escape.
 - **Outside focus.** Focus that moves outside a popover or a non-modal dialog closes it, one frame later. Focus that a press moved is left to the press.
 - **The opening press.** Only the layers open when a press began count. The click that opens a layer never closes it.
 - **One stack.** Layers from every copy of the package on the page share the stack, so a host and its remotes close in the order they opened.
@@ -46,7 +47,7 @@ state: (): FlyoutState => ({ open: false }),
 `bindContent` pushes the layer when the content mounts. `onDismiss` asks to close it; your code sets the state:
 
 ```ts
-import { definePrimitive, pushLayer } from '@wallarm-org/behaviors';
+import { definePrimitive, escapeLayer, pushLayer } from '@wallarm-org/behaviors';
 
 api: ctx => {
   let trigger: HTMLElement | null = null;
@@ -68,7 +69,11 @@ api: ctx => {
         inside: () => (trigger ? [trigger] : []),
         onDismiss: () => ctx.store.set({ open: false }),
       });
+      // Escape on the content goes to this layer before the content's ancestors hear it.
+      const onKeyDown = (event: KeyboardEvent) => escapeLayer(el, event);
+      el.addEventListener('keydown', onKeyDown);
       return () => {
+        el.removeEventListener('keydown', onKeyDown);
         if (el.contains(document.activeElement)) trigger?.focus();
         layer.remove();
       };
@@ -76,6 +81,8 @@ api: ctx => {
   };
 },
 ```
+
+`escapeLayer(el, event)` is for the content's own `keydown`: the layer takes Escape there, so an ancestor in the app, like an inline editor around the flyout, sees it handled. In a primitive, call it from the content slot's `on.keydown`, which runs in React's order. A key the content never hears reaches the document, which gives it to the top layer.
 
 `preset` picks the defaults: `'popover'`, `'dialog'` or `'tooltip'`. `owner` names the primitive for [`activeLayers()`](#check-whats-open). `inside` lists more nodes that count as inside, usually the trigger. Without it, pressing the trigger of an open flyout would close it on `pointerdown` and open it again on the click.
 
@@ -151,6 +158,8 @@ const layer = pushLayer({
 - `dismissOnEscape` defaults to `true`. A popover or dialog that returns `false` still takes the key, so no layer below closes. A tooltip that returns `false` passes it on.
 - `dismissOnOutsidePress` defaults to `true`, and to `false` for a tooltip.
 - `dismissOnFocusOutside` defaults to `true` for a popover and a non-modal dialog, and to `false` otherwise.
+- `takesEscape` defaults to `true`. Return `false` while the key isn't the layer's: it passes to the layer below, or stays the page's. A non-modal [Dialog](?path=/docs/behaviors-primitives-dialog--overview) takes it only while focus is inside it.
+- `outsidePress` is `'pointerdown'` (the default, as Ark) or `'click'`: the press closes once it's released outside too, so a text selection dragged out of a field closes nothing. A dialog defaults to `'click'`.
 
 A tooltip that ignores a press doesn't shield the layers below it: the press goes on to them.
 
@@ -261,7 +270,7 @@ release();
   ]}
 />
 
-The stack listens on the document while capturing. It marks Escape as handled with `preventDefault()` but doesn't stop it. Tab and the arrow keys are yours.
+The stack hears presses and focus on the document while capturing, and Escape on the content, then on the document while bubbling. It marks Escape as handled with `preventDefault()` but doesn't stop it. Tab and the arrow keys are yours.
 
 ## Used by
 

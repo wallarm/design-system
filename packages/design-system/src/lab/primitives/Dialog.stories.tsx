@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ChangeEvent, type KeyboardEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type {
   ChangeDetails,
@@ -313,6 +313,56 @@ export const TrapFocusForm: StoryFn<typeof meta> = () => {
                 </button>
               </div>
             </form>
+          </DialogContent>
+        </DialogPositioner>
+      </Portal>
+    </DialogRoot>
+  );
+};
+
+/** Open Rename rule and type in Name: the first Escape puts the saved name back and keeps the dialog open, as an inline editor cancels its edit. With the name unchanged, Escape closes the dialog. */
+export const EscapeInsideField: StoryFn<typeof meta> = () => {
+  const saved = 'Block scanners';
+  const [draft, setDraft] = useState(saved);
+
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => setDraft(event.target.value);
+  // The field takes Escape while it has an edit to cancel: the dialog hears the key after it.
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Escape' || draft === saved) return;
+    event.preventDefault();
+    setDraft(saved);
+  };
+
+  return (
+    <DialogRoot data-testid='dialog'>
+      <DialogTrigger className={trigger}>Rename rule</DialogTrigger>
+      <Portal>
+        <DialogBackdrop className={backdrop} />
+        <DialogPositioner className={positioner}>
+          <DialogContent className={panel}>
+            <div className={header}>
+              <div className={heading}>
+                <DialogTitle className={title}>Rename rule</DialogTitle>
+                <DialogDescription className={description}>
+                  Escape cancels the edit first, then closes.
+                </DialogDescription>
+              </div>
+              <DialogClose aria-label='Close' className={close}>
+                <X />
+              </DialogClose>
+            </div>
+            <div className={body}>
+              <label className={label}>
+                Name
+                <input
+                  className={field}
+                  data-testid='dialog-name'
+                  value={draft}
+                  onChange={handleChange}
+                  onKeyDown={handleKeyDown}
+                />
+              </label>
+            </div>
           </DialogContent>
         </DialogPositioner>
       </Portal>

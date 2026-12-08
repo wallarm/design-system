@@ -269,3 +269,63 @@ export const Context: StoryFn<typeof meta> = () => (
     </Portal>
   </MenuRoot>
 );
+
+const ROWS = ['api-gateway', 'billing', 'search'];
+const pendingItem = cn(item, 'data-pending:cursor-progress data-pending:opacity-60');
+
+/** One menu for every row: each `⋯` trigger has a `value` and a `payload`, and the menu says which row it acts on. Open it on api-gateway, then press billing's `⋯`: the menu moves there without closing. Archive waits 1.5s: the item goes pending (`data-pending`, `aria-busy`), the menu stays open, then closes. */
+export const RowActions: StoryFn<typeof meta> = () => {
+  const [row, setRow] = useState<unknown>();
+  const [done, setDone] = useState('none');
+
+  const handlePayloadChange = (payload: unknown) => setRow(payload);
+  const handleAction = (value: string) =>
+    new Promise<void>(resolve => setTimeout(resolve, 1500)).then(() =>
+      setDone(`${value} ${String(row)}`),
+    );
+
+  return (
+    <div className='flex flex-col items-start gap-12'>
+      <MenuRoot
+        data-testid='row-menu'
+        positioning={positioning}
+        onPayloadChange={handlePayloadChange}
+        onAction={handleAction}
+      >
+        <div className='flex gap-24'>
+          {ROWS.map(name => (
+            <div key={name} className='flex items-center gap-8'>
+              <span className={note}>{name}</span>
+              <MenuTrigger
+                value={name}
+                payload={name}
+                className={trigger}
+                aria-label={`${name} actions`}
+              >
+                ⋯
+              </MenuTrigger>
+            </div>
+          ))}
+        </div>
+        <Portal>
+          <MenuPositioner>
+            <MenuContent className={panel}>
+              <MenuItemGroup>
+                <MenuItemGroupLabel className={label}>{String(row ?? '')}</MenuItemGroupLabel>
+                <MenuItem value='archive' className={pendingItem}>
+                  Archive
+                </MenuItem>
+                <MenuItem value='rename' className={item}>
+                  Rename
+                </MenuItem>
+              </MenuItemGroup>
+            </MenuContent>
+          </MenuPositioner>
+        </Portal>
+      </MenuRoot>
+      <p data-testid='row-menu-last' className={note}>
+        Last action: {done}
+      </p>
+    </div>
+  );
+};

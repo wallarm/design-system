@@ -166,6 +166,14 @@ A `<form method="dialog">` inside the content closes the dialog when it submits,
 
 For a panel that slides in from a side of the screen, use [Drawer](?path=/docs/behaviors-primitives-drawer--overview): it is a dialog with a side, a resize handle, snap points and swipe to dismiss.
 
+## Escape inside a field
+
+The dialog hears Escape after its content: a field inside that takes the key with `preventDefault()`, like an inline editor cancelling its edit, keeps the dialog open, and the next Escape closes it. Without focus inside, a non-modal dialog leaves Escape to the page; `escapeWithFocusOutside` makes it take the key whatever has focus, as Ark does.
+
+<Example of={DialogStories.EscapeInsideField} />
+
+An outside press closes a dialog once it's released outside too, so a text selection dragged out of a field closes nothing. `outsidePress='pointerdown'` closes it as the press goes down, as Ark does.
+
 ## Unsaved changes
 
 Set `dismissible={false}` while the dialog holds unsaved work. Escape, an outside press, focus leaving and an agent's close are refused. `onDismissAttempt(details)` hears the attempt with its `reason` (`escape-key`, `outside-press` or `imperative`), so you can ask. The trigger, a Close part and your own `open` state still close it.
@@ -196,7 +204,7 @@ Give a disabled `DialogTrigger` `focusableWhenDisabled` to keep it in the tab or
   rows={[
     ['Enter / Space', 'On the trigger: opens the dialog. On a Close part: closes it.'],
     ['Tab / Shift+Tab', 'A modal dialog: the next or previous tabbable element, wrapping at the ends. A non-modal one: focus can leave, which closes it.'],
-    ['Escape', 'Closes the dialog. With `closeOnEscape={false}` it stays open, and the key still stops there, so no layer below closes.'],
+    ['Escape', 'Closes the dialog, after a field inside that takes it. A non-modal one only with focus inside. With `closeOnEscape={false}` it stays open, and the key still stops there, so no layer below closes.'],
   ]}
 />
 

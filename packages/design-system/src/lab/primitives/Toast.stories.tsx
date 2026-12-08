@@ -2,8 +2,10 @@ import { type ComponentType, useSyncExternalStore } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { createToastStore, type ToastStore } from '@wallarm-org/behaviors';
 import {
+  ToastAction,
   ToastClose,
   ToastDescription,
+  ToastProgress,
   ToastRegion,
   ToastRoot,
   ToastTitle,
@@ -14,9 +16,18 @@ import {
   LoaderCircle,
   OctagonAlert,
   type SvgIconProps,
+  Trash,
   X,
 } from '../../icons';
-import { buttonBaseRecipe, buttonRecipe, cn, focusRingClasses, toastRecipe } from '../../recipes';
+import {
+  buttonBasePartRecipe,
+  buttonBaseRecipe,
+  buttonPartRecipe,
+  buttonRecipe,
+  cn,
+  focusRingClasses,
+  toastRecipe,
+} from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/Toast',
@@ -207,6 +218,78 @@ export const UpdateToast: StoryFn<typeof meta> = () => {
                 <ToastClose className={close} aria-label='Close'>
                   <X size='md' />
                 </ToastClose>
+              </div>
+            </ToastRoot>
+          );
+        })}
+      </ToastRegion>
+    </div>
+  );
+};
+
+const undoStore = createToastStore<Content>();
+const rules = ['Block admin panel', 'Rate limit login', 'Mask card numbers'];
+
+// DS `Toast`'s bar: the clipped track, and the bar sliding in over `--toast-duration`, paused on
+// `[data-paused]`. The region seeks the animation to the timer.
+const track = 'absolute inset-0 overflow-hidden rounded-16 pointer-events-none';
+const bar =
+  'h-full bg-states-primary-alt-default-alt animate-in slide-in-from-start animation-duration-(--toast-duration) ease-linear fill-mode-forwards data-paused:paused';
+// The part recipes: a pending Action has `aria-disabled`, which they draw as disabled.
+const undo = cn(
+  buttonBasePartRecipe({ size: 'small', fullWidth: false }),
+  buttonPartRecipe({ variant: 'secondary', color: 'neutral-alt' }),
+);
+
+const handleDelete = () => {
+  const name = rules[count % rules.length] ?? '';
+  count += 1;
+  undoStore.create({ type: 'success', duration: 6000, content: { title: `${name} deleted` } });
+};
+// Takes a second, as a request would: the button is pending and the toast's timer waits.
+const handleUndo = () => new Promise(resolve => setTimeout(resolve, 1000));
+
+/** Click Delete rule: a toast with Undo shows, and its bar runs out with the timer. Hover it: the bar stops. Click Undo: the button is pending for a second, the timer waits, then the toast closes. */
+export const UndoAction: StoryFn<typeof meta> = () => {
+  const toasts = useSyncExternalStore(undoStore.subscribe, undoStore.toasts, undoStore.toasts);
+  return (
+    <div data-testid='toast-undo' className='flex min-h-320 items-start gap-8'>
+      <button type='button' className={trigger} onClick={handleDelete}>
+        <Trash />
+        Delete rule
+      </button>
+      <ToastRegion
+        data-testid='toast-undo-region'
+        store={undoStore as ToastStore}
+        className={region}
+      >
+        {toasts.map(toast => {
+          const type = ICONS[toast.type];
+          return (
+            <ToastRoot
+              key={toast.id}
+              value={toast.id}
+              data-testid={toast.id}
+              className={toastSimple}
+            >
+              <div className={cn(row, 'items-center')}>
+                {type && (
+                  <div className={icon}>
+                    <type.Icon size='lg' className={type.className} />
+                  </div>
+                )}
+                <ToastTitle className={cn(title, 'line-clamp-1 flex-1 py-2')}>
+                  {toast.content.title}
+                </ToastTitle>
+                <ToastAction className={undo} onAction={handleUndo}>
+                  Undo
+                </ToastAction>
+                <ToastClose className={close} aria-label='Close'>
+                  <X size='md' />
+                </ToastClose>
+              </div>
+              <div className={track}>
+                <ToastProgress className={bar} />
               </div>
             </ToastRoot>
           );
