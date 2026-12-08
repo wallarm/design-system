@@ -549,6 +549,24 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
         expect(await boxOf(part('--image'))).toEqual(before);
       },
   },
+  OverflowList: {
+    'Should open over the row when placement is cover': async ({ page, expect, goto }) => {
+      await goto('Cover Placement');
+      const lab = page.getByTestId('lab');
+      const row = await lab.getByTestId('attacks').boundingBox();
+      await lab.getByTestId('attacks--more--trigger').click();
+      const content = page.getByTestId('attacks--more--content');
+      await expect(content).toBeVisible();
+      await content.evaluate(el =>
+        Promise.all(el.getAnimations().map(animation => animation.finished)),
+      );
+      const popover = await content.boundingBox();
+      expect(row && popover).toBeTruthy();
+      if (!row || !popover) return;
+      expect(Math.abs(popover.x - row.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(popover.y - row.y)).toBeLessThanOrEqual(1);
+    },
+  },
   Slider: {
     'Should jump the nearest thumb when a tick label is clicked': async ({
       page,

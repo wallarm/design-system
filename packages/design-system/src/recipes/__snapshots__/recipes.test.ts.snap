@@ -80,6 +80,7 @@ exports[`@wallarm-org/design-system/recipes > the export names are the public re
   "progressIndicatorPartRecipe",
   "progressRangeRecipe",
   "progressTrackRecipe",
+  "resizableHandleRecipe",
   "scrollbarRecipe",
   "scrollbarThumbRecipe",
   "segmentedControlIndicatorClasses",

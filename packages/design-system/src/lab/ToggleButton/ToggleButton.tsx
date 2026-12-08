@@ -7,6 +7,8 @@ import { buttonBasePartRecipe, toggleButtonPartRecipe } from '../../recipes';
 import { cn } from '../../utils/cn';
 import { hasNonTextEnd } from '../../utils/hasNonTextEnd';
 import { isIconOnly } from '../../utils/isIconOnly';
+import { mergeRefs } from '../../utils/mergeRefs';
+import { useToolbarMember } from '../Toolbar/useToolbarMember';
 
 export type { ToggleButtonProps };
 
@@ -18,6 +20,7 @@ type ClickHandler = (event: MouseEvent<HTMLButtonElement>) => void;
  * `onToggle(active, event)`, the `ToggleButton` classes (the recipes' `…PartRecipe`s, which also
  * read `aria-disabled`). `loading` keeps the button focusable (`focusableWhenDisabled`) with
  * `aria-busy`, so a toggle that starts loading keeps focus and its tooltip; `disabled` stays native.
+ * Inside a lab `Toolbar` it shares the toolbar's tab stop and arrows (the toggle's `scope`).
  */
 export const ToggleButton: FC<ToggleButtonProps> = ({
   variant = 'outline',
@@ -33,8 +36,11 @@ export const ToggleButton: FC<ToggleButtonProps> = ({
   className,
   children,
   as: _as,
+  ref,
   ...props
 }) => {
+  // Inside a lab Toolbar it joins the toolbar's one tab stop and arrows (not in the DS: no Toolbar).
+  const member = useToolbarMember<HTMLElement>();
   const [active, setActive] = useControlled({ controlled: activeProp, default: defaultValue });
   // The click behind a press, so `onToggle` gets React's event, as the DS one does.
   const click = useRef<MouseEvent<HTMLButtonElement> | null>(null);
@@ -55,7 +61,10 @@ export const ToggleButton: FC<ToggleButtonProps> = ({
 
   return (
     <ToggleRoot
+      key={member.key}
       {...props}
+      ref={mergeRefs(ref, member.ref)}
+      scope={member.scope}
       pressed={active ?? false}
       onPressedChange={handlePressedChange}
       disabled={disabled || loading}

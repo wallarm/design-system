@@ -1,9 +1,5 @@
 import type { ComponentPropsWithRef, FC } from 'react';
-import {
-  ToggleGroupItem as ItemPart,
-  ToolbarItem as ToolbarItemPart,
-  useToggleGroupState,
-} from '@wallarm-org/behaviors/react';
+import { ToggleGroupItem as ItemPart, useToggleGroupState } from '@wallarm-org/behaviors/react';
 import { buttonBaseVariants } from '../../components/ButtonBase/classes';
 import { Loader } from '../../components/Loader';
 import { toggleButtonRecipe } from '../../recipes';
@@ -26,7 +22,7 @@ export interface ToggleGroupItemProps
 
 /**
  * A toggle button of the group: a native `<button aria-pressed>`, which takes `ref` and every prop.
- * Inside a lab `Toolbar` it is also a toolbar item, so the toolbar's arrows reach it.
+ * Inside a lab `Toolbar` it joins the toolbar's tab stop and arrows (the group's `scope`).
  */
 export const ToggleGroupItem: FC<ToggleGroupItemProps> = ({
   value,
@@ -38,12 +34,11 @@ export const ToggleGroupItem: FC<ToggleGroupItemProps> = ({
   'data-testid': ownTestId,
   ...props
 }) => {
-  const { variant, color, size, inToolbar } = useToggleGroupContext();
+  const { variant, color, size } = useToggleGroupContext();
   const testId = useTestId('item', ownTestId);
   const pressed = useToggleGroupState(state => [state.value].flat().includes(value)) ?? false;
-  const groupDisabled = useToggleGroupState(state => state.disabled) ?? false;
 
-  const item = (
+  return (
     <ItemPart
       {...props}
       value={value}
@@ -75,15 +70,6 @@ export const ToggleGroupItem: FC<ToggleGroupItemProps> = ({
         children
       )}
     </ItemPart>
-  );
-  return inToolbar ? (
-    // The toolbar item lends its tab stop, arrows and disabled skip; the toggle item's own
-    // attributes (data-slot, aria-pressed) win on the merged button.
-    <ToolbarItemPart asChild disabled={groupDisabled || disabled || loading}>
-      {item}
-    </ToolbarItemPart>
-  ) : (
-    item
   );
 };
 

@@ -1,10 +1,11 @@
-import { type ComponentProps, type ComponentPropsWithRef, type FC, useState } from 'react';
+import type { ComponentProps, ComponentPropsWithRef, FC } from 'react';
 import { cva } from 'class-variance-authority';
 import type { ChangeDetails, ToggleGroupReason } from '@wallarm-org/behaviors';
-import { ToggleGroupRoot, useToolbarState } from '@wallarm-org/behaviors/react';
+import { ToggleGroupRoot } from '@wallarm-org/behaviors/react';
 import { cn } from '../../utils/cn';
 import { mergeRefs } from '../../utils/mergeRefs';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
+import { useToolbarMember } from '../Toolbar/useToolbarMember';
 import {
   type ToggleGroupColor,
   ToggleGroupContext,
@@ -76,22 +77,20 @@ export const ToggleGroup: FC<ToggleGroupProps> = ({
   'data-testid': testId,
   ...props
 }) => {
-  const hasToolbar = useToolbarState(() => true) ?? false;
-  // React context also reaches into portals: once mounted, join only a toolbar the group sits in.
-  const [el, setEl] = useState<HTMLDivElement | null>(null);
-  const inToolbar =
-    hasToolbar && (el === null || el.parentElement?.closest('[role=toolbar]') != null);
+  // Inside a lab Toolbar its items join the toolbar's one tab stop and arrows.
+  const member = useToolbarMember<HTMLDivElement>();
   return (
     <TestIdProvider value={testId}>
-      <ToggleGroupContext value={{ variant, color, size, inToolbar }}>
+      <ToggleGroupContext value={{ variant, color, size }}>
         <ToggleGroupRoot
+          key={member.key}
           // The rest keeps the value union; TS loses it through the destructuring above.
           {...(props as ComponentProps<typeof ToggleGroupRoot>)}
-          ref={mergeRefs(ref, setEl)}
+          ref={mergeRefs(ref, member.ref)}
           // Ark's natively disabled items (the primitive's default is UI SDK's focusable ones).
           focusableWhenDisabled={false}
           orientation={orientation}
-          rovingFocus={!inToolbar}
+          scope={member.scope}
           data-testid={testId}
           className={cn(toggleGroupVariants({ orientation }), className)}
         />
