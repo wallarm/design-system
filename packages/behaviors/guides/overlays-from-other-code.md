@@ -83,10 +83,33 @@ export function AboveModals({ children }: { children: ReactNode }) {
 
 The widget then shows above every modal, its buttons take presses, and pressing them doesn't close the dialog. A popup of ours opened from inside the widget is a layer like any other, but it renders under the top-layer wrapper: open it in the wrapper's own subtree (a portal container inside it), or don't put that widget in the top layer.
 
+## Where Overlays Render
+
+A `Portal` renders into the body unless told otherwise, and orders its layers with `z-index`: each layer's elements get `--layer-index`, its place in the stack, and the DS tokens turn it into a `z-index` (toasts take the highest). The browser's top layer is not used. That keeps Ark's stacking, with three limits:
+
+- An element of another library with a higher `z-index` covers our dialogs and menus.
+- A native `<dialog>` opened with `showModal()`, or another library's popover, is in the top layer and covers everything of ours, toasts too.
+- A container with `overflow: hidden` or a `transform` clips a popup portaled into it.
+
+Render inside a canvas, a shadow root or an iframe's document by giving the nearest `Portal` a `container`, or wrapping the subtree in `PortalContainerContext`. Every `Portal` inside follows it, so a submenu or a tooltip opened from a portaled popup lands next to it:
+
+```tsx title="InCanvas.tsx"
+import type { ReactNode } from 'react';
+import { PortalContainerContext } from '@wallarm-org/behaviors/react';
+
+export function InCanvas({ root, children }: { root: ShadowRoot; children: ReactNode }) {
+  return <PortalContainerContext value={root}>{children}</PortalContainerContext>;
+}
+```
+
+The layers hear presses and Escape in each document that holds one, and read where an event happened inside shadow roots, so a popup in a shadow root or an iframe closes as one in the page does. A press into an iframe outside a popup closes it like any outside press.
+
+On the server a `Portal` renders nothing: an overlay open from the start (`defaultOpen`) is missing from the server HTML and appears after hydration. Keep what a crawler or a page without JavaScript needs out of overlays.
+
 ## Tell a Dismissal from a Choice
 
 A layer's `onDismiss(reason, event)` hears only dismissals — `escape-key`, `outside-press`, `focus-out` and `parent-close` (`LayerDismissReason`) — never a choice made inside it. Components report both through `onOpenChange(open, details)`, where `details.reason` tells them apart: `close-press` or `item-press` is a choice, the four dismissal reasons are not. An app that saves a draft on dismissal and discards it on Cancel reads the reason.
 
 ## Check What's Open
 
-`activeLayers()` lists the open layers of every copy, oldest first, each with its `owner` (`'dialog'`, `'menu'`…); `topLayer()` is the one Escape goes to, and `subscribeLayers(listener)` hears every push and removal. Use them for diagnostics and analytics, not to drive behavior: dismissal already goes to the right layer.
+`activeLayers()` lists the open layers of every copy, oldest first, each with its `owner` (`'dialog'`, `'menu'`…); `topLayer()` is the top one (Escape goes to the top one that takes it), and `subscribeLayers(listener)` hears every push and removal. Use them for diagnostics and analytics, not to drive behavior: dismissal already goes to the right layer.
