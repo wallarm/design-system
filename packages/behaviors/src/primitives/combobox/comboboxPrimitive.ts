@@ -51,6 +51,8 @@ import {
 import { isSelectAll } from '../../collections/listboxKeys';
 import { keepListing } from '../../collections/listboxListing';
 import {
+  bindTouchPress,
+  createTouchPress,
   emptyPart,
   flagWhileBound,
   formAttrs,
@@ -58,6 +60,7 @@ import {
   inputState,
   isDisabled,
   isLocked,
+  leaveField,
   listId,
   listPart,
   optionGroupPart,
@@ -464,6 +467,8 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
     inputs: () => [store.get().value, store.get().multiple, store.get().maxSelected],
   });
 
+  // A touch press on the list, whose field may blur before the tap's click (2b8c1074).
+  const touchPress = createTouchPress();
   function ownsElement(target: Node) {
     return controlSlots.some(slot => elementsOf(slot).some(el => el.contains(target)));
   }
@@ -727,8 +732,11 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
       input.value = store.get().query;
     }
     const selected = selection.values()[0];
+    // An input in the popup searches instead of showing the value.
+    const searches = !!input && !!contentElement()?.contains(input);
     if (
       !state.multiple &&
+      !searches &&
       text === '' &&
       selected !== undefined &&
       setValue(null, 'input-change', event)
@@ -899,14 +907,20 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
 
   // A label that arrives after the value, like from items that mount later or
   // load from a request, replaces the raw value an uncontrolled input showed.
-  function showArrivedLabel() {
+  // New items, like ones a request loads or that rename the value, put its label in place of the
+  // raw value or the old label (from `before`, the items it replaced) the input showed.
+  function showArrivedLabel(before?: ComboboxState['items']) {
     const { value, multiple, dirty, query } = store.get();
     const first = listOf(value)[0];
     if (multiple || dirty || first === undefined || options().query !== undefined) {
       return;
     }
     const label = selection.labelOf(first);
-    if (query === toKey(first) && label !== query) {
+    if (
+      label !== query &&
+      (query === toKey(first) ||
+        (before !== undefined && query === initialQuery({ ...options(), items: before }, first)))
+    ) {
       store.set({ query: label });
     }
   }
@@ -950,12 +964,11 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
     if (items === listed.items && mounts === listed.mounts && query === listed.query) {
       return;
     }
-    const itemsChanged = items !== listed.items;
+    const before = listed.items;
     listed = { items, mounts, query };
-    // Items that load after the value, like from a request, put its label in
-    // place of the raw value the input showed (upstream `deriveFromOptions`).
-    if (itemsChanged) {
-      showArrivedLabel();
+    // Items that load after the value or rename it (upstream `deriveFromOptions`).
+    if (items !== before) {
+      showArrivedLabel(before);
     }
     // After the options that brought the items or a controlled query are
     // handed over, so the highlight isn't written beside them.
@@ -1090,6 +1103,7 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
       limit,
       matchQuery: filterQuery,
       ownsElement,
+      touchPress,
       inputElement,
       keyOf: toKey,
       chipsElement: () => element('chips'),
@@ -1138,6 +1152,7 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
       bindContent(el: HTMLElement) {
         presence.see(el);
         content = el;
+        const untouch = bindTouchPress(el, touchPress);
         const stop = whileOpen(store, () => {
           const anchor = anchorElement();
           const unposition = anchor
@@ -1173,6 +1188,7 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
         return () => {
           stop();
           stopExit(el);
+          untouch();
           if (content === el) content = null;
         };
       },
@@ -1349,23 +1365,7 @@ export const combobox = definePrimitive({
         compositionend: (event, { api, el }) =>
           api.internal.onCompositionEnd(el as HTMLInputElement, event),
         keydown: (event, { api }) => api.internal.onInputKeyDown(event),
-        focusout: (event, { api, store }) => {
-          const next = (event as FocusEvent).relatedTarget as Node | null;
-          if (!store.get().open) {
-            return;
-          }
-          if (
-            next &&
-            (api.internal.ownsElement(next) || api.internal.contentElement()?.contains(next))
-          ) {
-            return;
-          }
-          // Focus leaving the page, like to another window, is the layer's to decide.
-          if (!next && !document.hasFocus()) {
-            return;
-          }
-          api.internal.hide('focus-out', event);
-        },
+        focusout: leaveField,
       },
       press: ({ api, el, store }, event) => {
         if (store.get().open || (el && labelClicked.has(el))) {
@@ -1377,7 +1377,7 @@ export const combobox = definePrimitive({
         const { api, store, id } = ctx;
         const input = el as HTMLInputElement;
         bindPageLocale(el, pageLocale => store.set({ pageLocale }));
-        bindFieldName(el, store, id('label'));
+        const offFieldName = bindFieldName(el, store, id('label'));
         // The DOM property, since an input's value attribute stops applying once someone types.
         // Only a query that changed: text on its way into the store is ahead of it, and writing
         // the old text back moves the caret to the end.
@@ -1422,7 +1422,11 @@ export const combobox = definePrimitive({
           afterReset(event, () => api.internal.reset(event));
         };
         doc.addEventListener('reset', onReset, { capture: true });
-        const cleanups = [bindElement('input')(el, ctx), api.internal.bindFieldset(el)];
+        const cleanups = [
+          bindElement('input')(el, ctx),
+          api.internal.bindFieldset(el),
+          offFieldName,
+        ];
         return () => {
           active = false;
           off();

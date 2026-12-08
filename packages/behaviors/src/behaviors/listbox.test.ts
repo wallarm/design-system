@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
-// From packages/core/test/{create-listbox,listbox-keyboard,listbox-virtual-focus}.test.ts.
+// From packages/core/test/{create-listbox,listbox-keyboard,listbox-virtual-focus}.test.ts (the
+// scroll cases from 1f46b51a).
 // Ours: the `picker` primitive is defined through our `definePrimitive` and rendered with `mount`;
 // its option slot is `item`, so ids read `p-item-apple` (`optionId`). The select and combobox
 // key cases drive the picker (Select keeps its own highlight pipeline, R334; "Ctrl+N opens a
@@ -155,6 +156,7 @@ const picker = definePrimitive({
 const mounts: Mounted<PickerState, PickerApi, PickerOptions>[] = [];
 afterEach(() => {
   for (const view of mounts.splice(0)) view.unmount();
+  rstest.unstubAllGlobals();
   document.body.replaceChildren();
   setPlatform('other');
 });
@@ -190,6 +192,23 @@ function render(options: PickerOptions, values: OptionProps[]) {
     highlighted: () => view.state.highlighted,
     shown: () => [...list.children].map(el => el.textContent),
   };
+}
+
+const trees = ['ash', 'birch', 'cedar', 'elm', 'fir'].map(value => ({ value }));
+
+// Lays out 30px options in a 100px list, since jsdom has no layout.
+function scrollable(list: HTMLElement, options: HTMLElement[]) {
+  Object.defineProperties(list, {
+    scrollTop: { value: 0, writable: true },
+    clientHeight: { value: 100 },
+    scrollHeight: { value: options.length * 30 },
+  });
+  list.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100);
+  options.forEach((option, index) => {
+    Object.defineProperty(option, 'offsetHeight', { value: 30 });
+    option.getBoundingClientRect = () => new DOMRect(0, index * 30 - list.scrollTop, 100, 30);
+  });
+  rstest.stubGlobal('getComputedStyle', () => ({ overflowY: 'auto' }));
 }
 
 const fruits = [
@@ -407,6 +426,29 @@ describe('createListbox', () => {
     b.focus();
     press('ArrowDown');
     expect(document.activeElement).toBe(a);
+  });
+
+  test("a pointer highlight leaves the list where it's scrolled", async () => {
+    const { list, options, highlighted } = render({ focus: 'virtual' }, trees);
+    await tick();
+    scrollable(list, options);
+    options[3]?.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+    expect(highlighted()).toBe('elm');
+    expect(list.scrollTop).toBe(0);
+  });
+
+  test('the keys and typing scroll the highlighted option into view', async () => {
+    const { list, options, press } = render({}, trees);
+    await tick();
+    scrollable(list, options);
+    options[0]?.focus();
+    press('End');
+    expect(list.scrollTop).toBe(50);
+    press('Home');
+    expect(list.scrollTop).toBe(0);
+    press('e');
+    expect(document.activeElement).toBe(options[3]);
+    expect(list.scrollTop).toBe(20);
   });
 });
 

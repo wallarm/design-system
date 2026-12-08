@@ -10,7 +10,8 @@
 // (our Field names a native input with `<label for>`, as Ark does, so a stub writes the input's
 // `aria-labelledby` the way upstream's Field does) and the "chips that fit" cases of
 // listbox-rows.test.ts; the chip keys and collapsing cases are ours. "Ctrl+N opens a closed list
-// on Apple platforms" is the combobox case of listbox-keyboard.test.ts.
+// on Apple platforms" is the combobox case of listbox-keyboard.test.ts. "loading more" is the combobox
+// case f7d6fed9 added to listbox-rows.test.ts.
 import { afterEach, describe, expect, rstest, test } from '@rstest/core';
 import { setPlatform } from '../../behaviors/shortcut';
 import type { ListItemData } from '../../collections/listData';
@@ -149,6 +150,24 @@ describe('combobox headless', () => {
     const instance = create({ items: [], value: 'astro' });
     instance.setOptions({ items: frameworks, value: 'astro' });
     expect(query(instance)).toBe('Astro');
+  });
+
+  test('a selected item renamed while its value stays shows its new label', () => {
+    const instance = create({ items: [{ value: 'a', label: 'Run A' }], value: 'a' });
+    expect(query(instance)).toBe('Run A');
+    instance.setOptions({ items: [{ value: 'a', label: 'Renamed' }], value: 'a' });
+    expect(query(instance)).toBe('Renamed');
+  });
+
+  test('renaming the selected item keeps the text the user typed', () => {
+    const options = { items: frameworks, value: 'astro' };
+    const instance = create(options);
+    instance.api.internal.typed('Ast');
+    instance.setOptions({
+      ...options,
+      items: [frameworks[0]!, { value: 'astro', label: 'Astro 5' }],
+    });
+    expect(query(instance)).toBe('Ast');
   });
 
   test('a multiple combobox keeps its text when new items arrive', () => {
@@ -567,6 +586,48 @@ describe('focus out', () => {
   });
 });
 
+// From packages/core/test/combobox-popup-input.test.ts (fc8889a2). Ours: the trigger is a flat
+// slot, and the sheet case is skipped (no sheets or `header`).
+describe('input in the popup', () => {
+  const items =
+    '<list><item value="jp" label="Japan">Japan</item><item value="de" label="Germany">Germany</item></list>';
+
+  function search(input: HTMLInputElement, text: string) {
+    input.value = text;
+    input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  }
+
+  test('deleting the search in a popup keeps the selection after focus leaves', async () => {
+    const onValueChange = rstest.fn();
+    const mounted = view(
+      { defaultValue: 'jp', onValueChange },
+      `<root><trigger aria-label="Country"></trigger><content><input as="input" aria-label="Search"></input>${items}</content></root>`,
+    );
+    await mounted.click(mounted.part('trigger') as HTMLElement);
+    const input = mounted.part('input') as HTMLInputElement;
+    input.focus();
+    search(input, 'ger');
+    search(input, '');
+    expect((mounted.state as { value: unknown }).value).toBe('jp');
+    document.body.appendChild(document.createElement('button')).focus();
+    expect((mounted.state as { open: boolean }).open).toBe(false);
+    expect((mounted.state as { value: unknown }).value).toBe('jp');
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  test('deleting the text in an input outside the popup clears the selection', () => {
+    const mounted = view(
+      { defaultValue: 'jp' },
+      `<root><input as="input" aria-label="Country"></input><content>${items}</content></root>`,
+    );
+    const input = mounted.part('input') as HTMLInputElement;
+    input.focus();
+    search(input, '');
+    document.body.appendChild(document.createElement('button')).focus();
+    expect((mounted.state as { value: unknown }).value).toBe(null);
+  });
+});
+
 describe('native label', () => {
   const combo = () =>
     view(
@@ -618,6 +679,24 @@ describe('filter rank', () => {
 
   test('Combobox keeps the source order for the built-in filters', () => {
     expect(comboboxOrder({ items })).toEqual(['JavaScript', 'Java']);
+  });
+});
+
+describe('loading more', () => {
+  const page = (query: string, length: number) => Array.from({ length }, (_, i) => `${query} ${i}`);
+
+  test('a new search whose first page is as long as the last ask asks again in a combobox', () => {
+    const onLoadMore = rstest.fn();
+    const options = { filter: false as const, onLoadMore };
+    const instance = create({ ...options, items: page('the', 12) });
+    instance.api.setOpen(true);
+    instance.api.setQuery('the');
+    instance.api.internal.listbox.move('last');
+    instance.setOptions({ ...options, items: page('the', 22) });
+    instance.api.setQuery('for');
+    instance.setOptions({ ...options, items: page('for', 12) });
+    instance.api.internal.listbox.move('last');
+    expect(onLoadMore).toHaveBeenCalledTimes(2);
   });
 });
 

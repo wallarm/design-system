@@ -331,7 +331,108 @@ function submitImplicitly(form: HTMLFormElement | null | undefined): void {
   }
 }
 
+const touchPressWait = 1000;
+
+/** A touch press on a list in progress, from `createTouchPress`. */
+type TouchPress = ReturnType<typeof createTouchPress>;
+
+// From `foundation/focus/press-keeps-focus.ts` (2b8c1074). Some touch browsers, like iOS in-app
+// webviews, still blur the field at the end of a tap whose pointerdown was canceled, before the
+// tap's click. Acting on that blur once the press ends lets the click land on what was pressed.
+function createTouchPress() {
+  let stop: (() => void) | undefined;
+  let held: (() => void) | undefined;
+
+  function cancel() {
+    stop?.();
+    stop = undefined;
+    held = undefined;
+  }
+
+  function end() {
+    const leave = held;
+    cancel();
+    // After the click's own handlers, which a framework may run later in the same dispatch.
+    if (leave) setTimeout(leave);
+  }
+
+  return {
+    start(event: PointerEvent) {
+      if (event.pointerType !== 'touch') return;
+      const doc = (event.target as Element).ownerDocument;
+      const types = ['click', 'pointercancel', 'pointerdown'] as const;
+      for (const type of types) doc.addEventListener(type, end, { capture: true });
+      stop = () => {
+        for (const type of types) doc.removeEventListener(type, end, { capture: true });
+      };
+    },
+    // Runs `leave` once the touch press in progress ends, and says whether one is.
+    hold(leave: () => void) {
+      if (!stop) return false;
+      held = leave;
+      const timer = setTimeout(end, touchPressWait);
+      const unlisten = stop;
+      stop = () => {
+        unlisten();
+        clearTimeout(timer);
+      };
+      return true;
+    },
+    cancel,
+  };
+}
+
+// Listens for touch presses on a list's content. A native listener: items cancel their
+// pointerdown, and part handlers skip a canceled event.
+function bindTouchPress(el: HTMLElement, touchPress: TouchPress): () => void {
+  el.addEventListener('pointerdown', touchPress.start);
+  return () => {
+    el.removeEventListener('pointerdown', touchPress.start);
+    touchPress.cancel();
+  };
+}
+
+// From `foundation/lists/listbox-popup.ts` (2b8c1074): a field's `focusout` closes its list unless
+// focus went into the field's own parts or the list, or left the page. A blur to nothing during a
+// touch press on the list waits for the press to end. Ours: no sheet presentation.
+function leaveField(
+  event: Event,
+  {
+    api,
+    store,
+  }: {
+    api: {
+      internal: {
+        ownsElement: (target: Node) => boolean;
+        contentElement: () => HTMLElement | undefined;
+        touchPress: TouchPress;
+        hide: (reason: 'focus-out', event?: Event) => unknown;
+      };
+    };
+    store: Store<{ open: boolean }>;
+  },
+): void {
+  const { internal } = api;
+  const inside = (target: Node | null) =>
+    !!target && (internal.ownsElement(target) || !!internal.contentElement()?.contains(target));
+  const leave = () => internal.hide('focus-out', event);
+  const next = (event as FocusEvent).relatedTarget as Node | null;
+  if (!store.get().open || inside(next)) return;
+  if (next) {
+    leave();
+    return;
+  }
+  // Focus leaving the page, like to another window, is the layer's to decide.
+  if (!document.hasFocus()) return;
+  const held = internal.touchPress.hold(() => {
+    if (store.get().open && !inside(document.activeElement)) leave();
+  });
+  if (!held) leave();
+}
+
 export {
+  bindTouchPress,
+  createTouchPress,
   emptyPart,
   type FormState,
   flagWhileBound,
@@ -343,6 +444,7 @@ export {
   isDisabled,
   isLocked,
   keyWhileBound,
+  leaveField,
   listId,
   listPart,
   optionGroupPart,
@@ -352,4 +454,5 @@ export {
   registerItem,
   statusPart,
   submitImplicitly,
+  type TouchPress,
 };

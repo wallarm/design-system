@@ -214,6 +214,8 @@ On a chip:
 
 Typing or a click on the input opens the list. The arrows wrap at the ends of the list; set `loop={false}` to stop there. On Apple platforms, Ctrl + N and Ctrl + P move the highlight too.
 
+Focus leaving the input closes the list. Some touch browsers, like iOS in-app webviews, blur the input before a tap's click, so during a touch press on the list the close waits for the press to end, and the tap still picks the item.
+
 ## Accessibility
 
 Combobox follows the [WAI-ARIA combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) with list autocomplete. `ComboboxInput` is a `combobox` with `aria-autocomplete="list"`, `aria-expanded`, and `aria-controls` pointing at the list. The highlighted item is named by `aria-activedescendant`, since focus stays in the input. `ComboboxList` is the `listbox`, with `aria-multiselectable` under `multiple`. Each `ComboboxItem` is an `option` with `aria-selected`. With `multiple`, `ComboboxChips` is a horizontal `toolbar` named by the label, and each `ComboboxChip` is a `group` named by its value's label. Ids are generated; set them through the root's `ids` prop, never an `id` on a part.

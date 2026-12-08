@@ -8,6 +8,27 @@ afterEach(() => {
 });
 
 describe('createAsyncOptions', () => {
+  // UI SDK bfa44706 (packages/core/test/async-options-composing.test.ts).
+  test("text an input method is still composing loads once it's committed", async () => {
+    rs.useFakeTimers();
+    const asked: string[] = [];
+    const options = createAsyncOptions(
+      (query: string) => {
+        asked.push(query);
+        return Promise.resolve([query]);
+      },
+      { debounce: 0 },
+    );
+    options.setQuery('とうk', { composing: true });
+    options.setQuery('東京', { composing: true });
+    await rs.advanceTimersByTimeAsync(10);
+    expect(asked).toEqual([]);
+    expect(options.getState().status).toBe('idle');
+    options.setQuery('東京', { composing: false });
+    await rs.advanceTimersByTimeAsync(10);
+    expect(asked).toEqual(['東京']);
+  });
+
   // UI SDK 91bea177 (packages/core/test/async-options-empty-result.test.ts).
   test('a loader that resolves to nothing leaves no items and stops loading', async () => {
     rs.useFakeTimers();

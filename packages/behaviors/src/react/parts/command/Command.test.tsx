@@ -14,6 +14,7 @@ import {
 import { checkPattern } from '../../../testing';
 import { trustedEvent } from '../../../testing/input';
 import { mount as mountMarkup } from '../../../testing/mount';
+import { useShortcut } from '../../useShortcut';
 import { Empty, Group, GroupLabel, Input, Item, List, Root, useCommandState } from './Command';
 
 type Row = { value?: string; label: string; disabled?: boolean; href?: string };
@@ -469,5 +470,71 @@ describe('Command on the listbox engine', () => {
     view.api.setDisabled('paste', true);
     await view.keys('ArrowDown');
     expect(view.state.highlighted).toBe('copy');
+  });
+});
+
+// From packages/react/test/command-modified-enter.test.tsx (7a980e3b). Ours: items have no
+// `shortcut` prop, so `useShortcut` registers Save's; an item's click is `el.click()`, so the
+// modifiers reach it as the change's cause, not on the click event.
+describe('UI SDK modified Enter', () => {
+  function enter(init: KeyboardEventInit) {
+    act(() => {
+      input().dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init }),
+      );
+    });
+  }
+
+  it('a modified Enter in the search reaches a shortcut that claims it, and runs the item otherwise', async () => {
+    const copy = rs.fn();
+    const save = rs.fn();
+    const submit = rs.fn();
+    function Page() {
+      useShortcut('ctrl+shift+enter', submit);
+      useShortcut('ctrl+enter', save);
+      return (
+        <Root data-testid='cmd' aria-label='Commands'>
+          <Input aria-label='Search' />
+          <List>
+            <Item value='copy' onClick={copy}>
+              Copy
+            </Item>
+          </List>
+        </Root>
+      );
+    }
+    render(<Page />);
+    await flush();
+    act(() => input().focus());
+    enter({ ctrlKey: true });
+    enter({ ctrlKey: true, shiftKey: true });
+    expect([copy, save, submit].map(fn => fn.mock.calls.length)).toEqual([0, 1, 1]);
+    enter({});
+    enter({ metaKey: true });
+    expect(copy).toHaveBeenCalledTimes(2);
+  });
+
+  it("a modified Enter in the search runs the item when the shortcut for it can't run in a field", async () => {
+    const copy = rs.fn();
+    const submit = rs.fn();
+    function Page() {
+      useShortcut('mod+enter', submit, { allowInInput: false });
+      return (
+        <Root data-testid='cmd' aria-label='Commands'>
+          <Input aria-label='Search' />
+          <List>
+            <Item value='copy' onClick={copy}>
+              Copy
+            </Item>
+          </List>
+        </Root>
+      );
+    }
+    render(<Page />);
+    await flush();
+    act(() => input().focus());
+    enter({ ctrlKey: true });
+    expect(submit).not.toHaveBeenCalled();
+    expect(copy).toHaveBeenCalledTimes(1);
   });
 });

@@ -134,7 +134,7 @@ describe('createVirtualizer', () => {
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
 
-  test('a row above the viewport that grows moves scrollTop by the change', () => {
+  test('a row above the viewport that grows moves scrollTop by the change', async () => {
     const observers: { callback: ResizeObserverCallback; targets: Set<Element> }[] = [];
     class StubResizeObserver {
       targets = new Set<Element>();
@@ -172,6 +172,8 @@ describe('createVirtualizer', () => {
     height = 50;
     const watcher = observers.find(observer => observer.targets.has(row));
     watcher?.callback([{ target: row } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+    // Recorded in the next frame (UI SDK 527002e9).
+    await new Promise(resolve => requestAnimationFrame(resolve));
     expect(el.scrollTop).toBe(430);
     expect(rows.size()).toBe(2030);
   });

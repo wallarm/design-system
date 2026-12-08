@@ -5,6 +5,7 @@
 // ponytail: keyboard, ARIA, highlight and query only. UI SDK's filter/ranking, data `items`,
 // pages, pending commands and the controller are skipped (DS filters in the consumer); add each
 // when a consumer needs it.
+import { runsShortcut, shortcuts } from '../../behaviors/shortcuts';
 import { createListboxEngine, type Listbox, noFiltering } from '../../collections/listboxEngine';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
@@ -15,6 +16,7 @@ import type { ChangeDetails } from '../../kernel/types';
 /** @experimental */
 export type CommandReason =
   | 'input-change'
+  /** Not sent by the parts: for a clear button of yours that calls `setQuery('', 'clear-press')`. */
   | 'clear-press'
   | 'item-press'
   | 'keyboard'
@@ -193,6 +195,11 @@ export const command = definePrimitive({
           const key = store.get().highlighted;
           if (key !== null) listbox.element(key)?.scrollIntoView?.({ block: 'nearest' });
         } else if (event.key === 'Enter' && !isComposing(event)) {
+          // A modified Enter that a shortcut claims is left to it. Otherwise it runs the item.
+          // Ours: the item's `.click()` carries no modifiers (upstream's `onSelect` reads them).
+          if ((event.ctrlKey || event.metaKey || event.altKey) && runsShortcut(shortcuts, event)) {
+            return;
+          }
           const key = store.get().highlighted;
           const el = key === null ? undefined : listbox.element(key);
           if (!el) return;

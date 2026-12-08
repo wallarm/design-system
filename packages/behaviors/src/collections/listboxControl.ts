@@ -159,6 +159,7 @@ function createListControl<
 
   const loadMore = createLoadMore({
     count: () => listbox.count(),
+    query: config.query,
     status: () => store.get().status,
     onLoadMore: () => options().onLoadMore,
   });

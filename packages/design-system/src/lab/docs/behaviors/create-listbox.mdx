@@ -1,0 +1,321 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as ListboxStories from './examples/create-listbox.stories';
+
+<Meta title='Behaviors/Behaviors/Lists/createListbox' />
+
+# createListbox
+
+Move a highlight through options with the arrow keys, and filter them as someone types.
+
+`createListbox` lets people find an option and choose it without leaving the keyboard: a teammate in an assignee picker, a region in a filter, a command in a palette. One option is highlighted at a time. The arrow keys move the highlight, typing narrows the list, and Enter or a click chooses. Options have string values. The same engine runs inside [Select](?path=/docs/behaviors-primitives-select--overview), [Combobox](?path=/docs/behaviors-primitives-combobox--overview), [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview), [Command](?path=/docs/behaviors-primitives-command--overview) and [Menu](?path=/docs/behaviors-primitives-menu--overview). Call `createListbox` when you build a list of your own.
+
+<Example of={ListboxStories.Assignees} />
+
+## What it does
+
+You keep the highlighted option's key in state. `createListbox` moves it for you:
+
+- **Keys.** Up and Down move the highlight one option and wrap around at the ends. PageUp and PageDown move it ten and stop at the ends. Disabled options are skipped.
+- **Two kinds of focus.** The highlight can move real focus from option to option, or leave focus in a search field that points `aria-activedescendant` at the option.
+- **Filtering.** Give it the text someone typed, and it narrows the options by label and keywords, ignoring case and accents. A function of your own can rank them too.
+- **Markup or data.** The options can be the parts you render, or data with groups and separators.
+- **A highlight that stays true.** When the highlighted option stops matching, the highlight drops to `null`, so Enter never chooses an option nobody can see.
+
+Choosing is yours. Write the value with `createChange`, or with [createSelection](?path=/docs/behaviors-behaviors-selection-createselection--overview) when people choose several.
+
+## Use it
+
+Import `createListbox` from `@wallarm-org/behaviors`. It lives in a primitive's `api`, next to the state it moves. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape. The code below is the picker in the example.
+
+### Keep the highlight in state
+
+The highlight is the key of one option, or `null` for none. Start it at `null`, next to the text people type and the value they choose:
+
+```ts
+interface PeoplePickerState {
+  query: string;
+  highlighted: string | null;
+  value: string[];
+}
+```
+
+### Add the behavior
+
+Call `createListbox` in `api` and name the field that holds the highlight:
+
+```ts
+import { createChange, createListbox } from '@wallarm-org/behaviors';
+
+api: ctx => {
+  const change = createChange(ctx);
+  const listbox = createListbox(ctx, {
+    key: 'highlighted',
+    focus: 'virtual',
+    query: () => ctx.store.get().query,
+  });
+  return {
+    listbox,
+    search(query: string) {
+      ctx.store.set({ query });
+      listbox.move('first');
+    },
+    choose(key: string, event?: Event) {
+      const { value } = ctx.store.get();
+      const next = value.includes(key) ? value.filter(item => item !== key) : [...value, key];
+      change('value', next, { reason: 'press', event });
+    },
+  };
+},
+```
+
+With `focus: 'virtual'`, focus stays in the field. Leave `focus` out and the highlight moves real focus from option to option instead, as [Move real focus](#move-real-focus) shows.
+
+### Connect the options
+
+Each option joins in its slot's `bind`. `attrs` gives it an `id`, `data-highlighted` and `aria-disabled`, and `activeId` names the same `id`.
+
+```ts
+item: {
+  role: 'option',
+  focus: 'active-descendant',
+  props: slotProps<{ value: string }>({ value: true }),
+  present: (_state, view) => view.api.listbox.shows(view),
+  attrs: (state, view) => ({
+    ...view.api.listbox.attrs(state, view),
+    'aria-selected': String(state.value.includes(String(view.key))),
+  }),
+  press: (ctx, event) => ctx.api.choose(String(ctx.key), event),
+  on: {
+    pointerdown: event => event.preventDefault(),
+    pointermove: (event, ctx) => ctx.api.listbox.highlight(ctx.key ?? null, { event }),
+  },
+  bind: (el, ctx) => ctx.api.listbox.bind(el, ctx),
+},
+```
+
+A slot's view is a `ListboxOption`: its `key` and its props. `pointermove` highlights the option under the pointer, and `pointerdown` keeps focus in the field when someone clicks an option. A highlight with a pointer `event` leaves the list where it's scrolled, since the pointer is already on the option. Keys and typing scroll the highlighted option into view. Put the options inside an element with `role="listbox"`: `bind` finds the list there.
+
+### Connect the field
+
+On the field, set `aria-activedescendant` to `api.listbox.activeId(state)`. Enter chooses the highlighted option, and every other key goes to the behavior:
+
+```ts
+input: {
+  focus: 'native',
+  attrs: (state, view) => ({
+    role: 'combobox',
+    'aria-expanded': 'true',
+    'aria-controls': view.id('list'),
+    'aria-activedescendant': view.api.listbox.activeId(state),
+  }),
+  on: {
+    input: (event, ctx) => ctx.api.search((event.target as HTMLInputElement).value),
+    keydown: (event, ctx) => {
+      const { highlighted } = ctx.store.get();
+      if (event.key === 'Enter' && highlighted !== null) {
+        event.preventDefault();
+        ctx.api.choose(highlighted, event);
+        return;
+      }
+      ctx.api.listbox.keydown(event);
+    },
+  },
+},
+list: {
+  role: 'listbox',
+  attrs: (_state, view) => ({ id: view.id('list'), 'aria-multiselectable': 'true' }),
+},
+```
+
+`keydown` returns the key it moved to, or `undefined` for a key it leaves alone, like Enter. It prevents the default only for keys it uses.
+
+## Filter as you type
+
+`query` is the text to filter by. When the options are parts you render, an option renders only while it matches: that is the `present: … shows(view)` line above. Options match by their `label` prop, or by their text when they have none, ignoring case and accents. A `keywords` prop adds more words to match.
+
+When the query changes, `listbox.move('first')` highlights the first match. It keeps that option highlighted while the matching options mount. When nothing matches, it highlights nothing, and `activeId` returns `undefined`.
+
+`filter` decides what matches. It returns a `ListFilter`:
+
+- `'contains'`, the default, or `'startsWith'`.
+- A function of the item and the text that returns `true`, `false` or a score. A score ranks the options, best first, and 0 hides one.
+- `false` keeps every option, for results a server already filtered.
+
+`listbox.count()` says how many options match, for a message when none do:
+
+```ts
+empty: {
+  present: (_state, view) => view.api.listbox.count() === 0,
+},
+```
+
+## Options as data
+
+For options that come from data, pass them as `items`, a `ListData`: strings, items with a `value` and `label`, groups and separators. An item can carry `keywords` and `disabled` too. `listbox.items()` returns what matches the query, in order:
+
+```ts
+const listbox = createListbox(ctx, {
+  key: 'highlighted',
+  focus: 'virtual',
+  items: () => ctx.options().people,
+  query: () => ctx.store.get().query,
+});
+```
+
+A group with no matching items drops out of `items()`, and a separator stays only between entries that are left. Options from `items` always pass `shows`, since `items()` already left the others out. Render what `items()` returns, or render every option and keep only the ones it returned, as the example does:
+
+```ts
+present: (_state, view) => view.api.shown().includes(String(view.key)),
+```
+
+Here `shown()` is the values of `listbox.items()`.
+
+## Select all
+
+A select-all option chooses every option that matches the text, and unchooses them once they all are. It reads like a checkbox over them. `ListSelectAllState` is its state: `checked` is `true` for all, `'mixed'` for some and `false` for none, and `disabled` is `true` when it can't be used, like when nothing matches. `allToggled` and `toggledKeys` from `@wallarm-org/behaviors` do the math:
+
+```ts
+import { allToggled, type ListSelectAllState, toggledKeys } from '@wallarm-org/behaviors';
+
+const selectAll = (value: string[]): ListSelectAllState => {
+  const keys = shown();
+  const picked = keys.filter(key => value.includes(key)).length;
+  return {
+    checked: keys.length > 0 && picked === keys.length ? true : picked > 0 ? 'mixed' : false,
+    disabled: keys.length === 0,
+  };
+};
+
+const choose = (key: string, event?: Event) => {
+  const { value } = ctx.store.get();
+  const next = key === ALL ? allToggled(value, shown()) : toggledKeys(value, key);
+  change('value', next, { reason: 'press', event });
+};
+```
+
+In the example, "Select all" is the first data item, so the arrows reach it. Its `filter` function keeps it while any person matches:
+
+```ts
+filter: () => (item, query) =>
+  item.value === ALL ? people().some(person => hit(person.label, query)) : hit(item.label, query),
+```
+
+`hit` compares `foldText(label)` with `foldText(query)`, from [Text](?path=/docs/behaviors-utilities-text--overview). The option writes `aria-checked` and `data-checked` or `data-indeterminate`, which the check box styles. [Combobox](?path=/docs/behaviors-primitives-combobox--overview) has this built in: `ComboboxSelectAll` with `multiple`.
+
+## Move real focus
+
+Leave `focus` out, and the highlight moves focus to the option itself. Home, End and typing an option's name move the highlight too, so the list needs no field. Give the list `role="listbox"` and handle the keys there, where every option's keydown arrives:
+
+<Example of={ListboxStories.Status} />
+
+```ts
+root: {
+  role: 'listbox',
+  attrs: () => ({ tabIndex: -1 }),
+  on: {
+    keydown: (event, ctx) => {
+      if (ctx.api.listbox.keydown(event) !== undefined) return;
+      const { highlighted } = ctx.store.get();
+      if ((event.key === 'Enter' || event.key === ' ') && highlighted !== null) {
+        event.preventDefault();
+        ctx.api.choose(highlighted, event);
+      }
+    },
+  },
+},
+```
+
+The option slot takes `focus: 'roving'`, and `attrs` give each option `tabindex="-1"`. React spells it `tabIndex`, so the example writes `tabIndex` over it, with 0 on the chosen option so Tab reaches the list:
+
+```ts
+attrs: (state, view) => ({
+  ...view.api.listbox.attrs(state, view),
+  tabindex: undefined,
+  tabIndex: state.value === view.key ? 0 : -1,
+  'aria-selected': String(state.value === view.key),
+  'data-disabled': view.props.disabled ? '' : undefined,
+}),
+```
+
+A `disabled` prop makes an option one the keys skip. `data-disabled` gives it the recipe's disabled look, and its `press` does nothing.
+
+Space joins the typed name while one is in progress. Otherwise `keydown` leaves it alone, so it can choose. Focus that lands on an option another way, like a click, moves the highlight there. When typing hides the focused option, focus goes back to the list, so it never falls to the page. In this mode, `highlight(key)` focuses the option too.
+
+## Stop at the ends
+
+Moving past either end wraps around. Return `false` from `loop` to stop at the first and last options:
+
+```ts
+loop: () => false,
+```
+
+## Follow the highlight
+
+`onHighlight` hears where the highlight moved. It gets the key, or `null`, and `details.index`, the option's index among those that match, for a virtualizer made with [createVirtualizer](?path=/docs/behaviors-behaviors-lists-createvirtualizer--overview) to scroll to. The index is -1 when nothing is highlighted. `onEnd` runs when the highlight reaches the last option, so the next page can load:
+
+```ts
+onHighlight: (key, { index }) => {
+  if (index >= 0) virtualizer.scrollToIndex(index);
+},
+onEnd: () => loadMore(),
+```
+
+To move the highlight from code, call `highlight(key)` for one option, or `move` with a step, `'first'` or `'last'`.
+
+For options from a server, [createAsyncOptions](?path=/docs/behaviors-behaviors-lists-createasyncoptions--overview) loads them for the typed text. Pass `filter: () => false` so the list keeps what the server sent.
+
+## Search lists
+
+Combobox and Autocomplete build on the same engine and add what a search list shares. Their types are exported for code that configures them:
+
+- **`SearchFilter`** is a `ListFilter` or `'fuzzy'`. `'fuzzy'` matches the letters in order and ranks the best match first. Pass it as `filter` to `ComboboxRoot` or `AutocompleteRoot`. In your own list, pass `filter: () => fuzzyFilter`.
+- **`ListItemTextState`** is what `ComboboxItemText` and `AutocompleteItemText` render: the item's text in `segments`, each marked when it matched, and whether any piece `matched`. A match is wrapped in `<mark data-matched>`. To mark text yourself, use `matchSegments(label, matchRanges(label, query, 'contains'))`.
+- **`ListAnnouncement`** is what screen readers hear after typing pauses: `{ type: 'results', count, query, loading }`, or `{ type: 'removed', label }` when a combobox value is removed. The `announcement` option turns it into text. The default says "3 results", "No results", "Loading" or "Pear removed". Return `null` to say nothing.
+
+```tsx
+const announcement = (change: ListAnnouncement) =>
+  change.type === 'results' ? `${change.count} people found` : null;
+
+<ComboboxRoot items={PEOPLE} filter='fuzzy' announcement={announcement}>
+  {/* … */}
+</ComboboxRoot>;
+```
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Down / Up', 'Moves the highlight to the next or previous option, wrapping at the ends.'],
+    ['PageDown / PageUp', 'Moves it ten options, stopping at the last or first.'],
+    ['Cmd + Down / Cmd + Up', 'Moves it to the last or first option.'],
+    ['Ctrl + N / Ctrl + P', 'On a Mac, iPhone or iPad, moves it to the next or previous option.'],
+    ['Home / End', 'With real focus, moves it to the first or last option.'],
+    ['Typing', 'With real focus, moves it to the next option whose name starts with the text.'],
+  ]}
+/>
+
+With virtual focus, Home, End and typing stay with the field. Enter, Space and Escape are yours, to choose an option or close the popup the list sits in.
+
+## API reference
+
+`createListbox` returns these methods. Keep them on your `api` so slots can reach them.
+
+<KeyTable
+  head={['Method', 'Does']}
+  rows={[
+    ['`bind(el, option)`', 'Joins an option. Call it from the option slot\'s `bind` and return its cleanup.'],
+    ['`attrs(state, option)`', 'The option\'s `id`, `data-highlighted` and `aria-disabled`, with `tabindex` for real focus.'],
+    ['`activeId(state)`', 'The highlighted option\'s `id`, for `aria-activedescendant`, or `undefined` when nothing is highlighted.'],
+    ['`keydown(event)`', 'Moves the highlight for a key. Returns the key it moved to, or `undefined` for a key it leaves alone.'],
+    ['`highlight(key, { event })`', 'Highlights an option, or none with `null`.'],
+    ['`move(step, event)`', 'Moves the highlight by a number of options, or to `\'first\'` or `\'last\'`, and to none when none match.'],
+    ['`items()`', 'The `items` that match `query`, in order, with their groups and separators. Empty without `items`.'],
+    ['`shows(option)`', 'Whether a bound option matches `query`, for the option slot\'s `present`.'],
+    ['`count()`', 'How many options match `query`.'],
+  ]}
+/>
+
+<BehaviorApi
+  names={['listbox', 'listboxEngine', 'listboxSearch', 'listboxSelectAll', 'autocompleteCore']}
+/>
