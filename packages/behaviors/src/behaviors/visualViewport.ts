@@ -1,14 +1,8 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // What a phone's screen leaves for the page: the on-screen keyboard over the layout viewport's
 // bottom, the visual viewport iOS pans to keep a field in view, and the safe areas around a notch
 // or home indicator.
-import {
-  followViewport,
-  keyboardHeight,
-  keyboardInset,
-  measureViewport,
-  type ViewportSize,
-} from './keyboard';
+import { followKeyboard, isKeyboardOpen, keyboardInset } from './keyboard';
 
 /**
  * What `bindViewport` reports, in CSS pixels.
@@ -46,19 +40,6 @@ function safeAreaProbe(doc: Document) {
   return probe;
 }
 
-// The visual viewport, or the window where a browser has none.
-function sizeOf(view: Window): ViewportSize {
-  const visual = view.visualViewport;
-  if (visual) return measureViewport(view, visual);
-  return {
-    width: view.innerWidth,
-    layoutHeight: view.innerHeight,
-    height: view.innerHeight,
-    offsetTop: 0,
-    scale: 1,
-  };
-}
-
 function safeAreaOf(view: Window, probe: HTMLElement) {
   const style = view.getComputedStyle(probe);
   const inset = (side: (typeof sides)[number]) =>
@@ -66,61 +47,11 @@ function safeAreaOf(view: Window, probe: HTMLElement) {
   return { top: inset('top'), right: inset('right'), bottom: inset('bottom'), left: inset('left') };
 }
 
-type KeyboardFollower = (size: ViewportSize, keyboard: number, event?: Event) => void;
-
-const keyboardByView = new WeakMap<
-  Window,
-  { followers: Set<KeyboardFollower>; height: number; stop: () => void }
->();
-
-// Made apart from any follower, like `shareViewport`, so it never keeps one alive.
-function shareKeyboard(view: Window) {
-  const followers = new Set<KeyboardFollower>();
-  const keyboard = keyboardHeight(view);
-  const shared = { followers, height: 0, stop: () => undefined };
-  const notify = (size: ViewportSize, event: Event) => {
-    const height = keyboard(size, event);
-    shared.height = height;
-    for (const follow of followers) follow(size, height, event);
-  };
-  const measure = (event: Event) => notify(sizeOf(view), event);
-  const visual = view.visualViewport;
-  const stopViewport = visual ? followViewport(view, visual, notify) : () => undefined;
-  view.addEventListener('resize', measure);
-  view.document.addEventListener('focusin', measure);
-  view.document.addEventListener('focusout', measure);
-  shared.stop = () => {
-    stopViewport();
-    view.removeEventListener('resize', measure);
-    view.document.removeEventListener('focusin', measure);
-    view.document.removeEventListener('focusout', measure);
-    keyboardByView.delete(view);
-  };
-  shared.height = keyboard(sizeOf(view));
-  keyboardByView.set(view, shared);
-  return shared;
-}
-
-// Every bindViewport and bindAvoidKeyboard on a window shares one set of listeners, which measure
-// the viewport and the keyboard once per event.
-function followKeyboard(view: Window, follower: KeyboardFollower) {
-  const shared = keyboardByView.get(view) ?? shareKeyboard(view);
-  const { followers, stop } = shared;
-  followers.add(follower);
-  // A follower joining later hears the keyboard as it stands, without measuring anew: between one
-  // field's blur and the next one's focus that would read the page under an open keyboard as the
-  // page without one.
-  follower(sizeOf(view), shared.height);
-  return () => {
-    if (followers.delete(follower) && !followers.size) stop();
-  };
-}
-
 /**
  * Follows the viewport on `el`: `--keyboard-inset`, `--visual-viewport-width`,
- * `--visual-viewport-height` and `--visual-viewport-top`, plus `data-keyboard` while the keyboard
- * covers part of the page. `onChange` hears every change, and once at the start. Returns a cleanup
- * that removes what it wrote.
+ * `--visual-viewport-height` and `--visual-viewport-top`, plus `data-keyboard` while the on-screen
+ * keyboard is open: it covers part of the page, or a field has it open. `onChange` hears every
+ * change, and once at the start. Returns a cleanup that removes what it wrote.
  * @stable
  */
 function bindViewport(
@@ -154,7 +85,7 @@ function bindViewport(
     write('--visual-viewport-width', viewport.width);
     write('--visual-viewport-height', viewport.height);
     write('--visual-viewport-top', viewport.offsetTop);
-    el.toggleAttribute('data-keyboard', keyboard > 0);
+    el.toggleAttribute('data-keyboard', isKeyboardOpen(view, size, keyboard));
     const key = JSON.stringify(viewport);
     if (key === last) return;
     last = key;
@@ -239,7 +170,6 @@ function bindAvoidKeyboard(el: HTMLElement) {
   let keyboard = 0;
   let lifted = 0;
   const update = () => {
-    el.toggleAttribute('data-keyboard', keyboard > 0);
     const next = keyboard ? covered() : 0;
     if (next === lifted) return;
     lifted = next;
@@ -254,8 +184,9 @@ function bindAvoidKeyboard(el: HTMLElement) {
     view.cancelAnimationFrame(frame);
     frame = view.requestAnimationFrame(update);
   };
-  const stop = followKeyboard(view, (_, height, event) => {
+  const stop = followKeyboard(view, (size, height, event) => {
     keyboard = height;
+    el.toggleAttribute('data-keyboard', isKeyboardOpen(view, size, height));
     if (event?.type === 'scroll') scrolled();
     else update();
   });

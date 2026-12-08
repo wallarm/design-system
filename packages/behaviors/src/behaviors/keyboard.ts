@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // The on-screen keyboard, measured from the visual viewport. iOS and Android browsers shrink only
 // the visual viewport when the keyboard opens, so a centered dialog or a sheet would sit under it.
 
@@ -30,10 +30,22 @@ function isField(target: EventTarget | null) {
 // with the keyboard, doesn't hide it.
 function keyboardHeight(view: Window) {
   let before = { width: 0, height: 0 };
+  // Without a touch screen there's no on-screen keyboard, and a window made shorter only looks
+  // like one.
+  const touch = view.matchMedia?.('(any-pointer: coarse)');
+  const fine = view.matchMedia?.('(pointer: fine)');
+  let outer = view.outerHeight;
   return (size: ViewportSize, event?: Event) => {
     const now = { width: size.width * size.scale, height: size.height * size.scale };
+    // A touch laptop's window resized is the page without a keyboard, but a phone's can shrink
+    // with its keyboard. A turn is measured below.
+    if (view.outerHeight !== outer) {
+      outer = view.outerHeight;
+      if (fine?.matches && Math.abs(now.width - before.width) <= 1) before = now;
+    }
     // Focus going from one field to the next keeps the keyboard open.
     const moving = event?.type === 'focusout' && isField((event as FocusEvent).relatedTarget);
+    if (touch && !touch.matches) return 0;
     if (!isField(view.document.activeElement) && !moving) {
       // Focus leaves before the keyboard closes, so only a resize or a scroll measures the page without it.
       if (!event?.type.startsWith('focus')) before = now;
@@ -48,6 +60,12 @@ function keyboardHeight(view: Window) {
 }
 
 const pageZoom = new WeakMap<Window, number>();
+
+// Whether the on-screen keyboard is open: it covers part of the layout viewport, or a field has it
+// open, like after iOS pans the page.
+function isKeyboardOpen(view: Window, size: ViewportSize, keyboard: number) {
+  return keyboard > 0 || keyboardInset(view, size, 0) > 0;
+}
 
 // How much of the layout viewport's bottom the keyboard covers: what lies below what's on screen,
 // up to a measured keyboard. Unmeasured, a pinch-zoomed page covers none, while Safari's own page
@@ -113,4 +131,67 @@ function followViewport(view: Window, viewport: VisualViewport, follower: Viewpo
   };
 }
 
-export { followViewport, keyboardHeight, keyboardInset, measureViewport, type ViewportSize };
+// The visual viewport, or the window where a browser has none.
+function sizeOf(view: Window): ViewportSize {
+  const visual = view.visualViewport;
+  if (visual) return measureViewport(view, visual);
+  return {
+    width: view.innerWidth,
+    layoutHeight: view.innerHeight,
+    height: view.innerHeight,
+    offsetTop: 0,
+    scale: 1,
+  };
+}
+
+type KeyboardFollower = (size: ViewportSize, keyboard: number, event?: Event) => void;
+
+const keyboardByView = new WeakMap<
+  Window,
+  { followers: Set<KeyboardFollower>; height: number; stop: () => void }
+>();
+
+// Made apart from any follower, like `shareViewport`, so it never keeps one alive.
+function shareKeyboard(view: Window, size: ViewportSize) {
+  const followers = new Set<KeyboardFollower>();
+  const keyboard = keyboardHeight(view);
+  const shared = { followers, height: 0, stop: () => undefined };
+  const notify = (size: ViewportSize, event: Event) => {
+    const height = keyboard(size, event);
+    shared.height = height;
+    for (const follow of followers) follow(size, height, event);
+  };
+  const measure = (event: Event) => notify(sizeOf(view), event);
+  const visual = view.visualViewport;
+  const stopViewport = visual ? followViewport(view, visual, notify) : () => undefined;
+  view.addEventListener('resize', measure);
+  view.document.addEventListener('focusin', measure);
+  view.document.addEventListener('focusout', measure);
+  shared.stop = () => {
+    stopViewport();
+    view.removeEventListener('resize', measure);
+    view.document.removeEventListener('focusin', measure);
+    view.document.removeEventListener('focusout', measure);
+    keyboardByView.delete(view);
+  };
+  shared.height = keyboard(size);
+  keyboardByView.set(view, shared);
+  return shared;
+}
+
+// Every bindViewport and bindAvoidKeyboard on a window shares one set of listeners, which measure
+// the viewport and the keyboard once per event.
+function followKeyboard(view: Window, follower: KeyboardFollower, size = sizeOf(view)) {
+  const shared = keyboardByView.get(view) ?? shareKeyboard(view, size);
+  const { followers, stop } = shared;
+  followers.add(follower);
+  // A follower joining later hears the keyboard as it stands, without measuring anew: between one
+  // field's blur and the next one's focus that would read the page under an open keyboard as the
+  // page without one.
+  follower(size, shared.height);
+  return () => {
+    if (followers.delete(follower) && !followers.size) stop();
+  };
+}
+
+export { followKeyboard, isKeyboardOpen, keyboardInset, type ViewportSize };

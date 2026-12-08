@@ -9,7 +9,11 @@
 // of a separate anchor; a day is a `td` gridcell with a `div[role=button]` trigger that takes focus;
 // `month` stays `null` until set and resolves from the value or today; the stop is the calendar's
 // own `focused` date; `today` refreshes on visibility, on open and on focus in a grid. The Zag
-// (DS oracle) behaviors are written fresh and cite their sources.
+// (DS oracle) behaviors are written fresh and cite their sources. A pointer moves the stop with the
+// range preview (Zag), so the preview ends when the pointer leaves the days instead of going back
+// to the focused day (UI SDK ca6308f4), which would be the last day pointed at.
+// Re-synced at c0159a7b: `weekdayFormat` (29dd15f0) and today's month clamped to `min` and `max`
+// when nothing sets the month (7a875ae3).
 import { announce } from '../../behaviors/announce';
 import { createRovingFocus } from '../../behaviors/rovingFocus';
 import { dateFormatter, formatDate, monthNames, todayDate, weekdayNames } from '../../date/format';
@@ -80,6 +84,13 @@ export type CalendarMonthReason =
  */
 export type CalendarValue = ModelValue<'single' | 'range'>;
 
+/**
+ * How a calendar writes its weekday headers: `"narrow"` (S), `"short"` (Sun), `"long"` (Sunday)
+ * or `"two-letter"` (Su).
+ * @stable
+ */
+export type CalendarWeekdayFormat = 'narrow' | 'short' | 'long' | 'two-letter';
+
 /** @stable */
 export interface CalendarOptions {
   /** One date, or a range from a start to an end. Default `'single'`. */
@@ -113,6 +124,12 @@ export interface CalendarOptions {
   pageBy?: 'page';
   /** The first day of the week, 0 for Sunday. Default 0. */
   weekStartsOn?: number;
+  /**
+   * How the weekday headers are written: "S", "Sun", "Sunday", or "Su" with `two-letter`. Where
+   * two letters would repeat, like when every short name starts the same, `two-letter` shows the
+   * short names. Default `'short'`.
+   */
+  weekdayFormat?: CalendarWeekdayFormat;
   /** The language of the labels. Default: the page's, once connected (`'en-US'` before). */
   locale?: string;
   /** The zone "today" is read in. Default: the runtime's. */
@@ -158,6 +175,7 @@ export type CalendarState = {
   allowUnavailable: boolean;
   months: number;
   weekStartsOn: number;
+  weekdayFormat: CalendarWeekdayFormat;
   locale: string | null;
   fixedWeeks: boolean;
   showOutsideDays: boolean;
@@ -176,7 +194,7 @@ export type CalendarGridState = {
   label: string;
   monthLabel: string;
   yearLabel: string;
-  /** The weekday column headers, short (`Sun`), from `weekStartsOn`. */
+  /** The weekday column headers in `weekdayFormat` (`Sun` by default), from `weekStartsOn`. */
   weekdays: string[];
 };
 
@@ -244,6 +262,7 @@ function settingsOf(options: Options, stored: Pick<CalendarState, 'today'>): Set
     allowUnavailable: options.allowUnavailable ?? true,
     months: months !== undefined && Number.isFinite(months) ? Math.max(1, Math.floor(months)) : 1,
     weekStartsOn: (((options.weekStartsOn ?? 0) % 7) + 7) % 7,
+    weekdayFormat: options.weekdayFormat ?? 'short',
     locale: options.locale ?? null,
     fixedWeeks: options.fixedWeeks ?? false,
     showOutsideDays: options.showOutsideDays ?? true,
@@ -333,7 +352,8 @@ function buildView(state: CalendarState): View {
     : start !== null
       ? monthOf(start)
       : state.today !== null
-        ? monthOf(state.today)
+        ? // Today's month within `min` and `max`, so there's a date to pick (UI SDK 7a875ae3).
+          monthOf(clampDate(state.today, state.min, state.max))
         : null;
   let preview: [ISODate, ISODate] | null = null;
   if (anchor !== null && state.hover !== null) {
@@ -371,7 +391,7 @@ function gridStateOf(state: CalendarState, offset: number): CalendarGridState | 
   if (first === null) return null;
   const month = addMonthsTo(first, offset);
   const locale = localeOf(state);
-  const key = `${month}|${offset}|${state.months}|${locale}|${state.weekStartsOn}|${state.fixedWeeks}|${state.showOutsideDays}`;
+  const key = `${month}|${offset}|${state.months}|${locale}|${state.weekStartsOn}|${state.weekdayFormat}|${state.fixedWeeks}|${state.showOutsideDays}`;
   let grid = grids.get(key);
   if (!grid) {
     if (grids.size > 50) grids.clear();
@@ -390,7 +410,7 @@ function gridStateOf(state: CalendarState, offset: number): CalendarGridState | 
       label: formatDate(day, locale, { month: 'long', year: 'numeric' }),
       monthLabel: monthNames(locale, 'long')[Number(month.slice(5)) - 1] ?? '',
       yearLabel: formatDate(day, locale, { year: 'numeric' }),
-      weekdays: weekdayNames(locale, 'short', state.weekStartsOn),
+      weekdays: weekdayNames(locale, state.weekdayFormat, state.weekStartsOn),
     };
     grids.set(key, grid);
   }
@@ -511,6 +531,7 @@ export const calendar = definePrimitive({
     months: 'number',
     pageBy: 'string',
     weekStartsOn: 'number',
+    weekdayFormat: 'string',
     locale: 'string',
     timeZone: 'string',
     today: 'string',

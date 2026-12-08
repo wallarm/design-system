@@ -1,7 +1,8 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // Every overlay that moves focus gives it back the same way, whichever opened
 // it and whatever happened to its trigger meanwhile. Ours: the trigger comes before what had focus
-// (R357), an alert dialog is a dialog's `role`, and there is no drawer or date picker primitive.
+// (R357), an alert dialog is a dialog's `role`, the drawer shares the dialog's parts, and there
+// is no date picker primitive.
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -348,6 +349,84 @@ it('a select disabled while open gives focus to what follows its trigger when it
   await press(view, 'Escape');
   expect(view.state.open).toBe(false);
   expect(focused()).toBe('After');
+});
+
+// UI SDK 318b39bb (`tests/specs/{dialog,popover,menu,select}.spec.ts` with `dropFocus` from
+// `tests/fixtures/popup.ts`, the ways jsdom can run): focus that the element holding it can't keep
+// stays in the open overlay. Ours: the hidden ways stub `checkVisibility`, which jsdom lacks.
+const dropWays = [
+  'remove',
+  'disable',
+  'hide',
+  'invisible',
+  'shadow',
+  'inert-host',
+  'closed-class',
+  'closed-data',
+] as const;
+function dropFocus(content: HTMLElement, how: (typeof dropWays)[number]) {
+  const button = document.createElement('button');
+  button.textContent = 'Leaves';
+  const host = content.appendChild(document.createElement('div'));
+  if (how === 'shadow' || how === 'inert-host') host.attachShadow({ mode: 'open' }).append(button);
+  else host.append(button);
+  button.focus();
+  if (how === 'hide' || how === 'invisible' || how.startsWith('closed')) {
+    button.checkVisibility = () => false;
+  }
+  if (how === 'disable') button.disabled = true;
+  else if (how === 'hide') button.style.display = 'none';
+  else if (how === 'invisible') button.style.visibility = 'hidden';
+  else if (how === 'inert-host') host.setAttribute('inert', '');
+  else if (how === 'closed-class') host.className = 'closed';
+  else if (how === 'closed-data') host.dataset.closed = '';
+  else button.remove();
+  return button;
+}
+// Ours: the focused element inside a shadow root, as upstream's `holdsFocus` reads it.
+function deepActive() {
+  let active = document.activeElement;
+  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  return active as HTMLElement;
+}
+
+describe.each(popups)("$name keeps focus its focused element can't keep", popup => {
+  it.each(dropWays)('%s', async how => {
+    const { view, trigger, isOpen } = mountPopup(popup);
+    trigger().focus();
+    await press(view, 'Enter');
+    const content = view.part('content') as HTMLElement;
+    const dropped = dropFocus(content, how);
+    await settle();
+    expect(isOpen()).toBe(true);
+    const active = deepActive();
+    expect(active !== dropped && content.contains(active)).toBe(true);
+  });
+
+  // `popup-focus-lost.test.ts`.
+  it('a style written beside the focused element, or on the content to place it, reads no style', async () => {
+    const { view, trigger } = mountPopup(popup);
+    trigger().focus();
+    await press(view, 'Enter');
+    const content = view.part('content') as HTMLElement;
+    const around = content.appendChild(document.createElement('div'));
+    const button = around.appendChild(document.createElement('button'));
+    const beside = content.appendChild(document.createElement('div'));
+    button.focus();
+    let checks = 0;
+    button.checkVisibility = () => {
+      checks++;
+      return true;
+    };
+    beside.style.height = '20px';
+    beside.className = 'row';
+    content.style.top = '10px';
+    await settle();
+    expect(checks).toBe(0);
+    around.className = 'collapsed';
+    await settle();
+    expect(checks).toBeGreaterThan(0);
+  });
 });
 
 // A dialog mounted open, like one an overlay manager opens, has no trigger and
@@ -701,6 +780,48 @@ describe('in React', () => {
     expect(focused()).toBe('After');
   });
 
+  // UI SDK 99999a5f (`tests/specs/drawer.spec.ts`, ?controlled&autofocus), on a dialog.
+  it('closing returns focus to the button that opened it, though a field took focus as it mounted', async () => {
+    function Page() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type='button' onClick={() => setOpen(true)}>
+            Open from state
+          </button>
+          <Dialog.Root open={open} onOpenChange={setOpen}>
+            <Portal>
+              <Dialog.Positioner>
+                <Dialog.Content aria-label='Goal'>
+                  <input aria-label='Goal' autoFocus />
+                  <Dialog.Close>Cancel</Dialog.Close>
+                </Dialog.Content>
+              </Dialog.Positioner>
+            </Portal>
+          </Dialog.Root>
+        </>
+      );
+    }
+    render(<Page />);
+    await act(settle);
+    const opener = button('Open from state');
+    const openIt = async () => {
+      act(() => opener.focus());
+      fireEvent.click(opener);
+      await act(settle);
+      expect(screen.getByRole('textbox', { name: 'Goal' })).toBe(document.activeElement);
+    };
+    await openIt();
+    await user('Escape');
+    expect(screen.queryByRole('textbox', { name: 'Goal' })).toBeNull();
+    expect(document.activeElement).toBe(opener);
+    await openIt();
+    fireEvent.click(button('Cancel'));
+    await act(settle);
+    expect(screen.queryByRole('textbox', { name: 'Goal' })).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
   it.each([
     ['Popover', Popover],
     ['Menu', Menu],
@@ -778,7 +899,7 @@ describe('in React', () => {
   it('a modal dialog an agent opened while nothing had focus gives it to its trigger as it animates out', async () => {
     const proto = Element.prototype;
     const original = Object.getOwnPropertyDescriptor(proto, 'getAnimations');
-    let end = () => {};
+    let end: () => void = () => undefined;
     const finished = new Promise<void>(resolve => {
       end = resolve;
     });

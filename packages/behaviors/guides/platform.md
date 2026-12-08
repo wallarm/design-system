@@ -75,8 +75,8 @@ Tests pin the platform with `setPlatform('apple' | 'other')` from `@wallarm-org/
 
 ## The On-Screen Keyboard
 
-`bindViewport(el, { onChange })` writes `--keyboard-inset`, `--visual-viewport-width`, `--visual-viewport-height` and `--visual-viewport-top` on `el`, and `data-keyboard` while a keyboard covers part of the page. `bindAvoidKeyboard(el)` moves a fixed bar (a composer, a toolbar) above the keyboard through its `translate`, keeping its own. Both return a cleanup, so they fit a slot's `bind`.
+`bindViewport(el, { onChange })` writes `--keyboard-inset`, `--visual-viewport-width`, `--visual-viewport-height` and `--visual-viewport-top` on `el`, and `data-keyboard` while the on-screen keyboard is open (it covers part of the page, or a field has it open after iOS panned the page; never without a touch screen). `bindAvoidKeyboard(el)` moves a fixed bar (a composer, a toolbar) above the keyboard through its `translate`, keeping its own. Both return a cleanup, so they fit a slot's `bind`.
 
 ## Announcements
 
-`announce(text, { priority })` reads text that changes without a live region of its own, like a canvas zoom key's "Zoom 150%": `'polite'` waits for a pause, `'assertive'` interrupts. Call `prepareAnnouncements()` early, so the first one isn't missed. An agent's changes are announced politely by the bridge itself. Tests replace the live regions with `setAnnouncer(fn)`.
+`announce(text, { priority })` reads text that changes without a live region of its own, like a canvas zoom key's "Zoom 150%": `'polite'` waits for a pause, `'assertive'` interrupts. Call `prepareAnnouncements()` early, so the first one isn't missed. An agent's changes are announced politely by the bridge itself. Each region empties seven seconds after its text lands, so a virtual cursor doesn't read it again as page content. Tests replace the live regions with `setAnnouncer(fn)`.

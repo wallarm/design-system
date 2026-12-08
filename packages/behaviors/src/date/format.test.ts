@@ -99,6 +99,21 @@ describe('names and labels', () => {
     expect(weekdayNames('en-US', 'narrow', 6)).toEqual(['S', 'S', 'M', 'T', 'W', 'T', 'F']);
   });
 
+  // UI SDK 29dd15f0.
+  it("two-letter weekday names fall back to short ones where they'd repeat", () => {
+    expect(weekdayNames('en-US', 'two-letter')).toEqual(['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']);
+    expect(weekdayNames('de-DE', 'two-letter', 1)[0]).toBe('Mo');
+    expect(weekdayNames('ar', 'two-letter')).toEqual(weekdayNames('ar'));
+  });
+
+  it('two-letter weekday names cut between whole characters', () => {
+    const short = weekdayNames('ml');
+    weekdayNames('ml', 'two-letter').forEach((name, day) => {
+      expect(short[day]?.startsWith(name)).toBe(true);
+      expect(name).not.toMatch(/\u0d4d$/);
+    });
+  });
+
   it('today is the date in the time zone asked for', () => {
     rs.useFakeTimers({ toFake: ['Date'] });
     rs.setSystemTime(Date.UTC(2026, 9, 16, 23, 30));

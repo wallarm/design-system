@@ -375,9 +375,18 @@ function guardTouch(modal: HTMLElement) {
   };
 }
 
-// Live regions and the kernel announcer (`announce.ts`) stay reachable for assistive tech.
-const liveRegions =
-  '[aria-live]:not([aria-live="off"]),[role="status"],[role="alert"],[role="log"],output,[data-announcer]';
+// Live regions and the kernel announcer (`announce.ts`) stay reachable for assistive tech. One set
+// to off, like a quiet output, goes inert with the page (fff7a4b9).
+const liveRegions = [
+  '[aria-live]',
+  '[role="status"]',
+  '[role="alert"]',
+  '[role="log"]',
+  'output',
+  '[data-announcer]',
+]
+  .map(selector => `${selector}:not([aria-live="off"])`)
+  .join(',');
 
 function parentOf(node: Node) {
   const parent = node.parentNode;
@@ -414,20 +423,31 @@ function applyInert(keep: Element[]) {
       }
     }
   }
-  return () => {
+  const release = () => {
     for (const el of changed) {
       const count = shared.inert.get(el);
       if (count === undefined) continue;
       if (count <= 1) {
         const wrote = watches.get(el)?.();
         watches.delete(el);
-        if (!wrote) el.removeAttribute('inert');
+        // Written again when the page keeps it, so a tab stop inside hears the modal let go.
+        if (wrote) el.setAttribute('inert', '');
+        else el.removeAttribute('inert');
         shared.inert.delete(el);
       } else {
         shared.inert.set(el, count - 1);
       }
     }
   };
+  return Object.assign(release, { changed });
+}
+
+/**
+ * Whether a modal made `el` inert, which it takes back once it closes.
+ * @experimental
+ */
+export function inertByModal(el: Element): boolean {
+  return shared.inert.has(el);
 }
 
 // An `inert` the page writes while a modal holds the element is the page's to
@@ -464,16 +484,36 @@ export function inertOutside(
   let current: Element[] = keep;
   let release = applyInert(current);
   let done = false;
+  // The page can move an element the modal made inert into a kept one, which
+  // frees it, or back out while the modal is open, which makes it inert again.
+  const Observer = keep[0]?.ownerDocument.defaultView?.MutationObserver;
+  const outside = (node: Node) => node.isConnected && !current.some(kept => kept.contains(node));
+  const moves =
+    Observer &&
+    new Observer(records => {
+      const movedIn =
+        records.some(record => record.addedNodes.length) &&
+        release.changed.some(el => current.some(kept => kept.contains(el)));
+      const movedOut = records.some(record => [...record.removedNodes].some(outside));
+      if (movedIn || movedOut) swap(current);
+    });
+  const observeKept = () => {
+    moves?.disconnect();
+    for (const el of current) moves?.observe(el, { childList: true, subtree: true });
+  };
   const swap = (next: Element[]) => {
     const previous = release;
     current = next;
     release = applyInert(next);
     previous();
+    observeKept();
   };
+  observeKept();
   return Object.assign(
     () => {
       if (done) return;
       done = true;
+      moves?.disconnect();
       release();
     },
     {

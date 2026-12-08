@@ -2,6 +2,7 @@
 // The `bindTabStop` cases come from `packages/core/test/tab-stop.test.ts`; the rest pin the
 // kernel's use of the port.
 import { afterEach, describe, expect, it } from '@rstest/core';
+import { inertOutside } from './modal';
 import {
   bindTabStop,
   initialFocus,
@@ -93,6 +94,44 @@ describe('bindTabStop (UI SDK tab-stop.test.ts)', () => {
     skip = false;
     check();
     expect(region.hasAttribute('tabindex')).toBe(false);
+    stop();
+  });
+});
+
+// UI SDK `test/modal-live-region-tab-stop.test.ts` (4f7198c4), through the `inert` attribute.
+describe('bindTabStop behind a modal (UI SDK)', () => {
+  it('a scroller kept for its live region leaves the tab order behind a modal, and comes back', async () => {
+    render(
+      '<div id="region"><button>Open</button><p>Text</p><span role="status">Copied</span></div><div id="dialog"><input /></div>',
+    );
+    const viewport = byId('region');
+    const { stop } = bindTabStop(viewport, () => true, { skipWhenUnwanted: true });
+    expect(viewport.hasAttribute('tabindex')).toBe(false);
+    const release = inertOutside([byId('dialog')]);
+    await flush();
+    expect(viewport.hasAttribute('inert')).toBe(false);
+    expect(viewport.querySelector('button')?.hasAttribute('inert')).toBe(true);
+    expect(viewport.getAttribute('tabindex')).toBe('-1');
+    release();
+    await flush();
+    expect(viewport.hasAttribute('tabindex')).toBe(false);
+    stop();
+  });
+
+  it('content the page makes inert while a modal holds it counts once the modal closes', async () => {
+    render(
+      '<div id="region"><button>Open</button><span role="status">Copied</span></div><div id="dialog"><input /></div>',
+    );
+    const viewport = byId('region');
+    const { stop } = bindTabStop(viewport, () => true);
+    const release = inertOutside([byId('dialog')]);
+    await flush();
+    viewport.querySelector('button')?.setAttribute('inert', '');
+    await flush();
+    release();
+    await flush();
+    expect(viewport.querySelector('button')?.hasAttribute('inert')).toBe(true);
+    expect(viewport.getAttribute('tabindex')).toBe('0');
     stop();
   });
 });

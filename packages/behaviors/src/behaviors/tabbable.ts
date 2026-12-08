@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // Tab order: which elements Tab stops on, in what order, and a tab stop for a region with no
 // controls. `isFocusable` and `initialFocus` are Zag's rules, moved here from the popover.
+import { inertByModal } from './modal';
 
 const candidates = [
   'a[href]',
@@ -106,9 +107,13 @@ const focusables =
 const ownTabStops = new WeakSet<Element>();
 
 // Only inert content inside `root` counts: the observer never sees `root` or
-// its ancestors become inert or stop being.
+// its ancestors become inert or stop being. A modal's inert doesn't count either,
+// since the content takes focus again once the modal closes.
 function takesFocus(node: Element, root: Element) {
-  const inert = node.closest('[inert]');
+  let inert = node.closest('[inert]');
+  while (inert && inertByModal(inert)) {
+    inert = inert.parentElement?.closest('[inert]') ?? null;
+  }
   return (
     (node as HTMLElement).tabIndex >= 0 &&
     !node.matches(':disabled') &&
@@ -127,6 +132,12 @@ function holdsFocusableNode(node: Node, root: Element) {
 // since a hidden panel checks before it shows.
 function holdsFocusable(el: Element, root = el) {
   return Array.from(el.querySelectorAll(focusables)).some(node => takesFocus(node, root));
+}
+
+// Content a modal made inert, behind which `el` leaves the tab order, or
+// Chromium would make a scroller that holds it a stop behind the modal.
+function behindModal(el: Element) {
+  return Array.from(el.querySelectorAll('[inert]')).some(inertByModal);
 }
 
 /**
@@ -158,6 +169,7 @@ function bindTabStop(
   // Binding again, like React's StrictMode does, finds the stop written last time.
   const authored = el.hasAttribute('tabindex') && !ownTabStops.has(el);
   let holds = holdsFocusable(el);
+  let behind = behindModal(el);
   const check = () => {
     if (authored) {
       return;
@@ -165,7 +177,8 @@ function bindTabStop(
     const want = wanted();
     const skipUnwanted =
       typeof skipWhenUnwanted === 'function' ? skipWhenUnwanted() : skipWhenUnwanted;
-    const stop = want && !holds ? '0' : skipWhenHolding || (skipUnwanted && !want) ? '-1' : null;
+    const stop =
+      want && !holds ? '0' : skipWhenHolding || behind || (skipUnwanted && !want) ? '-1' : null;
     if (el.getAttribute('tabindex') === stop) {
       return;
     }
@@ -188,6 +201,7 @@ function bindTabStop(
       }
       if (record.type === 'attributes' || (holds && record.removedNodes.length)) {
         holds = holdsFocusable(el);
+        behind = behindModal(el);
         break;
       }
       if (!holds) {

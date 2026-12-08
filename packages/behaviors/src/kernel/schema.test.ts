@@ -45,6 +45,7 @@ const KEPT: Record<string, string[]> = {
     'months',
     'pageBy',
     'weekStartsOn',
+    'weekdayFormat',
     'locale',
     'timeZone',
     'today',

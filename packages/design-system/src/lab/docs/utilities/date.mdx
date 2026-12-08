@@ -1,0 +1,384 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as DateStories from './examples/date.stories';
+
+<Meta title='Behaviors/Utilities/Date' />
+
+# Date
+
+Work with calendar dates, build month grids, and read and write dates in someone's language.
+
+The date helpers do date arithmetic, month grids, labels and parsing for calendars and date fields. A date is a `YYYY-MM-DD` string, and nothing here makes a `Date` from it: a `Date` at midnight can move to another day across time zones and daylight saving. The helpers need no DOM, so they run on the server and in tests. The [Calendar](?path=/docs/behaviors-primitives-calendar--overview), [DateInput](?path=/docs/behaviors-primitives-dateinput--overview) and [DateRangeInput](?path=/docs/behaviors-primitives-daterangeinput--overview) primitives use them.
+
+<Example of={DateStories.MonthGrid} />
+
+## What it does
+
+- Keeps dates as ISO strings: `YYYY-MM-DD` for a date, `HH:mm[:ss]` for a time, `YYYY-MM-DDTHH:mm[:ss]` for a local date and time. These are what `<input type="date">`, `type="time"` and `type="datetime-local"` submit.
+- Counts in whole days, from year 1 to year 9999. Crossing a daylight saving change never adds or loses a day.
+- Takes names, the field order and the first day of the week from `Intl`, so it ships no locale data.
+- Formats each date as midnight UTC in UTC. The runtime's time zone can't move a label to another day.
+- Labels a locale whose months differ from the Gregorian ones, like Persian (`fa-IR`), with Gregorian months, so a heading names the month the grid shows.
+- Caches every formatter it makes. A month grid formats dozens of labels.
+
+## Use it
+
+Build a month for a locale. This is what the example above does.
+
+1. Find the first day of the week. `firstDayOfWeek` returns 0 for Sunday to 6 for Saturday:
+
+```ts
+import { firstDayOfWeek } from '@wallarm-org/behaviors';
+
+firstDayOfWeek('en-US'); // 0: Sunday.
+firstDayOfWeek('de-DE'); // 1: Monday.
+firstDayOfWeek('ar-EG'); // 6: Saturday.
+firstDayOfWeek('en-US-u-fw-mon'); // 1: the tag's `-u-fw-` choice wins.
+```
+
+Without a locale it uses the runtime's. It reads `Intl.Locale#getWeekInfo` where the browser has it, and a table of regions from CLDR where it doesn't. To use the page's language, pass [`pageLocale(el)`](?path=/docs/behaviors-utilities-text--overview#the-pages-language): the nearest `lang` attribute, else the user's language.
+
+2. Get the weeks. `monthGrid` takes any date in the month and returns rows of seven ISO dates. Days of the months around it fill the first and last rows:
+
+```ts
+import { monthGrid } from '@wallarm-org/behaviors';
+
+const weeks = monthGrid('2026-10-01', { weekStartsOn: 1 });
+// weeks[0] runs from '2026-09-28' to '2026-10-04'.
+```
+
+3. Get the column headers in the same order, starting on the same day. The width is `long`, `short`, `narrow` or `two-letter` ("Su", "Mo"; the short names where two letters would repeat). The example uses `narrow`, since Arabic short names are whole words that don't fit a 40px column:
+
+```ts
+import { weekdayNames } from '@wallarm-org/behaviors';
+
+weekdayNames('de-DE', 'short', 1); // ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
+weekdayNames('de-DE', 'narrow', 1); // ['M', 'D', 'M', 'D', 'F', 'S', 'S']
+```
+
+4. Label the month and each cell. `isSameMonth` tells the month's own days from the ones around it:
+
+```tsx
+import { formatDate, isSameMonth } from '@wallarm-org/behaviors';
+
+const heading = formatDate('2026-10-01', 'de-DE', { month: 'long', year: 'numeric' }); // 'Oktober 2026'
+
+const renderDay = (date: string) => (
+  <td key={date} data-outside={isSameMonth(date, '2026-10-01') ? undefined : ''}>
+    <time dateTime={date} aria-label={formatDate(date, 'de-DE')}>
+      {formatDate(date, 'de-DE', { day: 'numeric' })}
+    </time>
+  </td>
+);
+```
+
+5. Move through the days with the keys. The example gives the days [roving focus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview), keyed by date. Its `move` adds a day for Left and Right and a week for Up and Down. Past the month, it shows the next month, and focus follows when that day mounts:
+
+```ts
+import { addDays, createChange, createRovingFocus, isSameMonth, startOfMonth } from '@wallarm-org/behaviors';
+
+const steps: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 };
+
+// In the primitive's `api`, with `month` in its state and in `controlled`:
+const change = createChange(ctx);
+const roving = createRovingFocus(ctx, {
+  key: 'stop',
+  preferred: state => state.month,
+  move: (event, { from, rtl }) => {
+    const step = steps[event.key];
+    if (step === undefined || event.ctrlKey || event.metaKey) return undefined;
+    const across = event.key === 'ArrowRight' || event.key === 'ArrowLeft';
+    const next = addDays(from.key, rtl && across ? -step : step);
+    if (!isSameMonth(next, ctx.store.get().month)) {
+      change('month', startOfMonth(next), { reason: 'focus-move', event });
+    }
+    return next;
+  },
+});
+```
+
+The example only moves focus. To pick a date, use the [Calendar](?path=/docs/behaviors-primitives-calendar--overview) primitive: it adds selection, Home, End, Page Up and Page Down, and the grid roles. Its `weekStartsOn` defaults to 0, so pass `weekStartsOn={firstDayOfWeek(locale)}` for the locale's week.
+
+## Dates as strings
+
+`isoDate` builds a date from a year, a month from 1 to 12 and a day. `dateParts` reads them back. Both return `undefined` for a date that doesn't exist:
+
+```ts
+import { dateParts, isISODate, isoDate, toISODate } from '@wallarm-org/behaviors';
+
+isoDate(2026, 10, 16); // '2026-10-16'
+isoDate(2026, 2, 30); // undefined
+dateParts('2026-10-16'); // { year: 2026, month: 10, day: 16 }
+isISODate('2026-02-30'); // false
+toISODate({ year: 2026, month: 10, day: 16 }); // '2026-10-16'
+toISODate(new Date()); // Today's local year, month and day.
+```
+
+`toISODate` also takes a `Date`, read in local time as the user saw it, or anything with `year`, `month` and `day`, like a `Temporal.PlainDate`.
+
+Valid dates sort in date order as text, so `start < end` compares them directly. `clampDate` keeps a date inside bounds, and either bound may be missing.
+
+## Arithmetic
+
+<Example of={DateStories.StayDates} />
+
+```ts
+import {
+  addDays,
+  addMonths,
+  addYears,
+  clampDate,
+  daysBetween,
+  daysInMonth,
+  endOfMonth,
+  startOfWeek,
+  weekday,
+} from '@wallarm-org/behaviors';
+
+addDays('2026-12-24', 3); // '2026-12-27'
+daysBetween('2026-12-24', '2026-12-27'); // 3
+weekday('2026-12-24'); // 4: Thursday. 0 is Sunday, as Date#getDay counts.
+clampDate('2026-10-20', '2026-11-01', '2027-01-31'); // '2026-11-01'
+
+addMonths('2026-01-31', 1); // '2026-02-28': the day is kept where it can be.
+addYears('2028-02-29', 1); // '2029-02-28'
+startOfWeek('2026-10-16', 1); // '2026-10-12': the Monday.
+endOfMonth('2026-02-10'); // '2026-02-28'
+daysInMonth(2028, 2); // 29
+```
+
+Negative numbers move back. `endOfWeek`, `startOfMonth` and `isSameMonth` complete the set. The functions that count days or months, like `addDays`, `weekday` and `endOfMonth`, throw a `RangeError` on a string that isn't a date.
+
+## Month grids
+
+A grid has six weeks by default, so a calendar keeps its height from month to month. Pass `fixedWeeks: false` for only the weeks the month needs:
+
+```ts
+monthGrid('2026-02-01').length; // 6
+monthGrid('2026-02-01', { fixedWeeks: false }).length; // 4
+```
+
+<Example of={DateStories.MonthSizes} />
+
+The Calendar primitive has its own `fixedWeeks` option, and its default is `false`.
+
+## Names and labels
+
+`formatDate` takes `Intl.DateTimeFormat` options. Its default is the locale's long date, which is the label a calendar's day cells use:
+
+```ts
+import { formatDate, formatDateRange, formatDateToParts, monthNames } from '@wallarm-org/behaviors';
+
+formatDate('2026-10-16', 'de-DE'); // 'Freitag, 16. Oktober 2026'
+formatDate('2026-10-16', 'en-US', { month: 'long', year: 'numeric' }); // 'October 2026'
+formatDateRange('2026-10-16', '2026-10-20', 'en-US'); // 'Oct 16 – 20, 2026'
+monthNames('ru-RU')[0]; // 'январь': the form that stands alone, not the 'января' of '16 января'.
+
+formatDateToParts('2026-10-16', 'en-US', { month: 'long', day: 'numeric' });
+// [{ type: 'month', value: 'October' }, { type: 'literal', value: ' ' }, { type: 'day', value: '16' }]
+```
+
+Without a locale, these use the runtime's. `formatDateToParts` gives each piece and its type, for a label with pieces styled apart. `dateFormatter(locale, options)` returns the cached `Intl.DateTimeFormat` itself.
+
+### Today
+
+`todayDate()` returns today's date in the runtime's time zone, and `todayDate('Asia/Tokyo')` in that zone:
+
+<Example of={DateStories.TodayInZones} />
+
+A server and a browser in different zones can disagree on today. Pass the same zone to both, or mark today only on the client.
+
+## Typing a date
+
+`parseDate` reads text in the locale's order and returns an ISO date, or `undefined` when the text isn't a real date.
+
+<Example of={DateStories.ParseDate} />
+
+```ts
+import { datePattern, parseDate } from '@wallarm-org/behaviors';
+
+parseDate('10/16/2026', 'en-US'); // '2026-10-16'
+parseDate('16.10.2026', 'de-DE'); // '2026-10-16'
+parseDate('16 oct 2026', 'fr'); // '2026-10-16'
+parseDate('16102026', 'de-DE'); // '2026-10-16': digits alone.
+parseDate('Feb 30', 'en-US'); // undefined
+```
+
+Any separator works, and so do month names (several words too, like Vietnamese "tháng 1"), the locale's own digits, a year in its era (Japanese 令和8年, Taiwanese 民國115) and ISO dates. A locale's own order wins over the ISO shape: in `ky-KG`, `2026-05-01` is January 5. A missing year is the year of `referenceDate`, which is today by default. A two-digit year lands in the hundred years that end 20 years after the reference year:
+
+```ts
+parseDate('October 16', 'en-US', { referenceDate: '2026-01-01' }); // '2026-10-16'
+parseDate('16.10.70', 'de-DE', { referenceDate: '2026-01-01' }); // '1970-10-16'
+parseDate('16.10.70', 'de-DE', { referenceDate: '2060-01-01' }); // '2070-10-16'
+```
+
+DateInput uses `parseDate` for a paste: text that isn't an ISO value is read in the input's locale.
+
+`datePattern` describes how the locale writes a date in numbers, for a placeholder or a hint:
+
+```ts
+const pattern = datePattern('de-DE');
+pattern.fields; // ['day', 'month', 'year']
+pattern.separator; // '.'
+pattern.placeholder; // 'TT.MM.JJJJ'
+pattern.example; // '31.12.2026': December 31 of this year.
+```
+
+## Times
+
+Times are `HH:mm` or `HH:mm:ss` strings, and a local date and time joins a date and a time with `T`:
+
+```ts
+import {
+  dateOf,
+  hourCycleOf,
+  isISOTime,
+  isoTime,
+  timeOptions,
+  timeParts,
+  withTime,
+} from '@wallarm-org/behaviors';
+
+isoTime(9, 30); // '09:30'
+isoTime(24, 0); // undefined
+isISOTime('9:30'); // false: the hour needs two digits.
+timeParts('2026-10-16T14:05'); // { hour: 14, minute: 5 }
+withTime('2026-10-16', '09:30'); // '2026-10-16T09:30'
+dateOf('2026-10-16T09:30'); // '2026-10-16'
+hourCycleOf('en-US'); // 12
+hourCycleOf('de-DE'); // 24
+timeOptions(30); // ['00:00', '00:30', '01:00', …]: 48 times.
+```
+
+`withTime` and `dateOf` throw a `RangeError` on a value that isn't real. `compareTemporal(value, bound)` returns -1, 0 or 1. A bound with a date alone compares dates, so a `max` of `'2026-12-31'` takes any time that day.
+
+## Time zones
+
+A date-time string has no zone. Two functions move between it and an instant:
+
+```ts
+import { fromLocalDateTime, toLocalDateTime } from '@wallarm-org/behaviors';
+
+toLocalDateTime('2026-10-16T12:00:00Z', 'Asia/Tokyo'); // '2026-10-16T21:00:00'
+toLocalDateTime(Date.now()); // The wall clock in the runtime's zone.
+fromLocalDateTime('2026-10-16T09:30'); // A Date for 09:30 in the runtime's zone.
+```
+
+`toLocalDateTime` takes a `Date`, a timestamp or an ISO string, and a zone. `fromLocalDateTime` reads only the runtime's zone. A time that the spring daylight saving change skips moves forward, and a time the autumn change repeats takes the first one.
+
+## Preset ranges
+
+`dateRangePreset` returns the first and last dates of a named range around today: `thisWeek`, `lastWeek`, `thisMonth`, `lastMonth`, `thisQuarter`, `lastQuarter`, `thisYear`, `lastYear`, and `last3Days` to `last90Days`:
+
+```ts
+import { dateRangePreset, firstDayOfWeek, formatDateRange } from '@wallarm-org/behaviors';
+
+dateRangePreset('last7Days', { today: '2026-10-16' }); // ['2026-10-10', '2026-10-16']
+dateRangePreset('thisMonth', { today: '2026-10-16' }); // ['2026-10-01', '2026-10-16']
+dateRangePreset('lastQuarter', { today: '2026-10-16' }); // ['2026-07-01', '2026-09-30']
+
+const [start, end] = dateRangePreset('thisWeek', { weekStartsOn: firstDayOfWeek('de-DE') });
+formatDateRange(start, end, 'de-DE');
+```
+
+`today` defaults to `todayDate()`, and weeks start on Sunday unless you pass `weekStartsOn`. The ranges that start with `this` end on today, except `thisWeek`, which ends on the week's last day. The lab [Calendar](?path=/docs/behaviors-components-calendar--overview) builds its presets on it.
+
+## Calendar model
+
+The Calendar primitive's values are plain strings too:
+
+```ts
+import { type DateMatchers, isISOMonth, monthOf } from '@wallarm-org/behaviors';
+
+monthOf('2026-10-16'); // '2026-10': what <input type="month"> submits.
+isISOMonth('2026-13'); // false
+
+const closed: DateMatchers = [
+  { weekday: [0, 6] }, // Weekends: 0 is Sunday.
+  { from: '2026-12-24', to: '2026-12-26' }, // Both ends included.
+  { before: '2026-10-01' },
+  '2026-11-03',
+];
+```
+
+A `DateMatchers` is one matcher or a list of them: an ISO date, `{ from, to }`, `{ weekday }`, `{ before }`, `{ after }` or a function of the date. Pass it to the calendar's `unavailable` option. Those dates can't be picked, and they stay focusable:
+
+```tsx
+import { CalendarRoot } from '@wallarm-org/behaviors/react';
+
+<CalendarRoot unavailable={closed} min='2026-10-01'>
+  {/* … */}
+</CalendarRoot>;
+```
+
+## Date input segments
+
+A date input shows a date as segments: a day, a month, a year and the text between them. `layoutOf` gives a format's segments in the locale's order:
+
+```ts
+import { dateInputLabelOf, layoutOf } from '@wallarm-org/behaviors';
+
+layoutOf({ kind: 'date', granularity: 'day', hourCycle: 24, locale: 'de-DE' });
+// [{ type: 'day', text: '' }, { type: 'literal', text: '.' }, { type: 'month', text: '' },
+//  { type: 'literal', text: '.' }, { type: 'year', text: '' }]
+
+dateInputLabelOf('month', 'de-DE'); // 'Monat'
+dateInputLabelOf('dayPeriod', 'en-US'); // 'AM/PM'
+```
+
+With a minute `granularity`, the layout adds the hour, the minute and, on a 12 hour clock, the AM/PM segment. `dateInputLabelOf` is the segment's name in the locale. DateInput writes it as each segment's `aria-label`.
+
+DateInput takes the locale's layout by default. Its `layout` option replaces it with a list, or with a function of the segment types and the format:
+
+```tsx
+import type { LayoutItem } from '@wallarm-org/behaviors';
+import { DateInputRoot } from '@wallarm-org/behaviors/react';
+
+const isoOrder: LayoutItem[] = [
+  { type: 'year', text: '' },
+  { type: 'literal', text: '-' },
+  { type: 'month', text: '' },
+  { type: 'literal', text: '-' },
+  { type: 'day', text: '' },
+];
+
+<DateInputRoot aria-label='Date' layout={isoOrder}>
+  {/* … */}
+</DateInputRoot>;
+```
+
+## API reference
+
+Every export here comes from `@wallarm-org/behaviors`.
+
+<KeyTable
+  head={['You want to', 'Use']}
+  rows={[
+    ['Check or convert a date', '`isoDate`, `isISODate`, `dateParts`, `toISODate` ([Dates as strings](#dates-as-strings))'],
+    ['Move a date or count days', '`addDays`, `addMonths`, `addYears`, `daysBetween`, `weekday`, `clampDate` ([Arithmetic](#arithmetic))'],
+    ["Find a week's or a month's edges", '`startOfWeek`, `endOfWeek`, `startOfMonth`, `endOfMonth`, `daysInMonth`, `isSameMonth` ([Arithmetic](#arithmetic))'],
+    ['Build rows for a calendar', '`monthGrid`, `firstDayOfWeek` ([Month grids](#month-grids))'],
+    ['Label dates and headings', '`formatDate`, `formatDateRange`, `formatDateToParts`, `monthNames`, `weekdayNames`, `dateFormatter` ([Names and labels](#names-and-labels))'],
+    ['Find today', '`todayDate` ([Today](#today))'],
+    ['Read typed dates or show their format', '`parseDate`, `datePattern` ([Typing a date](#typing-a-date))'],
+    ['Work with times', '`isoTime`, `isISOTime`, `timeParts`, `withTime`, `dateOf`, `compareTemporal`, `hourCycleOf`, `timeOptions` ([Times](#times))'],
+    ['Move between a wall clock and an instant', '`toLocalDateTime`, `fromLocalDateTime` ([Time zones](#time-zones))'],
+    ['Get a named range', '`dateRangePreset` ([Preset ranges](#preset-ranges))'],
+    ["Say which dates a calendar can't pick", '`DateMatchers`, `monthOf`, `isISOMonth` ([Calendar model](#calendar-model))'],
+    ["Order a date input's segments", '`layoutOf`, `dateInputLabelOf` ([Date input segments](#date-input-segments))'],
+  ]}
+/>
+
+<BehaviorApi
+  names={[
+    'plainDate',
+    'format',
+    'parse',
+    'time',
+    'zone',
+    'week',
+    'presets',
+    'calendarModel',
+    'dateInputModel',
+  ]}
+/>

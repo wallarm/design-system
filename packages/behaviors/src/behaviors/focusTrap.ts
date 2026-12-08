@@ -1,6 +1,8 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
-// The Tab wrap is UI SDK's `trap` Tab mode (`popup.ts` keydown), over several containers. The
-// one-frame activation, the `focusin` pull-back and the trap stack follow Zag's focus trap.
+// Keeps Tab inside one or more containers, wrapping from the last tabbable to the first, and
+// pulls focus back when it leaves. Traps stack: the newest one is in charge.
+// Porting note: the Tab wrap is UI SDK's `trap` Tab mode (`popup.ts` keydown). The one-frame
+// activation, the `focusin` pull-back and the trap stack follow Zag's focus trap.
 import {
   initialFocus as firstFocus,
   focusInto,

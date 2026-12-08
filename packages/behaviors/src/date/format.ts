@@ -101,20 +101,34 @@ function monthNames(locale?: string, width: 'long' | 'short' | 'narrow' = 'long'
   return Array.from({ length: 12 }, (_, index) => formatter.format(Date.UTC(2026, index, 1)));
 }
 
+// Two letters of each short name, without its period, unless two days would then read the same,
+// as where every short name starts alike. Those keep the short names whole (UI SDK 29dd15f0).
+function twoLetter(names: string[]) {
+  const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+  const cut = names.map(name =>
+    Array.from(graphemes.segment(name.replace(/\.$/, '')), part => part.segment)
+      .slice(0, 2)
+      .join(''),
+  );
+  return new Set(cut).size === names.length ? cut : names;
+}
+
 /**
  * The seven weekday names in a locale, starting on `weekStartsOn` (0 for Sunday).
+ * `"two-letter"` gives "Su", "Mo", and the short names in a locale where two letters would repeat.
  * @stable
  */
 function weekdayNames(
   locale?: string,
-  width: 'long' | 'short' | 'narrow' = 'short',
+  width: 'long' | 'short' | 'narrow' | 'two-letter' = 'short',
   weekStartsOn = 0,
 ) {
-  const formatter = dateFormatter(locale, { weekday: width });
+  const formatter = dateFormatter(locale, { weekday: width === 'two-letter' ? 'short' : width });
   // January 4 2026 was a Sunday.
-  return Array.from({ length: 7 }, (_, index) =>
+  const names = Array.from({ length: 7 }, (_, index) =>
     formatter.format(Date.UTC(2026, 0, 4 + ((weekStartsOn + index) % 7))),
   );
+  return width === 'two-letter' ? twoLetter(names) : names;
 }
 
 /**

@@ -1,6 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
-import { settled, whenExitEnds, whenFinished } from './presence';
+import { animateIn, animateOut, settled, whenExitEnds, whenFinished } from './presence';
 
 interface Fake {
   animation: Animation;
@@ -130,5 +130,88 @@ describe('settled', () => {
     settled(element()).then(idle);
     await Promise.resolve();
     expect(idle).toHaveBeenCalledTimes(1);
+  });
+});
+
+// bbe59fb8 and 40a6e137 (`building-blocks.test.ts`): an exit waits only for the animations it starts.
+// Ours: fake timers stand in for frames throughout.
+describe('animateOut holds only what it starts', () => {
+  const mounted = (animations: Animation[]) => {
+    const el = document.body.appendChild(document.createElement('div'));
+    el.getAnimations = () => animations;
+    return el;
+  };
+  const timing = (endTime: number, localTime: number) => ({
+    getComputedTiming: () => ({ endTime, localTime }),
+  });
+
+  it("an animation already running inside doesn't hold the exit", async () => {
+    const running = {
+      startTime: 0,
+      timeline: { currentTime: 1000 },
+      finished: new Promise(() => undefined),
+      effect: timing(20_000, 0),
+    } as unknown as Animation;
+    const leaving = {
+      pending: true,
+      startTime: null,
+      finished: Promise.resolve(),
+    } as unknown as Animation;
+    const done = rs.fn();
+    animateOut(mounted([running, leaving]), done);
+    await rs.advanceTimersByTimeAsync(1000);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it("a paused animation inside doesn't hold the exit", async () => {
+    const paused = {
+      playState: 'paused',
+      pending: false,
+      startTime: null,
+      timeline: { currentTime: 1000 },
+      finished: new Promise(() => undefined),
+      effect: timing(5000, 2000),
+    } as unknown as Animation;
+    const done = rs.fn();
+    animateOut(mounted([paused]), done);
+    await rs.advanceTimersByTimeAsync(1000);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('a script animation the close starts with its start time set to now holds the exit', async () => {
+    let end = () => undefined as void;
+    const settling = {
+      pending: false,
+      startTime: 1008,
+      timeline: { currentTime: 1000 },
+      finished: new Promise<void>(resolve => (end = resolve)),
+      effect: timing(20_000, 0),
+    } as unknown as Animation;
+    const done = rs.fn();
+    const stop = animateOut(mounted([settling]), done);
+    await rs.advanceTimersByTimeAsync(100);
+    expect(done).not.toHaveBeenCalled();
+    end();
+    await rs.advanceTimersByTimeAsync(0);
+    expect(done).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it('an enter animation already playing when the starting style ends holds done until it finishes', async () => {
+    let end = () => undefined as void;
+    const playing = {
+      startTime: 0,
+      timeline: { currentTime: 1000 },
+      finished: new Promise<void>(resolve => (end = resolve)),
+      effect: timing(20_000, 0),
+    } as unknown as Animation;
+    const done = rs.fn();
+    const stop = animateIn(mounted([playing]), done);
+    await rs.advanceTimersByTimeAsync(100);
+    expect(done).not.toHaveBeenCalled();
+    end();
+    await rs.advanceTimersByTimeAsync(0);
+    expect(done).toHaveBeenCalledTimes(1);
+    stop();
   });
 });

@@ -200,7 +200,7 @@ The visible month works the same way: `month` with `onMonthChange(month, details
 
 ## Min and max
 
-`min` and `max` take ISO dates. Days outside them can't be picked, and the arrow keys stop at them. Previous and Next turn `disabled` when the month beyond holds no date in bounds. `setValue` clamps each end into the bounds.
+`min` and `max` take ISO dates. Days outside them can't be picked, and the arrow keys stop at them. With no value and no `month`, the calendar opens on today's month moved into the bounds. Previous and Next turn `disabled` when the month beyond holds no date in bounds. `setValue` clamps each end into the bounds.
 
 <Example of={CalendarStories.MinMax} />
 
@@ -220,7 +220,7 @@ A range may span unavailable dates by default. Set `allowUnavailable={false}` to
 
 ## Locale and weeks
 
-`locale` sets the language of the month, weekday and day labels. Without it, the calendar reads the page's `lang` once it mounts, and uses `'en-US'` before. `weekStartsOn` sets the first day of the week, 0 for Sunday (the default). `fixedWeeks` gives every month six rows; without it, a month has as many rows as it needs. `showOutsideDays={false}` hides the days of the months around.
+`locale` sets the language of the month, weekday and day labels. Without it, the calendar reads the page's `lang` once it mounts, and uses `'en-US'` before. `weekStartsOn` sets the first day of the week, 0 for Sunday (the default). `weekdayFormat` writes the weekday headers: `'short'` (Sun, the default), `'narrow'` (S), `'long'` (Sunday) or `'two-letter'` (Su). `fixedWeeks` gives every month six rows; without it, a month has as many rows as it needs. `showOutsideDays={false}` hides the days of the months around.
 
 ## Today
 

@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // Reading a date someone typed, in the order their locale writes dates. The
 // order, separators and month names all come from `Intl`, so "16.10.2026" is
 // October 16 in German, "10/16/2026" is in American English, and "16 oct 2026"
@@ -115,8 +115,10 @@ function fieldPlaceholder(field: DateField, locale?: string): string {
  * "16 10 2026"), digits alone ("16102026"), month names ("16 Oct 2026",
  * "October 16"), the locale's own digits, and ISO dates. A missing year is
  * `referenceDate`'s, today's by default. Years read in the locale's calendar,
- * like Buddhist years in Thai. A two-digit year lands in the hundred years that
- * end 20 years after the reference year: "26" is 2026 and "70" is 1970 in 2026.
+ * like Buddhist years in Thai, or in a named era, like Japanese "R8/10/16". A
+ * month the short date writes in letters, like Hawaiian "5/i/26", reads too.
+ * A two-digit year lands in the hundred years that end 20 years after the
+ * reference year: "26" is 2026 and "70" is 1970 in 2026.
  * @stable
  */
 function parseDate(text: string, locale?: string, options: { referenceDate?: ISODate } = {}) {
@@ -124,16 +126,43 @@ function parseDate(text: string, locale?: string, options: { referenceDate?: ISO
   if (!normalized) {
     return undefined;
   }
-  if (dateParts(normalized)) {
+  const { fields, separator } = datePattern(locale);
+  // Kyrgyz writes numeric dates year, day, month with dashes, so there a "yyyy-mm-dd" shape is the
+  // locale's own and not ISO.
+  if (
+    !(separator === '-' && fields[0] === 'year' && fields[1] !== 'month') &&
+    dateParts(normalized)
+  ) {
     return normalized;
   }
-  const { fields } = datePattern(locale);
   const referenceYear =
     Number((options.referenceDate ?? '').slice(0, 4)) || new Date().getFullYear();
 
   let namedMonth: number | undefined;
+  let words = normalized.toLocaleLowerCase(locale);
+  const { named, first } = eras(locale);
+  for (const [name] of named) {
+    for (const word of first) {
+      words = words.replaceAll(name + word, `${name}1`);
+    }
+  }
+  const era = named.find(([name]) => wordIndex(words, name, true) >= 0);
+  if (era) {
+    const at = wordIndex(words, era[0], true);
+    words = `${words.slice(0, at)} ${words.slice(at + era[0].length)}`;
+  }
+  // Names with a space, apostrophe or number in them, like Irish "deireadh fómhair" or Vietnamese
+  // "tháng 10", are found before the text splits.
+  for (const [name, month] of months(locale).spaced) {
+    const at = wordIndex(words, name);
+    if (at >= 0) {
+      namedMonth = month;
+      words = `${words.slice(0, at)} ${words.slice(at + name.length)}`;
+      break;
+    }
+  }
   const numbers: string[] = [];
-  for (const token of normalized.toLocaleLowerCase(locale).match(/\p{N}+|\p{L}+/gu) ?? []) {
+  for (const token of words.match(/\p{N}+|[\p{L}\p{M}]+/gu) ?? []) {
     if (/^\d+$/.test(token)) {
       numbers.push(token);
       continue;
@@ -148,14 +177,23 @@ function parseDate(text: string, locale?: string, options: { referenceDate?: ISO
 
   const values: Partial<Record<DateField, string>> = {};
   if (namedMonth !== undefined) {
-    const rest = fields.filter(field => field !== 'month');
     if (numbers.length > 2 || numbers.length === 0) {
       return undefined;
     }
-    // With one number beside the name, it's the day: "October 16".
-    const order = numbers.length === 1 ? ['day' as const] : rest;
-    order.forEach((field, index) => (values[field] = numbers[index]));
-    values.month = String(namedMonth);
+    // With one number beside the name, it's the day: "October 16". Two read in the long date's
+    // order, then the numeric one, like Malagasy "2026 Okt 16".
+    const orders = numbers.length === 1 ? [['day' as const]] : [namedOrder(locale), fields];
+    for (const order of orders) {
+      const named: Partial<Record<DateField, string>> = { month: String(namedMonth) };
+      order
+        .filter(field => field !== 'month')
+        .forEach((field, index) => (named[field] = numbers[index]));
+      const date = dateOf(named, locale, referenceYear, era);
+      if (date) {
+        return date;
+      }
+    }
+    return undefined;
   } else if (numbers.length === 1) {
     const digits = numbers[0] ?? '';
     if (digits.length !== 8 && digits.length !== 6) {
@@ -168,18 +206,107 @@ function parseDate(text: string, locale?: string, options: { referenceDate?: ISO
       values[field] = digits.slice(offset, (offset += length));
     }
   } else if (numbers.length === 2 || numbers.length === 3) {
-    const order = numbers.length === 3 ? fields : fields.filter(field => field !== 'year');
+    // Zulu writes "2026-10-16" in numbers but "10/16/26" short, so a date typed with the short
+    // date's separator reads in the short date's order.
+    const short = shortPattern(locale);
+    const typed = normalized.match(/\d(\D+)\d/)?.[1]?.trim();
+    const all =
+      typed === short.separator && short.separator !== separator.trim() ? short.fields : fields;
+    const order = numbers.length === 3 ? all : all.filter(field => field !== 'year');
     order.forEach((field, index) => (values[field] = numbers[index]));
   } else {
     return undefined;
   }
 
+  return dateOf(values, locale, referenceYear, era);
+}
+
+function dateOf(
+  values: Partial<Record<DateField, string>>,
+  locale: string | undefined,
+  referenceYear: number,
+  era?: Era,
+) {
+  if (era) {
+    if (values.year === undefined) {
+      return undefined;
+    }
+    const date = isoDate(Number(values.year) + era[1], Number(values.month), Number(values.day));
+    // "平成31年5月1日" names a day after its era ended.
+    return date && eraNamesOf(date, locale).includes(era[0]) ? date : undefined;
+  }
   const offset = yearOffset(locale);
   const year =
     values.year === undefined
       ? referenceYear
       : fullYear(values.year, referenceYear + offset) - offset;
   return isoDate(year, Number(values.month), Number(values.day));
+}
+
+// An era's name as a locale writes it in dates, and how many years its first year is after year 0,
+// like 2018 for Japanese "令和" and "R".
+type Era = [name: string, offset: number];
+
+const eraStyles: Intl.DateTimeFormatOptions[] = [
+  numericDate,
+  { dateStyle: 'short' },
+  { dateStyle: 'long' },
+];
+
+// A locale's eras, and the words it writes an era's first year with, like Japanese "元".
+const eraLists = new Map<string, { named: Era[]; first: string[] }>();
+
+function eras(locale: string | undefined) {
+  const key = locale ?? '';
+  let list = eraLists.get(key);
+  if (!list) {
+    eraLists.set(key, (list = readEras(locale)));
+  }
+  return list;
+}
+
+function readEras(locale: string | undefined) {
+  if (!eraNamesOf('2026-10-16', locale).length) {
+    return { named: [], first: [] };
+  }
+  const offsets = new Map<string, number>();
+  const counting = new Set<string>();
+  const first = new Set<string>();
+  for (let year = 1868; year <= 2100; year++) {
+    for (const style of eraStyles) {
+      const parts = dateFormatter(locale, style).formatToParts(Date.UTC(year, 6, 1));
+      const name = parts.find(part => part.type === 'era');
+      const written = parts.find(part => part.type === 'year');
+      if (!name || !written) {
+        continue;
+      }
+      const era = name.value.replace(directionMarks, '').toLocaleLowerCase(locale);
+      const offset = year - Number(toLatinDigits(written.value, locale));
+      if (Number.isNaN(offset)) {
+        first.add(written.value.toLocaleLowerCase(locale));
+        continue;
+      }
+      // An era that counts down, like "民國前", has no one offset.
+      if (offsets.has(era) && offsets.get(era) !== offset) {
+        counting.add(era);
+      }
+      offsets.set(era, offset);
+    }
+  }
+  const named = [...offsets]
+    .filter(([name]) => !counting.has(name))
+    .sort(([a], [b]) => b.length - a.length);
+  return { named, first: [...first] };
+}
+
+function eraNamesOf(date: ISODate, locale: string | undefined) {
+  const [year = 0, month = 1, day = 1] = date.split('-').map(Number);
+  return eraStyles.flatMap(style =>
+    dateFormatter(locale, style)
+      .formatToParts(Date.UTC(year, month - 1, day))
+      .filter(part => part.type === 'era')
+      .map(part => part.value.replace(directionMarks, '').toLocaleLowerCase(locale)),
+  );
 }
 
 const yearOffsets = new Map<string, number>();
@@ -215,19 +342,88 @@ function fullYear(text: string, referenceYear: number) {
   return century + year > referenceYear + 20 ? century - 100 + year : century + year;
 }
 
-const monthLookups = new Map<string, Map<string, number>>();
+const fieldOrders = new Map<string, { named: DateField[]; short: DatePattern }>();
+
+const isField = (type: string): type is DateField =>
+  type === 'year' || type === 'month' || type === 'day';
+
+function fieldOrdersOf(locale: string | undefined) {
+  const key = locale ?? '';
+  let orders = fieldOrders.get(key);
+  if (!orders) {
+    const fieldsOf = (options: Intl.DateTimeFormatOptions) =>
+      dateFormatter(locale, options)
+        .formatToParts(Date.UTC(2026, 9, 16))
+        .flatMap(part => (isField(part.type) ? [part.type] : []));
+    const shortParts = dateFormatter(locale, { dateStyle: 'short' }).formatToParts(
+      Date.UTC(2026, 9, 16),
+    );
+    const firstField = shortParts.findIndex(part => isField(part.type));
+    orders = {
+      named: fieldsOf({ year: 'numeric', month: 'long', day: 'numeric' }),
+      short: {
+        ...datePattern(locale),
+        fields: fieldsOf({ dateStyle: 'short' }),
+        separator: shortParts[firstField + 1]?.value.replace(directionMarks, '').trim() ?? '',
+      },
+    };
+    fieldOrders.set(key, orders);
+  }
+  return orders;
+}
+
+// The order a date with a month name writes its numbers in, like Swedish "16 oktober 2026",
+// though its numeric dates go year first.
+const namedOrder = (locale: string | undefined) => fieldOrdersOf(locale).named;
+const shortPattern = (locale: string | undefined) => fieldOrdersOf(locale).short;
+
+// Where a name stands in the text as whole words, or -1. An era's name may touch its year, like
+// "R8" or "民國115".
+function wordIndex(text: string, name: string, beforeDigits = false) {
+  for (let at = text.indexOf(name); at >= 0; at = text.indexOf(name, at + 1)) {
+    const after = text[at + name.length] ?? '';
+    if (
+      !(beforeDigits ? /[\p{L}\p{M}]/u : /[\p{L}\p{M}\p{N}]/u).test(after) &&
+      !/[\p{L}\p{M}]/u.test(text[at - 1] ?? '')
+    ) {
+      return at;
+    }
+  }
+  return -1;
+}
+
+const monthLookups = new Map<string, { lookup: Map<string, number>; spaced: [string, number][] }>();
+
+function months(locale: string | undefined) {
+  const key = locale ?? '';
+  let found = monthLookups.get(key);
+  if (!found) {
+    const lookup = monthLookup(locale);
+    const spaced = [...lookup]
+      .filter(([name]) => /\p{L}/u.test(name) && /[^\p{L}\p{M}]/u.test(name))
+      .sort(([a], [b]) => b.length - a.length);
+    monthLookups.set(key, (found = { lookup, spaced }));
+  }
+  return found;
+}
 
 // The month a word names, matching the locale's long and short names in both
-// grammatical forms, and any unambiguous start of three letters or more.
+// grammatical forms, and any unambiguous start of three letters or more. A
+// word the locale writes onto the name, like Hebrew "ב" in "באוקטובר", counts.
 function monthFromName(word: string, locale: string | undefined) {
-  const key = locale ?? '';
-  let lookup = monthLookups.get(key);
-  if (!lookup) {
-    monthLookups.set(key, (lookup = monthLookup(locale)));
-  }
+  const { lookup } = months(locale);
   const exact = lookup.get(word);
-  if (exact !== undefined || word.length < 3) {
+  if (exact !== undefined) {
     return exact;
+  }
+  for (let index = 1; index < word.length - 2; index++) {
+    const month = lookup.get(word.slice(index));
+    if (month !== undefined && isPatternWord(word.slice(0, index), locale)) {
+      return month;
+    }
+  }
+  if (word.length < 3) {
+    return undefined;
   }
   let found: number | undefined;
   for (const [name, month] of lookup) {
@@ -258,6 +454,14 @@ function monthLookup(locale: string | undefined) {
       }
     }
   }
+  // Some short dates write the month in letters, like Hawaiian "5/i/26".
+  const short = dateFormatter(locale, { dateStyle: 'short' });
+  for (let index = 0; index < 12; index++) {
+    const name = short.formatToParts(Date.UTC(2026, index, 16)).find(part => part.type === 'month');
+    if (name && /\p{L}/u.test(name.value)) {
+      add(name.value, index + 1);
+    }
+  }
   return lookup;
 }
 
@@ -271,10 +475,16 @@ function isPatternWord(word: string, locale: string | undefined) {
   let words = patternWords.get(key);
   if (!words) {
     words = new Set();
-    for (const options of [{ dateStyle: 'short' }, { dateStyle: 'long' }] as const) {
+    for (const options of [
+      { dateStyle: 'short' },
+      { dateStyle: 'medium' },
+      { dateStyle: 'long' },
+      { dateStyle: 'full' },
+    ] as const) {
       for (const part of dateFormatter(locale, options).formatToParts(Date.UTC(2026, 9, 16))) {
         if (part.type === 'literal') {
-          for (const literal of part.value.toLocaleLowerCase(locale).match(/\p{L}+/gu) ?? []) {
+          for (const literal of part.value.toLocaleLowerCase(locale).match(/[\p{L}\p{M}]+/gu) ??
+            []) {
             words.add(literal);
           }
         }
