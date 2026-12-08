@@ -1,3 +1,5 @@
+// Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
+// The disabled (and read-only) cases marked UI SDK c0159a7b are its specs', as unit cases; the rest are ours.
 import { type ComponentProps, type KeyboardEvent, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -362,9 +364,41 @@ describe('RadioGroup primitive', () => {
     for (const key of KEYS) expect(radio(key)).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('readOnly (Zag): aria-readonly on the root, data-readonly on the item parts, the inputs disabled; clicks do nothing', async () => {
+  // UI SDK c0159a7b, tests/specs/radio.spec.ts "a read-only group moves focus with arrow keys but
+  // checks nothing", as a unit case; the form part is ours.
+  it('readOnly keeps the radios focusable and submitted: arrows move focus, nothing checks', async () => {
     const onValueChange = rs.fn();
-    render(<Fixture readOnly defaultValue='a' onValueChange={onValueChange} />);
+    render(
+      <form data-testid='form'>
+        <Fixture readOnly name='size' defaultValue='a' onValueChange={onValueChange} />
+      </form>,
+    );
+    expect(screen.getByTestId('group')).toHaveAttribute('aria-readonly', 'true');
+    for (const key of KEYS) expect(radio(key)).not.toBeDisabled();
+    expect(stops()).toEqual([radio('a')]);
+    await userEvent.tab();
+    expect(radio('a')).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(radio('b')).toHaveFocus();
+    await userEvent.keyboard(' ');
+    await userEvent.click(screen.getByText('Radio c'));
+    await userEvent.click(radio('c'));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(checked()).toEqual(['a']);
+    const data = new FormData(screen.getByTestId('form') as HTMLFormElement);
+    expect([...data.entries()]).toEqual([['size', 'a']]);
+  });
+
+  it('readOnly with focusableWhenReadOnly false (Zag): aria-readonly on the root, data-readonly on the item parts, the inputs disabled; clicks do nothing', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <Fixture
+        readOnly
+        focusableWhenReadOnly={false}
+        defaultValue='a'
+        onValueChange={onValueChange}
+      />,
+    );
     const group = screen.getByTestId('group');
     expect(group).toHaveAttribute('aria-readonly', 'true');
     expect(group).not.toHaveAttribute('data-readonly');
