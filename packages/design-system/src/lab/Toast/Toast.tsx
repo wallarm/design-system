@@ -97,13 +97,7 @@ export const Toast = ({ toast }: ToastProps) => {
           {closable && <ToastClose />}
         </div>
 
-        {toast.type !== 'loading' && (
-          <ToastProgress
-            id={toast.id}
-            duration={toast.duration}
-            closed={toast.state === 'closed'}
-          />
-        )}
+        {toast.type !== 'loading' && <ToastProgress />}
       </TestIdProvider>
     </ToastRoot>
   );

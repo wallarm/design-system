@@ -1,41 +1,21 @@
-import { useEffect, useRef } from 'react';
-import { useToastRegionState } from '@wallarm-org/behaviors/react';
+import { ToastProgress as ToastProgressPart } from '@wallarm-org/behaviors/react';
 import { cn } from '../../utils/cn';
 
-interface ToastProgressProps {
-  id: string;
-  duration: number;
-  /** A closing toast's bar stays where it was. */
-  closed: boolean;
-}
+// DS `ToastProgress`'s bar, grown by a CSS animation instead of DS's rAF loop: tw-animate-css's
+// `enter` slides the full bar in from the inline start over `--toast-duration` (the clipped wrapper
+// makes it the DS width 0 -> 100%, right to left too), linear, paused on `[data-paused]`. The
+// behaviors part seeks it to the kernel timer: frozen while paused, back to 0 on a restart (O8).
+const BAR_CLASSES =
+  'h-full bg-states-primary-alt-default-alt transition-none animate-in slide-in-from-start animation-duration-(--toast-duration) ease-linear fill-mode-forwards data-paused:paused';
 
 /**
- * DS `ToastProgress`, driven by the kernel timer: the width is the time spent of the current
- * countdown, so it freezes while paused and restarts with the timer (O8). Written each frame.
+ * DS `ToastProgress` on the behaviors `ToastProgress` part. The part renders only for a toast that
+ * closes on its own: a toast that persists keeps DS's empty wrapper (DS's bar never grows there).
  */
-export const ToastProgress = ({ id, duration, closed }: ToastProgressProps) => {
-  const api = useToastRegionState((_state, regionApi) => regionApi);
-  const barRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const bar = barRef.current;
-    if (!bar || !api || closed) return;
-    let frame = 0;
-    const tick = () => {
-      const fraction = Math.min(Math.max(1 - api.remaining(id) / duration, 0), 1);
-      bar.style.setProperty('width', `${fraction * 100}%`);
-      frame = requestAnimationFrame(tick);
-    };
-    // From the next frame, as DS: the region's timers are armed by then.
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [api, id, duration, closed]);
-
-  return (
-    <div className={cn('absolute inset-0 rounded-16 overflow-hidden pointer-events-none')}>
-      <div ref={barRef} className='h-full w-0 bg-states-primary-alt-default-alt transition-none' />
-    </div>
-  );
-};
+export const ToastProgress = () => (
+  <div className={cn('absolute inset-0 rounded-16 overflow-hidden pointer-events-none')}>
+    <ToastProgressPart className={cn(BAR_CLASSES)} />
+  </div>
+);
 
 ToastProgress.displayName = 'ToastProgress';

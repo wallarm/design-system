@@ -37,6 +37,7 @@ export interface DropdownMenuCheckboxItemProps
 /** A `menuitemcheckbox`; selecting it toggles `checked` and keeps the menu open by default. */
 export const DropdownMenuCheckboxItem: FC<DropdownMenuCheckboxItemProps> = ({
   children,
+  onSelect,
   value,
   variant = 'default',
   className,
@@ -49,6 +50,13 @@ export const DropdownMenuCheckboxItem: FC<DropdownMenuCheckboxItemProps> = ({
   return (
     <MenuCheckboxItem
       {...props}
+      // DS (Ark): a Promise from onSelect is not awaited, so the menu closes and no item goes pending.
+      onSelect={
+        onSelect &&
+        (details => {
+          onSelect(details);
+        })
+      }
       value={value ?? autoId}
       data-testid={testId}
       className={cn(dropdownMenuItemVariants({ variant }), className)}

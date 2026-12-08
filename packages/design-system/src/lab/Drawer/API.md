@@ -130,7 +130,9 @@ content (or a Dialog closing while a sibling Drawer mounts) stays open (O8).
 - **O1** fixed: the resize handle is named "Resize" (DS: a nameless button).
 - **O2** (Dialog's "Close drawer" label): the Drawer close keeps "Close drawer".
 - **O3** copied: non-modal Escape closes the top layer whatever has focus (UI SDK closes only with
-  focus inside).
+  focus inside): the twin passes `escapeWithFocusOutside`, and `outsidePress='pointerdown'` keeps
+  Ark's outside press over the primitive's close-on-release. A field inside that takes Escape
+  (`preventDefault`) now goes first (MIGRATION.md → `escape-routing`).
 - **O4** resolved by the API: DS ignored a `width` change after mount; it is now `defaultWidth`,
   and `width` is controlled (`drawer-api` #1).
 - **O5** fixed: the content has `data-slot='drawer-content'` (DS: none).

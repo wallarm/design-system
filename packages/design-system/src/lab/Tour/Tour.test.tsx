@@ -2,7 +2,7 @@
 // id (jsdom: the e2e screenshots become class and attribute checks; the look is `lookParity`). The
 // DS "positioner cva contains z-50" test becomes the `--layer-index` z checks (OB-M11). Plus the
 // R159 status table, `details.cancel()`, focus return (O8), types, exports and stories.
-import { type ReactNode, StrictMode, useState } from 'react';
+import { type ReactNode, StrictMode, useRef, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -16,6 +16,7 @@ import type {
   TourStepDetails,
 } from '../../components/Tour/types';
 import { useTour } from '../../components/Tour/useTour';
+import { PortalContainerContext } from '../../lib/portal/PortalContainerContext';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { Drawer, DrawerBody, DrawerContent } from '../Drawer';
 import { lookParity } from '../testing/lookParity';
@@ -1244,5 +1245,23 @@ describe('Public API', () => {
     // @ts-expect-error TourStepChangeDetailsExtended removed (T4, T5)
     const removedExtended: LabTypes.TourStepChangeDetailsExtended = {};
     expect([removedStep, removedStatus, removedExtended]).toHaveLength(3);
+  });
+});
+
+// Portal audit #6: DS `TourInner` portals into the `PortalContainerContext` element; so does the twin.
+describe('Portal container (DS TourInner)', () => {
+  it('renders the step into the PortalContainerContext element', async () => {
+    function InContainer() {
+      const ref = useRef<HTMLDivElement>(null);
+      return (
+        <PortalContainerContext value={ref}>
+          <div ref={ref} data-testid='container' />
+          <Tour data-testid='tour' steps={twoSteps} defaultOpen />
+        </PortalContainerContext>
+      );
+    }
+    render(<InContainer />);
+    await flush();
+    expect(screen.getByTestId('container').contains(content())).toBe(true);
   });
 });

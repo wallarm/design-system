@@ -349,7 +349,7 @@ describe('Inside a lab Drawer (cross-widget, Task 18)', () => {
     await act(() => new Promise(resolve => setTimeout(resolve, 0)));
   };
 
-  it('the inline list is live (not inert) and picks; Escape closes the drawer too, as DS', async () => {
+  it('the inline list is live (not inert) and picks; Escape closes the list, then the drawer', async () => {
     const onValueChange = rs.fn();
     const onOpenChange = rs.fn();
     render(
@@ -378,15 +378,18 @@ describe('Inside a lab Drawer (cross-widget, Task 18)', () => {
     expect(seg('hour', 'di')).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     expect(list('di')).toBeInTheDocument();
-    // DS oracle (Ark Drawer + DS DateInput in jsdom): Zag's Escape listener runs at document
-    // capture, before the field's key capture, so one Escape closes the drawer and the list. The
-    // kernel layer listens at the same phase: copied.
+    // DS (Zag) closes the drawer and the list with one Escape, its listener at document capture.
+    // The kernel layer hears Escape after the field (UI SDK f29cbc41): the list takes the first
+    // Escape, the drawer the next (MIGRATION.md → `escape-routing`).
+    await userEvent.keyboard('{Escape}');
+    await flush();
+    expect(noList('di')).toBeNull();
+    expect(onOpenChange).not.toHaveBeenCalled();
     await userEvent.keyboard('{Escape}');
     await flush();
     expect(onOpenChange.mock.calls.map(([open, details]) => [open, details.reason])).toEqual([
       [false, 'escape-key'],
     ]);
-    expect(noList('di')).toBeNull();
   });
 });
 

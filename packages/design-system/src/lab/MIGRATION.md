@@ -39,6 +39,7 @@ Not breaking: the new type exports (`AvatarSize`, `AvatarStatus`, `AvatarStatusC
 | `hover-card-api` #3 | Ark DOM gone: trigger `id`, `dir`, `data-scope` / `data-part`, `data-ownedby`, `data-placement` / `data-side`; content `id`, `dir`, `data-scope` / `data-part`, inline `--nested-layer-count` and `pointer-events:auto`; positioner `id` → content `data-floating-content` / `data-align`, positioner `data-placement` / `data-side` / `data-align` | report: `[data-scope="hover-card"]`, `[data-part=…]` and `hover-card:` ids in CSS or tests | 0 found |
 | `hover-card-api` #4 | behavior fixes: no `onOpenChange(false)` for a card that never opened (Zag H1); one Escape closes an in-card tooltip, not the card too; the title and description tooltips open on the first hover; a DS Tooltip under the card is no longer held closed (the lab Tooltip is) | report text only | 2 (agentic-console `AgentHoverCard.tsx`, `AgentHoverCard.test.tsx`): unaffected, `setOpen` is idempotent and neither passes `ids` or a trigger `value` |
 | `hover-card-api` #5 | `HoverCardAction as` removed (DS Button's polymorphism; the part keeps `asChild`, §8, R223) | report each `as=` | 0 known |
+| `hover-card-api` #6 | behavior (UI SDK, accepted): the card closes when the window loses focus (`window-blur`) and when its trigger stops rendering (`anchor-hidden`). The twin keeps `tab='native'` (focus never enters the card, as the DS e2e pins); UI SDK's Tab `flow` is the primitive's opt-in | report text only | 0 known |
 
 Not breaking: `onOpenChange(open)` → `onOpenChange(open, details)` (an extra argument with
 `reason`, `event`, `cancel()`, `canceled`; `onOpenChange={setOpen}` and `(open: boolean) => void`
@@ -192,7 +193,7 @@ focus to what followed it; DS drops focus to the page (R357).
 | `toast-api` 4 | `priority` option removed (Zag internal) | delete the key | 0 |
 | `toast-api` 5 | `Toast` renderer no longer exported (root and subpath) | report | 0 |
 | `toast-api` 6 | Ark DOM gone: `[data-scope="toast"][data-part="root"\|"group"]`, `toast:<id>` element ids, `data-placement` / `side` / `align` / `sibling` / `overlap` → `data-slot=toast` / `toast-region` (`data-mounted`, `data-state`, `data-type`, `data-first`, `data-stack`, `data-paused` and the stack vars kept) | report: grep CSS, `closest()`, test locators; the outside-press guards on `[data-scope="toast"]` become dead code (the region is a persistent layer) | 4 code (core-frontend `useDetailDrawerClose.ts:30`, sessions-api `use-preview-drawer-close.ts:20`, agentic-console `isIgnoredOutside.ts:3` + its test) + 3 e2e locators (wallarm-cloud-console `e2e/ui/attacks-new/toast-helpers.ts:10`, `bulk-mark.spec.ts:235,267`) |
-| `toast-api` 7 | behavior fixes O1–O4, O6, O8, O9, O11–O14 (`Toast/API.md`): real title ids, a hidden page pauses, the region named "Notifications" with `aria-keyshortcuts`, Escape respects `closable`, toasts past three wait with timers stopped, the bar follows the timer, one region per page, focus restored after a removal, per-reason pauses, touch ignored | report text | — |
+| `toast-api` 7 | behavior fixes O1–O4, O6, O8, O9, O11–O14 (`Toast/API.md`): real title ids, a hidden page pauses, the region named "Notifications" with `aria-keyshortcuts`, Escape respects `closable`, toasts past three wait with timers stopped, the bar follows the timer (a CSS animation; none on a toast that never expires), one region per page, focus restored after a removal, per-reason pauses, touch ignored | report text | — |
 | `toast-api` 8 | `UseToastReturn`, `CreateToastOptions`, `UpdateToastOptions`, `DismissToastOptions` → `ToasterApi`, `ToastOptions`, `ToastUpdateOptions` | rename type imports | 16 `vi.mock(… design-system/Toast)` factories to check |
 
 Not breaking: `toaster.create` / `update(id, o)` / `dismiss(id?)` / `isVisible`, `useToast()` (now
@@ -529,6 +530,7 @@ transition) replaces the lab-only `TabsIndicator`. The root, list, tabs, panels 
 | id | Before → after | Codemod | Consumer uses |
 | --- | --- | --- | --- |
 | `tooltip-api` #1 | `ids={{ trigger }}` removed: nest the triggers with `asChild` | report each `ids` | core-frontend `NotificationsInbox.tsx:19-20`, agentic `AgentCard.tsx:72` |
+| `tooltip-api` #2 | behavior (UI SDK, accepted): the tooltip closes when the window loses focus (`window-blur`) and when its trigger stops rendering (`anchor-hidden`). The twin passes no `type`, so the trigger stays described only while open, as the DS | report text only | 0 known |
 
 Not breaking: `onOpenChange(open)` → `(open, details)`; the keyed `TooltipOpenChangeDetails` /
 `TooltipOpenChangeReason` are new (DS exported no Tooltip details type; the lab's unkeyed
@@ -572,6 +574,7 @@ Not breaking: the names and props (`OverflowTooltip`, `OverflowTooltipTrigger`,
 | `dropdown-menu-api` #3 | `DropdownMenuRadioGroup onValueChange={({ value }) => …}` → `(value, details)` | rewrite inline; report named | 5 / 4 files (2 inline, 3 named) |
 | `dropdown-menu-api` #4 | `highlightedValue={null}` now means "controlled, nothing highlighted" (was: uncontrolled); `defaultHighlightedValue` added | report every `highlightedValue` whose expression can be `null` | 3 files (`StepMenu`) |
 | `dropdown-menu-api` #5 | `ids`, part `id`s and `onRequestDismiss` removed | report | agentic `AgentCard.tsx:151`; rules-lib `StepMenu` ×3 `ids={{ content }}` |
+| `dropdown-menu-api` #6 | behavior (UI SDK, accepted): a root menu closes when the window loses focus (`window-blur`, like a click into an iframe; Ark kept it open) and any menu when its trigger stops rendering (`anchor-hidden`); neither moves focus. The twin opts out of UI SDK's `modal: 'pointer'` and `tab: 'close'` (passes `modal={false}`, `tab='trap'`), so outside presses and Tab stay as in the DS | report text only | 0 known |
 
 Not breaking: the extra `details` argument on item `onSelect` (`DropdownMenuItemSelectDetails`,
 `details.cancel()` keeps the menu open) and on checkbox item `onCheckedChange`
@@ -837,6 +840,13 @@ Not breaking: the same props (`Equals` pinned), classes, `data-state` on the `li
 
 Not breaking: the same props (`Equals` pinned), classes and `data-state` on the header and the
 content; `Tree` is the DS one. The item and content gain `data-open` / `data-closed`.
+
+## escape-routing (every overlay twin, report-only)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `escape-routing` #1 | Zag takes Escape at document capture, before anything inside the overlay → the kernel layer hears it on its content after the content's children, then on the document while bubbling (UI SDK f29cbc41, K8). A handler inside that calls `preventDefault()` on Escape now wins: one Escape closes a TimeDropdown list, cancels an InlineEdit / EditableCell, closes CodeMirror's autocomplete or empties a filled `SearchInput`, and the next closes the Drawer / Dialog / Popover around it (DS: one Escape closes both). A handler that calls `stopPropagation()` keeps the key from the document, as in UI SDK | report: grep Escape handlers inside overlay content that call `preventDefault` or `stopPropagation` | 0 known; DS's CodeSnippet fullscreen frame works around Zag the same way |
+| `escape-routing` #2 | the lab Dialog, Drawer and SearchModal pass `outsidePress='pointerdown'`, and Dialog / Drawer `escapeWithFocusOutside`, keeping Ark's outside press and Escape; the `dialog` primitive's own defaults are UI SDK's (an outside press closes on release; a non-modal dialog takes Escape only with focus inside) | none: no twin change | 0 |
 
 ## Reason vocabulary (all twins)
 

@@ -96,6 +96,8 @@ export const SearchModal: FC<SearchModalProps> = ({
         defaultOpen={defaultOpen}
         // The kernel objects as they are (a copy would break `cancel()`); the lab narrows reasons.
         onOpenChange={onOpenChange as DialogOptions['onOpenChange']}
+        // DS (Ark) parity: an outside press closes at pointerdown, not once released.
+        outsidePress='pointerdown'
       >
         <commandParts.Root
           query={query}

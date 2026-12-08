@@ -230,6 +230,31 @@ describe('Handler composition', () => {
 
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
+
+  it('an async onSelect closes the menu at once, with no pending item (DS)', async () => {
+    // A Promise that never settles: the DS doesn't wait for it.
+    const never = () => new Promise<void>(resolve => setTimeout(resolve, 60_000));
+    const onOpenChange = rs.fn();
+    render(
+      <DropdownMenu defaultOpen onOpenChange={onOpenChange}>
+        <DropdownMenuTrigger asChild>
+          <Button>Open</Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem data-testid='item' onSelect={never}>
+            Edit
+          </DropdownMenuItem>
+          <DropdownMenuCheckboxItem data-testid='check' checked={false} onSelect={never}>
+            Pin
+          </DropdownMenuCheckboxItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    await userEvent.click(await screen.findByTestId('check'));
+    expect(screen.getByTestId('check')).not.toHaveAttribute('aria-busy');
+    await userEvent.click(screen.getByTestId('item'));
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.anything());
+  });
 });
 
 describe('Keyboard select clicks the item (Zag `clickHighlightedItem`)', () => {

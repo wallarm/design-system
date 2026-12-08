@@ -87,6 +87,10 @@ export const Drawer: FC<DrawerProps> = ({
       modal={modal}
       closeOnEscape={closeOnEscape}
       closeOnOutsidePress={closeOnInteractOutside}
+      // DS (Ark) parity, over the kernel's UI SDK defaults: an outside press closes at pointerdown,
+      // and a non-modal one takes Escape whatever has focus (O3).
+      outsidePress='pointerdown'
+      escapeWithFocusOutside
       dismissible={dismissible}
       onDismissAttempt={onDismissAttempt}
       onActionError={onActionError}

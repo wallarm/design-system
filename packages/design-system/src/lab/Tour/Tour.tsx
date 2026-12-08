@@ -3,6 +3,7 @@ import type { TourOptions } from '@wallarm-org/behaviors';
 import { Portal, TourBackdrop, TourRoot, TourSpotlight } from '@wallarm-org/behaviors/react';
 import { Overlay } from '../../components/Overlay';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
+import { usePortalContainer } from '../Popover/usePortalContainer';
 import { tourSpotlightVariants } from './classes';
 import { useTourStep } from './lib/useTourStep';
 import { TourClose } from './TourClose';
@@ -30,14 +31,17 @@ const findCustomClose = (children: ReactNode): ReactElement | undefined =>
     (child): child is ReactElement => isValidElement(child) && child.type === TourClose,
   );
 
-// DS `TourInner`: backdrop, spotlight, positioner and content, in a body portal.
+// DS `TourInner`: backdrop, spotlight, positioner and content, in a portal.
 const TourView = ({ steps, customClose }: { steps: TourStep[]; customClose?: ReactElement }) => {
   const step = useTourStep();
   const overlayTestId = useTestId('overlay');
   const spotlightTestId = useTestId('spotlight');
+  // DS `TourInner` portals to the `PortalContainerContext` element too, like the other twins.
+  const container = usePortalContainer();
+  if (container === undefined) return null;
 
   return (
-    <Portal>
+    <Portal container={container}>
       {!!step && step.backdrop !== false && (
         <TourBackdrop asChild data-testid={overlayTestId}>
           <Overlay />

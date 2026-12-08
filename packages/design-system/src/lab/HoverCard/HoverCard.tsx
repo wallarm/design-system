@@ -112,6 +112,8 @@ export const HoverCard: FC<HoverCardProps> = ({
         openDelay={600}
         closeDelay={300}
         positioning={HOVER_CARD_POSITIONING}
+        // DS: focus never goes into the card (HoverCard.e2e), so no Tab `flow`.
+        tab='native'
       >
         <SuppressTriggerSideTooltips>
           <HoverCardContentRefContext value={contentRef}>

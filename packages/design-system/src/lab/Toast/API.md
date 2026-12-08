@@ -95,13 +95,18 @@ Oracle bugs (recon `toast.md` §2; probe `2026-12-01-behaviors-lab-step10-measur
 | O5 | an omitted `type` is info, an explicit `undefined` has no icon | **copied** (info), with `undefined` normalised to info |
 | O6 | toasts past three are hidden by CSS and expire unseen | they wait unrendered with timers stopped, and show as one leaves |
 | O7 | `update` on a removed id creates it again | **copied** (upsert is the DS contract) |
-| O8 | the progress bar keeps its own clock: not restarted with the timer, and sized by a stale default after an update (3 % vs the timer's 15 %, probe row 6) | the bar is the kernel timer's spent fraction: frozen while paused, back to 0 on a restart |
+| O8 | the progress bar keeps its own clock: not restarted with the timer, and sized by a stale default after an update (3 % vs the timer's 15 %, probe row 6) | the bar is the behaviors `ToastProgress` part: a CSS animation over `--toast-duration` (no rAF), seeked to the kernel timer, frozen on `data-paused`, back to 0 on a restart. A toast that never expires gets no bar (DS's never grows there) |
 | O9 | a second `Toaster` (ClickToCopy stories) renders every toast twice | only the first mounted `Toaster` renders; the next takes over when it unmounts |
 | O10 | a custom icon keeps its className color by a `'text-'` substring test (`text-sm` counts) | **copied** |
 | O11 | focus inside a toast that is removed drops to `body` (Chrome sends no `focusout`) | one frame after a removal the region restores focus to where it came from (Task 11 ruling); while the pointer is still over the region (a mouse Close) the restore waits until it leaves, as Zag's `lastFocusedEl`, except when focus came from an open modal (`insideActiveTrap`): then it goes back at once, so focus never leaves the modal (Task 16 probe B7, equal to DS) |
 | O12 | one store-wide pause: a pointer leave resumes even while focus is inside | pause reasons are separate: a leave with focus inside stays paused until focus leaves (Task 11 ruling) |
 | O13 | the region re-collapses at one toast and never resumes while it stays collapsed | it collapses, stays paused while the pointer or focus is inside, and leaving resumes (Task 11 ruling) |
 | O14 | touch taps expand and pause (Zag mouse events) | touch pointers are ignored, as UI SDK `watchAttention` (Task 11 ruling) |
+
+Actions: `actions` stays ReactNode in `ToastActions`. A button may opt into the behaviors
+`ToastAction` (`<ToastAction asChild onAction={…}>`): it dismisses the toast after `onAction`, is
+pending (`data-pending`, `aria-busy`, `aria-disabled`) while its Promise runs and holds the toast's
+timer. DS buttons with their own `onClick` work as before.
 
 Equal by design: `--duration` is the toast's full duration (`MAX_SAFE_INTEGER` for loading), as Zag
 writes it; DS CSS never reads it. Not ported (spec §5): swipe, `promise`, `onDismiss`, typed
