@@ -43,7 +43,7 @@ const checked = () =>
 
 type OnChecked = (
   checked: CheckedState,
-  details: ChangeDetails<'press' | 'reset' | 'imperative'>,
+  details: ChangeDetails<'press' | 'reset' | 'restore' | 'imperative'>,
 ) => void;
 
 // A checkbox of a group, by its value, named by its text; `aria-*` name its input.

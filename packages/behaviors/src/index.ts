@@ -276,6 +276,15 @@ export {
   tabbables,
 } from './behaviors/tabbable';
 export {
+  focusFromSurroundings,
+  initialText,
+  syncText,
+  type TextFieldOptions,
+  type TextState,
+  textFieldApi,
+  textFields,
+} from './behaviors/textField';
+export {
   createTransfer,
   type Transfer,
   type TransferDraft,
@@ -302,6 +311,7 @@ export {
   type TreeReorderRow,
   treeReorderMessage,
 } from './behaviors/treeReorder';
+export { pageDocument, type ValueSource, watchValue } from './behaviors/value';
 export {
   type CanvasRect,
   createViewport,
@@ -460,6 +470,7 @@ export {
   type ChangeReason,
   type DismissReason,
   type EventOf,
+  type InputValueChangeReason,
   isDismissal,
   type ReasonVocabulary,
 } from './kernel/reasons';
@@ -560,6 +571,12 @@ export {
   edgePath,
 } from './primitives/canvas/edgePath';
 export {
+  type CheckboxApi,
+  type CheckboxChangeOptions,
+  type CheckboxController,
+  type CheckboxGroupApi,
+  type CheckboxGroupChangeOptions,
+  type CheckboxGroupController,
   type CheckboxGroupOptions,
   type CheckboxGroupReason,
   type CheckboxGroupState,
@@ -568,6 +585,8 @@ export {
   type CheckboxState,
   checkbox,
   checkboxGroup,
+  createCheckboxController,
+  createCheckboxGroupController,
 } from './primitives/checkbox/checkboxPrimitive';
 export {
   type ComboboxApi,
@@ -643,6 +662,7 @@ export type { DrawerSide, PhysicalSide } from './primitives/drawer/sheet';
 export type { SnapPoint } from './primitives/drawer/snapPoints';
 export {
   type FieldApi,
+  type FieldErrorProps,
   type FieldOptions,
   type FieldSetOptions,
   type FieldSetState,
@@ -650,8 +670,9 @@ export {
   field,
   fieldControlAttrs,
   fieldSet,
+  fieldValid,
 } from './primitives/field/fieldPrimitive';
-export type { FieldValidity } from './primitives/field/fieldValidity';
+export type { FieldValidity, ValidityKey } from './primitives/field/fieldValidity';
 export {
   type FileInputOptions,
   type FileInputReason,
@@ -673,6 +694,21 @@ export {
   type ImageCropperZoomReason,
   imageCropper,
 } from './primitives/imageCropper/imageCropperPrimitive';
+export {
+  createInputController,
+  type InputController,
+  type InputControllerApi,
+  type InputGroupOptions,
+  type InputGroupState,
+  type InputOptions,
+  type InputProps,
+  type InputState,
+  input,
+  inputGroup,
+  type TextareaOptions,
+  type TextareaSubmitDetails,
+  textarea,
+} from './primitives/input/inputPrimitive';
 export {
   type ListboxItemData,
   type ListboxOptions,
@@ -737,6 +773,16 @@ export {
   paginationRange,
 } from './primitives/pagination/paginationRange';
 export {
+  createPasswordInputController,
+  type PasswordInputController,
+  type PasswordInputControllerApi,
+  type PasswordInputOptions,
+  type PasswordInputState,
+  type PasswordInputStore,
+  type PasswordInputVisibleChangeReason,
+  passwordInput,
+} from './primitives/passwordInput/passwordInputPrimitive';
+export {
   type PopoverApi,
   type PopoverOptions,
   type PopoverReason,
@@ -789,6 +835,9 @@ export {
   stepper,
 } from './primitives/stepper/stepperPrimitive';
 export {
+  createSwitchController,
+  type SwitchApi,
+  type SwitchController,
   type SwitchOptions,
   type SwitchReason,
   type SwitchState,

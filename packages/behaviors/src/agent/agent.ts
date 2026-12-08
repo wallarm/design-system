@@ -468,8 +468,8 @@ const mostNamed = 30;
 // for a page, but never as true or false. Without an option, like an app's own
 // `setRating`, the value passes unchecked. Ours: the schema holds kinds only
 // (R249), and a number key also takes a list of numbers, like a slider's thumbs.
-// Ours: a `useNativeField` input or textarea is our text field.
-const textFields = new Set(['native-field']);
+// Ours: a `useNativeField` input or textarea is our text field, as are the text field primitives.
+const textFields = new Set(['native-field', 'input', 'textarea', 'password-input']);
 
 function valueFor(entry: Entry, action: string, value: unknown) {
   const spec = entry.options?.[`${action.charAt(3).toLowerCase()}${action.slice(4)}`];

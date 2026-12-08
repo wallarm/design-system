@@ -112,6 +112,10 @@ export type ReasonVocabulary = {
   'image-error': Event | undefined;
   /** The page was hidden. */
   'page-hide': Event;
+  /** A toggle was pressed: a password input's, which shows or hides the password. */
+  'toggle-press': MouseEvent | KeyboardEvent;
+  /** The form was submitted, which hides a shown password so the browser offers to save it. */
+  'form-submit': SubmitEvent;
   /** A Previous part was pressed. */
   'previous-press': MouseEvent | KeyboardEvent;
   /** A Next part was pressed. */
@@ -150,6 +154,13 @@ export type ChangeOptions<Reason extends string> = {
   /** The event behind the change, if any, passed to the change callback. */
   event?: Event;
 };
+
+/**
+ * Why a text field's value changed: typing (`input-change`), a Clear part (`clear-press`), a form
+ * reset (`reset`) or a controller (`imperative`). UI SDK's, from `forms/text-field`.
+ * @stable
+ */
+export type InputValueChangeReason = 'input-change' | 'clear-press' | 'reset' | 'imperative';
 
 const dismissReasons = [
   'escape-key',
@@ -206,6 +217,8 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   'first-press': ['MouseEvent', 'KeyboardEvent'],
   'focus-in': ['FocusEvent'],
   'focus-out': ['FocusEvent', 'KeyboardEvent'],
+  // A password input hides its password as its form submits.
+  'form-submit': ['SubmitEvent'],
   // A drawer handle's press, and its arrows, Home and End.
   'handle-key': ['KeyboardEvent'],
   'handle-press': ['MouseEvent', 'KeyboardEvent'],
@@ -249,6 +262,8 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   shortcut: ['KeyboardEvent'],
   'step-key': ['KeyboardEvent'],
   'submenu-switch': ['PointerEvent', 'KeyboardEvent'],
+  // A password input's toggle.
+  'toggle-press': ['MouseEvent', 'KeyboardEvent'],
   // A drawer dragged toward its edge or to another snap point.
   swipe: ['PointerEvent'],
   // Ours: another tooltip opened (one open at a time).

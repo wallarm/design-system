@@ -1,8 +1,10 @@
 import { type ComponentProps, type Ref, useState } from 'react';
-import { describe, expect, it } from '@rstest/core';
+import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { setComponentValidity } from '../../../behaviors/form';
-import { fieldControlAttrs } from '../../../primitives/field/fieldPrimitive';
+import { field, fieldControlAttrs } from '../../../primitives/field/fieldPrimitive';
+import { mount } from '../../../testing/mount';
 import { captureNameWarnings } from '../../../tests/nameWarnings';
 import * as SelectParts from '../select/Select';
 import {
@@ -620,4 +622,224 @@ describe('Field around a Select', () => {
       expect(screen.queryByRole('listbox')).toBeNull();
     });
   }
+});
+
+// Ported from UI SDK c0159a7b: packages/core/test/field.test.ts (validity, `match`, `valid`, on React
+// parts and a real input instead of a stand-in), packages/core/test/field-control-name.test.ts (on
+// `mount`) and packages/react/test/field-description-ids.test.tsx (81943edd, opt in by `value`).
+describe('UI SDK c0159a7b field', () => {
+  const submit = () => {
+    const form = document.querySelector('form') as HTMLFormElement;
+    act(() => {
+      form.requestSubmit();
+    });
+  };
+  function Email(props: ComponentProps<typeof Root>) {
+    return (
+      <form noValidate={false}>
+        <Root data-testid='field' {...props}>
+          <Label>Email</Label>
+          <input type='email' required />
+          <ErrorText data-testid='any'>Any</ErrorText>
+          <ErrorText match='valueMissing' data-testid='missing'>
+            Missing
+          </ErrorText>
+          <ErrorText match='typeMismatch' data-testid='mismatch'>
+            Mismatch
+          </ErrorText>
+          <ErrorText match={false} data-testid='never'>
+            Never
+          </ErrorText>
+        </Root>
+      </form>
+    );
+  }
+
+  it("the browser's validation shows once a submit finds the control invalid; a flag picks its error", async () => {
+    render(<Email />);
+    await act(async () => undefined);
+    // Without `match`, always rendered (the DS contract); a flag, only for that problem.
+    expect(screen.getByTestId('any')).toBeInTheDocument();
+    expect(screen.queryByTestId('missing')).toBeNull();
+    expect(screen.queryByTestId('never')).toBeNull();
+    submit();
+    expect(screen.getByTestId('missing')).toBeInTheDocument();
+    expect(screen.queryByTestId('mismatch')).toBeNull();
+    fireEvent.input(input(), { target: { value: 'ada' } });
+    await waitFor(() => expect(screen.getByTestId('mismatch')).toBeInTheDocument());
+    expect(screen.queryByTestId('missing')).toBeNull();
+  });
+
+  it('edits refresh what shows: data-valid once the revealed validation passes, and a reset hides it', async () => {
+    render(<Email />);
+    await act(async () => undefined);
+    const root = screen.getByTestId('field');
+    expect(root).not.toHaveAttribute('data-valid');
+    submit();
+    fireEvent.input(input(), { target: { value: 'ada@example.com' } });
+    await waitFor(() => expect(root).toHaveAttribute('data-valid', ''));
+    expect(screen.getByText('Email')).toHaveAttribute('data-valid', '');
+    act(() => (document.querySelector('form') as HTMLFormElement).reset());
+    await waitFor(() => expect(root).not.toHaveAttribute('data-valid'));
+  });
+
+  it('`valid` never shows while `invalid` is passed, even as false', async () => {
+    for (const invalid of [undefined, true, false]) {
+      const { unmount } = render(<Email invalid={invalid} />);
+      await act(async () => undefined);
+      // The submit finds it empty, which reveals the validation; the edit then makes it pass.
+      submit();
+      fireEvent.input(input(), { target: { value: 'ada@example.com' } });
+      await act(async () => undefined);
+      if (invalid === undefined)
+        await waitFor(() => expect(screen.getByTestId('field')).toHaveAttribute('data-valid', ''));
+      else expect(screen.getByTestId('field')).not.toHaveAttribute('data-valid');
+      unmount();
+    }
+  });
+
+  it('a validity flag never picks an error while `invalid` is passed; a boolean `match` still decides', async () => {
+    for (const invalid of [true, false]) {
+      const { unmount } = render(<Email invalid={invalid} />);
+      await act(async () => undefined);
+      submit();
+      await act(async () => undefined);
+      expect(screen.queryByTestId('missing')).toBeNull();
+      expect(screen.getByTestId('any')).toBeInTheDocument();
+      expect(screen.queryByTestId('never')).toBeNull();
+      unmount();
+    }
+  });
+
+  it('`data-focused` while focus is inside the field, already there before it binds too', async () => {
+    render(<Email />);
+    const root = screen.getByTestId('field');
+    expect(root).not.toHaveAttribute('data-focused');
+    act(() => input().focus());
+    expect(root).toHaveAttribute('data-focused', '');
+    act(() => input().blur());
+    expect(root).not.toHaveAttribute('data-focused');
+    function AutoFocused() {
+      return (
+        <Root data-testid='auto'>
+          <input autoFocus aria-label='Auto' />
+        </Root>
+      );
+    }
+    render(<AutoFocused />);
+    expect(screen.getByTestId('auto')).toHaveAttribute('data-focused', '');
+  });
+
+  it("the label says required when the control does, though the field isn't", async () => {
+    const { rerender } = render(
+      <Root>
+        <Label>Email</Label>
+        <input required />
+      </Root>,
+    );
+    await act(async () => undefined);
+    expect(screen.getByText('Email')).toHaveAttribute('data-required', '');
+    rerender(
+      <Root>
+        <Label>Email</Label>
+        <input />
+      </Root>,
+    );
+    await waitFor(() => expect(screen.getByText('Email')).not.toHaveAttribute('data-required'));
+  });
+
+  it('a description with a value takes its own id, and the control names each', async () => {
+    render(
+      <Root>
+        <Description>Shared</Description>
+        <input />
+        <Description value='format'>Format</Description>
+        <Description value='limit'>Limit</Description>
+      </Root>,
+    );
+    await act(async () => undefined);
+    const ids = [...document.querySelectorAll('p')].map(el => el.id);
+    expect(new Set(ids).size).toBe(3);
+    expect(
+      (input().getAttribute('aria-describedby') ?? '')
+        .split(' ')
+        .map(id => document.getElementById(id)?.textContent),
+    ).toEqual(['Shared', 'Format', 'Limit']);
+    expect(danglingRefs()).toEqual([]);
+  });
+
+  it("keeps the field's name on a React input that writes its own (none) after each change", async () => {
+    render(
+      <form data-testid='form'>
+        <Root name='email'>
+          <Label>Email</Label>
+          <input />
+        </Root>
+      </form>,
+    );
+    await act(async () => undefined);
+    await userEvent.type(input(), 'ada');
+    await act(async () => undefined);
+    expect(input()).toHaveAttribute('name', 'email');
+    expect(new FormData(screen.getByTestId('form') as HTMLFormElement).get('email')).toBe('ada');
+  });
+
+  describe('a found control takes the field name', () => {
+    const mounts: { unmount(): void }[] = [];
+    afterEach(() => {
+      for (const view of mounts.splice(0)) view.unmount();
+    });
+    function mountField(name: string) {
+      const view = mount(field, { name }, '<root><label>Email</label><input /></root>');
+      mounts.push(view);
+      return view;
+    }
+    const control = (view: { root: HTMLElement }) =>
+      view.root.querySelector('input') as HTMLInputElement;
+    function replaceControl(view: { root: HTMLElement }, name?: string) {
+      const next = document.createElement('input');
+      if (name !== undefined) next.name = name;
+      control(view).replaceWith(next);
+      return next;
+    }
+
+    it("the control the field named follows the field's new name", async () => {
+      const view = mountField('email');
+      await view.settle();
+      expect(control(view).name).toBe('email');
+      view.rerender({ name: 'contact' });
+      expect(control(view).name).toBe('contact');
+    });
+
+    it('a new control that names itself what the field named the old one keeps its own name', async () => {
+      const view = mountField('email');
+      await view.settle();
+      const next = replaceControl(view, 'email');
+      await view.settle();
+      view.rerender({ name: 'contact' });
+      expect(next.name).toBe('email');
+    });
+
+    it("a new control without a name takes the field's", async () => {
+      const view = mountField('email');
+      await view.settle();
+      const next = replaceControl(view);
+      await view.settle();
+      view.rerender({ name: 'contact' });
+      expect(next.name).toBe('contact');
+    });
+
+    it("a control's own name stays, and the field's goes when it lets the control go", async () => {
+      const view = mount(field, { name: 'email' }, '<root><input name="own" /></root>');
+      mounts.push(view);
+      await view.settle();
+      expect(control(view).name).toBe('own');
+      const named = mountField('email');
+      await named.settle();
+      const input = control(named);
+      named.unmount();
+      mounts.pop();
+      expect(input.getAttribute('name')).toBeNull();
+    });
+  });
 });

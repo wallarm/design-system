@@ -617,6 +617,9 @@ export function useNearest<O, S, A>(
  * generated part of that slot renders them. `target` is the primitive (its nearest instance, else
  * `WDS-B026`) or a `usePrimitive` handle, whose instance the parts inside then find. `slotProps`
  * are the slot's inputs (`value`, `disabled`); left-out inherited ones come from the enclosing part.
+ * `dataSlot` replaces the part's `data-slot`, as a `createParts` spec's `{ as, slot }` does.
+ * `options` are the ones given to `usePrimitive` in this render, for a handle: the handle alone has
+ * only the committed ones, one render behind, so a controlled value would read back stale.
  * @experimental
  */
 export function usePart<O, S, A, T extends Tag = 'div'>(
@@ -625,6 +628,8 @@ export function usePart<O, S, A, T extends Tag = 'div'>(
   slotProps: Record<string, unknown> = {},
   props: PartProps<T> = {} as PartProps<T>,
   tag: T = 'div' as T,
+  dataSlot?: string,
+  options?: O,
 ): ReactElement | null {
   // `handle.options()` reads a box the handle's `usePrimitive` updates in a layout effect; the
   // handle never changes, so the compiler would cache the first render's options for good.
@@ -652,23 +657,23 @@ export function usePart<O, S, A, T extends Tag = 'div'>(
   // A handle given directly starts a new instance's scope; the nearest one continues its own.
   const fresh = handle !== nearest;
   const scope = fresh ? NO_SCOPE : around;
-  const options = (fresh ? handle.options() : nearestOptions) as O;
+  const rendered = (fresh ? (options ?? handle.options()) : nearestOptions) as O;
   const testId = root ? (own['data-testid'] as string | undefined) : derivedTestId;
   const inherited = inherit(slotProps, def.props?.specs, scope, name, `${name}${pascal(slot)}`);
   if (DEV && own.role !== undefined && def.role !== undefined && own.role !== def.role)
     warnRole(`${name}${pascal(slot)}`, String(own.role), def.role);
-  const part: PartConfig<S, A> = { name: primitive.name, slot, def, tag };
-  const element = useSlot(handle, part, inherited, own, testId, options, root);
+  const part: PartConfig<S, A> = { name: primitive.name, slot, def, tag, dataSlot };
+  const element = useSlot(handle, part, inherited, own, testId, rendered, root);
   const provides = partScopeSlots(primitive).includes(slot);
   if (!fresh && !provides) return element;
   const inner = provides ? { ...scope, [slot]: inherited } : scope;
   const scoped = <context.Scope value={inner}>{element}</context.Scope>;
   if (!fresh) return scoped;
   // The generated parts inside take this instance over their own set's Root further up.
-  const hand = { handle: handle as unknown as AnyHandle, options, depth };
+  const hand = { handle: handle as unknown as AnyHandle, options: rendered, depth };
   return (
     <context.Handle value={hand.handle}>
-      <context.Options value={options}>
+      <context.Options value={rendered}>
         <context.Depth value={depth}>
           <context.Hand value={hand}>
             {root ? <TestIdProvider value={testId}>{scoped}</TestIdProvider> : scoped}

@@ -17,6 +17,10 @@ Every list below runs on one engine, so keys, filtering and `aria-activedescenda
 
 None fits, like a list inside a custom picker: compose [`createListbox`](../../../docs/behaviors/listbox.md) in your primitive (the Compose Behaviors guide has one). Give it `items` as data for a long list, so PageDown (and End, with `focus: 'real'`) reaches rows a virtualizer hasn't mounted. Combobox and autocomplete take `filter: 'fuzzy'` to rank as you type.
 
+## Select all over a checklist
+
+A checklist with a "select all" box (permissions, columns to show) is a `CheckboxGroupRoot` with one `CheckboxRoot parent` in it, never a hand-wired `groupChecked`: the parent shows checked, unchecked or indeterminate from the items, checks every enabled one (or unchecks them once all are), and names them in `aria-controls`. `parentCounts='enabled'` counts only enabled items and disables the parent while none is, like the DS Selection. Pass `allValues` to render it right on the server; add `CheckboxGroupInput` for a `required` group.
+
 ## Tokens and suggestions in a text field
 
 A field whose text holds atomic pieces, like mentions, files or `status:active` filters, is a [`tokenInput`](../../../docs/primitives/tokenInput.md). Its codec turns the value into text for copy, paste and forms; `filterCodec(fields)` reads filter text into typed tokens and keeps an invalid one as an `unresolved` token the user sees.
