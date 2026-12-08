@@ -217,6 +217,20 @@ export const WithDescription: StoryFn<StepperProps> = () => (
   </VStack>
 );
 
+/**
+ * `fullWidth` stretches the bar to its container: the lines between steps share the free space and
+ * the last step keeps its own width. Lab only: the DS Stepper has no full-width mode.
+ */
+export const FullWidth: StoryFn<StepperProps> = () => (
+  <div data-testid='lab' className='w-800'>
+    <Stepper data-testid='stepper' count={DESCRIBED_STEPS.length} defaultStep={1} fullWidth>
+      <StepperList aria-label='Create policy steps'>
+        {DESCRIBED_STEPS.map(renderDescribedStep)}
+      </StepperList>
+    </Stepper>
+  </div>
+);
+
 export const Navigation: StoryFn<StepperProps> = () => {
   const [step, setStep] = useState(0);
   return (

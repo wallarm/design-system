@@ -9,6 +9,8 @@ interface StepperRootContextValue {
   triggerId: (index: number) => string;
   /** `${id}:content:${i}`, from the root `id`, else `useId()`. */
   contentId: (index: number) => string;
+  /** The bar spans its container; the lines between steps take the free space. */
+  fullWidth: boolean;
 }
 
 export const StepperRootContext = createContext<StepperRootContextValue | undefined>(undefined);

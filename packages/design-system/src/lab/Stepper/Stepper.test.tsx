@@ -1712,8 +1712,10 @@ describe('Look parity with components/Stepper', () => {
 });
 
 describe('Public API (stepper-api)', () => {
+  // FullWidth shows a lab-only prop, so it has no DS twin.
   it('has a lab story for every DS story', () => {
-    expect(Object.keys(LabStories).sort()).toEqual(Object.keys(DsStories).sort());
+    const lab = Object.keys(LabStories).filter(name => name !== 'FullWidth');
+    expect(lab.sort()).toEqual(Object.keys(DsStories).sort());
   });
 
   // No StepperRootProvider, useStepper, useStepperContext, useStepperItemContext,
@@ -1811,5 +1813,42 @@ describe('Public API (stepper-api)', () => {
     // @ts-expect-error B1: the first argument is the step number, not `{ step }`.
     const element = <Stepper count={1} onStepChange={dsHandler} />;
     expect(element).toBeTruthy();
+  });
+});
+
+describe('Stepper fullWidth (lab only)', () => {
+  const renderBar = (fullWidth?: boolean) =>
+    render(
+      <Stepper data-testid='bar' count={3} fullWidth={fullWidth}>
+        <StepperList aria-label='Steps'>
+          {[0, 1, 2].map(index => (
+            <StepperItem key={index} index={index}>
+              <StepperTrigger>
+                <StepperIndicator />
+                <StepperTitle>Step {index + 1}</StepperTitle>
+              </StepperTrigger>
+              <StepperSeparator />
+            </StepperItem>
+          ))}
+        </StepperList>
+      </Stepper>,
+    );
+
+  it('stretches the list, every item but the last and every line', () => {
+    renderBar(true);
+    expect(screen.getByTestId('bar--list').className).toContain('w-full');
+    expect(screen.getByTestId('bar--item-0').className).toContain('flex-1');
+    expect(screen.getByTestId('bar--item-2').className).not.toContain('flex-1');
+    const line = within(screen.getByTestId('bar--item-0')).getByTestId('bar--item-0--separator');
+    expect(line.className).toContain('flex-1');
+    expect(line.className.split(' ')).not.toContain('w-32');
+  });
+
+  it('keeps the DS 32px lines by default', () => {
+    renderBar();
+    expect(screen.getByTestId('bar--list').className).not.toContain('w-full');
+    expect(screen.getByTestId('bar--item-0').className).not.toContain('flex-1');
+    const line = within(screen.getByTestId('bar--item-0')).getByTestId('bar--item-0--separator');
+    expect(line.className.split(' ')).toContain('w-32');
   });
 });

@@ -27,6 +27,11 @@ export interface StepperProps
    * past the last one. `onStepChange={setStep}` works as is.
    */
   onStepChange?: (step: number, details: StepperStepChangeDetails) => void;
+  /**
+   * Stretch the step bar to its container: every line between steps grows to share the free
+   * space, the last step keeps its own width. Default `false` (compact 32px lines).
+   */
+  fullWidth?: boolean;
   /** Screen-reader-only suffixes for completed and danger steps. */
   statusLabels?: StepperStatusLabels;
   /** Lands on the root and seeds the part ids: `${id}:trigger:${i}`, `${id}:content:${i}`. */
@@ -47,6 +52,7 @@ export const Stepper: FC<StepperProps> = ({
   onStepChange,
   children,
   statusLabels,
+  fullWidth = false,
   id,
   className,
   ref,
@@ -58,6 +64,7 @@ export const Stepper: FC<StepperProps> = ({
   const baseId = id ?? generated;
   const context = {
     statusLabels,
+    fullWidth,
     triggerId: (index: number) => `${baseId}:trigger:${index}`,
     contentId: (index: number) => `${baseId}:content:${index}`,
   };

@@ -6,7 +6,7 @@ import {
 } from '../../components/Stepper/classes';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
-import { useStepperItemContext } from './StepperContext';
+import { useStepperItemContext, useStepperRootContext } from './StepperContext';
 
 export interface StepperSeparatorProps
   extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'>,
@@ -21,6 +21,7 @@ export const StepperSeparator: FC<StepperSeparatorProps> = ({
   'data-testid': testIdProp,
   ...rest
 }) => {
+  const { fullWidth } = useStepperRootContext('StepperSeparator');
   const { index, status } = useStepperItemContext();
   const testId = useTestId('separator', testIdProp);
 
@@ -31,7 +32,7 @@ export const StepperSeparator: FC<StepperSeparatorProps> = ({
         {...rest}
         ref={ref}
         data-status={status}
-        className={cn(stepperSeparatorVariants(), className)}
+        className={cn(stepperSeparatorVariants(), fullWidth && 'w-auto min-w-32 flex-1', className)}
       >
         <span className={stepperSeparatorLineClassNames} />
       </span>

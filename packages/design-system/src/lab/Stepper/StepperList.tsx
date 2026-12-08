@@ -22,12 +22,16 @@ export const StepperList: FC<StepperListProps> = ({
   'data-testid': testIdProp,
   ...rest
 }) => {
-  useStepperRootContext('StepperList');
+  const { fullWidth } = useStepperRootContext('StepperList');
   const testId = useTestId('list', testIdProp);
 
   return (
     <StepperListPart asChild data-testid={testId}>
-      <ol {...rest} ref={ref} className={cn(stepperListVariants(), className)}>
+      <ol
+        {...rest}
+        ref={ref}
+        className={cn(stepperListVariants(), fullWidth && 'w-full', className)}
+      >
         <StepperListContext value>{children}</StepperListContext>
       </ol>
     </StepperListPart>

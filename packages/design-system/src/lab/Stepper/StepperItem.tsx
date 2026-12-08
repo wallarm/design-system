@@ -39,7 +39,7 @@ export const StepperItem: FC<StepperItemProps> = ({
   'data-testid': testIdProp,
   ...rest
 }) => {
-  const { statusLabels } = useStepperRootContext('StepperItem');
+  const { statusLabels, fullWidth } = useStepperRootContext('StepperItem');
   const inList = useContext(StepperListContext);
   if (process.env.NODE_ENV !== 'production' && !inList) {
     // biome-ignore lint/suspicious/noConsole: dev-only authoring guard (matches the DS Stepper).
@@ -73,7 +73,12 @@ export const StepperItem: FC<StepperItemProps> = ({
 
   return (
     <StepperItemPart index={index} asChild data-testid={testId}>
-      <li {...rest} ref={ref} data-status={visual} className={cn(stepperItemVariants(), className)}>
+      <li
+        {...rest}
+        ref={ref}
+        data-status={visual}
+        className={cn(stepperItemVariants(), fullWidth && index < count - 1 && 'flex-1', className)}
+      >
         <StepperItemContext value={context}>
           <TestIdProvider value={testId}>{children}</TestIdProvider>
         </StepperItemContext>
