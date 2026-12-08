@@ -571,7 +571,7 @@ describe('SelectPositioner contentProps and size override', () => {
     renderPositioner({ contentProps: { 'data-testid': 'panel' } });
     await userEvent.click(screen.getByTestId('trigger'));
     const panel = await screen.findByTestId('panel');
-    expect(panel.className).toContain('min-w-240');
+    expect(panel.className).toContain('min-w-[max(240px,var(--reference-width))]');
     expect(panel.className).toContain('max-w-320');
   });
 });
@@ -1662,7 +1662,11 @@ const story = (
 const scrollArea = scrollAreaParity({ scope: 'select', root: 'select-list' });
 const SELECT_PARITY = {
   ignoreSlots: ['select-hidden-select'],
-  classAliases: scrollArea.classAliases,
+  // Lab only: the list is at least as wide as the trigger, still never under the DS's 240px.
+  classAliases: {
+    ...scrollArea.classAliases,
+    'min-w-240': 'min-w-[max(240px,var(--reference-width))]',
+  },
   labOnlyClasses: scrollArea.labOnlyClasses,
   ignoreAttrs: { 'scroll-area-corner': ['data-state'] } as Record<string, string[]>,
 };

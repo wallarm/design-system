@@ -24,7 +24,7 @@ export interface SelectPositionerProps
    * Props for the content element (the `listbox` panel inside the positioner): a ref, an inline
    * measurement such as a locked width, or `data-*` attributes. `className` on the positioner
    * itself lands on the content, and overrides its default sizes
-   * (`min-w-240 max-w-320 max-h-(--available-height)`) through tailwind-merge.
+   * (`min-w-[max(240px,var(--reference-width))] max-w-320 max-h-(--available-height)`) through tailwind-merge.
    */
   contentProps?: Omit<ComponentPropsWithRef<'div'>, 'className' | 'children' | 'id'> & {
     [dataAttribute: `data-${string}`]: string | undefined;
@@ -59,7 +59,8 @@ export const SelectPositioner: FC<SelectPositionerProps> = ({
             contentClassNames,
             'flex flex-col',
             'h-full',
-            'min-w-240',
+            // At least as wide as the trigger, and never under the DS's 240px.
+            'min-w-[max(240px,var(--reference-width))]',
             'max-w-320',
             'max-h-(--available-height)',
             'p-0',
