@@ -15,7 +15,7 @@ API: its analytics seams are the exported parts, and each forwards the consumer'
 **Day cells.** They are dynamic and not individually addressable, as in DS. **Workaround**: derive
 the event from `onValueChange(value, details)`: `details.reason` (`item-press` for a grid pick) and
 `details.event` (the click or keydown on the day). Month paging likewise from `onMonthChange`
-(`previous-press`, `next-press`, `keyboard`, `action-press` for jump to today).
+(`previous-press`, `next-press`, `keyboard`, `action` for jump to today).
 
 **Trigger `id`.** `CalendarTrigger` takes no `id` (the kernel popover owns the trigger id); every
 other attribute reaches the child. DS forwarded `id` through Ark's

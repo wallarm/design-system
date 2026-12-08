@@ -200,7 +200,7 @@ describe('select primitive, flat', () => {
       await openByKey(key);
       expect(onOpenChange).toHaveBeenCalledWith(
         true,
-        expect.objectContaining({ reason: 'trigger-key' }),
+        expect.objectContaining({ reason: 'trigger-press' }),
       );
       expect(highlighted()).toBe('React');
       expect(option('React')).toHaveAttribute('data-highlighted');
@@ -251,7 +251,7 @@ describe('select primitive, flat', () => {
     await press(['ArrowRight']);
     expect(onValueChange).toHaveBeenLastCalledWith(
       [['react']],
-      expect.objectContaining({ reason: 'trigger-key' }),
+      expect.objectContaining({ reason: 'list-navigation' }),
     );
     // Skips the disabled Angular (measured: Vue → Node.js).
     await press(['ArrowRight', 'ArrowRight']);
@@ -272,7 +272,7 @@ describe('select primitive, flat', () => {
     pressOn(trigger(), 'j');
     expect(onValueChange).toHaveBeenLastCalledWith(
       [['java']],
-      expect.objectContaining({ reason: 'typeahead' }),
+      expect.objectContaining({ reason: 'list-navigation' }),
     );
     pressOn(trigger(), 'j');
     expect(lastValue(onValueChange)).toEqual([['javascript']]);
@@ -496,7 +496,7 @@ describe('select primitive, flat', () => {
     expect(listbox()).toBe(null);
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'escape' }),
+      expect.objectContaining({ reason: 'escape-key' }),
     );
     expect(document.activeElement).toBe(trigger());
   });
@@ -528,7 +528,7 @@ describe('select primitive, flat', () => {
     expect(highlighted()).toBe('Vue');
     expect(onHighlightChange).toHaveBeenLastCalledWith(
       'vue',
-      expect.objectContaining({ reason: 'pointer' }),
+      expect.objectContaining({ reason: 'item-hover' }),
     );
     fireEvent.pointerLeave(option('Vue'), mouse);
     fireEvent.pointerLeave(listbox()!, mouse);
@@ -876,7 +876,7 @@ describe('select primitive, carried fixes', () => {
     expect(onHighlightChange).toHaveBeenCalledTimes(1);
     expect(onHighlightChange).toHaveBeenLastCalledWith(
       null,
-      expect.objectContaining({ reason: 'filter' }),
+      expect.objectContaining({ reason: 'item-removed' }),
     );
     rerender(<Fixture highlightedValue='python' onHighlightChange={onHighlightChange} />);
     await act(settle);
@@ -899,7 +899,7 @@ describe('select primitive, carried fixes', () => {
     rerender(<Fixture highlightedValue='sql' onHighlightChange={onHighlightChange} list={shown} />);
     await act(settle);
     const filters = onHighlightChange.mock.calls.filter(
-      ([, details]) => details?.reason === 'filter',
+      ([, details]) => details?.reason === 'item-removed',
     );
     expect(filters).toEqual([]);
   });
@@ -975,7 +975,7 @@ describe('select primitive, carried fixes', () => {
     expect(listbox()).toBe(null);
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'focus-outside' }),
+      expect.objectContaining({ reason: 'focus-out' }),
     );
     expect(document.activeElement).toBe(after);
   });
@@ -1270,11 +1270,11 @@ describe('select primitive, apply commit', () => {
     expect(onValueChange).toHaveBeenCalledTimes(1);
     expect(onValueChange).toHaveBeenLastCalledWith(
       [['vue'], ['react'], ['sql']],
-      expect.objectContaining({ reason: 'action-press' }),
+      expect.objectContaining({ reason: 'action' }),
     );
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'action-press' }),
+      expect.objectContaining({ reason: 'action' }),
     );
     expect(listbox()).toBe(null);
     expect(document.activeElement).toBe(trigger());
@@ -1308,7 +1308,7 @@ describe('select primitive, apply commit', () => {
     expect(listbox()).toBe(null);
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'action-press' }),
+      expect.objectContaining({ reason: 'action' }),
     );
     expect(document.activeElement).toBe(trigger());
     // Reopening starts from the committed value.
@@ -2748,7 +2748,7 @@ describe('select primitive, content level', () => {
     expect(treeitem('Custom range')).toHaveAttribute('aria-selected', 'true');
     await click(button('Apply'));
     expect(lastValue(onValueChange)).toEqual([['custom']]);
-    expect(onValueChange.mock.lastCall?.[1].reason).toBe('action-press');
+    expect(onValueChange.mock.lastCall?.[1].reason).toBe('action');
     expect(onValueChange.mock.lastCall?.[1].custom).toEqual({ from: '2', to: '5' });
     expect(listbox()).toBe(null);
   });
@@ -3147,7 +3147,7 @@ describe('select primitive, highlights by index (onHighlight, R83, R84)', () => 
     expect(activeKey()).toBe('item-5');
     expect(onHighlightChange).toHaveBeenLastCalledWith(
       'item-5',
-      expect.objectContaining({ reason: 'filter' }),
+      expect.objectContaining({ reason: 'item-removed' }),
     );
   });
 
@@ -3497,18 +3497,15 @@ describe('SelectReason', () => {
     const exact: Equals<
       SelectReason,
       | 'trigger-press'
-      | 'trigger-key'
       | 'item-press'
-      | 'escape'
+      | 'list-navigation'
+      | 'escape-key'
       | 'outside-press'
-      | 'focus-outside'
-      | 'tab'
-      | 'arrow-left'
-      | 'action-press'
+      | 'focus-out'
+      | 'action'
       | 'clear-press'
       | 'remove-press'
       | 'reset'
-      | 'typeahead'
       | 'content-commit'
       | 'parent-close'
       | 'imperative'
@@ -3532,12 +3529,18 @@ describe('select primitive, highlight reasons (R221)', () => {
   it('SelectHighlightReason lists exactly the words its senders send', () => {
     const exact: Equals<
       SelectHighlightReason,
-      'pointer' | 'keyboard' | 'typeahead' | 'filter' | 'close' | 'imperative'
+      | 'item-hover'
+      | 'item-press'
+      | 'list-navigation'
+      | 'trigger-press'
+      | 'item-removed'
+      | 'close'
+      | 'imperative'
     > = true;
     expect(exact).toBe(true);
   });
 
-  it('a branch row click highlights with pointer', async () => {
+  it('a branch row click highlights with item-press', async () => {
     const onHighlightChange = rs.fn();
     render(<NestedFixture onHighlightChange={onHighlightChange} />);
     await click(region());
@@ -3546,7 +3549,7 @@ describe('select primitive, highlight reasons (R221)', () => {
     expect(active()).toBe('United States');
     expect(onHighlightChange).toHaveBeenLastCalledWith(
       'us',
-      expect.objectContaining({ reason: 'pointer' }),
+      expect.objectContaining({ reason: 'item-press' }),
     );
   });
 
@@ -3557,22 +3560,22 @@ describe('select primitive, highlight reasons (R221)', () => {
     await click(treeitem('Europe'));
     expect(onHighlightChange).toHaveBeenLastCalledWith(
       'europe',
-      expect.objectContaining({ reason: 'pointer' }),
+      expect.objectContaining({ reason: 'item-press' }),
     );
   });
 
-  it('a content row click highlights with pointer', async () => {
+  it('a content row click highlights with item-press', async () => {
     const onHighlightChange = rs.fn();
     render(<PeriodFixture onHighlightChange={onHighlightChange} />);
     await click(period());
     await click(treeitem('Custom range'));
     expect(onHighlightChange).toHaveBeenLastCalledWith(
       'custom',
-      expect.objectContaining({ reason: 'pointer' }),
+      expect.objectContaining({ reason: 'item-press' }),
     );
   });
 
-  it('a pick with a key event highlights with keyboard; the api with no event stays imperative', async () => {
+  it('a pick with a key event highlights with item-press; the api with no event stays imperative', async () => {
     const onHighlightChange = rs.fn();
     const key = () => new KeyboardEvent('keydown', { key: 'Enter' });
     const { rerender } = render(
@@ -3585,7 +3588,7 @@ describe('select primitive, highlight reasons (R221)', () => {
     act(() => screen.getByRole('button', { name: 'pick' }).click());
     expect(onHighlightChange).toHaveBeenLastCalledWith(
       'us',
-      expect.objectContaining({ reason: 'keyboard' }),
+      expect.objectContaining({ reason: 'item-press' }),
     );
     rerender(
       <NestedFixture onHighlightChange={onHighlightChange} field={<PickProbe value='europe' />} />,
@@ -3597,14 +3600,14 @@ describe('select primitive, highlight reasons (R221)', () => {
     );
   });
 
-  it('a pointer open highlights the selected row with pointer', async () => {
+  it('a pointer open highlights the selected row with trigger-press', async () => {
     const onHighlightChange = rs.fn();
     render(<Fixture defaultValue={[['vue']]} onHighlightChange={onHighlightChange} />);
     await click(trigger());
     expect(highlighted()).toBe('Vue');
     expect(onHighlightChange).toHaveBeenLastCalledWith(
       'vue',
-      expect.objectContaining({ reason: 'pointer' }),
+      expect.objectContaining({ reason: 'trigger-press' }),
     );
   });
 

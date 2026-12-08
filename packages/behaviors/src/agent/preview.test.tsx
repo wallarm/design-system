@@ -55,7 +55,7 @@ const density = definePrimitive({
       on: {
         focusout: (event, { el, api }) => {
           if (api.preview.dragging() || el.contains(event.relatedTarget as Node | null)) return;
-          api.preview.clear({ reason: 'focus-outside', event });
+          api.preview.clear({ reason: 'focus-out', event });
         },
       },
     },

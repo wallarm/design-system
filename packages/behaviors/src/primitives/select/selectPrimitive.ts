@@ -7,7 +7,7 @@ import { DEV, devWarn } from '#dev';
 import { announce } from '../../behaviors/announce';
 import { watchFieldsets } from '../../behaviors/form';
 import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
-import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
+import { type Layer, type LayerDismissReason, pushLayer } from '../../behaviors/layers';
 import { createLazyChildren, type LoadStatus } from '../../behaviors/lazyChildren';
 import { createLoadMore, type ListStatus, type LoadMore } from '../../behaviors/loadMore';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
@@ -56,35 +56,39 @@ import {
   type TreeIndex,
 } from './selectLevels';
 
-/** @stable */
+/**
+ * UI SDK's words: arrow keys and typeahead on a closed trigger pick with `list-navigation`, and a
+ * trigger key that opens is `trigger-press`. Ours: `action` (Apply or Cancel) and `content-commit`
+ * (a content level committed a custom value).
+ * @stable
+ */
 export type SelectReason =
   | 'trigger-press'
-  | 'trigger-key'
   | 'item-press'
-  | 'escape'
+  | 'list-navigation'
+  | 'escape-key'
   | 'outside-press'
-  | 'focus-outside'
-  | 'tab'
-  | 'arrow-left'
-  | 'action-press'
+  | 'focus-out'
+  | 'action'
   | 'clear-press'
   | 'remove-press'
   | 'reset'
-  | 'typeahead'
   | 'content-commit'
   | 'parent-close'
   | 'imperative';
 
 /**
- * `filter`: the search unmounted the highlighted option, so the first visible one took it.
- * `close`: the popup closed, so the highlight went with it.
+ * `item-removed`: the highlighted option left the page (a search unmounted it), so the first
+ * visible one took it. `trigger-press`: an open put the highlight on the selected, first or last
+ * option. Ours: `close`, the popup closed, so the highlight went with it.
  * @stable
  */
 export type SelectHighlightReason =
-  | 'pointer'
-  | 'keyboard'
-  | 'typeahead'
-  | 'filter'
+  | 'item-hover'
+  | 'item-press'
+  | 'list-navigation'
+  | 'trigger-press'
+  | 'item-removed'
   | 'close'
   | 'imperative';
 
@@ -271,9 +275,9 @@ export interface SelectApi {
   /** Picks item `value` as a click does: toggles it, and closes when `closeOnSelect`. */
   select(value: string, event?: Event): void;
   clear(event?: Event): void;
-  /** Commits the draft (reason `'action-press'`) and closes; a refused value keeps it open. */
+  /** Commits the draft (reason `'action'`) and closes; a refused value keeps it open. */
   apply(event?: Event): void;
-  /** Drops the draft and closes (reason `'action-press'`). */
+  /** Drops the draft and closes (reason `'action'`). */
   cancel(event?: Event): void;
   highlight(value: string | null, reason?: SelectHighlightReason): void;
   /** The open select's layer: the logical parent of a popup opened from inside it. */
@@ -809,7 +813,7 @@ export const select = definePrimitive({
     const highlight = (
       value: string | null,
       reason: SelectHighlightReason = 'imperative',
-      hover = reason === 'pointer',
+      hover = reason === 'item-hover',
     ) => {
       if (current() === value) {
         // Hovering a content row whose level Escape closed opens it again, as hovering a branch.
@@ -874,8 +878,7 @@ export const select = definePrimitive({
     const select = (value: string, event?: Event) => {
       if (isDisabled(value) || (!items.has(value) && !node(ownerOf(value)))) return;
       // The press that picked names the highlight it moves (R221); it behaves as before, no hover.
-      const pressed: SelectHighlightReason =
-        event instanceof KeyboardEvent ? 'keyboard' : event ? 'pointer' : 'imperative';
+      const pressed: SelectHighlightReason = event ? 'item-press' : 'imperative';
       // A content row only opens its level; its content commits the value (R78).
       if (isContent(value)) return highlight(value, pressed, false);
       // A search result (an option outside the levels) is a leaf, as FilterCascade's search list.
@@ -928,8 +931,8 @@ export const select = definePrimitive({
 
     const apply = (event?: Event) => {
       const { draft, draftCustom } = store.get();
-      if (draft !== null && !setValue(draft, 'action-press', event, draftCustom)) return;
-      setOpen(false, 'action-press', event);
+      if (draft !== null && !setValue(draft, 'action', event, draftCustom)) return;
+      setOpen(false, 'action', event);
     };
     // Clearing commits at once; an open draft empties with it.
     const clear = (event?: Event) => {
@@ -944,16 +947,16 @@ export const select = definePrimitive({
     const enterLevel = (key: string) => {
       // A content level takes the DOM focus (R79), now or once its bind runs.
       if (isContent(key)) {
-        highlight(key, 'keyboard');
+        highlight(key, 'list-navigation');
         if (store.get().levelClosed === key) store.set({ levelClosed: null });
         const el = contentLevels.get(key);
         if (el) initialFocus(el).focus({ preventScroll: true });
         else focusPending = key;
         return;
       }
-      if (options().parentLabel) return highlight(parentKey(key), 'keyboard');
+      if (options().parentLabel) return highlight(parentKey(key), 'list-navigation');
       const first = node(key)?.children?.find(child => !isDisabled(child.value));
-      if (first) highlight(first.value, 'keyboard');
+      if (first) highlight(first.value, 'list-navigation');
     };
     const rtl = () => (trigger ? getComputedStyle(trigger).direction === 'rtl' : false);
 
@@ -1061,7 +1064,7 @@ export const select = definePrimitive({
         // R104: pressing against the end of the top list asks again, so a keyboard user can retry
         // after an error; a move onto the last row asks through the highlight.
         if (target === own && isLastTop(own)) loadMore.reached();
-        highlight(target, 'keyboard');
+        highlight(target, 'list-navigation');
       };
       switch (event.key) {
         case 'ArrowDown':
@@ -1103,7 +1106,7 @@ export const select = definePrimitive({
       // Labels read live, as Zag's: an item's text or valueText may change while open.
       for (const key of list) listbox.labelOf(key);
       const hit = listbox.search(event.key, own)?.key;
-      if (hit !== undefined) highlight(hit, 'typeahead');
+      if (hit !== undefined) highlight(hit, 'list-navigation');
     };
 
     // In a cascade, the arrow toward a level (ArrowRight; ArrowLeft right to left) opens the
@@ -1116,8 +1119,8 @@ export const select = definePrimitive({
       const own = current();
       if (event.key === toward) {
         if (own !== null && (isBranch(own) || isContent(own))) enterLevel(own);
-      } else if (level !== null) highlight(level, 'keyboard');
-      else setOpen(false, 'arrow-left', event);
+      } else if (level !== null) highlight(level, 'list-navigation');
+      else setOpen(false, 'escape-key', event);
       return true;
     };
 
@@ -1143,13 +1146,13 @@ export const select = definePrimitive({
       switch (event.key) {
         // Right to left swaps the two, as Zag `getEventKey` does. No loop, as Zag's.
         case reversed ? 'ArrowLeft' : 'ArrowRight':
-          return pick(index === -1 ? 0 : index + 1, 'trigger-key');
+          return pick(index === -1 ? 0 : index + 1, 'list-navigation');
         case reversed ? 'ArrowRight' : 'ArrowLeft':
-          return pick(index === -1 ? list.length - 1 : index - 1, 'trigger-key');
+          return pick(index === -1 ? list.length - 1 : index - 1, 'list-navigation');
         case 'Home':
-          return pick(0, 'trigger-key');
+          return pick(0, 'list-navigation');
         case 'End':
-          return pick(list.length - 1, 'trigger-key');
+          return pick(list.length - 1, 'list-navigation');
         default:
           break;
       }
@@ -1160,7 +1163,7 @@ export const select = definePrimitive({
         list.map(({ node }) => node.label),
         index,
       );
-      if (found !== -1) pick(found, 'typeahead');
+      if (found !== -1) pick(found, 'list-navigation');
     };
 
     const triggerKeydown = (event: KeyboardEvent) => {
@@ -1170,11 +1173,11 @@ export const select = definePrimitive({
       const typing = event.key === ' ' && typeahead.active();
       if (event.key === 'ArrowDown' && event.altKey) {
         event.preventDefault();
-        return openOn(null, 'trigger-key', event);
+        return openOn(null, 'trigger-press', event);
       }
       if (['Enter', 'ArrowDown', 'ArrowUp'].includes(event.key) || (event.key === ' ' && !typing)) {
         event.preventDefault();
-        return openOn(event.key === 'ArrowUp' ? 'last' : 'first', 'trigger-key', event);
+        return openOn(event.key === 'ArrowUp' ? 'last' : 'first', 'trigger-press', event);
       }
       if (!state.multiple) closedKey(event);
     };
@@ -1189,7 +1192,7 @@ export const select = definePrimitive({
       const data = dataMode();
       if (data && indexOf(key) !== -1) return;
       const first = data ? order(levelOf(null))[0] : enabled()[0]?.[0];
-      highlight(first ?? null, 'filter');
+      highlight(first ?? null, 'item-removed');
     };
     // Once per tick however many options unmount, and not once the content is gone (the Root
     // unmounting while open), so an unmounted consumer hears nothing.
@@ -1366,11 +1369,11 @@ export const select = definePrimitive({
               ? undefined
               : (selected ??
                 (pending === 'first' ? list[0] : pending === 'last' ? list.at(-1) : undefined));
-          const keyboard = pending === 'first' || pending === 'last';
           pending = null;
+
           const before = current();
           // Only a trigger key (`first` / `last`) or the trigger press (`selected`) sets pending.
-          if (at) highlight(at, keyboard ? 'keyboard' : 'pointer', false);
+          if (at) highlight(at, 'trigger-press', false);
           // A highlight that landed reported itself; else the one already there (controlled).
           if (current() === before && before !== null) scrollToHighlight();
         });
@@ -1385,7 +1388,7 @@ export const select = definePrimitive({
       clear,
       apply,
       cancel: event => {
-        setOpen(false, 'action-press', event);
+        setOpen(false, 'action', event);
       },
       highlight,
       settled: presence.settled,
@@ -1547,7 +1550,7 @@ export const select = definePrimitive({
             inside: () => [trigger, clearTrigger].filter(item => item !== null),
             // Escape in a content level closes only the level: `keydown` takes it (R79).
             dismissOnEscape: () => levelHolding(el.ownerDocument.activeElement) === undefined,
-            onDismiss: (reason: DismissReason, event) => setOpen(false, reason, event),
+            onDismiss: (reason: LayerDismissReason, event) => setOpen(false, reason, event),
           });
           layer = own;
           // Children that bound first in this commit find their parent only now.
@@ -1725,7 +1728,7 @@ export const select = definePrimitive({
           const { value, level } = ctx.props;
           if (event.pointerType !== 'mouse' || ctx.api.isDisabled(value)) return;
           const keep = level === undefined || ctx.api.isBranch(value) || ctx.api.isContent(value);
-          ctx.api.highlight(keep ? value : level, 'pointer');
+          ctx.api.highlight(keep ? value : level, 'item-hover');
         },
         click: (event, ctx) => ctx.api.select(ctx.props.value, event),
         // A cascade's item closes on a double-click (Zag cascade `onDoubleClick`, measured).

@@ -418,7 +418,7 @@ describe('Recon calendar.md §6 (P2–P8, P11, P13)', () => {
     await open();
     await user().keyboard('{Escape}');
     await frame();
-    expect(calls(onOpenChange).at(-1)).toEqual([false, 'escape']);
+    expect(calls(onOpenChange).at(-1)).toEqual([false, 'escape-key']);
     expect(content()).toBeNull();
     expect(document.activeElement).toBe(trigger());
   });
@@ -741,7 +741,7 @@ describe('Recon calendar.md §6 P10 (footer)', () => {
     await user().click(screen.getByTestId('reset'));
     await frame();
     expect(calls(onValueChange)).toEqual([[null, 'clear-press']]);
-    expect(calls(onMonthChange)).toEqual([['2026-07', 'action-press']]);
+    expect(calls(onMonthChange)).toEqual([['2026-07', 'action']]);
     expect(grids()).toEqual(['July 2026', 'August 2026']);
     expect(active()).toBe('2026-07-08');
     expect(stops().map(el => el.getAttribute('data-value'))).toEqual(['2026-07-08']);
@@ -769,7 +769,7 @@ describe('Recon calendar.md §6 P10 (footer)', () => {
     expect(onResetClick).toHaveBeenCalledTimes(1);
   });
 
-  it('Apply closes with action-press and focuses the trigger (OB-C14)', async () => {
+  it('Apply closes with action and focuses the trigger (OB-C14)', async () => {
     const onOpenChange = rs.fn();
     render(<Single closeOnSelect={false} onOpenChange={onOpenChange} extra={footer()} />);
     await open();
@@ -777,7 +777,7 @@ describe('Recon calendar.md §6 P10 (footer)', () => {
     await user().click(screen.getByTestId('apply'));
     expect(calls(onOpenChange)).toEqual([
       [true, 'trigger-press'],
-      [false, 'action-press'],
+      [false, 'action'],
     ]);
     await frame();
     expect(content()).toBeNull();
@@ -1835,18 +1835,18 @@ describe('Public API (calendar-api)', () => {
         CalendarOpenChangeReason,
         | 'trigger-press'
         | 'item-press'
-        | 'action-press'
-        | 'escape'
+        | 'action'
+        | 'escape-key'
         | 'outside-press'
-        | 'focus-outside'
+        | 'focus-out'
         | 'parent-close'
       >,
       Equals<
         CalendarMonthChangeReason,
         | 'previous-press'
         | 'next-press'
-        | 'keyboard'
-        | 'action-press'
+        | 'list-navigation'
+        | 'action'
         | 'preset-press'
         | 'input-change'
       >,

@@ -1,39 +1,36 @@
 import {
-  announce,
   type ChangeDetails,
-  createAutoScroll,
   createChange,
   createDisclosure,
-  createDragPreview,
-  createDragSession,
-  createFlip,
   createRovingFocus,
   createTreeNavigation,
+  createTreeReorder,
   type DisclosureReason,
   definePrimitive,
-  dragThreshold,
   slotProps,
+  type TreePlace,
+  type TreeReorderDraft,
+  type TreeReorderReason,
+  type TreeReorderRow,
 } from '@wallarm-org/behaviors';
-import { previewClasses } from './classes';
 import {
   allNodes,
-  type DropPosition,
   isFolder,
-  locate,
-  moveNode,
   type ReorderTreeNode,
   type ReorderTreeRow,
-  visibleRows,
+  shownRows,
+  toRows,
+  toTree,
 } from './treeOps';
 
-export type ReorderTreeReason = 'drag' | 'keyboard' | 'imperative';
+/** Why the tree changed: a pointer drag, a keyboard move (Space, arrows, Space), or code. */
+export type ReorderTreeReason = TreeReorderReason;
 
-/** What moved, besides the new tree. */
-export interface ReorderTreeMove {
-  id: string;
-  target: string;
-  position: DropPosition;
-}
+/** What moved, besides the new tree: its key, the folder it landed in and its place there. */
+export type ReorderTreeMove = { key: string } & TreePlace;
+
+/** Where an agent's `move` puts a row: before or after `target`, or last inside it. */
+export type DropPosition = 'before' | 'after' | 'inside';
 
 export interface ReorderTreeOptions {
   value?: ReorderTreeNode[] | undefined;
@@ -54,18 +51,33 @@ export interface ReorderTreeOptions {
 export interface ReorderTreeState {
   value: ReorderTreeNode[];
   expanded: string[];
+  /** Every node in reading order with its depth: what `createTreeReorder` moves. */
+  flat: TreeReorderRow[];
+  /** The row being moved and the rows as they show while it moves. */
+  moving: TreeReorderDraft | null;
+  /** Every node, by id. */
+  nodes: Record<string, ReorderTreeNode>;
+  /** The rows that show, in the draft's order while a row moves. */
   rows: ReorderTreeRow[];
   /** Each row that shows, by id. */
   byId: Record<string, ReorderTreeRow>;
   stop: string | null;
-  dragging: string | null;
-  drop: { target: string; position: DropPosition } | null;
 }
 
-const derive = (value: ReorderTreeNode[], expanded: string[]) => {
-  const rows = visibleRows(value, expanded);
+const shown = (
+  flat: TreeReorderRow[],
+  nodes: Record<string, ReorderTreeNode>,
+  expanded: string[],
+  moving: TreeReorderDraft | null,
+) => {
+  const rows = shownRows(moving?.rows ?? flat, nodes, expanded, moving?.key);
   return { rows, byId: Object.fromEntries(rows.map(row => [row.item.value, row])) };
 };
+
+const fromValue = (value: ReorderTreeNode[]) => ({
+  flat: toRows(value),
+  nodes: Object.fromEntries(allNodes(value).map(node => [node.value, node])),
+});
 
 // A focused row that leaves hands focus to its parent, else a neighbor.
 const rovingItem = ({ rows, byId }: ReorderTreeState, key: string) => {
@@ -74,16 +86,28 @@ const rovingItem = ({ rows, byId }: ReorderTreeState, key: string) => {
   return fallback ? { disabled: false, fallback } : { disabled: false };
 };
 
-const ALT_KEYS: Record<string, 'up' | 'down' | 'in' | 'out'> = {
-  ArrowUp: 'up',
-  ArrowDown: 'down',
-  ArrowRight: 'in',
-  ArrowLeft: 'out',
+// Where `id` lands for an agent's `move`, as `createTreeReorder.move` takes it.
+const agentPlace = (rows: TreeReorderRow[], id: string, target: string, position: DropPosition) => {
+  const end = (list: TreeReorderRow[], at: number) => {
+    let next = at + 1;
+    while ((list[next]?.depth ?? -1) > (list[at]?.depth ?? 0)) next++;
+    return next;
+  };
+  const from = rows.findIndex(row => row.key === id);
+  if (from < 0) return undefined;
+  const block = new Set(rows.slice(from, end(rows, from)).map(row => row.key));
+  const rest = rows.filter(row => !block.has(row.key));
+  const at = rest.findIndex(row => row.key === target);
+  const row = rest[at];
+  if (!row) return undefined;
+  const before = position === 'before' ? target : (rest[end(rest, at)]?.key ?? null);
+  return { before, depth: row.depth + (position === 'inside' ? 1 : 0) };
 };
 
 /**
- * A tree of folders and rules reordered and reparented by dragging a row's handle, or by
- * Alt+arrows on the focused row (APG tree keys otherwise). The tree is the value.
+ * A tree of folders and rules reordered and reparented with `createTreeReorder`: drag a row's
+ * handle, or press Space or Enter on the focused row, move it with the arrows and drop it with
+ * Space or Enter. The tree is the value.
  */
 export const reorderTree = definePrimitive({
   name: 'reorder-tree',
@@ -91,7 +115,16 @@ export const reorderTree = definePrimitive({
   state: (options: ReorderTreeOptions): ReorderTreeState => {
     const value = options.value ?? options.defaultValue ?? [];
     const expanded = options.expanded ?? options.defaultExpanded ?? [];
-    return { value, expanded, ...derive(value, expanded), stop: null, dragging: null, drop: null };
+    const { flat, nodes } = fromValue(value);
+    return {
+      value,
+      expanded,
+      flat,
+      nodes,
+      moving: null,
+      ...shown(flat, nodes, expanded, null),
+      stop: null,
+    };
   },
   options: { value: 'value', expanded: 'list' },
   api: ctx => {
@@ -103,151 +136,57 @@ export const reorderTree = definePrimitive({
       collapsible: () => true,
     });
     const nav = createTreeNavigation({ roving, expanded, rows: () => ctx.store.get().rows });
-    const flip = createFlip();
-    const preview = createDragPreview({ className: previewClasses });
-    const drags = createDragSession(cancel => ctx.onConnect(() => cancel));
-    let refocus: string | null = null;
 
-    ctx.onConnect(() => preview.stop);
-    ctx.onConnect(() => {
-      let from = { value: ctx.store.get().value, expanded: ctx.store.get().expanded };
-      return ctx.store.subscribe(() => {
-        const { value, expanded: open } = ctx.store.get();
-        if (value === from.value && open === from.expanded) return;
-        from = { value, expanded: open };
-        ctx.store.set(derive(value, open));
-      });
+    // The flat rows follow the value, and the rows that show follow the rows, the draft and
+    // what's open. Subscribed before `createTreeReorder`, so its draft rebases on fresh rows.
+    let seen = ctx.store.get();
+    ctx.store.subscribe(() => {
+      const state = ctx.store.get();
+      if (state.value !== seen.value) {
+        seen = state;
+        ctx.store.set(fromValue(state.value));
+        return;
+      }
+      if (
+        state.flat === seen.flat &&
+        state.moving === seen.moving &&
+        state.expanded === seen.expanded &&
+        state.nodes === seen.nodes
+      )
+        return;
+      seen = state;
+      ctx.store.set(shown(state.flat, state.nodes, state.expanded, state.moving));
     });
 
-    const itemParts = () => [...ctx.parts()].filter(part => part.slot === 'item');
-    const itemEl = (id: string) => itemParts().find(part => part.key === id)?.el;
-    const items = () => itemParts().map(part => [part.key, part.el] as const);
-    const labelOf = (id: string) => locate(ctx.store.get().value, id)?.node.label ?? id;
-
-    const move = (
-      id: string,
-      target: string,
-      position: DropPosition,
-      reason: ReorderTreeReason,
-      event?: Event,
-    ) => {
-      const next = moveNode(ctx.store.get().value, id, target, position);
-      if (!next) return false;
-      flip.snapshot(items());
-      if (position === 'inside') {
-        if (reason === 'keyboard') expanded.open(target, event, 'trigger-key');
-        else expanded.open(target, undefined, 'imperative');
-      }
-      const done = change('value', next, { reason, event, id, target, position });
-      const at = locate(next, id);
-      if (done && at) {
-        const where = at.parent ? `in ${at.parent.label}` : 'at the top level';
-        announce(
-          `${at.node.label} moved ${where}, position ${at.index + 1} of ${at.siblings.length}`,
-        );
-      }
-      return done;
-    };
-
-    const keyMove = (id: string, direction: 'up' | 'down' | 'in' | 'out', event: KeyboardEvent) => {
-      const at = locate(ctx.store.get().value, id);
-      if (!at) return;
-      const previous = at.siblings[at.index - 1];
-      const next = at.siblings[at.index + 1];
-      refocus = id;
-      if (direction === 'up' && previous) move(id, previous.value, 'before', 'keyboard', event);
-      else if (direction === 'down' && next) move(id, next.value, 'after', 'keyboard', event);
-      else if (direction === 'in' && previous && isFolder(previous))
-        move(id, previous.value, 'inside', 'keyboard', event);
-      else if (direction === 'out' && at.parent)
-        move(id, at.parent.value, 'after', 'keyboard', event);
-      else announce(`${labelOf(id)} can't move further`);
-    };
-
-    // Before or after a row by which half the pointer is in; a folder's middle half drops inside.
-    const place = (id: string, y: number) => {
-      const { rows, value } = ctx.store.get();
-      const dragged = locate(value, id)?.node;
-      let drop: ReorderTreeState['drop'] = null;
-      for (const row of rows) {
-        const el = itemEl(row.item.value);
-        if (!el || !dragged) continue;
-        const box = el.getBoundingClientRect();
-        if (y < box.top || y > box.bottom) continue;
-        if (allNodes([dragged]).some(node => node.value === row.item.value)) break;
-        const at = (y - box.top) / (box.height || 1);
-        const position: DropPosition = isFolder(row.item)
-          ? at < 0.25
-            ? 'before'
-            : at > 0.75
-              ? 'after'
-              : 'inside'
-          : at < 0.5
-            ? 'before'
-            : 'after';
-        if (moveNode(value, id, row.item.value, position))
-          drop = { target: row.item.value, position };
-        break;
-      }
-      const current = ctx.store.get().drop;
-      if (current?.target !== drop?.target || current?.position !== drop?.position)
-        ctx.store.set({ drop });
-    };
-
-    const startDrag = (handle: HTMLElement, down: PointerEvent, id: string) => {
-      if (!drags.accepts(down)) return;
-      let started = false;
-      let lastY = down.clientY;
-      const scroll = createAutoScroll({ onScroll: () => place(id, lastY) });
-      drags.start(handle, down, {
-        threshold: dragThreshold,
-        cancelOnEscape: true,
-        onStart: () => {
-          const el = itemEl(id);
-          if (el) preview.start(el, down.clientX, down.clientY);
-          started = true;
-          ctx.store.set({ dragging: id, drop: null });
-        },
-        onMove: ({ x, y }) => {
-          lastY = y;
-          preview.move(x, y);
-          scroll.update(x, y);
-          place(id, y);
-        },
-        onEnd: (event, canceled) => {
-          scroll.stop();
-          if (!started) return;
-          const { drop } = ctx.store.get();
-          ctx.store.set({ drop: null });
-          if (!canceled && drop) move(id, drop.target, drop.position, 'drag', event);
-          preview.drop(() => itemEl(id)).then(() => ctx.store.set({ dragging: null }));
-        },
-      });
-    };
+    const tree = createTreeReorder<ReorderTreeState>(ctx, {
+      key: 'flat',
+      draft: 'moving',
+      set: (rows, details) => {
+        if (!change('value', toTree(rows, ctx.store.get().nodes), details)) return false;
+        if (details.parent) expanded.open(details.parent, undefined, 'imperative');
+        return true;
+      },
+      indent: () => 20,
+      label: key => ctx.store.get().nodes[key]?.label,
+      preview: true,
+    });
 
     return {
       roving,
       expanded,
       nav,
-      flip,
-      items,
-      move,
-      keyMove,
-      startDrag,
-      /** After a render: slide what moved, and give focus back to a row a key moved. */
-      settle: () => {
-        flip.play(items());
-        if (refocus) roving.focus(refocus);
-        refocus = null;
+      tree,
+      /** Moves `id` before or after `target`, or last inside it, as an agent asks. */
+      move: (id: string, target: string, position: DropPosition) => {
+        const place = agentPlace(ctx.store.get().flat, id, target, position);
+        return !!place && tree.move(id, place.before, place.depth);
       },
-      setValue: (value: ReorderTreeNode[]) =>
-        change('value', value, { reason: 'imperative', id: '', target: '', position: 'inside' }),
     };
   },
   agent: {
     actions: {
       move: (api, id: string, target: string, position: DropPosition) =>
-        api.move(id, target, position, 'imperative'),
+        api.move(id, target, position),
       setExpanded: (api, keys: string[]) => api.expanded.set(keys),
     },
     items: (_api, state) =>
@@ -258,10 +197,8 @@ export const reorderTree = definePrimitive({
       role: 'tree',
       attrs: (state, view) => ({
         'aria-describedby': view.id('hint'),
-        'data-dragging': state.dragging ? '' : undefined,
+        'data-moving': state.moving ? '' : undefined,
       }),
-      track: state => state.rows,
-      update: (_el, { api }) => api.settle(),
     },
     hint: {
       attrs: (_state, view) => ({ id: view.id('hint'), hidden: true }),
@@ -274,7 +211,6 @@ export const reorderTree = definePrimitive({
         const key = String(view.key);
         const row = state.byId[key];
         const folder = row ? isFolder(row.item) : false;
-        const drop = state.drop?.target === key ? state.drop.position : undefined;
         return {
           'aria-level': row?.level,
           'aria-setsize': row?.size,
@@ -283,27 +219,24 @@ export const reorderTree = definePrimitive({
           tabIndex: view.api.roving.tabIndex(state.stop, key),
           style: { '--reorder-tree-level': String((row?.level ?? 1) - 1) },
           'data-folder': folder ? '' : undefined,
-          'data-dragging': state.dragging === key ? '' : undefined,
-          'data-drop': drop,
+          'data-moving': view.api.tree.moving(state, key) ? '' : undefined,
+          'data-dragging': view.api.tree.dragging(state, key) ? '' : undefined,
         };
       },
       on: {
         keydown: (event, ctx) => {
           if (event.target !== ctx.el) return;
-          const direction = event.altKey ? ALT_KEYS[event.key] : undefined;
-          if (direction) {
-            event.preventDefault();
-            const rtl = getComputedStyle(ctx.el).direction === 'rtl';
-            const swapped =
-              rtl && direction === 'in' ? 'out' : rtl && direction === 'out' ? 'in' : direction;
-            ctx.api.keyMove(String(ctx.key), swapped, event);
-            return;
-          }
-          ctx.api.nav.keydown(event);
+          if (!ctx.api.tree.keydown(event, String(ctx.key))) ctx.api.nav.keydown(event);
         },
       },
-      bind: (el, ctx) =>
-        ctx.api.roving.register(String(ctx.key), el, rovingItem(ctx.store.get(), String(ctx.key))),
+      bind: (el, ctx) => {
+        const key = String(ctx.key);
+        const cleanups = [
+          ctx.api.roving.register(key, el, rovingItem(ctx.store.get(), key)),
+          ctx.api.tree.bind(el, key),
+        ];
+        return () => cleanups.forEach(cleanup => cleanup());
+      },
       update: (_el, ctx) =>
         ctx.api.roving.update(String(ctx.key), rovingItem(ctx.store.get(), String(ctx.key))),
     },
@@ -328,7 +261,7 @@ export const reorderTree = definePrimitive({
       props: slotProps<{ value?: string }>({ value: { kind: 'key', from: 'item' } }),
       attrs: () => ({ 'aria-hidden': true }),
       on: {
-        pointerdown: (event, ctx) => ctx.api.startDrag(ctx.el, event, String(ctx.key)),
+        pointerdown: (event, ctx) => ctx.api.tree.pointerdown(event, String(ctx.key)),
       },
     },
   },

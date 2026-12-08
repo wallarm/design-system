@@ -7,7 +7,7 @@ import { clickForKey } from '../../kernel/source';
 import type { ChangeDetails, SlotEventContext, Store } from '../../kernel/types';
 
 /** @stable */
-export type RadioGroupReason = 'item-press' | 'list-navigation' | 'reset';
+export type RadioGroupReason = 'item-press' | 'list-navigation' | 'reset' | 'imperative';
 
 /** @experimental */
 export interface RadioGroupOptions {
@@ -28,10 +28,16 @@ export interface RadioGroupOptions {
   /** Every radio's input `form` (Zag). */
   form?: string;
   /**
-   * `aria-readonly` on the root, `data-readonly` on the item parts, and every input disabled, so
-   * a click or an arrow changes nothing (Zag).
+   * `aria-readonly` on the root and `data-readonly` on the item parts; the radios stay focusable,
+   * the arrows move focus, and the value is still submitted, but a click, Space or an arrow checks
+   * nothing (UI SDK).
    */
   readOnly?: boolean;
+  /**
+   * Whether a read-only group's inputs stay enabled. `false` disables them natively, so they leave
+   * Tab and the form (Zag). Defaults to true.
+   */
+  focusableWhenReadOnly?: boolean;
   /** `aria-orientation` and `data-orientation`; arrows on both axes move either way. Defaults to vertical. */
   orientation?: 'horizontal' | 'vertical';
   /**
@@ -54,6 +60,8 @@ export interface RadioGroupState {
   name: string | undefined;
   form: string | undefined;
   readOnly: boolean;
+  /** `focusableWhenReadOnly`. */
+  readOnlyFocusable: boolean;
   orientation: 'horizontal' | 'vertical';
   itemTabStops: boolean;
   loop: boolean;
@@ -73,9 +81,12 @@ type ItemContext = SlotEventContext<RadioGroupState, unknown>;
 const present = (flag: unknown) => (flag ? '' : undefined);
 const isOff = (state: RadioGroupState, props: { disabled?: boolean }) =>
   state.disabled || Boolean(props.disabled);
-// Disabled, or read-only (Zag disables the inputs of a read-only group): no tab stop, no change.
+// Disabled, or read-only: no change.
 const isInert = (state: RadioGroupState, props: { disabled?: boolean }) =>
   isOff(state, props) || state.readOnly;
+// Natively disabled: disabled, or read-only with `focusableWhenReadOnly: false` (Zag).
+const isShut = (state: RadioGroupState, props: { disabled?: boolean }) =>
+  isOff(state, props) || (state.readOnly && !state.readOnlyFocusable);
 const keyOf = (view: { key?: string }) => String(view.key);
 const look = (state: RadioGroupState, key: string, props: ItemProps) => ({
   'data-state': state.value === key ? 'checked' : 'unchecked',
@@ -121,6 +132,7 @@ export const radioGroup = definePrimitive({
       name: undefined,
       form: undefined,
       readOnly: false,
+      readOnlyFocusable: true,
       orientation: 'vertical',
       itemTabStops: false,
       loop: true,
@@ -138,11 +150,12 @@ export const radioGroup = definePrimitive({
     name: options.name,
     form: options.form,
     readOnly: options.readOnly ?? false,
+    readOnlyFocusable: options.focusableWhenReadOnly ?? true,
     orientation: options.orientation ?? 'vertical',
     itemTabStops: options.itemTabStops ?? false,
     loop: options.loop ?? true,
   }),
-  options: { orientation: 'string', value: 'string' },
+  options: { orientation: 'string', focusableWhenReadOnly: 'boolean', value: 'string' },
   api: ctx => {
     const change = createChange(ctx);
     // What a form reset goes back to: the first render's value (controlled or default).
@@ -191,7 +204,7 @@ export const radioGroup = definePrimitive({
       props: itemProps,
       attrs: (state, view) => ({
         ...look(state, keyOf(view), view.props),
-        tabIndex: state.itemTabStops ? (isInert(state, view.props) ? -1 : 0) : undefined,
+        tabIndex: state.itemTabStops ? (isShut(state, view.props) ? -1 : 0) : undefined,
       }),
       // ponytail: hover/press tracked per group, as in checkbox; a shared interaction behavior
       // replaces both when more primitives draw these states.
@@ -246,7 +259,7 @@ export const radioGroup = definePrimitive({
       props: itemProps,
       attrs: (state, view) => {
         const key = keyOf(view);
-        const off = isInert(state, view.props);
+        const off = isShut(state, view.props);
         return {
           type: 'radio',
           // Zag's: an unnamed group gets its own name, so the radios are one native group and submit.
@@ -265,6 +278,10 @@ export const radioGroup = definePrimitive({
         };
       },
       on: {
+        // A read-only radio that keeps focus: the click (a label's, Space's) checks nothing.
+        click: (event, ctx) => {
+          if (ctx.store.get().readOnly) event.preventDefault();
+        },
         change: (event, ctx) => {
           if (!isInert(ctx.store.get(), ctx.props)) ctx.api.selection.press(String(ctx.key), event);
         },
@@ -280,7 +297,7 @@ export const radioGroup = definePrimitive({
           if (moved === undefined) return;
           // Focus moved by the keyboard is visible (jsdom can't tell for a radio still at tabindex -1).
           ctx.store.set({ focusVisible: moved });
-          ctx.api.selection.focusMoved(moved, event);
+          if (!ctx.store.get().readOnly) ctx.api.selection.focusMoved(moved, event);
         },
         keyup: (event, ctx) => {
           if (event.key === ' ') ctx.store.set({ active: null });
@@ -293,10 +310,10 @@ export const radioGroup = definePrimitive({
       },
       bind: (el, ctx) =>
         ctx.api.roving.register(String(ctx.key), el, {
-          disabled: isInert(ctx.store.get(), ctx.props),
+          disabled: isShut(ctx.store.get(), ctx.props),
         }),
       update: (_el, ctx) =>
-        ctx.api.roving.update(String(ctx.key), { disabled: isInert(ctx.store.get(), ctx.props) }),
+        ctx.api.roving.update(String(ctx.key), { disabled: isShut(ctx.store.get(), ctx.props) }),
     },
   },
 });

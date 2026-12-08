@@ -31,7 +31,7 @@ option's `data-state` / `data-disabled`, the indicator its `data-state` (as Ark'
 ## Props
 
 ```ts
-type ListboxValueChangeReason = 'item-press' | 'select-all';         // a press; Ctrl/Cmd+A
+type ListboxValueChangeReason = 'item-press' | 'list-navigation' | 'imperative'; // a press; Ctrl/Cmd+A; an agent's setValue
 type ListboxValueChangeDetails = ChangeDetails<ListboxValueChangeReason>; // reason, event, cancel()
 type ListboxHighlightDetails = ListHighlightDetails;                   // { index, event? }
 

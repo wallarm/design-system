@@ -67,7 +67,7 @@ export async function renameRule(name: string): Promise<boolean> {
 }
 ```
 
-The result has the close's `reason`, its `source` and a `returnValue`: the `value` of the Close part that closed it. Escape resolves `{ reason: 'escape' }` and an unmount `{ reason: 'unmount' }`, so the `await` never hangs. `payload()` returns the payload of the `open()` that opened it, until the close: one dialog, opened for different records. Aborting `signal` closes it.
+The result has the close's `reason`, its `source` and a `returnValue`: the `value` of the Close part that closed it. Escape resolves `{ reason: 'escape-key' }` and an unmount `{ reason: 'unmount' }`, so the `await` never hangs. `payload()` returns the payload of the `open()` that opened it, until the close: one dialog, opened for different records. Aborting `signal` closes it.
 
 ## Read state
 

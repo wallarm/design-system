@@ -5,11 +5,16 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 
 /** @stable */
-export type ToggleGroupReason = 'item-press';
+export type ToggleGroupReason = 'item-press' | 'imperative';
 
 interface ToggleGroupCommon {
-  /** Disables every item. */
+  /** Disables every item. They stay focusable with `aria-disabled`, unless `focusableWhenDisabled` is false. */
   disabled?: boolean;
+  /**
+   * Whether a disabled item stays focusable and in the arrows' reach, marked `aria-disabled` (UI
+   * SDK). `false` disables it natively and skips it (Ark). Defaults to true.
+   */
+  focusableWhenDisabled?: boolean;
   /** Which arrows move focus, and `data-orientation`. Defaults to horizontal. */
   orientation?: 'horizontal' | 'vertical';
   /** Whether the arrows wrap at the ends. Defaults to `true`. */
@@ -58,6 +63,8 @@ export interface ToggleGroupState {
   formDisabled: boolean;
   orientation: 'horizontal' | 'vertical';
   rovingFocus: boolean;
+  /** Disabled items stay focusable (`focusableWhenDisabled`). */
+  focusable: boolean;
 }
 
 const present = (flag: unknown) => (flag ? '' : undefined);
@@ -65,10 +72,16 @@ const keysOf = (value: ToggleGroupState['value']) =>
   Array.isArray(value) ? value : value === null ? [] : [value];
 const isOff = (state: ToggleGroupState, props: { disabled?: boolean }) =>
   state.disabled || Boolean(props.disabled);
+const rovingItem = (state: ToggleGroupState, props: { disabled?: boolean }) => ({
+  disabled: isOff(state, props),
+  focusable: state.focusable,
+});
 
 /**
  * Toggle group (as Ark and Radix): `button`s with `aria-pressed` in a `role="group"`, one tab stop
  * and arrows between them, so it nests inside a toolbar. The APG has no pattern of its own for it.
+ * As UI SDK, a disabled item stays focusable with `aria-disabled`, and a disabled group keeps its
+ * tab stop; `focusableWhenDisabled: false` is Ark's native disabled.
  * @experimental
  */
 export const toggleGroup = definePrimitive({
@@ -82,14 +95,22 @@ export const toggleGroup = definePrimitive({
       formDisabled: false,
       orientation: 'horizontal',
       rovingFocus: true,
+      focusable: true,
     };
   },
   sync: options => ({
     disabled: options.disabled ?? false,
     orientation: options.orientation ?? 'horizontal',
     rovingFocus: options.rovingFocus ?? true,
+    focusable: options.focusableWhenDisabled ?? true,
   }),
-  options: { multiple: 'boolean', deselectable: 'boolean', loop: 'boolean', value: 'value' },
+  options: {
+    multiple: 'boolean',
+    deselectable: 'boolean',
+    loop: 'boolean',
+    focusableWhenDisabled: 'boolean',
+    value: 'value',
+  },
   api: ctx => ({
     roving: createRovingFocus(ctx, {
       key: 'stop',
@@ -133,8 +154,11 @@ export const toggleGroup = definePrimitive({
         return {
           type: 'button',
           'aria-pressed': on,
-          tabIndex: state.rovingFocus ? view.api.roving.tabIndex(state.stop, key, off) : undefined,
-          disabled: off || undefined,
+          tabIndex: state.rovingFocus
+            ? view.api.roving.tabIndex(state.stop, key, off && !state.focusable)
+            : undefined,
+          disabled: (off && !state.focusable) || undefined,
+          'aria-disabled': off && state.focusable ? 'true' : undefined,
           'data-state': on ? 'on' : 'off',
           'data-disabled': present(off),
           'data-orientation': state.orientation,
@@ -151,12 +175,10 @@ export const toggleGroup = definePrimitive({
       // ponytail: read once at bind; flipping rovingFocus on a mounted group needs a remount.
       bind: (el, ctx) =>
         ctx.store.get().rovingFocus
-          ? ctx.api.roving.register(String(ctx.key), el, {
-              disabled: isOff(ctx.store.get(), ctx.props),
-            })
+          ? ctx.api.roving.register(String(ctx.key), el, rovingItem(ctx.store.get(), ctx.props))
           : undefined,
       update: (_el, ctx) =>
-        ctx.api.roving.update(String(ctx.key), { disabled: isOff(ctx.store.get(), ctx.props) }),
+        ctx.api.roving.update(String(ctx.key), rovingItem(ctx.store.get(), ctx.props)),
     },
   },
 });

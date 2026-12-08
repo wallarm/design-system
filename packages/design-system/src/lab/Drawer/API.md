@@ -118,7 +118,7 @@ nested Drawer is open (a nested Dialog does not count), inline `width` and
 
 As the lab Dialog: a modal drawer traps Tab, locks the scroll and makes the page `inert` one frame
 after open, and returns focus to the trigger or the element focused when the trap activated.
-`modal={false}`: no trap, lock or inert; focus moving out closes it (`focus-outside`), and on close
+`modal={false}`: no trap, lock or inert; focus moving out closes it (`focus-out`), and on close
 the DS `useNonModalFocusReturn` rules (`Drawer.test.tsx:579-748`) return focus: to the last page
 element that opened or retargeted it, else the trigger, with `preventScroll`; never after a page
 press; not when the user moved focus elsewhere or into another open drawer. Overlays rendered

@@ -476,7 +476,7 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
     key(node('search'), 'Escape');
     expect(said.at(-1)).toBe('Canceled.');
     key(node('search'), 'Delete');
-    expect(onEdgesChange.mock.calls.at(-1)?.[1]).toMatchObject({ reason: 'delete-key' });
+    expect(onEdgesChange.mock.calls.at(-1)?.[1]).toMatchObject({ reason: 'remove-press' });
     expect(onEdgesChange.mock.calls.at(-1)?.[0].map((e: CanvasEdgeData) => e.id)).toEqual([
       'prompt:out->draft:in',
       'draft:out->check:in',
@@ -534,7 +534,7 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
     key(node('reply'), 'Escape');
     expect(onSelectionChange).toHaveBeenLastCalledWith(
       [],
-      expect.objectContaining({ reason: 'escape' }),
+      expect.objectContaining({ reason: 'escape-key' }),
     );
     expect(selected()).toEqual(['Reply']);
     key(node('reply'), 'ArrowUp', { altKey: true });
@@ -654,10 +654,8 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
 
 describe('CanvasEdgesReason and ViewportReason', () => {
   test('list exactly the words their senders send', () => {
-    const edges: Equals<
-      CanvasEdgesReason,
-      'drag' | 'connect-key' | 'delete-key' | 'remove-press' | 'imperative'
-    > = true;
+    const edges: Equals<CanvasEdgesReason, 'drag' | 'connect-key' | 'remove-press' | 'imperative'> =
+      true;
     const viewport: Equals<
       ViewportReason,
       | 'wheel'
@@ -676,8 +674,10 @@ describe('CanvasEdgesReason and ViewportReason', () => {
 
 describe('CanvasSelectionReason', () => {
   test('lists exactly the words its senders send', () => {
-    const exact: Equals<CanvasSelectionReason, 'item-press' | 'escape' | 'lasso' | 'imperative'> =
-      true;
+    const exact: Equals<
+      CanvasSelectionReason,
+      'item-press' | 'escape-key' | 'lasso' | 'imperative'
+    > = true;
     expect(exact).toBe(true);
   });
 });

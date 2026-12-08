@@ -24,9 +24,10 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 
 /** @stable */
-export type TreeSelectReason = 'item-press';
+export type TreeSelectReason = 'item-press' | 'imperative';
 /** @stable */
-export type TreeCheckReason = 'item-press';
+export type TreeCheckReason = 'item-press' | 'imperative';
+
 /** @experimental */
 export type TreeExpandReason = DisclosureReason;
 
@@ -467,9 +468,9 @@ export const tree = definePrimitive({
         store.set({ boxes: store.get().boxes + 1 });
         return () => store.set({ boxes: store.get().boxes - 1 });
       },
-      /** Checks exactly `value` (an agent's `setChecked`), reason `item-press`; false when canceled. */
+      /** Checks exactly `value` (an agent's `setChecked`), reason `imperative`; false when canceled. */
       setChecked: (value: string[], event?: Event) =>
-        change('checked', value, { reason: 'item-press', event }),
+        change('checked', value, { reason: 'imperative', event }),
       // After UI SDK a14cbce3.
       /** @internal What the agent bridge reads: whether an item has children to expand. */
       internal: { isBranch: (key: string) => collection().isBranch(key) },
@@ -578,10 +579,10 @@ export const tree = definePrimitive({
             ctx.api.activate(key, event);
           } else if (ctx.props.branch && event.key === 'ArrowRight' && !open) {
             event.preventDefault();
-            ctx.api.expanded.open(key, event, 'trigger-key');
+            ctx.api.expanded.open(key, event, 'list-navigation');
           } else if (ctx.props.branch && event.key === 'ArrowLeft' && open) {
             event.preventDefault();
-            ctx.api.expanded.close(key, event, 'trigger-key');
+            ctx.api.expanded.close(key, event, 'list-navigation');
           }
         },
       },

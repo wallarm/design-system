@@ -16,10 +16,10 @@ Decide whether a dismissal may close a layer.
 
 `createDismissal(options, rules)` returns one method, `allows(reason, event)`. Your layer asks it before every close. It returns `true` to close, or `false` to stay open.
 
-- **Refuses dismissals.** With `dismissible: false`, it refuses `escape`, `outside-press`, `focus-outside`, `imperative` and `swipe`.
+- **Refuses dismissals.** With `dismissible: false`, it refuses `escape-key`, `outside-press`, `focus-out`, `imperative` and `swipe`.
 - **Lets the rest through.** Any other reason closes it: `trigger-press`, `close-press`, `item-press`, `parent-close`. `dismissible` never refuses a parent layer's close; only a rule can.
-- **Tells you of a try.** A refused `escape`, `outside-press`, `imperative` or `swipe` calls `onDismissAttempt` with the `reason`, the `source` (`'keyboard'`, `'mouse'`, `'agent'`…) and the `event`.
-- **Stays quiet on focus leaving.** `focus-outside` is refused without a call: focus moving away is not a try to close it.
+- **Tells you of a try.** A refused `escape-key`, `outside-press`, `imperative` or `swipe` calls `onDismissAttempt` with the `reason`, the `source` (`'keyboard'`, `'mouse'`, `'agent'`…) and the `event`.
+- **Stays quiet on focus leaving.** `focus-out` is refused without a call: focus moving away is not a try to close it.
 - **Reads options live.** `options` is a getter, called on every `allows()`. Flip `dismissible` with your form's dirty state, and the next close sees it.
 
 ## Use it
@@ -161,7 +161,7 @@ const dismissal = createDismissal(ctx.options, {
 });
 ```
 
-A rule sees only the reasons you pass to `allows()`. A close that never asks it, like a Close part's press here, is never refused. `'attempt'` still stays quiet on `focus-outside`.
+A rule sees only the reasons you pass to `allows()`. A close that never asks it, like a Close part's press here, is never refused. `'attempt'` still stays quiet on `focus-out`.
 
 ## On the built-in layers
 

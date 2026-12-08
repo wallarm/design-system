@@ -36,9 +36,9 @@ export type CanvasEdgeData = { id: string; from: string; to: string };
 export type CanvasNodeData = { id: string; label: string; inputs: boolean; outputs: boolean };
 
 /** @stable */
-export type CanvasEdgesReason = ConnectReason | 'delete-key' | 'remove-press' | 'imperative';
+export type CanvasEdgesReason = ConnectReason | 'remove-press' | 'imperative';
 /** @stable */
-export type CanvasSelectionReason = 'item-press' | 'escape' | 'lasso' | 'imperative';
+export type CanvasSelectionReason = 'item-press' | 'escape-key' | 'lasso' | 'imperative';
 
 /** @experimental */
 export interface CanvasOptions {
@@ -59,13 +59,13 @@ export interface CanvasOptions {
   defaultEdges?: CanvasEdgeData[];
   /** Called before a connection is made or removed; `details.cancel()` keeps the edges. */
   onEdgesChange?: (edges: CanvasEdgeData[], details: ChangeDetails<CanvasEdgesReason>) => void;
-  /** The selected node keys (UI SDK's `selected`). */
+  /** The selected node keys. */
   selection?: string[];
   /** The selected node keys at first, uncontrolled. */
   defaultSelection?: string[];
   /** Called before the selection changes; `details.cancel()` keeps it. */
   onSelectionChange?: (selection: string[], details: ChangeDetails<CanvasSelectionReason>) => void;
-  /** The viewport. With neither this nor `defaultViewport`, every node is fitted a frame after mounting (UI SDK's only mode). */
+  /** The viewport. With neither this nor `defaultViewport`, every node is fitted a frame after mounting. */
   viewport?: Viewport;
   /** The viewport at first, uncontrolled. */
   defaultViewport?: Viewport;
@@ -273,13 +273,13 @@ export const canvas = definePrimitive({
           const edges = store.get().edges;
           const kept = edges.filter(e => nodeOf(e.from) !== key && nodeOf(e.to) !== key);
           if (kept.length !== edges.length) {
-            change('edges', kept, { reason: 'delete-key', event });
+            change('edges', kept, { reason: 'remove-press', event });
           }
         } else if (event.key === ' ') {
           event.preventDefault();
           toggle(key, event);
         } else if (event.key === 'Escape' && selection().length) {
-          change('selection', [], { reason: 'escape', event });
+          change('selection', [], { reason: 'escape-key', event });
         } else {
           roving.keydown(event);
         }

@@ -72,8 +72,8 @@ export type CalendarValueReason =
 export type CalendarMonthReason =
   | 'previous-press'
   | 'next-press'
-  | 'keyboard'
-  | 'action-press'
+  | 'list-navigation'
+  | 'action'
   | 'preset-press'
   | 'input-change'
   | 'imperative';
@@ -485,10 +485,10 @@ function selectedText(view: View, locale: string) {
   return `${join(parts.slice(0, Math.max(at, 0)))} – ${join(parts.slice(at + 1))}`;
 }
 
-// Value reasons that are month reasons too; any other value write turns the month as `keyboard`.
+// Value reasons that are month reasons too; any other value write turns the month as `list-navigation`.
 const MONTH_REASONS: ReadonlySet<string> = new Set(['preset-press', 'input-change', 'imperative']);
 const monthReasonOf = (reason: CalendarValueReason): CalendarMonthReason =>
-  MONTH_REASONS.has(reason) ? (reason as CalendarMonthReason) : 'keyboard';
+  MONTH_REASONS.has(reason) ? (reason as CalendarMonthReason) : 'list-navigation';
 
 const sameValue = (a: unknown, b: unknown) => String(a) === String(b);
 
@@ -709,7 +709,7 @@ export const calendar = definePrimitive({
       const to = clampDate(addDays(date, 1), state.min, state.max);
       store.set({ hover: to, focused: to });
       const first = view().visible;
-      if (first !== null) showMonth(monthToShow(to, first, state.months), 'keyboard', event);
+      if (first !== null) showMonth(monthToShow(to, first, state.months), 'list-navigation', event);
       focusDay(to);
     };
 
@@ -752,7 +752,7 @@ export const calendar = definePrimitive({
         // OB-C17 fix: focus goes to today's day once its month shows, not to <body>.
         const today = currentToday();
         refreshToday();
-        if (!showMonth(monthOf(today), 'action-press')) return;
+        if (!showMonth(monthOf(today), 'action')) return;
         focusDay(today);
       },
       clear() {
@@ -764,7 +764,7 @@ export const calendar = definePrimitive({
         const first = view().visible;
         showMonth(
           first === null ? monthOf(today) : monthToShow(today, first, read().months),
-          'action-press',
+          'action',
         );
         focusDay(today);
       },
@@ -776,7 +776,7 @@ export const calendar = definePrimitive({
         store.set({ focused: start, hover: null });
         showMonth(
           visible === null ? monthOf(start) : monthToShow(start, visible, read().months),
-          'keyboard',
+          'list-navigation',
         );
       },
       gridState: (offset, state) => gridStateOf(state ?? read(), offset),
@@ -830,7 +830,8 @@ export const calendar = definePrimitive({
         const state = read();
         const first = viewOf(state).visible;
         store.set({ focused: to, ...(viewOf(state).anchor !== null && { hover: to }) });
-        if (first !== null) showMonth(monthToShow(to, first, state.months), 'keyboard', event);
+        if (first !== null)
+          showMonth(monthToShow(to, first, state.months), 'list-navigation', event);
       },
       press(date, event) {
         pick(date, event, false);

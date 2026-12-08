@@ -16,6 +16,7 @@ export {
   createAsyncOptions,
 } from './behaviors/asyncOptions';
 export { type AutoScrollOptions, createAutoScroll } from './behaviors/autoScroll';
+export { bindDragPreview, type DragPreview } from './behaviors/bindDragPreview';
 export {
   type CellBounds,
   type CellRange,
@@ -66,8 +67,8 @@ export {
 } from './behaviors/drag';
 export {
   createDragPreview,
-  type DragPreview,
   type DragPreviewOptions,
+  type FlyingDragPreview,
   reducedMotion,
 } from './behaviors/dragPreview';
 export {
@@ -106,10 +107,10 @@ export { createLasso, type Lasso, type LassoDraft, type LassoOptions } from './b
 export {
   activeLayers,
   bindPersistentLayer,
-  type DismissReason,
   holdExiting,
   insideExiting,
   type Layer,
+  type LayerDismissReason,
   type LayerOptions,
   type LayerPreset,
   lastClosed,
@@ -192,6 +193,16 @@ export {
   type PreviewOptions,
   type PreviewReason,
 } from './behaviors/preview';
+export {
+  createReorder,
+  type Reorder,
+  type ReorderDraft,
+  type ReorderMessage,
+  type ReorderOptions,
+  type ReorderOrientation,
+  type ReorderReason,
+  reorderMessage,
+} from './behaviors/reorder';
 export { holdToRepeat } from './behaviors/repeat';
 export {
   createResize,
@@ -265,10 +276,32 @@ export {
   tabbables,
 } from './behaviors/tabbable';
 export {
+  createTransfer,
+  type Transfer,
+  type TransferDraft,
+  type TransferLists,
+  type TransferMessage,
+  type TransferOptions,
+  type TransferReason,
+  transferMessage,
+} from './behaviors/transfer';
+export {
   createTreeNavigation,
   type TreeNavigation,
   type TreeNavigationOptions,
 } from './behaviors/treeNavigation';
+export {
+  createTreeReorder,
+  subtreeEnd,
+  type TreePlace,
+  type TreeReorder,
+  type TreeReorderDraft,
+  type TreeReorderMessage,
+  type TreeReorderOptions,
+  type TreeReorderReason,
+  type TreeReorderRow,
+  treeReorderMessage,
+} from './behaviors/treeReorder';
 export {
   type CanvasRect,
   createViewport,
@@ -322,11 +355,7 @@ export {
   menuDataProblems,
 } from './collections/listData';
 export { pathItems } from './collections/pathItems';
-export {
-  type ChangeReason,
-  createKeySelection,
-  type KeySelection,
-} from './collections/selectionModel';
+export { createKeySelection, type KeySelection } from './collections/selectionModel';
 export {
   type TreeCheckedState,
   type TreeCheckStrategy,
@@ -418,9 +447,18 @@ export {
 export type { DevChange } from './kernel/dev';
 export { DEV_CODES, type DevCode } from './kernel/devCodes';
 export { createCommit, dispatch, notify } from './kernel/dispatch';
+export { settleDraft } from './kernel/draft';
 export { type ComposingEvent, isComposing } from './kernel/events';
 export { type Ids, partId } from './kernel/ids';
 export { focusedBefore, isFocusFromKeyboard, sourceOf } from './kernel/modality';
+export {
+  type ChangeOptions,
+  type ChangeReason,
+  type DismissReason,
+  type EventOf,
+  isDismissal,
+  type ReasonVocabulary,
+} from './kernel/reasons';
 export type { FocusableRole, StaticRole } from './kernel/roles';
 export { withSource } from './kernel/source';
 export type {

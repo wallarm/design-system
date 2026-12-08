@@ -19,7 +19,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A week of timed events, e.g. maintenance windows, pentests and on-call handovers. An agent with no prior context built it from the shipped `@wallarm-org/behaviors` docs and the DS recipes, on a primitive of its own over `createDragSession`, `createDragPreview` and `createRovingFocus`. Events are one tab stop; arrows move focus between them. Dragging an event moves it to another day and time with a preview under the pointer, snapped to `step` minutes; its bottom edge resizes it; Escape puts a drag back. From the keyboard, Alt and the arrows move the focused event (Left and Right swap in right to left) and Shift, Alt and Up or Down change its end. `onValueChange` fires once per move, on release. The consumer composes the time axis, one `EventSchedulerDay` per day and one `EventSchedulerEvent` per event.',
+          "A week of timed events, e.g. maintenance windows, pentests and on-call handovers. An agent with no prior context built it from the shipped `@wallarm-org/behaviors` docs and the DS recipes, on a primitive of its own over `createDragSession` (`bindDrag`), `bindDragPreview`, `createAutoScroll` and `createRovingFocus`, with the feel of UI SDK's drag-and-drop. Events are one tab stop; arrows move focus between them. A drag past a few pixels lifts the event: a copy follows the pointer, keeping the point you pressed under it, while the event itself shows dashed where it would drop, snapped to `step` minutes, and its copy reads the times it would get. A drag near the edge of a scrolling scheduler scrolls it. The bottom edge resizes the event. Escape puts a drag back. From the keyboard, Space or Enter picks the focused event up; while it is up, Up and Down move it by `step`, Left and Right move it a day (swapped in right to left), Shift with Up or Down changes its end, Space or Enter drops it, and Escape or Tab puts it back. Alt and the arrows move it one step at once. Screen readers hear each step. `onValueChange` fires once per move, on the drop. The consumer composes the time axis, one `EventSchedulerDay` per day and one `EventSchedulerEvent` per event.",
       },
     },
   },
@@ -59,7 +59,7 @@ const describeChange = (value: SchedulerEvent[], details: EventSchedulerChangeDe
     : '';
 };
 
-/** Use to plan a week of security changes: drag an event, or its bottom edge, to reschedule it. */
+/** Use to plan a week of security changes: drag an event, or its bottom edge, to reschedule it; or focus it, press Space, move it with the arrows and press Space again. */
 export const Basic: StoryFn<typeof meta> = () => {
   const [value, setValue] = useState(CHANGES);
   const [last, setLast] = useState('Nothing rescheduled yet');
@@ -144,12 +144,14 @@ export const MaintenanceWindows: StoryFn<typeof meta> = () => {
 
 const LOCKED = new Set(['pentest']);
 
-/** Controlled: the parent refuses to move the pentest, booked with the vendor; it snaps back. */
+/** Controlled: the parent refuses to move the pentest, booked with the vendor, with `details.cancel()`; a drop puts it back and says so. */
 export const LockedEvent: StoryFn<typeof meta> = () => {
   const [value, setValue] = useState(CHANGES);
   const [note, setNote] = useState('The pentest window is fixed by contract.');
   const handleValueChange = (next: SchedulerEvent[], details: EventSchedulerChangeDetails) => {
     if (LOCKED.has(details.id)) {
+      // Refused: the event goes back and screen readers hear it.
+      details.cancel();
       setNote('Pentest: /api/v2/payments is booked with the vendor and cannot move.');
       return;
     }
@@ -189,7 +191,7 @@ export const LockedEvent: StoryFn<typeof meta> = () => {
   );
 };
 
-/** Right to left: days run from the right, and Alt with Left or Right follows the reading direction. */
+/** Right to left: days run from the right, and Left and Right on a picked-up event (or with Alt) follow the reading direction. */
 export const RightToLeft: StoryFn<typeof meta> = () => {
   const renderEvents = (events: SchedulerEvent[]) =>
     events.map(event => (
@@ -203,6 +205,42 @@ export const RightToLeft: StoryFn<typeof meta> = () => {
       <EventScheduler aria-label='Change calendar' defaultValue={CHANGES} data-testid='scheduler'>
         <EventSchedulerTimeAxis />
         {WEEK.map(day => (
+          <EventSchedulerDay key={day.value} value={day.value} label={day.label}>
+            {renderEvents}
+          </EventSchedulerDay>
+        ))}
+      </EventScheduler>
+    </div>
+  );
+};
+
+const ROUND_THE_CLOCK: SchedulerEvent[] = [
+  { id: 'handover-1', title: 'On-call handover EU → US', day: 'mon', start: at(7), end: at(7, 30) },
+  { id: 'backup', title: 'Attack log backup', day: 'tue', start: at(2), end: at(3) },
+  { id: 'handover-2', title: 'On-call handover US → APAC', day: 'wed', start: at(22), end: at(23) },
+];
+
+/** A scheduler that scrolls: a drag near its top or bottom edge scrolls it, so an event reaches any hour. */
+export const AroundTheClock: StoryFn<typeof meta> = () => {
+  const renderEvents = (events: SchedulerEvent[]) =>
+    events.map(event => (
+      <EventSchedulerEvent key={event.id} value={event.id}>
+        {event.title}
+        <EventSchedulerResizeHandle />
+      </EventSchedulerEvent>
+    ));
+  return (
+    <div className='max-w-[640px]'>
+      <EventScheduler
+        aria-label='On-call week'
+        defaultValue={ROUND_THE_CLOCK}
+        startHour={0}
+        endHour={24}
+        className='max-h-[360px] overflow-auto'
+        data-testid='scheduler'
+      >
+        <EventSchedulerTimeAxis />
+        {WEEK.slice(0, 3).map(day => (
           <EventSchedulerDay key={day.value} value={day.value} label={day.label}>
             {renderEvents}
           </EventSchedulerDay>

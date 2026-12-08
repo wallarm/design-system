@@ -128,7 +128,7 @@ describe('tour machine: start and status', () => {
       t.api.start('c');
     };
     last();
-    t.api.dismiss('escape');
+    t.api.dismiss('escape-key');
     last();
     t.api.dismiss('close-press');
     last();
@@ -136,17 +136,17 @@ describe('tour machine: start and status', () => {
     last();
     t.api.dismiss('imperative');
     last();
-    t.api.dismiss('action-press');
+    t.api.dismiss('action');
     t.api.start('a');
-    t.api.dismiss('action-press');
+    t.api.dismiss('action');
     const closes = open.filter(([v]) => !v).map(([, d]) => [d.reason, d.status]);
     expect(closes).toEqual([
-      ['escape', 'dismissed'],
+      ['escape-key', 'dismissed'],
       ['close-press', 'dismissed'],
       ['outside-press', 'dismissed'],
       ['imperative', 'dismissed'],
-      ['action-press', 'completed'],
-      ['action-press', 'dismissed'],
+      ['action', 'completed'],
+      ['action', 'dismissed'],
     ]);
   });
 
@@ -155,7 +155,7 @@ describe('tour machine: start and status', () => {
     t.api.start();
     t.api.skip();
     expect(open.at(-1)?.[1]).toMatchObject({
-      reason: 'action-press',
+      reason: 'action',
       status: 'skipped',
       step: 'a',
     });
@@ -197,20 +197,20 @@ describe('tour machine: targets', () => {
     expect(state().open).toBe(true);
   });
 
-  it('closes with target-missing / not-found after 3000 ms', () => {
+  it('closes with anchor-hidden / not-found after 3000 ms', () => {
     const { t, open, state } = recorder([{ id: 'a', target: byId('never') }]);
     t.api.start();
     rs.advanceTimersByTime(2999);
     expect(state().open).toBe(true);
     rs.advanceTimersByTime(1);
     expect(state()).toMatchObject({ open: false, phase: 'idle' });
-    expect(open.at(-1)?.[1]).toMatchObject({ reason: 'target-missing', status: 'not-found' });
+    expect(open.at(-1)?.[1]).toMatchObject({ reason: 'anchor-hidden', status: 'not-found' });
   });
 
-  it('target-missing ignores cancel(): the tour closes anyway', () => {
+  it('anchor-hidden ignores cancel(): the tour closes anyway', () => {
     const { t, state } = recorder([{ id: 'a', target: byId('never') }], {
       onOpenChange: (_open, details) => {
-        if (details.reason === 'target-missing') details.cancel();
+        if (details.reason === 'anchor-hidden') details.cancel();
       },
     });
     t.api.start();
@@ -218,7 +218,7 @@ describe('tour machine: targets', () => {
     expect(state()).toMatchObject({ open: false, phase: 'idle' });
   });
 
-  it('a controlled tour stopped by target-missing stays stopped until the parent closes it', () => {
+  it('a controlled tour stopped by anchor-hidden stays stopped until the parent closes it', () => {
     const onOpenChange = rs.fn();
     const steps: TourStepConfig[] = [{ id: 'a', target: byId('never') }];
     const t = make({ steps, open: true, onOpenChange });
@@ -226,7 +226,7 @@ describe('tour machine: targets', () => {
     rs.advanceTimersByTime(3000);
     expect(onOpenChange).toHaveBeenCalledWith(
       false,
-      expect.objectContaining({ reason: 'target-missing', status: 'not-found' }),
+      expect.objectContaining({ reason: 'anchor-hidden', status: 'not-found' }),
     );
     expect(t.store.get()).toMatchObject({ open: true, phase: 'idle' });
     rs.advanceTimersByTime(10000);
@@ -248,7 +248,7 @@ describe('tour machine: targets', () => {
     t.api.next();
     expect(one.hasAttribute('data-tour-highlighted')).toBe(false);
     expect(two.getAttribute('data-tour-highlighted')).toBe('');
-    t.api.dismiss('escape');
+    t.api.dismiss('escape-key');
     expect(two.hasAttribute('data-tour-highlighted')).toBe(false);
   });
 });
@@ -427,7 +427,7 @@ describe('tour machine: control and cancel', () => {
   it('a controlled open stays until the parent changes it', () => {
     const onOpenChange = rs.fn();
     const t = make({ steps: dialogs, open: true, onOpenChange });
-    t.api.dismiss('escape');
+    t.api.dismiss('escape-key');
     expect(onOpenChange).toHaveBeenCalledWith(
       false,
       expect.objectContaining({ status: 'dismissed' }),
@@ -455,7 +455,7 @@ describe('tour machine: control and cancel', () => {
       },
     });
     t.api.start();
-    t.api.dismiss('escape');
+    t.api.dismiss('escape-key');
     t.api.next();
     t.api.next();
     t.api.next();
@@ -466,8 +466,8 @@ describe('tour machine: control and cancel', () => {
 describe('tour machine: the reason table (R159)', () => {
   it.each([
     ['next-press', 'next-press'],
-    ['keyboard', 'keyboard'],
-    ['action-press', 'action-press'],
+    ['list-navigation', 'list-navigation'],
+    ['action', 'action'],
   ] as const)('next(%s) sends a %s step change', (reason, expected) => {
     const { t, step } = recorder();
     t.api.start();
@@ -475,7 +475,7 @@ describe('tour machine: the reason table (R159)', () => {
     expect(step.at(-1)).toMatchObject(['b', { reason: expected }]);
   });
 
-  it.each([['previous-press'], ['keyboard'], ['action-press']] as const)(
+  it.each([['previous-press'], ['list-navigation'], ['action']] as const)(
     'previous(%s) keeps its reason',
     reason => {
       const { t, step } = recorder();
@@ -485,11 +485,11 @@ describe('tour machine: the reason table (R159)', () => {
     },
   );
 
-  it('goto from an action is action-press; api calls with no reason are imperative', () => {
+  it('goto from an action is action; api calls with no reason are imperative', () => {
     const { t, step } = recorder();
     t.api.start();
-    t.api.goto('c', 'action-press');
-    expect(step.at(-1)).toMatchObject(['c', { reason: 'action-press' }]);
+    t.api.goto('c', 'action');
+    expect(step.at(-1)).toMatchObject(['c', { reason: 'action' }]);
     t.api.goto('a');
     t.api.next();
     t.api.previous();
@@ -500,22 +500,22 @@ describe('tour machine: the reason table (R159)', () => {
     ]);
   });
 
-  it('the last-step Next closes with action-press, status completed', () => {
+  it('the last-step Next closes with action, status completed', () => {
     const { t, open } = recorder();
     t.api.start('c');
     t.api.next('next-press');
-    expect(open.at(-1)).toMatchObject([false, { reason: 'action-press', status: 'completed' }]);
+    expect(open.at(-1)).toMatchObject([false, { reason: 'action', status: 'completed' }]);
   });
 
-  it('an action dismiss / skip close with action-press', () => {
+  it('an action dismiss / skip close with action', () => {
     const { t, open } = recorder();
     t.api.start();
-    t.api.dismiss('action-press');
+    t.api.dismiss('action');
     t.api.start();
     t.api.skip();
     expect(open.filter(([v]) => !v).map(([, d]) => [d.reason, d.status])).toEqual([
-      ['action-press', 'dismissed'],
-      ['action-press', 'skipped'],
+      ['action', 'dismissed'],
+      ['action', 'skipped'],
     ]);
   });
 });

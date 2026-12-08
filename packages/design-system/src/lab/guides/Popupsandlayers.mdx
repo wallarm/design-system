@@ -112,7 +112,7 @@ A popover opened inside a modal dialog stays usable: the dialog makes the rest o
 
 ## Decide what closes it
 
-A person can close a popup three ways: Escape, a press outside it, and focus moving out. The callback hears each one with its reason: `escape`, `outside-press` or `focus-outside`. A choice made inside, like Close (`close-press`) or a menu item (`item-press`), is not a dismissal.
+A person can close a popup three ways: Escape, a press outside it, and focus moving out. The callback hears each one with its reason: `escape-key`, `outside-press` or `focus-out`. A choice made inside, like Close (`close-press`) or a menu item (`item-press`), is not a dismissal.
 
 Each primitive lets you turn off what it supports:
 
@@ -150,7 +150,7 @@ To refuse one reason only, cancel the change in `onOpenChange`, as [Handle chang
 
 **On close.** Focus goes back to the trigger. When the trigger is gone, it goes to what had focus before the popup opened. It stays where it is in three cases:
 
-- Focus itself moved out (`focus-outside`).
+- Focus itself moved out (`focus-out`).
 - The outside press landed on something that takes focus, like a text field.
 - It was a right press.
 

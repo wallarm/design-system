@@ -85,7 +85,7 @@ The widget then shows above every modal, its buttons take presses, and pressing 
 
 ## Tell a Dismissal from a Choice
 
-A layer's `onDismiss(reason, event)` hears only dismissals — `escape`, `outside-press`, `focus-outside` and `parent-close` (`DismissReason`) — never a choice made inside it. Components report both through `onOpenChange(open, details)`, where `details.reason` tells them apart: `close-press` or `item-press` is a choice, the four dismissal reasons are not. An app that saves a draft on dismissal and discards it on Cancel reads the reason.
+A layer's `onDismiss(reason, event)` hears only dismissals — `escape-key`, `outside-press`, `focus-out` and `parent-close` (`LayerDismissReason`) — never a choice made inside it. Components report both through `onOpenChange(open, details)`, where `details.reason` tells them apart: `close-press` or `item-press` is a choice, the four dismissal reasons are not. An app that saves a draft on dismissal and discards it on Cancel reads the reason.
 
 ## Check What's Open
 

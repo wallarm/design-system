@@ -226,7 +226,7 @@ The panel needs `overflow: hidden`, `height: var(--more-height)` and a height tr
 ## Naming
 
 - The primitive's `name` is kebab case (`'rating'`, `'toggle-group'`); its parts get `data-slot="rating-star"` from it. A slot named in camel case is kebab case there and in `mount`'s markup: `columnHeader` is `data-slot="schedule-grid-column-header"` and `<column-header>`.
-- Reason strings are kebab case and come from the shared vocabulary where one fits: `item-press`, `list-navigation`, `trigger-press`, `escape`, `outside-press`, `imperative`.
+- Reason strings are kebab case and come from the shared vocabulary where one fits: `item-press`, `list-navigation`, `trigger-press`, `escape-key`, `outside-press`, `imperative`.
 - Api methods an agent calls are verbs (`setValue`, `open`, `press`).
 
 ## Next

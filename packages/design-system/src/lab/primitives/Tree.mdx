@@ -143,7 +143,7 @@ Put a `TreeCheckbox` in each row and pass `checked` and `onCheckedChange`, or `d
 
 ## Controlled branches
 
-Pass `expanded` and `onExpandedChange(value, details)` to own the open branches, or `defaultExpanded` to set them once. The reason is `trigger-press` for a toggle or a row press (a click, Enter or Space) and `trigger-key` for Right and Left Arrow. If you don't store the new value, the branches stay as they are. Call `details.cancel()` in any change callback to keep the current value.
+Pass `expanded` and `onExpandedChange(value, details)` to own the open branches, or `defaultExpanded` to set them once. The reason is `trigger-press` for a toggle or a row press (a click, Enter or Space) and `list-navigation` for Right and Left Arrow. If you don't store the new value, the branches stay as they are. Call `details.cancel()` in any change callback to keep the current value.
 
 ## Flat mode
 

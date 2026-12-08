@@ -131,7 +131,7 @@ A popover opened from inside another one is its child. A press in the child does
 
 ## Controlled
 
-Pass `open` and `onOpenChange(open, details)` to own the open state. `onOpenChange` runs before the change, with the reason, like `trigger-press`, `close-press`, `escape`, `outside-press`, `focus-outside` or `parent-close`. If you don't store the new value, nothing changes. Call `details.cancel()` to keep it as it is.
+Pass `open` and `onOpenChange(open, details)` to own the open state. `onOpenChange` runs before the change, with the reason, like `trigger-press`, `close-press`, `escape-key`, `outside-press`, `focus-out` or `parent-close`. If you don't store the new value, nothing changes. Call `details.cancel()` to keep it as it is.
 
 <Example of={PopoverStories.VetoChange} />
 

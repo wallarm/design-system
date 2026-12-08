@@ -25,17 +25,17 @@ export type TourStatus = 'started' | 'completed' | 'skipped' | 'dismissed' | 'no
 export type TourOpenReason =
   | 'imperative'
   | 'close-press'
-  | 'action-press'
-  | 'escape'
+  | 'action'
+  | 'escape-key'
   | 'outside-press'
-  | 'focus-outside'
-  | 'target-missing';
+  | 'focus-out'
+  | 'anchor-hidden';
 /** @experimental */
 export type TourStepReason =
   | 'next-press'
   | 'previous-press'
-  | 'keyboard'
-  | 'action-press'
+  | 'list-navigation'
+  | 'action'
   | 'imperative';
 // Named *Change, not *Details: the kernel never exports a `TourStepDetails` (DS uses that name for the step config).
 /** @stable */
@@ -110,7 +110,7 @@ export type TourState = {
   backdropMounted: boolean;
   step: string | null;
   phase: TourPhase;
-  /** The title / description part is bound: the content references it (O9). */
+  /** The title / description part is bound: the content references it. */
   labelled: boolean;
   described: boolean;
   /** Where the content sits: the computed placement on a tooltip step, else the asked one. */
@@ -119,7 +119,7 @@ export type TourState = {
 };
 
 /**
- * What a function action gets: each call reports reason `action-press`.
+ * What a function action gets: each call reports reason `action`.
  * @experimental
  */
 export interface TourActions {
@@ -141,14 +141,14 @@ export type TourAction =
 export interface TourApi {
   /** Opens at `step`, else the controlled `step`, `defaultStep` or the first; a no-op while open. */
   start(step?: string): void;
-  /** On the last step it closes with status `completed` (O1). */
+  /** On the last step it closes with status `completed`. */
   next(reason?: TourStepReason, event?: Event): void;
   /** A no-op on the first step. */
   previous(reason?: TourStepReason, event?: Event): void;
   goto(id: string, reason?: TourStepReason): void;
-  /** Status `completed` for an `action-press` on the last step, else `dismissed` (O2). */
+  /** Status `completed` for an `action` on the last step, else `dismissed`. */
   dismiss(reason: TourOpenReason, event?: Event): void;
-  /** Status `skipped`, reason `action-press` (O3). */
+  /** Status `skipped`, reason `action`. */
   skip(event?: Event): void;
   /** The shown step with its type and backdrop defaults applied. */
   current(): TourStepConfig | null;
@@ -156,17 +156,21 @@ export interface TourApi {
   index(): number;
   /** The number of steps that show something (not `wait`). */
   effectiveTotal(): number;
-  /** "N of M" over the non-wait steps (O7). */
+  /** "N of M" over the non-wait steps. */
   progressText(): string;
-  /** A step follows the shown one (Zag `hasNextStep`). */
+  /** A step follows the shown one. */
   hasNext(): boolean;
+  /** A step comes before the shown one. */
   hasPrevious(): boolean;
   /** The tour's layer while a step shows: the logical parent of an overlay opened inside it. */
   layer(): Layer | null;
   /** For the parts: each binds its element, and the returned cleanup unbinds it. */
   bindBackdrop(el: HTMLElement): () => void;
+  /** Binds the spotlight part; the returned cleanup unbinds it. */
   bindSpotlight(el: HTMLElement): () => void;
+  /** Binds the positioner part; the returned cleanup unbinds it. */
   bindPositioner(el: HTMLElement): () => void;
+  /** Binds the content part; the returned cleanup unbinds it. */
   bindContent(el: HTMLElement): () => void;
 }
 
@@ -233,7 +237,8 @@ function validate(steps: readonly TourStepConfig[]) {
 }
 
 /**
- * Tour: Zag's tour semantics written fresh, with the R159 status and reason fixes.
+ * Tour: a guided walk through steps that point at elements on the page, as dialogs or tooltips,
+ * with a backdrop and a spotlight around the target.
  * @experimental
  */
 export const tour = definePrimitive({
@@ -386,8 +391,8 @@ export const tour = definePrimitive({
       });
       observer.observe(document, { childList: true, subtree: true, characterData: true });
       const timer = setTimeout(() => {
-        // Nothing to show: the close stands even when canceled (`target-missing` is a notification).
-        const accepted = close('target-missing', 'not-found');
+        // Nothing to show: the close stands even when canceled (`anchor-hidden` is a notification).
+        const accepted = close('anchor-hidden', 'not-found');
         if (!accepted && store.get().open && ctx.options().open === undefined) {
           store.set({ open: false });
         }
@@ -423,7 +428,7 @@ export const tour = definePrimitive({
 
     let wasOpen = false;
     // Puts the phase in line with the stored open and step. Only an open edge (re)starts the tour,
-    // so a controlled tour stopped by `target-missing` stays stopped until the parent closes it.
+    // so a controlled tour stopped by `anchor-hidden` stays stopped until the parent closes it.
     const route = () => {
       const { open, step } = store.get();
       if (open !== wasOpen) {
@@ -486,7 +491,7 @@ export const tour = definePrimitive({
     };
     const dismiss = (reason: TourOpenReason, event?: Event) => {
       const last = isLast(indexOf(store.get().step));
-      close(reason, reason === 'action-press' && last ? 'completed' : 'dismissed', event);
+      close(reason, reason === 'action' && last ? 'completed' : 'dismissed', event);
     };
 
     // The view: while a step shows, a layer, a focus trap over the content and the target, the
@@ -685,7 +690,7 @@ export const tour = definePrimitive({
         if (!running || index === -1) return;
         if (isLast(index)) {
           const imperative = !reason || reason === 'imperative';
-          close(imperative ? 'imperative' : 'action-press', 'completed', event);
+          close(imperative ? 'imperative' : 'action', 'completed', event);
         } else transition(index + 1, reason ?? 'imperative', event);
       },
       previous(reason, event) {
@@ -695,7 +700,7 @@ export const tour = definePrimitive({
       goto,
       dismiss,
       skip(event) {
-        close('action-press', 'skipped', event);
+        close('action', 'skipped', event);
       },
       current,
       index: () => indexOf(store.get().step),
@@ -824,8 +829,9 @@ export const tour = definePrimitive({
           const rtl = getComputedStyle(ctx.el).direction === 'rtl';
           const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
           const back = rtl ? 'ArrowRight' : 'ArrowLeft';
-          if (event.key === forward && ctx.api.hasNext()) ctx.api.next('keyboard', event);
-          if (event.key === back && ctx.api.hasPrevious()) ctx.api.previous('keyboard', event);
+          if (event.key === forward && ctx.api.hasNext()) ctx.api.next('list-navigation', event);
+          if (event.key === back && ctx.api.hasPrevious())
+            ctx.api.previous('list-navigation', event);
         },
       },
       bind: (el, ctx) => ctx.api.bindContent(el),
@@ -889,15 +895,15 @@ export const tour = definePrimitive({
           const { action } = ctx.props;
           if (action === 'next') api.next('next-press', event);
           else if (action === 'previous') api.previous('previous-press', event);
-          else if (action === 'dismiss') api.dismiss('action-press', event);
+          else if (action === 'dismiss') api.dismiss('action', event);
           else if (action === 'skip') api.skip(event);
           else
             action({
-              next: () => api.next('action-press', event),
-              previous: () => api.previous('action-press', event),
-              dismiss: () => api.dismiss('action-press', event),
+              next: () => api.next('action', event),
+              previous: () => api.previous('action', event),
+              dismiss: () => api.dismiss('action', event),
               skip: () => api.skip(event),
-              goto: id => api.goto(id, 'action-press'),
+              goto: id => api.goto(id, 'action'),
             });
         },
       },

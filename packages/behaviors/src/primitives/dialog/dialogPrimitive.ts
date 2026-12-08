@@ -8,10 +8,10 @@ import {
 import { createDismissal, type DismissOptions } from '../../behaviors/dismissal';
 import { insideActiveTrap, trapFocus } from '../../behaviors/focusTrap';
 import {
-  type DismissReason,
   holdExiting,
   insideExiting,
   type Layer,
+  type LayerDismissReason,
   layerOf,
   pushLayer,
 } from '../../behaviors/layers';
@@ -43,9 +43,9 @@ import {
 export type DialogReason =
   | 'trigger-press'
   | 'close-press'
-  | 'escape'
+  | 'escape-key'
   | 'outside-press'
-  | 'focus-outside'
+  | 'focus-out'
   | 'parent-close'
   /** SearchModal's hotkey. */
   | 'shortcut'
@@ -216,7 +216,8 @@ function returnNonModal(
 }
 
 /**
- * Dialog: Zag's dialog machine, on the kernel layers, focus trap and modal helpers (R151).
+ * Dialog: a window over the page that a trigger opens. Modal by default: it traps focus, hides
+ * the rest of the page from screen readers and locks scrolling. Escape and an outside press close it.
  * @experimental
  */
 export const dialog = definePrimitive({
@@ -388,7 +389,7 @@ export const dialog = definePrimitive({
         dismissOnOutsidePress: () => ctx.options().closeOnOutsidePress ?? true,
         dismissOnFocusOutside: () => ctx.options().closeOnOutsidePress ?? true,
         keep,
-        onDismiss: (reason: DismissReason, event) => {
+        onDismiss: (reason: LayerDismissReason, event) => {
           if (!dismissal.allows(reason, event)) return;
           // Set first: an accepted close runs the cleanup below inside `setOpen`.
           parentClosed = reason === 'parent-close';

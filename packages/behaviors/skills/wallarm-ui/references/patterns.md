@@ -166,63 +166,62 @@ Two lists side by side, like a transfer list, are two `ListboxRoot`s controlled 
 
 ## A list people reorder
 
-Ship it as parts, `SortableList` (a `listbox`, named), `SortableListItem` (an `option`) and `SortableListHandle` (the grip), and let the consumer map the items into them. The order lives in the primitive's state, written through `onValueChange` with `reason: 'keyboard'` or `'drag'`. The items render in that order: a controlled list maps its own `value`; an uncontrolled one maps the order read inside the root with `Parts.useRoot(state => state.value)`, since the consumer's array never changes.
-
-- **Keyboard.** The roving focus moves with the arrows. Alt+ArrowUp and Alt+ArrowDown (Left and Right in a horizontal list, swapped right to left) move the focused item, and focus stays on it. `createRovingFocus` leaves Alt keys alone, so the item slot's `keydown` handles them and calls `preventDefault`.
-- **Say where it went.** After a keyboard move, `announce('Rule A, position 2 of 5')`: focus didn't move, so nothing else tells a screen reader.
-- **Drag.** The handle's `pointerdown` starts the drag in [Drag and drop](#drag-and-drop). The handle is `aria-hidden` and not a tab stop: the keys above are its keyboard twin.
-- **Name the keys.** The list's `aria-describedby` says "Alt and arrow keys move the focused item"; give agents a `move` action in `agent: { actions }`.
-
-`checkPattern(list, 'listbox', { exempt: ['Space should select'] })` checks the roving (the items are focused and moved, never selected, so drop the Space rule); test a keyboard move with `mount`'s `keys('Alt+ArrowDown')`, a drag with its `drag`, and what `announced` holds.
-
-## Drag and drop
-
-A drag shows four things, each from a behavior: a floating copy under the pointer ([`createDragPreview`](../../../docs/behaviors/dragPreview.md)), the item itself left as a dashed slot where it would drop, the items around it sliding aside ([`createFlip`](../../../docs/behaviors/flip.md)), and scrolling near a scroller's edge ([`createAutoScroll`](../../../docs/behaviors/autoScroll.md)). Escape puts it all back. Keep the draft order in state beside `value`, render the items from `draft ?? value`, and call `onValueChange` once, on the drop:
+Ship it as parts, `SortableList` (a `listbox`, named), `SortableListItem` (an `option`) and `SortableListHandle` (the grip), and let the consumer map the items into them. Don't write the drag or the keys yourself: [`createReorder`](../../../docs/behaviors/reorder.md) does both. Keep the order in state with a draft beside it, and connect `set` to your change:
 
 ```ts
 // not checked
-const drags = createDragSession(cancel => ctx.onConnect(() => cancel));
-const preview = createDragPreview({ className: previewClasses }); // a surface, shadow-lg, scale-[1.02]
-ctx.onConnect(() => preview.stop);
-const flip = createFlip();
-const items = () => [...ctx.parts()].filter(p => p.slot === 'item').map(p => [p.key, p.el] as const);
+interface SortableState {
+  value: string[];
+  focused: string | null;
+  moving: ReorderDraft | null; // start it at null
+}
 
-const startDrag = (handle: HTMLElement, down: PointerEvent, key: string) => {
-  if (!drags.accepts(down)) return;
-  let started = false;
-  let lastY = down.clientY;
-  const scroll = createAutoScroll({ onScroll: () => place(key, lastY) });
-  drags.start(handle, down, {
-    threshold: dragThreshold,
-    cancelOnEscape: true,
-    onStart: () => {
-      preview.start(itemEl(key)!, down.clientX, down.clientY); // before the item turns into the slot
-      started = true;
-      ctx.store.set({ dragging: key, draft: ctx.store.get().value });
-    },
-    onMove: ({ x, y }) => {
-      lastY = y;
-      preview.move(x, y);
-      scroll.update(x, y);
-      place(key, y); // flip.snapshot(items()), then store.set({ draft }) when the slot moves
-    },
-    onEnd: (event, canceled) => {
-      scroll.stop();
-      if (!started) return;
-      flip.snapshot(items());
-      if (!canceled) commit(key, ctx.store.get().draft, event); // onValueChange, reason 'drag'
-      ctx.store.set({ draft: null });
-      preview.drop(() => itemEl(key)).then(() => ctx.store.set({ dragging: null }));
-    },
-  });
-};
+api: ctx => {
+  const change = createChange(ctx);
+  return {
+    roving: createRovingFocus(ctx, { key: 'focused' }),
+    reorder: createReorder<SortableState>(ctx, {
+      slot: 'item',
+      key: 'value',
+      draft: 'moving',
+      set: (value, details) => change('value', value, details), // reason 'drag', 'move-key' or 'imperative'
+    }),
+  };
+},
 ```
 
-- **Slide.** The root slot plays the slide after each render of a new order: `track: state => state.draft ?? state.value`, `update: (_el, { api }) => api.flip.play(api.items())`. Snapshot before every order change, keyboard moves included, so they slide too.
-- **Where it drops.** Move the draft past an item once the pointer crosses its middle, toward the side it came from; comparing against the middle of the slot's neighbors only keeps it from flickering. A board picks the column under the pointer first and marks it (`data-drop-target`).
-- **Look.** The dragged item (`data-dragging`) is the slot: a dashed `border-border-brand` on `bg-bg-light-brand`, its text `text-text-secondary`. The preview's box gets a surface (`bg-bg-surface-2`, a border) and `shadow-lg`, not `surfaceClasses`: its enter animation would fade the copy in. The copy inside keeps the item's own look. Where the drop mark sits under the pointer, like a line between tree rows, move the copy off it with a `translate` in those classes, like `translate-y-full` to sit below the row it was grabbed by: the copy lands without it.
-- **Parts.** It stays a compound: `SortableList` / `SortableListItem` / `SortableListHandle`, or `KanbanBoard` / `KanbanColumn` (children as a function of its cards, so the draft shows) / `KanbanCard`. The preview is a copy the behavior makes, not a part.
-- **Test** a drag with `mount`'s `drag`, or pointer events on the document mid-drag: the draft order, `data-dragging`, `[data-drag-preview]`, and that Escape calls no `onValueChange`.
+- **Render the draft.** Map `reorder.order(state)`, read with `Parts.useRoot((state, api) => api.reorder.order(state))` inside the root: it's the draft while an item moves and `value` otherwise. `onValueChange` fires once, on the drop.
+- **Wire the item.** `bind` returns the cleanups of `roving.register(key, el, …)` and `reorder.bind(el, ctx)`; `keydown` calls `reorder.keydown(event, key)` first and the roving's only when it returns `false`; `pointerdown` calls `reorder.pointerdown(event, key)`. Give it `touch-action: none`. With a grip, put the `keydown` and `pointerdown` on the handle button instead.
+- **Keys.** Space or Enter picks the focused item up, the arrows, Home and End move it, Space or Enter drops it, Escape and Tab put it back. Screen readers hear every step (`label`, `message`, `reorderMessage`).
+- **Look.** `aria-selected` and `data-moving` on the picked-up item, `data-dragging` while a pointer drags it. Without `preview`, translate it by `--drag-x` and `--drag-y`; with `preview: true`, the item is a dashed placeholder (`border-border-brand` on `bg-bg-light-brand`) and a copy with `data-drag-preview` rides the pointer and scrolls the list near its edges.
+- **Options.** `orientation: () => 'grid'` for wrapping items, `group` to move the selection together, `disabled` for items that stay put. `move(key, index)` and `grab`, `moveTo`, `drop`, `cancel` are the agent's and your buttons' way in.
+
+`checkPattern(list, 'listbox', { exempt: ['Space should select'] })` checks the roving (Space picks up, it doesn't select); test a keyboard move with `mount`'s `keys(' ')`, `keys('ArrowDown')`, a drag with its `drag`, and what `announced` holds.
+
+## Drag and drop
+
+Pick the behavior by what moves, and keep the result in state with a draft beside it: each renders the draft while an item moves and calls your `set` once, on the drop, with the keyboard twin, announcements and Escape built in.
+
+- **A list or a grid in a new order:** [`createReorder`](../../../docs/behaviors/reorder.md), above.
+- **Rows of a tree, nested by dragging sideways:** [`createTreeReorder`](../../../docs/behaviors/treeReorder.md). State is a flat `TreeReorderRow[]` (`{ key, depth }` in reading order); render `tree.rows(state)`, bind each row with `tree.bind(el, key)`, set `aria-level` and indent from `--depth`. `indent`, `maxDepth`, `disabled`; `set` gets the new `parent` and `index`.
+- **Items between lists, like a board's columns:** [`createTransfer`](../../../docs/behaviors/transfer.md). State is `TransferLists` (keys by list); render `transfer.lists(state)`, bind each list with `bindList(el, list)` and each item with `bindItem(el, key)`. It always drags a copy and scrolls near edges; `accepts` refuses a full list, `order` sets Left and Right.
+- **A drag of your own** (a drop onto a target, a resize): follow the pointer with [`bindDrag`](../../../docs/behaviors/drag.md), show a copy with [`bindDragPreview`](../../../docs/behaviors/bindDragPreview.md) made in `onStart` and removed on every exit, scroll with [`createAutoScroll`](../../../docs/behaviors/autoScroll.md) (`update` beside `preview.move`, `stop` beside `preview.remove`, `ignore: () => preview?.el`), and add a keyboard path that makes the same change.
+
+```ts
+// not checked
+const transfer = createTransfer<BoardState>(ctx, {
+  key: 'lists',
+  draft: 'moving',
+  set: (value, details) => change('lists', value, details), // details: key, from, to, index
+  order: () => ['todo', 'doing', 'done'],
+  accepts: (key, list) => list !== 'doing' || ctx.store.get().lists.doing!.length < 3,
+  listLabel: list => COLUMNS[list],
+});
+```
+
+- **Parts.** It stays a compound: `SortableList` / `SortableListItem` / `SortableListHandle`, `KanbanBoard` / `KanbanColumn` / `KanbanCard`, `ReorderTree` / its rows. The copy is something the behavior makes, not a part.
+- **Look.** Style the copy from `data-drag-preview` on the item's own classes (it leaves its parents: `in-*` and `group-*` don't reach it, and its box styles are inline, so use `!`). A raised surface: `bg-bg-surface-2`, `shadow-lg`, a `ring-1`.
+- **Test** a drag with `mount`'s `drag`, or pointer events on the document mid-drag: the draft, `data-dragging`, `[data-drag-preview]`, and that Escape calls no `onValueChange`.
 
 ## A button named by its value
 
@@ -234,7 +233,8 @@ To let typing in a grid go back to its search field, focus the field on keydown 
 
 ## Reasons the vocabulary lacks
 
-Reuse a shared reason first: [reasons.md](../../../docs/reasons.md) lists every one, the events it carries and the primitives that report it (`item-press`, `list-navigation`, `trigger-press`, `escape`, `outside-press`, `drag`, `keyboard`…). When none fits, declare yours in the callback's named union, with a one-line comment naming which aren't shared:
+Reuse a shared reason first: [reasons.md](../../../docs/reasons.md) lists every one, the events it carries and the primitives that report it (`item-press`, `list-navigation`, `trigger-press`, `escape-key`, `outside-press`, `drag`, `imperative`…), UI SDK's words (`ReasonVocabulary`). Arrows, Home, End and typeahead are `list-navigation`, a key that opens is `trigger-press`, and an api or agent call is `imperative`. When none fits, declare yours in the callback's named union, with a one-line comment naming which aren't shared:
+
 
 ```ts
 // 'move-to-chosen' isn't a shared reason.

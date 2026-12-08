@@ -17,9 +17,10 @@ import {
 
 /** @experimental */
 export type HoverCardReason =
-  | 'pointer'
-  | 'focus'
-  | 'escape'
+  | 'trigger-hover'
+  | 'trigger-focus'
+  | 'focus-out'
+  | 'escape-key'
   | 'outside-press'
   | 'parent-close'
   | 'imperative';
@@ -206,7 +207,7 @@ export const hoverCard = definePrimitive({
             dismissOnFocusOutside: () => false,
             // Focus-outside never comes: `dismissOnFocusOutside` is false.
             onDismiss: (reason, event) => {
-              if (reason !== 'focus-outside') setOpen(false, reason, event);
+              if (reason !== 'focus-out') setOpen(false, reason, event);
             },
           });
           layer = own;
@@ -227,22 +228,24 @@ export const hoverCard = definePrimitive({
           if (event.pointerType === 'touch' || phase === 'opening') return;
           store.set({ pointer: true });
           if (phase === 'closing') clear();
-          else if (closed()) open('pointer', event);
+          else if (closed()) open('trigger-hover', event);
         },
         leave: event => {
           if (event.pointerType === 'touch') return;
           if (phase === 'opening') drop();
           else if (store.get().open && phase === null)
-            after('closing', options().closeDelay ?? 300, () => setOpen(false, 'pointer', event));
+            after('closing', options().closeDelay ?? 300, () =>
+              setOpen(false, 'trigger-hover', event),
+            );
         },
         focus: event => {
           if (phase === 'closing') clear();
-          else if (closed()) open('focus', event);
+          else if (closed()) open('trigger-focus', event);
         },
         blur: event => {
           if (store.get().pointer) return;
           if (phase === 'opening') drop();
-          else if (store.get().open && phase === null) setOpen(false, 'focus', event);
+          else if (store.get().open && phase === null) setOpen(false, 'focus-out', event);
         },
       },
     };

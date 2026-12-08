@@ -15,7 +15,7 @@
 
 import type { AsyncOptionsStatus } from '../../behaviors/asyncOptions';
 import { afterReset, watchFieldsets } from '../../behaviors/form';
-import { type DismissReason, pushLayer } from '../../behaviors/layers';
+import { type LayerDismissReason, pushLayer } from '../../behaviors/layers';
 import { autoPosition } from '../../behaviors/position';
 import {
   type AutocompleteCoreState,
@@ -768,11 +768,11 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
             owner: 'autocomplete',
             element: el,
             inside: () => [...controls.values()].flatMap(set => [...set]),
-            onDismiss: (reason: DismissReason, event?: Event) => {
-              if (reason === 'escape') {
+            onDismiss: (reason: LayerDismissReason, event?: Event) => {
+              if (reason === 'escape-key') {
                 takeBack(event);
               }
-              hide(DISMISS[reason], event);
+              hide(dismissed(reason), event);
             },
           });
           const unloading = core.loadMore.bind(el);
@@ -819,13 +819,9 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
   return api;
 }
 
-// Our layers' dismissals, by upstream's reasons.
-const DISMISS: Record<DismissReason, AutocompleteOpenChangeReason> = {
-  escape: 'escape-key',
-  'outside-press': 'outside-press',
-  'focus-outside': 'focus-out',
-  'parent-close': 'imperative',
-};
+// Our layers' dismissals as upstream's reasons: only a parent's close has none of its own.
+const dismissed = (reason: LayerDismissReason) =>
+  reason === 'parent-close' ? 'imperative' : reason;
 
 /**
  * The api with the listbox engine and the slots' helpers (R351).

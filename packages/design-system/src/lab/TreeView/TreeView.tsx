@@ -41,7 +41,7 @@ export type TreeViewCheckedChangeDetails = ChangeDetails<TreeViewCheckedChangeRe
  * A branch row's press (click, Enter, Space) or an arrow key / `*`. The kernel's `imperative`
  * is sent only by its `expanded.open` / `close` api calls, which the lab doesn't expose.
  */
-export type TreeViewExpandedChangeReason = 'trigger-press' | 'trigger-key';
+export type TreeViewExpandedChangeReason = 'trigger-press' | 'list-navigation';
 export type TreeViewExpandedChangeDetails = ChangeDetails<TreeViewExpandedChangeReason>;
 /** Flat mode: a keyboard move landed; `details.index` is the row's index in the visible rows. */
 export type TreeViewHighlightDetails = ListHighlightDetails;

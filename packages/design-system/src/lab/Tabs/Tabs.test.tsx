@@ -142,7 +142,7 @@ describe('Props', () => {
         TabsProps['onValueChange'],
         ((value: string, details: TabsValueChangeDetails) => void) | undefined
       >,
-      Equals<TabsValueChangeReason, 'item-press' | 'list-navigation'>,
+      Equals<TabsValueChangeReason, 'item-press' | 'list-navigation' | 'imperative'>,
       Equals<TabsValueChangeDetails['reason'], TabsValueChangeReason>,
       Equals<TabsSize, DsTabsSize>,
       Equals<TabsVariant, DsTabsVariant>,

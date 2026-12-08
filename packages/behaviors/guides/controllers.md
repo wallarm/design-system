@@ -39,7 +39,7 @@ export async function editSettings(): Promise<boolean> {
 }
 ```
 
-- `open({ payload, signal })` opens it with the reason `imperative` and resolves at the next close with its `reason`, `source` and `returnValue` — the `value` of the Close part that closed it. Escape resolves `{ reason: 'escape' }`, and an unmount `{ reason: 'unmount' }`, so an `await` never hangs.
+- `open({ payload, signal })` opens it with the reason `imperative` and resolves at the next close with its `reason`, `source` and `returnValue` — the `value` of the Close part that closed it. Escape resolves `{ reason: 'escape-key' }`, and an unmount `{ reason: 'unmount' }`, so an `await` never hangs.
 - `payload()` returns the `payload` of the `open()` that opened it, until the close: one dialog, opened for different records.
 - Before it attaches, and once its instance is gone, a controller's methods do nothing and return `undefined`. Development builds warn once for each action called early, like `open()`, but not for reads like `isOpen()`. `isControllerAttached(controller)` says whether it drives an instance now.
 - Every component's api works the same way: `createController<SelectApi>()`, `createController<TourApi>()`. A controller never hands out an api's `internal`, which is for adapters.

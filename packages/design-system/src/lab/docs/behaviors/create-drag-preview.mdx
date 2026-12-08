@@ -27,6 +27,8 @@ You keep the result of the drag in state, such as which lane holds each card. Th
 
 `createDragPreview` only shows the copy. You follow the pointer with `createDragSession` or `bindDrag`, decide where a drop counts, and add a keyboard path.
 
+For a copy that only follows the pointer, with no flight, use [bindDragPreview](?path=/docs/behaviors-behaviors-drag-and-drop-binddragpreview--overview). To sort a list, nest a tree or move items between lists, start with [createReorder](?path=/docs/behaviors-behaviors-drag-and-drop-createreorder--overview), [createTreeReorder](?path=/docs/behaviors-behaviors-drag-and-drop-createtreereorder--overview) or [createTransfer](?path=/docs/behaviors-behaviors-drag-and-drop-createtransfer--overview): they make the copy, the keyboard path and the announcements for you.
+
 ## Use it
 
 `createDragPreview` comes from `@wallarm-org/behaviors`, with `createDragSession` and `dragThreshold`. It lives in a primitive's `api`, next to the drag that moves it. The steps below build the lanes above.

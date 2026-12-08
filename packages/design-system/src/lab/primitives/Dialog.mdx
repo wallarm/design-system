@@ -162,7 +162,7 @@ For a panel that slides in from a side of the screen, use [Drawer](?path=/docs/b
 
 ## Unsaved changes
 
-Set `dismissible={false}` while the dialog holds unsaved work. Escape, an outside press, focus leaving and an agent's close are refused. `onDismissAttempt(details)` hears the attempt with its `reason` (`escape`, `outside-press` or `imperative`), so you can ask. The trigger, a Close part and your own `open` state still close it.
+Set `dismissible={false}` while the dialog holds unsaved work. Escape, an outside press, focus leaving and an agent's close are refused. `onDismissAttempt(details)` hears the attempt with its `reason` (`escape-key`, `outside-press` or `imperative`), so you can ask. The trigger, a Close part and your own `open` state still close it.
 
 <Example of={DialogStories.UnsavedChanges} />
 
@@ -174,7 +174,7 @@ Set `role='alertdialog'` for a question that needs an answer, like a delete. Set
 
 ## Controlled
 
-Pass `open` and `onOpenChange(open, details)` to own the state. `onOpenChange` runs before the change, and `details.cancel()` keeps the dialog as it is. `details.reason` says why: `trigger-press`, `close-press`, `escape`, `outside-press`, `focus-outside`, `parent-close` or `imperative`. `onOpenChangeComplete` runs once the enter or exit animation ends.
+Pass `open` and `onOpenChange(open, details)` to own the state. `onOpenChange` runs before the change, and `details.cancel()` keeps the dialog as it is. `details.reason` says why: `trigger-press`, `close-press`, `escape-key`, `outside-press`, `focus-out`, `parent-close` or `imperative`. `onOpenChangeComplete` runs once the enter or exit animation ends.
 
 ## Focus
 

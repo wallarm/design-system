@@ -121,14 +121,14 @@ describe('createSelection', () => {
     );
   });
 
-  it('selectAll adds every enabled key with reason select-all', () => {
+  it('selectAll adds every enabled key with reason list-navigation', () => {
     const onValueChange = rs.fn();
     const { selection, value } = setup(['a'], { onValueChange }, { disabled: k => k === 'b' });
     expect(selection.selectAll(ORDER)).toBe(true);
     expect(value()).toEqual(['a', 'c', 'd']);
     expect(onValueChange).toHaveBeenCalledWith(
       ['a', 'c', 'd'],
-      expect.objectContaining({ reason: 'select-all' }),
+      expect.objectContaining({ reason: 'list-navigation' }),
     );
     // Single mode has no select-all.
     expect(setup(null).selection.selectAll(ORDER)).toBe(false);

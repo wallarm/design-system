@@ -240,7 +240,7 @@ describe('The menu (recon consumers.md §1.6)', () => {
     );
     await frame();
     screen.getByTestId('filter').focus();
-    // Moving focus out is its own `focus-outside` request (one frame later); count only Escape's.
+    // Moving focus out is its own `focus-out` request (one frame later); count only Escape's.
     await frame();
     onOpenChange.mockClear();
     await user().keyboard('{Escape}');

@@ -15,7 +15,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A list people reorder: a listbox of options, moved with Alt+ArrowUp/Down or dragged by their handle. An agent with no prior context built it from the shipped `@wallarm-org/behaviors` docs and the DS recipes: a `sortableList` primitive owns the order, roving focus keeps one tab stop, and each move is announced as "<label>, position N of M". A drag floats a copy of the row under the pointer, keeps the row as a dashed slot where it would drop while the others slide aside, and flies the copy into place; Escape puts it back. Plain arrows, Home and End move focus only. In an uncontrolled list the root renders its children in state order.',
+          'A list people reorder, built on `createReorder` the way UI SDK builds its sortable lists. An agent with no prior context built it from the shipped `@wallarm-org/behaviors` docs and the DS recipes: a `sortableList` primitive owns the order, roving focus keeps one tab stop, and screen readers hear each pickup, step and drop. With the keyboard, Space or Enter picks the focused item up, the arrows, Home and End move it, Space or Enter drops it, and Escape or Tab puts it back. A press anywhere on a row drags it once the pointer travels a few pixels, as in UI SDK, and the handle is the grip that shows it: the row rides the pointer (`--drag-x` / `--drag-y`) while the others make room, and Escape mid-drag puts it back. While an item moves the list shows a draft order; `onValueChange` hears the new order once, on drop. With `preview` a copy floats above the page, the row stays as a dashed slot, and a scrolling list scrolls near its edges. In an uncontrolled list the root renders its children in state order.',
       },
     },
   },
@@ -81,7 +81,7 @@ export const Uncontrolled: StoryFn<typeof meta> = () => (
   </div>
 );
 
-/** Disabled: focus still moves, nothing reorders and the handles do not drag. */
+/** Disabled: focus still moves, Space picks nothing up and the handles do not drag. */
 export const Disabled: StoryFn<typeof meta> = () => (
   <div className='w-320'>
     <SortableList
@@ -100,8 +100,8 @@ export const Disabled: StoryFn<typeof meta> = () => (
   </div>
 );
 
-/** No handles: items move by keyboard only. */
-export const KeyboardOnly: StoryFn<typeof meta> = () => (
+/** No handles: rows still drag from anywhere, and with the keyboard you focus one, press Space, move it with the arrows and press Space to drop it. */
+export const NoHandles: StoryFn<typeof meta> = () => (
   <div className='w-320'>
     <SortableList
       aria-label='Rule priority'
@@ -111,6 +111,32 @@ export const KeyboardOnly: StoryFn<typeof meta> = () => (
       {RULES.map(rule => (
         <SortableListItem key={rule.id} value={rule.id}>
           {rule.label}
+        </SortableListItem>
+      ))}
+    </SortableList>
+  </div>
+);
+
+const TRACKS = Array.from({ length: 16 }, (_, i) => `Track ${String(i + 1).padStart(2, '0')}`);
+
+/**
+ * Drag preview: in a list that scrolls, a copy of the row floats above the page so the list never
+ * clips it, the row stays as the dashed slot it would drop into, and holding the copy near the
+ * list's top or bottom edge scrolls it.
+ */
+export const DragPreview: StoryFn<typeof meta> = () => (
+  <div className='w-320'>
+    <SortableList
+      aria-label='Queue'
+      defaultValue={TRACKS}
+      preview
+      className='max-h-240 overflow-y-auto'
+      data-testid='sortable-list'
+    >
+      {TRACKS.map(track => (
+        <SortableListItem key={track} value={track}>
+          <SortableListHandle />
+          {track}
         </SortableListItem>
       ))}
     </SortableList>

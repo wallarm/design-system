@@ -56,7 +56,7 @@ it('open resolves with the reason and source of the close', async () => {
       trustedEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
     );
   });
-  expect(await result).toEqual({ reason: 'escape', source: 'keyboard' });
+  expect(await result).toEqual({ reason: 'escape-key', source: 'keyboard' });
 });
 
 it('a canceled open resolves at once', async () => {

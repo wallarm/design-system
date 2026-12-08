@@ -42,8 +42,8 @@ interface CanvasPoint { x: number; y: number }
 interface CanvasViewport { x: number; y: number; zoom: number }
 
 type CanvasPositionsChangeReason = 'drag' | 'move-key';
-type CanvasEdgesChangeReason = 'drag' | 'connect-key' | 'delete-key' | 'remove-press';
-type CanvasSelectionChangeReason = 'item-press' | 'escape' | 'lasso';
+type CanvasEdgesChangeReason = 'drag' | 'connect-key' | 'remove-press';
+type CanvasSelectionChangeReason = 'item-press' | 'escape-key' | 'lasso';
 type CanvasViewportChangeReason =
   | 'wheel' | 'drag' | 'pinch' | 'zoom-key' | 'zoom-press' | 'fit-press' | 'focus-in' | 'find-in-page'
   | 'imperative';                     // the fit a frame after mounting (no user event)

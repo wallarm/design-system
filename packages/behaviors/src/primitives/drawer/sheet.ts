@@ -6,7 +6,7 @@
 // backdrop's opacity following the sheet; no scroll-snap driver, keyboard inset, outlets, theme
 // color, edge-swipe guard or stacked push-back.
 // ponytail: one ease curve, not the iOS spring; port `motion/machine.ts` when the feel matters.
-import { bindDrag } from '../../behaviors/drag';
+import { bindDrag, isDragPress } from '../../behaviors/drag';
 import {
   chooseSnapTarget,
   findSnapIndex,
@@ -256,6 +256,8 @@ export function attachSheet(el: HTMLElement, options: SheetOptions): Sheet {
 
   function onPointerDown(event: PointerEvent) {
     if (event.button !== 0 || dragging || !(event.target instanceof Element)) return;
+    // A drag inside, like a sortable item's, keeps its press (UI SDK's sheet-pointer).
+    if (isDragPress(event)) return;
     const target = event.target;
     if (target.closest('[data-drawer-no-drag]')) return;
     const control = target.closest(controls);

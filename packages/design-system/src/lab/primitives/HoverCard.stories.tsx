@@ -120,7 +120,7 @@ export const Delays: StoryFn<typeof meta> = () => (
   </HoverCardRoot>
 );
 
-/** The page owns `open` and prints the last reason, `none` at first. Rest on Jane Cooper: it reads `pointer`. Press Escape: `escape`. Click Show card: the page opens it and the reason reads `page`. Click outside to close it: `outside-press`. */
+/** The page owns `open` and prints the last reason, `none` at first. Rest on Jane Cooper: it reads `trigger-hover`. Press Escape: `escape-key`. Click Show card: the page opens it and the reason reads `page`. Click outside to close it: `outside-press`. */
 export const Controlled: StoryFn<typeof meta> = () => {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<HoverCardReason | 'page' | 'none'>('none');

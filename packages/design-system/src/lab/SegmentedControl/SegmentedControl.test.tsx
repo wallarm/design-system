@@ -184,7 +184,10 @@ describe('Props', () => {
         SegmentedControlProps['onValueChange'],
         ((value: string | null, details: SegmentedControlValueChangeDetails) => void) | undefined
       >,
-      Equals<SegmentedControlValueChangeReason, 'item-press' | 'list-navigation' | 'reset'>,
+      Equals<
+        SegmentedControlValueChangeReason,
+        'item-press' | 'list-navigation' | 'reset' | 'imperative'
+      >,
       Equals<SegmentedControlValueChangeDetails['reason'], SegmentedControlValueChangeReason>,
       Equals<SegmentedControlProps['name'], string | undefined>,
       Equals<SegmentedControlProps['disabled'], boolean | undefined>,

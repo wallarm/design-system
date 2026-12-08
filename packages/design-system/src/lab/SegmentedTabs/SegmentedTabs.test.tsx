@@ -184,7 +184,7 @@ describe('Props', () => {
         SegmentedTabsProps['onValueChange'],
         ((value: string, details: SegmentedTabsValueChangeDetails) => void) | undefined
       >,
-      Equals<SegmentedTabsValueChangeReason, 'item-press' | 'list-navigation'>,
+      Equals<SegmentedTabsValueChangeReason, 'item-press' | 'list-navigation' | 'imperative'>,
       Equals<SegmentedTabsValueChangeDetails['reason'], SegmentedTabsValueChangeReason>,
       Equals<SegmentedTabsContentProps['keepMounted'], boolean | undefined>,
       Equals<SegmentedTabsProps['activationMode'], 'automatic' | 'manual' | undefined>,

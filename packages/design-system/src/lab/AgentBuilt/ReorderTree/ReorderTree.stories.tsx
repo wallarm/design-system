@@ -20,7 +20,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A tree of folders and rules people reorder and move between folders. An agent with no prior context built it from the shipped `@wallarm-org/behaviors` docs and the DS recipes: an APG tree with one tab stop, where Alt+ArrowUp/Down move the focused row among its siblings, Alt+ArrowRight moves it into the folder above and Alt+ArrowLeft moves it out (mirrored right to left). A pointer drags a row by its handle: a copy floats just below the pointer, so the drop mark under it stays in view, the row stays as a dashed slot, and a line before or after a row, or a highlighted folder, shows where it lands; Escape puts it back. Every move is announced as "<row> moved in <folder>, position N of M". The tree is the value; the root renders the rows that show through a function child.',
+          'A tree of folders and rules people reorder and move between folders. An agent with no prior context built it from the shipped `@wallarm-org/behaviors` docs and the DS recipes, on `createTreeReorder`, the way UI SDK reorders a tree: an APG tree with one tab stop, where Space or Enter picks up the focused row with everything in it, Up and Down move it between the rows that show, Left and Right take it out a level and into the folder above (mirrored right to left), Space or Enter drops it and Escape puts it back. A pointer drags a row by its handle: a copy follows the pointer, the rows make room where it would land, and dragging sideways changes its level by one per indent. Only the drop changes the value, once, and the folder it lands in opens. Screen readers hear each step, as "Picked up `<row>`, level N in `<folder>`, position N of M." and "Dropped …". The tree is the value; the root renders the rows that show through a function child.',
       },
     },
   },
@@ -105,7 +105,9 @@ export const Basic: StoryFn<typeof meta> = () => {
     details: ChangeDetails<ReorderTreeReason> & ReorderTreeMove,
   ) => {
     setPolicy(next);
-    setLast(`${details.id} ${details.position} ${details.target} by ${details.reason}`);
+    setLast(
+      `${details.key} to ${details.parent ?? 'the top level'}, position ${details.index + 1}, by ${details.reason}`,
+    );
   };
   return (
     <div className='flex w-400 flex-col gap-12'>
@@ -121,13 +123,13 @@ export const Basic: StoryFn<typeof meta> = () => {
       <p className='text-sm text-text-secondary' data-testid='reorder-tree--value'>
         {last
           ? `Moved ${last}`
-          : 'Drag a rule by its grip, or focus it and press Alt and an arrow.'}
+          : 'Drag a rule by its grip, or focus it, press Space, move it with the arrows and press Space again.'}
       </p>
     </div>
   );
 };
 
-/** Three levels deep and uncontrolled: hosts grouped by environment and region. */
+/** Three levels deep and uncontrolled: picking up a region carries its hosts, and the copy counts them. */
 export const NestedHosts: StoryFn<typeof meta> = () => (
   <div className='w-400'>
     <ReorderTree
@@ -141,7 +143,7 @@ export const NestedHosts: StoryFn<typeof meta> = () => (
   </div>
 );
 
-/** Folders start closed: a drop into the middle of a folder row opens it. */
+/** Folders start closed: a row moved in under one lands last inside it, and the folder opens on drop. */
 export const Collapsed: StoryFn<typeof meta> = () => (
   <div className='w-400'>
     <ReorderTree aria-label='Rule policy' defaultValue={POLICY} data-testid='reorder-tree'>
@@ -150,7 +152,7 @@ export const Collapsed: StoryFn<typeof meta> = () => (
   </div>
 );
 
-/** No handles: rows move by keyboard only. */
+/** No handles: rows move by keyboard only, with Space, the arrows and Space again. */
 export const KeyboardOnly: StoryFn<typeof meta> = () => (
   <div className='w-400'>
     <ReorderTree
@@ -164,7 +166,7 @@ export const KeyboardOnly: StoryFn<typeof meta> = () => (
   </div>
 );
 
-/** Right to left: indentation and the chevron mirror, and Alt+ArrowLeft moves into a folder. */
+/** Right to left: indentation, the chevron and the sideways drag mirror, and ArrowLeft takes a picked-up row into a folder. */
 export const RightToLeft: StoryFn<typeof meta> = () => (
   <div dir='rtl' className='w-400'>
     <ReorderTree

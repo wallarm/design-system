@@ -138,19 +138,23 @@ widget that has it. `…End` / `…Complete` are not used for interactions.
 `SelectOpenChangeDetails`, `HoverCardOpenChangeDetails`, `StepperStepChangeDetails`). Commit and
 other notification callbacks follow the same pattern with their own verb
 (`OTPInputValueCommitDetails` / `OTPInputValueCommitReason`). Reasons come from the kernel
-vocabulary as the kernel spells it today (`item-press`, `trigger-press`, `previous-press`,
-`next-press`, `close-press`, `press`, `outside-press`, `escape`, `pointer`, `focus`,
-`input-change`, `paste`, `imperative`, `shortcut`, `clear-press`, `action-press`, `preset-press`,
-`target-missing`, `parent-close`, `zoom-input`, `aspect-ratio-change`, `remove-press`,
-`trigger-key`, `track-press`, `step-key`, `input-commit`, `range-overflow`, `range-underflow`,
-`zoom-press`, `fit-press`, and the highlight word `close`, ...), never a component-private
-synonym. `escape` is the only dismiss word; specific keys are `<name>-key` (`step-key`,
-`zoom-key`, `move-key`, `delete-key`, `connect-key`, `trigger-key`) (R202). `imperative` is a
+vocabulary, UI SDK's words (`item-press`, `trigger-press`, `trigger-hover`, `trigger-focus`,
+`item-hover`, `list-navigation`, `previous-press`, `next-press`, `close-press`, `press`,
+`outside-press`, `escape-key`, `focus-out`, `focus-in`, `input-change`, `paste`, `imperative`,
+`shortcut`, `clear-press`, `action`, `anchor-hidden`, `parent-close`, `remove-press`,
+`track-press`, `step-key`, `input-commit`, `item-removed`, `page-hide`, ...; see the generated
+`docs/reasons.md`) plus a few of ours (`preset-press`, `zoom-input`, `aspect-ratio-change`,
+`range-overflow`, `range-underflow`, `zoom-press`, `fit-press`, `content-commit`, and the
+highlight word `close`), never a component-private synonym. `escape-key` is the dismiss word
+(ArrowLeft closing a submenu too); arrows, Home, End and typeahead are `list-navigation`; a key
+that opens is `trigger-press`; other specific keys are `<name>-key` (`step-key`, `zoom-key`,
+`move-key`, `connect-key`) (R202). `imperative` is a
+
 kernel api call with no user event, never a user action (R203). `source` is not part of the
 reason; never encode `agent` into a reason (R203). `parent-close` is a layer reason:
 the kernel sends it to an open overlay whose logical parent layer closes. `zoom-input` is a zoom
 set from outside the crop surface, such as a slider driving a controlled `zoom`; `zoom-input` and
-`aspect-ratio-change` keep their UI SDK spellings. Renaming a kernel reason (e.g. `escape` → UI
+`aspect-ratio-change` keep their UI SDK spellings. Renaming a kernel reason (e.g. `escape-key` → UI
 SDK `escape-key`) is a kernel-wide decision, never a per-component one. No inline `{ ... }`
 details types in props.
 
@@ -265,7 +269,7 @@ physical sides only, as DS. Timers are `openDelay` / `closeDelay`. No dead props
 Dialog, Drawer and Popover take `dismissible` (default true) and `onDismissAttempt(details)`:
 `dismissible={false}` while it holds unsaved work refuses Escape, an outside press, focus leaving and
 an agent's close, and the app asks "Discard changes?" in `onDismissAttempt` (`details.reason` is
-`escape`, `outside-press` or `imperative`; focus leaving is refused without it). Triggers, close
+`escape-key`, `outside-press` or `imperative`; focus leaving is refused without it). Triggers, close
 parts, a parent's close and the app's own `open` always close it.
 
 A Dialog's or Drawer's close part takes `action(event, details)`: it runs on the press, which then

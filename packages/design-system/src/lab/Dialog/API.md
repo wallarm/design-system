@@ -28,7 +28,7 @@ nesting count. The lab Drawer reuses the core. No Ark/Zag type or import.
 ## Props
 
 ```ts
-type DialogOpenChangeReason = 'trigger-press' | 'close-press' | 'escape' | 'outside-press' | 'focus-outside' | 'parent-close';
+type DialogOpenChangeReason = 'trigger-press' | 'close-press' | 'escape-key' | 'outside-press' | 'focus-out' | 'parent-close';
 type DialogOpenChangeDetails = ChangeDetails<DialogOpenChangeReason>;   // the kernel object, as is
 interface DialogProps extends TestableProps {
   children: ReactNode;

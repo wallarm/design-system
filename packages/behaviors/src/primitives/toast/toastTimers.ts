@@ -5,7 +5,7 @@
 // toast, or a time left that is non-finite or above the setTimeout limit, never arms a timeout (R1).
 
 /** @experimental */
-export type ToastPauseReason = 'hover' | 'focus' | 'page-hidden';
+export type ToastPauseReason = 'item-hover' | 'focus-in' | 'page-hide';
 
 /**
  * What a countdown needs to know about a toast.

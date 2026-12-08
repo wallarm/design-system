@@ -259,7 +259,7 @@ describe('lab Canvas', () => {
     expect(onViewportChange.mock.calls[0]?.[0]).toEqual({ x: -137.5, y: -27.5, zoom: 2.5 });
     expect(view().zoom).toBe(2);
     key(node('Reply'), 'Escape');
-    expect(onSelectionChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'escape' });
+    expect(onSelectionChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'escape-key' });
     expect(selected()).toEqual(['Reply']);
     key(node('Reply'), 'ArrowUp', { altKey: true });
     expect(onPositionsChange.mock.calls[0]?.[0].reply).toEqual({ x: 528, y: 192 });
@@ -380,9 +380,9 @@ describe('Keyed details names', () => {
       // No public api: `setPositions` / `moveTo` (the `imperative` senders) are kernel only.
       Equals<CanvasPositionsChangeReason, 'drag' | 'move-key'>,
       Equals<CanvasPositionsChangeDetails, ChangeDetails<CanvasPositionsChangeReason>>,
-      Equals<CanvasEdgesChangeReason, 'drag' | 'connect-key' | 'delete-key' | 'remove-press'>,
+      Equals<CanvasEdgesChangeReason, 'drag' | 'connect-key' | 'remove-press'>,
       Equals<CanvasEdgesChangeDetails, ChangeDetails<CanvasEdgesChangeReason>>,
-      Equals<CanvasSelectionChangeReason, 'item-press' | 'escape' | 'lasso'>,
+      Equals<CanvasSelectionChangeReason, 'item-press' | 'escape-key' | 'lasso'>,
       Equals<CanvasSelectionChangeDetails, ChangeDetails<CanvasSelectionChangeReason>>,
       // `imperative` is the mount auto-fit (R222).
       Equals<

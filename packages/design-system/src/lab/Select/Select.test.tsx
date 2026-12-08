@@ -1033,11 +1033,10 @@ describe('Props', () => {
       Equals<
         SelectValueChangeReason,
         | 'item-press'
-        | 'action-press'
+        | 'list-navigation'
+        | 'action'
         | 'clear-press'
         | 'remove-press'
-        | 'trigger-key'
-        | 'typeahead'
         | 'content-commit'
         | 'reset'
       >,
@@ -1048,18 +1047,16 @@ describe('Props', () => {
         ((open: boolean, details: SelectOpenChangeDetails) => void) | undefined
       >,
       Equals<SelectOpenChangeDetails, ChangeDetails<SelectOpenChangeReason>>,
-      // Every word a setOpen / openOn / layer-dismiss sender passes; no 'tab' (Tab never closes)
-      // and no 'typeahead' (openOn gets only trigger-key and trigger-press), R203.
+      // Every word a setOpen / openOn / layer-dismiss sender passes; no Tab (Tab never closes)
+      // and no 'list-navigation' (openOn gets only trigger-press), R203.
       Equals<
         SelectOpenChangeReason,
         | 'trigger-press'
-        | 'trigger-key'
         | 'item-press'
-        | 'escape'
+        | 'escape-key'
         | 'outside-press'
-        | 'focus-outside'
-        | 'arrow-left'
-        | 'action-press'
+        | 'focus-out'
+        | 'action'
         | 'content-commit'
         | 'parent-close'
       >,
@@ -1072,7 +1069,7 @@ describe('Props', () => {
       // Every word a highlight( sender passes (R221); the no-event `imperative` is api-only.
       Equals<
         SelectHighlightChangeReason,
-        'pointer' | 'keyboard' | 'typeahead' | 'filter' | 'close'
+        'item-hover' | 'item-press' | 'list-navigation' | 'trigger-press' | 'item-removed' | 'close'
       >,
       Equals<SelectProps['defaultHighlightedValue'], string | null | undefined>,
       Equals<SelectProps['positioning'], PositionOptions | undefined>,
@@ -2116,7 +2113,7 @@ describe('Nested levels and Apply', () => {
     expect(onValueChange).toHaveBeenCalledTimes(1);
     expect(onValueChange).toHaveBeenLastCalledWith(
       'vue',
-      expect.objectContaining({ reason: 'action-press' }),
+      expect.objectContaining({ reason: 'action' }),
     );
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveTextContent('Vue');
@@ -2150,7 +2147,7 @@ describe('Nested levels and Apply', () => {
     await userEvent.click(screen.getByTestId('region--apply'));
     expect(onValueChange).toHaveBeenLastCalledWith(
       ['virginia', 'oregon'],
-      expect.objectContaining({ reason: 'action-press' }),
+      expect.objectContaining({ reason: 'action' }),
     );
     expect(region()).toHaveAttribute('aria-expanded', 'false');
   });
@@ -4076,14 +4073,14 @@ describe('Highlight reasons (R221)', () => {
     );
   };
 
-  it('a pointer open highlights the selected option with pointer; closing clears it with close', async () => {
+  it('a pointer open highlights the selected option with trigger-press; closing clears it with close', async () => {
     const onHighlightChange = rs.fn();
     render(<HighlightFixture onHighlightChange={onHighlightChange} />);
     await userEvent.click(screen.getByTestId('select--button'));
     await frame();
     expect(onHighlightChange).toHaveBeenLastCalledWith(
       'vue',
-      expect.objectContaining({ reason: 'pointer' }),
+      expect.objectContaining({ reason: 'trigger-press' }),
     );
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('listbox')).toBe(null);
@@ -4103,7 +4100,7 @@ describe('Highlight reasons (R221)', () => {
     expect(activeText()).toBe('United States');
     expect(onHighlightChange).toHaveBeenLastCalledWith(
       'us',
-      expect.objectContaining({ reason: 'pointer' }),
+      expect.objectContaining({ reason: 'item-press' }),
     );
   });
 });
@@ -4202,7 +4199,7 @@ describe('select-api', () => {
     await userEvent.hover(screen.getByTestId('option-vue'));
     expect(onHighlightChange).toHaveBeenCalledWith(
       'vue',
-      expect.objectContaining({ reason: 'pointer' }),
+      expect.objectContaining({ reason: 'item-hover' }),
     );
     for (const value of ['react', 'vue', 'angular']) {
       expect(screen.getByTestId(`option-${value}`)).not.toHaveAttribute('data-highlighted');
@@ -4251,19 +4248,19 @@ describe('select-api', () => {
     );
   });
 
-  it('value reason: ArrowRight on a closed single trigger is trigger-key', async () => {
+  it('value reason: ArrowRight on a closed single trigger is list-navigation', async () => {
     const onValueChange = rs.fn();
     render(<Fixture defaultValue='react' onValueChange={onValueChange} />);
     screen.getByTestId('trigger').focus();
     await userEvent.keyboard('{ArrowRight}');
     expect(onValueChange).toHaveBeenLastCalledWith(
       'vue',
-      expect.objectContaining({ reason: 'trigger-key' }),
+      expect.objectContaining({ reason: 'list-navigation' }),
     );
     expect(screen.getByTestId('trigger')).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('Apply with a changed draft reports action-press on both callbacks', async () => {
+  it('Apply with a changed draft reports action on both callbacks', async () => {
     const onValueChange = rs.fn();
     const onOpenChange = rs.fn();
     render(
@@ -4280,16 +4277,16 @@ describe('select-api', () => {
     expect(onValueChange).toHaveBeenCalledTimes(1);
     expect(onValueChange).toHaveBeenLastCalledWith(
       'vue',
-      expect.objectContaining({ reason: 'action-press' }),
+      expect.objectContaining({ reason: 'action' }),
     );
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'action-press' }),
+      expect.objectContaining({ reason: 'action' }),
     );
   });
 
   it.each(['apply', 'cancel'])(
-    '%s with nothing changed reports only onOpenChange(false, action-press)',
+    '%s with nothing changed reports only onOpenChange(false, action)',
     async button => {
       const onValueChange = rs.fn();
       const onOpenChange = rs.fn();
@@ -4306,7 +4303,7 @@ describe('select-api', () => {
       expect(onValueChange).not.toHaveBeenCalled();
       expect(onOpenChange).toHaveBeenLastCalledWith(
         false,
-        expect.objectContaining({ reason: 'action-press' }),
+        expect.objectContaining({ reason: 'action' }),
       );
       expect(screen.getByTestId('trigger')).toHaveAttribute('aria-expanded', 'false');
     },

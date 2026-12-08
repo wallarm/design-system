@@ -116,9 +116,9 @@ describe('menu', () => {
 
   it('closing a menu with a key closes its open submenu with the same source', () => {
     const { root, child, rootSpy, childSpy } = menus({});
-    root.api.setOpen(true, 'trigger-key', key('ArrowDown'));
-    child.api.setOpen(true, 'trigger-key', key('ArrowRight'));
-    root.api.setOpen(false, 'escape', key('Escape'));
+    root.api.setOpen(true, 'trigger-press', key('ArrowDown'));
+    child.api.setOpen(true, 'trigger-press', key('ArrowRight'));
+    root.api.setOpen(false, 'escape-key', key('Escape'));
     expect(rootSpy.mock.lastCall?.[0]).toBe(false);
     expect(childSpy.mock.lastCall?.[0]).toBe(false);
     expect(childSpy.mock.lastCall?.[1].reason).toBe('parent-close');
@@ -130,10 +130,10 @@ describe('menu', () => {
 
   it('a controlled menu closes its submenu with the same source', () => {
     const { root, child, rootSpy, childSpy } = menus({ open: false });
-    root.api.setOpen(true, 'trigger-key', key('ArrowDown'));
+    root.api.setOpen(true, 'trigger-press', key('ArrowDown'));
     root.setOptions({ open: true, onOpenChange: rootSpy });
-    child.api.setOpen(true, 'trigger-key', key('ArrowRight'));
-    root.api.setOpen(false, 'escape', key('Escape'));
+    child.api.setOpen(true, 'trigger-press', key('ArrowRight'));
+    root.api.setOpen(false, 'escape-key', key('Escape'));
     // The owner takes the close later, outside the key's change.
     expect(child.store.get().open).toBe(true);
     root.setOptions({ open: false, onOpenChange: rootSpy });
@@ -154,7 +154,7 @@ describe('menu', () => {
       value: 'copy',
       onSelect: details => details.cancel(),
     }));
-    api.setOpen(true, 'trigger-key', key('ArrowDown'));
+    api.setOpen(true, 'trigger-press', key('ArrowDown'));
     api.select('copy', trustedEvent(new MouseEvent('click', { detail: 1 })));
     const details = onSelect.mock.lastCall?.[1] as ChangeDetails;
     expect(details.canceled).toBe(true);

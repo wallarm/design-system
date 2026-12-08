@@ -13,11 +13,11 @@ describe('changeDetails', () => {
   });
 
   it('leaves the event undefined when none is given', () => {
-    expect(changeDetails('escape').event).toBeUndefined();
+    expect(changeDetails('escape-key').event).toBeUndefined();
   });
 
   it('cancel() sets canceled', () => {
-    const details = changeDetails('escape');
+    const details = changeDetails('escape-key');
     details.cancel();
     expect(details.canceled).toBe(true);
   });

@@ -187,7 +187,7 @@ Name the group with `aria-label` or `aria-labelledby`.
 
 <PrimitiveAgent name='radioGroup' />
 
-An agent checks a radio by its value or its label with `setValue`. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `item-press`, so `details.cancel()` refuses it too. A value that is not one of the items is refused.
+An agent checks a radio by its value or its label with `setValue`. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too. A value that is not one of the items is refused.
 
 ## API reference
 

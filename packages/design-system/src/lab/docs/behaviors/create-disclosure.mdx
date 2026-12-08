@@ -247,7 +247,7 @@ In single mode, `set` keeps only the last key given, and `open` keeps the last o
 
 - `open` on an open key and `close` on a closed key return `true` and write nothing.
 - `close` returns `false` for the open section of a single, non-collapsible list.
-- `reason` defaults to `'imperative'`: a call with no user action behind it. Pass the action when there is one. Tree's Right Arrow calls `open(key, event, 'trigger-key')`, and Left Arrow calls `close` the same way.
+- `reason` defaults to `'imperative'`: a call with no user action behind it. Pass the action when there is one. Tree's Right Arrow calls `open(key, event, 'list-navigation')`, and Left Arrow calls `close` the same way.
 
 `isOpen(key)` checks one key. They are what an agent's actions call:
 
@@ -282,7 +282,7 @@ A canceled change returns `false`. When the field is controlled, the store keeps
 Every change reaches `onValueChange` with one `DisclosureReason`:
 
 - `'trigger-press'`: `toggle`, a trigger pressed.
-- `'trigger-key'`: a key that opens or closes, like a tree's arrows. Pass it to `open` or `close`.
+- `'list-navigation'`: arrow keys that open or close, like a tree's. Pass it to `open` or `close`.
 - `'find-in-page'`: the browser's find in page matched text in a closed panel. Pass it from `bindPanel`'s `reveal`.
 - `'imperative'`: `open`, `close` or `set` with no reason, a call from code.
 

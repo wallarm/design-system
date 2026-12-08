@@ -41,7 +41,10 @@ const checked = () =>
     .filter(input => input.checked)
     .map(input => input.closest('label')?.textContent);
 
-type OnChecked = (checked: CheckedState, details: ChangeDetails<'press' | 'reset'>) => void;
+type OnChecked = (
+  checked: CheckedState,
+  details: ChangeDetails<'press' | 'reset' | 'imperative'>,
+) => void;
 
 // A checkbox of a group, by its value, named by its text; `aria-*` name its input.
 function Box({
@@ -549,8 +552,8 @@ describe('agent checkbox group items', () => {
     const values: string[][] = [];
     const onValueChange = (value: string[], details: ChangeDetails<string>) => {
       values.push(value);
-      // Ours: a group's reasons are `item-press` and `reset`; an agent's change reports the agent.
-      expect(details).toMatchObject({ reason: 'item-press', source: 'agent' });
+      // An agent's change is `imperative` (UI SDK's) and reports the agent.
+      expect(details).toMatchObject({ reason: 'imperative', source: 'agent' });
     };
     render(
       <Checkbox.GroupRoot aria-label='Toppings' defaultValue={['a']} onValueChange={onValueChange}>

@@ -116,13 +116,14 @@ describe('wds:agent-action', () => {
     const [terms, volume] = heard;
     expect(screen.getByTestId('terms').contains(terms?.target as Node)).toBe(true);
     expect(screen.getByTestId('volume').contains(volume?.target as Node)).toBe(true);
-    // Ruling (Task 16): the checkbox's agent action reports its own reason, `press` — its reason
-    // union has no `imperative` (the Task 11 and 15 rulings).
+    // An api or agent call is `imperative`, as UI SDK's `setChecked` (it replaced the earlier
+    // ruling that the checkbox's agent action reports `press`).
     expect(terms?.detail).toEqual({
       source: 'agent',
       component: 'checkbox',
       action: 'setChecked',
-      reason: 'press',
+      reason: 'imperative',
+
       ok: true,
       canceled: false,
     });

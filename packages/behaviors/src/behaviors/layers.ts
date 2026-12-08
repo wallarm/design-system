@@ -10,8 +10,12 @@ import { isComposing } from '../kernel/events';
 
 /** @experimental */
 export type LayerPreset = 'popover' | 'tooltip' | 'dialog';
-/** @experimental */
-export type DismissReason = 'escape' | 'outside-press' | 'focus-outside' | 'parent-close';
+/**
+ * Why a layer was dismissed, in UI SDK's words (its `LayerDismissReason`); ours adds `focus-out` and
+ * `parent-close`, its logical parent closing.
+ * @experimental
+ */
+export type LayerDismissReason = 'escape-key' | 'outside-press' | 'focus-out' | 'parent-close';
 
 /** @experimental */
 export interface LayerOptions {
@@ -42,7 +46,7 @@ export interface LayerOptions {
   /** Exempts an element from this layer's inert-outside; set by a modal owner. Returns a release. */
   keep?: (el: HTMLElement) => () => void;
   /** `event` is absent for `parent-close`. */
-  onDismiss(reason: DismissReason, event?: Event): void;
+  onDismiss(reason: LayerDismissReason, event?: Event): void;
 }
 
 /** @experimental */
@@ -230,9 +234,9 @@ function scrolls(bar: Element, entry: Entry) {
   );
 }
 
-function allows(entry: Entry, reason: DismissReason) {
+function allows(entry: Entry, reason: LayerDismissReason) {
   const { dismissOnOutsidePress, dismissOnFocusOutside, modal } = entry.options;
-  if (reason === 'focus-outside') {
+  if (reason === 'focus-out') {
     if (modal?.()) return false;
     return dismissOnFocusOutside ? dismissOnFocusOutside() : entry.preset !== 'tooltip';
   }
@@ -245,12 +249,17 @@ function allows(entry: Entry, reason: DismissReason) {
 // A modal layer is a wall: a press stops after it, and focus-outside never reaches it or below.
 // Only the layers open when the cause happened count, as Ark listens per layer
 // from its mount: the click that opens a layer must not dismiss it.
-function dismissOutside(cause: Event, open: readonly Entry[], event: Event, reason: DismissReason) {
+function dismissOutside(
+  cause: Event,
+  open: readonly Entry[],
+  event: Event,
+  reason: LayerDismissReason,
+) {
   const target = cause.target;
   if (!(target instanceof Node) || !target.isConnected) return;
   // A persistent layer (a toast region) is inside every layer.
   if (inSet(realm.persistent, target)) return;
-  const focus = reason === 'focus-outside';
+  const focus = reason === 'focus-out';
   // Focus landing in a closing dialog is nobody's focus-outside (DS `ignoreProgrammaticFocusOutside`).
   if (focus && inSet(realm.exiting, target)) return;
   // A trap may have pulled focus back since; judge where focus is now, too.
@@ -300,7 +309,7 @@ function listen() {
   const onFocusIn = (event: FocusEvent) => {
     if (pressing) return;
     const open = stack();
-    requestAnimationFrame(() => dismissOutside(event, open, event, 'focus-outside'));
+    requestAnimationFrame(() => dismissOutside(event, open, event, 'focus-out'));
   };
   // The top layer that takes Escape gets it. A tooltip that doesn't passes it on;
   // a popover that doesn't keeps it. The key is marked handled but not stopped.
@@ -310,7 +319,7 @@ function listen() {
       const takes = entry.options.dismissOnEscape?.() ?? true;
       if (!takes && entry.preset === 'tooltip') continue;
       event.preventDefault();
-      if (takes) entry.options.onDismiss('escape', event);
+      if (takes) entry.options.onDismiss('escape-key', event);
       return;
     }
   };

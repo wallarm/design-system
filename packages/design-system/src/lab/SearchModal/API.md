@@ -31,7 +31,7 @@ look from `components/SearchModal/classes.ts`, `Overlay`, `Kbd`, `Loader`, `Text
 ## Props
 
 ```ts
-type SearchModalOpenChangeReason = 'trigger-press' | 'shortcut' | 'escape' | 'outside-press' | 'close-press' | 'item-press' | 'parent-close';
+type SearchModalOpenChangeReason = 'trigger-press' | 'shortcut' | 'escape-key' | 'outside-press' | 'close-press' | 'item-press' | 'parent-close';
 type SearchModalOpenChangeDetails = ChangeDetails<SearchModalOpenChangeReason>;   // the kernel object, as is
 type SearchModalQueryChangeReason = 'input-change' | 'clear-press' | 'imperative';
 type SearchModalQueryChangeDetails = ChangeDetails<SearchModalQueryChangeReason>;

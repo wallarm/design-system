@@ -92,51 +92,113 @@ it('places widgets on the grid from the layout and names every control', async (
   expect(screen.getByTestId('dash--widget-traffic--handle')).toBe(move);
 });
 
-it('arrows on the handle move a widget a cell, and widgets in the way move down', async () => {
+it('Space picks a widget up, arrows move it through a draft, and Space drops it as one change', async () => {
   const { changes, heard } = await setup();
   const move = screen.getByRole('button', { name: 'Move Hosts' });
   move.focus();
+  // Arrows do nothing until the widget is picked up.
   await act(() => keys(document, ['ArrowRight']));
-  expect(area('hosts')).toEqual(['2 / span 4', '3 / span 1']);
-  expect(changes.at(-1)?.[1]).toMatchObject({
-    reason: 'step-key',
-    widget: 'hosts',
-    action: 'move',
-    source: 'keyboard',
-  });
-  expect(heard.at(-1)).toBe('Hosts moved to column 2, row 3');
+  expect(changes).toEqual([]);
+  await act(() => keys(document, ['Space']));
+  expect(widget('hosts').hasAttribute('data-moving')).toBe(true);
+  expect(widget('hosts').hasAttribute('data-dragging')).toBe(false);
+  expect(heard.at(-1)).toBe('Picked up Hosts, column 1, row 3.');
 
-  await act(() => keys(document, ['ArrowUp']));
-  // Hosts now covers rows 2..2 under Traffic: Traffic is pushed down below it.
-  expect(changes.at(-1)?.[0]).toEqual({
+  await act(() => keys(document, ['ArrowRight', 'ArrowUp']));
+  // The draft shows where it lands: Hosts covers row 2 under Traffic, which moves down below it.
+  expect(area('hosts')).toEqual(['2 / span 4', '2 / span 1']);
+  expect(area('traffic')).toEqual(['1 / span 6', '3 / span 2']);
+  expect(heard.at(-1)).toBe('Hosts, column 2, row 2.');
+  expect(changes).toEqual([]);
+
+  await act(() => keys(document, ['Space']));
+  expect(changes).toHaveLength(1);
+  expect(changes[0]?.[0]).toEqual({
     traffic: { x: 0, y: 2, w: 6, h: 2 },
     attacks: { x: 6, y: 0, w: 6, h: 2 },
     hosts: { x: 1, y: 1, w: 4, h: 1 },
   });
+  expect(changes[0]?.[1]).toMatchObject({
+    reason: 'move-key',
+    widget: 'hosts',
+    action: 'move',
+    source: 'keyboard',
+  });
+  expect(heard.at(-1)).toBe('Dropped Hosts at column 2, row 2.');
+  expect(widget('hosts').hasAttribute('data-moving')).toBe(false);
   expect(document.activeElement).toBe(move);
 });
 
-it('stops at the edges and leaves other keys alone', async () => {
-  const { changes } = await setup();
-  screen.getByRole('button', { name: 'Move Attacks' }).focus();
-  await act(() => keys(document, ['ArrowRight', 'ArrowUp', 'Alt+ArrowLeft', 'Home']));
+it('Escape puts a picked-up widget back, and Enter drops a widget that did not move with no change', async () => {
+  const { changes, heard } = await setup();
+  screen.getByRole('button', { name: 'Move Hosts' }).focus();
+  await act(() => keys(document, ['Enter', 'ArrowRight', 'ArrowRight', 'Escape']));
+  expect(area('hosts')).toEqual(['1 / span 4', '3 / span 1']);
+  expect(heard.at(-1)).toBe('Moved Hosts back to column 1, row 3.');
+  await act(() => keys(document, ['Enter', 'Enter']));
+  expect(heard.at(-1)).toBe('Dropped Hosts at column 1, row 3.');
   expect(changes).toEqual([]);
-  expect(area('attacks')).toEqual(['7 / span 6', '1 / span 2']);
 });
 
-it('arrows on the corner resize a widget, never past the last column', async () => {
+it('scrolls a widget the keyboard moves into view, so its focused control stays visible', async () => {
+  // jsdom has no scrollIntoView.
+  const scroll = rstest.fn();
+  Element.prototype.scrollIntoView = scroll;
+  try {
+    await setup();
+    screen.getByRole('button', { name: 'Move Hosts' }).focus();
+    await act(() => keys(document, ['Space', 'ArrowUp']));
+    expect(scroll.mock.contexts.at(-1)).toBe(widget('hosts'));
+    expect(scroll.mock.calls.at(-1)).toEqual([{ block: 'nearest', inline: 'nearest' }]);
+  } finally {
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  }
+});
+
+it('Tab or leaving the control puts a picked-up widget back', async () => {
+  const { changes } = await setup();
+  const move = screen.getByRole('button', { name: 'Move Hosts' });
+  move.focus();
+  await act(() => keys(document, ['Space', 'ArrowRight']));
+  expect(area('hosts')).toEqual(['2 / span 4', '3 / span 1']);
+  await act(() => keys(document, ['Tab']));
+  expect(area('hosts')).toEqual(['1 / span 4', '3 / span 1']);
+  move.focus();
+  await act(() => keys(document, ['Space', 'ArrowRight']));
+  await act(async () => move.blur());
+  expect(area('hosts')).toEqual(['1 / span 4', '3 / span 1']);
+  expect(widget('hosts').hasAttribute('data-moving')).toBe(false);
+  expect(changes).toEqual([]);
+});
+
+it('stops at the edges and swallows other keys while picked up', async () => {
+  const { changes } = await setup();
+  screen.getByRole('button', { name: 'Move Attacks' }).focus();
+  await act(() => keys(document, ['Space', 'ArrowRight', 'ArrowUp', 'Alt+ArrowLeft', 'Home']));
+  expect(area('attacks')).toEqual(['7 / span 6', '1 / span 2']);
+  await act(() => keys(document, ['Space']));
+  expect(changes).toEqual([]);
+});
+
+it('the corner picks up a resize, never past the last column', async () => {
   const { changes, heard } = await setup();
   screen.getByRole('button', { name: 'Resize Hosts' }).focus();
+  await act(() => keys(document, ['Space']));
+  expect(heard.at(-1)).toBe('Resizing Hosts, 4 columns by 1 row.');
+  expect(widget('hosts').hasAttribute('data-resizing')).toBe(true);
   await act(() => keys(document, ['ArrowRight', 'ArrowDown']));
   expect(area('hosts')).toEqual(['1 / span 5', '3 / span 2']);
+  expect(heard.at(-1)).toBe('Hosts, 5 columns by 2 rows.');
+  await act(() => keys(document, ['Enter']));
   expect(changes.at(-1)?.[1]).toMatchObject({
-    reason: 'step-key',
+    reason: 'move-key',
     action: 'resize',
     widget: 'hosts',
   });
-  expect(heard.at(-1)).toBe('Hosts resized to 5 columns by 2 rows');
+  expect(heard.at(-1)).toBe('Resized Hosts to 5 columns by 2 rows.');
   await act(() =>
     keys(document, [
+      'Space',
       'ArrowLeft',
       'ArrowLeft',
       'ArrowLeft',
@@ -144,18 +206,20 @@ it('arrows on the corner resize a widget, never past the last column', async () 
       'ArrowLeft',
       'ArrowUp',
       'ArrowUp',
+      'Space',
     ]),
   );
   expect(area('hosts')).toEqual(['1 / span 1', '3 / span 1']);
   screen.getByRole('button', { name: 'Resize Attacks' }).focus();
-  await act(() => keys(document, ['ArrowRight']));
+  await act(() => keys(document, ['Space', 'ArrowRight', 'Space']));
   expect(area('attacks')).toEqual(['7 / span 6', '1 / span 2']);
+  expect(changes).toHaveLength(2);
 });
 
 it('swaps left and right in a right-to-left page', async () => {
   await setup('rtl');
   screen.getByRole('button', { name: 'Move Hosts' }).focus();
-  await act(() => keys(document, ['ArrowLeft']));
+  await act(() => keys(document, ['Space', 'ArrowLeft', 'Space']));
   expect(area('hosts')).toEqual(['2 / span 4', '3 / span 1']);
 });
 
@@ -191,10 +255,10 @@ const pointer = (type: string, target: EventTarget, x: number, y: number) =>
   );
 const frame = () => act(() => new Promise(resolve => setTimeout(resolve, 40)));
 
-it('dragging the handle shows a preview and a drop slot, and commits once on release', async () => {
+it('dragging the handle keeps the widget under the pointer, draws its drop slot, and commits once on release', async () => {
   const restore = stubBoxes();
   try {
-    const { changes } = await setup();
+    const { changes, heard } = await setup();
     const handle = screen.getByRole('button', { name: 'Move Hosts' });
     await act(async () => {
       pointer('pointerdown', handle, 10, 110);
@@ -207,11 +271,16 @@ it('dragging the handle shows a preview and a drop slot, and commits once on rel
       pointer('pointermove', document, 410, 10);
     });
     await frame();
-    // The widget stays in the grid as the dashed slot where it will land, and a copy follows the pointer.
+    // The draft puts Hosts at its new cell, the grid draws the slot there, and the widget rides the pointer.
     expect(widget('hosts').hasAttribute('data-dragging')).toBe(true);
     expect(area('hosts')).toEqual(['5 / span 4', '1 / span 1']);
-    expect(document.querySelector('[data-drag-preview]')).toBeTruthy();
+    const grid = screen.getByTestId('dash');
+    expect(grid.hasAttribute('data-dropping')).toBe(true);
+    expect(grid.style.getPropertyValue('--dashboard-drop-column')).toBe('5 / span 4');
+    expect(widget('hosts').style.getPropertyValue('--drag-x')).toBe('400px');
+    expect(widget('hosts').style.getPropertyValue('--drag-y')).toBe('-100px');
     expect(area('attacks')).toEqual(['7 / span 6', '2 / span 2']);
+    expect(heard).toContain('Picked up Hosts, column 1, row 3.');
     expect(changes).toEqual([]);
 
     await act(async () => {
@@ -220,6 +289,48 @@ it('dragging the handle shows a preview and a drop slot, and commits once on rel
     await frame();
     expect(changes).toHaveLength(1);
     expect(changes[0]?.[1]).toMatchObject({ reason: 'drag', widget: 'hosts', action: 'move' });
+    expect(changes[0]?.[0].hosts).toEqual({ x: 4, y: 0, w: 4, h: 1 });
+    expect(widget('hosts').style.getPropertyValue('--drag-x')).toBe('');
+    expect(grid.hasAttribute('data-dropping')).toBe(false);
+    expect(heard.at(-1)).toBe('Dropped Hosts at column 5, row 1.');
+  } finally {
+    restore();
+  }
+});
+
+it('with preview, a copy rides the pointer and the widget stays as the slot it lands in', async () => {
+  const restore = stubBoxes();
+  try {
+    const changes: Change[] = [];
+    render(
+      <Board
+        extra={{ 'data-testid': 'dash', preview: true }}
+        onValueChange={(v, d) => changes.push([v, d])}
+      />,
+    );
+    await act(() => settle());
+    const handle = screen.getByRole('button', { name: 'Move Hosts' });
+    await act(async () => {
+      pointer('pointerdown', handle, 10, 110);
+    });
+    await act(async () => {
+      pointer('pointermove', document, 410, 10);
+    });
+    await frame();
+    const copy = document.querySelector<HTMLElement>('[data-drag-preview]');
+    expect(copy?.getAttribute('aria-hidden')).toBe('true');
+    expect(copy?.hasAttribute('data-dragging')).toBe(false);
+    expect(copy?.style.translate).toBe('400px -100px');
+    expect(widget('hosts').hasAttribute('data-dragging')).toBe(true);
+    expect(widget('hosts').style.getPropertyValue('--drag-x')).toBe('');
+    expect(screen.getByTestId('dash').hasAttribute('data-dropping')).toBe(false);
+    expect(area('hosts')).toEqual(['5 / span 4', '1 / span 1']);
+    await act(async () => {
+      pointer('pointerup', document, 410, 10);
+    });
+    await frame();
+    expect(document.querySelector('[data-drag-preview]')).toBeNull();
+    expect(changes).toHaveLength(1);
     expect(changes[0]?.[0].hosts).toEqual({ x: 4, y: 0, w: 4, h: 1 });
   } finally {
     restore();
@@ -239,7 +350,8 @@ it('Escape during a drag puts every widget back and commits nothing', async () =
     });
     await frame();
     expect(widget('hosts').hasAttribute('data-resizing')).toBe(true);
-    expect(area('hosts')).toEqual(['1 / span 6', '3 / span 3']);
+    // Two rows down, but a resize grows the grid by at most the widget's own height (one row) per drag.
+    expect(area('hosts')).toEqual(['1 / span 6', '3 / span 2']);
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
@@ -277,10 +389,11 @@ it('a controlled grid shows only the layout its parent keeps', async () => {
   render(<Controlled />);
   await act(() => settle());
   screen.getByRole('button', { name: 'Move Traffic' }).focus();
-  await act(() => keys(document, ['ArrowDown']));
+  await act(() => keys(document, ['Space', 'ArrowDown', 'Space']));
+  await act(() => settle());
   expect(area('traffic')).toEqual(['1 / span 6', '1 / span 2']);
   screen.getByRole('button', { name: 'Move Hosts' }).focus();
-  await act(() => keys(document, ['ArrowRight']));
+  await act(() => keys(document, ['Space', 'ArrowRight', 'Space']));
   expect(area('hosts')).toEqual(['2 / span 4', '3 / span 1']);
   expect(seen.mock.calls).toEqual([['traffic'], ['hosts']]);
 });
@@ -375,8 +488,8 @@ it('DashboardGrid passes checkComponent', async () => {
       primitive: fixture(
         dashboardGrid,
         { defaultValue: { a: { x: 0, y: 0, w: 2, h: 1 } } },
+        // No direction keys: arrows move only a picked-up widget. The right-to-left test covers them.
         markup,
-        ['ArrowRight', 'ArrowLeft'],
       ),
     },
   );

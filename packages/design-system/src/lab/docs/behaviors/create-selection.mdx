@@ -185,7 +185,7 @@ A plain press that is refused (a canceled change, or a disabled key) leaves the 
 
 ## Select all
 
-`selectAll(keys, event)` adds every enabled key of `keys` to the selection, with reason `'select-all'`. It returns `false` in single mode, or when no key is enabled. Call it from Ctrl+A or ⌘+A after preventing the browser's default:
+`selectAll(keys, event)` adds every enabled key of `keys` to the selection, with reason `'list-navigation'`, as UI SDK's. It returns `false` in single mode, or when no key is enabled. Call it from Ctrl+A or ⌘+A after preventing the browser's default:
 
 ```ts
 if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
@@ -230,7 +230,7 @@ When the field is controlled, the store keeps the parent's value. If the callbac
 
 ## Set it from code
 
-`set(keys, event)` selects exactly `keys`, as one press would, with reason `'item-press'`. Single mode keeps the first key, or none. It's how an agent's `setValue` reaches the selection:
+`set(keys, event)` selects exactly `keys` with reason `'imperative'`. Single mode keeps the first key, or none. It's how an agent's `setValue` reaches the selection:
 
 ```ts
 agent: {

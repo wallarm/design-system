@@ -7,12 +7,12 @@ export type TourStatus = 'completed' | 'skipped' | 'dismissed' | 'not-found';
 export type TourOpenChangeReason =
   | 'imperative'
   | 'close-press'
-  | 'action-press'
-  | 'escape'
+  | 'action'
+  | 'escape-key'
   | 'outside-press'
-  | 'focus-outside'
-  | 'target-missing';
-/** `target-missing` is a notification in practice: the tour closes even when it is canceled. */
+  | 'focus-out'
+  | 'anchor-hidden';
+/** `anchor-hidden` is a notification in practice: the tour closes even when it is canceled. */
 export type TourOpenChangeDetails = ChangeDetails<TourOpenChangeReason> & {
   status: TourStatus;
   step: string | null;
@@ -21,8 +21,8 @@ export type TourOpenChangeDetails = ChangeDetails<TourOpenChangeReason> & {
 export type TourStepChangeReason =
   | 'next-press'
   | 'previous-press'
-  | 'keyboard'
-  | 'action-press'
+  | 'list-navigation'
+  | 'action'
   | 'imperative';
 /** `index` and `total` count every step in `steps`, wait steps included. */
 export type TourStepChangeDetails = ChangeDetails<TourStepChangeReason> & {
@@ -30,7 +30,7 @@ export type TourStepChangeDetails = ChangeDetails<TourStepChangeReason> & {
   total: number;
 };
 
-/** What a function action gets: each call reports reason `action-press`. */
+/** What a function action gets: each call reports reason `action`. */
 export type TourActions = {
   next(): void;
   previous(): void;

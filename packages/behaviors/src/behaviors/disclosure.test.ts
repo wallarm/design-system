@@ -92,15 +92,15 @@ describe('createDisclosure', () => {
     const onValueChange = rs.fn();
     const { disclosure } = setup([], { onValueChange }, { multiple: true });
     const event = new KeyboardEvent('keydown', { key: 'ArrowRight' });
-    disclosure.open('a', event, 'trigger-key');
+    disclosure.open('a', event, 'list-navigation');
     expect(onValueChange).toHaveBeenLastCalledWith(
       ['a'],
-      expect.objectContaining({ reason: 'trigger-key', event }),
+      expect.objectContaining({ reason: 'list-navigation', event }),
     );
-    disclosure.close('a', event, 'trigger-key');
+    disclosure.close('a', event, 'list-navigation');
     expect(onValueChange).toHaveBeenLastCalledWith(
       [],
-      expect.objectContaining({ reason: 'trigger-key', event }),
+      expect.objectContaining({ reason: 'list-navigation', event }),
     );
     disclosure.open('b');
     expect(onValueChange).toHaveBeenLastCalledWith(

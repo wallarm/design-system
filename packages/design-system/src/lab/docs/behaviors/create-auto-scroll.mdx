@@ -1,6 +1,7 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
-import * as AutoScrollStories from './examples/create-auto-scroll.stories';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as ScrollStories from './examples/create-auto-scroll.stories';
+import * as ReorderStories from './examples/create-reorder.stories';
 
 <Meta title='Behaviors/Behaviors/Drag and drop/createAutoScroll' />
 
@@ -8,199 +9,137 @@ import * as AutoScrollStories from './examples/create-auto-scroll.stories';
 
 Scroll a list, a board or the page when a drag gets close to its edge.
 
-`createAutoScroll` lets a drag reach what's out of view: a row further down a long list, a column off the side of a board. People hold what they drag near an edge, and the content scrolls under it. You write the drag. `createAutoScroll` only needs to know where the pointer is.
+`createAutoScroll` lets a drag reach what's out of view: a row further down a long list, a column off the side of a board, a later hour in a day's schedule. People hold what they're dragging near an edge, and the content scrolls under it.
 
-<Example of={AutoScrollStories.Basic} />
+<Example of={ScrollStories.Queue} />
 
 ## What it does
 
-There's nothing to keep in state. You report the pointer, and it scrolls:
+There's nothing to keep in state. You tell `createAutoScroll` where the pointer is, and it scrolls for you:
 
 - **Edges.** Scrolling starts when the pointer comes within 48 pixels of a scroller's edge.
-- **Speed.** The closer the pointer gets to the edge, the faster the content moves, up to 18 pixels a frame at the edge itself.
-- **Holding still.** It keeps scrolling while the pointer rests near an edge, one step each frame. It stops when the pointer moves away or the content runs out.
+- **Speed.** The closer the pointer gets to the edge, the faster the content moves.
+- **Holding still.** It keeps scrolling while the pointer rests near an edge, and stops when the pointer moves away or the content runs out.
 - **The right scroller.** It scrolls what's under the pointer: the innermost scroller first, then the ones around it, then the page. Up and down and side to side each find their own.
-- **Another look.** `onScroll` runs after each frame that scrolled, so the drag can find its target again under a pointer that didn't move.
+- **Built in.** The drags in `@wallarm-org/behaviors` already use it, so a board or a sortable list that drags a copy scrolls by itself.
 
 ## Use it
 
-`createAutoScroll` comes from `@wallarm-org/behaviors`. It rides along with a drag you write yourself, here with [bindDrag](?path=/docs/behaviors-behaviors-drag-and-drop-binddrag--overview). The example above drags a bookmark onto a chapter.
+Import `createAutoScroll` from `@wallarm-org/behaviors`. Sortable lists and boards [already call it for you](#scroll-the-built-in-drags). Call it yourself when you write your own drag.
 
 ### Start from a drag
 
-The drag lives in a primitive's `api`, next to the state it changes. `pointer` keeps the last position, and `findChapter` marks the chapter under it:
+Auto scroll rides along with a pointer drag. This one lives in a primitive's `api` and drags a bookmark onto a chapter, with [bindDrag](?path=/docs/behaviors-behaviors-drag-and-drop-binddrag--overview) following the pointer:
 
 ```ts
-import {
-  bindDrag,
-  createAutoScroll,
-  createChange,
-  definePrimitive,
-  dragThreshold,
-  slotProps,
-} from '@wallarm-org/behaviors';
+let stop: (() => void) | undefined;
+ctx.onConnect(() => () => stop?.());
 
-interface ChaptersState {
-  bookmark: string;
-  over: string | null;
-  offset: { x: number; y: number } | null;
-}
-
-const chapters = definePrimitive({
-  name: 'chapters',
-  state: (): ChaptersState => ({ bookmark: 'Chapter 1', over: null, offset: null }),
-  api: ctx => {
-    const change = createChange(ctx);
-    const joined = new Map<Element, string>();
-    let stop: (() => void) | undefined;
-    ctx.onConnect(() => () => stop?.());
-    return {
-      join(el: Element, key: string) {
-        joined.set(el, key);
-        return () => joined.delete(el);
+return {
+  pointerdown(event: PointerEvent, el: HTMLElement) {
+    if (event.button !== 0) return;
+    let pointer = { x: event.clientX, y: event.clientY };
+    stop?.();
+    stop = bindDrag(el, event, {
+      threshold: dragThreshold,
+      onMove: ({ x, y }) => {
+        pointer = { x, y };
+        findChapter();
       },
-      pick(key: string, event?: Event) {
-        change('bookmark', key, { reason: 'item-press', event });
-      },
-      pointerdown(event: PointerEvent, el: HTMLElement) {
-        // The drag: see below.
-      },
-    };
+      onEnd: () => drop(),
+    });
   },
-  slots: {
-    // The bookmark, the list and its chapters: see below.
-  },
-});
+};
 ```
+
+Here `findChapter` marks the chapter under `pointer`, and `drop` saves it. Both are your own.
 
 ### Create it for the drag
 
-Create one for each drag, when the press starts. It returns two methods, `update` and `stop`, and nothing scrolls until you call `update`:
+Create one for each drag, before the drag starts:
 
 ```ts
-pointerdown(event: PointerEvent, el: HTMLElement) {
-  if (event.button !== 0) return;
-  stop?.();
-  let pointer = { x: event.clientX, y: event.clientY };
-  const findChapter = () => {
-    const hit = el.ownerDocument
-      .elementsFromPoint(pointer.x, pointer.y)
-      .find(node => joined.has(node));
-    ctx.store.set({ over: hit ? (joined.get(hit) ?? null) : null });
-  };
-  const scroll = createAutoScroll({ ignore: () => el, onScroll: findChapter });
-  // bindDrag: see below.
-},
+import { createAutoScroll } from '@wallarm-org/behaviors';
+
+const scroll = createAutoScroll();
 ```
 
-`ignore` and `onScroll` have sections of their own: [Skip the dragged element](#skip-the-dragged-element) and [Find the target again](#find-the-target-again).
+It returns two methods, `update` and `stop`. Nothing scrolls until you call `update`.
 
 ### Report every move
 
 Call `update(x, y)` on each move, with the pointer's place in the viewport. Those are the `x` and `y` that `bindDrag` hands to `onMove`, or `clientX` and `clientY` on a pointer event:
 
 ```ts
-const release = bindDrag(el, event, {
-  threshold: dragThreshold,
-  cancelOnEscape: true,
-  onMove: ({ x, y }) => {
-    pointer = { x, y };
-    ctx.store.set({ offset: { x: x - event.clientX, y: y - event.clientY } });
-    scroll.update(x, y);
-    findChapter();
-  },
-  onEnd: (end, canceled) => {
-    // See below.
-  },
-});
-```
-
-It keeps scrolling while the pointer holds still, so one call is enough to start it.
-
-### Stop on every exit
-
-Call `stop()` when the drag ends, however it ends:
-
-```ts
-onEnd: (end, canceled) => {
-  scroll.stop();
-  stop = undefined;
-  const { over } = ctx.store.get();
-  ctx.store.set({ over: null, offset: null });
-  if (over && !canceled) change('bookmark', over, { reason: 'drag', event: end });
+onMove: ({ x, y }) => {
+  pointer = { x, y };
+  scroll.update(x, y);
+  findChapter();
 },
 ```
 
-`onEnd` runs when the pointer lifts, when the browser takes the pointer over, and on Escape with `cancelOnEscape: true`. The cleanup that `bindDrag` returns ends a drag without calling `onEnd`. So the `stop` that runs when the component goes away ends both:
+When the point is near an edge, the content scrolls a little on every frame. It keeps going while the pointer holds still, so one call is enough to start it.
+
+### Stop on every exit
+
+Call `stop()` when the drag ends, however it ends. `onEnd` also runs when the browser cancels the drag, and when Escape ends it if you pass `cancelOnEscape: true`. The cleanup that `bindDrag` returns ends a drag without calling `onEnd`, so a primitive that goes away mid-drag has to stop the scroll too. Keep that cleanup as `release`, and give the instance a `stop` that ends both:
 
 ```ts
+const release = bindDrag(el, event, options);
 stop = () => {
   release();
   scroll.stop();
 };
 ```
 
-### Bind the parts
+Call `stop` from `onEnd`, and from the cleanup `ctx.onConnect` returns.
 
-The root is a group. The bookmark starts the drag and follows the pointer with `offset`. Each chapter joins under its key, so `findChapter` can map an element to its chapter. It shows `over` as `data-highlighted`, and a press moves the bookmark to it:
+<Example of={ScrollStories.Bookmark} />
+
+The example drags a copy of the bookmark with [bindDragPreview](?path=/docs/behaviors-behaviors-drag-and-drop-binddragpreview--overview), and passes all four options:
 
 ```ts
-root: { role: 'group' },
-bookmark: {
-  attrs: state => ({
-    'aria-hidden': 'true',
-    'data-dragging': state.offset !== null || undefined,
-    style: {
-      translate: state.offset ? `${state.offset.x}px ${state.offset.y}px` : undefined,
-      touchAction: 'none',
-    },
-  }),
-  on: { pointerdown: (event, { el, api }) => api.pointerdown(event, el) },
-},
-list: {},
-chapter: {
-  props: slotProps<{ value: string }>({ value: true }),
-  attrs: (state, { props }) => ({
-    type: 'button',
-    'aria-pressed': state.bookmark === props.value,
-    'data-highlighted': state.over === props.value || undefined,
-  }),
-  press: (ctx, event) => ctx.api.pick(ctx.props.value, event),
-  bind: (el, { api, props }) => api.join(el, props.value),
-},
+const scroll = createAutoScroll({
+  edge: 48,
+  speed: 16,
+  ignore: () => preview?.el,
+  onScroll: findChapter,
+});
 ```
 
-Then make the parts with `createParts(chapters, { root: 'div', bookmark: 'div', list: 'div', chapter: 'button' })`. The list is a scroller, with a fixed height and `overflow: auto`. You don't pass it to `createAutoScroll`: it's found from the pointer.
+The next sections take them one at a time.
 
 ## Set the edge and the speed
 
-`edge` is how far in from an edge scrolling starts, in pixels. `speed` is the fastest it scrolls, in pixels per frame. Unset, they are 48 and 18:
+`edge` is how far in from an edge scrolling starts, in pixels. `speed` is the fastest it scrolls, in pixels per frame:
 
 ```ts
-const scroll = createAutoScroll({ edge: 80, speed: 4, ignore: () => el, onScroll: findChapter });
+const scroll = createAutoScroll({ edge: 48, speed: 16 });
 ```
 
-At the start of the band the content barely moves. It reaches full speed with the pointer at the edge itself. A band is never wider than a third of the scroller, so a short list keeps a calm middle where nothing scrolls. `speed` counts frames, so a display that draws more frames each second scrolls faster.
+`edge` is 48 and `speed` is 18 unless you set them. At the start of the edge band the content barely moves. It reaches full speed when the pointer is at the edge itself.
 
-<Example of={AutoScrollStories.Gentle} />
+A band is never wider than a third of the scroller, so a short list keeps a calm middle where nothing scrolls. `speed` counts frames, so a display that draws more frames each second scrolls faster.
 
 ## Find the target again
 
-When the content scrolls under a pointer that holds still, a new row slides under the pointer and no pointer event says so. `onScroll` runs after each frame that scrolled, so you can look again. It gets no arguments: keep the last pointer position in a variable, as `pointer` above, and read it from both `onMove` and `onScroll`.
+When the content scrolls under a pointer that's holding still, a new row slides under the pointer and no pointer event tells you. `onScroll` runs after each frame that scrolled, so you can look again:
 
 ```ts
 const scroll = createAutoScroll({ onScroll: findChapter });
 ```
 
+Keep the last pointer position in a variable, as the drag above does, and read it from both `onMove` and `onScroll`.
+
 ## Skip the dragged element
 
-The search for something to scroll starts at the element under the pointer. During a drag that's often the dragged element itself. Its parents aren't the list, so the list would never scroll. Return it from `ignore`, and the search starts with what lies under it:
+The search for something to scroll starts at the element under the pointer. During a drag that's often the dragged element itself, which finds its own scrollers and misses the ones beneath it. Return it from `ignore`, and the search starts with what lies under it:
 
 ```ts
-const scroll = createAutoScroll({ ignore: () => el });
+const scroll = createAutoScroll({ ignore: () => preview?.el });
 ```
 
-`ignore` is a function, read on every frame, so it can return something that doesn't exist when the drag begins, such as a copy made on the first move. Elements inside it are skipped too.
+`ignore` is a function, so it can also return something that doesn't exist when the drag begins, such as the copy the example makes on the first move.
 
 ## What scrolls
 
@@ -211,20 +150,62 @@ You don't pass the scroller. `createAutoScroll` finds it from the pointer, on ev
 - **Two directions.** Up and down and side to side are found separately. A board can scroll sideways while one of its columns scrolls down.
 - **The page last.** When no element scrolls up or down, the page does, near the top or bottom of the window. The page never scrolls sideways.
 
-Only what's under the pointer scrolls. A pointer that leaves a list, above it or beside it, stops scrolling that list.
+The pointer has to be over a scroller to scroll it. Past the scroller's edge, the next scroller out or the page takes over.
 
-## Built in
+## Scroll the built-in drags
 
-[createCellRange](?path=/docs/behaviors-behaviors-selection-createcellrange--overview) creates its own with the defaults. A drag across cells scrolls the grid near its edges, and `onScroll` repaints the range under the pointer. It stops the scroll when the drag ends.
+The drags in `@wallarm-org/behaviors` create their own auto scroll. Each one stops it when the drag ends, and finds what's under the pointer again after every scroll.
+
+<KeyTable
+  head={['Behavior', 'When it scrolls']}
+  rows={[
+    ['[createReorder](?path=/docs/behaviors-behaviors-drag-and-drop-createreorder--overview)', 'With `preview: true`.'],
+    ['[createTreeReorder](?path=/docs/behaviors-behaviors-drag-and-drop-createtreereorder--overview)', 'With `preview: true`.'],
+    ['[createTransfer](?path=/docs/behaviors-behaviors-drag-and-drop-createtransfer--overview)', 'Always.'],
+    ['[createCellRange](?path=/docs/behaviors-behaviors-selection-createcellrange--overview)', 'Always.'],
+  ]}
+/>
+
+The first three take a `createAutoScroll` option with `edge` and `speed`:
+
+```ts
+preview: true,
+createAutoScroll: { edge: 40, speed: 12 },
+```
+
+<Example of={ReorderStories.Preview} />
+
+Pass `createAutoScroll: false` to turn it off, for a board that fits on screen. These behaviors set `onScroll` and `ignore` themselves. `createCellRange` uses the defaults.
+
+## Examples
+
+### Week planner
+
+A board of seven days that's wider than its frame. [createTransfer](?path=/docs/behaviors-behaviors-drag-and-drop-createtransfer--overview) moves the tasks, and `createAutoScroll: { edge: 40, speed: 12 }` sets how it scrolls. The board scrolls sideways and Monday's long list scrolls down, each near its own edges.
+
+<Example of={ScrollStories.WeekPlanner} />
+
+### Day schedule
+
+A day of hour slots with a drag written by hand, the way [Use it](#use-it) builds one. `onScroll` finds the hour under the pointer again, so the highlighted slot keeps up while the hours scroll. `edge: 40` and `speed: 6` keep a short list easy to steer.
+
+<Example of={ScrollStories.DaySchedule} />
 
 ## Keyboard
 
-`createAutoScroll` follows a pointer, so it has no keys of its own. Give a drag a keyboard path as well. In the example each chapter is a `button` with `aria-pressed`: Tab reaches it, and Enter or Space moves the bookmark there. Focus scrolls the focused chapter into view by itself.
+`createAutoScroll` follows a pointer, so it has no keys of its own. A keyboard move needs the same care: the moved item has to stay in view. The examples on this page bring the focused item into view after each key they handle:
 
-## Related
+```ts
+reveal() {
+  requestAnimationFrame(() => element(ctx.store.get().focused)?.scrollIntoView({ block: 'nearest' }));
+},
+```
 
-- [bindDrag](?path=/docs/behaviors-behaviors-drag-and-drop-binddrag--overview): the drag `createAutoScroll` rides along with.
-- [createCellRange](?path=/docs/behaviors-behaviors-selection-createcellrange--overview): a range selection that scrolls while it's dragged.
+`element(key)` finds the item's element in `ctx.parts()`. Waiting a frame lets the new order render first. `scroll-padding` on the scroller (`scroll-py-8`) leaves room for the focus ring.
+
+## Used by
+
+[DashboardGrid](?path=/docs/behaviors-agent-built-dashboardgrid--overview) and [EventScheduler](?path=/docs/behaviors-agent-built-eventscheduler--overview) scroll with `createAutoScroll` while a copy is dragged.
 
 ## API reference
 

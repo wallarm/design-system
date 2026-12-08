@@ -46,8 +46,8 @@ the calendar is inline.
 type CalendarMode = 'single' | 'range';
 type CalendarRangeValue = [start: string, end: string | null];   // end null while it is picked
 type CalendarValueChangeReason = 'item-press' | 'preset-press' | 'shortcut' | 'input-change' | 'step-key' | 'paste' | 'clear-press';
-type CalendarOpenChangeReason = 'trigger-press' | 'item-press' | 'action-press' | 'escape' | 'outside-press' | 'focus-outside' | 'parent-close';
-type CalendarMonthChangeReason = 'previous-press' | 'next-press' | 'keyboard' | 'action-press' | 'preset-press' | 'input-change';
+type CalendarOpenChangeReason = 'trigger-press' | 'item-press' | 'action' | 'escape-key' | 'outside-press' | 'focus-out' | 'parent-close';
+type CalendarMonthChangeReason = 'previous-press' | 'next-press' | 'keyboard' | 'action' | 'preset-press' | 'input-change';
 
 interface CalendarBaseProps extends TestableProps {
   children: ReactNode;
@@ -86,9 +86,9 @@ where DS had them), `CalendarResetButton` and `CalendarApplyButton` (DS `ButtonP
 the native handler and gets the event, DS's was `() => void`).
 
 - **Reset**: `api.clear()` (value `null` with `clear-press`, today's month shown with
-  `action-press`, DOM focus to the today day), then the consumer `onClick`. A canceled clear keeps
+  `action`, DOM focus to the today day), then the consumer `onClick`. A canceled clear keeps
   the value; `onClick` still runs (DS order).
-- **Apply**: the consumer `onClick`, then the popover closes with `action-press` and focus returns
+- **Apply**: the consumer `onClick`, then the popover closes with `action` and focus returns
   to the trigger. Inline: `onClick` only.
 
 ### Presets

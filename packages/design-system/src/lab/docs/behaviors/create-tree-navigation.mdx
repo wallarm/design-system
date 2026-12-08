@@ -165,7 +165,7 @@ const items: TreeItemData[] = [
 
 ## Canceled changes
 
-Right, Left and `*` open and close through the disclosure, so the change reaches `onExpandedChange` with `reason: 'trigger-key'` and the key event. Call `details.cancel()` there and the branch stays as it was. For Right and Left, `keydown` then returns `undefined` and leaves the key press alone.
+Right, Left and `*` open and close through the disclosure, so the change reaches `onExpandedChange` with `reason: 'list-navigation'` and the key event. Call `details.cancel()` there and the branch stays as it was. For Right and Left, `keydown` then returns `undefined` and leaves the key press alone.
 
 `*` opens all the branches in one change, so a controlled `expanded` gets every key at once.
 

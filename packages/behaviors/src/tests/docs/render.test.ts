@@ -67,7 +67,7 @@ describe('docs render', () => {
       renderBehavior(meta.behaviors.find(b => b.name === name) ?? meta.behaviors[0]!);
     expect(page('rovingFocus')).toContain('- `remember?: boolean`: Whether the stop stays on');
     expect(page('rovingFocus')).toContain('- `keys(): string[]`: The keys the keyboard reaches');
-    expect(page('mount')).toContain('- `part(slot: string, key?: string): HTMLElement | null`: ');
+    expect(page('mount')).toContain('- `part(slot: string, key?: string): HTMLElement | undefined`: ');
   });
 
   it('a primitive page lists its import, parts, options and reasons', () => {
@@ -79,6 +79,6 @@ describe('docs render', () => {
       '- `ListboxItem`: `data-slot="listbox-item"`; role `option`; states `data-disabled`, `data-state`',
     );
     expect(page).toContain('- `orientation` (`string`): Which arrows move focus');
-    expect(page).toContain('## Reasons\n\n`item-press`, `select-all`.');
+    expect(page).toContain('## Reasons\n\n`imperative`, `item-press`, `list-navigation`.');
   });
 });

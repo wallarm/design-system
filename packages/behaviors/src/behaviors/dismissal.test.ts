@@ -1,6 +1,5 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
-// Ours: `escape-key` is `escape` and `focus-out` is `focus-outside`; `back`, `swipe` and
-// `window-blur` are no reasons of ours, so they and the sheet test are left out.
+// Ours: `back` and `window-blur` are no reasons of ours, so they and the sheet test are left out.
 
 import { createElement as h } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
@@ -15,7 +14,7 @@ import { createDismissal, type DismissAttemptDetails, type DismissOptions } from
 describe('createDismissal', () => {
   it('allows every close while dismissible', () => {
     const { allows } = createDismissal(() => ({}));
-    for (const reason of ['escape', 'outside-press', 'focus-outside', 'imperative', 'close-press'])
+    for (const reason of ['escape-key', 'outside-press', 'focus-out', 'imperative', 'close-press'])
       expect(allows(reason)).toBe(true);
   });
 
@@ -26,10 +25,10 @@ describe('createDismissal', () => {
       onDismissAttempt: ({ reason }) => attempts.push(reason),
     }));
     // Ours: `imperative` is an agent's close, or the app's `dismiss()` (R356).
-    for (const reason of ['escape', 'outside-press', 'imperative'])
+    for (const reason of ['escape-key', 'outside-press', 'imperative'])
       expect(allows(reason)).toBe(false);
-    expect(allows('focus-outside')).toBe(false);
-    expect(attempts).toEqual(['escape', 'outside-press', 'imperative']);
+    expect(allows('focus-out')).toBe(false);
+    expect(attempts).toEqual(['escape-key', 'outside-press', 'imperative']);
   });
 
   it('never refuses triggers, Close parts or the controller', () => {
@@ -51,7 +50,7 @@ describe('createDismissal', () => {
     );
     expect(allows('outside-press')).toBe(false);
     expect(allows('close-press')).toBe(false);
-    expect(allows('escape')).toBe(true);
+    expect(allows('escape-key')).toBe(true);
     expect(attempts).toEqual(['outside-press']);
   });
 
@@ -59,7 +58,7 @@ describe('createDismissal', () => {
     const { allows } = createDismissal(() => ({ dismissible: false }), {
       refusal: () => undefined,
     });
-    expect(allows('escape')).toBe(false);
+    expect(allows('escape-key')).toBe(false);
     expect(allows('trigger-press')).toBe(true);
   });
 });
@@ -122,7 +121,7 @@ describe.each(layers)('%s dismissible', (_, create) => {
     await frames();
     expect(view.state.open).toBe(true);
     expect(attempts).toEqual([
-      { reason: 'escape', source: 'keyboard', event: expect.any(KeyboardEvent) },
+      { reason: 'escape-key', source: 'keyboard', event: expect.any(KeyboardEvent) },
       { reason: 'outside-press', source: 'mouse', event: expect.any(MouseEvent) },
     ]);
     expect(changes).toEqual([]);

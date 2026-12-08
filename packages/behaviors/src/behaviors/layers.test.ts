@@ -76,7 +76,7 @@ describe('layers', () => {
     window.addEventListener('keydown', reached);
     const event = pressEscape();
     window.removeEventListener('keydown', reached);
-    expect(b.onDismiss).toHaveBeenCalledWith('escape', event);
+    expect(b.onDismiss).toHaveBeenCalledWith('escape-key', event);
     expect(a.onDismiss).not.toHaveBeenCalled();
     // Like Ark: the key is marked handled but still propagates.
     expect(event.defaultPrevented).toBe(true);
@@ -284,8 +284,8 @@ describe('layers', () => {
     outside.focus();
     expect(a.onDismiss).not.toHaveBeenCalled();
     await frame();
-    expect(b.onDismiss).toHaveBeenCalledWith('focus-outside', expect.any(FocusEvent));
-    expect(a.onDismiss).toHaveBeenCalledWith('focus-outside', expect.any(FocusEvent));
+    expect(b.onDismiss).toHaveBeenCalledWith('focus-out', expect.any(FocusEvent));
+    expect(a.onDismiss).toHaveBeenCalledWith('focus-out', expect.any(FocusEvent));
   });
 
   it('a layer pushed after focus moved is not dismissed by that focus', async () => {
@@ -311,7 +311,7 @@ describe('layers', () => {
     const tip = layer({ preset: 'tooltip', parent: a.handle, dismissOnEscape: () => false });
     pressEscape();
     expect(tip.onDismiss).not.toHaveBeenCalled();
-    expect(a.onDismiss).toHaveBeenCalledWith('escape', expect.any(KeyboardEvent));
+    expect(a.onDismiss).toHaveBeenCalledWith('escape-key', expect.any(KeyboardEvent));
   });
 
   it('a popover with dismissOnEscape false swallows Escape, like Ark', () => {
@@ -410,7 +410,7 @@ describe('layers: the modal wall', () => {
     const { p, d, c } = stack();
     page().focus();
     await frame();
-    expect(c.onDismiss).toHaveBeenCalledWith('focus-outside', expect.any(FocusEvent));
+    expect(c.onDismiss).toHaveBeenCalledWith('focus-out', expect.any(FocusEvent));
     expect(d.onDismiss).not.toHaveBeenCalled();
     expect(p.onDismiss).not.toHaveBeenCalled();
   });
@@ -419,7 +419,7 @@ describe('layers: the modal wall', () => {
     const d = layer({ preset: 'dialog', modal: () => false });
     page().focus();
     await frame();
-    expect(d.onDismiss).toHaveBeenCalledWith('focus-outside', expect.any(FocusEvent));
+    expect(d.onDismiss).toHaveBeenCalledWith('focus-out', expect.any(FocusEvent));
   });
 
   it('a bare dialog closes on an outside press, and on focus-outside only when not modal', async () => {
@@ -438,7 +438,7 @@ describe('layers: the modal wall', () => {
     const plain = layer({ preset: 'dialog' });
     page().focus();
     await frame();
-    expect(plain.onDismiss).toHaveBeenCalledWith('focus-outside', expect.any(FocusEvent));
+    expect(plain.onDismiss).toHaveBeenCalledWith('focus-out', expect.any(FocusEvent));
   });
 
   it('a refusing dialog still takes Escape', () => {
@@ -560,7 +560,7 @@ describe('layers: the parent-close cascade', () => {
     expect(child.element.style.getPropertyValue('--layer-index')).toBe('1');
     expect(keep).toHaveBeenCalledWith(child.element);
     pressEscape();
-    expect(child.onDismiss).toHaveBeenCalledWith('escape', expect.any(KeyboardEvent));
+    expect(child.onDismiss).toHaveBeenCalledWith('escape-key', expect.any(KeyboardEvent));
     expect(parent.onDismiss).not.toHaveBeenCalled();
     child.handle.remove();
     expect(release).toHaveBeenCalledTimes(1);
@@ -605,7 +605,7 @@ describe('layers: layerOf and holdExiting', () => {
     page().focus();
     button.focus();
     await frame();
-    expect(a.onDismiss).toHaveBeenCalledWith('focus-outside', expect.any(FocusEvent));
+    expect(a.onDismiss).toHaveBeenCalledWith('focus-out', expect.any(FocusEvent));
   });
 });
 
@@ -662,7 +662,7 @@ describe('layers: keep and persistent layers', () => {
     expect(d.onDismiss).not.toHaveBeenCalled();
     expect(p.onDismiss).not.toHaveBeenCalled();
     pressEscape();
-    expect(p.onDismiss).toHaveBeenCalledWith('escape', expect.any(KeyboardEvent));
+    expect(p.onDismiss).toHaveBeenCalledWith('escape-key', expect.any(KeyboardEvent));
     release();
     release();
     expect(persistentLayers()).toEqual([]);

@@ -78,21 +78,42 @@ it('SortableList passes checkComponent', async () => {
   expect(report.ok).toBe(true);
 });
 
-it('Alt+ArrowDown moves the focused item, keeps focus on it and announces it', async () => {
+it('Space picks the item up, arrows move a draft, Space drops it as one change, all announced', async () => {
   const view = mount(sortableList, { defaultValue: ORDER }, markup);
   try {
-    await view.keys('Tab', 'Alt+ArrowDown');
-    expect(view.state.value).toEqual(['b', 'a', 'c']);
+    await view.keys('Tab', 'Space');
+    expect(view.state.draft).toMatchObject({ key: 'a', pointer: false });
+    expect(view.part('item', 'a')?.getAttribute('aria-selected')).toBe('true');
+    expect(view.announced.at(-1)).toBe('Picked up Rule A, position 1 of 3.');
+    await view.keys('ArrowDown', 'ArrowDown');
+    expect(view.state.draft?.order).toEqual(['b', 'c', 'a']);
+    expect(view.state.value).toEqual(ORDER);
+    expect(view.changes).toEqual([]);
+    expect(view.announced.at(-1)).toBe('Rule A, position 3 of 3.');
+    await view.keys('Space');
+    expect(view.state.value).toEqual(['b', 'c', 'a']);
+    expect(view.changes).toHaveLength(1);
     expect(view.changes.at(-1)).toMatchObject({
-      details: { reason: 'keyboard', source: 'keyboard', item: 'a' },
+      reason: 'move-key',
+      source: 'keyboard',
     });
+    expect(view.announced.at(-1)).toBe('Dropped Rule A at position 3 of 3.');
     expect(document.activeElement).toBe(view.part('item', 'a'));
-    expect(view.announced.at(-1)).toBe('Rule A, position 2 of 3');
-    await view.keys('Alt+ArrowUp');
+  } finally {
+    view.unmount();
+  }
+});
+
+it('Escape puts a picked-up item back without a change', async () => {
+  const view = mount(sortableList, { defaultValue: ORDER }, markup);
+  try {
+    await view.keys('Tab', 'Enter', 'End');
+    expect(view.state.draft?.order).toEqual(['b', 'c', 'a']);
+    await view.keys('Escape');
+    expect(view.state.draft).toBeNull();
     expect(view.state.value).toEqual(ORDER);
-    await view.keys('Alt+ArrowUp');
-    expect(view.state.value).toEqual(ORDER);
-    expect(view.changes).toHaveLength(2);
+    expect(view.changes).toEqual([]);
+    expect(view.announced.at(-1)).toBe('Moved Rule A back to position 1 of 3.');
   } finally {
     view.unmount();
   }
@@ -115,16 +136,24 @@ it('plain arrows move focus without reordering', async () => {
 it('dragging the handle drops the item where the pointer lands', async () => {
   const view = mount(sortableList, { defaultValue: ORDER }, markup);
   try {
-    const box = view.part('item', 'c')?.getBoundingClientRect();
-    expect(box).toBeDefined();
-    if (!box) return;
-    const handle = view.part('handle');
-    if (!handle) throw new Error('no handle');
-    await view.drag(handle, { x: box.left + 1, y: box.bottom - 1 });
+    // Past the middle of the last row: rows are 40px apart from the first's middle at 20.
+    await view.drag('handle', { by: { x: 0, y: 99 } });
     expect(view.state.value).toEqual(['b', 'c', 'a']);
-    expect(view.changes.at(-1)).toMatchObject({ details: { reason: 'drag', item: 'a' } });
-    expect(view.announced.at(-1)).toBe('Rule A, position 3 of 3');
-    expect(view.state.dragging).toBeNull();
+    expect(view.changes).toHaveLength(1);
+    expect(view.changes.at(-1)).toMatchObject({ reason: 'drag' });
+    expect(view.announced.at(-1)).toBe('Dropped Rule A at position 3 of 3.');
+    expect(view.state.draft).toBeNull();
+  } finally {
+    view.unmount();
+  }
+});
+
+it('a press anywhere on the row drags it, as in UI SDK', async () => {
+  const view = mount(sortableList, { defaultValue: ORDER }, markup);
+  try {
+    await view.drag('item:a', { by: { x: 0, y: 99 } });
+    expect(view.state.value).toEqual(['b', 'c', 'a']);
+    expect(view.changes.at(-1)).toMatchObject({ reason: 'drag' });
   } finally {
     view.unmount();
   }
@@ -133,7 +162,8 @@ it('dragging the handle drops the item where the pointer lands', async () => {
 it('disabled refuses moves', async () => {
   const view = mount(sortableList, { defaultValue: ORDER, disabled: true }, markup);
   try {
-    await view.keys('Tab', 'Alt+ArrowDown');
+    await view.keys('Tab', 'Space', 'ArrowDown', 'Space');
+    expect(view.state.draft).toBeNull();
     expect(view.state.value).toEqual(ORDER);
   } finally {
     view.unmount();
@@ -146,7 +176,7 @@ it('React: uncontrolled order renders in state order and focus survives the move
   const c = screen.getByTestId('rules--item-c');
   await act(async () => {
     c.focus();
-    await keys(document, ['Alt+ArrowDown']);
+    await keys(document, ['Space', 'ArrowDown', 'Space']);
     await settle();
   });
   expect(texts()).toEqual(['Rule A', 'Rule C', 'Rule B']);
@@ -172,12 +202,12 @@ it('React: controlled value and onValueChange(value, details)', async () => {
   const b = screen.getByTestId('rules--item-b');
   await act(async () => {
     b.focus();
-    await keys(document, ['Alt+ArrowUp']);
+    await keys(document, ['Space', 'ArrowUp', 'Space']);
     await settle();
   });
   expect(onValueChange).toHaveBeenCalledTimes(1);
   expect(onValueChange.mock.calls[0]?.[0]).toEqual(['b', 'a', 'c']);
-  expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'keyboard', item: 'b' });
+  expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'move-key', item: 'b' });
   expect(texts()).toEqual(['Rule B', 'Rule A', 'Rule C']);
   expect(document.activeElement).toBe(b);
 });
@@ -186,7 +216,7 @@ it('React: a parent that keeps its value keeps the order', async () => {
   render(<Rules value={ORDER} onValueChange={() => undefined} />);
   await act(async () => {
     screen.getByTestId('rules--item-a').focus();
-    await keys(document, ['Alt+ArrowDown']);
+    await keys(document, ['Space', 'ArrowDown', 'Space']);
     await settle();
   });
   expect(texts()).toEqual(['Rule A', 'Rule B', 'Rule C']);
@@ -196,13 +226,16 @@ it('the listbox pattern holds and names its keys', async () => {
   render(<Rules defaultValue={ORDER} />);
   const list = screen.getByRole('listbox', { name: 'Rules' });
   await checkPattern(list, 'listbox', { exempt: ['Space should select'], act });
-  const hint = document.getElementById(list.getAttribute('aria-describedby') ?? '');
-  expect(hint?.textContent).toBe('Alt and arrow keys move the focused item.');
+  const hint = list.querySelector('[hidden]');
+  expect(hint?.textContent).toMatch(/^Press Space to pick up an item/);
+  const option = screen.getAllByRole('option')[0];
+  expect(option?.getAttribute('aria-describedby')).toBe(hint?.id);
 });
 
 it('an agent can move an item', async () => {
   const agent = createAgent();
-  render(<Rules defaultValue={ORDER} />);
+  const onValueChange = rstest.fn();
+  render(<Rules defaultValue={ORDER} onValueChange={onValueChange} />);
   const entries = agent
     .snapshot()
     .filter(entry => !entry.offPage && entry.component !== 'more' && entry.component !== 'closed');
@@ -214,6 +247,7 @@ it('an agent can move an item', async () => {
   );
   expect(result.ok, result.error?.message).toBe(true);
   expect(texts()).toEqual(['Rule C', 'Rule A', 'Rule B']);
+  expect(onValueChange.mock.lastCall?.[1]).toMatchObject({ reason: 'imperative', item: 'c' });
   const bad = await act(() =>
     agent.act({ steps: [{ ref: 'Rules', action: 'setValue', args: [['a', 'z', 'b']] }] }),
   );
@@ -239,11 +273,13 @@ const stubRows = () =>
       DOMRect.fromRect({ x: 0, y: i * 40, width: 200, height: 32 });
   });
 
-it('a drag floats a copy of the row, keeps the row as the slot it drops into, and Escape puts it back', async () => {
+it('with preview a drag floats a copy of the row, keeps the row as the slot it drops into, and Escape puts it back', async () => {
   const onValueChange = rstest.fn();
-  render(<Rules defaultValue={ORDER} onValueChange={onValueChange} />);
+  render(<Rules defaultValue={ORDER} onValueChange={onValueChange} preview />);
   stubRows();
   const handle = screen.getByTestId('rules--item-a--handle');
+  // Read before the drag: the copy is a clone, test ids included.
+  const row = screen.getByTestId('rules--item-a');
   await act(async () => {
     handle.dispatchEvent(pointerAt('pointerdown', 10, 16));
     for (const y of [24, 40, 60]) document.dispatchEvent(pointerAt('pointermove', 10, y));
@@ -254,7 +290,8 @@ it('a drag floats a copy of the row, keeps the row as the slot it drops into, an
   expect(preview?.getAttribute('aria-hidden')).toBe('true');
   // The row moved past B's middle: the list shows it there, as the slot it would drop into.
   expect(texts()).toEqual(['Rule B', 'Rule A', 'Rule C']);
-  expect(screen.getByTestId('rules--item-a').hasAttribute('data-dragging')).toBe(true);
+  expect(row.hasAttribute('data-dragging')).toBe(true);
+  expect(preview?.hasAttribute('data-dragging')).toBe(false);
 
   await act(async () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -264,53 +301,32 @@ it('a drag floats a copy of the row, keeps the row as the slot it drops into, an
   expect(texts()).toEqual(['Rule A', 'Rule B', 'Rule C']);
   expect(onValueChange).not.toHaveBeenCalled();
   expect(document.querySelector('[data-drag-preview]')).toBeNull();
-  expect(screen.getByTestId('rules--item-a').hasAttribute('data-dragging')).toBe(false);
+  expect(row.hasAttribute('data-dragging')).toBe(false);
 });
 
-it('a drop commits the draft order and the copy lands', async () => {
+it('without preview the row rides the pointer, and a drop commits the draft order once', async () => {
   const onValueChange = rstest.fn();
   render(<Rules defaultValue={ORDER} onValueChange={onValueChange} />);
   stubRows();
   const handle = screen.getByTestId('rules--item-a--handle');
+  const row = screen.getByTestId('rules--item-a');
   await act(async () => {
     handle.dispatchEvent(pointerAt('pointerdown', 10, 16));
     for (const y of [24, 60, 100]) document.dispatchEvent(pointerAt('pointermove', 10, y));
     await frame();
+  });
+  expect(document.querySelector('[data-drag-preview]')).toBeNull();
+  expect(row.hasAttribute('data-dragging')).toBe(true);
+  expect(row.style.getPropertyValue('--drag-y')).toBe('84px');
+  expect(onValueChange).not.toHaveBeenCalled();
+  await act(async () => {
     document.dispatchEvent(pointerAt('pointerup', 10, 100, 0));
     await frame();
     await frame();
   });
   expect(texts()).toEqual(['Rule B', 'Rule C', 'Rule A']);
   expect(onValueChange.mock.lastCall?.[0]).toEqual(['b', 'c', 'a']);
+  expect(onValueChange).toHaveBeenCalledTimes(1);
   expect(onValueChange.mock.lastCall?.[1]).toMatchObject({ reason: 'drag', item: 'a' });
-  expect(document.querySelector('[data-drag-preview]')).toBeNull();
-});
-
-it('a keyboard move slides the rows that changed place', async () => {
-  const proto = HTMLElement.prototype as unknown as { animate?: unknown };
-  const animate = rstest.fn(() => ({ cancel: () => undefined }));
-  proto.animate = animate;
-  try {
-    render(<Rules defaultValue={ORDER} />);
-    let moved = false;
-    ORDER.forEach((id, i) => {
-      screen.getByTestId(`rules--item-${id}`).getBoundingClientRect = () => {
-        // After the move A and B swap places.
-        const at = moved && id !== 'c' ? 1 - i : i;
-        return DOMRect.fromRect({ x: 0, y: at * 40, width: 200, height: 32 });
-      };
-    });
-    const a = screen.getByTestId('rules--item-a');
-    await act(async () => {
-      a.focus();
-      const press = keys(document, ['Alt+ArrowDown']);
-      moved = true;
-      await press;
-      await settle();
-    });
-    expect(texts()).toEqual(['Rule B', 'Rule A', 'Rule C']);
-    expect(animate).toHaveBeenCalledTimes(2);
-  } finally {
-    delete proto.animate;
-  }
+  expect(row.style.getPropertyValue('--drag-y')).toBe('');
 });

@@ -256,7 +256,7 @@ describe('Listbox primitive', () => {
     expect(selected()).toEqual(['Apple', 'Cherry', 'Date']);
     expect(onValueChange).toHaveBeenLastCalledWith(
       ['apple', 'cherry', 'date'],
-      expect.objectContaining({ reason: 'select-all' }),
+      expect.objectContaining({ reason: 'list-navigation' }),
     );
     await userEvent.click(option('apple'));
     await keys('apple', '{Meta>}a{/Meta}');

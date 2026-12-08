@@ -1,16 +1,19 @@
 import {
   announce,
+  bindDragPreview,
   type ChangeDetails,
+  createAutoScroll,
   createChange,
-  createDragPreview,
   createDragSession,
   createRovingFocus,
+  type DragPreview,
   definePrimitive,
   dragThreshold,
+  keepFocus,
+  settleDraft,
   slotProps,
   spatialMove,
 } from '@wallarm-org/behaviors';
-import { previewClasses } from './classes';
 
 /** One event on the week: `day` is a day column's `value`, `start` and `end` are minutes from midnight. */
 export interface SchedulerEvent {
@@ -44,8 +47,10 @@ export interface EventSchedulerOptions {
 
 export interface EventSchedulerState {
   value: SchedulerEvent[];
-  /** The events as a drag would leave them, while one runs. */
+  /** The events as the move under way would leave them: a drag, or an event picked up with the keyboard. */
   draft: SchedulerEvent[] | null;
+  /** The event picked up with Space or Enter, which the arrows move. */
+  grabbed: string | null;
   /** The event a pointer moves or resizes. */
   dragging: string | null;
   resizing: string | null;
@@ -61,7 +66,10 @@ export const formatTime = (minutes: number) =>
 
 const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
-/** Events laid on a week: moved between days and times by a drag or Alt and the arrows, resized by their bottom edge. */
+/**
+ * Events laid on a week: moved between days and times by a drag, or picked up with Space or Enter
+ * and moved with the arrows, resized by their bottom edge. A move shows in a draft and commits once, on the drop.
+ */
 export const eventScheduler = definePrimitive({
   name: 'event-scheduler',
   state: (options: EventSchedulerOptions): EventSchedulerState => {
@@ -69,6 +77,7 @@ export const eventScheduler = definePrimitive({
     return {
       value,
       draft: null,
+      grabbed: null,
       dragging: null,
       resizing: null,
       stop: value[0]?.id ?? null,
@@ -87,8 +96,10 @@ export const eventScheduler = definePrimitive({
     const change = createChange(ctx);
     const roving = createRovingFocus(ctx, { key: 'stop', move: spatialMove() });
     const drags = createDragSession(cancel => ctx.onConnect(() => cancel));
-    const preview = createDragPreview({ className: previewClasses });
-    ctx.onConnect(() => preview.stop);
+    // What a pointer drag leaves on the page, its preview and auto-scroll, which a disconnect mid-drag cleans up.
+    let release: (() => void) | undefined;
+    ctx.onConnect(() => () => release?.());
+    const get = () => ctx.store.get();
 
     const parts = (slot: string) =>
       [...ctx.parts()]
@@ -99,14 +110,17 @@ export const eventScheduler = definePrimitive({
     const days = () => parts('lane').map(part => part.key);
     const laneOf = (day: string) => parts('lane').find(part => part.key === day)?.el;
     const eventEl = (id: string) => parts('event').find(part => part.key === id)?.el;
-    const find = (id: string) => ctx.store.get().value.find(event => event.id === id);
+    const find = (id: string) => get().value.find(event => event.id === id);
+    const drafted = (id: string) => (get().draft ?? get().value).find(event => event.id === id);
+    const moving = (state: EventSchedulerState) =>
+      state.grabbed ?? state.dragging ?? state.resizing;
 
     const snap = (minutes: number) => {
-      const { step } = ctx.store.get();
+      const { step } = get();
       return Math.round(minutes / step) * step;
     };
     const range = () => {
-      const { startHour, endHour } = ctx.store.get();
+      const { startHour, endHour } = get();
       return { min: startHour * 60, max: endHour * 60 };
     };
     const minuteAt = (lane: HTMLElement, y: number) => {
@@ -132,108 +146,240 @@ export const eventScheduler = definePrimitive({
       return { ...event, day, start: from, end: from + length };
     };
     const resized = (event: SchedulerEvent, end: number): SchedulerEvent => {
-      const { step } = ctx.store.get();
+      const { step } = get();
       return { ...event, end: Math.min(Math.max(end, event.start + step), range().max) };
     };
     const replace = (list: SchedulerEvent[], next: SchedulerEvent) =>
       list.map(event => (event.id === next.id ? next : event));
+    const same = (a: SchedulerEvent, b: SchedulerEvent) =>
+      a.day === b.day && a.start === b.start && a.end === b.end;
 
     const commit = (next: SchedulerEvent, reason: EventSchedulerReason, event?: Event) => {
       const before = find(next.id);
-      if (
-        !before ||
-        (before.day === next.day && before.start === next.start && before.end === next.end)
-      )
-        return false;
-      return change('value', replace(ctx.store.get().value, next), { reason, event, id: next.id });
+      if (!before || same(before, next)) return false;
+      return change('value', replace(get().value, next), { reason, event, id: next.id });
     };
 
-    const say = (event: SchedulerEvent) => {
+    const say = (type: 'grab' | 'move' | 'drop' | 'cancel' | 'moved', event: SchedulerEvent) => {
       const day =
         parts('heading').find(part => part.key === event.day)?.el.textContent ?? event.day;
-      announce(`${event.title}, ${day}, ${formatTime(event.start)} to ${formatTime(event.end)}`);
+      const at = `${day}, ${formatTime(event.start)} to ${formatTime(event.end)}`;
+      const text = {
+        grab: `Picked up ${event.title}, ${at}.`,
+        move: `${event.title}, ${at}.`,
+        drop: `Dropped ${event.title} at ${at}.`,
+        cancel: `Moved ${event.title} back to ${at}.`,
+        moved: `Moved ${event.title} to ${at}.`,
+      }[type];
+      announce(text, { priority: 'assertive' });
+    };
+    // A move to another day renders the event in another lane, as a new element.
+    const refocus = (id: string) => {
+      keepFocus(() => eventEl(id));
+      requestAnimationFrame(() =>
+        eventEl(id)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }),
+      );
     };
 
-    /** Alt and the arrows move the event, Shift with Alt and Up or Down changes its end. */
-    const keydown = (event: KeyboardEvent, id: string) => {
-      if (!event.altKey || !ARROWS.includes(event.key)) return false;
-      event.preventDefault();
-      const current = find(id);
-      if (!current) return true;
-      const { step } = ctx.store.get();
+    /** The event as an arrow leaves it: Up and Down by a step, with Shift its end, Left and Right a day. */
+    const stepped = (current: SchedulerEvent, event: KeyboardEvent) => {
+      if (!ARROWS.includes(event.key)) return undefined;
+      const { step } = get();
       const vertical = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
-      let next: SchedulerEvent;
-      if (vertical && event.shiftKey) next = resized(current, current.end + vertical * step);
-      else if (vertical) next = placed(current, current.day, current.start + vertical * step);
-      else {
-        const rtl = getComputedStyle(event.target as Element).direction === 'rtl';
-        const forward = (event.key === 'ArrowRight') !== rtl;
-        const list = days();
-        const day = list[list.indexOf(current.day) + (forward ? 1 : -1)];
-        if (!day) return true;
-        next = placed(current, day, current.start);
-      }
-      if (commit(next, 'keyboard', event)) say(find(id) ?? next);
+      if (vertical && event.shiftKey) return resized(current, current.end + vertical * step);
+      if (vertical) return placed(current, current.day, current.start + vertical * step);
+      const rtl = getComputedStyle(event.target as Element).direction === 'rtl';
+      const forward = (event.key === 'ArrowRight') !== rtl;
+      const list = days();
+      const day = list[list.indexOf(current.day) + (forward ? 1 : -1)];
+      return day ? placed(current, day, current.start) : null;
+    };
+
+    /** Shows the moving event at `next` in the draft, and says where it is. */
+    const show = (next: SchedulerEvent) => {
+      const was = drafted(next.id);
+      if (was && same(was, next)) return false;
+      ctx.store.set({ draft: replace(get().value, next) });
+      say('move', next);
       return true;
+    };
+
+    const grab = (id: string, as: 'grabbed' | 'dragging' | 'resizing') => {
+      const event = find(id);
+      if (!event) return false;
+      ctx.store.set({ [as]: id, draft: get().value } as Partial<EventSchedulerState>);
+      if (as !== 'resizing') say('grab', event);
+      return true;
+    };
+    const clear = { grabbed: null, dragging: null, resizing: null };
+
+    /** Commits the moving event where the draft shows it: one change, kept on screen until a controlled value takes it. */
+    const drop = (reason: EventSchedulerReason, event?: Event) => {
+      const state = get();
+      const id = moving(state);
+      const next = id ? state.draft?.find(item => item.id === id) : undefined;
+      if (!id || !next) return;
+      const before = state.value;
+      const original = find(id);
+      const changed = !!original && !same(original, next);
+      ctx.store.set(clear);
+      if (changed && !commit(next, reason, event)) {
+        ctx.store.set({ draft: null });
+        if (original) say('cancel', original);
+        return;
+      }
+      say(state.resizing === id ? 'moved' : 'drop', next);
+      const dropped = state.draft;
+      settleDraft(
+        ctx.store,
+        () => get().value,
+        before,
+        () => {
+          if (get().draft === dropped) ctx.store.set({ draft: null });
+        },
+      );
+    };
+
+    /** Puts the moving event back where it was. */
+    const cancel = () => {
+      const id = moving(get());
+      if (!id) return;
+      ctx.store.set({ ...clear, draft: null });
+      const original = find(id);
+      if (original) say('cancel', original);
+    };
+
+    /**
+     * Space or Enter picks the event up; while it's up, the arrows move it in the draft
+     * (Shift with Up or Down changes its end), Space or Enter drops it, Escape puts it back
+     * and Tab puts it back and moves on. Alt and the arrows move it at once, one step.
+     * Returns whether it handled the key; every other key is swallowed while it's up.
+     */
+    const keydown = (event: KeyboardEvent, id: string) => {
+      const state = get();
+      if (event.defaultPrevented || state.dragging || state.resizing) return !!moving(state);
+      if (state.grabbed && state.grabbed !== id) cancel();
+      if (state.grabbed !== id) {
+        if (event.altKey) {
+          const current = find(id);
+          const next = current && stepped(current, event);
+          if (next === undefined) return false;
+          event.preventDefault();
+          if (next && commit(next, 'keyboard', event)) {
+            // A controlled value arrives later; `next` is where it went.
+            say('moved', next);
+            refocus(id);
+          }
+          return true;
+        }
+        if ((event.key !== ' ' && event.key !== 'Enter') || event.ctrlKey || event.metaKey)
+          return false;
+        event.preventDefault();
+        return grab(id, 'grabbed');
+      }
+      if (event.key === 'Tab') {
+        cancel();
+        return true;
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        // A popup around the scheduler would close on the same press.
+        event.stopPropagation();
+        cancel();
+        refocus(id);
+        return true;
+      }
+      if (event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        drop('keyboard', event);
+        refocus(id);
+        return true;
+      }
+      const current = drafted(id);
+      const next = current && stepped(current, event);
+      if (next !== undefined) event.preventDefault();
+      if (next && show(next)) refocus(id);
+      return true;
+    };
+
+    /** Follows a pointer drag: `place` runs on each move and each auto-scrolled frame, from the latest point. */
+    const follow = (
+      el: HTMLElement,
+      down: PointerEvent,
+      id: string,
+      as: 'dragging' | 'resizing',
+      place: (x: number, y: number) => SchedulerEvent | undefined,
+    ) => {
+      if (!drags.accepts(down) || !find(id)) return;
+      if (get().grabbed) cancel();
+      let point = { x: down.clientX, y: down.clientY };
+      let preview: DragPreview | undefined;
+      let started = false;
+      const update = () => {
+        const next = place(point.x, point.y);
+        if (!next || !show(next)) return;
+        // The copy's times follow the slot it would drop in.
+        const time = preview?.el.querySelector('[data-slot="event-scheduler-time"]');
+        const text = time?.querySelector('bdi') ?? time;
+        if (text) text.textContent = `${formatTime(next.start)} – ${formatTime(next.end)}`;
+      };
+      const scroll = createAutoScroll({ ignore: () => preview?.el, onScroll: update });
+      release = () => {
+        scroll.stop();
+        preview?.remove();
+        preview = undefined;
+        release = undefined;
+      };
+      drags.start(el, down, {
+        threshold: dragThreshold,
+        cancelOnEscape: true,
+        onStart: () => {
+          started = grab(id, as);
+          if (!started) return false;
+          // The copy is the event in flight; the event itself shows where it would drop.
+          if (as !== 'dragging') return;
+          preview = bindDragPreview(el, point);
+          preview.el.removeAttribute('data-dragging');
+          preview.el.removeAttribute('data-moving');
+          // Test ids stay unique to the event itself.
+          for (const node of [preview.el, ...preview.el.querySelectorAll('[data-testid]')])
+            node.removeAttribute('data-testid');
+        },
+        onMove: ({ x, y, event }) => {
+          event.preventDefault();
+          point = { x, y };
+          preview?.move(x, y);
+          scroll.update(x, y);
+          update();
+        },
+        onEnd: (up, canceled) => {
+          release?.();
+          if (!started) return;
+          if (canceled) cancel();
+          else drop('drag', up);
+        },
+      });
     };
 
     const startMove = (el: HTMLElement, down: PointerEvent, id: string) => {
       const event = find(id);
       const lane = event && laneOf(event.day);
-      if (!event || !lane || !drags.accepts(down)) return;
-      const grab = minuteAt(lane, down.clientY) - event.start;
-      let started = false;
-      drags.start(el, down, {
-        threshold: dragThreshold,
-        cancelOnEscape: true,
-        onStart: () => {
-          preview.start(el, down.clientX, down.clientY);
-          started = true;
-          ctx.store.set({ dragging: id, draft: ctx.store.get().value });
-        },
-        onMove: ({ x, y }) => {
-          preview.move(x, y);
-          const day = dayAt(x) ?? event.day;
-          const over = laneOf(day);
-          if (!over) return;
-          const next = placed(event, day, snap(minuteAt(over, y) - grab));
-          const { draft } = ctx.store.get();
-          const was = draft?.find(item => item.id === id);
-          if (was && was.day === next.day && was.start === next.start) return;
-          ctx.store.set({ draft: replace(ctx.store.get().value, next) });
-        },
-        onEnd: (up, canceled) => {
-          if (!started) return;
-          const next = ctx.store.get().draft?.find(item => item.id === id);
-          if (!canceled && next) commit(next, 'drag', up);
-          ctx.store.set({ draft: null });
-          preview.drop(() => eventEl(id)).then(() => ctx.store.set({ dragging: null }));
-        },
+      if (!event || !lane) return;
+      // Where in the event it was pressed, in minutes, so the pressed point stays under the pointer.
+      const grabAt = minuteAt(lane, down.clientY) - event.start;
+      follow(el, down, id, 'dragging', (x, y) => {
+        const day = dayAt(x) ?? event.day;
+        const over = laneOf(day);
+        return over ? placed(event, day, snap(minuteAt(over, y) - grabAt)) : undefined;
       });
     };
 
     const startResize = (el: HTMLElement, down: PointerEvent, id: string) => {
       const event = find(id);
-      const lane = event && laneOf(event.day);
-      if (!event || !lane || !drags.accepts(down)) return;
-      let started = false;
-      drags.start(el, down, {
-        threshold: dragThreshold,
-        cancelOnEscape: true,
-        onStart: () => {
-          started = true;
-          ctx.store.set({ resizing: id, draft: ctx.store.get().value });
-        },
-        onMove: ({ y }) => {
-          const next = resized(event, snap(minuteAt(lane, y)));
-          ctx.store.set({ draft: replace(ctx.store.get().value, next) });
-        },
-        onEnd: (up, canceled) => {
-          if (!started) return;
-          const next = ctx.store.get().draft?.find(item => item.id === id);
-          if (!canceled && next) commit(next, 'drag', up);
-          ctx.store.set({ draft: null, resizing: null });
-        },
+      if (!event) return;
+      follow(el, down, id, 'resizing', (_x, y) => {
+        const lane = laneOf(event.day);
+        return lane ? resized(event, snap(minuteAt(lane, y))) : undefined;
       });
     };
 
@@ -242,6 +388,12 @@ export const eventScheduler = definePrimitive({
       keydown,
       startMove,
       startResize,
+      /** Picks an event up, as Space does. Returns whether it did. */
+      grab: (id: string) => !moving(get()) && grab(id, 'grabbed'),
+      /** Drops the picked-up event where the draft shows it. */
+      drop: (event?: Event) => drop('keyboard', event),
+      /** Puts the picked-up event back. */
+      cancel,
       setValue: (value: SchedulerEvent[]) =>
         change('value', value, { reason: 'imperative', id: '' }),
       /** Moves an event to a day column and a start time in minutes, as a drag would drop it. */
@@ -271,6 +423,7 @@ export const eventScheduler = definePrimitive({
       attrs: state => ({
         style: { '--scheduler-hours': String(state.endHour - state.startHour) },
         'data-dragging': state.dragging || state.resizing ? '' : undefined,
+        'data-moving': state.grabbed ? '' : undefined,
       }),
     },
     axis: {
@@ -290,12 +443,15 @@ export const eventScheduler = definePrimitive({
     },
     lane: {
       props: slotProps<{ value: string }>({ value: true }),
-      attrs: (state, view) => ({
-        'data-drop-target':
-          state.dragging && state.draft?.find(item => item.id === state.dragging)?.day === view.key
-            ? ''
-            : undefined,
-      }),
+      attrs: (state, view) => {
+        const moving = state.grabbed ?? state.dragging;
+        return {
+          'data-drop-target':
+            moving && state.draft?.find(item => item.id === moving)?.day === view.key
+              ? ''
+              : undefined,
+        };
+      },
     },
     event: {
       role: 'button',
@@ -311,7 +467,11 @@ export const eventScheduler = definePrimitive({
           type: 'button',
           tabIndex: view.api.roving.tabIndex(state.stop, String(view.key)),
           'aria-keyshortcuts':
-            'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Shift+Alt+ArrowUp Shift+Alt+ArrowDown',
+            'Space Enter Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Shift+Alt+ArrowUp Shift+Alt+ArrowDown',
+          'data-moving':
+            state.grabbed === view.key || state.dragging === view.key || state.resizing === view.key
+              ? ''
+              : undefined,
           'data-dragging': state.dragging === view.key ? '' : undefined,
           'data-resizing': state.resizing === view.key ? '' : undefined,
           'data-short': event && event.end - event.start < 45 ? '' : undefined,

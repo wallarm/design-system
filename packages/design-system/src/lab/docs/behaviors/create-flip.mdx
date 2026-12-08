@@ -48,7 +48,7 @@ api: ctx => {
     [...ctx.parts()].filter(part => part.slot === 'item').map(part => [part.key, part.el] as const);
   const reorder = (next: string[], event?: Event) => {
     flip.snapshot(items());
-    change('value', next, { reason: 'action-press', event });
+    change('value', next, { reason: 'action', event });
   };
   return {
     flip,

@@ -2,7 +2,7 @@
 // Drawer.e2e.ts interactions that run in jsdom and the lab-only cases (width triad, resize
 // contract, veto, nesting, types, exports, pattern, look). Replaced DS cases:
 // - "fires onEscapeKeyDown" / "fires onInteractOutside" (`:178-232`) → `onOpenChange` details with
-//   `reason` `escape` / `outside-press` / `focus-outside`, the event, and `details.cancel()` (#4);
+//   `reason` `escape-key` / `outside-press` / `focus-out`, the event, and `details.cancel()` (#4);
 // - "fires onResizeStart … onResizeEnd" (`:250-285`) → `onResizeStart({ event })` and the root
 //   `onWidthCommit(width, details)` (#3);
 // - "lets only a React-ancestor layer dismiss a Drawer" (`:478-505`, `keepOpenUnlessAncestorCloses`)
@@ -353,7 +353,7 @@ describe('Veto: onOpenChange details replace onEscapeKeyDown / onInteractOutside
     expect(onOpenChange).toHaveBeenCalledTimes(1);
     const [next, details] = onOpenChange.mock.calls[0] ?? [];
     expect(next).toBe(false);
-    expect(details.reason).toBe('escape');
+    expect(details.reason).toBe('escape-key');
     expect(details.event).toMatchObject({ key: 'Escape' });
   });
 
@@ -368,7 +368,7 @@ describe('Veto: onOpenChange details replace onEscapeKeyDown / onInteractOutside
     expect(details.event?.target).toBe(screen.getByTestId('drawer--overlay'));
   });
 
-  it('non-modal: focus moving out reports reason focus-outside', async () => {
+  it('non-modal: focus moving out reports reason focus-out', async () => {
     const onOpenChange = rs.fn();
     render(
       <>
@@ -381,7 +381,7 @@ describe('Veto: onOpenChange details replace onEscapeKeyDown / onInteractOutside
     await flush();
     expect(onOpenChange).toHaveBeenCalledWith(
       false,
-      expect.objectContaining({ reason: 'focus-outside' }),
+      expect.objectContaining({ reason: 'focus-out' }),
     );
   });
 });
@@ -392,7 +392,7 @@ describe('details.cancel() keeps it open, uncontrolled (Review Focus 4)', () => 
   };
 
   for (const [reason, close] of [
-    ['escape', () => pressEscape()],
+    ['escape-key', () => pressEscape()],
     ['outside-press', () => press(screen.getByTestId('drawer--overlay'))],
     ['close-press', () => press(screen.getByTestId('cancel'))],
   ] as const) {
@@ -422,7 +422,7 @@ describe('details.cancel() keeps it open, uncontrolled (Review Focus 4)', () => 
     await flush();
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'focus-outside', canceled: true }),
+      expect.objectContaining({ reason: 'focus-out', canceled: true }),
     );
     expect(screen.getByTestId('drawer--content')).toHaveAttribute('data-state', 'open');
   });
@@ -1675,9 +1675,9 @@ describe('Public API', () => {
         DrawerOpenChangeReason,
         | 'trigger-press'
         | 'close-press'
-        | 'escape'
+        | 'escape-key'
         | 'outside-press'
-        | 'focus-outside'
+        | 'focus-out'
         | 'parent-close'
       >,
       Equals<DrawerOpenChangeDetails['reason'], DrawerOpenChangeReason>,

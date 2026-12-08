@@ -164,13 +164,13 @@ Give every checkbox a `CheckboxLabel` or text in its root; a checkbox with no na
 
 <PrimitiveAgent name='checkbox' />
 
-An agent finds a checkbox by its label and sets it with `setChecked(true | false | 'indeterminate')`. The change reaches `onCheckedChange` with `details.source === 'agent'` and the reason `press`, so `details.cancel()` refuses it too. A disabled or read-only checkbox refuses it. The agent also reads the box's `value` when it isn't the default `"on"`.
+An agent finds a checkbox by its label and sets it with `setChecked(true | false | 'indeterminate')`. The change reaches `onCheckedChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too. A disabled or read-only checkbox refuses it. The agent also reads the box's `value` when it isn't the default `"on"`.
 
 ### Checkbox group
 
 <PrimitiveAgent name='checkboxGroup' />
 
-An agent sets a group with `setValue`, by an item's label or a list of labels, or checks or clears every enabled item with `setAll(true | false)`. Disabled items keep their state, so a change that would flip one is refused. Each item whose state changes hears it first through its own `onCheckedChange` and can cancel. Then `onValueChange` runs with `details.source === 'agent'` and the reason `item-press`.
+An agent sets a group with `setValue`, by an item's label or a list of labels, or checks or clears every enabled item with `setAll(true | false)`. Disabled items keep their state, so a change that would flip one is refused. Each item whose state changes hears it first through its own `onCheckedChange` and can cancel. Then `onValueChange` runs with `details.source === 'agent'` and the reason `imperative`.
 
 ## API reference
 

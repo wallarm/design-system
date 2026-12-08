@@ -8,9 +8,9 @@ import { changeSource, createDetails } from '../../kernel/source';
 import type { ChangeDetails, Store } from '../../kernel/types';
 
 /** @stable */
-export type CheckboxReason = 'press' | 'reset';
+export type CheckboxReason = 'press' | 'reset' | 'imperative';
 /** @stable */
-export type CheckboxGroupReason = 'item-press' | 'reset';
+export type CheckboxGroupReason = 'item-press' | 'reset' | 'imperative';
 
 /** @experimental */
 export interface CheckboxOptions {
@@ -131,10 +131,12 @@ export const checkbox = definePrimitive({
         if (!disabled && !readOnly)
           change('checked', nextChecked(checked), { reason: 'press', event });
       },
-      /** Sets it as a press would (reason `press`); whether that state is now in effect. */
+      /** Sets it from code or an agent (reason `imperative`, as UI SDK's); whether that state is now in effect. */
       setChecked(checked: CheckedState, event?: Event) {
         const { disabled, readOnly } = ctx.store.get();
-        return !disabled && !readOnly && change('checked', checked, { reason: 'press', event });
+        return (
+          !disabled && !readOnly && change('checked', checked, { reason: 'imperative', event })
+        );
       },
       reset: () => change('checked', initial, { reason: 'reset' }),
     };
@@ -281,7 +283,11 @@ export const checkboxGroup = definePrimitive({
       return changed.every(key => {
         const own = children.get(key)?.own;
         if (!own) return true;
-        const details = createDetails({ reason: 'press' as const }, changeSource('press'));
+        const details = createDetails(
+          { reason: 'imperative' as const },
+          changeSource('imperative'),
+        );
+
         own(next.includes(key), details);
         return !details.canceled;
       });

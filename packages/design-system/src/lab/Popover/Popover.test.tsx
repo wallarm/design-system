@@ -273,14 +273,14 @@ describe('Props', () => {
         ((open: boolean, details: PopoverOpenChangeDetails) => void) | undefined
       >,
       // The step 10 union without `imperative`: no public Popover API sends it, nor the kernel's
-      // new `item-press` / `action-press` (a picker's close).
+      // new `item-press` / `action` (a picker's close).
       Equals<
         PopoverOpenChangeReason,
         | 'trigger-press'
         | 'close-press'
-        | 'escape'
+        | 'escape-key'
         | 'outside-press'
-        | 'focus-outside'
+        | 'focus-out'
         | 'parent-close'
       >,
       Equals<PopoverOpenChangeDetails['reason'], PopoverOpenChangeReason>,

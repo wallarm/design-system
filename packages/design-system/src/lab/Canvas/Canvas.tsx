@@ -53,13 +53,13 @@ export type CanvasPositionsChangeDetails = ChangeDetails<CanvasPositionsChangeRe
 /** A connection (`drag`, `connect-key`), an unlink press, or Delete / Backspace on a node. */
 export type CanvasEdgesChangeReason = Extract<
   CanvasEdgesReason,
-  'drag' | 'connect-key' | 'delete-key' | 'remove-press'
+  'drag' | 'connect-key' | 'remove-press'
 >;
 export type CanvasEdgesChangeDetails = ChangeDetails<CanvasEdgesChangeReason>;
 /** A press (a node, Space, empty space), Escape, or a lasso lifting. */
 export type CanvasSelectionChangeReason = Extract<
   CanvasSelectionReason,
-  'item-press' | 'escape' | 'lasso'
+  'item-press' | 'escape-key' | 'lasso'
 >;
 export type CanvasSelectionChangeDetails = ChangeDetails<CanvasSelectionChangeReason>;
 /** Every viewport word, `imperative` included: the fit a frame after mounting sends it. */

@@ -2,15 +2,15 @@ import {
   type ChangeDetails,
   createChange,
   createRovingFocus,
-  type DismissReason,
   definePrimitive,
   type Layer,
+  type LayerDismissReason,
   pushLayer,
   slotProps,
   whenExitEnds,
 } from '@wallarm-org/behaviors';
 
-export type SpeedDialOpenReason = 'trigger-press' | 'item-press' | DismissReason;
+export type SpeedDialOpenReason = 'trigger-press' | 'item-press' | LayerDismissReason;
 
 export interface SpeedDialOptions {
   open?: boolean | undefined;
@@ -46,8 +46,7 @@ export const speedDial = definePrimitive({
     });
     const setOpen = (open: boolean, reason: SpeedDialOpenReason, event?: Event) => {
       const done = change('open', open, { reason, event });
-      if (done && !open && reason !== 'outside-press' && reason !== 'focus-outside')
-        trigger?.focus();
+      if (done && !open && reason !== 'outside-press' && reason !== 'focus-out') trigger?.focus();
       return done;
     };
     ctx.onConnect(() =>

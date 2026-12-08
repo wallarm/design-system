@@ -31,7 +31,9 @@ function reducedMotion(view: Window | null = typeof window === 'undefined' ? nul
 const EASE = 'cubic-bezier(0.2, 0, 0, 1)';
 
 /**
- * A floating copy of a dragged item, like dnd-kit's `DragOverlay`. Call `start` when the drag
+ * A floating copy of a dragged item that flies to where it lands, like dnd-kit's `DragOverlay`.
+ * Ours: UI SDK's `bindDragPreview` (which `createReorder`'s `preview` uses) only follows the
+ * pointer; this one also skins the copy, shows the grabbing cursor and animates the drop. Call `start` when the drag
  * starts (before the source turns into its placeholder), `move` with each pointer position, and
  * `drop` when it ends: the copy flies to the target's box, the item where it landed, or back to
  * the source on a cancel, and is removed. The copy is `aria-hidden` and inert, loses its ids and
@@ -182,7 +184,10 @@ function createDragPreview(options: DragPreviewOptions = {}) {
   };
 }
 
-/** @experimental */
-type DragPreview = ReturnType<typeof createDragPreview>;
+/**
+ * What `createDragPreview` returns.
+ * @experimental
+ */
+type FlyingDragPreview = ReturnType<typeof createDragPreview>;
 
-export { createDragPreview, type DragPreview, type DragPreviewOptions, reducedMotion };
+export { createDragPreview, type DragPreviewOptions, type FlyingDragPreview, reducedMotion };

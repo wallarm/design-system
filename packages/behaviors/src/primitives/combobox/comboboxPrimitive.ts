@@ -24,7 +24,7 @@ import { announce } from '../../behaviors/announce';
 import type { AsyncOptionsStatus } from '../../behaviors/asyncOptions';
 import { afterReset, watchFieldsets } from '../../behaviors/form';
 import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
-import { type DismissReason, pushLayer } from '../../behaviors/layers';
+import { type LayerDismissReason, pushLayer } from '../../behaviors/layers';
 import { autoPosition } from '../../behaviors/position';
 import type { SearchFilter } from '../../collections/autocompleteCore';
 import { composingInput, endComposition } from '../../collections/composition';
@@ -1166,7 +1166,8 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
               [...bound.entries()].flatMap(([slot, set]) =>
                 controlSlots.includes(slot) ? [...set] : [],
               ),
-            onDismiss: (reason: DismissReason, event?: Event) => hide(DISMISS[reason], event),
+            onDismiss: (reason: LayerDismissReason, event?: Event) =>
+              hide(dismissed(reason), event),
           });
           const unloading = listControl.loadMore.bind(el);
           // Items bind in the same commit as the content. A microtask later, an
@@ -1196,13 +1197,9 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
   };
 }
 
-// Our layers' dismissals, by upstream's reasons.
-const DISMISS: Record<DismissReason, ComboboxOpenChangeReason> = {
-  escape: 'escape-key',
-  'outside-press': 'outside-press',
-  'focus-outside': 'focus-out',
-  'parent-close': 'imperative',
-};
+// Our layers' dismissals as upstream's reasons: only a parent's close has none of its own.
+const dismissed = (reason: LayerDismissReason) =>
+  reason === 'parent-close' ? 'imperative' : reason;
 
 /**
  * The api with the listbox engine and the slots' helpers (R351).

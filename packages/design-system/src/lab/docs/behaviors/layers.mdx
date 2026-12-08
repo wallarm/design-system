@@ -120,13 +120,13 @@ The example at the top of this page is this primitive twice, one `Flyout.Root` i
 
 ### Why the reason
 
-`onDismiss` gets a `DismissReason`. A layer only hears dismissals, never a choice made inside it:
+`onDismiss` gets a `LayerDismissReason`. A layer only hears dismissals, never a choice made inside it:
 
 <KeyTable
   rows={[
-    ['`escape`', 'Someone pressed Escape, and this is the top layer that takes it.'],
+    ['`escape-key`', 'Someone pressed Escape, and this is the top layer that takes it.'],
     ['`outside-press`', 'Someone pressed outside this layer and every layer it contains.'],
-    ['`focus-outside`', 'Focus moved outside the layer. The event is the `focusin`.'],
+    ['`focus-out`', 'Focus moved outside the layer. The event is the `focusin`.'],
     ['`parent-close`', 'Its logical parent was removed. There is no event.'],
   ]}
 />

@@ -8,7 +8,7 @@ export interface CalendarApplyButtonProps extends Omit<ButtonProps, 'ref' | 'as'
 }
 
 /**
- * Calls `onClick`, then closes the popover with `action-press`, focus back on the trigger
+ * Calls `onClick`, then closes the popover with `action`, focus back on the trigger
  * (OB-C14: Ark left it on the unmounted button). Inline (no `CalendarContent`) it only calls `onClick`.
  */
 export const CalendarApplyButton: FC<CalendarApplyButtonProps> = ({
@@ -24,7 +24,7 @@ export const CalendarApplyButton: FC<CalendarApplyButtonProps> = ({
   const testId = useTestId('apply', testIdProp);
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     onClick?.(event);
-    close('action-press');
+    close('action');
   };
 
   return (

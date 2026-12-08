@@ -110,7 +110,7 @@ describe('Props', () => {
         SwitchProps['onCheckedChange'],
         ((checked: boolean, details: SwitchCheckedChangeDetails) => void) | undefined
       >,
-      Equals<SwitchCheckedChangeReason, 'press' | 'reset'>,
+      Equals<SwitchCheckedChangeReason, 'press' | 'reset' | 'imperative'>,
       Equals<SwitchCheckedChangeDetails['reason'], SwitchCheckedChangeReason>,
       Equals<SwitchProps['value'], string | undefined>,
       Equals<SwitchProps['name'], string | undefined>,

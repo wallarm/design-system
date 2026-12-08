@@ -17,6 +17,7 @@ A behavior is one job a component does — one tab stop with arrow keys, a selec
 | One tab stop over rows and columns of cells | `createGridFocus(ctx, { key, rows, cols })` | cell `bind`, `on.keydown`, `attrs` (`tabIndex`) |
 | A rectangle of cells, as in a spreadsheet | `createCellRange(ctx, { key, grid, rows, cols })` | the same three, plus `on.pointerdown` (`cellAttrs` in `attrs`) |
 | Following a growing log to its end | `createStickToBottom(options)` | `connect(el)` in the scroller's `bind` |
+| Drag and drop | `createReorder`, `createTreeReorder`, `createTransfer` | item `bind`, `on.keydown`, `on.pointerdown` |
 
 The [behavior pages](../behaviors/) list every option.
 
@@ -30,7 +31,7 @@ import {
   createChange,
   createRovingFocus,
   createSelection,
-  type DismissReason,
+  type LayerDismissReason,
   definePrimitive,
   type Layer,
   pushLayer,
@@ -38,7 +39,7 @@ import {
   whenExitEnds,
 } from '@wallarm-org/behaviors';
 
-export type TagPickerOpenReason = 'trigger-press' | DismissReason;
+export type TagPickerOpenReason = 'trigger-press' | LayerDismissReason;
 
 export interface TagPickerOptions {
   value?: string[];

@@ -536,16 +536,12 @@ describe('Props', () => {
       Equals<
         DropdownMenuOpenChangeReason,
         | 'trigger-press'
-        | 'trigger-key'
-        | 'context-menu'
         | 'item-press'
-        | 'escape'
+        | 'escape-key'
         | 'outside-press'
-        | 'focus-outside'
+        | 'focus-out'
         | 'trigger-hover'
-        | 'pointer-leave'
         | 'submenu-switch'
-        | 'arrow-left'
         | 'parent-close'
       >,
       Equals<
@@ -554,7 +550,7 @@ describe('Props', () => {
       >,
       Equals<DropdownMenuHighlightChangeDetails, ChangeDetails<DropdownMenuHighlightChangeReason>>,
       // Every word a highlight( sender in menuPrimitive passes (R221).
-      Equals<DropdownMenuHighlightChangeReason, 'pointer' | 'keyboard' | 'typeahead' | 'close'>,
+      Equals<DropdownMenuHighlightChangeReason, 'item-hover' | 'list-navigation' | 'close'>,
       Equals<DropdownMenuProps['positioning'], PositionOptions | undefined>,
       Equals<DropdownMenuProps['highlightedValue'], string | null | undefined>,
       Equals<DropdownMenuProps['defaultHighlightedValue'], string | null | undefined>,
@@ -708,7 +704,7 @@ describe('dropdown-menu-api', () => {
     await userEvent.hover(screen.getByTestId('item-a'));
     expect(onHighlightChange).toHaveBeenCalledWith(
       'a',
-      expect.objectContaining({ reason: 'pointer' }),
+      expect.objectContaining({ reason: 'item-hover' }),
     );
     expect(screen.getByTestId('item-a')).not.toHaveAttribute('data-highlighted');
     expect(screen.getByTestId('item-b')).not.toHaveAttribute('data-highlighted');
@@ -1093,7 +1089,7 @@ describe('Behavior', () => {
     await frame();
     expect(onHighlightChange).toHaveBeenCalledWith(
       'a',
-      expect.objectContaining({ reason: 'keyboard' }),
+      expect.objectContaining({ reason: 'list-navigation' }),
     );
   });
 
@@ -1113,7 +1109,7 @@ describe('Behavior', () => {
     await userEvent.hover(screen.getByTestId('item-a'));
     expect(onHighlightChange).toHaveBeenLastCalledWith(
       'a',
-      expect.objectContaining({ reason: 'pointer' }),
+      expect.objectContaining({ reason: 'item-hover' }),
     );
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).toBe(null);

@@ -17,7 +17,7 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 
 /** @stable */
-export type ListboxReason = Exclude<SelectionReason, 'list-navigation'>;
+export type ListboxReason = SelectionReason;
 
 /**
  * An option as data, for a list whose options mount late (a virtualized window). `label` is what
