@@ -1586,16 +1586,9 @@ const PARITY = {
   // DS content has no data-slot (Ark's `dialog-content`); the lab's is `drawer-content`.
   aliases: { 'drawer-content': 'dialog-content' },
   ignoreSlots: ['drawer-footer-controls', 'tabs', 'tabs-list', 'tabs-trigger', 'tabs-content'],
-  // The kernel drawer slides the content (its `translate`), not DS's 25 % slide classes.
-  classAliases: {
-    ...area.classAliases,
-    ...borderAliases,
-    'slide-in-from-right-[25%]': '',
-    'slide-out-to-right-[25%]': '',
-  },
+  classAliases: { ...area.classAliases, ...borderAliases },
   labOnlyClasses: {
     ...area.labOnlyClasses,
-    'dialog-content': 'data-[state=closed]:fill-mode-forwards',
     'drawer-scroll-area-content': 'min-w-fit',
   },
 };

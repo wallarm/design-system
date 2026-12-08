@@ -74,6 +74,14 @@ export interface DrawerOptions extends Omit<DialogOptions, 'onOpenChange'> {
   snapPoint?: SnapPoint | null;
   /** The snap point it opens at, uncontrolled, each time. Default: the first of `snapPoints`. */
   defaultSnapPoint?: SnapPoint;
+  /**
+   * Who moves it in and out. `sheet` slides it from its edge, follows a drag and rests on snap
+   * points. `css` leaves it to the page's CSS, as a dialog does: nothing writes its `translate` or
+   * the backdrop's opacity, it can't be dragged, and it unmounts once its `data-state="closed"`
+   * animations end. The handle and snap points need `sheet`. Read when the content mounts.
+   * @defaultValue "sheet"
+   */
+  motion?: 'sheet' | 'css';
   /** Called before it moves to another snap point; `details.cancel()` springs it back. */
   onSnapPointChange?: (point: SnapPoint, details: ChangeDetails<DrawerSnapPointReason>) => void;
   /** Its size along its axis (the width of a side drawer), px or a CSS length, controlled. */
@@ -218,6 +226,7 @@ export const drawer = definePrimitive({
   options: {
     ...dialog.config.options,
     side: 'string',
+    motion: 'string',
     snapPoints: 'value',
     snapPoint: 'value',
     defaultSnapPoint: 'value',
@@ -358,7 +367,14 @@ export const drawer = definePrimitive({
         const rtl = getComputedStyle(el).direction === 'rtl';
         store.set({ rtl, side: physicalSide(options().side ?? 'bottom', rtl) });
         const unbind = base.bindContent(el, parent);
+        const unbindContent = () => {
+          unbind();
+          if (content === el) content = null;
+        };
         sheet?.destroy();
+        sheet = undefined;
+        // CSS moves it: no sheet; the dialog's presence waits for the exit animations.
+        if (options().motion === 'css') return unbindContent;
         const own: Sheet = attachSheet(el, {
           side: () => store.get().side,
           snapPoints: () => options().snapPoints ?? ['content'],
@@ -398,8 +414,7 @@ export const drawer = definePrimitive({
           offIndex();
           own.destroy();
           if (sheet === own) sheet = undefined;
-          unbind();
-          if (content === el) content = null;
+          unbindContent();
         };
       },
       pressResize(handle, event) {
