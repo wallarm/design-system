@@ -1,0 +1,165 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as TabsStories from './Tabs.stories';
+
+<Meta of={TabsStories} />
+
+# Tabs
+
+Switch between related panels, with one tab selected at a time.
+
+Use Tabs when a few views share the same space, like the sections of a settings page. Each tab shows the panel with the same `value`. The parts bring the keys, focus and ARIA; the DS recipes bring the look.
+
+<Example of={TabsStories.Basic} />
+
+## Import
+
+```ts
+import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '@wallarm-org/behaviors/react';
+import { cn, focusRingClasses, tabsListRecipe, tabsTriggerRecipe } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+TabsRoot
+├── TabsList
+│   ├── TabsTrigger
+│   └── TabsTrigger
+├── TabsContent
+└── TabsContent
+```
+
+Give each `TabsTrigger` and its `TabsContent` the same `value`. Give `TabsList` a name with `aria-label`. Set `defaultValue` to choose the first tab; without one, no tab is selected and no panel shows.
+
+## Usage
+
+```tsx
+import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '@wallarm-org/behaviors/react';
+import { cn, focusRingClasses, tabsListRecipe, tabsTriggerRecipe } from '@wallarm-org/design-system/recipes';
+
+const list = tabsListRecipe({ size: 'medium' });
+const tab = cn(
+  tabsTriggerRecipe({ size: 'medium' }),
+  'after:absolute after:inset-x-0 after:-bottom-8 after:h-2 data-selected:after:bg-border-strong-brand',
+);
+const panel = cn(focusRingClasses, 'py-12');
+
+export const Sections = () => (
+  <TabsRoot defaultValue='overview' data-testid='sections'>
+    <TabsList aria-label='Sections' className={list}>
+      <TabsTrigger value='overview' className={tab}>Overview</TabsTrigger>
+      <TabsTrigger value='settings' className={tab}>Settings</TabsTrigger>
+    </TabsList>
+    <TabsContent value='overview' className={panel}>Overview panel</TabsContent>
+    <TabsContent value='settings' className={panel}>Settings panel</TabsContent>
+  </TabsRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `sections--list`, `sections--trigger`, `sections--content`.
+
+## Styling
+
+The parts render no styles. Put the DS recipes on them:
+
+- `tabsListRecipe({ size })` on `TabsList`: the row and its bottom border.
+- `tabsTriggerRecipe({ size })` on `TabsTrigger`: type, hover, focus ring, selected text and disabled look. It reads `data-selected` and the native `disabled` that the trigger writes.
+- `focusRingClasses` on `TabsContent`. A panel takes focus, so it needs a visible ring.
+
+The DS underline is a measured indicator, and this primitive has no indicator part. Draw the selected tab's line as its `::after` instead, with `data-selected:after:bg-border-strong-brand`, as the examples do. Pass the same `size` to the list and the triggers.
+
+Every part writes `data-orientation`. Panels write `data-state="open"` or `"closed"`. The [Parts](#tabs-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `pe-*` and `-end-*`.
+
+## Build your own
+
+The parts are `createParts(tabs, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { tabs } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Segments,
+  List: SegmentList,
+  Trigger: Segment,
+  Content: SegmentPanel,
+} = createParts(tabs, {
+  root: 'div',
+  list: 'div',
+  trigger: { as: 'button', slot: 'segment' },
+  content: 'div',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `segment`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Vertical
+
+Set `orientation='vertical'` to use Up and Down Arrow. Lay the list out as a column beside the panels, with the border and the line on its end side.
+
+<Example of={TabsStories.Vertical} />
+
+## Manual activation
+
+Set `activationMode='manual'` when showing a panel is slow, like a view that loads data. The arrows only move focus; Enter or Space selects.
+
+<Example of={TabsStories.ManualActivation} />
+
+## Disabled tab
+
+Add `disabled` to a `TabsTrigger`. It renders a native `disabled` button, so it can't take focus: the arrows skip it and a click does nothing. A selected tab stays the tab stop even when disabled.
+
+<Example of={TabsStories.DisabledTab} />
+
+## Controlled
+
+Pass `value` and `onValueChange(value, details)` to own the selected tab. `onValueChange` runs before the change and never on mount. If you don't store the new value, the selection stays.
+
+<Example of={TabsStories.Controlled} />
+
+## Nothing selected
+
+`defaultValue={null}` or `value={null}` selects no tab. The first enabled tab then takes Tab, and the arrows select as usual.
+
+<Example of={TabsStories.NothingSelected} />
+
+## Cancel a change
+
+Call `details.cancel()` in `onValueChange` to keep the current tab, like while a form has unsaved changes. It works for clicks, keys, find in page and agents.
+
+<Example of={TabsStories.VetoChange} />
+
+## Find in page
+
+Set `findable` to keep closed panels searchable with the browser's find. A match selects its tab with the reason `find-in-page`, unless the tab is disabled or `onValueChange` cancels it. Put padding inside the panel: a closed findable panel keeps its box.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves into the list, to the selected tab (the first enabled tab when none is selected). The next Tab moves to the panel.'],
+    ['Right Arrow / Left Arrow', 'In a horizontal list: the next or previous enabled tab. Swapped in right-to-left pages.'],
+    ['Down Arrow / Up Arrow', 'In a vertical list: the next or previous enabled tab.'],
+    ['Home / End', 'The first or the last enabled tab.'],
+    ['Enter / Space', 'Selects the focused tab. Needed with `activationMode=\'manual\'`; otherwise the arrows already select.'],
+  ]}
+/>
+
+The arrows wrap at the ends. Set `loop={false}` to stop there.
+
+## Accessibility
+
+Tabs follow the [WAI-ARIA tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/). `TabsList` is a `tablist` with `aria-orientation`. Each `TabsTrigger` is a `tab` with `aria-selected` and `aria-controls` pointing at its panel. Each `TabsContent` is a `tabpanel` labelled by its tab. Ids are generated; set them through the root's `ids` prop, never an `id` on a part.
+
+Name the list with `aria-label` or `aria-labelledby`. A tab with only an icon needs its own `aria-label`.
+
+## Agent
+
+<PrimitiveAgent name='tabs' />
+
+An agent selects a tab by its visible text with `setValue`. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `item-press`, so `details.cancel()` refuses it too, and the agent is told the change did not take.
+
+## API reference
+
+<PrimitiveApi name='tabs' />

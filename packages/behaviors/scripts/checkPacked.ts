@@ -54,8 +54,8 @@ for (const name of PEERS) {
   symlinkSync(path.join(ROOT, 'node_modules', name), link);
 }
 
-// `layer.css` has no declarations and Node can't import it: the manifest checks it.
-const keys = Object.keys(pkg.exports).filter(key => !key.endsWith('.css'));
+// `layer.css` and the metadata JSON have no declarations to check: the manifest checks them.
+const keys = Object.keys(pkg.exports).filter(key => !/\.(css|json)$/.test(key));
 writeFileSync(path.join(app, 'package.json'), '{"type":"module"}\n');
 writeFileSync(
   path.join(app, 'index.ts'),

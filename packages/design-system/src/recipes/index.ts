@@ -49,7 +49,7 @@ import {
   sliderTrackClassNames,
 } from '../components/Slider/classes';
 import { tableContainerVariants } from '../components/Table/classes';
-import { tabsTriggerVariants } from '../components/Tabs/classes';
+import { tabsListVariants, tabsTriggerVariants } from '../components/Tabs/classes';
 import { tagVariants } from '../components/Tag/classes';
 import { textareaHeightVariants, textareaPaddingVariants } from '../components/Textarea/classes';
 import { tooltipContentVariants } from '../components/Tooltip/classes';
@@ -133,6 +133,8 @@ export const tagRecipe = tagVariants;
 export const badgeRecipe = badgeVariants;
 /** Card container. @experimental */
 export const cardRecipe = cardVariants;
+/** Row of tabs over a bottom border. @experimental */
+export const tabsListRecipe = tabsListVariants;
 /** One tab in a tab list. @experimental */
 export const tabsTriggerRecipe = tabsTriggerVariants;
 /** Segmented control track. @experimental */

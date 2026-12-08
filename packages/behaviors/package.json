@@ -35,7 +35,8 @@
     "./layer.css": {
       "development": "./src/layer.css",
       "default": "./dist/layer.css"
-    }
+    },
+    "./metadata/behaviors.json": "./dist/metadata/behaviors.json"
   },
   "sideEffects": [
     "*.css"

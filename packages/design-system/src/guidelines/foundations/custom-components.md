@@ -16,7 +16,7 @@ Recipes are the DS look as class strings: no Ark, no Zag, no markup.
 Setup:
 
 - The app stylesheet imports `tailwindcss`, `tw-animate-css` and `@wallarm-org/design-system/theme`, in that order. Import `@wallarm-org/behaviors/layer.css` before them.
-- The theme scans the DS dist with `@source`, so recipe classes are generated. Your own classes need your files scanned.
+- The theme scans the DS dist with `@source`, so recipe classes are generated. Your classes need your files scanned.
 - A library package ships its own `styles.css` with `@source "./"`, and the app imports it.
 - A Module Federation remote takes its classes from the host's stylesheet. A class the host never saw needs `@source inline(...)` in the host.
 - **Never** build a class name from parts (`` `h-${size}` ``). Tailwind only finds literal strings.
@@ -37,7 +37,7 @@ Recipes by role, from `@wallarm-org/design-system/recipes`. Colors, radius, spac
 | Slider or seek bar | `sliderTrackClasses`, `sliderRangeClasses`, `sliderThumbClasses` on the `role="slider"` thumb, plus positioning; `data-disabled:opacity-50` on the root | a `bg-bg-primary` rail |
 | Check box | `checkboxClasses` (by `data-state`) around `Check` or `Minus` | your own fill |
 | Scrollbar | `scrollbarRecipe`, `scrollbarThumbRecipe` | browser styling |
-| Tabs, segments, tree rows | `tabsTriggerRecipe`, `segmentedControlRecipe`, `segmentedControlItemClasses`, `segmentedControlIndicatorClasses`, `treeRowRecipe` | menu rows |
+| Tabs, segments, tree rows | `tabsListRecipe`, `tabsTriggerRecipe`, `segmentedControlRecipe`, `segmentedControlItemClasses`, `segmentedControlIndicatorClasses`, `treeRowRecipe` | menu rows |
 | Small pieces | `separatorRecipe`, `kbdRecipe`, `skeletonRecipe`, `tagRecipe`, `badgeRecipe`, `cardRecipe` | copies |
 | Focus ring | `focusRingClasses` | `focus:ring-*` |
 | Icon | `@wallarm-org/design-system/icons` with a `text-icon-*` color; a text character when DS lacks it | an inline SVG or an icon library |
