@@ -13,7 +13,7 @@ Wiring includes what a person does with the keyboard: press Space on every switc
 | --- | --- |
 | An interface from DS components | Testing Library for what you wired (names, values, callbacks, what submits). DS components are tested already: don't run `checkPattern` on them. |
 | A component on a behaviors primitive | Testing Library for what the spec decided, then `checkComponent`, then the [agent test](agent-ready.md#prove-it-with-a-test). |
-| A primitive of your own | `mount` with `keys`, `typeText`, `click`, `hover` and `drag`; then `checkPattern`, `checkServer` and `checkDirection`. |
+| A primitive of your own | `mount` with `keys`, `type`, `click`, `hover` and `drag`; then `checkPattern`, `checkServer` and `checkDirection`. |
 | Anything with popups, layout or focus moving between fields | Also a real browser. |
 
 ## Check a component
@@ -93,7 +93,7 @@ it('arrows move and select', async () => {
   try {
     await view.keys('Tab', 'ArrowRight');
     expect(view.state.value).toBe(2);
-    expect(view.changes.at(-1)).toMatchObject({ details: { source: 'keyboard' } });
+    expect(view.changes.at(-1)).toMatchObject({ source: 'keyboard' });
   } finally {
     view.unmount();
   }
@@ -105,9 +105,9 @@ it('renders on the server and works in both directions', async () => {
 });
 ```
 
-- In `mount`'s markup, tags named after slots become parts and their attributes become part props. `view.part('star', '2')` finds one by slot and key. It returns `HTMLElement | null`, so read it with `?.`. `view.click`, `hover` and `drag` take the part's name instead: `view.click('star:2')`. The kit's `click`, `hover` and `drag` act at the middle of the element's box (`mount` gives parts boxes): stub `getBoundingClientRect` for an exact point. `hover` leaves the element the last `hover` rested on, as a browser does; `hover(document.body)` moves the pointer off.
-- Focus a field before `typeText`. `keys` takes `Tab`, `Shift+Tab`, `Space` and combinations.
-- `view.announced` holds what screen readers heard. Call `await settle()` (imported from the same entry) before reading delayed work. Always `unmount`.
+- In `mount`'s markup, tags named after slots become parts and their attributes become part props. `view.root` is the first element; `view.part('star', '2')` finds another by slot and key. It returns `HTMLElement | undefined`, so read it with `?.`. `view.click`, `hover` and `drag` take an element or the part's name: `view.click('star:2')`. `view.drag(target, { to: 'star:4' })` drags onto another part, `{ by: { x, y } }` by a distance. The kit's `click`, `hover` and `drag` act at the middle of the element's box (`mount` gives parts boxes): stub `getBoundingClientRect` for an exact point. `hover` leaves the element the last `hover` rested on, as a browser does; `hover(document.body)` moves the pointer off.
+- Focus a field before `view.type('…')`. `keys` takes `Tab`, `Shift+Tab`, `Space` and combinations.
+- `view.announced` holds what screen readers heard. Call `await view.settle()` before reading delayed work. `view.changes` holds every step as `observe` reports it (`key`, `value`, `previous`, `reason`, `source`); `view.settled` one change per interaction a commit settles. Always `unmount`.
 - `view.rerender({ disabled: false })` is a parent's next render. Test each option a parent may change later, disabled to enabled above all: Tab and the arrows must work after it.
 - `checkPattern(element, pattern)` checks roles, names, states, id references and the pattern's keys, and throws one error listing every problem. Open a menu or dialog before checking it, and give a menu safe items: its check presses Enter on one. A trigger finds its popup through `aria-controls`; with none (a context menu's area, a thumbnail that opens a viewer), check the open popup itself: `checkPattern(screen.getByRole('menu'), 'menu')`.
 

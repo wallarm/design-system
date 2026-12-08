@@ -319,7 +319,7 @@ describe('autocomplete composition', () => {
     input.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }),
     );
-    expect(view.changes.filter(change => change.details.reason === 'item-press')).toEqual([]);
+    expect(view.changes.filter(change => change.reason === 'item-press')).toEqual([]);
     expect(view.state.open).toBe(true);
     compose(input, '東京');
     endCompose(input, '東京');
@@ -353,7 +353,7 @@ describe('autocomplete trigger', () => {
     expect(expanded).toEqual([true, false, true]);
     expect(document.activeElement).toBe(view.part('input'));
     expect(
-      view.changes.filter(change => change.key === 'open').map(change => change.details.reason),
+      view.changes.filter(change => change.key === 'open').map(change => change.reason),
     ).toEqual(['trigger-press', 'trigger-press', 'trigger-press']);
     view.unmount();
   });

@@ -170,7 +170,7 @@ describe('createDragPreview', () => {
     });
     const view = mount(rows, {}, '<row value="a">A</row><row value="b">B</row>');
     try {
-      await view.drag('row:a', { x: 160, y: 80 });
+      await view.drag('row:a', { by: { x: 60, y: 60 } });
       expect(seen.length).toBeGreaterThan(0);
       expect(seen.at(-1)).toMatch(/^translate3d\(/);
       // The drop waited a frame for the render, then removed the copy (jsdom doesn't animate).

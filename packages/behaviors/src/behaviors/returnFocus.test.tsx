@@ -32,7 +32,7 @@ interface Kit {
 interface View extends Kit {
   api: { setOpen(open: boolean): boolean };
   state: { open: boolean };
-  part(slot: string): HTMLElement | null;
+  part(slot: string): HTMLElement | undefined;
   rerender(options: Options): void;
   unmount(): void;
 }

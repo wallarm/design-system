@@ -122,8 +122,7 @@ describe('the slide', () => {
       {},
       '<root><option value="light">Light</option><option value="dark">Dark</option><option value="dim">Dim</option></root>',
     );
-  const previews = () =>
-    view.changes.map(({ key, value, details }) => [key, value, details.reason]);
+  const previews = () => view.changes.map(({ key, value, reason }) => [key, value, reason]);
 
   beforeEach(() => {
     view = setup();
@@ -136,20 +135,20 @@ describe('the slide', () => {
   });
 
   test('each option the pointer slides over previews, and letting go on one chooses it', async () => {
-    await view.drag('option:light', { x: 100, y: 100 });
+    await view.drag('option:light', { to: 'option:dim' });
     expect(view.state).toEqual({ value: 'dim', preview: null });
     expect(previews()).toEqual([
       ['preview', 'dim', 'item-hover'],
       ['value', 'dim', 'item-press'],
       ['preview', null, 'item-press'],
     ]);
-    expect(view.changes.map(change => change.details.source)).toEqual(['mouse', 'mouse', 'mouse']);
+    expect(view.changes.map(change => change.source)).toEqual(['mouse', 'mouse', 'mouse']);
     expect(view.api.preview.dragging()).toBe(false);
   });
 
   test('letting go off the options clears the preview and warns about nothing', async () => {
     const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
-    await view.drag('option:dark', { x: 100, y: 400 });
+    await view.drag('option:dark', { by: { x: 0, y: 340 } });
     expect(view.state).toEqual({ value: 'light', preview: null });
     expect(previews()).toEqual([
       ['preview', 'dark', 'item-hover'],

@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // The testing kit, driving real primitives the way its docs show: from markup,
 // with a person's keys and pointer. From upstream's testing-kit (its mount and
 // input cases; checkServer/checkDirection are Task 6), testing-settle,
@@ -26,6 +26,7 @@ import { slider } from '../primitives/slider/sliderPrimitive';
 import { tabs } from '../primitives/tabs/tabsPrimitive';
 import { nativeKey, settle } from './input';
 import { type Mounted, mount } from './mount';
+import { partAttrs, partPresent, partState } from './parts';
 
 const mounts: { unmount: () => void }[] = [];
 afterEach(() => {
@@ -139,7 +140,8 @@ describe('mount and input', () => {
     expect(view.changes.at(-1)).toMatchObject({
       key: 'value',
       value: 'b',
-      details: { reason: 'list-navigation', source: 'keyboard' },
+      reason: 'list-navigation',
+      source: 'keyboard',
     });
     expect(view.part('content', 'b')?.hidden).toBe(false);
     expect(view.part('content', 'a')?.hidden).toBe(true);
@@ -157,7 +159,7 @@ describe('mount and input', () => {
     expect(view.changes.at(-1)).toMatchObject({
       key: 'value',
       value: 'b',
-      details: { source: 'mouse' },
+      source: 'mouse',
     });
   });
 
@@ -172,7 +174,7 @@ describe('mount and input', () => {
     await view.keys('Tab', 'Enter');
     expect(view.state.open).toBe(true);
     expect(view.changes.find(change => change.key === 'open')).toMatchObject({
-      details: { source: 'keyboard' },
+      source: 'keyboard',
     });
   });
 
@@ -206,7 +208,7 @@ describe('mount and input', () => {
       },
     });
     const view = kept(mount(handle, {}, '<root>Drag me</root>'));
-    await view.drag('root', { x: 120, y: 20 });
+    await view.drag('root', { by: { x: 20, y: 0 } });
     expect(seen[0]).toBe('pointerdown 100');
     expect(seen.at(-1)).toBe('pointerup 120');
     expect(seen.filter(type => type.startsWith('pointermove')).length).toBeGreaterThanOrEqual(2);
@@ -223,7 +225,7 @@ describe('mount and input', () => {
     view.part('input')?.focus();
     await view.keys('Space');
     expect(view.state.checked).toBe(true);
-    expect(view.changes.at(-1)?.details.source).toBe('keyboard');
+    expect(view.changes.at(-1)?.source).toBe('keyboard');
   });
 
   it('nativeKey moves a native radio group and steps a range input', () => {
@@ -250,7 +252,7 @@ describe('mount and input', () => {
     );
     await view.keys('Tab', 'ArrowDown');
     expect(view.state.value).toBe('right');
-    expect(view.changes.at(-1)?.details.source).toBe('keyboard');
+    expect(view.changes.at(-1)?.source).toBe('keyboard');
   });
 
   const failing = (where: 'state' | 'attrs' | 'bind') =>
@@ -484,13 +486,13 @@ describe('mount and the agent', () => {
     );
     await m.keys('Tab', 'ArrowRight');
     expect(m.state.value).toBe('b');
-    expect(m.changes[0]?.details.source).toBe('keyboard');
+    expect(m.changes[0]?.source).toBe('keyboard');
   });
 
   it('asAgent reports the agent source', async () => {
     const m = kept(mount(tabs, { defaultValue: 'a' }, markup));
     await m.asAgent(() => m.api.selection.set(['b']));
-    expect(m.changes.at(-1)?.details.source).toBe('agent');
+    expect(m.changes.at(-1)?.source).toBe('agent');
     expect(m.state.value).toBe('b');
   });
 
@@ -508,7 +510,7 @@ describe('mount and the agent', () => {
       document.removeEventListener(AGENT_ACTION_EVENT, listener);
     }
     expect(m.state.value).toBe('b');
-    expect(m.changes.at(-1)?.details.source).toBe('agent');
+    expect(m.changes.at(-1)?.source).toBe('agent');
     expect(heard).toHaveLength(1);
   });
 
@@ -539,5 +541,95 @@ describe('mount and the agent', () => {
       expect(named.length).toBeGreaterThan(0);
       expect(named.filter(name => !(name in m))).toEqual([]);
     }
+  });
+});
+
+// From upstream's testing kit at c0159a7b: `root`, `settle`, `settled`, `drag({ to })` and the
+// part readers (docs' `Reading Parts`). Ours: the readers take the instance and the slot.
+describe('root, settle, settled, drag and the part readers', () => {
+  it('root is the first element of the markup', () => {
+    const view = kept(
+      mount(
+        tabs,
+        { defaultValue: 'a' },
+        '<root><list><trigger value="a">A</trigger></list></root>',
+      ),
+    );
+    expect(view.root).toBe(view.container.firstElementChild);
+    expect(view.root.getAttribute('data-slot')).toBe('tabs');
+  });
+
+  it('settle waits for a frame scheduled after an event', async () => {
+    const view = kept(mount(tabs, {}, '<root></root>'));
+    let ran = false;
+    requestAnimationFrame(() => {
+      ran = true;
+    });
+    await view.settle();
+    expect(ran).toBe(true);
+  });
+
+  it('settled holds one change per interaction a commit settles, changes every step', async () => {
+    const view = kept(
+      mount(
+        slider,
+        { defaultValue: [40] },
+        '<root><control><track><range></range></track><thumb index="0"><hidden-input index="0" aria-label="Volume"></hidden-input></thumb></control></root>',
+      ),
+    );
+    view.part('thumb')?.focus();
+    await view.keys('ArrowRight');
+    expect(view.changes.at(-1)).toMatchObject({ key: 'value', source: 'keyboard' });
+    expect(view.settled.at(-1)).toMatchObject({ key: 'value', source: 'keyboard' });
+    expect(view.settled.length).toBeLessThanOrEqual(view.changes.length);
+  });
+
+  it('drag moves onto another part', async () => {
+    const seen: string[] = [];
+    const record = (event: PointerEvent) => {
+      seen.push(`${event.type} ${event.clientY}`);
+    };
+    const handle = definePrimitive({
+      name: 'handle',
+      state: () => ({}),
+      api: () => ({}),
+      slots: { root: {}, item: { on: { pointerdown: record, pointerup: record } } },
+    });
+    const view = kept(
+      mount(handle, {}, '<root><item value="a">A</item><item value="b">B</item></root>'),
+    );
+    await view.drag('item:a', { to: 'item:b' });
+    expect(seen).toEqual(['pointerdown 20', 'pointerup 60']);
+    await view.drag(view.part('item', 'b') as HTMLElement, {
+      to: view.part('item', 'a') as HTMLElement,
+    });
+    expect(seen.at(-1)).toBe('pointerup 20');
+  });
+
+  it('reads a part without a DOM', () => {
+    const readMore = definePrimitive({
+      name: 'read-more',
+      state: () => ({ open: false }),
+      api: ctx => ({ toggle: () => ctx.store.set({ open: !ctx.store.get().open }) }),
+      slots: {
+        root: {},
+        trigger: {
+          attrs: (state: { open: boolean }) => ({ 'aria-expanded': String(state.open) }),
+          state: (state: { open: boolean }) => ({ open: state.open }),
+        },
+        panel: { present: (state: { open: boolean }) => state.open },
+      },
+    });
+    const instance = readMore.create({}, 'more');
+    expect(partPresent(instance, 'panel')).toBe(false);
+    instance.api.toggle();
+    expect(partAttrs(instance, 'trigger')).toMatchObject({
+      'data-slot': 'read-more-trigger',
+      'aria-expanded': 'true',
+    });
+    expect(partState(instance, 'trigger')).toEqual({ open: true });
+    expect(partState(instance, 'root')).toEqual({});
+    expect(partPresent(instance, 'panel')).toBe(true);
+    expect(() => partAttrs(instance, 'nope')).toThrow('read-more has no nope slot.');
   });
 });
