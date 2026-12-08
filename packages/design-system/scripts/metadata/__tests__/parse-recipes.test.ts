@@ -29,6 +29,22 @@ describe('parseRecipes', () => {
   it('lists every runtime export, not the VariantProps type', () => {
     expect(recipes.every(r => r.role.length > 0)).toBe(true);
     expect(byName('VariantProps')).toBeUndefined();
-    expect(recipes.length).toBe(110);
+    expect(recipes.length).toBe(118);
+  });
+
+  it('reads the variants of a composed part recipe and of a local cva', () => {
+    expect(byName('buttonPartRecipe')).toMatchObject({
+      kind: 'recipe',
+      source: 'src/components/Button/classes.ts',
+    });
+    expect(byName('buttonPartRecipe')?.variants.color).toEqual([
+      'brand',
+      'neutral',
+      'neutral-alt',
+      'destructive',
+    ]);
+    expect(byName('toggleButtonRecipe')?.variants.active).toEqual(['true', 'false']);
+    expect(byName('toggleButtonRecipe')?.source).toBe('src/recipes/index.ts');
+    expect(byName('toggleButtonPartRecipe')?.variants.active).toEqual(['true', 'false']);
   });
 });

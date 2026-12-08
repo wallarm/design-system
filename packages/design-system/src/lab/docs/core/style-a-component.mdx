@@ -112,7 +112,7 @@ Use the recipe named for the role of your part, even when another one looks clos
 
 - **Floating panels.** `surfaceClasses` for a popover or hover card. `tooltipRecipe` for a tooltip bubble.
 - **Menus and lists.** `menuPanelClasses` for the panel of a menu, select or combobox. `menuItemRecipe` for a row (`variant`: `default`, `brand`, `destructive`). `menuItemIndicatorClasses` for the check slot in a row, and `menuGroupLabelRecipe` for a group heading. `listPanelClasses` frames a list that is always in the page; add the padding and scroll after it.
-- **Pressable controls.** `buttonBaseRecipe` for size, padding, focus ring and disabled look, then `buttonRecipe` for the colors (`variant`, `color`). Always both.
+- **Pressable controls.** `buttonBaseRecipe` for size, padding, focus ring and disabled look, then `buttonRecipe` for the colors (`variant`, `color`). Always both. A toggle button takes `toggleButtonRecipe` (`active`) in place of `buttonRecipe`, and a main action joined to its menu trigger sits in `splitButtonRecipe`.
 - **Text fields.** `inputRecipe` for an input box. `inputGroupRecipe` and `inputGroupAddonRecipe` for an input with icons, text or buttons around it. A textarea is `inputRecipe` plus `textareaPaddingRecipe` and `textareaHeightRecipe`.
 - **Field text.** `fieldRecipe` lays out a field. `fieldLabelClasses`, `fieldDescriptionClasses`, `fieldErrorClasses` and `fieldLegendClasses` style its text.
 - **Dialogs and drawers.** `drawerPanelRecipe` for the panel, `drawerPositionerRecipe` for the fixed layer that holds it, `backdropClasses` for the dimmed page. A centered dialog adds `dialogPanelClasses` after the panel recipe and `dialogPositionerClasses` after the positioner recipe.
@@ -151,6 +151,21 @@ The ones the shipped parts write most:
 Each primitive page lists every part's attributes in its Parts table, like [Menu](?path=/docs/behaviors-primitives-menu--overview). The recipes already read them. Here `menuItemRecipe` reads `data-highlighted` and `data-disabled`, and the menu writes no state classes at all:
 
 <Example of={RecipeStories.States} />
+
+### Disabled and read-only
+
+A button recipe dims a native `disabled`. A part that stays focusable while disabled writes `aria-disabled` and `data-disabled` instead: a disabled toolbar item or tab, or a trigger with `focusableWhenDisabled`. Give it the `…PartRecipe` of its recipe: `buttonBasePartRecipe` with `buttonPartRecipe` or `toggleButtonPartRecipe`, `tabsTriggerPartRecipe`, `accordionTriggerPartRecipe`. Each is the DS recipe plus the same disabled look for those attributes, so on a native `disabled` nothing changes. The same goes for a read-only input: parts write `data-readonly=""`, and `inputGroupRecipe` reads only `data-readonly="true"`, so the group around it is `inputGroupPartRecipe`.
+
+```ts
+import { buttonBasePartRecipe, buttonPartRecipe, cn } from '@wallarm-org/design-system/recipes';
+
+const item = cn(
+  buttonBasePartRecipe({ size: 'medium', fullWidth: false }),
+  buttonPartRecipe({ variant: 'ghost', color: 'neutral' }),
+);
+```
+
+<Example of={RecipeStories.DisabledAndReadOnly} />
 
 `data-slot` is a CSS hook too, for a parent that styles its children (`has-[[data-slot=checkbox-description]]:grid`). Tests find parts by `data-testid`, never by `data-slot`.
 

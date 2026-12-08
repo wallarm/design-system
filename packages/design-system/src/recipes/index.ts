@@ -1,9 +1,13 @@
 // `@wallarm-org/design-system/recipes`: the DS look as plain class strings and cva recipes, with
 // no Ark or Zag behind them, so an app (or an agent) can build a missing component on
-// `@wallarm-org/behaviors` and still look like the DS. Aliases only, plus `focusRingClasses` and `cn`.
+// `@wallarm-org/behaviors` and still look like the DS. Aliases of DS class constants, plus `focusRingClasses`
+// and `cn`, `toggleButtonRecipe` (a copy: DS keeps it private; `recipes.test.ts` renders the DS
+// component as its oracle), and the `…PartRecipe`s: a DS recipe plus literal classes for the state
+// attributes behaviors parts write (`aria-disabled`, presence `data-readonly`), inert on DS markup.
 // The names are public API: `recipes.test.ts` snapshots them, and `parse-recipes.ts` reads the
 // one-line JSDoc of each export as its visual role (keep one `const` per export, JSDoc first line).
 
+import { cva } from 'class-variance-authority';
 import { type ClassArray, clsx } from 'clsx';
 import { extendTailwindMerge } from 'tailwind-merge';
 import {
@@ -112,6 +116,7 @@ import {
   sliderTrackClassNames,
   sliderVariants,
 } from '../components/Slider/classes';
+import { splitButtonVariants } from '../components/SplitButton/classes';
 import {
   stepperIndicatorVariants,
   stepperItemVariants,
@@ -170,10 +175,189 @@ export const menuGroupLabelRecipe = dropdownMenuLabelVariants;
 export const buttonBaseRecipe = buttonBaseVariants;
 /** Button colors on top of `buttonBaseRecipe` (variant, color). @experimental */
 export const buttonRecipe = buttonVariants;
+/**
+ * `buttonBaseRecipe` that also takes the disabled look from `aria-disabled` or `data-disabled`, for
+ * a button that stays focusable when disabled (`focusableWhenDisabled`). Same classes otherwise.
+ * @experimental
+ */
+export const buttonBasePartRecipe = (props?: Parameters<typeof buttonBaseVariants>[0]): string =>
+  clsx(
+    buttonBaseVariants(props),
+    'aria-disabled:cursor-not-allowed aria-disabled:[&_*]:pointer-events-none',
+    'data-disabled:cursor-not-allowed data-disabled:[&_*]:pointer-events-none',
+  );
+// The `disabled:` look of `buttonVariants`, per variant and color, for `aria-disabled` and
+// `data-disabled`. `!` beats its `hover:not-disabled:` and `active:not-disabled:` fills.
+// ponytail: `neutral-alt` keeps its plain `active:` fill on press, as native `disabled` can't.
+const buttonPartVariants = cva('', {
+  variants: {
+    variant: { primary: '', outline: '', ghost: '', secondary: '' },
+    color: {
+      brand: '',
+      neutral: 'aria-disabled:opacity-50 data-disabled:opacity-50',
+      'neutral-alt': 'aria-disabled:opacity-50 data-disabled:opacity-50',
+      destructive: '',
+    },
+  },
+  compoundVariants: [
+    {
+      color: ['brand', 'destructive'],
+      variant: 'primary',
+      className:
+        'aria-disabled:overlay-states-on-fill-disabled! data-disabled:overlay-states-on-fill-disabled!',
+    },
+    {
+      color: 'brand',
+      variant: ['ghost', 'secondary'],
+      className:
+        'aria-disabled:bg-states-brand-default-alt! aria-disabled:opacity-50 data-disabled:bg-states-brand-default-alt! data-disabled:opacity-50',
+    },
+    {
+      color: ['neutral', 'destructive'],
+      variant: 'outline',
+      className: 'aria-disabled:before:bg-transparent! data-disabled:before:bg-transparent!',
+    },
+    {
+      color: 'destructive',
+      variant: 'outline',
+      className: 'aria-disabled:opacity-50 data-disabled:opacity-50',
+    },
+    {
+      color: 'neutral',
+      variant: 'ghost',
+      className: 'aria-disabled:bg-transparent! data-disabled:bg-transparent!',
+    },
+    {
+      color: 'neutral',
+      variant: 'secondary',
+      className:
+        'aria-disabled:bg-states-primary-default-alt! data-disabled:bg-states-primary-default-alt!',
+    },
+    {
+      color: 'destructive',
+      variant: ['ghost', 'secondary'],
+      className:
+        'aria-disabled:bg-states-danger-default-alt! aria-disabled:opacity-50 data-disabled:bg-states-danger-default-alt! data-disabled:opacity-50',
+    },
+  ],
+});
+/**
+ * `buttonRecipe` that also takes the disabled look from `aria-disabled` or `data-disabled`; pair it
+ * with `buttonBasePartRecipe`. Same classes otherwise. @experimental
+ */
+export const buttonPartRecipe = (props?: Parameters<typeof buttonVariants>[0]): string =>
+  clsx(buttonVariants(props), buttonPartVariants(props));
+/**
+ * Toggle button colors on top of `buttonBaseRecipe` (`variant`, `color`, `active`), as
+ * `ToggleButton`. Style the pressed look from `active`, the part's own pressed state. @experimental
+ */
+export const toggleButtonRecipe = cva('disabled:opacity-50', {
+  variants: {
+    variant: {
+      outline: 'border-1 disabled:opacity-50 not-focus:shadow-xs',
+      ghost: 'bg-transparent border-1 border-transparent',
+    },
+    color: {
+      brand: '',
+      neutral: 'focus-visible:ring-focus-primary data-[focus=true]:ring-focus-primary',
+    },
+    active: {
+      true: '',
+      false: '',
+    },
+  },
+  compoundVariants: [
+    {
+      color: 'neutral',
+      variant: 'outline',
+      active: false,
+      className:
+        'border-1 border-border-primary bg-component-outline-button-bg overlay hover:overlay-states-primary-hover active:overlay-states-primary-pressed',
+    },
+    {
+      color: 'neutral',
+      variant: 'outline',
+      active: true,
+      className:
+        'border-border-primary bg-component-outline-button-bg overlay overlay-states-primary-active text-text-primary hover:overlay-states-primary-hover active:overlay-states-primary-pressed',
+    },
+    {
+      color: 'neutral',
+      variant: 'ghost',
+      active: false,
+      className:
+        'bg-transparent border-1 border-transparent hover:bg-states-primary-hover active:bg-states-primary-pressed focus-visible:border-border-primary focus-visible:bg-component-outline-button-bg data-[focus=true]:border-border-primary data-[focus=true]:bg-component-outline-button-bg',
+    },
+    {
+      color: 'neutral',
+      variant: 'ghost',
+      active: true,
+      className:
+        'overlay bg-states-primary-active text-text-primary hover:bg-states-primary-hover active:bg-states-primary-pressed',
+    },
+    {
+      color: 'brand',
+      variant: 'outline',
+      active: false,
+      className:
+        'border-border-primary bg-component-outline-button-bg overlay text-text-primary hover:overlay-states-primary-hover active:overlay-states-primary-pressed focus-visible:ring-focus-primary data-[focus=true]:ring-focus-primary',
+    },
+    {
+      color: 'brand',
+      variant: 'outline',
+      active: true,
+      className:
+        'border-border-brand bg-component-outline-button-bg overlay overlay-states-brand-active text-text-brand hover:overlay-states-brand-hover active:overlay-states-brand-pressed focus-visible:ring-focus-brand data-[focus=true]:ring-focus-brand',
+    },
+    {
+      color: 'brand',
+      variant: 'ghost',
+      active: false,
+      className:
+        'hover:bg-states-primary-hover active:bg-states-primary-pressed focus-visible:border-border-primary focus-visible:ring-focus-primary focus-visible:bg-component-outline-button-bg data-[focus=true]:border-border-primary data-[focus=true]:ring-focus-primary data-[focus=true]:bg-component-outline-button-bg',
+    },
+    {
+      color: 'brand',
+      variant: 'ghost',
+      active: true,
+      className:
+        'bg-states-brand-active overlay text-text-brand hover:bg-states-brand-hover active:bg-states-brand-pressed disabled:bg-states-brand-default-alt focus-visible:ring-focus-brand data-[focus=true]:ring-focus-brand',
+    },
+  ],
+});
+/**
+ * `toggleButtonRecipe` that also takes the disabled look from `aria-disabled` or `data-disabled`,
+ * for a toggle group item that stays focusable; pair it with `buttonBasePartRecipe`. Same classes
+ * otherwise. @experimental
+ */
+export const toggleButtonPartRecipe = (props?: Parameters<typeof toggleButtonRecipe>[0]): string =>
+  clsx(
+    toggleButtonRecipe(props),
+    'aria-disabled:opacity-50 data-disabled:opacity-50',
+    props?.variant === 'ghost' && props.color === 'brand' && props.active
+      ? 'aria-disabled:bg-states-brand-default-alt data-disabled:bg-states-brand-default-alt'
+      : '',
+  );
+/**
+ * Row of buttons joined at their edges, a main action and a menu trigger, as `SplitButton`.
+ * @experimental
+ */
+export const splitButtonRecipe = splitButtonVariants;
 /** Single-line text input box. @experimental */
 export const inputRecipe = inputVariants;
 /** Input box that holds addons around an inner input. @experimental */
 export const inputGroupRecipe = inputGroupVariants;
+/**
+ * `inputGroupRecipe` that also reads a present `data-readonly` (`""`, as behaviors parts write it):
+ * a read-only input gets no hover border and no focus ring. Same classes otherwise. @experimental
+ */
+export const inputGroupPartRecipe = (props?: Parameters<typeof inputGroupVariants>[0]): string =>
+  clsx(
+    inputGroupVariants(props),
+    'has-[[data-slot=input][data-readonly]:not([data-readonly=false])]:ring-0!',
+    'has-[[data-slot=input][data-readonly]:not([data-readonly=false]):not([aria-invalid=true])]:border-border-primary!',
+    'has-[[data-slot=input][data-readonly]:not([data-readonly=false])[aria-invalid=true]]:border-border-strong-danger!',
+  );
 /** Icon, text or button addon inside an input group. @experimental */
 export const inputGroupAddonRecipe = inputGroupAddonVariants;
 /**
@@ -233,6 +417,16 @@ export const cardRecipe = cardVariants;
 export const tabsListRecipe = tabsListVariants;
 /** One tab in a tab list. @experimental */
 export const tabsTriggerRecipe = tabsTriggerVariants;
+/**
+ * `tabsTriggerRecipe` that also dims an `aria-disabled` or `data-disabled` tab, which stays
+ * focusable. Same classes otherwise. @experimental
+ */
+export const tabsTriggerPartRecipe = (props?: Parameters<typeof tabsTriggerVariants>[0]): string =>
+  clsx(
+    tabsTriggerVariants(props),
+    'aria-disabled:opacity-50 aria-disabled:cursor-not-allowed',
+    'data-disabled:opacity-50 data-disabled:cursor-not-allowed',
+  );
 /** Line under the selected tab, for `TabsIndicator` (add `absolute`). @experimental */
 export const tabsIndicatorRecipe = tabsListIndicatorVariants;
 /** Segmented control track. @experimental */
@@ -259,6 +453,18 @@ export const sliderMarkerClasses = sliderMarkerClassNames;
 export const accordionItemRecipe = accordionItemVariants;
 /** Accordion trigger row (`variant`). @experimental */
 export const accordionTriggerRecipe = accordionTriggerVariants;
+/**
+ * `accordionTriggerRecipe` that also dims an `aria-disabled` or `data-disabled` trigger, which stays
+ * focusable, with no hover fill. Same classes otherwise. @experimental
+ */
+export const accordionTriggerPartRecipe = (
+  props?: Parameters<typeof accordionTriggerVariants>[0],
+): string =>
+  clsx(
+    accordionTriggerVariants(props),
+    'aria-disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent',
+    'data-disabled:opacity-50 data-disabled:cursor-not-allowed data-disabled:hover:bg-transparent data-disabled:active:bg-transparent',
+  );
 /** Title text inside an accordion trigger (`variant`). @experimental */
 export const accordionTriggerTitleRecipe = accordionTriggerTitleVariants;
 /** Chevron of an accordion trigger, turned by `data-state` (`variant`). @experimental */

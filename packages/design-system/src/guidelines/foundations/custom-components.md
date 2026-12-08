@@ -28,8 +28,8 @@ Recipes by role, from `@wallarm-org/design-system/recipes`. Tokens come from the
 | Floating panel (popover, hover card) | `surfaceClasses` | your own border and shadow |
 | In-page list or table panel | `listPanelClasses` plus your padding and scroll | `surfaceClasses`, which floats |
 | Menu, select or combobox list | `menuPanelClasses`, `menuItemRecipe`, `menuItemIndicatorClasses`, `menuGroupLabelRecipe` | `surfaceClasses` with your own rows |
-| Pressable control | `buttonBaseRecipe` plus `buttonRecipe` | a copied button string |
-| Text field | `inputRecipe`, `inputGroupRecipe`, `inputGroupAddonRecipe` | a hand-built border |
+| Pressable control | `buttonBaseRecipe` plus `buttonRecipe`; `toggleButtonRecipe`, `splitButtonRecipe` | a copied button string |
+| Text field | `inputRecipe`, `inputGroupPartRecipe`, `inputGroupAddonRecipe` | a hand-built border |
 | Multi-line field | `inputRecipe` with `textareaPaddingRecipe` and `textareaHeightRecipe` | `inputRecipe` alone |
 | Label, help and error | `fieldRecipe`, `fieldLabelClasses`, `fieldDescriptionClasses`, `fieldErrorClasses`, `fieldLegendClasses`, `fieldActionClasses` | plain text classes |
 | Tooltip bubble | `tooltipRecipe` | `surfaceClasses` |
@@ -55,7 +55,7 @@ Recipes by role, from `@wallarm-org/design-system/recipes`. Tokens come from the
 - State attributes:
   - Recipes style state through attributes, so put them on the element the recipe styles: `data-state` (`open`, `closed`, `checked`), `data-side`, `data-highlighted`, `data-disabled`, `data-invalid` or `aria-invalid`, `data-selected`, `data-placeholder`, `data-orientation`, `data-focus-visible`.
   - Buttons style a native `disabled`, inputs `disabled` with `aria-disabled`, menu rows `data-disabled`.
-  - An `aria-disabled` button needs its own classes: `aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:before:hidden`, and `aria-disabled:bg-transparent!` when `ghost`.
+  - A focusable disabled part (`aria-disabled`) takes `buttonBasePartRecipe` with `buttonPartRecipe` or `toggleButtonPartRecipe`, `tabsTriggerPartRecipe` or `accordionTriggerPartRecipe`.
   - Behaviors parts set these. Set them only on markup you own.
   - `data-slot` is a CSS hook. Tests locate elements by `data-testid`.
 - Contrast:
