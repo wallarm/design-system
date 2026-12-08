@@ -14,8 +14,19 @@ Every list below runs on one engine, so keys, filtering and `aria-activedescenda
 | Types free text, with suggestions that fill the field | [`autocomplete`](../../../docs/primitives/autocomplete.md) |
 | Types to run an action, in an always-open list (a command palette) | `command` |
 | Moves through an always-visible list with focus on its options | `listbox` |
+| Picks a time from a list under a date or time input, focus staying in its segments | [`timeList`](../../../docs/primitives/timeList.md) |
 
 None fits, like a list inside a custom picker: compose [`createListbox`](../../../docs/behaviors/listbox.md) in your primitive (the Compose Behaviors guide has one). Give it `items` as data for a long list, so PageDown (and End, with `focus: 'real'`) reaches rows a virtualizer hasn't mounted. Combobox and autocomplete take `filter: 'fuzzy'` to rank as you type.
+
+## A tree people browse
+
+A file browser, a nav sidebar or a schema tree is the `tree` primitive (`TreeRoot` and its parts), never `role="tree"` by hand. The DS TreeView keys it with a tab stop per pressable row; for an APG tree (one tab stop, arrows, typeahead) pass `navigation="apg"` to nested parts, or `items` for flat mode. Open a file with `onAction(value)`, mark the page shown with `current` (its ancestors open), and load a folder's children on first open with `loadChildren(value, { signal })`: no hand-written `aria-current`, spinners' `aria-busy` or fetch-on-expand.
+
+A command palette over server results keeps filtering yours (Command never filters): page it with `onLoadMore` and `status`, give each item its `index` and the root `count` when only some render, and read the highlight from `onValueChange(value, { index })`.
+
+## A filter menu
+
+A filter on a select (the DS FilterDropdown) needs no value mapping: an «All» row is a node with `clears: true` (picking it clears the value; it reads checked while none is), and a "Selected" section on top repeats picked items as nodes with `alias: 'value'` (they toggle that item). Neither is ever a value, so the form and an agent never see them. With `multiple`, `SelectSelectAll` picks every enabled item of its list; `SelectSeparator` is `role="none"`. `SelectItemIcon` and `SelectValueIcon` carry an item's icon to the trigger. Filtering is yours: pass the text as `query`, so the result count is announced, and render `SelectEmpty` for "Nothing matches". Style the trigger with `filterPillRecipe` and `filterPillTriggerRecipe`.
 
 ## Select all over a checklist
 
@@ -80,7 +91,15 @@ A theme, a layout or a generated variant a person looks at first uses [`createPr
 
 ## A log that grows
 
-A chat streaming a reply, a build log or a terminal follows its end while the reader is there: [`createStickToBottom`](../../../docs/behaviors/stickToBottom.md), connected to the scroller (`useStickToBottom` in React: its `ref` on the scroller). Scrolling up stops following; show "Jump to latest" while it isn't (`get().following`, the hook's `state.following`) and call `scrollToBottom`.
+A chat streaming a reply, a build log or a terminal follows its end while the reader is there: [`createStickToBottom`](../../../docs/behaviors/stickToBottom.md), connected to the scroller (`useStickToBottom` in React: its `ref` on the scroller). Scrolling up stops following; show "Jump to latest" while it isn't (`get().following`, the hook's `state.following`) and call `scrollToBottom`. A log in the DS scrollbar is a `ScrollAreaRoot` with `stickToEnd` (`stickThreshold={70}` as the DS Conversation) and a `ScrollAreaScrollToEnd` button: the same engine, no hook.
+
+## Attachments in a composer
+
+Files a person picks, drops or pastes are a `fileInput`: `FileInputDropzone pasteTarget` takes a screenshot pasted into the message box (a text paste stays text), `details.added` in `onValueChange` is what to upload, and `FileInputList` / `FileInputItem` / `FileInputItemRemove` give the chips one tab stop with Backspace to remove. Don't read the clipboard by hand.
+
+## Press and hold, key sequences
+
+A button held to confirm, push to talk or a touch long press uses [`bindHold`](../../../docs/behaviors/hold.md) (`data-holding`, `--hold-delay` for the fill); a stepper that steps on the press stays `holdToRepeat`. An app-level sequence like "G then D" is one shortcut: `useShortcut('g then d', go)`, not a key listener with a timer.
 
 ## A grid of cells
 
