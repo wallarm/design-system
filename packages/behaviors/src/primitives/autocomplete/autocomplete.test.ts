@@ -333,3 +333,28 @@ describe('autocomplete composition', () => {
     view.unmount();
   });
 });
+
+// packages/web/test/autocomplete.test.ts (37417f09), on the headless parts.
+describe('autocomplete trigger', () => {
+  test("the trigger's first press opens suggestions that open on focus", async () => {
+    const view = mount(
+      autocomplete,
+      { openOnFocus: true },
+      '<root><input as="input" aria-label="Fruit"></input><trigger as="button" aria-label="Show fruits"></trigger><content><list><item value="Apple">Apple</item><item value="Pear">Pear</item></list></content></root>',
+    );
+    await flush();
+    const button = view.part('trigger') as HTMLElement;
+    const expanded: boolean[] = [];
+    for (let i = 0; i < 3; i++) {
+      button.click();
+      await flush();
+      expanded.push(view.state.open);
+    }
+    expect(expanded).toEqual([true, false, true]);
+    expect(document.activeElement).toBe(view.part('input'));
+    expect(
+      view.changes.filter(change => change.key === 'open').map(change => change.details.reason),
+    ).toEqual(['trigger-press', 'trigger-press', 'trigger-press']);
+    view.unmount();
+  });
+});

@@ -1,12 +1,13 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
-// From upstream's list-named-by-field and labels-locale tests. Ours: combobox lands in Task 9 and
-// our command keeps its own list naming, so the field-name cases run on autocomplete and on a stub
-// primitive built from `bindFieldName` and `listName`; the list control cases drive
+// From upstream's list-named-by-field (with d75b312e's case) and labels-locale tests. Ours: our
+// command keeps its own list naming, so the field-name cases run on autocomplete, combobox and a
+// stub primitive built from `bindFieldName` and `listName`; the list control cases drive
 // `createListControl` through a stub primitive.
 import { afterEach, describe, expect, it, onTestFinished } from '@rstest/core';
 import { definePrimitive } from '../kernel/definePrimitive';
 import type { Store } from '../kernel/types';
 import { autocomplete } from '../primitives/autocomplete/autocompletePrimitive';
+import { combobox } from '../primitives/combobox/comboboxPrimitive';
 import { mount } from '../testing/mount';
 import { bindFieldName, type FieldName, listName } from './fieldName';
 import {
@@ -49,6 +50,12 @@ const views = {
       { items: ['Astro', 'Next.js'], defaultOpen: true },
       `<root>${input}<content><list></list></content></root>`,
     ),
+  combobox: (input: string) =>
+    mount(
+      combobox,
+      { items: ['Astro', 'Next.js'], defaultOpen: true },
+      `<root>${input}<content><list></list></content></root>`,
+    ),
   'stub field': (input: string) => mount(namedField, {}, `<root>${input}<list></list></root>`),
 };
 
@@ -70,6 +77,21 @@ describe('a list named by its field', () => {
       mounts.push(mounted);
       await Promise.resolve();
       expect(mounted.part('list')?.getAttribute('aria-labelledby')).toBe('framework-heading');
+    });
+
+    it(`a ${name} list follows its field's name when it changes`, async () => {
+      const mounted = view('<input aria-label="Framework" aria-labelledby="field-label">');
+      mounts.push(mounted);
+      await Promise.resolve();
+      const input = mounted.part('input') as HTMLElement;
+      input.removeAttribute('aria-labelledby');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const list = mounted.part('list') as HTMLElement;
+      expect(list.getAttribute('aria-label')).toBe('Framework');
+      expect(list.hasAttribute('aria-labelledby')).toBe(false);
+      input.setAttribute('aria-label', 'Stack');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(list.getAttribute('aria-label')).toBe('Stack');
     });
   }
 });

@@ -26,13 +26,18 @@ export interface LoadMoreOptions {
    * a new list, and pages again. Without it only the count tells pages apart, as in UI SDK.
    */
   last?(): string | undefined;
+  /**
+   * The list's search text. A new search starts over at a first page that can be as long as the
+   * last ask, so a changed query asks again at the same count.
+   */
+  query?(): string;
 }
 
 /** @experimental */
 export interface LoadMore {
   /**
    * The user reached the end of the list. Calls `onLoadMore` unless the list is loading, or it
-   * already asked at this count and last row (after an `error` it asks again, to retry).
+   * already asked at this count, last row and query (after an `error` it asks again, to retry).
    */
   reached(): void;
   /**
@@ -51,9 +56,16 @@ const THRESHOLD = 40;
  * last row (`reached`) and from scrolling (`bind`).
  * @experimental
  */
-export function createLoadMore({ count, status, onLoadMore, last }: LoadMoreOptions): LoadMore {
+export function createLoadMore({
+  count,
+  status,
+  onLoadMore,
+  last,
+  query,
+}: LoadMoreOptions): LoadMore {
   let requestedAt = -1;
   let requestedLast: string | undefined;
+  let requestedFor = '';
 
   function reached() {
     const now = count();
@@ -63,9 +75,18 @@ export function createLoadMore({ count, status, onLoadMore, last }: LoadMoreOpti
     const current = status();
     if (!load || current === 'loading') return;
     const end = last?.();
-    if (now === requestedAt && end === requestedLast && current !== 'error') return;
+    const search = query?.() ?? '';
+    // A new search starts over at a first page that can be as long as the last ask.
+    if (
+      now === requestedAt &&
+      end === requestedLast &&
+      search === requestedFor &&
+      current !== 'error'
+    )
+      return;
     requestedAt = now;
     requestedLast = end;
+    requestedFor = search;
     load();
   }
 

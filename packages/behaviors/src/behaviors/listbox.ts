@@ -89,6 +89,7 @@ function createListbox<State extends object>(
   // mount after a query change, until anything else moves it.
   let placed: 'first' | 'last' | undefined;
   let queued = false;
+  let pointerHighlight = false;
   const metaOf = (part: ListboxOption) => ({
     value: part.props.value ?? keyOf(part),
     label: part.props.label,
@@ -111,6 +112,7 @@ function createListbox<State extends object>(
     active: () => true,
     container: () => (list?.isConnected ? list : undefined),
     scrollRoot: () => undefined,
+    keepInView: () => !pointerHighlight,
     onHighlight: (key, index, event) => options.onHighlight?.(key, { index, event }),
     onLastReached: options.onEnd,
     onRegister() {
@@ -205,10 +207,17 @@ function createListbox<State extends object>(
       engine.highlight(to ?? null, { event });
       return to;
     },
-    /** Highlights an option, or none with `null`. */
+    /** Highlights an option, or none with `null`. With a pointer `event`, the list keeps its scroll position. */
     highlight(key: string | null, { event }: { event?: Event | undefined } = {}): void {
       placed = undefined;
-      engine.highlight(key, { event });
+      // The pointer is already on the option, and scrolling to it would fight
+      // a wheel that moves options under the pointer.
+      pointerHighlight = !!event && 'button' in event;
+      try {
+        engine.highlight(key, { event });
+      } finally {
+        pointerHighlight = false;
+      }
     },
     /**
      * Moves the highlight by a step, or to the first or last option, and to

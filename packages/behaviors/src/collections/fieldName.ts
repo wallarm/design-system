@@ -24,18 +24,24 @@ function fieldNameOf(el: HTMLElement, labelId: string): FieldName {
 }
 
 // A microtask later, like the flags parts set when they bind: in Vue a list
-// hydrating after a synchronous write keeps the server's attributes.
+// hydrating after a synchronous write keeps the server's attributes. Read
+// again as the name changes, since a Field names its control only once it binds.
 function bindFieldName(
   el: HTMLElement,
   store: Store<{ fieldName: FieldName }>,
   labelId: string,
-): void {
-  queueMicrotask(() => {
-    const next = fieldNameOf(el, labelId);
-    if (JSON.stringify(next) !== JSON.stringify(store.get().fieldName)) {
-      store.set({ fieldName: next });
-    }
-  });
+): () => void {
+  const read = () =>
+    queueMicrotask(() => {
+      const next = fieldNameOf(el, labelId);
+      if (JSON.stringify(next) !== JSON.stringify(store.get().fieldName)) {
+        store.set({ fieldName: next });
+      }
+    });
+  read();
+  const observer = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(read);
+  observer?.observe(el, { attributeFilter: ['aria-labelledby', 'aria-label'] });
+  return () => observer?.disconnect();
 }
 
 type ListNameState = { labeled?: boolean; fieldName: FieldName };

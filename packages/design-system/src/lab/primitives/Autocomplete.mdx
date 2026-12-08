@@ -213,7 +213,7 @@ Focus stays in the field. The keys move a highlight in the list.
   ]}
 />
 
-Typing opens the list. Home and End move the caret, as in any text field. The arrows wrap at the ends; set `loop={false}` to stop there. A pointer highlights the suggestion it moves over, and a press fills the field with it.
+Typing opens the list. Home and End move the caret, as in any text field. The arrows wrap at the ends; set `loop={false}` to stop there. A pointer highlights the suggestion it moves over, and a press fills the field with it. Focus leaving the field closes the list. During a touch press on the list the close waits for the press to end, since some touch browsers blur the field before the tap's click.
 
 ## Accessibility
 

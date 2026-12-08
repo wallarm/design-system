@@ -74,8 +74,12 @@ export interface AsyncOptions<Item> {
   getState(): AsyncOptionsState<Item>;
   /** Runs `listener` after every change. Returns an unsubscribe. */
   subscribe(listener: () => void): () => void;
-  /** Loads for new text once typing pauses, replacing any load still running. */
-  setQuery(query: string): void;
+  /**
+   * Loads for new text once typing pauses, replacing any load still running. Text an input method
+   * is still composing, with `details.composing`, waits until it's committed: pass a combobox's
+   * `onQueryChange` details straight through.
+   */
+  setQuery(query: string, details?: { composing?: boolean }): void;
   /** Loads the current text again, now, from page 0. */
   reload(): void;
   /** Loads the next page and appends it, when `load` said there's more. After a failed page 0 it retries page 0. */
@@ -167,7 +171,8 @@ export function createAsyncOptions<Item>(
         listeners.delete(listener);
       };
     },
-    setQuery(next) {
+    setQuery(next, details) {
+      if (details?.composing) return;
       if (next === state.query && (state.status === 'loading' || timer !== undefined)) return;
       if (tooShort(next)) {
         clear(next);

@@ -32,6 +32,8 @@ import { highlightFromCode, type Listbox } from '../../collections/listboxEngine
 import { listKeyDown } from '../../collections/listboxKeyboard';
 import { noListing } from '../../collections/listboxListing';
 import {
+  bindTouchPress,
+  createTouchPress,
   emptyPart,
   flagWhileBound,
   formAttrs,
@@ -39,6 +41,7 @@ import {
   inputState,
   isDisabled,
   isLocked,
+  leaveField,
   listId,
   listPart,
   optionGroupPart,
@@ -351,6 +354,8 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
     scrollRoot: contentElement,
   });
 
+  // A touch press on the list, whose field may blur before the tap's click (2b8c1074).
+  const touchPress = createTouchPress();
   const ownsElement = (target: Node) =>
     controlSlots.some(slot => [...(controls.get(slot) ?? [])].some(el => el.contains(target)));
 
@@ -557,6 +562,17 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
     }
   }
 
+  // An inline completion or a filled-in suggestion comes back out when Escape closes the list.
+  function takeBack(event?: Event) {
+    const { value, query } = store.get();
+    if (value !== query && setValue(query, 'escape-key', { event })) {
+      const input = inputElement();
+      if (input) {
+        input.value = query;
+      }
+    }
+  }
+
   function onInputKeyDown(event: KeyboardEvent) {
     // Ours: upstream's kernel drops a key an input method is composing with before any handler.
     if (isComposing(event)) {
@@ -592,13 +608,9 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
         }
         return;
       case 'Escape':
-        // An inline completion or a filled-in suggestion comes back out
-        // before the list's layer closes it.
-        if (open && value !== query && setValue(query, 'escape-key', { event })) {
-          const input = inputElement();
-          if (input) {
-            input.value = query;
-          }
+        // With the list open, its layer hears Escape first and calls `takeBack` itself.
+        if (open) {
+          takeBack(event);
         }
         return;
       case 'Tab':
@@ -712,6 +724,7 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
       },
       onInputKeyDown,
       ownsElement,
+      touchPress,
       inputElement,
       contentElement,
       text: (state: AutocompleteState) => state.value,
@@ -744,6 +757,7 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
       bindContent(el: HTMLElement) {
         presence.see(el);
         content = el;
+        const untouch = bindTouchPress(el, touchPress);
         const stop = whileOpen(store, () => {
           const input = inputElement();
           const unposition = input
@@ -754,7 +768,12 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
             owner: 'autocomplete',
             element: el,
             inside: () => [...controls.values()].flatMap(set => [...set]),
-            onDismiss: (reason: DismissReason, event?: Event) => hide(DISMISS[reason], event),
+            onDismiss: (reason: DismissReason, event?: Event) => {
+              if (reason === 'escape') {
+                takeBack(event);
+              }
+              hide(DISMISS[reason], event);
+            },
           });
           const unloading = core.loadMore.bind(el);
           // Items bind in the same commit as the content. A microtask later, an
@@ -776,6 +795,7 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
         return () => {
           stop();
           stopExit(el);
+          untouch();
           if (content === el) content = null;
         };
       },
@@ -918,23 +938,7 @@ export const autocomplete = definePrimitive({
             api.internal.show(event, 'trigger-focus');
           }
         },
-        focusout: (event, { api, store }) => {
-          const next = (event as FocusEvent).relatedTarget as Node | null;
-          if (!store.get().open) {
-            return;
-          }
-          if (
-            next &&
-            (api.internal.ownsElement(next) || api.internal.contentElement()?.contains(next))
-          ) {
-            return;
-          }
-          // Focus leaving the page, like to another window, is the layer's to decide.
-          if (!next && !document.hasFocus()) {
-            return;
-          }
-          api.internal.hide('focus-out', event);
-        },
+        focusout: leaveField,
       },
       // A press on the field reopens suggestions that open on focus, like after Escape closed them.
       press: ({ api, store }, event) => {
@@ -971,11 +975,14 @@ export const autocomplete = definePrimitive({
       typeOnButtonHost: true,
       on: { pointerdown: keepFocus, mousedown: keepFocus },
       press: ({ api, store }, event) => {
-        api.internal.inputElement()?.focus({ preventScroll: true });
+        const input = api.internal.inputElement();
         if (store.get().open) {
+          input?.focus({ preventScroll: true });
           api.internal.hide('trigger-press', event);
         } else {
+          // Open before focusing, or suggestions that open on focus would open and this press close them.
           api.internal.show(event, 'trigger-press');
+          input?.focus({ preventScroll: true });
         }
       },
       bind: bindControl('trigger'),

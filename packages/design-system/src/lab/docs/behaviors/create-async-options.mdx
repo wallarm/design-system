@@ -1,0 +1,230 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as AsyncOptionsStories from './examples/create-async-options.stories';
+
+<Meta title='Behaviors/Behaviors/Lists/createAsyncOptions' />
+
+# createAsyncOptions
+
+Load options for what the user typed, like a search on the server.
+
+`createAsyncOptions` sits between a search field and the server. You give it a `load` function, and it calls it for the text the user types: it waits until typing pauses, aborts the request that a newer one replaces, and keeps the last items while the next ones load. What it hands back is plain state: `items`, `status` and `error`. Pass them to a list that doesn't filter on its own, like [Combobox](?path=/docs/behaviors-primitives-combobox--overview) with `filter={false}`. In React, `useAsyncOptions` does the same in one hook.
+
+<Example of={AsyncOptionsStories.Search} />
+
+## What it does
+
+- **Waits for a pause.** A load starts once typing has paused for `debounce` milliseconds, 200 by default. Each key press starts the wait again.
+- **Only the latest answer lands.** A new load aborts the one still running through its `signal`. An answer that comes back after it was replaced is dropped, even if `load` ignores the signal.
+- **Loading from the first key.** `status` is `'loading'` as soon as the text changes, during the pause too. The last items aren't an answer to the new text, so nothing says "no match" while you type.
+- **Keeps the last items.** While the next load runs, `items` still holds the previous answer, so the list doesn't flash empty.
+- **Errors keep the list.** A failed load sets `status` to `'error'` and `error` to what was thrown. The items and `hasMore` stay.
+- **Pages.** `load` can answer `{ items, hasMore }`. `loadMore()` then asks for the next page and appends it.
+
+It does nothing on its own: no load runs until you call `setQuery`, `reload` or `loadMore`, unless you pass `immediate`.
+
+## Use it
+
+### 1. Write the load function
+
+`load` gets the text and a context with an abort `signal` and a `page` number. Pass the signal to `fetch`, so a replaced request stops on the network too:
+
+```ts
+import type { AsyncOptionsContext } from '@wallarm-org/behaviors';
+
+const searchCities = async (query: string, { signal }: AsyncOptionsContext) => {
+  const response = await fetch(`/api/cities?q=${encodeURIComponent(query)}`, { signal });
+  return (await response.json()) as { value: string; label: string }[];
+};
+```
+
+Return an array, or `{ items, hasMore }` when the server pages. A rejected promise is the error state. The example above fakes the server with a timer that rejects when the signal aborts.
+
+### 2. Call the hook
+
+`useAsyncOptions` from `@wallarm-org/behaviors/react` returns the state and three methods: `setQuery`, `reload` and `loadMore`. The [React adapter](?path=/docs/behaviors-guides-react-adapter--overview#useasyncoptions) lists its options.
+
+```tsx
+import type { TextChangeDetails } from '@wallarm-org/behaviors';
+import { useAsyncOptions } from '@wallarm-org/behaviors/react';
+
+const cities = useAsyncOptions(searchCities, { minLength: 1 });
+
+// Choosing a city puts its label in the input: that isn't a new search.
+const handleQueryChange = (query: string, details: TextChangeDetails<string>) => {
+  if (details.reason === 'input-change') cities.setQuery(query, details);
+};
+```
+
+Pass the details on: while an input method still converts the text, like a half-typed `とうk` on its way to `東京`, `details.composing` is `true` and `setQuery` waits. The combobox reports the committed text again with `composing: false`, and that one loads.
+
+`load` may be an inline function: the latest one runs. The options are read once, on the first render. Nothing loads while React renders or on the server: an `immediate` load starts when the component mounts, and unmounting cancels a load in flight.
+
+### 3. Hand the state to the list
+
+The list shows what came back, so turn its own filter off with `filter={false}`. Pass `status` too: it sets `aria-busy` on the list while loading and drives the status and empty parts.
+
+```tsx
+<ComboboxRoot
+  items={cities.items}
+  filter={false}
+  status={cities.status}
+  onQueryChange={handleQueryChange}
+>
+  <ComboboxLabel>City</ComboboxLabel>
+  <ComboboxInput placeholder='Search cities…' />
+  <ComboboxContent>
+    <ComboboxList>
+      {cities.items.map(city => (
+        <ComboboxItem key={city.value} value={city.value}>
+          {city.label}
+        </ComboboxItem>
+      ))}
+    </ComboboxList>
+    <ComboboxStatus>{cities.status === 'loading' ? 'Loading…' : null}</ComboboxStatus>
+    <ComboboxEmpty>No cities</ComboboxEmpty>
+  </ComboboxContent>
+</ComboboxRoot>
+```
+
+`ComboboxStatus` and `ComboboxEmpty` are polite live regions, so screen readers hear what they say. Both carry `data-loading` while a load runs, and the empty part carries `data-empty` when no item is listed. Hide the empty message with `not-data-empty:hidden data-loading:hidden`, so "No cities" shows only once a load answered with nothing. The empty part also shows for an empty field, which loads nothing with `minLength`: the example says "Type a city name" there while `cities.query` is blank.
+
+[Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview) takes the same `items`, `filter={false}`, `status` and `onLoadMore`. [Select](?path=/docs/behaviors-primitives-select--overview) and [Tree](?path=/docs/behaviors-primitives-tree--overview) take `status` and `onLoadMore` for a paged list.
+
+## Show an error
+
+After a failed load, `status` is `'error'`, `error` holds what was thrown and the last items stay. Show a message and call `reload()` from a Retry button: it loads the current text again, at once, from the first page. In the example, type "oops" to see it.
+
+```tsx
+const handleRetry = () => cities.reload();
+
+// In ComboboxContent, after the list:
+const failure =
+  cities.status === 'error' ? (
+    <div>
+      Couldn’t load cities
+      <button type='button' onClick={handleRetry}>
+        Retry
+      </button>
+    </div>
+  ) : null;
+```
+
+A failed load isn't empty, so hide the empty part while `status` is `'error'`.
+
+## Wait for a few characters
+
+`minLength` is how many characters the trimmed text needs before anything loads. Shorter text loads nothing: it clears the items, sets `status` to `'idle'` and aborts a load in flight. The example uses `minLength: 1`, so clearing the field clears the list. `query` still holds the short text, so you can tell an unsearched field from an empty answer.
+
+```ts
+const cities = useAsyncOptions(searchCities, { minLength: 3 });
+```
+
+## Change the pause
+
+`debounce` is the pause in milliseconds, 200 by default. A longer one sends fewer requests for a slow server. `reload()` skips the pause.
+
+```ts
+const cities = useAsyncOptions(searchCities, { debounce: 400 });
+```
+
+## Load before anyone types
+
+`immediate: true` loads for the first text right away, so the list has options when it opens. `query` sets that first text, `''` by default. Until the first load starts, the hook already reports `'loading'`, so nothing says "no match" first.
+
+```ts
+const rules = useAsyncOptions(loadRules, { immediate: true });
+```
+
+## Load more pages
+
+When `load` answers `{ items, hasMore }`, `hasMore` tells whether there's another page. `loadMore()` asks for the next one with `page` set to 1, 2… and appends it. It does nothing while a load runs or when `hasMore` is false. New text starts again from page 0. Pass `loadMore` as the list's `onLoadMore`: Combobox calls it when the highlight or scrolling reaches the last item.
+
+```tsx
+const loadRules = async (query: string, { signal, page }: AsyncOptionsContext) => {
+  const response = await fetch(`/api/rules?q=${encodeURIComponent(query)}&page=${page}`, {
+    signal,
+  });
+  const { items, total } = (await response.json()) as { items: Rule[]; total: number };
+  return { items, hasMore: (page + 1) * 20 < total };
+};
+
+const rules = useAsyncOptions(loadRules, { immediate: true });
+
+<ComboboxRoot
+  items={rules.items}
+  filter={false}
+  status={rules.status}
+  onQueryChange={handleQueryChange}
+  onLoadMore={rules.loadMore}
+>
+  …
+</ComboboxRoot>
+```
+
+A failed page is requested again by the next `loadMore()`, not skipped. If page 0 of new text fails, `loadMore()` retries page 0 even when the old text had no more pages, and its answer replaces the old items. [Lists and menus](?path=/docs/behaviors-guides-lists-and-menus--overview) has a live paged example.
+
+## Without React
+
+`createAsyncOptions` from `@wallarm-org/behaviors` is the same thing without a framework. Read the state with `getState()`, which returns a new object after each change, and hear changes with `subscribe()`:
+
+```ts
+import { createAsyncOptions } from '@wallarm-org/behaviors';
+
+const cities = createAsyncOptions(searchCities, { debounce: 300 });
+const stop = cities.subscribe(() => {
+  const { items, status } = cities.getState();
+  render(items, status);
+});
+
+input.addEventListener('input', () => cities.setQuery(input.value));
+```
+
+`cancel()` stops a pending or running load and sets a `'loading'` status back to `'idle'`. Call it and the unsubscribe when the field goes away.
+
+In a primitive, create it once in `api`, subscribe in `onConnect` and copy what the parts need into the store:
+
+```ts
+import {
+  type AsyncOptionsContext,
+  type AsyncOptionsStatus,
+  createAsyncOptions,
+  definePrimitive,
+} from '@wallarm-org/behaviors';
+
+const citySearch = definePrimitive({
+  name: 'city-search',
+  state: () => ({ items: [] as string[], status: 'idle' as AsyncOptionsStatus }),
+  api: ctx => {
+    const cities = createAsyncOptions(searchCities, { minLength: 1 });
+    ctx.onConnect(() => {
+      const stop = cities.subscribe(() => {
+        const { items, status } = cities.getState();
+        ctx.store.set({ items, status });
+      });
+      return () => {
+        stop();
+        cities.cancel();
+      };
+    });
+    return { search: cities.setQuery, retry: cities.reload };
+  },
+  slots: {
+    input: {
+      on: {
+        input: (event, ctx) => ctx.api.search((event.currentTarget as HTMLInputElement).value),
+      },
+    },
+    list: {
+      role: 'listbox',
+      attrs: state => ({ 'aria-busy': state.status === 'loading' ? 'true' : undefined }),
+    },
+  },
+});
+```
+
+[TriggerMenu](?path=/docs/behaviors-primitives-triggermenu--overview) works this way: when its items are a loader function, it runs them through `createAsyncOptions` with a 150 millisecond pause.
+
+## API reference
+
+<BehaviorApi names={['asyncOptions', 'useAsyncOptions']} />
