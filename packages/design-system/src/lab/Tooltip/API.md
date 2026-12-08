@@ -15,7 +15,8 @@ stack), styled 1:1 like `components/Tooltip`. No Ark/Zag type or import; flat na
 
 ```ts
 type TooltipOpenChangeReason =
-  | 'pointer' | 'focus' | 'escape' | 'pointer-down' | 'trigger-press' | 'scroll'
+  | 'trigger-hover' | 'trigger-focus' | 'focus-out' | 'escape-key' | 'trigger-press' | 'scroll'
+
   | 'parent-close'                    // its logical parent closed, no event
   | 'tooltip-switch'                  // another tooltip opened (one open at a time), no event
   | 'disabled';                       // `disabled` turned on while open, no event

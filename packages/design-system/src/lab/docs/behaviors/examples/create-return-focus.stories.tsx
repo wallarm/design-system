@@ -1,8 +1,8 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   createReturnFocus,
-  type DismissReason,
   definePrimitive,
+  type LayerDismissReason,
   pushLayer,
   tabbables,
 } from '@wallarm-org/behaviors';
@@ -52,7 +52,7 @@ const sharePanel = definePrimitive({
           element: el,
           inside: () => (trigger ? [trigger] : []),
           // Escape gives focus back. A press outside leaves it where the press put it.
-          onDismiss: (reason: DismissReason) => setOpen(false, reason === 'escape'),
+          onDismiss: (reason: LayerDismissReason) => setOpen(false, reason === 'escape-key'),
         });
         const unreturn = returns.bind(layer);
         requestAnimationFrame(() => tabbables(el)[0]?.focus());

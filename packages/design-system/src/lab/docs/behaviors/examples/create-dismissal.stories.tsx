@@ -6,8 +6,8 @@ import {
   createDismissal,
   type DismissAttemptDetails,
   type DismissAttemptReason,
-  type DismissReason,
   definePrimitive,
+  type LayerDismissReason,
   pushLayer,
   trapFocus,
 } from '@wallarm-org/behaviors';
@@ -28,7 +28,7 @@ import {
 // The primitive of the "createDismissal" page, as the page writes it: a modal dialog whose
 // Escape, outside presses and agent closes ask createDismissal first.
 
-type EditDialogReason = DismissReason | 'imperative' | 'trigger-press' | 'close-press';
+type EditDialogReason = LayerDismissReason | 'imperative' | 'trigger-press' | 'close-press';
 
 interface EditDialogOptions {
   defaultOpen?: boolean;

@@ -2,7 +2,7 @@ import { createChange } from '../kernel/createChange';
 import type { PrimitiveContext } from '../kernel/types';
 
 /** @stable */
-export type DisclosureReason = 'trigger-press' | 'trigger-key' | 'find-in-page' | 'imperative';
+export type DisclosureReason = 'trigger-press' | 'list-navigation' | 'find-in-page' | 'imperative';
 
 /** @experimental */
 export interface DisclosureOptions<S> {
@@ -22,7 +22,7 @@ export interface Disclosure {
   /**
    * Opens `key`, or several keys in one change (a tree's `*`); true if already open, false when
    * canceled. Single mode keeps the last key given. `reason` is the user action behind it (a
-   * tree's arrow keys send `trigger-key`); `imperative` for an api call with no user event.
+   * tree's arrow keys send `list-navigation`, as UI SDK's); `imperative` for an api call with no user event.
    */
   open(key: string | readonly string[], event?: Event, reason?: DisclosureReason): boolean;
   /** Closes `key` (true if already closed); false when canceled or refused (single, not collapsible). */

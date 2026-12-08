@@ -15,9 +15,9 @@ export type RadialMenuReason =
   | 'trigger-press'
   | 'item-press'
   | 'pointer'
-  | 'escape'
+  | 'escape-key'
   | 'outside-press'
-  | 'focus-outside'
+  | 'focus-out'
   | 'parent-close'
   | 'imperative';
 
@@ -94,7 +94,7 @@ export const radialMenu = definePrimitive({
       if (
         !open &&
         done &&
-        (reason === 'escape' || reason === 'item-press' || reason === 'pointer')
+        (reason === 'escape-key' || reason === 'item-press' || reason === 'pointer')
       ) {
         (partEl('trigger') as HTMLElement | undefined)?.focus();
       }

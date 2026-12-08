@@ -1,10 +1,13 @@
-import { describe, expect, it, rs } from '@rstest/core';
+import { useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
+import { setAnnouncer } from '@wallarm-org/behaviors';
 import { createAgent } from '@wallarm-org/behaviors/agent';
 import {
   checkComponent,
   checkPattern,
   click,
+  drag,
   fixture,
   formatReport,
   keys,
@@ -16,25 +19,25 @@ import {
   TransferListMoveButton,
   TransferListOption,
   type TransferListProps,
+  type TransferListValue,
   transferList,
 } from './index';
 
-const ITEMS = [
-  { id: 'a', label: 'Alpha' },
-  { id: 'b', label: 'Bravo' },
-  { id: 'c', label: 'Charlie' },
-];
+const LABELS: Record<string, string> = { a: 'Alpha', b: 'Bravo', c: 'Charlie' };
+const START: TransferListValue = { available: ['a', 'b'], chosen: ['c'] };
 const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+const renderItems = (items: string[]) =>
+  items.map(id => (
+    <TransferListOption key={id} value={id}>
+      {LABELS[id]}
+    </TransferListOption>
+  ));
 
 function Example(props: Partial<TransferListProps>) {
   return (
-    <TransferList aria-label='Rules' data-testid='tl' {...props}>
+    <TransferList aria-label='Rules' data-testid='tl' defaultValue={START} {...props}>
       <TransferListList side='available' aria-label='Available'>
-        {ITEMS.map(item => (
-          <TransferListOption key={item.id} value={item.id}>
-            {item.label}
-          </TransferListOption>
-        ))}
+        {renderItems}
       </TransferListList>
       <TransferListActions>
         <TransferListMoveButton from='available' aria-label='Add selected'>
@@ -45,11 +48,7 @@ function Example(props: Partial<TransferListProps>) {
         </TransferListMoveButton>
       </TransferListActions>
       <TransferListList side='chosen' aria-label='Chosen'>
-        {ITEMS.map(item => (
-          <TransferListOption key={item.id} value={item.id}>
-            {item.label}
-          </TransferListOption>
-        ))}
+        {renderItems}
       </TransferListList>
     </TransferList>
   );
@@ -60,10 +59,19 @@ const names = (list: string) =>
     screen.getByRole('listbox', { name: list }).querySelectorAll('[role="option"]'),
     option => option.textContent,
   );
-
+const option = (side: string, id: string) => screen.getByTestId(`tl--list-${side}--option-${id}`);
+const press = (...names: string[]) => act(() => keys(document, names));
 const tick = () => act(() => new Promise(resolve => setTimeout(resolve, 0)));
+let said: string[] = [];
+const live = () => said.join(' ');
 
 describe('TransferList', () => {
+  beforeEach(() => {
+    said = [];
+    setAnnouncer(text => said.push(text));
+  });
+  afterEach(() => setAnnouncer(undefined));
+
   it('passes checkComponent', async () => {
     const report = await checkComponent(extra => root(render(<Example {...extra} />)), {
       name: 'TransferList',
@@ -72,9 +80,9 @@ describe('TransferList', () => {
         TransferListList: (extra, part) =>
           root(
             render(
-              <TransferList aria-label='Rules' {...extra}>
+              <TransferList aria-label='Rules' defaultValue={START} {...extra}>
                 <TransferListList side='available' aria-label='Available' {...part}>
-                  <TransferListOption value='a'>Alpha</TransferListOption>
+                  {renderItems}
                 </TransferListList>
               </TransferList>,
             ),
@@ -82,7 +90,7 @@ describe('TransferList', () => {
         TransferListOption: (extra, part) =>
           root(
             render(
-              <TransferList aria-label='Rules' {...extra}>
+              <TransferList aria-label='Rules' defaultValue={START} {...extra}>
                 <TransferListList side='available' aria-label='Available'>
                   <TransferListOption value='a' {...part}>
                     Alpha
@@ -112,84 +120,169 @@ describe('TransferList', () => {
       },
       primitive: fixture(
         transferList,
-        { defaultValue: ['b'] },
+        { defaultValue: START },
         '<root aria-label="Rules"><move-button from="available" aria-label="Add selected">→</move-button></root>',
       ),
     });
     expect(formatReport(report)).not.toMatch(/^(FAIL|SKIP parts)/m);
   });
 
-  it('each list is an APG listbox', async () => {
-    render(<Example defaultValue={['c']} />);
+  it('each list is an APG listbox with its own tab stop', async () => {
+    render(<Example />);
     await tick();
     checkPattern(screen.getByRole('listbox', { name: 'Available' }), 'listbox');
     checkPattern(screen.getByRole('listbox', { name: 'Chosen' }), 'listbox');
   });
 
-  it('moves the selection across and back', async () => {
+  it('the move buttons send the focused item across, and the next one takes its place', async () => {
     const onValueChange = rs.fn();
-    render(<Example defaultValue={['c']} onValueChange={onValueChange} />);
+    render(<Example onValueChange={onValueChange} />);
     await tick();
-    expect(names('Available')).toEqual(['Alpha', 'Bravo']);
-    expect(names('Chosen')).toEqual(['Charlie']);
-
     const add = screen.getByTestId('tl--move-available');
     expect(add.getAttribute('aria-disabled')).toBe('true');
 
-    await act(() => click(screen.getByTestId('tl--list-available--option-a')));
-    await act(() => click(screen.getByTestId('tl--list-available--option-b')));
+    await act(() => click(option('available', 'a')));
+    expect(option('available', 'a').getAttribute('aria-selected')).toBe('true');
     expect(add.hasAttribute('aria-disabled')).toBe(false);
 
     await act(() => click(add));
-    expect(names('Available')).toEqual([]);
-    // The lists show items in the order the consumer renders them; value keeps move order.
-    expect(names('Chosen')).toEqual(['Alpha', 'Bravo', 'Charlie']);
+    expect(names('Available')).toEqual(['Bravo']);
+    expect(names('Chosen')).toEqual(['Charlie', 'Alpha']);
     expect(onValueChange).toHaveBeenLastCalledWith(
-      ['c', 'a', 'b'],
-      expect.objectContaining({ reason: 'move-to-chosen', source: 'mouse' }),
+      { available: ['b'], chosen: ['c', 'a'] },
+      expect.objectContaining({
+        reason: 'move-to-chosen',
+        source: 'mouse',
+        keys: ['a'],
+        from: 'available',
+        to: 'chosen',
+        index: 1,
+      }),
     );
-    expect(add.getAttribute('aria-disabled')).toBe('true');
+    expect(live()).toContain('Moved Alpha to Chosen.');
+    expect(option('available', 'b').getAttribute('aria-selected')).toBe('true');
 
-    await act(() => click(screen.getByTestId('tl--list-chosen--option-c')));
-    await act(() => click(screen.getByTestId('tl--move-chosen')));
-    expect(names('Available')).toEqual(['Charlie']);
-    expect(onValueChange).toHaveBeenLastCalledWith(
-      ['a', 'b'],
-      expect.objectContaining({ reason: 'move-to-available' }),
-    );
+    await act(() => click(add));
+    expect(names('Available')).toEqual([]);
+    expect(add.getAttribute('aria-disabled')).toBe('true');
   });
 
-  it('works from the keyboard: Space selects, the button moves', async () => {
-    render(<Example />);
+  it('Space picks an item up, arrows move it across, Space drops it: one change', async () => {
+    const onValueChange = rs.fn();
+    render(<Example onValueChange={onValueChange} />);
     await tick();
-    screen
-      .getByRole('listbox', { name: 'Available' })
-      .querySelector<HTMLElement>('[tabindex="0"]')
-      ?.focus();
-    await act(() => keys(document, ['ArrowDown', 'Space']));
-    screen.getByTestId('tl--move-available').focus();
-    await act(() => keys(document, ['Enter']));
-    expect(names('Chosen')).toEqual(['Bravo']);
-    expect(document.activeElement).toBe(screen.getByTestId('tl--move-available'));
+    act(() => option('available', 'b').focus());
+    await press('Space');
+    expect(option('available', 'b').hasAttribute('data-moving')).toBe(true);
+    expect(live()).toContain('Picked up Bravo, Available, position 2 of 2.');
+
+    await press('ArrowRight');
+    // The draft shows it in the other list; nothing is committed yet.
+    expect(names('Chosen')).toEqual(['Charlie', 'Bravo']);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(option('chosen', 'b'));
+
+    await press('ArrowUp', 'Enter');
+    await tick();
+    expect(names('Chosen')).toEqual(['Bravo', 'Charlie']);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      { available: ['a'], chosen: ['b', 'c'] },
+      expect.objectContaining({ reason: 'move-key', keys: ['b'], from: 'available', to: 'chosen' }),
+    );
+    expect(live()).toContain('Dropped Bravo in Chosen, position 1 of 2.');
+    expect(option('chosen', 'b').hasAttribute('data-moving')).toBe(false);
+  });
+
+  it('Escape puts a picked-up item back', async () => {
+    const onValueChange = rs.fn();
+    render(<Example onValueChange={onValueChange} />);
+    await tick();
+    act(() => option('available', 'a').focus());
+    await press('Enter', 'ArrowRight', 'Escape');
+    await tick();
+    expect(names('Available')).toEqual(['Alpha', 'Bravo']);
+    expect(names('Chosen')).toEqual(['Charlie']);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(option('available', 'a'));
+  });
+
+  it('right to left: Left goes to the next list', async () => {
+    render(
+      <div dir='rtl'>
+        <Example />
+      </div>,
+    );
+    await tick();
+    act(() => option('available', 'a').focus());
+    await press('Space', 'ArrowLeft', 'Space');
+    await tick();
+    // It keeps its height: first in Available, first in Chosen.
+    expect(names('Chosen')).toEqual(['Alpha', 'Charlie']);
+  });
+
+  it('a drag onto the other list moves the item where the pointer drops it', async () => {
+    const onValueChange = rs.fn();
+    render(<Example onValueChange={onValueChange} />);
+    await tick();
+    const box = (el: Element, x: number, y: number, w: number, h: number) => {
+      el.getBoundingClientRect = () => DOMRect.fromRect({ x, y, width: w, height: h });
+    };
+    box(screen.getByRole('listbox', { name: 'Available' }), 0, 0, 240, 240);
+    box(screen.getByRole('listbox', { name: 'Chosen' }), 300, 0, 240, 240);
+    box(option('available', 'a'), 8, 8, 224, 32);
+    box(option('available', 'b'), 8, 40, 224, 32);
+    box(option('chosen', 'c'), 308, 8, 224, 32);
+
+    act(() => option('available', 'a').focus());
+    // Above the middle of Charlie: it lands first.
+    await act(() => drag(option('available', 'a'), { by: { x: 300, y: -10 } }));
+    await tick();
+    expect(names('Chosen')).toEqual(['Alpha', 'Charlie']);
+    // Focus follows the item to its new element, and no neighbour takes it (or the pick) meanwhile.
+    expect(document.activeElement).toBe(option('chosen', 'a'));
+    expect(option('available', 'b').getAttribute('aria-selected')).toBe('false');
+    // Left and Right move focus between the lists, at about the same height.
+    box(option('chosen', 'a'), 308, 8, 224, 32);
+    await press('ArrowLeft');
+    expect(document.activeElement).toBe(option('available', 'b'));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange.mock.lastCall?.[1]).toMatchObject({
+      reason: 'drag',
+      keys: ['a'],
+      to: 'chosen',
+      index: 0,
+    });
+    expect(document.querySelector('[data-drag-preview]')).toBeNull();
   });
 
   it('a refused change keeps the lists', async () => {
-    render(<Example value={['a']} onValueChange={() => undefined} />);
+    function Refused() {
+      const [value] = useState(START);
+      return <Example value={value} onValueChange={() => undefined} />;
+    }
+    render(<Refused />);
     await tick();
-    await act(() => click(screen.getByTestId('tl--list-available--option-b')));
+    await act(() => click(option('available', 'a')));
     await act(() => click(screen.getByTestId('tl--move-available')));
-    expect(names('Chosen')).toEqual(['Alpha']);
+    act(() => option('available', 'b').focus());
+    await press('Space', 'ArrowRight', 'Space');
+    await tick();
+    expect(names('Chosen')).toEqual(['Charlie']);
+    expect(names('Available')).toEqual(['Alpha', 'Bravo']);
   });
 
   it('disabled does nothing', async () => {
     const onValueChange = rs.fn();
     render(<Example disabled onValueChange={onValueChange} />);
     await tick();
-    await act(() => click(screen.getByTestId('tl--list-available--option-a')));
+    await act(() => click(option('available', 'a')));
     await act(() => click(screen.getByTestId('tl--move-available')));
+    act(() => option('available', 'a').focus());
+    await press('Space', 'ArrowRight', 'Space');
     await createAgent().act({ steps: [{ ref: 'Rules', action: 'moveToChosen', args: [['a']] }] });
     expect(onValueChange).not.toHaveBeenCalled();
-    expect(names('Chosen')).toEqual([]);
+    expect(names('Chosen')).toEqual(['Charlie']);
   });
 
   it('an agent can find it and move items', async () => {
@@ -204,18 +297,16 @@ describe('TransferList', () => {
       );
     for (const entry of components)
       expect(entry.label, `${entry.component} has no name`).toBeTruthy();
-    expect(components.map(entry => entry.label)).toEqual(
-      expect.arrayContaining(['Rules', 'Available', 'Chosen']),
-    );
+    expect(components.map(entry => entry.label)).toEqual(expect.arrayContaining(['Rules']));
 
     const result = await agent.act({
-      steps: [{ ref: 'Rules', action: 'moveToChosen', args: [['a', 'c']] }],
+      steps: [{ ref: 'Rules', action: 'moveToChosen', args: [['a', 'b']] }],
     });
     expect(result.ok, result.error?.message).toBe(true);
-    expect(names('Chosen')).toEqual(['Alpha', 'Charlie']);
+    expect(names('Chosen')).toEqual(['Charlie', 'Alpha', 'Bravo']);
     expect(onValueChange).toHaveBeenLastCalledWith(
-      ['a', 'c'],
-      expect.objectContaining({ source: 'agent' }),
+      { available: [], chosen: ['c', 'a', 'b'] },
+      expect.objectContaining({ source: 'agent', reason: 'imperative', keys: ['a', 'b'] }),
     );
   });
 });

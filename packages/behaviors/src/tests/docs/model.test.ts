@@ -66,7 +66,7 @@ describe('docs model', () => {
     });
     expect(item?.states).toEqual(expect.arrayContaining(['data-state', 'data-disabled']));
     expect(primitive('listbox').options.find(o => o.name === 'orientation')?.kind).toBe('string');
-    expect(primitive('listbox').reasons).toEqual(['item-press', 'select-all']);
+    expect(primitive('listbox').reasons).toEqual(['imperative', 'item-press', 'list-navigation']);
   });
 
   it('stability comes from @stable/@experimental', () => {

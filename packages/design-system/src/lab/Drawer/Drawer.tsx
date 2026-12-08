@@ -24,7 +24,7 @@ export type DrawerWidthChangeDetails = ChangeDetails<DrawerWidthChangeReason>;
 
 export interface DrawerProps extends Omit<DialogProps, 'width' | 'onOpenChange'> {
   /**
-   * Called before the change; `details.cancel()` keeps it open (or closed). `focus-outside` comes
+   * Called before the change; `details.cancel()` keeps it open (or closed). `focus-out` comes
    * only when `modal={false}`; `parent-close` when the panel it is rendered in closes.
    */
   onOpenChange?: (open: boolean, details: DrawerOpenChangeDetails) => void;

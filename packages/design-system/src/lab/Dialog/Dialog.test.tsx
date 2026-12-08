@@ -869,7 +869,7 @@ describe('Props', () => {
     await press(screen.getByTestId('dialog--overlay'));
     await press(screen.getByTestId('cancel'));
     expect(onOpenChange.mock.calls.map(([open, details]) => [open, details.reason])).toEqual([
-      [false, 'escape'],
+      [false, 'escape-key'],
       [false, 'outside-press'],
       [false, 'close-press'],
     ]);
@@ -883,7 +883,7 @@ describe('details.cancel() keeps it open, uncontrolled (Review Focus 4)', () => 
   };
 
   for (const [reason, close] of [
-    ['escape', () => pressEscape()],
+    ['escape-key', () => pressEscape()],
     ['outside-press', () => press(screen.getByTestId('dialog--overlay'))],
     ['close-press', () => press(screen.getByTestId('dialog--close'))],
   ] as const) {
@@ -1416,9 +1416,9 @@ describe('Public API', () => {
         DialogOpenChangeReason,
         | 'trigger-press'
         | 'close-press'
-        | 'escape'
+        | 'escape-key'
         | 'outside-press'
-        | 'focus-outside'
+        | 'focus-out'
         | 'parent-close'
       >,
       Equals<DialogOpenChangeDetails['reason'], DialogOpenChangeReason>,

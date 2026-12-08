@@ -16,23 +16,19 @@ import { DropdownMenuContext, useDropdownMenuContext } from './DropdownMenuConte
 export type DropdownMenuOpenChangeReason = Extract<
   MenuReason,
   | 'trigger-press'
-  | 'trigger-key'
-  | 'context-menu'
   | 'item-press'
-  | 'escape'
+  | 'escape-key'
   | 'outside-press'
-  | 'focus-outside'
+  | 'focus-out'
   | 'trigger-hover'
-  | 'pointer-leave'
   | 'submenu-switch'
-  | 'arrow-left'
   | 'parent-close'
 >;
 export type DropdownMenuOpenChangeDetails = ChangeDetails<DropdownMenuOpenChangeReason>;
 /** Why the highlight moves: every word a menu `highlight(` sender passes (`close`: the menu closed). */
 export type DropdownMenuHighlightChangeReason = Extract<
   MenuHighlightReason,
-  'pointer' | 'keyboard' | 'typeahead' | 'close'
+  'item-hover' | 'list-navigation' | 'close'
 >;
 export type DropdownMenuHighlightChangeDetails = ChangeDetails<DropdownMenuHighlightChangeReason>;
 

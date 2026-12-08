@@ -207,7 +207,7 @@ Name the listbox with `aria-label` or `aria-labelledby`. A group is named by its
 
 <PrimitiveAgent name='listbox' />
 
-An agent reads the options by their text, or from `items` when they aren't rendered, and picks one by its label with `setValue`. With `multiple` it passes a list. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `item-press`, so `details.cancel()` refuses it too.
+An agent reads the options by their text, or from `items` when they aren't rendered, and picks one by its label with `setValue`. With `multiple` it passes a list. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too.
 
 ## API reference
 

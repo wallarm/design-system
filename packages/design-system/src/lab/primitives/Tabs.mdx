@@ -227,7 +227,7 @@ Name the list with `aria-label` or `aria-labelledby`. A tab with only an icon ne
 
 <PrimitiveAgent name='tabs' />
 
-An agent selects a tab by its visible text with `setValue`. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `item-press`, so `details.cancel()` refuses it too, and the agent is told the change did not take.
+An agent selects a tab by its visible text with `setValue`. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too, and the agent is told the change did not take.
 
 ## API reference
 

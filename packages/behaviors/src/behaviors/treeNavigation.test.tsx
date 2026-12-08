@@ -138,23 +138,23 @@ describe('createTreeNavigation', () => {
     expect(row('src')).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('Right, Left and * report trigger-key, not imperative (R203)', async () => {
+  it('Right, Left and * report list-navigation, not imperative (R203)', async () => {
     const onExpandedChange = rs.fn();
     render(<Tree items={data()} onExpandedChange={onExpandedChange} />);
     await press('docs', '{ArrowRight}');
     expect(onExpandedChange).toHaveBeenLastCalledWith(
       ['docs'],
-      expect.objectContaining({ reason: 'trigger-key', event: expect.any(KeyboardEvent) }),
+      expect.objectContaining({ reason: 'list-navigation', event: expect.any(KeyboardEvent) }),
     );
     await press('docs', '{ArrowLeft}');
     expect(onExpandedChange).toHaveBeenLastCalledWith(
       [],
-      expect.objectContaining({ reason: 'trigger-key' }),
+      expect.objectContaining({ reason: 'list-navigation' }),
     );
     await press('readme', '*');
     expect(onExpandedChange).toHaveBeenLastCalledWith(
       ['docs', 'src'],
-      expect.objectContaining({ reason: 'trigger-key' }),
+      expect.objectContaining({ reason: 'list-navigation' }),
     );
     expect(onExpandedChange).toHaveBeenCalledTimes(3);
   });

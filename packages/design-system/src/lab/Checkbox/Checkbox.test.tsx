@@ -139,7 +139,7 @@ describe('Props', () => {
         CheckboxProps['onCheckedChange'],
         ((checked: CheckboxCheckedState, details: CheckboxCheckedChangeDetails) => void) | undefined
       >,
-      Equals<CheckboxCheckedChangeReason, 'press' | 'reset'>,
+      Equals<CheckboxCheckedChangeReason, 'press' | 'reset' | 'imperative'>,
       Equals<CheckboxCheckedChangeDetails['reason'], CheckboxCheckedChangeReason>,
       Equals<CheckboxProps['value'], string | undefined>,
       Equals<CheckboxProps['name'], string | undefined>,
@@ -165,7 +165,7 @@ describe('Props', () => {
         CheckboxGroupProps['onValueChange'],
         ((value: string[], details: CheckboxGroupValueChangeDetails) => void) | undefined
       >,
-      Equals<CheckboxGroupValueChangeReason, 'item-press' | 'reset'>,
+      Equals<CheckboxGroupValueChangeReason, 'item-press' | 'reset' | 'imperative'>,
       Equals<CheckboxGroupValueChangeDetails['reason'], CheckboxGroupValueChangeReason>,
       Equals<CheckboxGroupProps['variant'], 'default' | 'card' | undefined>,
       Equals<CheckboxGroupProps['name'], string | undefined>,

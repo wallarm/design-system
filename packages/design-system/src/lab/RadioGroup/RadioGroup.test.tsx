@@ -136,7 +136,10 @@ describe('Props', () => {
         RadioGroupProps['onValueChange'],
         ((value: string | null, details: RadioGroupValueChangeDetails) => void) | undefined
       >,
-      Equals<RadioGroupValueChangeReason, 'item-press' | 'list-navigation' | 'reset'>,
+      Equals<
+        RadioGroupValueChangeReason,
+        'item-press' | 'list-navigation' | 'reset' | 'imperative'
+      >,
       Equals<RadioGroupValueChangeDetails['reason'], RadioGroupValueChangeReason>,
       Equals<RadioGroupProps['name'], string | undefined>,
       Equals<RadioGroupProps['disabled'], boolean | undefined>,

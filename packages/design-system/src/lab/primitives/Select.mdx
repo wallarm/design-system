@@ -188,7 +188,7 @@ Name an element for every slot; `root: null` renders none, as the published root
 
 Set `multiple` to pick any set of items. A pick toggles its item, and the list stays open; `closeOnSelect` changes that. `SelectValueText` joins the labels with commas.
 
-Render a `SelectApplyTrigger` to turn on apply mode. Picks then edit a draft that only the items show; the trigger and the form keep the committed value. Apply commits the draft with the reason `action-press` and closes. `SelectCancelTrigger`, Escape and an outside press drop the draft. If `onValueChange` cancels the commit, the list stays open with the draft.
+Render a `SelectApplyTrigger` to turn on apply mode. Picks then edit a draft that only the items show; the trigger and the form keep the committed value. Apply commits the draft with the reason `action` and closes. `SelectCancelTrigger`, Escape and an outside press drop the draft. If `onValueChange` cancels the commit, the list stays open with the draft.
 
 <Example of={SelectStories.Apply} />
 

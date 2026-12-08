@@ -138,7 +138,7 @@ describe('Props', () => {
         ((value: string[], details: ToggleGroupValueChangeDetails) => void) | undefined
       >,
       Equals<Multiple['deselectable'], undefined>,
-      Equals<ToggleGroupValueChangeDetails['reason'], 'item-press'>,
+      Equals<ToggleGroupValueChangeDetails['reason'], 'item-press' | 'imperative'>,
       Equals<ToggleGroupProps['disabled'], boolean | undefined>,
       Equals<ToggleGroupProps['orientation'], 'horizontal' | 'vertical' | undefined>,
       Equals<ToggleGroupProps['loop'], boolean | undefined>,
@@ -611,7 +611,7 @@ describe('Test ids, refs and props', () => {
 describe('Keyed details names and look types', () => {
   it('pins the reason union, the details and the look types', () => {
     type Pins = [
-      Equals<ToggleGroupValueChangeReason, 'item-press'>,
+      Equals<ToggleGroupValueChangeReason, 'item-press' | 'imperative'>,
       Equals<ToggleGroupValueChangeDetails, ChangeDetails<ToggleGroupValueChangeReason>>,
       Equals<ToggleGroupVariant, 'outline' | 'ghost'>,
       Equals<ToggleGroupColor, 'brand' | 'neutral'>,

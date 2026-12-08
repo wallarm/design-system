@@ -170,7 +170,7 @@ export const previewPicker = definePrimitive({
       on: {
         focusout: (event, { el, api }) => {
           if (api.preview.dragging() || el.contains(event.relatedTarget as Node | null)) return;
-          api.preview.clear({ reason: 'focus-outside', event });
+          api.preview.clear({ reason: 'focus-out', event });
         },
       },
     },
@@ -240,8 +240,8 @@ It returns `show(key, details?)`, `clear(details?)`, `choose(key?, details?)`, `
     ['`list-navigation`', 'An arrow key previewed the option focus moved to. The only reason screen readers hear.'],
     ['`item-hover`', 'A press or a slide moved onto an option, onto the chosen one or off the options. Also a slide that ended off the options or was canceled with Escape.'],
     ['`item-press`', 'Someone chose an option, which ends the preview.'],
-    ['`escape`', 'Escape put the page back.'],
-    ['`focus-outside`', 'Focus left the group.'],
+    ['`escape-key`', 'Escape put the page back.'],
+    ['`focus-out`', 'Focus left the group.'],
     ['`imperative`', 'Code called `show` or `clear` without a reason, like an agent.'],
   ]}
 />

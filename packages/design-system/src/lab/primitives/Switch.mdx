@@ -174,7 +174,7 @@ The switch needs a name: a `SwitchLabel`, or `aria-label` on `SwitchInput`. With
 
 <PrimitiveAgent name='switchPrimitive' />
 
-An agent turns a switch on or off by its label with `setChecked`. The change reaches `onCheckedChange` with `details.source === 'agent'` and the reason `press`, so `details.cancel()` refuses it too. A disabled or read-only switch refuses it. The agent sees `checked`, and `value` only when it is not the default `"on"`.
+An agent turns a switch on or off by its label with `setChecked`. The change reaches `onCheckedChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too. A disabled or read-only switch refuses it. The agent sees `checked`, and `value` only when it is not the default `"on"`.
 
 ## API reference
 

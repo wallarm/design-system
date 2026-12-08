@@ -162,7 +162,7 @@ Name the group with `aria-label` or `aria-labelledby`. An item with only an icon
 
 <PrimitiveAgent name='toggleGroup' />
 
-An agent presses items with `setValue`, naming each by its value or its visible text: one item or `null` in a single group, a list in a `multiple` one. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `item-press`, so `details.cancel()` refuses it too. The agent can't press or release a disabled item, or empty a group with `deselectable={false}`.
+An agent presses items with `setValue`, naming each by its value or its visible text: one item or `null` in a single group, a list in a `multiple` one. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too. The agent can't press or release a disabled item, or empty a group with `deselectable={false}`.
 
 ## API reference
 

@@ -57,14 +57,15 @@ it('arrows move between items and Space presses one', async () => {
     expect(view.state.value).toEqual(['i']);
     expect(view.changes.at(-1)).toMatchObject({
       key: 'value',
-      details: { reason: 'item-press', source: 'keyboard' },
+      reason: 'item-press',
+      source: 'keyboard',
     });
 
     await view.click('item:b');
     expect(view.state.value).toEqual(['i', 'b']);
-    expect(view.changes.at(-1)?.details.source).toBe('mouse');
+    expect(view.changes.at(-1)?.source).toBe('mouse');
 
-    await checkPattern(view.container, 'toggle-group');
+    await checkPattern(view.root, 'toggle-group');
   } finally {
     view.unmount();
   }
@@ -73,10 +74,12 @@ it('arrows move between items and Space presses one', async () => {
 
 What the view has:
 
-- `part(slot, key)` finds a part's element by slot and key, like `view.part('item', 'i')`. It returns `null` when there is none, so read it with `?.`.
+- `root` is the first element of the markup, usually the root part. `part(slot, key)` finds another part's element by slot and key, like `view.part('item', 'i')`. It returns `undefined` when there is none, so read it with `?.`.
 - `click`, `hover` and `drag` take a part as `'slot'` or `'slot:key'`, or an element.
 - `state` is the state with the options over it. `api` is the primitive's api.
-- `changes` lists every change that went through, as `{ key, value, details }`. `details` has `reason` and `source`.
+- `changes` lists every change that went through, step by step, as `observe` reports it: `key`, `value`, `previous`, `reason`, `source`, the `component` and its `label`.
+- `settled` lists one change per interaction a commit settles, like a slider's whole drag, as `observe` reports it by default.
+- `settle()` waits for what the primitive scheduled: microtasks, a timer and two frames. Call it before you read delayed work, like an announcement.
 - `announced` lists what a screen reader would read, in order.
 - `asAgent(run)` runs `run` as an agent: the changes it makes report `source: 'agent'`.
 - `rerender(options)` renders again with new options, like a parent's next render. Use it for options that change later, like disabled to enabled.
@@ -86,7 +89,7 @@ What the view has:
 
 ## Typing and announcements
 
-Focus a field before `typeText`. It types a key per character. A part renders as an `input` when its slot's attributes have a `type` other than `button` or `submit`. `as="…"` on the tag picks the element too.
+Focus a field before `type`. It types a key per character. A part renders as an `input` when its slot's attributes have a `type` other than `button` or `submit`. `as="…"` on the tag picks the element too.
 
 This search field is a primitive of its own. It clears on Escape and announces it:
 
@@ -96,7 +99,7 @@ import { announce, type ChangeDetails, createChange, definePrimitive } from '@wa
 interface SearchOptions {
   query?: string;
   defaultQuery?: string;
-  onQueryChange?: (query: string, details: ChangeDetails<'input' | 'escape'>) => void;
+  onQueryChange?: (query: string, details: ChangeDetails<'input' | 'escape-key'>) => void;
 }
 
 export const searchField = definePrimitive({
@@ -106,7 +109,7 @@ export const searchField = definePrimitive({
   api: ctx => {
     const change = createChange(ctx);
     return {
-      setQuery: (query: string, reason: 'input' | 'escape', event?: Event) =>
+      setQuery: (query: string, reason: 'input' | 'escape-key', event?: Event) =>
         change('query', query, { reason, event }),
     };
   },
@@ -119,7 +122,7 @@ export const searchField = definePrimitive({
           ctx.api.setQuery((event.target as HTMLInputElement).value, 'input', event),
         keydown: (event, ctx) => {
           if (event.key !== 'Escape' || !ctx.store.get().query) return;
-          ctx.api.setQuery('', 'escape', event);
+          ctx.api.setQuery('', 'escape-key', event);
           announce('Search cleared');
         },
       },
@@ -137,7 +140,7 @@ it('types a query and Escape clears it', async () => {
   const search = mount(searchField, {}, '<root><input aria-label="Search"></input></root>');
   try {
     search.part('input')?.focus();
-    await search.typeText('pear');
+    await search.type('pear');
     expect(search.state.query).toBe('pear');
 
     await search.keys('Escape');
@@ -157,16 +160,16 @@ The view's pointer calls act at the middle of a part's box:
 
 - `view.click(target)` presses down, focuses, releases and clicks. A disabled control gets the pointer events and nothing else, as in a browser.
 - `view.hover(target)` moves the mouse onto the part. It first leaves the part the last `hover` rested on, as a browser does.
-- `view.drag(target, { x, y })` drags the part to a point in the page, past the drag threshold in steps.
+- `view.drag(target, { to })` drags the part onto another part or element, like `{ to: 'item:b' }`. `view.drag(target, { by: { x, y } })` drags it by a distance. Either way it moves past the drag threshold in steps.
 
-The kit's own `drag(element, { to })` drags onto another element, and `drag(element, { by: { x, y } })` drags by a distance. `hover(document.body)` moves the pointer off. Stub `getBoundingClientRect` to press at an exact point.
+`hover(document.body)` moves the pointer off. Stub `getBoundingClientRect` to press at an exact point.
 
 ## Check a pattern
 
 `checkPattern(element, pattern)` holds a rendered widget to its WAI-ARIA pattern:
 
 ```ts
-await checkPattern(view.container, 'toggle-group');
+await checkPattern(view.root, 'toggle-group');
 ```
 
 <Example of={TestingStories.CheckPattern} />
@@ -178,6 +181,24 @@ await checkPattern(view.container, 'toggle-group');
 - It is stricter than the APG in places: Home and End in a listbox, tabs and a toolbar, a name on a tab list, and `aria-modal="true"` on a modal dialog. Pass `{ exempt: STRICTER_THAN_APG }` to follow the APG's letter. `exempt` takes any substrings of the problems to drop.
 - In React, pass Testing Library's `act` as `{ act }`, so each key's update renders.
 - It throws one error that lists every problem. `patternProblems` takes the same arguments and returns the list.
+
+## Reading parts
+
+To check what one part renders, read it from an instance with no DOM. Each reader takes the instance, the slot and the part's props, like an item's `value`:
+
+```ts
+import { tabs } from '@wallarm-org/behaviors';
+import { partAttrs, partPresent, partState } from '@wallarm-org/behaviors/testing';
+
+const instance = tabs.create({ defaultValue: 'a' }, 'settings');
+expect(partAttrs(instance, 'trigger', { value: 'a' })).toMatchObject({ 'aria-selected': true });
+expect(partState(instance, 'trigger', { value: 'a' })).toEqual({});
+expect(partPresent(instance, 'content', { value: 'b' })).toBe(true);
+```
+
+- `partAttrs` returns the HTML attributes: `data-slot`, the role and the slot's `attrs`.
+- `partState` returns the state the part hands its render function and state-based class names, `{}` when the slot declares none.
+- `partPresent` says whether the part's element should exist.
 
 ## The server's HTML
 
@@ -449,6 +470,7 @@ jsdom has no layout. Check placement, scrolling and focus that moves between fie
 <BehaviorApi
   names={[
     'mount',
+    'parts',
     'input',
     'checkPattern',
     'checkServer',

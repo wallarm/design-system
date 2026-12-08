@@ -110,7 +110,7 @@ describe('popover primitive', () => {
     await keys(document, ['Escape']);
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'escape' }),
+      expect.objectContaining({ reason: 'escape-key' }),
     );
     expect(dialog()).not.toBe(null);
     rerender(<Fixture open={false} onOpenChange={onOpenChange} />);
@@ -137,7 +137,7 @@ describe('popover primitive', () => {
     expect(document.activeElement).toBe(trigger());
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'escape' }),
+      expect.objectContaining({ reason: 'escape-key' }),
     );
   });
 
@@ -241,7 +241,7 @@ describe('popover primitive', () => {
     expect(dialog()).toBe(null);
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'focus-outside' }),
+      expect.objectContaining({ reason: 'focus-out' }),
     );
   });
 
@@ -285,7 +285,7 @@ describe('popover primitive', () => {
     );
   });
 
-  it('a close by a pick or an action inside (item-press, action-press) focuses the trigger', async () => {
+  it('a close by a pick or an action inside (item-press, action) focuses the trigger', async () => {
     let api: PopoverApi | undefined;
     function Probe() {
       api = usePopoverState((_state, instance) => instance);
@@ -297,7 +297,7 @@ describe('popover primitive', () => {
         <Probe />
       </Fixture>,
     );
-    for (const reason of ['item-press', 'action-press'] as const) {
+    for (const reason of ['item-press', 'action'] as const) {
       await openByClick();
       expect(document.activeElement).not.toBe(trigger());
       act(() => {

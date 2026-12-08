@@ -100,7 +100,7 @@ export const Controlled: StoryFn<typeof meta> = () => {
   );
 };
 
-/** Click Settings: the line reads `item-press` from `mouse`. Focus a tab and press Right Arrow: `list-navigation` from `keyboard`. Press Ask the agent for Logs: `item-press` from `agent`. Check Refuse agent changes and ask again: the callback cancels it, and Logs stays unselected. */
+/** Click Settings: the line reads `item-press` from `mouse`. Focus a tab and press Right Arrow: `list-navigation` from `keyboard`. Press Ask the agent for Logs: `imperative` from `agent`. Check Refuse agent changes and ask again: the callback cancels it, and Logs stays unselected. */
 export const Details: StoryFn<typeof meta> = () => {
   // Created before the tabs render, so the agent hears them as they are made.
   const [agent] = useState(() => createAgent());

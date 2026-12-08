@@ -258,7 +258,7 @@ describe('SwatchPicker', () => {
     await act(() => settle());
     expect(screen.queryByRole('grid')).toBeNull();
     expect(onValueChange).not.toHaveBeenCalled();
-    expect(onOpenChange.mock.calls.at(-1)?.[1]).toMatchObject({ reason: 'escape' });
+    expect(onOpenChange.mock.calls.at(-1)?.[1]).toMatchObject({ reason: 'escape-key' });
     expect(document.activeElement).toBe(trigger());
   });
 

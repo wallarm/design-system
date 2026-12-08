@@ -150,7 +150,7 @@ describe('RadialMenu', () => {
     await act(() => keys(document, ['Escape']));
     expect(screen.queryByRole('menu')).toBeNull();
     expect(onSelect).not.toHaveBeenCalled();
-    expect(onOpenChange.mock.calls.at(-1)?.[1]).toMatchObject({ reason: 'escape' });
+    expect(onOpenChange.mock.calls.at(-1)?.[1]).toMatchObject({ reason: 'escape-key' });
     expect(document.activeElement).toBe(trigger());
   });
 

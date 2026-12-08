@@ -108,7 +108,7 @@ const outlinePrimitive = definePrimitive({
       const { expanded } = ctx.store.get();
       if (!tree.isBranch(key) || expanded.includes(key) === open) return false;
       const next = open ? [...expanded, key] : expanded.filter(k => k !== key);
-      const reason = event instanceof KeyboardEvent ? 'trigger-key' : 'trigger-press';
+      const reason = event instanceof KeyboardEvent ? 'list-navigation' : 'trigger-press';
       change('expanded', next, { reason, event });
       return true;
     };

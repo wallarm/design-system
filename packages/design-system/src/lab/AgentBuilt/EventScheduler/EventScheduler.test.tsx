@@ -104,7 +104,7 @@ beforeEach(() => {
 });
 afterEach(() => setAnnouncer(undefined));
 
-const pointer = (type: string, target: EventTarget, x: number, y: number) =>
+const pointer = (type: string, target: EventTarget, x: number, y: number, pointerType = 'mouse') =>
   target.dispatchEvent(
     new PointerEvent(type, {
       bubbles: true,
@@ -114,7 +114,7 @@ const pointer = (type: string, target: EventTarget, x: number, y: number) =>
       button: 0,
       buttons: type === 'pointerup' ? 0 : 1,
       pointerId: 1,
-      pointerType: 'mouse',
+      pointerType,
       isPrimary: true,
     }),
   );
@@ -202,14 +202,14 @@ it('Alt and the arrows move an event by 15 minutes and between days, and say whe
     source: 'keyboard',
     id: 'standup',
   });
-  expect(announced.at(-1)).toBe('Standup, Mon, 9:15 to 9:45');
+  expect(announced.at(-1)).toBe('Moved Standup to Mon, 9:15 to 9:45.');
 
   await act(() => keys(document, ['Alt+ArrowRight']));
   await act(() => settle());
   const moved = screen.getByTestId('week--event-standup');
   expect(screen.getByTestId('week--day-tue--lane').contains(moved)).toBe(true);
   expect(document.activeElement).toBe(moved);
-  expect(announced.at(-1)).toBe('Standup, Tue, 9:15 to 9:45');
+  expect(announced.at(-1)).toBe('Moved Standup to Tue, 9:15 to 9:45.');
 
   await act(() => keys(document, ['Alt+ArrowUp', 'Alt+ArrowLeft']));
   await act(() => settle());
@@ -224,7 +224,63 @@ it('Shift, Alt and Up or Down change the end, never under one step', async () =>
   expect(onValueChange.mock.calls.at(-1)?.[0][0]).toMatchObject({ start: 540, end: 585 });
   await act(() => keys(document, ['Shift+Alt+ArrowUp', 'Shift+Alt+ArrowUp', 'Shift+Alt+ArrowUp']));
   expect(screen.getByTestId('week--event-standup--time').textContent).toBe('9:00 – 9:15');
-  expect(announced.at(-1)).toBe('Standup, Mon, 9:00 to 9:15');
+  expect(announced.at(-1)).toBe('Moved Standup to Mon, 9:00 to 9:15.');
+});
+
+it('Space picks an event up, the arrows move it in a draft, Enter drops it in one change', async () => {
+  const onValueChange = rstest.fn<Change>();
+  render(<Week onValueChange={onValueChange} />);
+  await act(() => keys(document, ['Tab', ' ']));
+  const standup = () => screen.getByTestId('week--event-standup');
+  expect(standup().hasAttribute('data-moving')).toBe(true);
+  expect(announced.at(-1)).toBe('Picked up Standup, Mon, 9:00 to 9:30.');
+
+  await act(() => keys(document, ['ArrowDown', 'ArrowDown', 'ArrowRight']));
+  await act(() => settle());
+  expect(onValueChange).not.toHaveBeenCalled();
+  expect(screen.getByTestId('week--day-tue--lane').contains(standup())).toBe(true);
+  expect(screen.getByTestId('week--day-tue--lane').hasAttribute('data-drop-target')).toBe(true);
+  expect(standup().textContent).toContain('9:30 – 10:00');
+  expect(document.activeElement).toBe(standup());
+  expect(announced.at(-1)).toBe('Standup, Tue, 9:30 to 10:00.');
+
+  // Shift with Down changes the end of the picked-up event.
+  await act(() => keys(document, ['Shift+ArrowDown', 'Enter']));
+  await act(() => settle());
+  expect(onValueChange).toHaveBeenCalledTimes(1);
+  expect(onValueChange.mock.calls[0]?.[0][0]).toMatchObject({ day: 'tue', start: 570, end: 615 });
+  expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'keyboard', id: 'standup' });
+  expect(announced.at(-1)).toBe('Dropped Standup at Tue, 9:30 to 10:15.');
+  expect(standup().hasAttribute('data-moving')).toBe(false);
+  expect(document.activeElement).toBe(standup());
+});
+
+it('Escape puts a picked-up event back, and Tab does too as focus moves on', async () => {
+  const onValueChange = rstest.fn<Change>();
+  render(<Week onValueChange={onValueChange} />);
+  await act(() => keys(document, ['Tab', 'Enter', 'ArrowRight', 'ArrowDown', 'Escape']));
+  await act(() => settle());
+  const standup = screen.getByTestId('week--event-standup');
+  expect(screen.getByTestId('week--day-mon--lane').contains(standup)).toBe(true);
+  expect(standup.textContent).toContain('9:00 – 9:30');
+  expect(document.activeElement).toBe(standup);
+  expect(announced.at(-1)).toBe('Moved Standup back to Mon, 9:00 to 9:30.');
+
+  await act(() => keys(document, [' ', 'ArrowDown', 'Tab']));
+  await act(() => settle());
+  expect(onValueChange).not.toHaveBeenCalled();
+  expect(screen.getByTestId('week--event-standup').hasAttribute('data-moving')).toBe(false);
+  expect(screen.getByTestId('week--event-standup').textContent).toContain('9:00 – 9:30');
+});
+
+it('a refused drop puts the event back', async () => {
+  const onValueChange = rstest.fn<Change>();
+  render(<Week value={EVENTS} onValueChange={onValueChange} />);
+  await act(() => keys(document, ['Tab', ' ', 'ArrowDown', ' ']));
+  // The draft stays until the parent answers; it never does, so the event goes back.
+  await act(() => new Promise(resolve => setTimeout(resolve, 20)));
+  expect(onValueChange).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId('week--event-standup').textContent).toContain('9:00 – 9:30');
 });
 
 it('keeps a controlled value until the parent takes it', async () => {
@@ -236,6 +292,17 @@ it('keeps a controlled value until the parent takes it', async () => {
   const standup = screen.getByTestId('week--event-standup');
   expect(screen.getByTestId('week--day-mon--lane').contains(standup)).toBe(true);
   expect(document.activeElement).toBe(standup);
+  // It says where the event went, not where the value still has it.
+  expect(announced.at(-1)).toBe('Moved Standup to Tue, 9:00 to 9:30.');
+});
+
+it('a drop the parent cancels puts the event back and says so', async () => {
+  const onValueChange = rstest.fn<Change>((_value, details) => details.cancel());
+  render(<Week value={EVENTS} onValueChange={onValueChange} />);
+  await act(() => keys(document, ['Tab', ' ', 'ArrowDown', ' ']));
+  expect(onValueChange).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId('week--event-standup').textContent).toContain('9:00 – 9:30');
+  expect(announced.at(-1)).toBe('Moved Standup back to Mon, 9:00 to 9:30.');
 });
 
 it('drags an event to another day and time with a preview, snapped to 15 minutes', async () => {
@@ -256,6 +323,8 @@ it('drags an event to another day and time with a preview, snapped to 15 minutes
   const preview = document.querySelector('[data-drag-preview]');
   expect(preview).not.toBeNull();
   expect(preview?.querySelector('[data-testid]')).toBeNull();
+  expect(preview?.textContent).toContain('11:00 – 11:30');
+  expect(announced).toContain('Picked up Standup, Mon, 9:00 to 9:30.');
   const slot = screen.getByTestId('week--event-standup');
   expect(slot.hasAttribute('data-dragging')).toBe(true);
   expect(screen.getByTestId('week--day-tue--lane').contains(slot)).toBe(true);
@@ -270,6 +339,7 @@ it('drags an event to another day and time with a preview, snapped to 15 minutes
   expect(onValueChange).toHaveBeenCalledTimes(1);
   expect(onValueChange.mock.calls[0]?.[0][0]).toMatchObject({ day: 'tue', start: 660, end: 690 });
   expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'drag', id: 'standup' });
+  expect(announced.at(-1)).toBe('Dropped Standup at Tue, 11:00 to 11:30.');
   await act(() => new Promise(resolve => setTimeout(resolve, 300)));
   expect(document.querySelector('[data-drag-preview]')).toBeNull();
   expect(screen.getByTestId('week--event-standup').hasAttribute('data-dragging')).toBe(false);
@@ -298,6 +368,28 @@ it('Escape puts a drag back without a change', async () => {
   expect(
     screen.getByTestId('week--day-mon--lane').contains(screen.getByTestId('week--event-standup')),
   ).toBe(true);
+  expect(document.querySelector('[data-drag-preview]')).toBeNull();
+  expect(announced.at(-1)).toBe('Moved Standup back to Mon, 9:00 to 9:30.');
+});
+
+it('a finger drags an event too', async () => {
+  const onValueChange = rstest.fn<Change>();
+  render(<Week onValueChange={onValueChange} />);
+  const standup = screen.getByTestId('week--event-standup');
+  await act(async () => {
+    pointer('pointerdown', standup, 50, 75 * PX, 'touch');
+    pointer('pointermove', document, 60, 75 * PX + 10, 'touch');
+  });
+  await frame();
+  await act(async () => {
+    pointer('pointermove', document, 250, (75 + 60) * PX, 'touch');
+  });
+  await frame();
+  await act(async () => {
+    pointer('pointerup', document, 250, (75 + 60) * PX, 'touch');
+  });
+  expect(onValueChange).toHaveBeenCalledTimes(1);
+  expect(onValueChange.mock.calls[0]?.[0][0]).toMatchObject({ day: 'wed', start: 600, end: 630 });
 });
 
 it('the bottom edge resizes an event, snapped, without moving it', async () => {
@@ -351,7 +443,7 @@ it('a primitive: Alt+ArrowDown moves the focused event', async () => {
   try {
     await view.keys('Tab', 'Alt+ArrowDown');
     expect(view.state.value[0]).toMatchObject({ start: 555, end: 585 });
-    expect(view.changes.at(-1)?.details).toMatchObject({ reason: 'keyboard' });
+    expect(view.changes.at(-1)).toMatchObject({ reason: 'keyboard' });
   } finally {
     view.unmount();
   }

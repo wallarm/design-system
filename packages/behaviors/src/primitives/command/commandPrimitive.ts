@@ -19,8 +19,6 @@ export type CommandReason =
   /** Not sent by the parts: for a clear button of yours that calls `setQuery('', 'clear-press')`. */
   | 'clear-press'
   | 'item-press'
-  | 'keyboard'
-  | 'pointer'
   | 'imperative';
 
 /** @stable */

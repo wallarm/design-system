@@ -35,9 +35,9 @@ function handleOpenChange(next: boolean, details: TourOpenChangeDetails) {
 
 ```ts
 type TourStatus = 'completed' | 'skipped' | 'dismissed' | 'not-found';
-type TourOpenChangeReason = 'imperative' | 'close-press' | 'action-press' | 'escape' | 'outside-press' | 'focus-outside' | 'target-missing';
+type TourOpenChangeReason = 'imperative' | 'close-press' | 'action' | 'escape-key' | 'outside-press' | 'focus-out' | 'anchor-hidden';
 type TourOpenChangeDetails = ChangeDetails<TourOpenChangeReason> & { status: TourStatus; step: string | null };
-type TourStepChangeReason = 'next-press' | 'previous-press' | 'keyboard' | 'action-press' | 'imperative';
+type TourStepChangeReason = 'next-press' | 'previous-press' | 'keyboard' | 'action' | 'imperative';
 type TourStepChangeDetails = ChangeDetails<TourStepChangeReason> & { index: number; total: number };
 interface TourProps extends TestableProps {
   steps: TourStep[];
@@ -79,21 +79,21 @@ progress, actions, close) stay closed: the content is per-step data (spec §3.2)
 | --- | --- | --- | --- |
 | default Next / Start, Back | `onStepChange` | `next-press` / `previous-press` | — |
 | ArrowRight / ArrowLeft in the content (swapped in RTL) | `onStepChange` | `keyboard` | — |
-| a function action's `next` / `previous` / `goto` | `onStepChange` | `action-press` | — |
+| a function action's `next` / `previous` / `goto` | `onStepChange` | `action` | — |
 | an effect's `show` / `next` / `goto` | `onStepChange` | `imperative` | — |
-| Skip (default first-step button, or `action: 'skip'`) | `onOpenChange` | `action-press` | `skipped` |
-| Finish / Got it / `action: 'dismiss'` on the last step | `onOpenChange` | `action-press` | `completed` |
-| `action: 'dismiss'` on another step | `onOpenChange` | `action-press` | `dismissed` |
-| a function action's `next()` on the last step | `onOpenChange` | `action-press` | `completed` |
+| Skip (default first-step button, or `action: 'skip'`) | `onOpenChange` | `action` | `skipped` |
+| Finish / Got it / `action: 'dismiss'` on the last step | `onOpenChange` | `action` | `completed` |
+| `action: 'dismiss'` on another step | `onOpenChange` | `action` | `dismissed` |
+| a function action's `next()` on the last step | `onOpenChange` | `action` | `completed` |
 | an effect's `next()` on the last step | `onOpenChange` | `imperative` | `completed` |
 | an effect's `dismiss()` | `onOpenChange` | `imperative` | `dismissed` |
 | the X | `onOpenChange` | `close-press` | `dismissed` (also on the last step) |
-| Escape | `onOpenChange` | `escape` | `dismissed` (also on the last step) |
-| a press outside the step and its spotlight ring (`closeOnInteractOutside`) | `onOpenChange` | `outside-press` / `focus-outside` | `dismissed` |
-| a target not found in 3 s | `onOpenChange` | `target-missing` | `not-found` |
+| Escape | `onOpenChange` | `escape-key` | `dismissed` (also on the last step) |
+| a press outside the step and its spotlight ring (`closeOnInteractOutside`) | `onOpenChange` | `outside-press` / `focus-out` | `dismissed` |
+| a target not found in 3 s | `onOpenChange` | `anchor-hidden` | `not-found` |
 
 Every details object is the kernel's, passed as is: `details.cancel()` keeps the step or the open
-state (an uncontrolled tour does not move). `target-missing` is a notification in practice: a
+state (an uncontrolled tour does not move). `anchor-hidden` is a notification in practice: a
 `cancel()` is ignored and the tour closes anyway (tested). Opening never calls back: there is no
 `'started'` (T3). `index` / `total` count all `steps`, wait steps included; the progress text and
 the default buttons count the steps that show something (O7).

@@ -1,6 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // The timer cases of `packages/core/test/toast.test.ts` that apply, plus R158: the overflow guard,
-// loading persistence, page-hidden, the 3-visible queue (O6) and restarts keyed by type and duration.
+// loading persistence, page-hide, the 3-visible queue (O6) and restarts keyed by type and duration.
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { createToastTimers, toastPersists } from './toastTimers';
 
@@ -55,11 +55,11 @@ describe('toast timers', () => {
     const timers = createToastTimers(expire);
     timers.show([toast('a')]);
     rs.advanceTimersByTime(1000);
-    timers.pause('hover');
+    timers.pause('item-hover');
     rs.advanceTimersByTime(10_000);
     expect(timers.remaining('a')).toBe(3000);
     expect(expired).toEqual([]);
-    timers.resume('hover');
+    timers.resume('item-hover');
     rs.advanceTimersByTime(2999);
     expect(expired).toEqual([]);
     rs.advanceTimersByTime(1);
@@ -69,12 +69,12 @@ describe('toast timers', () => {
   it('a hidden page pauses, and reasons hold separately', () => {
     const timers = createToastTimers(expire);
     timers.show([toast('a', 1000)]);
-    timers.pause('page-hidden');
-    timers.pause('focus');
-    timers.resume('focus');
+    timers.pause('page-hide');
+    timers.pause('focus-in');
+    timers.resume('focus-in');
     rs.advanceTimersByTime(5000);
     expect(expired).toEqual([]);
-    timers.resume('page-hidden');
+    timers.resume('page-hide');
     rs.advanceTimersByTime(1000);
     expect(expired).toEqual(['a']);
   });
@@ -157,8 +157,8 @@ describe('toast timers', () => {
     expect(timers.startedAt('a')).toBe(start);
     rs.advanceTimersByTime(1500);
     expect(timers.remaining('a')).toBe(2500);
-    timers.pause('hover');
-    timers.resume('hover');
+    timers.pause('item-hover');
+    timers.resume('item-hover');
     expect(timers.startedAt('a')).toBe(start);
   });
 

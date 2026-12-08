@@ -588,11 +588,14 @@ describe('Query', () => {
 describe('details.cancel() keeps the value, uncontrolled (Review Focus 4)', () => {
   it('on escape', async () => {
     const onOpenChange = rs.fn((_open: boolean, details: SearchModalOpenChangeDetails) => {
-      if (details.reason === 'escape') details.cancel();
+      if (details.reason === 'escape-key') details.cancel();
     });
     await mount(<Fixture defaultOpen onOpenChange={onOpenChange} />);
     await key({ key: 'Escape' }, input());
-    expect(onOpenChange).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'escape' }));
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: 'escape-key' }),
+    );
     expect(byId('search--content')).not.toBeNull();
   });
 
@@ -930,7 +933,7 @@ describe('Public API', () => {
         SearchModalOpenChangeReason,
         | 'trigger-press'
         | 'shortcut'
-        | 'escape'
+        | 'escape-key'
         | 'outside-press'
         | 'close-press'
         | 'item-press'

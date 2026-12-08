@@ -79,7 +79,7 @@ Whether a close gives focus back is yours. Here Escape and Done pass `restore`. 
 The content binds as it mounts. Call `opened()` again there, for content that mounts open; while open, a second call keeps what the first recorded. Then push a layer with `pushLayer` for Escape and outside presses, and pass it to `bind()`:
 
 ```ts
-import { type DismissReason, pushLayer, tabbables } from '@wallarm-org/behaviors';
+import { type LayerDismissReason, pushLayer, tabbables } from '@wallarm-org/behaviors';
 
 bindContent: (el: HTMLElement) => {
   content = el;
@@ -88,7 +88,7 @@ bindContent: (el: HTMLElement) => {
     preset: 'popover',
     element: el,
     inside: () => (trigger ? [trigger] : []),
-    onDismiss: (reason: DismissReason) => setOpen(false, reason === 'escape'),
+    onDismiss: (reason: LayerDismissReason) => setOpen(false, reason === 'escape-key'),
   });
   const unreturn = returns.bind(layer);
   requestAnimationFrame(() => tabbables(el)[0]?.focus());

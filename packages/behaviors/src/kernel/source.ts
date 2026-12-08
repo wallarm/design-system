@@ -7,16 +7,18 @@ import type { ChangeDetails, ChangeSource } from './types';
 
 /**
  * Reasons no person causes directly: they report `programmatic`, whatever the event (an agent's
- * cause still wins).
+ * cause still wins). UI SDK's (`timeout` and `resize` nothing of ours reports), and our
+ * `page-size-reset`.
  */
 export const PROGRAMMATIC_REASONS: ReadonlySet<string> = new Set([
   'imperative',
   'image-load',
   'image-error',
+  'item-removed',
   'reset',
+  'restore',
   'page-size-reset',
-  'target-missing',
-  'page-hidden',
+  'page-hide',
   'unmount',
 ]);
 
@@ -105,6 +107,8 @@ export function createDetails<G extends { reason: string; event?: Event }>(
   source: ChangeSource,
 ): Omit<G, 'source'> & ChangeDetails<G['reason']> {
   let canceled = false;
+  // One object for every reason. The per-reason union only narrows for readers, so it can't be
+  // built from a generic reason, and the cast happens once, here (as UI SDK's).
   return {
     ...given,
     source,
@@ -114,5 +118,5 @@ export function createDetails<G extends { reason: string; event?: Event }>(
     get canceled() {
       return canceled;
     },
-  };
+  } as unknown as Omit<G, 'source'> & ChangeDetails<G['reason']>;
 }

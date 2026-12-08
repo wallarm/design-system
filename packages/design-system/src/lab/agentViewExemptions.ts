@@ -9,7 +9,8 @@ const sortableOrder =
 
 export const AGENT_VIEW_EXEMPTIONS: Record<string, string> = {
   'AgentBuilt/SortableList/SortableList Basic': sortableOrder,
-  'AgentBuilt/SortableList/SortableList KeyboardOnly': sortableOrder,
+  'AgentBuilt/SortableList/SortableList DragPreview': sortableOrder,
+  'AgentBuilt/SortableList/SortableList NoHandles': sortableOrder,
   'AgentBuilt/SortableList/SortableList Uncontrolled': sortableOrder,
   'Accordion/Accordion Primary': sameTitles,
   'Accordion/Accordion Secondary': sameTitles,

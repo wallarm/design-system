@@ -74,7 +74,7 @@ const densityPicker = definePrimitive({
       on: {
         focusout: (event, { el, api }) => {
           if (el.contains(event.relatedTarget as Node | null)) return;
-          api.preview.clear({ reason: 'focus-outside', event });
+          api.preview.clear({ reason: 'focus-out', event });
         },
       },
     },

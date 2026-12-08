@@ -6,9 +6,9 @@ import {
   createListbox,
   createRovingFocus,
   createSelection,
-  type DismissReason,
   definePrimitive,
   type Layer,
+  type LayerDismissReason,
   type ListboxBehavior,
   pushLayer,
   type SelectionReason,
@@ -159,7 +159,7 @@ const rangeTagList = definePrimitive({
 // Step 3: the tag picker. A trigger opens the list in a layer, and it stays mounted until its
 // exit animation ends.
 
-type TagPickerOpenReason = 'trigger-press' | DismissReason;
+type TagPickerOpenReason = 'trigger-press' | LayerDismissReason;
 
 interface TagPickerOptions {
   value?: string[];
@@ -228,7 +228,7 @@ const tagPicker = definePrimitive({
               inside: () => (trigger ? [trigger] : []),
               onDismiss: (reason, event) => {
                 setOpen(false, reason, event);
-                if (reason === 'escape') trigger?.focus();
+                if (reason === 'escape-key') trigger?.focus();
               },
             });
           } else if (!open && layer) {

@@ -72,7 +72,10 @@ describe('tooltip primitive', () => {
     hover(trigger());
     wait(1);
     const tip = tooltip()!;
-    expect(onOpenChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: 'pointer' }));
+    expect(onOpenChange).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({ reason: 'trigger-hover' }),
+    );
     expect(tip).toHaveAttribute('data-state', 'open');
     expect(tip).toHaveAttribute('data-floating-content');
     expect(tip).toHaveAttribute('data-testid', 'copy--content');
@@ -109,7 +112,7 @@ describe('tooltip primitive', () => {
     expect(trigger()).not.toHaveAttribute('aria-describedby');
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'pointer' }),
+      expect.objectContaining({ reason: 'trigger-hover' }),
     );
   });
 
@@ -213,7 +216,7 @@ describe('tooltip primitive', () => {
     expect(tooltip()).toBe(null);
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'escape' }),
+      expect.objectContaining({ reason: 'escape-key' }),
     );
     hover(trigger());
     wait(1000);
@@ -241,7 +244,7 @@ describe('tooltip primitive', () => {
     expect(tooltip()).toBe(null);
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'pointer-down' }),
+      expect.objectContaining({ reason: 'trigger-press' }),
     );
     fireEvent.pointerUp(trigger(), mouse);
     fireEvent.click(trigger());
@@ -443,7 +446,10 @@ describe('tooltip primitive', () => {
     const { rerender } = render(<Fixture open={false} onOpenChange={onOpenChange} />);
     hover(trigger());
     wait(400);
-    expect(onOpenChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: 'pointer' }));
+    expect(onOpenChange).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({ reason: 'trigger-hover' }),
+    );
     expect(tooltip()).toBe(null);
     rerender(<Fixture open onOpenChange={onOpenChange} />);
     expect(tooltip()).not.toBe(null);

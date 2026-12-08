@@ -258,7 +258,7 @@ describe('dialog primitive: dismissal', () => {
     await pressEscape();
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'escape' }),
+      expect.objectContaining({ reason: 'escape-key' }),
     );
     expect(content()).toBe(null);
     await open();
@@ -325,7 +325,7 @@ describe('dialog primitive: dismissal', () => {
     expect(content()!.contains(document.activeElement)).toBe(true);
   });
 
-  it('non-modal: focus-outside closes with focus-outside', async () => {
+  it('non-modal: focus-outside closes with focus-out', async () => {
     const onOpenChange = rs.fn();
     render(<Fixture modal={false} onOpenChange={onOpenChange} />);
     await open();
@@ -333,7 +333,7 @@ describe('dialog primitive: dismissal', () => {
     await flush();
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'focus-outside' }),
+      expect.objectContaining({ reason: 'focus-out' }),
     );
   });
 });
@@ -434,7 +434,10 @@ describe('dialog primitive: freeze', () => {
     await press(button('Pick'));
     expect(onDialog).not.toHaveBeenCalled();
     await pressEscape();
-    expect(onPopover).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'escape' }));
+    expect(onPopover).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: 'escape-key' }),
+    );
     expect(onDialog).not.toHaveBeenCalled();
     expect(content()).not.toBe(null);
   });
@@ -957,12 +960,12 @@ describe('dialog primitive: details', () => {
       if (details.reason === reason) details.cancel();
     };
 
-  it.each(['escape', 'outside-press', 'close-press', 'trigger-press'] as const)(
+  it.each(['escape-key', 'outside-press', 'close-press', 'trigger-press'] as const)(
     'a canceled %s keeps the state (uncontrolled)',
     async reason => {
       render(<Fixture onOpenChange={cancels(reason)} defaultOpen={reason !== 'trigger-press'} />);
       await flush();
-      if (reason === 'escape') await pressEscape();
+      if (reason === 'escape-key') await pressEscape();
       if (reason === 'outside-press') await press(byId('dialog--backdrop')!);
       if (reason === 'close-press') fireEvent.click(byId('dialog--close')!);
       if (reason === 'trigger-press') fireEvent.click(byId('dialog--trigger')!);
@@ -976,7 +979,7 @@ describe('dialog primitive: details', () => {
     render(
       <Fixture
         modal={false}
-        onOpenChange={cancels('focus-outside')}
+        onOpenChange={cancels('focus-out')}
         body={<Inner onOpenChange={onD2} />}
       />,
     );
@@ -998,7 +1001,10 @@ describe('dialog primitive: details', () => {
     const { rerender } = render(<Fixture open onOpenChange={onOpenChange} />);
     await flush();
     await pressEscape();
-    expect(onOpenChange).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'escape' }));
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: 'escape-key' }),
+    );
     expect(content()).not.toBe(null);
     rerender(<Fixture open={false} onOpenChange={onOpenChange} />);
     await flush();

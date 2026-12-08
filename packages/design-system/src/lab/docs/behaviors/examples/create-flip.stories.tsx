@@ -52,7 +52,7 @@ const rules = definePrimitive({
     const reorder = (next: string[], event?: Event) => {
       // Where each item is before the change: `play` slides it from here.
       flip.snapshot(items());
-      change('value', next, { reason: 'action-press', event });
+      change('value', next, { reason: 'action', event });
     };
     return {
       flip,

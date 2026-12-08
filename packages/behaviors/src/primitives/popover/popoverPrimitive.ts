@@ -1,6 +1,6 @@
 import { DEV, devWarn } from '#dev';
 import { createDismissal, type DismissOptions } from '../../behaviors/dismissal';
-import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
+import { type Layer, type LayerDismissReason, pushLayer } from '../../behaviors/layers';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createReturnFocus } from '../../behaviors/returnFocus';
 import { initialApple } from '../../behaviors/shortcut';
@@ -26,17 +26,17 @@ import {
 import type { SelectReason } from '../select/selectPrimitive';
 
 /**
- * Why it opens or closes. `item-press` / `action-press`: a pick or an action inside closed it (a date picker).
+ * Why it opens or closes. `item-press` / `action`: a pick or an action inside closed it (a date picker).
  * @stable
  */
 export type PopoverReason =
   | 'trigger-press'
   | 'close-press'
   | 'item-press'
-  | 'action-press'
-  | 'escape'
+  | 'action'
+  | 'escape-key'
   | 'outside-press'
-  | 'focus-outside'
+  | 'focus-out'
   | 'parent-close'
   | 'imperative';
 
@@ -115,7 +115,7 @@ export const isContextPress = (event: Event) =>
 
 export function restoresFocus(reason: PopoverReason | MenuReason | SelectReason, event?: Event) {
   // A parent closing takes focus with it; the trigger may be leaving too.
-  if (reason === 'focus-outside' || reason === 'trigger-press' || reason === 'parent-close') {
+  if (reason === 'focus-out' || reason === 'trigger-press' || reason === 'parent-close') {
     return false;
   }
   if (reason !== 'outside-press' || !(event instanceof MouseEvent)) return true;
@@ -272,7 +272,7 @@ export const popover = definePrimitive({
             dismissOnEscape: () => ctx.options().closeOnEscape ?? true,
             dismissOnOutsidePress: () => ctx.options().closeOnOutsidePress ?? true,
             dismissOnFocusOutside: () => ctx.options().closeOnOutsidePress ?? true,
-            onDismiss: (reason: DismissReason, event) => {
+            onDismiss: (reason: LayerDismissReason, event) => {
               if (dismissal.allows(reason, event)) setOpen(false, reason, event);
             },
           });

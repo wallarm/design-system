@@ -5,7 +5,7 @@ const NAME =
   '[behaviors] tabs.trigger has no accessible name. Add text, aria-label or aria-labelledby. (WDS-B010)';
 const LABEL = '[behaviors] field.label labels nothing: no element has id "x". (WDS-B011)';
 const REASON =
-  "[behaviors] r1 reported `escape` with a MouseEvent (`click`), which the reason map doesn't list. (WDS-B004)";
+  "[behaviors] r1 reported `escape-key` with a MouseEvent (`click`), which the reason map doesn't list. (WDS-B004)";
 const PREVENTED =
   "[behaviors] popover: `details.event.preventDefault()` in `onOpenChange` stopped the browser's default, not the change. Call `details.cancel()` to stop the change. (WDS-B008)";
 const FOCUS =

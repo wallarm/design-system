@@ -158,7 +158,7 @@ const RatingParts = createParts(rating, { root: 'div', star: 'button' });
 
 `change(key, value, details)` calls `on<Key>Change(value, details)` first. It writes the store only when the key is uncontrolled and the callback didn't call `details.cancel()`. `details` is a `ChangeDetails`: `reason` says why, `source` says how (`mouse`, `keyboard`, `agent`…), and `event` is the DOM event. In the rating above, a click reports `item-press` and an arrow key reports `list-navigation`.
 
-Reasons are part of your API. Declare them as a union and keep them stable. Use the shared words where one fits: `item-press`, `list-navigation`, `trigger-press`, `escape`, `outside-press`, `imperative`. [Handle changes](?path=/docs/behaviors-core-handle-changes--overview) covers the rest.
+Reasons are part of your API. Declare them as a union and keep them stable. Use the shared words where one fits: `item-press`, `list-navigation`, `trigger-press`, `escape-key`, `outside-press`, `imperative`. [Handle changes](?path=/docs/behaviors-core-handle-changes--overview) covers the rest.
 
 ## Slots
 

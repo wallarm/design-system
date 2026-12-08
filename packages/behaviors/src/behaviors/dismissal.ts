@@ -10,7 +10,7 @@ import type { ChangeSource } from '../kernel/types';
  * A dismissal made on purpose. `imperative` is `api.dismiss()`, which an agent's close calls; `swipe` a drawer dragged closed.
  * @experimental
  */
-export type DismissAttemptReason = 'escape' | 'outside-press' | 'imperative' | 'swipe';
+export type DismissAttemptReason = 'escape-key' | 'outside-press' | 'imperative' | 'swipe';
 
 /**
  * What `onDismissAttempt` receives: the dismissal that was refused.
@@ -52,9 +52,10 @@ export interface DismissRules {
   refusal?: (reason: string) => 'attempt' | 'silent' | undefined;
 }
 
-// Ours: `imperative` comes only from `dismiss()`, since `setOpen` never asks `allows`.
-const isDismissal = (reason: string) =>
-  /^(escape|outside-press|focus-outside|imperative|swipe)$/.test(reason);
+// UI SDK's `DismissAttemptReason` and `focus-out`; ours: `imperative` comes only from `dismiss()`,
+// since `setOpen` never asks `allows`.
+const refusable = (reason: string) =>
+  /^(escape-key|outside-press|focus-out|imperative|swipe)$/.test(reason);
 
 /**
  * The dismissal policy of a layer, from its options and any rules of its own:
@@ -69,10 +70,10 @@ export function createDismissal(
     allows(reason, event) {
       const { dismissible = true, onDismissAttempt } = options();
       const refused =
-        rules.refusal?.(reason) ?? (isDismissal(reason) && !dismissible ? 'attempt' : undefined);
+        rules.refusal?.(reason) ?? (refusable(reason) && !dismissible ? 'attempt' : undefined);
       if (!refused) return true;
       // Focus leaving isn't a try to dismiss it.
-      if (refused === 'attempt' && reason !== 'focus-outside') {
+      if (refused === 'attempt' && reason !== 'focus-out') {
         onDismissAttempt?.({
           reason: reason as DismissAttemptReason,
           source: changeSource(reason, event),

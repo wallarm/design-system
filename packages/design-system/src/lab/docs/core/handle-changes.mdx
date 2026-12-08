@@ -127,18 +127,21 @@ Every field you pass to `change` reaches the callback, extra ones included: `{ r
 
 ## Reasons
 
-A reason names the interaction, not just the fact of a change. List the reasons a callback can get in its `ChangeDetails<R>` type, like `QuantityReason` above, so the app can tell `step-key` from `increment-press`. Reuse a common reason when one fits. The same name means the same thing in every primitive:
+A reason names the interaction, not just the fact of a change. List the reasons a callback can get in its `ChangeDetails<R>` type, like `QuantityReason` above, so the app can tell `step-key` from `increment-press`. Reuse a common reason when one fits: `ReasonVocabulary` lists them, the same words as UI SDK's. The same name means the same thing in every primitive:
 
 <KeyTable
   head={['Reason', 'What asked for the change']}
   rows={[
     ['`item-press`', 'A click, Enter or Space on an item: a tab, an option, a menu item.'],
-    ['`list-navigation`', 'An arrow key moved the selection, as in tabs and radio groups.'],
-    ['`trigger-press`', 'A press on the part that opens or toggles, like a popover trigger.'],
+    ['`list-navigation`', 'An arrow key, Home, End or typing moved the selection or the highlight, as in tabs, radio groups and menus.'],
+    ['`item-hover`', 'The pointer moved onto an item and highlighted it.'],
+    ['`trigger-press`', 'A press on the part that opens or toggles, like a popover trigger. A key that opens a menu counts too.'],
+    ['`trigger-hover`, `trigger-focus`', 'The pointer rested on a trigger, or keyboard focus reached it, like a tooltip\'s.'],
     ['`close-press`', 'A press on a Close part.'],
-    ['`escape`, `escape-key`', 'Escape closed an overlay, or a combobox or autocomplete list.'],
+    ['`escape-key`', 'Escape closed an overlay or a list, or ArrowLeft closed a submenu.'],
     ['`outside-press`', 'A press outside an open overlay.'],
-    ['`focus-outside`', 'Focus left an open overlay.'],
+    ['`focus-out`', 'Focus left an open overlay.'],
+
     ['`parent-close`', 'The overlay this one sits in closed.'],
     ['`input-change`', 'Typing changed a text value.'],
     ['`step-key`', 'A step key, like an arrow, stepped a number, a date or a slider.'],
@@ -149,6 +152,15 @@ A reason names the interaction, not just the fact of a change. List the reasons 
 />
 
 Each primitive page lists the reasons it reports in its API reference, like [Popover](?path=/docs/behaviors-primitives-popover--overview). A custom reason works too.
+
+Checking `details.reason` narrows `details.event`: after `details.reason === 'escape-key'`, the event is a `KeyboardEvent`. A custom reason's event is any `Event`. `isDismissal(reason)` is true for Escape, an outside press, focus or the window leaving and a swipe, so one rule covers every way of closing:
+
+```ts
+const handleOpenChange = (open: boolean, details: ChangeDetails<PopoverReason>) => {
+  if (!open && isDismissal(details.reason) && hasUnsavedChanges) details.cancel();
+};
+```
+
 
 Development builds check each common reason against its events. `escape-key` with a `MouseEvent`, for example, warns once (`WDS-B004`). A custom reason isn't checked.
 

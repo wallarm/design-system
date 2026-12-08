@@ -11,7 +11,8 @@ import { TabsContext } from './TabsContext';
 
 export type TabsSize = DsTabsSize;
 export type TabsVariant = DsTabsVariant;
-export type TabsValueChangeReason = 'item-press' | 'list-navigation';
+/** `imperative`: an agent's `setValue`. */
+export type TabsValueChangeReason = 'item-press' | 'list-navigation' | 'imperative';
 export type TabsValueChangeDetails = ChangeDetails<TabsValueChangeReason>;
 
 export interface TabsProps

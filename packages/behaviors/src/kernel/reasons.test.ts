@@ -46,19 +46,19 @@ describe('REASON_EVENTS', () => {
 describe('checkEvent', () => {
   it('checkEvent warns once for a mismatched event', () => {
     const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
-    checkEvent('escape', new MouseEvent('click'), 'dialog');
-    checkEvent('escape', new MouseEvent('click'), 'dialog');
+    checkEvent('escape-key', new MouseEvent('click'), 'dialog');
+    checkEvent('escape-key', new MouseEvent('click'), 'dialog');
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(
-      "[behaviors] dialog reported `escape` with a MouseEvent (`click`), which the reason map doesn't list. (WDS-B004)",
+      "[behaviors] dialog reported `escape-key` with a MouseEvent (`click`), which the reason map doesn't list. (WDS-B004)",
     );
     warn.mockRestore();
   });
 
   it('stays quiet for a listed event, no event, or a reason outside the map', () => {
     const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
-    checkEvent('escape', new KeyboardEvent('keydown'), 'dialog');
-    checkEvent('escape', undefined, 'dialog');
+    checkEvent('escape-key', new KeyboardEvent('keydown'), 'dialog');
+    checkEvent('escape-key', undefined, 'dialog');
     checkEvent('not-a-reason', new MouseEvent('click'), 'dialog');
     // A test DOM has no DragEvent: it sends a plain Event for a drop.
     checkEvent('drop', new Event('drop'), 'dropzone');

@@ -12,7 +12,7 @@ import { commandParts, dialogParts } from './parts';
 export type SearchModalOpenChangeReason =
   | 'trigger-press'
   | 'shortcut'
-  | 'escape'
+  | 'escape-key'
   | 'outside-press'
   | 'close-press'
   | 'item-press'

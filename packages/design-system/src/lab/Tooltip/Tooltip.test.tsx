@@ -142,10 +142,10 @@ describe('Props', () => {
       // The kernel union without `imperative`: only HoldClosed sends it, and that close is unreported.
       Equals<
         TooltipOpenChangeReason,
-        | 'pointer'
-        | 'focus'
-        | 'escape'
-        | 'pointer-down'
+        | 'trigger-hover'
+        | 'trigger-focus'
+        | 'focus-out'
+        | 'escape-key'
         | 'trigger-press'
         | 'scroll'
         | 'parent-close'
@@ -340,7 +340,10 @@ describe('Behavior, DS defaults', () => {
     render(basic({ onOpenChange }));
     fireEvent.pointerMove(screen.getByTestId('tooltip--trigger'), mouse);
     wait(400);
-    expect(onOpenChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: 'pointer' }));
+    expect(onOpenChange).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({ reason: 'trigger-hover' }),
+    );
     expect(screen.queryByRole('tooltip')).toBe(null);
   });
 });

@@ -20,7 +20,7 @@ import {
   type AsyncOptionsStatus,
   createAsyncOptions,
 } from '../../behaviors/asyncOptions';
-import { type DismissReason, pushLayer } from '../../behaviors/layers';
+import { type LayerDismissReason, pushLayer } from '../../behaviors/layers';
 import { autoPosition, type Placement } from '../../behaviors/position';
 import { matchesShortcut } from '../../behaviors/shortcut';
 import { itemIconPart, optionIcon } from '../../collections/itemIcon';
@@ -1117,8 +1117,8 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
               const field = editor()?.element;
               return field ? [field] : [];
             },
-            onDismiss: (reason: DismissReason, event?: Event) =>
-              levels.end(DISMISS[reason], event, { dismiss: reason === 'escape' }),
+            onDismiss: (reason: LayerDismissReason, event?: Event) =>
+              levels.end(dismissed(reason), event, { dismiss: reason === 'escape-key' }),
           });
           return () => {
             layer.remove();
@@ -1137,13 +1137,9 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
   };
 }
 
-// Our layers' dismissals, by upstream's reasons.
-const DISMISS: Record<DismissReason, TriggerMenuOpenChangeReason> = {
-  escape: 'escape-key',
-  'outside-press': 'outside-press',
-  'focus-outside': 'focus-out',
-  'parent-close': 'imperative',
-};
+// Our layers' dismissals as upstream's reasons: only a parent's close has none of its own.
+const dismissed = (reason: LayerDismissReason) =>
+  reason === 'parent-close' ? 'imperative' : reason;
 
 /**
  * The api with the listbox engine and the slots' helpers (R351).

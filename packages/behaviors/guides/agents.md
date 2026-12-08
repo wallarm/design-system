@@ -150,7 +150,7 @@ export const density = definePrimitive({
       on: {
         focusout: (event, { el, api }) => {
           if (api.dragging() || el.contains(event.relatedTarget as Node | null)) return;
-          api.clear({ reason: 'focus-outside', event });
+          api.clear({ reason: 'focus-out', event });
         },
       },
     },

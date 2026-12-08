@@ -118,7 +118,7 @@ Moving from the trigger to the card, or back, within the close delay keeps it op
 
 ## Controlled
 
-Pass `open` and `onOpenChange(open, details)` to own the open state. `onOpenChange` runs before the change, with the reason: `pointer`, `focus`, `escape`, `outside-press`, `parent-close` (the layer it was opened from closed) or `imperative` (`setOpen` on the api, or an agent). If you don't store the new value, nothing changes. Store `true` from your own code to open it; it then closes on Escape, an outside press, or a pointer that enters and leaves.
+Pass `open` and `onOpenChange(open, details)` to own the open state. `onOpenChange` runs before the change, with the reason: `trigger-hover`, `trigger-focus`, `focus-out`, `escape-key`, `outside-press`, `parent-close` (the layer it was opened from closed) or `imperative` (`setOpen` on the api, or an agent). If you don't store the new value, nothing changes. Store `true` from your own code to open it; it then closes on Escape, an outside press, or a pointer that enters and leaves.
 
 <Example of={HoverCardStories.Controlled} />
 
@@ -130,7 +130,7 @@ Pass `open` and `onOpenChange(open, details)` to own the open state. `onOpenChan
   rows={[
     ['Tab', 'Focus on the trigger opens the card after `openDelay`. Focus stays on the trigger; the card never takes it.'],
     ['Tab / Shift+Tab away', 'Closes it at once if focus opened it. Once the pointer has entered the trigger or the card, it stays until the pointer leaves.'],
-    ['Escape', 'Closes the open card, with the reason `escape`. Not while it waits out its close delay: it closes when the delay ends.'],
+    ['Escape', 'Closes the open card, with the reason `escape-key`. Not while it waits out its close delay: it closes when the delay ends.'],
   ]}
 />
 

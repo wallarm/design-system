@@ -4,9 +4,11 @@ import { ChevronLeft, ChevronRight } from '../../../icons';
 import {
   TransferList,
   TransferListActions,
+  type TransferListChangeDetails,
   TransferListList,
   TransferListMoveButton,
   TransferListOption,
+  type TransferListValue,
 } from './index';
 
 const meta = {
@@ -17,7 +19,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Two multi-select lists side by side; the move buttons carry the selection across. An agent with no prior context built it from the shipped `@wallarm-org/behaviors` docs and the DS recipes: a small `transferList` primitive owns the chosen items and each side's selection, and each list is a shipped `ListboxRoot` with `multiple`. Render every option in both lists; each shows only in the list that holds it. Space or a click selects, the buttons move.",
+          "Two lists side by side that items move between, built on `createTransfer` from `@wallarm-org/behaviors` and the DS recipes, as UI SDK's column chooser. Drag an item to the other list or to a new place in its own: a copy follows the pointer, the item waits as a dashed slot where it would land, the list under the pointer lights up and scrolls near its edge, and Escape puts it back. From the keyboard, each list is one tab stop: Up, Down, Home and End move focus in a list and Left and Right to the other, Space or Enter picks the focused item up, Up, Down, Home and End move it in its list, Left and Right carry it to the other list, Space or Enter drops it and Escape cancels. The lists show the move as it goes; only the drop changes the value, and screen readers hear each step. The buttons between the lists send the focused item across. Each list renders its options from a function of its item keys.",
       },
     },
   },
@@ -25,19 +27,41 @@ const meta = {
 
 export default meta;
 
-const RULES = [
-  { id: 'sqli', label: 'SQL injection' },
-  { id: 'xss', label: 'Cross-site scripting' },
-  { id: 'rce', label: 'Remote code execution' },
-  { id: 'ptrav', label: 'Path traversal' },
-  { id: 'ssrf', label: 'Server-side request forgery' },
-  { id: 'xxe', label: 'XML external entity' },
-];
+const RULES: Record<string, string> = {
+  sqli: 'SQL injection',
+  xss: 'Cross-site scripting',
+  rce: 'Remote code execution',
+  ptrav: 'Path traversal',
+  ssrf: 'Server-side request forgery',
+  xxe: 'XML external entity',
+  bola: 'Broken object level authorization',
+  crlf: 'CRLF injection',
+  ldap: 'LDAP injection',
+  nosqli: 'NoSQL injection',
+};
+const START: TransferListValue = {
+  available: ['sqli', 'rce', 'ptrav', 'ssrf', 'xxe', 'bola', 'crlf', 'ldap', 'nosqli'],
+  chosen: ['xss'],
+};
 
-/** Pick which detection rules apply to an application; the counter shows the value outside. */
+const renderRules = (ids: string[]) =>
+  ids.map(id => (
+    <TransferListOption key={id} value={id}>
+      {RULES[id]}
+    </TransferListOption>
+  ));
+
+/**
+ * Pick which detection rules apply to an application, in the order they run. The value is
+ * controlled and the last change shows below: a drag or a keyboard drop changes it once.
+ */
 export const Basic: StoryFn<typeof meta> = () => {
-  const [value, setValue] = useState<string[]>(['xss']);
-  const handleValueChange = (next: string[]) => setValue(next);
+  const [value, setValue] = useState(START);
+  const [last, setLast] = useState('');
+  const handleValueChange = (next: TransferListValue, details: TransferListChangeDetails) => {
+    setValue(next);
+    setLast(`${details.keys.map(id => RULES[id]).join(', ')} by ${details.reason}`);
+  };
   return (
     <div className='flex flex-col gap-12'>
       <TransferList
@@ -47,96 +71,95 @@ export const Basic: StoryFn<typeof meta> = () => {
         data-testid='transfer-list'
       >
         <TransferListList side='available' aria-label='Available rules'>
-          {RULES.map(rule => (
-            <TransferListOption key={rule.id} value={rule.id}>
-              {rule.label}
-            </TransferListOption>
-          ))}
+          {renderRules}
         </TransferListList>
         <TransferListActions>
-          <TransferListMoveButton from='available' aria-label='Add selected'>
+          <TransferListMoveButton from='available' aria-label='Apply rule'>
             <ChevronRight aria-hidden />
           </TransferListMoveButton>
-          <TransferListMoveButton from='chosen' aria-label='Remove selected'>
+          <TransferListMoveButton from='chosen' aria-label='Remove rule'>
             <ChevronLeft aria-hidden />
           </TransferListMoveButton>
         </TransferListActions>
         <TransferListList side='chosen' aria-label='Applied rules'>
-          {RULES.map(rule => (
-            <TransferListOption key={rule.id} value={rule.id}>
-              {rule.label}
-            </TransferListOption>
-          ))}
+          {renderRules}
         </TransferListList>
       </TransferList>
       <p className='text-sm text-text-secondary' data-testid='transfer-list--value'>
-        Applied: {value.join(', ') || 'none'}
+        Applied: {value.chosen.map(id => RULES[id]).join(', ') || 'none'}
+        {last ? `. Last moved: ${last}` : ''}
       </p>
     </div>
   );
 };
 
-/** Disabled: nothing can be selected or moved. */
+/** Disabled: nothing can be picked up, dragged or moved. */
 export const Disabled: StoryFn<typeof meta> = () => (
   <TransferList
     aria-label='Detection rules'
-    defaultValue={['sqli', 'rce']}
+    defaultValue={{ available: ['xss', 'ptrav', 'ssrf'], chosen: ['sqli', 'rce'] }}
     disabled
     data-testid='transfer-list'
   >
     <TransferListList side='available' aria-label='Available rules'>
-      {RULES.map(rule => (
-        <TransferListOption key={rule.id} value={rule.id}>
-          {rule.label}
-        </TransferListOption>
-      ))}
+      {renderRules}
     </TransferListList>
     <TransferListActions>
-      <TransferListMoveButton from='available' aria-label='Add selected'>
+      <TransferListMoveButton from='available' aria-label='Apply rule'>
         <ChevronRight aria-hidden />
       </TransferListMoveButton>
-      <TransferListMoveButton from='chosen' aria-label='Remove selected'>
+      <TransferListMoveButton from='chosen' aria-label='Remove rule'>
         <ChevronLeft aria-hidden />
       </TransferListMoveButton>
     </TransferListActions>
     <TransferListList side='chosen' aria-label='Applied rules'>
-      {RULES.map(rule => (
-        <TransferListOption key={rule.id} value={rule.id}>
-          {rule.label}
-        </TransferListOption>
-      ))}
+      {renderRules}
     </TransferListList>
   </TransferList>
 );
 
-/** Every item chosen: the available list is empty and its button stays idle. */
+/** Every item chosen: the available list is empty, its button stays idle, and a drop still fills it. */
 export const AllChosen: StoryFn<typeof meta> = () => (
   <TransferList
     aria-label='Detection rules'
-    defaultValue={RULES.map(rule => rule.id)}
+    defaultValue={{ available: [], chosen: Object.keys(RULES) }}
     data-testid='transfer-list'
   >
     <TransferListList side='available' aria-label='Available rules'>
-      {RULES.map(rule => (
-        <TransferListOption key={rule.id} value={rule.id}>
-          {rule.label}
-        </TransferListOption>
-      ))}
+      {renderRules}
     </TransferListList>
     <TransferListActions>
-      <TransferListMoveButton from='available' aria-label='Add selected'>
+      <TransferListMoveButton from='available' aria-label='Apply rule'>
         <ChevronRight aria-hidden />
       </TransferListMoveButton>
-      <TransferListMoveButton from='chosen' aria-label='Remove selected'>
+      <TransferListMoveButton from='chosen' aria-label='Remove rule'>
         <ChevronLeft aria-hidden />
       </TransferListMoveButton>
     </TransferListActions>
     <TransferListList side='chosen' aria-label='Applied rules'>
-      {RULES.map(rule => (
-        <TransferListOption key={rule.id} value={rule.id}>
-          {rule.label}
-        </TransferListOption>
-      ))}
+      {renderRules}
     </TransferListList>
   </TransferList>
+);
+
+/** Right to left: the lists run from the right, and Left carries a picked-up item to the next list. */
+export const RightToLeft: StoryFn<typeof meta> = () => (
+  <div dir='rtl'>
+    <TransferList aria-label='Detection rules' defaultValue={START} data-testid='transfer-list'>
+      <TransferListList side='available' aria-label='Available rules'>
+        {renderRules}
+      </TransferListList>
+      <TransferListActions>
+        <TransferListMoveButton from='available' aria-label='Apply rule'>
+          <ChevronLeft aria-hidden />
+        </TransferListMoveButton>
+        <TransferListMoveButton from='chosen' aria-label='Remove rule'>
+          <ChevronRight aria-hidden />
+        </TransferListMoveButton>
+      </TransferListActions>
+      <TransferListList side='chosen' aria-label='Applied rules'>
+        {renderRules}
+      </TransferListList>
+    </TransferList>
+  </div>
 );

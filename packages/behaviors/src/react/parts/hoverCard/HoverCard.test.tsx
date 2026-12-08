@@ -135,7 +135,7 @@ describe('hoverCard primitive', () => {
     expect(content()).toBe(null);
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'focus' }),
+      expect.objectContaining({ reason: 'focus-out' }),
     );
     unmount();
 
@@ -157,7 +157,7 @@ describe('hoverCard primitive', () => {
     expect(content()).toBe(null);
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'escape' }),
+      expect.objectContaining({ reason: 'escape-key' }),
     );
     enter(trigger());
     wait(600);
@@ -247,19 +247,19 @@ describe('hoverCard primitive', () => {
     wait(600);
     expect(onOpenChange).toHaveBeenLastCalledWith(
       true,
-      expect.objectContaining({ reason: 'pointer', reopen: false }),
+      expect.objectContaining({ reason: 'trigger-hover', reopen: false }),
     );
     leave(trigger());
     wait(300);
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'pointer', reopen: false }),
+      expect.objectContaining({ reason: 'trigger-hover', reopen: false }),
     );
     enter(content()!);
     wait(0);
     expect(onOpenChange).toHaveBeenLastCalledWith(
       true,
-      expect.objectContaining({ reason: 'pointer', reopen: true }),
+      expect.objectContaining({ reason: 'trigger-hover', reopen: true }),
     );
   });
 });
@@ -308,7 +308,7 @@ describe('hoverCard primitive, controlled', () => {
     }
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'pointer' }),
+      expect.objectContaining({ reason: 'trigger-hover' }),
     );
     expect(content()).toHaveAttribute('data-state', 'open');
 

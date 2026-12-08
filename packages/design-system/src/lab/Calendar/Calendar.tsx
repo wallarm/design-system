@@ -27,16 +27,16 @@ export type CalendarValueChangeReason =
 export type CalendarOpenChangeReason =
   | 'trigger-press'
   | 'item-press'
-  | 'action-press'
-  | 'escape'
+  | 'action'
+  | 'escape-key'
   | 'outside-press'
-  | 'focus-outside'
+  | 'focus-out'
   | 'parent-close';
 export type CalendarMonthChangeReason =
   | 'previous-press'
   | 'next-press'
-  | 'keyboard'
-  | 'action-press'
+  | 'list-navigation'
+  | 'action'
   | 'preset-press'
   | 'input-change';
 export type CalendarValueChangeDetails = ChangeDetails<CalendarValueChangeReason>;
@@ -281,7 +281,7 @@ const CalendarBridge: FC<BridgeProps> = ({ open, contents, children, ...shared }
     if (readOnly) return;
     const frame = requestAnimationFrame(() => {
       const date = api.focused;
-      if (date) api.focusDate(date, 'keyboard');
+      if (date) api.focusDate(date, 'list-navigation');
     });
     return () => cancelAnimationFrame(frame);
   }, [open, api, readOnly, contents]);

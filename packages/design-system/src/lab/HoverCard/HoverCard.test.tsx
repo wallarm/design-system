@@ -782,7 +782,7 @@ describe('defaultOpen, open-change details and the veto (R141)', () => {
     expect(content()).toBeNull();
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(
       false,
-      expect.objectContaining({ reason: 'pointer' }),
+      expect.objectContaining({ reason: 'trigger-hover' }),
     );
   });
 
@@ -804,9 +804,9 @@ describe('defaultOpen, open-change details and the veto (R141)', () => {
     expect(content()).toBeNull();
 
     expect(reasons(onOpenChange)).toEqual([
-      [true, 'pointer'],
-      [false, 'escape'],
-      [true, 'focus'],
+      [true, 'trigger-hover'],
+      [false, 'escape-key'],
+      [true, 'trigger-focus'],
       [false, 'outside-press'],
     ]);
     expect(onOpenChange.mock.calls[0]![1]).toHaveProperty('event');
@@ -835,8 +835,8 @@ describe('defaultOpen, open-change details and the veto (R141)', () => {
     await nextFrame();
     expect(content()).toHaveAttribute('data-state', 'open');
     expect(reasons(onOpenChange)).toEqual([
-      [true, 'pointer'],
-      [false, 'escape'],
+      [true, 'trigger-hover'],
+      [false, 'escape-key'],
     ]);
   });
 
@@ -878,7 +878,7 @@ describe('defaultOpen, open-change details and the veto (R141)', () => {
     HTMLElement.prototype.animate = animate as unknown as typeof original;
     try {
       const handleOpenChange = (open: boolean, details: HoverCardOpenChangeDetails) => {
-        if (!open && details.reason === 'escape') details.cancel();
+        if (!open && details.reason === 'escape-key') details.cancel();
       };
       renderCard({}, { onOpenChange: handleOpenChange });
       pointerEnter(trigger());
@@ -1164,7 +1164,12 @@ describe('Public API parity with components/HoverCard', () => {
       >,
       Equals<
         HoverCardOpenChangeReason,
-        'pointer' | 'focus' | 'escape' | 'outside-press' | 'parent-close'
+        | 'trigger-hover'
+        | 'trigger-focus'
+        | 'focus-out'
+        | 'escape-key'
+        | 'outside-press'
+        | 'parent-close'
       >,
       Equals<HoverCardOpenChangeDetails['reason'], HoverCardOpenChangeReason>,
       Equals<Extract<keyof HoverCardOpenChangeDetails, 'reopen'>, never>,

@@ -13,14 +13,14 @@ export const itemClasses = cn(
   treeRowRecipe({ interactive: true, selected: false, disabled: false }),
   focusRingClasses,
   'relative gap-4 ps-[calc(var(--reorder-tree-level)*20px+8px)]',
-  // The dragged row stays as the slot it came from.
-  'data-dragging:border data-dragging:border-dashed data-dragging:border-border-brand data-dragging:bg-bg-light-brand data-dragging:text-text-secondary',
-  // Where a drop lands: a line above or below the row, or the folder itself.
-  // The line starts at the row's own indent, so it shows the depth the row lands at.
-  'after:pointer-events-none after:absolute after:end-0 after:start-[calc(var(--reorder-tree-level)*20px+8px)] after:h-2 after:rounded-full after:bg-bg-brand after:opacity-0',
-  'data-[drop=before]:after:top-0 data-[drop=before]:after:opacity-100',
-  'data-[drop=after]:after:bottom-0 data-[drop=after]:after:opacity-100',
-  'data-[drop=inside]:bg-bg-light-brand data-[drop=inside]:ring-2 data-[drop=inside]:ring-inset data-[drop=inside]:ring-border-brand',
+  // A row picked up by the keyboard: lifted in place while the arrows move it.
+  'data-moving:bg-bg-light-brand data-moving:ring-2 data-moving:ring-inset data-moving:ring-border-brand',
+  // A row a pointer drags stays as the slot it would drop into; the copy follows the pointer.
+  'data-dragging:ring-0 data-dragging:border data-dragging:border-dashed data-dragging:border-border-brand data-dragging:text-text-secondary',
+  // The copy (`data-drag-preview`), with a badge counting the rows a folder carries. Opaque over
+  // the background it copied inline, a hovered row's see-through one.
+  'data-drag-preview:bg-bg-surface-2! data-drag-preview:shadow-lg data-drag-preview:cursor-grabbing',
+  'data-drag-count:after:absolute data-drag-count:after:-end-8 data-drag-count:after:-top-8 data-drag-count:after:grid data-drag-count:after:h-20 data-drag-count:after:min-w-20 data-drag-count:after:place-items-center data-drag-count:after:rounded-full data-drag-count:after:bg-bg-fill-brand data-drag-count:after:px-4 data-drag-count:after:text-xs data-drag-count:after:text-text-primary-alt-fixed data-drag-count:after:content-[attr(data-drag-count)]',
 );
 
 export const toggleClasses = cn(
@@ -37,8 +37,3 @@ export const toggleClasses = cn(
 
 export const handleClasses =
   'ms-auto flex shrink-0 cursor-grab touch-none items-center text-icon-secondary active:cursor-grabbing';
-
-// A surface without surfaceClasses: its enter animation would fade the copy in. It floats below
-// the row it was grabbed by, so the drop line under the pointer stays in view.
-export const previewClasses =
-  'rounded-8 border border-border-primary bg-bg-surface-2 shadow-lg scale-[1.02] translate-y-full';

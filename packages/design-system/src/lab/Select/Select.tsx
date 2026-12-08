@@ -16,44 +16,42 @@ import type { ListCollection, SelectDataItem, SelectSearch } from './collection'
 import { SelectContext } from './SelectContext';
 
 /**
- * Why the value changes: every word a `setValue` sender passes (`trigger-key`: an arrow, Home or
- * End on a closed single trigger; `remove-press`: a `SelectInput` tag's close; `action-press`:
+ * Why the value changes: every word a `setValue` sender passes (`list-navigation`: an arrow,
+ * Home, End or typeahead on a closed single trigger; `remove-press`: a `SelectInput` tag's close; `action`:
  * `SelectApply` with a changed draft).
  */
 export type SelectValueChangeReason = Extract<
   SelectReason,
   | 'item-press'
-  | 'action-press'
+  | 'list-navigation'
+  | 'action'
   | 'clear-press'
   | 'remove-press'
-  | 'trigger-key'
-  | 'typeahead'
   | 'content-commit'
   | 'reset'
 >;
 export type SelectValueChangeDetails = ChangeDetails<SelectValueChangeReason>;
 /**
  * Why it opens or closes: every word a `setOpen` / `openOn` / layer-dismiss sender passes
- * (`action-press`: `SelectApply` or `SelectCancel`; `parent-close`: its logical parent closed).
+ * (`action`: `SelectApply` or `SelectCancel`; `parent-close`: its logical parent closed).
  */
 export type SelectOpenChangeReason = Extract<
   SelectReason,
   | 'trigger-press'
-  | 'trigger-key'
   | 'item-press'
-  | 'escape'
+  | 'escape-key'
   | 'outside-press'
-  | 'focus-outside'
-  | 'arrow-left'
-  | 'action-press'
+  | 'focus-out'
+  | 'action'
   | 'content-commit'
   | 'parent-close'
 >;
 export type SelectOpenChangeDetails = ChangeDetails<SelectOpenChangeReason>;
-/** Why the highlight moves: every word a `highlight(` sender passes (`close`: the list closed). */
+/** Why the highlight moves: every word a `highlight(` sender passes (`close`: the list closed;
+ * `item-removed`: a search unmounted the highlighted row). */
 export type SelectHighlightChangeReason = Extract<
   SelectHighlightReason,
-  'pointer' | 'keyboard' | 'typeahead' | 'filter' | 'close'
+  'item-hover' | 'item-press' | 'list-navigation' | 'trigger-press' | 'item-removed' | 'close'
 >;
 export type SelectHighlightChangeDetails = ChangeDetails<SelectHighlightChangeReason>;
 /** `onHighlight`'s details: the landed row's `index` in its list. */

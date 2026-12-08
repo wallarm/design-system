@@ -72,11 +72,11 @@ export const FilterInputDateValueMenu: FC<FilterInputDateValueMenuProps> = ({
     // from another FilterInput menu is a hand-off: DS `onRequestDismiss={keepOpenOnMenuHandoff}`.
     const target = details.event?.target;
     const ownEscape =
-      details.reason === 'escape' &&
+      details.reason === 'escape-key' &&
       target instanceof Node &&
       contentRef.current?.contains(target) === true;
     const handoff =
-      (details.reason === 'outside-press' || details.reason === 'focus-outside') &&
+      (details.reason === 'outside-press' || details.reason === 'focus-out') &&
       isMenuRelated(target);
     if (!next && (ownEscape || handoff)) {
       details.cancel();

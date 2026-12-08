@@ -119,7 +119,7 @@ scrollbar instead of the root (0 readers outside lab). Content `min-width: fit-c
 | `dialog-api` #1 | `closeOnOutsideClick` → `closeOnInteractOutside` | yes: rename the attribute on `Dialog` | 4 on Dialog |
 | `dialog-api` #2 | `minWidth` / `maxWidth` removed (dead, O3) | yes: delete | 0 |
 | `dialog-api` #3 | `kind` removed | yes: delete | 0 |
-| `dialog-api` #4 | `onInteractOutside` / `onEscapeKeyDown` removed → `onOpenChange(open, d)` with `d.reason`, `d.event`, `d.cancel()`. Recipes: `onInteractOutside={e => { if (c(e)) e.preventDefault() }}` → `onOpenChange={(open, d) => { if (!open && (d.reason === 'outside-press' \|\| d.reason === 'focus-outside') && c(d.event)) { d.cancel(); return; } setOpen(open); }}` (Ark's covers focus-outside too); `onEscapeKeyDown={e => e.preventDefault()}` (unconditional) → `closeOnEscape={false}`; a conditional one → `onOpenChange={(open, d) => { if (!open && d.reason === 'escape' && editing) { d.cancel(); return; } setOpen(open); }}`. With a controlled `open`, return before your own `setOpen(false)`: `d.cancel()` only vetoes the kernel's uncontrolled state change, so the parent's close still runs | `={preventDialogLayerDismissal}` deleted; report the rest with the recipe | 0 on Dialog |
+| `dialog-api` #4 | `onInteractOutside` / `onEscapeKeyDown` removed → `onOpenChange(open, d)` with `d.reason`, `d.event`, `d.cancel()`. Recipes: `onInteractOutside={e => { if (c(e)) e.preventDefault() }}` → `onOpenChange={(open, d) => { if (!open && (d.reason === 'outside-press' \|\| d.reason === 'focus-out') && c(d.event)) { d.cancel(); return; } setOpen(open); }}` (Ark's covers focus-outside too); `onEscapeKeyDown={e => e.preventDefault()}` (unconditional) → `closeOnEscape={false}`; a conditional one → `onOpenChange={(open, d) => { if (!open && d.reason === 'escape-key' && editing) { d.cancel(); return; } setOpen(open); }}`. With a controlled `open`, return before your own `setOpen(false)`: `d.cancel()` only vetoes the kernel's uncontrolled state change, so the parent's close still runs | `={preventDialogLayerDismissal}` deleted; report the rest with the recipe | 0 on Dialog |
 | `dialog-api` #5 | `DialogPositioner` removed (O6) | yes: unwrap `<DialogPositioner>{x}</DialogPositioner>`, drop the import | 2 files |
 | `dialog-api` #6 | a consumer `data-slot` on `DialogContent` no longer lands | report: `className` or the content test id | same 2 files |
 | `dialog-api` #7 | Ark DOM gone (`data-scope/part`, `dialog:` ids, `data-ownedby`, `data-nested`, `--nested-layer-count`, body `data-inert` / `data-scroll-lock`, `data-aria-hidden`); new `data-slot`s `dialog-content`, `dialog-positioner`, `dialog-backdrop`, `dialog-trigger`, `drawer-footer-controls`; the page is `inert`, not `aria-hidden` (R147) | report: `:is([data-slot=dialog-content],[data-slot=drawer-content])` | 12 files match `data-scope="dialog"` (Dialog + Drawer) |
@@ -143,7 +143,7 @@ focus to what followed it; DS drops focus to the page (R357).
 | `drawer-api` #1 | `width={x}` → `defaultWidth={x}` (today's read-once semantics); `width` becomes controlled | yes: rename the attribute on `Drawer` | ≈59 |
 | `drawer-api` #2 | `useDrawerContext()` removed → controlled `width` + `onWidthChange`, `onResizeStart` + `onWidthCommit`, or CSS `[data-resizing]` (on the content and the handle) | report | 8 / 4 files |
 | `drawer-api` #3 | `DrawerResizeHandle onResizeEnd(width)` → root `onWidthCommit(width, details)` (the last accepted width; equal to `onResizeEnd` when nothing cancels) | yes when the root is in the same file; report otherwise | 5 / 2 files |
-| `drawer-api` #4 | `onInteractOutside` / `onEscapeKeyDown` removed → veto in `onOpenChange(open, d)` with the `dialog-api` #4 recipes: `onInteractOutside={e => { if (c(e)) e.preventDefault() }}` → `onOpenChange={(open, d) => { if (!open && (d.reason === 'outside-press' \|\| d.reason === 'focus-outside') && c(d.event)) { d.cancel(); return; } setOpen(open); }}`; `onEscapeKeyDown={e => e.preventDefault()}` (unconditional) → `closeOnEscape={false}`; a conditional one → `onOpenChange={(open, d) => { if (!open && d.reason === 'escape' && editing) { d.cancel(); return; } setOpen(open); }}`. With a controlled `open`, return before your own `setOpen(false)`: `d.cancel()` only vetoes the kernel's uncontrolled state change, so the parent's close still runs | `={preventDialogLayerDismissal}` deleted (logical children are inside by design); report the rest with the recipe | 26 + 2 |
+| `drawer-api` #4 | `onInteractOutside` / `onEscapeKeyDown` removed → veto in `onOpenChange(open, d)` with the `dialog-api` #4 recipes: `onInteractOutside={e => { if (c(e)) e.preventDefault() }}` → `onOpenChange={(open, d) => { if (!open && (d.reason === 'outside-press' \|\| d.reason === 'focus-out') && c(d.event)) { d.cancel(); return; } setOpen(open); }}`; `onEscapeKeyDown={e => e.preventDefault()}` (unconditional) → `closeOnEscape={false}`; a conditional one → `onOpenChange={(open, d) => { if (!open && d.reason === 'escape-key' && editing) { d.cancel(); return; } setOpen(open); }}`. With a controlled `open`, return before your own `setOpen(false)`: `d.cancel()` only vetoes the kernel's uncontrolled state change, so the parent's close still runs | `={preventDialogLayerDismissal}` deleted (logical children are inside by design); report the rest with the recipe | 26 + 2 |
 | `drawer-api` #5 | `DrawerInteractOutsideEvent` removed | report | 4 / 2 files |
 | `drawer-api` #6 | `closeOnOutsideClick` → `closeOnInteractOutside` | yes: rename the attribute | 30 / 22 files (Drawer + Dialog) |
 | `drawer-api` #7 | `kind` removed | report: `<Drawer kind="dialog">` → `<Dialog>` | 2 |
@@ -534,7 +534,7 @@ gets one close callback when its logical parent (a lab Dialog or Drawer) closes 
 
 Not breaking: `onOpenChange(open)` → `(open, details)`; the keyed `PopoverOpenChangeDetails` /
 `PopoverOpenChangeReason` (DS exported no Popover details type, so the removed lab alias
-`PopoverChangeDetails` needs no codemod); `imperative`, `item-press` and `action-press` (a date
+`PopoverChangeDetails` needs no codemod); `imperative`, `item-press` and `action` (a date
 picker closing on a pick or an action) are absent from the public union, since no public Popover
 API sends them; the `parent-close` reason: a popover gets one close callback when its logical
 parent (a lab Dialog or Drawer) closes (step 10).
@@ -598,15 +598,15 @@ Not breaking: the keyed type names `SelectValueChangeDetails` / `SelectValueChan
 `SelectHighlightDetails` is now `onHighlight`'s details (`ListHighlightDetails`, R214), and
 `SelectLoadChildrenDetails` (`{ signal }`) names `loadChildren`'s third argument. The public
 reason unions list only the words their senders pass: no `imperative` (only the kernel api with no
-user event sends it, and the lab exposes no api), no `tab` (Tab never closes the list) and no
-`typeahead` on open. `SelectSearchInputValueChangeDetails` / `SelectSearchInputValueChangeReason` and
+user event sends it, and the lab exposes no api), no Tab close (Tab never closes the list) and no
+`list-navigation` on open. `SelectSearchInputValueChangeDetails` / `SelectSearchInputValueChangeReason` and
 `SelectCheckboxItemCheckedChangeDetails` / `SelectCheckboxItemCheckedChangeReason` (`press`;
 `onCheckedChange` gains a second argument, which a one-argument handler ignores), and the Props exports (`SelectButtonTagValueProps`,
 `SelectContentProps`, `SelectGroupProps`, `SelectGroupLabelProps`, `SelectHeaderProps`,
 `SelectOptionDescriptionProps`, `SelectOptionIndicatorProps`, `SelectOptionTextProps`) are new.
 The `parent-close` reason: a Select gets one close callback when its logical parent (a lab Dialog
 or Drawer) closes (step 10). Apply and Cancel share
-`action-press`; an Apply that commits a changed draft also reports `onValueChange`, but an Apply
+`action`; an Apply that commits a changed draft also reports `onValueChange`, but an Apply
 that commits nothing is indistinguishable from Cancel (neither reported a reason in DS).
 
 Not breaking: a Select that closes after its trigger was removed or disabled moves
@@ -626,7 +626,7 @@ Not breaking: the keyed type names `TreeViewValueChangeDetails` / `TreeViewValue
 and `TreeExpandDetails`, and its interim `Tree` / `TreeItem` / `TreeCheckbox` names, never
 shipped). DS `Tree` / `TreeItem` / `TreeItemContent` / `TreeItemHeader` / `useTreeDepth` /
 `useTreeIndent` (the presentational rail and indent layout, no selection or keys) are untouched by
-this swap. `TreeViewExpandedChangeReason` is `trigger-press` | `trigger-key`: no `imperative` (only the
+this swap. `TreeViewExpandedChangeReason` is `trigger-press` | `list-navigation`: no `imperative` (only the
 kernel api sends it, and the lab exposes no api). The lab-only twins Listbox, ToggleGroup and
 Canvas renamed their details types too (`ListboxValueChangeDetails`, `ToggleGroupValueChangeDetails`,
 keyed `Canvas*ChangeReason`s): no DS twin, so no ledger section.
@@ -733,6 +733,33 @@ Not breaking: `definedProps` and `FieldControlScope` leave the lab `Field/index.
 shipped from DS; lab controls import them from `Field/FieldContext`). New props types for the parts
 DS left unnamed: `FieldContentProps`, `FieldGroupProps`, `FieldSeparatorProps`, `FieldSetProps`,
 `FieldTitleProps`, `FieldIndicatorProps` (aliases of the DS part props).
+
+## Reason vocabulary (all twins)
+
+The kernel's change reasons now use UI SDK's words. Not breaking: DS exported no reason or details
+types, and every lab reason union is new, so no migrator row; a consumer that compares
+`details.reason` with an old word gets a `tsc` error on the keyed union.
+
+| Old word | Now | Twins |
+| --- | --- | --- |
+| `escape`, `arrow-left` (a submenu's close key) | `escape-key` | Dialog, Drawer, Popover, Menu, Select, Tooltip, HoverCard, Tour, Calendar, Canvas, SearchModal |
+| `focus-outside`, `tab` | `focus-out` | the same |
+| `trigger-key` | `trigger-press` (a key that opens), `list-navigation` (a tree's arrows, a closed select's arrows) | DropdownMenu, Select, TreeView |
+| `context-menu` | `trigger-press` | DropdownMenu |
+| `pointer-leave` | `trigger-hover` | DropdownMenu |
+| `pointer`, `focus` (open), `focus` (close), `pointer-down` | `trigger-hover`, `trigger-focus`, `focus-out`, `trigger-press` | Tooltip, HoverCard |
+| `pointer`, `keyboard`, `typeahead` (highlight) | `item-hover`, `list-navigation`; a press's highlight `item-press`, an open's `trigger-press` | DropdownMenu, Select |
+| `filter` (highlight) | `item-removed` | Select |
+| `typeahead`, `select-all`, `keyboard` | `list-navigation` | Select, Listbox, Calendar, Tour |
+| `action-press` | `action` | Select, Calendar, Popover, Tour |
+| `target-missing` | `anchor-hidden` | Tour |
+| `delete-key` | `remove-press` | Canvas |
+
+An agent's `setValue` / `setChecked` now reports `imperative`, not `item-press` or `press`, so
+the Checkbox, Switch, CheckboxGroup, RadioGroup, SegmentedControl, ToggleGroup, Listbox, TreeView,
+Tabs and SegmentedTabs unions gain `imperative`. `ChangeDetails<R>` is a union per reason, so
+checking `details.reason` narrows `details.event`; `isDismissal(reason)` and `ChangeOptions` are
+new behaviors exports.
 
 ## At the swap (DS-internal edits)
 

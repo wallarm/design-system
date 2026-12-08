@@ -330,7 +330,7 @@ describe('Expand / collapse', () => {
     );
   });
 
-  it('Right and Left on a row report trigger-key, not imperative (R203)', async () => {
+  it('Right and Left on a row report list-navigation, not imperative (R203)', async () => {
     const onExpandedChange = rs.fn();
     render(
       <TreeView data-testid='tv' onExpandedChange={onExpandedChange}>
@@ -344,12 +344,12 @@ describe('Expand / collapse', () => {
     await userEvent.keyboard('{ArrowRight}');
     expect(onExpandedChange).toHaveBeenLastCalledWith(
       ['branch'],
-      expect.objectContaining({ reason: 'trigger-key' }),
+      expect.objectContaining({ reason: 'list-navigation' }),
     );
     await userEvent.keyboard('{ArrowLeft}');
     expect(onExpandedChange).toHaveBeenLastCalledWith(
       [],
-      expect.objectContaining({ reason: 'trigger-key' }),
+      expect.objectContaining({ reason: 'list-navigation' }),
     );
   });
 
@@ -776,9 +776,9 @@ describe('Types', () => {
     type Value = Extract<TreeViewProps, { multiple?: false }>;
     type Multiple = Extract<TreeViewProps, { multiple: true }>;
     type Pins = [
-      Equals<TreeViewValueChangeDetails, ChangeDetails<'item-press'>>,
-      Equals<TreeViewExpandedChangeDetails, ChangeDetails<'trigger-press' | 'trigger-key'>>,
-      Equals<TreeViewCheckedChangeDetails, ChangeDetails<'item-press'>>,
+      Equals<TreeViewValueChangeDetails, ChangeDetails<'item-press' | 'imperative'>>,
+      Equals<TreeViewExpandedChangeDetails, ChangeDetails<'trigger-press' | 'list-navigation'>>,
+      Equals<TreeViewCheckedChangeDetails, ChangeDetails<'item-press' | 'imperative'>>,
       Equals<Value['value'], string | null | undefined>,
       Equals<Value['defaultValue'], string | null | undefined>,
       Equals<
@@ -1374,25 +1374,25 @@ describe('Flat mode (UI SDK composition)', () => {
     expect(screen.getAllByTestId('flat--item')).toHaveLength(5);
   });
 
-  it('Right, Left and * report trigger-key; a toggle click still reports trigger-press (R203)', async () => {
+  it('Right, Left and * report list-navigation; a toggle click still reports trigger-press (R203)', async () => {
     const onExpandedChange = rs.fn();
     render(<FlatExpand onExpandedChange={onExpandedChange} />);
     act(() => treeitem('src').focus());
     await userEvent.keyboard('{ArrowRight}');
     expect(onExpandedChange).toHaveBeenLastCalledWith(
       ['src'],
-      expect.objectContaining({ reason: 'trigger-key' }),
+      expect.objectContaining({ reason: 'list-navigation' }),
     );
     await userEvent.keyboard('{ArrowLeft}');
     expect(onExpandedChange).toHaveBeenLastCalledWith(
       [],
-      expect.objectContaining({ reason: 'trigger-key' }),
+      expect.objectContaining({ reason: 'list-navigation' }),
     );
     act(() => treeitem('README.md').focus());
     await userEvent.keyboard('*');
     expect(onExpandedChange).toHaveBeenLastCalledWith(
       ['src'],
-      expect.objectContaining({ reason: 'trigger-key' }),
+      expect.objectContaining({ reason: 'list-navigation' }),
     );
     await userEvent.click(within(treeitem('lib')).getByTestId('flat--toggle'));
     expect(onExpandedChange).toHaveBeenLastCalledWith(
@@ -1748,12 +1748,12 @@ describe('Find in page (virtual.findable)', () => {
 describe('tree-api: keyed details names', () => {
   it('pins each reason union to its senders and the details to it', () => {
     type Pins = [
-      Equals<TreeViewValueChangeReason, 'item-press'>,
+      Equals<TreeViewValueChangeReason, 'item-press' | 'imperative'>,
       Equals<TreeViewValueChangeDetails, ChangeDetails<TreeViewValueChangeReason>>,
-      Equals<TreeViewCheckedChangeReason, 'item-press'>,
+      Equals<TreeViewCheckedChangeReason, 'item-press' | 'imperative'>,
       Equals<TreeViewCheckedChangeDetails, ChangeDetails<TreeViewCheckedChangeReason>>,
-      // The arrows send `trigger-key` (Task 2); only an api call sends `imperative`.
-      Equals<TreeViewExpandedChangeReason, 'trigger-press' | 'trigger-key'>,
+      // The arrows send `list-navigation` (Task 2); only an api call sends `imperative`.
+      Equals<TreeViewExpandedChangeReason, 'trigger-press' | 'list-navigation'>,
       Equals<Extract<TreeViewExpandedChangeReason, 'imperative'>, never>,
       Equals<TreeViewExpandedChangeDetails, ChangeDetails<TreeViewExpandedChangeReason>>,
       Equals<TreeViewHighlightDetails, ListHighlightDetails>,

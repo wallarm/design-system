@@ -413,7 +413,7 @@ describe('calendar (UI SDK api cases)', () => {
     await focusDay('2026-07-31');
     key('ArrowRight');
     await tick();
-    expect(calls(onMonthChange)).toEqual([['2026-08', 'keyboard']]);
+    expect(calls(onMonthChange)).toEqual([['2026-08', 'list-navigation']]);
     expect(grids()).toEqual(['July 2026']);
     rerender(<Cal month='2026-08' onMonthChange={onMonthChange} />);
     await tick();
@@ -528,7 +528,7 @@ describe('calendar (DS oracle rows and named fixes)', () => {
     await tick();
     expect(grids()).toEqual(['July 2026']);
     expect(document.activeElement).toBe(trigger('2026-07-08'));
-    expect(calls(onMonthChange)).toEqual([['2026-07', 'action-press']]);
+    expect(calls(onMonthChange)).toEqual([['2026-07', 'action']]);
   });
 
   it('clear empties the value, shows today and focuses it (OB-C16 fix)', async () => {
@@ -603,8 +603,8 @@ describe('calendar (DS oracle rows and named fixes)', () => {
   it.each([
     ['previous-press', () => fireEvent.click(screen.getByTestId('cal--previous'))],
     ['next-press', () => fireEvent.click(screen.getByTestId('cal--next'))],
-    ['keyboard', () => key('PageDown')],
-    ['action-press', () => api?.goToToday()],
+    ['list-navigation', () => key('PageDown')],
+    ['action', () => api?.goToToday()],
     ['preset-press', () => api?.setValue('2026-01-10', 'preset-press')],
     ['input-change', () => api?.setValue('2026-01-10', 'input-change')],
   ] as const)('onMonthChange reports %s', async (reason, act_) => {

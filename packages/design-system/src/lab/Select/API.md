@@ -96,15 +96,17 @@ change these:
 
 ```ts
 type SelectValueChangeReason =
-  | 'item-press' | 'action-press' | 'clear-press' | 'remove-press' | 'trigger-key' | 'typeahead'
-  | 'content-commit' | 'reset';       // trigger-key: an arrow, Home or End on a closed single trigger; remove-press: a SelectInput tag's close
+  | 'item-press' | 'list-navigation' | 'action' | 'clear-press' | 'remove-press'
+  | 'content-commit' | 'reset';       // list-navigation: an arrow, Home, End or typeahead on a closed single trigger; remove-press: a SelectInput tag's close
 type SelectValueChangeDetails = ChangeDetails<SelectValueChangeReason>; // reason, event, cancel(); custom? on a content commit
 type SelectOpenChangeReason =
-  | 'trigger-press' | 'trigger-key' | 'item-press' | 'escape' | 'outside-press' | 'focus-outside'
-  | 'arrow-left' | 'action-press' | 'content-commit' | 'parent-close';
-                                      // action-press: SelectApply or SelectCancel; parent-close: its logical parent closed, no event
+  | 'trigger-press' | 'item-press' | 'escape-key' | 'outside-press' | 'focus-out'
+  | 'action' | 'content-commit' | 'parent-close';
+                                      // action: SelectApply or SelectCancel; parent-close: its logical parent closed, no event
 type SelectOpenChangeDetails = ChangeDetails<SelectOpenChangeReason>;
-type SelectHighlightChangeReason = 'pointer' | 'keyboard' | 'typeahead' | 'filter' | 'close'; // close: the list closed
+type SelectHighlightChangeReason =
+  | 'item-hover' | 'item-press' | 'list-navigation' | 'trigger-press' | 'item-removed'
+  | 'close';                          // close: the list closed; item-removed: a search unmounted the highlighted row
 type SelectHighlightChangeDetails = ChangeDetails<SelectHighlightChangeReason>;
 type SelectHighlightDetails = ListHighlightDetails;          // onHighlight's: { index, event? }
 interface SelectLoadChildrenDetails { signal: AbortSignal } // aborted on unmount
@@ -369,10 +371,10 @@ it off.
 - Picks edit a draft and the popup stays open (`closeOnSelect` is ignored). The options, rows and
   checkboxes show the draft; the trigger and the form (the hidden select) keep the committed value
   until Apply (R23).
-- `SelectApply` commits the draft with reason `'action-press'` (one `onValueChange`, none if nothing
-  changed) and closes with `onOpenChange(false, { reason: 'action-press' })`; a canceled
+- `SelectApply` commits the draft with reason `'action'` (one `onValueChange`, none if nothing
+  changed) and closes with `onOpenChange(false, { reason: 'action' })`; a canceled
   `onValueChange` keeps the popup open with the draft. `SelectCancel` closes with the same
-  `action-press`, so an Apply that commits nothing reports exactly what Cancel reports (R202).
+  `action`, so an Apply that commits nothing reports exactly what Cancel reports (R202).
 - `SelectCancel`, Escape, an outside press and every other close drop the draft; reopening starts
   from the committed value.
 - Keys on the closed trigger still commit at once. The clear trigger commits the empty value at
@@ -524,7 +526,7 @@ Unlike a non-virtual Select:
 
 - `aria-activedescendant` names the highlighted row only once it is mounted (R84).
 - A highlighted row that only scrolled out keeps the highlight; a search that hides it moves the
-  highlight to the first match, reason `'filter'` (R88).
+  highlight to the first match, reason `'item-removed'` (R88).
 - Groups and separators are not windowed: the rows are flat (R91).
 - Rows sit at `position: absolute` with `style={{ top }}` in a sizer with `style={{ height }}`,
   the lab's one inline style (R93).

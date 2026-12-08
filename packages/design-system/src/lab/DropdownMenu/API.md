@@ -32,11 +32,13 @@ Every part keeps the DS props. `DropdownMenu` changes these:
 
 ```ts
 type DropdownMenuOpenChangeReason =
-  | 'trigger-press' | 'trigger-key' | 'context-menu' | 'item-press' | 'escape' | 'outside-press'
-  | 'focus-outside' | 'trigger-hover' | 'pointer-leave' | 'submenu-switch' | 'arrow-left'
+  | 'trigger-press' | 'item-press' | 'escape-key' | 'outside-press' | 'focus-out' | 'trigger-hover'
+  | 'submenu-switch'
   | 'parent-close';                   // parent-close: a parent menu, or its logical parent (a lab Dialog or Drawer), closed
+                                      // UI SDK's words: a key or a context press that opens is trigger-press; ArrowLeft closing a submenu is escape-key
 type DropdownMenuOpenChangeDetails = ChangeDetails<DropdownMenuOpenChangeReason>; // reason, event, cancel()
-type DropdownMenuHighlightChangeReason = 'pointer' | 'keyboard' | 'typeahead' | 'close'; // close: the menu closed
+type DropdownMenuHighlightChangeReason = 'item-hover' | 'list-navigation' | 'close'; // close: the menu closed
+
 type DropdownMenuHighlightChangeDetails = ChangeDetails<DropdownMenuHighlightChangeReason>;
 
 interface DropdownMenuProps extends TestableProps {

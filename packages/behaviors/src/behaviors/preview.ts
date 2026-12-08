@@ -10,15 +10,15 @@ import { announce } from './announce';
 import { createDragSession } from './drag';
 
 /**
- * Why the preview changed. Ours: `escape` and `focus-outside`, this package's names for upstream's
- * `escape-key` and `focus-out`.
+ * Why the preview changed (UI SDK's words).
+
  * @experimental
  */
 export type PreviewReason =
   | 'item-hover'
   | 'list-navigation'
-  | 'escape'
-  | 'focus-outside'
+  | 'escape-key'
+  | 'focus-out'
   | 'item-press'
   | 'imperative';
 
@@ -62,7 +62,7 @@ type PreviewOptions<State extends object> = {
  *
  * A screen reader's click comes with no pointer: choose on a `press` whose `event.detail` is 0.
  * Call `show(key)` as roving focus moves for arrow previews, and
- * `clear({ reason: 'focus-outside' })` when focus leaves the group.
+ * `clear({ reason: 'focus-out' })` when focus leaves the group.
  * @experimental
  */
 function createPreview<State extends object>(
@@ -172,7 +172,7 @@ function createPreview<State extends object>(
       }
       if (event.key === 'Escape' && current()) {
         event.preventDefault();
-        api.clear({ reason: 'escape', event });
+        api.clear({ reason: 'escape-key', event });
         return true;
       }
       return false;

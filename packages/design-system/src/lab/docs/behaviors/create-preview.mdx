@@ -116,7 +116,7 @@ root: {
   on: {
     focusout: (event, { el, api }) => {
       if (el.contains(event.relatedTarget as Node | null)) return;
-      api.preview.clear({ reason: 'focus-outside', event });
+      api.preview.clear({ reason: 'focus-out', event });
     },
   },
 },
@@ -179,8 +179,8 @@ With `set` connected to a change and `onPreviewChange` in the primitive's option
   rows={[
     ['`item-hover`', 'A hover, or a press and slide, moved onto an option or off it. Also a slide that ended off the options or was canceled with Escape.'],
     ['`item-press`', 'Someone chose an option, which ends the preview, or let go of a slide over the chosen one.'],
-    ['`escape`', 'Escape put the page back.'],
-    ['`focus-outside`', 'Yours to pass to `clear` when focus leaves the group.'],
+    ['`escape-key`', 'Escape put the page back.'],
+    ['`focus-out`', 'Yours to pass to `clear` when focus leaves the group.'],
     ['`list-navigation`', 'Yours to pass to `show` after an arrow key. The only reason that is read out.'],
     ['`imperative`', 'Code called `show` or `clear` without a reason.'],
   ]}

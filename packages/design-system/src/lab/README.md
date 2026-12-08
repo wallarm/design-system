@@ -714,9 +714,11 @@ Spec: `docs/superpowers/specs/2026-12-02-behaviors-lab-step12-image-cropper-desi
 
 Spec: `docs/superpowers/specs/2026-12-02-behaviors-lab-step13-conventions-design.md`.
 
-- Kernel words: `item-press`, `clear-press`, `action-press` (Apply and Cancel), `remove-press`,
-  `step-key`, `trigger-key`, `track-press`, `input-commit`, `range-overflow` / `range-underflow`,
-  `zoom-press` / `fit-press`, `escape`; no synonyms left (R202).
+- Kernel words, UI SDK's vocabulary: `item-press`, `clear-press`, `action` (Apply and Cancel),
+  `remove-press`, `step-key`, `list-navigation`, `track-press`, `input-commit`, `escape-key`,
+  `focus-out`, `trigger-hover`, `trigger-focus`, `item-hover`; ours on top: `range-overflow` /
+  `range-underflow`, `zoom-press` / `fit-press`; no synonyms left (R202).
+
 - `imperative` means a kernel api call only; every user path sends its own word (R203).
 - Restored with DS semantics: CheckboxGroup `readOnly`, RadioGroup `readOnly` / `form`,
   `TabsContent` / `SegmentedTabsContent` `keepMounted` (R207, R213).

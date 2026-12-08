@@ -223,7 +223,7 @@ describe('tour view: reasons', () => {
     await flush();
   });
 
-  it("a custom action's next() reports action-press; on the last step it completes", async () => {
+  it("a custom action's next() reports action; on the last step it completes", async () => {
     const onStepChange = rs.fn<(step: string | null, details: TourStepChange) => void>();
     const onOpenChange = rs.fn<(open: boolean, details: TourOpenChange) => void>();
     const custom = (actions: { next(): void }) => actions.next();
@@ -232,12 +232,12 @@ describe('tour view: reasons', () => {
     fireEvent.click(button('Custom'));
     expect(onStepChange.mock.lastCall).toEqual([
       'b',
-      expect.objectContaining({ reason: 'action-press' }),
+      expect.objectContaining({ reason: 'action' }),
     ]);
     fireEvent.click(button('Custom'));
     fireEvent.click(button('Custom'));
     expect(onOpenChange.mock.lastCall?.[1]).toMatchObject({
-      reason: 'action-press',
+      reason: 'action',
       status: 'completed',
     });
     await flush();
@@ -253,7 +253,7 @@ describe('tour view: keys', () => {
     await press('ArrowLeft');
     expect(content()).toHaveAttribute('data-step', 'a');
     await press('ArrowRight');
-    expect(onStepChange.mock.lastCall?.[1].reason).toBe('keyboard');
+    expect(onStepChange.mock.lastCall?.[1].reason).toBe('list-navigation');
     content()!.focus();
     await press('ArrowRight');
     content()!.focus();
@@ -312,7 +312,7 @@ describe('tour view: keys', () => {
     expect(content()!.contains(document.activeElement)).toBe(true);
     await press('Escape');
     expect(onOpenChange.mock.lastCall?.[1]).toMatchObject({
-      reason: 'escape',
+      reason: 'escape-key',
       status: 'dismissed',
     });
     expect(content()).toBe(null);
@@ -357,7 +357,7 @@ describe('tour view: keys', () => {
     expect(topLayer()).toBeDefined();
     expect(insideActiveTrap(content())).toBe(true);
     await press('Escape');
-    expect(onOpenChange.mock.lastCall?.[1]).toMatchObject({ reason: 'escape' });
+    expect(onOpenChange.mock.lastCall?.[1]).toMatchObject({ reason: 'escape-key' });
     expect(content()).toBe(null);
   });
 

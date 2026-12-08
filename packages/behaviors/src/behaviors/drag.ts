@@ -1,5 +1,6 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
-// Pointer gestures that sliders and canvases share: following one pointer until it lifts.
+// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
+// Pointer gestures that sliders, canvases and sortable lists share: following one pointer until it
+// lifts. UI SDK's `repeatWhileHeld` is left out: `holdToRepeat` (`repeat.ts`) is ours.
 
 /**
  * Where the pointer is in the viewport (`clientX`, `clientY`), and how far it moved since the last report. The same object every report, so read it, don't keep it.
@@ -106,6 +107,7 @@ type BindDragOptions = {
  * @stable
  */
 function bindDrag(el: HTMLElement, down: PointerEvent, options: BindDragOptions) {
+  followed.add(down);
   const view = el.ownerDocument.defaultView ?? window;
   const pointerId = down.pointerId;
   let frame = 0;
@@ -266,6 +268,16 @@ function bindDrag(el: HTMLElement, down: PointerEvent, options: BindDragOptions)
   return stop;
 }
 
+// The presses a drag follows, so a gesture around one, like a sheet's swipe, leaves it alone.
+const followed = new WeakSet<Event>();
+
+/**
+ * Whether a drag already follows this press, so a gesture around it, like a sheet's swipe or a
+ * sortable item's drag, leaves it to the drag inside.
+ * @experimental
+ */
+const isDragPress = (event: Event) => followed.has(event);
+
 // A mouse is always primary, and a synthetic event without a type says nothing.
 const isSecondary = (event: PointerEvent) =>
   !event.isPrimary && event.pointerType !== 'mouse' && event.pointerType !== '';
@@ -332,6 +344,77 @@ function createDragSession(onDestroy?: (cleanup: () => void) => void) {
         },
       };
       running = drag;
+    },
+    /**
+     * Waits for the press to move until `pick` decides: `undefined` to keep
+     * waiting, `false` to let it go, like a scroll, or `true` to follow it from
+     * that move, like `start`. The pointer isn't captured while it waits, so
+     * a press that lifts first stays a click, and `onTap` hears it.
+     */
+    startOnMove(
+      el: HTMLElement,
+      down: PointerEvent,
+      {
+        pick,
+        onTap,
+        ...options
+      }: BindDragOptions & {
+        pick: (move: PointerEvent) => boolean | undefined;
+        onTap?: (up: PointerEvent) => void;
+      },
+    ) {
+      const doc = el.ownerDocument;
+      const ours = (event: PointerEvent) => event.pointerId === down.pointerId;
+      // Ours: plain listeners, where UI SDK uses its kernel's `on`.
+      const on = (type: string, listener: (event: PointerEvent) => void) => {
+        doc.addEventListener(type, listener as EventListener);
+        return () => doc.removeEventListener(type, listener as EventListener);
+      };
+      const stopWaiting = () => {
+        for (const off of offs) off();
+        if (running === waiting) {
+          running = undefined;
+        }
+      };
+      const offs = [
+        on('pointermove', move => {
+          if (!ours(move)) {
+            return;
+          }
+          const picked = pick(move);
+          if (picked === undefined) {
+            return;
+          }
+          stopWaiting();
+          if (!picked) {
+            return;
+          }
+          // The swipe follows from the move that picked it, but counts as a drag from the press.
+          session.start(el, move, {
+            ...options,
+            onEnd(up, canceled) {
+              const from = (event: PointerEvent) =>
+                isDrag(up.clientX - event.clientX, up.clientY - event.clientY);
+              if (!canceled && from(down) && !from(move)) {
+                swallowNextClick(doc);
+              }
+              options.onEnd(up, canceled);
+            },
+          });
+        }),
+        on('pointerup', up => {
+          if (!ours(up)) {
+            return;
+          }
+          stopWaiting();
+          onTap?.(up);
+        }),
+        on('pointercancel', cancel => {
+          if (ours(cancel)) stopWaiting();
+        }),
+      ];
+      const waiting = { down, cancel: stopWaiting };
+      running = waiting;
     },
     /** Ends the running drag, if any, as canceled. */
     cancel: () => running?.cancel(),
@@ -416,6 +499,7 @@ export {
   type DragSession,
   dragThreshold,
   isDrag,
+  isDragPress,
   type PointerSample,
   swallowNextClick,
 };

@@ -384,7 +384,7 @@ describe('Inside a lab Drawer (cross-widget, Task 18)', () => {
     await userEvent.keyboard('{Escape}');
     await flush();
     expect(onOpenChange.mock.calls.map(([open, details]) => [open, details.reason])).toEqual([
-      [false, 'escape'],
+      [false, 'escape-key'],
     ]);
     expect(noList('di')).toBeNull();
   });

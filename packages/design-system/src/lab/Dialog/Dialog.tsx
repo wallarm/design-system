@@ -9,9 +9,9 @@ import { dialogParts, seedIds } from '../Drawer/internal/parts';
 export type DialogOpenChangeReason =
   | 'trigger-press'
   | 'close-press'
-  | 'escape'
+  | 'escape-key'
   | 'outside-press'
-  | 'focus-outside'
+  | 'focus-out'
   | 'parent-close';
 export type DialogOpenChangeDetails = ChangeDetails<DialogOpenChangeReason>;
 
@@ -20,7 +20,7 @@ export interface DialogProps extends TestableProps, DismissOptions {
   open?: boolean;
   defaultOpen?: boolean;
   /**
-   * Called before the change; `details.cancel()` keeps it open (or closed). `focus-outside` comes
+   * Called before the change; `details.cancel()` keeps it open (or closed). `focus-out` comes
    * only when `modal={false}`; `parent-close` when the panel it is rendered in closes.
    */
   onOpenChange?: (open: boolean, details: DialogOpenChangeDetails) => void;

@@ -531,7 +531,7 @@ describe('Tour.e2e.ts Interactions', () => {
     expect(content()).toBeNull();
     expect(onOpenChange).toHaveBeenCalledTimes(1);
     expect(onOpenChange.mock.calls[0]?.[1]).toMatchObject({
-      reason: 'action-press',
+      reason: 'action',
       status: 'skipped',
       step: 'intro',
     });
@@ -759,7 +759,7 @@ describe('Tour.e2e.ts Accessibility', () => {
     key('ArrowRight');
     await flush();
     expect(content()).toHaveTextContent('Add an image, GIF, or video');
-    expect(onStepChange.mock.lastCall?.[1]).toMatchObject({ reason: 'keyboard', index: 2 });
+    expect(onStepChange.mock.lastCall?.[1]).toMatchObject({ reason: 'list-navigation', index: 2 });
     key('ArrowLeft');
     await flush();
     expect(content()).toHaveTextContent('Common use case');
@@ -773,7 +773,7 @@ describe('Tour.e2e.ts Accessibility', () => {
     await flush();
     expect(content()).toBeNull();
     expect(onOpenChange.mock.calls[0]?.[1]).toMatchObject({
-      reason: 'escape',
+      reason: 'escape-key',
       status: 'dismissed',
     });
   });
@@ -861,7 +861,7 @@ describe('Status table (Review Focus 6)', () => {
     expect(content()).toHaveTextContent('Done!');
     key('Escape');
     await flush();
-    expect(statuses(onOpenChange)).toEqual([['escape', 'dismissed']]);
+    expect(statuses(onOpenChange)).toEqual([['escape-key', 'dismissed']]);
   });
 
   it('the X on the last step is dismissed', async () => {
@@ -879,7 +879,7 @@ describe('Status table (Review Focus 6)', () => {
     await startTour();
     expect(byId('tour--progress')).toBeNull();
     await click('Got it');
-    expect(statuses(onOpenChange)).toEqual([['action-press', 'completed']]);
+    expect(statuses(onOpenChange)).toEqual([['action', 'completed']]);
   });
 
   it("a function action's next() on the last step completes (O1: no wrap)", async () => {
@@ -892,7 +892,7 @@ describe('Status table (Review Focus 6)', () => {
     render(<Harness onOpenChange={onOpenChange} steps={steps} defaultStep='b' />);
     await startTour();
     await click('Done');
-    expect(statuses(onOpenChange)).toEqual([['action-press', 'completed']]);
+    expect(statuses(onOpenChange)).toEqual([['action', 'completed']]);
   });
 
   it("an effect's next() on the last step completes", async () => {
@@ -928,7 +928,7 @@ describe('Status table (Review Focus 6)', () => {
     act(() => rs.advanceTimersByTime(2999));
     expect(onOpenChange).not.toHaveBeenCalled();
     act(() => rs.advanceTimersByTime(1));
-    expect(statuses(onOpenChange)).toEqual([['target-missing', 'not-found']]);
+    expect(statuses(onOpenChange)).toEqual([['anchor-hidden', 'not-found']]);
     rs.useRealTimers();
     await flush();
     expect(content()).toBeNull();
@@ -1117,15 +1117,15 @@ describe('Public API', () => {
         TourOpenChangeReason,
         | 'imperative'
         | 'close-press'
-        | 'action-press'
-        | 'escape'
+        | 'action'
+        | 'escape-key'
         | 'outside-press'
-        | 'focus-outside'
-        | 'target-missing'
+        | 'focus-out'
+        | 'anchor-hidden'
       >,
       Equals<
         TourStepChangeReason,
-        'next-press' | 'previous-press' | 'keyboard' | 'action-press' | 'imperative'
+        'next-press' | 'previous-press' | 'list-navigation' | 'action' | 'imperative'
       >,
       Equals<TourOpenChangeDetails['reason'], TourOpenChangeReason>,
       Equals<TourOpenChangeDetails['status'], TourStatus>,

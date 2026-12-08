@@ -215,7 +215,7 @@ A `wait` step shows nothing: no card, no ring, no backdrop. Its effect runs and 
 
 ## Missing target
 
-When a step's `target` returns `null`, the tour waits for the element to appear in the page and shows nothing meanwhile. Once the target is there, the tour scrolls it into view and shows the step. After three seconds without it, the tour closes with the reason `target-missing` and the status `not-found`. It stops even when `details.cancel()` is called.
+When a step's `target` returns `null`, the tour waits for the element to appear in the page and shows nothing meanwhile. Once the target is there, the tour scrolls it into view and shows the step. After three seconds without it, the tour closes with the reason `anchor-hidden` and the status `not-found`. It stops even when `details.cancel()` is called.
 
 ## Keyboard
 

@@ -15,7 +15,7 @@ styled 1:1 like `components/Popover`. No Ark/Zag type or import; flat named expo
 
 ```ts
 type PopoverOpenChangeReason =
-  | 'trigger-press' | 'close-press' | 'escape' | 'outside-press' | 'focus-outside'
+  | 'trigger-press' | 'close-press' | 'escape-key' | 'outside-press' | 'focus-out'
   | 'parent-close';                   // parent-close: its logical parent (a lab Dialog or Drawer) closed, no event
 type PopoverOpenChangeDetails = ChangeDetails<PopoverOpenChangeReason>; // reason, event, cancel()
 

@@ -1,7 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // Order, enabled steps and typeahead come from the shared listbox engine (L1-18, R334); the
 // menu's own `highlight` stays the only writer.
-import { type DismissReason, type Layer, pushLayer } from '../../behaviors/layers';
+import { type Layer, type LayerDismissReason, pushLayer } from '../../behaviors/layers';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createReturnFocus } from '../../behaviors/returnFocus';
 import { createSafeArea } from '../../behaviors/safeArea';
@@ -44,27 +44,28 @@ import {
   tabbables,
 } from '../popover/popoverPrimitive';
 
-/** @stable */
+/**
+ * UI SDK's words: a context trigger's open, and arrow keys that open, are `trigger-press`; ArrowLeft
+ * closing a submenu is `escape-key`.
+ * @stable
+ */
 export type MenuReason =
   | 'trigger-press'
-  | 'trigger-key'
-  | 'context-menu'
   | 'item-press'
-  | 'escape'
+  | 'escape-key'
   | 'outside-press'
-  | 'focus-outside'
+  | 'focus-out'
   | 'trigger-hover'
-  | 'pointer-leave'
   | 'submenu-switch'
-  | 'arrow-left'
   | 'parent-close'
   | 'imperative';
 
 /**
- * `close`: the menu closed, so the highlight went with it.
+ * `item-hover` and `list-navigation` (arrows and typeahead) as UI SDK's; ours: `close`, the menu
+ * closed, so the highlight went with it.
  * @stable
  */
-export type MenuHighlightReason = 'pointer' | 'keyboard' | 'typeahead' | 'close' | 'imperative';
+export type MenuHighlightReason = 'item-hover' | 'list-navigation' | 'close' | 'imperative';
 
 /** @experimental */
 export interface MenuOptions {
@@ -318,7 +319,7 @@ function itemSlot<P extends ItemProps>(
       pointerleave: (event, ctx) => {
         const { value, disabled } = own(ctx);
         if (event.pointerType !== 'mouse' || disabled) return;
-        if (ctx.store.get().highlighted === value) ctx.api.highlight(null, 'pointer');
+        if (ctx.store.get().highlighted === value) ctx.api.highlight(null, 'item-hover');
       },
       click: (event, ctx) => ctx.api.select(own(ctx).value, event),
     },
@@ -395,6 +396,8 @@ export const menu = definePrimitive({
     });
     // The item a keyboard open highlights once the items are in the page.
     let pending: 'first' | 'last' | null = null;
+    // While a context trigger opens it, so the open keeps the point it set.
+    let contextOpening = false;
     let contextTrigger: HTMLElement | null = null;
     let pressTimer: ReturnType<typeof setTimeout> | undefined;
     // Submenus: this one's TriggerItem in its parent, its open and close timers and its safe area.
@@ -468,11 +471,11 @@ export const menu = definePrimitive({
     const highlight = (value: string | null, reason: MenuHighlightReason = 'imperative') => {
       if (store.get().highlighted === value) return;
       const details = changeDetails(reason);
-      pointed = reason === 'pointer' ? value : undefined;
+      pointed = reason === 'item-hover' ? value : undefined;
       options().onHighlightChange?.(value, details);
       if (!details.canceled && options().highlightedValue === undefined) {
         store.set({ highlighted: value });
-        if (reason !== 'pointer') reveal(value);
+        if (reason !== 'item-hover') reveal(value);
       }
     };
 
@@ -509,7 +512,7 @@ export const menu = definePrimitive({
       if (sibling && !sibling.setOpen(false, 'submenu-switch', event)) return false;
       // A safe area left from an earlier hover must not hold the pointer for this open.
       if (open && reason !== 'trigger-hover') safeArea.stop();
-      if (open && reason !== 'context-menu' && store.get().contextPoint) {
+      if (open && !contextOpening && store.get().contextPoint) {
         store.set({ contextPoint: null });
       }
       // A trigger click that closes focuses the trigger, as Zag `focusTrigger`: Safari and macOS
@@ -521,8 +524,8 @@ export const menu = definePrimitive({
       const done = change('open', open, { reason, event, ...close });
       if (!done) restore = true;
       // Closing one level by key hands the highlight back to its trigger item.
-      if (done && !open && (reason === 'escape' || reason === 'arrow-left')) {
-        parent?.highlight(ctx.id, 'keyboard');
+      if (done && !open && reason === 'escape-key') {
+        parent?.highlight(ctx.id, 'list-navigation');
       }
       return done;
     };
@@ -597,7 +600,7 @@ export const menu = definePrimitive({
       const move = (step: 1 | -1 | 'first' | 'last') => {
         event.preventDefault();
         const key = listbox.stepKey(step);
-        if (key !== undefined) highlight(key, 'keyboard');
+        if (key !== undefined) highlight(key, 'list-navigation');
       };
       switch (event.key) {
         case 'ArrowDown':
@@ -622,7 +625,7 @@ export const menu = definePrimitive({
         case rtl ? 'ArrowRight' : 'ArrowLeft':
           if (!parentMenu()) return;
           event.preventDefault();
-          setOpen(false, 'arrow-left', event);
+          setOpen(false, 'escape-key', event);
           return;
         default:
           break;
@@ -637,13 +640,18 @@ export const menu = definePrimitive({
       // Labels read live, as Zag's: an item's text or valueText may change while open.
       for (const key of items.keys()) listbox.labelOf(key);
       const found = listbox.search(event.key, from())?.key;
-      if (found !== undefined) highlight(found, 'typeahead');
+      if (found !== undefined) highlight(found, 'list-navigation');
     };
 
     const openAt = (point: MenuPoint, event: Event) => {
       const before = store.get().contextPoint;
       store.set({ contextPoint: point });
-      if (!setOpen(true, 'context-menu', event)) store.set({ contextPoint: before });
+      contextOpening = true;
+      try {
+        if (!setOpen(true, 'trigger-press', event)) store.set({ contextPoint: before });
+      } finally {
+        contextOpening = false;
+      }
     };
 
     ctx.onConnect(() => {
@@ -697,7 +705,7 @@ export const menu = definePrimitive({
           }
           const first = pending ? listbox.stepKey(pending) : undefined;
           pending = null;
-          if (first) highlight(first, 'keyboard');
+          if (first) highlight(first, 'list-navigation');
         });
       });
     });
@@ -726,7 +734,7 @@ export const menu = definePrimitive({
         if (child.holds({ x: event.clientX, y: event.clientY }, onRest)) return false;
         if (!child.setOpen(false, 'submenu-switch', event)) return false;
       }
-      highlight(value, 'pointer');
+      highlight(value, 'item-hover');
       return true;
     };
 
@@ -792,7 +800,7 @@ export const menu = definePrimitive({
         const toRight = content.getBoundingClientRect().left >= event.clientX;
         safeArea.start({ x: event.clientX + (toRight ? -5 : 5), y: event.clientY }, content, 'x');
         clearTimeout(closeTimer);
-        closeTimer = setTimeout(() => setOpen(false, 'pointer-leave', event), CLOSE_DELAY);
+        closeTimer = setTimeout(() => setOpen(false, 'trigger-hover', event), CLOSE_DELAY);
       },
       enterContent: () => {
         clearTimeout(closeTimer);
@@ -819,7 +827,7 @@ export const menu = definePrimitive({
       keydown,
       openOn: (at, event) => {
         // Set after: the open subscriber reads it a frame later, and `setOpen` clears it.
-        if (setOpen(true, 'trigger-key', event)) pending = at;
+        if (setOpen(true, 'trigger-press', event)) pending = at;
       },
       bindTrigger: el => {
         trigger = el;
@@ -868,7 +876,7 @@ export const menu = definePrimitive({
             inside: () => [trigger, triggerItem].filter(el => el !== null),
             dismissOnOutsidePress: () => options().closeOnInteractOutside ?? true,
             dismissOnFocusOutside: () => options().closeOnInteractOutside ?? true,
-            onDismiss: (reason: DismissReason, event) => {
+            onDismiss: (reason: LayerDismissReason, event) => {
               // A right press on the context trigger keeps it open, as in Zag (`onPointerDownOutside`).
               if (
                 reason === 'outside-press' &&

@@ -168,7 +168,7 @@ describe('Lightbox', () => {
     await tick();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(byId('lightbox--thumbnail-b'));
-    expect(calls.at(-1)).toEqual([null, 'escape', 'keyboard']);
+    expect(calls.at(-1)).toEqual([null, 'escape-key', 'keyboard']);
   });
 
   it('closes on the Close button and returns focus', async () => {

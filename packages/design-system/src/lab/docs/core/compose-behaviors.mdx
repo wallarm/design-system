@@ -167,7 +167,7 @@ import {
   createChange,
   createRovingFocus,
   createSelection,
-  type DismissReason,
+  type LayerDismissReason,
   definePrimitive,
   type Layer,
   pushLayer,
@@ -175,7 +175,7 @@ import {
   whenExitEnds,
 } from '@wallarm-org/behaviors';
 
-type TagPickerOpenReason = 'trigger-press' | DismissReason;
+type TagPickerOpenReason = 'trigger-press' | LayerDismissReason;
 
 interface TagPickerOptions {
   value?: string[];
@@ -248,7 +248,7 @@ export const tagPicker = definePrimitive({
               inside: () => (trigger ? [trigger] : []),
               onDismiss: (reason, event) => {
                 setOpen(false, reason, event);
-                if (reason === 'escape') trigger?.focus();
+                if (reason === 'escape-key') trigger?.focus();
               },
             });
           } else if (!open && layer) {
@@ -320,7 +320,7 @@ slots: {
 },
 ```
 
-- **`pushLayer` while open.** The content's `bind` pushes a layer when `open` turns true and removes it when it turns false. `onDismiss` hears `escape`, `outside-press`, `focus-outside` or `parent-close`, and the picker closes with that reason. `inside` lists the trigger, so pressing it is no outside press.
+- **`pushLayer` while open.** The content's `bind` pushes a layer when `open` turns true and removes it when it turns false. `onDismiss` hears `escape-key`, `outside-press`, `focus-out` or `parent-close`, and the picker closes with that reason. `inside` lists the trigger, so pressing it is no outside press.
 - **`whenExitEnds` after the render.** Call it once the element shows its exit state. `update` runs after each commit, when the content already has `data-state="closed"`, so the exit animation is the one running. In a store subscription it would run before the render, find nothing animating and unmount at once.
 - **Focus.** After Escape, the picker focuses the trigger. An outside press leaves focus where the press put it.
 - **Agents.** `closed: true` tells the agent bridge that the value is always one of the options, so it refuses a name that isn't one.
@@ -369,10 +369,11 @@ it('arrows move focus and Space selects', async () => {
     expect(view.state.value).toEqual(['frontend']);
     expect(view.changes.at(-1)).toMatchObject({
       key: 'value',
-      details: { reason: 'item-press', source: 'keyboard' },
+      reason: 'item-press',
+      source: 'keyboard',
     });
 
-    await checkPattern(view.container, 'listbox');
+    await checkPattern(view.root, 'listbox');
   } finally {
     view.unmount();
   }

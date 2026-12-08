@@ -8,10 +8,10 @@ import type {
 import { PopoverRoot } from '@wallarm-org/behaviors/react';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 
-/** Why it opens or closes. The kernel's `item-press`, `action-press` and `imperative` are not sent here. */
+/** Why it opens or closes. The kernel's `item-press`, `action` and `imperative` are not sent here. */
 export type PopoverOpenChangeReason = Exclude<
   PopoverReason,
-  'item-press' | 'action-press' | 'imperative'
+  'item-press' | 'action' | 'imperative'
 >;
 export type PopoverOpenChangeDetails = ChangeDetails<PopoverOpenChangeReason>;
 

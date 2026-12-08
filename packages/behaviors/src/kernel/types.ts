@@ -1,3 +1,4 @@
+import type { EventOf } from './reasons';
 import type { FocusableRole, StaticRole } from './roles';
 import type { Part } from './watchers';
 
@@ -21,15 +22,25 @@ export type ChangeSource =
   | 'programmatic'
   | 'agent';
 
-/** @stable */
-export interface ChangeDetails<R extends string = string> {
-  reason: R;
-  event?: Event;
-  /** How the user caused it, like `keyboard`, or `agent`; for analytics and focus choices, never behavior. */
-  readonly source: ChangeSource;
-  cancel(): void;
-  readonly canceled: boolean;
-}
+/**
+ * What every `on<Key>Change` callback receives after the new value. One member per reason (UI
+ * SDK's), so checking `reason` narrows `event`: `escape-key` gives a `KeyboardEvent`.
+ * @stable
+ */
+export type ChangeDetails<R extends string = string> = R extends unknown
+  ? {
+      /** Why it changed, like `escape-key`. */
+      reason: R;
+      /** The DOM event behind it, typed by `reason`. Undefined for controllers and cascades. */
+      event?: EventOf<R>;
+      /** How the user caused it, like `keyboard`, or `agent`; for analytics and focus choices, never behavior. */
+      readonly source: ChangeSource;
+      /** Stops the change. A controlled component ignores it, since the next value comes from you. */
+      cancel(): void;
+      /** Whether `cancel()` was called. */
+      readonly canceled: boolean;
+    }
+  : never;
 
 /**
  * The details of a change to text the user types, like an autocomplete's value (UI SDK's).

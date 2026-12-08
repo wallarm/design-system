@@ -338,13 +338,13 @@ function createRegion(
       const onEnter = (event: PointerEvent) => {
         if (ignoring || event.pointerType === 'touch') return;
         pointerWithin = true;
-        setPaused('hover', true);
+        setPaused('item-hover', true);
         expand();
       };
       const onLeave = (event: PointerEvent) => {
         if (ignoring || event.pointerType === 'touch') return;
         pointerWithin = false;
-        setPaused('hover', false);
+        setPaused('item-hover', false);
         collapse();
         if (!focusWithin) restoreFocus();
       };
@@ -354,12 +354,12 @@ function createRegion(
           const from = event.relatedTarget;
           if (from instanceof HTMLElement && !el.contains(from)) lastFocused = from;
         }
-        setPaused('focus', true);
+        setPaused('focus-in', true);
         expand();
       };
       const blur = () => {
         focusWithin = false;
-        setPaused('focus', false);
+        setPaused('focus-in', false);
         // Focus that came from an open modal goes back at once: waiting for the pointer to leave
         // (Zag `lastFocusedEl`) would leave keyboard focus outside the modal (Task 16 B7, R150).
         if (insideActiveTrap(lastFocused)) restoreFocus();
@@ -382,7 +382,7 @@ function createRegion(
         if (event.altKey && event.code === 'KeyT') queueMicrotask(() => el.focus());
       };
       // O2: Zag's page-idle pause never ran; a hidden page pauses here.
-      const onVisibility = () => setPaused('page-hidden', doc.visibilityState === 'hidden');
+      const onVisibility = () => setPaused('page-hide', doc.visibilityState === 'hidden');
       el.addEventListener('pointerenter', onEnter);
       el.addEventListener('pointermove', onEnter);
       el.addEventListener('pointerleave', onLeave);

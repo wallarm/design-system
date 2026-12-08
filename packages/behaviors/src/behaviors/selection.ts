@@ -4,8 +4,12 @@ import type { PrimitiveContext } from '../kernel/types';
 
 /** @experimental */
 export type SelectionMode = 'single' | 'multiple';
-/** @experimental */
-export type SelectionReason = 'item-press' | 'list-navigation' | 'select-all';
+/**
+ * UI SDK's words: Ctrl or ⌘ with A is `list-navigation` too, and `set` (an api or agent call) is
+ * `imperative`.
+ * @experimental
+ */
+export type SelectionReason = 'item-press' | 'list-navigation' | 'imperative';
 
 /** @experimental */
 export interface SelectionOptions<S> {
@@ -43,8 +47,8 @@ export interface Selection {
   /** The selected keys, as stored: a controlled key no item has is kept, never rewritten. */
   keysOf(): string[];
   /**
-   * Selects exactly `keys` (single mode keeps the first, or none), as one press would: reason
-   * `item-press`. An agent's `setValue`. False when canceled.
+   * Selects exactly `keys` (single mode keeps the first, or none): reason `imperative`. An agent's
+   * `setValue`. False when canceled.
    */
   set(keys: readonly string[], event?: Event): boolean;
 }
@@ -116,9 +120,11 @@ export function createSelection<O, S>(
       if (single() || !enabled.length) return false;
       const current = keysOf();
       const added = enabled.filter(item => !current.includes(item));
-      return added.length ? write([...current, ...added], { reason: 'select-all', event }) : true;
+      return added.length
+        ? write([...current, ...added], { reason: 'list-navigation', event })
+        : true;
     },
     keysOf,
-    set: (keys, event) => write([...keys], { reason: 'item-press', event }),
+    set: (keys, event) => write([...keys], { reason: 'imperative', event }),
   };
 }

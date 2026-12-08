@@ -309,7 +309,7 @@ describe('Props', () => {
         ((value: string[], details: ListboxValueChangeDetails) => void) | undefined
       >,
       Equals<Multiple['deselectable'], undefined>,
-      Equals<ListboxValueChangeDetails['reason'], 'item-press' | 'select-all'>,
+      Equals<ListboxValueChangeDetails['reason'], 'item-press' | 'list-navigation' | 'imperative'>,
       Equals<ListboxProps['disabled'], boolean | undefined>,
       Equals<ListboxProps['orientation'], 'horizontal' | 'vertical' | undefined>,
       Equals<ListboxProps['loop'], boolean | undefined>,
@@ -988,7 +988,7 @@ describe('The virtual list API (UI SDK composition)', () => {
     await userEvent.keyboard('{Control>}a{/Control}');
     expect(onValueChange).toHaveBeenLastCalledWith(
       HUNDRED.map(item => item.value),
-      expect.objectContaining({ reason: 'select-all' }),
+      expect.objectContaining({ reason: 'list-navigation' }),
     );
   });
 
@@ -1440,7 +1440,7 @@ describe('Find in page (virtual.findable)', () => {
 describe('Keyed details names', () => {
   it('pins the reason union to its senders and the details to it', () => {
     type Pins = [
-      Equals<ListboxValueChangeReason, 'item-press' | 'select-all'>,
+      Equals<ListboxValueChangeReason, 'item-press' | 'list-navigation' | 'imperative'>,
       Equals<ListboxValueChangeDetails, ChangeDetails<ListboxValueChangeReason>>,
       Equals<ListboxHighlightDetails, ListHighlightDetails>,
     ];

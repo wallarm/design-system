@@ -193,7 +193,7 @@ A drawer rendered inside another's `DrawerContent` is its child: it opens above,
 
 ## Unsaved changes
 
-Set `dismissible={false}` while the drawer holds unsaved work. Escape, an outside press, a swipe and an agent's close are refused, and `onDismissAttempt(details)` hears each with its `reason` (`escape`, `outside-press`, `swipe` or `imperative`). A refused swipe springs back. The trigger, a Close part and your own `open` state still close it.
+Set `dismissible={false}` while the drawer holds unsaved work. Escape, an outside press, a swipe and an agent's close are refused, and `onDismissAttempt(details)` hears each with its `reason` (`escape-key`, `outside-press`, `swipe` or `imperative`). A refused swipe springs back. The trigger, a Close part and your own `open` state still close it.
 
 <Example of={DrawerStories.UnsavedChanges} />
 

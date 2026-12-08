@@ -15,12 +15,15 @@ import {
   whileOpen,
 } from '../overlay';
 
-/** @stable */
+/**
+ * UI SDK's words, plus three of ours: `scroll` (a scroll closed it), `tooltip-switch` and `disabled`.
+ * @stable
+ */
 export type TooltipReason =
-  | 'pointer'
-  | 'focus'
-  | 'escape'
-  | 'pointer-down'
+  | 'trigger-hover'
+  | 'trigger-focus'
+  | 'focus-out'
+  | 'escape-key'
   | 'trigger-press'
   | 'scroll'
   | 'parent-close'
@@ -240,7 +243,7 @@ export const tooltip = definePrimitive({
     const visible = () => shared.openTooltip === self;
     const disabled = () => store.get().disabled;
     const closeLater = (event: Event) =>
-      after('closing', options().closeDelay ?? 150, () => setOpen(false, 'pointer', event));
+      after('closing', options().closeDelay ?? 150, () => setOpen(false, 'trigger-hover', event));
 
     ctx.onConnect(() => {
       trackModality(document);
@@ -313,7 +316,7 @@ export const tooltip = definePrimitive({
             dismissOnEscape: () => (options().closeOnEscape ?? true) && phase !== 'closing',
             // A tooltip layer hears only Escape and its parent closing.
             onDismiss: (reason, event) =>
-              setOpen(false, reason === 'parent-close' ? reason : 'escape', event),
+              setOpen(false, reason === 'parent-close' ? reason : 'escape-key', event),
           });
           return () => own.remove();
         });
@@ -335,7 +338,7 @@ export const tooltip = definePrimitive({
           if (pointerOpened || phase === 'opening') return;
           const open = () => {
             pointerOpened = true;
-            setOpen(true, 'pointer', event);
+            setOpen(true, 'trigger-hover', event);
           };
           // While another one is open or waiting to close, it opens at once.
           if (shared.openTooltip && !visible()) open();
@@ -349,18 +352,18 @@ export const tooltip = definePrimitive({
           if (phase === 'opening') clear();
           else if (store.get().open && phase === null) {
             if (visible()) closeLater(event);
-            else setOpen(false, 'pointer', event);
+            else setOpen(false, 'trigger-hover', event);
           }
         },
         triggerFocus: event => {
-          if (!disabled() && !store.get().open && keyboard) setOpen(true, 'focus', event);
+          if (!disabled() && !store.get().open && keyboard) setOpen(true, 'trigger-focus', event);
         },
         triggerBlur: event => {
-          if (!disabled() && store.get().open) setOpen(false, 'focus', event);
+          if (!disabled() && store.get().open) setOpen(false, 'focus-out', event);
         },
         triggerPointerDown: event => {
           if (disabled() || event.button !== 0 || !store.get().open) return;
-          if (options().closeOnPointerDown ?? true) setOpen(false, 'pointer-down', event);
+          if (options().closeOnPointerDown ?? true) setOpen(false, 'trigger-press', event);
         },
         // Ark's `closeOnClick`, which DS leaves on: a click, Enter on a button included, closes it.
         triggerClick: event => {

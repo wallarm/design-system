@@ -248,7 +248,7 @@ describe('menu primitive', () => {
       await openByKey(key);
       expect(onOpenChange).toHaveBeenCalledWith(
         true,
-        expect.objectContaining({ reason: 'trigger-key' }),
+        expect.objectContaining({ reason: 'trigger-press' }),
       );
       expect(highlighted()).toBe('Settings');
       expect(item('Settings')).toHaveAttribute('data-highlighted');
@@ -421,7 +421,7 @@ describe('menu primitive', () => {
     expect(highlighted()).toBe('GitHub');
     expect(onHighlightChange).toHaveBeenLastCalledWith(
       'github',
-      expect.objectContaining({ reason: 'pointer' }),
+      expect.objectContaining({ reason: 'item-hover' }),
     );
     // A disabled item takes no highlight.
     fireEvent.pointerLeave(item('GitHub'), mouse);
@@ -446,7 +446,7 @@ describe('menu primitive', () => {
     await keys(document, ['ArrowDown']);
     expect(onHighlightChange).toHaveBeenLastCalledWith(
       'support',
-      expect.objectContaining({ reason: 'keyboard' }),
+      expect.objectContaining({ reason: 'list-navigation' }),
     );
     expect(highlighted()).toBe('GitHub');
     rerender(<Fixture highlightedValue='support' onHighlightChange={onHighlightChange} />);
@@ -556,7 +556,7 @@ describe('menu primitive', () => {
     expect(menu()).toBe(null);
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'escape' }),
+      expect.objectContaining({ reason: 'escape-key' }),
     );
     expect(document.activeElement).toBe(trigger());
   });
@@ -1191,7 +1191,7 @@ describe('menu context trigger', () => {
     await act(settle);
     expect(onOpenChange).toHaveBeenCalledWith(
       true,
-      expect.objectContaining({ reason: 'context-menu' }),
+      expect.objectContaining({ reason: 'trigger-press' }),
     );
     // Measured: the corner at the pointer plus the gutter (4) below it, as Ark; no highlight,
     // focus on the content.
@@ -1247,7 +1247,7 @@ describe('menu context trigger', () => {
       await act(settle);
       expect(onOpenChange).toHaveBeenCalledWith(
         true,
-        expect.objectContaining({ reason: 'context-menu' }),
+        expect.objectContaining({ reason: 'trigger-press' }),
       );
       // Under the area's start corner, plus the gutter (4).
       expect(position()).toEqual(['100px', '204px']);
@@ -1288,7 +1288,7 @@ describe('menu context trigger', () => {
     wait(1);
     expect(onOpenChange).toHaveBeenCalledWith(
       true,
-      expect.objectContaining({ reason: 'context-menu' }),
+      expect.objectContaining({ reason: 'trigger-press' }),
     );
     expect(menu()).not.toBe(null);
     rs.useRealTimers();
@@ -1428,7 +1428,7 @@ describe('menu submenus', () => {
     wait(1);
     expect(onShareChange).toHaveBeenLastCalledWith(
       false,
-      expect.objectContaining({ reason: 'pointer-leave' }),
+      expect.objectContaining({ reason: 'trigger-hover' }),
     );
     await frame();
     expect(level('share')).toBe(null);
@@ -1515,7 +1515,7 @@ describe('menu submenus', () => {
     expect(highlightedIn('menu')).toBe('New Team');
   });
 
-  it('a keyboard reopen after a pointer-leave close drops the old safe area', async () => {
+  it('a keyboard reopen after a trigger-hover close drops the old safe area', async () => {
     const onShareChange = await hoverOpenShare();
     fireEvent.pointerLeave(item('Share'), at(190, 45));
     wait(100);
@@ -1741,7 +1741,7 @@ describe('MenuHighlightReason', () => {
   it('lists exactly the words its senders send', () => {
     const exact: Equals<
       MenuHighlightReason,
-      'pointer' | 'keyboard' | 'typeahead' | 'close' | 'imperative'
+      'item-hover' | 'list-navigation' | 'close' | 'imperative'
     > = true;
     expect(exact).toBe(true);
   });
@@ -1766,16 +1766,12 @@ describe('MenuReason', () => {
     const exact: Equals<
       MenuReason,
       | 'trigger-press'
-      | 'trigger-key'
-      | 'context-menu'
       | 'item-press'
-      | 'escape'
+      | 'escape-key'
       | 'outside-press'
-      | 'focus-outside'
+      | 'focus-out'
       | 'trigger-hover'
-      | 'pointer-leave'
       | 'submenu-switch'
-      | 'arrow-left'
       | 'parent-close'
       | 'imperative'
     > = true;
@@ -1852,7 +1848,7 @@ describe('UI SDK 64223f12 menu fixes', () => {
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
     wait(400);
     await frame();
-    expect(reasons).toEqual(['true trigger-press', 'false escape']);
+    expect(reasons).toEqual(['true trigger-press', 'false escape-key']);
     expect(level('share')).toBe(null);
     expect(level('menu')).not.toBe(null);
   });

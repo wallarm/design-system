@@ -21,9 +21,10 @@ import { HoverCardContentRefContext } from './HoverCardContentRefContext';
  * so it is not listed.
  */
 export type HoverCardOpenChangeReason =
-  | 'pointer'
-  | 'focus'
-  | 'escape'
+  | 'trigger-hover'
+  | 'trigger-focus'
+  | 'focus-out'
+  | 'escape-key'
   | 'outside-press'
   | 'parent-close';
 

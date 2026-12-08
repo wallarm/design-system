@@ -1,0 +1,301 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as TreeStories from './examples/create-tree-reorder.stories';
+
+<Meta title='Behaviors/Behaviors/Drag and drop/createTreeReorder' />
+
+# createTreeReorder
+
+Reorder and nest the rows of a tree, and bring their children along.
+
+`createTreeReorder` lets people rearrange a tree: the sections of an outline, the folders of a sidebar, the layers of a drawing. They drag a row up or down to move it and sideways to nest it, or pick it up and steer it with the arrow keys. Everything under the row comes along.
+
+<Example of={TreeStories.Outline} />
+
+## What it does
+
+You keep the rows in state, in reading order, each with its depth. `createTreeReorder` moves them for you:
+
+- **Dragging.** A press becomes a drag once the pointer travels 3 pixels, so a click stays a click. Up and down move the row between the others, and sideways changes its level. Escape puts everything back.
+- **Keyboard.** Space or Enter picks a row up. The arrows move it, and Space or Enter drops it.
+- **Children.** A row moves with every row under it, and they keep their depth below it.
+- **Parents stay put.** A move never changes another row's parent. Where the row below is deeper, the moving row goes in as deep, so it can't take another row's children.
+- **One change per move.** The rows show each step while the item is up, and your callback hears about the new rows once, on drop.
+- **Announcements.** Screen readers hear the item's level, its parent and its place among its siblings at every step.
+
+## Use it
+
+Import `createTreeReorder` from `@wallarm-org/behaviors`. It lives in a primitive's `api`, next to the rows it changes. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape. The steps below build the pages tree further down.
+
+### Keep rows in state
+
+A tree is a flat array of `{ key, depth }` rows in reading order. Depth starts at 0, and a row's children are the deeper rows right under it:
+
+```ts
+const OUTLINE: TreeReorderRow[] = [
+  { key: 'Guides', depth: 0 },
+  { key: 'Install', depth: 1 },
+  { key: 'Forms', depth: 1 },
+  { key: 'Reference', depth: 0 },
+  { key: 'Hooks', depth: 1 },
+  { key: 'Changelog', depth: 0 },
+];
+```
+
+Here Install and Forms sit inside Guides. Add a field for the move in progress, and start it at `null`. A third field remembers which row has focus:
+
+```ts
+import type { TreeReorderDraft, TreeReorderRow } from '@wallarm-org/behaviors';
+
+interface PagesState {
+  rows: TreeReorderRow[];
+  focused: string | null;
+  moving: TreeReorderDraft | null;
+}
+```
+
+### Add the behavior
+
+Call `createTreeReorder` in `api` and tell it which fields to use. `set` is how it asks for new rows, so connect it to your [change](?path=/docs/behaviors-core-handle-changes--overview):
+
+```ts
+import { createChange, createRovingFocus, createTreeReorder } from '@wallarm-org/behaviors';
+
+api: ctx => {
+  const change = createChange(ctx);
+  return {
+    roving: createRovingFocus(ctx, { key: 'focused' }),
+    tree: createTreeReorder<PagesState>(ctx, {
+      key: 'rows',
+      draft: 'moving',
+      set: (value, details) => change('rows', value, details),
+    }),
+  };
+},
+```
+
+The [roving focus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview) lets the arrow keys walk between rows until one is picked up.
+
+### Render the rows
+
+Render from `tree.rows(state)`. It reads the draft while an item moves and the committed rows otherwise. Read it with `useRoot` in a component inside the root, and keep each row's key stable as the order changes:
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+
+const Pages = createParts(pages, { root: 'div', row: 'div' });
+
+function PageRows() {
+  const rows = Pages.useRoot((state, api) => api.tree.rows(state)) ?? [];
+  return (
+    <>
+      {rows.map(row => (
+        <Pages.Row key={row.key} value={row.key}>
+          {row.key}
+        </Pages.Row>
+      ))}
+    </>
+  );
+}
+```
+
+### Connect the row
+
+Each row is a `treeitem` with its level, indented by its depth. Call `tree.keydown` before the focus handler, `tree.pointerdown` on a press, and join the element with `tree.bind`:
+
+```ts
+import { slotProps } from '@wallarm-org/behaviors';
+
+row: {
+  role: 'treeitem',
+  focus: 'roving',
+  props: slotProps<{ value: string }>({ value: true }),
+  attrs: (state, view) => {
+    const key = String(view.key);
+    const depth = view.api.tree.rows(state).find(row => row.key === key)?.depth ?? 0;
+    return {
+      'aria-level': depth + 1,
+      tabIndex: view.api.roving.tabIndex(state.focused, key),
+      'data-moving': view.api.tree.moving(state, key) || undefined,
+      style: { '--depth': String(depth), touchAction: 'none', userSelect: 'none' },
+    };
+  },
+  on: {
+    keydown: (event, ctx) => {
+      if (!ctx.api.tree.keydown(event, String(ctx.key))) ctx.api.roving.keydown(event);
+    },
+    pointerdown: (event, ctx) => ctx.api.tree.pointerdown(event, String(ctx.key)),
+  },
+  bind: (el, ctx) => {
+    const cleanups = [
+      ctx.api.roving.register(String(ctx.key), el, { disabled: false }),
+      ctx.api.tree.bind(el, String(ctx.key)),
+    ];
+    return () => cleanups.forEach(cleanup => cleanup());
+  },
+},
+```
+
+Your classes indent the row from `--depth`, like `ps-[calc(8px+var(--depth)*16px)]` on the DS tree row (`treeRowRecipe`). `touch-action: none` lets a finger drag the row instead of scrolling the page. Give the tree an `aria-describedby` that points at a short line of keyboard instructions, as the outline at the top does.
+
+<Example of={TreeStories.Basic} />
+
+`tree.moving(state, key)` is true for the picked-up row and every row under it. `tree.dragging(state, key)` also checks that a pointer is moving it, which is handy for a look that only a drag needs. `keydown` returns `true` when it handled the key, the same as in [createReorder](?path=/docs/behaviors-behaviors-drag-and-drop-createreorder--overview).
+
+## Nest by dragging sideways
+
+`indent` is how far a drag goes sideways for one level, in CSS pixels. Match it to the indent in your classes:
+
+```ts
+indent: () => 16,
+```
+
+It's 24 pixels by default. Dragging right goes in a level and dragging left comes out one, flipped in right to left. With the keyboard, Right and Left do the same.
+
+A row can only take the depths that fit where it is. It can go one level deeper than the row above it, and no shallower than the row below it, so the row below keeps its parent.
+
+## Limit the depth
+
+`maxDepth` is the deepest a row can go. Depth starts at 0, so this allows two levels:
+
+```ts
+maxDepth: () => 1,
+```
+
+The limit counts the rows under the moving item too. A folder with a subfolder can't go to the deepest level, because its subfolder would go past it.
+
+## Keep an item in place
+
+`disabled` keeps an item from being picked up, by the pointer or the keyboard. It still moves aside for the others, so items can pass it:
+
+```ts
+disabled: key => key === 'Inbox',
+```
+
+## Hide closed rows
+
+Leave out the rows inside a closed item, and keep them in your data. Only rows with an element take part, so a drag or an arrow key skips the hidden ones. An item dropped into a closed item goes after its children.
+
+`set` receives the new `parent` of the item, so you can open the item it landed in once the change goes through:
+
+```ts
+set: (value, details) => {
+  if (!change('rows', value, details)) return false;
+  if (details.parent) setExpanded(details.parent, true);
+  return true;
+},
+```
+
+`setExpanded` stands for however you keep track of open items. The [sidebar](#folders-in-a-sidebar) below keeps a list of them in state.
+
+## Drag a copy
+
+With `preview: true`, a drag carries a copy of the row above the page, and the rows show where it will drop:
+
+```ts
+preview: true,
+createAutoScroll: { edge: 40, speed: 12 },
+```
+
+The copy has `data-drag-preview`. When the item has rows under it, the copy also gets `data-drag-count` with how many rows move, for a count badge. The copy joins the end of the page, so style it with classes on the row itself, like `data-drag-preview:shadow-lg`. See [bindDragPreview](?path=/docs/behaviors-behaviors-drag-and-drop-binddragpreview--overview) for how the copy is made.
+
+A preview also scrolls the nearest scroller when the pointer comes close to its edge. `createAutoScroll` takes the options of [createAutoScroll](?path=/docs/behaviors-behaviors-drag-and-drop-createautoscroll--overview), such as `edge` and `speed`. Pass `false` to turn it off.
+
+## Move from code
+
+`tree.move(key, before, depth)` moves an item and its children before the row `before`, or to the end when `before` is `null`. It uses the nearest depth that fits there and returns whether the move went through.
+
+`subtreeEnd(rows, index)` returns the index right after the last row under `rows[index]`. That makes an **Indent** button short: keep the item where it is, before the first row after its children, and ask for one level deeper:
+
+```ts
+import { subtreeEnd } from '@wallarm-org/behaviors';
+
+shift(key: string, by: number) {
+  const { rows } = ctx.store.get();
+  const index = rows.findIndex(row => row.key === key);
+  const after = rows[subtreeEnd(rows, index)]?.key ?? null;
+  tree.move(key, after, rows[index]!.depth + by);
+},
+```
+
+<Example of={TreeStories.Limits} />
+
+`move` keeps to `maxDepth`, reports the reason `imperative`, and tells screen readers where the item landed. `disabled` is a rule for people, so `move` still moves a disabled item. This example leaves Inbox without buttons.
+
+For a move in steps, like the keyboard's, call `tree.grab(key)`, then `tree.place(slot, depth)` as often as you like, then `tree.drop()` or `tree.cancel()`. `place` counts slots among the rows on screen, leaving out the moving ones.
+
+## Respond to a move
+
+`set` receives the new rows and a `details` object. It says which item moved and where it landed:
+
+<KeyTable
+  head={['Detail', 'What it holds']}
+  rows={[
+    ['`reason`', '`drag`, `move-key` or `imperative`.'],
+    ['`key`', 'The item that moved.'],
+    ['`parent`', "Its new parent's key, or `null` at the top level."],
+    ['`index`', "Its place among that parent's children, from 0."],
+    ['`event`', 'The event that dropped it, when there is one.'],
+  ]}
+/>
+
+`parent` and `index` help when your app stores a nested tree instead of rows. A drop where the item started commits nothing.
+
+Return `false` from `set` to refuse a move. Connected to a change, that happens when someone calls `details.cancel()` in the component's callback. The rows go back, and screen readers hear that the item went back.
+
+When the rows change from elsewhere while an item is up, the move carries on over the new rows, and the item stays where the person put it. If the item itself is removed, the move ends.
+
+## What's read out
+
+Screen readers hear a sentence when an item is picked up, at each step, on drop and when it goes back, such as "Meetings, level 2 in How we work, position 2 of 2." `label` supplies an item's name, and `message` writes the sentence:
+
+```ts
+import { treeReorderMessage } from '@wallarm-org/behaviors';
+
+label: key => key,
+message: message =>
+  message.type === 'drop'
+    ? `${message.label} moved, level ${message.level}.`
+    : treeReorderMessage(message),
+```
+
+`message` receives the `type` (`grab`, `move`, `drop` or `cancel`), the item's `key` and `label`, its `parent`'s label, its `level` from 1, and its `position` among `total` siblings. `label` defaults to the row's text. `treeReorderMessage` is the default wording, in English, so you can replace one sentence and keep the rest. Announcements are assertive, and several changes in one turn may be read as the latest one.
+
+## Examples
+
+### Folders in a sidebar
+
+A sidebar of folders beside the open one. The rows inside a closed folder are left out, and `set` opens the folder an item lands in, from `details.parent`. Enter opens a folder, and Right and Left show and hide what's in it until a folder is picked up.
+
+<Example of={TreeStories.Sidebar} />
+
+### Layers panel
+
+The layers of a page in a design tool. Locked layers are `disabled`. **Move up** and **Move down** swap a layer with its sibling through `tree.move`, using `subtreeEnd` to find it, and a custom `message` reads where a layer lands inside its group.
+
+<Example of={TreeStories.LayersPanel} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['`Space` or `Enter`', 'Picks up the row with everything under it, or drops it.'],
+    ['`ArrowUp` or `ArrowDown`, while up', 'Moves it past the next row on screen.'],
+    ['`ArrowRight` or `ArrowLeft`, while up', 'Takes it in a level or out one, as far as the rows around allow.'],
+    ['`Home` or `End`, while up', 'Moves it to the top or the bottom.'],
+    ['`Escape`', 'Puts it back, during a drag too.'],
+    ['`Tab`, while up', 'Puts it back and moves on through the page.'],
+  ]}
+/>
+
+Up and Down keep the level the item started at, or the one Right and Left last chose, so passing through a deeper branch doesn't leave it there. Right and Left swap in right to left. Space or Enter picks a row up only without Alt, Control or Meta, so those shortcuts stay yours. While a row is up, every other key is ignored. Otherwise the arrow keys are yours: the examples on this page use them to move focus between rows.
+
+## Used by
+
+[ReorderTree](?path=/docs/behaviors-agent-built-reordertree--overview) reorders and reparents its folders and rules with `createTreeReorder`.
+
+## API reference
+
+`createTreeReorder` returns the methods below. Keep them on your `api` so slots can reach them.
+
+<BehaviorApi names={['treeReorder']} />

@@ -67,7 +67,7 @@ export const Parts: StoryFn<typeof meta> = () => (
   </TabsRoot>
 );
 
-/** Press Ask the agent for Settings: the agent selects Settings through the tabs' own api, and the line below reads `item-press` from `agent`. Click Logs yourself: it reads `mouse`. */
+/** Press Ask the agent for Settings: the agent selects Settings through the tabs' own api, and the line below reads `imperative` from `agent`. Click Logs yourself: it reads `mouse`. */
 export const AgentChange: StoryFn<typeof meta> = () => {
   // Created before the tabs render, so the agent hears them as they are made.
   const [agent] = useState(() => createAgent());
