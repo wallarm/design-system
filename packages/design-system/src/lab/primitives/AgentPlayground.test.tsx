@@ -32,7 +32,7 @@ describe('Agent playground', () => {
       entry => entry.component,
     );
     expect(components).toEqual(
-      expect.arrayContaining(['checkbox', 'select', 'tabs', 'slider', 'native-field', 'dialog']),
+      expect.arrayContaining(['checkbox', 'select', 'tabs', 'slider', 'input', 'dialog']),
     );
   });
 

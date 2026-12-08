@@ -422,12 +422,17 @@ A new `File` (`setSource`) re-centres and asks `onZoomChange(1, { reason: 'image
 | `checkbox-api` #2 | `ids` and label `asChild` removed; `ref` lands on the `<input>`; `maxSelectedValues` is gone | report | 2 `ids=` (core-frontend `DestinationEventsMasterCheckbox.tsx:34`, `DestinationEventSelectCell.tsx:37`) |
 
 Not breaking: the keyed type names `CheckboxCheckedChangeDetails` / `CheckboxCheckedChangeReason`
-(`'press' | 'reset'`) and `CheckboxGroupValueChangeDetails` / `CheckboxGroupValueChangeReason`
-(`'item-press' | 'reset'`) are new (DS exported no details type; the lab's unkeyed
+(`'press' | 'reset' | 'restore' | 'imperative'`) and `CheckboxGroupValueChangeDetails` /
+`CheckboxGroupValueChangeReason` (`'item-press' | 'reset' | 'restore' | 'imperative'`) are new (DS exported no details type; the lab's unkeyed
 `CheckboxChangeDetails` / `CheckboxGroupChangeDetails` never shipped). `CheckboxGroup` `readOnly`
 keeps the DS behavior (R213: every item read-only, a press and Space do nothing, focus stays),
 and a read-only checkbox's `<input>` now carries `aria-readonly="true"` (UI SDK; Ark puts nothing there).
-`CheckboxGroup` `required` / `form` are absent in DS and lab alike; deferred (R214).
+`CheckboxGroup` `required` / `form` are absent in DS and lab alike; deferred (R214) in the twin (the
+behaviors group has them, with `CheckboxGroupInput`). New, additive: `Checkbox` `parent` and
+`CheckboxGroup` `parentCounts` / `allValues`, a select all inside the group that can replace a DS
+`SelectionAll` (one difference: selected disabled items keep their state on its press, where DS
+`selectAll`/`clear` drop them); a checkbox takes a state the browser restored before hydration
+(reason `restore`) instead of writing over it.
 
 ## switch-api (Switch)
 
@@ -679,8 +684,11 @@ state key, the four callbacks are properties, and `onValueCommit` / `onValueInva
 | `input-api` #2 | inside a DS Field → the lab Field; `<Input id>` is named by the label | report text | — |
 
 Not breaking: the lab owns `InputProps` (R215) and adds `InputSize`; `size` loses the cva `null` (DS
-never reads a `null` size). Markup, classes, `aria-invalid` / `aria-disabled` and the Field
-precedence (R56) do not change.
+never reads a `null` size). Classes, `aria-invalid` / `aria-disabled` and the Field
+precedence (R56) do not change. On the behaviors `input` primitive the `<input>` gains
+`data-filled`, `data-disabled`, `data-readonly` and `data-required`, which no DS class reads, a form
+reset returns it to `defaultValue` (a controlled one with no default keeps its value), and an
+agent's `setValue` in the focused field is one undoable edit, as before.
 
 ## textarea-api (Textarea)
 
@@ -690,8 +698,10 @@ precedence (R56) do not change.
 | `textarea-api` #2 | inside a DS Field → the lab Field; `<Textarea id>` is named by the label | report text | — |
 
 Not breaking: the lab owns `TextareaProps` (R215) and adds `TextareaSize`; `size` loses the cva `null`.
-`className` / `children` stay omitted, as in DS. Markup, classes, auto-resize and the Field
-precedence (R56) do not change.
+`className` / `children` stay omitted, as in DS. Classes, DS's own auto-resize (`useAutoResize`,
+row-based heights; the primitive's `autoResize` stays off) and the Field precedence (R56) do not
+change. On the behaviors `textarea` primitive the `<textarea>` gains `data-slot="textarea-control"`
+(DS's `textarea` is the wrapper) and the primitive's `data-*` states, which no DS class reads.
 
 ## password-input-api (PasswordInput)
 
@@ -700,10 +710,38 @@ precedence (R56) do not change.
 | `password-input-api` #1 | `error` → `invalid` (`error={false}` deleted) | transform `error-to-invalid` | 0 |
 | `password-input-api` #2 | inside a DS Field → the lab Field; `<PasswordInput id>` is named by the label | report text | — |
 
-Not breaking: `PasswordInputProps` is `Omit<InputProps, 'type'>` over the lab `InputProps` (R215). The
-reveal toggle, its tooltip and the Field precedence do not change.
-A shown password hides again when its form submits or resets and on `pagehide` (`hideOnLeave`), so
-the browser never saves or caches it as text; DS left it shown.
+| `password-input-api` #3 | a pointer press on the toggle keeps focus and the caret in the field (UI SDK's); DS moved focus to the toggle | report (behavior) | — |
+| `password-input-api` #4 | the control gets `autocomplete="current-password"`, `spellcheck="false"`, `autocorrect` and `autocapitalize` `off` unless `autoComplete` says otherwise; `name`, `form`, `required`, `readOnly` and `autoComplete` reach the `<input>` through the primitive | report text | — |
+
+Not breaking: `PasswordInputProps` is `Omit<InputProps, 'type'>` over the lab `InputProps` (R215).
+On the behaviors `passwordInput` primitive: the toggle stays out of the Tab order (`tabIndex={-1}`)
+and keeps DS's changing label ("Show password" / "Hide password"), so the twin passes
+`pressedState={false}` and the toggle has no `aria-pressed` (the primitive's default is a static
+label with `aria-pressed`, APG). A shown password hides again when its form submits or resets and
+on `pagehide`, with cancelable reasons, so the browser never saves or caches it as text; DS left it
+shown. Its parts gain `data-visible`, `data-capslock`, `data-filled`, `data-disabled`, which no DS
+class reads, and an agent never reads its value.
+
+## input-group-api (InputGroup, InputGroupAddon, InputGroupText)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `input-group-api` #1 | a press anywhere on the group's own text, icons or padding focuses the field (`focusFromSurroundings`); DS focused it only from an addon and skipped only buttons, the lab also skips links, inputs, labels and `[tabindex]` | report (behavior) | — |
+
+Not breaking: on the behaviors `inputGroup` primitive the group keeps `role="group"`, `data-size`
+and the DS classes and gains `data-filled`, `data-disabled`, `data-readonly`, which no DS class
+reads. `clearOnEscape` is new (an `InputClear` inside the group only).
+
+## search-input-api (SearchInput)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `search-input-api` #1 | the clear button puts focus back in the field (UI SDK's); DS left focus on the button | report (behavior) | — |
+| `search-input-api` #2 | Escape in a filled field clears it (`onClear()` is not called; `onChange('')` is), like a native search field; DS did nothing | report (behavior) | — |
+
+Not breaking: the clear button is the behaviors `InputClear`, kept in place while hidden
+(`keepMounted="inert"`, also `inert` and `data-hidden`), with DS's classes, label and `tabindex`;
+`onClear()` still runs before `onChange('')`.
 
 ## toggle-button-api (ToggleButton)
 

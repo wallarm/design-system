@@ -108,9 +108,11 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Tooltip | `tooltip` | `tooltip` | `components/Tooltip` (Ark) |
 | Slider | `slider` | `slider`, minus ArrowUp/ArrowDown on a horizontal slider (Ark ignores them) | `components/Slider` (Ark) |
 | Field (Field, FieldLabel, FieldDescription, FieldError, FieldLegend, FieldIndicator, FieldAction) | `field`, `fieldSet` (ported from UI SDK `components/field/*`) | none (no APG pattern; `group`, or a `<fieldset>` around a CheckboxGroup) | `components/Field` (Ark) |
-| Input | none: native `<input>` + the Field's control attrs (R62) | none (native `textbox`) | `components/Input` (reads Ark's Field) |
-| Textarea | none: native `<textarea>` + DS `useAutoResize` (R62) | none (native `textbox`) | `components/Textarea` (reads Ark's Field) |
-| PasswordInput | none: the lab Input and Tooltip (R63) | none | `components/PasswordInput` (Ark Tooltip) |
+| Input | `input` (`InputRoot`) + the Field's control attrs | none (native `textbox`) | `components/Input` (reads Ark's Field) |
+| Textarea | `textarea` (`TextareaRoot`) + DS `useAutoResize` | none (native `textbox`) | `components/Textarea` (reads Ark's Field) |
+| InputGroup | `inputGroup` (`InputGroup`) | none (`group`) | `components/InputGroup` (not Ark) |
+| SearchInput | the lab InputGroup and Input + `InputClear` (`keepMounted="inert"`) | none (native `textbox`) | `components/SearchInput` (not Ark) |
+| PasswordInput | `passwordInput` (`pressedState={false}`) + the lab Tooltip (R63) | none | `components/PasswordInput` (Ark Tooltip) |
 | NumberInput | `numberInput` | `spinbutton` | `components/NumberInput` (Ark) |
 | FileUpload | `fileInput` | none (a `role=button` dropzone over a native file input) | `components/FileUpload` (Ark) |
 | OverflowTooltip | `tooltip` (through the lab Tooltip) | `tooltip` | `components/OverflowTooltip` (Ark Tooltip) |

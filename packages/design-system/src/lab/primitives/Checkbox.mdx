@@ -18,6 +18,7 @@ Use a Checkbox for a choice that takes effect on submit, like accepting terms, o
 import {
   CheckboxControl,
   CheckboxDescription,
+  CheckboxGroupInput,
   CheckboxGroupRoot,
   CheckboxInput,
   CheckboxLabel,
@@ -30,6 +31,8 @@ import { checkboxClasses, cn } from '@wallarm-org/design-system/recipes';
 
 ```text
 CheckboxGroupRoot (optional)
+├── CheckboxRoot parent (optional: select all)
+├── CheckboxGroupInput (optional: a required group)
 └── CheckboxRoot
     ├── CheckboxControl
     ├── CheckboxLabel
@@ -115,7 +118,7 @@ Set `disabled` to disable the input. It can't take focus, and a click does nothi
 
 ## Forms
 
-Set `name` to submit the checkbox. A checked box sends `name=value`; `value` defaults to `"on"`. An unchecked one sends nothing. `required` is the native one, so the browser stops the submit until the box is checked. A form reset brings back the first render's state, and tells a controlled parent with the reason `reset`.
+Set `name` to submit the checkbox. A checked box sends `name=value`; `value` defaults to `"on"`. An unchecked one sends nothing. `required` is the native one, so the browser stops the submit until the box is checked. A form reset brings back the first render's state, and tells a controlled parent with the reason `reset`. `form` puts the input in a form it sits outside of; on a group, every item. A `required` group blocks the submit until an enabled item is checked: render `CheckboxGroupInput` inside it, a hidden checkbox that carries `required` and hands focus to the first item when the browser shows its message.
 
 <Example of={CheckboxStories.RequiredInAForm} />
 
@@ -129,13 +132,25 @@ An item's own `onCheckedChange` runs before the group's `onValueChange`, and its
 
 ## Select all
 
-A parent checkbox outside the group checks or clears it. `groupChecked(all, value)` gives the parent's state: checked when every key is in `value`, unchecked when none is, else `indeterminate`. `toggleAll(all, value)` gives the value after a click on the parent. Both come from `@wallarm-org/behaviors`. Pass only the enabled keys as `all` when disabled ones shouldn't hold the parent back.
+Put a `CheckboxRoot` with `parent` inside the group. It shows checked, unchecked or indeterminate from the items, and a press checks every enabled item, or unchecks them once no enabled one is left unchecked. Disabled items keep their state. Its input names the items in `aria-controls`, and it submits nothing.
 
 <Example of={CheckboxStories.SelectAll} />
+
+By default the parent counts every item, so a disabled unchecked one keeps it indeterminate. `parentCounts='enabled'` on the group counts only enabled items, and disables the parent while none is, as the DS Selection does. Pass `allValues` to render the parent's state right on the server, before the items join the group.
+
+<Example of={CheckboxStories.SelectAllEnabled} />
+
+A parent outside the group works too: `groupChecked(all, value)` and `toggleAll(all, value)` from `@wallarm-org/behaviors` give its state and the value after a click.
 
 ## Controlled
 
 Pass `checked` and `onCheckedChange(checked, details)` to own the state. `checked` is `true`, `false` or `'indeterminate'`. A press on an indeterminate box checks it. If you don't store the new state, the box keeps the old one, indeterminate included. Call `details.cancel()` in `onCheckedChange` to keep the state of an uncontrolled checkbox.
+
+## From code
+
+`createCheckboxController()` and `createSwitchController()` give a handle you pass as `controller`: `getChecked()`, `setChecked(checked)`, `toggle()` and `focus()`, with the reason `imperative`. Inside a group the change goes through the group. `createCheckboxGroupController()` has `getValue()`, `setValue(value)`, `setAll(checked)` and `focus()`, which moves to the first enabled item.
+
+When the browser restores a checkbox's state, after going back or from autofill, the checkbox takes it with the reason `restore` instead of writing over it.
 
 ## Read-only and invalid
 
