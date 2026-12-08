@@ -174,6 +174,23 @@ describe('toast region', () => {
     expect(vars('a', '--opacity')).toBe('1');
   });
 
+  it('has the start style before anything reads its layout, so the enter transitions from it', () => {
+    // The first style read of a toast resolves its transition start: it must already be hidden
+    // and a full height down, or the toast shows in place and the enter never plays.
+    const seen: (string | undefined)[][] = [];
+    const spy = rs.spyOn(window, 'getComputedStyle');
+    const stubbed = spy.getMockImplementation() as typeof window.getComputedStyle;
+    spy.mockImplementation((el: Element, pseudo?: string | null) => {
+      if (el instanceof HTMLElement && el.dataset.testid === 'a' && !seen.length) {
+        seen.push([el.style.getPropertyValue('--opacity'), el.style.getPropertyValue('--y')]);
+      }
+      return stubbed(el, pseudo);
+    });
+    render(<Region store={store} />);
+    add('a');
+    expect(seen).toEqual([['0', '100%']]);
+  });
+
   it('renders Zag ghosts: the bridge above across the gap, the keeper on a closing front toast', () => {
     rs.useFakeTimers();
     render(<Region store={store} />);
