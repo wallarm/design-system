@@ -5,8 +5,8 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeOptions } from '../../kernel/reasons';
 import type { ChangeDetails, CommitDetails, Store } from '../../kernel/types';
 import { type ResizableApi, resizableApi, type State, settings } from './resizableApi';
-import { type ResizableSize, toCSS } from './resizableLayout';
-import type { ResizableStorage } from './resizableStorage';
+import { type ResizableSize, type SizeUnits, toCSS } from './resizableLayout';
+import { type ResizableStorage, storageKey } from './resizableStorage';
 
 /**
  * Why a group's layout wants to change: a handle was dragged or double-clicked, an arrow, Home or
@@ -366,7 +366,12 @@ export const resizable = definePrimitive({
   },
 });
 
-export type { ResizableApi } from './resizableApi';
-export type { ResizableSize, SizeUnits } from './resizableLayout';
-export type { ResizableStorage } from './resizableStorage';
-export { storageKey as resizableStorageKey } from './resizableStorage';
+// Re-exported locally: tsgo left `.js` off this file's first `export … from` in the built types.
+export type {
+  ResizableApi,
+  ResizableSize,
+  ResizableStorage,
+  SizeUnits,
+  State as ResizableInternalState,
+};
+export { storageKey as resizableStorageKey };

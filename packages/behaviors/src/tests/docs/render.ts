@@ -17,7 +17,7 @@ const rowList = (rows: Row[]) =>
     )
     .join('\n');
 
-const SUMMARY = 110;
+const SUMMARY = 100;
 
 // A short description, or a long one's first sentence. Ours: at most `SUMMARY` characters, cut
 // between words and never inside a code span, so `llms.txt` has room for every page.

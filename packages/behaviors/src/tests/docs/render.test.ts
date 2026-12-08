@@ -24,14 +24,14 @@ describe('docs render', () => {
     expect(llms).toContain('- [Build a Component](guides/build-a-component.md): A component the');
   });
 
-  it('a summary in llms.txt is at most 110 characters', () => {
+  it('a summary in llms.txt is at most 100 characters', () => {
     const summaries = [...renderLlms(meta).matchAll(/^- \[[^\]]+\]\([^)]+\): (.*)$/gm)].map(
       m => m[1]!,
     );
     expect(summaries).toHaveLength(
       meta.primitives.length + meta.behaviors.length + meta.guides.length,
     );
-    expect(summaries.filter(summary => summary.length > 110)).toEqual([]);
+    expect(summaries.filter(summary => summary.length > 100)).toEqual([]);
     // Cut between words.
     expect(summaries.filter(summary => /\s…$/.test(summary))).toEqual([]);
   });
@@ -67,7 +67,9 @@ describe('docs render', () => {
       renderBehavior(meta.behaviors.find(b => b.name === name) ?? meta.behaviors[0]!);
     expect(page('rovingFocus')).toContain('- `remember?: boolean`: Whether the stop stays on');
     expect(page('rovingFocus')).toContain('- `keys(): string[]`: The keys the keyboard reaches');
-    expect(page('mount')).toContain('- `part(slot: string, key?: string): HTMLElement | undefined`: ');
+    expect(page('mount')).toContain(
+      '- `part(slot: string, key?: string): HTMLElement | undefined`: ',
+    );
   });
 
   it('a primitive page lists its import, parts, options and reasons', () => {

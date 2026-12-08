@@ -98,6 +98,12 @@ export const PRIMITIVE_EXEMPTIONS: Record<string, { check: Check; why: string }[
     { check: 'direction', why: NOT_HORIZONTAL },
   ],
   popover: [{ check: 'direction', why: NOT_HORIZONTAL }],
+  resizable: [
+    {
+      check: 'direction',
+      why: 'a handle joins the tab order once its panels lay out, which jsdom never does; Resizable.test.tsx mirrors its keys',
+    },
+  ],
   scrollArea: [
     { check: 'pattern', why: 'a native scroller: no APG pattern' },
     { check: 'direction', why: NOT_HORIZONTAL },

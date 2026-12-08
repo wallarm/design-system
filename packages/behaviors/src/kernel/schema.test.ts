@@ -296,7 +296,8 @@ const KEPT: Record<string, string[]> = {
   ],
   progress: ['min', 'max', 'format', 'locale', 'getValueLabel', 'valueText', 'value'],
   separator: ['orientation', 'decorative'],
-  slider: ['onValueCommit', 'largeStep'],
+  // `cancelDragOnEscape` reached the DOM before (a React unknown-prop warning); now it stays off.
+  slider: ['onValueCommit', 'largeStep', 'cancelDragOnEscape'],
   stepper: [],
   switchPrimitive: ['value'],
   tabs: [
