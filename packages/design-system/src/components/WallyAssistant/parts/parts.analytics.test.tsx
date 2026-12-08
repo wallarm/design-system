@@ -1,0 +1,125 @@
+import { describe, expect, it, rs } from '@rstest/core';
+import { render as rtlRender, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { TestIdProvider } from '../../../utils/testId';
+import { userEvent } from '@testing-library/user-event';
+import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { ChatPermissionsTrigger } from '../../ChatPermissions';
+import { DEFAULT_CHAT_LABELS } from '../model/labels';
+import type {
+  ChatContextItem,
+  ChatItemAttributes,
+  ChatSuggestionItem,
+  ChatToolPermission,
+} from '../model/model';
+import { WallyContextChip } from './WallyContextChip';
+import { WallyPermissionsMenu } from './WallyPermissionsMenu';
+import { WallySuggestions } from './WallySuggestions';
+
+const wrap = (ui: ReactElement) => <TestIdProvider value='w'>{ui}</TestIdProvider>;
+const render = (ui: ReactElement) => {
+  const r = rtlRender(wrap(ui));
+  return { ...r, rerender: (next: ReactElement) => r.rerender(wrap(next)) };
+};
+
+const PROPS = '{"q":"a \\"b\\" ü"}';
+const tagged = (id: string): ChatItemAttributes => ({
+  'data-analytics-id': id,
+  'data-analytics-props': PROPS,
+});
+
+describe('WallySuggestions — item attributes', () => {
+  const items: ChatSuggestionItem[] = [{ id: 's1', label: 'Why?', attributes: tagged('SUGGEST') }];
+
+  it('lands on the pill button, verbatim, and survives disabled → enabled', () => {
+    const { rerender } = render(
+      <WallySuggestions items={items} placement='footer' label='Suggestions' disabled onSelect={() => undefined} />,
+    );
+    const pill = screen.getByTestId(/--suggestion-0$/);
+    expect(pill.tagName).toBe('BUTTON');
+    expect(pill).toHaveAttribute('data-analytics-id', 'SUGGEST');
+    expect(pill.getAttribute('data-analytics-props')).toBe(PROPS);
+    rerender(<WallySuggestions items={items} placement='footer' label='Suggestions' onSelect={() => undefined} />);
+    expect(screen.getByTestId(/--suggestion-0$/)).toHaveAttribute('data-analytics-id', 'SUGGEST');
+    expect(screen.getByTestId(/--suggestion-0$/)).toBeEnabled();
+  });
+
+  it('attributes cannot replace the test id or the disabled state', () => {
+    const hostile = { 'data-testid': 'evil', disabled: false } as unknown as ChatItemAttributes;
+    render(
+      <WallySuggestions
+        items={[{ id: 's1', label: 'Why?', attributes: hostile }]}
+        placement='footer'
+        label='Suggestions'
+        disabled
+        onSelect={() => undefined}
+      />,
+    );
+    expect(screen.getByTestId(/--suggestion-0$/)).toBeDisabled();
+    expect(screen.queryByTestId('evil')).toBeNull();
+  });
+
+  it('a click selects the item', async () => {
+    const onSelect = rs.fn();
+    render(<WallySuggestions items={items} placement='footer' label='Suggestions' onSelect={onSelect} />);
+    await userEvent.click(screen.getByTestId(/--suggestion-0$/));
+    expect(onSelect).toHaveBeenCalledWith(items[0]);
+  });
+});
+
+describe('WallyContextChip — item attributes', () => {
+  const item: ChatContextItem = { id: 'c1', label: 'Rule 42', attributes: tagged('CHIP_REMOVE') };
+
+  it('lands on the remove button, not on the badge', () => {
+    render(<WallyContextChip index={0} item={item} label='Remove Rule 42' onRemove={() => undefined} />);
+    const remove = screen.getByRole('button', { name: 'Remove Rule 42' });
+    expect(remove).toHaveAttribute('data-analytics-id', 'CHIP_REMOVE');
+    expect(remove.getAttribute('data-analytics-props')).toBe(PROPS);
+    expect(screen.getByTestId(/--context-0$/)).not.toHaveAttribute('data-analytics-id');
+  });
+});
+
+describe('WallyPermissionsMenu — item attributes and trigger slot', () => {
+  const items: ChatToolPermission[] = [
+    { id: 'deny', title: 'propose_add_to_denylist', allowed: false, attributes: tagged('PERM') },
+  ];
+
+  it('row attributes land on the switch root, survive a toggle, and resolve one click', async () => {
+    const spy = captureAnalyticsClicks();
+    const onChange = rs.fn();
+    const { rerender } = render(
+      <WallyPermissionsMenu items={items} labels={DEFAULT_CHAT_LABELS} onChange={onChange} />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: DEFAULT_CHAT_LABELS.permissions }));
+    const row = screen.getByTestId(/--item-0$/);
+    expect(row).toHaveAttribute('data-analytics-id', 'PERM');
+    expect(row.getAttribute('data-analytics-props')).toBe(PROPS);
+    await userEvent.click(row);
+    expect(onChange).toHaveBeenCalledWith(items[0], true);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith('PERM');
+    rerender(
+      <WallyPermissionsMenu
+        items={[{ ...items[0], allowed: true }]}
+        labels={DEFAULT_CHAT_LABELS}
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByTestId(/--item-0$/)).toHaveAttribute('data-analytics-id', 'PERM');
+  });
+
+  it('trigger replaces only the trigger; the rows still render', async () => {
+    render(
+      <WallyPermissionsMenu
+        items={items}
+        labels={DEFAULT_CHAT_LABELS}
+        onChange={() => undefined}
+        trigger={<ChatPermissionsTrigger aria-label='Permissions' data-testid='trig' data-analytics-id='TRIG' />}
+      />,
+    );
+    const trigger = screen.getByTestId('trig');
+    expect(trigger).toHaveAttribute('data-analytics-id', 'TRIG');
+    await userEvent.click(trigger);
+    expect(screen.getByTestId(/--item-0$/)).toBeInTheDocument();
+  });
+});
