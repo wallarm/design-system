@@ -139,7 +139,7 @@ Pass `checked` and `onCheckedChange(checked, details)` to own the state. `checke
 
 ## Read-only and invalid
 
-`readOnly` blocks a click and Space, and the input keeps focus. It writes `data-readonly` on the parts and nothing on the input, so tell screen reader users some other way, like the description. `invalid` sets `aria-invalid` on the input and `data-invalid` on the parts.
+`readOnly` blocks a click and Space, and the input keeps focus. It writes `data-readonly` on the parts and `aria-readonly` on the input. `invalid` sets `aria-invalid` on the input and `data-invalid` on the parts.
 
 ## Keyboard
 

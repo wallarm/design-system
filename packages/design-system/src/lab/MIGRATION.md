@@ -262,6 +262,7 @@ relative ladder dropping the year under one year (OB-D9), 12 h padded in FormatD
 | `date-input-api` 7 | consumer `id` / `aria-label` / `aria-labelledby` / `aria-describedby` move from the wrapper to the segment group | report selectors on the wrapper | 0 |
 | `date-input-api` 8 | value emission: one change per finished segment (no `0002…2026`), `null` when a committed value becomes partial, blur constrains and emits (`30 Feb` → `28 Feb`), out of range is `aria-invalid` on the group (red border), `name` submits, Clear focuses the first segment, read-only segments are `role=spinbutton aria-readonly` (not `aria-hidden`), paste of ISO or locale text works, a locale that writes AM/PM before the hour (ko, ja, zh-TW h12) gets its day-period segment (OB-DI17), TimeDropdown labels follow the input's hour cycle (12 h in en-US without a provider; DS: 24 h, OB-DI4) | report text | behavior |
 | `date-input-api` 9 | react-aria DOM gone: ids, the U+2069 literal, `data-react-aria-pressable`; TimeDropdown options are `div role=option` with `aria-activedescendant` on the focused segment | report | e2e `[data-segment]` locators keep working; the read-only `aria-hidden` e2e assertion changes (at the swap) |
+| `date-input-api` 10 | Enter in a segment submits the form like a native date input (UI SDK 4c25b938): it clicks the default button, or submits a form with at most one other text field; react-aria did nothing. Also TimeInput and DateRangeInput | report text | 0 |
 
 Not breaking: `granularity` no longer a type-level union with `showTimeDropdown` (widening),
 `name` / `form` / `reset`, the `paste` reason, the new test ids (`--segment-<type>`, `--clear`,
@@ -424,7 +425,8 @@ Not breaking: the keyed type names `CheckboxCheckedChangeDetails` / `CheckboxChe
 (`'press' | 'reset'`) and `CheckboxGroupValueChangeDetails` / `CheckboxGroupValueChangeReason`
 (`'item-press' | 'reset'`) are new (DS exported no details type; the lab's unkeyed
 `CheckboxChangeDetails` / `CheckboxGroupChangeDetails` never shipped). `CheckboxGroup` `readOnly`
-keeps the DS behavior (R213: every item read-only, a press and Space do nothing, focus stays).
+keeps the DS behavior (R213: every item read-only, a press and Space do nothing, focus stays),
+and a read-only checkbox's `<input>` now carries `aria-readonly="true"` (UI SDK; Ark puts nothing there).
 `CheckboxGroup` `required` / `form` are absent in DS and lab alike; deferred (R214).
 
 ## switch-api (Switch)
@@ -700,6 +702,8 @@ precedence (R56) do not change.
 
 Not breaking: `PasswordInputProps` is `Omit<InputProps, 'type'>` over the lab `InputProps` (R215). The
 reveal toggle, its tooltip and the Field precedence do not change.
+A shown password hides again when its form submits or resets and on `pagehide` (`hideOnLeave`), so
+the browser never saves or caches it as text; DS left it shown.
 
 ## file-upload-api (FileUpload)
 

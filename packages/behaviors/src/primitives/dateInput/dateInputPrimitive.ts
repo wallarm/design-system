@@ -102,9 +102,9 @@ export interface DateInputOptions {
   name?: string;
   /** The id of the form it belongs to, when it isn't inside it. */
   form?: string;
-  /** Required in a form: `aria-required` on the segments, `required` on the hidden input. */
+  /** Required in a form: `aria-required` on the segments and `data-required` on the root. */
   required?: boolean;
-  /** The segments stay focusable, but nothing changes the value. */
+  /** Nothing changes the value, and the segments leave the Tab order. */
   readOnly?: boolean;
   /** Disables every segment and button. */
   disabled?: boolean;
@@ -596,6 +596,8 @@ function config(name: string, kind: Kind) {
             toEnd: (at, end, keyEvent) =>
               edit(stepToEnd(shownFields(read()), at, end, shape()), null, 'step-key', keyEvent),
             pageStep: pageStepOf,
+            commit: keyEvent => finish(keyEvent, false),
+            form: store.get().form,
           });
         },
       };

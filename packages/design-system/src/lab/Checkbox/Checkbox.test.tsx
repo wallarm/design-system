@@ -704,7 +704,14 @@ describe('Behavior', () => {
     });
     expect(dsChange).not.toHaveBeenCalled();
     expect(labChange).not.toHaveBeenCalled();
-    expect(lab).toEqual(ds);
+    // A deliberate difference (UI SDK): `aria-readonly` on each input, which Ark leaves off.
+    expect(lab).toEqual({
+      ...ds,
+      marks: [
+        ['', 'true'],
+        ['', 'true'],
+      ],
+    });
   });
 });
 

@@ -123,7 +123,7 @@ The "select all" parent is a plain `Checkbox` outside the group; inside one it w
 | `onCheckedChange({ checked })` (Ark details) | `onCheckedChange(checked, details)` — `details.cancel()` vetoes |
 | `value`, `name`, `disabled`, `required`, `form` | same (now attributes of the `<input>`) |
 | `invalid` | same: `aria-invalid` on the `<input>`, `data-invalid` on the parts (the DS draws no invalid look) |
-| `readOnly` | same: a press and Space do nothing, focus stays; `data-readonly` on the parts, nothing on the input (Zag) |
+| `readOnly` | same: a press and Space do nothing, focus stays; `data-readonly` on the parts, and `aria-readonly` on the input (new, UI SDK; Zag puts nothing there) |
 | `ids` | gone: pass `id` (the input's) |
 | `ref` → `HTMLLabelElement` | `ref` → `HTMLInputElement` |
 | `data-*`/`aria-*`/handlers on the `<label>` | on the `<input>` (metrics contract: the interactive node); `className`, `style`, `data-testid` stay on the label |
@@ -133,7 +133,7 @@ The "select all" parent is a plain `Checkbox` outside the group; inside one it w
 | `CheckboxGroup` `value`, `defaultValue`, `name`, `disabled`, `variant`, `data-testid` | same |
 | `CheckboxGroup` `onValueChange(value)` | `onValueChange(value, details)` with `cancel()` |
 | `CheckboxGroup` `invalid` | same: every item is invalid |
-| `CheckboxGroup` `readOnly` | same (R213): every item read-only, `data-readonly` on its parts, nothing on the input or the group; a press and Space do nothing, focus stays |
+| `CheckboxGroup` `readOnly` | same (R213): every item read-only, `data-readonly` on its parts, `aria-readonly` on each input (new), nothing on the group; a press and Space do nothing, focus stays |
 | `CheckboxGroup` `maxSelectedValues` | gone: cancel the change in `onValueChange` |
 | `CheckboxGroup` `required`, `form` | absent in DS and lab; deferred (R214) |
 | — | `className`, `ref`, `asChild` on `CheckboxGroup` (new) |

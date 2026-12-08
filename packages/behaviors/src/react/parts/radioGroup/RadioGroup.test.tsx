@@ -191,6 +191,16 @@ describe('RadioGroup primitive', () => {
     expect(checked()).toEqual(['a']);
   });
 
+  it('loop={false}: the arrows stop at the first and last radio (UI SDK)', async () => {
+    render(<Fixture loop={false} defaultValue='c' />);
+    expect(await press('c', '{ArrowDown}')).toBe(radio('c'));
+    expect(checked()).toEqual(['c']);
+    expect(await press('c', '{ArrowUp}')).toBe(radio('b'));
+    expect(await press('b', '{ArrowUp}')).toBe(radio('a'));
+    expect(await press('a', '{ArrowLeft}')).toBe(radio('a'));
+    expect(checked()).toEqual(['a']);
+  });
+
   it('Home and End do nothing, as on native radios (Ark RadioGroup)', async () => {
     const onValueChange = rs.fn();
     render(<Fixture defaultValue='b' onValueChange={onValueChange} />);

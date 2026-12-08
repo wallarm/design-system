@@ -138,6 +138,8 @@ export const Slider: FC<SliderProps> = ({
       max={max}
       step={step}
       minStepsBetweenThumbs={minStepsBetweenThumbs}
+      // Ark leaves Escape alone mid-drag: the drag goes on and a dialog around closes (DS behavior).
+      cancelDragOnEscape={false}
       disabled={isDisabled}
       readOnly={isReadOnly}
       invalid={invalid}

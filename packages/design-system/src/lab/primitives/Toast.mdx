@@ -117,7 +117,7 @@ The parts render no classes. The story uses `toastRecipe` for the surface and th
 - `ToastClose`: `buttonBaseRecipe({ size: 'small', iconOnly: true })` with `buttonRecipe({ variant: 'ghost', color: 'neutral-alt' })`, the DS close button.
 - The type icon: a DS icon at `size='lg'` with the `text-component-toast-ic-*` token of its type.
 
-The region writes the stack as inline CSS variables on each toast, without a render: `--x`, `--y`, `--scale`, `--z-index`, `--height` and `--opacity`, plus `--gap` and `--first-height` on the region. Style the states from the attributes:
+The region writes the stack as inline CSS variables on each toast, without a render: `--x`, `--y`, `--scale`, `--z-index`, `--height` and `--opacity`, plus `--gap` and `--first-height` on the region. A toast with no layout yet, like one under a hidden ancestor, gets no height variables until it is laid out, so `h-[var(--height)]` leaves it its natural height instead of 0. Style the states from the attributes:
 
 - `data-first` on the newest toast, `data-stack` on every toast while the stack is expanded. The story washes out the toasts behind the first one with `[&:not([data-first]):not([data-stack])]:after:…`.
 - `data-state="open"` or `"closed"`: shorten the transition while closing.

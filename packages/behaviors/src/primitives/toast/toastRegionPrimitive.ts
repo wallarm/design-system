@@ -14,13 +14,13 @@ import { createToastTimers, type ToastPauseReason } from './toastTimers';
 
 /** @experimental */
 export interface ToastRegionOptions {
-  /** The toasts to show: a `createToastStore()` store (`toaster` is the shared one). */
+  /** The toasts to show: a `createToastStore()` store (`sharedToastStore()` is the shared one). */
   store: ToastStore;
-  /** The region's name. Default `'Notifications'` (O3). */
+  /** The region's name. Default `'Notifications'`. */
   label?: string;
   /** Pixels between expanded toasts. Default 12. */
   gap?: number;
-  /** Toasts shown at once; later ones wait, timers stopped (O6). Default 3. */
+  /** Toasts shown at once; later ones wait, timers stopped. Default 3. */
   max?: number;
 }
 
@@ -73,7 +73,7 @@ const TOAST_KEYS = [
   '--scale',
 ];
 
-/** The height a toast would have with `height: auto` (UI SDK `naturalHeight`); 0 without layout. */
+/** The height a toast would have with `height: auto` (UI SDK `naturalHeight`); NaN without layout. */
 function naturalHeight(el: HTMLElement) {
   const { style } = el;
   const value = style.getPropertyValue('height');
@@ -91,7 +91,16 @@ function naturalHeight(el: HTMLElement) {
   style.setProperty('height', value, priority);
   // Read again with its height back, so the next change transitions from it rather than from auto.
   getComputedStyle(el).height;
-  return Number.isFinite(height) ? height : 0;
+  return height;
+}
+
+/**
+ * A height as a pixel value (UI SDK `writeHeight`, 7d936093). A toast with no layout, like one
+ * under a hidden ancestor, has no height to measure, so its variables stay unset (`undefined`) and
+ * the page's own styles apply until it's laid out.
+ */
+function pixels(height: number): string | undefined {
+  return Number.isNaN(height) ? undefined : `${height}px`;
 }
 
 interface Geometry {
@@ -106,17 +115,17 @@ interface Geometry {
 }
 
 /** Zag `getPlacementStyle`, bottom placement. */
-function toastStyle(g: Geometry): Record<string, string> {
+function toastStyle(g: Geometry): Record<string, string | undefined> {
   const frontmost = g.index === 0;
-  const style: Record<string, string> = {
+  const style: Record<string, string | undefined> = {
     position: 'absolute',
     'pointer-events': 'auto',
     bottom: '0',
     '--opacity': '0',
     '--remove-delay': `${REMOVE_DELAY}ms`,
     '--duration': `${g.duration}ms`,
-    '--initial-height': `${g.height}px`,
-    '--offset': `${g.offset}px`,
+    '--initial-height': pixels(g.height),
+    '--offset': pixels(g.offset),
     '--index': String(g.index),
     '--z-index': String(g.count - g.index),
     '--lift-amount': 'calc(var(--lift) * var(--gap))',
@@ -151,7 +160,11 @@ function toastStyle(g: Geometry): Record<string, string> {
   return style;
 }
 
-function write(el: HTMLElement, style: Record<string, string>, keys: readonly string[]) {
+function write(
+  el: HTMLElement,
+  style: Record<string, string | undefined>,
+  keys: readonly string[],
+) {
   for (const key of keys) {
     const value = style[key];
     if (value === undefined) el.style.removeProperty(key);
@@ -220,7 +233,11 @@ function createRegion(
     const { toasts, expanded } = store.get();
     const gap = options().gap ?? 12;
     region?.style.setProperty('--gap', `${gap}px`);
-    region?.style.setProperty('--first-height', `${heights.get(toasts[0]?.id ?? '') ?? 0}px`);
+    if (region) {
+      write(region, { '--first-height': pixels(heights.get(toasts[0]?.id ?? '') ?? 0) }, [
+        '--first-height',
+      ]);
+    }
     let before = 0;
     toasts.forEach((toast, index) => {
       const height = heights.get(toast.id) ?? 0;
@@ -401,7 +418,7 @@ function createRegion(
       const measure = () => {
         if (!bound || !el.isConnected) return;
         const height = naturalHeight(el);
-        if (heights.get(id) === height) return;
+        if (Object.is(heights.get(id), height)) return;
         heights.set(id, height);
         paint();
       };

@@ -482,8 +482,11 @@ describe('Slider primitive: pointer', () => {
     expect(onValueCommit).toHaveBeenCalledTimes(1);
   });
 
-  it('Escape mid-drag changes nothing: the drag goes on and the key reaches the document (Ark, measured)', () => {
-    const { onValueChange, onValueCommit } = renderSlider({ defaultValue: [50] });
+  it('with cancelDragOnEscape false, Escape mid-drag changes nothing: the drag goes on and the key reaches the document (Ark, measured)', () => {
+    const { onValueChange, onValueCommit } = renderSlider({
+      defaultValue: [50],
+      cancelDragOnEscape: false,
+    });
     const seen = rs.fn((event: KeyboardEvent) => event.defaultPrevented);
     document.addEventListener('keydown', seen);
     press(thumb(), 50);
@@ -819,6 +822,69 @@ describe('Slider primitive: pointer', () => {
     // At most one render per value change (8 moves), for aria-valuenow.
     expect(onThumbRender.mock.calls.length).toBeLessThanOrEqual(8);
     release(66);
+  });
+  // From UI SDK c0159a7b `packages/react/test/slider-escape-drag.test.tsx` (59d2e3f0; THIRD_PARTY_NOTICES.md).
+  it('Escape during a thumb drag puts the value back, commits nothing and stops there', () => {
+    const onKeyDown = rs.fn();
+    document.addEventListener('keydown', onKeyDown);
+    const { onValueChange, onValueCommit } = renderSlider({ defaultValue: [50] });
+    press(thumb(), 50);
+    frame();
+    move(70);
+    expect(values()).toEqual([70]);
+    key(document.activeElement as Element, 'Escape');
+    release(70);
+    expect(values()).toEqual([50]);
+    expect(onValueChange.mock.calls.at(-1)?.[1]).toMatchObject({ reason: 'drag' });
+    expect(onValueCommit).not.toHaveBeenCalled();
+    expect(onKeyDown).not.toHaveBeenCalled();
+    expect(screen.getByTestId('state')).toHaveTextContent('false');
+    document.removeEventListener('keydown', onKeyDown);
+  });
+
+  it("Escape during a controlled slider's drag commits nothing either", () => {
+    const { onValueChange, onValueCommit, rerender } = renderSlider({ value: [50] });
+    press(thumb(), 50);
+    frame();
+    move(70);
+    rerender(<Fixture value={[70]} onValueChange={onValueChange} onValueCommit={onValueCommit} />);
+    expect(values()).toEqual([70]);
+    key(thumb(), 'Escape');
+    release(70);
+    expect(changes(onValueChange).at(-1)).toEqual([50]);
+    expect(onValueCommit).not.toHaveBeenCalled();
+  });
+
+  it('the release after Escape ends a thumb drag clicks nothing around the slider', () => {
+    const onClick = rs.fn();
+    renderSlider({ defaultValue: [50], extra: null });
+    screen.getByTestId('slider').addEventListener('click', onClick);
+    press(thumb(), 50);
+    frame();
+    move(70);
+    key(thumb(), 'Escape');
+    act(() => {
+      thumb().dispatchEvent(pointer('pointerup', 70, { buttons: 0 }));
+      thumb().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(onClick).not.toHaveBeenCalled();
+    // A later click goes through.
+    act(() => {
+      thumb().dispatchEvent(pointer('pointerdown', 50));
+      thumb().dispatchEvent(pointer('pointerup', 50, { buttons: 0 }));
+      thumb().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('Escape with no drag running does nothing', () => {
+    const onKeyDown = rs.fn();
+    document.addEventListener('keydown', onKeyDown);
+    const { onValueChange } = renderSlider({ defaultValue: [50] });
+    key(thumb(), 'Escape');
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    document.removeEventListener('keydown', onKeyDown);
   });
 });
 
