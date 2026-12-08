@@ -16,7 +16,8 @@ import; flat named exports only.
 | `ToggleGroupItem` | `button` `aria-pressed` (the interactive node: `ref` and every prop) | `toggle-group-item` (kernel) | `{id}` or `{parent}--item` |
 
 State attributes: the root has `data-orientation` and `data-disabled`; each item `aria-pressed`,
-`data-state="on" | "off"` (as Ark/Radix), `data-disabled`, `data-orientation`.
+`data-pressed` when pressed (UI SDK), `data-disabled`, `data-orientation`. No `data-state`: it
+collided with the `data-state="open" | "closed"` of a `TooltipTrigger asChild` around an item.
 
 ## Props
 
@@ -68,7 +69,7 @@ Rules (spec §5.6): `value` / `defaultValue` / `onValueChange` (1); `(value, det
 `cancel()` (2); `multiple` absent → `string | null`, `multiple` → `string[]`, a discriminated union
 (3); only DS/behaviors and DOM types (4); `ToggleGroup` + `ToggleGroupItem`, flat; `disabled` on
 both (5); `ref` and consumer props on the `<button>` (6); `asChild`, `className`, `style` on both
-parts (7); styling keys on `data-slot`, `data-state`, `data-disabled`, `data-orientation`,
+parts (7); styling keys on `data-slot`, `data-pressed`, `data-disabled`, `data-orientation`,
 `aria-pressed` (8); `multiple`, `deselectable`, `orientation`, `variant`, `color`, `size` are
 props (9); test ids cascade `{id}`, `{id}--item` (10).
 
@@ -103,7 +104,7 @@ like this:
 | `onToggle(active, event)` per button | `onValueChange(value, details)` on the group — `details.event`, `details.cancel()` vetoes |
 | `variant`, `color`, `size` per button | the same props on `ToggleGroup`, for every item |
 | `loading`, `disabled`, `asChild`, `ref` (→ `HTMLButtonElement`), button props | same on `ToggleGroupItem` |
-| — (no `aria-pressed`, so a reader doesn't hear the state) | `aria-pressed` and `data-state` on every item |
+| — (no `aria-pressed`, so a reader doesn't hear the state) | `aria-pressed` and `data-pressed` on every item |
 | every button a tab stop | one tab stop (the first key of the value, else the first enabled item); arrows move by `orientation`, Home/End jump, wrap with `loop` |
 | `className` dropped (ToggleButton overrides it) | `className` and `style` pass through, merged after the recipe |
 | test id per button | `{group}--item` when the item has none |

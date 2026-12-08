@@ -705,6 +705,20 @@ reveal toggle, its tooltip and the Field precedence do not change.
 A shown password hides again when its form submits or resets and on `pagehide` (`hideOnLeave`), so
 the browser never saves or caches it as text; DS left it shown.
 
+## toggle-button-api (ToggleButton)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `toggle-button-api` #1 | inside a `<form>`, a ToggleButton with no `type` submitted it → it is `type="button"` and never submits (a fix; the behaviors `toggle` hard-codes it) | report: a `ToggleButton` inside a `<form>` that relied on submitting | 0 known |
+| `toggle-button-api` #2 | a consumer `className` was dropped (the variants replaced it) → merged after the toggle classes | report: each `ToggleButton className=` (it now applies) | 0 known |
+
+Not breaking: the button gains `aria-pressed` and `data-pressed` (SearchPanel's own
+`aria-pressed` is the same value, so it can go); `loading` keeps the button focusable with
+`aria-disabled` and `aria-busy` instead of native `disabled`, and looks the same
+(`toggleButtonPartRecipe`); `disabled` stays native. Table's expand button and FeedbackPulse's
+`role="radio"` scale are not toggles: at the swap they take `toggleButtonRecipe` on a disclosure
+button and a radio group, not this component.
+
 ## file-upload-api (FileUpload)
 
 | id | Before → after | Codemod | Consumer uses |
@@ -733,6 +747,29 @@ Not breaking: `definedProps` and `FieldControlScope` leave the lab `Field/index.
 shipped from DS; lab controls import them from `Field/FieldContext`). New props types for the parts
 DS left unnamed: `FieldContentProps`, `FieldGroupProps`, `FieldSeparatorProps`, `FieldSetProps`,
 `FieldTitleProps`, `FieldIndicatorProps` (aliases of the DS part props).
+
+## button-api (Button, ButtonBase)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `button-api` #1 | `<Button as='a' href={h}>{kids}</Button>` → `<Button asChild><a href={h}>{kids}</a></Button>` (also `ButtonBase`); `ButtonProps<C>` / `ButtonBaseProps<C>` lose the element parameter | yes for a literal tag: wrap the children in it and move the element's own attributes (`href`, `target`, `rel`, `download`) onto it; report dynamic `as={x}` and spreads | 0 in apps known; 1 DS test |
+| `button-api` #2 | `loading` is `aria-busy` + `aria-disabled` (focus kept, presses refused), not native `disabled` (`:disabled` CSS and `toBeDisabled()` on a loading button no longer match; `data-loading` stays) | report: grep `:disabled`/`toBeDisabled` next to `loading` | 0 known |
+| `button-api` #3 | a disabled or loading Button's `onClick` never runs, also when the page clicks it from a script; an `onClick` that returns a Promise makes the Button pending until it settles | report (behavior) | — |
+
+Not breaking: `type` stays `submit` by default (the twin passes it; the `button` primitive's own
+default is `button`, UI SDK's), `focusableWhenDisabled` is new, and the root gains
+`data-slot="button"`, `data-disabled` and, pending, `data-pending`, which no DS class reads. A
+consumer `aria-disabled`, `disabled` or `type` no longer beats the primitive's.
+
+## link-api (Link)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `link-api` #1 | a disabled `Link` with `href` no longer navigates (its press is prevented; the DS only dropped `onClick`) | report (fix) | — |
+| `link-api` #2 | a `Link` without `href` (an action dressed as a link) is `role="button"` with `tabindex="0"`, pressed by Enter and Space | report (fix): prefer a `Button` for an action | — |
+
+Not breaking: the same classes, `aria-disabled` and `tabindex="-1"` when disabled; the `<a>` gains
+`data-slot="button"` and `data-disabled`, which no DS class reads.
 
 ## Reason vocabulary (all twins)
 
