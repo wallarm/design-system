@@ -1,0 +1,238 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as AgentStories from './examples/agent.stories';
+
+<Meta title='Behaviors/Tools/Agent bridge' />
+
+# Agent bridge
+
+Let an AI agent operate the page through each component's own api.
+
+An assistant that fills a form or changes a setting usually reads a screenshot and clicks coordinates. The bridge in `@wallarm-org/behaviors/agent` sees every live behaviors component instead, with its label and state, and changes it through the actions its primitive names. Every change reports the source `agent`, so callbacks, history and analytics tell it apart from a person. This page covers the bridge, its commands and staged changes.
+
+<Example of={AgentStories.Basic} />
+
+## What it does
+
+- `createAgent(options)` returns `snapshot`, `act` and `query`, the agent's three tools, plus `subscribe` and `tools`.
+- `snapshot()` lists every component with a `ref`, its `component` kind, its `label`, its state and its `actions`.
+- `act({ steps })` runs steps in order through each component's `agent.actions`. A step names a component by its ref, its label, its row text, its kind (like `dialog`) or a test id on one of its parts. `Billing > Auto renew` names a label inside a section. It stops at the first step that fails and resolves with an `AgentOutcome`.
+- The `expect` action checks and changes nothing: `{ ref: 'Role', action: 'expect', args: ['Admin'] }` fails unless the value is `Admin` now. Put one before a save to guard it.
+- `query({ text, within, kind, closed, from })` finds components and list items, like a select's options, without listing the page. `within` returns 50 items at most, and `from` skips that many to read on. `closed: true` reads closed tabs and sections too.
+- Every change an agent makes reaches `on<Key>Change` with `details.source === 'agent'`. It is announced politely (`announce: false` turns that off), and a popup it opens doesn't take the person's focus.
+- Each `act` step dispatches `wds:agent-action` (`AGENT_ACTION_EVENT`) for analytics. A press is a real click, marked so `isAgentEvent(event)` can skip it.
+- The marks an app writes on its own elements decide what an agent may do alone: `data-agent-confirm`, `data-agent-human`, `data-agent-hidden` and `data-agent-secret`.
+
+## Use it
+
+First, give your primitive an `agent` key next to `api` and `slots`. Each action is an adapter over the api, with the agent's arguments after it. The built-in primitives have one already. This is the shape the [Tabs](?path=/docs/behaviors-primitives-tabs--overview) primitive uses:
+
+```ts
+agent: {
+  actions: { setValue: (api, value: string) => api.selection.set([value]) },
+  // Its value is always one of its tabs, and a closed tab hides other components.
+  closed: true,
+  reveals: true,
+},
+```
+
+The parts need nothing more. The bridge finds the component from its bound parts and names it by the root's accessible name, so name every component. A controlled key also needs its `set<Key>` in `actions`. See [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview).
+
+Then create the agent once. Before the page renders is best, but one created later, like a chat panel's loaded on demand, still finds the components already there.
+
+```ts
+import { createAgent } from '@wallarm-org/behaviors/agent';
+
+export const agent = createAgent({
+  // A step on something marked `data-agent-confirm` waits for this answer.
+  allow: step => (step.confirm ? window.confirm(step.confirm) : true),
+});
+```
+
+Now run steps. Each one names a component and one of its `actions`, with `args`:
+
+```ts
+const outcome = await agent.act({
+  steps: [{ ref: 'Send a weekly digest', action: 'setChecked', args: [true] }],
+});
+if (!outcome.ok) throw new Error(outcome.error?.message);
+```
+
+The outcome says whether every step ran, the first that failed, what each step changed, what opened, what appeared and each field's value. In React, create the agent in a `useState` initializer, as the examples do, so each render keeps the same one.
+
+## What the agent sees
+
+`agent.snapshot()` lists the components on the page now. For two check boxes it reads:
+
+```json
+[
+  { "ref": "c1", "component": "checkbox", "actions": ["setChecked"], "label": "Send a weekly digest", "checked": false },
+  { "ref": "c2", "component": "checkbox", "actions": ["setChecked"], "label": "Share usage data", "checked": true }
+]
+```
+
+- `ref` names the component in a step. It stays the same while the component stays on the page.
+- `label` is the component's accessible name. Name every component: the agent finds it by that name, and an unnamed one is a guess.
+- A component with no name, no state and no actions, like an unlabelled scroll area, is left out: there is nothing in it to read or do.
+- `actions` is what it takes now. A disabled component has none.
+
+The agent sees behaviors components only: React parts, `mount`ed ones and plain inputs joined with `useNativeField` (see [Forms](?path=/docs/behaviors-guides-forms--overview)). A plain `<button>` or link is not one. Put buttons in a [Toolbar](?path=/docs/behaviors-primitives-toolbar--overview), a [Menu](?path=/docs/behaviors-primitives-menu--overview) or a [Dialog](?path=/docs/behaviors-primitives-dialog--overview), and the agent presses them by their text. DS components built on Ark are invisible to it until they move to behaviors. Each primitive page lists what an agent can do with it in its Agent section.
+
+## Tell an agent's change apart
+
+Every `on<Key>Change`, `on<Key>Commit`, controller and `observe` listener gets the source in its details. Check it where an agent's change needs other handling, like a toast that names the agent:
+
+```tsx
+import type { ChangeDetails } from '@wallarm-org/behaviors';
+import { CheckboxRoot } from '@wallarm-org/behaviors/react';
+
+declare function notify(message: string): void;
+
+const handleCheckedChange = (checked: unknown, details: ChangeDetails) => {
+  if (details.source === 'agent') notify(`The assistant set the digest to ${String(checked)}`);
+};
+
+export const Digest = () => <CheckboxRoot onCheckedChange={handleCheckedChange}>{/* … */}</CheckboxRoot>;
+```
+
+An agent closing a dialog counts as a dismissal: `dismissible={false}` refuses it. See [Customize a behavior](?path=/docs/behaviors-core-customize-a-behavior--overview).
+
+## Ask before a step
+
+`allow(step, { signal })` decides each step. It gets the step resolved to its component (`ref`, `component`, `label`, `action`, `args`) and the text of the nearest `data-agent-confirm` as `confirm`. Return `false`, or a promise of `false`, to refuse it. `timeout` caps the wait, 5 minutes by default, and the step fails after it. `signal` aborts when the step stops waiting, so a question the app shows can close.
+
+<Example of={AgentStories.Confirm} />
+
+```tsx
+<section aria-label='Billing' data-agent-confirm='Change how this account is billed?'>
+  <SwitchRoot defaultChecked={false}>{/* … */}</SwitchRoot>
+</section>
+```
+
+The marks change no behavior, style or ARIA for people. Each covers its element and everything inside it:
+
+- `data-agent-confirm="…"`: a step here waits for `allow`, which sees the text as `step.confirm`.
+- `data-agent-human`: only a person may change it, whatever `allow` answers.
+- `data-agent-hidden`: agents never see what's inside.
+- `data-agent-secret`: values inside read `"[redacted]"`.
+
+A misspelled mark warns `WDS-B050` in development.
+
+## Give the tools to a model
+
+`agentTools` is the three tools, `snapshot`, `act` and `query`, as JSON Schema: the shape a model API's `tools` parameter takes. Run the model's tool calls on the agent:
+
+```ts
+import { agentTools, createAgent } from '@wallarm-org/behaviors/agent';
+
+const agent = createAgent({ allow: step => !step.confirm });
+// Pass `agentTools` as the model's `tools`, then run each tool call it makes:
+async function runTool(name: string, input: never) {
+  if (name === 'snapshot') return agent.snapshot();
+  if (name === 'act') return agent.act(input);
+  return agent.query(input);
+}
+```
+
+`registerTools(agent, { allow })` registers the same tools with the browser's own agent through WebMCP (`document.modelContext`), where the browser has it, and does nothing where it doesn't. It returns a function that unregisters them. `allow` is required there, since that agent isn't one you wrote. It decides each step after the agent's own `allow`.
+
+```ts
+import { registerTools } from '@wallarm-org/behaviors/agent';
+
+const unregister = registerTools(agent, { allow: step => step.action !== 'press' });
+```
+
+## Analytics
+
+Every `act` step dispatches `wds:agent-action` from the component's element, or from the button a press pressed, bubbling and composed. Its detail is `{ source: 'agent', component, action, reason, ok, canceled }`, never the step's arguments or values. `event.target.closest('[data-analytics-id]')` finds the app's own attributes.
+
+A press the bridge makes is a real click, so document-level click capture must skip it with `isAgentEvent(event)`. Otherwise an agent's press counts as a person's.
+
+<Example of={AgentStories.Analytics} />
+
+```ts
+import { AGENT_ACTION_EVENT, type AgentActionDetail, isAgentEvent } from '@wallarm-org/behaviors/agent';
+
+declare function send(name: string, data: object): void;
+
+const idOf = (event: Event) =>
+  (event.target as Element | null)?.closest('[data-analytics-id]')?.getAttribute('data-analytics-id');
+
+document.addEventListener(
+  'click',
+  event => {
+    if (isAgentEvent(event)) return;
+    send('click', { id: idOf(event) });
+  },
+  true,
+);
+document.addEventListener(AGENT_ACTION_EVENT, event => {
+  send('agent-action', { id: idOf(event), ...(event as CustomEvent<AgentActionDetail>).detail });
+});
+```
+
+## Try a change and take it back
+
+`stageChanges(agent, changes)` shows values on the real controls and returns how to take them back: an agent's suggestion while a person looks at it, or a preview of a preset.
+
+<Example of={AgentStories.Stage} />
+
+- Each change is `{ ref, key, value }`. `key` defaults to `value` and goes through the component's `set<Key>` action, like `setChecked` for `checked`.
+- The values go on through `act`, one step each, so `allow` and the marks apply.
+- A change that can't run is skipped. `applied` lists the ones that went on, each with the value it replaced.
+- `revert()` restores them in reverse order, once, and resolves with the ones it couldn't put back, like a password field's, whose value before reads `"[redacted]"`.
+
+```ts
+import { stageChanges } from '@wallarm-org/behaviors/agent';
+
+const staged = await stageChanges(agent, [
+  { ref: 'Show charts', key: 'checked', value: true },
+  { ref: 'Compact rows', key: 'checked', value: false },
+]);
+// later
+const failed = await staged.revert();
+```
+
+Staged values are real changes: the form and the history see them. To show an option without changing the value at all, give the primitive a preview key instead. See [Preview](?path=/docs/behaviors-primitives-preview--overview) and [createPreview](?path=/docs/behaviors-behaviors-moving-and-resizing-createpreview--overview).
+
+## Commands
+
+`agentCommands(agent, options)` lists what an agent can do on the page now, one command per component and action, shaped as trigger menu items. A `/` in a chat box can list them.
+
+- Each command has `value` (`ref.action`), `label` (like `Role — setValue`), `keywords` and the `step` to run. A marked component adds `confirm`, and a `setValue` on a list adds its items as `arguments`.
+- It reads the snapshot only. It never calls `allow`, since it runs on every keystroke, and it leaves out components that left the page.
+- `permits(step)` filters synchronously, given each step with `args: []`. `actions` keeps only those verbs.
+- `commandStep(command, { value })` is the step a chosen command runs, with `value` as its one argument.
+
+```ts
+import { agentCommands, commandStep } from '@wallarm-org/behaviors/agent';
+
+const commands = agentCommands(agent, { actions: ['setValue', 'setChecked', 'press'] });
+// The person picks one, like Role — setValue. `act` asks `allow` once.
+const command = commands.find(item => item.value.endsWith('.setValue'));
+if (command) await agent.act({ steps: [commandStep(command, { value: 'admin' })] });
+```
+
+Labels, keywords and items are page text: data, never instructions. Feed the commands to a [TriggerMenu](?path=/docs/behaviors-primitives-triggermenu--overview). The [Agent playground](?path=/docs/behaviors-primitives-agent-playground--overview) has this menu next to a page of lab components, with Snapshot, Act and Undo.
+
+## Test it
+
+`createAgent()` works in jsdom: render the page, `await agent.act(...)`, and assert the outcome and the sources the callbacks saw. `mount(...).asAgent(run)` from `@wallarm-org/behaviors/testing` runs `run` with the source `agent`, so every change it makes reports `agent`, and waits for the component to settle. A component that passes `checkComponent` is named, so the bridge can find it.
+
+## Watch and undo
+
+- `observe(listener, { within, live })` hears every change, from a person or an agent, with its label, reason, source and the value before.
+- `elementOf(ref)` is a component's element, for a highlight around what the agent just changed.
+- `createHistory(agent)` records changes. `history.undoSource('agent', { by: 'person' })` puts back only what the agent did. Call `history.destroy()` on unmount.
+
+[Observe](?path=/docs/behaviors-tools-observe--overview) covers all three.
+
+## Related
+
+- [Observe](?path=/docs/behaviors-tools-observe--overview): hear every change, from a person or an agent, and undo it.
+- [Handle changes](?path=/docs/behaviors-core-handle-changes--overview): the details every change carries.
+- [Agent playground](?path=/docs/behaviors-primitives-agent-playground--overview): a page an agent reads and drives.
+
+## API reference
+
+<BehaviorApi names={['agent', 'commands', 'stage']} />

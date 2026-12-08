@@ -8,7 +8,7 @@
 `createAgent({ allow })` returns three methods that are also its tools:
 
 - `snapshot()` lists what's on the page: `[{ ref: 'c1', component: 'checkbox', label: 'Send a weekly digest', checked: false, actions: ['setChecked'] }]`.
-- `act({ steps })` runs steps through each component's `agent.actions`, in order, and resolves with what each did, what opened, what appeared and each field's value. A ref may be a `ref` from the snapshot or a label.
+- `act({ steps })` runs steps through each component's `agent.actions`, in order, and resolves with what each did, what opened, what appeared and each field's value. A ref may be a `ref` from the snapshot or a label. A set already at its goal passes and says so (`Volume (c3) is already 50, so nothing changed.`); any other action that changed nothing fails. Text that is one item's value and another item's label chooses the value, and the step's `warning` names both.
 - `query({ text, within, kind })` finds components and list items, like a select's options, without listing the whole page.
 
 ```ts title="assistant.ts"

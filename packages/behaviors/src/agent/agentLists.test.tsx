@@ -1071,3 +1071,35 @@ describe('agent query', () => {
     expect(heldBy(agent, 'Region')).toBe('sin');
   });
 });
+
+// From UI SDK `packages/react/test/agent-list-set-extra-argument.test.tsx` (7c659986).
+describe('a set of a list with one item', () => {
+  async function run(args: unknown[]) {
+    const agent = createAgent();
+    render(
+      <Tree.Root aria-label='Passes' defaultChecked={['bloom', 'grain']}>
+        <Tree.Item value='bloom'>
+          <Tree.Row>Bloom</Tree.Row>
+        </Tree.Item>
+        <Tree.Item value='grain'>
+          <Tree.Row>Grain</Tree.Row>
+        </Tree.Item>
+      </Tree.Root>,
+    );
+    const result = await agent.act({ steps: [{ ref: 'Passes', action: 'setChecked', args }] });
+    return { result, checked: stateOf(agent, 'Passes')?.checked };
+  }
+
+  it("an agent's setChecked refuses an item followed by another argument", async () => {
+    const { result, checked } = await run(['Bloom', false]);
+    expect(result.ok).toBe(false);
+    expect(JSON.stringify(result)).toContain('takes one argument, a list of items, not 2');
+    expect(checked).toEqual(['bloom', 'grain']);
+  });
+
+  it("an agent's setChecked still reads one item as a list of one", async () => {
+    const { result, checked } = await run(['Bloom']);
+    expect(result.ok).toBe(true);
+    expect(checked).toEqual(['bloom']);
+  });
+});

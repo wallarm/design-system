@@ -50,14 +50,19 @@ function scanSources(roots: string[], pattern: RegExp, exempt: string[]): string
 const BARE_COMPOSING =
   /\.isComposing\b|\[\s*['"`]isComposing|\{[^}]*\bisComposing\b[^}]*\}\s*=[^=>]|\b(keyCode|which)\s*[!=]==?\s*229\b|\b229\s*[!=]==?/;
 
-/** The UI SDK commits we port from: `220c1a0` first, `64223f12` for ports made or re-synced since. */
-type PortBase = '220c1a0' | '64223f12';
+/**
+ * The UI SDK commits we port from: `220c1a0` first, then `64223f12` and `c0159a7b` for ports made
+ * or re-synced since.
+ */
+const PORT_BASES = ['220c1a0', '64223f12', 'c0159a7b'] as const;
+type PortBase = (typeof PORT_BASES)[number];
 
 const portHeader = (base: PortBase) =>
   `// Ported from UI SDK (vercel-labs/ui, ${base}), Apache-2.0; modified.`;
 
-/** Marks a NOTICES line whose files are ported or re-synced at `64223f12`. */
-const AT_HEAD = '(at `64223f12`)';
+/** The base a NOTICES line marks with `(at \`<sha>\`)`, else `220c1a0`. */
+const baseOf = (line: string): PortBase =>
+  PORT_BASES.find(base => line.includes(`(at \`${base}\`)`)) ?? '220c1a0';
 
 /** `a/{x,y}.ts` → `a/x.ts`, `a/y.ts` (one brace group). */
 const expandBraces = (token: string): string[] => {
@@ -83,13 +88,13 @@ const headerFor = (rel: string, base: PortBase) => {
  * Where THIRD_PARTY_NOTICES.md and the port headers under `src`, `guides` and `skills` disagree.
  * Each line names our files before its first ' from ': a token under one of those roots (which
  * sets the line's directory) or a bare file name resolved against that directory; other tokens
- * with a '/' (design-system paths) are ignored. A line holding `AT_HEAD` wants the `64223f12`
+ * with a '/' (design-system paths) are ignored. A line marked ``(at `<sha>`)`` wants that sha's
  * header on its files, any other line the `220c1a0` one, in the file's own comment form (R328).
  */
 function noticesProblems(pkgRoot: string): string[] {
   const named = new Map<string, Set<PortBase>>();
   for (const line of readFileSync(join(pkgRoot, 'THIRD_PARTY_NOTICES.md'), 'utf8').split('\n')) {
-    const base: PortBase = line.includes(AT_HEAD) ? '64223f12' : '220c1a0';
+    const base = baseOf(line);
     const name = (path: string) => named.set(path, (named.get(path) ?? new Set()).add(base));
     let dir: string | undefined;
     for (const [, token = ''] of (line.split(' from ')[0] ?? '').matchAll(/`([^`]+)`/g)) {
@@ -108,7 +113,7 @@ function noticesProblems(pkgRoot: string): string[] {
       .replace(/^---\n[\s\S]*?\n---\n/, '')
       .split('\n', 1)[0] ?? '';
   const hasHeader = (rel: string, line: string) =>
-    line === headerFor(rel, '220c1a0') || line === headerFor(rel, '64223f12');
+    PORT_BASES.some(base => line === headerFor(rel, base));
   const problems: string[] = [];
   for (const [rel, bases] of named) {
     let line: string;
@@ -272,6 +277,15 @@ describe('noticesProblems', () => {
         'src/a.ts': `${portHeader('220c1a0')}\n`,
       }),
     ).toEqual(['wrong header: src/a.ts (want 64223f12)']);
+  });
+
+  it('a line at c0159a7b needs the c0159a7b header', () => {
+    expect(
+      problemsOf({
+        'THIRD_PARTY_NOTICES.md': '- `src/a.ts` (at `c0159a7b`), from x\n',
+        'src/a.ts': `${portHeader('64223f12')}\n`,
+      }),
+    ).toEqual(['wrong header: src/a.ts (want c0159a7b)']);
   });
 
   it('a line without the marker needs the 220c1a0 header', () => {
