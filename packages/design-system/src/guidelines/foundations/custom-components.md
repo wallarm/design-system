@@ -9,7 +9,7 @@ order: 70
 # Custom components
 
 When DS has no component for the job, build it on `@wallarm-org/behaviors` and style it with the DS recipes.
-Recipes are the DS look as class strings: no Ark, no Zag, no markup.
+Recipes are the DS look as class strings: no Ark, no markup.
 
 ## What you use
 
@@ -37,7 +37,7 @@ Recipes by role, from `@wallarm-org/design-system/recipes`. Colors, radius, spac
 | Slider or seek bar | `sliderTrackClasses`, `sliderRangeClasses`, `sliderThumbClasses` on the `role="slider"` thumb, plus positioning; `data-disabled:opacity-50` on the root | a `bg-bg-primary` rail |
 | Check box | `checkboxClasses` (by `data-state`) around `Check` or `Minus` | your own fill |
 | Scrollbar | `scrollbarRecipe`, `scrollbarThumbRecipe` | browser styling |
-| Tabs, segments, tree rows | `tabsListRecipe`, `tabsTriggerRecipe`, `segmentedControlRecipe`, `segmentedControlItemClasses`, `segmentedControlIndicatorClasses`, `treeRowRecipe` | menu rows |
+| Tabs, segments, tree rows | `tabsListRecipe`, `tabsTriggerRecipe`, `tabsIndicatorRecipe`, `segmentedControlRecipe`, `segmentedControlItemClasses`, `segmentedControlIndicatorClasses`, `treeRowRecipe` | menu rows |
 | Small pieces | `separatorRecipe`, `kbdRecipe`, `skeletonRecipe`, `tagRecipe`, `badgeRecipe`, `cardRecipe` | copies |
 | Focus ring | `focusRingClasses` | `focus:ring-*` |
 | Icon | `@wallarm-org/design-system/icons` with a `text-icon-*` color; a text character when DS lacks it | an inline SVG or an icon library |

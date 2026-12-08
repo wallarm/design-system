@@ -269,6 +269,7 @@ export {
   SwitchRoot,
   SwitchThumb,
   TabsContent,
+  TabsIndicator,
   TabsList,
   TabsRoot,
   TabsTrigger,

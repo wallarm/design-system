@@ -334,6 +334,7 @@ export {
 } from './parts/switch/Switch';
 export {
   Content as TabsContent,
+  Indicator as TabsIndicator,
   List as TabsList,
   Root as TabsRoot,
   Trigger as TabsTrigger,

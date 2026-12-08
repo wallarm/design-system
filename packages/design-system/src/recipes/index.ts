@@ -49,7 +49,11 @@ import {
   sliderTrackClassNames,
 } from '../components/Slider/classes';
 import { tableContainerVariants } from '../components/Table/classes';
-import { tabsListVariants, tabsTriggerVariants } from '../components/Tabs/classes';
+import {
+  tabsListIndicatorVariants,
+  tabsListVariants,
+  tabsTriggerVariants,
+} from '../components/Tabs/classes';
 import { tagVariants } from '../components/Tag/classes';
 import { textareaHeightVariants, textareaPaddingVariants } from '../components/Textarea/classes';
 import { tooltipContentVariants } from '../components/Tooltip/classes';
@@ -137,6 +141,8 @@ export const cardRecipe = cardVariants;
 export const tabsListRecipe = tabsListVariants;
 /** One tab in a tab list. @experimental */
 export const tabsTriggerRecipe = tabsTriggerVariants;
+/** Line under the selected tab, for `TabsIndicator` (add `absolute`). @experimental */
+export const tabsIndicatorRecipe = tabsListIndicatorVariants;
 /** Segmented control track. @experimental */
 export const segmentedControlRecipe = segmentedControlVariants;
 /** Sliding indicator under the selected segment. @experimental */

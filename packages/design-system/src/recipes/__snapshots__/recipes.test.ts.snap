@@ -40,6 +40,7 @@ exports[`@wallarm-org/design-system/recipes > the export names are the public re
   "sliderThumbClasses",
   "sliderTrackClasses",
   "surfaceClasses",
+  "tabsIndicatorRecipe",
   "tabsListRecipe",
   "tabsTriggerRecipe",
   "tagRecipe",
