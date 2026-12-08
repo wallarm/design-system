@@ -109,6 +109,7 @@ The manual recipes for the 2 core-auth sites and the mock live in the spec's des
 | `scroll-area-api` #4 | the root no longer re-provides the cascade: with no `data-testid` it does not reset it, and with one, children keep the outer cascade (DS DrawerBody/DialogBody passed `{id}--body`, so a cascading part in the body, e.g. a default close, goes from `{id}--body--close` to `{id}--close`); parts derive from a private context | report; the DS workarounds become no-ops | descendants gain or change derived ids |
 | `scroll-area-api` #5 | behavior fixes O1 (RTL follows the page), O2 (tab stop while an axis overflows and nothing inside is focusable), O4 (content growth), O5 (late bars get wheel forwarding), O6 (nested CSS scoped), O7 (no first-frame overflow flags), O8 (`deltaMode`) (R156) | report text | StepMenu `tabindex` hack redundant |
 | `scroll-area-api` #6 | props no longer extend Ark types (`ScrollArea.RootProps`, `ids`, `asChild`); NotificationCenterBody's `Omit<ScrollAreaProps,'children'>` follows | `tsc` | 0 external type imports |
+| `scroll-area-api` #7 | new, additive: `stickToEnd` / `stickThreshold` on the kernel root and a `ScrollToEnd` part (UI SDK), on `createStickToBottom`. A Conversation moved onto it smooth-scrolls toward a moving end (`scrollTo` smooth) instead of the DS spring; the 70 px re-stick, the pause during a text selection and the upward-intent release are the same | none | 0 (the twin passes neither) |
 
 Not breaking: `className` on `ScrollAreaViewport` and `ScrollAreaScrollbar`, `style` on
 `ScrollAreaScrollbar`, the `--thumb` test id, thumb `data-*`, the thumb vars written on the
@@ -575,6 +576,7 @@ Not breaking: the names and props (`OverflowTooltip`, `OverflowTooltipTrigger`,
 | `dropdown-menu-api` #4 | `highlightedValue={null}` now means "controlled, nothing highlighted" (was: uncontrolled); `defaultHighlightedValue` added | report every `highlightedValue` whose expression can be `null` | 3 files (`StepMenu`) |
 | `dropdown-menu-api` #5 | `ids`, part `id`s and `onRequestDismiss` removed | report | agentic `AgentCard.tsx:151`; rules-lib `StepMenu` ×3 `ids={{ content }}` |
 | `dropdown-menu-api` #6 | behavior (UI SDK, accepted): a root menu closes when the window loses focus (`window-blur`, like a click into an iframe; Ark kept it open) and any menu when its trigger stops rendering (`anchor-hidden`); neither moves focus. The twin opts out of UI SDK's `modal: 'pointer'` and `tab: 'close'` (passes `modal={false}`, `tab='trap'`), so outside presses and Tab stay as in the DS | report text only | 0 known |
+| `dropdown-menu-api` #7 | behavior (UI SDK `bindHold`, accepted): a touch or pen long press on `DropdownMenuContextTrigger` swallows the click its lift would send, and Escape during the press cancels it without reaching the page; the 700 ms delay and the cancel on any move stay (`tolerance: 0`) | report text only | 0 known |
 
 Not breaking: the extra `details` argument on item `onSelect` (`DropdownMenuItemSelectDetails`,
 `details.cancel()` keeps the menu open) and on checkbox item `onCheckedChange`
@@ -605,6 +607,7 @@ focus to what followed it; DS drops focus to the page (R357).
 | `select-api` #5 | highlight: as `dropdown-menu-api` #4 (`highlightedValue={null}` is controlled with nothing highlighted; `undefined` is uncontrolled); DS `defaultHighlightedValue` kept | report a `null`-able `highlightedValue` | 0 |
 | `select-api` #6 | `FilterCascade` → `Select` + `SelectLevels`; `FilterCascadeCheckboxItem` → `SelectCheckboxItem` | report | `<FilterCascade` 2; checkbox item 2 / 2 files |
 | `select-api` #7 | `SelectButton as` removed (DS Button's polymorphism; §8, R223) | report each `as=` | 0 known |
+| `select-api` #8 | `SelectSeparator` inside a Select is the kernel `separator`: `role="none"` and `aria-hidden` (DS: an `<hr>`, an implicit `role=separator` inside the listbox, which may hold only options and groups); alone it stays a plain `<hr>` | report-only (a11y fix) | e2e/tests reading `getByRole('separator')` in an open Select |
 
 Not breaking: the keyed type names `SelectValueChangeDetails` / `SelectValueChangeReason`,
 `SelectOpenChangeDetails` / `SelectOpenChangeReason` and `SelectHighlightChangeDetails` /
@@ -627,6 +630,18 @@ that commits nothing is indistinguishable from Cancel (neither reported a reason
 Not breaking: a Select that closes after its trigger was removed or disabled moves
 focus to what followed it; DS drops focus to the page (R357).
 
+## filter-dropdown-api (FilterDropdown)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `filter-dropdown-api` #1 | `collection` from Ark's `createListCollection` → the lab's (as `select-api` #3) | rename the import | every `<FilterDropdown` |
+| `filter-dropdown-api` #2 | the menu content, options, groups and the "Selected" group keep the Select's `data-slot` (`select-content`, `select-item`, `select-item-group`, `select-item-group-label`), not `filter-dropdown-*`; the root, control, trigger, ✕, search, empty, footer and footer Clear keep theirs | report `[data-slot=filter-dropdown-option]`-style selectors | 0 known (tests locate by `data-testid`) |
+| `filter-dropdown-api` #3 | «All» and the "Selected" rows are kernel rows (`clears`, `alias`) instead of internal Ark values: the value, the form and the highlight never see `__all__` / `__selected__:` | none | 0 (DS kept them internal) |
+
+Not breaking: `onValueChange` / `onOpenChange` details gain `reason`, `event` and `source` (§2);
+`FilterDropdownClear`, `FilterDropdownFooterClear` and Backspace report `clear-press`.
+`FilterDropdownSearch` names the highlighted row through the kernel's `activeId`, as DS through Zag.
+
 ## tree-api (TreeView)
 
 | id | Before → after | Codemod | Consumer uses |
@@ -641,8 +656,11 @@ Not breaking: the keyed type names `TreeViewValueChangeDetails` / `TreeViewValue
 and `TreeExpandDetails`, and its interim `Tree` / `TreeItem` / `TreeCheckbox` names, never
 shipped). DS `Tree` / `TreeItem` / `TreeItemContent` / `TreeItemHeader` / `useTreeDepth` /
 `useTreeIndent` (the presentational rail and indent layout, no selection or keys) are untouched by
-this swap. `TreeViewExpandedChangeReason` is `trigger-press` | `list-navigation`: no `imperative` (only the
-kernel api sends it, and the lab exposes no api). The lab-only twins Listbox, ToggleGroup and
+this swap. `TreeViewExpandedChangeReason` is `item-press` (a branch row's own press, UI SDK's;
+it was `trigger-press` before the c0159a7b tree port, lab-only) | `trigger-press` (the toggle) |
+`list-navigation`: no `imperative` (only the kernel api and `current` send it, and the lab exposes
+neither). The tree primitive's `onAction`, `current`, `loadChildren` and `navigation: 'apg'` are
+not passed by the twin: DS TreeView keeps a tab stop per pressable row. The lab-only twins Listbox, ToggleGroup and
 Canvas renamed their details types too (`ListboxValueChangeDetails`, `ToggleGroupValueChangeDetails`,
 keyed `Canvas*ChangeReason`s): no DS twin, so no ledger section.
 
@@ -1078,3 +1096,11 @@ new behaviors exports.
 - `file-upload-api`: the DS `lib/formatRejection.ts` and `lib/checkFile.ts` are replaced by the lab
   copies keyed by kernel reason; the DS `FileUploadError` tests move to reasons.
 - `field-api`: `components/Field` stories using `FieldAction type=` → `color=`.
+
+## nav-rail-keys (NavRail)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `nav-rail-keys` #1 | the rail's keys move from the DS `useArrowNav` (a `MutationObserver` re-syncing `tabindex`) to a roving-focus primitive: the same one tab stop on the active item, Up/Down wrap, Home/End, the last arrowed item kept, ArrowRight into the panel, Enter clicks | none | 0 |
+| `nav-rail-keys` #2 | `shortcut` sequences run through the shared behaviors shortcuts (`'g then d'`): a step is handled only when it matches (DS prevented every matching key too), a held key's repeats are not steps, Shift with a letter is no longer that letter (DS lower-cased `event.key`; Caps Lock still matches), and a modal dialog pauses them as it pauses every page shortcut | report text only | AppShell hosts |
+

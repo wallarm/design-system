@@ -74,6 +74,8 @@ function Behavior({ query, defaultQuery }: { query?: string; defaultQuery?: stri
   return null;
 }
 
+const silent = () => null;
+
 /**
  * A command palette on the behaviors `dialog` and `command` primitives, styled as
  * `components/SearchModal`. Renders a `display: contents` div (D6).
@@ -104,6 +106,8 @@ export const SearchModal: FC<SearchModalProps> = ({
           defaultQuery={defaultQuery}
           onQueryChange={onQueryChange as CommandOptions['onQueryChange']}
           autoHighlight={autoHighlight}
+          // DS parity: components/SearchModal says no result counts (UI SDK's default does).
+          announcement={silent}
         >
           <Behavior query={query} defaultQuery={defaultQuery} />
           {children}

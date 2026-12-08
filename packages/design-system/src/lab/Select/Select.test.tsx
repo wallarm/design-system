@@ -755,6 +755,32 @@ describe('SelectSeparator', () => {
     expect(separator).toHaveClass('mt-0', 'h-px');
     expect(separator).toHaveAttribute('id', 'sep-1');
   });
+
+  it('in a Select it is the kernel separator: role=none, hidden from the listbox (select-api)', async () => {
+    const collection = createListCollection({ items });
+    render(
+      <Select collection={collection} defaultOpen data-testid='select'>
+        <SelectButton />
+        <SelectPositioner>
+          <SelectContent>
+            <SelectOption item={items[0] as (typeof items)[number]}>
+              <SelectOptionText>React</SelectOptionText>
+            </SelectOption>
+            <SelectSeparator />
+            <SelectOption item={items[1] as (typeof items)[number]}>
+              <SelectOptionText>Vue</SelectOptionText>
+            </SelectOption>
+          </SelectContent>
+        </SelectPositioner>
+      </Select>,
+    );
+    const separator = await screen.findByTestId('select--content--separator');
+    expect(separator.tagName).toBe('HR');
+    expect(separator).toHaveAttribute('role', 'none');
+    expect(separator).toHaveAttribute('aria-hidden', 'true');
+    expect(separator).toHaveAttribute('data-slot', 'select-separator');
+    expect(screen.queryByRole('separator')).toBeNull();
+  });
 });
 
 // __tests__/SelectWithSearch.test.tsx runs the DS WithSearch story; the lab has no stories yet, so

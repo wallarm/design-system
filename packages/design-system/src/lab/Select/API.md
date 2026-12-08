@@ -64,7 +64,8 @@ A select-only combobox, as Zag's `select`:
 | `SelectSection` | `div` | `group` | `select-section` | `{id}--section` |
 | `SelectCheckboxItem` | `button type=button` | `menuitemcheckbox` | `select-checkbox-item` | `{id}--checkbox-item` |
 | `SelectApply`, `SelectCancel` | the DS `Button` (`button`) on the kernel's apply / cancel trigger | — | `button` (the Button's) | `{id}--apply`, `{id}--cancel` |
-| `SelectHeader`, `SelectFooter`, `SelectSeparator`, `SelectOptionHint`, `SelectEmptyState`, `selectFooterVariants` | the DS parts themselves (no Ark in them) | — | as the DS | as the DS |
+| `SelectHeader`, `SelectFooter`, `SelectOptionHint`, `SelectEmptyState`, `selectFooterVariants` | the DS parts themselves (no Ark in them) | — | as the DS | as the DS |
+| `SelectSeparator` | the DS `<hr>` and classes; in a Select the kernel `separator` part (`role="none"`, `aria-hidden`, `select-api` #8), alone a plain `<hr>` | — | `select-separator` | as the DS |
 | `createListCollection`, `useSelectSearch` | the lab collection (`collection.ts`) and the DS hook on it | — | — | — |
 
 Drawn here, not reused, because the DS part reaches Ark:

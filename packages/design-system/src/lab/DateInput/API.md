@@ -81,18 +81,23 @@ by the `FieldDescription` (joined with the value description), and takes `invali
 
 `internal/TimeDropdown.tsx` (the DS `TemporalCore/TimeDropdown` look: `dropdownMenuClassNames`
 without its viewport token, which the viewport takes as `overscroll-none`, the DS option classes and
-`Check`) on `internal/useTimeDropdown.ts` (state, key capture, `pickedValue`; the range twin reuses
-it per field). Options are kernel `timeOptions(timeStep)`; inline under the field (no portal).
+`Check`) on the behaviors `timeList` primitive: its `list` and `option` parts (`usePart`, under DS's
+`time-dropdown` / `time-dropdown-option` slots), its control bound to the `div.relative` by a ref
+(`bindControl`: that div must keep no `data-slot`), and `anchorAttrs` on the focused segment.
+`internal/useTimeDropdown.ts` keeps only DS's own keys and `pickedValue`; the range twin reuses it
+per field. Options are `timeOptions(timeStep)`; inline under the field (no portal).
 
 - Opens on focus of any segment, closes when focus leaves the field; a press on the list keeps focus
   on the segment (`mousedown` prevented).
 - Keys, captured around the group (DS `useTimeDropdownKeyCapture.ts`): open, ↑/↓ move the highlight
-  (wrapping; from none ↓ is the first, ↑ the last), Enter picks and closes, Escape closes, ←/→ are
-  swallowed; closed, Enter opens, ↑/↓ and digits on a time segment are swallowed. A handled key is
+  (wrapping; from none ↓ is the first, ↑ the last), Enter picks and closes, Escape closes (all the
+  `timeList`'s), ←/→ are swallowed; closed, Enter opens (`timeList`), ↑/↓ and digits on a time
+  segment are swallowed (the twin's, OB-DI5). A handled key is
   `preventDefault`ed (the kernel segment keydown and a layer's Escape honour it); nothing stops
   propagation.
-- Highlight: the option closest to the value (minutes of the day, the first on a tie), kept while a
-  key moves it; scrolled into view (`block: 'nearest'`); a mouse move drops the keyboard look.
+- Highlight: the option closest to the value (minutes of the day, the first on a tie), set again
+  when the value or step changes, kept while a key moves it and across a close (Escape, then Enter
+  reopens on it); scrolled into view (`block: 'nearest'`); a mouse move drops the keyboard look.
 - Pick: reason `item-press` through the kernel `setValue` (cancelable). A time input takes the time;
   a date-time keeps its date at that time with seconds `00`; an empty or half-typed one takes today,
   read at the pick.

@@ -138,6 +138,10 @@ export type SelectProps<
     name?: string;
     /** The id of the form the hidden select belongs to, when it sits outside it. */
     form?: string;
+    /** On the root `div`, as Ark's root takes it (a wrapper such as FilterDropdown sizes it). */
+    className?: string;
+    /** The root's `data-slot`, as a wrapper renames it (FilterDropdown's). Default `select`. */
+    'data-slot'?: string;
     /**
      * The trigger's id, for a `<label htmlFor>`. In a lab Field the hidden select takes the
      * Field's id instead, so `FieldLabel` names it and a click on the label focuses the trigger.
@@ -277,6 +281,8 @@ export const Select = <
     onHighlight,
     onLoadMore,
     status,
+    className,
+    'data-slot': dataSlot = 'select',
     'data-testid': testId,
     ...options
   } = props;
@@ -440,8 +446,9 @@ export const Select = <
             }}
           >
             <div
-              data-slot='select'
+              data-slot={dataSlot}
               data-testid={testId}
+              className={className}
               data-invalid={isInvalid ? '' : undefined}
               data-readonly={isReadOnly ? '' : undefined}
             >

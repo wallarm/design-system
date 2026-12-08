@@ -62,6 +62,10 @@ import {
   filterCascadePositionerClassNames,
 } from '../components/FilterCascade/classes';
 import {
+  filterDropdownControlVariants,
+  filterDropdownTriggerVariants,
+} from '../components/FilterDropdown/classes';
+import {
   segmentTextVariants as filterChipSegmentVariants,
   chipVariants as filterChipVariants,
 } from '../components/FilterInput/FilterInputField/FilterInputChip/classes';
@@ -604,6 +608,10 @@ export const chatInputTextareaRecipe = chatInputTextareaVariants;
 export const filterChipRecipe = filterChipVariants;
 /** Attribute, operator or value text inside a filter chip (`variant`, `error`). @experimental */
 export const filterChipSegmentRecipe = filterChipSegmentVariants;
+/** Pill around a filter's trigger and its ✕ (`applied`, `clearable`), by `data-state` and `data-disabled`. @experimental */
+export const filterPillRecipe = filterDropdownControlVariants;
+/** Trigger button inside a filter pill (`clearable`). @experimental */
+export const filterPillTriggerRecipe = filterDropdownTriggerVariants;
 /** Check box, by `data-state` (`checked`, `indeterminate`, `unchecked`), holding a `Check` or `Minus` icon. @experimental */
 export const checkboxClasses = checkmarkClassNames;
 /** One row of a tree view. @experimental */
